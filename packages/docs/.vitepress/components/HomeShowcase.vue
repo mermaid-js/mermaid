@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useClipboard, watchDebounced } from '@vueuse/core';
+import { useClipboard } from '@vueuse/core';
 import { useData } from 'vitepress';
 import { computed, onMounted, ref, watch } from 'vue';
 import IconMdiCheck from '~icons/mdi/check';
@@ -16,7 +16,7 @@ const { isDark, frontmatter } = useData();
 // ---------------------------------------------------------------------------
 // 0. Hero Header & Install Command (Swiss Split Layout)
 // ---------------------------------------------------------------------------
-const isMermaidAiHero = computed(() => frontmatter.value?.hero?.text === 'Starts Here');
+const isMermaidAiHero = computed(() => frontmatter.value?.showcase?.text === 'Starts Here');
 
 const { copy: copyNpm, copied: copiedNpm } = useClipboard({ legacy: true });
 
@@ -145,6 +145,7 @@ const isStarter = computed(() =>
 );
 const outputFormat = ref<'svg' | 'ascii'>('svg');
 const renderTimeMs = ref<string>('—');
+const previewPending = ref(true);
 const playgroundSvgRaw = ref('');
 const playgroundAscii = ref('');
 const playgroundError = ref<string | null>(null);
@@ -339,6 +340,7 @@ const copyCli = () => copyCliText(activeCliTab.value.command);
 // ---------------------------------------------------------------------------
 // Runtime Wiring (Client-side only, SSR-safe)
 // ---------------------------------------------------------------------------
+let renderSeq = 0;
 let runPlayground: (() => Promise<void>) | undefined;
 let runTerminal: (() => Promise<void>) | undefined;
 let updateFoldMount: ((code: string) => Promise<void>) | undefined;
@@ -363,7 +365,6 @@ onMounted(async () => {
   pgMermaid.initialize({ startOnLoad: false });
   await pgMermaid.registerPlugins([interactions]);
 
-  let renderSeq = 0;
   runPlayground = async () => {
     const seq = ++renderSeq;
     const text = playgroundSource.value;
@@ -391,6 +392,7 @@ onMounted(async () => {
     try {
       // Warm diagram chunk once if not yet loaded so timer reflects render speed
       await pgMermaid.parse(text);
+      if (seq !== renderSeq) return;
       const t0 = performance.now();
       if (outputFormat.value === 'ascii') {
         const res = await pgMermaid.render(`pg-txt-${seq}`, text, {
@@ -413,6 +415,8 @@ onMounted(async () => {
     } catch (err) {
       if (seq !== renderSeq) return;
       playgroundError.value = err instanceof Error ? err.message : String(err);
+    } finally {
+      if (seq === renderSeq) previewPending.value = false;
     }
   };
 
@@ -476,12 +480,23 @@ onMounted(async () => {
   await runTerminal();
 });
 
-watchDebounced(
-  [playgroundSource, outputFormat],
-  () => {
-    void runPlayground?.();
-  },
-  { debounce: 110 }
+watch(
+  [activeSample, outputFormat, playgroundSource],
+  ([sample, format], [previousSample, previousFormat], onCleanup) => {
+    // Invalidate in-flight work immediately, even while waiting for typing to settle.
+    renderSeq++;
+    if (sample !== previousSample || format !== previousFormat) {
+      previewPending.value = true;
+      playgroundSvgRaw.value = '';
+      playgroundAscii.value = '';
+      playgroundError.value = null;
+      renderTimeMs.value = '—';
+      void runPlayground?.();
+      return;
+    }
+    const timer = setTimeout(() => void runPlayground?.(), 110);
+    onCleanup(() => clearTimeout(timer));
+  }
 );
 
 watch(foldFormat, (fmt) => {
@@ -524,7 +539,7 @@ watch(isDark, () => {
         </div>
 
         <div class="hs-h-swiss-right">
-          <p class="hs-h-body">{{ frontmatter.hero.tagline }}</p>
+          <p class="hs-h-body">{{ frontmatter.showcase.tagline }}</p>
 
           <div class="hs-h-bar">
             <a :href="withSiteBase('/intro/')" class="hs-h-cta-solid">Quickstart →</a>
@@ -532,6 +547,7 @@ watch(isDark, () => {
             <button
               type="button"
               class="hs-h-cmd"
+              :aria-label="copiedNpm ? 'Copied' : 'Copy npm install mermaid'"
               :title="copiedNpm ? 'Copied' : 'Copy install command'"
               @click="copyNpm('npm install mermaid')"
             >
@@ -545,7 +561,7 @@ watch(isDark, () => {
       </header>
 
       <!-- 1. LIVE HERO STUDIO STAGE + FLOATING GLASS CODE CARD -->
-      <section class="hs-e2-stage" :class="{ 'hs-long-example': activeSample.id !== 'flowchart' }" aria-label="Interactive Mermaid v13 Playground">
+      <section class="hs-e2-stage" aria-label="Interactive Mermaid v13 Playground">
       <div class="hs-e2-dock-row">
         <select class="hs-preset-select" aria-label="Diagram preset" :value="activeSample.id" @change="changePreset">
           <option v-for="s in SAMPLES" :key="s.id" :value="s.id">{{ s.label }}</option>
@@ -636,7 +652,8 @@ watch(isDark, () => {
         </div>
 
         <div class="hs-e2-canvas">
-          <pre v-if="outputFormat === 'ascii'" class="hs-ascii-pre"><code>{{ playgroundAscii }}</code></pre>
+          <span v-if="previewPending" role="status">Rendering {{ activeSample.label }}…</span>
+          <pre v-else-if="outputFormat === 'ascii'" class="hs-ascii-pre"><code>{{ playgroundAscii }}</code></pre>
           <div v-else class="hs-svg-target mermaid-diagram" v-html="playgroundSvgRaw" />
         </div>
       </div>
@@ -1008,14 +1025,14 @@ html:not(.dark) .hs-em-rose {
 }
 
 .hs-h-cmd-ps1 {
-  color: var(--vp-c-text-3);
+  color: var(--vp-c-text-2);
   user-select: none;
 }
 
 .hs-h-cmd-ico {
   width: 14px;
   height: 14px;
-  color: var(--vp-c-text-3);
+  color: var(--vp-c-text-2);
   margin-left: 2px;
   flex-shrink: 0;
   transition: color 0.15s;
@@ -1122,6 +1139,7 @@ html:not(.dark) .hs-em-rose {
 
 .hs-svg-target {
   width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1129,7 +1147,7 @@ html:not(.dark) .hs-em-rose {
 
 .hs-svg-target :deep(svg) {
   max-width: 100%;
-  max-height: 380px;
+  max-height: 100%;
   height: auto;
 }
 
@@ -1137,7 +1155,7 @@ html:not(.dark) .hs-em-rose {
   margin: 0;
   font-family: var(--vp-font-family-mono);
   font-size: 0.78rem;
-  line-height: 1.35;
+  line-height: 1.05;
   color: var(--vp-c-text-1);
   white-space: pre;
 }
@@ -1262,6 +1280,7 @@ html:not(.dark) .hs-em-rose {
 
 .hs-e2-body {
   display: grid;
+  grid-template-rows: 220px 366px;
   grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-items: stretch;
@@ -1269,6 +1288,7 @@ html:not(.dark) .hs-em-rose {
 
 @media (min-width: 768px) {
   .hs-e2-body {
+    grid-template-rows: 406px;
     grid-template-columns: min(410px, 47%) minmax(0, 1fr);
   }
 }
@@ -1340,13 +1360,13 @@ html:not(.dark) .hs-em-rose {
 
 .hs-e2-canvas {
   position: relative;
-  min-height: 350px;
+  min-height: 0;
   padding: 12px 20px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--vp-c-bg) 76%, transparent);
   border: 1px solid var(--vp-c-divider);
   display: flex;
-  align-items: center;
+  align-items: safe center;
   justify-content: safe center;
   overflow: auto;
 }
@@ -1362,14 +1382,15 @@ html:not(.dark) .hs-em-rose {
 
 @media (max-width: 767px) {
   .hs-e2-editor {
-    flex: none;
     min-height: 0;
-    height: 110px;
   }
 
   .hs-e2-canvas {
-    min-height: 0;
     padding: 10px;
+  }
+
+  .hs-ascii-pre {
+    font-size: 0.72rem;
   }
 
   .hs-wrap {
@@ -1404,10 +1425,8 @@ html:not(.dark) .hs-em-rose {
     font-weight: 600;
   }
   .hs-e2-pill { padding: 4px 9px; }
-  .hs-long-example .hs-e2-editor { height: 220px; }
   .hs-e2-card-head { padding: 5px 10px; }
   .hs-e2-card-foot { padding: 5px 10px; font-size: 0.75rem; }
-  .hs-svg-target :deep(svg) { max-height: 320px; }
 }
 
 @media (max-width: 380px) {
@@ -1826,12 +1845,12 @@ html:not(.dark) .hs-em-rose {
 }
 
 .hs-rc-swaps {
-  color: var(--vp-c-text-3);
+  color: var(--vp-c-text-2);
   transition: color 0.2s;
 }
 
 .hs-rc-swaps.active {
-  color: var(--card-tint, var(--vp-c-brand-1));
+  color: var(--vp-c-brand-1);
   font-weight: 600;
 }
 

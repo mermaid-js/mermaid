@@ -445,8 +445,7 @@ interface Missing {
   readonly type: string;
 }
 
-const WHY =
-  'not in this build or not registered (`mermaid/slim` draws only the diagrams given to `createMermaid`)';
+const WHY = 'not in this build or not registered (register diagrams with `registerPlugins`)';
 
 /**
  * The error for the blocks whose types this `mermaid` cannot draw (unported or unregistered),
@@ -578,7 +577,7 @@ export function blockPass(k: Session, rt: BlockRuntime): BlockPass {
         s,
         { id, now, placeholders },
         { analysis: a },
-        inner
+        { blocks: inner }
       );
       const own = warnings.slice(k.skipped.length);
       return {

@@ -5,6 +5,7 @@ import type { ArchitectureDiagramConfig } from '@mermaid-js/core/config';
 /** Defaults of the `architecture` config section. */
 export const architectureConfigDefaults: ArchitectureDiagramConfig = {
   "useMaxWidth": true,
+  "markdownAlwaysOn": true,
   "padding": 40,
   "iconSize": 80
 };

@@ -96,7 +96,8 @@ describe('treemaps through the public API (#514)', () => {
   });
 
   it('renders through mermaid/slim with the treemap plugin passed in, alike', async () => {
-    const slim = createSlim({ diagrams: [treemap] });
+    const slim = createSlim();
+    await slim.registerPlugins([treemap]);
     expect((await slim.render('t', TEXT)).svg).toBe((await createMermaid().render('t', TEXT)).svg);
   });
 });

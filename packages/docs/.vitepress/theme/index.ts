@@ -2,11 +2,11 @@
 import DefaultTheme from 'vitepress/theme';
 import Contributors from '../components/Contributors.vue';
 import EditorSelectionModal from '../components/EditorSelectionModal.vue';
+import HomeFooter from '../components/HomeFooter.vue';
 import HomePage from '../components/HomePage.vue';
 import TopBar from '../components/TopBar.vue';
 import './custom.css';
 import Mermaid from './Mermaid.vue';
-import OssHomeHeroNameClipApplier from './OssHomeHeroNameClipApplier.js';
 import { getRedirect } from './redirect.js';
 import SidebarTools from './SidebarTools.vue';
 import Tooltip from './Tooltip.vue';
@@ -22,8 +22,7 @@ export default {
   ...DefaultTheme,
   Layout() {
     return h(Theme.Layout, null, {
-      'home-features-after': () => h(HomePage),
-      'home-hero-after': () => h(OssHomeHeroNameClipApplier),
+      'home-features-after': () => [h('main', [h(HomePage)]), h(HomeFooter)],
       'sidebar-nav-before': () => h(SidebarTools),
       'doc-before': () => h(TopBar),
       'layout-bottom': () => h(Tooltip),

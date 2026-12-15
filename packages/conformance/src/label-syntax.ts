@@ -103,18 +103,22 @@ export interface LabelSyntaxSuite {
   readonly wrap?: (label: string) => string;
   /** A diagram whose labels of every kind are quoted markdown strings: it gives no warning. */
   readonly quoted: string;
+  /** True for diagram types whose schema defaults `markdownAlwaysOn` to `true` (D927). */
+  readonly defaultOn?: boolean;
 }
 
 /**
  * The label rule over a type's `nightly-check/label-syntax.mmd` and its `markdownAlwaysOn` twin
- * (#1368): every label kind, each written the six ways, drawn as the rule says in both modes;
- * the setting from the front matter, from the top level and from the type's section; one
- * `MARKDOWN_NOT_READ` per render in the default mode, none with the setting or for markdown
- * strings alone.
+ * (#1368, D927): every label kind, each written the six ways, drawn as the rule says in both
+ * modes; the setting from the front matter, from the top level and from the type's section; one
+ * `MARKDOWN_NOT_READ` per render in plain mode, none in markdown mode or for markdown strings
+ * alone.
  */
 export function labelSyntaxSuite(suite: LabelSyntaxSuite): void {
   const source = fixture(`${suite.folder}/nightly-check/label-syntax.mmd`);
   const twin = fixture(`${suite.folder}/nightly-check/label-syntax-compat.mmd`);
+  const defaultOn = suite.defaultOn ?? false;
+  const toggled = !defaultOn;
   const drawsAll = (flat: readonly string[], alwaysOn: boolean): void => {
     for (const kind of suite.kinds)
       for (const [way, label] of Object.entries(expectedLabels(kind, alwaysOn, suite.wrap)))
@@ -123,11 +127,18 @@ export function labelSyntaxSuite(suite: LabelSyntaxSuite): void {
   };
 
   describe(`${suite.folder} labels (#1368)`, () => {
-    it('reads markdown only in a quoted markdown string, and warns once', async () => {
-      const { flat, codes } = await renderLabels(source);
-      drawsAll(flat, false);
-      expect(codes.filter((c) => c === 'MARKDOWN_NOT_READ')).toEqual(['MARKDOWN_NOT_READ']);
-    });
+    it(
+      defaultOn
+        ? 'reads every label as markdown by default (D927), with no warning'
+        : 'reads markdown only in a quoted markdown string, and warns once',
+      async () => {
+        const { flat, codes } = await renderLabels(source);
+        drawsAll(flat, defaultOn);
+        expect(codes.filter((c) => c === 'MARKDOWN_NOT_READ')).toEqual(
+          defaultOn ? [] : ['MARKDOWN_NOT_READ']
+        );
+      }
+    );
 
     it('breaks a label at a written \\n', async () => {
       const { texts } = await renderLabels(source);
@@ -143,14 +154,25 @@ export function labelSyntaxSuite(suite: LabelSyntaxSuite): void {
 
     for (const [how, text, config] of [
       ['in the front matter', twin, {}],
-      ['globally', source, { markdownAlwaysOn: true }],
-      [`in the ${suite.section} section`, source, { [suite.section]: { markdownAlwaysOn: true } }],
+      ['globally', source, { markdownAlwaysOn: toggled }],
+      [
+        `in the ${suite.section} section`,
+        source,
+        { [suite.section]: { markdownAlwaysOn: toggled } },
+      ],
     ] as const)
-      it(`reads every label as markdown with markdownAlwaysOn set ${how}`, async () => {
-        const { flat, codes } = await renderLabels(text, config);
-        drawsAll(flat, true);
-        expect(codes).not.toContain('MARKDOWN_NOT_READ');
-      });
+      it(
+        defaultOn
+          ? `draws plain labels as written and warns once with markdownAlwaysOn: false set ${how}`
+          : `reads every label as markdown with markdownAlwaysOn set ${how}`,
+        async () => {
+          const { flat, codes } = await renderLabels(text, config);
+          drawsAll(flat, toggled);
+          expect(codes.filter((c) => c === 'MARKDOWN_NOT_READ')).toEqual(
+            toggled ? [] : ['MARKDOWN_NOT_READ']
+          );
+        }
+      );
 
     it('gives no warning for markdown strings', async () => {
       const { codes } = await renderLabels(suite.quoted);

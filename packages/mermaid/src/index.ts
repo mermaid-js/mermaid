@@ -20,6 +20,8 @@ export {
   type ExtensionClaim,
   type ExtensionPlugin,
   type ExternalDiagram,
+  type FirstPartyDiagramId,
+  type FirstPartyDiagramLoader,
   type FontRange,
   type FontTable,
   type HookContext,

@@ -14,11 +14,9 @@ export function applyHomePageHeroCopy(pageData: any, hostname: string): void {
     return;
   }
 
-  pageData.frontmatter = pageData.frontmatter ?? {};
-  pageData.frontmatter.hero = pageData.frontmatter.hero ?? {};
+  if (!pageData.frontmatter?.showcase) return;
 
-  const hero = pageData.frontmatter.hero as Record<string, unknown>;
-  hero.name = 'Mermaid';
+  const hero = pageData.frontmatter.showcase as Record<string, unknown>;
   hero.text = 'Starts Here';
   hero.tagline =
     'The home of Mermaid — the open-source diagramming library and the collaborative platform built on top of it. Docs, live editor, integrations, and team features — all in one place.';

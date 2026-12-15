@@ -15,6 +15,7 @@ declare module 'vue' {
     ExampleDialog: typeof import('./components/ExampleDialog.vue')['default']
     ExamplePreview: typeof import('./components/ExamplePreview.vue')['default']
     ExamplesGallery: typeof import('./components/ExamplesGallery.vue')['default']
+    HomeFooter: typeof import('./components/HomeFooter.vue')['default']
     HomePage: typeof import('./components/HomePage.vue')['default']
     HomeShowcase: typeof import('./components/HomeShowcase.vue')['default']
     MermaidCodeEditor: typeof import('./components/MermaidCodeEditor.vue')['default']

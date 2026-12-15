@@ -285,6 +285,7 @@ describe('ER render: tables, ends and lines', () => {
     const ids = (svg: string): string[] => [...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]!);
     const m = erMermaid();
     expect(ids((await m.render('mermaid-1', source)).svg)).toEqual([
+      'mermaid-1',
       'mermaid-1-title',
       'mermaid-1-desc',
     ]);

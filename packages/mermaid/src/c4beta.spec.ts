@@ -155,7 +155,7 @@ describe('c4-beta through the public API (spec #730)', () => {
     const r = await createMermaid().render('c1', fixture('b34-accdescr-block.mmd'));
     const ids = [...r.svg.matchAll(/\sid="([^"]*)"/g)].map((m) => m[1]);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.every((id) => /-(title|desc)$/.test(id!))).toBe(true);
+    expect(ids.every((id) => id === 'c1' || /-(title|desc)$/.test(id!))).toBe(true);
   });
 
   it('keeps legacy C4 on its own type', async () => {

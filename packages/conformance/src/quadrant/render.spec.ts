@@ -262,7 +262,7 @@ describe('quadrant render: security and ids', () => {
     const ids = (svg: string): string[] => [...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]!);
     const a = ids((await renderForTest(source, 'mermaid-1')).svg);
     const b = ids((await renderForTest(source, 'mermaid-2')).svg);
-    expect(a).toEqual(['mermaid-1-title', 'mermaid-1-desc']);
+    expect(a).toEqual(['mermaid-1', 'mermaid-1-title', 'mermaid-1-desc']);
     expect(new Set([...a, ...b]).size).toBe(a.length + b.length);
   });
 });

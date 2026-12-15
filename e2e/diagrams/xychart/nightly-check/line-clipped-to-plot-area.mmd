@@ -1,0 +1,12 @@
+---
+description: >-
+  A line plot with a value above the explicit y-axis range (320 on 0 --> 100),
+  verifying the line clips cleanly to the plot area and the SVG canvas keeps
+  its configured height instead of stretching upward (#9283).
+---
+xychart-beta
+  title "Requests per day"
+  x-axis [Mon, Tue, Wed, Thu, Fri, Sat]
+  y-axis "Requests" 0 --> 100
+  line [20, 40, 30, 320, 50, 25]
+  line [10, 15, 12, 18, 14, 11]

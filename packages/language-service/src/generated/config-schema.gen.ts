@@ -1443,7 +1443,7 @@ export const configSchema: ConfigSchema = {
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "v13 reads markdown only in a markdown string (D799). Set to `true`, every label is read as a markdown string is, quoted or not; tags and a written `\\n` are read as without it. A diagram section's `markdownAlwaysOn` wins over this one within a config layer."
+        "reason": "v13 reads markdown only in a markdown string by default for most diagram types (D799), while six types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `state`) default their own section's `markdownAlwaysOn` to `true` (D927, amended by D938). Set to `true`, every label is read as a markdown string is, quoted or not; tags and a written `\\n` are read as without it. A diagram section's `markdownAlwaysOn` wins over this one within a config layer; setting this key in `initialize()` or diagram text overrides a diagram's default."
       }
     },
     "suppressErrorRendering": {
@@ -1529,7 +1529,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "New in v13 (D799). Off, only a markdown string is markdown. Set in a diagram section, it wins over the top-level key within a config layer, as `theme` does."
+            "reason": "New in v13 (D799, amended by D927 and D938). Off by default except in the six diagram types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `state`), where the section default is `true`. Set in a diagram section, it wins over the top-level key within a config layer, as `theme` does."
           }
         }
       }
@@ -3157,6 +3157,15 @@ export const configSchema: ConfigSchema = {
       "type": "object",
       "unevaluatedProperties": false,
       "properties": {
+        "markdownAlwaysOn": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
+          "default": true,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Defaults to `true` (D927), matching v12 where requirement labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+          }
+        },
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
           "default": "default",
@@ -3301,6 +3310,15 @@ export const configSchema: ConfigSchema = {
       "type": "object",
       "unevaluatedProperties": false,
       "properties": {
+        "markdownAlwaysOn": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
+          "default": true,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Defaults to `true` (D927), matching v12 where architecture labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+          }
+        },
         "useWidth": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/useWidth",
           "x-mermaid": {
@@ -3435,6 +3453,15 @@ export const configSchema: ConfigSchema = {
       "type": "object",
       "unevaluatedProperties": false,
       "properties": {
+        "markdownAlwaysOn": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
+          "default": true,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Defaults to `true` (D927), matching v12 where mindmap labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+          }
+        },
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
           "x-mermaid": {
@@ -3700,6 +3727,15 @@ export const configSchema: ConfigSchema = {
       "type": "object",
       "unevaluatedProperties": false,
       "properties": {
+        "markdownAlwaysOn": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
+          "default": true,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Defaults to `true` (D927), matching v12 where kanban labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+          }
+        },
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
           "x-mermaid": {
@@ -4371,6 +4407,15 @@ export const configSchema: ConfigSchema = {
       "type": "object",
       "unevaluatedProperties": false,
       "properties": {
+        "markdownAlwaysOn": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
+          "default": true,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Defaults to `true` (D927), matching v12 where ER labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+          }
+        },
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
           "default": "default",
@@ -4561,6 +4606,15 @@ export const configSchema: ConfigSchema = {
       "type": "object",
       "unevaluatedProperties": false,
       "properties": {
+        "markdownAlwaysOn": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
+          "default": true,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Defaults to `true` (D927), matching v12 where state labels, transitions and notes were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
+          }
+        },
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
           "default": "default",
@@ -6393,14 +6447,18 @@ export const configSchema: ConfigSchema = {
               "type": "integer",
               "minimum": 0,
               "x-mermaid": {
-                "status": "pending"
+                "status": "honoured",
+                "since": "13.0.0",
+                "reason": "Draws each subgraph title at the top of its frame this many pixels lower, and grows the frame by as much above its contents (D936, mermaid-js/mermaid#9222). v12.4.1 moved only the title, which in v13's tighter frames would put it behind the first node. A title at the bottom (`groupTitlePosition: bottom-…`, or where `auto` puts it), the titles of a `swimlane` layout and text output do not move. A value that is not a number from 0 up to 10000 draws with 0, with one `FLOWCHART_CONFIG_IGNORED` warning."
               }
             },
             "bottom": {
               "type": "integer",
               "minimum": 0,
               "x-mermaid": {
-                "status": "pending"
+                "status": "ignored",
+                "since": "13.0.0",
+                "reason": "v12.4.1 accepted it and drew nothing differently, so v13 does the same (D936, mermaid-js/mermaid#9222)."
               }
             }
           },
@@ -6409,7 +6467,9 @@ export const configSchema: ConfigSchema = {
             "bottom": 0
           },
           "x-mermaid": {
-            "status": "pending"
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Flowchart reads `top` (D936); `bottom` has no effect, as in v12.4.1. A value that is not an object draws with 0, with one `FLOWCHART_CONFIG_IGNORED` warning."
           }
         },
         "groupTitlePosition": {

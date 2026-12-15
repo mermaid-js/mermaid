@@ -164,4 +164,16 @@ describe('xyChartLayoutViolations', () => {
       'plot 0, bar 1 does not run from the baseline to its value'
     );
   });
+
+  it('catches a line run outside the plot box (#9283)', () => {
+    const v = broken((l) => ({
+      ...l,
+      plots: l.plots.map((p) =>
+        p.kind === 'line'
+          ? { ...p, runs: [[{ x: l.plot.x, y: l.plot.y - 10 }, ...p.runs[0]!.slice(1)]] }
+          : p
+      ),
+    }));
+    expect(v).toContain('plot 1 runs outside the plot box');
+  });
 });

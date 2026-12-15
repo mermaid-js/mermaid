@@ -34,7 +34,7 @@ const groups = [
             target="_blank"
             rel="noopener noreferrer"
           >
-            <img :src="withSiteBase(avatarPath(member.github))" alt="" loading="lazy" />
+            <img :src="withSiteBase(avatarPath(member.github))" :alt="member.name" loading="lazy" />
             <span class="identity">
               <strong>{{ member.name }}</strong>
               <span v-if="group.id === 'emeritus-team'" class="handle">@{{ member.github }}</span>

@@ -34,23 +34,23 @@ The four CDN builds (`mermaid.esm*.mjs` and `mermaid*.js`) render `.mermaid` ele
 
 ## Using `@mermaid-js/mermaid-base`
 
-`@mermaid-js/mermaid-base` has no default singleton and runs nothing on page load. Pass diagram plugins eagerly or as lazy `() => import(…)` loaders keyed by **`FirstPartyDiagramId`**. To enable `{ format: 'ascii' }`, attach each diagram's `/ascii` export:
+`@mermaid-js/mermaid-base` exposes the same API as `mermaid` (a default `mermaid` instance, the named methods and `createMermaid()`), but bundles no diagram packages and runs nothing on page load. Register the diagrams you install with `mermaid.registerPlugins()`, as eager plugin objects or lazy `{ id, loader }` entries. To enable `{ format: 'ascii' }`, attach each diagram's `/ascii` export:
 
 ```js
-import { createMermaid } from '@mermaid-js/mermaid-base';
+import mermaid from '@mermaid-js/mermaid-base';
 import { flowchart } from '@mermaid-js/diagram-flowchart';
 import { ascii as flowchartAscii } from '@mermaid-js/diagram-flowchart/ascii';
 
-const mermaid = createMermaid({
-  diagrams: {
-    flowchart: { ...flowchart, ascii: flowchartAscii }, // eager SVG + ASCII
-    sequence: () => import('@mermaid-js/diagram-sequence'), // lazy SVG chunk
-  },
-});
+await mermaid.registerPlugins([
+  { ...flowchart, ascii: flowchartAscii }, // eager SVG + ASCII
+  { id: 'sequence', loader: () => import('@mermaid-js/diagram-sequence') }, // lazy SVG chunk
+]);
 ```
 
-::: info `FirstPartyDiagramId` keys vs. named exports
-Object keys in `diagrams` must match each plugin's `id`: `@mermaid-js/diagram-class` exports `{ classDiagram }` under id **`class`**, and `@mermaid-js/diagram-quadrant` exports `{ quadrant }` under id **`quadrantChart`**.
+Every first-party diagram type is still detected; rendering one that was not registered rejects with `MermaidError` (`code: 'UNSUPPORTED_DIAGRAM'`). If you already install `mermaid`, `mermaid/slim` exposes the same API as `@mermaid-js/mermaid-base`.
+
+::: info Lazy entry ids vs. named exports
+A lazy entry's `id` must match the plugin's `id`: `@mermaid-js/diagram-class` exports `{ classDiagram }` under id **`class`**, and `@mermaid-js/diagram-quadrant` exports `{ quadrant }` under id **`quadrantChart`**.
 :::
 
 ## Using `@mermaid-js/mermaid-max`

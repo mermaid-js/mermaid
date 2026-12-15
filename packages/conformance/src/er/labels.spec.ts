@@ -1,5 +1,6 @@
-// ER labels through the public render (#1368): Markdown only in a markdown string, every
-// label as markdown with `markdownAlwaysOn`, and one MARKDOWN_NOT_READ warning per render.
+// ER labels through the public render (#1368, D927): ER defaults `markdownAlwaysOn` to `true`,
+// so every label is read as markdown with no warning; setting `markdownAlwaysOn: false`
+// (globally or in `er`) restores plain mode with one MARKDOWN_NOT_READ warning per render.
 import { describe, expect, it } from 'vitest';
 import { createMermaid, type MermaidConfig } from 'mermaid';
 import { parseSvg, type SvgView } from '../svg-tree.ts';
@@ -25,10 +26,15 @@ const PLAIN = diagram((k) => `"${k} **bold** _ital_"`);
 const MARKDOWN = diagram((k) => `"\`${k} **bold** _ital_\`"`);
 const CELLS = 'erDiagram\n  E {\n    **cellType** _cellName_\n  }\n';
 
-/** The setting, globally and through the ER section. */
+/** The setting on (including ER's default, D927) and off, globally and through the ER section. */
 const ALWAYS: Record<string, MermaidConfig> = {
+  default: {},
   global: { markdownAlwaysOn: true },
   er: { er: { markdownAlwaysOn: true } },
+};
+const OFF: Record<string, MermaidConfig> = {
+  global: { markdownAlwaysOn: false },
+  er: { er: { markdownAlwaysOn: false } },
 };
 
 const render = (source: string, config: MermaidConfig = {}) => {
@@ -68,14 +74,17 @@ const notRead = (warnings: readonly { code: string }[]) =>
   warnings.filter((w) => w.code === MARKDOWN_NOT_READ);
 
 describe('ER labels through render()', () => {
-  it('gives one MARKDOWN_NOT_READ for a diagram with several plain markdown labels', async () => {
-    const { svg, warnings } = await render(PLAIN);
-    expect(notRead(warnings)).toHaveLength(1);
-    for (const kind of KINDS) expect(drawnTexts(svg)).toContain(`${kind} **bold** _ital_`);
-  });
+  it.each(Object.entries(OFF))(
+    'gives one MARKDOWN_NOT_READ for plain markdown labels when markdownAlwaysOn is false (%s)',
+    async (_, off) => {
+      const { svg, warnings } = await render(PLAIN, off);
+      expect(notRead(warnings)).toHaveLength(1);
+      for (const kind of KINDS) expect(drawnTexts(svg)).toContain(`${kind} **bold** _ital_`);
+    }
+  );
 
   it('reads markdown strings without their backticks, and gives no warning', async () => {
-    for (const config of [{}, ...Object.values(ALWAYS)]) {
+    for (const config of [...Object.values(ALWAYS), ...Object.values(OFF)]) {
       const { svg, warnings } = await render(MARKDOWN, config);
       expect(notRead(warnings)).toEqual([]);
       expect(drawnTexts(svg)).not.toMatch(/`|\*\*/);
@@ -83,9 +92,12 @@ describe('ER labels through render()', () => {
     }
   });
 
-  it('gives the text output what the SVG draws, and one warning', async () => {
+  it('gives the text output what the SVG draws, and one warning when markdownAlwaysOn is false', async () => {
     const m = createMermaid();
-    const plain = await m.render('x', PLAIN, { format: 'ascii' });
+    const plain = await m.render('x', PLAIN, {
+      format: 'ascii',
+      config: { markdownAlwaysOn: false },
+    });
     expect(notRead(plain.warnings)).toHaveLength(1);
     expect(plain.text).toContain('alias **bold** _ital_');
     const marked = await m.render('x', MARKDOWN, { format: 'ascii' });
@@ -111,9 +123,9 @@ describe.each(Object.entries(ALWAYS))('ER labels with markdownAlwaysOn (%s)', (_
     expect(italicTexts(tree)).toEqual(['cellName']);
   });
 
-  it('draws tags and a written \\n as the default mode does', async () => {
+  it('draws tags and a written \\n as plain mode does', async () => {
     const src = 'erDiagram\n  E ||--o{ F : "r <b>b</b><br>one\\ntwo"\n';
-    expect((await render(src, on)).svg).toBe((await render(src)).svg);
+    expect((await render(src, on)).svg).toBe((await render(src, OFF.global)).svg);
   });
 
   it('gives the text output what the SVG draws', async () => {

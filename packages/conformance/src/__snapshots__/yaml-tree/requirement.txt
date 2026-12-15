@@ -109,7 +109,7 @@ e2e/diagrams/requirement/nightly-check/edge-labels-correctly-when-flowchart-html
 e2e/diagrams/requirement/nightly-check/edge-labels-correctly-when-flowchart-htmllabels-is-false-elk-layout.mmd 1 7049edcff3fe2b38
 e2e/diagrams/requirement/nightly-check/edge-labels-correctly-when-flowchart-htmllabels-is-false-handdrawn-look.mmd 1 c2baafd6221ed949
 e2e/diagrams/requirement/nightly-check/html-dropped-title.mmd 1 08d282c7b5f8f229
-e2e/diagrams/requirement/nightly-check/label-syntax-compat.mmd 1 7e7a9ef1b51f831c
+e2e/diagrams/requirement/nightly-check/label-syntax-compat.mmd 1 bfd6ddc2d229ac66
 e2e/diagrams/requirement/nightly-check/label-syntax.mmd 1 3289543766399776
 e2e/diagrams/requirement/nightly-check/layout-tala.mmd 1 a9b8d43efa904554
 e2e/diagrams/requirement/nightly-check/monospace-font-family-issue-759.mmd 1 3de22da6bb3fcbe8

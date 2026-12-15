@@ -54,7 +54,8 @@ describe('block diagrams through the public API (#558)', () => {
   });
 
   it('renders through mermaid/slim, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [block] });
+    const slim = createSlim();
+    await slim.registerPlugins([block]);
     expect((await slim.render('b2', TEXT)).svg).toBe(
       (await createMermaid().render('b2', TEXT)).svg
     );

@@ -51,7 +51,8 @@ describe('sankey diagrams through the public API (#503)', () => {
   });
 
   it('renders through mermaid/slim with the plugin passed in, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [sankey] });
+    const slim = createSlim();
+    await slim.registerPlugins([sankey]);
     expect((await slim.render('s2', TEXT)).svg).toBe(
       (await createMermaid().render('s2', TEXT)).svg
     );

@@ -269,8 +269,6 @@
     "private-type-leak:packages/mermaid-base/src/block-pass.ts:DrawBlocks:Into",
     "private-type-leak:packages/mermaid-base/src/block-pass.ts:HostAt:Place",
     "private-type-leak:packages/mermaid-base/src/block-pass.ts:LazyBlocks:Mounting",
-    "private-type-leak:packages/mermaid-base/src/registry.ts:FirstPartyEntry:AnyAsciiHook",
-    "private-type-leak:packages/mermaid-base/src/registry.ts:Registry:AnyAsciiHook",
     "private-type-leak:packages/plugin-interactions/src/menus.ts:menus:MenuState",
     "private-type-leak:tools/gen-config/src/registry.ts:ManifestSource:Exports",
     "private-type-leak:tools/release/src/licenses.ts:UPSTREAMS:Upstream",

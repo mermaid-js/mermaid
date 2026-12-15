@@ -28,7 +28,7 @@ const enlarged = ref(false);
         :aria-label="`${username} on GitHub`"
         :title="`@${username}`"
       >
-        <img loading="lazy" :src="withSiteBase(avatar)" width="40" height="40" alt="" />
+        <img loading="lazy" :src="withSiteBase(avatar)" width="40" height="40" :alt="`@${username}`" />
       </a>
     </div>
   </div>

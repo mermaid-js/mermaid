@@ -68,7 +68,8 @@ describe('agentflow diagrams through the public API (#550)', () => {
   });
 
   it('renders through mermaid/slim, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [agentflow] });
+    const slim = createSlim();
+    await slim.registerPlugins([agentflow]);
     expect((await slim.render('a2', TEXT)).svg).toBe(
       (await createMermaid().render('a2', TEXT)).svg
     );
