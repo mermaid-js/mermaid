@@ -81,6 +81,7 @@ describe('workspace layout (DESIGN §2)', () => {
         './text',
         './text/font-tables',
         './text/markdown-warning',
+        './text/runtime',
         './text/tags-only',
         './theme',
         './timing',

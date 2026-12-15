@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertInert, streamWriter, styleText } from '../svg/index.ts';
+import { assertInert, checkStyle, streamWriter, styleText } from '../svg/index.ts';
 import {
   createTheme,
   loadTheme,
@@ -42,6 +42,33 @@ describe('createTheme: CSS variables (R-THEME-2, -4)', () => {
     // color-mix(in srgb, #fff 85%, black) = rgb(216.75 …), written #d9d9d9
     expect(t.color('nodeBorder')).toBe('#d9d9d9');
     expect(t.color('mainBkg')).toBe('#ffffff');
+  });
+
+  it('checks a theme font like the same font-family declaration', () => {
+    const fallback = createTheme(base, { cssVariables: false }).font();
+    for (const given of [
+      '  "Open Sans", serif !IMPORTANT ',
+      '游ゴシック, sans-serif',
+      'A'.repeat(200),
+      'A'.repeat(201),
+      'x; color:red',
+      'url(example)',
+      'x\u0000y',
+      '!important',
+    ]) {
+      const expected = checkStyle(['font-family:' + given]).text['font-family'];
+      const warnings: ThemeWarning[] = [];
+      const theme = createTheme(base, {
+        cssVariables: false,
+        themeVariables: { fontFamily: given },
+        warn: (warning) => warnings.push(warning),
+      });
+      expect(theme.font(), given).toBe(expected ?? fallback);
+      expect(
+        warnings.map((w) => w.code),
+        given
+      ).toEqual(expected ? [] : ['THEME_VARIABLE_DROPPED']);
+    }
   });
 
   it('drops unsafe theme variables with a warning and ignores unknown ones', () => {

@@ -128,6 +128,11 @@
       "types": "./dist/text/markdown-warning.d.ts",
       "default": "./dist/text/markdown-warning.js"
     },
+    "./text/runtime": {
+      "mermaid-source": "./src/text/runtime.ts",
+      "types": "./dist/text/runtime.d.ts",
+      "default": "./dist/text/runtime.js"
+    },
     "./text/tags-only": {
       "mermaid-source": "./src/text/tags-only.ts",
       "types": "./dist/text/tags-only.d.ts",
@@ -222,6 +227,9 @@
       ],
       "text/markdown-warning": [
         "./dist/text/markdown-warning.d.ts"
+      ],
+      "text/runtime": [
+        "./dist/text/runtime.d.ts"
       ],
       "text/tags-only": [
         "./dist/text/tags-only.d.ts"

@@ -31,10 +31,8 @@ import { chunkOf, closureSize, flowchartClosureSize } from './size-budget.ts';
  */
 const ROW_ALLOWANCE = 64;
 /**
- * Loaded growth for a stub that imports only `@mermaid-js/core/parser-kit`, gzip bytes. Since
- * #1066 every parser that loads the lazy parser-kit modules also loads
- * `shared/parser/support.ts`, so esbuild ships them in one chunk; the stub splits it again
- * (measured 215 B).
+ * Loaded growth for a stub that imports only `@mermaid-js/core/parser-kit`, gzip bytes. The stub
+ * can split modules otherwise shared by the first-party parsers into a separate chunk.
  */
 const PARSER_KIT_LOADED_ALLOWANCE = 240;
 
@@ -49,6 +47,8 @@ const STUBS = {
   'svg and text, no layout': new URL('./__fixtures__/stub-diagram/svg-text.ts', import.meta.url),
   'svg only': new URL('./__fixtures__/stub-diagram/svg.ts', import.meta.url),
   'text only': new URL('./__fixtures__/stub-diagram/text.ts', import.meta.url),
+  // Without D313 this separates line hops from the registry in the initial closure.
+  'line hops only': new URL('./__fixtures__/stub-diagram/hops.ts', import.meta.url),
   'layout only': new URL('./__fixtures__/stub-diagram/layout.ts', import.meta.url),
   'parser-kit only': new URL('./__fixtures__/stub-diagram/parser.ts', import.meta.url),
   'a theme table': new URL('./__fixtures__/stub-diagram/themed.ts', import.meta.url),

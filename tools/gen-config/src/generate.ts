@@ -164,6 +164,47 @@ function coreDefaults(root: RootSchema): Record<string, unknown> {
 
 // ---------------------------------------------------------------------------- key tree
 
+// C4 repeats the same font and colour keys for every shape. Pack only complete, consecutive
+// groups with identical leaf values. Other keys retain their literal representation.
+const KEY_SUFFIXES = [
+  ['FontSize', 'FontFamily', 'FontWeight'],
+  ['_bg_color', '_border_color'],
+  ['Font'],
+] as const;
+
+function keyProperties(entries: readonly [string, string][]): string[] {
+  const parts: string[] = [];
+  for (let i = 0; i < entries.length; ) {
+    const [key, value] = entries[i]!;
+    const suffixes = KEY_SUFFIXES.find(([first]) => key.endsWith(first));
+    if (suffixes && (value === '0' || value === '"open"')) {
+      const prefixes: string[] = [];
+      let j = i;
+      while (j < entries.length) {
+        const prefix = entries[j]![0].slice(0, -suffixes[0].length);
+        if (!/^\w+$/.test(prefix)) break;
+        if (
+          !suffixes.every(
+            (suffix, k) => entries[j + k]?.[0] === prefix + suffix && entries[j + k]?.[1] === value
+          )
+        )
+          break;
+        prefixes.push(prefix);
+        j += suffixes.length;
+      }
+      // A call and its suffix list cost more than a short run of literal keys.
+      if (prefixes.length >= 8) {
+        parts.push(`...keySeries('${prefixes.join(' ')}', ${JSON.stringify(suffixes)}, ${value})`);
+        i = j;
+        continue;
+      }
+    }
+    parts.push(`${JSON.stringify(key)}: ${value}`);
+    i++;
+  }
+  return parts;
+}
+
 /** `0` = a known leaf, `'open'` = an object whose keys are free (themeVariables, dictionaries). */
 function keyTreeSource(root: RootSchema): string {
   const defs = new Map<string, string>(); // def name -> emitted const source
@@ -204,12 +245,14 @@ function keyTreeSource(root: RootSchema): string {
       parts.push(`...${emitDef(name)}`);
       for (const [key, value] of entries.get(name) ?? []) own.set(key, value);
     }
+    const properties: [string, string][] = [];
     for (const [key, child] of Object.entries(node.properties ?? {})) {
       const value = tree(child);
       if (own.get(key) === value) continue;
       own.set(key, value);
-      parts.push(`${JSON.stringify(key)}: ${value}`);
+      properties.push([key, value]);
     }
+    parts.push(...keyProperties(properties));
     return `{ ${parts.join(', ')} }`;
   };
 
@@ -250,7 +293,7 @@ function keyTreeSource(root: RootSchema): string {
   const rootTree = objectTree(root);
   const lines = [
     BANNER,
-    "import type { KeyNote, KeyTree } from '../keys.ts';",
+    "import { keySeries, type KeyNote, type KeyTree } from '../keys.ts';",
     '',
     ...order.map((name) => `const ${constName(name)}: KeyTree = ${defs.get(name)};`),
     '',

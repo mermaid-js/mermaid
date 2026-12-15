@@ -18,8 +18,8 @@
  * still follows them when it assigns chunks, so every lazy entry reaches every shared module and
  * they all land in one chunk, whichever diagrams exist and whatever they import.
  *
- * The anchors only point at modules the `mermaid` entry already loads statically, so no code
- * moves into or out of core, and no lazy chunk imports anything that core has not loaded.
+ * Core's anchors only point at modules the entry already loads. Diagram helpers have a separate
+ * set of anchors within the lazy entries. Neither set moves code into or out of core.
  *
  * Node only, like the rest of the bench: never part of a published module.
  */
@@ -73,6 +73,40 @@ function staticInputs(meta: Metafile, roots: readonly string[]): string[] {
 }
 
 /**
+ * All first-party diagrams parse and draw labels. Without a common set of imports, their
+ * parser kit, SVG and text helpers split into several files because an ASCII entry or a
+ * drawing part uses only some of them. Keep these helpers together after the first diagram
+ * loads. Only use modules this group already reaches, so the CDN language entries share
+ * parser helpers without taking any drawing code (R-LANG-8).
+ */
+const DIAGRAM_HELPERS = new Set([
+  'core/src/parser-kit/index.ts',
+  'shared/src/parser/support.ts',
+  'shared/src/parser/drop.ts',
+  'core/src/svg/index.ts',
+  'core/src/text/index.ts',
+  'core/src/text/markdown-warning.ts',
+]);
+
+function anchorGroup(
+  meta: Metafile,
+  workingDir: string,
+  roots: readonly string[],
+  core: readonly string[],
+  reached: readonly string[],
+  anchored: Map<string, readonly string[]>
+): void {
+  // The bench builds from the checkout root and the CDN from packages/.
+  const helpers = new Set(reached.filter((i) => DIAGRAM_HELPERS.has(i.replace(/^packages\//, ''))));
+  const diagram = [...core, ...Array.from(helpers, (i) => realOf(workingDir, i))];
+  for (const root of roots) {
+    const draws = helpers.size > 0 && staticInputs(meta, [root]).some((i) => helpers.has(i));
+    const anchors = draws ? diagram : core;
+    if (anchors.length > 0) anchored.set(realOf(workingDir, root), anchors);
+  }
+}
+
+/**
  * The plan for the second pass, from the first pass's metafile. `entry` is the main entry
  * (`src/cdn.ts`, `src/index.ts`); `workingDir` is esbuild's `absWorkingDir`, which metafile paths
  * are relative to. `groups` are the other entries, in groups that load alike: each entry of a
@@ -122,9 +156,9 @@ export function stableCorePlan(
       if (input === undefined) throw new Error(`stable chunks: ${f} is not in the build`);
       return input;
     });
-    const reached = staticInputs(meta, roots).filter((i) => shared.has(i));
-    const anchors = inOrder(reached).map((i) => realOf(workingDir, i));
-    if (anchors.length > 0) for (const r of roots) anchored.set(realOf(workingDir, r), anchors);
+    const reached = staticInputs(meta, roots);
+    const anchors = inOrder(reached.filter((i) => shared.has(i))).map((i) => realOf(workingDir, i));
+    anchorGroup(meta, workingDir, roots, anchors, reached, anchored);
   }
   return {
     shared: order.map((i) => realOf(workingDir, i)),

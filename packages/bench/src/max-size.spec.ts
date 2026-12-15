@@ -19,6 +19,7 @@ import type { ClosureSize } from './size-budget.ts';
 import {
   checkBudget,
   chunkOf,
+  flowchartClosureSize,
   measureMaxSize,
   measureStaticClosure,
   readMaxSizeBudget,
@@ -75,6 +76,29 @@ describe('mermaid-max entry size budget (D911, mermaid-js/mermaid-v13#1720)', ()
       const lazyChunk = chunkOf(max.bundle, engineEntry);
       expect(lazyChunk, `${engineEntry} must have a lazy chunk`).toBeDefined();
       expect(closurePaths).not.toContain(lazyChunk);
+    }
+  });
+
+  it('loads diagram parsers and styling with flowchart, outside both CDN entries', () => {
+    for (const entry of [core, max]) {
+      const initial = staticClosureInputs(entry);
+      expect(initial).not.toContain('packages/core/src/theme/specs/classic-geometry.ts');
+      const { bundle } = entry;
+      const loaded = staticClosureInputs({ bundle, size: flowchartClosureSize(bundle) });
+      for (const name of [
+        'text/label',
+        'text/image-label',
+        'text/link-label',
+        'text/font-size',
+        'svg/declarations',
+        'svg/url',
+        'parser-kit/unicode-table',
+        'parser-kit/expected',
+      ]) {
+        const path = `packages/core/src/${name}.ts`;
+        expect(initial).not.toContain(path);
+        expect(loaded).toContain(path);
+      }
     }
   });
 
