@@ -1,6 +1,6 @@
 import { translate, writeFragment } from '@mermaid-js/core/svg';
-import { PARTICIPANT_EMOJI_WIDTH } from '../layout/core-participant.ts';
-import type { ParticipantSymbolScene } from '../render/symbols.ts';
+import { PARTICIPANT_EMOJI_WIDTH } from '../../layout/core-participant.ts';
+import type { ParticipantSymbolScene } from '../symbols.ts';
 import { defaultBrandIcon, drawDefaultBrandIcon } from './brand-vector.ts';
 import { artworkGlyph } from './artwork.ts';
 import { glyphBandHeight } from './participants.ts';

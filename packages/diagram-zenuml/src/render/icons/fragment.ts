@@ -1,6 +1,6 @@
 import { checkedPathData } from '@mermaid-js/core/svg/glyph';
 import { checkStyle, type Paint, type SvgWriter } from '@mermaid-js/core/svg';
-import type { ZenumlFragmentKind } from '../model.ts';
+import type { ZenumlFragmentKind } from '../../model.ts';
 
 // Geometry from ZenUML Core's SVG fragment icons (MIT, see THIRD_PARTY_NOTICES).
 const ICONS = {

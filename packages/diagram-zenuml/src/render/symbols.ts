@@ -8,13 +8,13 @@ import { parseColor } from '@mermaid-js/core/theme';
 import { checkStyle, checkCssColor, translate, type SvgWriter } from '@mermaid-js/core/svg';
 import { GLYPH_KINDS, type ParticipantLayout, type ZenumlMetrics } from '../layout/index.ts';
 import { resolveAuthorColor, type ZenumlPaints } from './paint.ts';
-import { drawHostIcon, participantIconOrigin } from '../icons/host.ts';
+import { drawHostIcon, participantIconOrigin } from './icons/host.ts';
 import {
   drawParticipantBox,
   glyphBandHeight,
   SHAPE_DRAWERS,
   STACK_OFFSET,
-} from '../icons/participants.ts';
+} from './icons/participants.ts';
 
 export interface ParticipantSymbolScene {
   readonly w: SvgWriter;

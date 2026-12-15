@@ -2,7 +2,7 @@ import { drawCoreText } from './core-text.ts';
 import { checkColor, SMALL_CAPS_STYLE, type SvgWriter } from '@mermaid-js/core/svg';
 import { resolveEmoji } from '../emoji.ts';
 import type { FragmentLayout, FragmentSectionLayout } from '../layout/types.ts';
-import { drawFragmentIcon } from '../icons/fragment.ts';
+import { drawFragmentIcon } from './icons/fragment.ts';
 import type { ZenumlPaints } from './paint.ts';
 
 import {

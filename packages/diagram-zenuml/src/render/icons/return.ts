@@ -1,6 +1,6 @@
 import { checkedPathData, iconScale } from '@mermaid-js/core/svg/glyph';
 // Derived from ZenUML Core src/svg/components/return.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
+// Copyright (c) 2022 Peng Xiao. MIT license, see ../../../THIRD_PARTY_NOTICES.
 import {
   transforms,
   translate,

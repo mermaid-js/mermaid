@@ -115,11 +115,7 @@ flowchart LR
 
   expect(errors).toEqual([]);
   for (const url of scripts) expect(url.startsWith(`${s.cdn.origin}/`), url).toBe(true);
-  const allowed = new Set([
-    '/mermaid-max.esm.min.mjs',
-    '/chunks/mermaid-base-dom-runtime.mjs',
-    '/chunks/diagram-flowchart.mjs',
-  ]);
+  const allowed = new Set(['/mermaid-max.esm.min.mjs', '/chunks/diagram-flowchart.mjs']);
   const unexpected = fromCdn.all.filter(
     (p) => !allowed.has(p) && !/^\/chunks\/chunk-[A-Za-z0-9_-]+\.mjs$/.test(p)
   );

@@ -3,7 +3,7 @@
  * Measures participant labels, stereotypes, badges, group labels, and message labels upfront
  * so adjacent columns expand cleanly to avoid overlapping labels (especially in `cell` mode).
  */
-import { reservesCoreIconSlot } from '../icons/reserved.ts';
+import { reservesCoreIconSlot } from '../render/icons/reserved.ts';
 import {
   coreParticipantSlot,
   coreParticipantWidth,

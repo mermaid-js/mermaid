@@ -1,7 +1,7 @@
 import { checkedPathData } from '@mermaid-js/core/svg/glyph';
 import { translate, type Attrs, type PathData, type SvgWriter } from '@mermaid-js/core/svg';
-import type { ZenumlParticipantKind } from '../model.ts';
-import type { ParticipantSymbolScene } from '../render/symbols.ts';
+import type { ZenumlParticipantKind } from '../../model.ts';
+import type { ParticipantSymbolScene } from '../symbols.ts';
 import { drawCoreRobustnessIcon } from './robustness.ts';
 
 const FIGURE_STROKE = 1;

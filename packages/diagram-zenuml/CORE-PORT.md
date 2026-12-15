@@ -2,7 +2,7 @@
 
 The native handwritten parser and its AST are the product input. The files
 listed in CORE-SOURCE-PROVENANCE.json were the source for the geometry and
-drawing adaptations in `layout/core-*.ts`, `render/core-*.ts`, and `src/icons/`. The source
+drawing adaptations in `layout/core-*.ts`, `render/core-*.ts`, and `src/render/icons/`. The source
 revision and file hashes identify the upstream inputs. Functions take Mermaid
 measurements and native records, use its resolved theme, and emit SVG through
 the typed writer. No ANTLR runtime, external diagram, third-party artwork,
