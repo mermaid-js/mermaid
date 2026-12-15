@@ -346,8 +346,12 @@ export function createBase(
         applySlot(k.registry.entries, rows, fill);
         filled.add(fill.id);
         const pending = k.registry.reset(fill.id);
-        if (pending) eagerLoads.push(() => pending);
-        else if (!('eager' in fill) && !lazyLoad) eagerLoads.push(() => k.registry.load(fill.id));
+        if (pending) {
+          // reset already started the import. Observe all failures even if an earlier load
+          // rejects before this one is awaited in registration order.
+          pending.catch(() => undefined);
+          eagerLoads.push(() => pending);
+        } else if (!('eager' in fill) && !lazyLoad) eagerLoads.push(() => k.registry.load(fill.id));
       }
       for (const load of eagerLoads) await load();
       if (rest.length > 0) {

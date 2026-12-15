@@ -1,11 +1,13 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DiagramPlugin } from '@mermaid-js/core';
+import { cellLayout } from '@mermaid-js/core/internal/cell-layout';
 import { hasAuthoredDiagramOption } from '@mermaid-js/core/ascii';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import mermaid, { createMermaid, MermaidError } from './index.ts';
 import * as baseExports from './index.ts';
+import { addDiscovered } from './discovery.ts';
 import { VERSION } from './version.ts';
 
 const FLOW = 'flowchart LR\n  A[Start] --> B(End)\n';
@@ -51,6 +53,39 @@ function fakeDiagram(
       : {}),
   };
 }
+
+it('keeps the previous diagram and skips discovery if the graph engine fails to load', async () => {
+  const m = createMermaid();
+  await m.registerPlugins([fakeDiagram('flowchart')]);
+  const graph = (id: string) => ({ ...fakeDiagram(id), layoutKind: 'graph' as const });
+  vi.doMock('./layered.ts', () => {
+    throw new Error('unavailable engine');
+  });
+  try {
+    await expect(m.registerPlugins([graph('flowchart')], { replace: true })).rejects.toThrow();
+    expect(m.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
+    const warnings = await addDiscovered(m, [
+      { kind: 'plugin', package: 'external', plugin: graph('external') },
+    ]);
+    expect(warnings).toMatchObject([{ code: 'PLUGIN_SKIPPED', package: 'external' }]);
+    expect(() => m.detectType('unknown text')).toThrow();
+  } finally {
+    vi.doUnmock('./layered.ts');
+  }
+});
+
+it('handles every eager import failure and reports the first one in registration order', async () => {
+  const m = createMermaid();
+  const failed = (id: string) => ({
+    ...fakeDiagram(id, { ascii: true }),
+    [cellLayout]: async () => {
+      throw new Error(`unavailable ${id}`);
+    },
+  });
+  await expect(m.registerPlugins([failed('flowchart'), failed('er')])).rejects.toThrow(
+    'unavailable flowchart'
+  );
+});
 
 async function rejection(p: Promise<unknown>): Promise<MermaidError> {
   try {

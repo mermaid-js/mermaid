@@ -591,7 +591,7 @@ export class Registry {
     if (!pending) {
       const owner = this.#entryFor(id);
       pending = entry.load().then(async (p) => {
-        if (this.#needsLayered(p)) this.#layered = (await import('./layered.ts')).layered;
+        if (this.#needsLayered(p)) await this.#loadLayered();
         // A registration while this loaded may have replaced the entry.
         if (this.#entryFor(id) === owner) this.#plugins.set(id, p);
         return p;
@@ -642,6 +642,10 @@ export class Registry {
     return plugin.layoutKind === 'graph' && !plugin[builtinLayered] && !this.#layered;
   }
 
+  async #loadLayered(): Promise<void> {
+    this.#layered = (await import('./layered.ts')).layered;
+  }
+
   /** The built-in engine for a loaded graph, even if a loader took over its name (D179). */
   layered(plugin: AnyPlugin): LayoutEngine {
     return plugin[builtinLayered] ?? this.#layered!;
@@ -662,7 +666,7 @@ export class Registry {
   }
 
   /** Checks one `registerPlugins` input; loads an extension's entry (its activation). */
-  async #resolve(def: MermaidPlugin): Promise<Resolved> {
+  async #resolve(def: MermaidPlugin, replace = false): Promise<Resolved> {
     const kind = kindOf(def);
     if (kind === 'extension') return { extension: checkExtension(def) };
     if (kind === 'layout') {
@@ -670,8 +674,17 @@ export class Registry {
       return { layouts: [def as LayoutLoader] };
     }
     if (kind !== 'manifest') {
-      const isPlugin = kind === 'plugin';
-      return { diagram: diagramEntry(def as AnyPlugin | LazyDiagram, isPlugin) };
+      const diagram = diagramEntry(def as AnyPlugin | LazyDiagram, kind === 'plugin');
+      // Resolve before publishing a detector or displacing a working diagram. Reserved names
+      // fail registration without fetching anything unless replacement was requested (D166).
+      if (
+        diagram.eager &&
+        (replace || !this.#firstPartyNames.has(diagram.id!)) &&
+        this.#needsLayered(diagram.eager)
+      ) {
+        await this.#loadLayered();
+      }
+      return { diagram };
     }
     const manifestDef = def as ManifestPlugin;
     const manifest = readManifest(manifestDef.manifest);
@@ -711,7 +724,7 @@ export class Registry {
     const flat: MermaidPlugin[] = defs.flat();
     if (diagramsOnly) refuseNonDiagrams(flat);
     for (const def of flat) {
-      const r = await this.#resolve(def);
+      const r = await this.#resolve(def, replace);
       if ('layouts' in r) {
         this.registerLayouts(r.layouts);
         continue;

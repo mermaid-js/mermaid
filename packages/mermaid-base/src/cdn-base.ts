@@ -63,17 +63,14 @@ export function cdnUrl(path: string): string {
  * together so the browser need not download the diagram before discovering its layout engine.
  * A mirror may have different chunk hashes. Let its own entry resolve those imports (D163).
  */
-export async function importDiagram(
-  url: string,
-  dependencies: readonly string[]
-): Promise<unknown> {
+export function importDiagram(url: string, dependencies: readonly string[]): Promise<unknown> {
   const diagram: Promise<unknown> = import(url);
-  if (chosen && chosen.href !== fallback?.href) return diagram;
-  const [plugin] = await Promise.all([
-    diagram,
-    ...dependencies.map((path) => import(new URL(path, url).href)),
-  ]);
-  return plugin;
+  if (!chosen || chosen.href === fallback?.href) {
+    // A cached entry may list old hashes after a deploy. Only the diagram's own imports can
+    // determine success. A failure to load one of its actual dependencies still rejects it.
+    for (const path of dependencies) void import(new URL(path, url).href).catch(() => undefined);
+  }
+  return diagram;
 }
 
 /**
