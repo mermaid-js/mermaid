@@ -48,6 +48,20 @@ export function checkedPathData(value: string): PathData {
     cy = 0,
     command = '',
     last = '';
+  function curve(op: string, nextX: () => number, nextY: () => number): [number, number] {
+    const cubic = op === 'C' || op === 'S';
+    const explicit = op === 'C' || op === 'Q';
+    const reflect = cubic ? last === 'C' || last === 'S' : last === 'Q' || last === 'T';
+    const x1 = explicit ? nextX() : control(x, cx, reflect);
+    const y1 = explicit ? nextY() : control(y, cy, reflect);
+    cx = cubic ? nextX() : x1;
+    cy = cubic ? nextY() : y1;
+    const endX = nextX(),
+      endY = nextY();
+    if (cubic) path.curveTo(x1, y1, cx, cy, endX, endY);
+    else path.quadTo(cx, cy, endX, endY);
+    return [endX, endY];
+  }
   skip();
   while (i < value.length) {
     if (/[A-Za-z]/.test(value.charAt(i))) command = value.charAt(i++);
@@ -78,27 +92,11 @@ export function checkedPathData(value: string): PathData {
         path.lineTo(endX, endY);
         break;
       case 'C':
-      case 'S': {
-        const reflect = last === 'C' || last === 'S';
-        const x1 = op === 'C' ? nextX() : control(x, cx, reflect);
-        const y1 = op === 'C' ? nextY() : control(y, cy, reflect);
-        cx = nextX();
-        cy = nextY();
-        endX = nextX();
-        endY = nextY();
-        path.curveTo(x1, y1, cx, cy, endX, endY);
-        break;
-      }
+      case 'S':
       case 'Q':
-      case 'T': {
-        const reflect = last === 'Q' || last === 'T';
-        cx = op === 'Q' ? nextX() : control(x, cx, reflect);
-        cy = op === 'Q' ? nextY() : control(y, cy, reflect);
-        endX = nextX();
-        endY = nextY();
-        path.quadTo(cx, cy, endX, endY);
+      case 'T':
+        [endX, endY] = curve(op, nextX, nextY);
         break;
-      }
       case 'A': {
         const rx = read(),
           ry = read(),

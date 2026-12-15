@@ -90,6 +90,19 @@ function referencedIds(layout: ZenumlLayout): Set<string> {
   return referenced;
 }
 
+function omittedParticipants(model: ZenumlModel, aliases: ReadonlySet<string>): Set<string> {
+  const omitted = new Set(aliases);
+  for (const p of model.participants) {
+    if (p.createdBy && model.coreRecovery?.creationLabels[p.createdBy] !== undefined && !p.explicit)
+      omitted.add(p.id);
+  }
+  for (const stmt of collectStatements(model.statements)) {
+    if (stmt.kind === 'ref' && stmt.explicitLabel && stmt.participants[0])
+      omitted.add(stmt.participants[0]);
+  }
+  return omitted;
+}
+
 function checkParticipants(model: ZenumlModel, layout: ZenumlLayout, out: string[]): void {
   const svg = layout.units === 'px';
   const referenced = referencedIds(layout);
@@ -97,20 +110,7 @@ function checkParticipants(model: ZenumlModel, layout: ZenumlLayout, out: string
     model.hasImplicitStarter ||
     (svg && (model.participants.length === 0 || referenced.has(IMPLICIT_STARTER)));
   const aliases = undeclaredAliases(model);
-  const omitted = new Set<string>();
-  if (svg) {
-    for (const p of model.participants)
-      if (
-        p.createdBy &&
-        model.coreRecovery?.creationLabels[p.createdBy] !== undefined &&
-        !p.explicit
-      )
-        omitted.add(p.id);
-    for (const stmt of collectStatements(model.statements))
-      if (stmt.kind === 'ref' && stmt.explicitLabel && stmt.participants[0])
-        omitted.add(stmt.participants[0]);
-    for (const name of aliases) omitted.add(name);
-  }
+  const omitted = svg ? omittedParticipants(model, aliases) : new Set<string>();
   const expected = model.participants.filter(
     (p) => !omitted.has(p.id) || referenced.has(p.id) || (p.explicit && !aliases.has(p.id))
   );

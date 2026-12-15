@@ -73,6 +73,18 @@ function freezeCriticalGaps(path: readonly PathEntry[], gaps: Gap[]): void {
   }
 }
 
+function advanceGaps(gaps: Gap[], nextChange: number): boolean {
+  let advanced = false;
+  for (const gap of gaps) {
+    const next = gap.position + gap.velocity * nextChange;
+    if (next > gap.position) {
+      advanced = true;
+      gap.position = next;
+    }
+  }
+  return advanced;
+}
+
 /** Positions relative to the first participant's center. */
 export function solveSpanPositions(
   count: number,
@@ -92,15 +104,7 @@ export function solveSpanPositions(
     if (path.at(-1)!.velocity > 0) {
       freezeCriticalGaps(path, gaps);
     } else {
-      let advanced = false;
-      for (const gap of gaps) {
-        const next = gap.position + gap.velocity * nextChange;
-        if (next > gap.position) {
-          advanced = true;
-          gap.position = next;
-        }
-      }
-      if (!advanced) return path.map((entry) => entry.position);
+      if (!advanceGaps(gaps, nextChange)) return path.map((entry) => entry.position);
     }
   }
 }

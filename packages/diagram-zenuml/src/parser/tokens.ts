@@ -127,12 +127,12 @@ export function unmatchedClosingBraces(tokens: TokenStream, start: number): numb
       if (kind === T.RParen) parens--;
       continue;
     }
-    if (depth === 0 && (kind === T.Catch || kind === T.Finally)) closers.push(index);
-    if (kind === T.LBrace) depth++;
-    else if (kind === T.RBrace) {
-      if (depth === 0) closers.push(index);
-      else depth--;
+    if (depth === 0 && (kind === T.Catch || kind === T.Finally || kind === T.RBrace)) {
+      closers.push(index);
+      continue;
     }
+    if (kind === T.LBrace) depth++;
+    if (kind === T.RBrace) depth--;
   }
   return closers;
 }
