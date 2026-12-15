@@ -113,6 +113,44 @@ it('keeps a replacement when the earlier first-party load fails later', async ()
   await expect(m.registerPlugins([replacement])).rejects.toThrow(/replace: true/);
 });
 
+it('preserves explicit detector order while an earlier graph waits for its engine', async () => {
+  const m = createMermaid();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  vi.doMock('./layered.ts', async (original) => {
+    await gate;
+    return original();
+  });
+  try {
+    const first = m.registerPlugins([{ ...fakeDiagram('first'), layoutKind: 'graph' }]);
+    await m.registerPlugins([fakeDiagram('second')]);
+    expect(m.detectType('shared input')).toBe('second');
+    release();
+    await first;
+    expect(m.detectType('shared input')).toBe('first');
+  } finally {
+    release();
+    vi.doUnmock('./layered.ts');
+  }
+});
+
+it.each(['external', 'flowchart'])(
+  'keeps the newer registration of %s when a graph finishes late',
+  async (id) => {
+    const m = createMermaid();
+    const options = { replace: true };
+    const old = { ...fakeDiagram('old'), id, layoutKind: 'graph' as const };
+    const latest = { ...fakeDiagram('latest'), id };
+    await Promise.all([
+      m.registerPlugins([old], options),
+      m.registerPlugins([fakeDiagram('middle'), latest], options),
+    ]);
+    expect(m.renderSync(id === 'flowchart' ? FLOW : 'shared input').svg).toContain(
+      'class="fake-latest"'
+    );
+  }
+);
+
 it('keeps the previous diagram and skips discovery if the graph engine fails to load', async () => {
   const m = createMermaid();
   await m.registerPlugins([fakeDiagram('flowchart')]);

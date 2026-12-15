@@ -400,18 +400,18 @@ export class Registry {
   /** Every first-party id and v12 type, for the collision rules (D166). */
   readonly #firstPartyNames = new Set<string>();
   /** @internal Explicit `{ replace: true }` registrations, by the first-party id they take over; `slim.ts` checks it (D925). */
-  readonly replaced = new Map<string, Entry>();
+  readonly replaced = new Map<string, Entry & { seq: number }>();
   /** Discovered diagrams, in the order handed over; the first one with an id wins it. */
   #discovered: Found<Entry>[] = [];
-  /** Explicit diagrams, in call order. */
-  readonly #external: Entry[] = [];
+  /** Explicit diagrams keep their first position and the latest definition (D166, D588). */
+  readonly #external: (Entry & { seq: number; latest: number })[] = [];
   /** @internal Detection order, rebuilt after each registration; `slim.ts` clears it after linking replaced slots (D925). */
   order: Entry[] | undefined;
   /** Discovered extensions, in the order handed over. */
   #discoveredExtensions: Found<RegisteredExtension>[] = [];
   /** Every discovered (package, kind, id or name) seen so far, registered or not. */
   readonly #claimed = new Set<string>();
-  /** How many discovered entries were handed over so far: the next one's `seq`. */
+  /** The next registration sequence, reserved before loading explicit or discovered entries. */
   #handed = 0;
   /** Explicit extensions, in call order (a repeated id keeps its place). */
   readonly #explicitExtensions: RegisteredExtension[] = [];
@@ -709,6 +709,34 @@ export class Registry {
     else this.#explicitExtensions.push(checked);
   }
 
+  /** Publish only ready diagrams. Loads can finish in a different order from their calls. */
+  #publishDiagram(entry: Entry, seq: number, replace: boolean): boolean {
+    const id = entry.id!;
+    if (this.#firstPartyNames.has(id)) {
+      if (!replace)
+        throw new TypeError(
+          `"${id}" is a first-party diagram id or type; pass { replace: true } to replace it`
+        );
+      if ((this.replaced.get(id)?.seq ?? -1) > seq) return false;
+      this.replaced.set(id, { ...entry, seq });
+      return true;
+    }
+    const at = this.#external.findIndex((e) => e.id === id);
+    const old = this.#external[at];
+    if (old && old.latest > seq) {
+      // An earlier success can move the detector forward without replacing the newer plugin.
+      old.seq = Math.min(old.seq, seq);
+      this.#external.sort(bySeq);
+      this.order = undefined;
+      return false;
+    }
+    const next = { ...entry, seq: old?.seq ?? seq, latest: seq };
+    if (old) this.#external[at] = next;
+    else this.#external.push(next);
+    this.#external.sort(bySeq);
+    return true;
+  }
+
   /**
    * Explicit third-party diagrams, detected after every first-party and discovered type
    * (ADR-6, D166), in call order. A first-party id or v12 type throws `TypeError` unless
@@ -723,7 +751,9 @@ export class Registry {
   ): Promise<void> {
     const flat: MermaidPlugin[] = defs.flat();
     if (diagramsOnly) refuseNonDiagrams(flat);
-    for (const def of flat) {
+    const first = this.#handed;
+    this.#handed += flat.length;
+    for (const [i, def] of flat.entries()) {
       const r = await this.#resolve(def, replace);
       if ('layouts' in r) {
         this.registerLayouts(r.layouts);
@@ -734,18 +764,8 @@ export class Registry {
         continue;
       }
       const entry = r.diagram;
+      if (!this.#publishDiagram(entry, first + i, replace)) continue;
       const id = entry.id!;
-      if (this.#firstPartyNames.has(id)) {
-        if (!replace)
-          throw new TypeError(
-            `"${id}" is a first-party diagram id or type; pass { replace: true } to replace it`
-          );
-        this.replaced.set(id, entry);
-      } else {
-        const at = this.#external.findIndex((e) => e.id === id);
-        if (at >= 0) this.#external[at] = entry;
-        else this.#external.push(entry);
-      }
       const ready = this.reset(id);
       if (ready) await ready;
       if (!entry.eager && !lazyLoad) await this.load(id);
