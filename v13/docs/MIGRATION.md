@@ -268,7 +268,7 @@ default), and `stricter`.
 - **`stricter`** keeps relative link URLs only and drops absolute external links and external
   image URLs with a `URL_REFUSED` warning. Inline raster `data:image/*` sources (`png`, `jpeg`,
   `gif`, `webp`) remain allowed under `stricter`; `data:image/svg+xml` is always refused at every
-  level.
+  level. Not every plugin supports `stricter`: [HTML labels](#html-labels) do not.
 
 Legacy `antiscript` and `sandbox`, the retired alpha value `default`, and any unknown value
 resolve to `strict` with a `SECURITY_LEVEL` warning; there is no sandbox iframe mode and no HTML
@@ -995,7 +995,7 @@ classes works the same with the look on.
 | An edge label sits at the centre of its rank, midway between the two nodes, whatever arrowheads the edge has | A label sits midway along the line that shows, between the source and the base of the arrowhead: on an edge with one arrowhead it moves 3.5 px toward the end without one, under every curve and under ELK. With arrowheads at both ends or none (and every ER relationship) it stays midway between the nodes. The move is a constant, so it is exact for the classic themes' arrowheads, and the redux and neo labels sit 3.25 px nearer the head than midway. Text output is unchanged | D682, D154, #1148 |
 | dagre adds 25 px of rank spacing inside subgraphs | Not reproduced: subgraphs are slightly more compact | |
 | An unlabelled edge between a subgraph and one of its own nodes or nested subgraphs, drawn by dagre to a stand-in node | Laid out inside the subgraph from its border, where its flow starts (entering, below the title when that is the top) or ends (leaving). A labelled one runs down from the subgraph's top, its label in a band below the title | #405, #415, #198 |
-| A subgraph title centred at the top of its subgraph, run through by any edge that entered or left the subgraph there | Under `layered`, a title that a route runs through moves along its band to the nearest place 6 px clear of every route, inside the subgraph's padding (left side on a tie); a title no route runs through, or with no such place, stays put. Routes and sizes do not change. ELK moves the edge beside the title instead | D850, #675 |
+| A subgraph title centred at the top of its subgraph, run through by any edge that entered or left the subgraph there | Under `layered`, a title that a route runs through moves along its band to the nearest place 6 px clear of every route, inside the subgraph's padding (left side on a tie); when no such place exists it moves to the uncrossed centre with the most clearance between the merged route spans (within the 0.5 px slack `titleCrossings` allows). A title no route runs through, one already inside that slack, one whose subgraph padding leaves it no room, or one with no such centre stays put. Routes and sizes do not change. ELK moves the edge beside the title instead | D850, D917, #675, #9127 |
 
 Node positions differ from v12's dagre and ELK output; layouts are deterministic for the same
 input.
@@ -1198,9 +1198,9 @@ await mermaid.registerPlugins([htmlLabels]);
 | --- | --- | --- |
 | `htmlLabels` true by default in flowcharts, false in class diagrams | On for every type once the plugin is registered. `htmlLabels: false` turns it off, as do `flowchart.htmlLabels` and `class.htmlLabels`, whatever type is drawn; the plugin's own key is `html.labels` | D696 |
 | The svg string held the `<foreignObject>` labels | The svg string holds a placeholder for each label and no HTML, so it is still safe to insert with no sanitizer. `run()` and `mount()` swap the labels in. A page that inserts the string itself calls `result.bindFunctions(el)`, as v12 pages did for click callbacks, or `mountHtmlLabels(el)` for a stored string | D694, D697 |
-| Any HTML that DOMPurify's defaults let through, with `dompurifyConfig` to change them | A fixed list of text, ruby, section, list, table, link and image elements, sanitised by DOMPurify, which cannot be turned off or configured. Link `href` passes `checkUrl` (`linkSchemes`, relative-only under `stricter`) and image `src` passes `checkImageUrl` (`http`/`https` outside `stricter`, relative, and raster `data:image/*` for png, jpeg, gif and webp; `data:image/svg+xml` is always refused with `URL_REFUSED`). A `style` attribute loses declarations that position the element or load something (`url(…)`). Other HTML tags, and text shaped like one (`List<T>`), are shown as written; `<script>` and `<style>` are dropped with what they hold | D694, D854 |
+| Any HTML that DOMPurify's defaults let through, with `dompurifyConfig` to change them | A fixed list of text, ruby, section, list, table, link and image elements, sanitised by DOMPurify, which cannot be turned off or configured. Link `href` passes `checkUrl` (`linkSchemes`) and image `src` passes `checkImageUrl` (`http`/`https`, relative, and raster `data:image/*` for png, jpeg, gif and webp; `data:image/svg+xml` is always refused with `URL_REFUSED`). A `style` attribute loses declarations that position the element or name something to load (`url(…)`), which does not catch everything CSS can load (D939). Other HTML tags, and text shaped like one (`List<T>`), are shown as written; `<script>` and `<style>` are dropped with what they hold | D694, D854, D939 |
 | Text shaped like an allowed tag (`<table data>`) became that element with no warning | The same, and a label whose text becomes an element that draws nothing warns `HTML_LABEL_EMPTIED`. `#lt;` and `#gt;` show the brackets as text | #8989 |
-| `securityLevel` decided what HTML a label kept | The plugin's list decides it, at every level. `stricter` limits links and image sources to relative ones (plus raster `data:image/*` images), as it does for core's links | D694, D854 |
+| `securityLevel` decided what HTML a label kept | The plugin's list decides it. The plugin does not support `stricter`: labels are SVG text, with an `HTML_LABELS_STRICTER` warning | D694, D939 |
 | v12 always ran with a DOM | Browser only. Without a DOM, in a deterministic render and in text output the labels are SVG text, as without the plugin | D697 |
 | Math and `fa:` icons inside HTML labels | A label with `$$…$$` or `fa:…` stays an SVG label, drawn by the math and icons plugins; its other tags are drawn as written text, as without the plugin | D697, #1440 |
 | Every label of the unified renderer | Every label core lays out. Text a diagram draws itself stays SVG: all of it in gitgraph, info, railroad, sankey, treemap, treeView and wardley, and much of it in cynefin, gantt, packet and xychart | D697 |
@@ -1444,12 +1444,13 @@ rewriting the source: every position in an error refers to the text you wrote. T
 differences, all checked against v12 over the e2e corpus:
 
 - The first closing `---` line ends the front matter (v12's regex could close at a later one).
-  One case follows v12: a `---` directly after the opening one, with another `---` after it, is
-  the YAML's document marker, and the later `---` ends the front matter (D894). With no later
-  `---` it ends an empty front matter and the diagram is drawn; v12 rejected that text. For
-  editor integrators: in that last form the first-paint highlighters (Monarch, Lezer, TextMate)
-  cannot look ahead for a later `---`, so they colour the diagram as front matter that is not
-  closed. The semantic tokens are right.
+  One case follows v12: a `---` after the opening one with at most blank lines between them, when
+  another `---` follows it, is the YAML's document marker, and the later `---` ends the front
+  matter (D894, D940). With no later `---` it ends an empty front matter and the diagram is drawn;
+  v12 rejected the form with no blank line between the two fences. For editor integrators: in that
+  last form the first-paint highlighters (Monarch, Lezer, TextMate) cannot look ahead for a later
+  `---`, so they colour the diagram as front matter that is not closed. The semantic tokens are
+  right.
 - A closing `---` at the end of the text without a final newline is accepted.
 - Blank lines before the opening `---` are accepted (v12 `render()` rejected them; `run()`
   trimmed them).
@@ -1979,7 +1980,8 @@ strings; grammar in [syntax/pie.md](./syntax/pie.md)). The differences:
   whose values sum to 0, draws its outer circle and legend only. A value too large for a number
   (309 digits or more), which v12 drew as `Infinity` and NaN, leaves its section out with a
   `PIE_VALUE_TOO_LARGE` warning, and values whose sum is past the largest number still share
-  the pie as smaller ones would.
+  the pie as smaller ones would. Values so small that v12 drew their slices at NaN (two of
+  `1e-308`, say) share it the same way.
 - **The front-matter `title`** is drawn as the chart title when the text has none (D218), as
   v12 did.
 - **Labels (D225)** go through core's label layout: `<br>` and a written `\n` break the line,

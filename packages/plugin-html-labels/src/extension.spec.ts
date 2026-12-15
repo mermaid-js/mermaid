@@ -222,6 +222,33 @@ describe('the HTML labels extension declines (D697)', () => {
     expect(r.text).toContain('Alpha');
   });
 
+  it('under securityLevel stricter, with one HTML_LABELS_STRICTER warning', async () => {
+    const { env, calls } = standIn();
+    const { without, withIt } = await both(env, { securityLevel: 'stricter' });
+    expect(withIt.svg).toBe(without.svg);
+    expect(calls.measured).toEqual([]);
+    expect(calls.links).toEqual([]);
+    expect(withIt.warnings.map((w) => w.code)).toEqual(['HTML_LABELS_STRICTER']);
+    withIt.bindFunctions?.({} as Element);
+    expect(calls.mounted).toBe(0);
+  });
+
+  it('gives no HTML_LABELS_STRICTER warning when HTML labels are off anyway', async () => {
+    for (const config of [{ htmlLabels: false }, { deterministic: true }]) {
+      const { env } = standIn();
+      const m = await api(extensionWith(env), { ...config, securityLevel: 'stricter' });
+      const r = await m.render('x', FLOW);
+      expect(r.warnings, JSON.stringify(config)).toEqual([]);
+    }
+  });
+
+  it('gives no HTML_LABELS_STRICTER warning without a document', async () => {
+    const { env } = standIn(false);
+    const { without, withIt } = await both(env, { securityLevel: 'stricter' });
+    expect(withIt.svg).toBe(without.svg);
+    expect(withIt.warnings).toEqual([]);
+  });
+
   it('does not offer bindFunctions work when no label was boxed', async () => {
     const { env, calls } = standIn(false);
     const r = await (await api(extensionWith(env))).render('x', FLOW);
@@ -291,37 +318,18 @@ describe('HTML label URL and image sanitization through render() + bindFunctions
     ['webp', 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA='],
   ] as const;
 
-  it.each(RASTER)(
-    'under stricter, keeps inline %s data: <img src> with no warning',
-    async (_kind, url) => {
-      const { env, mountedHtml } = sanitizingEnv();
-      const m = await api(extensionWith(env), { securityLevel: 'stricter' });
-      const r = await m.render('x', `flowchart LR\n  A["<img src='${url}'>"]`);
-      expect(r.warnings).toEqual([]);
-      const stored = descText(r.svg);
-      expect(stored).toContain(`src="${url}"`);
-      r.bindFunctions!({ html: stored } as unknown as Element);
-      expect(mountedHtml[0]).toContain(`src="${url}"`);
-    }
-  );
-
-  it('under stricter, strips external https:// <img src> with URL_REFUSED and keeps relative src', async () => {
+  it.each(RASTER)('keeps inline %s data: <img src> with no warning', async (_kind, url) => {
     const { env, mountedHtml } = sanitizingEnv();
-    const m = await api(extensionWith(env), { securityLevel: 'stricter' });
-    const r = await m.render(
-      'x',
-      "flowchart LR\n  A[\"<img src='https://example.com/pic.png'> <img src='./ok.png'>\"]"
-    );
-    expect(r.warnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
+    const m = await api(extensionWith(env));
+    const r = await m.render('x', `flowchart LR\n  A["<img src='${url}'>"]`);
+    expect(r.warnings).toEqual([]);
     const stored = descText(r.svg);
-    expect(stored).not.toContain('https://example.com/pic.png');
-    expect(stored).toContain('src="./ok.png"');
+    expect(stored).toContain(`src="${url}"`);
     r.bindFunctions!({ html: stored } as unknown as Element);
-    expect(mountedHtml[0]).not.toContain('https://example.com/pic.png');
-    expect(mountedHtml[0]).toContain('src="./ok.png"');
+    expect(mountedHtml[0]).toContain(`src="${url}"`);
   });
 
-  it.each(['loose', 'strict', 'stricter'] as const)(
+  it.each(['loose', 'strict'] as const)(
     'under %s, refuses data:image/svg+xml <img src> with URL_REFUSED and does not warn again on mount',
     async (level) => {
       const { env, mountedHtml } = sanitizingEnv();
@@ -439,14 +447,14 @@ describe('HTML label image preloading through resources (#1577, D858)', () => {
     });
   });
 
-  it('never preloads refused external images under securityLevel: stricter', async () => {
+  it('preloads no image at all under securityLevel: stricter', async () => {
     const { env, loadedUrls } = preloadEnv();
     const m = await api(extensionWith(env), { securityLevel: 'stricter' });
     await m.render(
       'x',
       "flowchart LR\n  A[\"<img src='https://evil.test/t.png'> <img src='./ok.png'>\"]"
     );
-    expect(loadedUrls).toEqual(['./ok.png']);
+    expect(loadedUrls).toEqual([]);
   });
 
   it('skips image preloading in deterministic renders, text output, and when htmlLabels is false', async () => {
