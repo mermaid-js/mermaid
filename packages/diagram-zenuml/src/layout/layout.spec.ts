@@ -494,7 +494,7 @@ A->B: hi`,
   });
 
   it('puts an empty catch separator at the fragment start and keeps later calls', async () => {
-    const source = 'zenuml\ntry {} catch\nB.go()\n}';
+    const source = 'zenuml\ntry {} catch\nB.go()';
     const { layout, violations } = await runLayout(source);
     expect(violations).toEqual([]);
     expect(layout.fragments[0]?.sections[0]).toMatchObject({
@@ -503,6 +503,22 @@ A->B: hi`,
     });
     expect(layout.messages.map(({ label }) => label)).toEqual(['go()']);
   });
+
+  it.each(['try', 'try {} catch', 'try {} finally'])(
+    'draws a recovered %s body like the explicitly opened block',
+    async (header) => {
+      const body = '\nA->B: work\nB.go()\n}\nC.after()';
+      const recovered = await runLayout(`zenuml\n${header}${body}`);
+      const explicit = await runLayout(`zenuml\n${header} {${body}`);
+      expect(recovered.violations).toEqual([]);
+      expect(recovered.layout).toEqual(explicit.layout);
+      const [fragment] = recovered.layout.fragments;
+      const [first, second, following] = recovered.layout.messages;
+      expect(first!.y).toBeGreaterThan(fragment!.rect.y);
+      expect(second!.y).toBeLessThan(fragment!.rect.y + fragment!.rect.height);
+      expect(following!.y).toBeGreaterThan(fragment!.rect.y + fragment!.rect.height);
+    }
+  );
 
   it('keeps normal Core boxes at 40 pixels with tall stereotype font metrics', async () => {
     const { layout } = await runLayout('zenuml\n<<svc>> API\n@Actor User\nUser->API: hello', {

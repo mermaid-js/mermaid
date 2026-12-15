@@ -32,7 +32,7 @@ import {
 import type { FragmentContext, FragmentHost } from './fragments.ts';
 import { STMT_END, STMT_START, ZenumlParserBase } from './parser-base.ts';
 import type { ParsedBlock, ZenumlParseOptions } from './parser-base.ts';
-import { T } from './tokens.ts';
+import { T, unmatchedClosingBraces } from './tokens.ts';
 
 export type { ZenumlParseOptions } from './parser-base.ts';
 
@@ -171,7 +171,17 @@ class ZenumlParser extends ZenumlParserBase {
     return out;
   }
 
-  private missingRootOpeners = 0;
+  private rootClosers: number[] | undefined;
+  private nextRootCloser = 0;
+
+  /** A surviving, unpaired closer is evidence of a deleted opening brace. */
+  private canRecoverRootBlock(): boolean {
+    const closers = (this.rootClosers ??= unmatchedClosingBraces(this.c.tokens, this.c.pos));
+    while (this.nextRootCloser < closers.length && closers[this.nextRootCloser]! < this.c.pos) {
+      this.nextRootCloser++;
+    }
+    return this.nextRootCloser < closers.length;
+  }
 
   private parseStatements(
     caller: string | undefined,
@@ -187,16 +197,7 @@ class ZenumlParser extends ZenumlParserBase {
       if (c.at(Kind.EOF)) break;
       if (c.at(T.RBrace)) {
         if (stopAtRBrace) break;
-        if (this.missingRootOpeners > 0) {
-          this.missingRootOpeners--;
-          this.st.diagnostics.warning(
-            ZENUML_UNEXPECTED_CLOSER,
-            'Recovered `}` after a missing block opener.',
-            c.range
-          );
-        } else {
-          this.error('Unexpected `}` with no matching `{`.', c.range, ZENUML_UNEXPECTED_CLOSER);
-        }
+        this.error('Unexpected `}` with no matching `{`.', c.range, ZENUML_UNEXPECTED_CLOSER);
         c.next();
         continue;
       }
@@ -232,15 +233,17 @@ class ZenumlParser extends ZenumlParserBase {
     spanStart?: number
   ): ParsedBlock {
     const { c } = this;
-    if (!c.at(T.LBrace)) {
-      if (depth === 0 && ZenumlParser.BODY_REQUIRED.has(spanKind) && !c.at(Kind.EOF)) {
-        this.missingRootOpeners++;
-      }
+    const hasOpener = c.at(T.LBrace);
+    if (
+      !hasOpener &&
+      !(depth === 0 && ZenumlParser.BODY_REQUIRED.has(spanKind) && this.canRecoverRootBlock())
+    ) {
       return this.missingBlock(spanKind, spanStart);
     }
     const openRange = c.range;
     const span = this.st.beginStatement(spanKind, spanStart ?? openRange.start);
-    c.next();
+    if (hasOpener) c.next();
+    else this.warnMissingOpener();
     if (depth + 1 > this.maxDepth) {
       this.reportDepthLimit(depth + 1, openRange);
       const end = this.skipBalancedBlock();
@@ -251,6 +254,13 @@ class ZenumlParser extends ZenumlParserBase {
     const children: ZenumlStatementNode[] = [];
     this.parseStatements(blockCaller, blockParent, depth + 1, statements, children, true);
     if (c.at(T.RBrace)) {
+      if (!hasOpener) {
+        this.st.diagnostics.warning(
+          ZENUML_UNEXPECTED_CLOSER,
+          'Recovered `}` after a missing block opener.',
+          c.range
+        );
+      }
       const end = c.end;
       c.next();
       this.st.endStatement(span, end);
@@ -266,15 +276,19 @@ class ZenumlParser extends ZenumlParserBase {
     return { statements, children, end };
   }
 
+  private warnMissingOpener(): void {
+    this.st.diagnostics.warning(
+      ZENUML_INCOMPLETE,
+      `Expected \`{\` to open a block, got ${this.found()}.`,
+      this.c.range
+    );
+  }
+
   private missingBlock(spanKind: string, spanStart: number | undefined): ParsedBlock {
     const end = this.c.start;
     const range = { start: spanStart ?? end, end };
     if (ZenumlParser.BODY_REQUIRED.has(spanKind)) {
-      this.st.diagnostics.warning(
-        ZENUML_INCOMPLETE,
-        `Expected \`{\` to open a block, got ${this.found()}.`,
-        this.c.range
-      );
+      this.warnMissingOpener();
     } else {
       this.st.diagnostics.warning(
         ZENUML_INCOMPLETE,

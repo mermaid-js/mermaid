@@ -125,34 +125,65 @@ describe('half-typed lines', () => {
   it.each(['try', 'try {} catch', 'try {} finally'])(
     '%s diagnoses a missing opening brace without dropping the following statements',
     (header) => {
-      const { model, diagnostics } = parse(`${header}\nIgnored->Audit: keep\nB.go()\n}`);
+      const { model, diagnostics } = parse(`${header}\nIgnored->Audit: keep\nB.go()`);
       expect(diagnostics.filter((d) => d.severity === 'warning').map((d) => d.message)).toContain(
         'Expected `{` to open a block, got `Ignored`.'
       );
-      expect(model.statements).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ kind: 'async', from: 'Ignored', to: 'Audit', label: 'keep' }),
-          expect.objectContaining({ kind: 'sync', to: 'B', method: 'go' }),
-        ])
-      );
+      expect(model.statements).toMatchObject([
+        { kind: 'fragment' },
+        { kind: 'async', from: 'Ignored', to: 'Audit', label: 'keep' },
+        { kind: 'sync', to: 'B', method: 'go' },
+      ]);
     }
   );
 
-  it.each(['try', 'try {} catch', 'try {} finally'])(
-    '%s keeps both recovered calls, and diagnostics on recoverable braces',
-    (header) => {
-      const body = `${header}\nIgnored\nB.go()\n}`;
-      expect(bySeverity(body, 'warning')).toEqual([ZENUML_INCOMPLETE, ZENUML_UNEXPECTED_CLOSER]);
-      expect(bySeverity(body, 'error')).toEqual([]);
-      expect(parse(body).model.statements).toContainEqual(
-        expect.objectContaining({ kind: 'sync', method: 'Ignored' })
-      );
-      expect(parse(body).model.statements).toContainEqual(
-        expect.objectContaining({ kind: 'sync', to: 'B', method: 'go' })
-      );
-      expect(bySeverity(body + '\n}', 'error')).toContain(ZENUML_UNEXPECTED_CLOSER);
-    }
-  );
+  it.each([
+    ['try', 'try'],
+    ['try {} catch', 'catch'],
+    ['try {} finally', 'finally'],
+  ] as const)('%s uses an unpaired closing brace to recover its body', (header, branch) => {
+    const body = `${header}\nIgnored\nB.go() {\n  C.step()\n}\n}\nD.after()`;
+    const { model, ast, diagnostics } = parse(body);
+    expect(diagnostics.map(({ code, severity }) => [code, severity])).toEqual([
+      [ZENUML_INCOMPLETE, 'warning'],
+      [ZENUML_UNEXPECTED_CLOSER, 'warning'],
+    ]);
+    const [fragment, following] = model.statements;
+    expect(model.statements).toHaveLength(2);
+    expect(following).toMatchObject({ kind: 'sync', to: 'D', method: 'after' });
+    if (fragment?.kind !== 'fragment') throw new Error('Expected a fragment');
+    expect(fragment.sections.find(({ kind }) => kind === branch)?.statements).toMatchObject([
+      { kind: 'sync', method: 'Ignored' },
+      {
+        kind: 'sync',
+        to: 'B',
+        method: 'go',
+        statements: [{ kind: 'sync', from: 'B', to: 'C', method: 'step' }],
+      },
+    ]);
+    const source = `zenuml\n${body}`;
+    const close = source.lastIndexOf('}');
+    expect(diagnostics.map(({ range }) => source.slice(range.start, range.end))).toEqual([
+      'Ignored',
+      '}',
+    ]);
+    expect(ast.children.find((node) => node.type === 'ZenumlFragment')?.range.end).toBe(close + 1);
+    expect(ast.children.at(-1)?.range.start).toBe(source.indexOf('D.after'));
+    expect(bySeverity(body + '\n}', 'error')).toEqual([ZENUML_UNEXPECTED_CLOSER]);
+    expect(bySeverity('}\n' + body, 'error')).toEqual([ZENUML_UNEXPECTED_CLOSER]);
+  });
+
+  it('does not use a closing brace paired with a real nested opener', () => {
+    const input = 'try\nB.go() {\n  C.step()\n}\nD.after()';
+    const { model } = parse(input);
+    expect(model.statements).toMatchObject([
+      { kind: 'fragment', sections: [{ kind: 'try', statements: [] }] },
+      { kind: 'sync', method: 'go', statements: [{ method: 'step' }] },
+      { kind: 'sync', method: 'after' },
+    ]);
+    expect(bySeverity(input, 'warning')).toEqual([ZENUML_INCOMPLETE]);
+    expect(bySeverity(input, 'error')).toEqual([]);
+  });
 
   // ZenUML rejects these too, so they stay errors.
   it.each(['if', 'if\nA.c()', '@Return', 'A->B: x\n@reply'])('%j stays an error', (body) => {

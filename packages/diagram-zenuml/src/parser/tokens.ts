@@ -4,6 +4,7 @@
  * are banned).
  */
 import { FIRST_DIAGRAM_KIND, Kind, kindSet } from '@mermaid-js/core/parser-kit';
+import type { TokenStream } from '@mermaid-js/core/parser-kit';
 
 const F = FIRST_DIAGRAM_KIND;
 
@@ -113,3 +114,18 @@ export const ZENUML_TRIVIA = /* @__PURE__ */ kindSet(
   Kind.Space,
   T.Emoji
 );
+
+/** Token positions of closing braces with no lexical opener, from a root boundary. */
+export function unmatchedClosingBraces(tokens: TokenStream, start: number): number[] {
+  const closers: number[] = [];
+  let depth = 0;
+  for (let index = start; index < tokens.length; index++) {
+    const kind = tokens.kind[index];
+    if (kind === T.LBrace) depth++;
+    else if (kind === T.RBrace) {
+      if (depth === 0) closers.push(index);
+      else depth--;
+    }
+  }
+  return closers;
+}
