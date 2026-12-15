@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { radar } from '@mermaid-js/diagram-radar';
-import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
+import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 
 // Radar charts are a first-party type (#449): `radar-beta` goes to `@mermaid-js/diagram-radar`
@@ -66,13 +66,10 @@ describe('radar charts through the public API (#449)', () => {
     expect((e as MermaidError).line).toBeGreaterThan(1);
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D320)', async () => {
+  it('supports SVG and text (D931)', () => {
     const m = createMermaid();
     expect(m.supportsFormat('radar', 'svg')).toBe(true);
-    expect(m.supportsFormat('radar', 'ascii')).toBe(false);
-    const e = await rejection(m.render('r', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('radar');
+    expect(m.supportsFormat('radar', 'ascii')).toBe(true);
   });
 
   it('reads the radar config section (useMaxWidth, the canvas and the curve keys)', async () => {

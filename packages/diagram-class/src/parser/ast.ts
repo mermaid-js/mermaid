@@ -17,6 +17,7 @@
  * without their generic type (`A` for `A~T~`); namespace names are
  * qualified (`outer.inner`). `%`, `>`, `@` and `#` in names are percent-encoded.
  */
+import type { StyleSource } from '@mermaid-js/shared/parser/document';
 import type { AstCallback, AstNode, Range } from '@mermaid-js/core/parser-kit';
 
 /** Text as written (`["label"]`, a quoted string), and its range, quotes included. */
@@ -118,6 +119,7 @@ export type ClassSimpleKind =
 export interface ClassSimpleStmt extends AstNode<ClassSimpleKind> {
   /** Names the statement refers to (classes, CSS classes), as written. */
   refs: string[];
+  styleSource?: StyleSource;
   /** `callback` and `click … call`: what the interactions plugin binds (DESIGN §12.3). */
   callback?: AstCallback;
   /** `link` and `click … href` (Click only): the URL as written, and its target. */

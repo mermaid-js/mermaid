@@ -590,9 +590,9 @@ export function blockPass(k: Session, rt: BlockRuntime): BlockPass {
       };
     },
     drawText: (b, s, options, a, id, inner) => {
-      if (!analyser.textOf(a)) return k.textBackend!.blockStandIn(a.detected.type, b.id);
-      const { now, ascii } = (options ?? {}) as Partial<TextRenderOptions>;
-      const call = { format: 'ascii', id, now, ascii } as const;
+      const { now, ascii, styled } = (options ?? {}) as Partial<TextRenderOptions>;
+      if (!analyser.textOf(a)) return k.textBackend!.blockStandIn(a.detected.type, b.id, styled);
+      const call = { format: 'ascii', id, now, ascii, styled } as const;
       const { warnings, ...drawn } = rt.drawAscii(k, b.text, s, call, { analysis: a }, () => inner);
       return { ...drawn, warnings: warnings.slice(k.skipped.length) };
     },
@@ -754,11 +754,24 @@ function walks(deps: BlockDeps): Omit<BlockPass, 'foldedType' | 'lazy'> {
   }
 
   /** `h`'s blocks drawn as text for its lookup, each with its own blocks drawn first. */
-  function textLevel(h: HostAt, options: Options): DrawBlocks<EmbeddedText> | undefined {
+  function textLevel(
+    h: HostAt,
+    options: Options,
+    hostSources = h.a.sources
+  ): DrawBlocks<EmbeddedText> | undefined {
     return drawAll<EmbeddedText>(h, (b, inner, id) => {
-      const deeper = textLevel(inner, options);
+      // The block inherits its host's options, then applies its own front matter and directives.
+      const sources = [...hostSources, ...inner.a.sources.slice(1)];
+      const deeper = textLevel(inner, options, sources);
       const body = { ...b, text: bodyOf(b).text };
-      const { warnings, ...diagram } = deps.drawText(body, h.s, options, inner.a, id, deeper);
+      const { warnings, ...diagram } = deps.drawText(
+        body,
+        h.s,
+        options,
+        { ...inner.a, sources },
+        id,
+        deeper
+      );
       return { diagram, warnings };
     });
   }

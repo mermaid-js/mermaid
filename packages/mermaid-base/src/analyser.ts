@@ -103,7 +103,7 @@ export class Analyser {
       ? resolveText(hit.site, front, directives, { warn, under: host.config })
       : textConfig(this.texts, hit, front, directives, warn);
     if (host) config = host.resolve(config, [section ?? []].flat());
-    return { config, sources: [hit.site.site, front, ...directives] };
+    return { config, secure: hit.site.secure, sources: [hit.site.site, front, ...directives] };
   }
 
   /**
@@ -122,7 +122,7 @@ export class Analyser {
     const warnings: Warning[] = [];
     const warn = (w: Warning): void => void warnings.push(toWarning(w, this.registry.fragments()));
     warnOf(pre.diagnostics, warn);
-    const { config, sources } = this.layers(pre, snap, plugin, detected, warn, host);
+    const { config, sources, secure } = this.layers(pre, snap, plugin, detected, warn, host);
     const t = stageStart();
     const claims = this.claims();
     const ctx: DiagramParseContext =
@@ -148,6 +148,7 @@ export class Analyser {
       source: text,
       title: pre.frontMatter?.title,
       sources,
+      secure,
       dataAst,
       full: () => fullParse(plugin, text, ctx),
     };

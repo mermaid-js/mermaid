@@ -143,7 +143,11 @@ function measureParticipantLabels(
 ): MeasuredParticipantLabels {
   const labelBox = measureText(p.label, fonts.bold, ctx, Infinity, 'node');
   const stereotypeBox = optionalBox(stereotypeTextOf(p, m.cells), fonts.small, ctx);
-  const badgeBox = optionalBox(badgeTextOf(p), fonts.small, ctx);
+  const badgeBox = optionalBox(
+    m.cells && p.annotator ? `@${p.annotator}` : badgeTextOf(p),
+    fonts.small,
+    ctx
+  );
   const boxes = [labelBox, stereotypeBox, badgeBox].filter(
     (b): b is MeasuredLabel => b !== undefined
   );
@@ -452,7 +456,13 @@ export function layoutColumns(
   }
 
   const groups = measureGroups(model, fonts, ctx);
-  const gaps = initialGaps(columns, m);
+  const budget = m.cells ? ctx.config.ascii?.maxWidth : undefined;
+  const naturalWidth =
+    columns.reduce((n, c) => n + c.width, 0) + m.actorMargin * Math.max(0, columns.length - 1);
+  const gaps = initialGaps(
+    columns,
+    typeof budget === 'number' && naturalWidth > budget ? { ...m, actorMargin: 1 } : m
+  );
   const demands: SpanDemand[] = [];
   collectMessageDemands(model.statements, fonts, ctx, demands);
   expandGapsForMessages(columns, indexOf, gaps, demands, m);

@@ -20,12 +20,12 @@ import {
 import { cellProfile, layered, type UnitProfile } from '@mermaid-js/core/layout';
 import type { UsecaseModel } from './model.ts';
 import { layoutUsecase, type UsecaseLayout } from './layout/layout.ts';
-import { edgeAstId } from './layout/prepare.ts';
+import { edgeAstId, prepareUsecase } from './layout/prepare.ts';
 import { setTextSizing, type SizingFor } from './layout/sizing.ts';
 import { drawUsecase } from './ascii/draw.ts';
 import { cellSizing } from './ascii/sizing.ts';
 import { asciiWarnings, type AsciiRouteWarning } from './ascii/warnings.ts';
-import { asciiRoute } from '@mermaid-js/shared/ascii';
+import { prepareTextTitle, asciiRoute } from '@mermaid-js/shared/ascii';
 
 export type {
   AsciiDroppedFeature,
@@ -72,19 +72,28 @@ export function layoutAscii(model: UsecaseModel, ctx: TextRenderContext): Usecas
 }
 
 /**
- * The usecase `ascii` hook (DESIGN §12.1): the drawing as text, `\n` line ends, no trailing
- * spaces. Warns once per feature kind it drops (D82, D478). A layout not in cells (no grid, or a
- * `postLayout` model without the views) is redone in cells.
+ * The usecase text hook draws the public cell placement, remeasuring views if a postLayout
+ * extension returned only graph fields. Direct callers passing a pixel layout get a cell layout.
  */
 export function ascii(model: UsecaseModel, layout: UsecaseLayout, ctx: TextRenderContext): string {
   const options = asciiOptions(ctx.config);
   const fresh = layout.usecase?.graph.grid !== undefined;
-  const units = fresh && ctx.units.id === 'cell' ? ctx.units : cellProfile(options.padding);
-  const laid = fresh ? layout : layoutIn(model, ctx, units, options.charset);
-  const prepared = laid.usecase!;
+  const units = ctx.units.id === 'cell' ? ctx.units : cellProfile(options.padding);
+  const laid =
+    fresh || (!layout.usecase && ctx.units.id === 'cell')
+      ? layout
+      : layoutIn(model, ctx, units, options.charset);
+  const prepared =
+    laid.usecase ??
+    prepareUsecase(model, {
+      ...ctx,
+      warn: () => undefined,
+      sizing: sizingIn(ctx.units, options.charset),
+    });
   const glyphs = options.charset === 'ascii' ? asciiGlyphs : unicode;
   const { routes, unresolved } = repairRoutes(prepared.graph, laid);
-  for (const w of asciiWarnings(model, prepared, ctx.ast, ctx.config)) ctx.warn(w);
+  const warnings = asciiWarnings(model, prepared, ctx.ast, ctx.config, Boolean(ctx.styleCells));
+  const title = prepareTextTitle(ctx.title ?? model.title, ctx, warnings);
   // D78: a stretch no lane was found for stays as snapped; say which lines cross or share.
   const views = new Map(prepared.edges.map((e) => [e.id, e]));
   const routeWarning: AsciiRouteWarning | undefined = asciiRoute(
@@ -97,7 +106,7 @@ export function ascii(model: UsecaseModel, layout: UsecaseLayout, ctx: TextRende
   );
   if (routeWarning) ctx.warn(routeWarning);
   return drawUsecase(prepared, laid, routes, glyphs, {
-    title: ctx.title ?? model.title,
+    title,
     ctx,
     pad: units.builder.nodePad.x,
     ...(options.maxWidth !== undefined ? { maxWidth: options.maxWidth } : {}),
