@@ -73,12 +73,13 @@ const startPane = (page: string, { origin, framed }: { origin: string; framed: b
     setTimeout,
     importMermaid: () => Promise.resolve({ default: mermaid }),
   });
-  const send = (data: Message) => {
+  const sendFrom = (source: unknown, data: Message) => {
     for (const listener of listeners) {
-      listener({ source: window.parent, data });
+      listener({ source, data });
     }
   };
-  return { posted, initialized, send };
+  const send = (data: Message) => sendFrom(window.parent, data);
+  return { posted, initialized, send, sendFrom };
 };
 
 describe.each([
@@ -143,6 +144,54 @@ describe.each([
       themeVariables: { primaryColor: '#ff0000' },
       securityLevel: 'strict',
     });
+  });
+
+  it('copies only plain values out of the theme variables', async () => {
+    const pane = startPane(page, { origin: 'null', framed: true });
+    pane.send({ type: 'load', version });
+    pane.send(
+      render({
+        theme: 'base',
+        themeVariables: JSON.parse(
+          '{"primaryColor":"#ff0000","darkMode":true,"fontSize":16,"nested":{"a":1},' +
+            '"list":["x"],"__proto__":{"polluted":true},"constructor":"x","prototype":"y"}'
+        ) as Record<string, unknown>,
+      })
+    );
+    await vi.waitFor(() => {
+      expect(pane.initialized).toHaveLength(1);
+    });
+    const { themeVariables } = pane.initialized[0] as { themeVariables: object };
+    expect(Object.keys(themeVariables).sort()).toEqual(['darkMode', 'fontSize', 'primaryColor']);
+    expect(themeVariables).toEqual({ primaryColor: '#ff0000', darkMode: true, fontSize: 16 });
+  });
+
+  it('ignores a list where the theme variables should be', async () => {
+    const pane = startPane(page, { origin: 'null', framed: true });
+    pane.send({ type: 'load', version });
+    pane.send(render({ themeVariables: ['#ff0000'] }));
+    await vi.waitFor(() => {
+      expect(pane.initialized).toHaveLength(1);
+    });
+    expect(pane.initialized[0]).toEqual({ startOnLoad: false, securityLevel: 'strict' });
+  });
+
+  it('ignores a message that does not come from the framing page', async () => {
+    const pane = startPane(page, { origin: 'null', framed: true });
+    pane.sendFrom({}, { type: 'load', version });
+    pane.sendFrom({}, render({ theme: 'base' }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(pane.posted).toEqual([{ type: 'ready' }]);
+    expect(pane.initialized).toEqual([]);
+  });
+
+  it('refuses a version of another major', async () => {
+    const pane = startPane(page, { origin: 'null', framed: true });
+    pane.send({ type: 'load', version: version.startsWith('12') ? '13.0.0' : '12.4.1' });
+    await vi.waitFor(() => {
+      expect(pane.posted.map((message) => message.type)).toContain('error');
+    });
+    expect(pane.posted.map((message) => message.type)).not.toContain('loaded');
   });
 
   it('ignores a theme or theme variables of the wrong type', async () => {

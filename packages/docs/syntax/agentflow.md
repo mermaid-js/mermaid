@@ -33,7 +33,7 @@ agentflow TB
 
 ## Default theme and layout (v12.0.0+)
 
-Agentflow diagrams draw in the `default` theme and are laid out by the built-in `layered` engine, the default for most diagram types (mindmap, architecture and swimlane diagrams have their own) — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
+Agentflow diagrams draw in the `default` theme and are laid out by the built-in `layered` engine, the default for the graph diagram types (mindmap, architecture and swimlane diagrams have their own layouts, and charts place their own parts) — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
 
 For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
 

@@ -145,9 +145,13 @@ const { stop: stopObserver } = useIntersectionObserver(
       stopObserver();
       void renderFirstTime();
       if (props.showCode) {
-        void highlightMermaidHtml(code.value).then((html) => {
-          highlightedHtml.value = html;
-        });
+        // Without the highlighter the code block stays as plain text.
+        void highlightMermaidHtml(code.value).then(
+          (html) => {
+            highlightedHtml.value = html;
+          },
+          () => undefined
+        );
       }
     }
   },
@@ -162,9 +166,12 @@ watch(code, (next, __, onCleanup) => {
   copyFailed.value = false;
   if (!editorReady.value) {
     // The static code block is still shown (a fold changed the text): keep it in step.
-    void highlightMermaidHtml(next).then((html) => {
-      if (code.value === next) highlightedHtml.value = html;
-    });
+    void highlightMermaidHtml(next).then(
+      (html) => {
+        if (code.value === next) highlightedHtml.value = html;
+      },
+      () => undefined
+    );
   }
   if (next === foldSource) {
     foldSource = undefined;
@@ -216,19 +223,22 @@ const renderChart = async () => {
     result = await render(props.id, source, config);
   } catch {
     if (request === latestRender && source === code.value) renderFailed.value = true;
-    return;
+    return false;
   }
-  if (request !== latestRender || source !== code.value) return;
+  if (request !== latestRender || source !== code.value) return false;
   renderFailed.value = false;
   const salt = Math.random().toString(36).substring(7);
   svg.value = `${result.svg} <span style="display: none">${salt}</span>`;
   await nextTick();
+  // A newer render may have started while the page updated: it binds its own drawing.
+  if (request !== latestRender) return false;
   if (diagram.value) {
     // The mount context is what lets the fold toggle of a JSON or YAML diagram work: it
     // writes the fold into the text and asks for a new drawing (#9309).
     result.bindFunctions?.(diagram.value, { source, rerender: redrawFolded });
     enableFoldKeys(diagram.value);
   }
+  return true;
 };
 
 const redrawFolded = async (text) => {
@@ -237,8 +247,11 @@ const redrawFolded = async (text) => {
     : undefined;
   foldSource = text;
   code.value = text;
-  await renderChart();
-  if (focused !== undefined && diagram.value) {
+  const drawn = await renderChart();
+  // Only when this drawing is the one on the page, and the reader has not moved the focus
+  // elsewhere meanwhile: the toggle that was replaced leaves the focus on the body.
+  const lost = document.activeElement === null || document.activeElement === document.body;
+  if (drawn && lost && focused !== undefined && diagram.value) {
     focusFold(diagram.value, focused);
   }
 };

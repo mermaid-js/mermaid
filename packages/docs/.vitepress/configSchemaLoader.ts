@@ -19,6 +19,7 @@ import { DEFAULT_LIMITS, type LimitName } from '../../core/src/limits/index.ts';
 import { DARK_RULES, LIGHT_RULES } from '../../core/src/theme/spec.ts';
 import {
   BASE_VARIABLES,
+  PALETTE_VARIABLES,
   THEME_VARIABLES,
   TOKEN_VARIABLES,
   type ThemeVarKind,
@@ -409,6 +410,24 @@ const themeVariableItems = (described: ReadonlySet<string>): PlainItem[] =>
       };
     });
 
+const PALETTE_SUMMARY = 'Shared palette: a list of colours that diagrams read by position.';
+
+/** The shared palettes core lists apart from its single-value variables (`PALETTE_VARIABLES`). */
+const paletteItems = (described: ReadonlySet<string>): PlainItem[] =>
+  PALETTE_VARIABLES.filter(
+    (name) => !described.has(`themeVariables.${name}`) && THEME_VARIABLES[name] === undefined
+  ).map((name) => ({
+    path: `themeVariables.${name}`,
+    scope: 'themeVariables',
+    type: THEME_TYPES.palette,
+    sampleValue: THEME_SAMPLES.palette,
+    active: true,
+    status: 'honoured',
+    summary: PALETTE_SUMMARY,
+    description: PALETTE_SUMMARY,
+    integratorOnly: false,
+  }));
+
 const RUNTIME_INTEGRATOR_ITEMS: ConfigItem[] = withRenderedHtml([
   {
     path: 'deterministic',
@@ -616,8 +635,10 @@ export function loadConfigReferenceData(): ConfigReferenceData {
   const described = rawItems
     .filter((item) => !item.hasChildren && item.status !== 'pending')
     .map(({ hasChildren: _hc, ...rest }) => rest);
+  const describedPaths = new Set(described.map((item) => item.path));
   const items = prioritiseGlobal([
-    ...withRenderedHtml(themeVariableItems(new Set(described.map((item) => item.path)))),
+    ...withRenderedHtml(themeVariableItems(describedPaths)),
+    ...withRenderedHtml(paletteItems(describedPaths)),
     ...described,
     ...RUNTIME_INTEGRATOR_ITEMS,
   ]);

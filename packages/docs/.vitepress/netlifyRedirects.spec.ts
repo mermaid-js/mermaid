@@ -28,4 +28,16 @@ describe('netlifyRedirects (#9309)', () => {
   it('follows the base of the site', () => {
     expect(netlifyRedirects('/')).toContain('/intro/installation.html /config/packages.html 301!');
   });
+
+  it('also redirects a moved page asked for without `.html`', () => {
+    const rules = netlifyRedirects('/docs/').split('\n');
+    expect(rules).toContain('/docs/intro/installation /docs/config/packages.html 301!');
+    expect(rules).toContain('/docs/misc/faq /docs/intro/syntax-reference.html 301!');
+    for (const old of Object.keys(urlRedirectMap).filter((key) => key.endsWith('.html'))) {
+      expect(rules.map((line) => line.split(' ')[0])).toContain(`/docs${old.slice(0, -5)}`);
+    }
+    // One rule for each address: Netlify takes the first that matches.
+    const sources = rules.filter(Boolean).map((line) => line.split(' ')[0]);
+    expect(new Set(sources).size).toBe(sources.length);
+  });
 });

@@ -172,6 +172,15 @@ describe('components in the markdown copies (#9309)', () => {
   });
 });
 
+describe('components shown as code in the markdown copies', () => {
+  it('leaves a component tag inside a code fence as it is', () => {
+    const source = 'Use the picker:\n\n```md\n<PluginPicker />\n```\n\n<PluginPicker />\n';
+    expect(toLlmsMarkdown(source, { PluginPicker: 'Pick one.' })).toBe(
+      'Use the picker:\n\n```md\n<PluginPicker />\n```\n\nPick one.'
+    );
+  });
+});
+
 describe('links in the markdown copies (#9309)', () => {
   const options = {
     siteUrl: 'https://example.org/docs/',
@@ -224,5 +233,27 @@ describe('links in the markdown copies (#9309)', () => {
       'Inline `[e](./pie.md)` stays.',
     ].join('\n');
     expect(resolve(markdown)).toBe(markdown);
+  });
+
+  it('keeps an outer fence open across a fence it holds', () => {
+    const markdown = [
+      '````md',
+      '```mermaid',
+      'flowchart LR',
+      '```',
+      '[inside](./usage.md)',
+      '````',
+      '[outside](./usage.md)',
+    ].join('\n');
+    const resolved = resolve(markdown, 'config/plugins.md');
+    expect(resolved).toContain('[inside](./usage.md)');
+    expect(resolved).toContain('[outside](https://');
+  });
+
+  it('resolves the site root and a query on the page itself', () => {
+    expect(resolve('[home](/)', 'config/plugins.md')).toBe(`[home](${options.siteUrl})`);
+    expect(resolve('[themes](?q=theme)', 'syntax/flowchart.md')).toBe(
+      `[themes](${options.siteUrl}syntax/flowchart.md?q=theme)`
+    );
   });
 });

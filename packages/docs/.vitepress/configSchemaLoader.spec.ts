@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { INTEGRATOR_ONLY_KEYS } from '../../core/src/config/secure.ts';
 import { DEFAULT_LIMITS } from '../../core/src/limits/index.ts';
-import { BASE_VARIABLES } from '../../core/src/theme/vocabulary.ts';
+import { BASE_VARIABLES, PALETTE_VARIABLES } from '../../core/src/theme/vocabulary.ts';
 import { createConfigSearch } from './configSearch.js';
 import { GLOBAL_PRIORITY, loadConfigReferenceData } from './configSchemaLoader.js';
 
@@ -101,6 +101,15 @@ describe('loadConfigReferenceData', () => {
       const item = byPath.get(`limits.${name}`);
       expect(item?.defaultValue, name).toBe(String(value));
       expect(item?.integratorOnly, name).toBe(true);
+      expect(item?.summary, name).not.toBe('');
+    }
+  });
+
+  it('has a card for every shared palette', () => {
+    const byPath = new Map(data.items.map((i) => [i.path, i]));
+    for (const name of PALETTE_VARIABLES) {
+      const item = byPath.get(`themeVariables.${name}`);
+      expect(item?.scope, name).toBe('themeVariables');
       expect(item?.summary, name).not.toBe('');
     }
   });

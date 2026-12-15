@@ -13,8 +13,13 @@ import { removedPageTrees, removedSchemaDocPages, urlRedirectMap } from './theme
 export const netlifyRedirects = (base: string): string => {
   const rule = (from: string, target: string) => `${base}${from.slice(1)} ${base}${target} 301!`;
   const schemaDocs = 'config/schema-docs/config.html';
+  // An old link may leave out `.html`. The map names that address for some pages only.
+  const withoutExtension = Object.entries(urlRedirectMap)
+    .filter(([from]) => from.endsWith('.html') && !(from.slice(0, -5) in urlRedirectMap))
+    .map(([from, target]) => rule(from.slice(0, -5), target));
   return [
     ...Object.entries(urlRedirectMap).map(([from, target]) => rule(from, target)),
+    ...withoutExtension,
     ...Object.entries(removedPageTrees).map(([tree, target]) => rule(`${tree}*`, target)),
     ...removedSchemaDocPages.flatMap((page) => [
       rule(`/config/schema-docs/${page}`, schemaDocs),

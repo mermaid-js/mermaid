@@ -40,14 +40,23 @@ export default {
     if (typeof window === 'undefined') return;
     void initPlausible();
 
-    router.onBeforeRouteChange = (to) => {
+    router.onBeforeRouteChange = async (to) => {
       try {
         const url = new URL(window.location.origin + to);
         const newPath = getRedirect(url, siteData.value.base);
         if (newPath) {
-          console.log(`Redirecting to ${newPath} from ${window.location.toString()}`);
-          // router.go isn't loading the ID properly.
-          window.location.href = `${siteData.value.base}${newPath}`;
+          const target = new URL(`${siteData.value.base}${newPath}`, window.location.origin);
+          console.log(`Redirecting to ${target.href} from ${window.location.toString()}`);
+          if (target.pathname === url.pathname) {
+            // Only the section moved. Setting the address would not load anything, so the
+            // router goes to the new section itself.
+            await router.go(target.pathname + target.search + target.hash);
+          } else {
+            // router.go isn't loading the ID properly.
+            window.location.href = target.href;
+          }
+          // Either way the router must not finish the navigation to the old address.
+          return false;
         }
       } catch (e) {
         console.error(e);

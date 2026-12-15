@@ -16,7 +16,8 @@
       is opaque, and it takes only the theme and the theme variables from the
       `config` of a request (#9309).
 
-      v12.html and v13.html are the same file apart from the title and MAJOR.
+      v12.html and v13.html are the same file apart from the title, MAJOR, and
+      the guard for text output in v13.html's error handling.
 
       Protocol (postMessage, parent <-> pane). Every request carries a
       requestId, and its reply repeats it:
@@ -140,14 +141,7 @@
         if (!new RegExp(`^${MAJOR}\\.\\d+\\.\\d+(-[0-9A-Za-z.]+)?$`).test(version)) {
           throw new Error(`Not a Mermaid ${MAJOR} version: ${version}`);
         }
-        const mod = await import(`${CDN}/mermaid@${version}/dist/mermaid.esm.min.mjs`).catch(
-          (err) => {
-            if (MAJOR === 13 && location.hostname === 'localhost') {
-              return import(new URL('/@id/mermaid', location.href).href);
-            }
-            throw err;
-          }
-        );
+        const mod = await import(`${CDN}/mermaid@${version}/dist/mermaid.esm.min.mjs`);
         return mod.default;
       };
 
@@ -172,6 +166,22 @@
         }
       };
 
+      // A copy of an object's own strings, numbers and booleans. Nested values and the keys
+      // that reach an object's prototype are left out: v12 merges theme variables deeply.
+      const UNSAFE_KEYS = ['__proto__', 'constructor', 'prototype'];
+      const plainValues = (value) => {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+          return undefined;
+        }
+        const copy = {};
+        for (const [key, entry] of Object.entries(value)) {
+          if (!UNSAFE_KEYS.includes(key) && ['string', 'number', 'boolean'].includes(typeof entry)) {
+            copy[key] = entry;
+          }
+        }
+        return copy;
+      };
+
       // The framing page chooses the theme and nothing else. `securityLevel`, `cdnBase` and
       // the other options that decide which code runs are not its to set.
       const themeOptions = (config) => {
@@ -182,8 +192,9 @@
         if (typeof config.theme === 'string') {
           options.theme = config.theme;
         }
-        if (config.themeVariables && typeof config.themeVariables === 'object') {
-          options.themeVariables = config.themeVariables;
+        const variables = plainValues(config.themeVariables);
+        if (variables) {
+          options.themeVariables = variables;
         }
         return options;
       };

@@ -197,6 +197,16 @@ The maintainers merge the pull request. Your change is then part of the next rel
 
 The user documentation is Markdown in [`packages/docs`](../). Edit the file and send a pull request as for code. A documentation change needs no changeset.
 
+The site itself is a VitePress project in the same folder. It is its own pnpm workspace, outside the repository's, and it reads Mermaid from the packages beside it, so install both:
+
+```bash
+pnpm install                    # the repository, once
+pnpm -C packages/docs install   # the docs site
+pnpm -C packages/docs dev       # the site, with live reload
+pnpm -C packages/docs test      # its unit tests
+pnpm -C packages/docs typecheck
+```
+
 ## Questions and security
 
 - Search or ask in [GitHub Discussions](https://github.com/orgs/mermaid-js/discussions), or file a bug/proposal via the [issue templates](https://github.com/mermaid-js/mermaid/issues/new/choose).

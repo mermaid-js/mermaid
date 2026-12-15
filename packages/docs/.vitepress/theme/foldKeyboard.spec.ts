@@ -89,4 +89,13 @@ describe('focus across a redraw', () => {
     expect(after.focused).toBe(true);
     expect(other.focused).toBe(false);
   });
+
+  it('binds a toggle once, however often the diagram is bound again', () => {
+    const first = row('a.b');
+    const root = { querySelectorAll: () => [first] };
+    enableFoldKeys(root);
+    enableFoldKeys(root);
+    first.press('Enter');
+    expect(first.clicks).toBe(1);
+  });
 });

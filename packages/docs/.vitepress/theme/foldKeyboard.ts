@@ -38,9 +38,13 @@ const foldTargets = (root: FoldRoot): FoldElement[] =>
 /** Makes every fold toggle the plugin bound under `root` reachable and usable by keyboard. */
 export const enableFoldKeys = (root: FoldRoot): void => {
   for (const el of foldTargets(root)) {
+    el.setAttribute('aria-expanded', String(el.querySelector('.json-collapsed') === null));
+    // A diagram can be bound again without being drawn again: one listener for each toggle.
+    if (el.getAttribute('role') === 'button') {
+      continue;
+    }
     el.setAttribute('tabindex', '0');
     el.setAttribute('role', 'button');
-    el.setAttribute('aria-expanded', String(el.querySelector('.json-collapsed') === null));
     el.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') {
         return;

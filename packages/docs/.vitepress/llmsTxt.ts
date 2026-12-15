@@ -108,7 +108,8 @@ const mapOutsideFences = (markdown: string, change: (line: string) => string): s
       }
       if (open === undefined) {
         open = { marker, code: !CALLOUTS.has(language) };
-      } else if (marker.startsWith(open.marker)) {
+      } else if (language === '' && marker.startsWith(open.marker)) {
+        // A fence with a language opens a block: inside another one it is part of the code.
         open = undefined;
       }
       return line;
@@ -153,9 +154,15 @@ const resolveHref = (href: string, relativePath: string, options: LlmsLinkOption
     return onGitHub;
   }
   const [, path = '', suffix = ''] = /^([^#?]*)(.*)$/.exec(href) ?? [];
+  if (path === '/') {
+    return `${options.siteUrl}${suffix}`;
+  }
+  // A query or a fragment alone is on the page itself.
   const resolved = path.startsWith('/')
     ? path.slice(1)
-    : posix.normalize(posix.join(posix.dirname(relativePath), path));
+    : path === ''
+      ? relativePath
+      : posix.normalize(posix.join(posix.dirname(relativePath), path));
   if (resolved.startsWith('..')) {
     return href;
   }
@@ -200,10 +207,10 @@ const getFrontmatterDescription = (source: string): string | undefined => {
  * attributes.
  */
 export const toLlmsMarkdown = (source: string, embeds: Record<string, string> = {}): string =>
-  expandVirtualIncludes(matter(source).content)
-    .replace(COMPONENT_LINE, (tag, name: string) =>
-      embeds[name] ?? tag
-    )
+  mapOutsideFences(expandVirtualIncludes(matter(source).content), (line) =>
+    // A tag inside a code fence is an example of the tag, not the component.
+    line.replace(COMPONENT_LINE, (tag, name: string) => embeds[name] ?? tag)
+  )
     .replace(/^(`{3,}|~{3,})mermaid-(?:example|collapsed)\b/gm, '$1mermaid')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
@@ -286,7 +293,7 @@ const builtPageEmbeds = (
   outDir: string,
   siteUrl: string
 ): Record<string, string> => {
-  if (!/^<V13Demo\b/m.test(source)) {
+  if (!findComponentLines(source).some((line) => line.startsWith('<V13Demo'))) {
     return {};
   }
   const html = readFileSync(join(outDir, relativePath.replace(/\.md$/, '.html')), 'utf8');

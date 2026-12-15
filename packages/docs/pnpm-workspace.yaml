@@ -6,5 +6,3 @@ allowBuilds:
 # that this package declares.
 overrides:
   vite: ^7.3.7
-  # workbox-build (the PWA plugin) asks for glob 11; the open glob advisories are fixed in 14.
-  glob: ^14.0.0

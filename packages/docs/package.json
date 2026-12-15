@@ -54,8 +54,8 @@
     "@iconify-json/mdi": "^1.2.3",
     "@iconify-json/simple-icons": "^1.2.21",
     "@types/markdown-it": "^14.1.2",
+    "@types/node": "^22.19.21",
     "@unocss/reset": "^66.5.12",
-    "@vite-pwa/vitepress": "^1.0.1",
     "@vitejs/plugin-vue": "^6.0.8",
     "@vueuse/integrations": "^13.9.0",
     "esbuild": "^0.25.12",
@@ -75,10 +75,8 @@
     "unplugin-icons": "^23.0.1",
     "unplugin-vue-components": "^28.8.0",
     "vite": "^7.3.7",
-    "vite-plugin-pwa": "^1.0.3",
     "vitepress": "1.6.4",
     "vitest": "^4.1.11",
-    "workbox-window": "^7.3.0",
     "yaml": "^2.7.0"
   }
 }

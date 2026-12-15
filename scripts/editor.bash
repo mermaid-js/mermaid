@@ -129,5 +129,14 @@ DOCS_CONTRIBUTORS_OPTIONAL=1 \
 rm -rf mermaid-live-editor/docs/docs
 cp -R packages/docs/.vitepress/dist mermaid-live-editor/docs/docs
 # The docs build writes 301 rules for its moved pages. Netlify reads `_redirects` only at the
-# root of the published folder, and before the redirects in netlify.toml.
-cat packages/docs/.vitepress/dist/_redirects >> mermaid-live-editor/docs/_redirects
+# root of the published folder, and before the redirects in netlify.toml. The docs rules go
+# first, so a catch-all rule of the live editor cannot answer for a docs page.
+DOCS_REDIRECTS="$(mktemp)"
+{
+  cat packages/docs/.vitepress/dist/_redirects
+  echo
+  if [ -f mermaid-live-editor/docs/_redirects ]; then cat mermaid-live-editor/docs/_redirects; fi
+} > "$DOCS_REDIRECTS"
+mv "$DOCS_REDIRECTS" mermaid-live-editor/docs/_redirects
+# The copy inside the docs folder is not read by Netlify and would be served as a file.
+rm -f mermaid-live-editor/docs/docs/_redirects

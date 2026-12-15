@@ -118,7 +118,7 @@ const SAMPLES: PlaygroundSample[] = [
     syntax: 'architecture',
     label: 'Architecture',
     fileName: 'cloud-edge.mmd',
-    supportsAscii: false,
+    supportsAscii: true,
     code: `architecture-beta
   group edge(cloud)[Cloud Edge]
   service gw(internet)[Gateway] in edge
@@ -380,9 +380,8 @@ onMounted(async () => {
 
   // Language service for instant line:col diagnostics in the Hero Playground
   const langService = createLanguageService();
-  await langService.preload({
-    types: ['flowchart', 'sequence', 'architecture', 'json'],
-  });
+  const PRESET_TYPES = ['flowchart', 'sequence', 'architecture', 'json'];
+  await langService.preload({ types: PRESET_TYPES });
 
   // Keep the editable preview reproducible from the source alone.
   const pgMermaid = createMermaid();
@@ -412,8 +411,8 @@ onMounted(async () => {
 
   // The visitor can type any diagram type, not only the presets'. Its language support loads
   // the first time the type shows up, and the text is then checked again.
-  const preloadedTypes = new Set<string>();
-  const preloadLanguage = async (type: string, seq: number) => {
+  const preloadedTypes = new Set<string>(PRESET_TYPES);
+  const preloadLanguage = async (type: string) => {
     if (preloadedTypes.has(type)) return;
     preloadedTypes.add(type);
     try {
@@ -422,7 +421,8 @@ onMounted(async () => {
       preloadedTypes.delete(type);
       return;
     }
-    if (seq === renderSeq) diagnose(playgroundSource.value);
+    // The text may have changed while the support loaded: check what the editor holds now.
+    diagnose(playgroundSource.value);
   };
 
   runPlayground = async () => {
@@ -438,7 +438,7 @@ onMounted(async () => {
       await pgMermaid.parse(text);
       if (seq !== renderSeq) return;
       const type = detectedType(pgMermaid, text);
-      if (type !== undefined) void preloadLanguage(type, seq);
+      if (type !== undefined) void preloadLanguage(type);
       asciiAvailable.value = supportsAscii(pgMermaid, text) ?? asciiAvailable.value;
       if (!asciiAvailable.value && outputFormat.value === 'ascii') {
         // The format watcher starts the SVG render.

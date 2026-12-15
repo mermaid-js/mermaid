@@ -44,7 +44,7 @@ Mermaid ships font names and metric tables only. It never bundles font files and
 
 Because `Arimo` is first in the default stack, a page that loads Arimo gets identical glyphs on macOS, Windows, and Linux without changing layout widths. A page that does not load Arimo falls through to Arial or Liberation Sans and still fits its boxes.
 
-Load weights **400** and **700** (normal and italic). You do not need weight 600: the built-in table measurer treats weights `600` and up as bold, and when only `400` and `700` are declared, CSS maps weight `600` (used by the `redux` themes) to `700`.
+Load weights **400** and **700** (normal and italic). You do not need weight 600: the built-in table measurer treats weights `600` and up as bold, and when only `400` and `700` are declared, CSS maps weight `600` to `700`. (The `redux` themes use weight `600`, in Recursive; this applies to them when Recursive is not loaded and they fall through to Arimo.)
 
 ### Self-hosted (with a bundler)
 
