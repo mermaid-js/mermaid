@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { loadDiagramOptions } from './diagramOptionsLoader.js';
 import { installChoicesMarkdown } from './llmsEmbeds.js';
+import { loadPackagePeers } from './packagePeersLoader.js';
 import {
   buildLlmsTxt,
   getLlmsSections,
@@ -158,7 +159,11 @@ describe('components in the markdown copies (#9309)', () => {
   });
 
   it('writes the install choices of the setup picker as text', () => {
-    const markdown = installChoicesMarkdown(loadDiagramOptions());
+    const markdown = installChoicesMarkdown(loadDiagramOptions(), loadPackagePeers());
+    // Yarn does not install peers: the Custom command names the ones the flowchart needs.
+    expect(markdown).toContain(
+      'yarn add @mermaid-js/mermaid-base @mermaid-js/diagram-flowchart @mermaid-js/core @mermaid-js/shared'
+    );
     expect(markdown).toContain('npm install mermaid');
     expect(markdown).toContain('pnpm add @mermaid-js/mermaid-max');
     expect(markdown).toMatch(/yarn add @mermaid-js\/mermaid-base .*@mermaid-js\/diagram-flowchart/);

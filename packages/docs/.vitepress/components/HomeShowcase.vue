@@ -5,7 +5,7 @@ import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import IconMdiCheck from '~icons/mdi/check';
 import IconMdiContentCopy from '~icons/mdi/content-copy';
 import { BRAND_LOGOS } from '../brandLogos.js';
-import { enableFoldKeys } from '../theme/foldKeyboard.js';
+import { enableFoldKeys, focusedFold, focusFold } from '../theme/foldKeyboard.js';
 import { withSiteBase } from '../theme/siteBase.js';
 import { usePlayground } from '../playground.js';
 import siteData from '../../public/v13-demo/site-data.json' with { type: 'json' };
@@ -162,6 +162,8 @@ const asciiAvailable = ref(SAMPLES[0]!.supportsAscii);
 const coreSize = coreSizeLabel(siteData.size.v13);
 
 function selectSample(sample: PlaygroundSample) {
+  // The active preset again: the text stays, and so does what is known about it.
+  if (sample === activeSample.value) return;
   select(sample);
   asciiAvailable.value = sample.supportsAscii;
   if (!sample.supportsAscii) outputFormat.value = 'svg';
@@ -488,6 +490,8 @@ onMounted(async () => {
     });
     const res = await foldMermaid.render(`home-fold-${seq}`, text);
     if (seq !== foldSeq || !foldContainerEl.value) return;
+    // The new markup replaces the toggle that was activated from the keyboard.
+    const focused = focusedFold(foldContainerEl.value, document.activeElement);
     foldContainerEl.value.innerHTML = res.svg;
     res.bindFunctions?.(foldContainerEl.value, {
       source: text,
@@ -495,6 +499,7 @@ onMounted(async () => {
     });
     // The fold toggles are bound to clicks only: make them reachable from the keyboard.
     enableFoldKeys(foldContainerEl.value);
+    if (focused !== undefined) focusFold(foldContainerEl.value, focused);
   };
   await drawFold(FOLD_SOURCES[foldFormat.value]);
   updateFoldMount = (code: string) => drawFold(code);

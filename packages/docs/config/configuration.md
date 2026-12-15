@@ -44,6 +44,6 @@ Diagram text (frontmatter and `%%{init}%%` directives) **cannot** modify securit
 - `deterministic`, `measurer`, `idPrefix`, `output`, `imageLabels`
 - v12's top-level `maxTextSize` and `maxEdges`
 
-`fontTables` is also for the integrator only: it holds metric tables, which only `initialize()` can pass. In diagram text it is an unknown key (`CONFIG_UNKNOWN_KEY`).
+`fontTables` is also for the integrator only: it holds metric tables, which only code can pass: in `initialize()`, or in the `config` of one `render()` call. In diagram text it is an unknown key (`CONFIG_UNKNOWN_KEY`).
 
 See **[Configuration Reference](./schema-docs/config.md)** for every option and default.

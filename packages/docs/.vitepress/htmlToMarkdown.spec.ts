@@ -34,6 +34,15 @@ describe('htmlToMarkdown', () => {
     }
   });
 
+  it('keeps code that stands on its own, such as an install command', () => {
+    const html =
+      '<div class="v13-demo"><div class="install-line"><code>npm install mermaid</code>' +
+      '<button>Copy</button></div><p>Then import it.</p></div>';
+    expect(htmlToMarkdown(html, { rootClass: 'v13-demo', origin: 'https://e.org' })).toBe(
+      '`npm install mermaid`\n\nThen import it.'
+    );
+  });
+
   it('returns nothing when the page has no such element', () => {
     expect(htmlToMarkdown('<p>x</p>', { rootClass: 'v13-demo', origin: 'https://e.org' })).toBe('');
   });

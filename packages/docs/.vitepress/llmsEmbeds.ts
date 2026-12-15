@@ -7,16 +7,17 @@ import type { DiagramOption } from './components/setupOptions.js';
 import { createSnippet, installCommand } from './components/setupSnippet.js';
 import type { Setup } from './components/setupSnippet.js';
 import { htmlToMarkdown } from './htmlToMarkdown.js';
+import type { PackagePeers } from './packagePeersLoader.js';
 
 const MANAGERS = ['npm', 'pnpm', 'yarn', 'bun'];
 const SOURCE = 'flowchart LR\n  A --> B';
 
 const fence = (language: string, code: string): string => `\`\`\`${language}\n${code}\n\`\`\``;
 
-const choice = (title: string, note: string, setup: Setup): string =>
+const choice = (title: string, note: string, setup: Setup, peers: PackagePeers): string =>
   [
     `**${title}.** ${note}`,
-    fence('bash', MANAGERS.map((manager) => installCommand(manager, setup)).join('\n')),
+    fence('bash', MANAGERS.map((manager) => installCommand(manager, setup, peers)).join('\n')),
     fence('js', createSnippet(setup, SOURCE)),
   ].join('\n\n');
 
@@ -25,7 +26,7 @@ const choice = (title: string, note: string, setup: Setup): string =>
  * its install command per package manager and the code that renders a diagram. The commands
  * and the code come from the functions the picker itself uses.
  */
-export const installChoicesMarkdown = (diagrams: DiagramOption[]): string => {
+export const installChoicesMarkdown = (diagrams: DiagramOption[], peers: PackagePeers): string => {
   const standard: Setup = {
     max: false,
     node: false,
@@ -40,16 +41,18 @@ export const installChoicesMarkdown = (diagrams: DiagramOption[]): string => {
     .join('\n');
   return [
     'Mermaid v13 comes as three packages. Pick one:',
-    choice('Standard (`mermaid`)', 'All diagram types, each loaded on demand.', standard),
+    choice('Standard (`mermaid`)', 'All diagram types, each loaded on demand.', standard, peers),
     choice(
       'All-in-one (`@mermaid-js/mermaid-max`)',
       'All diagram types, plugins and layouts in one package.',
-      { ...standard, max: true }
+      { ...standard, max: true },
+      peers
     ),
     choice(
       'Custom (`@mermaid-js/mermaid-base`)',
       'Only the diagram types you register. This example registers the flowchart; add one `@mermaid-js/diagram-<type>` package per type.',
-      { ...standard, diagrams: flowchart }
+      { ...standard, diagrams: flowchart },
+      peers
     ),
     `With Standard and Custom, plugins and layouts are separate packages that you install and pass to \`mermaid.registerPlugins()\`:\n\n${plugins}`,
   ].join('\n\n');

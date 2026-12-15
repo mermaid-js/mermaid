@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anchorId, buildSnippet, initialView } from './configReferenceView.js';
+import { anchorId, buildSnippet, hashView, initialView } from './configReferenceView.js';
 import { loadConfigReferenceData } from './configSchemaLoader.js';
 
 const data = loadConfigReferenceData();
@@ -12,6 +12,17 @@ describe('the view a configuration reference URL opens', () => {
       scope: 'all',
       showDeprecated: false,
     });
+  });
+
+  it('opens the scope of the card a hash names, whatever is showing', () => {
+    expect(hashView('#sequence-actormargin', data)).toEqual({
+      query: '',
+      scope: 'sequence',
+      showDeprecated: false,
+      targetId: 'sequence-actormargin',
+    });
+    expect(hashView('#no-such-key', data)).toBeUndefined();
+    expect(hashView('', data)).toBeUndefined();
   });
 
   it('takes the first of repeated query parameters', () => {

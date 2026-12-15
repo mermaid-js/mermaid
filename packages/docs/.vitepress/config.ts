@@ -82,11 +82,10 @@ export default defineConfig({
       options: {
         // The reference and the gallery render through Vue: give the index their content.
         _render: (source, env, md) => {
-          const { relativePath, frontmatter } = env as {
-            relativePath?: string;
-            frontmatter?: { search?: boolean };
-          };
+          const { relativePath } = env as { relativePath?: string };
           const html = md.render(withSearchContent(source, relativePath), env);
+          // Rendering is what reads the front matter into `env`.
+          const { frontmatter } = env as { frontmatter?: { search?: boolean } };
           return frontmatter?.search === false ? '' : html;
         },
       },

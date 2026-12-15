@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
 import { loadDiagramOptions } from './diagramOptionsLoader.js';
 import { installChoicesMarkdown, v13DemoMarkdown } from './llmsEmbeds.js';
+import { loadPackagePeers } from './packagePeersLoader.js';
 import { getPageDescription } from './pageMetadata.js';
 import { repoLinkToGitHub } from './repoLinks.js';
 import { buildDiagramExamplesDoc, expandVirtualIncludes } from './virtualIncludes.js';
@@ -307,7 +308,7 @@ export const writeLlmsFiles = (
   const embeds = {
     ExamplesGallery: buildDiagramExamplesDoc(),
     ConfigReference: configReferenceMarkdown(readFileSync(join(srcDir, CONFIG_REFERENCE), 'utf8')),
-    PluginPicker: installChoicesMarkdown(loadDiagramOptions()),
+    PluginPicker: installChoicesMarkdown(loadDiagramOptions(), loadPackagePeers()),
   };
   const linkOptions: LlmsLinkOptions = {
     siteUrl,

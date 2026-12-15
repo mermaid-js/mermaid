@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { useClipboard, useUrlSearchParams } from '@vueuse/core';
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { data as schemaData } from '../configSchema.data.js';
 import {
   anchorId,
   buildSnippet,
+  hashView,
   initialView,
+  type ReferenceView,
   type CopyFormat,
 } from '../configReferenceView.js';
 import type { ConfigItem, ConfigScopeMeta } from '../configSchemaLoader.js';
@@ -31,17 +33,32 @@ onMounted(() => {
   const params = useUrlSearchParams<{ q?: string | string[]; scope?: string | string[] }>(
     'history'
   );
-  const view = initialView(params, window.location.hash, schemaData);
+  applyView(initialView(params, window.location.hash, schemaData));
+  window.addEventListener('hashchange', onHashChange);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('hashchange', onHashChange);
+});
+
+function applyView(view: ReferenceView) {
   query.value = view.query;
   selectedScope.value = view.scope;
-  showDeprecated.value = view.showDeprecated;
+  // A link to a deprecated key shows the deprecated keys; no link hides them again.
+  showDeprecated.value = showDeprecated.value || view.showDeprecated;
   const { targetId } = view;
   if (targetId) {
     // The card is only in the page once its scope is shown, so the browser's own jump to the
     // hash found nothing.
     void nextTick(() => document.getElementById(targetId)?.scrollIntoView());
   }
-});
+}
+
+// A search result or a link to a card of another scope changes only the hash of the open page.
+function onHashChange() {
+  const view = hashView(window.location.hash, schemaData);
+  if (view) applyView(view);
+}
 
 const searchConfig = createConfigSearch(schemaData.items);
 

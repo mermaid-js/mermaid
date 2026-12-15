@@ -38,10 +38,23 @@ export function initialView(
     return { query: '', scope, showDeprecated: false };
   }
 
+  return hashView(hash, data) ?? { query: '', scope: 'global', showDeprecated: false };
+}
+
+/**
+ * The view that shows the card a `#key` hash names, or `undefined` when no key has that id.
+ * A link to a card can be followed while the page is open, with another scope or a search
+ * showing: the card is only in the page once its own scope is.
+ */
+export function hashView(
+  hash: string,
+  data: Pick<ConfigReferenceData, 'items'>
+): ReferenceView | undefined {
   const targetId = hash.replace(/^#/, '');
   const match = targetId ? data.items.find((item) => anchorId(item.path) === targetId) : undefined;
-  if (match) return { query: '', scope: match.scope, showDeprecated: !match.active, targetId };
-  return { query: '', scope: 'global', showDeprecated: false };
+  return match
+    ? { query: '', scope: match.scope, showDeprecated: !match.active, targetId }
+    : undefined;
 }
 
 /**

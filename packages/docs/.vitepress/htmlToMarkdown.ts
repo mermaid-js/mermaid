@@ -76,9 +76,10 @@ const blockText = ({ tag, text }: Block): string => {
   if (line === '' || line === PLACEHOLDER) {
     return '';
   }
-  return tag === 'pre'
-    ? `\`\`\`\n${text.replace(/\s+$/, '')}\n\`\`\``
-    : BLOCK_PREFIX[tag] + line;
+  if (tag === 'pre') {
+    return `\`\`\`\n${text.replace(/\s+$/, '')}\n\`\`\``;
+  }
+  return tag === 'code' ? `\`${line}\`` : BLOCK_PREFIX[tag] + line;
 };
 
 /** List items stay together: the other blocks are separated by an empty line. */
@@ -113,6 +114,9 @@ export const htmlToMarkdown = (
 
   const openTag = (tag: string, attributes: string) => {
     if (BLOCK_PREFIX[tag] !== undefined && !block) {
+      block = { tag, text: '' };
+    } else if (tag === 'code' && !block) {
+      // Code outside a paragraph or a `pre`, such as an install command in its own box.
       block = { tag, text: '' };
     } else if (block && tag === 'a') {
       const href = attribute(attributes, 'href');
