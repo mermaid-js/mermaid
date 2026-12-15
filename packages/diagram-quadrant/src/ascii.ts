@@ -14,8 +14,13 @@ import type { QuadrantLayout, QuadrantLayoutPoint, QuadrantTextAnchor } from './
 import type { QuadrantModel, QuadrantPoint } from './model.ts';
 import { drawFrame, position, type Frame } from './ascii/geometry.ts';
 
-function label(anchor: QuadrantTextAnchor, ctx: TextRenderContext): ChartLabel {
-  const source = readLabel(anchor.label.text, { markdown: anchor.label.markdown }, ctx);
+function label(anchor: QuadrantTextAnchor, ctx: TextRenderContext, asciiOnly = false): ChartLabel {
+  const { text, markdown, trailingArrow } = anchor.label;
+  const source = readLabel(
+    asciiOnly && trailingArrow ? text.slice(0, -1) + '-->' : text,
+    { markdown },
+    ctx
+  );
   const font = { family: 'monospace', size: 1, weight: 400 };
   return chartLabel(
     layoutLabel(source.text, font, Infinity, ctx.measurer, {
@@ -142,11 +147,11 @@ export function ascii(
 ): string {
   warnTextAccessibility(model, ctx);
   const grid = new ChartGrid(ctx.styleCells, ctx.limits.maxLayoutWork);
-  const { maxWidth = 65 } = asciiOptions(ctx.config);
+  const { charset, maxWidth = 65 } = asciiOptions(ctx.config);
   const emphasis = new ChartEmphasis(ctx);
   const colours = new TextColours(ctx);
   const read = (anchor: QuadrantTextAnchor, id?: string) => {
-    const value = label(anchor, ctx);
+    const value = label(anchor, ctx, charset === 'ascii');
     emphasis.check(id, value.measured);
     return value;
   };

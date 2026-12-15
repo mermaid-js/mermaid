@@ -108,3 +108,21 @@ it('preserves the quadrant fill under markers and the point color on legend keys
     { foreground: '#fedcba' },
   ]);
 });
+
+it.each(['ascii', 'unicode'] as const)(
+  'uses %s for the axis delimiter and preserves authored arrows',
+  async (charset) => {
+    const { text, styledRows } = await createMermaid().render(
+      'q',
+      fixture('./fixtures/axis-delimiter.mmd'),
+      {
+        format: 'ascii',
+        ascii: { charset },
+        styled: true,
+      }
+    );
+    const expected = charset === 'ascii' ? 'Literal ⟶ -->' : 'Literal ⟶ ⟶';
+    expect(text.split('\n')).toEqual(expect.arrayContaining([expected, 'Authored ⟶']));
+    expect(styledRows.map((row) => row.map((run) => run.text).join('')).join('\n')).toBe(text);
+  }
+);
