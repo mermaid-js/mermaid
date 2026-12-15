@@ -16,6 +16,7 @@ import {
   half,
   measureCoreComment,
   measureText,
+  measureFragmentText,
   snap,
   type ZenumlFonts,
   type ZenumlLayoutContext,
@@ -40,7 +41,12 @@ import {
   CORE_FRAME_HEADER,
   type ZenumlMetrics,
 } from './metrics.ts';
-import { fragmentTabRect, refBodyOffset, sectionTabTitle } from './frame-tab.ts';
+import {
+  fragmentTabRect,
+  measureFragmentTabLabel,
+  refBodyOffset,
+  sectionTabTitle,
+} from './frame-tab.ts';
 import type {
   ActivationLayout,
   CommentLayout,
@@ -256,19 +262,19 @@ class RowWalker extends MessageRows {
     secText: string | undefined,
     secBox: ReturnType<typeof measureText> | undefined
   ): FragmentSectionLayout {
+    const condition = resolveEmoji(sec.label ?? '');
     const sectionFont = kind === 'try' ? this.fonts.bold : this.fonts.small;
-    const condition = sec.label ?? '';
-    const keywordWidth = this.m.cells
-      ? undefined
-      : coreTextWidth(sec.kind, sectionFont, this.ctx, 'svg');
-    const conditionWidth = this.m.cells
-      ? undefined
-      : coreTextWidth(condition, this.fonts.bold, this.ctx, 'svg');
+    const keyword = this.m.cells ? undefined : measureFragmentText(sec.kind, sectionFont, this.ctx);
+    const conditionWidth =
+      kind === 'try' && keyword
+        ? coreTextWidth(condition, this.fonts.bold, this.ctx, 'svg')
+        : undefined;
     return {
       ...(sec.ast !== undefined ? { ast: sec.ast } : {}),
       kind: sec.kind,
       y: divY,
-      ...(keywordWidth === undefined ? {} : { keywordWidth, condition, conditionWidth }),
+      ...(keyword === undefined ? {} : { keyword, condition }),
+      ...(conditionWidth === undefined ? {} : { conditionWidth }),
       ...(secText !== undefined ? { label: secText } : {}),
       ...(secBox !== undefined ? { labelBox: secBox } : {}),
     };
@@ -449,35 +455,41 @@ class RowWalker extends MessageRows {
       number === undefined
         ? 0
         : Math.ceil(this.ctx.measurer.width(number, this.fonts.small, 0) * 64) / 64;
-    const guardKeywordWidth = guard.guardKeyword
-      ? coreTextWidth(guard.guardKeyword, this.fonts.small, this.ctx, 'svg')
-      : undefined;
+    const guardHeading =
+      !this.m.cells && guard.guardKeyword
+        ? measureFragmentText(guard.guardKeyword, this.fonts.small, this.ctx)
+        : undefined;
     const numbering = number === undefined ? {} : { number, numberWidth };
-    const svgTab = fragmentTabRect(
-      { ...title, ...numbering },
-      { x: rect.x + 1, y: topY + 1 + commentHeight },
-      this.fonts,
-      this.ctx
-    );
+    const svgTabLabel = this.m.cells
+      ? undefined
+      : measureFragmentTabLabel(title, this.fonts, this.ctx);
+    const svgTab = svgTabLabel
+      ? fragmentTabRect(
+          { x: rect.x + 1, y: topY + 1 + commentHeight },
+          svgTabLabel.width,
+          number,
+          numberWidth
+        )
+      : undefined;
     this.fragments.push({
       ast: stmt.ast,
       ...numbering,
       fragment: stmt.fragment,
       depth,
       rect,
-      tabRect: this.m.cells ? tabRect : svgTab,
-      ...(!this.m.cells ? { headerY: svgTab.y } : {}),
+      tabRect: svgTab ?? tabRect,
+      ...(svgTab && svgTabLabel ? { headerY: svgTab.y, svgTabLabel } : {}),
       ...title,
       tabBox,
       ...buildFragmentGuardFields(
         guardLabel,
         guardBox,
-        this.m.cells ? tabRect : svgTab,
+        this.m.cells ? tabRect : svgTab!,
         topY,
         this.m
       ),
-      ...guard,
-      ...(guardKeywordWidth === undefined ? {} : { guardKeywordWidth }),
+      ...(guard.guardCondition === undefined ? {} : { guardCondition: guard.guardCondition }),
+      ...(guardHeading === undefined ? {} : { guardHeading }),
       sections: positionFragmentSections(sections, rect.x, this.m),
     });
   }
@@ -497,15 +509,11 @@ class RowWalker extends MessageRows {
     };
   }
 
-  private fitRefSpan(
-    stmt: ZenumlRef,
-    minWidth: number,
-    drawCoreRef: boolean
-  ): { x1: number; x2: number } {
+  private fitRefSpan(stmt: ZenumlRef, minWidth: number): { x1: number; x2: number } {
     const { x1, x2 } = this.refSpan(stmt);
     const width = x2 - x1;
     if (width >= minWidth) return { x1, x2 };
-    if (drawCoreRef) return { x1, x2: x1 + minWidth };
+    if (!this.m.cells) return { x1, x2: x1 + minWidth };
     const extra = snap((minWidth - width) / 2, this.m.cells);
     return { x1: x1 - extra, x2: x2 + extra };
   }
@@ -515,16 +523,19 @@ class RowWalker extends MessageRows {
     const labelBox = measureText(
       stmt.label,
       this.m.cells ? this.fonts.main : this.fonts.title,
-      this.ctx
+      this.ctx,
+      Infinity,
+      undefined,
+      false
     );
-    const drawCoreRef = !this.m.cells && !stmt.explicitLabel;
     const number = !this.m.cells && this.m.showSequenceNumbers ? this.sequencePath : undefined;
     const numberWidth =
       number === undefined
         ? 0
         : Math.ceil(coreTextWidth(number, this.fonts.small, this.ctx, 'svg') * 64) / 64;
     const heading = { tabLabel: 'ref', ...(number === undefined ? {} : { number, numberWidth }) };
-    const svgTab = fragmentTabRect(heading, { x: 0, y: 0 }, this.fonts, this.ctx);
+    const svgTabLabel = measureFragmentTabLabel(heading, this.fonts, this.ctx);
+    const svgTab = fragmentTabRect({ x: 0, y: 0 }, svgTabLabel.width, number, numberWidth);
     const inset = this.coreFrames?.frames.get(stmt.ast)?.contentInsetLeft ?? 0;
     // Account only for the extra room required by the shifted center and the two borders.
     const bodyPadding = this.m.cells ? 2 * this.m.refPadX : 2 * Math.abs(refBodyOffset(inset)) + 2;
@@ -532,7 +543,7 @@ class RowWalker extends MessageRows {
       this.m.cells ? tabW + this.m.refPadX : Math.ceil(svgTab.width) + 22,
       labelBox.width + bodyPadding
     );
-    const { x1, x2 } = this.fitRefSpan(stmt, minW, drawCoreRef);
+    const { x1, x2 } = this.fitRefSpan(stmt, minW);
 
     const height = this.row
       ? this.row.height - this.row.commentHeight
@@ -551,6 +562,7 @@ class RowWalker extends MessageRows {
         tabRect,
         tabBox,
         ...heading,
+        svgTabLabel,
         refTitle: labelBox,
         refContentInset: inset,
         sections: [],

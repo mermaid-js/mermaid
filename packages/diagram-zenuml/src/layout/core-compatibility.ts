@@ -141,29 +141,8 @@ export function projectCoreCompatibility(
         },
       ];
     }
-    if (stmt.kind !== 'ref') return [stmt];
-    return projectRef(stmt, owner);
-  }
-
-  function projectRef(
-    stmt: Extract<ZenumlStatement, { kind: 'ref' }>,
-    owner: string | undefined
-  ): ZenumlStatement[] {
-    if (!stmt.explicitLabel) {
-      stmt.participants.forEach((id) => used.add(id));
-      return [stmt];
-    }
-
-    const [title, ...targets] = stmt.participants;
-    if (title !== undefined) removed.add(title);
-    targets.forEach((id) => used.add(id));
-    const call = stmt.ast + ':core-tail';
-    source.set(call, stmt.ast);
-    const { explicitLabel: _, ...ref } = stmt;
-    return [
-      { ...ref, label: title ?? '', participants: targets },
-      selfCall(call, stmt.label, owner),
-    ];
+    if (stmt.kind === 'ref') stmt.participants.forEach((id) => used.add(id));
+    return [stmt];
   }
 
   function project(statements: readonly ZenumlStatement[], owner?: string): ZenumlStatement[] {

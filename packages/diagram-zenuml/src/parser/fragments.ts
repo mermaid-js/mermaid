@@ -2,7 +2,6 @@
  * Fragment (`if`/`else`, loops, `opt`, `par`, `try`/`catch`/`finally`, `critical`, `section`)
  * and `ref` statement parsers for ZenUML.
  */
-import { Kind } from '@mermaid-js/core/parser-kit';
 import type { ParseState, Range, TokenCursor } from '@mermaid-js/core/parser-kit';
 import type {
   ZenumlFragment,
@@ -18,7 +17,7 @@ import type {
   ZenumlStatementNode,
 } from './ast.ts';
 import type { ZenumlBuilder } from './builder.ts';
-import { STMT_END, STMT_START } from './parser-base.ts';
+import { STMT_END } from './parser-base.ts';
 import type { NameRead, ParsedBlock } from './parser-base.ts';
 import { T } from './tokens.ts';
 
@@ -29,9 +28,10 @@ export interface FragmentHost {
   readonly builder: ZenumlBuilder;
   found(): string;
   error(message: string, range?: Range, code?: string): void;
+  fail(message: string): never;
   takeComment(): string | undefined;
   skipNewlines(): void;
-  readName(what: string): NameRead;
+  readName(what: string, participant?: boolean): NameRead;
   emojiBefore(): string | undefined;
   leadingLabelEmoji(): string;
   readStringToken(): NameRead;
@@ -285,74 +285,32 @@ export function parseTryFragment(host: FragmentHost, ctx: FragmentContext): void
   });
 }
 
-function readRefParticipants(
-  host: FragmentHost,
-  initialEnd: number
-): { readonly names: NameRead[]; readonly end: number } {
-  const { c } = host;
-  const names: NameRead[] = [];
-  if (!c.eat(T.LParen)) return { names, end: initialEnd };
-  host.skipNewlines();
-  while (!c.at(T.RParen) && !c.at(Kind.EOF)) {
-    const emoji = host.emojiBefore();
-    if (emoji !== undefined) {
-      host.error(`Expected a participant name in \`ref(...)\`, got \`${emoji}\`.`);
-    }
-    names.push(host.readName('a participant name in `ref(...)`'));
-    host.skipNewlines();
-    if (!c.eat(T.Comma)) break;
-    host.skipNewlines();
-  }
-  if (c.at(T.RParen)) {
-    const end = c.end;
-    c.next();
-    return { names, end };
-  }
-  host.error(`Expected \`)\` after \`ref\` participants, got ${host.found()}.`);
-  return { names, end: initialEnd };
+function readRefArgument(host: FragmentHost, what: string): NameRead {
+  const emoji = host.emojiBefore();
+  if (emoji !== undefined) host.fail(`Expected ${what} in \`ref(...)\`, got \`${emoji}\`.`);
+  return host.readName(`${what} in \`ref(...)\``, false);
 }
 
-// A following statement can share the line with a ref in Core. Reserve the
-// suffix for legacy labels when its prefix does not form a statement.
-function startsRefSibling(c: TokenCursor): boolean {
-  if (c.at(T.Ident) || c.at(T.String)) {
-    const next = c.peek();
-    return (
-      next === T.Dot ||
-      next === T.LParen ||
-      next === T.LBrace ||
-      next === T.Arrow ||
-      next === T.ReturnArrow ||
-      next === T.Colon ||
-      next === T.Equals
-    );
-  }
-  return STMT_START.includes(c.kind);
-}
-
-function readRefLabel(
-  host: FragmentHost,
-  initialEnd: number
-): { readonly label?: string; readonly end: number } {
+function rejectRefTail(host: FragmentHost): void {
   const { c } = host;
-  if (STMT_END[c.kind] === 1 || startsRefSibling(c)) return { end: initialEnd };
-  const prefix = host.leadingLabelEmoji();
-  if (c.at(T.String)) {
-    const s = host.readStringToken();
-    return { label: [prefix, s.name].filter(Boolean).join(' '), end: s.range.end };
-  }
-  const labelStart = c.start;
-  let end = initialEnd;
-  let labelEnd = labelStart;
-  while (STMT_END[c.kind] !== 1) {
-    labelEnd = c.end;
-    end = c.end;
-    c.next();
-  }
-  return {
-    label: [prefix, host.src.slice(labelStart, labelEnd).trim()].filter(Boolean).join(' '),
-    end,
-  };
+  if (STMT_END[c.kind] === 1 || (!c.at(T.String) && host.emojiBefore() === undefined)) return;
+
+  // A caption is ambiguous with a bare self call only when it has no statement syntax.
+  const next = c.peek();
+  if (
+    next === T.Dot ||
+    next === T.LParen ||
+    next === T.LBrace ||
+    next === T.Arrow ||
+    next === T.ReturnArrow ||
+    next === T.Colon ||
+    next === T.Equals ||
+    next === T.As ||
+    next === T.Color ||
+    next === T.Number
+  )
+    return;
+  host.fail('Write the reference title as the first argument of `ref(...)`.');
 }
 
 export function parseRefStatement(
@@ -363,18 +321,24 @@ export function parseRefStatement(
   const comment = host.takeComment();
   const { c } = host;
   const start = c.start;
-  const initEnd = c.end;
   c.next();
-  const argsRead = readRefParticipants(host, initEnd);
-  const labelRead = readRefLabel(host, argsRead.end);
-  // ZenUML's `ref(Title, A, B)`: without a quoted label after `)`, the first argument is the
-  // title of the box and only the rest are participants.
-  const titled = labelRead.label === undefined && argsRead.names.length > 0;
-  const covered = titled ? argsRead.names.slice(1) : argsRead.names;
+  if (!c.eat(T.LParen)) host.fail(`Expected \`(\` after \`ref\`, got ${host.found()}.`);
+  host.skipNewlines();
+  const label = readRefArgument(host, 'a title').name;
+  const covered: NameRead[] = [];
+  host.skipNewlines();
+  while (c.eat(T.Comma)) {
+    host.skipNewlines();
+    if (c.at(T.RParen)) break;
+    covered.push(readRefArgument(host, 'a participant name'));
+    host.skipNewlines();
+  }
+  if (!c.at(T.RParen)) host.fail(`Expected \`)\` after \`ref\` arguments, got ${host.found()}.`);
+  const range = { start, end: c.end };
+  c.next();
+
   for (const read of covered) host.builder.refParticipant(read.name, read.range);
   const participants = covered.map((read) => read.name);
-  const label = titled ? argsRead.names[0]!.name : (labelRead.label ?? '');
-  const range = { start, end: labelRead.end };
   const ast = host.builder.refAstId();
   const commentProp = comment !== undefined ? { comment } : {};
   const stmt: ZenumlRef = {
@@ -382,7 +346,6 @@ export function parseRefStatement(
     ast,
     participants,
     label,
-    ...(labelRead.label === undefined ? {} : { explicitLabel: true }),
     ...commentProp,
   };
   outStmts.push(stmt);
@@ -396,4 +359,5 @@ export function parseRefStatement(
   };
   outAst.push(node);
   host.st.statement('ref', range);
+  rejectRefTail(host);
 }

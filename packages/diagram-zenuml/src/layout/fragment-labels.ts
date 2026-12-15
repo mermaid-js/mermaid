@@ -15,9 +15,10 @@ export function formatGuardLabel(
   return `[${kind}]`;
 }
 
-export function fragmentGuardText(
-  stmt: ZenumlFragment
-): Pick<FragmentLayout, 'guardCondition' | 'guardKeyword'> {
+export function fragmentGuardText(stmt: ZenumlFragment): {
+  guardCondition?: string;
+  guardKeyword?: string;
+} {
   const written = stmt.sections[0]?.label ?? stmt.label;
   if (!written) return {};
   const guardCondition = resolveEmoji(written);

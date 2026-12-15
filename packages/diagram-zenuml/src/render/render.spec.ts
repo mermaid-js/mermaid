@@ -166,6 +166,57 @@ describe('renderZenuml', () => {
     expect(res.svg).toMatch(/class="zenuml-actor-label"[^>]+>Store<\/text>/);
   });
 
+  it('measures small caps in the theme font and draws only fixed fragment keywords that way', async () => {
+    const { layout, svg } = await renderZenumlForTest(`zenuml
+accTitle: Shipping workflow
+A B
+if (readyToShip) {
+  while (stillWaiting) { A->B: checkIfReady }
+} else if (hasStock) {
+  A->B: inspectStock
+} else {
+  A->B: cancel
+}
+try { A->B: reserve } catch (NeedsStock) { A->B: retry } finally { A->B: tidy }
+section ("if Else") { A->B: keepCase }
+ref ("Ref Body", A, B)`);
+    const [loop, alt, attempt, section] = layout.fragments;
+    const ref = layout.refs[0]?.coreFragment;
+    expect([loop, alt, attempt, section, ref].map((frame) => frame?.svgTabLabel?.text)).toEqual([
+      'LOOP',
+      'ALT',
+      'TRY',
+      'if Else',
+      'REF',
+    ]);
+    expect(alt?.guardHeading).toMatchObject({ text: 'IF', fontSize: 8.4 });
+    expect(alt?.sections.map(({ keyword }) => keyword?.text)).toEqual(['ELSE IF', 'ELSE']);
+    expect(attempt?.sections.map(({ keyword }) => keyword?.text)).toEqual(['CATCH', 'FINALLY']);
+    expect(section?.svgTabLabel?.fontSize).toBe(14);
+    expect(ref?.svgTabLabel?.fontSize).toBe(9.8);
+    for (const frame of [...layout.fragments, ref!]) {
+      expect(frame.tabRect.height).toBe(25);
+      const label = frame.svgTabLabel!;
+      expect(frame.tabRect.width).toBeCloseTo(
+        26 + (frame.numberWidth === undefined ? 0 : frame.numberWidth + 14) + label.width + 4 + 10
+      );
+      expect(frame.tabRect.x + frame.tabRect.width).toBeLessThan(frame.rect.x + frame.rect.width);
+      expect(svg).toMatch(
+        new RegExp(
+          `class="zenuml-fragment-tab-label"[^>]*font-size="${label.fontSize}"[^>]*>${label.text}</text>`,
+          'u'
+        )
+      );
+    }
+    expect(svg).toMatch(/class="guard-keyword">ELSE IF<\/text>/u);
+    expect(svg).toMatch(/class="fragment-section-label fragment-section-keyword">CATCH<\/text>/u);
+    expect(svg).toMatch(/class="fragment-condition">readyToShip<\/text>/u);
+    expect(svg).toMatch(/class="fragment-section-label">NeedsStock<\/text>/u);
+    expect(svg).toMatch(/class="zenuml-ref-label"[^>]*>Ref Body<\/text>/u);
+    expect(svg).toContain('checkIfReady');
+    expect(svg).toContain('Shipping workflow');
+  });
+
   it('measures a quoted Core section title without its syntax quotes', async () => {
     const { layout, svg } = await renderZenumlForTest(
       'zenuml\nA B\nsection("A long quoted heading") { A->B: done }'
@@ -252,25 +303,62 @@ describe('renderZenuml', () => {
     expect(layout.messages.some((message) => message.selfLoop)).toBe(false);
   });
 
-  it.each([
-    ['ref-empty-label-legacy', 'A', 'B'],
-    ['compatibility-extensions-legacy', 'API', 'Worker'],
-  ] as const)('keeps %s as a distinct legacy recovery case', async (fixture, title, endpoint) => {
-    const { layout } = await renderZenumlForTest(nightlyFixture(fixture));
-    expect(layout.refs[0]).toMatchObject({ label: title, participants: [endpoint] });
-    expect(layout.messages.some((message) => message.selfLoop && message.label === '')).toBe(true);
+  it('prints Unicode emoji and preserves a quoted shortcode in the Ref body', async () => {
+    const { layout, svg } = await renderZenumlForTest(nightlyFixture('ref-emoji'));
+    expect(layout.refs[0]).toMatchObject({
+      label: '🚀 [rocket] Checkout',
+      participants: ['OrderService', 'Warehouse'],
+    });
+    expect(layout.messages.map(({ label }) => label)).toEqual(['start', 'shipped()']);
+    expect(svg).toMatch(/class="zenuml-ref-label"[^>]*>🚀 \[rocket\] Checkout<\/text>/u);
   });
 
-  it('always uses Core rendering while preserving the native model', async () => {
-    const source = 'zenuml\nA->B: go\nA as "Gateway"\nref(A, B) ""';
+  it('draws a commented Ref between its endpoints and keeps the same-line and later messages', async () => {
+    const { layout, model } = await renderZenumlForTest(
+      nightlyFixture('ref-comment-and-continuation')
+    );
+    expect(model.statements[1]).toMatchObject({
+      kind: 'ref',
+      label: 'Shipping Flow',
+      participants: ['OrderService', 'Warehouse'],
+      comment: 'Fulfil the order\nCheck stock',
+    });
+    expect(layout.participants.map(({ id }) => id)).toEqual([
+      'Storefront',
+      'OrderService',
+      'Stockroom',
+      'Warehouse',
+      'Carrier',
+    ]);
+    const [ref] = layout.refs;
+    const [note] = layout.comments;
+    const axis = (id: string): number => layout.participants.find((p) => p.id === id)!.centerX;
+    const left = ref!.rect.x;
+    const right = left + ref!.rect.width;
+    expect(left).toBeGreaterThan(axis('Storefront'));
+    expect(left).toBeLessThan(axis('OrderService'));
+    expect(right).toBeGreaterThan(axis('Warehouse'));
+    expect(right).toBeLessThan(axis('Carrier'));
+    expect(note!.rect.y + note!.rect.height).toBeLessThanOrEqual(ref!.rect.y);
+    expect(layout.messages.map(({ from, to, label }) => [from, to, label])).toEqual([
+      ['Storefront', 'OrderService', 'start'],
+      ['OrderService', 'Warehouse', 'dispatch()'],
+      ['Warehouse', 'Carrier', 'hand off'],
+    ]);
+    expect(ref!.rect.y + ref!.rect.height).toBeLessThan(layout.messages[1]!.y);
+    expect(layout.messages[1]!.y).toBeLessThan(layout.messages[2]!.y);
+  });
+
+  it('projects late aliases in Core rendering while preserving the native model', async () => {
+    const source = 'zenuml\nA->B: go\nA as "Gateway"\nref ("Shipment", A, B)';
     const { svg, layout, model } = await renderZenumlForTest(source);
     expect(svg).toContain('zenuml-fragment-ref');
-    expect(layout.refs[0]).toMatchObject({ label: 'A', participants: ['B'] });
-    expect(layout.messages.at(-1)).toMatchObject({ label: '' });
+    expect(layout.refs[0]).toMatchObject({ label: 'Shipment', participants: ['A', 'B'] });
+    expect(layout.messages.map(({ label }) => label)).toEqual(['go', 'A', 'Gateway']);
     expect(model.participants.find(({ id }) => id === 'A')?.label).toBe('Gateway');
     expect(model.statements.at(-1)).toMatchObject({
       kind: 'ref',
-      label: '',
+      label: 'Shipment',
       participants: ['A', 'B'],
     });
     expect(zenuml.configDefaults).toEqual({
@@ -394,7 +482,7 @@ describe('renderZenuml', () => {
 
   it('keeps empty message and section labels in the Core content coordinate system', async () => {
     const result = await renderZenumlForTest(
-      'zenuml\nA->B: go\nref(A, B) ""\nA.run(items[0], next)\ntry {} catch',
+      'zenuml\nA->B: go\nref (Shipment, A, B)\n""\nA.run(items[0], next)\ntry {} catch',
       { allowErrors: true }
     );
     const emptyLabels = result.svg.match(

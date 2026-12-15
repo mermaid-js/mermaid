@@ -151,6 +151,24 @@ export function coreTextWidth(
   return purpose === 'column-gap' ? Math.round(width) : width;
 }
 
+export interface MeasuredFragmentText {
+  readonly text: string;
+  readonly fontSize: number;
+  readonly width: number;
+}
+
+export function measureFragmentText(
+  label: string,
+  font: FontKey,
+  ctx: ZenumlLayoutContext,
+  smallCaps = true
+): MeasuredFragmentText {
+  // Match the scale of synthesized small caps with ordinary uppercase glyphs.
+  const text = smallCaps ? label.toUpperCase() : label;
+  const fontSize = smallCaps ? Math.round(font.size * 70) / 100 : font.size;
+  return { text, fontSize, width: coreTextWidth(text, { ...font, size: fontSize }, ctx, 'svg') };
+}
+
 // From ZenUML Core src/utils/StringUtil.ts, formatText. Keep the original
 // spelling in the AST and use formatted signatures for pixel layout only.
 // Later passes match at most one space because the first pass collapses whitespace.

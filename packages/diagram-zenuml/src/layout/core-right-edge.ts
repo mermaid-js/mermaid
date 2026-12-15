@@ -38,14 +38,14 @@ function fragmentMinimumWidth(
         (keywordWidth && condition ? 4 : 0)
     );
   if (f.guardCondition) {
-    width = Math.max(width, guardWidth(f.guardCondition, f.guardKeywordWidth ?? 0));
+    width = Math.max(width, guardWidth(f.guardCondition, f.guardHeading?.width ?? 0));
   }
   for (const sec of f.sections)
     if (sec.kind === 'catch' || sec.kind === 'finally')
-      width = Math.max(width, (sec.keywordWidth ?? 0) + (sec.conditionWidth ?? 0) + 18);
+      width = Math.max(width, (sec.keyword?.width ?? 0) + (sec.conditionWidth ?? 0) + 18);
   if (f.fragment === 'alt') {
     for (const sec of f.sections) {
-      width = Math.max(width, guardWidth(sec.condition ?? '', sec.keywordWidth ?? 0));
+      width = Math.max(width, guardWidth(sec.condition ?? '', sec.keyword?.width ?? 0));
     }
   }
   return width;

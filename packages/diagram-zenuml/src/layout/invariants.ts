@@ -96,10 +96,6 @@ function omittedParticipants(model: ZenumlModel, aliases: ReadonlySet<string>): 
     if (p.createdBy && model.coreRecovery?.creationLabels[p.createdBy] !== undefined && !p.explicit)
       omitted.add(p.id);
   }
-  for (const stmt of collectStatements(model.statements)) {
-    if (stmt.kind === 'ref' && stmt.explicitLabel && stmt.participants[0])
-      omitted.add(stmt.participants[0]);
-  }
   return omitted;
 }
 

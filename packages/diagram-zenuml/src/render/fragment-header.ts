@@ -4,15 +4,12 @@
 import { drawCoreText } from './core-text.ts';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { resolveEmoji } from '../emoji.ts';
+import type { MeasuredFragmentText } from '../layout/measure.ts';
 import type { FragmentLayout, FragmentSectionLayout } from '../layout/types.ts';
 import { drawFragmentIcon } from './icons/fragment.ts';
 import type { ZenumlPaints } from './paint.ts';
 
-import {
-  fragmentNumberInset,
-  fragmentTabLabel,
-  FRAGMENT_TAB_HEIGHT as HEADER_HEIGHT,
-} from '../layout/frame-tab.ts';
+import { fragmentNumberInset, FRAGMENT_TAB_HEIGHT as HEADER_HEIGHT } from '../layout/frame-tab.ts';
 import { drawFrameTab } from './frame-tab.ts';
 
 /** Content-width tab from the Core fragment header. The outline is drawn by the caller. */
@@ -56,15 +53,17 @@ export function drawFragmentHeader(w: SvgWriter, f: FragmentLayout, paint: Zenum
   }
 
   drawFragmentIcon(w, f.fragment, x + 4 + numberInset, y, paint.fragment.tab.text);
+  const label = f.svgTabLabel!;
   w.open('text', {
     class: 'zenuml-fragment-tab-label',
     'data-id': f.ast,
     x: x + 26 + numberInset,
     y: titleY - 1.5,
+    'font-size': label.fontSize,
     fill: paint.fragment.tab.text,
     'dominant-baseline': 'central',
   });
-  w.text(fragmentTabLabel(f));
+  w.text(label.text);
   w.close();
 }
 
@@ -75,24 +74,23 @@ function drawGuard(
   baseline: number,
   text: string,
   paint: ZenumlPaints,
-  guard: { keyword?: string; width?: number }
+  keyword?: MeasuredFragmentText
 ): void {
-  const { keyword, width: keywordWidth = 0 } = guard;
   w.open('g', { class: 'guard-row' });
   if (keyword) {
     w.open('text', {
       x,
       y: baseline,
       fill: paint.sequence,
-      'font-size': 12,
+      'font-size': keyword.fontSize,
       class: 'guard-keyword',
     });
-    w.text(keyword);
+    w.text(keyword.text);
     w.close();
   }
   if (text) {
     w.open('text', {
-      x: keyword ? x + keywordWidth + 4 : x,
+      x: keyword ? x + keyword.width + 4 : x,
       y: baseline,
       fill: paint.message.text,
       class: 'fragment-condition',
@@ -106,10 +104,7 @@ function drawGuard(
 export function drawFragmentGuard(w: SvgWriter, f: FragmentLayout, paint: ZenumlPaints): void {
   if (!f.guardCondition) return;
   const baseline = (f.headerY ?? f.rect.y + 1) + HEADER_HEIGHT + 19;
-  drawGuard(w, f.rect.x + 5, baseline, f.guardCondition, paint, {
-    keyword: f.guardKeyword,
-    width: f.guardKeywordWidth,
-  });
+  drawGuard(w, f.rect.x + 5, baseline, f.guardCondition, paint, f.guardHeading);
 }
 
 export function drawCoreFragmentSection(
@@ -120,7 +115,7 @@ export function drawCoreFragmentSection(
 ): void {
   const x = f.rect.x + 5;
   const y = section.y;
-  const width = section.keywordWidth ?? 0;
+  const { keyword } = section;
   w.leaf('line', {
     x1: f.rect.x + 1 + (section.contentInsetLeft ?? 0),
     y1: y + 0.5,
@@ -131,10 +126,11 @@ export function drawCoreFragmentSection(
     class: 'zenuml-fragment-divider fragment-separator',
   });
   if (f.fragment === 'alt') {
-    drawGuard(w, x, y + 20, section.condition ?? '', paint, { keyword: section.kind, width });
+    drawGuard(w, x, y + 20, section.condition ?? '', paint, keyword);
     return;
   }
-  if (section.kind !== 'catch' && section.kind !== 'finally') return;
+  if (!keyword || (section.kind !== 'catch' && section.kind !== 'finally')) return;
+  const { width } = keyword;
   w.open('g', { class: 'fragment-section-dim' });
   const condition = section.kind === 'catch' ? (section.condition ?? '') : undefined;
   const backdropWidth = width + (condition === undefined ? 8 : (section.conditionWidth ?? 0) + 16);
@@ -143,9 +139,10 @@ export function drawCoreFragmentSection(
     x,
     y: y + 16,
     fill: paint.message.text,
+    'font-size': keyword.fontSize,
     class: 'fragment-section-label fragment-section-keyword',
   });
-  w.text(section.kind);
+  w.text(keyword.text);
   w.close();
   if (condition !== undefined) {
     drawCoreText(

@@ -139,13 +139,8 @@ it('requires an arrow after an annotated return sender at EOF', () => {
   expect(errors('A.m()\n@return A->B: ok')).toEqual([]);
 });
 
-it('keeps a leading shortcode on quoted sections and unquoted ref captions', () => {
+it('keeps a leading shortcode on quoted sections', () => {
   expect(laidOut('section [rocket] "Deploy" { A.run() }').fragments[0]?.tabLabel).toBe('🚀 Deploy');
-  expect(parse('ref(A, B) [rocket] Checkout').model.statements[0]).toMatchObject({
-    kind: 'ref',
-    label: '[rocket] Checkout',
-    participants: ['A', 'B'],
-  });
 });
 
 it('decodes doubled quotes in section titles and return labels once', () => {

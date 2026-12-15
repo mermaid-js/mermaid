@@ -4317,10 +4317,13 @@ built into `mermaid` and loaded lazily on first use:
   A, B)`, `name = new Type()` as a `name:Type` lifeline. Missing required targets, declarations and
   exception block openers produce syntax errors. Empty optional fragment bodies retain a
   `ZENUML_INCOMPLETE` warning. A leading assignment type belongs to the return label.
-  The parser still represents late aliases, trailing ref labels, and shortcode-prefixed
-  constructors in the Mermaid AST. SVG layout follows Core's interpretation.
-  Write `ref ("", A, B)` for an empty title spanning A and B. A quoted label after
-  `ref(A, B)` becomes a separate call.
+  The parser represents late aliases and shortcode-prefixed constructors in the Mermaid AST.
+  SVG layout follows Core's interpretation.
+  Write `ref ("Shipping Flow", OrderService, Warehouse)` with the title first and optional
+  participant names after it. Two participants define the span across their lifelines, including
+  any lifeline between them. Use `ref ("", A, B)` for a frame with an empty title, or quote an
+  emoji title such as `ref ("🚀 Checkout", A, B)`. A shortcode inside the title is displayed as
+  written. Trailing captions such as `ref(A, B) "Shipping Flow"` produce a syntax error.
 - **Config.** The `zenuml` config section accepts `useMaxWidth` (default `true`), `mirrorActors`
   (default `false`), `actorMargin` (default `20`, minimum `10`), `showSequenceNumbers`
   (default `true`) and `markdownAlwaysOn`. Earlier v13 builds used a 50 px actor margin and

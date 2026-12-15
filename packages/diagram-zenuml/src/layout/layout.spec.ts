@@ -346,32 +346,6 @@ describe('layoutZenuml', () => {
     expect(layout.fragments[0]?.rect.width).toBe(120);
   });
 
-  it.each(['', 'Follow up'])('projects the quoted ref tail %j only for Core SVG', async (tail) => {
-    const src = `zenuml
-A
-B
-A.run() {
-  ref(A, B) "${tail}"
-}`;
-    const { layout: native } = await runLayout(src, {
-      units: cellProfile(),
-      measurer: cellMeasurer,
-    });
-    const { layout: compat } = await runLayout(src);
-    expect(native.refs[0]).toMatchObject({ label: tail, participants: ['A', 'B'] });
-    expect(native.messages).toHaveLength(1);
-    expect(compat.refs[0]).toMatchObject({ label: 'A', participants: ['B'] });
-    expect(compat.messages[1]).toMatchObject({
-      from: 'A',
-      to: 'A',
-      label: tail,
-      ast: native.refs[0]?.ast,
-    });
-    expect(parseZenuml(src).model.statements[0]).toMatchObject({
-      statements: [{ kind: 'ref', explicitLabel: true, label: tail }],
-    });
-  });
-
   it('projects late aliases without changing prior declarations in the public model', async () => {
     const source = 'zenuml\nAPI as "Initial"\nAPI->DB: run\n@Actor API as "Later"';
     const { layout } = await runLayout(source);
@@ -639,23 +613,23 @@ it('supports an empty canonical ref title with an explicit span and no trailing 
   expect(layout.messages.map(({ label }) => label)).toEqual(['start', 'end']);
 });
 
-it('draws canonical numbered reference frames and keeps native trailing labels in cell layouts', async () => {
+it('draws numbered reference frames and uses the first argument in cell layouts', async () => {
   const { layout } = await runLayout(
     `zenuml
     API DB
     ref(Payment,API,DB)
     ref ("", API, DB)`
   );
-  const [core, extension] = layout.refs;
+  const [core, empty] = layout.refs;
   expect(core?.coreFragment).toMatchObject({
     fragment: 'ref',
     number: '1',
     refTitle: core?.labelBox,
   });
-  expect(extension?.coreFragment).toMatchObject({ fragment: 'ref', number: '2' });
-  expect(extension?.label).toBe('');
-  expect(extension?.participants).toEqual(['API', 'DB']);
-  const cell = await runLayout('zenuml\nAPI DB\nref(API, DB) ""', {
+  expect(empty?.coreFragment).toMatchObject({ fragment: 'ref', number: '2' });
+  expect(empty?.label).toBe('');
+  expect(empty?.participants).toEqual(['API', 'DB']);
+  const cell = await runLayout('zenuml\nAPI DB\nref ("", API, DB)', {
     units: cellProfile(),
     measurer: cellMeasurer,
   });

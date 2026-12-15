@@ -6,15 +6,23 @@ import { resolveEmoji } from '../emoji.ts';
 import { decodeString } from '../parser/builder.ts';
 export { FRAME_TAB_CUT, FRAGMENT_TAB_HEIGHT } from './metrics.ts';
 import { CORE_FRAME_HEADER, FRAME_TAB_CUT, FRAGMENT_TAB_HEIGHT } from './metrics.ts';
-import type { FragmentLayout, Rect } from './types.ts';
-import { coreTextWidth, type ZenumlFonts, type ZenumlLayoutContext } from './measure.ts';
+import type { Rect } from './types.ts';
+import {
+  coreTextWidth,
+  measureFragmentText,
+  type MeasuredFragmentText,
+  type ZenumlFonts,
+  type ZenumlLayoutContext,
+} from './measure.ts';
 
-export function fragmentTabLabel({
-  tabLabel,
-  customTitle,
-}: Pick<FragmentLayout, 'tabLabel' | 'customTitle'>): string {
-  if (customTitle) return tabLabel;
-  return tabLabel === 'tcf' ? 'Try' : tabLabel.charAt(0).toUpperCase() + tabLabel.slice(1);
+export function measureFragmentTabLabel(
+  heading: { tabLabel: string; customTitle?: true },
+  fonts: ZenumlFonts,
+  ctx: ZenumlLayoutContext
+): MeasuredFragmentText {
+  const { tabLabel, customTitle } = heading;
+  const label = !customTitle && tabLabel === 'tcf' ? 'try' : tabLabel;
+  return measureFragmentText(label, fonts.bold, ctx, !customTitle);
 }
 
 export function fragmentNumberInset(number?: string, numberWidth = 0): number {
@@ -22,15 +30,14 @@ export function fragmentNumberInset(number?: string, numberWidth = 0): number {
 }
 
 export function fragmentTabRect(
-  frame: Pick<FragmentLayout, 'tabLabel' | 'customTitle' | 'number' | 'numberWidth'>,
   origin: Pick<Rect, 'x' | 'y'>,
-  fonts: ZenumlFonts,
-  ctx: ZenumlLayoutContext
+  labelWidth: number,
+  number?: string,
+  numberWidth?: number
 ): Rect {
-  const width = coreTextWidth(fragmentTabLabel(frame), fonts.bold, ctx, 'svg');
   return {
     ...origin,
-    width: 26 + fragmentNumberInset(frame.number, frame.numberWidth) + width + 4 + FRAME_TAB_CUT,
+    width: 26 + fragmentNumberInset(number, numberWidth) + labelWidth + 4 + FRAME_TAB_CUT,
     height: FRAGMENT_TAB_HEIGHT,
   };
 }

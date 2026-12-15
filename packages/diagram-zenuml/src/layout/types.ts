@@ -1,4 +1,4 @@
-import type { MeasuredComment } from './measure.ts';
+import type { MeasuredComment, MeasuredFragmentText } from './measure.ts';
 /**
  * Plain-data layout result for `@mermaid-js/diagram-zenuml` (`layoutKind: 'custom'`).
  * Every length is in the active unit profile's units (`px` for SVG, `cell` for ASCII).
@@ -140,7 +140,7 @@ export interface FragmentSectionLayout {
   readonly contentInsetLeft?: number;
   readonly condition?: string;
   readonly conditionWidth?: number;
-  readonly keywordWidth?: number;
+  readonly keyword?: MeasuredFragmentText;
   readonly labelX?: number;
   readonly labelY?: number;
 }
@@ -157,13 +157,13 @@ export interface FragmentLayout {
   readonly tabRect: Rect;
   readonly tabLabel: string;
   readonly customTitle?: true;
+  readonly svgTabLabel?: MeasuredFragmentText;
   readonly refTitle?: MeasuredLabel;
   readonly refContentInset?: number;
   readonly tabBox: MeasuredLabel;
   readonly guardLabel?: string;
-  readonly guardKeywordWidth?: number;
+  readonly guardHeading?: MeasuredFragmentText;
   readonly guardCondition?: string;
-  readonly guardKeyword?: string;
   readonly guardBox?: MeasuredLabel;
   readonly guardX?: number;
   readonly guardY?: number;

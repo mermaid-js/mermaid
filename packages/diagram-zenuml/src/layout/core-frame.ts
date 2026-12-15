@@ -75,7 +75,7 @@ function childFrame(
         );
   // Two distinct endpoints define an explicit span. A single endpoint also
   // includes the caller, as the Core context frame does.
-  const hasRefSpan = stmt.kind === 'ref' && (stmt.explicitLabel === true || own.left < own.right);
+  const hasRefSpan = stmt.kind === 'ref' && own.left < own.right;
   const originIndex = hasRefSpan ? undefined : index.get(origin);
   const frameLeft = Math.min(originIndex ?? Infinity, own.left);
   const frameRight = Math.max(originIndex ?? -Infinity, own.right);
