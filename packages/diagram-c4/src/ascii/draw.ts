@@ -308,6 +308,8 @@ export interface PlacedText extends CellRect {
   readonly ast: string;
   /** No place near its line was clear of frames: it covers some. */
   readonly crowded?: boolean;
+  /** A word or line was shortened to fit beside the route. */
+  readonly truncated?: true;
 }
 
 /** Where a line's own label may go over it: every cell but its ends and turns. */
@@ -416,7 +418,13 @@ function placeLabel(
   line: Line,
   others: CellSet,
   text: readonly string[]
-): { at: Cell; lines: string[]; crowded: boolean; wrappedAt?: number | undefined } {
+): {
+  at: Cell;
+  lines: string[];
+  crowded: boolean;
+  truncated?: true;
+  wrappedAt?: number | undefined;
+} {
   const { cells } = line;
   const own = straightCells(cells);
   const mid = Math.floor((cells.length - 1) / 2);
@@ -468,6 +476,7 @@ function placeLabel(
             at,
             lines,
             crowded: tier === 2,
+            ...(width < least && { truncated: true }),
             wrappedAt: pen.wrap && width !== natural ? width : undefined,
           };
       }
@@ -489,7 +498,7 @@ function relationLabel(
 ): PlacedText | undefined {
   const text = [...linesOf(line.rel.label), ...linesOf(line.rel.techn)];
   if (text.length === 0) return undefined;
-  const { at, lines, crowded, wrappedAt } = placeLabel(pen, line, lineCells, text);
+  const { at, lines, crowded, wrappedAt, truncated } = placeLabel(pen, line, lineCells, text);
   const width = Math.max(...lines.map(cellWidth)) + 2;
   const height = lines.length;
   const { canvas, labelBlocks } = pen;
@@ -505,7 +514,15 @@ function relationLabel(
     const source = [line.rel.label, line.rel.techn].flatMap((p) => p?.text.lines ?? []);
     markRelation(pen, source, text, { lines, at, width, wrappedAt }, style);
   }
-  return { ast: line.rel.ast, x: at.x, y: at.y, width, height, ...(crowded ? { crowded } : {}) };
+  return {
+    ast: line.rel.ast,
+    x: at.x,
+    y: at.y,
+    width,
+    height,
+    ...(crowded && { crowded }),
+    ...(truncated && { truncated }),
+  };
 }
 
 /** A drawing: its text, where its first row and column were on the grid, and what it drew there. */

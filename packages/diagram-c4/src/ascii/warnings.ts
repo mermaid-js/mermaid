@@ -4,6 +4,7 @@
 // `UpdateRelStyle`'s colours, `UpdateRelStyle`'s label offsets (the label stays at the middle of
 // its line), a relation's description (the SVG's tooltip), and `accTitle` / `accDescr`.
 import { parseColor } from '@mermaid-js/core/theme';
+import type { PlacedText } from './draw.ts';
 import type { C4Layout } from '../layout/index.ts';
 import type { C4Model } from '../model.ts';
 import type { C4BetaModel } from '../beta/model.ts';
@@ -19,7 +20,8 @@ export type AsciiDroppedFeature =
   | 'offset'
   | 'tooltip'
   | 'accessibility'
-  | 'legend';
+  | 'legend'
+  | 'relation-label';
 
 /** One feature kind text output dropped (D82). */
 export type AsciiDroppedWarning = SharedAsciiDroppedWarning<AsciiDroppedFeature>;
@@ -33,6 +35,7 @@ const WHAT: Record<AsciiDroppedFeature, string> = {
   tooltip: 'relation descriptions (the SVG tooltip)',
   accessibility: 'accTitle and accDescr',
   legend: 'legend (its swatches key colours)',
+  'relation-label': 'room for the full relation label beside its line',
 };
 
 const COLOUR_KEYS: ReadonlySet<string> = new Set(['fill', 'stroke', 'color', 'line']);
@@ -131,4 +134,9 @@ export function droppedDecoration(layout: C4Layout, ast?: AstNode): AsciiWarning
     if (id) ids.push(id);
   }
   return ids.length || title ? asciiDropped('emphasis', ids, WHAT.emphasis) : undefined;
+}
+
+export function truncatedLabels(labels: readonly PlacedText[]): AsciiWarning | undefined {
+  const ids = labels.filter((l) => l.truncated).map((l) => l.ast);
+  if (ids.length) return asciiDropped('relation-label', ids, WHAT['relation-label']);
 }
