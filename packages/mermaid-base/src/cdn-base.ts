@@ -61,15 +61,19 @@ export function cdnUrl(path: string): string {
 /**
  * CDN builds supply the static dependencies of this diagram from the same build. Start them
  * together so the browser need not download the diagram before discovering its layout engine.
- * A mirror may have different chunk hashes. Let its own entry resolve those imports (D163).
+ * A mirror has its own copy of core and thus a different engine symbol (D163). Start the
+ * registry's stable fallback entry with a graph, leaving hashed imports to the mirror.
  */
-export function importDiagram(url: string, dependencies: readonly string[]): Promise<unknown> {
+export function importDiagram(
+  url: string,
+  dependencies: readonly string[],
+  mirrorDependencies: readonly string[] = []
+): Promise<unknown> {
   const diagram: Promise<unknown> = import(url);
-  if (!chosen || chosen.href === fallback?.href) {
-    // A cached entry may list old hashes after a deploy. Only the diagram's own imports can
-    // determine success. A failure to load one of its actual dependencies still rejects it.
-    for (const path of dependencies) void import(new URL(path, url).href).catch(() => undefined);
-  }
+  const hints = chosen && chosen.href !== fallback?.href ? mirrorDependencies : dependencies;
+  // A cached entry may list old hashes after a deploy. Only the diagram's own imports can
+  // determine success. A failure to load one of its actual dependencies still rejects it.
+  for (const path of hints) void import(new URL(path, url).href).catch(() => undefined);
   return diagram;
 }
 

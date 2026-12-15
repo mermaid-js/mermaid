@@ -321,7 +321,13 @@ function diagramImports(result: BuildResult, outdir: string, entry: string, code
     const imports = staticClosure(meta, root)
       .slice(1)
       .filter((file) => !initial.has(file));
-    return JSON.stringify(imports.map((file) => toPosix(relative(dirname(root), file))));
+    const deps = JSON.stringify(imports.map((file) => toPosix(relative(dirname(root), file))));
+    // Only graph plugins import graphLayout in plugin.ts. C4 calls layered directly from
+    // its layout code, so it never needs the registry fallback on a mirror (D163).
+    const source = meta.outputs[root].entryPoint!;
+    const plugin = meta.inputs[toPosix(join(dirname(source), 'plugin.ts'))];
+    const graph = plugin?.imports.some((i) => i.original === '@mermaid-js/core/layout');
+    return graph ? `${deps},["mermaid-base-layered.mjs"]` : deps;
   });
 }
 

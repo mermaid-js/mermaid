@@ -19,6 +19,7 @@ import {
   type CdnBuild,
 } from '../scripts/cdn-build.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
+import { FIRST_PARTY } from './generated/registry.gen.ts';
 
 const budget = JSON.parse(
   readFileSync(new URL('../size-budget.json', import.meta.url), 'utf8')
@@ -142,6 +143,24 @@ describe('the CDN build (D912, amending D162)', () => {
       expect(deps.length, id).toBeGreaterThan(0);
       const loader = code.slice(code.indexOf(JSON.stringify(root)));
       expect(loader.split(']', 1)[0] + ']', id).toContain(JSON.stringify(deps));
+    }
+  });
+
+  it.each([
+    [ESM_FILE, 'chunks/'],
+    [ESM_PLAIN_FILE, 'chunks/esm/'],
+  ])('starts the stable mirror fallback only for graph plugins in %s', async (entry, dir) => {
+    const code = read(entry);
+    const fallback = 'mermaid-base-layered.mjs';
+    expect(file(dir + fallback)).toBeDefined();
+    for (const { id, load } of FIRST_PARTY) {
+      if (!id || !load) continue;
+      const root = dir + packageDir.get(id)! + '.mjs';
+      const loader = code.slice(code.indexOf(JSON.stringify(root)));
+      const afterDeps = loader.slice(loader.indexOf(']') + 1);
+      expect(afterDeps.startsWith(`,${JSON.stringify([fallback])}`), id).toBe(
+        (await load()).layoutKind === 'graph'
+      );
     }
   });
 
