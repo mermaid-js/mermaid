@@ -169,21 +169,27 @@ export function splitTopLevel(text: string, sep: 'space' | 'comma'): string[] | 
   return out;
 }
 
-/** One `drop-shadow(<x> <y> [<blur>] [<colour>])`, normalised, or undefined. */
-function checkShadow(fn: string): string | undefined {
-  if (!fn.toLowerCase().startsWith(SHADOW_HEAD) || !fn.endsWith(')')) return undefined;
-  const args = splitTopLevel(fn.slice(SHADOW_HEAD.length, -1), 'space');
-  if (!args) return undefined;
+/** Count the leading offsets and blur. Return -1 if a length is out of range. */
+function shadowLengthCount(args: readonly string[]): number {
   let lengths = 0;
   for (const word of args) {
     const length = RE_SHADOW_LENGTH.exec(word);
     if (!length || lengths === 3) break;
     const [, sign, amount, unit] = length;
-    if (lengths === 2 && sign === '-') return undefined;
+    if (lengths === 2 && sign === '-') return -1;
     const pixels = Number(amount) * (unit && unit.toLowerCase() !== 'px' ? PX_PER_EM : 1);
-    if (pixels > MAX_SHADOW_PX) return undefined;
+    if (pixels > MAX_SHADOW_PX) return -1;
     lengths++;
   }
+  return lengths;
+}
+
+/** One `drop-shadow(<x> <y> [<blur>] [<colour>])`, normalised, or undefined. */
+function checkShadow(fn: string): string | undefined {
+  if (!fn.toLowerCase().startsWith(SHADOW_HEAD) || !fn.endsWith(')')) return undefined;
+  const args = splitTopLevel(fn.slice(SHADOW_HEAD.length, -1), 'space');
+  if (!args) return undefined;
+  const lengths = shadowLengthCount(args);
   // At most one colour after the lengths, a single word such as `red` or `rgb(0 0 0 / 0.06)`.
   if (lengths < 2 || args.length > lengths + 1) return undefined;
   const colour = args[lengths];

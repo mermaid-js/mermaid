@@ -118,6 +118,15 @@ function gradientPlace(
   return parent !== undefined && GRADIENT_TAGS.has(parent) ? `<${tag}> in <${parent}>` : undefined;
 }
 
+function stopAttrProblem(name: string, value: string, user: boolean): string | undefined {
+  if (name === 'offset')
+    return RE_FRACTION.test(value) || RE_PERCENT_STOP.test(value) ? undefined : shown(name, value);
+  if (name === 'stop-color') return checkColor(value) ? undefined : shown(name, value);
+  if (name === 'stop-opacity')
+    return !user && RE_FRACTION.test(value) ? undefined : shown(name, value);
+  return `${name} on <stop>`;
+}
+
 /** Why an attribute of the gradient's elements, or one only they take, is not allowed. */
 function gradientAttrProblem(
   tag: string,
@@ -132,16 +141,7 @@ function gradientAttrProblem(
     g.attrs[name] = value;
     return undefined;
   }
-  if (tag === 'stop') {
-    if (name === 'offset')
-      return RE_FRACTION.test(value) || RE_PERCENT_STOP.test(value)
-        ? undefined
-        : shown(name, value);
-    if (name === 'stop-color') return checkColor(value) ? undefined : shown(name, value);
-    if (name === 'stop-opacity')
-      return !g.user && RE_FRACTION.test(value) ? undefined : shown(name, value);
-    return `${name} on <stop>`;
-  }
+  if (tag === 'stop') return stopAttrProblem(name, value, g.user);
   if (tag === 'defs') return `${name} on <defs>`;
   if (name === 'id' && (value === g.id || g.ids.has(value))) return `id="${value}" is a gradient's`;
   return undefined;
@@ -316,21 +316,18 @@ function attrProblem(
 ): string | undefined {
   if (!ALLOWED_ATTRS.has(name)) return `attribute ${name} on <${tag}>`;
   if (NUMERIC_ATTRS.has(name))
-    return RE_NUMBER.test(value) ? undefined : `${name}="${value}" is not a number`;
+    return RE_NUMBER.test(value) ? undefined : shown(name, value) + ' is not a number';
   if (KEYWORD_ONLY.has(name))
     return PLAIN_ATTRS.get(name)?.has(value) ? undefined : shown(name, value);
   // Names have already passed ALLOWED_ATTRS above.
   const pattern = PATTERNS[name];
   if (pattern) return pattern.test(value) ? undefined : shown(name, value);
-  return specialAttributeProblem(tag, name, value, options);
+  if (name === 'href')
+    return HREF_TAGS.has(tag) ? hrefProblem(tag, value, options) : `href on <${tag}>`;
+  return specialAttributeProblem(tag, name, value);
 }
 
-function specialAttributeProblem(
-  tag: string,
-  name: string,
-  value: string,
-  options: InertOptions
-): string | undefined {
+function specialAttributeProblem(tag: string, name: string, value: string): string | undefined {
   switch (name) {
     case 'width':
     case 'height':
@@ -344,8 +341,6 @@ function specialAttributeProblem(
         : shown(name, value) + ' is not a length';
     case 'xmlns':
       return tag === 'svg' && value === SVG_NS ? undefined : `xmlns="${value}" on <${tag}>`;
-    case 'href':
-      return HREF_TAGS.has(tag) ? hrefProblem(tag, value, options) : `href on <${tag}>`;
     // Only a theme alias or bounded drop shadows, never url().
     case 'filter':
       return RE_ALIAS_REF.test(value) || checkFilter(value) !== undefined
