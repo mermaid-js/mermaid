@@ -131,3 +131,28 @@ it.each([
     );
   }
 );
+
+it.each(['currentColor', 'oklch(0.7 0.2 150)'])(
+  'attributes GitGraph CSS-only lane ink %s to its commits',
+  async (git0) => {
+    const source = readFileSync(
+      new URL('../gitgraph/fixtures/backward-parent.mmd', import.meta.url),
+      'utf8'
+    );
+    const api = createMermaid();
+    const options = {
+      format: 'ascii',
+      config: { theme: 'classic', themeVariables: { git0 } },
+    } as const;
+    const plain = await api.render('plain', source, options);
+    const styled = api.renderSync(source, { ...options, styled: true });
+    for (const result of [plain, styled]) {
+      expect(result.warnings.filter((w) => w.feature === 'style')).toEqual([
+        expect.objectContaining({ astIds: ['c:B', 'c:C', 'c:A@2'] }),
+      ]);
+    }
+    expect(
+      styled.styledRows.flat().every((r) => !r.style?.foreground && !r.style?.background)
+    ).toBe(true);
+  }
+);

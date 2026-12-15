@@ -1,4 +1,4 @@
-import { gitOwners, own, titleColours, type GitOwners } from './ascii/colours.ts';
+import { gitColours, own, type GitOwners } from './ascii/colours.ts';
 import { decodeEntities } from '@mermaid-js/core/text';
 import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, Canvas, cellWidth, drawText } from '@mermaid-js/core/ascii';
@@ -119,7 +119,8 @@ export function ascii(model: GitModel, layout: GitLayout, ctx: TextRenderContext
       ? { x: nameWidth + 1 + t, y: 2 + l }
       : { x: digits + 2 + l, y: 2 + (model.direction === 'BT' ? timeEnd + 2 - t : t) };
   const canvas = new Canvas(0, 0, ctx.styleCells, ctx.limits.maxLayoutWork);
-  const owner = ctx.styleCells && gitOwners(ctx);
+  const { owners, title } = gitColours(ctx, model, layout);
+  const owner = ctx.styleCells && owners;
   routes(layout, project, time, laneRows, ctx.limits.maxLayoutWork).draw(canvas, glyphs, owner);
   for (const [i, lane] of layout.lanes.entries()) {
     const origin = project(0, laneRows[i]!);
@@ -136,11 +137,5 @@ export function ascii(model: GitModel, layout: GitLayout, ctx: TextRenderContext
     canvas.set(at.x, at.y, symbol(commit, glyphs.name === 'unicode'));
   }
   legend(canvas, model, layout, owner);
-  return finish(
-    canvas,
-    model.title,
-    asciiOptions(ctx.config).maxWidth,
-    ctx,
-    titleColours(ctx, model, layout)
-  );
+  return finish(canvas, model.title, asciiOptions(ctx.config).maxWidth, ctx, title);
 }
