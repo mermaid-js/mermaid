@@ -22,7 +22,7 @@ import { authoredColours } from '@mermaid-js/shared/config/authored';
 import { TIMELINE_PALETTE_IGNORED } from '../codes.ts';
 import { boxStrokes, scaleColors } from '../layout/env.ts';
 
-type Theme = RenderContext['theme'];
+export type Theme = RenderContext['theme'];
 type Length = ReturnType<Theme['length']>;
 type Shadow = ReturnType<Theme['filter']>;
 type Rgba = NonNullable<ReturnType<Theme['rgba']>>;
@@ -141,7 +141,7 @@ export function warnUnreadPalettes(ctx: Pick<RenderContext, 'theme' | 'config' |
  * Whether boxes are "tint and outline" (`timelineTintedBoxes`, D909): only where they do not
  * take the `cScale` palettes, the theme colours per item and no gradient outlines them.
  */
-const tinted = (theme: Theme): boolean =>
+export const tinted = (theme: Theme): boolean =>
   theme.value('timelineTintedBoxes') === 'true' &&
   theme.gradient() === undefined &&
   theme.palette('borderColorArray').length > 0;

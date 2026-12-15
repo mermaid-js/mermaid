@@ -18,6 +18,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./ascii": {
+      "mermaid-source": "./src/ascii.ts",
+      "types": "./dist/ascii.d.ts",
+      "default": "./dist/ascii.js"
+    },
     "./language": {
       "mermaid-source": "./src/language.ts",
       "types": "./dist/language.d.ts",
@@ -30,6 +35,9 @@
   },
   "typesVersions": {
     "*": {
+      "ascii": [
+        "./dist/ascii.d.ts"
+      ],
       "language": [
         "./dist/language.d.ts"
       ]
@@ -61,9 +69,11 @@
       "radar"
     ],
     "formats": [
-      "svg"
+      "svg",
+      "ascii"
     ],
     "export": "radar",
-    "language": "./dist/language.js"
+    "language": "./dist/language.js",
+    "ascii": "./dist/ascii.js"
   }
 }

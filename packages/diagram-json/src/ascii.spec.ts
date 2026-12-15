@@ -1,6 +1,9 @@
+import { drawText as drawTextDiagram } from '@mermaid-js/core';
+import { json as jsonPlugin } from './plugin.ts';
+import { ascii } from './ascii.ts';
 import { describe, expect, it } from 'vitest';
 import { cellsOf } from '@mermaid-js/shared/ascii';
-import { cells, draw, text } from './ascii/json.fixtures.ts';
+import { cells, context, draw, text } from './ascii/json.fixtures.ts';
 
 // The JSON diagram's `ascii` hook (#1532, D76, D82, D793, D842), called through the `./ascii`
 // entry as the pipeline does: boxes are frames with their header and aligned rows, and in LR and
@@ -358,4 +361,18 @@ describe('YAML aliases in text output (#1632, D870)', () => {
     expect(out).toContain('useSub  *sub');
     expect(warnings).toEqual([]);
   });
+});
+
+it('lays the public JSON text pipeline out once, on the cell grid', async () => {
+  const { ctx, model } = await context('json\n{"outer":{"value":1}}', {});
+  const grids: (number | undefined)[] = [];
+  drawTextDiagram(jsonPlugin, ascii, model, {
+    ...ctx,
+    layout(graph) {
+      grids.push(graph.grid);
+      return ctx.layout(graph);
+    },
+    limits: { ...ctx.limits, maxOutputLength: 1_000_000 },
+  });
+  expect(grids).toEqual([1]);
 });

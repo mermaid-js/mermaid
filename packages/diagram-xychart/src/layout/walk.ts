@@ -2,12 +2,17 @@
  * What an `XyChartLayout` draws, part by part: the one walk the bounds (D224) and the
  * invariants both take, so they cannot drift apart. Also the one clamp the layout uses.
  */
+import { XYCHART_METRICS } from './metrics.ts';
 import { textBounds } from './text.ts';
 import type { Point, Rect, Segment, XyChartLayout, XyText } from './types.ts';
 
 /** `v` held inside `[a, b]`, either way round. */
 export const clamp = (v: number, a: number, b: number): number =>
   Math.min(Math.max(v, Math.min(a, b)), Math.max(a, b));
+
+/** Bound axis domains and values before scaling, including numbers too large for a double. */
+export const finiteValue = (v: number): number =>
+  clamp(v, -XYCHART_METRICS.valueLimit, XYCHART_METRICS.valueLimit);
 
 /** Whether a linear axis domain spans zero so bars grow from zero (D857, #1374). */
 export const spansZero = (domain: readonly [number, number] | undefined): boolean =>

@@ -199,6 +199,7 @@ export function barsOf(c: Chart): GanttBar[] {
       milestone: span.milestone,
       start: t.start!,
       end: t.end!,
+      ...(t.renderEnd !== undefined && t.renderEnd !== t.end && { renderEnd: t.renderEnd }),
       active: tags.includes('active'),
       done: tags.includes('done'),
       crit: tags.includes('crit'),

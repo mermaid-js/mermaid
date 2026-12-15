@@ -123,6 +123,11 @@
       "types": "./dist/text/index.d.ts",
       "default": "./dist/text/index.js"
     },
+    "./text/label-tags": {
+      "mermaid-source": "./src/text/label-tags.ts",
+      "types": "./dist/text/label-tags.d.ts",
+      "default": "./dist/text/label-tags.js"
+    },
     "./text/markdown-warning": {
       "mermaid-source": "./src/text/markdown-warning.ts",
       "types": "./dist/text/markdown-warning.d.ts",
@@ -153,7 +158,12 @@
       "types": "./dist/timing/index.d.ts",
       "default": "./dist/timing/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./internal/cell-layout": {
+      "mermaid-source": "./src/pipeline/cell-layout.ts",
+      "types": "./dist/pipeline/cell-layout.d.ts",
+      "default": "./dist/pipeline/cell-layout.js"
+    }
   },
   "typesVersions": {
     "*": {
@@ -220,6 +230,9 @@
       "text": [
         "./dist/text/index.d.ts"
       ],
+      "text/label-tags": [
+        "./dist/text/label-tags.d.ts"
+      ],
       "text/markdown-warning": [
         "./dist/text/markdown-warning.d.ts"
       ],
@@ -237,6 +250,9 @@
       ],
       "timing": [
         "./dist/timing/index.d.ts"
+      ],
+      "internal/cell-layout": [
+        "./dist/pipeline/cell-layout.d.ts"
       ]
     }
   },

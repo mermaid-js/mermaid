@@ -36,7 +36,6 @@ import { packsUnsupported } from './icon-packs.ts';
 import type { ResolvedLazy } from './lazy.ts';
 import { selectMeasurer } from './measurer.ts';
 import {
-  builtIn,
   isElkName,
   layoutName,
   type AnyPlugin,
@@ -52,7 +51,7 @@ export interface Units {
   /** `availableWidth` in the profile's units. */
   readonly width?: number;
   /** Text output: the config with its `ascii` section, and what the text entry reads besides. */
-  readonly text?: Pick<TextRenderContext, 'config' | 'title' | 'ast' | 'embedText'>;
+  readonly text?: Pick<TextRenderContext, 'config' | 'title' | 'ast' | 'embedText' | 'styleCells'>;
   /** The blocks (ADR-15) of an SVG draw, drawn at the first lookup. */
   readonly blocks?: DrawBlocks;
   /** The root `<svg id>` (`RenderContext.rootId`). */
@@ -87,12 +86,12 @@ function missingLayout(registry: Registry, a: Analysis, missing: Resource[]): vo
 /** The layout, themes and plugin resources `a` needs that are not loaded yet. */
 function missingFor(registry: Registry, a: Analysis, text = false): Resource[] {
   const { config } = a.prepared;
-  // Text output lays out with core's own `layered` and draws no colours (D82, D179).
+  // Text uses the cell layout. Numbered author palettes resolve against the selected theme (D931).
   const missing: Resource[] = [];
-  if (!text) {
-    missingLayout(registry, a, missing);
+  if (!text) missingLayout(registry, a, missing);
+  const vars: unknown = config.themeVariables;
+  if (!text || (vars && typeof vars === 'object' && Object.keys(vars).length))
     missingThemes(config, missing);
-  }
   for (const r of a.plugin.resources?.(a.prepared.parse, config) ?? []) missing.push(r);
   return missing;
 }
@@ -235,23 +234,8 @@ interface LayoutChoice {
   readonly ignoresPins?: boolean;
 }
 
-/** Warns of a layout name that text output does not use, or that found no engine (D173, D179). */
-function warnLayout(
-  asked: string,
-  name: string,
-  found: LayoutFound,
-  textOutput: boolean,
-  warn: (w: Warning) => void
-): void {
-  // D179: no other engine knows cells (ELK ignores `grid`), so the name only warns. Text
-  // output never loads it, and gives no ELK_NOT_INSTALLED or LAYOUT_UNKNOWN for it.
-  if (textOutput && !builtIn(asked)) {
-    warn({
-      code: 'ASCII_DROPPED',
-      feature: 'layout',
-      message: `Text output lays out with the built-in layered engine; layout "${asked}" is not used.`,
-    });
-  }
+/** Warns when the SVG layout name found no engine (D173). */
+function warnLayout(name: string, found: LayoutFound, warn: (w: Warning) => void): void {
   const using = `using the built-in ${found.standIn ?? 'layered'} engine`;
   if (found.state === 'unknown') {
     warn({ code: 'LAYOUT_UNKNOWN', message: `Unknown layout "${name}"; ${using}.` });
@@ -279,7 +263,7 @@ function chooseLayout(
   const found = textOutput
     ? ({ engine: layered, state: 'ready' } as LayoutFound)
     : registry.layout(name, plugin.layoutEngine);
-  warnLayout(asked, name, found, textOutput, warn);
+  warnLayout(name, found, warn);
   const ready = found.state === 'ready';
   // The layout's part of the drawing (`layoutParts`), only when that layout lays it out: ready
   // (a stand-in engine never is). Only mermaid's own part counts (#651).

@@ -8,6 +8,7 @@
  * - any keyword: the one-line doc of the grammar file (`generated/docs.ts`).
  * Never a preview.
  */
+import { formatSize } from '../sizes.ts';
 import { formatList } from '@mermaid-js/core/parser-kit';
 import type { DocumentView, Hover, HoverTarget } from '@mermaid-js/core/parser-kit';
 import { vennDocs } from '../generated/docs.ts';
@@ -23,9 +24,6 @@ const VALUE_WORDS: Readonly<Partial<Record<number, string>>> = { [T.Title]: 'tit
 
 /** An overlap as written: `union A,B`. */
 const union = (sets: readonly string[]) => code(`union ${sets.map(idText).join(',')}`);
-
-/** A size as the model holds it, shortened (`10 / 9` is 1.111…). */
-const size = (n: number) => String(Number.isInteger(n) ? n : Number(n.toPrecision(4)));
 
 function setHover(model: VennModel, ast: VennDocument, name: string): string {
   const own = model.subsets.filter((s) => setIdOf(s) === name);
@@ -44,7 +42,7 @@ function setHover(model: VennModel, ast: VennDocument, name: string): string {
     const notes: string[] = [];
     if (node?.size === undefined) notes.push('the default');
     if (own.length > 1) notes.push(`declared ${own.length} times; the last size counts`);
-    parts.push(`Size ${size(last.size)}${notes.length > 0 ? ` (${notes.join('; ')})` : ''}.`);
+    parts.push(`Size ${formatSize(last.size)}${notes.length > 0 ? ` (${notes.join('; ')})` : ''}.`);
   }
   const overlaps = model.subsets.filter((s) => setIdOf(s) === undefined && s.sets.includes(name));
   if (overlaps.length > 0) {
@@ -54,7 +52,7 @@ function setHover(model: VennModel, ast: VennDocument, name: string): string {
       const key = idsKey(s.sets);
       if (seen.has(key)) continue;
       seen.add(key);
-      listed.push(`${union(s.sets)} (size ${size(s.size)})`);
+      listed.push(`${union(s.sets)} (size ${formatSize(s.size)})`);
     }
     parts.push(`In ${formatList(listed)}.`);
   }
