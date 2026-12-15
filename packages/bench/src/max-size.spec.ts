@@ -80,10 +80,44 @@ describe('mermaid-max entry size budget (D911, mermaid-js/mermaid-v13#1720)', ()
     }
   });
 
+  it('loads classic geometry with the classic theme and keeps it out of both entries', () => {
+    const geometry = 'packages/core/src/theme/specs/classic-geometry.ts';
+    for (const entry of [core, max]) {
+      expect(staticClosureInputs(entry)).not.toContain(geometry);
+      const { bundle } = entry;
+      const classic = chunkOf(bundle, 'packages/core/src/theme/specs/classic.ts');
+      expect(classic).toBeDefined();
+      const size = closureSize(bundle, [classic!]);
+      expect(staticClosureInputs({ bundle, size })).toContain(geometry);
+    }
+  });
+
+  it('keeps the lazy helper groups together and splits off extension helpers in Max', () => {
+    const diagram = [
+      'packages/core/src/parser-kit/index.ts',
+      'packages/shared/src/parser/support.ts',
+      'packages/shared/src/parser/drop.ts',
+      'packages/shared/src/svg/document.ts',
+      'packages/core/src/text/tags-only.ts',
+      'packages/core/src/text/markdown-warning.ts',
+    ];
+    const extension = [
+      'packages/core/src/svg/index.ts',
+      'packages/core/src/text/index.ts',
+      'packages/core/src/parser-kit/ast.ts',
+    ];
+    const chunks = (entry: ClosureSize) => Object.values(entry.bundle.graph).map((f) => f.inputs);
+    const combined = [...diagram, ...extension];
+    expect(chunks(core)).toContainEqual(expect.arrayContaining(combined));
+    const maxChunks = chunks(max);
+    expect(maxChunks).toContainEqual(expect.arrayContaining(diagram));
+    expect(maxChunks).toContainEqual(expect.arrayContaining(extension));
+    expect(maxChunks).not.toContainEqual(expect.arrayContaining(combined));
+  });
+
   it('loads diagram parsers and styling with flowchart, outside both CDN entries', () => {
     for (const entry of [core, max]) {
       const initial = staticClosureInputs(entry);
-      expect(initial).not.toContain('packages/core/src/theme/specs/classic-geometry.ts');
       const { bundle } = entry;
       const loaded = staticClosureInputs({ bundle, size: flowchartClosureSize(bundle) });
       for (const name of [

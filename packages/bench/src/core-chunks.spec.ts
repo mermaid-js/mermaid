@@ -13,15 +13,16 @@
  * statically, as core held each type's variables before, and grows core by the table.
  */
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import type { Plugin } from 'esbuild';
+import { build, type Plugin } from 'esbuild';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Bundle } from './build.ts';
-import { bundle } from './build.ts';
+import { benchDefine, bundle } from './build.ts';
+import { stableCorePlan } from './stable-chunks.ts';
 import type { SizedFile } from './report.ts';
 import { chunkOf, closureSize, flowchartClosureSize } from './size-budget.ts';
 
@@ -196,6 +197,34 @@ describe('stable core chunking (D313, R-PERF-8)', () => {
   it('loads core as the entry and one shared chunk', () => {
     expect(stable.files).toBe(2);
     expect(plain.files).toBeGreaterThan(2);
+  });
+
+  it('does not use a helper already shared with core to pull in a lazy parser', async () => {
+    // Older benchmark bases import SVG and text from core. Model that graph with the stubs
+    // so the test needs neither git history nor a particular checkout of the base.
+    const main = realpathSync(STUBS['svg and text, no layout']);
+    const svg = realpathSync(STUBS['svg only']);
+    const text = realpathSync(STUBS['text only']);
+    const parser = realpathSync(STUBS['parser-kit only']);
+    const workingDir = fileURLToPath(new URL('../../../', import.meta.url));
+    const { metafile } = await build({
+      absWorkingDir: workingDir,
+      entryPoints: [main, svg, text, parser],
+      outdir: 'out',
+      write: false,
+      bundle: true,
+      splitting: true,
+      format: 'esm',
+      conditions: ['mermaid-source'],
+      define: benchDefine(false),
+      metafile: true,
+    });
+    const plan = stableCorePlan(metafile, workingDir, main);
+    const parserKit = realpathSync(new URL('../../core/src/parser-kit/index.ts', import.meta.url));
+    expect(plan.anchored.get(parser)).toContain(parserKit);
+    for (const root of [svg, text]) {
+      expect(plan.anchored.get(root)).toEqual(plan.shared);
+    }
   });
 
   it('moves no module into or out of core, only between its files', () => {

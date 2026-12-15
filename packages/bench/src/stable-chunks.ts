@@ -97,7 +97,7 @@ function anchorGroup(
   workingDir: string,
   roots: readonly string[],
   core: readonly string[],
-  reached: readonly string[],
+  lazy: readonly string[],
   anchored: Map<string, readonly string[]>
 ): void {
   // The CDN builds from packages/, the bench from the checkout, including archived base trees.
@@ -106,7 +106,7 @@ function anchorGroup(
     ? [DIAGRAM_HELPERS, EXTENSION_HELPERS]
     : [new Set([...DIAGRAM_HELPERS, ...EXTENSION_HELPERS])];
   const groups = helpersByGroup.map((helpers) =>
-    reached.filter((i) => helpers.has(i.split('packages/').at(-1)!))
+    lazy.filter((i) => helpers.has(i.split('packages/').at(-1)!))
   );
   for (const root of roots) {
     const imports = new Set(staticInputs(meta, [root]));
@@ -168,7 +168,10 @@ export function stableCorePlan(
     });
     const reached = staticInputs(meta, roots);
     const anchors = inOrder(reached.filter((i) => shared.has(i))).map((i) => realOf(workingDir, i));
-    anchorGroup(meta, workingDir, roots, anchors, reached, anchored);
+    // An older base may already share a helper with core. It must neither be anchored
+    // twice nor cause a lazy entry to load the rest of that helper's group.
+    const lazy = reached.filter((i) => !shared.has(i));
+    anchorGroup(meta, workingDir, roots, anchors, lazy, anchored);
   }
   return {
     shared: order.map((i) => realOf(workingDir, i)),
