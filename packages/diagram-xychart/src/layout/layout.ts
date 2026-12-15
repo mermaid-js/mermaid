@@ -29,6 +29,7 @@ import type { Size } from '@mermaid-js/core/layout';
 import type { AstId } from '@mermaid-js/core/parser-kit';
 import type { FontKey } from '@mermaid-js/core/text';
 import { RectUnion } from '@mermaid-js/shared/layout';
+import type { Sides } from '@mermaid-js/shared/layout/segment-clip';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import { ignoreWarning, XYCHART_SECTION, xyChartOptions, type XyChartOptions } from '../config.ts';
 import type { XyChartModel, XyChartPlot } from '../model.ts';
@@ -47,6 +48,7 @@ import { NORMAL_WEIGHT, XYCHART_METRICS } from './metrics.ts';
 import { linePath } from './scale.ts';
 import { place, textMeasure, type Measured, type TextMeasure } from './text.ts';
 import type {
+  Point,
   Rect,
   XyBar,
   XyBarPlotLayout,
@@ -369,14 +371,121 @@ interface BuiltLinePlot {
   readonly pendingLabels: readonly PendingPointLabel[];
 }
 
-/** v12 `LinePlot` (`plot/linePlot.ts`): d3 `line()` through the points, and the point labels. */
+/** Whether `p` lies in the closed box `s`. */
+const inSides = (p: Point, s: Sides): boolean =>
+  p.x >= s.x0 && p.x <= s.x1 && p.y >= s.y0 && p.y <= s.y1;
+
+/** Whether both ends lie strictly on the same outside of `s`. */
+const triviallyOut = (a: Point, b: Point, s: Sides): boolean =>
+  (a.x < s.x0 && b.x < s.x0) ||
+  (a.x > s.x1 && b.x > s.x1) ||
+  (a.y < s.y0 && b.y < s.y0) ||
+  (a.y > s.y1 && b.y > s.y1);
+
+/**
+ * Other-axis value where segment `(p0, p1) -> (q0, q1)` crosses `edge` on the clipped axis.
+ * Interpolates from whichever end is closer to `edge` and halves deltas to avoid float64
+ * cancellation and overflow for extreme out-of-range coordinates (up to `valueLimit`).
+ */
+function crossAxis(p0: number, p1: number, q0: number, q1: number, edge: number): number {
+  if (p1 === q1 || p0 === q0) return p1;
+  const fromQ = Math.abs(edge - q0) < Math.abs(edge - p0);
+  const t = fromQ
+    ? (edge / 2 - q0 / 2) / (p0 / 2 - q0 / 2)
+    : (edge / 2 - p0 / 2) / (q0 / 2 - p0 / 2);
+  const v = fromQ ? q1 + (p1 - q1) * t : p1 + (q1 - p1) * t;
+  return clamp(v, p1, q1);
+}
+
+/** Moves `p` onto the x-boundary of `s` it violates, along `p -> q`. */
+function clipX(p: Point, q: Point, s: Sides): Point {
+  if (p.x < s.x0) return { x: s.x0, y: crossAxis(p.x, p.y, q.x, q.y, s.x0) };
+  if (p.x > s.x1) return { x: s.x1, y: crossAxis(p.x, p.y, q.x, q.y, s.x1) };
+  return p;
+}
+
+/** Moves `p` onto the y-boundary of `s` it violates, along `p -> q`. */
+function clipY(p: Point, q: Point, s: Sides): Point {
+  if (p.y < s.y0) return { x: crossAxis(p.y, p.x, q.y, q.x, s.y0), y: s.y0 };
+  if (p.y > s.y1) return { x: crossAxis(p.y, p.x, q.y, q.x, s.y1), y: s.y1 };
+  return p;
+}
+
+/** Clips `p` into `s` along `p -> q`, or returns `undefined` when the segment misses `s`. */
+function clipEnd(p: Point, q: Point, s: Sides): Point | undefined {
+  const xClipped = clipX(p, q, s);
+  if (triviallyOut(xClipped, q, s)) return undefined;
+  const yClipped = clipY(xClipped, q, s);
+  if (triviallyOut(yClipped, q, s)) return undefined;
+  return yClipped;
+}
+
+/** Clips one segment `a -> b` to `sides`, returning its endpoints and continuity flags. */
+function clipEdge(
+  a: Point,
+  b: Point,
+  sides: Sides
+): { start: Point; end: Point; joined: boolean; open: boolean } | undefined {
+  if (inSides(a, sides) && inSides(b, sides)) return { start: a, end: b, joined: true, open: true };
+  if (triviallyOut(a, b, sides)) return undefined;
+  const start = clipEnd(a, b, sides);
+  if (!start) return undefined;
+  const end = clipEnd(b, a, sides);
+  if (!end) return undefined;
+  if (start.x === end.x && start.y === end.y) return undefined;
+  return { start, end, joined: start === a, open: end === b };
+}
+
+/** Clips one contiguous run of defined line points to `sides`. */
+function clipRun(run: readonly Point[], sides: Sides, out: Point[][]): void {
+  if (run.length === 1) {
+    if (inSides(run[0]!, sides)) out.push([run[0]!]);
+    return;
+  }
+  let current: Point[] | undefined;
+  for (let i = 0; i + 1 < run.length; i++) {
+    const edge = clipEdge(run[i]!, run[i + 1]!, sides);
+    if (!edge) {
+      current = undefined;
+      continue;
+    }
+    if (edge.joined && current) current.push(edge.end);
+    else {
+      current = [edge.start, edge.end];
+      out.push(current);
+    }
+    if (!edge.open) current = undefined;
+  }
+}
+
+/** Splits `all` at missing-value gaps and clips each contiguous run to `sides`. */
+function clipLine(all: readonly (Point | undefined)[], sides: Sides): Point[][] {
+  const out: Point[][] = [];
+  let run: Point[] = [];
+  for (const p of all) {
+    if (p) run.push(p);
+    else if (run.length > 0) {
+      clipRun(run, sides, out);
+      run = [];
+    }
+  }
+  if (run.length > 0) clipRun(run, sides, out);
+  return out;
+}
+
+/**
+ * v12 `LinePlot` (`plot/linePlot.ts`): d3 `line()` through the points, clipped to the plot box
+ * (D935, #9283) so out-of-range values keep the canvas size and do not draw over the title or axes.
+ */
 function linePlot(
   plot: XyChartPlot,
+  box: Rect,
   { xAxis, yAxis }: Axes,
   horizontal: boolean,
   labels: { readonly font: FontKey; readonly texts: TextMeasure; readonly lineWidth: number },
   missing: Set<AstId>
 ): BuiltLinePlot {
+  const sides: Sides = { x0: box.x, y0: box.y, x1: box.x + box.width, y1: box.y + box.height };
   const all: (XyLinePoint | undefined)[] = plot.data.map((d, datum) => {
     if (d.y === undefined) {
       missing.add(plot.ast);
@@ -387,8 +496,10 @@ function linePlot(
     return horizontal ? { datum, x: across, y: along } : { datum, x: along, y: across };
   });
   const points = all.filter((p): p is XyLinePoint => p !== undefined);
+  const runs = clipLine(all, sides);
   const pendingLabels: PendingPointLabel[] = [];
   for (const point of points) {
+    if (!inSides(point, sides)) continue;
     const text = plot.pointLabels?.[point.datum];
     if (!text) continue;
     pendingLabels.push({ point, measured: labels.texts.label(text, labels.font) });
@@ -399,11 +510,12 @@ function linePlot(
       index: plot.index,
       ast: plot.ast,
       points,
-      path: linePath(all),
+      runs,
+      path: runs.map(linePath).join(''),
       strokeWidth: labels.lineWidth,
       pointLabels: [],
     },
-    obstacles: lineObstacles(all, labels.lineWidth),
+    obstacles: lineObstacles(runs, labels.lineWidth),
     pendingLabels,
   };
 }
@@ -435,7 +547,7 @@ function buildPlots(plots: readonly XyChartPlot[], ctx: BuildPlotsContext): XyPl
   const initialPointBoxes: Rect[] = [];
   const rawPlots: XyPlotLayout[] = plots.map((p, index) => {
     if (p.kind === 'bar') return barPlot(p, plot, axes, horizontal, fromZero, missing);
-    const built = linePlot(p, axes, horizontal, pointLabels, missing);
+    const built = linePlot(p, plot, axes, horizontal, pointLabels, missing);
     lines.push(...built.obstacles);
     if (built.pendingLabels.length > 0) {
       pendingPoints.set(index, built.pendingLabels);

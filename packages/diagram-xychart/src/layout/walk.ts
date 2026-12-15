@@ -55,7 +55,9 @@ export function visitDrawn(l: UnboundedLayout, parts: DrawnParts): void {
       for (const bar of p.bars) parts.box(bar, `plot ${p.index}, bar ${bar.datum}`);
       p.dataLabels.forEach((t, i) => text(t, `plot ${p.index}, data label ${i}`));
     } else {
-      for (const pt of p.points) parts.dot(pt, p.strokeWidth, `plot ${p.index}, point ${pt.datum}`);
+      p.runs.forEach((run, r) =>
+        run.forEach((pt, i) => parts.dot(pt, p.strokeWidth, `plot ${p.index}, run ${r} point ${i}`))
+      );
       p.pointLabels.forEach((t, i) => text(t, `plot ${p.index}, point label ${i}`));
     }
   }
