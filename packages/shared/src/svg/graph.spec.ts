@@ -96,8 +96,8 @@ describe('edgeLabel draws an edge label as a tag (D626–D630)', () => {
   });
 });
 
-describe('edgeLabel centres the text ink in the tag (#1319)', () => {
-  // The default font through the table measurer: the sans table at 14 px.
+describe('edgeLabel centres the label line box in the tag (D943)', () => {
+  // The default font through the table measurer: Arimo/Arial at 14 px.
   const metrics = tableMeasurer.metrics({ family: DEFAULT_FONT_FAMILY, size: 14, weight: 400 });
   const labelOf = (texts: string[]): LabelBox & { width: number } => ({
     lines: texts.map((text) => [{ text }]),
@@ -108,24 +108,20 @@ describe('edgeLabel centres the text ink in the tag (#1319)', () => {
   });
   const ys = (svg: string): number[] =>
     [...svg.matchAll(/<(?:text|tspan)\b[^>]*\sy="([^"]*)"/g)].map((m) => Number(m[1]));
-  // The ink centre sits a tenth of the ascent below the line boxes' centre (graph.ts INK_DROP),
-  // so the line boxes go up by that much from the box centre (y 50).
-  const lift = metrics.ascent / 10;
-  /** The first baseline of a label whose line boxes are centred `lift` above y 50. */
+  /** The first baseline of a label whose line boxes are centred on y 50. */
   const firstBaseline = (lines: number): number =>
-    50 - lift - (lines * metrics.lineHeight) / 2 + metrics.ascent;
+    50 - (lines * metrics.lineHeight) / 2 + metrics.ascent;
 
-  it('lifts one line so its ink centre is on the box centre, the box unchanged', () => {
-    const label = labelOf(['implements']);
+  it('centres one line on the box centre, the box unchanged', () => {
+    const label = labelOf(['One']);
     const svg = draw(label);
     const [box] = rects(svg);
     expect(Number(attr(box!, 'height'))).toBeCloseTo(label.height + PATCH.y, 1);
     expect(Number(attr(box!, 'y'))).toBeCloseTo(50 - (label.height + PATCH.y) / 2, 1);
-    expect(lift).toBeGreaterThan(1);
     expect(ys(svg)[0]).toBeCloseTo(firstBaseline(1), 1);
   });
 
-  it('lifts a label of three lines as one block', () => {
+  it('centres a label of three lines as one block', () => {
     const svg = draw(labelOf(['first', 'second', 'third']));
     const lines = ys(svg);
     expect(lines).toHaveLength(3);
@@ -134,12 +130,12 @@ describe('edgeLabel centres the text ink in the tag (#1319)', () => {
     expect(lines[2]! - lines[1]!).toBeCloseTo(metrics.lineHeight, 1);
   });
 
-  it('keeps a label with an inline box centred', () => {
+  it('keeps a label with an inline box on the same centred baseline', () => {
     const box = { kind: 'box', text: '', width: 16, height: 12, baseline: 12, node: { tag: 'g' } };
     const icon: LabelBox & { width: number } = {
       ...labelOf(['x']),
       lines: [[box as LabelBox['lines'][number][number], { text: 'icon' }]],
     };
-    expect(ys(draw(icon))[0]).toBeCloseTo(50 - metrics.lineHeight / 2 + metrics.ascent, 1);
+    expect(ys(draw(icon))[0]).toBeCloseTo(firstBaseline(1), 1);
   });
 });
