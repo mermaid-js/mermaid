@@ -29,6 +29,7 @@ grammars:
 # languageBundle: what this package's ./language bundle must not reach (R-LANG-8, bench).
 languageBundle:
   renderer:
+    - ascii.ts
     - render/
     - layout/
     - solver/
@@ -42,7 +43,7 @@ languageBundle:
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The Venn diagram plugin (SVG; `venn-beta`).'
+  summary: 'The Venn diagram plugin (SVG, and text output from `/ascii`; `venn-beta`).'
   install: 'with `mermaid/slim`'
 
 # credits: licence credits for pnpm check:licenses (tools/release/src/licenses.ts, R-REL-4):

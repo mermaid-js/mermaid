@@ -23,7 +23,7 @@ import {
   SPACE,
   APOSTROPHE,
 } from '../parser-kit/char-codes.ts';
-import { isSpace, isWord } from '../parser-kit/chars.ts';
+import { isSpace, isWord } from '../parser-kit/word-space.ts';
 import type { Diagnostics } from '../parser-kit/diagnostics.ts';
 import type { Range } from '../parser-kit/positions.ts';
 

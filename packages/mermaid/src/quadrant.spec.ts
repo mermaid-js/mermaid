@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { quadrant } from '@mermaid-js/diagram-quadrant';
-import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
+import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 
 // Quadrant charts are a first-party type (#317): `quadrantChart` goes to
@@ -65,15 +65,10 @@ describe('quadrant charts through the public API (#317)', () => {
     expect((e as MermaidError).line).toBeGreaterThan(1);
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D216, R-ASCII-5)', async () => {
+  it('supports SVG and text (D931)', () => {
     const m = createMermaid();
     expect(m.supportsFormat('quadrantChart', 'svg')).toBe(true);
-    expect(m.supportsFormat('quadrantChart', 'ascii')).toBe(false);
-    const e = await rejection(m.render('q', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('quadrantChart');
-    await m.prepare(TEXT);
-    expect(() => m.renderSync(TEXT, { format: 'ascii' })).toThrow(UnsupportedFormatError);
+    expect(m.supportsFormat('quadrantChart', 'ascii')).toBe(true);
   });
 
   it('reads the quadrantChart config section (useMaxWidth, chartWidth)', async () => {
@@ -102,7 +97,8 @@ describe('quadrant charts through the public API (#317)', () => {
   });
 
   it('renders through mermaid/slim with the quadrant plugin passed in, alike', async () => {
-    const slim = createSlim({ diagrams: [quadrant] });
+    const slim = createSlim();
+    await slim.registerPlugins([quadrant]);
     expect((await slim.render('q', TEXT)).svg).toBe((await createMermaid().render('q', TEXT)).svg);
   });
 });

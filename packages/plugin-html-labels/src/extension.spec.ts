@@ -3,7 +3,14 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid, type ExtensionPlugin } from 'mermaid';
-import type { LabelSource, LoadedImage, Measured } from './dom.ts';
+import {
+  CLIP_CLASS,
+  measure as domMeasure,
+  mountLabels,
+  type LabelSource,
+  type LoadedImage,
+  type Measured,
+} from './dom.ts';
 import { extensionWith, type Env } from './extension.ts';
 import { tidyAttributes, type LinkRules } from './sanitize.ts';
 
@@ -74,6 +81,20 @@ describe('the HTML labels extension', () => {
     expect(calls.measured).toHaveLength(1);
     expect(calls.measured[0]!.maxWidth).toBeGreaterThan(0);
     expect(calls.measured[0]!.font.family).not.toBe('');
+  });
+
+  it("measures a node's label at least as wide as the diagram asks, and others without a minimum (mermaid-js/mermaid#9229)", async () => {
+    const { env, calls } = standIn();
+    await (await api(extensionWith(env))).render('x', 'flowchart LR\n  A["Alpha"] -->|goes| B');
+    const minOf = (html: string) => calls.measured.find((m) => m.html === html)?.minWidth;
+    expect(minOf('Alpha')).toBe(120);
+    expect(minOf('goes')).toBeUndefined();
+  });
+
+  it('measures the same label again when its minimum width differs (mermaid-js/mermaid#9229)', async () => {
+    const { env, calls } = standIn();
+    await (await api(extensionWith(env))).render('x', 'flowchart LR\n  A["Same"] --> B(("Same"))');
+    expect(calls.measured.map((m) => m.minWidth).sort()).toEqual([120, undefined]);
   });
 
   it("gives a node's and a group's label v12's nodeLabel class, an edge's edgeLabel (D699)", async () => {
@@ -215,6 +236,33 @@ describe('the HTML labels extension declines (D697)', () => {
     expect(r.text).toContain('Alpha');
   });
 
+  it('under securityLevel stricter, with one HTML_LABELS_STRICTER warning', async () => {
+    const { env, calls } = standIn();
+    const { without, withIt } = await both(env, { securityLevel: 'stricter' });
+    expect(withIt.svg).toBe(without.svg);
+    expect(calls.measured).toEqual([]);
+    expect(calls.links).toEqual([]);
+    expect(withIt.warnings.map((w) => w.code)).toEqual(['HTML_LABELS_STRICTER']);
+    withIt.bindFunctions?.({} as Element);
+    expect(calls.mounted).toBe(0);
+  });
+
+  it('gives no HTML_LABELS_STRICTER warning when HTML labels are off anyway', async () => {
+    for (const config of [{ htmlLabels: false }, { deterministic: true }]) {
+      const { env } = standIn();
+      const m = await api(extensionWith(env), { ...config, securityLevel: 'stricter' });
+      const r = await m.render('x', FLOW);
+      expect(r.warnings, JSON.stringify(config)).toEqual([]);
+    }
+  });
+
+  it('gives no HTML_LABELS_STRICTER warning without a document', async () => {
+    const { env } = standIn(false);
+    const { without, withIt } = await both(env, { securityLevel: 'stricter' });
+    expect(withIt.svg).toBe(without.svg);
+    expect(withIt.warnings).toEqual([]);
+  });
+
   it('does not offer bindFunctions work when no label was boxed', async () => {
     const { env, calls } = standIn(false);
     const r = await (await api(extensionWith(env))).render('x', FLOW);
@@ -284,37 +332,18 @@ describe('HTML label URL and image sanitization through render() + bindFunctions
     ['webp', 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA='],
   ] as const;
 
-  it.each(RASTER)(
-    'under stricter, keeps inline %s data: <img src> with no warning',
-    async (_kind, url) => {
-      const { env, mountedHtml } = sanitizingEnv();
-      const m = await api(extensionWith(env), { securityLevel: 'stricter' });
-      const r = await m.render('x', `flowchart LR\n  A["<img src='${url}'>"]`);
-      expect(r.warnings).toEqual([]);
-      const stored = descText(r.svg);
-      expect(stored).toContain(`src="${url}"`);
-      r.bindFunctions!({ html: stored } as unknown as Element);
-      expect(mountedHtml[0]).toContain(`src="${url}"`);
-    }
-  );
-
-  it('under stricter, strips external https:// <img src> with URL_REFUSED and keeps relative src', async () => {
+  it.each(RASTER)('keeps inline %s data: <img src> with no warning', async (_kind, url) => {
     const { env, mountedHtml } = sanitizingEnv();
-    const m = await api(extensionWith(env), { securityLevel: 'stricter' });
-    const r = await m.render(
-      'x',
-      "flowchart LR\n  A[\"<img src='https://example.com/pic.png'> <img src='./ok.png'>\"]"
-    );
-    expect(r.warnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
+    const m = await api(extensionWith(env));
+    const r = await m.render('x', `flowchart LR\n  A["<img src='${url}'>"]`);
+    expect(r.warnings).toEqual([]);
     const stored = descText(r.svg);
-    expect(stored).not.toContain('https://example.com/pic.png');
-    expect(stored).toContain('src="./ok.png"');
+    expect(stored).toContain(`src="${url}"`);
     r.bindFunctions!({ html: stored } as unknown as Element);
-    expect(mountedHtml[0]).not.toContain('https://example.com/pic.png');
-    expect(mountedHtml[0]).toContain('src="./ok.png"');
+    expect(mountedHtml[0]).toContain(`src="${url}"`);
   });
 
-  it.each(['loose', 'strict', 'stricter'] as const)(
+  it.each(['loose', 'strict'] as const)(
     'under %s, refuses data:image/svg+xml <img src> with URL_REFUSED and does not warn again on mount',
     async (level) => {
       const { env, mountedHtml } = sanitizingEnv();
@@ -432,14 +461,14 @@ describe('HTML label image preloading through resources (#1577, D858)', () => {
     });
   });
 
-  it('never preloads refused external images under securityLevel: stricter', async () => {
+  it('preloads no image at all under securityLevel: stricter', async () => {
     const { env, loadedUrls } = preloadEnv();
     const m = await api(extensionWith(env), { securityLevel: 'stricter' });
     await m.render(
       'x',
       "flowchart LR\n  A[\"<img src='https://evil.test/t.png'> <img src='./ok.png'>\"]"
     );
-    expect(loadedUrls).toEqual(['./ok.png']);
+    expect(loadedUrls).toEqual([]);
   });
 
   it('skips image preloading in deterministic renders, text output, and when htmlLabels is false', async () => {
@@ -489,5 +518,335 @@ describe('HTML_LABEL_EMPTIED (#8989)', () => {
     const { env } = standIn();
     const r = await (await api(extensionWith(env))).render('x', SEQ);
     expect(r.warnings.map((w) => w.code)).not.toContain('HTML_LABEL_EMPTIED');
+  });
+});
+
+describe('treemap performance, sanitizer caching and host reuse (#8990)', () => {
+  const BUDGET = [
+    'treemap-beta',
+    '"Budget"',
+    '    "Home"',
+    '        "Rent": 1400',
+    '        "Power": 220',
+    '        "Internet": 60',
+    '    "Food"',
+    '        "Groceries": 480',
+    '        "Eating out": 180',
+    '    "Travel"',
+    '        "Train": 320',
+    '        "Fuel": 140',
+  ].join('\n');
+
+  function makeSynth100(): string {
+    const lines = ['treemap-beta', '"Root"'];
+    for (let s = 0; s < 10; s++) {
+      lines.push(`    "Section ${s}"`);
+      for (let l = 0; l < 10; l++) {
+        lines.push(`        "Leaf item name ${s}-${l}": ${(s + 1) * 10 + l}`);
+      }
+    }
+    return lines.join('\n');
+  }
+
+  function trackedDomEnv() {
+    let measureCalls = 0;
+    let sanitizeCalls = 0;
+    let bodyAppends = 0;
+    let bodyRemoves = 0;
+    const bodyChildren = new Set<object>();
+    const makeEl = () => {
+      const node: Record<string, unknown> = {
+        className: '',
+        style: { cssText: '', fontSize: '12px' } as Record<string, string>,
+        children: new Set<object>(),
+        textContent: '',
+        parent: null as unknown,
+        get outerHTML() {
+          return `<div class="${String(this.className)}">${String(this.textContent)}</div>`;
+        },
+        append(child: unknown) {
+          if (child && typeof child === 'object' && 'html' in child) {
+            this.textContent = String((child as { html: unknown }).html);
+            return;
+          }
+          if (child && typeof child === 'object') {
+            (this.children as Set<object>).add(child);
+            (child as { parent: unknown }).parent = this;
+          }
+        },
+        remove() {
+          const p = this.parent as { children: Set<object> } | null;
+          if (!p) return;
+          p.children.delete(this);
+          if (p === body) bodyRemoves++;
+          this.parent = null;
+        },
+        querySelectorAll(sel: string) {
+          return sel === '[style]' && /style\s*=/i.test(String(this.textContent)) ? [{}] : [];
+        },
+        getBoundingClientRect() {
+          const size =
+            Number.parseFloat((this.style as Record<string, string>).fontSize ?? '') || 12;
+          return { width: String(this.textContent).length * size * 0.55, height: size * 1.5 };
+        },
+        get scrollWidth() {
+          return (this.getBoundingClientRect as () => { width: number })().width;
+        },
+      };
+      return node;
+    };
+    const body = {
+      children: bodyChildren,
+      append(child: Record<string, unknown>) {
+        bodyAppends++;
+        bodyChildren.add(child);
+        child.parent = body;
+      },
+    };
+    const doc = { body, createElement: () => makeEl() } as unknown as Document;
+    const env: Env = {
+      document: () => doc,
+      sanitizer: () => (html: string) => {
+        sanitizeCalls++;
+        return { html, cloneNode: () => ({ html }) } as unknown as DocumentFragment;
+      },
+      measure: (...args) => {
+        measureCalls++;
+        return domMeasure(...args);
+      },
+      mount: (_el, sanitize) => {
+        sanitize('<div class="html-label">mounted</div>');
+        return 1;
+      },
+    };
+    return {
+      env,
+      reset() {
+        measureCalls = 0;
+        sanitizeCalls = 0;
+        bodyAppends = 0;
+        bodyRemoves = 0;
+      },
+      stats: () => ({
+        measureCalls,
+        sanitizeCalls,
+        bodyAppends,
+        bodyRemoves,
+        leakedBodyNodes: bodyChildren.size,
+      }),
+    };
+  }
+
+  it('reduces measure() via monotone search, caches sanitize() per label, and reuses one host on Budget and 100-leaf treemaps', async () => {
+    const tracked = trackedDomEnv();
+    const m = await api(extensionWith(tracked.env));
+
+    // Budget (10 leaves + 4 sections = 11 visible HTML-boxed labels)
+    const budgetRes = await m.render('x', BUDGET);
+    assertInert(budgetRes.svg);
+    const budget = tracked.stats();
+    expect(budget.measureCalls).toBeLessThanOrEqual(25);
+    expect(budget.sanitizeCalls).toBe(11);
+    expect(budget.bodyAppends).toBe(1);
+    expect(budget.bodyRemoves).toBe(1);
+    expect(budget.leakedBodyNodes).toBe(0);
+    // Mounting still re-sanitizes through the uncached sanitizer (D694).
+    budgetRes.bindFunctions!({} as Element);
+    expect(tracked.stats().sanitizeCalls).toBe(12);
+
+    // 100-leaf treemap: drops from ~951 measurements / 951 body appends to <= 300 / 1.
+    tracked.reset();
+    const synthRes = await m.render('y', makeSynth100());
+    assertInert(synthRes.svg);
+    const synth = tracked.stats();
+    expect(synth.measureCalls).toBeLessThanOrEqual(300);
+    expect(synth.sanitizeCalls).toBeLessThan(synth.measureCalls / 2);
+    expect(synth.bodyAppends).toBe(1);
+    expect(synth.bodyRemoves).toBe(1);
+    expect(synth.leakedBodyNodes).toBe(0);
+  });
+
+  it('leaves document.body clean synchronously after renderSync() and on layout errors', async () => {
+    const tracked = trackedDomEnv();
+    const m = await api(extensionWith(tracked.env));
+    await m.preload({ types: ['treemap'] });
+
+    tracked.reset();
+    const res = m.renderSync(BUDGET);
+    assertInert(res.svg);
+    expect(tracked.stats().bodyAppends).toBe(1);
+    expect(tracked.stats().bodyRemoves).toBe(1);
+    expect(tracked.stats().leakedBodyNodes).toBe(0);
+
+    // Simulate a throw mid-layout after the shared host has been attached: microtask guard cleans up.
+    tracked.reset();
+    let calls = 0;
+    const throwingEnv: Env = {
+      ...tracked.env,
+      measure(...args) {
+        if (++calls === 2) throw new Error('boom mid-layout');
+        return tracked.env.measure(...args);
+      },
+    };
+    const mThrow = await api(extensionWith(throwingEnv));
+    await expect(mThrow.render('z', BUDGET)).rejects.toThrow(/boom mid-layout/);
+    await Promise.resolve();
+    expect(tracked.stats().bodyAppends).toBe(1);
+    expect(tracked.stats().bodyRemoves).toBe(1);
+    expect(tracked.stats().leakedBodyNodes).toBe(0);
+  });
+
+  it('deduplicates HTML_LABEL_EMPTIED across multiple font sizes for the same treemap label (#9268)', async () => {
+    const tracked = trackedDomEnv();
+    let tableMeasures = 0;
+    const env: Env = {
+      ...tracked.env,
+      measure(document, sanitize, label, images, host): Measured {
+        const res = tracked.env.measure(document, sanitize, label, images, host);
+        if (label.html.includes('<table')) {
+          tableMeasures++;
+          return { ...res, width: Math.ceil(24 * label.font.size * 0.55), emptied: ['table'] };
+        }
+        return res;
+      },
+    };
+    const m = await api(extensionWith(env));
+    const src = 'treemap-beta\n"Root"\n  "<table data>": 10\n  "Big": 200';
+    const r = await m.render('x', src);
+    expect(tableMeasures).toBeGreaterThan(1);
+    expect(r.warnings.filter((w) => w.code === 'HTML_LABEL_EMPTIED')).toHaveLength(1);
+  });
+
+  it('clamps an overflowing treemap section placeholder end-to-end and mounts it with ellipsis clipping (#9268)', async () => {
+    const tracked = trackedDomEnv();
+    const m = await api(extensionWith(tracked.env));
+    const longSec = 'VeryLongSectionHeader '.repeat(10).trim();
+    const res = await m.render('x', `treemap-beta\n"${longSec}"\n  "Leaf": 100`);
+    assertInert(res.svg);
+
+    // Extract the clipped placeholder emitted by treemap layout.
+    const match =
+      /<g class="([^"]*mermaid-html-label[^"]*)"><rect width="([^"]+)" height="([^"]+)" fill="none"\/><desc>([^<]*)<\/desc><\/g>/.exec(
+        res.svg
+      );
+    expect(match).not.toBeNull();
+    const [, cls, widthAttr, heightAttr, descEncoded] = match!;
+    expect(cls!.split(' ')).toContain(CLIP_CLASS);
+    expect(Number(widthAttr)).toBeGreaterThan(0);
+    expect(Number(widthAttr)).toBeLessThan(960);
+
+    // Feed that emitted placeholder into the real mountLabels() with a minimal DOM stub.
+    const descTextDecoded = descEncoded!
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, '&');
+    const classSet = new Set(cls!.split(' '));
+    const rect = { getAttribute: (n: string) => (n === 'width' ? widthAttr! : heightAttr!) };
+    const desc = { textContent: descTextDecoded };
+    const mountedChildren: unknown[] = [];
+    const g = {
+      classList: { contains: (c: string) => classSet.has(c) },
+      querySelector: (s: string) => (s === ':scope > rect' ? rect : desc),
+      replaceChildren: (...nodes: unknown[]) => {
+        mountedChildren.length = 0;
+        mountedChildren.push(...nodes);
+      },
+    };
+    const root = {
+      ownerDocument: {
+        defaultView: { getComputedStyle: () => ({ fill: 'rgb(10, 20, 30)' }) },
+        createElementNS: (_ns: string, tag: string) => {
+          const attrs: Record<string, string> = {};
+          const children: unknown[] = [];
+          return {
+            tag,
+            attrs,
+            children,
+            setAttribute: (k: string, v: string) => void (attrs[k] = v),
+            append: (c: unknown) => void children.push(c),
+          };
+        },
+      },
+      querySelectorAll: (s: string) => (s === 'g.mermaid-html-label' ? [g] : []),
+    } as unknown as Element;
+
+    const swapped = mountLabels(root, (html) => {
+      const wrapper = { html, style: {} as Record<string, string> };
+      return { firstElementChild: wrapper } as unknown as DocumentFragment;
+    });
+    expect(swapped).toBe(1);
+    const holder = mountedChildren[0] as {
+      tag: string;
+      attrs: Record<string, string>;
+      children: [{ firstElementChild: { html: string; style: Record<string, string> } }];
+    };
+    expect(holder.tag).toBe('foreignObject');
+    expect(holder.attrs).toEqual({ width: widthAttr, height: heightAttr });
+    expect(holder.children[0].firstElementChild.style).toEqual({
+      color: 'rgb(10, 20, 30)',
+      maxWidth: '100%',
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+    });
+  });
+
+  it('omits monotone for labels with inline style attributes while keeping it for plain and tag-only labels (#9268)', async () => {
+    const tracked = trackedDomEnv();
+    const ext = extensionWith(tracked.env);
+    const req = (maxWidth: number) => ({
+      font: { family: 'arial', size: 16, weight: 400 },
+      measurer: {} as never,
+      metrics: { ascent: 12, descent: 4, lineHeight: 16 },
+      ex: 8,
+      warn: () => undefined,
+      scratch: {},
+      standIns: [],
+      maxWidth,
+      markup: 'plain' as const,
+    });
+    const ctx = {
+      config: {},
+      deterministic: false,
+      securityLevel: 'strict' as const,
+      state: {},
+      warn: () => undefined,
+    } as never;
+
+    const styled = ext.label!.box(
+      '<span style="width:calc(600px - 20em)">X</span>',
+      req(Infinity),
+      ctx
+    );
+    const tagged = ext.label!.box('<b>Budget</b>', req(Infinity), ctx);
+    const wrapped = ext.label!.box('<b>Budget</b>', req(200), ctx);
+    expect(styled?.monotone).toBeUndefined();
+    expect(tagged?.monotone).toBe(true);
+    expect(wrapped?.monotone).toBeUndefined();
+
+    // End-to-end treemap check: a styled leaf whose width grows as font shrinks (`600 - 20*size`)
+    // steps 1 px at a time (instead of binary searching) and finds the largest fitting size.
+    const sizesAsked: number[] = [];
+    const nonMonoEnv: Env = {
+      ...tracked.env,
+      measure(document, sanitize, label, images, host): Measured {
+        const res = tracked.env.measure(document, sanitize, label, images, host);
+        if (label.html.includes('600px - 20em')) {
+          sizesAsked.push(label.font.size);
+          // Width is 500 at 38px (overflows small leaf), 100 at 25px (fits), 400 at 10px (grows again).
+          const w = label.font.size === 38 ? 500 : label.font.size >= 25 ? 100 : 400;
+          return { ...res, width: w, height: Math.ceil(label.font.size * 1.5) };
+        }
+        return res;
+      },
+    };
+    const m = await api(extensionWith(nonMonoEnv));
+    const src =
+      'treemap-beta\n"Root"\n  "<span style=\'width:calc(600px - 20em)\'>X</span>": 20\n  "Other": 100';
+    const r = await m.render('x', src);
+    assertInert(r.svg);
+    // Stepped down from 38 to 37 immediately (not jumping via proportional guess).
+    expect(sizesAsked.slice(0, 2)).toEqual([38, 37]);
   });
 });

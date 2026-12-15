@@ -3,6 +3,8 @@
 // `layoutData.ts` types.
 /* eslint-disable complexity, max-lines-per-function -- v12's file kept whole so upstream fixes port by hand (D532) */
 // cspell:ignore Helmers Wybrow
+import type { Point } from '../../types.ts';
+import { EDGE_ROUTING } from '../config.ts';
 import type { Edge, Node } from '../layoutData.ts';
 import {
   dedupeConsecutivePoints,
@@ -67,6 +69,28 @@ function markerClearanceRectFor(
   };
 }
 
+/** Whether `b` lies on a straight run from `a` to `c`: the line neither turns there nor doubles back. */
+function isStraightJoin(a: Point, b: Point, c: Point): boolean {
+  const first = { x: b.x - a.x, y: b.y - a.y };
+  const second = { x: c.x - b.x, y: c.y - b.y };
+  // The cross product over the chord is how far `b` lies off the line from `a` to `c`.
+  const chord = Math.hypot(c.x - a.x, c.y - a.y);
+  return (
+    first.x * second.x + first.y * second.y > 0 &&
+    Math.abs(first.x * second.y - first.y * second.x) < EPS * chord
+  );
+}
+
+/** The route without consecutive duplicates or straight-through joins, so each segment ends at a bend. */
+function withoutStraightJoins(route: Point[]): Point[] {
+  const points = dedupeConsecutivePoints(route, EPS);
+  return points.filter((point, i) => {
+    const before = points[i - 1];
+    const after = points[i + 1];
+    return !before || !after || !isStraightJoin(before, point, after);
+  });
+}
+
 function normalizeRect(rect: RectBounds): RectBounds {
   return {
     left: Math.min(rect.left, rect.right),
@@ -83,6 +107,15 @@ function labelOverlapsOwnMarker(rect: RectBounds, pts: { x: number; y: number }[
   return [startMarker, endMarker].some(
     (marker) => marker && rectsOverlap(rect, normalizeRect(marker))
   );
+}
+
+/** The midpoint of a segment, then the places at `ts` along it. */
+function midpointThen<S extends { midX: number; midY: number }>(
+  seg: S,
+  ts: number[],
+  anchorAtT: (seg: S, t: number) => { midX: number; midY: number }
+): { midX: number; midY: number }[] {
+  return [{ midX: seg.midX, midY: seg.midY }, ...ts.map((t) => anchorAtT(seg, t))];
 }
 
 export function anchorLabelsToPolyline(edges: Edge[], nodeByIdMap: Map<string, Node>): void {
@@ -155,6 +188,10 @@ export function anchorLabelsToPolyline(edges: Edge[], nodeByIdMap: Map<string, N
   // Mermaid's point marker occupies roughly 10u at the edge endpoint; keep
   // labels a little farther away so the arrowhead remains visually readable.
   const LABEL_ENDPOINT_CLEARANCE = 12;
+  // Bend clearance around a rounded corner: `drawRoute` uses a circular arc of
+  // tangent length `CORNER_RADIUS` (5 px), and `CORNER_RADIUS * sqrt(2)` (~7.07 px)
+  // is v12's bend-clearance margin kept for parity.
+  const LABEL_BEND_CLEARANCE = EDGE_ROUTING.CORNER_RADIUS * Math.SQRT2;
 
   const labelOverlapsForeignNode = (labelId: string, rect: RectLite): boolean => {
     const buffered = inflateRect(rect, LABEL_PLACEMENT_BUFFER);
@@ -221,7 +258,7 @@ export function anchorLabelsToPolyline(edges: Edge[], nodeByIdMap: Map<string, N
     if (!labelNode) {
       continue;
     }
-    const pts = edge.points;
+    const pts = edge.points ? withoutStraightJoins(edge.points) : undefined;
     if (!pts || pts.length < 2) {
       continue;
     }
@@ -260,10 +297,7 @@ export function anchorLabelsToPolyline(edges: Edge[], nodeByIdMap: Map<string, N
     // §118: middle segments only (exclude first and last). Fall back to
     // any segment if the polyline has fewer than 3 segments (the paper is
     // silent on degenerate cases — Mermaid calibration).
-    const middleSegments =
-      segments.length >= 3
-        ? segments.filter((s) => s.idx > 0 && s.idx < segments.length - 1)
-        : segments;
+    const middleSegments = segments.length >= 3 ? segments.slice(1, -1) : segments;
     const poolBase = middleSegments.length > 0 ? middleSegments : segments;
 
     // Label long axis: horizontal if wider than tall, else vertical. The
@@ -368,12 +402,13 @@ export function anchorLabelsToPolyline(edges: Edge[], nodeByIdMap: Map<string, N
       seg.orientation === 'horizontal'
         ? Math.abs(anchor.midX - endpoint.x)
         : Math.abs(anchor.midY - endpoint.y);
+    const labelHalfExtentOf = (seg: SegmentCandidate): number =>
+      seg.orientation === 'horizontal' ? lw / 2 : lh / 2;
     const labelClearsTerminalEndpoints = (
       seg: SegmentCandidate,
       anchor: { midX: number; midY: number }
     ): boolean => {
-      const labelHalfExtent = seg.orientation === 'horizontal' ? lw / 2 : lh / 2;
-      const requiredDistance = labelHalfExtent + LABEL_ENDPOINT_CLEARANCE;
+      const requiredDistance = labelHalfExtentOf(seg) + LABEL_ENDPOINT_CLEARANCE;
       if (seg === firstVisibleSegment) {
         const start = pts[seg.idx]!;
         if (distanceAlongSegment(seg, anchor, start) + EPS < requiredDistance) {
@@ -386,31 +421,75 @@ export function anchorLabelsToPolyline(edges: Edge[], nodeByIdMap: Map<string, N
           return false;
         }
       }
-      return true;
+      return clearsBends(seg, anchor);
+    };
+    // A label keeps its box off the bends at either end of its segment, where the line turns.
+    const clearsBends = (
+      seg: SegmentCandidate,
+      anchor: { midX: number; midY: number }
+    ): boolean => {
+      const bends = [
+        seg === firstVisibleSegment ? undefined : pts[seg.idx],
+        seg === lastVisibleSegment ? undefined : pts[seg.idx + 1],
+      ];
+      return bends.every(
+        (bend) =>
+          !bend ||
+          distanceAlongSegment(seg, anchor, bend) + EPS >=
+            labelHalfExtentOf(seg) + LABEL_BEND_CLEARANCE
+      );
+    };
+    // Where along a leg the label clears both ends: the fixed positions can all miss a narrow range,
+    // so the range itself is sampled, middle first, then towards each end.
+    // `endClearance` is what the box keeps from a route end; a bend always gets its own.
+    const clearRangeTs = (
+      seg: SegmentCandidate,
+      endClearance = labelHalfExtentOf(seg) + LABEL_ENDPOINT_CLEARANCE,
+      fractions = [0.5, 0.25, 0.75, 0.1, 0.9]
+    ): number[] => {
+      if (fractions.length === 0) {
+        return [];
+      }
+      const bendClearance = labelHalfExtentOf(seg) + LABEL_BEND_CLEARANCE;
+      const low = (seg === firstVisibleSegment ? endClearance : bendClearance) / seg.length;
+      const high = 1 - (seg === lastVisibleSegment ? endClearance : bendClearance) / seg.length;
+      if (low > high + EPS) {
+        return [];
+      }
+      if (high - low <= EPS) {
+        return [(low + high) / 2];
+      }
+      return fractions.map((f) => low + (high - low) * f);
+    };
+    const trySegmentTs = (
+      seg: SegmentCandidate,
+      ts: readonly number[]
+    ): { laneId: string; anchor: { midX: number; midY: number } } | undefined => {
+      for (const t of ts) {
+        const placement = placementForAnchor(anchorAtT(seg, t));
+        if (!placement || !labelClearsTerminalEndpoints(seg, placement.anchor)) {
+          continue;
+        }
+        if (labelOverlapsOwnMarker(placement.rect, pts)) {
+          continue;
+        }
+        if (overlapsPlacedLabel(labelId, placement.rect)) {
+          continue;
+        }
+        if (!labelOverlapsAnything(labelId, edge.id, placement.rect)) {
+          return { laneId: placement.laneId, anchor: placement.anchor };
+        }
+      }
+      return undefined;
     };
     const tryPool = (
       pool: SegmentCandidate[]
     ): { laneId: string; anchor: { midX: number; midY: number } } | undefined => {
       const rankedPool = rankSegments(pool);
       for (const seg of rankedPool) {
-        for (const t of ALONG_SEGMENT_TS) {
-          const anchor = anchorAtT(seg, t);
-          if (!labelClearsTerminalEndpoints(seg, anchor)) {
-            continue;
-          }
-          const placement = placementForAnchor(anchor);
-          if (!placement) {
-            continue;
-          }
-          if (labelOverlapsOwnMarker(placement.rect, pts)) {
-            continue;
-          }
-          if (overlapsPlacedLabel(labelId, placement.rect)) {
-            continue;
-          }
-          if (!labelOverlapsAnything(labelId, edge.id, placement.rect)) {
-            return { laneId: placement.laneId, anchor: placement.anchor };
-          }
+        const match = trySegmentTs(seg, ALONG_SEGMENT_TS) ?? trySegmentTs(seg, clearRangeTs(seg));
+        if (match) {
+          return match;
         }
       }
       return undefined;
@@ -419,23 +498,29 @@ export function anchorLabelsToPolyline(edges: Edge[], nodeByIdMap: Map<string, N
     const findLaneContainingFallback = (
       pool: SegmentCandidate[],
       requireEndpointClearance: boolean,
-      allowForeignEdgeOverlap = false
+      allowForeignEdgeOverlap = false,
+      offMiddle: number[] = []
     ): { laneId: string; anchor: { midX: number; midY: number } } | undefined => {
       const rankedPool = rankSegments(pool);
       for (const seg of rankedPool) {
-        const anchor = { midX: seg.midX, midY: seg.midY };
-        if (requireEndpointClearance && !labelClearsTerminalEndpoints(seg, anchor)) {
-          continue;
-        }
-        const placement = placementForAnchor(anchor);
-        if (
-          placement &&
-          !labelOverlapsOwnMarker(placement.rect, pts) &&
-          !overlapsPlacedLabel(labelId, placement.rect) &&
-          !labelOverlapsForeignNode(labelId, placement.rect) &&
-          (allowForeignEdgeOverlap || !labelOverlapsForeignEdge(edge.id, placement.rect))
-        ) {
-          return { laneId: placement.laneId, anchor: placement.anchor };
+        const ts = offMiddle.length > 0 ? clearRangeTs(seg, 0, offMiddle) : [];
+        for (const anchor of midpointThen(seg, ts, anchorAtT)) {
+          const placement = placementForAnchor(anchor);
+          const clears =
+            placement &&
+            (requireEndpointClearance
+              ? labelClearsTerminalEndpoints(seg, placement.anchor)
+              : clearsBends(seg, placement.anchor));
+          if (
+            placement &&
+            clears &&
+            !labelOverlapsOwnMarker(placement.rect, pts) &&
+            !overlapsPlacedLabel(labelId, placement.rect) &&
+            !labelOverlapsForeignNode(labelId, placement.rect) &&
+            (allowForeignEdgeOverlap || !labelOverlapsForeignEdge(edge.id, placement.rect))
+          ) {
+            return { laneId: placement.laneId, anchor: placement.anchor };
+          }
         }
       }
       return undefined;
@@ -446,19 +531,36 @@ export function anchorLabelsToPolyline(edges: Edge[], nodeByIdMap: Map<string, N
       (poolBase.length < segments.length ? tryPool(segments) : undefined) ??
       findLaneContainingFallback(segments, true) ??
       findLaneContainingFallback(segments, false) ??
-      findLaneContainingFallback(segments, false, true);
+      findLaneContainingFallback(segments, false, true) ??
+      // Last, so a label placed by the stages above stays there: the ends of what the bends leave.
+      findLaneContainingFallback(segments, false, false, [0.5, 0, 1]);
 
     if (chosen) {
       labelNode.x = chosen.anchor.midX;
       labelNode.y = chosen.anchor.midY;
       labelNode.parentId = chosen.laneId;
-      const chosenRect = rectFromCenterSize(chosen.anchor.midX, chosen.anchor.midY, lw, lh);
-      const priorIdx = placedLabelRects.findIndex((placed) => placed.labelId === labelId);
-      if (priorIdx >= 0) {
-        placedLabelRects[priorIdx] = { labelId, rect: chosenRect };
-      } else {
-        placedLabelRects.push({ labelId, rect: chosenRect });
-      }
     }
+    // A label with no place keeps its box where it was, and later labels keep off it.
+    rememberLabelBox(placedLabelRects, labelId, labelNode, lw, lh);
+  }
+}
+
+/** Records where a label's box is now, in place of any earlier box of the same label. */
+function rememberLabelBox(
+  placed: { labelId: string; rect: RectBounds }[],
+  labelId: string,
+  labelNode: Node,
+  width: number,
+  height: number
+): void {
+  if (labelNode.x === undefined || labelNode.y === undefined) {
+    return;
+  }
+  const entry = { labelId, rect: rectFromCenterSize(labelNode.x, labelNode.y, width, height) };
+  const priorIdx = placed.findIndex((other) => other.labelId === labelId);
+  if (priorIdx >= 0) {
+    placed[priorIdx] = entry;
+  } else {
+    placed.push(entry);
   }
 }

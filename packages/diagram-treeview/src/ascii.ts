@@ -10,6 +10,9 @@
  */
 import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions } from '@mermaid-js/core/ascii';
+import { asciiDropped } from '@mermaid-js/shared/ascii';
+import { losesEmphasis } from '@mermaid-js/shared/ascii/styles';
+import type { TreeViewLayout } from './layout/types.ts';
 import type { TreeViewModel } from './model.ts';
 import { drawTreeView } from './ascii/draw.ts';
 import { asciiWarnings } from './ascii/warnings.ts';
@@ -17,16 +20,32 @@ import { asciiWarnings } from './ascii/warnings.ts';
 export type { AsciiDroppedFeature, AsciiDroppedWarning } from './ascii/warnings.ts';
 
 /** What the hook reads of core's `TextRenderContext`. */
-export type TreeViewAsciiContext = Pick<TextRenderContext, 'config' | 'warn'> &
+export type TreeViewAsciiContext = Pick<
+  TextRenderContext,
+  'config' | 'warn' | 'styleCells' | 'inline'
+> &
   Partial<Pick<TextRenderContext, 'ast'>>;
+
+function hasRows(layout: unknown): layout is TreeViewLayout {
+  return (
+    typeof layout === 'object' && layout !== null && 'rows' in layout && Array.isArray(layout.rows)
+  );
+}
 
 /**
  * The treeView `ascii` hook (DESIGN §12.1): the tree as text, `\n` line ends, no trailing
- * spaces. The layout is not read. Warns once per feature kind it drops (D82).
+ * spaces. Styled names use the measured label runs. Warns once per feature kind it drops (D82).
  */
-export function ascii(model: TreeViewModel, _layout: unknown, ctx: TreeViewAsciiContext): string {
+export function ascii(model: TreeViewModel, incoming: unknown, ctx: TreeViewAsciiContext): string {
   const { charset, padding } = asciiOptions(ctx.config);
-  const text = drawTreeView(model, charset, padding);
+  const layout = ctx.styleCells && hasRows(incoming) ? incoming : undefined;
+  const text = drawTreeView(model, charset, padding, ctx, layout);
   for (const w of asciiWarnings(model, ctx.config.treeView, ctx.ast)) ctx.warn(w);
+  if (ctx.styleCells && layout) {
+    const ids = layout.rows.flatMap((row) =>
+      row.node && losesEmphasis(row.label.runs, true) ? [row.node.astId] : []
+    );
+    if (ids.length) ctx.warn(asciiDropped('emphasis', ids, 'label formatting'));
+  }
   return text;
 }

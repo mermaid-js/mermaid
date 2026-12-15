@@ -695,3 +695,92 @@ describe('null in grid.placements (D879)', () => {
     expect((config as { grid?: unknown }).grid).toEqual({ placements: {} });
   });
 });
+
+describe('per-diagram markdownAlwaysOn plugin defaults (D927)', () => {
+  const erPluginDefaults = { er: { markdownAlwaysOn: true } } as MermaidConfig;
+  const flowPluginDefaults = { flowchart: { useMaxWidth: true } } as MermaidConfig;
+
+  it('resolves to true when the diagram plugin defaults markdownAlwaysOn to true', () => {
+    const config = resolveConfig(CORE_DEFAULTS, undefined, undefined, [], erPluginDefaults);
+    expect(config.markdownAlwaysOn).toBe(true);
+    expect(config.er?.markdownAlwaysOn).toBe(true);
+  });
+
+  it('stays false for a diagram whose plugin defaults do not set markdownAlwaysOn', () => {
+    const config = resolveConfig(CORE_DEFAULTS, undefined, undefined, [], flowPluginDefaults);
+    expect(config.markdownAlwaysOn).toBe(false);
+  });
+
+  it('lets top-level initialize({ markdownAlwaysOn: false }) override a plugin default of true', () => {
+    const config = resolveConfig(
+      CORE_DEFAULTS,
+      { markdownAlwaysOn: false },
+      undefined,
+      [],
+      erPluginDefaults
+    );
+    expect(config.markdownAlwaysOn).toBe(false);
+    expect(config.er?.markdownAlwaysOn).toBe(false);
+  });
+
+  it('lets section-level initialize({ er: { markdownAlwaysOn: false } }) override a plugin default of true', () => {
+    const config = resolveConfig(
+      CORE_DEFAULTS,
+      { er: { markdownAlwaysOn: false } },
+      undefined,
+      [],
+      erPluginDefaults
+    );
+    expect(config.markdownAlwaysOn).toBe(false);
+    expect(config.er?.markdownAlwaysOn).toBe(false);
+  });
+
+  it('gives section-level priority over top-level within initialize()', () => {
+    const keepOn = resolveConfig(
+      CORE_DEFAULTS,
+      { markdownAlwaysOn: false, er: { markdownAlwaysOn: true } },
+      undefined,
+      [],
+      erPluginDefaults
+    );
+    expect(keepOn.markdownAlwaysOn).toBe(true);
+
+    const forceOff = resolveConfig(
+      CORE_DEFAULTS,
+      { markdownAlwaysOn: true, er: { markdownAlwaysOn: false } },
+      undefined,
+      [],
+      erPluginDefaults
+    );
+    expect(forceOff.markdownAlwaysOn).toBe(false);
+  });
+
+  it('lets front matter and directives override plugin defaults and initialize()', () => {
+    const fromFrontMatter = resolveConfig(
+      CORE_DEFAULTS,
+      { markdownAlwaysOn: true },
+      { markdownAlwaysOn: false },
+      [],
+      erPluginDefaults
+    );
+    expect(fromFrontMatter.markdownAlwaysOn).toBe(false);
+
+    const fromSectionFrontMatter = resolveConfig(
+      CORE_DEFAULTS,
+      undefined,
+      { er: { markdownAlwaysOn: false } },
+      [],
+      erPluginDefaults
+    );
+    expect(fromSectionFrontMatter.markdownAlwaysOn).toBe(false);
+
+    const directiveWins = resolveConfig(
+      CORE_DEFAULTS,
+      { markdownAlwaysOn: false },
+      { er: { markdownAlwaysOn: false } },
+      [{ er: { markdownAlwaysOn: true } }],
+      erPluginDefaults
+    );
+    expect(directiveWins.markdownAlwaysOn).toBe(true);
+  });
+});

@@ -19,7 +19,8 @@ import {
   type ResourceRequest,
 } from '@mermaid-js/core';
 import type { ParseOutput } from '@mermaid-js/core/parser-kit';
-import { Style, type InlineProvider, type InlineRequest } from '@mermaid-js/core/text';
+import type { InlineProvider, InlineRequest } from '@mermaid-js/core/text';
+import { Style } from '@mermaid-js/core/text/runtime';
 import type * as EngineModule from './engine.ts';
 
 type Engine = typeof EngineModule;

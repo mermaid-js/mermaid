@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { layered as layeredEngine } from '@mermaid-js/core/layout';
 import { mindmap } from '@mermaid-js/diagram-mindmap';
 import { assertInert } from '@mermaid-js/core/svg';
-import { createMermaid, MermaidError, NotLoadedError, UnsupportedFormatError } from './index.ts';
+import { createMermaid, MermaidError, NotLoadedError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
@@ -93,17 +93,15 @@ describe('mindmaps through the public API (#390)', () => {
     expect(() => m.detectType('Mindmap\n  root')).toThrow();
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D216)', async () => {
+  it('advertises SVG and the lazy text entry (D931)', () => {
     const m = createMermaid();
     expect(m.supportsFormat('mindmap', 'svg')).toBe(true);
-    expect(m.supportsFormat('mindmap', 'ascii')).toBe(false);
-    const e = await rejection(m.render('m5', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('mindmap');
+    expect(m.supportsFormat('mindmap', 'ascii')).toBe(true);
   });
 
   it('renders through mermaid/slim with the mindmap plugin', async () => {
-    const slim = createSlim({ diagrams: [mindmap] });
+    const slim = createSlim();
+    await slim.registerPlugins([mindmap]);
     const r = await slim.render('m1', TEXT);
     expect(r.diagramType).toBe('mindmap');
     expect(r.svg).toBe((await createMermaid().render('m1', TEXT)).svg);

@@ -4,13 +4,17 @@
 // cspell:words horizontalstrike medspace thickspace raisebox utilde underset widetilde
 // cspell:words xtwoheadrightarrow xtwoheadleftarrow xlongequal xtofrom widecheck Overrightarrow
 // cspell:words overgroup undergroup overlinesegment underlinesegment overbracket underbracket
-// cspell:words mathtools mathtoolsset newtagform renewtagform usetagform
+// cspell:words mathtools mathtoolsset newtagform renewtagform usetagform definecolor newcolumntype
 // cspell:words notag nonumber textit boldsymbol mathbf mathopen mathclose ddag mathring
-// cspell:words mathbin scriptstyle Aboxed extpfeil Newextarrow
+// cspell:words mathbin scriptstyle Aboxed extpfeil Newextarrow mathaccent mathaccents
 import { Configuration } from '@mathjax/src/js/input/tex/Configuration.js';
 import { CommandMap } from '@mathjax/src/js/input/tex/TokenMap.js';
+import type TexParser from '@mathjax/src/js/input/tex/TexParser.js';
 import BaseMethods from '@mathjax/src/js/input/tex/base/BaseMethods.js';
+import NodeUtil from '@mathjax/src/js/input/tex/NodeUtil.js';
+import { ParseUtil } from '@mathjax/src/js/input/tex/ParseUtil.js';
 import { AmsMethods } from '@mathjax/src/js/input/tex/ams/AmsMethods.js';
+import { MmlMo } from '@mathjax/src/js/core/MmlTree/MmlNodes/mo.js';
 
 /**
  * Names v12's KaTeX knows and MathJax's loaded TeX packages do not: KaTeX's texvc.sty block
@@ -126,7 +130,8 @@ export const KATEX_MACROS: Readonly<Record<string, string | readonly [string, nu
   aa: '\\mathring{\\mathrm{a}}',
   minuso:
     '\\mathbin{{\\mathrlap{\\mathchoice{\\kern{0.145em}}{\\kern{0.145em}}{\\kern{0.1015em}}{\\kern{0.0725em}}\\circ}{-}}}',
-  KaTeX: 'K\\kern-.17em\\raise.21em{\\scriptstyle{A}}\\kern-.15em\\TeX',
+  KaTeX:
+    '\\mathrm{K}\\kern-.17em\\raise.21em{\\scriptstyle\\mathrm{A}}\\kern-.15em\\mathrm{T}\\kern-.14em\\lower.5ex{\\mathrm{E}}\\kern-.115em\\mathrm{X}',
   // Lines and enclosures
   phase: ['\\enclose{phasorangle}{#1}', 1],
   angl: ['\\enclose{actuarial}{#1}', 1],
@@ -136,16 +141,23 @@ export const KATEX_MACROS: Readonly<Record<string, string | readonly [string, nu
   thickspace: '\\;',
   raisebox: ['\\raise #1\\hbox{#2}', 2],
   // Over and under
-  utilde: ['\\underset{\\widetilde{}}{#1}', 1],
   overlinesegment: ['\\overbracket[0.06em][0.2em]{#1}', 1],
   underlinesegment: ['\\underbracket[0.06em][0.2em]{#1}', 1],
 };
 
 /**
- * Stateful `mathtools` commands that mutate MathJax's shared command/tag tables across calls.
- * Blocked so one formula cannot change a later formula (R-ARCH-6).
+ * Stateful commands from loaded TeX packages (`ams`, `base`, `color`, `mathtools`) that mutate
+ * MathJax's shared command, colour, column-type, or tag tables across calls. Blocked so one
+ * formula cannot change a later formula (#9094, #9233, R-ARCH-6).
  */
-export const BLOCKED_MATHTOOLS = [
+export const BLOCKED_STATEFUL_COMMANDS = [
+  // ams
+  'DeclareMathOperator',
+  // color
+  'definecolor',
+  // base
+  'newcolumntype',
+  // mathtools
   'DeclarePairedDelimiter',
   'DeclarePairedDelimiterX',
   'DeclarePairedDelimiterXPP',
@@ -164,8 +176,28 @@ function refuseCommand(_parser: unknown, name: string): never {
 }
 
 /**
+ * Like `BaseMethods.UnderOver`, but takes `'over'`/`'under'` explicitly instead of inspecting
+ * `name.charAt(1) === 'o'` (which placed uppercase `\Overrightarrow` under its base, #9232).
+ */
+function overUnder(
+  parser: TexParser,
+  name: string,
+  codePoint: string,
+  pos: 'over' | 'under',
+  stack = false
+): void {
+  const entity = NodeUtil.createEntity(codePoint);
+  const mo = parser.create('token', 'mo', { stretchy: true, accent: true }, entity);
+  if (entity.match(MmlMo.mathaccentsWithWidth)) {
+    mo.setProperty('mathaccent', false);
+  }
+  const base = parser.ParseArg(name);
+  parser.Push(ParseUtil.underOver(parser, base, mo, pos, stack));
+}
+
+/**
  * Registers the `mermaid-katex` TeX package, loaded last so KaTeX aliases and R-ARCH-6 blocks
- * take precedence over built-in packages (`ams`, `mathtools`).
+ * take precedence over built-in packages (`base`, `ams`, `color`, `mathtools`).
  */
 export function registerKatexPackage(): void {
   const entries: Record<string, unknown> = {
@@ -174,9 +206,10 @@ export function registerKatexPackage(): void {
     xtwoheadleftarrow: [AmsMethods.xArrow, 0x219e, 17, 13],
     xlongequal: [AmsMethods.xArrow, 0x003d, 7, 7],
     xtofrom: [AmsMethods.xArrow, 0x21c4, 12, 12],
-    // Stretchy accents and over/under symbols
+    // Stretchy accents and over/under symbols (D933 for \widecheck and \utilde sizing)
     widecheck: [BaseMethods.Accent, '02C7', true],
-    Overrightarrow: [BaseMethods.UnderOver, '21D2'],
+    Overrightarrow: [overUnder, '21D2', 'over'],
+    utilde: [overUnder, '02DC', 'under'],
     overgroup: [BaseMethods.UnderOver, '23DC'],
     undergroup: [BaseMethods.UnderOver, '23DD'],
   };
@@ -184,7 +217,7 @@ export function registerKatexPackage(): void {
     entries[name] =
       typeof def === 'string' ? [BaseMethods.Macro, def] : [BaseMethods.Macro, ...def];
   }
-  for (const name of BLOCKED_MATHTOOLS) {
+  for (const name of BLOCKED_STATEFUL_COMMANDS) {
     entries[name] = refuseCommand;
   }
   new CommandMap('mermaid-katex-macros', entries as ConstructorParameters<typeof CommandMap>[1]);

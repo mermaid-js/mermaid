@@ -24,11 +24,9 @@ Customer --> Checkout
 
 Use `direction` with `TD`, `TB`, `BT`, `LR`, or `RL` to choose the layout direction.
 
-## Default theme, look and layout (v12.0.0+)
+## Default theme and layout (v12.0.0+)
 
-Use case diagrams use the `default` theme and the `neo` look by default, and are laid out by [ELK](https://www.eclipse.org/elk/) rather than Dagre. Every diagram type
-draws in the `default` theme — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for
-the order in which Mermaid decides.
+Use case diagrams draw in the `default` theme and are laid out by the built-in `layered` engine, the default for the graph diagram types (mindmap, architecture and swimlane diagrams have their own layouts, and charts place their own parts) — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
 
 For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
 
@@ -57,15 +55,13 @@ Checkout ..> : include Browse
 
 ### The previous appearance
 
-Both are only defaults, so anything you set yourself wins. Naming the previous theme and look
+Both are only defaults, so anything you set yourself wins. Naming the previous theme
 in a diagram's front matter draws it the way Mermaid did before:
 
 ```mermaid-example
 ---
 config:
   theme: classic
-  look: classic
-  layout: dagre
 ---
 usecase-beta
 direction LR
@@ -85,9 +81,9 @@ Support --> Track
 Checkout ..> : include Browse
 ```
 
-Passing the same three keys to `mermaid.initialize()` —
-`mermaid.initialize({ layout: 'dagre', theme: 'classic', look: 'classic' })` — does it for
-every diagram on the page.
+Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
+and scoping it to one diagram type — `mermaid.initialize({ usecase: { theme: 'classic' } })` —
+does it for that type alone.
 
 ## Actors and use cases
 
@@ -128,7 +124,7 @@ Icon --> Manage
 Fallback --> Manage
 ```
 
-Icon actors use Mermaid's icon registry. [Register the required icon pack](../config/icons.md) before using an icon name from that pack. If an icon is not available, Mermaid renders the standard unknown-icon fallback instead of failing the diagram.
+Icon actors use Mermaid's icon registry. [Register the required icon pack](../config/plugins.md#icons) before using an icon name from that pack. If an icon is not available, Mermaid renders the standard unknown-icon fallback instead of failing the diagram.
 
 Actor metadata accepts only `type`, `icon`, and `business`. An icon cannot be combined with a non-normal `type` or with `business: true`.
 
@@ -530,7 +526,7 @@ Customer --> SignIn
 Customer --> Reset
 ```
 
-Rendered actors, use cases, boundaries, notes, JSON tables, and relationships include semantic accessible names. Actor variants, business roles, stereotypes, and relationship types are included in those names. See [Accessibility](../config/accessibility.md) for the diagram title and description syntax.
+Rendered actors, use cases, boundaries, notes, JSON tables, and relationships include semantic accessible names. Actor variants, business roles, stereotypes, and relationship types are included in those names. See [Accessibility](../intro/syntax-reference.md#accessibility) for the diagram title and description syntax.
 
 ## Complete example
 

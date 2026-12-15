@@ -3,7 +3,9 @@
  * the line and its tees, labels, the title, and the `ASCII_DROPPED` warning. Every `diagram-*`
  * ASCII path used to carry a copy; where the copies differed, the difference is a parameter.
  */
-import type { Warning } from '@mermaid-js/core';
+import type { TextRenderContext, Warning } from '@mermaid-js/core';
+import { losesLabelStyle, titleMarker } from './styles.ts';
+import type { CheckedStyle } from '@mermaid-js/core/svg';
 import type { Point } from '@mermaid-js/core/layout';
 import { labelSource, layoutLabel, type MeasuredLabel, Style } from '@mermaid-js/core/text';
 import { readLabel, type MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
@@ -11,7 +13,8 @@ import {
   armOf,
   ascii as asciiSet,
   asciiOptions,
-  Canvas,
+  type Canvas,
+  type CellBudget,
   type CellRect,
   cellMeasurer,
   cellWidth,
@@ -33,6 +36,15 @@ import {
   unicode,
   UP,
 } from '@mermaid-js/core/ascii';
+
+/** Whether the route still joins the cells immediately outside its two ports. */
+export function joinsPorts(points: readonly Point[], source: Point, target: Point): boolean {
+  const first = points[0];
+  const last = points.at(-1);
+  return (
+    first?.x === source.x && first.y === source.y && last?.x === target.x && last.y === target.y
+  );
+}
 
 /** A box by its centre and size. */
 export interface Centred {
@@ -85,6 +97,9 @@ export function drawLineCells(
   intoTarget: Dir,
   line: { readonly dotted?: Stroke | undefined; readonly weight?: 1 | 2 } = {}
 ): void {
+  const owners = canvas.ownership;
+  const automatic = owners && owners.owner === owners.defaultOwner;
+  if (automatic) owners.owner = { role: 'connector' };
   const { dotted, weight = 1 } = line;
   const last = cells.length - 1;
   cells.forEach((c, i) => {
@@ -99,6 +114,7 @@ export function drawLineCells(
     if (dotted && arms === (armOf(UP, weight) | armOf(DOWN, weight))) glyph = dotted.v;
     if (glyph) canvas.draw(c.x, c.y, glyph);
   });
+  if (automatic) owners.owner = owners.defaultOwner;
 }
 
 /**
@@ -175,19 +191,30 @@ export function cut(text: string, width: number, mark: string, emptyAtZero = fal
   return out + mark;
 }
 
-/** `text` wrapped at blanks to lines of at most `width` cells (a longer word stays whole). */
+/** Wrap at whitespace or after a zero-width space, which stays in the drawn line (D646). */
 function wrapTitle(text: string, width: number): string[] {
   if (cellWidth(text) <= width) return [text];
   const lines: string[] = [];
   let line = '';
-  for (const word of text.split(/\s+/)) {
-    const next = line === '' ? word : `${line} ${word}`;
-    if (line !== '' && cellWidth(next) > width) {
+  let used = 0;
+  let space = '';
+  for (const word of text.match(/\s+|[^\s\u200b]+\u200b?|\u200b/gu) ?? []) {
+    if (!word.trim()) {
+      if (line) space = ' ';
+      continue;
+    }
+    const cells = cellWidth(word);
+    if (used > 0 && used + space.length + cells > width) {
       lines.push(line);
-      line = word;
-    } else line = next;
+      line = '';
+      used = 0;
+      space = '';
+    }
+    line += space + word;
+    used += space.length + cells;
+    space = '';
   }
-  if (line !== '') lines.push(line);
+  if (line) lines.push(line);
   return lines;
 }
 
@@ -203,7 +230,8 @@ export function trimmed(drawn: Canvas | string): { text: string; top: number; le
     top++;
   }
   while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
-  const margin = Math.min(...lines.filter((l) => l !== '').map((l) => l.search(/\S/)));
+  let margin = Infinity;
+  for (const line of lines) if (line) margin = Math.min(margin, line.search(/[^ ]/));
   const left = margin > 0 && Number.isFinite(margin) ? margin : 0;
   if (left > 0) lines = lines.map((l) => l.slice(left));
   return { text: lines.join('\n'), top, left };
@@ -216,10 +244,46 @@ const TITLE_FONT = { family: 'monospace', size: 1, weight: 400 } as const;
  * #1406) with the render's config, so a markdown string's markers (every title's, under
  * `markdownAlwaysOn`) and the tags are gone and a written `\n` breaks the line.
  */
-function titleLines(title: string, ctx: MarkdownWarningContext | undefined): string[] {
-  const source = ctx ? readLabel(title, undefined, ctx) : labelSource(title);
-  const label = layoutLabel(source.text, TITLE_FONT, Infinity, cellMeasurer, source);
-  return label.lines.map((line) => line.map((run) => run.text).join('')).filter((l) => l !== '');
+export function measureTextTitle(
+  title: string | undefined,
+  ctx?: MarkdownWarningContext
+): MeasuredLabel | undefined {
+  const text = title?.trim();
+  if (!text) return undefined;
+  const source = ctx ? readLabel(text, undefined, ctx) : labelSource(text);
+  return layoutLabel(source.text, TITLE_FONT, Infinity, cellMeasurer, source);
+}
+
+/** Measure a heading once and group its formatting loss with this diagram's own warnings (D82).
+ * A front-matter title has no AST id. Embedded diagrams report their own warnings separately. */
+export function prepareTextTitle(
+  title: string | undefined,
+  ctx?: MarkdownWarningContext & Pick<TextRenderContext, 'styleCells'>,
+  warnings: readonly Warning[] = []
+): MeasuredLabel | undefined {
+  for (const warning of warnings) ctx?.warn(warning);
+  const measured = measureTextTitle(title, ctx);
+  const lost = losesLabelStyle(measured, Boolean(ctx?.styleCells));
+  if (lost && !warnings.some((w) => w.code === 'ASCII_DROPPED' && w.feature === 'emphasis'))
+    ctx?.warn(asciiDropped('emphasis', [], 'support for some inline label styles'));
+  return measured;
+}
+
+export type TitleMarker = (source: string, left: number, row: number) => void;
+
+// Leading combining marks and controls have no cell to join. U+200B survives even on a
+// line of its own (D646). Trim only trailing ASCII spaces, as Canvas.toString does.
+function titleRow(line: string): { text: string; cells: number } {
+  let text = '';
+  let cells = 0;
+  let end = 0;
+  for (const cluster of graphemes(line)) {
+    if (!cells && !cluster.width && cluster.text !== '\u200b') continue;
+    text += cluster.text;
+    cells += cluster.width;
+    if (cluster.text !== ' ') end = text.length;
+  }
+  return { text: text.slice(0, end), cells };
 }
 
 /**
@@ -229,16 +293,38 @@ function titleLines(title: string, ctx: MarkdownWarningContext | undefined): str
 export function centredTitleLines(
   rawLines: readonly string[],
   width: number,
-  maxWidth?: number
+  maxWidth?: number,
+  mark?: TitleMarker,
+  budget?: CellBudget
 ): string[] {
   const wrapped = rawLines.flatMap((line) =>
     maxWidth === undefined ? [line] : wrapTitle(line, Math.max(width, maxWidth))
   );
-  const out = new Canvas();
-  wrapped.forEach((line, i) =>
-    drawText(out, Math.max(0, Math.floor((width - cellWidth(line)) / 2)), i, line)
-  );
-  return out.toString().split('\n');
+  // The widest title line must not set the storage width of the other rows.
+  const rows: string[] = [];
+  wrapped.forEach((line, i) => {
+    const row = titleRow(line);
+    const start = row.text && row.cells ? Math.max(0, Math.floor((width - row.cells) / 2)) : 0;
+    budget?.reserve(Math.max(1, start + row.cells));
+    mark?.(line, start, i);
+    if (!row.text && !row.cells) return;
+    while (rows.length < i) rows.push('');
+    rows.push(' '.repeat(start) + row.text);
+  });
+  return rows.length ? rows : [''];
+}
+
+export function textHeading(
+  title: MeasuredLabel | undefined,
+  body: readonly string[],
+  maxWidth?: number,
+  mark?: TitleMarker,
+  budget?: CellBudget
+): string[] {
+  if (!title) return [];
+  const width = body.reduce((max, line) => Math.max(max, cellWidth(line)), 0);
+  const lines = title.lines.map((line) => line.map((run) => run.text).join('')).filter(Boolean);
+  return centredTitleLines(lines, width, maxWidth, mark, budget);
 }
 
 /**
@@ -249,19 +335,33 @@ export function centredTitleLines(
  */
 export function finish(
   canvas: Canvas,
-  title: string | undefined,
+  title: string | MeasuredLabel | undefined,
   maxWidth?: number,
-  ctx?: MarkdownWarningContext
+  ctx?: MarkdownWarningContext & Pick<TextRenderContext, 'styleCells'>,
+  titleStyle?: CheckedStyle
 ): string {
-  const body = trimmed(canvas).text;
+  const { text: body, top, left } = trimmed(canvas);
   const lines = body === '' ? [] : body.split('\n');
-  const text = title?.trim();
-  if (text) {
-    const width = Math.max(0, ...lines.map(cellWidth));
-    // Only a width budget wraps it: then to the budget, or to the drawing when that is wider.
-    lines.unshift(...centredTitleLines(titleLines(text, ctx), width, maxWidth));
-  }
+  const measured = typeof title === 'string' ? prepareTextTitle(title, ctx) : title;
+  const mark = titleMarker(ctx?.styleCells, measured, 0, titleStyle);
+  const heading = textHeading(measured, lines, maxWidth, mark);
+  lines.unshift(...heading);
+  canvas.ownership?.finish(left, top, heading, Boolean(mark));
   return lines.join('\n');
+}
+
+/** Accessibility metadata is available to SVG consumers and has no visible text cells. */
+export function warnTextAccessibility(
+  model: { accTitle: string; accDescr: string },
+  ctx: Pick<TextRenderContext, 'ast' | 'warn'>
+): void {
+  if (!model.accTitle && !model.accDescr) return;
+  const dropped = droppedFeatures(
+    { accessibility: 'accTitle and accDescr' },
+    { accessibility: ['AccTitle', 'AccDescr'] }
+  );
+  dropped.add('accessibility');
+  for (const warning of dropped.warnings(ctx.ast)) ctx.warn(warning);
 }
 
 /** Whether a label has bold or italic runs, which text output cannot show. */

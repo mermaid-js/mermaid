@@ -1,7 +1,7 @@
 {
   "name": "@mermaid-js/diagram-zenuml",
   "version": "13.0.0-beta.1",
-  "description": "ZenUML sequence diagram plugin for Mermaid: parser, layout and SVG renderer.",
+  "description": "ZenUML sequence diagram plugin for Mermaid: parser, layout and SVG and text renderers.",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -21,7 +21,12 @@
     "./testing": {
       "mermaid-source": "./src/testing.ts"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./ascii": {
+      "mermaid-source": "./src/ascii.ts",
+      "types": "./dist/ascii.d.ts",
+      "default": "./dist/ascii.js"
+    }
   },
   "files": [
     "dist"
@@ -48,8 +53,17 @@
       "zenuml"
     ],
     "formats": [
-      "svg"
+      "svg",
+      "ascii"
     ],
-    "export": "zenuml"
+    "export": "zenuml",
+    "ascii": "./dist/ascii.js"
+  },
+  "typesVersions": {
+    "*": {
+      "ascii": [
+        "./dist/ascii.d.ts"
+      ]
+    }
   }
 }

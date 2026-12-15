@@ -19,7 +19,7 @@ import {
   layoutLabel,
   Style,
   type FontKey,
-  type LabelRole,
+  type LabelOptions,
   type LabelSource,
   type MeasuredLabel,
 } from '@mermaid-js/core/text';
@@ -266,7 +266,8 @@ interface Measure {
     max: number,
     style: CheckedStyle,
     type?: UsecaseLabelType,
-    role?: LabelRole
+    /** The label's role, and the width its box is widened to (D930). */
+    how?: Pick<LabelOptions, 'role' | 'minWidth'>
   ): MeasuredLabel;
   styleOf(classes: readonly string[], own?: readonly string[]): CheckedStyle;
 }
@@ -345,7 +346,7 @@ function measureFor(model: UsecaseModel, ctx: UsecaseLayoutContext): Measure {
       }
       return { ...font, weight };
     },
-    label(text, font, max, style, type, role) {
+    label(text, font, max, style, type, { role, minWidth } = {}) {
       // The label read, with the render's markdown warning (once per render).
       const source = type ? readLabel(text, optionsOf(type), ctx) : { text: asWritten(text) };
       return layoutLabel(source.text, font, max, ctx.measurer, {
@@ -355,6 +356,7 @@ function measureFor(model: UsecaseModel, ctx: UsecaseLayoutContext): Measure {
         // v12's HTML labels kept a long word whole (#649); in cells it is split to fit its box.
         keepWords: ctx.units?.id !== 'cell',
         ...(role ? { role } : {}),
+        ...(minWidth ? { minWidth } : {}),
       });
     },
     styleOf: styleCache(new Map(model.classDefs.map((c) => [c.id, c.styles])), (w) => ctx.warn(w), [
@@ -483,7 +485,9 @@ function actorView(actor: UsecaseActor, parent: string | undefined, parts: ViewI
   const actorPx = sizing.actor;
   const style = measure.styleOf(actor.classes, actor.styles);
   const font = measure.font(parts.fonts.actor, style);
-  const label = measure.label(actor.label, font, sizing.wrap, style, actor.labelType, 'node');
+  const label = measure.label(actor.label, font, sizing.wrap, style, actor.labelType, {
+    role: 'node',
+  });
   const stereotype = stereotypeOf(actor.stereotype, font, style, parts);
   const glyphTop = actorPx.pad;
   const stereotypeTop = glyphTop + actorPx.glyphHeight + actorPx.labelGap;
@@ -515,14 +519,9 @@ function stereotypeOf(
   { measure, sizing }: ViewInputs
 ): MeasuredLabel | undefined {
   if (text === undefined) return undefined;
-  return measure.label(
-    stereotypeText(text, sizing.quotes),
-    font,
-    sizing.wrap,
-    style,
-    undefined,
-    'node'
-  );
+  return measure.label(stereotypeText(text, sizing.quotes), font, sizing.wrap, style, undefined, {
+    role: 'node',
+  });
 }
 
 /**
@@ -542,7 +541,11 @@ function useCaseView(
   const { measure, sizing } = parts;
   const style = measure.styleOf(useCase.classes, useCase.styles);
   const font = measure.font(parts.fonts.usecase, style);
-  const label = measure.label(useCase.label, font, sizing.wrap, style, useCase.labelType, 'node');
+  const { labelType } = useCase;
+  const label = measure.label(useCase.label, font, sizing.wrap, style, labelType, {
+    role: 'node',
+    minWidth: least(sizing),
+  });
   const stereotype = stereotypeOf(useCase.stereotype, font, style, parts);
   const business = useCase.shape === 'ellipse' && useCase.business;
   const stereotypeGap = stereotype && business ? sizing.businessGap : 0;
@@ -571,12 +574,22 @@ function useCaseView(
   );
 }
 
+/**
+ * The width a use case's or a note's label box is widened to, `undefined` for none. A whole-label
+ * provider is told it, so an HTML image at `width: 100%` fills it, as in v12 (D930).
+ */
+const least = (sizing: Sizing): number | undefined =>
+  sizing.minWidth > 0 ? sizing.minWidth : undefined;
+
 /** v12's generic `note` shape: the label, at least `minNodeWidth` wide, padded. */
 function noteView(note: UsecaseNote, target: string, parts: ViewInputs): NoteView {
   const { measure, sizing } = parts;
   const style = measure.styleOf([]);
   const font = measure.font(parts.fonts.base, style);
-  const label = measure.label(note.label, font, sizing.wrap, style, note.labelType, 'node');
+  const label = measure.label(note.label, font, sizing.wrap, style, note.labelType, {
+    role: 'node',
+    minWidth: least(sizing),
+  });
   const pad = sizing.notePad;
   return {
     kind: 'note',
@@ -602,11 +615,11 @@ function jsonView(table: UsecaseJsonTable, parts: ViewInputs): JsonTableView {
   const jsonPx = sizing.json;
   const style = measure.styleOf(table.classes, table.styles);
   const font = measure.font(parts.fonts.base, style);
-  const title = measure.label(table.id, font, Infinity, style, undefined, 'node');
+  const title = measure.label(table.id, font, Infinity, style, undefined, { role: 'node' });
   const cells = table.rows.map((row) => ({
     row,
-    key: measure.label(row.key, font, sizing.cellWrap, style, undefined, 'node'),
-    value: measure.label(row.value, font, sizing.cellWrap, style, undefined, 'node'),
+    key: measure.label(row.key, font, sizing.cellWrap, style, undefined, { role: 'node' }),
+    value: measure.label(row.value, font, sizing.cellWrap, style, undefined, { role: 'node' }),
   }));
   const rule = cells.length > 0 ? jsonPx.rule : 0;
   let keys = 0;
@@ -652,14 +665,9 @@ function boundaryView(boundary: UsecaseBoundary, parts: ViewInputs): BoundaryVie
   const { measure, sizing } = parts;
   const style = measure.styleOf(boundary.classes, boundary.styles);
   const font = measure.font(parts.fonts.base, style);
-  const label = measure.label(
-    boundary.label,
-    font,
-    sizing.titleWrap,
-    style,
-    boundary.labelType,
-    'group'
-  );
+  const label = measure.label(boundary.label, font, sizing.titleWrap, style, boundary.labelType, {
+    role: 'group',
+  });
   const view: BoundaryView = { id: boundary.astId, boundary, label, style, font };
   if (boundary.type !== 'package' || !sizing.tabs) return view;
   return {
@@ -694,7 +702,7 @@ function relationView(
   const label =
     text === undefined
       ? undefined
-      : measure.label(text, font, sizing.edgeWrap, style, type, 'edge');
+      : measure.label(text, font, sizing.edgeWrap, style, type, { role: 'edge' });
   return {
     id: r.astId,
     kind: 'relation',

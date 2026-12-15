@@ -69,7 +69,9 @@ describe('a folded block in a flowchart', () => {
 
 describe('what a folded block never needs', () => {
   it('renders when its type is not registered (mermaid/slim)', async () => {
-    const { svg } = await createSlim({ diagrams: [flowchart] }).render('host', FOLDED);
+    const m = createSlim();
+    await m.registerPlugins([flowchart]);
+    const { svg } = await m.render('host', FOLDED);
     expect(folded(svg, 'login')).toContain('>SEQUENCE<');
   });
 
@@ -162,8 +164,24 @@ const STATE = [
 ].join('\n');
 
 describe('a folded block in a state diagram', () => {
+  it('carries state label colours to the folded title and inner diagram type', async () => {
+    const fixture = STATE + '\n  style login color:red,fill:yellow';
+    const result = await createMermaid().render('host', fixture, { format: 'ascii', styled: true });
+    const coloured = result.styledRows
+      .flat()
+      .filter(
+        (r) =>
+          r.role === 'label' && r.style?.foreground === 'red' && r.style.background === 'yellow'
+      )
+      .map((r) => r.text)
+      .join('');
+    expect(coloured).toContain('Login flow');
+    expect(coloured).toContain('SEQUENCE');
+  });
+
   it('draws the same folded shape, without parsing or loading the inner diagram', async () => {
-    const m = createSlim({ diagrams: [state] });
+    const m = createSlim();
+    await m.registerPlugins([state]);
     const { svg } = await m.render('host', STATE);
     expect(roots(svg)).toHaveLength(1);
     const g = folded(svg, 'login');

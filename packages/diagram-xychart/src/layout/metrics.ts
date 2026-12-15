@@ -3,7 +3,7 @@
  * lengths and ratios, each with its v12 line (`fa796a943:packages/mermaid/src/diagrams/xychart/`).
  * No other file in `layout/` writes a length literal
  * (`packages/conformance/src/xychart-layout-literals.spec.ts`); every other length comes from the
- * `xyChart` config or the measurer. XY charts draw SVG only (D320), so there is no cell set.
+ * `xyChart` config or the measurer.
  */
 
 /** The XY chart layout's fixed lengths and factors. */

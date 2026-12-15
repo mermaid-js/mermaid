@@ -5,6 +5,7 @@ import type { MindmapDiagramConfig } from '@mermaid-js/core/config';
 /** Defaults of the `mindmap` config section. */
 export const mindmapConfigDefaults: MindmapDiagramConfig = {
   "useMaxWidth": true,
+  "markdownAlwaysOn": true,
   "colorBy": "branch",
   "padding": 10,
   "maxNodeWidth": 200,

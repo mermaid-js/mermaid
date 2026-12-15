@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { venn } from '@mermaid-js/diagram-venn';
-import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
+import { createMermaid, MermaidError } from './index.ts';
+import { captureTitle } from './testing/title.ts';
 import { createMermaid as createSlim } from './slim.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
@@ -28,19 +29,19 @@ const box = (svg: string): string | undefined => /viewBox="([^"]*)"/.exec(svg)?.
 /** The fill of the first set's circle path. */
 const firstFill = (svg: string): string | undefined =>
   /<g class="venn-area venn-circle venn-set-0"[^>]*><path [^>]*fill="([^"]*)"/.exec(svg)?.[1];
-const title = (svg: string): string | undefined =>
-  /<text class="venn-title"[^>]*>([\s\S]*?)<\/text>/.exec(svg)?.[1]?.replace(/<[^>]+>/g, '');
 
 describe('venn diagrams through the public API (#501)', () => {
   it('renders, where it was UNSUPPORTED_DIAGRAM before the port', async () => {
-    const result = await createMermaid().render('v1', TEXT);
+    const m = createMermaid();
+    const title = await captureTitle(m, 'venn-title');
+    const result = await m.render('v1', TEXT);
     expect(result.diagramType).toBe('venn');
     expect(result.svg).toContain('aria-roledescription="venn"');
     expect(result.svg).toContain('class="mermaid mermaid-venn"');
     expect(result.svg.match(/<g class="venn-area venn-circle venn-set-\d"/g)).toHaveLength(2);
     expect(result.svg.match(/<g class="venn-area venn-intersection"/g)).toHaveLength(1);
     expect(result.svg.match(/<text class="venn-text-node"/g)).toHaveLength(1);
-    expect(title(result.svg)).toBe('Skills');
+    expect(title()).toBe('Skills');
     expect(result.svg).not.toContain('foreignObject');
     expect(result.svg).not.toContain('<style');
     expect(result.warnings).toEqual([]);
@@ -48,7 +49,8 @@ describe('venn diagrams through the public API (#501)', () => {
   });
 
   it('renders through mermaid/slim, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [venn] });
+    const slim = createSlim();
+    await slim.registerPlugins([venn]);
     expect((await slim.render('v2', TEXT)).svg).toBe(
       (await createMermaid().render('v2', TEXT)).svg
     );
@@ -146,17 +148,21 @@ describe('venn diagrams through the public API (#501)', () => {
 
   it('draws the front-matter or statement title (D218), unquoted (D416)', async () => {
     const m = createMermaid();
+    const title = await captureTitle(m, 'venn-title');
     const fm = '---\ntitle: From front matter\n---\nvenn-beta\n  set A\n';
-    expect(title((await m.render('v8', fm)).svg)).toBe('From front matter');
+    await m.render('v8', fm);
+    expect(title()).toBe('From front matter');
     const both = '---\ntitle: From front matter\n---\nvenn-beta\n  title "Team overlap"\n  set A\n';
-    expect(title((await m.render('v8', both)).svg)).toBe('Team overlap');
+    await m.render('v8', both);
+    expect(title()).toBe('Team overlap');
   });
 
   it('draws invalid input with one warning per kind (D417)', async () => {
     const m = createMermaid();
+    const title = await captureTitle(m, 'venn-title');
     const empty = await m.render('v9', 'venn-beta\n  title Only\n');
     expect(empty.warnings.map((w) => w.code)).toEqual(['VENN_EMPTY']);
-    expect(title(empty.svg)).toBe('Only');
+    expect(title()).toBe('Only');
     const sizes = await m.render('v9', 'venn-beta\n  set A: 0\n  set B: -1\n  set C: 0\n  set D\n');
     expect(sizes.warnings.map((w) => w.code).sort()).toEqual([
       'VENN_INVALID_SIZE',
@@ -170,12 +176,9 @@ describe('venn diagrams through the public API (#501)', () => {
     ]);
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D320)', async () => {
+  it('supports SVG and text (D931)', () => {
     const m = createMermaid();
     expect(m.supportsFormat('venn', 'svg')).toBe(true);
-    expect(m.supportsFormat('venn', 'ascii')).toBe(false);
-    const e = await rejection(m.render('v10', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('venn');
+    expect(m.supportsFormat('venn', 'ascii')).toBe(true);
   });
 });

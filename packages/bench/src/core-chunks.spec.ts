@@ -12,15 +12,19 @@
  * chunk, so a themed stub grows core by its row only too. Its control imports the same table
  * statically, as core held each type's variables before, and grows core by the table.
  */
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Plugin } from 'esbuild';
+import { gzipSync } from 'node:zlib';
+import { build, type Plugin } from 'esbuild';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Bundle } from './build.ts';
-import { bundle } from './build.ts';
-import { closureSize, flowchartClosureSize } from './size-budget.ts';
+import { benchDefine, bundle } from './build.ts';
+import { stableCorePlan } from './stable-chunks.ts';
+import type { SizedFile } from './report.ts';
+import { chunkOf, closureSize, flowchartClosureSize } from './size-budget.ts';
 
 /**
  * Core growth for one more lazy diagram, gzip bytes: its registry row (measured at 22–35 B) plus
@@ -28,10 +32,8 @@ import { closureSize, flowchartClosureSize } from './size-budget.ts';
  */
 const ROW_ALLOWANCE = 64;
 /**
- * Loaded growth for a stub that imports only `@mermaid-js/core/parser-kit`, gzip bytes. Since
- * #1066 every parser that loads the lazy parser-kit modules also loads
- * `shared/parser/support.ts`, so esbuild ships them in one chunk; the stub splits it again
- * (measured 215 B).
+ * Loaded growth for a stub that imports only `@mermaid-js/core/parser-kit`, gzip bytes. The stub
+ * can split modules otherwise shared by the first-party parsers into a separate chunk.
  */
 const PARSER_KIT_LOADED_ALLOWANCE = 240;
 
@@ -46,6 +48,8 @@ const STUBS = {
   'svg and text, no layout': new URL('./__fixtures__/stub-diagram/svg-text.ts', import.meta.url),
   'svg only': new URL('./__fixtures__/stub-diagram/svg.ts', import.meta.url),
   'text only': new URL('./__fixtures__/stub-diagram/text.ts', import.meta.url),
+  // Without D313 this separates line hops from the registry in the initial closure.
+  'line hops only': new URL('./__fixtures__/stub-diagram/hops.ts', import.meta.url),
   'layout only': new URL('./__fixtures__/stub-diagram/layout.ts', import.meta.url),
   'parser-kit only': new URL('./__fixtures__/stub-diagram/parser.ts', import.meta.url),
   'a theme table': new URL('./__fixtures__/stub-diagram/themed.ts', import.meta.url),
@@ -77,6 +81,43 @@ function registerStub(stub: URL, inCore = false): Plugin {
   };
 }
 
+const CHUNK_FILE = /^([\w.-]+-)([A-Z0-9]{8})(\.js)$/;
+const CHUNK_REF = /(?<=\/)[\w.-]+-[A-Z0-9]{8}\.js/g;
+
+/**
+ * Returns a gzip-9 closure sizer for `b` that replaces each emitted content-hashed chunk basename
+ * with a deterministic hash of its identity (`entryPoint` or sorted `inputs`), caching per-file
+ * sizes across closures so unrelated lazy-diagram edits and cascading shared-chunk re-hashes
+ * cannot move the row-growth gate (#9155).
+ */
+function normalizedGzipper(b: Bundle): (files: readonly SizedFile[]) => number {
+  const names = new Map<string, string>();
+  for (const [relPath, node] of Object.entries(b.graph)) {
+    const file = basename(relPath);
+    const match = CHUNK_FILE.exec(file);
+    if (!match) continue;
+    const identity = node.entryPoint
+      ? `entry:${node.entryPoint}`
+      : `inputs:${[...node.inputs].sort().join('\0')}`;
+    const hash = createHash('sha256').update(identity).digest('hex').slice(0, 8).toUpperCase();
+    names.set(file, `${match[1]}${hash}${match[3]}`);
+  }
+  const cache = new Map<string, number>();
+  const sizeOfFile = (path: string): number => {
+    let gz = cache.get(path);
+    if (gz === undefined) {
+      const code = readFileSync(join(b.outdir, path), 'utf8').replace(
+        CHUNK_REF,
+        (match) => names.get(match) ?? match
+      );
+      gz = gzipSync(Buffer.from(code, 'utf8'), { level: 9 }).length;
+      cache.set(path, gz);
+    }
+    return gz;
+  };
+  return (files) => files.reduce((sum, f) => sum + sizeOfFile(f.path), 0);
+}
+
 interface Measured {
   bundle: Bundle;
   core: number;
@@ -84,20 +125,26 @@ interface Measured {
   loaded: number;
 }
 
-async function measure(stableCore: boolean, stub?: URL, inCore = false): Promise<Measured> {
+async function measure(
+  stableCore: boolean,
+  stub?: URL,
+  inCore = false,
+  extraPlugins: readonly Plugin[] = []
+): Promise<Measured> {
   const b = await bundle({
     entry: ENTRY,
     outdir: mkdtempSync(join(tmpdir(), 'mermaid-chunks-')),
     bench: false,
-    plugins: stub ? [registerStub(stub, inCore)] : [],
+    plugins: [...extraPlugins, ...(stub ? [registerStub(stub, inCore)] : [])],
     stableCore,
   });
   const core = closureSize(b);
+  const gzipOf = normalizedGzipper(b);
   return {
     bundle: b,
-    core: core.gzip,
+    core: gzipOf(core.files),
     files: core.files.length,
-    loaded: flowchartClosureSize(b).gzip,
+    loaded: gzipOf(flowchartClosureSize(b).files),
   };
 }
 
@@ -150,6 +197,34 @@ describe('stable core chunking (D313, R-PERF-8)', () => {
   it('loads core as the entry and one shared chunk', () => {
     expect(stable.files).toBe(2);
     expect(plain.files).toBeGreaterThan(2);
+  });
+
+  it('does not use a helper already shared with core to pull in a lazy parser', async () => {
+    // Older benchmark bases import SVG and text from core. Model that graph with the stubs
+    // so the test needs neither git history nor a particular checkout of the base.
+    const main = realpathSync(STUBS['svg and text, no layout']);
+    const svg = realpathSync(STUBS['svg only']);
+    const text = realpathSync(STUBS['text only']);
+    const parser = realpathSync(STUBS['parser-kit only']);
+    const workingDir = fileURLToPath(new URL('../../../', import.meta.url));
+    const { metafile } = await build({
+      absWorkingDir: workingDir,
+      entryPoints: [main, svg, text, parser],
+      outdir: 'out',
+      write: false,
+      bundle: true,
+      splitting: true,
+      format: 'esm',
+      conditions: ['mermaid-source'],
+      define: benchDefine(false),
+      metafile: true,
+    });
+    const plan = stableCorePlan(metafile, workingDir, main);
+    const parserKit = realpathSync(new URL('../../core/src/parser-kit/index.ts', import.meta.url));
+    expect(plan.anchored.get(parser)).toContain(parserKit);
+    for (const root of [svg, text]) {
+      expect(plan.anchored.get(root)).toEqual(plan.shared);
+    }
   });
 
   it('moves no module into or out of core, only between its files', () => {
@@ -264,4 +339,38 @@ describe('stable core chunking (D313, R-PERF-8)', () => {
     });
     expect(grown.length).toBeGreaterThan(0);
   });
+
+  // #9155: an unrelated change to a lazy diagram changes its chunk hash in `index.js`, which
+  // previously moved core and loaded growth by a few gzip bytes.
+  it('keeps row growth identical when an unrelated lazy diagram changes its chunk hash (#9155)', async () => {
+    const perturb: Plugin = {
+      name: 'perturb-treemap-chunk',
+      setup(b) {
+        b.onLoad({ filter: /diagram-treemap[\\/]src[\\/]plugin\.ts$/ }, (args) => {
+          const source = readFileSync(args.path, 'utf8');
+          if (!source.includes("id: 'treemap'")) {
+            throw new Error('expected treemap plugin id literal to perturb');
+          }
+          return {
+            contents: source.replace("id: 'treemap'", "id: 'treemap-hash-drift'"),
+            loader: 'ts',
+          };
+        });
+      },
+    };
+    const stubKey: Stub = 'svg and text, no layout';
+    const [perturbedBase, perturbedStub] = await Promise.all([
+      measure(true, undefined, false, [perturb]),
+      measure(true, STUBS[stubKey], false, [perturb]),
+    ]);
+    const treemapEntry = 'packages/diagram-treemap/src/index.ts';
+    expect(chunkOf(perturbedBase.bundle, treemapEntry)).not.toBe(
+      chunkOf(stable.bundle, treemapEntry)
+    );
+    expect(perturbedBase.core).toBe(stable.core);
+    expect(perturbedBase.loaded).toBe(stable.loaded);
+    const baselineStub = withStub[stubKey].stable;
+    expect(perturbedStub.core - perturbedBase.core).toBe(baselineStub.core - stable.core);
+    expect(perturbedStub.loaded - perturbedBase.loaded).toBe(baselineStub.loaded - stable.loaded);
+  }, 60_000);
 });

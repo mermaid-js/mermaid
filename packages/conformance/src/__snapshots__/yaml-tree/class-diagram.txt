@@ -107,6 +107,7 @@ e2e/diagrams/class-diagram/nightly-check/8-should-render-a-simple-class-diagram-
 e2e/diagrams/class-diagram/nightly-check/9-should-render-a-simple-class-diagram-with-clickable-link-2.mmd 1 56da16b443853a40
 e2e/diagrams/class-diagram/nightly-check/9-should-render-a-simple-class-diagram-with-clickable-link-3.mmd 1 02b11980934728c4
 e2e/diagrams/class-diagram/nightly-check/9-should-render-a-simple-class-diagram-with-clickable-link.mmd 1 4ae6762df45209ce
+e2e/diagrams/class-diagram/nightly-check/9303-private-visibility-space.mmd 1 bb246f7ca3158314
 e2e/diagrams/class-diagram/nightly-check/clickable-callback.mmd 1 fe8129c62d8cf292
 e2e/diagrams/class-diagram/nightly-check/curve-key.mmd 1 4296c0125a62b188
 e2e/diagrams/class-diagram/nightly-check/dagre/dagre-0-should-render-a-simple-class-diagram.mmd 1 279d6d15b406afac
@@ -235,7 +236,7 @@ e2e/diagrams/class-diagram/nightly-check/handdrawn/should-render-a-simple-class-
 e2e/diagrams/class-diagram/nightly-check/handdrawn/should-render-a-simple-class-diagram-with-styles-and-the-handdrawn-look.mmd 1 b2a077d39b3a7af7
 e2e/diagrams/class-diagram/nightly-check/handdrawn/should-render-a-simple-class-diagram-with-the-handdrawn-look.mmd 1 2a7e6f138a0799e3
 e2e/diagrams/class-diagram/nightly-check/has-a-label-with-char-sequence-graph.mmd 1 f43e904d23b3dd06
-e2e/diagrams/class-diagram/nightly-check/label-syntax-compat.mmd 1 00ab052c8c0aa2fa
+e2e/diagrams/class-diagram/nightly-check/label-syntax-compat.mmd 1 dc103eca375b9a89
 e2e/diagrams/class-diagram/nightly-check/label-syntax.mmd 1 7d58518fed42ae29
 e2e/diagrams/class-diagram/nightly-check/layout-tala.mmd 1 92b46956eff17733
 e2e/diagrams/class-diagram/nightly-check/line-hops-close-crossings.mmd 1 d4dc40a9a71adf16

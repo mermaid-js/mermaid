@@ -46,6 +46,10 @@ stats/
 
 **/user-avatars/*
 **/contributor-names.json
+# Written by the docs site's dev server and build (unplugin-vue-components, Vite)
+packages/docs/.vitepress/components.d.ts
+packages/docs/.vitepress/cache/
+packages/docs/.vitepress/dist/
 .pnpm-store
 .nyc_output
 
@@ -75,6 +79,7 @@ generated/
 # A diagram's theme alias and kind table, from its src/theme/vocabulary.ts by `pnpm gen:theme`
 !packages/diagram-*/src/theme/generated/
 !packages/mermaid/src/generated/
+!packages/mermaid/src/ascii/generated/
 !packages/mermaid-base/src/generated/
 !packages/language-service/src/generated/
 !packages/plugin-autoload/src/generated/
@@ -91,6 +96,8 @@ generated/
 
 
 /assistant/
+# Local agent specs, tasks and handoffs (docs/agents/issue-tracker.md)
+/.scratch/
 # Local output of the mermaid-docs skills (architecture docs, health reports)
 /.mermaid/
 # Project skills are shared (v13/docs/RELEASING.md uses release-beta); the rest of .claude stays
