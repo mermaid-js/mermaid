@@ -5,8 +5,11 @@
  * (`MARKDOWN_NOT_READ`); `markdownAlwaysOn: true` reads every label as markdown, without the
  * warning. A markdown string, tags and a written `\n` read the same in both modes.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createMermaid, type InitializeConfig } from 'mermaid';
 import { describe, expect, it } from 'vitest';
+import { REPO_ROOT } from '../index.ts';
 import { parseSvg, type SvgElement } from '../svg-tree.ts';
 
 /** The text inside `n`, its descendants' included, bold runs in `<b>` and italic in `<i>`. */
@@ -89,19 +92,10 @@ describe('class labels through render() (#1389, D938)', () => {
   });
 
   it('keeps private visibility markers with a space (- name) literal by default (#9303, D938)', async () => {
-    const src = `classDiagram
-  class Order {
-    - String id
-    - List~Item~ items
-    + addItem(item : Item) void
-    - recalculate() void
-    # total() float
-  }
-  class Item {
-    -String sku
-    - int quantity
-  }
-`;
+    const src = readFileSync(
+      join(REPO_ROOT, 'e2e/diagrams/class-diagram/nightly-check/9303-private-visibility-space.mmd'),
+      'utf8'
+    );
     const { texts, codes } = await render(src);
     expect(notRead(codes)).toEqual([]);
     expect(texts).toEqual(
@@ -113,6 +107,7 @@ describe('class labels through render() (#1389, D938)', () => {
         '# total() : float',
         '-String sku',
         '- int quantity',
+        'contains',
       ])
     );
     expect(texts.join('\n')).not.toContain('•');

@@ -4,9 +4,12 @@
  * precedence (`initialize`, front matter, section-scoped), realistic edge cases, and confirmation
  * that non-default types (including `class`) stay `markdownAlwaysOn: false`.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createMermaid, type InitializeConfig } from 'mermaid';
 import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
+import { REPO_ROOT } from './index.ts';
 import { parseSvg, type SvgElement } from './svg-tree.ts';
 
 interface DefaultOnCase {
@@ -195,17 +198,20 @@ describe('per-diagram markdownAlwaysOn defaults (D927)', () => {
       expect(arch.svg).toContain('my_service');
     });
 
-    it('class keeps -int count and - private_field literal by default (D938, #9303)', async () => {
-      const src = 'classDiagram\n  class Foo {\n    -int count\n    - private_field\n  }\n';
+    it('class keeps -String sku and - String id literal by default (D938, #9303)', async () => {
+      const src = readFileSync(
+        join(REPO_ROOT, 'e2e/diagrams/class-diagram/nightly-check/9303-private-visibility-space.mmd'),
+        'utf8'
+      );
       const plain = await render(src);
       expect(notReadCodes(plain.warnings)).toEqual([]);
-      expect(plain.svg).toContain('>-int count<');
-      expect(plain.svg).toContain('>- private_field<');
-      expect(plain.svg).not.toContain('• private_field');
+      expect(plain.svg).toContain('>-String sku<');
+      expect(plain.svg).toContain('>- String id<');
+      expect(plain.svg).not.toContain('• String id');
 
       const on = await render(src, { class: { markdownAlwaysOn: true } });
-      expect(on.svg).toContain('>-int count<');
-      expect(on.svg).toContain('• private_field');
+      expect(on.svg).toContain('>-String sku<');
+      expect(on.svg).toContain('• String id');
     });
 
     it('state formats single-line, multi-line described, and composite states consistently', async () => {
