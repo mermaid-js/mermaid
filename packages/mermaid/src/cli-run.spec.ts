@@ -10,6 +10,8 @@ import { parseArgs } from 'node:util';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { FONT_TABLE_OPTIONS, RENDER_OPTIONS, run, type CliIo } from './cli-run.ts';
+import { ansiRows } from './cli-color.ts';
+import type { TextRole } from './index.ts';
 import { VERSION } from './version.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
@@ -26,6 +28,18 @@ const DRAWN = [
 const FONTS = join(import.meta.dirname, 'font-table', '__fixtures__');
 const TTF = join(FONTS, 'fixture-sans.ttf');
 const HINT = "Run 'mermaid --help' for usage.";
+
+it('uses only declared terminal roles and nonnegative integer series indices', () => {
+  const role = 'toString' as TextRole;
+  expect(
+    ansiRows([
+      [
+        { text: 'a', role },
+        { text: 'b', role: 'axis', series: -1 },
+      ],
+    ])
+  ).toBe('a\u001b[90mb\u001b[0m');
+});
 
 interface Outcome {
   code: number;

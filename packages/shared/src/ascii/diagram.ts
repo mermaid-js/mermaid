@@ -218,7 +218,8 @@ export function trimmed(drawn: Canvas | string): { text: string; top: number; le
     top++;
   }
   while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
-  const margin = Math.min(...lines.filter((l) => l !== '').map((l) => l.search(/\S/)));
+  let margin = Infinity;
+  for (const line of lines) if (line) margin = Math.min(margin, line.search(/[^ ]/));
   const left = margin > 0 && Number.isFinite(margin) ? margin : 0;
   if (left > 0) lines = lines.map((l) => l.slice(left));
   return { text: lines.join('\n'), top, left };

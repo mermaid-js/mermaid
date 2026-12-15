@@ -6,7 +6,7 @@ import type { StatePrepared } from '../layout/index.ts';
 import type { StateModel } from '../parser/index.ts';
 import type { StateSimpleStmt } from '../parser/ast.ts';
 
-const newDropped = () =>
+const newDropped = (styledRows: boolean) =>
   droppedFeatures(
     {
       style: 'state styles',
@@ -14,7 +14,10 @@ const newDropped = () =>
       link: 'click actions and tooltips',
       accessibility: 'accTitle and accDescr',
     },
-    { accessibility: ['AccTitle', 'AccDescr'] }
+    {
+      accessibility: ['AccTitle', 'AccDescr'],
+      style: styledRows ? [] : ['ClassDef', 'Style', 'Class'],
+    }
   );
 type Dropped = ReturnType<typeof newDropped>;
 
@@ -30,8 +33,9 @@ function losesLabel(view: View, styledRows: boolean) {
 function recordViews(state: StatePrepared, styledRows: boolean, dropped: Dropped) {
   const names = new Set<string>();
   const classes = new Set<string>();
-  for (const view of [...state.groups, ...state.nodes]) {
-    if ('region' in view && view.region) continue;
+  const views = [...state.groups, ...state.nodes].filter((v) => !('region' in v && v.region));
+  const applied = new Set(views.flatMap((v) => v.state?.classes ?? []));
+  for (const view of views) {
     if (styledRows ? partiallyStyled(view.style, false) : styled(view.style)) {
       dropped.add('style', view.ast);
       names.add(view.id);
@@ -39,15 +43,17 @@ function recordViews(state: StatePrepared, styledRows: boolean, dropped: Dropped
     }
     if (losesLabel(view, styledRows)) dropped.add('emphasis', view.ast);
   }
-  return { classes, names };
+  return { classes, names, applied };
 }
 function declarations(
   root: AstNode,
-  { classes, names }: ReturnType<typeof recordViews>,
+  { classes, names, applied }: ReturnType<typeof recordViews>,
   dropped: Dropped
 ) {
   function visit(ast: AstNode): void {
     const refs = (ast as Partial<StateSimpleStmt>).refs ?? [];
+    if (ast.type === 'ClassDef' && refs.some((name) => !applied.has(name)))
+      dropped.add('style', ast.id);
     const ids = ast.type === 'ClassDef' ? classes : names;
     if (['ClassDef', 'Class', 'Style'].includes(ast.type) && refs.some((id) => ids.has(id)))
       dropped.add('style', ast.id);
@@ -56,12 +62,12 @@ function declarations(
   visit(root);
 }
 export function warningsOf(model: StateModel, state: StatePrepared, ctx: TextRenderContext): void {
-  const dropped = newDropped();
   const styledRows = Boolean(ctx.styleCells);
+  const dropped = newDropped(styledRows);
   const ids = recordViews(state, styledRows, dropped);
   for (const edge of state.edges)
     if (losesEmphasis(edge.label, styledRows)) dropped.add('emphasis', edge.ast);
   for (const link of model.links) dropped.add('link', link.ast);
-  if (ctx.ast) declarations(ctx.ast, ids, dropped);
+  if (ctx.ast && styledRows) declarations(ctx.ast, ids, dropped);
   for (const warning of dropped.warnings(ctx.ast)) ctx.warn(warning);
 }

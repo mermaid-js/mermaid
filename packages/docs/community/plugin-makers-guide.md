@@ -83,8 +83,10 @@ A text hook receives a `TextRenderContext`. When the caller asks for `styled: tr
 `ctx.styleCells?.(x, y, width, owner)` to mark a horizontal span as you draw it. Coordinates
 and widths are in terminal cells. An owner may carry a role, a zero-based series index, and
 foreground, background, bold or italic styling. Later marks replace earlier ones on the same
-cells. Return the same text in both modes. An existing string hook works as written: on a
-styled call, each nonempty unmarked row becomes one literal run and each blank row is empty.
+cells. To give an authored zero-width space (U+200B) its own style, mark a width of zero at
+its column. Mark consecutive zero-width spaces in text order. Return the same text in both
+modes. For an existing string hook, a styled call returns one literal run per nonempty
+unmarked row and an empty array for each blank row.
 
 `parse` returns the shape defined in [`packages/core/src/parser-kit/result.ts`](../../core/src/parser-kit/result.ts): `model`, `diagnostics`, and for a full parse `ast`, `symbols` and `statements`. The model must be plain data that `structuredClone` can copy.
 

@@ -7,6 +7,7 @@ import { partiallyStyled } from '@mermaid-js/shared/ascii/styles';
 import { styleStatementIds } from '@mermaid-js/shared/ascii/styled-graph';
 import type { Warning } from '@mermaid-js/core';
 import type { AstId, AstNode } from '@mermaid-js/core/parser-kit';
+import type { BlockClassDefNode } from '../parser/ast.ts';
 import type { Block, BlockModel } from '../model.ts';
 import { hasTextForm } from './draw.ts';
 import { textLabel, type BlockText, type TextLabelOptions } from './grid.ts';
@@ -38,12 +39,16 @@ const WHAT: Record<AsciiDroppedFeature, string> = {
   emphasis: 'bold and italic text',
 };
 
-function statementIds(ast: AstNode | undefined, types: readonly string[], out: string[]): void {
+function statementIds(
+  ast: AstNode | undefined,
+  matches: (node: AstNode) => boolean,
+  out: string[]
+): void {
   if (!ast) return;
   const stack = [ast];
   while (stack.length > 0) {
     const n = stack.pop()!;
-    if (types.includes(n.type)) out.push(n.id);
+    if (matches(n)) out.push(n.id);
     const kids = n.children ?? [];
     for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]!);
   }
@@ -67,28 +72,35 @@ function reportStyles(
   labels: TextLabelOptions,
   dropped: (feature: AsciiDroppedFeature, astIds: string[]) => void
 ): void {
+  const all = blocks(model);
+  const ids: string[] = [];
   if (labels.styleOf) {
     const affected = new Set(
       grid.boxes
         .filter((box) => box.style && partiallyStyled(box.style, false))
         .map((box) => box.ast)
     );
+    ids.push(...affected);
     if (affected.size) {
-      const ids = styleStatementIds(
-        blocks(model).filter((b) => affected.has(b.ast)),
-        false,
-        ast
+      ids.push(
+        ...styleStatementIds(
+          all.filter((b) => affected.has(b.ast)),
+          false,
+          ast
+        )
       );
-      dropped('style', [...affected, ...ids]);
     }
-    return;
+    const applied = new Set(all.flatMap((b) => b.classes));
+    statementIds(
+      ast,
+      (n) => n.type === 'ClassDef' && !applied.has((n as BlockClassDefNode).name),
+      ids
+    );
+  } else {
+    for (const b of all) if (b.classes.length || b.styles.length) ids.push(b.ast);
+    statementIds(ast, (n) => ['ClassDef', 'Class', 'Style'].includes(n.type), ids);
   }
-  const all = blocks(model);
-  const styled = all.filter((b) => b.classes.length > 0 || b.styles.length > 0).map((b) => b.ast);
-  if (styled.length > 0) {
-    statementIds(ast, ['ClassDef', 'Class', 'Style'], styled);
-    dropped('style', styled);
-  }
+  if (ids.length) dropped('style', ids);
 }
 
 /** The warnings for one drawing. */

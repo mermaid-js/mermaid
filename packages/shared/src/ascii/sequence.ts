@@ -52,5 +52,5 @@ export const column = (x: number, y1: number, y2: number): Cell[] => {
 /** Clears a rectangle's cells to spaces (what a filled SVG shape hides). */
 export function clear(canvas: Canvas, r: CellRect): void {
   for (let y = r.y; y < r.y + r.height; y++)
-    for (let x = r.x; x < r.x + r.width; x++) canvas.set(x, y, ' ');
+    for (let x = r.x; x < r.x + r.width; x++) canvas.clear(x, y);
 }

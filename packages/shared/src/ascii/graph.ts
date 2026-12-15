@@ -43,6 +43,8 @@ export function groupTitleRect(title: Point, label: MeasuredLabel): CellRect {
   return cellRect({ ...title, width: label.width, height: Math.max(label.height, 1) });
 }
 
+const CONNECTOR = Object.freeze({ role: 'connector' } as const);
+
 /** A marker reached from inside a frame points back into that frame. */
 export function drawMarkers<
   E extends {
@@ -64,8 +66,7 @@ export function drawMarkers<
   for (const end of ends) {
     const head = glyph(glyphs, framed(end) ? { ...end, into: opposite(end.into) } : end);
     if (!head) continue;
-    if (canvas.ownership && end.owner) canvas.ownership.owner = end.owner;
-    canvas.set(end.cell.x, end.cell.y, head);
+    canvas.set(end.cell.x, end.cell.y, head, 1, end.owner ?? CONNECTOR);
   }
   return framed;
 }
@@ -107,7 +108,7 @@ function blockGaps(_label: MeasuredLabel, at: CellRect): Point[] {
 
 /** A space either side of a title, where the border is still plain (`┌─ one ───┐`). */
 export function clearGaps(canvas: Canvas, glyphs: GlyphSet, gaps: readonly Point[]): void {
-  for (const { x, y } of gaps) if (canvas.get(x, y) === glyphs.solid.h) canvas.set(x, y, ' ');
+  for (const { x, y } of gaps) if (canvas.get(x, y) === glyphs.solid.h) canvas.clear(x, y);
 }
 
 /** Writes each edge's label where the layout put it, over a blank patch a cell wider each side. */
@@ -123,7 +124,7 @@ export function drawEdgeLabels(
     const r = cellRect({ ...at, width: e.label.width, height: Math.max(e.label.height, 1) });
     // The patch around the text is the edge's own (repair keeps other lines out of it).
     for (let y = r.y; y < r.y + r.height; y++)
-      for (let x = r.x - 1; x <= r.x + r.width; x++) canvas.set(x, y, ' ');
+      for (let x = r.x - 1; x <= r.x + r.width; x++) canvas.clear(x, y);
     write(canvas, e.label, r.x, r.y, r.width, e.style);
   }
 }

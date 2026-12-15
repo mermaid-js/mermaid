@@ -110,14 +110,23 @@ export function markRuns(
   y: number,
   runs: readonly Run[],
   room = Infinity,
-  { base = 0, style }: { base?: number; style?: CheckedStyle | undefined } = {}
+  {
+    base = 0,
+    style,
+    title = false,
+  }: { base?: number; style?: CheckedStyle | undefined; title?: boolean } = {}
 ): void {
   let used = 0;
+  let previous: { bits: number; owner: Omit<StyledTextRun, 'text'> } | undefined;
   const widths = runCellWidths(runs);
   for (const [i, run] of runs.entries()) {
     const width = Math.min(room - used, widths[i]!);
-    if (width > 0) mark(x + used, y, width, ownerFor('label', style, base | run.style));
+    const bits = base | run.style;
+    if (previous?.bits !== bits) previous = { bits, owner: ownerFor('label', style, bits) };
+    if (width > 0) mark(x + used, y, width, previous.owner);
     used += width;
+    // The title tokenizer ends each break opportunity at its own U+200B (D646).
+    if (title && run.text.endsWith('\u200b')) mark(x + used, y, 0, previous.owner);
     if (used >= room) break;
   }
 }
@@ -179,6 +188,6 @@ export function titleMarker(
   return (line: string, left: number, row: number): void => {
     if (left) mark(0, top + row, left, { role: 'label' });
     const pieces = line.match(/\s+|\S+/gu) ?? [];
-    markRuns(mark, left, top + row, pieces.flatMap(take));
+    markRuns(mark, left, top + row, pieces.flatMap(take), Infinity, { title: true });
   };
 }

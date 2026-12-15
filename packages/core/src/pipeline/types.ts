@@ -220,7 +220,10 @@ export interface StyledTextRun {
  * cells (`units.id === 'cell'`, the cell measurer), plus the front-matter title and the AST.
  */
 export interface TextRenderContext extends RenderContext {
-  /** Marks a horizontal span in the final drawing. Later marks replace earlier ownership. */
+  /**
+   * Marks a horizontal span in the final drawing. Later marks replace earlier ownership.
+   * To style a U+200B at a cell boundary, mark width zero there, in text order.
+   */
   readonly styleCells?: (
     x: number,
     y: number,

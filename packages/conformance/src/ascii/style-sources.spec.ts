@@ -57,3 +57,30 @@ it('reports unsupported usecase label emphasis on each affected element', async 
     true
   );
 });
+
+it('attributes a contained usecase actor’s partial style to its statements', async () => {
+  const source = readFileSync(
+    new URL('./fixtures/usecase-style-sources.mmd', import.meta.url),
+    'utf8'
+  );
+  const nested = source.replace('actor A', 'systemBoundary Shop\nactor A\nend');
+  const r = await createMermaid().render('nested', nested, { format: 'ascii', styled: true });
+  expect(r.warnings.find((w) => w.feature === 'style')?.astIds).toEqual(
+    expect.arrayContaining(['classDef:1', 'class:1', 'style:3'])
+  );
+});
+
+it.each([
+  ['state', 'st:2'],
+  ['block', 'classDef:unused'],
+])('reports an unused %s class definition even without a styled target', async (type, id) => {
+  const source = readFileSync(
+    new URL('./fixtures/' + type + '-unused-class.mmd', import.meta.url),
+    'utf8'
+  );
+  const m = createMermaid();
+  for (const styled of [false, true]) {
+    const r = await m.render('unused', source, { format: 'ascii', styled });
+    expect(r.warnings.find((w) => w.feature === 'style')?.astIds).toEqual([id]);
+  }
+});

@@ -6,11 +6,12 @@
 // overwritten, merges line glyphs through `junction`, and trims trailing spaces.
 import { LimitError } from '../limits/index.ts';
 import type { TextRenderContext } from '../pipeline/types.ts';
-import { CanvasOwnership } from './ownership.ts';
+import { CanvasOwnership, type CellOwner } from './ownership.ts';
 import { junction } from './glyphs.ts';
 
 /** The content of a cell covered by the right half of a wide grapheme. */
 const CONTINUATION = '';
+const UNOWNED: CellOwner = Object.freeze({});
 
 /** One unit of layout work is one cell allocated or one step along a text route. */
 export function checkCellWork(work: number, max: number): void {
@@ -58,7 +59,7 @@ export class Canvas {
    * partly overwritten is blanked rather than left torn. Cells left of or above the
    * origin are dropped.
    */
-  set(x: number, y: number, grapheme: string, width = 1): void {
+  set(x: number, y: number, grapheme: string, width = 1, owner?: CellOwner): void {
     if (x < 0 || y < 0) return;
     this.grow(x + Math.max(width, 1), y + 1);
     const row = this.grid[y] as string[];
@@ -66,13 +67,18 @@ export class Canvas {
     while (head > 0 && row[head] === CONTINUATION) head--;
     row.fill(' ', head, x);
     if (head < x) this.ownership?.mark(head, y, x - head, {});
-    this.ownership?.mark(x, y, Math.max(width, 1));
+    this.ownership?.mark(x, y, Math.max(width, 1), owner);
     row[x] = grapheme;
     for (let k = 1; k < width; k++) row[x + k] = CONTINUATION;
     const end = x + Math.max(width, 1);
     let tail = end;
     while (row[tail] === CONTINUATION) row[tail++] = ' ';
     if (tail > end) this.ownership?.mark(end, y, tail - end, {});
+  }
+
+  /** Erases the grapheme and any style it owned at this cell. */
+  clear(x: number, y: number): void {
+    this.set(x, y, ' ', 1, UNOWNED);
   }
 
   /** Draws a line glyph, merging it with the one already there (`junction`). */

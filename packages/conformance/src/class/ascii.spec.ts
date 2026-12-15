@@ -133,3 +133,20 @@ it('prints stereotype names that resemble formatting tags literally', async () =
     expect(text).toContain(charset === 'ascii' ? '<<br>>' : '«br»');
   }
 });
+
+it('keeps distinct route cells distinct when they extend beyond the reported layout width', async () => {
+  const source = readFileSync(
+    new URL('../../ascii/class/separate-routes.mmd', import.meta.url),
+    'utf8'
+  );
+  const m = createMermaid();
+  const options = { format: 'ascii' } as const;
+  const baseline = await m.render('routes', source, options);
+  await m.registerPlugins([
+    {
+      id: 'clip',
+      postLayout: (l) => (l.kind === 'graph' ? { ...l, layout: { ...l.layout, width: 0 } } : l),
+    },
+  ]);
+  expect((await m.render('routes', source, options)).text).toBe(baseline.text);
+});

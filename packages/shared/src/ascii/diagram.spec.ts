@@ -98,6 +98,12 @@ describe('the ASCII warning types', () => {
 });
 
 describe('trimmed', () => {
+  it('trims ASCII margins while preserving full-width spaces and their cell positions', () => {
+    const canvas = new Canvas(5, 1);
+    drawText(canvas, 1, 0, '\u3000X');
+    expect(trimmed(canvas)).toEqual({ text: '\u3000X', left: 1, top: 0 });
+  });
+
   it('drops the blank rows at the ends and the common left margin, and says how many', () => {
     const canvas = new Canvas();
     drawText(canvas, 4, 2, 'ab');

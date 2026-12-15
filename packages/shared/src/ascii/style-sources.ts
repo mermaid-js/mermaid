@@ -90,7 +90,11 @@ function propertyOwners(
 /** Track checked properties through the same class and inline cascade as styleCache. */
 export function styleSources(ast: AstNode | undefined, definitions: 'append' | 'replace') {
   const index: SourceIndex = { defs: new Map(), inline: new Map(), assignments: new Map() };
-  for (const node of ast?.children ?? []) indexStatement(index, node, definitions);
+  function visit(node: AstNode): void {
+    indexStatement(index, node, definitions);
+    node.children?.forEach(visit);
+  }
+  if (ast) visit(ast);
   return (
     id: string,
     target: string,

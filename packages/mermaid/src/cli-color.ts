@@ -24,13 +24,18 @@ function rgbCodes(value: string | undefined, plane: 38 | 48): string | undefined
   return [plane, 2, ...rgba.slice(0, 3).map(Math.round)].join(';');
 }
 
+function paletteCode({ role, series }: StyledTextRun): number | undefined {
+  if (series !== undefined && Number.isSafeInteger(series) && series >= 0)
+    return PALETTE[series % PALETTE.length];
+  return role && Object.hasOwn(ROLES, role) ? ROLES[role] : undefined;
+}
+
 function sgr(run: StyledTextRun): string {
-  const { style, role, series } = run;
-  const palette = series !== undefined ? PALETTE[series % PALETTE.length] : role && ROLES[role];
+  const { style } = run;
   const codes = [
     style?.bold && 1,
     style?.italic && 3,
-    rgbCodes(style?.foreground, 38) ?? palette,
+    rgbCodes(style?.foreground, 38) ?? paletteCode(run),
     rgbCodes(style?.background, 48),
   ].filter(Boolean);
   return codes.length ? ESC + '[' + codes.join(';') + 'm' : '';

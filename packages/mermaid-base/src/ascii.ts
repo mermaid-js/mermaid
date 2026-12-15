@@ -99,12 +99,13 @@ export function drawAscii(
  * Text output of block `id` whose type has none (ADR-15): its type in brackets, which the
  * host frames with the block's title, and one warning; the host's text output still succeeds.
  */
-export function blockStandIn(type: string, id: string): BlockText {
+export function blockStandIn(type: string, id: string, styled?: boolean): BlockText {
   const text = `[${type}]`;
   return {
     text,
     columns: cellWidth(text),
     rows: 1,
+    ...(styled && { styledRows: [[{ text, role: 'label' as const }]] }),
     warnings: [
       {
         code: 'ASCII_DROPPED',

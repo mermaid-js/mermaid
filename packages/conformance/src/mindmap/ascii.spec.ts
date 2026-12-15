@@ -102,3 +102,30 @@ it('retains the measured emphasis of each wrapped front-matter title line', asyn
   });
   expect(underlined.warnings.filter((w) => w.feature === 'emphasis')).toHaveLength(1);
 });
+
+it('keeps wrapped title padding outside the author’s bold span', async () => {
+  const source = readFileSync(new URL('./fixtures/wrapped-padding.mmd', import.meta.url), 'utf8');
+  const result = await api.render('m', source, {
+    format: 'ascii',
+    ascii: { maxWidth: 10 },
+    styled: true,
+  });
+  const row = result.styledRows[1]!;
+  expect(row.map((r) => r.text)).toEqual(['  ', 'extra']);
+  expect(row[0]?.style).toBeUndefined();
+  expect(row[1]?.style?.bold).toBe(true);
+});
+
+it('keeps leading zero-width title characters in their authored runs after centering', async () => {
+  const source = readFileSync(
+    new URL('./fixtures/centered-zero-width.mmd', import.meta.url),
+    'utf8'
+  );
+  const result = await api.render('m', source, { format: 'ascii', styled: true });
+  const row = result.styledRows[0]!;
+  expect(row.map((r) => r.text)).toEqual(['   ', '\u200b', '\u200bRoad']);
+  expect(row[0]?.style).toBeUndefined();
+  expect(row[1]?.style).toEqual({ italic: true });
+  expect(row[2]?.style).toEqual({ bold: true });
+  expect(row.map((r) => r.text).join('')).toBe(result.text.split('\n')[0]);
+});

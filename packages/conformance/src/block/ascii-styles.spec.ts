@@ -52,3 +52,11 @@ it('keeps multiline edge emphasis on its own runs after the lines are joined', a
   expect(runs.some((run) => run.role === 'connector')).toBe(true);
   expect(r.warnings.some((w) => feature(w, 'emphasis'))).toBe(false);
 });
+
+it('reports unsupported subscript formatting on each block and edge that uses it', async () => {
+  const text = fixture('block/nightly-check/label-syntax.mmd');
+  const r = await createMermaid().render('labels', text, { format: 'ascii', styled: true });
+  expect(r.warnings.filter((w) => feature(w, 'emphasis')).map((w) => w.astIds)).toEqual([
+    ['block:s4', 'block:r4', 'block:g4', 'edge:e4->f4'],
+  ]);
+});

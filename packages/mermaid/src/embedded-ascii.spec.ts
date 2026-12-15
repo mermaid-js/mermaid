@@ -108,6 +108,14 @@ describe('a mermaid block in text output', () => {
       expect.objectContaining({ code: 'ASCII_DROPPED', feature: 'embed' }),
     ]);
     expect(out.warnings[0]!.message).toContain('model');
+    const styled = await m.render('host', text + '\n  style model stroke:#123456', {
+      format: 'ascii',
+      styled: true,
+    });
+    expect(styled.styledRows.flat().find((r) => r.text.includes('[tiny]'))).toEqual({
+      text: '[tiny]',
+      role: 'label',
+    });
   });
 
   it("draws the inner diagram in the host's charset", async () => {

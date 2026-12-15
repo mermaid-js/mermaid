@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
 import { fixture } from '../edge-label-centre.ts';
@@ -37,4 +38,15 @@ it('keeps independently styled repeated labels on their own boxes', async () => 
   const repeats = r.styledRows.flat().filter((run) => run.text.includes('Repeated'));
   expect(repeats).toHaveLength(2);
   expect(repeats.map((run) => run.style?.background).sort()).toEqual(['#bbf7d0', '#fde68a']);
+});
+
+it('clears connector ownership beside group titles and edge labels', async () => {
+  const source = readFileSync(
+    new URL('./fixtures/flowchart-label-gaps.mmd', import.meta.url),
+    'utf8'
+  );
+  const result = await createMermaid().render('gap', source, { format: 'ascii', styled: true });
+  const red = result.styledRows.flat().filter((r) => r.style?.foreground === '#ff0000');
+  expect(red.some((r) => r.text.includes('►'))).toBe(true);
+  expect(red.filter((r) => r.text.includes(' '))).toEqual([]);
 });

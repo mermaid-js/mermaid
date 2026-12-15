@@ -119,15 +119,20 @@ describe('formats and loading (R-ASCII-5, D80)', () => {
         ascii: (_model, _layout, ctx) => {
           ctx.styleCells?.(1, 0, 2, {
             role: 'label',
-            style: { background: 'red', foreground: 'var(--mermaid-color)' },
+            style: { background: '  red\r\n', foreground: 'var(--mermaid-color)' },
           });
-          return 'A漢!';
+          ctx.styleCells?.(3, 0, 1, { role: 'fill', style: {} });
+          return 'A漢\u200b!';
         },
       },
     ]);
     const options = { format: 'ascii', styled: true } as const;
     expect((await m.render('t', 'tiny', options)).styledRows).toEqual([
-      [{ text: 'A' }, { text: '漢', role: 'label', style: { background: 'red' } }, { text: '!' }],
+      [
+        { text: 'A' },
+        { text: '漢\u200b', role: 'label', style: { background: 'red' } },
+        { text: '!', role: 'fill' },
+      ],
     ]);
   });
 
