@@ -173,6 +173,9 @@
       "parser-kit": [
         "./dist/parser-kit/index.d.ts"
       ],
+      "parser-kit/runtime": [
+        "./dist/parser-kit/runtime.d.ts"
+      ],
       "parser-kit/support": [
         "./dist/parser-kit/support.d.ts"
       ],
