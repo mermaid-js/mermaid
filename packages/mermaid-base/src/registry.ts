@@ -13,7 +13,11 @@ import {
 } from '@mermaid-js/core';
 import { checkFragment, type ConfigFragment, type ResolvedConfig } from '@mermaid-js/core/config';
 import { cellLayout, type CellLayoutSource } from '@mermaid-js/core/internal/cell-layout';
-import { layered, type LayoutEngine } from '@mermaid-js/core/layout';
+import {
+  builtinLayered,
+  type GraphSource,
+  type LayoutEngine,
+} from '@mermaid-js/core/layout/runtime';
 import { lineHops } from '@mermaid-js/core/layout/hops';
 import {
   detectText,
@@ -27,7 +31,7 @@ import type { FirstPartyDiagramId } from './generated/detectors.gen.ts';
 import { checkLayout, kindOf, needs, refuseNonDiagrams } from './plugin-kind.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- D166: the registry holds plugins of every model and layout type
-export type AnyPlugin = DiagramPlugin<any, any> & CellLayoutSource<any, any>;
+export type AnyPlugin = DiagramPlugin<any, any> & CellLayoutSource<any, any> & GraphSource;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- D76: the registry holds ascii hooks of every model and layout type
 export type AnyAsciiHook = AsciiHook<any, any>;
 
@@ -422,7 +426,9 @@ export class Registry {
   #elkRegistered = false;
   #discoveredLayouts: (Found<LayoutLoader['loader']> &
     Pick<LayoutLoader, 'name' | 'extension' | 'supports'>)[] = [];
-  readonly #layouts = new Map<string, LayoutEngine>([['layered', layered]]);
+  readonly #layouts = new Map<string, LayoutEngine>();
+  /** Core's fallback for graph plugins that do not already carry it. Never a registered loader. */
+  #layered?: LayoutEngine;
   readonly #layoutLoading = new Map<
     string,
     { readonly loader: LayoutLoader['loader']; readonly pending: Promise<void> }
@@ -584,13 +590,16 @@ export class Registry {
     let pending = this.#loading.get(id);
     if (!pending) {
       const owner = this.#entryFor(id);
-      pending = entry.load().then((p) => {
+      pending = entry.load().then(async (p) => {
+        if (this.#needsLayered(p)) this.#layered = (await import('./layered.ts')).layered;
         // A registration while this loaded may have replaced the entry.
         if (this.#entryFor(id) === owner) this.#plugins.set(id, p);
         return p;
       });
       this.#loading.set(id, pending);
-      pending.catch(() => this.#loading.delete(id));
+      pending.catch(() => {
+        if (this.#loading.get(id) === pending) this.#loading.delete(id);
+      });
     }
     return pending;
   }
@@ -628,7 +637,17 @@ export class Registry {
       : declared;
   }
 
-  /** @internal Forgets what was loaded for `id`; an eager entry is ready again at once. */
+  // The graph plugin and its fallback must be ready together, even after parse alone (R-API-2).
+  #needsLayered(plugin: AnyPlugin): boolean {
+    return plugin.layoutKind === 'graph' && !plugin[builtinLayered] && !this.#layered;
+  }
+
+  /** The built-in engine for a loaded graph, even if a loader took over its name (D179). */
+  layered(plugin: AnyPlugin): LayoutEngine {
+    return plugin[builtinLayered] ?? this.#layered!;
+  }
+
+  /** @internal Forget the old entry and finish loading any eager replacement. */
   reset(id: string): Promise<unknown> | undefined {
     this.order = undefined;
     this.#plugins.delete(id);
@@ -636,8 +655,10 @@ export class Registry {
     this.#asciiHooks.delete(id);
     const now = this.#entryFor(id);
     if (!now?.eager) return undefined;
-    this.#plugins.set(id, now.eager);
-    return now.eager.ascii && now.eager[cellLayout] ? this.loadAscii(id) : undefined;
+    const needsEngine = this.#needsLayered(now.eager);
+    if (!needsEngine) this.#plugins.set(id, now.eager);
+    if (now.eager.ascii && now.eager[cellLayout]) return this.loadAscii(id);
+    return needsEngine ? this.load(id) : undefined;
   }
 
   /** Checks one `registerPlugins` input; loads an extension's entry (its activation). */
@@ -712,8 +733,8 @@ export class Registry {
         if (at >= 0) this.#external[at] = entry;
         else this.#external.push(entry);
       }
-      const text = this.reset(id);
-      if (text) await text;
+      const ready = this.reset(id);
+      if (ready) await ready;
       if (!entry.eager && !lazyLoad) await this.load(id);
     }
   }
@@ -779,8 +800,8 @@ export class Registry {
           const loaders = item.names.map((n) => ({ ...item, name: n }));
           this.#discoverLayouts(from, loaders, known, skip);
         } else {
-          const text = this.#discoverPlugin(from, (await resolved[i])!, claim, skip, known);
-          if (text) await text;
+          const ready = this.#discoverPlugin(from, (await resolved[i])!, claim, skip, known);
+          if (ready) await ready;
         }
       } catch (e) {
         skip(pkg || '(unnamed)', why(e));
@@ -946,15 +967,17 @@ export class Registry {
    * engine. `need` is the engine to load first. A lazy first-party engine is `unknown` to a
    * diagram whose default it is not (D285), except those in `PEER_LAYOUTS` (D502).
    */
-  layout(name: string, own?: DiagramPlugin['layoutEngine']): LayoutFound {
-    const found = this.#find(name, name === own?.default);
+  layout(name: string, plugin: AnyPlugin): LayoutFound {
+    const own = plugin.layoutEngine;
+    const layered = this.layered(plugin);
+    const found = this.#find(name, name === own?.default, layered);
     if (found.state === 'ready' || found.state === 'missing' || !own || own.default === name)
       return found;
-    const standIn = this.#find(own.default, true);
+    const standIn = this.#find(own.default, true, layered);
     return { ...standIn, state: found.state, standIn: own.default };
   }
 
-  #find(name: string, declares: boolean): LayoutFound {
+  #find(name: string, declares: boolean, layered: LayoutEngine): LayoutFound {
     const loader = this.#layoutLoader(name);
     // A lazy first-party engine that nobody replaced: only for a diagram that names it (D285),
     // unless it is a peer of `layered` (D502, D535). A chunk that is no engine: never.

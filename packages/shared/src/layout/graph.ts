@@ -11,7 +11,7 @@ import {
   type LayoutSpacing,
   type Size,
   type UnitProfile,
-} from '@mermaid-js/core/layout';
+} from '@mermaid-js/core/layout/runtime';
 
 /** Whether the ranks of a drawing in this direction run across (`LR`, `RL`). */
 export const sideways = (d: Dir): boolean => d === 'LR' || d === 'RL';

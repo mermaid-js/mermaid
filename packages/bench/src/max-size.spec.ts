@@ -80,6 +80,21 @@ describe('mermaid-max entry size budget (D911, mermaid-js/mermaid-v13#1720)', ()
     }
   });
 
+  it('shares layered with graph diagrams and keeps it out of startup and custom layouts', () => {
+    const engine = 'packages/core/src/layout/layered/layered.ts';
+    for (const entry of [base, core, max]) expect(staticClosureInputs(entry)).not.toContain(engine);
+    for (const { bundle } of [core, max]) {
+      const inputs = (id: string) => {
+        const path = chunkOf(bundle, `packages/diagram-${id}/src/index.ts`);
+        expect(path, id).toBeDefined();
+        return staticClosureInputs({ bundle, size: closureSize(bundle, [path!]) });
+      };
+      // Mindmap needs the fallback even though its default is tree. C4 calls layered directly.
+      for (const id of ['flowchart', 'mindmap', 'c4']) expect(inputs(id), id).toContain(engine);
+      for (const id of ['pie', 'sequence', 'block']) expect(inputs(id), id).not.toContain(engine);
+    }
+  });
+
   it('loads classic geometry with the classic theme and keeps it out of both entries', () => {
     const geometry = 'packages/core/src/theme/specs/classic-geometry.ts';
     for (const entry of [core, max]) {

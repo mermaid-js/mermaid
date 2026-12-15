@@ -1,3 +1,4 @@
+import { graphLayout } from '@mermaid-js/core/layout';
 import type { DiagramParseContext, DiagramPlugin } from '@mermaid-js/core';
 import { resolveLimits, type Limits } from '@mermaid-js/core/limits';
 import type { SvgWriter } from '@mermaid-js/core/svg';
@@ -23,7 +24,7 @@ export const er = {
   id: 'er',
   // Text output is the lazily loaded `./ascii` entry (manifest key `ascii`, #136).
   formats: ['svg', 'ascii'] as const,
-  layoutKind: 'graph' as const,
+  ...graphLayout,
   configDefaults: erConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectEr(text),
   parse: (text: string, ctx: DiagramParseContext): ErParseResult => {

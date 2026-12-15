@@ -19,7 +19,7 @@
  */
 import type { Warning } from '@mermaid-js/core';
 import { KANBAN_CONFIG_IGNORED } from '../codes.ts';
-import { fromPx, growRect, type UnitProfile } from '@mermaid-js/core/layout';
+import { fromPx, growRect, type UnitProfile } from '@mermaid-js/core/layout/runtime';
 import {
   layoutLabel,
   type FontKey,

@@ -7,7 +7,7 @@
  */
 import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, cellMeasurer } from '@mermaid-js/core/ascii';
-import { cellProfile } from '@mermaid-js/core/layout';
+import { cellProfile } from '@mermaid-js/core/layout/runtime';
 import type { SequenceModel } from './model.ts';
 import { layoutSequence, type SequenceLayout } from './layout/index.ts';
 import { drawSequence, type Align } from './ascii/draw.ts';

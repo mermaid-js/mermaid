@@ -4,7 +4,7 @@
  * `actorMargin`, `mirrorActors`, `showSequenceNumbers` from `config.zenuml`.
  */
 import type { ZenUMLDiagramConfig } from '@mermaid-js/core/config';
-import { fromPx, type UnitProfile } from '@mermaid-js/core/layout';
+import { fromPx, type UnitProfile } from '@mermaid-js/core/layout/runtime';
 import type { Theme } from '@mermaid-js/core/theme';
 import { configNumber } from '@mermaid-js/shared/config/readers';
 

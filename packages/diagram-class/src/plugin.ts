@@ -1,3 +1,4 @@
+import { graphLayout } from '@mermaid-js/core/layout';
 import type { DiagramParseContext, DiagramPlugin } from '@mermaid-js/core';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { resolveLimits } from '@mermaid-js/core/limits';
@@ -20,7 +21,7 @@ export const classDiagram = {
   id: 'class',
   aliases: ['classDiagram', 'classDiagram-v2'] as readonly string[],
   formats: ['svg', 'ascii'] as const,
-  layoutKind: 'graph' as const,
+  ...graphLayout,
   configDefaults: configDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectClass(text) !== undefined,
   parse: (text: string, ctx: DiagramParseContext): ClassParseResult => {

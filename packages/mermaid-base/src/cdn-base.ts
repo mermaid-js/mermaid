@@ -59,6 +59,24 @@ export function cdnUrl(path: string): string {
 }
 
 /**
+ * CDN builds supply the static dependencies of this diagram from the same build. Start them
+ * together so the browser need not download the diagram before discovering its layout engine.
+ * A mirror may have different chunk hashes. Let its own entry resolve those imports (D163).
+ */
+export async function importDiagram(
+  url: string,
+  dependencies: readonly string[]
+): Promise<unknown> {
+  const diagram: Promise<unknown> = import(url);
+  if (chosen && chosen.href !== fallback?.href) return diagram;
+  const [plugin] = await Promise.all([
+    diagram,
+    ...dependencies.map((path) => import(new URL(path, url).href)),
+  ]);
+  return plugin;
+}
+
+/**
  * Wraps `initialize()` so it also accepts `cdnBase` (D163). Unlike the other keys, the base
  * changes only when `cdnBase` is present: `{ cdnBase: undefined }` returns to the default, and
  * a value that is not a URL string is ignored with a console warning. A missing or non-object

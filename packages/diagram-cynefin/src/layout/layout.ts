@@ -19,7 +19,7 @@ import { cliffCurve, confusionEllipse, foldCurve, horizonCurve } from './boundar
 import { cynefinOptions, type CynefinOptions } from './config.ts';
 import { cubicBox, mapY, pointsBox, quadBox } from './geometry.ts';
 import { RectUnion } from '@mermaid-js/shared/layout';
-import { growRect } from '@mermaid-js/core/layout';
+import { growRect } from '@mermaid-js/core/layout/runtime';
 import { DOMAIN_META, domainTitle } from '../domains.ts';
 import { ARROWS, BADGES, FONTS, LABELS, TITLE } from './metrics.ts';
 import { resolveSeed } from './random.ts';

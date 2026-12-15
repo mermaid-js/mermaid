@@ -3,7 +3,7 @@
  * Measures participant labels, stereotypes, badges, group labels, and message labels upfront
  * so adjacent columns expand cleanly to avoid overlapping labels (especially in `cell` mode).
  */
-import { fromPx, type UnitProfile } from '@mermaid-js/core/layout';
+import { fromPx, type UnitProfile } from '@mermaid-js/core/layout/runtime';
 import type { FontKey, MeasuredLabel } from '@mermaid-js/core/text';
 import {
   IMPLICIT_STARTER,

@@ -1,3 +1,4 @@
+import { graphLayout } from '@mermaid-js/core/layout';
 import type { DiagramParseContext, DiagramPlugin } from '@mermaid-js/core';
 import { resolveLimits, type Limits } from '@mermaid-js/core/limits';
 import type { SvgWriter } from '@mermaid-js/core/svg';
@@ -29,7 +30,7 @@ const limits = (ctx: DiagramParseContext): Readonly<Limits> =>
 export const agentflow = {
   id: 'agentflow',
   formats: ['svg', 'ascii'] as const,
-  layoutKind: 'graph' as const,
+  ...graphLayout,
   configDefaults: agentflowConfigDefaults as Readonly<Record<string, unknown>>,
   theme,
   detector: detectAgentflow,

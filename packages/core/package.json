@@ -63,6 +63,11 @@
       "types": "./dist/layout/index.d.ts",
       "default": "./dist/layout/index.js"
     },
+    "./layout/runtime": {
+      "mermaid-source": "./src/layout/runtime.ts",
+      "types": "./dist/layout/runtime.d.ts",
+      "default": "./dist/layout/runtime.js"
+    },
     "./layout/box-exit": {
       "mermaid-source": "./src/layout/box-exit.ts",
       "types": "./dist/layout/box-exit.d.ts",
@@ -203,6 +208,9 @@
       ],
       "layout": [
         "./dist/layout/index.d.ts"
+      ],
+      "layout/runtime": [
+        "./dist/layout/runtime.d.ts"
       ],
       "layout/box-exit": [
         "./dist/layout/box-exit.d.ts"

@@ -345,8 +345,8 @@ export function createBase(
       for (const fill of fills) {
         applySlot(k.registry.entries, rows, fill);
         filled.add(fill.id);
-        const text = k.registry.reset(fill.id);
-        if (text) eagerLoads.push(() => text);
+        const pending = k.registry.reset(fill.id);
+        if (pending) eagerLoads.push(() => pending);
         else if (!('eager' in fill) && !lazyLoad) eagerLoads.push(() => k.registry.load(fill.id));
       }
       for (const load of eagerLoads) await load();

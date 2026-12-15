@@ -16,6 +16,7 @@ import { build, type BuildOptions, type BuildResult, type Metafile, type Plugin 
 import {
   stableCorePlan,
   stableCorePlugin,
+  staticClosure,
   type StableCorePlan,
 } from '../../packages/bench/src/stable-chunks.ts';
 
@@ -24,6 +25,9 @@ export const PACKAGES_DIR = join(REPO_DIR, 'packages');
 const DEFAULT_CDN_BASE_MODULE = join(PACKAGES_DIR, 'mermaid-base/src/cdn-base.ts');
 
 const CDN_URL = '__mermaidCdnUrl';
+const CDN_DIAGRAM = '__mermaidCdnDiagram';
+// The final, hashed chunk names are only known after esbuild has finished splitting.
+const DEPENDENCIES = '__MERMAID_DIAGRAM_IMPORTS__';
 
 /** A lazy import's dynamic `import('…')` in source text (single or double quotes). */
 const DYNAMIC_IMPORT = /\bimport\((['"])([^'"]+)\1\)/g;
@@ -167,12 +171,17 @@ function cdnImports(options: {
           if (!name) throw new Error(`${label}: cannot name the lazy import "${spec}" in ${file}`);
           urls.set(spec!, `${name}.mjs`);
         }
+        // A diagram's dependencies can start with the diagram itself, saving one round trip.
+        const rewritten = source.replace(DYNAMIC_IMPORT, (_m, _q, spec: string) => {
+          const path = urls.get(spec)!;
+          const url = `${CDN_URL}(${JSON.stringify(path)})`;
+          if (!/^@mermaid-js\/diagram-[\w-]+$/.test(spec)) return `import(${url})`;
+          return `${CDN_DIAGRAM}(${url}, "${DEPENDENCIES}${path}")`;
+        });
         // The import goes last (imports hoist).
         const contents =
-          source.replace(
-            DYNAMIC_IMPORT,
-            (_m, _q, spec: string) => `import(${CDN_URL}(${JSON.stringify(urls.get(spec))}))`
-          ) + `\nimport { cdnUrl as ${CDN_URL} } from ${JSON.stringify(cdnBaseModule)};\n`;
+          rewritten +
+          `\nimport { cdnUrl as ${CDN_URL}, importDiagram as ${CDN_DIAGRAM} } from ${JSON.stringify(cdnBaseModule)};\n`;
         return {
           contents: plan ? plan.anchor(file, contents) : contents,
           loader: file.endsWith('.ts') ? 'ts' : 'js',
@@ -297,6 +306,25 @@ export async function buildLazyEsmPair(
   ]);
 }
 
+/**
+ * Fill the registry's dependency lists in the named ESM entry only. Everything else, including
+ * every content-addressed file, stays byte-for-byte as esbuild emitted it. Only static imports
+ * outside the initial closure are needed. Never follow a diagram's optional dynamic imports.
+ */
+function diagramImports(result: BuildResult, outdir: string, entry: string, code: string): string {
+  const meta = result.metafile!;
+  const key = (path: string) => toPosix(relative(PACKAGES_DIR, join(outdir, path)));
+  const initial = new Set(staticClosure(meta, key(entry)));
+  return code.replace(new RegExp(`"${DEPENDENCIES}([^"]+)"`, 'g'), (_, path: string) => {
+    const root = key(path);
+    if (!meta.outputs[root]) throw new Error(`Missing diagram chunk ${path}`);
+    const imports = staticClosure(meta, root)
+      .slice(1)
+      .filter((file) => !initial.has(file));
+    return JSON.stringify(imports.map((file) => toPosix(relative(dirname(root), file))));
+  });
+}
+
 /** Writes every build result into `outdir` (clearing `chunks/` first) and returns written buffers. */
 export function writeCdnOutputs(
   results: readonly BuildResult[],
@@ -309,7 +337,10 @@ export function writeCdnOutputs(
     for (const f of res.outputFiles!) {
       const relPath = toPosix(relative(outdir, f.path));
       const banner = bannerFor?.(relPath);
-      const raw = Buffer.from(f.contents);
+      const raw =
+        relPath.endsWith('.mjs') && !relPath.includes('/')
+          ? Buffer.from(diagramImports(res, outdir, relPath, f.text))
+          : Buffer.from(f.contents);
       const bytes = banner ? Buffer.concat([Buffer.from(`${banner}\n`, 'utf8'), raw]) : raw;
       mkdirSync(dirname(f.path), { recursive: true });
       writeFileSync(f.path, bytes);

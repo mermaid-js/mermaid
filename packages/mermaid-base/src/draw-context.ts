@@ -10,12 +10,7 @@ import {
   type Warning,
 } from '@mermaid-js/core';
 import { resolveSecurityLevel, type ResolvedConfig } from '@mermaid-js/core/config';
-import {
-  layered,
-  layoutTitles,
-  type LayoutEngine,
-  type UnitProfile,
-} from '@mermaid-js/core/layout';
+import { layoutTitles, type LayoutEngine, type UnitProfile } from '@mermaid-js/core/layout/runtime';
 import { inlineSpans, type Measurer } from '@mermaid-js/core/text/runtime';
 import {
   createTheme,
@@ -76,7 +71,7 @@ function missingThemes(config: ResolvedConfig, missing: Resource[]): void {
 function missingLayout(registry: Registry, a: Analysis, missing: Resource[]): void {
   if (a.plugin.layoutKind !== 'graph') return;
   const name = layoutName(a.prepared.config, a.plugin);
-  const { need } = registry.layout(name, a.plugin.layoutEngine);
+  const { need } = registry.layout(name, a.plugin);
   if (need !== undefined) missing.push({ kind: 'layout', name: need });
   const [part, loaded] = registry.layoutPart(a.plugin, name);
   if (part && !loaded) missing.push({ kind: 'layout', name: part });
@@ -231,6 +226,8 @@ interface LayoutChoice {
   readonly elkName?: string;
   /** Whether the engine that draws ignores `LayoutNode.pin` (D784). */
   readonly ignoresPins?: boolean;
+  /** Only the built-in layered engine honours edge ports (D794). */
+  readonly ignoresPorts?: boolean;
 }
 
 /** Warns when the SVG layout name found no engine (D173). */
@@ -256,12 +253,13 @@ function chooseLayout(
   warn: (w: Warning) => void
 ): LayoutChoice {
   if (plugin.layoutKind !== 'graph') return {};
+  const layered = registry.layered(plugin);
   const asked = layoutName(config, plugin);
   // Text output: core's `layered` itself, even when a loader replaced the name for SVG.
   const name = textOutput ? 'layered' : asked;
   const found = textOutput
     ? ({ engine: layered, state: 'ready' } as LayoutFound)
-    : registry.layout(name, plugin.layoutEngine);
+    : registry.layout(name, plugin);
   warnLayout(name, found, warn);
   const ready = found.state === 'ready';
   // The layout's part of the drawing (`layoutParts`), only when that layout lays it out: ready
@@ -279,6 +277,7 @@ function chooseLayout(
   }
   const offers: unknown = entry?.supports;
   return {
+    ignoresPorts: found.engine !== layered,
     // D784: text output lays out with core's `layered`, whatever loader has the name.
     // `supports` is an offer: a value this Mermaid does not know is not asked for, and one that
     // is no list (a loader's own mistake) offers nothing.
@@ -296,15 +295,14 @@ function chooseLayout(
 
 /** `ctx.layout` of a draw: the chosen engine, fitted to the width, with D174's one warning. */
 function layoutCall(
-  { engine, elkName, ignoresPins }: LayoutChoice,
+  { engine, elkName, ignoresPins, ignoresPorts }: LayoutChoice,
   plugin: AnyPlugin,
   config: ResolvedConfig,
   width: number | undefined,
   warn: (w: Warning) => void
 ): DrawContext['layout'] {
   let elk = elkName;
-  // D794: only core's `layered` reads edge ports; any other engine draws the ends from the box.
-  let ports = engine !== layered;
+  let ports = ignoresPorts;
   let pins = ignoresPins;
   return (graph) => {
     if (!engine) throw new TypeError(`${plugin.id} has no graph layout`);

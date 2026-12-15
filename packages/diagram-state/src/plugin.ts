@@ -1,3 +1,4 @@
+import { graphLayout } from '@mermaid-js/core/layout';
 import type { DiagramParseContext, DiagramPlugin } from '@mermaid-js/core';
 import { resolveLimits } from '@mermaid-js/core/limits';
 import type { SvgWriter } from '@mermaid-js/core/svg';
@@ -24,7 +25,7 @@ export const state = {
   id: 'state',
   aliases: ['stateDiagram', 'stateDiagram-v2'] as readonly string[],
   formats: ['svg', 'ascii'] as const,
-  layoutKind: 'graph' as const,
+  ...graphLayout,
   configDefaults: stateConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectState(text),
   parse: (text: string, ctx: DiagramParseContext): StateParseResult => {
