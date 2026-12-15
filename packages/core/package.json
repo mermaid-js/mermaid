@@ -103,6 +103,11 @@
       "types": "./dist/svg/index.d.ts",
       "default": "./dist/svg/index.js"
     },
+    "./svg/arc": {
+      "mermaid-source": "./src/svg/arc.ts",
+      "types": "./dist/svg/arc.d.ts",
+      "default": "./dist/svg/arc.js"
+    },
     "./svg/folded": {
       "mermaid-source": "./src/svg/folded.ts",
       "types": "./dist/svg/folded.d.ts",
@@ -204,6 +209,9 @@
       ],
       "svg": [
         "./dist/svg/index.d.ts"
+      ],
+      "svg/arc": [
+        "./dist/svg/arc.d.ts"
       ],
       "svg/folded": [
         "./dist/svg/folded.d.ts"

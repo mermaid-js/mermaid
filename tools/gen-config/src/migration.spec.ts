@@ -80,6 +80,11 @@ describe('MIGRATION.md', () => {
       'startOnLoad default change on npm (D913)',
       /`startOnLoad`[^\n]*off by default[^\n]*npm[\s\S]*?initialize\(\{ startOnLoad: true \}\)/,
     ],
+    // mermaid-js/mermaid#9226: quick-reference table of common v12 styling and post-processing recipes.
+    [
+      'styling and post-processing recipes section',
+      /## Styling and post-processing recipes[\s\S]*?\.edgePaths path:not\(\.marker\)/,
+    ],
   ])('covers: %s', (_name, pattern) => {
     expect(handWritten).toMatch(pattern);
   });

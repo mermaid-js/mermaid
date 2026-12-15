@@ -67,7 +67,7 @@ export interface AttrTypes {
   overflow: 'visible';
   class: string;
   id: string;
-  role: 'img' | 'graphics-document' | 'presentation';
+  role: 'img' | 'graphics-document' | 'math' | 'presentation';
   'aria-roledescription': string;
   'aria-labelledby': string;
   'aria-describedby': string;

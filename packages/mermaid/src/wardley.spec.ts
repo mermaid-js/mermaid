@@ -97,7 +97,8 @@ describe('Wardley maps through the public API (#497)', () => {
   });
 
   it('renders through mermaid/slim with the wardley plugin passed in, alike', async () => {
-    const slim = createSlim({ diagrams: [wardley] });
+    const slim = createSlim();
+    await slim.registerPlugins([wardley]);
     expect((await slim.render('w', TEXT)).svg).toBe((await createMermaid().render('w', TEXT)).svg);
   });
 });

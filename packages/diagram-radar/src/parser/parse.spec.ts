@@ -15,6 +15,13 @@ const errors = (src: string) =>
     .map((d) => d.code);
 
 describe('radar parser', () => {
+  it('hides a second front-matter block and reads the radar (#8985)', () => {
+    const src = '---\ntitle: A\n---\n---\nconfig:\n  theme: forest\n---\nradar-beta\n  axis a, b\n';
+    const { model, diagnostics } = parse(src);
+    expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(model.axes.map((a) => a.name)).toEqual(['a', 'b']);
+  });
+
   it('accepts the three headers and statements sharing a line', () => {
     for (const src of [
       'radar-beta',

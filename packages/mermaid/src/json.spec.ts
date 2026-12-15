@@ -68,7 +68,8 @@ describe('JSON diagrams through the public API (#1521)', () => {
   });
 
   it('renders through mermaid/slim with the plugin passed in, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [json] });
+    const slim = createSlim();
+    await slim.registerPlugins([json]);
     expect((await slim.render('j3', TEXT)).svg).toBe(
       (await createMermaid().render('j3', TEXT)).svg
     );

@@ -70,8 +70,20 @@ describe('@mermaid-js/plugin-math', () => {
     const m = await api(await freshMath());
     const r = await m.render('m', FLOW);
     expect(r.svg).not.toContain('$$');
-    expect(r.svg).toMatch(/<g transform="translate\([^"]*\)"[^>]*><g><path d="/);
+    expect(r.svg).toMatch(
+      /<g transform="translate\([^"]*\)"[^>]*><g role="math" aria-label="x\^2"><path d="/
+    );
     expect(codes(r)).toEqual([]);
+  });
+
+  it('exposes formulas with role="math" and TeX aria-label for screen readers (#9224, R-A11Y-2, D932)', async () => {
+    const m = await api(await freshMath());
+    const source = 'flowchart LR\n  A["$$x^2 + y^2 = z^2$$"] --> B["$$\\frac{a}{b}$$"]';
+    const r = await m.render('a11y', source);
+    expect(codes(r)).toEqual([]);
+    expect(r.svg).toContain('<g role="math" aria-label="x^2 + y^2 = z^2">');
+    expect(r.svg).toContain('<g role="math" aria-label="\\frac{a}{b}">');
+    assertInert(r.svg);
   });
 
   it('renderSync before the engine has loaded throws NotLoadedError naming math', async () => {
@@ -292,7 +304,9 @@ describe('math in every diagram type (D176, D178)', () => {
       expect(codes(r)).toEqual([]);
       expect(r.svg).not.toContain('$$');
       // A box: a translated group (the label's own attributes on it too) holding the glyphs.
-      expect(r.svg).toMatch(/<g [^>]*transform="translate\([^"]*\)"[^>]*><g><path d="/);
+      expect(r.svg).toMatch(
+        /<g [^>]*transform="translate\([^"]*\)"[^>]*><g role="math" aria-label="x"><path d="/
+      );
     }
   );
 });

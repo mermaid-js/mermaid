@@ -294,12 +294,14 @@ async function typecheck(): Promise<Outcome> {
 
 /**
  * Structural audit (D640, D896): `fallow audit` with `.fallowrc.pr.json` (without coverage or a
- * test run) plus `fallow dupes` against `.fallow-baseline/dupes.json` (~0.7 s). Exact scoped CRAP
- * runs on PRs in CI's `Structural audit` job (`tools/ci/fallow-pr-cli.ts`).
+ * test run), `fallow dupes` against `.fallow-baseline/dupes.json` (~0.7 s), and whole-tree static
+ * complexity (`fallow health --max-crap 999999 --baseline .fallow-baseline/health.json`, ~0.7 s,
+ * catching moved/worsened complexity in parallel). Exact scoped CRAP runs on PRs in CI's
+ * `Structural audit` job (`tools/ci/fallow-pr-cli.ts`).
  */
 async function structuralAudit(base: string): Promise<Outcome> {
   const fallowBin = bin('fallow');
-  const [audit, dupes] = await Promise.all([
+  const [audit, dupes, complexity] = await Promise.all([
     run([
       process.execPath,
       fallowBin,
@@ -320,8 +322,22 @@ async function structuralAudit(base: string): Promise<Outcome> {
       '--fail-on-issues',
       '--fail-on-stale-baseline',
     ]),
+    run([
+      process.execPath,
+      fallowBin,
+      'health',
+      '--quiet',
+      '--complexity',
+      '--max-crap',
+      '999999',
+      '--baseline',
+      '.fallow-baseline/health.json',
+    ]),
   ]);
-  return { ok: audit.code === 0 && dupes.code === 0, output: `${audit.output}\n${dupes.output}` };
+  return {
+    ok: audit.code === 0 && dupes.code === 0 && complexity.code === 0,
+    output: `${audit.output}\n${dupes.output}\n${complexity.output}`,
+  };
 }
 
 const allChecks = (base: string, files: readonly string[]): Check[] => [

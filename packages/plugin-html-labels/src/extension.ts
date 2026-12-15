@@ -13,6 +13,7 @@ import type { ParseOutput } from '@mermaid-js/core/parser-kit';
 import { resolveSecurityLevel } from '@mermaid-js/core/svg';
 import type { InlineBox, LabelRequest } from '@mermaid-js/core/text';
 import {
+  createMeasureHost,
   LABEL_CLASS,
   PLACEHOLDER_CLASS,
   type LoadedImage,
@@ -49,8 +50,13 @@ const FAILED_IMAGE: LoadedImage = { loaded: false, naturalWidth: 0, naturalHeigh
 /** What one render keeps between its labels, and for `afterMount`. */
 interface State {
   sanitize?: Sanitize;
+  measureSanitize?: Sanitize;
   collecting?: boolean;
   measured?: Map<string, Measured>;
+  htmlByRaw?: Map<string, string>;
+  emptiedWarned?: Set<string>;
+  host?: HTMLElement;
+  postLayoutDone?: boolean;
 }
 
 /** Per-document image preload cache, kept inside `extensionWith`. */
@@ -103,6 +109,69 @@ function emptiedWarning(raw: string, tags: readonly string[]): { code: string; m
   };
 }
 
+/** Returns a clone when `fragment` is a real DOM node, so the cached fragment stays intact. */
+function cloneFragment(fragment: DocumentFragment): DocumentFragment {
+  return typeof (fragment as { cloneNode?: unknown } | undefined)?.cloneNode === 'function'
+    ? (fragment.cloneNode(true) as DocumentFragment)
+    : fragment;
+}
+
+/**
+ * Per-render memoizing sanitizer for `measure()`: runs DOMPurify once per unique label HTML while
+ * `state.sanitize` stays uncached so `afterMount` always re-sanitizes stored placeholders (D694).
+ */
+function measureSanitizer(state: State, env: Env, document: Document, ctx: HookContext): Sanitize {
+  if (!state.measureSanitize) {
+    const raw = (state.sanitize ??= env.sanitizer(document, {
+      securityLevel: ctx.securityLevel,
+      linkSchemes: ctx.linkSchemes,
+      warn: (w) => {
+        if (state.collecting) ctx.warn(w);
+      },
+    }));
+    const cache = new Map<string, DocumentFragment>();
+    state.measureSanitize = (html) => {
+      if (cache.has(html)) return cloneFragment(cache.get(html)!);
+      const fragment = raw(html);
+      cache.set(html, fragment);
+      return cloneFragment(fragment);
+    };
+  }
+  return state.measureSanitize;
+}
+
+/** Detaches and clears the render's shared measurement host, if one is attached. */
+function releaseHost(state: State): void {
+  if (!state.host) return;
+  state.host.remove();
+  state.host = undefined;
+}
+
+/**
+ * Shared off-screen host reused across labels during `layout()`. Normal completion detaches it
+ * synchronously in `postLayout`, while a mid-layout throw (including inside `renderSync()`)
+ * detaches it in a queued microtask so no DOM node leaks. Labels measured after `postLayout` fall
+ * back to `measure()`'s local host so normal `renderSync()` calls leave `document.body` clean.
+ */
+function hostFor(state: State, document: Document): HTMLElement | undefined {
+  const body = document.body as HTMLElement | null | undefined;
+  if (
+    state.postLayoutDone ||
+    typeof document.createElement !== 'function' ||
+    typeof body?.append !== 'function'
+  ) {
+    return undefined;
+  }
+  if (!state.host) {
+    const host = createMeasureHost(document);
+    state.host = host;
+    queueMicrotask(() => {
+      if (state.host === host) releaseHost(state);
+    });
+  }
+  return state.host;
+}
+
 /** The label `raw` measured in `document`, once per render for each font, wrap width and role. */
 function measured(
   env: Env,
@@ -119,17 +188,21 @@ function measured(
   let label = known.get(key);
   if (!label) {
     state.collecting = true;
-    state.sanitize ??= env.sanitizer(document, {
-      securityLevel: ctx.securityLevel,
-      linkSchemes: ctx.linkSchemes,
-      warn: (w) => {
-        if (state.collecting) ctx.warn(w);
-      },
-    });
-    const source = { html: labelHtml(raw, markup), font, maxWidth, className: classOf(role) };
-    label = env.measure(document, state.sanitize, source, loadedImages);
+    const rawKey = `${markup}\n${raw}`;
+    const htmlByRaw = (state.htmlByRaw ??= new Map<string, string>());
+    let html = htmlByRaw.get(rawKey);
+    if (html === undefined) htmlByRaw.set(rawKey, (html = labelHtml(raw, markup)));
+    const sanitize = measureSanitizer(state, env, document, ctx);
+    const source = { html, font, maxWidth, className: classOf(role) };
+    label = env.measure(document, sanitize, source, loadedImages, hostFor(state, document));
     known.set(key, label);
-    if (label.emptied) ctx.warn(emptiedWarning(raw, label.emptied));
+    if (label.emptied) {
+      const warned = (state.emptiedWarned ??= new Set<string>());
+      if (!warned.has(rawKey)) {
+        warned.add(rawKey);
+        ctx.warn(emptiedWarning(raw, label.emptied));
+      }
+    }
   }
   return label;
 }
@@ -193,7 +266,7 @@ export function extensionWith(env: Env): ExtensionPlugin<Element, unknown> {
         if (!active(ctx.config, ctx.deterministic) || declines(raw)) return undefined;
         const document = env.document();
         if (!document) return undefined;
-        const { width, height, html } = measured(
+        const { width, height, html, hasStyle } = measured(
           env,
           document,
           raw,
@@ -207,6 +280,10 @@ export function extensionWith(env: Env): ExtensionPlugin<Element, unknown> {
           height,
           // Centred on the line: a label taller than a line of text grows it evenly.
           baseline: ascent + Math.max(0, height - lineHeight) / 2,
+          // Unwrapped labels without inline styles shrink monotonically with `font.size`; an
+          // inline `style` can hold expressions like `width: calc(600px - 20em)` that grow as the
+          // font shrinks, so those keep 1 px stepping.
+          ...(!Number.isFinite(request.maxWidth) && !hasStyle && { monotone: true }),
           node: {
             tag: 'g',
             attrs: { class: PLACEHOLDER_CLASS },
@@ -217,6 +294,12 @@ export function extensionWith(env: Env): ExtensionPlugin<Element, unknown> {
           },
         };
       },
+    },
+    postLayout(laidOut, ctx) {
+      const s = ctx.state as State;
+      s.postLayoutDone = true;
+      releaseHost(s);
+      return laidOut;
     },
     afterMount(el, _result, state) {
       const s = state as State;

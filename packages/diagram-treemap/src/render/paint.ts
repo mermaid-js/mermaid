@@ -10,6 +10,7 @@
 import type { RenderContext } from '@mermaid-js/core';
 import { checkColor, type Paint } from '@mermaid-js/core/svg';
 import type { TreemapLayout } from '../layout/index.ts';
+import { PEER_SLOTS } from '../layout/metrics.ts';
 
 type Theme = RenderContext['theme'];
 
@@ -43,8 +44,57 @@ export interface Paints {
 /** v12's first fill and stroke colour, which the hidden root's `''` takes (D404). */
 const TRANSPARENT: Paint = checkColor('transparent')!;
 
-/** `currentColor`, as core's DSL: past the end of a palette (an author's shorter list). */
+/** `currentColor`, as core's DSL: fallback when a colour cannot be resolved or nothing draws it. */
 const CURRENT_COLOR: Paint = 'currentColor';
+
+const opacity = (o: number): Opacity => (o === 1 ? undefined : o);
+
+/** `<name><slot - 1>` for each coloured fill slot of `items`, read once. */
+function perSlot(
+  theme: Theme,
+  items: readonly { readonly fill: number }[],
+  name: string,
+  into = new Map<number, Paint>()
+): Map<number, Paint> {
+  for (const { fill } of items)
+    if (fill > 0 && !into.has(fill)) into.set(fill, theme.color(`${name}${fill - 1}`));
+  return into;
+}
+
+const slotOf =
+  (slots: ReadonlyMap<number, Paint>) =>
+  (slot: number): Paint =>
+    slot === 0 ? TRANSPARENT : (slots.get(slot) ?? CURRENT_COLOR);
+
+/**
+ * `cScale` fills for non-tinted themes: past the end of a short author list, falls back to the
+ * theme's own `cScale<i>` slot so fill, section stroke and leaf ink agree (#9156).
+ */
+function plainFill(theme: Theme): (slot: number) => Paint {
+  const scale = theme.palette('cScale');
+  const fills =
+    scale.length < PEER_SLOTS
+      ? Array.from(
+          { length: PEER_SLOTS },
+          (_, i) => scale[i] ?? checkColor(theme.value(`cScale${i}`)) ?? CURRENT_COLOR
+        )
+      : scale;
+  return (slot) => (slot === 0 ? TRANSPARENT : (fills[slot - 1] ?? CURRENT_COLOR));
+}
+
+/** A leaf too small for text declares no ink: each one is a contrast rule in the CSS (D898). */
+function leafInks(theme: Theme, leaves: TreemapLayout['leaves']): Map<number, Paint> {
+  const inks = new Map<number, Paint>();
+  for (const l of leaves)
+    if ((l.label || l.valueText) && !inks.has(l.fill))
+      inks.set(
+        l.fill,
+        l.fill === 0
+          ? theme.color('treemapLeafLabelColor')
+          : theme.color(`cScaleLeafLabel${l.fill - 1}`)
+      );
+  return inks;
+}
 
 /**
  * Every paint the treemap uses, read before the root is written so that it declares their
@@ -53,58 +103,29 @@ const CURRENT_COLOR: Paint = 'currentColor';
  */
 export function paints(theme: Theme, layout: TreemapLayout): Paints {
   const tinted = theme.value('treemapTinted') === 'true';
-  const scale = theme.palette('cScale');
-  const labels = theme.palette('cScaleLabel');
-  /** `<name><slot - 1>` for each coloured fill slot of `items`, read once. */
-  const perSlot = (
-    items: readonly { readonly fill: number }[],
-    name: string,
-    into = new Map<number, Paint>()
-  ): Map<number, Paint> => {
-    for (const { fill } of items)
-      if (fill > 0 && !into.has(fill)) into.set(fill, theme.color(`${name}${fill - 1}`));
-    return into;
-  };
-  const peers = perSlot(layout.sections, 'cScalePeer');
-  const of =
-    (slots: ReadonlyMap<number, Paint>) =>
-    (slot: number): Paint =>
-      slot === 0 ? TRANSPARENT : (slots.get(slot) ?? CURRENT_COLOR);
-  const plain = (slot: number): Paint =>
-    slot === 0 ? TRANSPARENT : (scale[slot - 1] ?? CURRENT_COLOR);
-  const opacity = (name: string): Opacity => {
-    const o = theme.number(name);
-    return o === 1 ? undefined : o;
-  };
-  const rects = tinted
-    ? {
-        fill: of(perSlot(layout.sections, 'treemapSectionFill')),
-        leafFill: of(perSlot(layout.leaves, 'treemapLeafFill')),
-        leafStroke: of(perSlot(layout.leaves, 'cScalePeer', peers)),
-      }
-    : { fill: plain, leafFill: plain, leafStroke: plain };
+  const peers = perSlot(theme, layout.sections, 'cScalePeer');
+  const plain = tinted ? undefined : plainFill(theme);
+  const rects = plain
+    ? { fill: plain, leafFill: plain, leafStroke: plain }
+    : {
+        fill: slotOf(perSlot(theme, layout.sections, 'treemapSectionFill')),
+        leafFill: slotOf(perSlot(theme, layout.leaves, 'treemapLeafFill')),
+        leafStroke: slotOf(perSlot(theme, layout.leaves, 'cScalePeer', peers)),
+      };
+  const labels = tinted ? undefined : theme.palette('cScaleLabel');
   const ink =
     tinted && layout.sections.some((s) => s.label !== undefined || s.valueText !== undefined)
       ? theme.color('treemapSectionLabelColor')
       : undefined;
-  // A leaf too small for text declares no ink: each one is a contrast rule in the CSS.
-  const inks = new Map<number, Paint>();
-  for (const l of layout.leaves)
-    if ((l.label || l.valueText) && !inks.has(l.fill))
-      inks.set(
-        l.fill,
-        l.fill === 0
-          ? theme.color('treemapLeafLabelColor')
-          : theme.color(`cScaleLeafLabel${l.fill - 1}`)
-      );
+  const inks = leafInks(theme, layout.leaves);
   return {
     ...rects,
-    peer: of(peers),
+    peer: slotOf(peers),
     strokes: layout.strokes,
-    sectionFillOpacity: opacity('treemapSectionFillOpacity'),
-    sectionStrokeOpacity: opacity('treemapSectionStrokeOpacity'),
-    leafFillOpacity: opacity('treemapLeafFillOpacity'),
-    label: (slot) => ink ?? labels[slot] ?? CURRENT_COLOR,
+    sectionFillOpacity: opacity(theme.number('treemapSectionFillOpacity')),
+    sectionStrokeOpacity: opacity(theme.number('treemapSectionStrokeOpacity')),
+    leafFillOpacity: opacity(theme.number('treemapLeafFillOpacity')),
+    label: (slot) => ink ?? labels?.[slot] ?? CURRENT_COLOR,
     leafLabel: (slot) => inks.get(slot) ?? CURRENT_COLOR,
     title: layout.title ? theme.color('treemapTitleColor') : CURRENT_COLOR,
   };

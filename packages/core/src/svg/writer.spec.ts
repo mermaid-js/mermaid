@@ -314,10 +314,11 @@ describe('SvgWriter inline label links', () => {
         baseline: 14,
       },
       50,
-      20
+      20,
+      { 'data-id': 'task7', cursor: 'pointer' }
     );
     expect(w.finish()).toBe(
-      '<text text-anchor="start" xml:space="preserve">' +
+      '<text data-id="task7" cursor="pointer" text-anchor="start" xml:space="preserve">' +
         '<a href="https://example.com" target="_blank" text-decoration="underline" cursor="pointer" rel="noopener noreferrer">' +
         '<title>Logo</title>' +
         '<tspan x="15" y="24">pre </tspan>' +
@@ -326,7 +327,7 @@ describe('SvgWriter inline label links', () => {
         '<title>Logo</title>' +
         '<tspan x="55" y="24"> post</tspan><tspan>!</tspan>' +
         '</a></text>' +
-        '<g transform="translate(35,12)">' +
+        '<g data-id="task7" cursor="pointer" transform="translate(35,12)">' +
         '<a href="https://example.com" target="_blank" cursor="pointer" rel="noopener noreferrer">' +
         '<title>Logo</title>' +
         '<rect width="20" height="16"/>' +

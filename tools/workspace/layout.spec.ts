@@ -74,6 +74,7 @@ describe('workspace layout (DESIGN §2)', () => {
         './parser-kit/support',
         './preprocess',
         './svg',
+        './svg/arc',
         './svg/folded',
         './svg/framed',
         './svg/glyph',

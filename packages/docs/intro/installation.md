@@ -31,13 +31,13 @@ Mermaid ships three installable distribution tiers. Each tier builds on the one 
 
 | Package                    | What it includes                                                                                                                                                                                                  | When to use it                                                                                                       |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `@mermaid-js/mermaid-base` | Public API (`createMermaid`, `render`, `prepare`, `renderSync`, `preload`, `parse`, `run`, `mount`), registry, first-party detectors, and DOM adapter. No diagram packages bundled and no default instance.       | You want the smallest install and bundle, passing only the `@mermaid-js/diagram-*` packages you need.                |
+| `@mermaid-js/mermaid-base` | Public API (`mermaid`, `createMermaid`, `render`, `prepare`, `renderSync`, `preload`, `parse`, `run`, `mount`, `registerPlugins`), registry, first-party detectors, and DOM adapter. No diagram packages bundled. | You want the smallest install and bundle, registering only the `@mermaid-js/diagram-*` packages you need. |
 | `mermaid` _(recommended)_  | `@mermaid-js/mermaid-base` plus all 34 first-party diagram types and built-in layout engines (`layered`, `tree`, `compass`, `swimlane`), with zero third-party runtime dependencies.                              | Default choice for most websites, apps, and server-side renderers. Add optional plugins only when you need them.     |
 | `@mermaid-js/mermaid-max`  | Everything in `mermaid` plus all 8 first-party browser plugins and optional layouts (`hand-drawn`, `html-labels`, `icons`, `interactions`, `math`, `elk`, `tidy-tree`, `grid`), each registered as a lazy loader. | You are upgrading from v12 and want full feature parity in one import, or you host arbitrary user-authored diagrams. |
 
 ### Key defaults to know
 
-- **`startOnLoad` is off by default on npm, on by default on CDN.** Importing `mermaid` or `@mermaid-js/mermaid-max` from npm registers no `load` listener and renders nothing until you call `render()`, `run()`, or `initialize({ startOnLoad: true })`. The CDN builds keep `startOnLoad: true` so `<pre class="mermaid">` blocks still render on page load.
+- **`startOnLoad` is off by default on npm, on by default on CDN.** Importing `@mermaid-js/mermaid-base`, `mermaid`, or `@mermaid-js/mermaid-max` from npm registers no `load` listener and renders nothing until you call `render()`, `run()`, or `initialize({ startOnLoad: true })`. The CDN builds keep `startOnLoad: true` so `<pre class="mermaid">` blocks still render on page load.
 - **Lazy startup in `@mermaid-js/mermaid-max`.** Plain diagrams rendered through `@mermaid-js/mermaid-max` load none of the eight plugin or layout bodies and produce the exact same SVG as `mermaid`.
 - **HTML labels in `@mermaid-js/mermaid-max`.** `@mermaid-js/plugin-html-labels` is pre-registered but **off by default** so labels draw as safe SVG text. Call `mermaid.initialize({ htmlLabels: true })` to enable HTML labels; diagram text cannot turn them on.
 - **Independent default instances.** Importing `@mermaid-js/mermaid-max` creates its own default instance and never modifies `mermaid`'s default instance.
@@ -92,29 +92,27 @@ If your app only renders a few diagram types and you want a minimal `node_module
 npm install @mermaid-js/mermaid-base @mermaid-js/diagram-flowchart @mermaid-js/diagram-sequence
 ```
 
-Pass diagrams to `createMermaid({ diagrams })` as eager plugin objects, lazy loader functions, or a mix of both:
+Register diagrams via `mermaid.registerPlugins()` as eager plugin objects, lazy `{ id, loader }` entries, or a mix of both:
 
 ```js
-import { createMermaid } from '@mermaid-js/mermaid-base';
+import mermaid from '@mermaid-js/mermaid-base';
 import { flowchart } from '@mermaid-js/diagram-flowchart';
 
-const mermaid = createMermaid({
-  diagrams: {
-    // Eager plugin object: bundled with your entry point
-    flowchart,
-    // Lazy loader: split into its own chunk and loaded on first sequence diagram
-    sequence: () => import('@mermaid-js/diagram-sequence'),
-  },
-});
+await mermaid.registerPlugins([
+  // Eager plugin object: bundled with your entry point
+  flowchart,
+  // Lazy loader: split into its own chunk and loaded on first sequence diagram
+  { id: 'sequence', loader: () => import('@mermaid-js/diagram-sequence') },
+]);
 
 const { svg } = await mermaid.render('diagram-1', 'flowchart LR\n  A --> B');
 const { svg: seqSvg } = await mermaid.render('diagram-2', 'sequenceDiagram\n  Alice->>Bob: Hi');
 ```
 
-Every first-party diagram type is still detected in v12 order; rendering a type that was not passed to `createMermaid` rejects with `MermaidError` (`code: 'UNSUPPORTED_DIAGRAM'`). You can also register optional layout engines or plugins on your instance with `mermaid.registerLayoutLoaders(...)` and `mermaid.registerExternalDiagrams(...)`.
+Every first-party diagram type is still detected in v12 order; rendering a type that was not registered rejects with `MermaidError` (`code: 'UNSUPPORTED_DIAGRAM'`). You can register optional layout engines, extensions, and third-party diagrams in the same `mermaid.registerPlugins(...)` call (or use zero-arg `createMermaid()` for an isolated instance).
 
 ```note
-If you already depend on `mermaid`, the `mermaid/slim` subpath re-exports `@mermaid-js/mermaid-base` with the same `createMermaid({ diagrams })` API.
+If you already depend on `mermaid`, the `mermaid/slim` subpath exposes the exact same API as `@mermaid-js/mermaid-base`.
 ```
 
 ## Using `@mermaid-js/mermaid-max`

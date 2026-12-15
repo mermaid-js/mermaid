@@ -99,7 +99,7 @@ const KEYWORDS: { readonly [K in AllowedAttr]?: readonly Extract<AttrTypes[K], s
   preserveAspectRatio: ['none', 'xMidYMid meet', 'xMinYMin meet'],
   overflow: ['visible'],
   'shape-rendering': ['crispEdges'],
-  role: ['img', 'graphics-document', 'presentation'],
+  role: ['img', 'graphics-document', 'math', 'presentation'],
   'aria-hidden': ['true', 'false'],
   'pointer-events': ['none', 'all', 'visiblePainted'],
   cursor: ['pointer'],

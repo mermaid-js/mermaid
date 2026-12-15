@@ -412,8 +412,9 @@ class Resolver {
       return own(this.spec.base, name) && this.defs[name]?.kind === 'color' && !checkColor(text)
         ? this.evaluate(rule(text))
         : this.literal(name, text);
-    const r = own(this.rules, name) ? this.rules[name] : undefined;
-    return r === undefined ? undefined : this.evaluate(rule(r));
+    if (own(this.rules, name)) return this.evaluate(rule(this.rules[name]!));
+    const slot = !own(this.defs, name) && PALETTE_SLOT.exec(name);
+    return slot ? this.entry(slot[1]!, +slot[2]!) : undefined;
   }
 
   /** A rule's read of palette entry `i`, `bkgColorArray2` or `slot()`'s (D258, D332, D474). */
@@ -438,21 +439,16 @@ class Resolver {
       case 'lit':
         return this.literal('', e.text);
       case 'ref': {
-        const slot = own(this.defs, e.name) ? undefined : PALETTE_SLOT.exec(e.name);
-        if (slot) return this.entry(slot[1]!, Number(slot[2]));
-        if (!own(this.defs, e.name)) {
-          if (parseColor(e.name) === undefined) throw new SyntaxError(`Unknown colour ${e.name}`);
-          return this.literal('', e.name);
-        }
-        const r = this.get(e.name);
-        return {
-          css: `var(--_${(this.defs[e.name] as ThemeVarEntry).alias})`,
-          lit: r.lit,
-          rgba: r.rgba,
-          hsl: r.hsl,
-          deps: [e.name],
-          contrast: r.contrast,
-        };
+        if (own(this.defs, e.name))
+          return {
+            ...this.get(e.name),
+            css: `var(--_${this.defs[e.name]!.alias})`,
+            deps: [e.name],
+          };
+        const s = this.fromSpec(e.name);
+        if (s) return s;
+        if (parseColor(e.name) === undefined) throw new SyntaxError(`Unknown colour ${e.name}`);
+        return this.literal('', e.name);
       }
       case 'call': {
         const [x] = e.args as [Expr];
@@ -593,8 +589,7 @@ class Resolver {
     if (v.k !== 'ref' || (!slot && !own(this.defs, v.name)))
       throw new SyntaxError('ifSet needs a variable');
     const set = slot
-      ? this.palettes.slots.has(v.name) ||
-        this.palettes.user[slot[1]!]?.[Number(slot[2])] !== undefined
+      ? this.palettes.slots.has(v.name) || this.palettes.user[slot[1]!]?.[+slot[2]!] !== undefined
       : this.overrides.has(v.name);
     if (set) return this.evaluate(v);
     const b = this.evaluate(fallback);

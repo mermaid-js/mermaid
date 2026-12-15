@@ -44,7 +44,8 @@ describe('kanban boards through the public API (#459)', () => {
   });
 
   it('renders through mermaid/slim with the plugin passed in, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [kanban] });
+    const slim = createSlim();
+    await slim.registerPlugins([kanban]);
     expect((await slim.render('k2', TEXT)).svg).toBe(
       (await createMermaid().render('k2', TEXT)).svg
     );

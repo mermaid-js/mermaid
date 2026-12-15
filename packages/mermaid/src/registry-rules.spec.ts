@@ -280,11 +280,18 @@ describe('review fixes', () => {
     expect((await m.render('f', FLOW)).diagramType).toBe('flowchart-v2');
   });
 
-  it('mermaid/slim applies the same first-party names whatever diagrams were passed', async () => {
+  it('mermaid/slim enforces first-party names on v12 types, filled slots, and discovered plugins (D925)', async () => {
     const m = createSlim();
+    // v12 type name (not a plugin id) still refuses without { replace: true }.
+    await expect(m.registerPlugins([textDiagram('classDiagram', 'classDiagram')])).rejects.toThrow(
+      TypeError
+    );
+    // Filling an unloaded first-party slot succeeds once; registering again refuses without replace.
+    await m.registerPlugins([textDiagram('class', 'classDiagram')]);
     await expect(m.registerPlugins([textDiagram('class', 'classDiagram')])).rejects.toThrow(
       TypeError
     );
+    // Discovered plugins can never claim a first-party id, even when unloaded.
     const warnings = await addDiscovered(m, [found('fake-sequence', textDiagram('sequence', 's'))]);
     expect(warnings.map((w) => w.code)).toEqual(['PLUGIN_SKIPPED']);
   });
