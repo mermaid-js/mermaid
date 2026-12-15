@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>CDN: mirror</title>
+  </head>
+  <body>
+    <!-- Loading mermaid.esm.min.mjs from %OTHER% serves the whole lazy build from there, once. -->
+    <pre class="mermaid">
+flowchart LR
+  A[Start] --> B{Choice}
+  B --> C[Done]
+    </pre>
+    <script type="module">
+      import '%OTHER%/mermaid/dist/mermaid.esm.min.mjs';
+    </script>
+  </body>
+</html>

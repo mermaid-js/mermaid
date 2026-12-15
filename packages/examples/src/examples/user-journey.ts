@@ -1,4 +1,4 @@
-import type { DiagramMetadata } from '../types.js';
+import type { DiagramMetadata } from '../types.ts';
 
 export default {
   id: 'journey',
@@ -23,16 +23,16 @@ export default {
       code: `journey
     title Ordering groceries online
     section Browse and select
-      Search for items: 6: Customer
+      Search for items: 5: Customer
       Compare prices: 4: Customer
-      Add to basket: 7: Customer
+      Add to basket: 5: Customer
     section Checkout
       Choose delivery slot: 5: Customer
       Pay for order: 3: Customer
     section Fulfilment
       Pick items in store: 4: Store staff
       Deliver groceries: 5: Driver
-      Unpack at home: 7: Customer`,
+      Unpack at home: 5: Customer`,
     },
   ],
 } satisfies DiagramMetadata;

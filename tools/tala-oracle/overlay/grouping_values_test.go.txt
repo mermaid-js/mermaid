@@ -1,0 +1,62 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
+package grouping
+
+// Values of the step geometry, the vessel ancestry and the side caption band
+// that packages/layout-tala/src/grouping/step-geometry.spec.ts checks (#1467).
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/layoutgraph"
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/limits"
+	"github.com/d2lang/d2/lib/geo"
+	"github.com/d2lang/d2/lib/label"
+)
+
+func TestPrintGroupingValues(t *testing.T) {
+	covers := [][7]float64{
+		// x, width, height, box x, box y, box w, box h
+		{0, 100, 40, 20, 0.5, 40, 10},
+		{0, 100, 40, 21, 1, 40, 10},
+		{0, 100, 40, 10, -10, 20, 10},
+		{0, 100, 40, 10, 40, 20, 10},
+		{0, 100, 40, 90, 15, 20, 10},
+		{0, 20, 40, 5, 5, 4, 4},
+	}
+	for _, c := range covers {
+		box := geo.Box{TopLeft: geo.NewPoint(c[3], c[4]), Width: c[5], Height: c[6]}
+		fmt.Printf("cover %v full=%v partial=%v\n", c, stepCoversDecoration(c[0], c[1], c[2], box, true), stepCoversDecoration(c[0], c[1], c[2], box, false))
+	}
+
+	guard, _ := limits.NewWorkGuard(t.Context(), "values", limits.MaxEngineWorkUnits)
+	g := layoutgraph.NewGraph()
+	container := layoutgraph.NewNode(1, 100, 100)
+	g.AddNewNodeToContainer(nil, container)
+	clusterMember := layoutgraph.NewNode(2, 10, 10)
+	sequenceMember := layoutgraph.NewNode(3, 10, 10)
+	clusterVessel := layoutgraph.NewNode(4, 10, 10)
+	sequenceVessel := layoutgraph.NewNode(5, 10, 10)
+	g.AddNewNodeToContainer(container, clusterVessel)
+	g.AddNewNodeToContainer(container, sequenceVessel)
+	clusterMember.Cluster = &layoutgraph.Cluster{Vessel: clusterVessel}
+	sequenceMember.Sequence = &layoutgraph.Sequence{Vessel: sequenceVessel}
+	for _, n := range []*layoutgraph.Node{clusterMember, sequenceMember} {
+		inside, _ := clusterIsDescendantOfGuarded(n, container, guard)
+		root, _ := clusterIsDescendantOfGuarded(n, nil, guard)
+		fmt.Printf("ancestry %d container=%v root=%v\n", n.ID, inside, root)
+	}
+
+	for _, text := range []string{strings.Repeat("日", 340) + "  x", strings.Repeat("日", 341) + "  x", strings.Repeat("日", 342) + "  x", "é  x", "日本  語"} {
+		n := layoutgraph.NewNode(9, 100, 40)
+		n.Label = &layoutgraph.Label{Text: text, Position: label.OutsideRightMiddle, Width: 400, Height: 10}
+		d := n.StepDecorations(&geo.Box{TopLeft: geo.NewPoint(0, 0), Width: 100, Height: 40})[0]
+		if d.Box.TopLeft == nil {
+			fmt.Printf("band %d none\n", len(text))
+		} else {
+			fmt.Printf("band %d %v %v %v %v\n", len(text), d.Box.TopLeft.X, d.Box.TopLeft.Y, d.Box.Width, d.Box.Height)
+		}
+	}
+}

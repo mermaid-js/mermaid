@@ -44,14 +44,14 @@ describe('applitoolsBatch', () => {
 });
 
 describe('applitoolsTestName', () => {
-  it('names mmd fixtures by their base name (the batch already names the folder)', () => {
-    expect(
-      applitoolsTestName(
-        'rendering/mmd-snapshots.spec.ts-mmd-snapshots-flowchart-foo',
-        'rendering/mmd-snapshots.spec.ts',
-        'diagrams/flowchart/foo'
-      )
-    ).toBe('foo');
+  it('names mmd fixtures by their path under diagrams/, since base names repeat across folders', () => {
+    const name = (path: string) =>
+      applitoolsTestName(`rendering/mmd-snapshots.spec.ts-mmd-snapshots-${path}`, MMD, path);
+    const MMD = 'rendering/mmd-snapshots.spec.ts';
+    expect(name('diagrams/flowchart/foo')).toBe('flowchart/foo');
+    expect(name('diagrams/class-diagram/baseline/classes/simple')).not.toBe(
+      name('diagrams/state-diagram-v2/baseline/states/simple')
+    );
   });
 
   it('drops the spec-file prefix Playwright prepends to the title path', () => {

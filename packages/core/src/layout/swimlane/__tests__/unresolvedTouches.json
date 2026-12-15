@@ -1,0 +1,30 @@
+{
+  "pebr-2-edge-intrudes-lane-label": [
+    {
+      "touch": "L_Dep1.Proc2_Dep2.Proc1_0 turns at (1082.3, 258.7) on L_Dep1.Proc3_Dep2.Proc2_0",
+      "ref": "#678"
+    },
+    {
+      "touch": "L_Dep1.Proc3_Dep2.Proc2_0 turns at (1102.3, 262.0) on L_Dep1.Proc2_Dep2.Proc1_0",
+      "ref": "#678"
+    }
+  ],
+  "regressions/edge-end-on-box": [
+    {
+      "touch": "L_A3_B2_0 turns at (1092.3, 262.0) on L_B1_A1_0",
+      "ref": "#678"
+    },
+    {
+      "touch": "L_B1_A1_0 turns at (1092.3, 252.0) on L_A3_B2_0",
+      "ref": "#678"
+    },
+    {
+      "touch": "L_B2_A1_0 turns at (516.2, 242.0) on L_B1_A1_0",
+      "ref": "#678"
+    },
+    {
+      "touch": "L_B2_A1_0 turns at (516.2, -10.0) on L_B1_A1_0",
+      "ref": "#678"
+    }
+  ]
+}

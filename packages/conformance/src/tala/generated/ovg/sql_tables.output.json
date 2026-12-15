@@ -1,0 +1,143 @@
+{
+  "nodes": [
+    {
+      "id": 1585235219,
+      "d2id": "users",
+      "width": 265,
+      "height": 222,
+      "topLeft": {
+        "x": 575,
+        "y": 0
+      },
+      "shapeType": "Table"
+    },
+    {
+      "id": 1337911437,
+      "d2id": "products",
+      "width": 296,
+      "height": 185,
+      "topLeft": {
+        "x": 560,
+        "y": 597
+      },
+      "shapeType": "Table"
+    },
+    {
+      "id": 845059820,
+      "d2id": "orders",
+      "width": 219,
+      "height": 148,
+      "topLeft": {
+        "x": 598,
+        "y": 336
+      },
+      "shapeType": "Table"
+    },
+    {
+      "id": 3042109200,
+      "d2id": "shipments",
+      "width": 299,
+      "height": 185,
+      "topLeft": {
+        "x": 0,
+        "y": 317
+      },
+      "shapeType": "Table"
+    }
+  ],
+  "edges": [
+    {
+      "id": 3721427352,
+      "from": 1585235219,
+      "to": 845059820,
+      "points": [
+        {
+          "x": 707,
+          "y": 222
+        },
+        {
+          "x": 707,
+          "y": 336
+        }
+      ],
+      "minWidth": 189,
+      "minHeight": 21,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "users.id \u003c-\u003e orders.user_id",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 189,
+        "Height": 21
+      },
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 796947286,
+      "from": 1337911437,
+      "to": 845059820,
+      "points": [
+        {
+          "x": 707,
+          "y": 597
+        },
+        {
+          "x": 707,
+          "y": 484
+        }
+      ],
+      "minWidth": 242,
+      "minHeight": 21,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "products.id \u003c-\u003e orders.product_id",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 242,
+        "Height": 21
+      },
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 1160838145,
+      "from": 3042109200,
+      "to": 845059820,
+      "points": [
+        {
+          "x": 299,
+          "y": 410
+        },
+        {
+          "x": 598,
+          "y": 410
+        }
+      ],
+      "minWidth": 233,
+      "minHeight": 21,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "shipments.order_id \u003c-\u003e orders.id",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 233,
+        "Height": 21
+      },
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 299,
+  "containers": {
+    "0": [
+      1585235219,
+      1337911437,
+      845059820,
+      3042109200
+    ]
+  },
+  "crossingCost": 100.19635199999999,
+  "turnCost": 112.125,
+  "nonCenterPortCost": 49.333333333333336
+}

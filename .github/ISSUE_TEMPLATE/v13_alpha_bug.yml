@@ -1,5 +1,6 @@
-name: v13 alpha bug report
-description: Report a problem with a Mermaid v13 alpha build
+# The file keeps its alpha-era name: the published docs link to ?template=v13_alpha_bug.yml.
+name: v13 bug report
+description: Report a problem with a Mermaid v13 build (beta or alpha)
 title: '[v13] '
 labels:
   - 'v13'
@@ -9,14 +10,14 @@ body:
   - type: markdown
     attributes:
       value: |-
-        Thanks for trying the v13 alpha. Please retest on the newest alpha build before you report: the problem may already be fixed.
+        Thanks for trying Mermaid v13. Please retest on the newest beta (`mermaid@next`) before you report: the problem may already be fixed.
 
         Opinions about the direction of v13 belong in the v13 discussion, not in an issue.
   - type: input
     attributes:
-      label: Alpha build
+      label: v13 build
       description: The exact build you used. `npm ls mermaid` shows it.
-      placeholder: 13.0.0-alpha.0
+      placeholder: 13.0.0-beta.5
     validations:
       required: true
   - type: textarea

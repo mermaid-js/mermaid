@@ -1,0 +1,80 @@
+# How this package plugs into the shared workspace tools (tools/workspace/diagrams.ts). Not published.
+# configDefaults: tools/gen-config writes src/generated/config-defaults.ts for the config section.
+configDefaults: true
+
+# grammars: tools/gen-grammar's targets, one per grammar file (`grammar/<grammar>.ebnf`): the
+# type names the generated tables, `title` the syntax page, `kinds` the token kinds (D94).
+grammars:
+  - type: pie
+    title: Pie chart syntax
+    kinds:
+      module: parser/tokens.ts
+      object: T
+      # A label starts a section and `:` follows it: completion offers both, with the doc.
+      documented:
+        - String
+        - Colon
+
+# languageBundle: what this package's ./language bundle must not reach (R-LANG-8, bench).
+languageBundle:
+  renderer:
+    - ascii.ts
+    - render/
+    - layout/
+    - plugin.ts
+    - index.ts
+
+# release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
+release:
+  summary: 'The pie chart plugin (SVG, and text output from `/ascii`; `pie`).'
+  install: 'with `mermaid/slim`'
+
+# theme: what the theme specs need from this package (tools/gen-config/src/theme-packages.ts):
+# dynamicReads: names the sources build at run time, which the usedBy scan for literals
+# can't see; someThemes / authorOnly: table rows that may resolve to `currentColor` (#374).
+theme:
+  # D909: each slot's own outline, which only the `indigo` family sets; the renderer draws `pieStrokeColor` on a slice and the fill on a legend swatch where a theme gives none.
+  someThemes:
+    [
+      'pieEmptyStrokeColor',
+      'pieStroke1',
+      'pieStroke2',
+      'pieStroke3',
+      'pieStroke4',
+      'pieStroke5',
+      'pieStroke6',
+      'pieStroke7',
+      'pieStroke8',
+      'pieStroke9',
+      'pieStroke10',
+      'pieStroke11',
+      'pieStroke12',
+    ]
+  # `paints` in render/paint.ts reads the slot colours `pie${slot + 1}` and, where a theme sets them, the slot outlines `pieStroke${slot + 1}`.
+  dynamicReads:
+    [
+      'pie1',
+      'pie2',
+      'pie3',
+      'pie4',
+      'pie5',
+      'pie6',
+      'pie7',
+      'pie8',
+      'pie9',
+      'pie10',
+      'pie11',
+      'pie12',
+      'pieStroke1',
+      'pieStroke2',
+      'pieStroke3',
+      'pieStroke4',
+      'pieStroke5',
+      'pieStroke6',
+      'pieStroke7',
+      'pieStroke8',
+      'pieStroke9',
+      'pieStroke10',
+      'pieStroke11',
+      'pieStroke12',
+    ]

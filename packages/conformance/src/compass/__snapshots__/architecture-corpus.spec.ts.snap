@@ -1,0 +1,14 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`compass over the architecture corpus (D326) > keeps at least 79 of 87 facing edges straight and on their sides, and every align pair 1`] = `
+[
+  "architecture/nightly-check/should-align-siblings-in-a-row-when-their-edges-feed-a-common-downstream-node.mmd: edge:src1->proc",
+  "architecture/nightly-check/should-align-siblings-in-a-row-when-their-edges-feed-a-common-downstream-node.mmd: edge:src3->proc",
+  "architecture/nightly-check/should-stack-three-same-port-databases-in-a-column-without-overlap.mmd: edge:db1->mcp",
+  "architecture/nightly-check/should-stack-three-same-port-databases-in-a-column-without-overlap.mmd: edge:db3->mcp",
+  "architecture/pr-check/should-render-a-deterministic-layout-for-a-complex-deeply-nested-diagram.mmd: edge:web->pe2",
+  "architecture/pr-check/should-render-a-deterministic-layout-for-a-complex-deeply-nested-diagram.mmd: edge:pe2->bus",
+  "architecture/pr-check/should-render-with-randomize-true-without-errors.mmd: edge:web->pe2",
+  "architecture/pr-check/should-render-with-randomize-true-without-errors.mmd: edge:pe2->bus",
+]
+`;

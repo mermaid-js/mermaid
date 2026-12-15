@@ -1,0 +1,1 @@
+5:1-5:2 "}" error JSON_PARSE: Invalid JSON: expected a key in double quotes, got `}`; JSON allows no comma after the last entry.

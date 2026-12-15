@@ -1,0 +1,10 @@
+@ 3:11  x-axis [|a, b]
+  prepare: 3:11-3:12 "a"; rename to "say \"hi\"":
+  refused: A name cannot contain `"`: XY chart strings have no escapes.
+@ 4:13  x-axis Mon|th 0 --> 10
+  prepare: refused: There is no id or class name here to rename.
+@ 5:9  bar [1|, 2]
+  prepare: refused: There is no id or class name here to rename.
+@ 6:17  x-axis [jan fe|b]
+  prepare: 6:11-6:18 "jan feb"; rename to "say \"hi\"":
+  refused: A name cannot contain `"`: XY chart strings have no escapes.

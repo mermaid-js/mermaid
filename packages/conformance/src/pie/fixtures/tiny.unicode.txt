@@ -1,0 +1,5 @@
+Tiny and zero slices
+Large [500]   ████████████████      80%
+Tiny [2]      .                     0%
+Zero [0]                            0%
+Medium [120]  ████                  19%

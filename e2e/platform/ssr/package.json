@@ -1,0 +1,20 @@
+{
+  "name": "platform-ssr",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Node SSR app (spec #218, T4; D589, D590): renders the fixture plugins, @mermaid-js/layout-elk and @mermaid-js/plugin-hand-drawn after `await autoload(mermaid)`; also as a bundled server.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "build:bundle": "esbuild server.mjs --bundle --platform=node --format=esm --outfile=dist/server/server.mjs --log-level=warning && node -e \"const f=require('fs');f.writeFileSync('dist/package.json','{\\\"type\\\":\\\"commonjs\\\"}');f.writeFileSync('dist/server/package.json','{\\\"type\\\":\\\"module\\\"}')\""
+  },
+  "dependencies": {
+    "@mermaid-js/core": "13.0.0-alpha.0",
+    "@mermaid-js/layout-elk": "13.0.0-alpha.0",
+    "@mermaid-js/plugin-autoload": "13.0.0-alpha.1",
+    "@mermaid-js/plugin-hand-drawn": "13.0.0-alpha.0",
+    "mermaid": "13.0.0-alpha.0",
+    "mermaid-fixture-diagram": "1.0.0",
+    "mermaid-fixture-extension": "1.0.0"
+  }
+}

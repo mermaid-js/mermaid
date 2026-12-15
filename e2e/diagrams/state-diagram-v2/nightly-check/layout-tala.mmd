@@ -1,0 +1,20 @@
+---
+description: >-
+  Layout by the TALA port (#1483, D789): composite states, a choice, and states with several transitions to one another, which TALA grows.
+config:
+  layout: tala
+---
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Busy : start
+  Idle --> Busy : retry
+  Busy --> Idle : done
+  Busy --> Busy : tick
+  state Busy {
+    [*] --> Work
+    Work --> Check
+    state Check <<choice>>
+    Check --> Work : again
+    Check --> [*] : ok
+  }
+  Idle --> [*]

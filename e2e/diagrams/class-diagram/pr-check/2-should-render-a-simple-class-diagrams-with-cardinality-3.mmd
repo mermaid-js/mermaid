@@ -9,7 +9,7 @@ description: >-
 classDiagram
   Class01 "1" <|--|> "*" AveryLongClass : Cool
    class Class01 {
-    &lt;&lt;interface&gt;&gt;
+    <<interface>>
   }
   Class03 "1" *-- "*" Class04
   Class05 "1" o-- "many" Class06
@@ -24,7 +24,7 @@ classDiagram
   Class01  : int gorilla
   Class08 "1" <--> "*" C2: Cool label
   class Class10 {
-  &lt;&lt;service&gt;&gt;
+  <<service>>
   int id
   test()
   }

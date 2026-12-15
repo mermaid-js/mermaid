@@ -1,0 +1,7 @@
+flowchart LR
+  X@{ x: 0, y: 0 }
+  subgraph g [Group]
+    A@{ x: 200, y: 100 }
+    A --> B
+  end
+  X --> A

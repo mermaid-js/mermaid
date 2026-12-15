@@ -1,0 +1,2 @@
+@ 3:17  style fruits[0].|
+  fruits[0].n property (number) 3:7-3:17 "fruits[0]." -> "fruits[0].n"
