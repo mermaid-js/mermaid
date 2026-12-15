@@ -3360,7 +3360,7 @@ showSequenceNumbers?: boolean
  */
 coreCompatibility?: boolean
 /**
- * Enable the experimental ZenUML host icon lookup for reserved participant symbols. The integrator supplies a synchronously registered `zenuml` icon pack.
+ * Allow a registered `zenuml` host icon pack to supply artwork for reserved ZenUML participant symbols.
  */
 hostIcons?: boolean
 /**

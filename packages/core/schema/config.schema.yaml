@@ -6802,16 +6802,17 @@ $defs:
             as a participant. Set this to false to draw these forms with the Mermaid-specific layout.
       hostIcons:
         description: >-
-          Enable the experimental ZenUML host icon lookup for reserved participant symbols.
-          The integrator supplies a synchronously registered `zenuml` icon pack.
+          Allow a registered `zenuml` host icon pack to supply artwork for reserved
+          ZenUML participant symbols.
         type: boolean
         default: false
         x-mermaid:
           status: honoured
           since: 13.0.0
           reason: >-
-            Draws a glyph only through the existing icon extension. ZenUML ships no external
-            artwork and the default reserved slots are empty.
+            A supported host glyph takes precedence over the built-in SVG artwork for EC2,
+            Lambda, VPC, RDS and Azure Functions. The built-in icons can render with this
+            option off. Reserved symbols without either kind of artwork keep an empty slot.
       markdownAlwaysOn:
         $ref: '#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn'
         x-mermaid:
