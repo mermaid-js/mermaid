@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { JISON_NAMES, parseQuadrant, QuadrantTokenKind } from '@mermaid-js/diagram-quadrant';
+import {
+  JISON_NAMES,
+  parseQuadrant,
+  QuadrantTokenKind,
+} from '@mermaid-js/diagram-quadrant/testing';
 import { mutator, random } from '../fuzz/mutator.ts';
 import { quadrantCases, quadrantCorpus } from './corpus.ts';
 

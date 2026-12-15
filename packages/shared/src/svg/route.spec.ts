@@ -6,6 +6,7 @@ import {
   curveReporter,
   curveResolver,
   DEFAULT_CURVE,
+  drawEdgeRoute,
   routePath,
   type CurveKind,
 } from './route.ts';
@@ -221,5 +222,61 @@ describe("routePath's corner radius (D878)", () => {
   it('leaves every other curve as it was', () => {
     for (const kind of ['curved', 'linear', 'step'] as const)
       expect(routePath(streamWriter(), Z, kind, 0, 0, 30).d).toBe(path(kind));
+  });
+});
+
+describe('drawEdgeRoute (D733, D878)', () => {
+  it('prefers the engine curve over a self-loop and edge curve, and forwards radius', () => {
+    const got = drawEdgeRoute(
+      streamWriter(),
+      { points: Z, curve: 'step', radius: 12 },
+      { source: 'A', target: 'A', curve: 'linear' },
+      0,
+      0
+    );
+    expect(got.d).toBe(routePath(streamWriter(), Z, 'step', 0, 0, 12).d);
+  });
+
+  it('rounds a self-loop when the engine sets no curve, and uses e.curve otherwise', () => {
+    const selfLoop = drawEdgeRoute(
+      streamWriter(),
+      { points: Z, radius: 10 },
+      { source: 'A', target: 'A', curve: 'linear' },
+      0,
+      0
+    );
+    expect(selfLoop.d).toBe(routePath(streamWriter(), Z, 'rounded', 0, 0, 10).d);
+
+    const normal = drawEdgeRoute(
+      streamWriter(),
+      { points: Z },
+      { source: 'A', target: 'B', curve: 'linear' },
+      0,
+      0
+    );
+    expect(normal.d).toBe(routePath(streamWriter(), Z, 'linear', 0, 0).d);
+  });
+
+  it('uses a caller-owned points copy when given, and leaves route.points untouched otherwise', () => {
+    const original = Z.map((p) => ({ ...p }));
+    const fromRoute = drawEdgeRoute(
+      streamWriter(),
+      { points: original },
+      { source: 'A', target: 'B', curve: 'rounded' },
+      4,
+      6
+    );
+    expect(original).toEqual(Z);
+
+    const handed = Z.map((p) => ({ ...p }));
+    const fromHanded = drawEdgeRoute(
+      streamWriter(),
+      { points: original },
+      { source: 'A', target: 'B', curve: 'rounded' },
+      4,
+      6,
+      handed
+    );
+    expect(fromHanded.d).toBe(fromRoute.d);
   });
 });

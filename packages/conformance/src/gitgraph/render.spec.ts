@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert } from '@mermaid-js/core/svg';
 import { THEME_NAMES } from '@mermaid-js/core/theme';
-import type { GitGraphDocument, GitModel } from '@mermaid-js/diagram-gitgraph';
+import type { GitGraphDocument, GitModel } from '@mermaid-js/diagram-gitgraph/testing';
 import { MermaidError, type Mermaid, type MermaidConfig } from 'mermaid';
 import { astIndex, wellFormed } from '../svg-props.ts';
 import { parseSvg, type SvgElement, type SvgView } from '../svg-tree.ts';
@@ -161,7 +161,7 @@ function points(tree: SvgView, node: SvgElement): [number, number][] {
 
 describe('gitGraph render properties over the gate corpus', () => {
   it('renders the corpus in every theme', () => {
-    expect(corpus.filter((i) => /^e2e\/[^(]*$/.test(i.id)).length).toBe(198);
+    expect(corpus.filter((i) => /^e2e\/[^(]*$/.test(i.id)).length).toBe(199);
     const perTheme = cases.length / THEMES.length;
     expect(perTheme).toBeGreaterThan(900);
     // Only sources v12 rejects stay out (#370's accept/reject parity).
@@ -194,6 +194,7 @@ describe('gitGraph render properties over the gate corpus', () => {
         const id = c.tree.getAttr(el, 'id')!;
         const tag = c.tree.tag(el)!;
         const ok =
+          (tag === 'svg' && id === PREFIX) ||
           (tag === 'title' && id === `${PREFIX}-title`) ||
           (tag === 'desc' && id === `${PREFIX}-desc`) ||
           (tag === 'linearGradient' && id === `${PREFIX}-gradient`);

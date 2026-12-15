@@ -5,7 +5,11 @@
 import { graphemes, repairRoutes } from '@mermaid-js/core/ascii';
 import type { Point } from '@mermaid-js/core/layout';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
-import type { MarkerType, UsecaseEdgeView, UsecaseNodeView } from '@mermaid-js/diagram-usecase';
+import type {
+  MarkerType,
+  UsecaseEdgeView,
+  UsecaseNodeView,
+} from '@mermaid-js/diagram-usecase/testing';
 import type { Charset } from './structure.ts';
 import type { UsecaseCellLayout } from './usecase-render.ts';
 

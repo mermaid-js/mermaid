@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { layered } from '@mermaid-js/core/layout';
-import { createMermaid, MermaidError, type ExternalDiagram } from 'mermaid';
+import { createMermaid, MermaidError } from 'mermaid';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { autoload } from './autoload.ts';
 import { app, DETECTOR, diagram, ENTRY, EXTENSION, extension, pkg, skips } from './testing/apps.ts';
@@ -95,8 +95,8 @@ describe('autoload', () => {
     });
     const order: string[] = [];
     const m = createMermaid();
-    const register = m.registerExternalDiagrams;
-    m.registerExternalDiagrams = (diagrams, options) => {
+    const register = m.registerPlugins;
+    m.registerPlugins = (diagrams, options) => {
       order.push(...diagrams.map((d) => (d as { manifest: { id: string } }).manifest.id));
       return register(diagrams, options);
     };
@@ -296,9 +296,9 @@ describe('autoload never throws for a package’s sake', () => {
       c: diagram('c', 'c'),
     });
     const m = createMermaid();
-    const real = m.registerExternalDiagrams;
+    const real = m.registerPlugins;
     const seen: string[] = [];
-    m.registerExternalDiagrams = async (diagrams: readonly ExternalDiagram[], options) => {
+    m.registerPlugins = async (...[diagrams, options]: Parameters<typeof real>) => {
       const id = (diagrams[0] as { manifest: { id: string } }).manifest.id;
       seen.push(id);
       if (id === 'b') throw new TypeError('the registry says no');

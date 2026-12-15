@@ -17,7 +17,7 @@ import { layoutPacket } from './index.ts';
 
 let spec: ThemeSpec;
 beforeAll(async () => {
-  spec = await loadTheme('default');
+  spec = await loadTheme('classic');
 });
 
 /** Each line of `label` as text, a bold run as `[b:…]`, an italic run as `[i:…]`, code as `[c:…]`. */

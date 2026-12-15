@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseMindmap } from '../index.ts';
-import type { MindmapModel } from '../index.ts';
+import { parseMindmap } from '../testing.ts';
+import type { MindmapModel } from '../testing.ts';
 
 /** Parse and expect no error. */
 const model = (src: string, colorBy?: 'branch' | 'depth'): MindmapModel => {

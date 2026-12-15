@@ -56,8 +56,10 @@ describe('TALA goldens, end to end', () => {
     expect([count('layout'), count('ovg'), count('regression')]).toEqual([34, 10, 18]);
   });
 
+  // The largest cases take about 6 s on a loaded machine, past vitest's 5 s default.
   it.each(cases.map((c) => [`${c.family}/${c.name}`, c] as const))(
     '%s: the layout is the output file, byte for byte',
+    { timeout: 30_000 },
     (_id, c) => {
       const graph = deserialize(parseLossless(text(c.input)) as SerializedGraph);
       runAsFamily(c, graph);

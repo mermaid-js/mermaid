@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { cellWidth, repairRoutes, routeCollisions } from '@mermaid-js/core/ascii';
-import { parseEr } from '@mermaid-js/diagram-er';
+import { parseEr } from '@mermaid-js/diagram-er/testing';
 import { REPO_ROOT, corpusFromDir } from '../corpus.ts';
 import { renderErAscii, type ErAsciiResult, type ErCellLayout } from './er-render.ts';
 import { erExpectedOf, readErStructure } from './er-structure.ts';

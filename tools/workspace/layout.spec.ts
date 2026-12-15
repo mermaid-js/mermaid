@@ -23,9 +23,13 @@ describe('workspace layout (DESIGN §2)', () => {
     ['packages/diagram-flowchart', '@mermaid-js/diagram-flowchart', false],
     ['packages/diagram-er', '@mermaid-js/diagram-er', false],
     ['packages/diagram-sequence', '@mermaid-js/diagram-sequence', false],
+    ['packages/mermaid-base', '@mermaid-js/mermaid-base', false],
     ['packages/mermaid', 'mermaid', false],
+    ['packages/mermaid-max', '@mermaid-js/mermaid-max', false],
     ['packages/plugin-interactions', '@mermaid-js/plugin-interactions', false],
     ['packages/layout-elk', '@mermaid-js/layout-elk', false],
+    ['packages/layout-grid', '@mermaid-js/layout-grid', false],
+    ['packages/layout-tidy-tree', '@mermaid-js/layout-tidy-tree', false],
     ['packages/plugin-math', '@mermaid-js/plugin-math', false],
     ['packages/plugin-hand-drawn', '@mermaid-js/plugin-hand-drawn', false],
     ['packages/plugin-html-labels', '@mermaid-js/plugin-html-labels', false],
@@ -57,18 +61,20 @@ describe('workspace layout (DESIGN §2)', () => {
         './layout',
         './layout/box-exit',
         './layout/compass',
-        './layout/grid',
         './layout/hops',
         './layout/sides',
         './layout/swimlane',
         './layout/tree',
         './limits',
+        './package.json',
         './parser-kit',
         './parser-kit/embed-body',
         './parser-kit/embed-type',
+        './parser-kit/json-fold',
         './parser-kit/support',
         './preprocess',
         './svg',
+        './svg/arc',
         './svg/folded',
         './svg/framed',
         './svg/testing',
@@ -87,6 +93,7 @@ describe('workspace layout (DESIGN §2)', () => {
       [
         './ascii',
         './config/authored',
+        './config/group-title-position',
         './config/readers',
         './layout',
         './layout/grown',
@@ -95,6 +102,7 @@ describe('workspace layout (DESIGN §2)', () => {
         './layout/points-box',
         './layout/segment-clip',
         './layout/symbol-end',
+        './package.json',
         './parser/common-values',
         './parser/display-text',
         './parser/document',
@@ -132,12 +140,13 @@ describe('workspace layout (DESIGN §2)', () => {
         './testing/render-harness',
         './testing/test-context',
         './text/ellipsis',
+        './theme/tint',
       ].sort()
     );
   });
 
-  it('keeps shared out of core and mermaid sources, so it loads only with a diagram', () => {
-    for (const pkg of ['core', 'mermaid']) {
+  it('keeps shared out of core, mermaid and mermaid-max sources, so it loads only with a diagram', () => {
+    for (const pkg of ['core', 'mermaid', 'mermaid-max']) {
       const src = join(root, 'packages', pkg, 'src');
       const naming = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter(
         (f) =>

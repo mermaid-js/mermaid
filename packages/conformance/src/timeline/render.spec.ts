@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert } from '@mermaid-js/core/svg';
 import { THEME_NAMES } from '@mermaid-js/core/theme';
-import type { TimelineDocument, TimelineModel } from '@mermaid-js/diagram-timeline';
+import type { TimelineDocument, TimelineModel } from '@mermaid-js/diagram-timeline/testing';
 import { createMermaid, MermaidError } from 'mermaid';
 import { astIndex, wellFormed } from '../svg-props.ts';
 import { parseSvg, type SvgElement, type SvgView } from '../svg-tree.ts';
@@ -119,7 +119,7 @@ const DRAWN: Readonly<Record<string, string>> = {
 
 describe('timeline render properties over the parsed corpus', () => {
   it('renders the corpus in every theme', () => {
-    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(63);
+    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(64);
     expect(cases.length).toBeGreaterThan(70 * THEMES.length);
     expect(cases.reduce((n, c) => n + c.model.periods.length, 0)).toBeGreaterThan(
       300 * THEMES.length
@@ -151,6 +151,7 @@ describe('timeline render properties over the parsed corpus', () => {
         const id = c.tree.getAttr(el, 'id')!;
         const tag = c.tree.tag(el)!;
         const ok =
+          (tag === 'svg' && id === PREFIX) ||
           (tag === 'title' && id === `${PREFIX}-title`) ||
           (tag === 'desc' && id === `${PREFIX}-desc`) ||
           (tag === 'linearGradient' && id === c.r.gradient);

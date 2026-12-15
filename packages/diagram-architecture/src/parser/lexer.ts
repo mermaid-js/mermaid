@@ -3,14 +3,15 @@
  * built from `architecture.langium`, `arch.langium` and `common.langium`), in its order, as
  * dumped from the 2.0.1 runtime (parser-method §1, D213):
  *
- *   architecture-beta, architecture (D812), junction, service, column, group, align, row, `--`,
+ *   architecture-beta, architecture (D812; the first word only, D902), junction, service, column, group, align, row, `--`,
  *   in, `:`, `-`, ARROW_DIRECTION, ARROW_GROUP, ARROW_INTO, ACC_DESCR, ACC_TITLE, TITLE, STRING,
  *   ID, NEWLINE, WHITESPACE (skipped), YAML, DIRECTIVE, SINGLE_LINE_COMMENT (hidden), ARCH_ICON,
  *   ARCH_TITLE.
  *
  * Chevrotain facts it reproduces: the first rule in order wins, except that the word keywords
  * have ID as their longer alternative (`architectures`, `services`, `rows` and
- * `architecture-betax` are names, `architecture`, `row` and `in` are keywords) and `--` and `-`
+ * `architecture-betax` are names, `row` and `in` are keywords, and so is `architecture` as the
+ * first word of the text: after it, it is the name v12 lexed, D902) and `--` and `-`
  * have YAML (a `---` block wins over them).
  * ARROW_DIRECTION has none and comes before ID, so a name that starts with a capital `L`, `R`,
  * `T` or `B` splits (`Backend` is `B` then the name `ackend`); so does one that starts with
@@ -55,7 +56,7 @@ import {
 import type { SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
 import { idEnd, isBreak, RuleLexer, SKIP } from '@mermaid-js/shared/parser/rule';
 import type { RuleLexerOptions } from '@mermaid-js/shared/parser/rule';
-import { KEYWORDS, T } from './tokens.ts';
+import { ARCHITECTURE_TRIVIA, KEYWORDS, T } from './tokens.ts';
 
 const ARROW_GROUP = '{group}';
 
@@ -84,6 +85,12 @@ export function lex(src: string, from: number, view: SourceView): TokenStream {
 
 /** One lex. Offsets are into {@link text}; {@link emit} maps them to the source. */
 class ArchitectureLexer extends RuleLexer {
+  /**
+   * Whether anything but line breaks, blanks and trivia was scanned (an unmatched character
+   * counts): only before that is `architecture` the header (D902).
+   */
+  private started = false;
+
   /** The end of the rule that matches at `p` (its kind in {@link kind}), or -1. */
   protected scan(p: number): number {
     const c = this.text.charCodeAt(p);
@@ -97,7 +104,14 @@ class ArchitectureLexer extends RuleLexer {
     if (e < 0) e = this.common(p, c);
     if (e < 0 && c === LPAREN) e = this.icon(p);
     if (e < 0 && c === LBRACKET) e = this.label(p);
+    if (e < 0 || !this.blank()) this.started = true;
     return e;
+  }
+
+  /** Whether the last match is a line break, blanks or trivia: what may come before the header. */
+  private blank(): boolean {
+    const k = this.kind;
+    return k === SKIP || k === Kind.Newline || ARCHITECTURE_TRIVIA[k] === 1;
   }
 
   /** `common`'s rules after TITLE: STRING, ID, NEWLINE, WHITESPACE, DIRECTIVE, comments. */
@@ -127,7 +141,10 @@ class ArchitectureLexer extends RuleLexer {
         : this.match(T.Dash, p + 1);
     }
     if (c === COLON) return this.match(T.Colon, p + 1);
-    return this.keywordOrId(p, KEYWORDS, T.Id);
+    const e = this.keywordOrId(p, KEYWORDS, T.Id);
+    // `architecture` is the header only as the first token; after it, the id v12 lexed (D902).
+    if (e >= 0 && this.kind === T.Architecture && this.started) return this.match(T.Id, e);
+    return e;
   }
 
   /** ARCH_ICON: `\([\w-:]+\)`. */

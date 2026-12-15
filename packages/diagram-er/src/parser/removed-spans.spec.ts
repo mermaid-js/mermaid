@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Kind } from '@mermaid-js/core/parser-kit';
-import { erTokens } from '../index.ts';
+import { erTokens } from '../testing.ts';
 import { lex } from './lexer.ts';
 import { T } from './tokens.ts';
 

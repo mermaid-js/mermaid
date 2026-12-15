@@ -33,8 +33,6 @@ export interface EventModelMetrics {
   /** The lane label's start and baseline (`renderer.ts`: `x 30`, `y lane.y + 30`). */
   readonly laneLabelX: number;
   readonly laneLabelY: number;
-  /** Corner radius of lanes and boxes (`rx 3`). */
-  readonly radius: number;
   /** The arrowhead (v12's marker `0 0, 10 3.5, 0 7`): length along the line, width across. */
   readonly headLength: number;
   readonly headWidth: number;
@@ -95,7 +93,6 @@ export const EVENTMODELING_METRICS: EventModelMetrics = {
   boxTextPadding: 10,
   laneLabelX: 30,
   laneLabelY: 30,
-  radius: 3,
   headLength: 10,
   headWidth: 7,
   selfLoopDepth: 25,
@@ -151,5 +148,8 @@ export function departureBeforeLoop(width: number, k: number, n: number): number
  */
 export const PADDING_HEADROOM = 4;
 
-/** Text is measured at the theme font's normal weight; names add `Style.Bold`, data `Style.Mono`. */
+/**
+ * Text is measured at the theme font's normal weight; a name or lane label in `bold` adds
+ * `Style.Bold` (`weighted` in `layout.ts`), data `Style.Mono`.
+ */
 export const FONT_WEIGHT = 400;

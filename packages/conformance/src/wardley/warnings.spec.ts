@@ -6,7 +6,7 @@ import {
   WARDLEY_OUT_OF_RANGE,
   WARDLEY_PIPELINE_REPLACED,
   WARDLEY_UNKNOWN_TARGET,
-} from '@mermaid-js/diagram-wardley';
+} from '@mermaid-js/diagram-wardley/testing';
 import { MermaidError } from 'mermaid';
 import { wardleyCases, wardleyCorpus } from './corpus.ts';
 import { deterministicApi } from '../render-api.ts';

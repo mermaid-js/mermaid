@@ -41,6 +41,39 @@ export function talaSizeGate(size: TalaSize, mode: GateMode): GateResult {
 }
 
 const NO_PERF = 'no `perf` or DynamoRIO that can count instructions here';
+/** Paths whose changes can affect `layout: tala` instruction counts or how they are measured. */
+export const TALA_AFFECTING_PREFIXES = [
+  'packages/layout-tala/',
+  'packages/core/src/layout/',
+  'packages/bench/',
+] as const;
+/** Detail shown on the report-only D787 speed rows when a PR does not touch TALA-affecting code. */
+export const TALA_SKIP_UNRELATED =
+  'skipped on this PR: no changes under packages/layout-tala, packages/core/src/layout, or packages/bench (runs on TALA PRs and develop pushes)';
+
+export interface TalaInstructionScopeOptions {
+  /** `GITHUB_EVENT_NAME` (`'pull_request'`, `'push'`, etc., or `undefined` locally). */
+  readonly event?: string | undefined;
+  /** Repo-relative changed paths since base, or `undefined` when git could not list them. */
+  readonly changedFiles?: readonly string[] | undefined;
+  /** `BENCH_TALA_INSTRUCTIONS` override (`'1'` or `'true'` forces counting). */
+  readonly forceEnv?: string | undefined;
+}
+
+/**
+ * Whether to run the multi-minute `countTalaInstructions` pass (D787, D856). Runs on non-PR
+ * runs (pushes to develop, merge_group, workflow_dispatch, local), when forced via
+ * `BENCH_TALA_INSTRUCTIONS`, when changed files are unknown, or when a PR touches TALA, core
+ * layout, or bench code.
+ */
+export function shouldCountTalaInstructions(options: TalaInstructionScopeOptions): boolean {
+  if (options.forceEnv === '1' || options.forceEnv === 'true') return true;
+  if (options.event !== 'pull_request') return true;
+  if (options.changedFiles === undefined || options.changedFiles.length === 0) return true;
+  return options.changedFiles.some((file) =>
+    TALA_AFFECTING_PREFIXES.some((prefix) => file.startsWith(prefix))
+  );
+}
 /**
  * Seen on CI's runner (#1480): `perf` runs, but counts the same few instructions (66) for one
  * pass and for twenty, so every difference is 0. The render counts of `pr` show 0 M there too.
@@ -76,14 +109,18 @@ function against(
 }
 
 /** The speed gates: TALA's instruction ratio against `layered`, and the adapter's share. */
-export function talaSpeedGates(counts: TalaInstructions | undefined, mode: GateMode): GateResult[] {
+export function talaSpeedGates(
+  counts: TalaInstructions | undefined,
+  mode: GateMode,
+  skipDetail?: string
+): GateResult[] {
   const ratioTitle = 'layout: tala against layered, instructions on the TALA corpus';
   const shareTitle = "layout: tala, the adapter's in and out passes, share of a layout";
   if (
     counts === undefined ||
     !(counts.layered > 0 && counts.tala > 0 && counts.adapter.whole > 0)
   ) {
-    const detail = counts === undefined ? NO_PERF : NO_COUNTS;
+    const detail = counts === undefined ? (skipDetail ?? NO_PERF) : NO_COUNTS;
     return [
       skipped('tala-speed', ratioTitle, TALA_LIMITS.instructionRatio, detail),
       skipped('tala-adapter', shareTitle, TALA_LIMITS.adapterShare, detail),

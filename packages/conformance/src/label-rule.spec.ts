@@ -31,7 +31,20 @@ import { wellFormed } from './svg-props.ts';
 
 const ROOT = join(REPO_ROOT, 'e2e/diagrams');
 const TWIN = '-compat.mmd';
-const ON = { markdownAlwaysOn: true } as const;
+
+/**
+ * Pairs whose diagram type defaults `markdownAlwaysOn` to `true` (D927, amended by D938):
+ * `label-syntax.mmd` draws markdown by default (no warning) and its `-compat.mmd` twin sets
+ * `markdownAlwaysOn: false` to draw plain labels (one `MARKDOWN_NOT_READ` warning).
+ */
+const DEFAULT_ON: ReadonlySet<string> = new Set([
+  'architecture/nightly-check/label-syntax.mmd',
+  'er-diagram/nightly-check/label-syntax.mmd',
+  'kanban/nightly-check/label-syntax.mmd',
+  'mindmap/nightly-check/label-syntax.mmd',
+  'requirement/nightly-check/label-syntax.mmd',
+  'state-diagram-v2/nightly-check/label-syntax.mmd',
+]);
 
 /**
  * Registered types with no pair, and why. A new type is not listed here, so it fails the
@@ -108,7 +121,7 @@ function withoutSetting(source: string): string {
     const key = /^(\w+):/.exec(line)?.[1];
     if (key) block = key;
     if (key === 'description') continue;
-    if (block === 'config' && /^ {2}markdownAlwaysOn: true$/.test(line)) continue;
+    if (block === 'config' && /^ {2}markdownAlwaysOn: (?:true|false)$/.test(line)) continue;
     out.push(line);
   }
   return out
@@ -143,14 +156,17 @@ const SECTIONS = Object.entries(KEY_TREE)
 /**
  * The config sections whose `markdownAlwaysOn` the resolver honours for `source`'s type: its
  * plugin's section, and the type's own on top (`swimlane` over `flowchart`, D534). Found by
- * asking `prepare()` rather than from a hand list, so a new type is covered by its registry row.
+ * asking `prepare()` to flip the diagram's default (`target = !defaultOn`) rather than from a
+ * hand list, so a new type is covered by its registry row.
  */
-async function sectionsOf(source: string): Promise<string[]> {
+async function sectionsOf(source: string, target: boolean): Promise<string[]> {
   const m = deterministicApi();
   const out: string[] = [];
   for (const section of SECTIONS) {
-    const p = await m.prepare(source, { config: { [section]: ON } as InitializeConfig });
-    if (p.config.markdownAlwaysOn) out.push(section);
+    const p = await m.prepare(source, {
+      config: { [section]: { markdownAlwaysOn: target } } as InitializeConfig,
+    });
+    if (p.config.markdownAlwaysOn === target) out.push(section);
   }
   return out;
 }
@@ -184,8 +200,11 @@ describe('the label rule over every label-syntax pair (#1368)', () => {
 
   for (const pair of PAIRS)
     describe(pair.id, () => {
+      const defaultOn = DEFAULT_ON.has(pair.id);
+      const toggled = !defaultOn;
+
       it('sets markdownAlwaysOn in the twin only', () => {
-        expect(configLines(pair.twin)).toContain('  markdownAlwaysOn: true');
+        expect(configLines(pair.twin)).toContain(`  markdownAlwaysOn: ${String(toggled)}`);
         expect(configLines(pair.source).filter((l) => l.includes('markdownAlwaysOn'))).toEqual([]);
       });
 
@@ -195,30 +214,33 @@ describe('the label rule over every label-syntax pair (#1368)', () => {
         () => expect(withoutSetting(pair.twin)).toBe(withoutSetting(pair.source))
       );
 
-      it('warns once in the default mode, never with the setting; both draw inert SVG', async () => {
-        const plain = await render(pair.source);
+      it('warns once in plain mode, never in markdown mode; both draw inert SVG', async () => {
+        const base = await render(pair.source);
         const twin = await render(pair.twin);
-        const named = NAMES_ONLY.has(plain.diagramType);
-        expect(twin.diagramType).toBe(plain.diagramType);
+        const plain = defaultOn ? twin : base;
+        const markdown = defaultOn ? base : twin;
+        const named = NAMES_ONLY.has(base.diagramType);
+        expect(twin.diagramType).toBe(base.diagramType);
         expect(plain.codes).toEqual(named ? [] : [MARKDOWN_NOT_READ.code]);
-        expect(twin.codes).toEqual([]);
-        for (const { svg } of [plain, twin]) {
+        expect(markdown.codes).toEqual([]);
+        for (const { svg } of [base, twin]) {
           assertInert(svg);
           expect(wellFormed(svg)).toBeUndefined();
         }
-        // The setting reads the plain labels' emphasis pairs, so it draws more runs.
-        if (named) expect(emphasisRuns(twin.svg)).toBe(emphasisRuns(plain.svg));
-        else expect(emphasisRuns(twin.svg)).toBeGreaterThan(emphasisRuns(plain.svg));
+        // Markdown mode reads the plain labels' emphasis pairs, so it draws more runs.
+        if (named) expect(emphasisRuns(markdown.svg)).toBe(emphasisRuns(plain.svg));
+        else expect(emphasisRuns(markdown.svg)).toBeGreaterThan(emphasisRuns(plain.svg));
       });
 
       it('draws the twin with markdownAlwaysOn from initialize(), globally and per section', async () => {
         const { svg } = await render(pair.twin);
-        const sections = await sectionsOf(pair.source);
+        const sections = await sectionsOf(pair.source, toggled);
+        const setting = { markdownAlwaysOn: toggled } as const;
         expect(sections.length, 'no config section honours markdownAlwaysOn').toBeGreaterThan(0);
-        expect((await render(pair.source, ON)).svg, 'globally').toBe(svg);
+        expect((await render(pair.source, setting)).svg, 'globally').toBe(svg);
         for (const section of sections)
           expect(
-            (await render(pair.source, { [section]: ON } as InitializeConfig)).svg,
+            (await render(pair.source, { [section]: setting } as InitializeConfig)).svg,
             section
           ).toBe(svg);
       });

@@ -47,6 +47,9 @@ describe('changesets (R-REL-1, R-REL-2)', () => {
     // newest set, and a pinned `mermaid` never floats onto another beta of its packages.
     for (const dir of [
       'mermaid',
+      'mermaid-base',
+      'mermaid-max',
+      'layout-grid',
       'diagram-flowchart',
       'diagram-class',
       'diagram-er',
@@ -110,9 +113,27 @@ describe('manual release workflow (v13/docs/RELEASING.md §5)', () => {
   });
 
   it('checks, versions, builds and rehearses before it pushes, publishes and tags', () => {
+    expect(r.needs).toEqual(['lint', 'typecheck', 'tests']);
+    const lintRuns = manual.jobs.lint!.steps.map((s) => s.run ?? '').join('\n');
+    expect(lintRuns).toContain('pnpm lint');
+    expect(lintRuns).toContain('check-generated-cli.ts');
+    expect(lintRuns).toContain('pnpm lint:knip');
+    expect(lintRuns).toContain('pnpm check:deps');
+    expect(lintRuns).toContain('pnpm check:licenses');
+    expect(manual.jobs.typecheck!.steps.some((s) => (s.run ?? '').includes('pnpm typecheck'))).toBe(
+      true
+    );
+    expect(manual.jobs.tests!.steps.some((s) => (s.run ?? '').includes('pnpm test --shard='))).toBe(
+      true
+    );
+    expect(Array.isArray(manual.jobs.tests!.strategy?.matrix?.shard)).toBe(true);
+    // Only `release` needs secrets/environment approval, so required reviewers are prompted once.
+    for (const id of ['lint', 'typecheck', 'tests']) {
+      expect(manual.jobs[id]!.environment, id).toBeUndefined();
+    }
+
     const order = [
       /pnpm release:preflight/,
-      /pnpm check/,
       /pnpm changeset version/,
       /pnpm release:sync-version/,
       /pnpm build/,
@@ -123,6 +144,7 @@ describe('manual release workflow (v13/docs/RELEASING.md §5)', () => {
     ].map(at);
     expect(order.every((i) => i >= 0)).toBe(true);
     for (let i = 1; i < order.length; i++) expect(order[i]).toBeGreaterThanOrEqual(order[i - 1]!);
+    expect(r.steps[at(/git push origin HEAD/)]!.env?.HUSKY).toBe('0');
   });
 
   it('sets a git identity before versioning and tagging, and checks the tags reached origin', () => {
@@ -132,6 +154,13 @@ describe('manual release workflow (v13/docs/RELEASING.md §5)', () => {
     const tag = r.steps[at(/pnpm changeset tag/)]!;
     expect(tag.run).toMatch(/git rev-parse -q --verify "refs\/tags\/\$t"/);
     expect(tag.run).toMatch(/git ls-remote --exit-code --tags origin/);
+  });
+
+  it('fails the publish step when release:publish fails, so nothing is tagged (pipefail)', () => {
+    const publish = r.steps[at(/pnpm release:publish/)]!.run!;
+    expect(publish).toMatch(/^set -o pipefail$/m);
+    expect(publish).toMatch(/\| tee "\$RUNNER_TEMP\/publish\.log" \|\| status=\$\?/);
+    expect(publish.trim().split('\n').at(-1)).toBe('exit "$status"');
   });
 
   it('pushes and tags only outside a dry run, and the publish honours it', () => {
@@ -167,13 +196,20 @@ describe('workflow branches (R-REL-1)', () => {
   const argosUpload = (name: string) =>
     wf(name).jobs.visual!.steps.find((s) => (s.run ?? '').includes('argos-upload.sh'));
 
-  it('compares Argos screenshots with the baseline of the v13 branch the run is on (D885)', () => {
-    expect(argosUpload('ci.yml')?.env?.ARGOS_REFERENCE_BRANCH).toBe(
-      "${{ (github.ref_name == 'develop' || github.base_ref == 'develop') && 'develop' || 'mermaid-v13' }}"
-    );
-    expect(argosUpload('visual-nightly.yml')?.env?.ARGOS_REFERENCE_BRANCH).toBe(
-      "${{ github.ref_name == 'develop' && 'develop' || 'mermaid-v13' }}"
-    );
+  it('compares Argos screenshots with the baseline of develop, the v13 branch (D885)', () => {
+    expect(argosUpload('ci.yml')?.env?.ARGOS_REFERENCE_BRANCH).toBe('develop');
+    expect(argosUpload('visual-nightly.yml')?.env?.ARGOS_REFERENCE_BRANCH).toBe('develop');
+  });
+
+  it('runs on develop only, not on the old mermaid-v13 branch (D885)', () => {
+    for (const name of ['ci.yml', 'actionlint.yml']) {
+      expect(wf(name).on.push?.branches).toEqual(['develop']);
+    }
+    for (const name of readdirSync(join(root, '.github/workflows'))) {
+      expect(readFileSync(join(root, '.github/workflows', name), 'utf8')).not.toMatch(
+        /refs\/heads\/mermaid-v13|\[[^\]\n]*\bmermaid-v13\b[^\]\n]*\]/
+      );
+    }
   });
 
   it('runs two fixture tiers on a PR and every tier at night, as two Argos builds (D631)', () => {
@@ -218,7 +254,6 @@ describe('workflow branches (R-REL-1)', () => {
       'typecheck',
       'build',
       'structure',
-      'tests',
       'bench',
       'e2e-platform',
       'e2e-rest',
@@ -229,6 +264,12 @@ describe('workflow branches (R-REL-1)', () => {
       expect(jobs[id]!.if, id).toBe(codeOnly);
       expect(jobs[id]!.needs, id).toBe('changes');
     }
+    expect(jobs['related-tests']!.needs).toBe('changes');
+    expect(jobs['related-tests']!.if).toBe("${{ needs.changes.outputs.tests == 'related' }}");
+    expect(jobs.tests!.needs).toEqual(['changes', 'related-tests']);
+    expect(jobs.tests!.if).toBe(
+      "${{ !failure() && !cancelled() && needs.changes.outputs.scope == 'code' }}"
+    );
     expect(jobs.lint!.if).toBeUndefined();
     // Whenever the Scope job names readers: a docs run, or a related run with docs beside source.
     expect(jobs['docs-tests']!.if).toBe("${{ needs.changes.outputs.readers != '' }}");
@@ -262,8 +303,10 @@ describe('workflow branches (R-REL-1)', () => {
   it('runs only the related unit tests when the Scope job says so, and never none (D637)', () => {
     const jobs = wf('ci.yml').jobs;
     const run = jobs.tests!.steps.find((s) => (s.run ?? '').includes('pnpm test'))!;
-    expect(run.env?.TESTS).toBe('${{ needs.changes.outputs.tests }}');
-    expect(run.env?.TEST_FILES).toBe('${{ needs.changes.outputs.test_files }}');
+    expect(run.env?.TESTS).toBe(
+      "${{ needs.changes.outputs.tests == 'related' && needs.related-tests.outputs.tests || needs.changes.outputs.tests }}"
+    );
+    expect(run.env?.TEST_FILES).toBe('${{ needs.related-tests.outputs.test_files }}');
     // The filtered run needs both the mode and a list; anything else is the full run.
     expect(run.run).toContain('[ "$TESTS" = "related" ] && [ -n "$TEST_FILES" ]');
     expect(run.run).toContain('pnpm test --shard="$SHARD" $REPORT\n');
@@ -301,5 +344,49 @@ describe('workflow branches (R-REL-1)', () => {
       const runs = jobs[id]!.steps.map((s) => s.run ?? '').join('\n');
       expect(runs, id).not.toContain('playwright install');
     }
+  });
+
+  it('posts bench and structural audit comments on fork PRs via workflow_run without checking out PR code', () => {
+    const forkComments = wf('fork-pr-comments.yml') as {
+      on: { workflow_run?: { workflows?: string[]; types?: string[] } };
+      permissions?: Record<string, string>;
+      jobs: Record<string, Job>;
+    };
+    expect(forkComments.on.workflow_run?.workflows).toEqual(['CI']);
+    expect(forkComments.on.workflow_run?.types).toEqual(['completed']);
+    expect(forkComments.permissions).toEqual({});
+
+    const job = forkComments.jobs.comment!;
+    expect(job.if).toContain("github.event.workflow_run.event == 'pull_request'");
+    expect(job.if).toContain(
+      'github.event.workflow_run.head_repository.full_name != github.repository'
+    );
+    expect(job.permissions).toEqual({ actions: 'read', 'pull-requests': 'write' });
+
+    for (const step of job.steps) {
+      expect(step.uses ?? '').not.toContain('actions/checkout');
+      expect(step.run).toBeUndefined();
+      if (step.uses) {
+        expect(step.uses).toMatch(/@[0-9a-f]{40}$/);
+      }
+    }
+
+    const downloads = job.steps.filter((s) =>
+      (s.uses ?? '').startsWith('actions/download-artifact@')
+    );
+    expect(downloads.map((s) => s.with?.name)).toEqual(['bench-report', 'fallow-pr-summary']);
+    for (const step of downloads) {
+      expect(step.with?.['run-id']).toBe('${{ github.event.workflow_run.id }}');
+    }
+
+    const structureUpload = wf('ci.yml').jobs.structure!.steps.find(
+      (s) =>
+        (s.uses ?? '').startsWith('actions/upload-artifact@') &&
+        s.with?.name === 'fallow-pr-summary'
+    );
+    expect(structureUpload?.if).toContain(
+      'github.event.pull_request.head.repo.full_name != github.repository'
+    );
+    expect(structureUpload?.with?.path).toBe('fallow-pr-summary.md');
   });
 });

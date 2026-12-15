@@ -43,10 +43,10 @@ describe('the extension manifest', () => {
     });
   });
 
-  it('activates by manifest as registerExternalDiagrams([icons]) does', async () => {
-    const explicit = await draw((m) => m.registerExternalDiagrams([icons]));
+  it('activates by manifest as registerPlugins([icons]) does', async () => {
+    const explicit = await draw((m) => m.registerPlugins([icons]));
     const byManifest = await draw((m) =>
-      m.registerExternalDiagrams([{ manifest: pkg.mermaid, load: () => import('./index.ts') }])
+      m.registerPlugins([{ manifest: pkg.mermaid, load: () => import('./index.ts') }])
     );
     expect(explicit.warnings).toEqual([]);
     expect(explicit.svg).toContain('d="M0 0H448V512z"');
@@ -83,6 +83,6 @@ describe('the extension manifest', () => {
       expect(await autoload(m, { root: app })).toEqual([])
     );
     expect(discovered.warnings).toEqual([]);
-    expect(discovered.svg).toBe((await draw((m) => m.registerExternalDiagrams([icons]))).svg);
+    expect(discovered.svg).toBe((await draw((m) => m.registerPlugins([icons]))).svg);
   }, 30_000);
 });

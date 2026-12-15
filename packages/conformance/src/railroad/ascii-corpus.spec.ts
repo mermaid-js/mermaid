@@ -6,14 +6,14 @@ import { preprocess, type PreprocessResult } from '@mermaid-js/core/preprocess';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
 import {
   parseRailroad,
-  type RailroadExpressionLayout,
-  type RailroadLayout,
-  type RailroadModel,
-} from '@mermaid-js/diagram-railroad';
-import {
   layoutInCells,
   railroadLayoutViolations,
   railroadSectionOf,
+} from '@mermaid-js/diagram-railroad/testing';
+import type {
+  RailroadExpressionLayout,
+  RailroadLayout,
+  RailroadModel,
 } from '@mermaid-js/diagram-railroad/testing';
 import { createMermaid, MermaidError, type Mermaid, type TextRenderResult } from 'mermaid';
 import { notationOf, railroadGateCorpus } from './corpus.ts';
@@ -77,7 +77,7 @@ const api = (): Mermaid => {
 };
 
 beforeAll(async () => {
-  theme = createTheme(await loadTheme('default'), {});
+  theme = createTheme(await loadTheme('classic'), {});
   const first = api();
   const fresh = api();
   for (const item of await railroadGateCorpus()) {

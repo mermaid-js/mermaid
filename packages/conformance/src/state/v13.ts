@@ -2,8 +2,8 @@
  * The v13 side of state parity: the state plugin's parse and the normaliser from its
  * `StateModel` to the {@link StateSnapshot} that `v12.ts` takes from mermaid v12's `StateDB`.
  */
-import { detectState, parseState } from '@mermaid-js/diagram-state';
-import type { StateModel } from '@mermaid-js/diagram-state';
+import { detectState, parseState } from '@mermaid-js/diagram-state/testing';
+import type { StateModel } from '@mermaid-js/diagram-state/testing';
 import { modelOrThrow } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { STATE_V12_TYPES, stateV12Snapshot, userClasses } from './v12.ts';

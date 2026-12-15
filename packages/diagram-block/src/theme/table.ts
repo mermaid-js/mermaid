@@ -22,6 +22,7 @@ export const theme: DiagramThemeTable = {
     classic: { tokens: { blockCompositeClusterPaint: true } },
     // v12 `look: neo` (the redux and neo themes): the neo rule's leaf paint wins on composites.
     redux: { tokens: { blockCompositeClusterPaint: false } },
+    indigo: { fallback: 'redux' },
     neo: { fallback: 'redux' },
   },
 };

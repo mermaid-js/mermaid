@@ -1,7 +1,7 @@
 // Edge paths from layout routes, trimmed at each end for an end marker (DESIGN §7.1):
 // `routePath`. The one route drawing every graph diagram shares.
 import type { Warning } from '@mermaid-js/core';
-import type { EdgeCurve, EdgeRouting, RoutePoint } from '@mermaid-js/core/layout';
+import type { EdgeCurve, EdgeRouting, LayoutModelEdge, RoutePoint } from '@mermaid-js/core/layout';
 import type { PathData, SvgWriter } from '@mermaid-js/core/svg';
 
 // How far an edge runs straight before a marker at its end, where it has the room.
@@ -328,6 +328,25 @@ export function routePath(
   radius?: number
 ): EdgePath {
   return drawRoute(w, [...route], kind, startTrim, endTrim, radius);
+}
+
+/**
+ * Draws a laid-out edge's path with the engine's curve and corner radius (D878) over a
+ * self-loop's rounded curve (D733) and `e.curve`. Pass `points` to hand over a caller-owned
+ * copy that {@link drawRoute} works in place; otherwise `route.points` is read without editing it.
+ */
+export function drawEdgeRoute(
+  w: SvgWriter,
+  route: Pick<LayoutModelEdge, 'points' | 'curve' | 'radius'>,
+  e: { readonly source: string; readonly target: string; readonly curve: CurveKind },
+  startTrim: number,
+  endTrim: number,
+  points?: RoutePoint[]
+): EdgePath {
+  const kind = route.curve ?? (e.source === e.target ? 'rounded' : e.curve);
+  return points
+    ? drawRoute(w, points, kind, startTrim, endTrim, route.radius)
+    : routePath(w, route.points, kind, startTrim, endTrim, route.radius);
 }
 
 /**

@@ -1,0 +1,21 @@
+---
+description: >-
+  A composite state whose long title spans its frame with transitions entering all four children,
+  so every top place is crossed under state.groupTitlePosition auto; core tries top-left,
+  top-center and top-right only (never the bottom) and keeps the layout with the fewest crossings
+  (D899).
+config:
+  state:
+    groupTitlePosition: auto
+---
+stateDiagram-v2
+  state "A composite with quite a long title indeed" as Box {
+    a
+    b
+    c
+    d
+  }
+  s1 --> a
+  s2 --> b
+  s3 --> c
+  s4 --> d

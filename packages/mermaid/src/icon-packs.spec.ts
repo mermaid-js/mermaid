@@ -49,7 +49,7 @@ function icons(log: string[]): ExtensionPlugin {
 
 async function api(log: string[] = []) {
   const m = createMermaid();
-  await m.registerExternalDiagrams([icons(log)]);
+  await m.registerPlugins([icons(log)]);
   await m.preload({ types: ['flowchart'] });
   return m;
 }
@@ -167,7 +167,7 @@ describe('registerIconPacks (D294)', () => {
   it("does not check a loader's result: the extension reads what it gets", async () => {
     let seen: unknown;
     const m = createMermaid();
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'reads',
         claims: ['icons'],
@@ -219,7 +219,7 @@ describe('registerIconPacks (D294)', () => {
     expect(before.warnings.map((w) => w.code)).toEqual(['ICON_PACKS_UNSUPPORTED']);
     // Packs registered before the extension still count.
     const log: string[] = [];
-    await m.registerExternalDiagrams([icons(log)]);
+    await m.registerPlugins([icons(log)]);
     const after = await m.render('a', WITH);
     expect(after.warnings).toEqual([]);
     expect(log).toEqual(['logos: logos aws']);
@@ -275,7 +275,7 @@ describe('registerIconPacks (D294)', () => {
 
   it('ignores an unregistered pack an extension reports: its icons are unresolved (D291)', async () => {
     const m = createMermaid();
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'odd',
         resources: {
@@ -292,7 +292,7 @@ describe('registerIconPacks (D294)', () => {
   it('gives resource requests and render contexts the packs read-only, with no register', async () => {
     const seen: string[][] = [];
     const m = createMermaid();
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'keys',
         claims: ['icons'],
@@ -313,7 +313,7 @@ describe('registerIconPacks (D294)', () => {
     const seen: string[][] = [];
     const keys = (packs: object | undefined) => void seen.push(Object.keys(packs ?? {}).sort());
     const m = createMermaid();
-    await m.registerExternalDiagrams([
+    await m.registerPlugins([
       {
         id: 'views',
         claims: ['icons'],

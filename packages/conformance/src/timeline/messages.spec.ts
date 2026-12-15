@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { JISON_NAMES, parseTimeline, TimelineTokenKind } from '@mermaid-js/diagram-timeline';
+import {
+  JISON_NAMES,
+  parseTimeline,
+  TimelineTokenKind,
+} from '@mermaid-js/diagram-timeline/testing';
 import { mutator, random } from '../fuzz/mutator.ts';
 import { timelineCases, timelineCorpus } from './corpus.ts';
 

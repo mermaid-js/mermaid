@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { C4TokenKind, detectC4, parseC4 } from '@mermaid-js/diagram-c4';
-import type { C4ParseResult } from '@mermaid-js/diagram-c4';
+import { C4TokenKind, detectC4, parseC4 } from '@mermaid-js/diagram-c4/testing';
+import type { C4ParseResult } from '@mermaid-js/diagram-c4/testing';
 import { c4GateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

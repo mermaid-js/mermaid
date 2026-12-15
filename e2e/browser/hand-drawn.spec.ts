@@ -41,7 +41,7 @@ const CASES: Case[] = OUTLINES.flatMap(([tag, geometry]) =>
 );
 
 const ROOT = join(import.meta.dirname, '..', '..');
-const PLUGIN = JSON.stringify(join(ROOT, 'packages', 'plugin-hand-drawn', 'src', 'index.ts'));
+const PLUGIN = JSON.stringify(join(ROOT, 'packages', 'plugin-hand-drawn', 'src', 'testing.ts'));
 /** Sketches `cases` and returns each result as JSON text. */
 const RUN = `(cases) => cases.map((c) => JSON.stringify(sketch(...c)))`;
 

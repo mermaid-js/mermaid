@@ -66,7 +66,7 @@ export const FLOWCHART_FRAGMENTS: readonly string[] = [
   ...['accTitle: ', 'accDescr: ', 'accDescr { ', 'fill:#f9f', 'stroke-width:2px', 'shape: rect'],
   ...['label: "x"', '%%', '\t', '\r\n', ' \n', '}\n', 'a()', '()', 'foo'],
   // Preprocess: front matter fences, directives, entities.
-  ...['---\n', '%%{', '}%%', '%%{init: {"theme": "dark"}}%%', '%%{init: ', '%%{wrap}%%'],
+  ...['---\n', '%%{', '}%%', '%%{init: {"theme": "classic-dark"}}%%', '%%{init: ', '%%{wrap}%%'],
   ...['#quot;', '#35;', '&amp;', '&#60;', 'ﬂ°', '¶ß', '<br>', '<b>', '="x"'],
   // Shape data and links.
   ...['@{ shape: ', 'icon: "fa:fa-user"', 'img: "https://x/y.png"', '"javascript:alert(1)"'],

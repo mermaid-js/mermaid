@@ -1,10 +1,4 @@
 /**
- * Flowchart diagram plugin. Imports `@mermaid-js/core` only.
+ * `@mermaid-js/diagram-flowchart`: the flowchart diagram plugin.
  */
-export { flowchartConfigDefaults } from './generated/config-defaults.ts';
-export { detectFlowchart, flowchartTokens, FlowTokenKind, parseFlowchart } from './parser/index.ts';
-export type * from './parser/index.ts';
-export { flowchart } from './plugin.ts';
-export { layoutFlowchart, renderFlowchart } from './render/render.ts';
-export type { FlowLayout } from './render/render.ts';
-export type { FlowRenderContext, FlowWarning } from './render/context.ts';
+export { flowchart, flowchart as default } from './plugin.ts';

@@ -10,7 +10,13 @@ import { lex } from './lexer.ts';
 export { JISON_NAMES, T as BlockTokenKind } from './tokens.ts';
 export { MAX_SPACE_CELLS, MAX_SPAN } from './builder.ts';
 export { parseBlock } from './parser.ts';
-export type { BlockParseOptions, BlockParseResult } from './parser.ts';
+export type {
+  BlockAnyParseOptions,
+  BlockLeanParseOptions,
+  BlockLeanParseResult,
+  BlockParseOptions,
+  BlockParseResult,
+} from './parser.ts';
 export { detectBlock } from './detect.ts';
 export type * from './ast.ts';
 

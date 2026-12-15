@@ -24,8 +24,9 @@ function walk(dir: string): string[] {
 
 describe('the ESLint shards', { timeout: 120_000 }, () => {
   const shards = lintShards(ROOT, 5);
+  // `packages/docs/` is ignored in `eslint.config.js` so `lintShards` skips it.
   const packageDirs = readdirSync(join(ROOT, 'packages'), { withFileTypes: true })
-    .filter((e) => e.isDirectory())
+    .filter((e) => e.isDirectory() && e.name !== 'docs')
     .map((e) => `packages/${e.name}`);
 
   it('put every package directory in exactly one shard, and the rest in `rest`, for any count', () => {
@@ -90,6 +91,18 @@ describe('the ESLint shards', { timeout: 120_000 }, () => {
       'packages/*/',
       '.',
     ]);
+  });
+
+  it('picks shard counts that saturate 4-vCPU CI runners and cap wider machines', () => {
+    expect(shardCount(1)).toBe(2);
+    expect(shardCount(2)).toBe(2);
+    expect(shardCount(3)).toBe(3);
+    expect(shardCount(4)).toBe(4);
+    expect(shardCount(8)).toBe(4);
+    expect(shardCount(12)).toBe(4);
+    expect(shardCount(16)).toBe(5);
+    expect(shardCount(18)).toBe(6);
+    expect(shardCount(32)).toBe(6);
   });
 
   it('are what `pnpm lint` runs', () => {

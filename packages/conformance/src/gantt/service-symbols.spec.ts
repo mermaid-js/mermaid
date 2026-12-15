@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseGantt } from '@mermaid-js/diagram-gantt';
+import { parseGantt } from '@mermaid-js/diagram-gantt/testing';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
 import type { Range } from '@mermaid-js/language-service';
 import { symbolsV12 } from '../symbols-capture.ts';

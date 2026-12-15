@@ -13,8 +13,8 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, LexToken, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseRadar, RADAR_MISSING_ENTRY, RADAR_NO_AXES } from '@mermaid-js/diagram-radar';
-import type { RadarStatementNode } from '@mermaid-js/diagram-radar';
+import { parseRadar, RADAR_MISSING_ENTRY, RADAR_NO_AXES } from '@mermaid-js/diagram-radar/testing';
+import type { RadarStatementNode } from '@mermaid-js/diagram-radar/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, parserTokens, radarGrammar } from './radar-grammar.ts';
 

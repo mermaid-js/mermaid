@@ -256,6 +256,43 @@ function filesRoute(root: string, folders: Folders, within: Within): Route {
   };
 }
 
+/** `GET /dev/api/folders`: every directory under the allowed explorer folders, sorted. */
+const SKIP_DIRS = new Set(['node_modules']);
+
+async function collectFolders(dir: string, rel: string, out: string[]): Promise<void> {
+  const listed = await readdir(dir, { withFileTypes: true }).catch(() => []);
+  const dirs = listed
+    .filter((d) => d.isDirectory() && !d.name.startsWith('.') && !SKIP_DIRS.has(d.name))
+    .map((d) => d.name)
+    .sort(byName);
+  for (const name of dirs) {
+    const nextRel = rel ? `${rel}/${name}` : name;
+    out.push(nextRel);
+    await collectFolders(join(dir, name), nextRel, out);
+  }
+}
+
+function foldersRoute(root: string, folders: Folders): Route {
+  return {
+    path: '/dev/api/folders',
+    method: 'GET',
+    handle: async (_req, res) => {
+      const result: string[] = [];
+      if (folders) {
+        for (const top of [...folders()].sort(byName)) {
+          const abs = join(root, top);
+          if (!existsSync(abs)) continue;
+          result.push(top);
+          await collectFolders(abs, top, result);
+        }
+      } else {
+        await collectFolders(root, '', result);
+      }
+      json(res, 200, { root: eventRoot(root), folders: result });
+    },
+  };
+}
+
 /** `GET /dev/api/file`: the text of one `.mmd` file. */
 function fileGetRoute(mmd: MmdTarget): Route {
   return {
@@ -347,6 +384,7 @@ function explorerRoutes(root: string, options: ExplorerOptions = {}): Route[] {
       handle: (_req, res) => forbid(res),
     },
     filesRoute(root, folders, within),
+    foldersRoute(root, folders),
     fileGetRoute(mmd),
     filePostRoute(mmd),
     filePutRoute(mmd),

@@ -55,9 +55,9 @@ Until T5 adds the `mermaid` manifest, your `packages/diagram-<type>` is a **pre-
 
 It stays out of everything that registers or publishes a diagram until the manifest lands: the generated registry, detectors and facets (so the type is still `UNSUPPORTED_DIAGRAM`), gen-config's sections (`configDefaults` waits for T5), the `mermaid` and `bench` dependencies, the language service's peers and the language server's dependencies, the RELEASING rows and mermaid's notices. Do not add the manifest early to get any of this: it gives the type a registry loader before it has a plugin. A `diagram-*` folder with neither a manifest nor a `workspace.yaml` is not counted at all (`tools/workspace/pre-manifest.spec.ts`).
 
-## Moving an in-flight port (do this on your next merge of `mermaid-v13`)
+## Moving an in-flight port (do this on your next merge of `develop`)
 
-1. Merge `mermaid-v13`. For every conflicted file in the table above, and every generated file, take theirs (`git checkout --theirs <file>`).
+1. Merge `develop`. For every conflicted file in the table above, and every generated file, take theirs (`git checkout --theirs <file>`).
 2. Move what you had added in those files to your own files, per the table:
    - package.json diagram dependencies, RELEASING row, knip and eslint list entries: **delete**; `pnpm regen` adds the dependencies and the row from `release:` in your `workspace.yaml`; knip and eslint use globs now.
    - `SECTION_OWNERS` row → `configDefaults: true`; `GRAMMARS` entry → `grammars:`; bench `PACKAGES` row → `languageBundle:`; licence rows → `credits:` and `notices/mermaid.txt`. All in your `workspace.yaml`; create it from a neighbour's.

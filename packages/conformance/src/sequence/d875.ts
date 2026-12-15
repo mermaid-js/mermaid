@@ -6,7 +6,7 @@ import { grammarTokens } from './grammar/sequence-grammar.ts';
 /**
  * D875: sequence takes mermaid-js/mermaid#8830 ahead of the oracle bump. Right after an arrow a
  * `-` or `+` is the activation shortcut (`John-->>-xAlice` sends to `xAlice` and deactivates
- * `John`). The oracle, mermaid 12.4.0 (D873), has no such rule: it reads `-x` there as a cross
+ * `John`). The oracle, mermaid 12.4.1 (D873), has no such rule: it reads `-x` there as a cross
  * arrow and rejects these sources, which v13 accepts.
  *
  * They are the `accept` entries of `divergences/sequence.json` that D875 owns. The gates that
@@ -34,9 +34,9 @@ export const isD875 = (id: string): boolean => D875_ACCEPTS.has(d875Id(id));
 const ARROW = /^(?:BIDIRECTIONAL_)?(?:SOLID|DOTTED|STICK)_[A-Z_]+$/;
 
 /**
- * Whether D875 explains why mermaid\@12 (12.4.0) rejects a generated sentence the grammar
+ * Whether D875 explains why mermaid\@12 (12.4.1) rejects a generated sentence the grammar
  * accepts: an arrow, then the `-` shortcut, then a participant id starting with `x` or `X`,
- * which 12.4.0 lexes as a cross arrow (`-x`) and so rejects. Any other `-` or `+` right after
+ * which 12.4.1 lexes as a cross arrow (`-x`) and so rejects. Any other `-` or `+` right after
  * an arrow lexes the same either way.
  */
 export function d875Sentence(text: string): boolean {

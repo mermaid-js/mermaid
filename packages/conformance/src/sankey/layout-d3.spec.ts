@@ -4,9 +4,10 @@ import {
   layoutSankey,
   parseSankey,
   SANKEY_CYCLE,
-  type SankeyModel,
-} from '@mermaid-js/diagram-sankey';
-import { sankeyTestContext, sankeyTestTheme } from '@mermaid-js/diagram-sankey/testing';
+  sankeyTestContext,
+  sankeyTestTheme,
+} from '@mermaid-js/diagram-sankey/testing';
+import type { SankeyModel } from '@mermaid-js/diagram-sankey/testing';
 import type { CorpusItem } from '../types.ts';
 import { sankeyGateCorpus } from './corpus.ts';
 import { loadD3Sankey, v12Sankey, type D3, type SankeyAlign } from './d3.ts';

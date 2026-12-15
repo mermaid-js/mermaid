@@ -14,7 +14,7 @@ const { theme: diagramTheme }: Pick<DiagramPlugin, 'id' | 'theme'> = diagramPlug
 
 let spec: ThemeSpec;
 beforeAll(async () => {
-  spec = await loadTheme('default');
+  spec = await loadTheme('classic');
 });
 
 // A measurer with round numbers, so expected positions are worked by hand from v12's code:
@@ -154,6 +154,17 @@ describe('pie layout: slices', () => {
         big
       )
     ).toEqual([]);
+  });
+
+  it('draws two tiny equal values as two finite halves (D226)', () => {
+    const tiny = model([
+      ['A', 1e-308],
+      ['B', 1e-308],
+    ]);
+    const l = lay(tiny);
+    expect(l.slices.map((s) => s.endAngle)).toEqual([Math.PI, 2 * Math.PI]);
+    expect(l.slices.map((s) => s.percent.text.lines[0]![0]!.text)).toEqual(['50%', '50%']);
+    expect(pieLayoutViolations(tiny, l)).toEqual([]);
   });
 
   it('draws no slices and no NaN for no sections or a zero sum', () => {

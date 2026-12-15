@@ -215,7 +215,7 @@ Now let's override the default values for the `cScale0` to `cScale2` variables:
 ---
 config:
   logLevel: 'debug'
-  theme: 'default'
+  theme: 'classic'
   themeVariables:
     cScale0: '#ff0000'
     cScaleLabel0: '#ffffff'
@@ -243,19 +243,21 @@ Mermaid supports a bunch of pre-defined themes which you can use to find the rig
 
 The following are the different pre-defined theme options:
 
-- `redux-color` (the default)
+- `default` (the default)
+- `dark`
+- `redux-color`
 - `redux-dark-color`
 - `redux`
 - `redux-dark`
-- `default`
+- `classic`
+- `classic-dark`
 - `neutral`
-- `dark`
 - `forest`
 - `neo`
 - `neo-dark`
 - `base`
 
-**NOTE**: To change theme you can either use the `initialize` call or _directives_. Learn more about [directives](../config/directives.md)
+**NOTE**: Change themes via `mermaid.initialize({ theme })` or YAML frontmatter `config:` — see [Configuration](../config/configuration.md).
 Let's put a few of them to use, and see how our sample diagram looks in different themes:
 
 ### Base Theme

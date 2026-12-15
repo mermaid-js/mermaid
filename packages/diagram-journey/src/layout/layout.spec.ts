@@ -13,7 +13,7 @@ import { journey as diagramPlugin } from '../plugin.ts';
 /** The diagram's own theme table (D331), passed to `createTheme` as the pipeline does. */
 const { theme: diagramTheme }: Pick<DiagramPlugin, 'id' | 'theme'> = diagramPlugin;
 
-const THEMES = ['default', 'redux'] as const;
+const THEMES = ['classic', 'redux'] as const;
 type ThemeName = (typeof THEMES)[number];
 const specs = new Map<ThemeName, ThemeSpec>();
 beforeAll(async () => {
@@ -24,7 +24,7 @@ function lay(
   model: JourneyModel,
   journeyConfig: Record<string, unknown> = {},
   warnings: Warning[] = [],
-  theme: ThemeName = 'default'
+  theme: ThemeName = 'classic'
 ): JourneyLayout {
   return layoutJourney(model, {
     config: { journey: journeyConfig } as ResolvedConfig,
@@ -450,7 +450,9 @@ describe('journey layout: long words stay whole (#649, D558)', () => {
     expect(wide!.width).toBeCloseTo(wide!.label!.width);
     expect(four!.width).toBeCloseTo(five!.width);
     expect(four!.width + 50 + five!.width).toBeCloseTo(wide!.width);
-    expect([four!.x, five!.x + five!.width]).toEqual([wide!.x, wide!.x + wide!.width]);
+    expect(four!.x).toBe(wide!.x);
+    // The right edges are sums of label widths in floating point: equal to within rounding.
+    expect(five!.x + five!.width).toBeCloseTo(wide!.x + wide!.width, 9);
     expect(first!.width).toBeCloseTo(one!.width + long!.width + three!.width + 100);
     expect(last!.x).toBeCloseTo(wide!.x + wide!.width + 50);
     expect(journeyLayoutViolations(model, layout)).toEqual([]);

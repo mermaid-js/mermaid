@@ -989,12 +989,12 @@
     {
       "path": "mermaid/mindmap-themes.input.json",
       "bytes": 7898,
-      "sha256": "2b7d38dd70175d494081e62a90ccbee68e0511e7a61e98a58c08826165d228d3"
+      "sha256": "a6b84995417b91e35cd399a9b71ecf6fc6f26683042b77c3dc9983dfa2d63935"
     },
     {
       "path": "mermaid/mindmap-themes.json",
-      "bytes": 31918,
-      "sha256": "4ff523381e53401f7d753449a102145c72714a3d76e12df1ce72c8847d1a09bb"
+      "bytes": 31917,
+      "sha256": "7e6e98b50855e01e5968d173bb1b3913f7b6b9fd25685c9440215dbb0a53d58c"
     },
     {
       "path": "mermaid/pins-agentflow.input.json",
@@ -1219,12 +1219,12 @@
     {
       "path": "mermaid/themes-default.input.json",
       "bytes": 3230,
-      "sha256": "7e5f665394f0a7fbec91848a00d7ebc6bf5978a3c74f44bb6b3a0c374d2a8d5a"
+      "sha256": "41d44a1f5de5a4c6e155c23cad6fc4c2ab3f5bba4517b42a8044e7f8a2e9643f"
     },
     {
       "path": "mermaid/themes-default.json",
-      "bytes": 4347,
-      "sha256": "5e70464cbee3245133ab79a654181cd1d92575075a0c985106b73cbb006b0b18"
+      "bytes": 4468,
+      "sha256": "d947398e6ff126db9457a76076fb22475651861db7a36574487ba3f2eb845fe6"
     },
     {
       "path": "mermaid/usecase-representative.input.json",

@@ -4,7 +4,7 @@ import {
   ARCHITECTURE_UNKNOWN_PARENT,
   detectArchitecture,
   parseArchitecture,
-} from '../index.ts';
+} from '../testing.ts';
 import { ArchitectureRegistry } from './normalise.ts';
 import { T } from './tokens.ts';
 

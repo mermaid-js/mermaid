@@ -12,8 +12,8 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, LexToken, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseArchitecture } from '@mermaid-js/diagram-architecture';
-import type { ArchitectureStatementNode } from '@mermaid-js/diagram-architecture';
+import { parseArchitecture } from '@mermaid-js/diagram-architecture/testing';
+import type { ArchitectureStatementNode } from '@mermaid-js/diagram-architecture/testing';
 import { diagramStart, preprocess } from '@mermaid-js/core/preprocess';
 import { grammarTokens, parserTokens, architectureGrammar } from './architecture-grammar.ts';
 

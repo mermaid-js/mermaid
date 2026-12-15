@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { V12_XSS_CASES } from '@mermaid-js/core/svg/testing';
-import type { FlowModel } from '@mermaid-js/diagram-flowchart';
+import type { FlowModel } from '@mermaid-js/diagram-flowchart/testing';
 import { createMermaid, MermaidError, type Prepared, type RenderResult } from 'mermaid';
 import { REPO_ROOT, corpusFromDir } from './index.ts';
 import { astIndex, drawnExtents, wellFormed } from './svg-props.ts';
@@ -155,7 +155,7 @@ describe('flowchart render: security and ids', () => {
     const ids = (svg: string): string[] => [...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]!);
     const a = ids((await api().render('mermaid-1', source)).svg);
     const b = ids((await api().render('mermaid-2', source)).svg);
-    expect(a).toEqual(['mermaid-1-title', 'mermaid-1-desc']);
+    expect(a).toEqual(['mermaid-1', 'mermaid-1-title', 'mermaid-1-desc']);
     expect(new Set([...a, ...b]).size).toBe(a.length + b.length);
   });
 });

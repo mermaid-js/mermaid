@@ -27,7 +27,7 @@ async function run(page: Page, source: string, config: Record<string, unknown> =
   await page.evaluate(
     async ([src, cfg]) => {
       window.mermaid.initialize(cfg);
-      await window.mermaid.registerExternalDiagrams([window.mermaidHtmlLabels.htmlLabels]);
+      await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
       const pre = document.createElement('pre');
       pre.className = 'mermaid';
       pre.id = 'd';
@@ -125,7 +125,7 @@ test('a node is laid out around its HTML label', async ({ page }) => {
 test('render() returns an inert string, and bindFunctions(el) mounts it once', async ({ page }) => {
   await open(page);
   const svg = await page.evaluate(async (src) => {
-    await window.mermaid.registerExternalDiagrams([window.mermaidHtmlLabels.htmlLabels]);
+    await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
     const result = await window.mermaid.render('d1', src);
     const el = document.createElement('div');
     el.id = 'd';
@@ -146,7 +146,7 @@ test('render() returns an inert string, and bindFunctions(el) mounts it once', a
 test('mountHtmlLabels(el) mounts a stored svg string', async ({ page }) => {
   await open(page);
   const count = await page.evaluate(async (src) => {
-    await window.mermaid.registerExternalDiagrams([window.mermaidHtmlLabels.htmlLabels]);
+    await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
     const { svg } = await window.mermaid.render('d1', src);
     const el = document.createElement('div');
     el.id = 'd';
@@ -202,6 +202,47 @@ test('what is mounted has been sanitized', async ({ page }) => {
   expect(seen.text).not.toContain('window.pwned=3');
 });
 
+test('ruby, bidi and sectioning elements are mounted, and the label is sized for them', async ({
+  page,
+}) => {
+  await open(page);
+  const ruby = '<ruby>漢字<rp>(</rp><rt>かんじ</rt><rp>)</rp></ruby>';
+  const source = [
+    'flowchart TB',
+    `  A["${ruby}"]`,
+    '  P["漢字"]',
+    '  B["<ruby>東京<rt lang=ja>とうきょう</rt></ruby>"]',
+    '  C["<bdo dir=rtl>abc</bdo> <bdi>x</bdi> long<wbr>word <time datetime=2026-12-14>today</time>"]',
+    '  D["<section><address>Addr</address></section>"]',
+    '  E["<details><summary>more</summary>hidden</details> <button>go</button> <dialog open>d</dialog>"]',
+  ].join('\n');
+  await run(page, source);
+  const [a, plain, b, c, d, e] = await labels(page);
+  expect(a!.html).toBe(ruby);
+  expect(b!.html).toBe('<ruby>東京<rt lang="ja">とうきょう</rt></ruby>');
+  expect(c!.html).toBe(
+    '<bdo dir="rtl">abc</bdo> <bdi>x</bdi> long<wbr>word <time datetime="2026-12-14">today</time>'
+  );
+  expect(d!.html).toBe('<section><address>Addr</address></section>');
+  // What the plugin leaves out of DOMPurify's list is shown as written, as any unknown tag is.
+  expect(e!.html).toBe(
+    '&lt;details&gt;&lt;summary&gt;more&lt;/summary&gt;hidden&lt;/details&gt; ' +
+      '&lt;button&gt;go&lt;/button&gt; &lt;dialog open&gt;d&lt;/dialog&gt;'
+  );
+  // The annotation is drawn above its base, and the label was measured with it.
+  const seen = await page.evaluate(() => {
+    const box = (sel: string) => document.querySelector(`#d ${sel}`)!.getBoundingClientRect();
+    return { rt: box('rt'), ruby: box('ruby'), rp: box('rp').width };
+  });
+  expect(seen.rp).toBe(0);
+  expect(seen.rt.bottom).toBeLessThanOrEqual(seen.ruby.top + seen.ruby.height / 2);
+  expect(a!.height).toBeGreaterThan(plain!.height);
+  for (const label of [a!, b!, c!, d!]) {
+    expect(label.contentWidth!).toBeLessThanOrEqual(label.width);
+    expect(label.contentHeight!).toBeLessThanOrEqual(label.height);
+  }
+});
+
 test('hostile labels run nothing once mounted', async ({ page }) => {
   await open(page);
   // v12's XSS sources as written, and every hostile text (v12's and core's payloads) as a node
@@ -210,7 +251,7 @@ test('hostile labels run nothing once mounted', async ({ page }) => {
   const seen = await page.evaluate(async (all) => {
     const trap = (): void => void (window.pwned = 1);
     Object.assign(window, { alert: trap, xssAttack: trap, msgbox: trap });
-    await window.mermaid.registerExternalDiagrams([window.mermaidHtmlLabels.htmlLabels]);
+    await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
     const root = document.createElement('div');
     root.id = 'd';
     document.body.appendChild(root);
@@ -273,7 +314,7 @@ test('stricter keeps raster data: images, drops external img src, and refuses sv
   const out = await page.evaluate(
     async ([src]) => {
       window.mermaid.initialize({ securityLevel: 'stricter' });
-      await window.mermaid.registerExternalDiagrams([window.mermaidHtmlLabels.htmlLabels]);
+      await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
       const result = await window.mermaid.render('d-img', src);
       const el = document.createElement('div');
       el.id = 'd';
@@ -426,6 +467,38 @@ test('labels with no-store intrinsic <img>, explicit width, and broken <img> siz
   expect(maxWidthOnly.contentHeight!).toBeLessThanOrEqual(maxWidthOnly.height);
 });
 
+test('text before and after a failed image fits its HTML label (#9223)', async ({ page }) => {
+  await page.route('**/test-img/missing.png', (route) => route.fulfill({ status: 404, body: '' }));
+  await open(page);
+  await run(
+    page,
+    [
+      'flowchart TD',
+      "  A[\"<img src='/test-img/missing.png' style='height: auto'> Text after image\"]",
+      '  B["Text before image <img src=\'/test-img/missing.png\'>"]',
+      "  C[\"<img src='/test-img/missing.png' alt='Logo'> With alt text\"]",
+    ].join('\n')
+  );
+
+  // Wait for the mounted images to fail too, so the browser has laid out the icon or alt text.
+  const images = page.locator('#d foreignObject img');
+  await expect(images).toHaveCount(3);
+  await expect
+    .poll(() =>
+      images.evaluateAll((imgs) =>
+        imgs.every(
+          (img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth === 0
+        )
+      )
+    )
+    .toBe(true);
+  const mounted = await labels(page);
+  expect(mounted).toHaveLength(3);
+  for (const label of mounted) {
+    expect(label.contentHeight!).toBeLessThanOrEqual(label.height);
+  }
+});
+
 test('text shaped like an allowed tag that draws nothing warns HTML_LABEL_EMPTIED (#8989)', async ({
   page,
 }) => {
@@ -439,7 +512,7 @@ test('text shaped like an allowed tag that draws nothing warns HTML_LABEL_EMPTIE
   ].join('\n');
   const out = await page.evaluate(
     async ([src]) => {
-      await window.mermaid.registerExternalDiagrams([window.mermaidHtmlLabels.htmlLabels]);
+      await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
       const result = await window.mermaid.render('d-empty', src);
       return result.warnings.filter((w) => w.code === 'HTML_LABEL_EMPTIED').map((w) => w.message);
     },

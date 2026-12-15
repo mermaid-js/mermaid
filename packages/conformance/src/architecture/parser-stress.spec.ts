@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseArchitecture } from '@mermaid-js/diagram-architecture';
+import { parseArchitecture } from '@mermaid-js/diagram-architecture/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

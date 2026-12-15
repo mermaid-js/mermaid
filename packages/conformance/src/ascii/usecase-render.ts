@@ -3,7 +3,7 @@
 // layout that render drew, captured by a `postLayout` hook (D86: `units: 'cell'`), as ER's and
 // kanban's suites do.
 import type { LaidOut } from '@mermaid-js/core';
-import type { UsecaseLayout } from '@mermaid-js/diagram-usecase';
+import type { UsecaseLayout } from '@mermaid-js/diagram-usecase/testing';
 import { createMermaid, type Mermaid, type TextRenderResult } from 'mermaid';
 import type { AsciiOptions } from './render.ts';
 
@@ -21,7 +21,7 @@ async function instance(): Promise<Mermaid> {
   if (!mermaid) {
     mermaid = createMermaid();
     mermaid.initialize({ deterministic: true });
-    await mermaid.registerExternalDiagrams([
+    await mermaid.registerPlugins([
       { id: 'conformance-capture', postLayout: (laidOut) => (captured = laidOut) },
     ]);
   }

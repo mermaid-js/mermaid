@@ -115,7 +115,7 @@ describe('the redux family (D151)', () => {
     expect((await literal('redux-dark')).palette('borderColorArray')).toEqual([]);
   });
 
-  it.each(['default', 'dark', 'forest', 'neutral', 'base', 'neo', 'neo-dark'] as const)(
+  it.each(['classic', 'classic-dark', 'forest', 'neutral', 'base', 'neo', 'neo-dark'] as const)(
     '%s carries no per-subgraph palette, and twelve cScale slots (D258)',
     async (name) => {
       const t = await literal(name);
@@ -181,7 +181,12 @@ describe('palette overrides through themeVariables (D152)', () => {
   it('derives cScaleInv and cScaleLabel from the cScale the author gives (D258)', async () => {
     const t = await literal('neutral', { cScale: ['#000000', '#ffffff'] });
     expect(t.palette('cScale')).toEqual(['#000000', '#ffffff']);
-    // Past the author's list, an entry derives from the theme's own slot (#555555).
+    // Past the author's list, value('cScale<n>') and derived entries read the theme's own slot (#555555).
+    expect([t.value('cScale0'), t.value('cScale1'), t.value('cScale2')]).toEqual([
+      '#000000',
+      '#ffffff',
+      '#555555',
+    ]);
     expect(t.palette('cScaleInv').slice(0, 3)).toEqual(['#ffffff', '#000000', '#aaaaaa']);
     // v12 theme-neutral: labels 0 and 2 are cScale1.
     expect(t.palette('cScaleLabel')[0]).toBe('#ffffff');
@@ -192,14 +197,16 @@ describe('palette overrides through themeVariables (D152)', () => {
     expect((await literal('base', { primaryColor: '#ff0000' })).palette('cScale')[0]).toBe(
       '#800000'
     );
-    expect((await literal('default', { primaryColor: '#ff0000' })).palette('cScale')[0]).toBe(
+    expect((await literal('classic', { primaryColor: '#ff0000' })).palette('cScale')[0]).toBe(
       '#8686ff'
     );
   });
 
   it("switches to the darkMode palettes on the author's darkMode only (D258)", async () => {
-    expect((await literal('dark')).palette('cScaleLabel')[1]).toBe('#d3d3d3');
-    expect((await literal('dark', { darkMode: true })).palette('cScaleLabel')[1]).toBe('#000000');
+    expect((await literal('classic-dark')).palette('cScaleLabel')[1]).toBe('#d3d3d3');
+    expect((await literal('classic-dark', { darkMode: true })).palette('cScaleLabel')[1]).toBe(
+      '#000000'
+    );
   });
 
   it('drops an unsafe palette with THEME_VARIABLE_DROPPED and keeps the theme value', async () => {
@@ -258,5 +265,74 @@ describe('palette overrides through themeVariables (D152)', () => {
       'themeVariables.gitBranchLabel1',
     ]);
     expect(new Set(warnings.map((w) => w.code))).toEqual(new Set(['THEME_VARIABLE_DROPPED']));
+  });
+});
+
+describe('default and dark, the indigo family (D909)', () => {
+  const NAMES = [
+    'background',
+    'mainBkg',
+    'nodeBorder',
+    'primaryBorderColor',
+    'textColor',
+    'primaryTextColor',
+    'lineColor',
+  ];
+
+  it('default is redux-color with an indigo box and navy ink', async () => {
+    const t = await literal('default');
+    expect(NAMES.map(t.value)).toEqual([
+      '#ffffff',
+      '#f0f1fe',
+      '#6a6fdc',
+      '#6a6fdc',
+      '#1f2240',
+      '#1f2240',
+      '#1f2240',
+    ]);
+    expect(t.palette('borderColorArray')).toEqual(BORDER_400);
+    expect(t.palette('bkgColorArray')).toEqual(BKG_50);
+    expect(t.palette('cScale')).toEqual(C_SCALE_300);
+  });
+
+  it('dark is redux-dark-color on a navy page, with an empty fill palette', async () => {
+    const t = await literal('dark');
+    expect(NAMES.map(t.value)).toEqual([
+      '#13141f',
+      '#23254a',
+      '#8a8ff5',
+      '#8a8ff5',
+      '#e8e9f7',
+      '#e8e9f7',
+      '#e8e9f7',
+    ]);
+    expect(t.palette('borderColorArray')).toEqual(BORDER_400);
+    expect(t.palette('bkgColorArray')).toEqual([]);
+    expect(t.palette('cScale')).toEqual(C_SCALE_300);
+  });
+
+  it.each([
+    ['default', 'redux-color'],
+    ['dark', 'redux-dark-color'],
+  ] as const)('%s keeps the tokens and geometry of %s but for the diamond', async (name, from) => {
+    const [a, b] = [await loadTheme(name), await loadTheme(from)];
+    expect(a.family).toBe('indigo');
+    expect(a.tokens).toEqual({ ...b.tokens, diamondRadius: 4 });
+    // Every palette but the chart series: an indigo of its own, then the twelve item colours.
+    expect({ ...a.palettes, plotColorArray: undefined }).toEqual({
+      ...b.palettes,
+      plotColorArray: undefined,
+    });
+    const plot = (await literal(name)).palette('plotColorArray');
+    expect(plot).toHaveLength(13);
+    expect(plot.slice(1).sort()).toEqual([...BORDER_400].sort());
+    expect(BORDER_400).not.toContain(plot[0]);
+  });
+
+  it('keeps the box under a primaryColor override, and takes the author’s own values', async () => {
+    const kept = await literal('default', { primaryColor: '#ffcc00' });
+    expect(kept.value('mainBkg')).toBe('#f0f1fe');
+    const own = await literal('default', { mainBkg: '#ffcc00', nodeBorder: '#123456' });
+    expect([own.value('mainBkg'), own.value('nodeBorder')]).toEqual(['#ffcc00', '#123456']);
   });
 });

@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { json } from '@mermaid-js/diagram-json';
 import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The JSON diagram is a first-party type (spec #1519, #1521, D793): `json` and `json-beta` go
 // to `@mermaid-js/diagram-json` through the generated registry. v12 has no such type, so its
@@ -55,8 +55,10 @@ describe('JSON diagrams through the public API (#1521)', () => {
     assertInert(result.svg);
   });
 
-  it('colours the values by type under the default theme (D795)', async () => {
+  it('colours the values by type under redux-color (D795)', async () => {
+    // Pinned: the default theme (D909) has type colours of its own, pinned in the package.
     const m = createMermaid();
+    m.initialize({ theme: 'redux-color' });
     const { svg } = await m.render('j2', TEXT, { config: { output: { cssVariables: false } } });
     expect(svg).toMatch(/<text class="json-key" fill="#4b48c9"/);
     expect(svg).toMatch(/<text class="json-value json-string" fill="#28253d"/);
@@ -66,7 +68,8 @@ describe('JSON diagrams through the public API (#1521)', () => {
   });
 
   it('renders through mermaid/slim with the plugin passed in, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [json] });
+    const slim = createSlim();
+    await slim.registerPlugins([json]);
     expect((await slim.render('j3', TEXT)).svg).toBe(
       (await createMermaid().render('j3', TEXT)).svg
     );
@@ -88,15 +91,17 @@ describe('JSON diagrams through the public API (#1521)', () => {
       '  json  \n{}',
       'json',
       '---\ntitle: T\n---\njson\n{}',
-      '%%{init: {"theme": "dark"}}%%\njson\n{}',
+      '%%{init: {"theme": "classic-dark"}}%%\njson\n{}',
       '%% a comment\njson-beta\n{}',
       'json %% a comment\n{}',
       '---\ntitle: T\n---\n%%{init: {}}%%\n\n  json-beta\n[1]',
     ]) {
       expect(m.detectType(text), text).toBe('json');
     }
-    expect(DETECTORS.slice(-2).map((d) => d.type)).toEqual(['json', 'yaml']);
-    expect(DETECTORS.at(-2)?.pattern.source).toBe('^\\s*json(?:-beta)?(?![\\w-])');
+    expect(DETECTORS.slice(-3).map((d) => d.type)).toEqual(['json', 'yaml', 'zenuml']);
+    expect(DETECTORS.find((d) => d.type === 'json')?.pattern.source).toBe(
+      '^\\s*json(?:-beta)?(?![\\w-])'
+    );
   });
 
   it('does not detect a JSON document with no header (D793)', () => {

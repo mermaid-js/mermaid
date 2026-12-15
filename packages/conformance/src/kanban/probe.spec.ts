@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectKanban, parseKanban } from '@mermaid-js/diagram-kanban';
-import type { KanbanParseResult } from '@mermaid-js/diagram-kanban';
+import { detectKanban, parseKanban } from '@mermaid-js/diagram-kanban/testing';
+import type { KanbanParseResult } from '@mermaid-js/diagram-kanban/testing';
 import { kanbanGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

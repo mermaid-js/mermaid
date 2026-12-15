@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flowchartTokens, FlowTokenKind } from '@mermaid-js/diagram-flowchart';
-import { JISON_NAMES } from '@mermaid-js/diagram-flowchart/testing';
+import { flowchartTokens, FlowTokenKind, JISON_NAMES } from '@mermaid-js/diagram-flowchart/testing';
 import { v12TokenText } from '../v12-entities.ts';
 import { capturedJisonLexer } from '../capture/lexers.ts';
 import type { JisonToken } from '../capture/lexers.ts';

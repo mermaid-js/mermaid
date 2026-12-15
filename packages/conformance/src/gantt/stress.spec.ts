@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ganttTokens, parseGantt } from '@mermaid-js/diagram-gantt';
+import { ganttTokens, parseGantt } from '@mermaid-js/diagram-gantt/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

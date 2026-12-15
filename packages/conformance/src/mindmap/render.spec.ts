@@ -2,8 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { assertInert } from '@mermaid-js/core/svg';
 import { THEME_NAMES } from '@mermaid-js/core/theme';
-import { mindmapIconName } from '@mermaid-js/diagram-mindmap';
-import { renderMindmapForTest, type RenderedMindmap } from '@mermaid-js/diagram-mindmap/testing';
+import { mindmapIconName, renderMindmapForTest } from '@mermaid-js/diagram-mindmap/testing';
+import type { RenderedMindmap } from '@mermaid-js/diagram-mindmap/testing';
 import { astIndex, extents, wellFormed } from '../svg-props.ts';
 import { parseSvg, type SvgView } from '../svg-tree.ts';
 import type { CorpusItem } from '../types.ts';
@@ -80,8 +80,8 @@ describe('mindmap render properties over the parsed corpus', () => {
   it('renders the corpus in every theme, with every shape and icon references', () => {
     // 85 fixtures, #328's 4 icon baselines, the corpus cleanup's 14, #649's long word and
     // #781's 2 label-mode baselines, #783's icon text, #836's emphasis beside a code span and
-    // #837's attribute quotes, and #1391's label syntax pair.
-    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(112);
+    // #837's attribute quotes, #1391's label syntax pair, and D909's dark theme baseline.
+    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(113);
     expect(cases.length).toBeGreaterThan(100 * THEMES.length);
     const shapes = new Set(cases.flatMap((c) => c.r.layout.mindmap.nodes.map((n) => n.shape)));
     expect([...shapes].sort()).toEqual(

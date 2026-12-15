@@ -21,7 +21,7 @@ import {
   type LayoutGraph,
   type LayoutModel,
 } from '@mermaid-js/core/layout';
-import { grid } from '@mermaid-js/core/layout/grid';
+import gridLayouts from '@mermaid-js/layout-grid';
 import { createMermaid } from 'mermaid';
 import { REPO_ROOT, corpusFromDir } from '../index.ts';
 
@@ -65,6 +65,7 @@ describe('grid over the grid fixtures, through the public render (seam 1)', () =
     const items = await fixtures();
     expect(items).toHaveLength(36);
     const m = createMermaid();
+    m.registerLayoutLoaders(gridLayouts);
     m.initialize({ deterministic: true });
     for (const item of items) {
       const r = await m.render('grid-0', item.source);
@@ -78,6 +79,7 @@ describe('grid over the grid fixtures, through the public render (seam 1)', () =
 
   it('draws each fixture with renderSync once prepare() has loaded the engine', async () => {
     const m = createMermaid();
+    m.registerLayoutLoaders(gridLayouts);
     m.initialize({ deterministic: true });
     for (const item of await fixtures()) {
       await m.prepare(item.source);
@@ -88,7 +90,9 @@ describe('grid over the grid fixtures, through the public render (seam 1)', () =
 
   it('draws text output with layered and one ASCII_DROPPED for the layout', async () => {
     const [item] = await fixtures();
-    const r = await createMermaid().render('grid-0', item!.source, { format: 'ascii' });
+    const m = createMermaid();
+    m.registerLayoutLoaders(gridLayouts);
+    const r = await m.render('grid-0', item!.source, { format: 'ascii' });
     expect(r.warnings.map((w) => [w.code, w.feature])).toEqual([['ASCII_DROPPED', 'layout']]);
     expect(r.warnings[0]!.message).toContain('"grid"');
   });
@@ -97,18 +101,19 @@ describe('grid over the grid fixtures, through the public render (seam 1)', () =
 describe('grid over the captured grid fixture graphs (seam 2)', () => {
   it('lays every captured graph out validly, around every box, and the same twice', async () => {
     const seen: [LayoutGraph, LayoutContext | undefined][] = [];
+    const grid = await gridLayouts[0]!.loader();
     const m = createMermaid();
     m.initialize({ deterministic: true });
-    m.registerLayoutLoaders([
-      {
-        name: 'grid',
+    m.registerLayoutLoaders(
+      gridLayouts.map((entry) => ({
+        ...entry,
         loader: () =>
           Promise.resolve((graph: LayoutGraph, ctx?: LayoutContext) => {
             seen.push([structuredClone(graph), ctx]);
             return grid(graph, ctx);
           }),
-      },
-    ]);
+      }))
+    );
     let checked = 0;
     for (const item of await fixtures()) {
       seen.length = 0;

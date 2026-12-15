@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePie } from '@mermaid-js/diagram-pie';
+import { parsePie } from '@mermaid-js/diagram-pie/testing';
 import type { Range } from '@mermaid-js/core/parser-kit';
 import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
 import type { DocumentSnapshot } from '@mermaid-js/language-service';

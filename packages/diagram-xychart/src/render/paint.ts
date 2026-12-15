@@ -29,6 +29,12 @@ export interface Paints {
   readonly yAxis: AxisPaints;
   /** Plot `index`'s colour: a bar's fill and stroke, a line's stroke and its point labels (D384). */
   readonly plot: (index: number) => Paint;
+  /**
+   * A bar's and a bar swatch's outline, where the theme gives bars one (`xyChartBarStrokeWidth`
+   * above 0): its colour `xyChartBarStrokeColor` and its width. Absent, a bar is stroked in its
+   * own colour at width 0, as v12 draws it.
+   */
+  readonly barStroke?: { readonly stroke: Paint; readonly 'stroke-width': number };
 }
 
 type AxisNames = Readonly<Record<keyof AxisPaints, string>>;
@@ -80,7 +86,18 @@ export function paints(theme: Theme, layout: XyChartLayout): Paints {
     layout.plots.some(
       (p) => p.kind === 'bar' && p.dataLabels.some((t) => isDataLabelOutside(t, p) === outside)
     );
+  const barStrokeWidth = layout.plots.some((p) => p.kind === 'bar')
+    ? theme.number('xyChartBarStrokeWidth')
+    : 0;
   return {
+    ...(barStrokeWidth > 0
+      ? {
+          barStroke: {
+            stroke: theme.color('xyChartBarStrokeColor'),
+            'stroke-width': barStrokeWidth,
+          },
+        }
+      : {}),
     background: theme.color('xyChartBackgroundColor'),
     title: layout.title ? theme.color('xyChartTitleColor') : CURRENT_COLOR,
     dataLabel: labelled(false) ? theme.color('xyChartDataLabelColor') : CURRENT_COLOR,

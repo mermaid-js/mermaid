@@ -95,7 +95,7 @@ describe('symbols()', () => {
 
   it('is empty without a facet, and frozen', async () => {
     expect((await open('')).symbols()).toEqual([]);
-    expect((await open('zenuml\n  A.method()\n')).symbols()).toEqual([]);
+    expect((await open('notADiagram\n  A.method()\n')).symbols()).toEqual([]);
     const doc = await open('flowchart LR\n  subgraph S\n    B\n  end\n');
     const [s] = doc.symbols();
     expect(Object.isFrozen(doc.symbols())).toBe(true);

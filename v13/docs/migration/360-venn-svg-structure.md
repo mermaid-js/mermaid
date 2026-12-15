@@ -23,18 +23,18 @@ order are kept: `text.venn-title`, then a group translated by the title height h
 
 Each set `i` takes the `i mod n`th of the `venn1`…`venn8` slots that are set, else
 `primaryColor`, as in v12, and an author's `venn<k>` wins in every theme. With a palette
-(`borderColorArray`, which `redux-color` and `redux-dark-color` carry, or an author's in any
-theme), an unset slot `k` takes the palette's entry `k − 1`, as those two themes filled theirs in
-v12. `redux`, `redux-dark`, `neo` and `neo-dark` set no slot, so every circle is `primaryColor`,
+(`borderColorArray`, which `default`, `dark`, `redux-color` and `redux-dark-color` carry, or an
+author's in any theme), an unset slot `k` takes the palette's entry `k − 1`, as the two redux
+colour themes filled theirs in v12. `redux`, `redux-dark`, `neo` and `neo-dark` set no slot, so every circle is `primaryColor`,
 as in v12. The title is `vennTitleTextColor` (v12's `titleColor || tertiaryTextColor`), overlap
 labels and text nodes `vennSetTextColor`. What changed
 (`packages/conformance/src/venn/theme.spec.ts` lists each one):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
-| `base`, `forest` | `venn3` darkened `tertiaryColor` by 30 | By 40, as `default`: one classic light formula, so the third set is 10 % darker than in v12. Set `venn3` to draw v12's | D415 |
-| `neutral` | The eight slots were its `cScale` greys (`#555`, `#F4F4F4`, …), which no override of a base colour moved | `default`'s formula on neutral's colours, so the slots follow an author's `primaryColor`, `secondaryColor` or `tertiaryColor`. Set `venn1`…`venn8` to draw v12's | D415 |
-| `default` | `venn3` `#b5ff20`, from the unrounded `tertiaryColor` | `#b9ff20`, from the hex | D333(a) |
+| `base`, `forest` | `venn3` darkened `tertiaryColor` by 30 | By 40, as `classic`: one classic light formula, so the third set is 10 % darker than in v12. Set `venn3` to draw v12's | D415 |
+| `neutral` | The eight slots were its `cScale` greys (`#555`, `#F4F4F4`, …), which no override of a base colour moved | `classic`'s formula on neutral's colours, so the slots follow an author's `primaryColor`, `secondaryColor` or `tertiaryColor`. Set `venn1`…`venn8` to draw v12's | D415 |
+| `classic` | `venn3` `#b5ff20`, from the unrounded `tertiaryColor` | `#b9ff20`, from the hex | D333(a) |
 | Every theme | A set label was the circle colour lightened or darkened by 30 in the browser | The same colour, computed when the diagram is drawn: a host's `--mermaid-venn<k>` override, or the dark half of `theme: 'auto'`, does not move it | Labels are a literal colour |
 
 Hand-drawn (`@mermaid-js/plugin-hand-drawn`): v12 sketched each circle at roughness 0.7 with a

@@ -18,5 +18,5 @@ v12 drew with (D411): two- and three-set circles equal v12's. What changes (spec
 | A `text` or `style` naming an undeclared set or overlap was stored and silently not drawn | The same, with one `VENN_UNKNOWN_TARGET` warning | D417 |
 | A repeated `set` or `union` was kept as a second subset | The same drawing (the last size wins, each copy takes a slot), with one `VENN_DUPLICATE` warning | D417 |
 | A `venn` config value of the wrong type (`width: "wide"`, `padding: -4`) reached venn.js as it was | A number, or a numeric string, in the key's schema range; anything else lays out with the default, with no warning. A padding that leaves no room lays out at 0 | D417 |
-| `venn.theme` (default `redux-color`) chose venn's theme when no other layer set one | The same: honoured with v12's default, and a `theme` from `initialize()` or the diagram text wins over it, as in v12 | P2 |
+| `venn.theme` (default `redux-color`) chose venn's theme when no other layer set one | Honoured, with the default `default`, as every diagram's (D909); a `theme` from `initialize()` or the diagram text wins over it, as in v12 | P2, D909 |
 | `format: 'ascii'`: no text output | Throws `UnsupportedFormatError` | D320 |

@@ -1,6 +1,6 @@
 import { performance } from 'node:perf_hooks';
 import { describe, expect, it } from 'vitest';
-import { lexClass } from '@mermaid-js/diagram-class';
+import { lexClass } from '@mermaid-js/diagram-class/testing';
 
 /**
  * Class lexer stress cases (R-PARSE-7, pitfalls.md 5): one per free-text state and per scan

@@ -5,7 +5,11 @@
  * parser cases of `corpus/xychart-cases.json` (the spec's quirks, line-separator and CR cases),
  * and the lexer gate's set, which adds generated variants of every source ({@link XYCHART_VARIANTS}).
  */
-import { parseXyChart, xyChartTokens, XyChartTokenKind as T } from '@mermaid-js/diagram-xychart';
+import {
+  parseXyChart,
+  xyChartTokens,
+  XyChartTokenKind as T,
+} from '@mermaid-js/diagram-xychart/testing';
 import { corpusJson, fixturesAndSpecs } from '../corpus.ts';
 import {
   body,

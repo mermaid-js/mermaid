@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseRequirement } from '@mermaid-js/diagram-requirement';
-import type { RequirementParseResult } from '@mermaid-js/diagram-requirement';
+import { parseRequirement } from '@mermaid-js/diagram-requirement/testing';
+import type { RequirementParseResult } from '@mermaid-js/diagram-requirement/testing';
 import { requirementCases, requirementCorpus, trailingBlanks } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

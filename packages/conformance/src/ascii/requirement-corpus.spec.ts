@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { cellWidth, repairRoutes, routeCollisions } from '@mermaid-js/core/ascii';
 import type { LayoutModel } from '@mermaid-js/core/layout';
-import { parseRequirement } from '@mermaid-js/diagram-requirement';
+import { parseRequirement } from '@mermaid-js/diagram-requirement/testing';
 import { createMermaid, MermaidError } from 'mermaid';
 import { requirementCases, requirementCorpus } from '../requirement/corpus.ts';
 import {

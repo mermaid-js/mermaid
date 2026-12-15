@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import { flowchart } from '@mermaid-js/diagram-flowchart';
 import { ascii } from '@mermaid-js/diagram-flowchart/ascii';
-import { createMermaid, MermaidError } from 'mermaid/slim';
+import mermaid, { createMermaid, MermaidError } from 'mermaid/slim';
 
 const FLOW = 'flowchart LR\n  A[Start] --> B(End)';
-const mermaid = createMermaid({ diagrams: [{ ...flowchart, ascii }] });
+await mermaid.registerPlugins([{ ...flowchart, ascii }]);
 
 const { svg } = await mermaid.render('a', FLOW);
 assert.match(svg, /^<svg[\s>]/);
@@ -16,9 +16,9 @@ await assert.rejects(
   createMermaid().render('c', FLOW),
   (e) => e instanceof MermaidError && e.code === 'UNSUPPORTED_DIAGRAM'
 );
-assert.equal(
-  createMermaid({ diagrams: [flowchart] }).supportsFormat('flowchart-v2', 'ascii'),
-  false
-);
+
+const svgOnly = createMermaid();
+await svgOnly.registerPlugins([flowchart]);
+assert.equal(svgOnly.supportsFormat('flowchart-v2', 'ascii'), false);
 
 console.log(`slim ok on node ${process.version}`);

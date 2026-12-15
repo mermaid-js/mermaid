@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectTimeline } from '@mermaid-js/diagram-timeline';
+import { detectTimeline } from '@mermaid-js/diagram-timeline/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
 import { timelineGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';

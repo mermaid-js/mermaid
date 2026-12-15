@@ -28,7 +28,7 @@ describe('detectYaml (#1627)', () => {
       '  yaml  \na: 1',
       'yaml',
       '---\ntitle: T\n---\nyaml\na: 1',
-      '%%{init: {"theme": "dark"}}%%\nyaml\na: 1',
+      '%%{init: {"theme": "classic-dark"}}%%\nyaml\na: 1',
       '%% comment\nyaml-beta\na: 1',
       'yaml %% comment\na: 1',
       'ya%%{init: {}}%%ml\na: 1',
@@ -798,5 +798,28 @@ describe('YAML anchors and aliases in parseYamlDiagram (#1632, D870)', () => {
         { key: 'a', value: { type: 'alias', name: 'first', target: 'a', path: 'a', ast: 'a@2' } },
       ],
     });
+  });
+
+  it('keeps non-breaking spaces as text after anchors and in keys (#8986)', () => {
+    const src = ['yaml', 'a: &x \u00a01', 'b: *x', '\u00a0c: \u00a0', ''].join('\n');
+    const { model, diagnostics } = parseYamlDiagram(src);
+    expect(diagnostics).toEqual([]);
+    expect(model.root).toMatchObject({
+      type: 'object',
+      members: [
+        { key: 'a', value: { type: 'string', value: '\u00a01' } },
+        { key: 'b', value: { type: 'alias', name: 'x', target: 'a' } },
+        { key: '\u00a0c', value: { type: 'string', value: '\u00a0' } },
+      ],
+    });
+
+    const scalarAnchor = parseYamlDiagram('yaml\n&x \u00a0\n');
+    expect(scalarAnchor.diagnostics).toEqual([]);
+    expect(scalarAnchor.model.root).toMatchObject({ type: 'string', value: '\u00a0' });
+
+    const invalidBlockAnchor = parseYamlDiagram('yaml\n&x \u00a0\na: 1\n');
+    expect(invalidBlockAnchor.diagnostics.map((d) => d.message)).toContain(
+      'Invalid YAML: bad indentation of a mapping entry.'
+    );
   });
 });

@@ -12,8 +12,8 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, LexToken, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseCynefin } from '@mermaid-js/diagram-cynefin';
-import type { CynefinStatementNode } from '@mermaid-js/diagram-cynefin';
+import { parseCynefin } from '@mermaid-js/diagram-cynefin/testing';
+import type { CynefinStatementNode } from '@mermaid-js/diagram-cynefin/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { cynefinGrammar, grammarTokens, parserTokens } from './cynefin-grammar.ts';
 

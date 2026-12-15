@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ciScope,
+  isCiDocsPath,
   isFixture,
   isSnapshot,
   NAMES_THE_CORPUS,
@@ -44,6 +45,24 @@ describe('ciScope', () => {
     });
     expect(result).toMatchObject({ scope: 'docs', readers: [] });
     expect(result.reason).toContain('2 files changed');
+  });
+
+  it('keeps .cspell/*.txt word lists in docs scope (lint always runs cspell), not cspell config', () => {
+    expect(isCiDocsPath('.cspell/libraries.txt')).toBe(true);
+    expect(isCiDocsPath('.cspell/cspell.config.yaml')).toBe(false);
+    expect(isCiDocsPath('.cspell/sub/extra.txt')).toBe(false);
+    const docsWithDict = ciScope({
+      event: 'pull_request',
+      files: ['docs/community/integrations.md', '.cspell/libraries.txt'],
+      readers: [],
+    });
+    expect(docsWithDict).toMatchObject({ scope: 'docs', tests: 'none', readers: [] });
+    const configChange = ciScope({
+      event: 'pull_request',
+      files: ['docs/community/integrations.md', '.cspell/cspell.config.yaml'],
+      readers: [],
+    });
+    expect(configChange).toMatchObject({ scope: 'code', tests: 'all' });
   });
 
   it('names the code that reads a changed docs file, specs or not, sorted', () => {
@@ -90,10 +109,16 @@ describe('which unit tests run (D637)', () => {
     expect(on('pull_request', source)).toMatchObject({ scope: 'code', tests: 'related' });
   });
 
-  it('stays related with docs and changesets beside the source, and names their readers', () => {
+  it('stays related with docs, cspell word lists and changesets beside the source, and names their readers', () => {
     const result = ciScope({
       event: 'pull_request',
-      files: [...source, '.changeset/quiet-cats.md', 'v13/docs/MIGRATION.md', 'README.md'],
+      files: [
+        ...source,
+        '.changeset/quiet-cats.md',
+        '.cspell/libraries.txt',
+        'v13/docs/MIGRATION.md',
+        'README.md',
+      ],
       readers: ['tools/release/src/changesets.ts', 'tools/gen-config/src/migration.spec.ts'],
     });
     expect(result).toMatchObject({ scope: 'code', tests: 'related' });

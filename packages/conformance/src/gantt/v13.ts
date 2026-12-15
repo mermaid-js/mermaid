@@ -4,8 +4,8 @@
  * (D274); the oracle's acceptance runs `getTasks()`, so this adapter also runs `schedule()` at
  * the same instant and rejects what it rejects (T3, #379), as the render would.
  */
-import { detectGantt, parseGantt, schedule } from '@mermaid-js/diagram-gantt';
-import type { GanttModel } from '@mermaid-js/diagram-gantt';
+import { detectGantt, parseGantt, schedule } from '@mermaid-js/diagram-gantt/testing';
+import type { GanttModel } from '@mermaid-js/diagram-gantt/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { GANTT_PARITY_NOW } from './oracle-env.ts';

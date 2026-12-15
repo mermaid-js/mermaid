@@ -90,6 +90,15 @@ const FENCE_CORPUS: string[] = [
   '%% a comment\n---\ntitle: after a comment line\n---\ngraph TD\n',
   '%%{init: {"theme": "forest"}}%%\n---\ntitle: after a directive line\n---\ngraph TD\n',
   'graph TD\n%% a comment\n---\ntitle: not at the start\n---\n',
+  // A fence directly after the opener (D894, mermaid-js/mermaid-v13#1686).
+  '---\n---\nconfig:\n  theme: forest\n---\ngraph TD\n',
+  '---\r\n---\r\nconfig:\r\n  theme: forest\r\n---\r\ngraph TD\r\n',
+  '--- \n---  \ntitle: trailing spaces on all three\n---  \ngraph TD\n',
+  '  ---\n  ---\n  title: indented\n  ---\ngraph TD\n',
+  '---\n---\ntitle: a\n---\ngraph TD\n---\nmore\n',
+  '---\n---\n---\ngraph TD\n',
+  '---\n---\ngraph TD\n  A-->B\n---\n',
+  '---\n---\ngraph TD\n',
 ];
 
 interface Divergence {
@@ -137,6 +146,11 @@ const FENCE_DIVERGENCES: Divergence[] = [
     decision:
       'As above, with a directive line above the fence (#1204). The directive still applies, and wins over the front matter for a key set in both, as in v12 (D704, D705).',
   },
+  {
+    input: '---\n---\ngraph TD\n',
+    decision:
+      'v12\'s regex needs a line break between the two fences, so with no later fence nothing matches and v12 fails with "Diagrams beginning with --- are not valid". v13 reads an empty block and goes on with the diagram (D894, `railroad-cases/header-empty-front-matter`). With a later fence both read the block to that fence. Accept-only change.',
+  },
 ];
 
 describe('front-matter fence: v12 regex vs v13 line scanner', () => {
@@ -173,14 +187,16 @@ describe('YAML and directive divergences (decided)', () => {
 
   it('keeps the other directives when one has invalid JSON; v12 dropped them all', () => {
     expect(
-      preprocess('%%{init: {bad}}%%\n%%{init: {"theme": "dark"}}%%').directives.map((d) => d.args)
-    ).toEqual([undefined, { theme: 'dark' }]);
+      preprocess('%%{init: {bad}}%%\n%%{init: {"theme": "classic-dark"}}%%').directives.map(
+        (d) => d.args
+      )
+    ).toEqual([undefined, { theme: 'classic-dark' }]);
   });
 
   // Not a divergence any more (D884): the text left after the directives is v12's, which ran
   // `directiveRegex` after `cleanupText` had turned every line break into `\n`.
   it.each([
-    '%%{init: {"theme": "dark"}\ngraph TD\nA-->B',
+    '%%{init: {"theme": "classic-dark"}\ngraph TD\nA-->B',
     'graph TD\n  A --> B\n  %%{init\n  C --> D\n  E --> F\n',
     'graph TD\n  A --> B\n  %%{init: x\n  C --> D\n',
     'graph TD\n  A --> B\n  %%{init\n  [x] --> D\n  E --> F\n',

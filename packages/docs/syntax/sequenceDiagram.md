@@ -21,11 +21,10 @@ A note on nodes, the word "end" could potentially break the diagram, due to the 
 If unavoidable, one must use parentheses(), quotation marks "", or brackets {},[], to enclose the word "end". i.e : (end), [end], {end}.
 ```
 
-## Default theme and look (v12.0.0+)
+## Default theme (v12.0.0+)
 
-Sequence diagrams use the `redux-color` theme and the `neo` look by default. Not every diagram type
-does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the list and
-for the order in which Mermaid decides.
+Sequence diagrams draw in the `default` theme, as every diagram type
+does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
 
 The same diagram, drawn both ways:
 
@@ -51,14 +50,13 @@ sequenceDiagram
 
 ### The previous appearance
 
-Both are only defaults, so anything you set yourself wins. Naming the previous theme and look
+Both are only defaults, so anything you set yourself wins. Naming the previous theme
 in a diagram's front matter draws it the way Mermaid did before:
 
 ```mermaid-example
 ---
 config:
-  theme: default
-  look: classic
+  theme: classic
 ---
 sequenceDiagram
   autonumber
@@ -77,8 +75,8 @@ sequenceDiagram
   Note over Customer,Bank: One order, one transaction
 ```
 
-Passing the same two keys to `mermaid.initialize()` does it for every diagram on the page,
-and scoping them to one diagram type — `mermaid.initialize({ sequence: { theme: 'default', look: 'classic' } })` —
+Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
+and scoping it to one diagram type — `mermaid.initialize({ sequence: { theme: 'classic' } })` —
 does it for that type alone.
 
 ## Syntax

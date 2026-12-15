@@ -14,3 +14,48 @@ export {
 export type { EventModelingToken, EventModelingView } from './parser/index.ts';
 export { eventModelLayoutViolations } from './layout/invariants.ts';
 export { eventModelTestContext, eventModelTestTheme } from './test-context.ts';
+export { renderEventModel } from './render/index.ts';
+export type { EventModelRenderContext } from './render/index.ts';
+export {
+  EVENTMODELING_CONFIG_INVALID,
+  EVENTMODELING_DUPLICATE_FRAME,
+  EVENTMODELING_INVALID_SOURCE,
+  EVENTMODELING_UNKNOWN_DATA,
+  EVENTMODELING_UNKNOWN_FRAME,
+  EVENTMODELING_UNKNOWN_SOURCE,
+} from './codes.ts';
+export { detectEventModeling, parseEventModel } from './parser/index.ts';
+export type * from './parser/ast.ts';
+export type { EventModelParseOptions, EventModelParseResult } from './parser/index.ts';
+export type {
+  EventModel,
+  EventModelData,
+  EventModelDataBlock,
+  EventModelEntity,
+  EventModelFrame,
+  EventModelGwt,
+  EventModelGwtStep,
+  EventModelKind,
+  EventModelNote,
+} from './model.ts';
+export { eventModelStructure } from './structure.ts';
+export type {
+  EventModelBand,
+  EventModelBox,
+  EventModelLane,
+  EventModelRelation,
+  EventModelStructure,
+} from './structure.ts';
+export { EVENTMODELING_METRICS, layoutEventModel } from './layout/index.ts';
+export type {
+  EventModelBoxLayout,
+  EventModelLaneLayout,
+  EventModelLayout,
+  EventModelLayoutContext,
+  EventModelMetrics,
+  EventModelRelationLayout,
+  EventModelRoute,
+  PlacedLabel,
+  Point,
+  Rect,
+} from './layout/index.ts';

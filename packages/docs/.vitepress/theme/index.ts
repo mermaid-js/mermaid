@@ -2,12 +2,13 @@
 import DefaultTheme from 'vitepress/theme';
 import Contributors from '../components/Contributors.vue';
 import EditorSelectionModal from '../components/EditorSelectionModal.vue';
+import HomeFooter from '../components/HomeFooter.vue';
 import HomePage from '../components/HomePage.vue';
 import TopBar from '../components/TopBar.vue';
 import './custom.css';
 import Mermaid from './Mermaid.vue';
-import OssHomeHeroNameClipApplier from './OssHomeHeroNameClipApplier.js';
 import { getRedirect } from './redirect.js';
+import SidebarTools from './SidebarTools.vue';
 import Tooltip from './Tooltip.vue';
 // @ts-ignore Type not available
 import 'uno.css';
@@ -21,22 +22,20 @@ export default {
   ...DefaultTheme,
   Layout() {
     return h(Theme.Layout, null, {
-      'home-features-after': () => h(HomePage),
-      'home-hero-before': () => h(TopBar),
-      'home-hero-after': () => h(OssHomeHeroNameClipApplier),
+      'home-features-after': () => [h('main', [h(HomePage)]), h(HomeFooter)],
+      'sidebar-nav-before': () => h(SidebarTools),
       'doc-before': () => h(TopBar),
       'layout-bottom': () => h(Tooltip),
       'layout-top': () => h(EditorSelectionModal),
     });
   },
   enhanceApp({ app, router, siteData }: EnhanceAppContext) {
-    if (typeof window !== 'undefined') {
-      void initPlausible();
-    }
-
     // register global components
     app.component('Mermaid', Mermaid);
     app.component('Contributors', Contributors);
+
+    if (typeof window === 'undefined') return;
+    void initPlausible();
 
     router.onBeforeRouteChange = (to) => {
       try {

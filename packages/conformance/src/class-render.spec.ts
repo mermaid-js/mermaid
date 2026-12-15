@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import type { ClassModel } from '@mermaid-js/diagram-class';
+import type { ClassModel } from '@mermaid-js/diagram-class/testing';
 import { createMermaid, MermaidError, type Prepared, type RenderResult } from 'mermaid';
 import { REPO_ROOT, corpusFromDir } from './index.ts';
 import { astIndex, extents, wellFormed } from './svg-props.ts';
@@ -103,7 +103,7 @@ describe('class render properties over the corpus', () => {
       const ids = c.result.tree
         .find((n, t) => t.getAttr(n, 'id') !== undefined)
         .map((n) => c.result.tree.getAttr(n, 'id'));
-      const allowed = ['mermaid-0-title', 'mermaid-0-desc', 'mermaid-0-gradient'];
+      const allowed = ['mermaid-0', 'mermaid-0-title', 'mermaid-0-desc', 'mermaid-0-gradient'];
       for (const id of ids) expect(allowed, c.id).toContain(id);
     }
   });

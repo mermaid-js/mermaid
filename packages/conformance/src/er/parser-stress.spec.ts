@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseEr } from '@mermaid-js/diagram-er';
+import { parseEr } from '@mermaid-js/diagram-er/testing';
 
 /**
  * Linear parsing (R-PARSE-7, pitfall 11): statement shapes that repeat a name, a list or a

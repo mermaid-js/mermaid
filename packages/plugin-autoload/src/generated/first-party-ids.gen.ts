@@ -35,4 +35,5 @@ export const FIRST_PARTY_IDS: readonly string[] = [
   'cynefin',
   'usecase',
   'json',
+  'zenuml',
 ];

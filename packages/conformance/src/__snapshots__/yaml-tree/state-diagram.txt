@@ -9,6 +9,7 @@ e2e/diagrams/state-diagram/nightly-check/a-state-with-a-note-neo-look-redux-them
 e2e/diagrams/state-diagram/nightly-check/dark-theme.mmd 1 4eb57e3c09cc194f
 e2e/diagrams/state-diagram/nightly-check/default-theme.mmd 1 fc01238fad6d6334
 e2e/diagrams/state-diagram/nightly-check/forest-theme.mmd 1 e01639952dd44ffa
+e2e/diagrams/state-diagram/nightly-check/group-title-position-auto.mmd 1 ef090c5be5a7a770
 e2e/diagrams/state-diagram/nightly-check/neutral-theme.mmd 1 6433545660cdf3e6
 e2e/diagrams/state-diagram/nightly-check/should-group-all-state-elements-under-a-single-root-g-wrapper.mmd 1 86b3b0013d92c866
 e2e/diagrams/state-diagram/nightly-check/should-handle-multiline-notes-with-different-line-breaks.mmd 1 c391cf03ed53a959
@@ -16,7 +17,7 @@ e2e/diagrams/state-diagram/nightly-check/should-handle-multiple-arrows-from-one-
 e2e/diagrams/state-diagram/nightly-check/should-render-a-long-descriptions-instead-of-id-when-available.mmd 1 42e6eac78329da04
 e2e/diagrams/state-diagram/nightly-check/should-render-a-long-descriptions-with-additional-descriptions.mmd 1 81228788fc512065
 e2e/diagrams/state-diagram/nightly-check/should-render-a-note-with-multiple-lines-in-it.mmd 1 f1ef1b8755fb61bd
-e2e/diagrams/state-diagram/nightly-check/should-render-a-simple-state-diagram.mmd 1 882c05520176174a
+e2e/diagrams/state-diagram/nightly-check/should-render-a-simple-state-diagram.mmd 1 a1da4f777c0d2635
 e2e/diagrams/state-diagram/nightly-check/should-render-a-simple-state-diagrams-2.mmd 1 aa98d6958d990449
 e2e/diagrams/state-diagram/nightly-check/should-render-a-simple-state-diagrams.mmd 1 30397677022d708a
 e2e/diagrams/state-diagram/nightly-check/should-render-a-single-state-with-short-descriptions.mmd 1 c910f4189c132828

@@ -20,7 +20,7 @@ afterEach(() => {
 async function mermaid(config?: Parameters<ReturnType<typeof createMermaid>['initialize']>[0]) {
   const m = createMermaid();
   m.initialize({ securityLevel: 'loose', ...config });
-  await m.registerExternalDiagrams([interactions]);
+  await m.registerPlugins([interactions]);
   return m;
 }
 

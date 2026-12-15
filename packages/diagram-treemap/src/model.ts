@@ -64,11 +64,13 @@ export interface TreemapModel extends TextModelFields {
   readonly titleAstId?: AstId;
 }
 
+const EMPTY_STYLES: readonly string[] = [];
+
 /**
  * The styles v12 wrote on a node of class `name` (its `cssCompiledStyles`): the class's
  * styles, or none when no `classDef` defines it.
  */
 export function classStyles(model: TreemapModel, name: string | undefined): readonly string[] {
-  if (name === undefined) return [];
-  return model.classes.find((c) => c.name === name)?.styles ?? [];
+  if (name === undefined || model.classes.length === 0) return EMPTY_STYLES;
+  return model.classes.find((c) => c.name === name)?.styles ?? EMPTY_STYLES;
 }

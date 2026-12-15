@@ -10,12 +10,15 @@ import { loadTheme, THEME_NAMES } from '@mermaid-js/core/theme';
 import { sourceTheme } from '../../source-theme.ts';
 import type { InitializeConfig } from '../mermaid.ts';
 
-export type ViewerTab = 'diagram' | 'code' | 'profile' | 'compare';
-/** In tab-strip order (v12's). */
-export const VIEWER_TABS: readonly ViewerTab[] = ['diagram', 'code', 'profile', 'compare'];
+export type ViewerTab = 'diagram' | 'editor' | 'profile' | 'compare';
+/** In tab-strip order. */
+export const VIEWER_TABS: readonly ViewerTab[] = ['diagram', 'editor', 'profile', 'compare'];
 
 export const isViewerTab = (v: unknown): v is ViewerTab =>
   typeof v === 'string' && (VIEWER_TABS as readonly string[]).includes(v);
+
+export type HtmlLabelsSetting = 'on' | 'off';
+export const HTML_LABELS_OPTIONS: readonly HtmlLabelsSetting[] = ['on', 'off'];
 
 /**
  * The selectors' values. `undefined` is "not set": the key is left out of the config, so the
@@ -24,6 +27,8 @@ export const isViewerTab = (v: unknown): v is ViewerTab =>
 export interface RenderSettings {
   readonly theme?: string;
   readonly layout?: string;
+  readonly htmlLabels?: HtmlLabelsSetting;
+  readonly imageLabels?: HtmlLabelsSetting;
 }
 
 /** The `<select>` value for "not set". */
@@ -31,6 +36,49 @@ export const UNSET = 'unset';
 
 export function readUrlParam(name: string): string | null {
   return new URL(window.location.href).searchParams.get(name);
+}
+
+/** Whether the URL selects temporary (unsaved) diagram mode (`?temp=1` without `?file=`). */
+export function isTempUrl(params = new URL(window.location.href).searchParams): boolean {
+  const file = params.get('file') ?? '';
+  const raw = params.get('temp');
+  return !file && (raw === '1' || raw === 'true');
+}
+
+export interface ExplorerUrlState {
+  readonly dir: string;
+  readonly file: string;
+  readonly temp: boolean;
+  readonly clearTab?: boolean;
+}
+
+/** Builds the next explorer URL, updating `path`/`file`/`temp` while preserving other params. */
+export function buildExplorerUrl(href: string, state: ExplorerUrlState): URL {
+  const url = new URL(href);
+  url.searchParams.delete('path');
+  url.searchParams.delete('file');
+  url.searchParams.delete('temp');
+  if (state.clearTab) url.searchParams.delete('tab');
+  if (state.dir) url.searchParams.set('path', state.dir);
+  if (state.file) url.searchParams.set('file', state.file);
+  else if (state.temp) url.searchParams.set('temp', '1');
+  return url;
+}
+
+/** Whether `e` is an unmodified Cmd/Ctrl+S save shortcut. */
+export const isSaveKey = (
+  e: Pick<KeyboardEvent, 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'key'>
+): boolean => (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's';
+
+/** Reads a persisted `sl-split-panel` percentage, falling back to `fallback`. */
+export function readSplit(key: string, fallback: number): number {
+  const stored = Number(readStorage(key));
+  return stored > 0 && stored < 100 ? stored : fallback;
+}
+
+/** Persists a `sl-split-panel` percentage rounded to one decimal place. */
+export function saveSplit(key: string, position: number): void {
+  writeStorage(key, String(Math.round(position * 10) / 10));
 }
 
 /** Sets (or, for `null`/`undefined`/'', removes) params in place: `history.replaceState`. */
@@ -61,7 +109,12 @@ export function writeStorage(key: string, value: string | undefined): void {
   }
 }
 
-const KEY = { theme: 'devExplorer.viewer.theme', layout: 'devExplorer.viewer.layout' } as const;
+const KEY = {
+  theme: 'devExplorer.viewer.theme',
+  layout: 'devExplorer.viewer.layout',
+  htmlLabels: 'devExplorer.viewer.htmlLabels',
+  imageLabels: 'devExplorer.viewer.imageLabels',
+} as const;
 
 /**
  * The settings from the URL, else localStorage, keeping only values this build offers (a
@@ -75,14 +128,26 @@ export function loadSettings(
     [readUrlParam(name), readStorage(KEY[name])].find(
       (v): v is string => v !== null && allowed.includes(v)
     );
-  return { theme: pick('theme', themes), layout: pick('layout', layouts) };
+  return {
+    theme: pick('theme', themes),
+    layout: pick('layout', layouts),
+    htmlLabels: pick('htmlLabels', HTML_LABELS_OPTIONS) as HtmlLabelsSetting | undefined,
+    imageLabels: pick('imageLabels', HTML_LABELS_OPTIONS) as HtmlLabelsSetting | undefined,
+  };
 }
 
 /** Saves to both the URL and localStorage. */
 export function saveSettings(settings: RenderSettings): void {
   writeStorage(KEY.theme, settings.theme);
   writeStorage(KEY.layout, settings.layout);
-  setUrlParams({ theme: settings.theme, layout: settings.layout });
+  writeStorage(KEY.htmlLabels, settings.htmlLabels);
+  writeStorage(KEY.imageLabels, settings.imageLabels);
+  setUrlParams({
+    theme: settings.theme,
+    layout: settings.layout,
+    htmlLabels: settings.htmlLabels,
+    imageLabels: settings.imageLabels,
+  });
 }
 
 /**
@@ -98,11 +163,14 @@ export const LOCAL_LIMITS = {
 
 /** The integrator config a render uses: the lifted limits, and only the keys that are set. */
 export function renderConfig(settings: RenderSettings): InitializeConfig {
-  return {
+  const base: InitializeConfig = {
     limits: LOCAL_LIMITS,
     ...(settings.theme ? { theme: settings.theme as InitializeConfig['theme'] } : {}),
     ...(settings.layout ? { layout: settings.layout } : {}),
+    ...(settings.imageLabels !== undefined ? { imageLabels: settings.imageLabels === 'on' } : {}),
   };
+  if (settings.htmlLabels === undefined) return base;
+  return { ...base, html: { labels: settings.htmlLabels === 'on' } } as InitializeConfig;
 }
 
 /** The shipped themes whose spec is dark (`dark: true`), read as the gallery reads it. */

@@ -1,7 +1,7 @@
 // cspell:words nonterminal betax
 import { describe, expect, it } from 'vitest';
-import { detectRailroad, parseRailroad, RULE_SYMBOL } from '../index.ts';
-import type { RailroadNode } from '../index.ts';
+import { detectRailroad, parseRailroad, RULE_SYMBOL } from '../testing.ts';
+import type { RailroadNode } from '../testing.ts';
 
 /** The ids of a definition tree, depth first. */
 function ids(n: RailroadNode): string[] {

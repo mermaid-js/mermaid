@@ -66,7 +66,7 @@ export interface AttrTypes {
   preserveAspectRatio: 'none' | 'xMidYMid meet' | 'xMinYMin meet';
   class: string;
   id: string;
-  role: 'img' | 'graphics-document' | 'presentation';
+  role: 'img' | 'graphics-document' | 'math' | 'presentation';
   'aria-roledescription': string;
   'aria-labelledby': string;
   'aria-describedby': string;

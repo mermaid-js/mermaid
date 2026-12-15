@@ -27,11 +27,11 @@ describe('label modes per diagram type (#763, D564)', () => {
     ]);
   });
 
-  it('mindmap: an unquoted backtick label over two lines keeps its backticks and asterisks', async () => {
+  it('mindmap: by default (D927), unquoted backticks render as inline code and quoted markdown strings as markdown', async () => {
     const texts = await render('mindmap/baseline/text/backtick-label-on-two-lines.mmd');
     expect(texts).toEqual([
-      '`**Start** with / a second line`',
-      '`The dog in **the** hog`',
+      '`<b>Start</b> with / a second line`',
+      '<code>The dog in **the** hog</code>',
       'The dog in <b>the</b> hog',
     ]);
   });
@@ -56,7 +56,7 @@ describe('label modes per diagram type (#763, D564)', () => {
     ]);
   });
 
-  it('requirement: markdown only in a markdown string, tags in every label (#1368)', async () => {
+  it('requirement: by default (D927), every label is read as markdown (bullets, inline code, tags)', async () => {
     const texts = await render('requirement/baseline/text/backticks-and-emphasis.mmd');
     expect(texts).toEqual([
       '<<Requirement>>',
@@ -68,7 +68,7 @@ describe('label modes per diagram type (#763, D564)', () => {
       'ID: 2',
       'Text: - not a <i>bullet</i>',
       '<<Element>>',
-      '<b>`code` element</b>',
+      '<b><code>code</code></b><b> element</b>',
       'Type: sim',
     ]);
   });
@@ -103,8 +103,12 @@ describe('label modes per diagram type (#763, D564)', () => {
     ]);
   });
 
-  it('class with markdownAlwaysOn: plain markdown of every label kind is read (#1389)', async () => {
-    const texts = await render('class-diagram/nightly-check/label-syntax-compat.mmd');
+  it('class with markdownAlwaysOn: plain markdown of every label kind is read, with no warning (#1389, D938)', async () => {
+    const { svg, warnings } = await corpusLabels(readFileSync).svgOf(
+      'class-diagram/nightly-check/label-syntax-compat.mmd'
+    );
+    expect(warnings).toEqual([]);
+    const texts = drawnRuns(svg);
     for (const kind of ['relation', 'note', 'namespace', '+member'])
       expect(texts).toContain(`${kind} <b>bold</b> <i>ital</i>`);
     expect(texts).toContain('+method <b>bold</b> <i>ital</i>()');
@@ -113,7 +117,7 @@ describe('label modes per diagram type (#763, D564)', () => {
     expect(texts.filter((t) => t.includes('**') && !t.includes('<code>'))).toEqual([]);
   });
 
-  it('class: plain markdown drawn as written, markdown strings read, \\n breaks (#1389)', async () => {
+  it('class: plain markdown drawn as written, markdown strings read, \\n breaks (#1389, D938)', async () => {
     const { svg, warnings } = await corpusLabels(readFileSync).svgOf(
       'class-diagram/nightly-check/label-syntax.mmd'
     );
@@ -154,16 +158,17 @@ describe('label modes per diagram type (#763, D564)', () => {
       expect(r.text).not.toContain(text);
   });
 
-  it('requirement: text output draws what the SVG draws (#1368)', async () => {
+  it('requirement: text output draws what the SVG draws (#1368, D927)', async () => {
     const r = await textOf('requirement/baseline/text/backticks-and-emphasis.mmd');
     for (const text of [
       ' bold ',
       'strong name',
       'Text: - not a bullet',
       'Type: sim',
-      '`code` element',
+      'code element',
     ])
       expect(r.text).toContain(text);
     expect(r.text).not.toContain('`**bold**`');
+    expect(r.text).not.toContain('`code`');
   });
 });

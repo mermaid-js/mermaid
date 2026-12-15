@@ -1,6 +1,6 @@
 {
   "name": "mermaid",
-  "version": "13.0.0-alpha.4",
+  "version": "13.0.0-beta.6",
   "description": "Markdown-ish syntax for generating flowcharts and other diagrams.",
   "type": "module",
   "license": "MIT",
@@ -10,11 +10,13 @@
     "directory": "packages/mermaid"
   },
   "sideEffects": [
-    "./src/index.ts",
-    "./dist/index.js",
+    "./dist/mermaid.esm.mjs",
     "./dist/mermaid.esm.min.mjs",
+    "./dist/mermaid.js",
     "./dist/mermaid.min.js"
   ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "mermaid-source": "./src/index.ts",
@@ -25,6 +27,27 @@
       "mermaid-source": "./src/slim.ts",
       "types": "./dist/slim.d.ts",
       "default": "./dist/slim.js"
+    },
+    "./fonts/*.json": {
+      "mermaid-source": "./src/generated/fonts/*.json",
+      "types": "./dist/fonts/font-table.d.ts",
+      "default": "./dist/fonts/*.json"
+    },
+    "./dist/mermaid.js": "./dist/mermaid.js",
+    "./dist/mermaid.min.js": "./dist/mermaid.min.js",
+    "./dist/mermaid.esm.mjs": "./dist/mermaid.esm.mjs",
+    "./dist/mermaid.esm.min.mjs": "./dist/mermaid.esm.min.mjs",
+    "./dist/mermaid.core.mjs": "./dist/mermaid.core.mjs",
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "slim": [
+        "./dist/slim.d.ts"
+      ],
+      "fonts/*.json": [
+        "./dist/fonts/font-table.d.ts"
+      ]
     }
   },
   "unpkg": "./dist/mermaid.min.js",
@@ -40,11 +63,12 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && tsx scripts/cdn-build.ts",
+    "build": "tsc -p tsconfig.build.json && tsx scripts/cdn-build.ts && tsx scripts/font-tables-build.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@mermaid-js/core": "workspace:*",
+    "@mermaid-js/mermaid-base": "workspace:*",
     "@mermaid-js/diagram-agentflow": "workspace:*",
     "@mermaid-js/diagram-architecture": "workspace:*",
     "@mermaid-js/diagram-block": "workspace:*",
@@ -78,6 +102,7 @@
     "@mermaid-js/diagram-venn": "workspace:*",
     "@mermaid-js/diagram-wardley": "workspace:*",
     "@mermaid-js/diagram-xychart": "workspace:*",
+    "@mermaid-js/diagram-zenuml": "workspace:*",
     "@mermaid-js/shared": "workspace:*"
   },
   "devDependencies": {

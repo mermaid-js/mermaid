@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseClass } from '@mermaid-js/diagram-class';
-import type { ClassStatementNode } from '@mermaid-js/diagram-class';
+import { parseClass } from '@mermaid-js/diagram-class/testing';
+import type { ClassStatementNode } from '@mermaid-js/diagram-class/testing';
 import { classLanguage } from '@mermaid-js/diagram-class/language';
 import type { Range, SymbolOccurrence } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';

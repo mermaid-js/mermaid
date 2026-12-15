@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseWardley } from '@mermaid-js/diagram-wardley';
+import { parseWardley } from '@mermaid-js/diagram-wardley/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

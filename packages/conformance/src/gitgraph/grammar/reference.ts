@@ -12,7 +12,7 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, LexToken, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseGitGraph } from '@mermaid-js/diagram-gitgraph';
+import { parseGitGraph } from '@mermaid-js/diagram-gitgraph/testing';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { gitGraphGrammar, grammarTokens, parserTokens } from './gitgraph-grammar.ts';
 

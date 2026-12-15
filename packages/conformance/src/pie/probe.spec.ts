@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectPie, parsePie } from '@mermaid-js/diagram-pie';
-import type { PieParseResult } from '@mermaid-js/diagram-pie';
+import { detectPie, parsePie } from '@mermaid-js/diagram-pie/testing';
+import type { PieParseResult } from '@mermaid-js/diagram-pie/testing';
 import { pieGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

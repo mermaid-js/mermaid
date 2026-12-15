@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { PAYLOADS, V12_XSS_CASES } from '@mermaid-js/core/svg/testing';
 import { createMermaid } from 'mermaid';
-import { callbackArgs, interactions } from './index.ts';
+import { interactions } from './index.ts';
+import { callbackArgs } from './testing.ts';
 import { mounted as mountedDom } from './testing/fake-dom.ts';
 
 const CLICK = 'flowchart LR\n  A[Start] --> B(End)\n  click A callback\n';
@@ -32,7 +33,7 @@ describe('interactions plugin (R-PLUG-9, R-SVG-5, D47)', () => {
   it('with the plugin, bindFunctions runs the callback named on window with the node id', async () => {
     const m = createMermaid();
     m.initialize({ securityLevel: 'loose' });
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     const result = await m.render('d', CLICK);
     expect(result.warnings.map((w) => w.code)).not.toContain('CALLBACK_IGNORED');
     expect(result.bindFunctions).toBeTypeOf('function');
@@ -49,7 +50,7 @@ describe('interactions plugin (R-PLUG-9, R-SVG-5, D47)', () => {
   it('passes `call fn(…)` arguments as v12 did: split outside quotes, one quote pair dropped', async () => {
     const m = createMermaid();
     m.initialize({ securityLevel: 'loose' });
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     const result = await m.render(
       'd',
       'flowchart LR\n  A --> B\n  click A call app.handlers.go("x, y", 2, "q") "tip"\n  click B call app.handlers.go()\n'
@@ -67,7 +68,7 @@ describe('interactions plugin (R-PLUG-9, R-SVG-5, D47)', () => {
   it('binds once however often bindFunctions is called, and ignores missing names', async () => {
     const m = createMermaid();
     m.initialize({ securityLevel: 'loose' });
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     const result = await m.render('d', `${CLICK}  click B nowhere.fn\n`);
     let n = 0;
     g.callback = () => n++;
@@ -82,7 +83,7 @@ describe('interactions plugin (R-PLUG-9, R-SVG-5, D47)', () => {
   it('binds once when another render with the same callbacks binds the same svg', async () => {
     const m = createMermaid();
     m.initialize({ securityLevel: 'loose' });
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     const result = await m.render('d', CLICK);
     const again = await m.render('d', CLICK);
     let n = 0;
@@ -98,7 +99,7 @@ describe('interactions plugin (R-PLUG-9, R-SVG-5, D47)', () => {
     const plain = createMermaid();
     const m = createMermaid();
     m.initialize({ securityLevel: 'loose' });
-    await m.registerExternalDiagrams([interactions]);
+    await m.registerPlugins([interactions]);
     const sources = [
       ...V12_XSS_CASES.flatMap((c) => (c.source === undefined ? [] : [c.source])),
       ...PAYLOADS.flatMap((p) => [

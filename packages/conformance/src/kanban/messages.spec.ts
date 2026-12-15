@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { JISON_NAMES, KanbanTokenKind, parseKanban } from '@mermaid-js/diagram-kanban';
+import { JISON_NAMES, KanbanTokenKind, parseKanban } from '@mermaid-js/diagram-kanban/testing';
 import { mutator, random } from '../fuzz/mutator.ts';
 import { kanbanCases, kanbanCorpus } from './corpus.ts';
 

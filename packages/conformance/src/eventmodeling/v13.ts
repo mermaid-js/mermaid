@@ -8,8 +8,8 @@ import {
   detectEventModeling,
   eventModelStructure,
   parseEventModel,
-} from '@mermaid-js/diagram-eventmodeling';
-import type { EventModel } from '@mermaid-js/diagram-eventmodeling';
+} from '@mermaid-js/diagram-eventmodeling/testing';
+import type { EventModel } from '@mermaid-js/diagram-eventmodeling/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { EVENTMODELING_V12_TYPES, eventModelingV12Snapshot, plain } from './v12.ts';

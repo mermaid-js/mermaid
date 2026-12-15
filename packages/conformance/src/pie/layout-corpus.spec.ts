@@ -3,8 +3,7 @@ import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import { DIAGRAM_TABLES } from '../diagram-themes.ts';
-import { layoutPie, parsePie } from '@mermaid-js/diagram-pie';
-import { pieLayoutViolations } from '@mermaid-js/diagram-pie/testing';
+import { layoutPie, parsePie, pieLayoutViolations } from '@mermaid-js/diagram-pie/testing';
 import type { CorpusItem } from '../types.ts';
 import { pieGateCorpus } from './corpus.ts';
 
@@ -25,7 +24,7 @@ const CONFIGS = [
 let spec: ThemeSpec;
 let corpus: CorpusItem[];
 beforeAll(async () => {
-  spec = await loadTheme('default');
+  spec = await loadTheme('classic');
   corpus = await pieGateCorpus();
 });
 
@@ -50,7 +49,7 @@ describe('pie layout invariants on parser-produced fixtures', () => {
         }
       }
     }
-    expect(corpus.filter((i) => i.id.startsWith('e2e/') && !i.id.endsWith(')')).length).toBe(57);
+    expect(corpus.filter((i) => i.id.startsWith('e2e/') && !i.id.endsWith(')')).length).toBe(59);
     expect(sections).toBeGreaterThan(800);
     expect(failures.slice(0, 10)).toEqual([]);
   }, 120_000);

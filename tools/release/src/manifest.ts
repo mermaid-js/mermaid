@@ -39,10 +39,11 @@ export const PRIVATE_REPOSITORY = 'https://github.com/Mermaid-Chart/mermaid-v13'
  */
 export const PRERELEASE = 'beta';
 /**
- * The only dist-tag either registry gets from this pipeline (D886, the `next` of D323). Never
- * `latest`. `v13-alpha` stays at the last alpha, and `alpha` at 13.0.0-alpha.0 (D159).
+ * The only dist-tag either registry gets from this pipeline (D887): `v13-beta`, the tag the
+ * package READMEs name. Never `latest`, and not `next`, which holds v12 release candidates.
+ * `v13-alpha` stays at the last alpha, and `alpha` at 13.0.0-alpha.0 (D159).
  */
-export const DIST_TAG = 'next';
+export const DIST_TAG = 'v13-beta';
 
 const SOURCE_CONDITION = 'mermaid-source';
 const DEP_FIELDS = ['dependencies', 'optionalDependencies', 'peerDependencies'] as const;
@@ -56,11 +57,11 @@ export function privateName(name: string): string {
 const TEST_SUBPATH = /^\.\/testing(?:\/|$)/;
 
 /**
- * The packages whose test subpaths are workspace-only: the diagram packages (one build config,
- * `tools/workspace/published-files.ts`) and shared. Elsewhere a `./testing` is published on
- * purpose (language-service builds it), so a source-only one there is still a dangling export.
+ * The packages whose test subpaths are workspace-only: the diagram, plugin and layout packages,
+ * and shared. Elsewhere a `./testing` is published on purpose (language-service builds it), so a
+ * source-only one there is still a dangling export.
  */
-const WORKSPACE_TESTING = /^@mermaid-js\/(?:diagram-[^/]+|shared)$/;
+const WORKSPACE_TESTING = /^@mermaid-js\/(?:diagram-[^/]+|plugin-[^/]+|layout-[^/]+|shared)$/;
 
 /** A test subpath whose only target is the source: the workspace resolves it, users never see it. */
 function workspaceOnly([key, value]: [string, unknown]): boolean {
@@ -113,6 +114,29 @@ export function testSupportEntries(manifest: PackedManifest, entries: readonly s
   return entries.filter(
     (entry) => TEST_SUPPORT_ENTRY.test(entry) && !allowed.some((dir) => entry.startsWith(dir))
   );
+}
+
+/** Compiled module and declaration extensions that can carry a `sourceMappingURL` comment. */
+const SOURCE_MAP_COMMENT_EXT = /\.(?:[cm]?js|d\.[cm]?ts)$/;
+
+/**
+ * Tarball entries (paths relative to `package/`) that ship source maps: any `.map` file, or any
+ * `.js`/`.mjs`/`.cjs`/`.d.ts` file whose contents contain `sourceMappingURL`
+ * (mermaid-js/mermaid-v13#1718).
+ */
+export function sourceMapEntries(
+  entries: readonly string[],
+  readFile: (entry: string) => string
+): string[] {
+  const problems: string[] = [];
+  for (const entry of entries) {
+    if (entry.endsWith('.map')) {
+      problems.push(entry);
+    } else if (SOURCE_MAP_COMMENT_EXT.test(entry) && readFile(entry).includes('sourceMappingURL')) {
+      problems.push(`${entry} (sourceMappingURL)`);
+    }
+  }
+  return problems;
 }
 
 function stripSourceCondition(value: unknown): unknown {

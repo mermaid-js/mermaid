@@ -99,3 +99,75 @@ describe('class render: multiplicity viewBox (#1317)', () => {
     expect(assertMultiplicitiesInsideViewBox(r.svg, r.layout)).toBe(2);
   });
 });
+
+/** Wraps `layered` and grows every class node's height by `extra` (as TALA can, D785). */
+function withTallerNodes(extra: number): LayoutEngine {
+  return (graph, opts) => {
+    const out = layered(graph, opts);
+    for (const node of out.nodes.values()) node.height += extra;
+    return out;
+  };
+}
+
+/** Extracts the `<g class="node ...">` element body for a given `data-id`. */
+function nodeGroup(svg: string, id: string): string {
+  const re = new RegExp(`<g class="node[^"]*" data-id="${id}"[^>]*>([\\s\\S]*?)</g>`);
+  const m = re.exec(svg);
+  expect(m, `node ${id}`).not.toBeNull();
+  return m![1]!;
+}
+
+describe('class render: hideEmptyMembersBox (#6192)', () => {
+  const FOUR_CLASSES = `---
+config:
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+class Class1 {
+  + a
+  + foo()
+}
+class Class2 {
+  + a
+}
+class Class3 {
+  + foo()
+}
+class Class4`;
+
+  it('draws dividers only for non-empty compartments', async () => {
+    const { svg } = await render(FOUR_CLASSES);
+    const dividers = (id: string) =>
+      (nodeGroup(svg, id).match(/<path class="divider"/g) ?? []).length;
+    expect(dividers('Class1')).toBe(2);
+    expect(dividers('Class2')).toBe(1);
+    expect(dividers('Class3')).toBe(1);
+    expect(dividers('Class4')).toBe(0);
+  });
+
+  it('keeps single-compartment member text inside the outer box even when the layout grows the node taller', async () => {
+    for (const [id, src] of [
+      ['Attrs', 'classDiagram\nclass Attrs {\n  +a\n  +b\n  +c\n  +d\n  +e\n}'],
+      ['Methods', 'classDiagram\nclass Methods {\n  +a()\n  +b()\n  +c()\n  +d()\n  +e()\n}'],
+    ] as const) {
+      const full = `---\nconfig:\n  class:\n    hideEmptyMembersBox: true\n---\n${src}`;
+      const { svg } = await render(full, { engine: withTallerNodes(80) });
+      const group = nodeGroup(svg, id);
+      expect((group.match(/<path class="divider"/g) ?? []).length).toBe(1);
+      const rect = /<rect class="outer-path"[^>]*\by="([-\d.]+)"[^>]*\bheight="([-\d.]+)"/.exec(
+        group
+      )!;
+      const top = Number(rect[1]);
+      const bottom = top + Number(rect[2]);
+      const ys = [...group.matchAll(/<text class="member [^"]*"[^>]*\by="([-\d.]+)"/g)].map((m) =>
+        Number(m[1])
+      );
+      expect(ys).toHaveLength(5);
+      for (const y of ys) {
+        expect(y).toBeGreaterThan(top);
+        expect(y).toBeLessThan(bottom);
+      }
+    }
+  });
+});

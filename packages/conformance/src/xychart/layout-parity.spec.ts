@@ -3,17 +3,18 @@ import type { Measurer } from '@mermaid-js/core/text';
 import type { Theme } from '@mermaid-js/core/theme';
 import {
   layoutXyChart,
+  linePath,
   parseXyChart,
-  type Segment,
-  type XyChartLayout,
-  type XyChartModel,
-  type XyText,
-} from '@mermaid-js/diagram-xychart';
-import {
   configNumber,
   xyChartLayoutViolations,
   xyChartTestContext,
   xyChartTestTheme,
+} from '@mermaid-js/diagram-xychart/testing';
+import type {
+  Segment,
+  XyChartLayout,
+  XyChartModel,
+  XyText,
 } from '@mermaid-js/diagram-xychart/testing';
 import { layoutV12, type LayoutV12 } from '../layout-capture.ts';
 import { v12DecodeEntities } from '../v12-entities.ts';
@@ -51,6 +52,8 @@ import type { V12DataLabel, V12Rect } from './v12-data-labels.ts';
  * - `bar held in the plot box` (T3 invariant, a maintainer choice): v12 drew a bar past an end of
  *   the range with a negative size, or out of the plot box; v13 holds it inside. Its data labels
  *   then differ too.
+ * - `line clipped to the plot box` (D935, #9283): v12 let a line with values past an axis range
+ *   leave the plot box and draw over the title or axes; v13 clips the line geometrically to `plot`.
  * - `D383 label too small`: v12 wrote labels at a size of 0 or less; v13 draws none.
  * - `D383 missing value`, `D385 line break`: the source is not compared (v12 wrote NaN; v12
  *   printed `<br>` and line breaks in one line).
@@ -158,6 +161,12 @@ function spansZero(layout: XyChartLayout): boolean {
 /** Whether diff `d` is a data-label or point-label placement move from D857 collision avoidance. */
 const RE_LABEL_MOVE =
   /^plot\/(?:bar-plot-\d+\/data-labels|line-plot-\d+\/labels)\[\d+\]\.(?:x|y|anchor|baseline):/;
+
+/**
+ * Diff keys on a clipped line plot whose values change from D935 clipping (path commands, path
+ * string, or omitted off-plot point labels). `strokeWidth` stays enforced when a path is drawn.
+ */
+const RE_CLIPPED_LINE_DIFF = /^plot\/line-plot-(\d+)(?:\[\d+\]\.(?:d[.[ ]|path:)|\/labels)/;
 
 /**
  * Whether diff `d` is a bar data-label font size raised by D857 because v12 let a short stub bar
@@ -364,6 +373,57 @@ function heldPlots(drawn: V12Drawn, plot: XyChartLayout['plot']): Set<number> {
   return out;
 }
 
+/** The line plots v12 drew a vertex of outside the plot box (#9283). */
+function clippedLinePlots(drawn: V12Drawn, plot: XyChartLayout['plot']): Set<number> {
+  const out = new Set<number>();
+  const e = 0.01;
+  for (const el of drawn.elems) {
+    const m = el.type === 'path' ? /^line-plot-(\d+)$/.exec(el.groupTexts[1] ?? '') : null;
+    if (!m || el.type !== 'path') continue;
+    const outside = el.data.some((p) =>
+      commands(p.path).some((cmd) => {
+        if (cmd.length < 3) return false;
+        const x = Number(cmd[1]);
+        const y = Number(cmd[2]);
+        return (
+          x < plot.x - e ||
+          y < plot.y - e ||
+          x > plot.x + plot.width + e ||
+          y > plot.y + plot.height + e
+        );
+      })
+    );
+    if (outside) out.add(Number(m[1]));
+  }
+  return out;
+}
+
+/**
+ * Verifies every clipped line plot's pre-clip vertices (`p.points`) still match v12's unclipped
+ * path to 0.01 px, so the clipping exemption cannot mask shifted in-range vertices.
+ */
+function unclippedLineDiffs(
+  layout: XyChartLayout,
+  drawn: V12Drawn,
+  clipped: ReadonlySet<number>
+): string[] {
+  const out: string[] = [];
+  for (const index of clipped) {
+    const plot = layout.plots.find((p) => p.kind === 'line' && p.index === index);
+    const v12 = drawn.elems.find(
+      (e) => e.type === 'path' && e.groupTexts.join('/') === `plot/line-plot-${index}`
+    );
+    if (!plot || plot.kind !== 'line' || !v12 || v12.type !== 'path' || !v12.data[0]) continue;
+    const v13Unclipped = flatten(
+      { d: commands(linePath(plot.points)) },
+      `plot/line-plot-${index}[0]`
+    );
+    const v12Unclipped = flatten({ d: commands(v12.data[0].path) }, `plot/line-plot-${index}[0]`);
+    out.push(...differences(v13Unclipped, v12Unclipped));
+  }
+  return out;
+}
+
 let theme: Theme;
 let corpus: CorpusItem[];
 let captured: LayoutV12;
@@ -409,17 +469,29 @@ function compare(items: readonly CorpusItem[], name: string | undefined): Compar
     const layout = layoutXyChart(m, xyChartTestContext(theme, xyChart, { measurer: v12Measurer }));
     const tag = `${item.id} ${JSON.stringify(extra)}`;
     const held = heldPlots(drawn, layout.plot);
+    const clippedLines = clippedLinePlots(drawn, layout.plot);
     const tiny = [...drawn.dataLabels].filter(([, ls]) => ls.some((l) => !(l.fontSize > 0)));
     const zeroBased = spansZero(layout);
     for (const d of differences(v13Shape(layout), v12Shape(drawn, layout.plot))) {
       const bar = /^plot\/bar-plot-(\d+)/.exec(d);
+      const clippedLine = RE_CLIPPED_LINE_DIFF.exec(d);
+      const anyLine = /^plot\/line-plot-(\d+)/.exec(d);
+      const fullyClipped =
+        anyLine !== null &&
+        clippedLines.has(Number(anyLine[1])) &&
+        layout.plots.some(
+          (p) => p.kind === 'line' && p.index === Number(anyLine[1]) && p.path === ''
+        );
       if (bar && held.has(Number(bar[1]))) list('bar held in the plot box', item.id);
+      else if ((clippedLine && clippedLines.has(Number(clippedLine[1]))) || fullyClipped)
+        list('line clipped to the plot box', item.id);
       else if (bar && zeroBased) list('D857 bars from zero', item.id);
       else if (bar && tooSmall(d, Number(bar[1]), tiny)) list('D383 label too small', item.id);
       else if (bar && stubSize(d)) list('D857 short stub data label', item.id);
       else if (RE_LABEL_MOVE.test(d)) list('D857 label collision avoidance', item.id);
       else problems.push(`${tag}: ${d}`);
     }
+    for (const d of unclippedLineDiffs(layout, drawn, clippedLines)) problems.push(`${tag}: ${d}`);
     // v12 itself puts the title over the plot when `titlePadding` is negative.
     const overlap = configNumber(xyChart.titlePadding) ?? 0;
     for (const v of xyChartLayoutViolations(m, layout)) {
@@ -433,13 +505,14 @@ function compare(items: readonly CorpusItem[], name: string | undefined): Compar
 
 describe('xychart layout parity with v12', () => {
   it('equals v12 on the e2e corpus, to 0.01 px', () => {
-    expect(corpus.length).toBe(66);
+    expect(corpus.length).toBe(68);
     const { problems, listed, compared } = compare(corpus, undefined);
     expect(problems.slice(0, 30)).toEqual([]);
     // The text baseline's `<br>` labels (D385), the label-syntax fixtures' (#1368) and #683's
     // fixture are not compared. v12 wrote the automatic-range fixture's data labels at a size
     // under 1; v13 draws those that fit (D611). Zero-spanning bar charts draw bars from zero, and
-    // labels clear colliding lines and point labels (D857, #1374).
+    // labels clear colliding lines and point labels (D857, #1374). Out-of-range lines clip to the
+    // plot box (#9283).
     expect([...listed]).toEqual([
       [
         'D857 bars from zero',
@@ -460,7 +533,8 @@ describe('xychart layout parity with v12', () => {
       [
         'D857 label collision avoidance',
         [
-          'e2e/diagrams/xychart/baseline/themes/default.mmd',
+          'e2e/diagrams/xychart/baseline/themes/classic.mmd',
+          'e2e/diagrams/xychart/baseline/themes/dark.mmd',
           'e2e/diagrams/xychart/baseline/themes/neo-dark.mmd',
           'e2e/diagrams/xychart/baseline/themes/neo.mmd',
           'e2e/diagrams/xychart/baseline/themes/redux-dark.mmd',
@@ -479,9 +553,13 @@ describe('xychart layout parity with v12', () => {
         'D383 label too small',
         ['e2e/diagrams/xychart/nightly-check/data-labels-auto-range-vertical.mmd'],
       ],
+      [
+        'line clipped to the plot box',
+        ['e2e/diagrams/xychart/nightly-check/line-clipped-to-plot-area.mmd'],
+      ],
       ['#683 spaced words', ['e2e/diagrams/xychart/pr-check/unquoted-text-keeps-spaces.mmd']],
     ]);
-    expect(compared).toBe(62);
+    expect(compared).toBe(64);
   });
 
   it.each(XY_VARIANTS.map((v) => [v.name, v.config] as const))(
@@ -496,6 +574,7 @@ describe('xychart layout parity with v12', () => {
         'D857 bars from zero',
         'D857 label collision avoidance',
         'D857 short stub data label',
+        'line clipped to the plot box',
         'v12: a negative titlePadding overlaps the title and the plot',
       ];
       expect([...listed.keys()].filter((r) => !allowed.includes(r))).toEqual([]);
@@ -516,6 +595,7 @@ describe('xychart layout parity with v12', () => {
       'D857 label collision avoidance',
       'D857 short stub data label',
       'bar held in the plot box',
+      'line clipped to the plot box',
     ]);
     // The held bars, by source: values under a `y-axis` minimum read after the plot
     // (`data-labels-within-bars-*` reordered, `number-negative-arrow`), and plots written before

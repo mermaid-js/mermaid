@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
 import { REPO_ROOT } from '../index.ts';
-import { GanttTokenKind, JISON_NAMES, parseGantt } from '@mermaid-js/diagram-gantt';
+import { GanttTokenKind, JISON_NAMES, parseGantt } from '@mermaid-js/diagram-gantt/testing';
 import { mutator, random } from '../fuzz/mutator.ts';
 import { ganttCases, ganttCorpus } from './corpus.ts';
 

@@ -113,4 +113,17 @@ describe('layered: groups', () => {
     expect(border.y).toBeCloseTo(source === 'g' ? top + pad.top + 16 : group.y + group.height / 2);
     expect(Math.abs(border.y - member.y)).toBeGreaterThanOrEqual(20);
   });
+  it("starts a group's edge to its own member on the frame beside the title", () => {
+    const m = layered({
+      direction: 'TB',
+      nodes: [box('a', 'g'), box('b', 'g'), box('c', 'g'), box('start')],
+      groups: [{ id: 'g', padding: pad, title: { width: 10, height: 16 } }],
+      edges: [link('a', 'b'), link('b', 'c'), link('g', 'b'), link('start', 'g')],
+      spacing: { node: 50, rank: 50, edge: 20 },
+    });
+    const group = m.groups.get('g')!;
+    const start = m.edges.get('g-b')!.points[0]!;
+    expect(Math.abs(start.x - group.x)).toBeGreaterThan(5);
+    expect(start.y).toBeCloseTo(group.y - group.height / 2);
+  });
 });

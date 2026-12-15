@@ -8,16 +8,30 @@
  * (leaves, block arrows and composites), not on edges or labels (D227).
  */
 import type { Warning } from '@mermaid-js/core';
-import type { CheckedStyle, OutlinePaint, Paint } from '@mermaid-js/core/svg';
+import {
+  checkStyle,
+  type Attrs,
+  type CheckedStyle,
+  type OutlinePaint,
+  type Paint,
+} from '@mermaid-js/core/svg';
 import { paletteSlots, styleCache, type PaletteTint } from '@mermaid-js/shared/svg/document';
 import type { Theme } from '@mermaid-js/core/theme';
-import { isComposite, type Block, type BlockModel } from '../model.ts';
-import { arrowheads, type Arrowheads } from '@mermaid-js/shared/svg/arrowheads';
+import type { Block, BlockModel } from '../model.ts';
+import { arrowheads, type Arrowheads, type MarkerPaint } from '@mermaid-js/shared/svg/arrowheads';
 import { BLOCK_RENDER } from './metrics.ts';
 
 type Length = ReturnType<Theme['length']>;
 type Font = ReturnType<Theme['font']>;
 type Filter = ReturnType<Theme['filter']>;
+
+/** What the laid-out diagram actually draws, so unused theme variables stay unread. */
+export interface PaintUsage {
+  readonly hasComposite: boolean;
+  readonly hasDoubleCircle: boolean;
+  readonly hasEdges: boolean;
+  readonly hasEdgeLabel: boolean;
+}
 
 /** The paint of every block's outline and label. */
 export interface NodePaint {
@@ -41,12 +55,12 @@ export interface EdgePaint {
   /** A thick edge's (v12's `edge-thickness-thick`). */
   readonly thickWidth: number;
   /** `arrowheadColor`, as flowchart v13 (v12 block's markers took `lineColor`). */
-  readonly arrow: Paint;
+  readonly head: MarkerPaint;
   readonly heads: Arrowheads;
-  /** `blockEdgeLabelBackground`. */
-  readonly labelFill: Paint;
-  /** `blockEdgeLabelColor` (D713, D715); v12 inked edge labels with `nodeTextColor`. */
-  readonly labelText: Paint;
+  /** `blockEdgeLabelBackground`, read only when an edge carries a label. */
+  readonly labelFill: Paint | undefined;
+  /** `blockEdgeLabelColor` (D713, D715) as text attrs, read only when an edge carries a label. */
+  readonly labelText: Attrs | undefined;
 }
 
 /**
@@ -68,7 +82,14 @@ export interface Paints {
   readonly font: Font;
   readonly fontSize: Length;
   readonly node: NodePaint;
-  readonly edge: EdgePaint;
+  /** Undefined when the diagram draws no edges, so no edge variable reaches the root's style. */
+  readonly edge: EdgePaint | undefined;
+  /** Precomputed outline attrs for an unstyled leaf block. */
+  readonly defaultOutline: Attrs;
+  /** Precomputed outline attrs for an unstyled composite without a palette slot, when active. */
+  readonly compositeOutline: Attrs | undefined;
+  /** Precomputed label text attrs for a block without custom fill/text styles. */
+  readonly defaultLabel: Attrs;
   /** A composite's palette slot from its `colorIndex`, or undefined with no palette. */
   readonly slotOf: (colorIndex: number | undefined) => PaletteTint | undefined;
   /**
@@ -77,19 +98,8 @@ export interface Paints {
    * cluster variable reaches the root's style.
    */
   readonly composite: CompositePaint | undefined;
-  /** A block's checked `classDef` and `style` declarations (R-SEC-3), one check per list. */
-  readonly styleOf: (block: Block) => CheckedStyle;
-}
-
-/** Whether `model` has a composite, without recursion (composites nest thousands deep). */
-function hasComposite(model: BlockModel): boolean {
-  const stack: Block[] = [...model.blocks];
-  while (stack.length > 0) {
-    const b = stack.pop()!;
-    if (isComposite(b)) return true;
-    for (const c of b.children) stack.push(c);
-  }
-  return false;
+  /** A block's checked `classDef` and `style` declarations (R-SEC-3), or undefined when empty. */
+  readonly styleOf: (block: Block) => CheckedStyle | undefined;
 }
 
 /**
@@ -98,9 +108,8 @@ function hasComposite(model: BlockModel): boolean {
  * by theme name (D152). Off (the redux and neo families), a composite keeps the leaves' paint,
  * as v12 `look: neo` drew it.
  */
-function compositePaint(theme: Theme, model: BlockModel): CompositePaint | undefined {
+function compositePaint(theme: Theme): CompositePaint | undefined {
   if (theme.value('blockCompositeClusterPaint') !== 'true') return undefined;
-  if (theme.palette('borderColorArray').length > 0 || !hasComposite(model)) return undefined;
   return {
     fill: theme.color('clusterBkg'),
     fillOpacity: BLOCK_RENDER.compositeFillOpacity,
@@ -109,8 +118,13 @@ function compositePaint(theme: Theme, model: BlockModel): CompositePaint | undef
   };
 }
 
-/** Reads every paint a render uses from `theme`. */
-export function paints(theme: Theme, model: BlockModel, warn: (w: Warning) => void): Paints {
+/** Reads every paint a render uses from `theme`, skipping variables nothing drawn refers to. */
+export function paints(
+  theme: Theme,
+  model: BlockModel,
+  warn: (w: Warning) => void,
+  usage: PaintUsage
+): Paints {
   const font = theme.font();
   const fontSize = theme.length('fontSize');
   const node: NodePaint = {
@@ -119,29 +133,67 @@ export function paints(theme: Theme, model: BlockModel, warn: (w: Warning) => vo
     strokeWidth: theme.length('strokeWidth'),
     text: theme.color('nodeTextColor'),
     shadow: theme.value('dropShadow') === 'none' ? undefined : theme.filter('dropShadow'),
-    ringGap: theme.number('doubleCircleGap'),
+    ringGap: usage.hasDoubleCircle ? theme.number('doubleCircleGap') : 0,
   };
-  const edge: EdgePaint = {
-    line: theme.color('lineColor'),
-    width: node.strokeWidth,
-    thickWidth: BLOCK_RENDER.thickEdge,
-    arrow: theme.color('arrowheadColor'),
-    heads: arrowheads(theme),
-    labelFill: theme.color('blockEdgeLabelBackground'),
-    labelText: theme.color('blockEdgeLabelColor'),
-  };
+  const edge: EdgePaint | undefined = usage.hasEdges
+    ? {
+        line: theme.color('lineColor'),
+        width: node.strokeWidth,
+        thickWidth: BLOCK_RENDER.thickEdge,
+        head: { fill: theme.color('arrowheadColor') },
+        heads: arrowheads(theme),
+        labelFill: usage.hasEdgeLabel ? theme.color('blockEdgeLabelBackground') : undefined,
+        labelText: usage.hasEdgeLabel ? { fill: theme.color('blockEdgeLabelColor') } : undefined,
+      }
+    : undefined;
   // v12 `genColor`: the fill is the slot's, not the order's, when the arrays differ.
-  const slot = paletteSlots(theme, 'slot');
+  const slot = usage.hasComposite ? paletteSlots(theme, 'slot') : undefined;
+  const composite =
+    usage.hasComposite && slot?.(0) === undefined ? compositePaint(theme) : undefined;
+  const defaultOutline: Attrs = {
+    fill: node.fill,
+    stroke: node.stroke,
+    'stroke-width': node.strokeWidth,
+    filter: node.shadow,
+  };
+  const compositeOutline: Attrs | undefined = composite
+    ? {
+        fill: composite.fill,
+        'fill-opacity': composite.fillOpacity,
+        stroke: composite.stroke,
+        'stroke-opacity': composite.strokeOpacity,
+        'stroke-width': node.strokeWidth,
+        filter: node.shadow,
+      }
+    : undefined;
+  const defaultLabel: Attrs = { fill: node.text };
+  const emptyStyle = checkStyle([]);
+  const hasClassDefs = model.classDefs.length > 0;
+  let cached: ((classes: readonly string[], own?: readonly string[]) => CheckedStyle) | undefined;
   // `styles` only: v12's `textStyles` rewrote `color` as `fill` for its CSS, and `checkStyle`
   // already sends `color` to the label.
-  const styleOf = styleCache(new Map(model.classDefs.map((c) => [c.id, c.styles])), warn);
+  const styleOf = (block: Block): CheckedStyle | undefined => {
+    if (block.styles.length === 0 && (!hasClassDefs || block.classes.length === 0)) {
+      return undefined;
+    }
+    if (!cached) {
+      const defs = new Map<string, readonly string[]>();
+      for (const c of model.classDefs) defs.set(c.id, c.styles);
+      cached = styleCache(defs, warn);
+    }
+    const style = cached(block.classes, block.styles);
+    return style === emptyStyle ? undefined : style;
+  };
   return {
     font,
     fontSize,
     node,
     edge,
-    slotOf: (order) => (order === undefined ? undefined : slot(order)),
-    composite: compositePaint(theme, model),
-    styleOf: (block) => styleOf(block.classes, block.styles),
+    defaultOutline,
+    compositeOutline,
+    defaultLabel,
+    slotOf: (order) => (order === undefined || !slot ? undefined : slot(order)),
+    composite,
+    styleOf,
   };
 }

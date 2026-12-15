@@ -16,7 +16,8 @@ import {
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme } from '@mermaid-js/core/theme';
 import { DIAGRAM_TABLES } from './diagram-themes.ts';
-import { detectEr, layoutEr, parseEr, type ErModel } from '@mermaid-js/diagram-er';
+import { detectEr, layoutEr, parseEr } from '@mermaid-js/diagram-er/testing';
+import type { ErModel } from '@mermaid-js/diagram-er/testing';
 import { REPO_ROOT, corpusFromDir } from './index.ts';
 import { layoutLengths } from './layout-lengths.ts';
 

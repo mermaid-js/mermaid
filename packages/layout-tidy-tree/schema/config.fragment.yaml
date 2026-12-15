@@ -1,0 +1,29 @@
+# The config fragment of @mermaid-js/layout-tidy-tree (D153): the `tidyTree` section. Core knows
+# these keys only while the package is registered. `pnpm gen:config` writes
+# `src/generated/config-fragment.ts` and the package's section of the config reference.
+# Same `x-mermaid` annotations as core's schema (`packages/core/schema/config.schema.yaml`).
+x-mermaid-fragment:
+  id: layout-tidy-tree
+properties:
+  tidyTree:
+    type: object
+    description: |
+      Options of the Tidy Tree layout (`layout: tidy-tree`).
+    x-mermaid: { status: honoured }
+    properties:
+      orientation:
+        description: |
+          How the tidy tree is oriented. `'auto'` follows the diagram's flow direction
+          (`TB`, `BT`, `LR` or `RL`), or lays out two-sided horizontally for diagrams that
+          request a two-sided tree. An explicit direction (`'two-sided'`, `'TB'`, `'BT'`,
+          `'LR'` or `'RL'`) overrides the diagram's direction.
+        type: string
+        enum:
+          - auto
+          - two-sided
+          - TB
+          - BT
+          - LR
+          - RL
+        default: auto
+        x-mermaid: { status: honoured }

@@ -3,7 +3,7 @@ import { assertInert } from '@mermaid-js/core/svg';
 import { cynefin } from '@mermaid-js/diagram-cynefin';
 import { createMermaid, UnsupportedFormatError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
-import { DETECTORS } from './generated/detectors.gen.ts';
+import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The cynefin diagram is a first-party type (#469): `cynefin-beta` goes to
 // `@mermaid-js/diagram-cynefin` through the generated registry, after `wardley` as in v12's
@@ -46,7 +46,8 @@ describe('cynefin diagrams through the public API (#469)', () => {
   });
 
   it('renders through mermaid/slim with the plugin passed in, byte for byte as mermaid does', async () => {
-    const slim = createSlim({ diagrams: [cynefin] });
+    const slim = createSlim();
+    await slim.registerPlugins([cynefin]);
     expect((await slim.render('c6', TEXT)).svg).toBe(
       (await createMermaid().render('c6', TEXT)).svg
     );
@@ -98,7 +99,7 @@ describe('cynefin diagrams through the public API (#469)', () => {
 
   it('takes a nested themeVariables.cynefin colour, and the flat name over it (D335, D540)', async () => {
     const m = createMermaid();
-    m.initialize({ theme: 'dark', themeVariables: { cynefin: { complexBg: '#123456' } } });
+    m.initialize({ theme: 'classic-dark', themeVariables: { cynefin: { complexBg: '#123456' } } });
     expect((await m.render('c4', TEXT)).svg).toContain('#123456');
     m.initialize({
       theme: 'redux',

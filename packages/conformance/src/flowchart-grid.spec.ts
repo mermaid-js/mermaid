@@ -10,7 +10,8 @@ import {
 } from '@mermaid-js/core/layout';
 import { createTheme, loadTheme } from '@mermaid-js/core/theme';
 import { DIAGRAM_TABLES } from './diagram-themes.ts';
-import { flowchart, type FlowModel, type FlowRenderContext } from '@mermaid-js/diagram-flowchart';
+import { flowchart } from '@mermaid-js/diagram-flowchart';
+import type { FlowModel, FlowRenderContext } from '@mermaid-js/diagram-flowchart/testing';
 import { createMermaid, MermaidError } from 'mermaid';
 import { REPO_ROOT, corpusFromDir } from './index.ts';
 

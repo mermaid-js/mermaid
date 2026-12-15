@@ -2,8 +2,8 @@
  * The v13 side of pie parity: the pie parser and the normaliser from its `PieModel` to the
  * {@link PieSnapshot} that `v12.ts` takes from mermaid\@12's pie DB.
  */
-import { detectPie, parsePie } from '@mermaid-js/diagram-pie';
-import type { PieModel } from '@mermaid-js/diagram-pie';
+import { detectPie, parsePie } from '@mermaid-js/diagram-pie/testing';
+import type { PieModel } from '@mermaid-js/diagram-pie/testing';
 import { parseForParity } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { PIE_V12_TYPES, pieV12Snapshot } from './v12.ts';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseC4 } from '@mermaid-js/diagram-c4';
+import { parseC4 } from '@mermaid-js/diagram-c4/testing';
 import { cost, MIN_MS, repeatsFor } from './timing.ts';
 
 /**

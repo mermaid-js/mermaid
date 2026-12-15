@@ -5,8 +5,9 @@ import type { StateDiagramConfig } from '@mermaid-js/core/config';
 /** Defaults of the `state` config section. */
 export const stateConfigDefaults: StateDiagramConfig = {
   "useMaxWidth": true,
-  "theme": "redux-color",
+  "theme": "default",
   "layout": "layered",
+  "markdownAlwaysOn": true,
   "wrappingWidth": 120,
   "minNodeWidth": 120,
   "titleTopMargin": 25,

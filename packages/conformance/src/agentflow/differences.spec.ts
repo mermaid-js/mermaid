@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseAgentflow } from '@mermaid-js/diagram-agentflow';
+import { parseAgentflow } from '@mermaid-js/diagram-agentflow/testing';
 import { capturedV12, loadCapture } from '../capture/reader.ts';
 import { DIFFERENCES, differenceItem } from './differences.ts';
 import { agentflowV13Snapshot } from './v13.ts';

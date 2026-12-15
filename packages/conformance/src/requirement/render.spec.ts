@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { THEME_NAMES } from '@mermaid-js/core/theme';
-import type { RequirementModel } from '@mermaid-js/diagram-requirement';
+import type { RequirementModel } from '@mermaid-js/diagram-requirement/testing';
 import { createMermaid, MermaidError, type Prepared, type RenderResult } from 'mermaid';
 import { astIndex, extents, wellFormed } from '../svg-props.ts';
 import { parseSvg, type SvgView } from '../svg-tree.ts';
@@ -131,6 +131,7 @@ describe('requirement render properties over the parsed corpus', () => {
         .find((n, t) => t.getAttr(n, 'id') !== undefined)
         .map((n) => `${c.tree.tag(n)}#${c.tree.getAttr(n, 'id')}`);
       const allowed = new Set([
+        'svg#mermaid-0',
         'title#mermaid-0-title',
         'desc#mermaid-0-desc',
         'linearGradient#mermaid-0-gradient',

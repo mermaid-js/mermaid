@@ -4,6 +4,7 @@
   layout property (string) 3:4-3:6 "th" -> "layout"
   lineHops property (boolean | string) 3:4-3:6 "th" -> "lineHops"
   curve property (string) 3:4-3:6 "th" -> "curve"
+  groupTitlePosition property (string) 3:4-3:6 "th" -> "groupTitlePosition"
   ascii property (object) 3:4-3:6 "th" -> "ascii"
   darkMode property (boolean) 3:4-3:6 "th" -> "darkMode"
   fontFamily property (string) 3:4-3:6 "th" -> "fontFamily"

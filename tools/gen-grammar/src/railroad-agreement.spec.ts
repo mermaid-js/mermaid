@@ -6,9 +6,8 @@
  * that notation's detector takes and fixtures for the kinds the corpus lacks.
  */
 import { describe, expect, it } from 'vitest';
-import { detectRailroad } from '@mermaid-js/diagram-railroad';
-import type { RailroadNotation } from '@mermaid-js/diagram-railroad';
 import {
+  detectRailroad,
   NOTATION_KINDS,
   railroadAbnfCategories,
   railroadCategories,
@@ -16,6 +15,7 @@ import {
   railroadPegCategories,
   railroadTokens,
 } from '@mermaid-js/diagram-railroad/testing';
+import type { RailroadNotation } from '@mermaid-js/diagram-railroad/testing';
 import { agreement, corpus, highlighters } from './agreement-testing.ts';
 import { GRAMMARS } from './generate.ts';
 

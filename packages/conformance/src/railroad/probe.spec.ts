@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectRailroad, parseRailroad } from '@mermaid-js/diagram-railroad';
-import type { RailroadParseResult } from '@mermaid-js/diagram-railroad';
+import { detectRailroad, parseRailroad } from '@mermaid-js/diagram-railroad/testing';
+import type { RailroadParseResult } from '@mermaid-js/diagram-railroad/testing';
 import { language } from '@mermaid-js/diagram-railroad/language';
 import { railroadGateCorpus } from './corpus.ts';
 

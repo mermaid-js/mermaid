@@ -14,11 +14,10 @@ A swimlane diagram shows a process divided by responsibility. Each lane represen
 
 Use swimlane diagrams when the most important question is not only "what happens next?" but also "who owns this step?" They are useful for approval flows, support processes, delivery workflows, and any process where work crosses teams or systems.
 
-## Default theme and look (v12.0.0+)
+## Default theme (v12.0.0+)
 
-Swimlane diagrams use the `redux-color` theme and the `neo` look by default. Not every diagram type
-does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the list and
-for the order in which Mermaid decides.
+Swimlane diagrams draw in the `default` theme, as every diagram type
+does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
 
 The same diagram, drawn both ways:
 
@@ -45,14 +44,13 @@ swimlane-beta LR
 
 ### The previous appearance
 
-Both are only defaults, so anything you set yourself wins. Naming the previous theme and look
+Both are only defaults, so anything you set yourself wins. Naming the previous theme
 in a diagram's front matter draws it the way Mermaid did before:
 
 ```mermaid-example
 ---
 config:
-  theme: default
-  look: classic
+  theme: classic
 ---
 swimlane-beta LR
   subgraph Customer
@@ -72,8 +70,8 @@ swimlane-beta LR
   Pay --> Invoice
 ```
 
-Passing the same two keys to `mermaid.initialize()` does it for every diagram on the page,
-and scoping them to one diagram type — `mermaid.initialize({ swimlane: { theme: 'default', look: 'classic' } })` —
+Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
+and scoping it to one diagram type — `mermaid.initialize({ swimlane: { theme: 'classic' } })` —
 does it for that type alone.
 
 ## Basic Example

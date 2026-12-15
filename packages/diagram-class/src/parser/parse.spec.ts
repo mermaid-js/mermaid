@@ -1,7 +1,7 @@
 import { Kind } from '@mermaid-js/core/parser-kit';
 import { describe, expect, it } from 'vitest';
-import { namespaceGroups, parseClass } from '../index.ts';
-import type { ClassStatementNode } from '../index.ts';
+import { namespaceGroups, parseClass } from '../testing.ts';
+import type { ClassStatementNode } from '../testing.ts';
 import { T } from './tokens.ts';
 
 const NAMES = new Map<number, string>([

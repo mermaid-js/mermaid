@@ -48,4 +48,4 @@
 'mermaid': patch
 ---
 
-chore: Mermaid v13 moves from alpha to beta (D886). Every package is released as `13.0.0-beta.N` under the npm dist-tag `next`; `v13-alpha` stays at the last alpha.
+chore: Mermaid v13 moves from alpha to beta (D886). Every package is released as `13.0.0-beta.N` under the npm dist-tag `v13-beta`; `v13-alpha` stays at the last alpha.

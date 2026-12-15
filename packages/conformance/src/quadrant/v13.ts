@@ -2,8 +2,8 @@
  * The v13 side of quadrant parity: the quadrant parser and the normaliser from its
  * `QuadrantModel` to the {@link QuadrantSnapshot} that `v12.ts` takes from mermaid\@12's DB.
  */
-import { detectQuadrant, parseQuadrant } from '@mermaid-js/diagram-quadrant';
-import type { QuadrantModel, QuadrantText } from '@mermaid-js/diagram-quadrant';
+import { detectQuadrant, parseQuadrant } from '@mermaid-js/diagram-quadrant/testing';
+import type { QuadrantModel, QuadrantText } from '@mermaid-js/diagram-quadrant/testing';
 import { modelOrThrow } from '../parity-parse.ts';
 import type { DiagramAdapter } from '../types.ts';
 import { QUADRANT_V12_TYPES, quadrantV12Snapshot } from './v12.ts';

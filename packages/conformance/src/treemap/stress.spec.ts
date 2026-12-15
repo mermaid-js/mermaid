@@ -2,15 +2,11 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
 import {
   layoutTreemap,
-  type TreemapLayout,
-  type TreemapModel,
-  type TreemapNode,
-} from '@mermaid-js/diagram-treemap';
-import {
   treemapTestContext,
   treemapTestTheme,
   treemapTokens,
 } from '@mermaid-js/diagram-treemap/testing';
+import type { TreemapLayout, TreemapModel, TreemapNode } from '@mermaid-js/diagram-treemap/testing';
 import { linearRatio } from '../linear-time.ts';
 
 /**

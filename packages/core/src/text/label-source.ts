@@ -19,7 +19,9 @@ export interface LabelSourceOptions {
  * as it is and never reads the key itself: config resolution has already put a diagram
  * section's `markdownAlwaysOn` on the top level.
  */
-export type LabelConfig = Pick<ResolvedConfig, 'markdownAlwaysOn'>;
+export type LabelConfig = Pick<ResolvedConfig, 'markdownAlwaysOn'> & {
+  readonly imageLabels?: boolean;
+};
 
 /** A label as `layoutLabel` takes it: pass `text` as the source and the rest as its options. */
 export interface LabelSource {

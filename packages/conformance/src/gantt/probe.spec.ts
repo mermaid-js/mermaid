@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { detectGantt, parseGantt } from '@mermaid-js/diagram-gantt';
-import type { GanttParseResult } from '@mermaid-js/diagram-gantt';
+import { detectGantt, parseGantt } from '@mermaid-js/diagram-gantt/testing';
+import type { GanttParseResult } from '@mermaid-js/diagram-gantt/testing';
 import { ganttGateCorpus } from './corpus.ts';
 
 /** Offsets probed per source, besides 0 and the end: token edges, evenly spread. */

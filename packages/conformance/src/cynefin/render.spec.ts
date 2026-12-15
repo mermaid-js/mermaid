@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
-import { detectCynefin, type CynefinModel } from '@mermaid-js/diagram-cynefin';
+import { detectCynefin } from '@mermaid-js/diagram-cynefin/testing';
+import type { CynefinModel } from '@mermaid-js/diagram-cynefin/testing';
 import {
   MermaidError,
   UnsupportedFormatError,
@@ -34,7 +35,7 @@ import { deterministicApi } from '../render-api.ts';
  * other ported types.
  */
 const THEMES = [
-  'default',
+  'classic',
   'redux-color',
   'auto',
 ] as const satisfies readonly MermaidConfig['theme'][];
@@ -187,7 +188,8 @@ describe('cynefin render properties over the corpus', () => {
     for (const c of cases) {
       const ids = [...c.result.svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
       expect(new Set(ids).size, c.id).toBe(ids.length);
-      for (const id of ids) expect(['mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
+      for (const id of ids)
+        expect(['mermaid-0', 'mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
       expect(c.tree.find({ tag: 'title' }).length, c.id).toBeLessThanOrEqual(1);
       expect(c.tree.find({ tag: 'desc' }).length, c.id).toBeLessThanOrEqual(1);
     }
@@ -509,12 +511,18 @@ describe('cynefin render: what is drawn', () => {
       /<svg[^>]*style="([^"]*)"/.exec(
         (await deterministicApi({ theme }).render('x', ALL)).svg
       )![1]!;
-    for (const theme of ['dark', 'redux-dark', 'redux-dark-color', 'neo-dark'] as const) {
+    for (const theme of [
+      'classic-dark',
+      'redux-dark',
+      'redux-dark-color',
+      'neo-dark',
+      'dark',
+    ] as const) {
       const s = await style(theme);
       expect(s, theme).toContain('--_cnx:var(--mermaid-cynefinComplexBg,#1B5E20)');
       expect(s, theme).toContain('--_cnl:var(--mermaid-cynefinCliffColor,#FF6B6B)');
     }
-    for (const theme of ['neutral', 'base', 'redux', 'neo'] as const) {
+    for (const theme of ['neutral', 'base', 'redux', 'neo', 'default'] as const) {
       const s = await style(theme);
       expect(s, theme).toContain('--_cnx:var(--mermaid-cynefinComplexBg,#E8F5E9)');
       expect(s, theme).toContain('--_cnb:var(--mermaid-cynefinBoundaryColor,var(--_cvl))');
@@ -526,7 +534,7 @@ describe('cynefin render: what is drawn', () => {
     );
   });
 
-  it.each(['default', 'dark', 'redux'] as const)(
+  it.each(['classic', 'classic-dark', 'redux'] as const)(
     'honours themeVariables.cynefin.* and the flat names in %s, the flat name winning (D335, D540)',
     async (theme) => {
       const m = deterministicApi({
@@ -642,7 +650,7 @@ describe('cynefin render: accessibility, ids, security and formats', () => {
     const ids = (svg: string): string[] => [...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]!);
     const a = ids((await api.render('mermaid-1', source)).svg);
     const b = ids((await api.render('mermaid-2', source)).svg);
-    expect(a).toEqual(['mermaid-1-title', 'mermaid-1-desc']);
+    expect(a).toEqual(['mermaid-1', 'mermaid-1-title', 'mermaid-1-desc']);
     expect(new Set([...a, ...b]).size).toBe(a.length + b.length);
   });
 
