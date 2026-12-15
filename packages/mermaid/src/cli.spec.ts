@@ -149,19 +149,6 @@ describe('mermaid render: input and output (R-ASCII-4, D85)', () => {
 
 describe('mermaid render: sequence diagrams (#145)', () => {
   it.concurrent(
-    'exits 2 for a built-in type with no text form (the state diagram)',
-    async () => {
-      const r = await cli(['render', '--format', 'ascii'], 'stateDiagram-v2\n  [*] --> A\n');
-      expect(r).toEqual({
-        code: 2,
-        stdout: '',
-        stderr: '<stdin>: Diagram type "stateDiagram" cannot be rendered as ascii.\n',
-      });
-    },
-    T
-  );
-
-  it.concurrent(
     'renders a sequence diagram from stdin as text',
     async () => {
       const r = await cli(['render', '--format', 'ascii'], 'sequenceDiagram\n  A->>B: hi\n');
@@ -345,20 +332,20 @@ describe('mermaid font-table (D895)', () => {
 // packages in its own node_modules, and runs the bin from there.
 type Files = Record<string, string>;
 
-const DIAGRAM = (id: string) => `{
-  id: ${JSON.stringify(id)}, layoutKind: 'custom', formats: ['svg'], detector: (t) => t.trimStart().startsWith(${JSON.stringify(id)}),
-  parse: (text) => ({ model: text.trim().split(' ').slice(1).join(' '), ast: { id: 'x', type: 'T', range: { start: 0, end: text.length } },
-    diagnostics: [], symbols: [], statements: [] }),
-  render(model, _l, ctx, w) {
-    w.open('svg', { xmlns: 'http://www.w3.org/2000/svg', class: ${JSON.stringify(id)}, viewBox: [0, 0, 10, 10] });
-    w.open('text'); w.text(${JSON.stringify(id)} + ': ' + model); w.close(); w.close();
-  },
-}`;
-const LAZY = (id: string) => `export default {
-  id: ${JSON.stringify(id)},
-  detector: (text) => text.trimStart().startsWith(${JSON.stringify(id)}),
-  loader: async () => (${DIAGRAM(id)}),
-};\n`;
+const DIAGRAM_MODULE = {
+  'diagram.js': `export function createDiagram(id) {
+    return {
+      id, layoutKind: 'custom', formats: ['svg'], detector: (t) => t.trimStart().startsWith(id),
+      parse: (text) => ({ model: text.trim().split(' ').slice(1).join(' '),
+        ast: { id: 'x', type: 'T', range: { start: 0, end: text.length } },
+        diagnostics: [], symbols: [], statements: [] }),
+      render(model, _layout, _ctx, w) {
+        w.open('svg', { xmlns: 'http://www.w3.org/2000/svg', class: id, viewBox: [0, 0, 10, 10] });
+        w.open('text'); w.text(id + ': ' + model); w.close(); w.close();
+      },
+    };
+  }`,
+};
 const MARK = `{ id: 'mark', postRender(tree) {
   const [svg] = tree.children(tree.root);
   if (svg !== undefined) tree.setAttr(svg, 'class', tree.getAttr(svg, 'class') + ' marked');
@@ -386,12 +373,38 @@ function project(packages: Record<string, Files>, links: Record<string, string> 
 }
 
 const AUTOLOAD = { '@mermaid-js/plugin-autoload': 'packages/plugin-autoload' };
-const lazyBox: Files = { 'package.json': manifestOf('mermaid-box'), 'index.js': LAZY('box') };
+const lazyBox: Files = {
+  ...DIAGRAM_MODULE,
+  'package.json': manifestOf('mermaid-box'),
+  'index.js': `export default {
+    id: 'box', detector: (text) => text.trimStart().startsWith('box'),
+    loader: async () => (await import('./diagram.js')).createDiagram('box'),
+  };`,
+};
 const inProject = (dir: string, text: string, ...args: string[]) =>
   cli(['render', '--format', 'svg', ...args], text, {}, dir);
 const FLOW_TEXT = 'flowchart LR\n  A --> B\n';
 
 describe('mermaid render --plugin (D589)', () => {
+  it(
+    'exits 2 when a registered plugin only supports SVG',
+    async () => {
+      const dir = project({ 'mermaid-box': lazyBox });
+      const result = await cli(
+        ['render', '--format', 'ascii', '--plugin', 'mermaid-box'],
+        'box hello',
+        {},
+        dir
+      );
+      expect(result).toEqual({
+        code: 2,
+        stdout: '',
+        stderr: '<stdin>: Diagram type "box" cannot be rendered as ascii.\n',
+      });
+    },
+    T
+  );
+
   it(
     'registers the lazy diagram a package exports by default, resolved from the project',
     async () => {
@@ -414,17 +427,23 @@ describe('mermaid render --plugin (D589)', () => {
           'package.json': manifestOf('full-default', {
             exports: { '.': { import: './index.js' } },
           }),
-          'index.js': `export default ${DIAGRAM('fd')};\n`,
+          ...DIAGRAM_MODULE,
+          'index.js':
+            "import { createDiagram } from './diagram.js'; export default createDiagram('fd');",
         },
         'by-manifest': {
           'package.json': manifestOf('by-manifest', {
             mermaid: { plugin: 'diagram', id: 'bm', export: 'plugin' },
           }),
-          'index.js': `export const helper = 1;\nexport const plugin = ${DIAGRAM('bm')};\n`,
+          ...DIAGRAM_MODULE,
+          'index.js':
+            "import { createDiagram } from './diagram.js'; export const helper = 1; export const plugin = createDiagram('bm');",
         },
         'only-export': {
           'package.json': manifestOf('only-export'),
-          'index.js': `export const helper = 1;\nexport const thing = ${DIAGRAM('oe')};\n`,
+          ...DIAGRAM_MODULE,
+          'index.js':
+            "import { createDiagram } from './diagram.js'; export const helper = 1; export const thing = createDiagram('oe');",
         },
       });
       const all = [
@@ -515,7 +534,9 @@ describe('mermaid render --autoload (D589)', () => {
       },
     }),
     'detector.js': "export const detector = (t) => t.trimStart().startsWith('box');\n",
-    'entry.js': `export const plugin = ${DIAGRAM('box')};\n`,
+    ...DIAGRAM_MODULE,
+    'entry.js':
+      "import { createDiagram } from './diagram.js'; export const plugin = createDiagram('box');",
   };
 
   it(

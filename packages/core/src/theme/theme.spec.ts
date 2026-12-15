@@ -34,6 +34,17 @@ describe('createTheme: CSS variables (R-THEME-2, -4)', () => {
     expect(t.rootStyle()['--_p']).toBeUndefined();
   });
 
+  it('tracks a derived author colour even when the author chose the default explicitly (D931)', () => {
+    const defaults = createTheme(base);
+    const theme = createTheme(base, {
+      themeVariables: { primaryColor: defaults.value('primaryColor') },
+    });
+    expect(defaults.authorColor('nodeBorder')).toBeUndefined();
+    expect(theme.authorColor('nodeBorder')).toBe(defaults.value('nodeBorder'));
+    expect(theme.authorColor('primaryColor')).toBe(defaults.value('primaryColor'));
+    expect(theme.authorColor('background')).toBeUndefined();
+  });
+
   it('re-derives from an overridden base variable', () => {
     const t = createTheme(base, {
       themeVariables: { primaryColor: '#ffffff' },

@@ -4,8 +4,7 @@
  * the only file in `layout/` that holds a length literal; the builder and the renderer take
  * their lengths from {@link architectureSizes}, which scales them by the document's
  * `architecture.iconSize` and `architecture.padding` as v12 did, and hangs a service label from
- * the theme's font as v12 did (D762). Architecture has no text output (D320), so there is one
- * set, in px.
+ * the theme's font as v12 did (D762).
  */
 
 import { architectureConfigDefaults } from '../generated/config-defaults.ts';

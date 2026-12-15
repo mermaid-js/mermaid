@@ -13,6 +13,10 @@ import { graphemes } from './measurer.ts';
  * cluster joins the cell before it. Returns the column after the longest line.
  */
 export function drawText(canvas: Canvas, x: number, y: number, text: string): number {
+  const owners = canvas.ownership;
+  const previous = owners?.owner;
+  if (owners && (owners.label || previous === owners.defaultOwner))
+    owners.owner = owners.label ?? { role: 'label' };
   let end = x;
   text.split(/\r?\n/).forEach((line, row) => {
     let col = x;
@@ -28,6 +32,7 @@ export function drawText(canvas: Canvas, x: number, y: number, text: string): nu
     }
     end = Math.max(end, col);
   });
+  if (owners && previous) owners.owner = previous;
   return end;
 }
 

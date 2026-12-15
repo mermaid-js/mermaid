@@ -14,7 +14,7 @@ export { tableMeasurer } from './table.ts';
 export type { FontRange, FontTable, TableMeasurerOptions } from './font-tables.ts';
 // `emphasisAt` and `markdownLines`: how a label's emphasis marks and markdown lines are read,
 // for an extension that lays labels out itself (D695) and must read them as core does.
-export { emphasisAt, layoutLabel, markdownLines } from './label.ts';
+export { emphasisAt, layoutLabel, layoutLiteralLine, markdownLines } from './label.ts';
 export type {
   BoxRun,
   LabelMarkup,

@@ -4,6 +4,7 @@
 import type { LabelBox, LabelBoxSpan, LabelLink, LabelSpan } from '../svg/writer.ts';
 import type { Attrs, SafeValue } from '../svg/types.ts';
 import { entityAt } from './entities.ts';
+import { formattingTagAt, TAG_STYLE } from './formatting-tag.ts';
 import {
   imageContext,
   imgTagAt,
@@ -192,6 +193,19 @@ function measuredBox(
   if (baselines) res.baselines = baselines.at;
   if (onNestedLink) res.onNestedLink = onNestedLink;
   return res;
+}
+
+/** Wrap one preformatted line without reading markup or collapsing interior spaces. */
+export function layoutLiteralLine(
+  text: string,
+  font: FontKey,
+  maxWidth: number,
+  measurer: Measurer,
+  style: StyleBits
+): MeasuredLabel {
+  const wrapped = wrap([mkPiece(text, style)], font, measurer, maxWidth);
+  const runs = wrapped.map((line, i) => finish(line, i < wrapped.length - 1, font, measurer));
+  return measuredBox([runs, runs.map(() => 0), runs.map(lineWidth)], measurer.metrics(font));
 }
 
 /**
@@ -401,26 +415,6 @@ export function markdownLines(text: string): SourceLine[] {
   return out;
 }
 
-// The tags that are drawn (D566, D710), with the `Style` bit each sets: Bold 1, Italic 2,
-// Sub 8, Sup 16, Underline 32, Strike 64 (as numbers, which keeps core small).
-const TAG_STYLE: Readonly<Record<string, StyleBits>> = {
-  b: 1,
-  strong: 1,
-  i: 2,
-  em: 2,
-  sub: 8,
-  sup: 16,
-  u: 32,
-  ins: 32,
-  s: 64,
-  strike: 64,
-  del: 64,
-};
-
-const RE_TAG = new RegExp(
-  `<(\\/?)(br|${Object.keys(TAG_STYLE).join('|')})(?:\\s[^<>]*)?\\/?>`,
-  'iy'
-);
 type Tags = Record<StyleBits, number>;
 const RE_WORD = /\w/;
 
@@ -510,8 +504,7 @@ function inline(
     return found.next;
   };
   const scanTag = (i: number): number => {
-    RE_TAG.lastIndex = i;
-    const m = RE_TAG.exec(source);
+    const m = formattingTagAt(source, i);
     if (!m) return 0;
     const bit = TAG_STYLE[(m[2] as string).toLowerCase()];
     if (bit !== undefined) tags[bit] = Math.max(0, (tags[bit] ?? 0) + (m[1] === '/' ? -1 : 1));
