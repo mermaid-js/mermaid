@@ -1,5 +1,11 @@
 import { checkedPathData } from '@mermaid-js/core/svg/glyph';
-import { translate, type Attrs, type PathData, type SvgWriter } from '@mermaid-js/core/svg';
+import {
+  pathBuilder,
+  translate,
+  type Attrs,
+  type PathData,
+  type SvgWriter,
+} from '@mermaid-js/core/svg';
 import type { ZenumlParticipantKind } from '../model.ts';
 import type { ParticipantSymbolScene } from '../render/symbols.ts';
 import { drawCoreRobustnessIcon } from './robustness.ts';
@@ -251,20 +257,57 @@ const CORE_ACTOR_PATHS = [
 ];
 
 function drawCoreActorPath(w: SvgWriter): void {
-  for (const d of CORE_ACTOR_PATHS) w.leaf('path', { d });
+  w.leaf('path', {
+    d: pathBuilder()
+      .moveTo(15.5489, 4.19771)
+      .curveTo(15.5489, 5.18773, 15.1485, 6.13721, 14.4358, 6.83726)
+      .curveTo(13.7231, 7.53731, 12.7565, 7.93058, 11.7486, 7.93058)
+      .curveTo(10.7407, 7.93058, 9.77403, 7.53731, 9.06133, 6.83726)
+      .curveTo(8.34863, 6.13721, 7.94824, 5.18773, 7.94824, 4.19771)
+      .curveTo(7.94824, 3.20768, 8.34863, 2.25822, 9.06133, 1.55818)
+      .curveTo(9.77403, 0.858126, 10.7407, 0.464844, 11.7486, 0.464844)
+      .curveTo(12.7565, 0.464844, 13.7231, 0.858126, 14.4358, 1.55818)
+      .curveTo(15.1485, 2.25822, 15.5489, 3.20768, 15.5489, 4.19771)
+      .close()
+      .done(),
+  });
+  w.leaf('path', {
+    d: pathBuilder()
+      .moveTo(6.54883, 11.2152)
+      .lineTo(17.2025, 11.2073)
+      .moveTo(11.7471, 8.06641)
+      .lineTo(11.7471, 19.5806)
+      .lineTo(11.7471, 8.06641)
+      .close()
+      .moveTo(11.7471, 19.4385)
+      .lineTo(6.79789, 23.5738)
+      .lineTo(11.7471, 19.4385)
+      .close()
+      .moveTo(11.7551, 19.4385)
+      .lineTo(17.1864, 23.3055)
+      .lineTo(11.7551, 19.4385)
+      .close()
+      .done(),
+  });
 }
 
 function drawStarter(s: ParticipantSymbolScene): void {
   drawParticipantBox(s);
   if (!s.p.isImplicitStarter) return;
   const { w, p, y, paint } = s;
+  const x = p.centerX - 14;
+  const top = y + (p.height - 24) / 2;
   w.open('g', {
     class: 'zenuml-starter',
-    transform: translate(p.centerX - 14, y + (p.height - 24) / 2),
+    transform: translate(x, top),
     fill: 'none',
     stroke: paint.starter,
   });
-  drawCoreActorPath(w);
+  if (Number.isInteger(x) && Number.isInteger(top)) {
+    for (const d of CORE_ACTOR_PATHS) w.leaf('path', { d });
+  } else {
+    drawCoreActorPath(w);
+  }
   w.close();
 }
 

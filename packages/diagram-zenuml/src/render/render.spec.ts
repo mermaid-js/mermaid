@@ -334,7 +334,9 @@ describe('renderZenuml', () => {
     const { svg } = await renderZenumlForTest(
       'zenuml\n@Actor A\n@Boundary B\n@Database DB\nA->B: go'
     );
-    expect(svg).toContain('d="M15.5489 4.19771C15.5489 5.18773');
+    const starter = await renderZenumlForTest('zenuml\nA.run()');
+    expect(starter.svg).toContain('d="M15.5489 4.19771C15.5489 5.18773');
+    expect(svg).toContain('d="M15.55,4.2C15.55,5.19');
     expect(svg).toContain('stroke-width="4.2083"');
     expect(svg).toContain('scale(0.2376237623762376,0.2376237623762376)');
     expect(svg).toContain('cx="12" cy="4.5" rx="9.75" ry="2.75"');
