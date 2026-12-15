@@ -54,6 +54,65 @@ function fakeDiagram(
   };
 }
 
+it.each(['layered', 'dagre'])('can register a graph offline after preloading %s', async (name) => {
+  const m = createMermaid();
+  await m.preload({ layouts: [name] });
+  vi.doMock('./layered.ts', () => {
+    throw new Error('offline');
+  });
+  try {
+    await m.registerPlugins([{ ...fakeDiagram('external'), layoutKind: 'graph' }]);
+    expect(m.renderSync('external').svg).toContain('class="fake-external"');
+  } finally {
+    vi.doUnmock('./layered.ts');
+  }
+});
+
+it('can retry the same eager first-party graph after its engine failed to load', async () => {
+  const m = createMermaid();
+  const graph = { ...fakeDiagram('flowchart'), layoutKind: 'graph' as const };
+  vi.doMock('./layered.ts', () => {
+    throw new Error('offline');
+  });
+  try {
+    await expect(m.registerPlugins([graph])).rejects.toThrow();
+  } finally {
+    vi.doUnmock('./layered.ts');
+  }
+  await m.registerPlugins([graph]);
+  expect(m.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
+  await expect(m.registerPlugins([graph])).rejects.toThrow(/replace: true/);
+});
+
+it('can retry a first-party loader requested during registration', async () => {
+  const m = createMermaid();
+  let offline = true;
+  const loader = async () => {
+    if (offline) throw new Error('offline');
+    return fakeDiagram('flowchart');
+  };
+  const register = () => m.registerPlugins([{ id: 'flowchart', loader }], { lazyLoad: false });
+  await expect(register()).rejects.toThrow('offline');
+  offline = false;
+  await register();
+  expect(m.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
+});
+
+it('keeps a replacement when the earlier first-party load fails later', async () => {
+  const m = createMermaid();
+  let fail!: (e: Error) => void;
+  const pending = new Promise<never>((_, reject) => (fail = reject));
+  const first = m.registerPlugins([{ id: 'flowchart', loader: () => pending }], {
+    lazyLoad: false,
+  });
+  const replacement = fakeDiagram('flowchart');
+  await m.registerPlugins([replacement], { replace: true });
+  fail(new Error('offline'));
+  await expect(first).rejects.toThrow('offline');
+  expect(m.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
+  await expect(m.registerPlugins([replacement])).rejects.toThrow(/replace: true/);
+});
+
 it('keeps the previous diagram and skips discovery if the graph engine fails to load', async () => {
   const m = createMermaid();
   await m.registerPlugins([fakeDiagram('flowchart')]);
@@ -85,6 +144,7 @@ it('handles every eager import failure and reports the first one in registration
   await expect(m.registerPlugins([failed('flowchart'), failed('er')])).rejects.toThrow(
     'unavailable flowchart'
   );
+  await m.registerPlugins([fakeDiagram('flowchart'), fakeDiagram('er')]);
 });
 
 async function rejection(p: Promise<unknown>): Promise<MermaidError> {

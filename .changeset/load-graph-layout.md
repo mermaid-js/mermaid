@@ -21,7 +21,6 @@
 '@mermaid-js/diagram-usecase': patch
 '@mermaid-js/diagram-zenuml': patch
 '@mermaid-js/mermaid-base': patch
-'@mermaid-js/mermaid-max': patch
 '@mermaid-js/shared': patch
 'mermaid': patch
 ---

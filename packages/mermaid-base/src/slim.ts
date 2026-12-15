@@ -318,10 +318,25 @@ export function createBase(
   const empty: FirstPartyEntry[] = DETECTORS.map((e) => ({ type: e.type, pattern: e.pattern }));
   const api = createInstance(empty, DETECTORS, layoutParts, version);
   const k = sessionOf(api);
+  const vacant = [...k.registry.entries];
   const filled = new Set<string>();
   const replacing = new Map<string, number>();
   const baseRegisterPlugins = api.registerPlugins;
   const baseRegisterExternalDiagrams = api.registerExternalDiagrams;
+
+  // Observe each import immediately, even if an earlier load rejects first. Return the original
+  // promise so the caller still sees failures in registration order. A committed replacement
+  // owns its rows and loaded plugin independently of the failed fill (D166).
+  function trackLoad(id: string, pending: Promise<unknown>): Promise<unknown> {
+    pending.catch(() => {
+      if (k.registry.replaced.has(id)) return;
+      filled.delete(id);
+      for (const i of rows.get(id)!) k.registry.entries[i] = vacant[i]!;
+      void k.registry.reset(id);
+      k.analyser.invalidate();
+    });
+    return pending;
+  }
 
   async function register(
     defs: readonly (MermaidPlugin | readonly LayoutLoader[])[],
@@ -347,11 +362,11 @@ export function createBase(
         filled.add(fill.id);
         const pending = k.registry.reset(fill.id);
         if (pending) {
-          // reset already started the import. Observe all failures even if an earlier load
-          // rejects before this one is awaited in registration order.
-          pending.catch(() => undefined);
-          eagerLoads.push(() => pending);
-        } else if (!('eager' in fill) && !lazyLoad) eagerLoads.push(() => k.registry.load(fill.id));
+          const tracked = trackLoad(fill.id, pending);
+          eagerLoads.push(() => tracked);
+        } else if (!('eager' in fill) && !lazyLoad) {
+          eagerLoads.push(() => trackLoad(fill.id, k.registry.load(fill.id)));
+        }
       }
       for (const load of eagerLoads) await load();
       if (rest.length > 0) {

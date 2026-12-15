@@ -1032,6 +1032,8 @@ export class Registry {
   /** Loads `name` once; an engine whose loader was replaced while it loaded is dropped. */
   loadLayout(name: string): Promise<void> {
     const loader = this.#layoutLoader(name);
+    // Explicit preload must also cover graphs registered offline later (R-API-2).
+    if (!loader && builtIn(name) && !this.#layered) return this.#loadLayered();
     if (!loader || this.#layouts.has(name)) return Promise.resolve();
     const inflight = this.#layoutLoading.get(name);
     if (inflight?.loader === loader) return inflight.pending;
