@@ -1,5 +1,5 @@
 import { translate, writeFragment } from '@mermaid-js/core/svg';
-import { PARTICIPANT_EMOJI_WIDTH } from '../../layout/core-participant.ts';
+import { PARTICIPANT_EMOJI_WIDTH } from '../../layout/metrics.ts';
 import type { ParticipantSymbolScene } from '../symbols.ts';
 import { artworkGlyph } from './artwork.ts';
 import { glyphBandHeight } from './participants.ts';

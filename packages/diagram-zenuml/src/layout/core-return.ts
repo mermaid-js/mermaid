@@ -2,10 +2,8 @@
 // Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
 // Changed: use Mermaid models, measurement and SVG primitives.
 // Derived from ZenUML Core src/positioning/Anchor2.ts and src/svg/buildStatementGeometry.ts.
+import { LIFELINE_STROKE, RETURN_STROKE_OFFSET } from './metrics.ts';
 import type { CoreReturnAnchor } from './types.ts';
-
-const LIFELINE_WIDTH = 1;
-const RETURN_STROKE_OFFSET = 1;
 
 /** Core offsets each successive right-wall center by an occurrence side width. */
 function centerOfRightWall(anchor: CoreReturnAnchor, side: number): number {
@@ -31,7 +29,7 @@ export function coreReturnEndpoints(
       ? leftEdgeOfRightWall(from, side)
       : rightEdgeOfRightWall(from, side) + RETURN_STROKE_OFFSET,
     toX: isReverse
-      ? rightEdgeOfRightWall(to, side) + LIFELINE_WIDTH
+      ? rightEdgeOfRightWall(to, side) + LIFELINE_STROKE
       : leftEdgeOfRightWall(to, side),
   };
 }

@@ -2,6 +2,7 @@
 // Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
 // Changed: use Mermaid models, measurement and SVG primitives.
 // From ZenUML Core src/parser/FrameBuilder.ts and src/positioning/FrameBorder.ts.
+import { FRAGMENT_PADDING } from './metrics.ts';
 import { IMPLICIT_STARTER, type ZenumlStatement } from '../model.ts';
 import type { ColumnLayoutResult } from './columns.ts';
 
@@ -16,7 +17,6 @@ interface Scope {
   readonly right: number;
   readonly frames: Frame[];
 }
-const FRAGMENT_PADDING = 10;
 
 function collectFrame(
   statements: readonly ZenumlStatement[],

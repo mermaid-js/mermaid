@@ -8,7 +8,8 @@ import { parseColor, type Rgba } from '@mermaid-js/core/theme';
 import { resolveEmoji } from '../emoji.ts';
 import type { GroupLayout } from '../layout/types.ts';
 import { resolveAuthorColor, type ZenumlPaints } from './paint.ts';
-import { GROUP_BORDER_HALF, groupTitleInk } from './group-ink.ts';
+import { GROUP_BORDER_HALF } from '../layout/metrics.ts';
+import { groupTitleInk } from './group-ink.ts';
 
 export function renderCoreGroup(
   w: SvgWriter,

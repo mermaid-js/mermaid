@@ -2,13 +2,15 @@
 // Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
 // Changed: use Mermaid models, measurement and SVG primitives.
 // Derived from ZenUML Core src/svg/buildParticipantGeometry.ts and src/svg/svgConstants.ts.
-const PARTICIPANT_BOX_PADDING = 16;
-const PARTICIPANT_ICON_ROW_WIDTH = 28;
-export const PARTICIPANT_EMOJI_WIDTH = 22;
-const STEREOTYPE_BOX_OVERHEAD = 8;
-const MIN_PARTICIPANT_WIDTH = 80;
-const PARTICIPANT_MAX_WIDTH = 250;
 
+import {
+  PARTICIPANT_BOX_PADDING,
+  PARTICIPANT_ICON_ROW_WIDTH,
+  PARTICIPANT_EMOJI_WIDTH,
+  STEREOTYPE_BOX_OVERHEAD,
+  MIN_PARTICIPANT_WIDTH,
+  PARTICIPANT_MAX_WIDTH,
+} from './metrics.ts';
 export interface ParticipantMeasurement {
   readonly textWidth: number;
   readonly icon: boolean;

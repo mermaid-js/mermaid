@@ -2,6 +2,7 @@
 // Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
 // Changed: use Mermaid models, measurement and SVG primitives.
 // Adapted from ZenUML Core src/utils/groupContrast.ts (a527c536).
+import { GROUP_BORDER_HALF } from '../layout/metrics.ts';
 import { checkColor, checkFilter, type Attrs, type Paint } from '@mermaid-js/core/svg';
 import {
   composite,
@@ -38,7 +39,6 @@ export function groupTitleInk(paint: Rgba, frame: Rgba, fallback: Paint): Paint 
   return checkColor(readableInk(composite(paint, frame))) ?? fallback;
 }
 
-export const GROUP_BORDER_HALF = 0.5;
 export const NUMBER_BADGE_OPACITY = 0.06;
 
 interface ColorSpan {

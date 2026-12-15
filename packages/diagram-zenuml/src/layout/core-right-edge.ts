@@ -2,6 +2,7 @@
 // Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
 // Changed: use Mermaid models, measurement and SVG primitives.
 // Adapted from ZenUML Core src/svg/buildGeometry.ts and src/positioning/FragmentHeaderWidth.ts.
+import { FRAGMENT_PADDING, LABEL_PADDING } from './metrics.ts';
 import { resolveEmoji } from '../emoji.ts';
 import type { ZenumlStatement } from '../model.ts';
 import type { ColumnLayoutResult } from './columns.ts';
@@ -14,9 +15,6 @@ import {
 } from './measure.ts';
 import type { RowLayoutResult } from './rows.ts';
 import type { FragmentLayout } from './types.ts';
-
-const FRAGMENT_PADDING = 10;
-const LABEL_PADDING = 10;
 
 function bottom(fragment: FragmentLayout): number {
   return fragment.rect.y + fragment.rect.height;

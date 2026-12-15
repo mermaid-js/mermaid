@@ -35,6 +35,8 @@ import {
   type ZenumlLayoutContext,
 } from './measure.ts';
 import {
+  CORE_STATEMENT_MARGIN,
+  CORE_OCCURRENCE_BORDER_BOTTOM,
   CORE_REF_HEIGHT,
   CORE_FRAME_HEADER,
   COMMENT_LINE_HEIGHT,
@@ -53,9 +55,6 @@ import type {
   RefLayout,
   RowPlacement,
 } from './types.ts';
-
-const CORE_STATEMENT_MARGIN = 16;
-const CORE_OCCURRENCE_BORDER_BOTTOM = 2;
 
 interface OpenActivation {
   readonly virtualStarter?: true;

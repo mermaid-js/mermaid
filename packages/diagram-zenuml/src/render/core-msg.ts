@@ -4,7 +4,7 @@
 import { drawCoreText } from './core-text.ts';
 // From ZenUML Core src/svg/components/{message,creation,numbering}.ts.
 import { scale, transforms, translate, type SvgWriter } from '@mermaid-js/core/svg';
-import { CORE_SELF_CALL } from '../layout/metrics.ts';
+import { CORE_SELF_CALL, HEAD_LENGTH, HEAD_HALF_WIDTH } from '../layout/metrics.ts';
 import type { MessageLayout } from '../layout/types.ts';
 import { resolveEmoji } from '../emoji.ts';
 import type { ZenumlPaints } from './paint.ts';
@@ -103,7 +103,7 @@ export function drawCoreCreation(
   const { toX, y } = msg;
   const shaft = inkPaint(ink?.('arrow', fromX, toX), paint.message.line);
   const edge = toX + (rtl ? -1 : 1);
-  const head = inkPaint(ink?.('arrow', edge, edge + points * 5.15), paint.message.line);
+  const head = inkPaint(ink?.('arrow', edge, edge + points * HEAD_LENGTH), paint.message.line);
   w.leaf('line', {
     x1: fromX,
     y1: y,
@@ -116,7 +116,14 @@ export function drawCoreCreation(
     class: 'message-line',
   });
   w.leaf('polyline', {
-    points: [toX + points * 5.15, y - 3.25, toX, y, toX + points * 5.15, y + 3.25],
+    points: [
+      toX + points * HEAD_LENGTH,
+      y - HEAD_HALF_WIDTH,
+      toX,
+      y,
+      toX + points * HEAD_LENGTH,
+      y + HEAD_HALF_WIDTH,
+    ],
     transform: translate(rtl ? -1 : 1, 0),
     fill: 'none',
     stroke: head.color,

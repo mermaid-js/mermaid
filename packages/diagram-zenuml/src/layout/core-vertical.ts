@@ -3,13 +3,14 @@
 // Changed: use Mermaid models, measurement and SVG primitives.
 // Adapted from ZenUML Core src/positioning/VerticalCoordinates.ts and src/positioning/vertical/vm.
 import type { ZenumlFragment, ZenumlRef, ZenumlStatement } from '../model.ts';
-import { CORE_SELF_CALL } from './metrics.ts';
-
-const STATEMENT_MARGIN = 16;
-const FRAGMENT_HEADER = 25;
-const FRAGMENT_BORDER = 1;
-const FRAGMENT_GUARD = 28;
-const FRAGMENT_BOTTOM = 10;
+import {
+  CORE_STATEMENT_MARGIN,
+  FRAGMENT_TAB_HEIGHT,
+  FRAME_STROKE,
+  CORE_FRAGMENT_GUARD,
+  FRAGMENT_PAD_BOTTOM,
+  CORE_SELF_CALL,
+} from './metrics.ts';
 
 export interface CoreRow {
   readonly key: string;
@@ -64,7 +65,7 @@ function layoutBlock(
   layout: Placement
 ): number {
   if (!statements.length) return block.top;
-  let cursor = block.top + STATEMENT_MARGIN;
+  let cursor = block.top + CORE_STATEMENT_MARGIN;
   const prefix = block.prefix ? block.prefix + '.' : '';
   let skipped = 0;
   for (const [index, stmt] of statements.entries()) {
@@ -83,7 +84,10 @@ function layoutBlock(
     layout.byAst.set(stmt.ast, row);
     const empty = layout.emptyAfter?.get(stmt.ast) ?? 0;
     skipped += empty;
-    cursor += row.height + STATEMENT_MARGIN + empty * (STATEMENT_MARGIN + (block.parallel ? 1 : 0));
+    cursor +=
+      row.height +
+      CORE_STATEMENT_MARGIN +
+      empty * (CORE_STATEMENT_MARGIN + (block.parallel ? 1 : 0));
   }
   return cursor;
 }
@@ -169,13 +173,13 @@ function measureFragment(
   layout: Placement,
   commentHeight: number
 ): number {
-  let cursor = block.top + FRAGMENT_BORDER + FRAGMENT_HEADER + commentHeight;
+  let cursor = block.top + FRAME_STROKE + FRAGMENT_TAB_HEIGHT + commentHeight;
   let offset = 0;
   for (const [index, section] of stmt.sections.entries()) {
-    if (stmt.fragment === 'alt') cursor += FRAGMENT_GUARD;
+    if (stmt.fragment === 'alt') cursor += CORE_FRAGMENT_GUARD;
     else if (stmt.fragment === 'try' && index > 0) cursor += 20;
     else if (stmt.fragment !== 'try' && stmt.fragment !== 'section' && section.label) {
-      cursor += FRAGMENT_GUARD;
+      cursor += CORE_FRAGMENT_GUARD;
     }
     if (index > 0) cursor += 8 + 1;
     cursor = layoutBlock(
@@ -194,7 +198,7 @@ function measureFragment(
     offset += section.statements.length;
     for (const stat of section.statements) offset += layout.emptyAfter?.get(stat.ast) ?? 0;
   }
-  return cursor - block.top + FRAGMENT_BOTTOM + FRAGMENT_BORDER;
+  return cursor - block.top + FRAGMENT_PAD_BOTTOM + FRAME_STROKE;
 }
 
 function measureStatement(

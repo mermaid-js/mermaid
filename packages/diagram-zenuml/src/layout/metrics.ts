@@ -16,6 +16,31 @@ export const COMMENT_FONT_ASCENT = 15;
 export const LIFELINE_STROKE = 1;
 export const FRAME_STROKE = 1;
 
+/** Pixel geometry shared by the SVG placement and painting passes. Cell rows use CELL below. */
+export const PARTICIPANT_BOX_PADDING = 16;
+export const PARTICIPANT_ICON_ROW_WIDTH = 28;
+export const PARTICIPANT_EMOJI_WIDTH = 22;
+export const STEREOTYPE_BOX_OVERHEAD = 8;
+export const MIN_PARTICIPANT_WIDTH = 80;
+export const PARTICIPANT_MAX_WIDTH = 250;
+export const RETURN_STROKE_OFFSET = 1;
+export const FRAGMENT_PADDING = 10;
+export const LABEL_PADDING = 10;
+export const CORE_STATEMENT_MARGIN = 16;
+export const CORE_OCCURRENCE_BORDER_BOTTOM = 2;
+export const CORE_FRAGMENT_GUARD = 28;
+export const FRAGMENT_PAD_BOTTOM = 10;
+export const CORE_FRAGMENT_HEADER = FRAGMENT_TAB_HEIGHT + FRAME_STROKE;
+export const CORE_FRAGMENT_SECTION_SEPARATOR = 9;
+export const CORE_TRY_SECTION_LABEL = 20;
+export const CORE_FRAGMENT_BOTTOM = FRAGMENT_PAD_BOTTOM + FRAME_STROKE;
+export const MESSAGE_STROKE = 1;
+export const HEAD_LENGTH = 5.15;
+export const HEAD_HALF_WIDTH = 3.25;
+export const DIVIDER_PADDING_X = 8;
+export const DIVIDER_BOX_HEIGHT = 28;
+export const GROUP_BORDER_HALF = 0.5;
+
 const MAX_CONFIG = 1e4;
 
 /** Header and inset measured from the Core frame and participant border boxes. */

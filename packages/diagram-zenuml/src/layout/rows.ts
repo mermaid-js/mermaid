@@ -27,7 +27,19 @@ import {
   measureFragmentGuard,
   positionFragmentSections,
 } from './fragment-labels.ts';
-import { CORE_FRAME_HEADER, type ZenumlMetrics } from './metrics.ts';
+import {
+  DIVIDER_PADDING_X,
+  DIVIDER_BOX_HEIGHT,
+  FRAME_STROKE,
+  CORE_STATEMENT_MARGIN,
+  CORE_FRAGMENT_HEADER,
+  CORE_FRAGMENT_GUARD,
+  CORE_FRAGMENT_SECTION_SEPARATOR,
+  CORE_TRY_SECTION_LABEL,
+  CORE_FRAGMENT_BOTTOM,
+  CORE_FRAME_HEADER,
+  type ZenumlMetrics,
+} from './metrics.ts';
 import { fragmentTabRect, refBodyOffset, sectionTabTitle } from './frame-tab.ts';
 import type {
   ActivationLayout,
@@ -40,13 +52,6 @@ import type {
   RefLayout,
   RowPlacement,
 } from './types.ts';
-
-const CORE_STATEMENT_MARGIN = 16;
-const CORE_FRAGMENT_HEADER = 26;
-const CORE_FRAGMENT_GUARD = 28;
-const CORE_FRAGMENT_SECTION_SEPARATOR = 9;
-const CORE_TRY_SECTION_LABEL = 20;
-const CORE_FRAGMENT_BOTTOM = 11;
 
 import { MessageRows, type OpenFrame } from './message-rows.ts';
 
@@ -576,6 +581,7 @@ class RowWalker extends MessageRows {
       const y = this.y + (this.row.height - this.row.commentHeight) / 2;
       const label = resolveEmoji(stmt.label);
       const width = coreTextWidth(label, this.fonts.bold, this.ctx, 'svg');
+      const boxWidth = width + 2 * (DIVIDER_PADDING_X + FRAME_STROKE);
       this.dividers.push({
         ast: stmt.ast,
         label,
@@ -583,7 +589,12 @@ class RowWalker extends MessageRows {
         x2,
         y,
         labelBox: { ...labelBox, width },
-        labelRect: { x: (x1 + x2 - width - 18) / 2, y: y - 14, width: width + 18, height: 28 },
+        labelRect: {
+          x: (x1 + x2 - boxWidth) / 2,
+          y: y - DIVIDER_BOX_HEIGHT / 2,
+          width: boxWidth,
+          height: DIVIDER_BOX_HEIGHT,
+        },
       });
       return;
     }

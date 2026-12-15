@@ -10,7 +10,6 @@ export function coreCommentPosition(input: {
   readonly top: number;
   readonly insideOccurrence: boolean;
   readonly occurrenceSide: number;
-
   readonly lineCount: number;
 }): {
   readonly x: number;

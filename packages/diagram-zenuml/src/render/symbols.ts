@@ -2,7 +2,7 @@
  * Participant symbol shapes for the ZenUML SVG renderer (D152).
  * Branches only on `glyphBand > 0` (from `zenumlGlyphBand`), never on theme name or `look`.
  */
-import { PARTICIPANT_EMOJI_WIDTH } from '../layout/core-participant.ts';
+import { PARTICIPANT_EMOJI_WIDTH } from '../layout/metrics.ts';
 import type { RenderContext } from '@mermaid-js/core';
 import { groupTitleInk } from './group-ink.ts';
 import { parseColor, type Rgba } from '@mermaid-js/core/theme';

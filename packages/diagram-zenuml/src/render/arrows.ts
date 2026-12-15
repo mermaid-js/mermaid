@@ -2,6 +2,7 @@
  * Message lines, self-call loops, inline arrowheads (no `<defs>`/`<marker>`), and sequence
  * number badges for the ZenUML SVG renderer.
  */
+import { MESSAGE_STROKE, HEAD_LENGTH, HEAD_HALF_WIDTH } from '../layout/metrics.ts';
 import {
   scale,
   transforms,
@@ -17,10 +18,6 @@ import { drawCoreCreation, drawCoreSelfCall } from './core-msg.ts';
 import { renderCoreSelfReturn } from './core-return.ts';
 import type { ZenumlPaints } from './paint.ts';
 import { inkPaint, labelInk, type GroupInk } from './group-ink.ts';
-
-const MESSAGE_STROKE = 1;
-const HEAD_LENGTH = 5.15;
-const HEAD_HALF_WIDTH = 3.25;
 
 function drawArrowhead(
   w: SvgWriter,
