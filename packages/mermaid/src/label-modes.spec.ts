@@ -103,9 +103,9 @@ describe('label modes per diagram type (#763, D564)', () => {
     ]);
   });
 
-  it('class by default (D927): plain markdown of every label kind is read, with no warning (#1389)', async () => {
+  it('class with markdownAlwaysOn: plain markdown of every label kind is read, with no warning (#1389, D938)', async () => {
     const { svg, warnings } = await corpusLabels(readFileSync).svgOf(
-      'class-diagram/nightly-check/label-syntax.mmd'
+      'class-diagram/nightly-check/label-syntax-compat.mmd'
     );
     expect(warnings).toEqual([]);
     const texts = drawnRuns(svg);
@@ -117,9 +117,9 @@ describe('label modes per diagram type (#763, D564)', () => {
     expect(texts.filter((t) => t.includes('**') && !t.includes('<code>'))).toEqual([]);
   });
 
-  it('class with markdownAlwaysOn: false: plain markdown drawn as written, markdown strings read, \\n breaks (#1389, D927)', async () => {
+  it('class: plain markdown drawn as written, markdown strings read, \\n breaks (#1389, D938)', async () => {
     const { svg, warnings } = await corpusLabels(readFileSync).svgOf(
-      'class-diagram/nightly-check/label-syntax-compat.mmd'
+      'class-diagram/nightly-check/label-syntax.mmd'
     );
     expect(warnings.map((w) => w.code)).toEqual(['MARKDOWN_NOT_READ']);
     const texts = drawnRuns(svg);

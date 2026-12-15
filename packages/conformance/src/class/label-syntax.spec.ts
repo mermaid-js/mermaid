@@ -1,9 +1,9 @@
 /**
- * #1389 (spec #1368, D927): class labels through the public `render()`. Class defaults
- * `markdownAlwaysOn` to `true`, so every label is read as markdown with no warning; setting
- * `markdownAlwaysOn: false` (globally, in `class`, or in front matter) draws plain markdown as
- * written and warns once (`MARKDOWN_NOT_READ`). A markdown string, tags and a written `\n` read
- * the same in both modes.
+ * #1389 (spec #1368, D938, #9303): class labels through the public `render()`. In the default
+ * mode markdown outside a markdown string is drawn as written (so private visibility markers like
+ * `- String id` stay literal rather than becoming bullet list items) and the render warns once
+ * (`MARKDOWN_NOT_READ`); `markdownAlwaysOn: true` reads every label as markdown, without the
+ * warning. A markdown string, tags and a written `\n` read the same in both modes.
  */
 import { createMermaid, type InitializeConfig } from 'mermaid';
 import { describe, expect, it } from 'vitest';
@@ -75,37 +75,60 @@ async function render(source: string, config: Record<string, unknown> = {}) {
 
 const notRead = (codes: readonly string[]) => codes.filter((c) => c === 'MARKDOWN_NOT_READ');
 
-describe('class labels through render() (#1389, D927)', () => {
-  it.each([
-    ['globally', { markdownAlwaysOn: false }],
-    ['through the class section', { class: { markdownAlwaysOn: false } }],
-  ])(
-    'draws plain markdown as written and warns once with markdownAlwaysOn: false %s',
-    async (_, config) => {
-      const { texts, codes } = await render(REPRO, config);
-      expect(notRead(codes)).toEqual(['MARKDOWN_NOT_READ']);
-      expect(texts).toContain('<b>**bold** and `code`</b>');
-      expect(texts).toContain('<i>+attribute *italic*</i>');
-      // The note breaks at the written `\n` (#1330).
-      expect(texts).toContain('A note');
-      expect(texts).toContain('with two lines');
-      // The namespace title's markdown string is read (#1230).
-      expect(texts).toContain('Edge <b>layer</b>');
-    }
-  );
+describe('class labels through render() (#1389, D938)', () => {
+  it('draws plain markdown as written and warns once', async () => {
+    const { texts, codes } = await render(REPRO);
+    expect(notRead(codes)).toEqual(['MARKDOWN_NOT_READ']);
+    expect(texts).toContain('<b>**bold** and `code`</b>');
+    expect(texts).toContain('<i>+attribute *italic*</i>');
+    // The note breaks at the written `\n` (#1330).
+    expect(texts).toContain('A note');
+    expect(texts).toContain('with two lines');
+    // The namespace title's markdown string is read (#1230).
+    expect(texts).toContain('Edge <b>layer</b>');
+  });
 
-  it('warns once for plain markdown in every label kind when markdownAlwaysOn is false', async () => {
-    const { texts, codes } = await render(PLAIN, { markdownAlwaysOn: false });
+  it('keeps private visibility markers with a space (- name) literal by default (#9303, D938)', async () => {
+    const src = `classDiagram
+  class Order {
+    - String id
+    - List~Item~ items
+    + addItem(item : Item) void
+    - recalculate() void
+    # total() float
+  }
+  class Item {
+    -String sku
+    - int quantity
+  }
+`;
+    const { texts, codes } = await render(src);
+    expect(notRead(codes)).toEqual([]);
+    expect(texts).toEqual(
+      expect.arrayContaining([
+        '- String id',
+        '- List<Item> items',
+        '+ addItem(item : Item) : void',
+        '- recalculate() : void',
+        '# total() : float',
+        '-String sku',
+        '- int quantity',
+      ])
+    );
+    expect(texts.join('\n')).not.toContain('•');
+  });
+
+  it('warns once for plain markdown in every label kind', async () => {
+    const { texts, codes } = await render(PLAIN);
     expect(notRead(codes)).toEqual(['MARKDOWN_NOT_READ']);
     for (const text of ['ns **b** _i_', '+mem **b** _i_', 'rel **b** _i_', 'note **b** _i_'])
       expect(texts).toContain(text);
   });
 
   it.each([
-    ['by default (D927)', {}],
     ['globally', { markdownAlwaysOn: true }],
     ['through the class section', { class: { markdownAlwaysOn: true } }],
-  ])('reads every label kind as markdown %s', async (_, config) => {
+  ])('reads every label kind as markdown with markdownAlwaysOn set %s', async (_, config) => {
     const { texts, codes } = await render(PLAIN, config);
     expect(notRead(codes)).toEqual([]);
     expect(texts).toEqual(
@@ -123,19 +146,19 @@ describe('class labels through render() (#1389, D927)', () => {
     expect(texts.join('\n')).not.toMatch(/\*\*|_i_/);
   });
 
-  it('reads markdownAlwaysOn: false from front matter', async () => {
-    const { codes } = await render(`---\nconfig:\n  markdownAlwaysOn: false\n---\n${REPRO}`);
-    expect(notRead(codes)).toEqual(['MARKDOWN_NOT_READ']);
+  it('reads markdownAlwaysOn from front matter', async () => {
+    const { codes } = await render(`---\nconfig:\n  markdownAlwaysOn: true\n---\n${REPRO}`);
+    expect(notRead(codes)).toEqual([]);
   });
 
   it('reads markdown strings, tags and \\n the same in both modes, without a warning', async () => {
     const source = `${MD_STRINGS}  note for M "tag <b>b</b><br>one\\ntwo"\n`;
-    const on = await render(source);
-    expect(notRead(on.codes)).toEqual([]);
-    expect(on.texts.join('\n')).not.toContain('**');
-    expect(on.texts).toEqual(expect.arrayContaining(['tag <b>b</b>', 'one', 'two']));
-    const off = await render(source, { markdownAlwaysOn: false });
-    expect(notRead(off.codes)).toEqual([]);
-    expect(off.texts).toEqual(on.texts);
+    const plain = await render(source);
+    expect(notRead(plain.codes)).toEqual([]);
+    expect(plain.texts.join('\n')).not.toContain('**');
+    expect(plain.texts).toEqual(expect.arrayContaining(['tag <b>b</b>', 'one', 'two']));
+    const always = await render(source, { markdownAlwaysOn: true });
+    expect(notRead(always.codes)).toEqual([]);
+    expect(always.texts).toEqual(plain.texts);
   });
 });

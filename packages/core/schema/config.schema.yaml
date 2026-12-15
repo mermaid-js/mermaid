@@ -1387,7 +1387,7 @@ properties:
     x-mermaid:
       status: honoured
       since: 13.0.0
-      reason: 'v13 reads markdown only in a markdown string by default for most diagram types (D799), while seven types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `class`, `state`) default their own section''s `markdownAlwaysOn` to `true` (D927). Set to `true`, every label is read as a markdown string is, quoted or not; tags and a written `\n` are read as without it. A diagram section''s `markdownAlwaysOn` wins over this one within a config layer; setting this key in `initialize()` or diagram text overrides a diagram''s default.'
+      reason: 'v13 reads markdown only in a markdown string by default for most diagram types (D799), while six types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `state`) default their own section''s `markdownAlwaysOn` to `true` (D927, amended by D938). Set to `true`, every label is read as a markdown string is, quoted or not; tags and a written `\n` are read as without it. A diagram section''s `markdownAlwaysOn` wins over this one within a config layer; setting this key in `initialize()` or diagram text overrides a diagram''s default.'
   suppressErrorRendering:
     type: boolean
     default: false
@@ -1475,11 +1475,10 @@ $defs:
           status: honoured
           since: 13.0.0
           reason: >-
-            New in v13 (D799, amended by D927). Off by default except in the seven diagram types
-            that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`,
-            `architecture`, `mindmap`, `class`, `state`), where the section default is `true`. Set
-            in a diagram section, it wins over the top-level key within a config layer, as `theme`
-            does.
+            New in v13 (D799, amended by D927 and D938). Off by default except in the six diagram
+            types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`,
+            `architecture`, `mindmap`, `state`), where the section default is `true`. Set in a
+            diagram section, it wins over the top-level key within a config layer, as `theme` does.
   C4DiagramConfig:
     title: C4 Diagram Config
     allOf: [{ $ref: '#/$defs/BaseDiagramConfig' }]
@@ -3931,16 +3930,6 @@ $defs:
       - titleTopMargin
       - useMaxWidth
     properties:
-      markdownAlwaysOn:
-        $ref: '#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn'
-        default: true
-        x-mermaid:
-          status: honoured
-          since: 13.0.0
-          reason: >-
-            Defaults to `true` (D927), matching v12 where class labels, members, methods, notes and
-            relation labels were read as markdown without backticks. Set to `false` (here or at the
-            top level) to require quoted markdown strings (``"`…`"``).
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
         default: 'default'
