@@ -3,7 +3,7 @@ e2e/diagrams/gantt/baseline/config/options.mmd 1 291d293a796d51ff
 e2e/diagrams/gantt/baseline/config/theme-variables.mmd 1 737faa210ceb7f03
 e2e/diagrams/gantt/baseline/config/use-width.mmd 1 af9f238273beb95a
 e2e/diagrams/gantt/baseline/config/weekday-monday.mmd 1 b6fbc3ddee2fc477
-e2e/diagrams/gantt/baseline/features/compact.mmd 1 bfc324cdf96c14a8
+e2e/diagrams/gantt/baseline/features/compact.mmd 1 0ff7de8ce319f279
 e2e/diagrams/gantt/baseline/features/excludes.mmd 1 4c6ad379205a4e4f
 e2e/diagrams/gantt/baseline/features/links.mmd 1 42ec630ac6b75a15
 e2e/diagrams/gantt/baseline/features/many-sections.mmd 1 bda4f6e32dac4483
