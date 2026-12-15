@@ -18,6 +18,10 @@
  *   NaN; here `ky` is 0, so the nodes are 0 high and spread as d3 spreads them.
  * - When the extent is 0 high and no column holds two nodes, d3's padding is `0 / 0`; here it
  *   is `nodePadding`, its limit as the height goes to 0.
+ * - When padding would take more than half of the vertical extent in the tallest column (e.g.
+ *   many nodes under `showValues: true`), d3 clamps `py` to `(y1 - y0) / (maxLen - 1)`, which
+ *   makes `ky = 0` and collapses every node and link to 0; here `py` is capped at half of that
+ *   so at least half of the extent remains for node heights and link widths (#6632).
  * - With a single layer d3's column step is `… / 0`; here it is 0.
  *
  * Node depths and heights come from one pass in topological order, not d3's repeated sweeps:
@@ -447,7 +451,8 @@ export function d3Sankey(
   // computeNodeBreadths (L233-243).
   const columns = computeNodeLayers(nodes, options);
   const { y0, y1, nodePadding: dy, iterations } = options;
-  const py = Math.min(dy, (y1 - y0) / (max(columns, (c) => c.length)! - 1));
+  // Cap padding at half the extent across the tallest column's gaps so ky stays positive (#6632).
+  const py = Math.min(dy, (y1 - y0) / (2 * (max(columns, (c) => c.length)! - 1)));
   const b: Breadths = { py: Number.isNaN(py) ? dy : py, y0, y1, collision: options.collision };
   initializeNodeBreadths(columns, b);
   for (let i = 0; i < iterations; ++i) {

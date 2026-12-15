@@ -82,7 +82,7 @@ function columns({ layout, config, tol, out }: Check): void {
   let tallest = 0;
   for (const c of byLayer.values()) tallest = Math.max(tallest, c.length);
   const asked = config.nodePadding + (config.showValues ? SANKEY_METRICS.valuePadding : 0);
-  const padding = tallest > 1 ? Math.min(asked, config.height / (tallest - 1)) : asked;
+  const padding = tallest > 1 ? Math.min(asked, config.height / (2 * (tallest - 1))) : asked;
   if (Math.abs(layout.padding - padding) > tol)
     out.push(`padding ${layout.padding}, not ${padding}`);
   for (const n of layout.nodes) {
