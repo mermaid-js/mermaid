@@ -45,7 +45,7 @@ export function ascii(
   ctx: TextRenderContext
 ): string {
   const { laid, json } = complete(model, incoming, ctx);
-  const drawing = placedDrawing(laid);
+  const drawing = placedDrawing(laid, json, model.direction);
   const droppedAliases: string[] = [];
   for (const box of json.boxes) {
     for (const r of box.rows) {

@@ -84,6 +84,21 @@ it('names every pipeline member and retains each link kind and its endpoints', a
   expect(kinds.text).toContain('6 +> 5  backup');
 });
 
+it('reads the visible pipeline member name and gives annotation text its own color', async () => {
+  const source = fixture('./fixtures/pipeline-labels.mmd');
+  const api = createMermaid();
+  const options = {
+    format: 'ascii',
+    config: { themeVariables: { wardley: { annotationTextColor: '#247acf' } } },
+  } as const;
+  const rich = await api.render('pipeline', source, { ...options, styled: true });
+  expect(rich.text).toMatch(/Pipeline .+Sub One/);
+  expect(rich.styledRows.flat().find((r) => r.text.includes('Capacity'))?.style?.foreground).toBe(
+    '#247acf'
+  );
+  expect(api.renderSync(source, options).warnings.some((w) => w.feature === 'style')).toBe(true);
+});
+
 it.each(['ascii', 'unicode'] as const)('pins the kettle example in %s', async (charset) => {
   const input = fixture('../../../../e2e/diagrams/wardley/pr-check/3-should-render-pipelines.mmd');
   const options = { format: 'ascii', ascii: { charset } } as const;

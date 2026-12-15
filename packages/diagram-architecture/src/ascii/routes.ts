@@ -13,6 +13,7 @@ import type { Dir } from '@mermaid-js/core/ascii';
 import type { LayoutGraph, Point, RoutePoint, Side } from '@mermaid-js/core/layout';
 import type { ArchitectureLayout } from '../layout/layout.ts';
 import type { ArchitectureSide } from '../model.ts';
+import { joinsPorts } from '@mermaid-js/shared/ascii';
 import type { Endpoint, Scene } from './geometry.ts';
 
 const sideOf: Record<ArchitectureSide, Side> = { L: 'left', R: 'right', T: 'top', B: 'bottom' };
@@ -32,9 +33,7 @@ function position(scene: Scene, end: Endpoint): Point {
   return { x: x + DX[dir], y: y + DY[dir] };
 }
 
-function seed(scene: Scene, a: Endpoint, b: Endpoint): RoutePoint[] {
-  const s = position(scene, a),
-    t = position(scene, b);
+function seed(a: Endpoint, b: Endpoint, s: Point, t: Point): RoutePoint[] {
   const u = outward[a.side],
     v = outward[b.side];
   const p = { x: s.x + DX[u], y: s.y + DY[u] },
@@ -55,7 +54,7 @@ export function seedRoutes(scene: Scene, layout: ArchitectureLayout): void {
   layout.architecture.graph.edges.forEach((e, i) => {
     const { source, target } = scene.ends[i]!;
     scene.placement.edges.set(e.id, {
-      points: seed(scene, source, target),
+      points: seed(source, target, position(scene, source), position(scene, target)),
       ports: { source: sideOf[source.side], target: sideOf[target.side] },
     });
   });
@@ -65,8 +64,16 @@ export function routesOf(
   scene: Scene,
   layout: ArchitectureLayout
 ): ReturnType<typeof repairRoutes> {
+  const placement = { ...scene.placement, edges: new Map(scene.placement.edges) };
   const edges = layout.architecture.graph.edges.map((e, i) => {
     const { source, target } = scene.ends[i]!;
+    const route = placement.edges.get(e.id);
+    if (route && scene.boxes.has(source.id) && scene.boxes.has(target.id)) {
+      const start = position(scene, source);
+      const end = position(scene, target);
+      if (!joinsPorts(route.points, start, end))
+        placement.edges.set(e.id, { ...route, points: seed(source, target, start, end) });
+    }
     return { ...e, source: source.id, target: target.id };
   });
   const graph: LayoutGraph = {
@@ -75,7 +82,7 @@ export function routesOf(
     edges,
     grid: 1,
   };
-  return repairRoutes(graph, scene.placement);
+  return repairRoutes(graph, placement);
 }
 
 export const into = (e: Endpoint): Dir => INTO[sideOf[e.side]];

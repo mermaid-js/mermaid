@@ -36,6 +36,15 @@ import {
   UP,
 } from '@mermaid-js/core/ascii';
 
+/** Whether the route still joins the cells immediately outside its two ports. */
+export function joinsPorts(points: readonly Point[], source: Point, target: Point): boolean {
+  const first = points[0];
+  const last = points.at(-1);
+  return (
+    first?.x === source.x && first.y === source.y && last?.x === target.x && last.y === target.y
+  );
+}
+
 /** A box by its centre and size. */
 export interface Centred {
   x: number;

@@ -130,3 +130,30 @@ it('keeps the replacement JSON hook when an earlier preload finishes later', asy
   const src = readFileSync(join(REPO_ROOT, 'e2e/diagrams/json/pr-check/person-tb.mmd'), 'utf8');
   expect(m.renderSync(src, { format: 'ascii' }).text).toBe('latest');
 });
+
+it.each(['LR', 'RL'])(
+  'reattaches %s row ports when a hook translates the boxes',
+  async (direction) => {
+    const source = readFileSync(
+      join(REPO_ROOT, 'e2e/diagrams/json/pr-check/person-tb.mmd'),
+      'utf8'
+    ).replace('direction TB', 'direction ' + direction);
+    const api = createMermaid();
+    const options = { format: 'ascii', styled: true } as const;
+    const before = await api.render('rows', source, options);
+    await api.registerPlugins([
+      {
+        id: 'translate-boxes',
+        postLayout(laid) {
+          if (laid.kind !== 'graph') return laid;
+          const nodes = new Map(laid.layout.nodes);
+          for (const [id, n] of nodes) nodes.set(id, { ...n, x: n.x + 4 });
+          return { ...laid, layout: { ...laid.layout, nodes, width: laid.layout.width + 4 } };
+        },
+      },
+    ]);
+    const after = await api.render('rows', source, options);
+    expect(after.styledRows).toEqual(before.styledRows);
+    expect(after.styledRows.flat().some((run) => run.role === 'connector')).toBe(true);
+  }
+);

@@ -7,7 +7,7 @@ export interface Series {
   readonly plot: XyChartPlot;
   readonly name: string;
   readonly label: ChartLabel;
-  readonly labels: readonly ChartLabel[];
+  readonly labels: readonly { category: ChartLabel; label: ChartLabel }[];
   readonly glyph: string;
   readonly color?: string | undefined;
 }

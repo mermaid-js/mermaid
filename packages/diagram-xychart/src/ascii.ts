@@ -52,7 +52,12 @@ function plotSeries(
       plot,
       name: label.text,
       label,
-      labels: (plot.pointLabels ?? []).map(measure),
+      labels: (plot.pointLabels ?? []).flatMap((raw, i) => {
+        const datum = plot.data[i];
+        return raw && datum?.y !== undefined
+          ? [{ category: measure(String(datum.x)), label: measure(raw) }]
+          : [];
+      }),
       glyph: marks[n] ?? String.fromCharCode(65 + (plot.index % 26)),
       color: colorFor(plot),
     };
@@ -88,11 +93,12 @@ function writeLegend(grid: ChartGrid, series: readonly Series[], top: number): n
       s.color ? { foreground: s.color } : undefined
     );
     grid.write(2, row++, { ...s.label, text: s.name }, 'label', s.plot.index);
-    for (const [i, label] of s.labels.entries()) {
+    for (const { category, label } of s.labels) {
       if (!label.text) continue;
-      const prefix = `${s.plot.data[i]?.x ?? i}: `;
-      grid.write(2, row, prefix, 'label', s.plot.index);
-      grid.write(2 + cellWidth(prefix), row++, label, 'label', s.plot.index);
+      grid.write(2, row, category, 'label', s.plot.index);
+      const end = 2 + cellWidth(category.text);
+      grid.write(end, row, ': ', 'label', s.plot.index);
+      grid.write(end + 2, row++, label, 'label', s.plot.index);
     }
   }
   return row;
@@ -149,7 +155,7 @@ function reportEmphasis(
   }
   for (const s of series) {
     loss.check(s.plot.ast, s.label.measured);
-    for (const p of s.labels) loss.check(s.plot.ast, p.measured);
+    for (const p of s.labels) loss.check(s.plot.ast, p.label.measured);
   }
   loss.finish();
 }

@@ -255,3 +255,22 @@ it.each(['ascii', 'unicode'] as const)(
     }
   }
 );
+
+it('keeps moved service ports attached to the route (D86)', async () => {
+  const m = createMermaid();
+  const src = readFileSync(new URL('./fixtures/rtl-markers.mmd', import.meta.url), 'utf8');
+  await m.registerPlugins([
+    {
+      id: 'move-port',
+      postLayout(laid) {
+        if (laid.kind !== 'graph') return laid;
+        const nodes = new Map(laid.layout.nodes);
+        const b = nodes.get('b9')!;
+        nodes.set('b9', { ...b, x: b.x + 8 });
+        return { ...laid, layout: { ...laid.layout, nodes, width: laid.layout.width + 8 } };
+      },
+    },
+  ]);
+  const { text } = await m.render('route', src, { format: 'ascii' });
+  expect(text).toMatch(/─►┤B9/);
+});

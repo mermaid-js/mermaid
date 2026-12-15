@@ -1,7 +1,7 @@
 import type { StyledTextRun, TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, Canvas, CellBudget, cellWidth, type GlyphSet } from '@mermaid-js/core/ascii';
 import { asciiDropped, glyphSetOf, warnTextAccessibility } from '@mermaid-js/shared/ascii';
-import { ChartEmphasis } from '@mermaid-js/shared/ascii/chart';
+import { chartLabel, ChartEmphasis } from '@mermaid-js/shared/ascii/chart';
 import { drawMeasuredLabel, drawOwnedText, TextColours } from '@mermaid-js/shared/ascii/labels';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import type { WardleyLayout, Point } from './layout/types.ts';
@@ -185,7 +185,11 @@ function key(d: Drawing, ref: Reference): void {
   const pct = (n: number) => String(Number(n.toPrecision(15)));
   const at = ref.key + '  [' + pct(m.y) + ', ' + pct(m.x) + ']  ';
   put(d, 0, d.row, at, 'label', ink(d, m.style, m.id));
-  const h = label(d, at.length, d.row, m.label, 'wardleyComponentLabelColor', m.id);
+  const textColor =
+    m.style === 'wardleyAnnotationStroke'
+      ? 'wardleyAnnotationTextColor'
+      : 'wardleyComponentLabelColor';
+  const h = label(d, at.length, d.row, m.label, textColor, m.id);
   put(d, at.length + m.label.width + 2, d.row, '(' + m.kind + ')', 'label');
   d.row += h;
 }
@@ -195,16 +199,7 @@ function pipelineRows(d: Drawing, model: WardleyModel): void {
     if (!parent) continue;
     const names = p.componentIds.flatMap((id) => {
       const n = d.nodes.get(id);
-      return n
-        ? [
-            n.key +
-              ' ' +
-              n.mark.label.lines
-                .flat()
-                .map((r) => r.text)
-                .join(''),
-          ]
-        : [];
+      return n ? [n.key + ' ' + chartLabel(n.mark.label).text] : [];
     });
     put(d, 0, d.row++, 'Pipeline ' + parent.key + '  ' + names.join(', '), 'connector');
   }

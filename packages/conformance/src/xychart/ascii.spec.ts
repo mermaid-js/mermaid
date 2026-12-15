@@ -51,7 +51,8 @@ textFixtureProperties('xychart', (_source, result, charset, laid, prepared) => {
           .slice(0, bottom)
           .some((r) => r.includes(key![0]!) || r.includes(charset === 'ascii' ? 'X' : '×'))
       ).toBe(true);
-    for (const text of p.pointLabels ?? []) if (text) expect(result.text).toContain(read(text));
+    for (const [i, text] of (p.pointLabels ?? []).entries())
+      if (text && p.data[i]?.y !== undefined) expect(result.text).toContain(read(text));
   }
 });
 
@@ -154,4 +155,16 @@ it.each([
   expect(plain.warnings.filter((w) => 'feature' in w && w.feature === 'style')).toHaveLength(
     expected ? 1 : 0
   );
+});
+
+it('describes only plotted point labels and uses the visible category text', async () => {
+  const options = { format: 'ascii', styled: true } as const;
+  const { text } = await createMermaid().render(
+    'labels',
+    fixture('./fixtures/point-label-band.mmd'),
+    options
+  );
+  expect(text).toContain('A 1: first');
+  expect(text).toContain('B: second');
+  expect(text).not.toContain('third');
 });

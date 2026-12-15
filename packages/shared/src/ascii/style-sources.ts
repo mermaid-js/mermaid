@@ -49,7 +49,9 @@ function indexStatement(
     for (const target of targets) assignClasses(index, target, classes, node.id);
     return;
   }
-  const checked = checkStyle(declarations);
+  // Class grammar can leave several declarations in one token. checkStyle rejoins comma
+  // fragments that belong to a function or font-family before it checks the properties (D706).
+  const checked = checkStyle(declarations.flatMap((declaration) => declaration.split(',')));
   const keys = [
     ...Object.keys(checked.shape).map((key) => 'shape.' + key),
     ...Object.keys(checked.text).map((key) => 'text.' + key),
