@@ -28,6 +28,11 @@
         pane   -> parent  { type: 'rendered', height, renders, text? }
         parent -> pane    { type: 'parse', source }
         pane   -> parent  { type: 'parsed' }
+        parent -> pane    { type: 'ast', source }                 v13 only
+        pane   -> parent  { type: 'ast', ast }
+        parent -> pane    { type: 'highlight', ids, all? }   the first drawn id, or all
+        pane   -> parent  { type: 'highlighted', id }
+        pane   -> parent  { type: 'picked', id }     the pointer moved onto a shape, after an 'ast'
         parent -> pane    { type: 'vars', vars, background }      v13 only: no render
         pane   -> parent  { type: 'applied', renders }
         parent -> pane    { type: 'race', source, reps, dark, background }
@@ -72,6 +77,12 @@
         inset: 0;
         z-index: -1;
         background: radial-gradient(#8883 1px, transparent 1px) center / 16px 16px;
+      }
+      .ast-mode #out [data-ast] {
+        cursor: pointer;
+      }
+      #out .ast-hl {
+        filter: drop-shadow(0 0 2px #e0095f) drop-shadow(0 0 4px #e0095f);
       }
       #msg {
         margin: 0;
@@ -233,6 +244,17 @@
         return Math.ceil(document.body.getBoundingClientRect().height);
       };
 
+      // The AST as plain data: each node's id, type, range and children, nothing else.
+      const plainAst = (node) => ({
+        id: String(node.id),
+        type: String(node.type),
+        range: { start: Number(node.range.start), end: Number(node.range.end) },
+        children: (node.children ?? []).map(plainAst),
+      });
+
+      // Requests that report a failure to the framing page without showing it in the pane.
+      const QUIET = ['parse', 'ast', 'highlight'];
+
       const handlers = {
         async render(mermaid, msg) {
           setBackground(msg);
@@ -256,6 +278,29 @@
         async parse(mermaid, msg) {
           await mermaid.parse(msg.source);
           return { type: 'parsed' };
+        },
+
+        // v13 only: v12 has no `prepare`, so the request fails there.
+        async ast(mermaid, msg) {
+          const { parse } = await mermaid.prepare(msg.source);
+          document.body.classList.add('ast-mode');
+          return { type: 'ast', ast: plainAst(parse.ast) };
+        },
+
+        // Marks the first of `ids` that is drawn, and says which one it was.
+        highlight(mermaid, msg) {
+          const ids = Array.isArray(msg.ids) ? msg.ids.filter((id) => typeof id === 'string') : [];
+          const drawn = [...outEl.querySelectorAll('[data-ast]')];
+          const shown = new Set(drawn.map((el) => el.getAttribute('data-ast')));
+          const found = ids.filter((want) => shown.has(want));
+          const marked = new Set(msg.all === true ? found : found.slice(0, 1));
+          for (const el of drawn) {
+            el.classList.toggle('ast-hl', marked.has(el.getAttribute('data-ast')));
+          }
+          if (pickedEl && !pickedEl.classList.contains('ast-hl')) {
+            pickedEl = null;
+          }
+          return { type: 'highlighted', id: found[0] ?? null };
         },
 
         vars(mermaid, msg) {
@@ -310,7 +355,7 @@
         } catch (e) {
           const details = errorDetails(e);
           const textOnly = msg.format && msg.format !== 'svg';
-          if (msg.type !== 'parse' && !textOnly) {
+          if (!QUIET.includes(msg.type) && !textOnly) {
             outEl.innerHTML = '';
             showMessage(details.message, true);
           }
@@ -347,6 +392,24 @@
           );
         } else if (Object.hasOwn(handlers, msg.type)) {
           chain = chain.then(() => handle(msg));
+        }
+      });
+
+      let pickedEl = null;
+      outEl.addEventListener('mouseover', (event) => {
+        if (!sandboxed || !document.body.classList.contains('ast-mode')) {
+          return;
+        }
+        const el = event.target.closest?.('[data-ast]');
+        if (!el || el === pickedEl) {
+          return;
+        }
+        pickedEl = el;
+        post({ type: 'picked', id: el.getAttribute('data-ast') });
+      });
+      outEl.addEventListener('mouseout', (event) => {
+        if (pickedEl && !pickedEl.contains(event.relatedTarget)) {
+          pickedEl = null;
         }
       });
 

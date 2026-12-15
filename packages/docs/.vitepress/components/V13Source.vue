@@ -10,13 +10,18 @@ const props = withDefaults(
     id: string;
     label?: string;
     highlightLine?: number;
+    /** A span of the source to mark, as UTF-16 offsets. */
+    highlightRange?: { from: number; to: number } | null;
+    /** A lighter span around `highlightRange`. */
+    contextRange?: { from: number; to: number } | null;
     rows?: number;
     numbered?: boolean;
   }>(),
-  { label: 'Source', highlightLine: undefined, rows: 10 }
+  { label: 'Source', highlightLine: undefined, highlightRange: null, contextRange: null, rows: 10 }
 );
 
 const model = defineModel<string>({ required: true });
+const emit = defineEmits<{ cursor: [offset: number] }>();
 </script>
 
 <template>
@@ -32,6 +37,9 @@ const model = defineModel<string>({ required: true });
         variant="v13"
         :line-numbers="props.numbered"
         :highlight-line="props.highlightLine"
+        :highlight-range="props.highlightRange"
+        :context-range="props.contextRange"
+        @cursor="emit('cursor', $event)"
       />
     </div>
     <slot></slot>
