@@ -37,4 +37,4 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
 
 /** The inventory doc's note (`v13/docs/theme-variables.md`): what the rows below do not show. */
 export const THEME_NOTE =
-  'ZenUML defaults to the Core frame, participant and message palette. The frame uses `zenumlFrameBkg` and `zenumlFrameBorder`, participant boxes use `zenumlActorBkg`, `zenumlActorBorder`, `zenumlActorStrokeWidth`, and `zenumlActorRadius`, and `zenumlFontFamily` supplies the diagram font. Other elements keep individual lifeline, message, activation, fragment, divider, starter, and comment colours.';
+  'ZenUML inherits the Mermaid palette and font stack. The frame uses `zenumlFrameBkg` and `zenumlFrameBorder`, participant boxes use `zenumlActorBkg`, `zenumlActorBorder`, `zenumlActorStrokeWidth`, and `zenumlActorRadius`, and `zenumlFontFamily` supplies the diagram font. Other elements keep individual lifeline, message, activation, fragment, divider, starter, and comment colours.';

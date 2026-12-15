@@ -1,5 +1,7 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
 // From ZenUML Core src/parser/FrameBuilder.ts and src/positioning/FrameBorder.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import { IMPLICIT_STARTER, type ZenumlStatement } from '../model.ts';
 import type { ColumnLayoutResult } from './columns.ts';
 
@@ -80,17 +82,23 @@ function childFrame(
   return { ast: stmt.ast, left: frameLeft, right: frameRight, children };
 }
 
-function longestPath(frame: Frame, edge: 'left' | 'right'): number {
+function longestPath(
+  frame: Frame,
+  edge: 'left' | 'right',
+  spend: ((steps: number) => void) | undefined
+): number {
+  spend?.(frame.children.length + 1);
   let depth = 0;
   for (const child of frame.children) {
-    if (child[edge] === frame[edge]) depth = Math.max(depth, longestPath(child, edge));
+    if (child[edge] === frame[edge]) depth = Math.max(depth, longestPath(child, edge, spend));
   }
   return depth + 1;
 }
 
 export function measureCoreFrames(
   statements: readonly ZenumlStatement[],
-  cols: ColumnLayoutResult
+  cols: ColumnLayoutResult,
+  spend?: (steps: number) => void
 ): {
   frames: ReadonlyMap<string, { x1: number; x2: number; contentInsetLeft: number }>;
   left: number;
@@ -100,13 +108,14 @@ export function measureCoreFrames(
   const frames = new Map<string, { x1: number; x2: number; contentInsetLeft: number }>();
   let left = 0;
   let right = 0;
+  const rootSet = new Set(roots);
   const pending = [...roots];
   while (pending.length) {
     const frame = pending.pop()!;
     const l = cols.columns[frame.left];
     const r = cols.columns[frame.right];
-    const borderLeft = longestPath(frame, 'left') * FRAGMENT_PADDING;
-    const borderRight = longestPath(frame, 'right') * FRAGMENT_PADDING;
+    const borderLeft = longestPath(frame, 'left', spend) * FRAGMENT_PADDING;
+    const borderRight = longestPath(frame, 'right', spend) * FRAGMENT_PADDING;
     if (l && r) {
       const spanLeft = l.centerX - (l.slotWidth ?? l.width) / 2;
       const spanRight = r.centerX + (r.slotWidth ?? r.width) / 2;
@@ -124,7 +133,7 @@ export function measureCoreFrames(
         contentInsetLeft: borderLeft,
       });
     }
-    if (roots.includes(frame)) {
+    if (rootSet.has(frame)) {
       left = Math.max(left, borderLeft);
       right = Math.max(right, borderRight);
     }

@@ -465,7 +465,8 @@ function placeSpanPositions(
   columns: readonly MeasuredColumn[],
   indexOf: ReadonlyMap<string, number>,
   demands: readonly SpanDemand[],
-  m: ZenumlMetrics
+  m: ZenumlMetrics,
+  spend: ZenumlLayoutContext['spend']
 ): void {
   const slots = columns.map((column) => column.slotWidth ?? column.width + m.actorMargin);
   const constraints: SpanConstraint[] = slots.slice(1).map((slot, i) => ({
@@ -486,7 +487,7 @@ function placeSpanPositions(
       length: demand.labelWidth + creationWidth + m.messageLabelPadX,
     });
   }
-  const positions = solveSpanPositions(columns.length, constraints);
+  const positions = solveSpanPositions(columns.length, constraints, spend);
   // Core starts at the slot's left edge, independently of the visible box width.
   // Keeping that origin also avoids a fractional frame transform on SVG text.
   const origin = (slots[0] ?? 0) / 2;
@@ -614,7 +615,7 @@ export function layoutColumns(
     expandForGroups(columns, indexOf, gaps, groups, m);
     placePositions(columns, gaps, true);
   } else {
-    placeSpanPositions(columns, indexOf, demands, m);
+    placeSpanPositions(columns, indexOf, demands, m, ctx.spend);
   }
 
   const topCols = columns.filter((c) => c.createdBy === undefined);

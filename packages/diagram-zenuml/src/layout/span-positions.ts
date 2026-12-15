@@ -1,3 +1,6 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
 /**
  * ZenUML Core's participant gap solver (MIT, see THIRD_PARTY_NOTICES).
  * Minimize the total width, then spread remaining room evenly between gaps
@@ -73,7 +76,8 @@ function freezeCriticalGaps(path: readonly PathEntry[], gaps: Gap[]): void {
 /** Positions relative to the first participant's center. */
 export function solveSpanPositions(
   count: number,
-  constraints: readonly SpanConstraint[]
+  constraints: readonly SpanConstraint[],
+  spend?: (steps: number) => void
 ): number[] {
   if (count === 0) return [];
   const gaps = Array.from({ length: count - 1 }, () => ({ position: 0, velocity: 1 }));
@@ -82,12 +86,21 @@ export function solveSpanPositions(
   for (const edges of incoming) edges.sort((a, b) => a.from - b.from);
   // Each growth phase either freezes a gap or reaches a change in its critical path.
   for (;;) {
+    spend?.(count + constraints.length);
     const { path, nextChange } = pathAt(gaps, incoming);
     if (!Number.isFinite(nextChange)) return path.map((entry) => entry.position);
     if (path.at(-1)!.velocity > 0) {
       freezeCriticalGaps(path, gaps);
     } else {
-      for (const gap of gaps) gap.position += gap.velocity * nextChange;
+      let advanced = false;
+      for (const gap of gaps) {
+        const next = gap.position + gap.velocity * nextChange;
+        if (next > gap.position) {
+          advanced = true;
+          gap.position = next;
+        }
+      }
+      if (!advanced) return path.map((entry) => entry.position);
     }
   }
 }

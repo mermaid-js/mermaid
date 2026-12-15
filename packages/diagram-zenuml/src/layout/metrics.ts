@@ -8,6 +8,14 @@ import { fromPx, type UnitProfile } from '@mermaid-js/core/layout';
 import type { Theme } from '@mermaid-js/core/theme';
 import { configNumber } from '@mermaid-js/shared/config/readers';
 
+export const FRAGMENT_TAB_HEIGHT = 25;
+export const FRAME_TAB_CUT = 10;
+export const COMMENT_CODE_PADDING = 2;
+export const COMMENT_LINE_HEIGHT = 20;
+export const COMMENT_FONT_ASCENT = 15;
+export const LIFELINE_STROKE = 1;
+export const FRAME_STROKE = 1;
+
 const MAX_CONFIG = 1e4;
 
 /** Header and inset measured from the Core frame and participant border boxes. */

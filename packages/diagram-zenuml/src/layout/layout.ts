@@ -2,7 +2,7 @@
  * Custom layout engine for ZenUML sequence diagrams (`layoutKind: 'custom'`).
  * Produces a plain-data {@link ZenumlLayout} in either `px` (SVG) or `cell` (ASCII) units.
  */
-import { DEFAULT_LIMITS } from '@mermaid-js/core/limits';
+import { DEFAULT_LIMITS, LimitError } from '@mermaid-js/core/limits';
 import { RectUnion } from '@mermaid-js/shared/layout';
 import { diagramTitleTab } from './frame-tab.ts';
 import type { ZenumlModel } from '../model.ts';
@@ -250,8 +250,27 @@ function placeRows(
   return { rows, coreRightEdge };
 }
 
+function withWorkLimit(input: ZenumlLayoutContext): ZenumlLayoutContext {
+  const limit = input.limits?.maxLayoutWork ?? DEFAULT_LIMITS.maxLayoutWork;
+  let work = 0;
+  return {
+    ...input,
+    spend(steps) {
+      work += steps;
+      if (work > limit)
+        throw new LimitError(
+          'maxLayoutWork',
+          limit,
+          work,
+          'ZenUML layout exceeded its work limit. Reduce the number of calls or nested fragments.'
+        );
+    },
+  };
+}
+
 /** Lays out a parsed {@link ZenumlModel} in `px` or `cell` units. */
-export function layoutZenuml(parsed: ZenumlModel, ctx: ZenumlLayoutContext): ZenumlLayout {
+export function layoutZenuml(parsed: ZenumlModel, input: ZenumlLayoutContext): ZenumlLayout {
+  const ctx = withWorkLimit(input);
   const m = zenumlMetrics(ctx.units, ctx.config.zenuml, ctx.theme);
   const compatibility = m.cells
     ? undefined
@@ -450,6 +469,15 @@ function coreFrameBounds(
   for (const msg of rows.messages) {
     if (msg.sequenceBadge) numberLeft = Math.min(numberLeft, msg.sequenceBadge.rect.x);
   }
+  let extent = 0;
+  function include(rect: Rect): void {
+    numberLeft = Math.min(numberLeft, rect.x);
+    extent = Math.max(extent, rect.x + rect.width);
+  }
+  for (const d of rows.dividers) include(d.labelRect);
+  for (const c of rows.comments) include(c.rect);
+  for (const m of rows.messages)
+    if (!m.selfLoop) numberLeft = Math.min(numberLeft, m.labelX - m.labelBox.width / 2);
   left += Math.max(0, 10 - left - numberLeft);
   let width = coreRight ?? last.centerX + (last.slotWidth ?? last.width) / 2;
   for (const ref of rows.refs) {
@@ -458,7 +486,7 @@ function coreFrameBounds(
   return {
     ...fallback,
     x: -left,
-    width: width + left + 11 + borders.right,
+    width: Math.max(width, extent) + left + 11 + borders.right,
     height: height + 47,
   };
 }

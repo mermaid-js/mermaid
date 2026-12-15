@@ -1,5 +1,7 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
 // From ZenUML Core src/svg/computeReturnDebt.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 /**
  * Compute per-statement Y adjustment to compensate for ReturnStatementVM.height=0.
  *
@@ -19,7 +21,8 @@ import type { CoreRow } from './core-vertical.ts';
 
 export function computeReturnDebt(
   statements: readonly CoreRow[],
-  returnHeight: number
+  returnHeight: number,
+  spend?: (steps: number) => void
 ): Map<string, number> {
   const result = new Map<string, number>();
 
@@ -104,6 +107,7 @@ export function computeReturnDebt(
       directDebtByDepth[depth] = 0;
     }
     let totalDebt = 0;
+    spend?.(depth + 1);
     for (let d = 0; d <= depth; d++) {
       totalDebt += (debtByDepth[d] ?? 0) + (nbAssignShift[d] ?? 0);
     }

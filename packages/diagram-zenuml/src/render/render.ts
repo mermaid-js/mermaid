@@ -3,9 +3,14 @@
  * Paints the frame first, then the diagram layers from the background to the foreground.
  */
 import type { RenderContext } from '@mermaid-js/core';
-import { checkColor, translate, type SvgWriter } from '@mermaid-js/core/svg';
+import { translate, type SvgWriter } from '@mermaid-js/core/svg';
 import { refBodyOffset } from '../layout/frame-tab.ts';
-import { CORE_FRAME_HEADER } from '../layout/metrics.ts';
+import {
+  CORE_FRAME_HEADER,
+  LIFELINE_STROKE,
+  FRAME_STROKE,
+  COMMENT_FONT_ASCENT,
+} from '../layout/metrics.ts';
 import { centreX, centreY, openSvgRoot } from '@mermaid-js/shared/svg/document';
 import {
   zenumlMetrics,
@@ -27,7 +32,7 @@ import {
 import type { CommentRun } from '../layout/measure.ts';
 import type { MessageLayout } from '../layout/types.ts';
 import { paints, type ZenumlPaints } from './paint.ts';
-import { drawParticipantSymbol } from './symbols.ts';
+import { drawParticipantSymbol, participantPaint } from './symbols.ts';
 import { groupInk, inkPaint, type GroupInk } from './group-ink.ts';
 
 /** Minimal render context slice required by `renderZenuml`. */
@@ -45,9 +50,6 @@ interface Scene {
   readonly m: ZenumlMetrics;
   readonly ink?: GroupInk;
 }
-
-const LIFELINE_STROKE = 1;
-const FRAME_STROKE = 1;
 
 function drawGroups(scene: Scene): void {
   const { w, layout, paint, ctx } = scene;
@@ -79,7 +81,6 @@ function drawLifelines(scene: Scene): void {
       'stroke-width': LIFELINE_STROKE,
       'stroke-dasharray': paint.dash.lifeline,
       'stroke-dashoffset': 5,
-      'shape-rendering': 'crispEdges',
     });
   }
   w.close();
@@ -104,7 +105,6 @@ function drawActivations(scene: Scene): void {
       fill: paint.activation.fill,
       stroke: paint.activation.stroke,
       'stroke-width': 1,
-      'shape-rendering': 'crispEdges',
     });
   }
   w.close();
@@ -117,7 +117,7 @@ function drawRefContent(w: SvgWriter, f: FragmentLayout, paint: ZenumlPaints): v
   w.label(f.refTitle, x, centreY(f.rect) + 2, {
     class: 'zenuml-ref-label',
     'data-id': f.ast,
-    fill: paint.actor.text,
+    fill: paint.message.text,
   });
 }
 
@@ -172,15 +172,8 @@ function drawDividers(scene: Scene): void {
   w.close();
 }
 
-const COMMENT_CODE_FILL = checkColor('#f9f2f4');
-const HTTP_METHOD_PAINT = new Map([
-  ['get', checkColor('#2f3d89')],
-  ['post', checkColor('#0d4b3b')],
-  ['delete', checkColor('#7e1e23')],
-]);
-
-function drawCommentSpan(w: SvgWriter, span: CommentRun, dark: boolean): void {
-  const fill = !dark && span.httpMethod ? HTTP_METHOD_PAINT.get(span.httpMethod) : undefined;
+function drawCommentSpan(w: SvgWriter, span: CommentRun, paint: ZenumlPaints): void {
+  const fill = span.isolated ? paint.fragment.text : undefined;
   if (
     span.bold ||
     span.italic ||
@@ -210,8 +203,7 @@ function drawCommentSpan(w: SvgWriter, span: CommentRun, dark: boolean): void {
 }
 
 function drawComments(scene: Scene): void {
-  const { w, layout, paint, ctx } = scene;
-  const dark = ctx.theme.dark;
+  const { w, layout, paint } = scene;
   if (layout.comments.length === 0) return;
   w.open('g', { class: 'zenuml-comments' });
   for (const c of layout.comments) {
@@ -223,31 +215,30 @@ function drawComments(scene: Scene): void {
     ) {
       const baseline = c.baseline;
       const lineHeight = c.lineHeight;
-      if (!dark) {
-        c.labelBox.codeBoxes?.forEach((boxes, index) => {
-          for (const box of boxes) {
-            w.leaf('rect', {
-              class: 'zenuml-comment-code',
-              x: c.rect.x + box.x,
-              y: baseline + index * lineHeight - 16,
-              width: box.width,
-              height: 22,
-              rx: 2,
-              fill: COMMENT_CODE_FILL,
-              opacity: 0.5,
-            });
-          }
-        });
-      }
+      c.labelBox.codeBoxes?.forEach((boxes, index) => {
+        for (const box of boxes) {
+          w.leaf('rect', {
+            class: 'zenuml-comment-code',
+            x: c.rect.x + box.x,
+            y: baseline + index * lineHeight - COMMENT_FONT_ASCENT,
+            width: box.width,
+            height: lineHeight,
+            rx: 2,
+            fill: paint.fragment.fill,
+          });
+        }
+      });
       w.open('text', {
         class: 'zenuml-comment-text comment-text',
         fill: paint.comment,
-        opacity: 0.5,
       });
       c.labelBox.lines.forEach((line, index) => {
-        w.open('tspan', { x: c.rect.x, y: baseline + index * lineHeight });
+        w.open('tspan', {
+          x: c.rect.x + (c.labelBox.indents[index] ?? 0),
+          y: baseline + index * lineHeight,
+        });
         if (line.length === 0) w.text(' ');
-        for (const span of line) drawCommentSpan(w, span, dark);
+        for (const span of line) drawCommentSpan(w, span, paint);
         w.close();
       });
       w.close();
@@ -256,7 +247,6 @@ function drawComments(scene: Scene): void {
         class: 'zenuml-comment-text',
         'data-id': c.ast,
         fill: paint.comment,
-        opacity: 0.5,
       });
     }
     w.close();
@@ -295,9 +285,13 @@ function drawParticipants(scene: Scene, created: boolean): void {
       'data-ast': p.isImplicitStarter ? undefined : p.ast,
     });
     const participant = { w, p, paint, m, warn: ctx.warn, icon, artwork };
-    drawParticipantSymbol({ ...participant, y: p.topY }, 'top');
+    const resolved = {
+      ...participant,
+      paint: participantPaint(participant, ctx.theme.rgba('zenumlFrameBkg')),
+    };
+    drawParticipantSymbol({ ...resolved, y: p.topY }, 'top');
     if (layout.mirrorActors && !p.isImplicitStarter) {
-      drawParticipantSymbol({ w, p, y: p.bottomY, paint, m, warn: ctx.warn }, 'bottom');
+      drawParticipantSymbol({ ...resolved, y: p.bottomY }, 'bottom');
     }
     w.close();
   }

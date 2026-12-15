@@ -37,6 +37,7 @@ import {
 import {
   CORE_REF_HEIGHT,
   CORE_FRAME_HEADER,
+  COMMENT_LINE_HEIGHT,
   CORE_SELF_CALL,
   CORE_PARTICIPANT_INSET_TOP,
   type ZenumlMetrics,
@@ -107,14 +108,15 @@ export abstract class MessageRows {
           statements,
           (stmt) =>
             stmt.comment
-              ? Math.max(1, measureCoreComment(stmt.comment, fonts.bold, ctx).lines.length) * 20
+              ? Math.max(1, measureCoreComment(stmt.comment, fonts.bold, ctx).lines.length) *
+                COMMENT_LINE_HEIGHT
               : 0,
           (stmt) =>
             Math.max(CORE_REF_HEIGHT, 54 + measureText(stmt.label, fonts.title, ctx).height),
           placement.emptyAfter
         );
-    this.debt = this.core ? computeReturnDebt(this.core.rows, 16) : new Map();
-    this.coreFrames = this.core ? measureCoreFrames(statements, cols) : undefined;
+    this.debt = this.core ? computeReturnDebt(this.core.rows, 16, ctx.spend) : new Map();
+    this.coreFrames = this.core ? measureCoreFrames(statements, cols, ctx.spend) : undefined;
   }
 
   get endY(): number {
@@ -265,7 +267,7 @@ export abstract class MessageRows {
 
   private placeComment(stmt: ZenumlStatement): void {
     const text = stmt.comment ?? '';
-    if (!this.m.cells && 'from' in stmt) {
+    if (!this.m.cells) {
       this.placeCoreComment(stmt, text);
       return;
     }
@@ -287,12 +289,9 @@ export abstract class MessageRows {
     this.y += height + this.m.commentGapY;
   }
 
-  private placeCoreComment(
-    stmt: ZenumlStatement & { readonly from: string; readonly to: string },
-    text: string
-  ): void {
-    const from = this.cols.byId.get(stmt.from);
-    const to = this.cols.byId.get(stmt.to);
+  private placeCoreComment(stmt: ZenumlStatement, text: string): void {
+    const from = 'from' in stmt ? this.cols.byId.get(stmt.from) : this.commentAnchorColumn(stmt);
+    const to = 'to' in stmt ? this.cols.byId.get(stmt.to) : undefined;
     const anchor = stmt.kind === 'create' && from && to && from.centerX > to.centerX ? to : from;
     const labelBox = measureCoreComment(text, this.fonts.bold, this.ctx);
     // A taller user-configured participant can extend into the default Core text band.
@@ -301,9 +300,8 @@ export abstract class MessageRows {
     const placement = coreCommentPosition({
       top,
       anchorX: anchor?.centerX ?? 10,
-      insideOccurrence: this.activeDepth(stmt.from) > 0,
+      insideOccurrence: 'from' in stmt && this.activeDepth(stmt.from) > 0,
       occurrenceSide: Math.floor(this.m.activationWidth / 2),
-      startsWithCode: text.trimStart().startsWith('`'),
       lineCount: Math.max(1, labelBox.lines.length),
     });
     const rect = { x: placement.x, y: top, width: labelBox.width, height: placement.height };
@@ -397,7 +395,12 @@ export abstract class MessageRows {
     labelBox: ReturnType<typeof measureText>,
     sequenceNumber: number | undefined
   ): MessageLayout {
-    const sequenceBadge = this.measureSequenceBadge(coords, opts.kind, opts.returnOrdinal);
+    const sequenceBadge = this.measureSequenceBadge(
+      coords,
+      labelBox.width,
+      opts.kind,
+      opts.returnOrdinal
+    );
     const coreReturnBottomPad =
       opts.kind === 'return' && !opts.implicitReturn && isCollapsedCoreReturn(this.row)
         ? 45.5
@@ -430,7 +433,8 @@ export abstract class MessageRows {
   }
 
   private measureSequenceBadge(
-    coords: Pick<MessageLayout, 'fromX' | 'toX' | 'y' | 'selfLoop' | 'coreSelfTop'>,
+    coords: Pick<MessageLayout, 'fromX' | 'toX' | 'y' | 'selfLoop' | 'coreSelfTop' | 'labelX'>,
+    labelWidth: number,
     kind: MessageLayoutKind,
     returnOrdinal?: number
   ): MessageLayout['sequenceBadge'] {
@@ -439,7 +443,9 @@ export abstract class MessageRows {
       returnOrdinal === undefined ? this.sequencePath : this.sequencePath + '.' + returnOrdinal;
     const width = this.ctx.measurer.width(ref, this.fonts.small, 0) + 8;
     const straight = !coords.selfLoop && kind !== 'return';
-    const right = Math.min(coords.fromX, coords.toX) - 4 + (straight || coords.selfLoop ? 1 : 0);
+    const edge = Math.min(coords.fromX, coords.toX) - 4 + (straight || coords.selfLoop ? 1 : 0);
+    // A starter label can be wider than the fixed span to the first lifeline.
+    const right = Math.min(edge, coords.labelX - labelWidth / 2 - 3);
     let baseline = coords.y - 3.5;
     if (coords.coreSelfTop !== undefined) baseline = coords.coreSelfTop + 12;
     else if (kind === 'return') baseline = Math.floor(coords.y) - 3;
@@ -514,7 +520,7 @@ export abstract class MessageRows {
     if (standardCall)
       return this.rowTop(row) + row.commentHeight + coreMessageHeight(kind, false) - 0.5;
     if (keywordReturn) {
-      const commentOffset = row.isSelf ? 0 : row.commentHeight;
+      const commentOffset = row.commentHeight;
       return this.rowTop(row) + commentOffset + (isCollapsedCoreReturn(row) ? 16.5 : 15.5);
     }
     return snap(this.y + labelHeight + this.m.messageLabelGap, this.m.cells);

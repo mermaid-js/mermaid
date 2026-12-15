@@ -5,7 +5,6 @@
  */
 import type { RenderContext } from '@mermaid-js/core';
 import {
-  checkColor,
   checkCssColor,
   checkStyle,
   type Attrs,
@@ -14,7 +13,7 @@ import {
   type SafeValue,
   type ThemeRef,
 } from '@mermaid-js/core/svg';
-import { numberBadgeOpacity } from './group-ink.ts';
+import { NUMBER_BADGE_OPACITY } from './group-ink.ts';
 import type { ZenumlLayout } from '../layout/index.ts';
 
 export interface ZenumlPaints {
@@ -96,21 +95,19 @@ export function resolveAuthorColor(
   return fallback;
 }
 
-function fragmentPaints(theme: RenderContext['theme'], sequence: Paint): ZenumlPaints['fragment'] {
+function fragmentPaints(theme: RenderContext['theme']): ZenumlPaints['fragment'] {
   const fragmentText = theme.color('zenumlFragmentTextColor');
-  const darkTabInk = theme.dark
-    ? (theme.ink(theme.value('zenumlFragmentBkg')) ?? fragmentText)
-    : undefined;
+
   return {
     fill: theme.color('zenumlFragmentBkg'),
     border: theme.color('zenumlFragmentBorder'),
     text: fragmentText,
     tab: {
-      text: darkTabInk ?? fragmentText,
-      rule: checkColor(theme.dark ? '#000000' : '#e5e7eb') ?? theme.color('zenumlFragmentBorder'),
-      fillOpacity: theme.dark ? 1 : checkStyle(['fill-opacity:0.498']).shape['fill-opacity'],
-      badgeOpacity: numberBadgeOpacity(theme),
-      number: darkTabInk ?? sequence,
+      text: fragmentText,
+      rule: theme.color('zenumlFragmentBorder'),
+      fillOpacity: 1,
+      badgeOpacity: NUMBER_BADGE_OPACITY,
+      number: fragmentText,
     },
   };
 }
@@ -148,7 +145,7 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, layout: ZenumlLayout):
     stroke: theme.color('zenumlActivationBorder'),
   };
   const sequence = theme.color('zenumlSequenceColor');
-  const fragment = fragmentPaints(theme, sequence);
+  const fragment = fragmentPaints(theme);
   const divider = {
     fill: theme.color('zenumlDividerBkg'),
     border: theme.color('zenumlDividerBorder'),

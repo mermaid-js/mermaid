@@ -103,7 +103,6 @@ export interface AttrTypes {
   d: PathData;
   points: readonly number[];
   // presentation
-  'shape-rendering': 'crispEdges';
   fill: OutlinePaint;
   'fill-opacity': number | SafeValue;
   /** Icon bodies (D295). */
@@ -135,8 +134,6 @@ export interface AttrTypes {
     | 'text-before-edge';
   'text-decoration': SafeValue | 'underline' | 'line-through' | 'underline line-through' | 'none';
   'letter-spacing': Length;
-  textLength: number;
-  lengthAdjust: 'spacing';
   'xml:space': 'preserve';
   // links and images
   href: SafeUrl;

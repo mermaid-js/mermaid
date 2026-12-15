@@ -6,7 +6,7 @@
  * and valid positive bounds.
  */
 import { EPS, nonFinite, rectsOverlap, within } from '@mermaid-js/shared/testing/layout-invariants';
-import { projectCoreCompatibility } from './core-compatibility.ts';
+
 import { IMPLICIT_STARTER } from '../model.ts';
 import type { ZenumlModel, ZenumlStatement } from '../model.ts';
 import type {
@@ -80,10 +80,43 @@ function collectFragments(
   return out;
 }
 
+function undeclaredAliases(model: ZenumlModel): Set<string> {
+  return new Set(model.coreRecovery?.lateAliases.filter((a) => !a.previous).map((a) => a.name));
+}
+
+function referencedIds(layout: ZenumlLayout): Set<string> {
+  const referenced = new Set(layout.messages.flatMap((m) => [m.from, m.to]));
+  for (const ref of layout.refs) for (const id of ref.participants) referenced.add(id);
+  return referenced;
+}
+
 function checkParticipants(model: ZenumlModel, layout: ZenumlLayout, out: string[]): void {
+  const svg = layout.units === 'px';
+  const referenced = referencedIds(layout);
   const visualStarter =
-    model.hasImplicitStarter || (layout.units === 'px' && model.participants.length === 0);
-  const expectedCount = model.participants.length + (visualStarter ? 1 : 0);
+    model.hasImplicitStarter ||
+    (svg && (model.participants.length === 0 || referenced.has(IMPLICIT_STARTER)));
+  const aliases = undeclaredAliases(model);
+  const omitted = new Set<string>();
+  if (svg) {
+    for (const p of model.participants)
+      if (
+        p.createdBy &&
+        model.coreRecovery?.creationLabels[p.createdBy] !== undefined &&
+        !p.explicit
+      )
+        omitted.add(p.id);
+    for (const stmt of collectStatements(model.statements))
+      if (stmt.kind === 'ref' && stmt.explicitLabel && stmt.participants[0])
+        omitted.add(stmt.participants[0]);
+    for (const name of aliases) omitted.add(name);
+  }
+  const expected = model.participants.filter(
+    (p) => !omitted.has(p.id) || referenced.has(p.id) || (p.explicit && !aliases.has(p.id))
+  );
+  const ids = new Set(layout.participants.map((p) => p.id));
+  for (const p of expected) if (!ids.has(p.id)) out.push('missing participant ' + p.id);
+  const expectedCount = expected.length + (visualStarter ? 1 : 0);
   if (layout.participants.length !== expectedCount) {
     out.push(`expected ${expectedCount} participants, laid out ${layout.participants.length}`);
   }
@@ -258,11 +291,7 @@ export function zenumlLayoutViolations(
     layout.messages.filter((msg) => keywordReturnIds.has(msg.ast)).map((msg) => [msg.ast, msg])
   );
 
-  const expectedParticipants =
-    layout.units === 'px'
-      ? projectCoreCompatibility(model, { maxEdges: Infinity, maxNodes: Infinity }).model
-      : model;
-  checkParticipants(expectedParticipants, layout, out);
+  checkParticipants(model, layout, out);
   checkMessages(layout, parts, out);
   checkActivations(layout, parts, out);
   checkFragments(model, layout, rectsOf, keywordReturns, out);

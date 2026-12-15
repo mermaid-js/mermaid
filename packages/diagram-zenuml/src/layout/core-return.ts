@@ -1,5 +1,7 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
 // Derived from ZenUML Core src/positioning/Anchor2.ts and src/svg/buildStatementGeometry.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import type { CoreReturnAnchor } from './types.ts';
 
 const LIFELINE_WIDTH = 1;

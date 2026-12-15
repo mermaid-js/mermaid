@@ -1,13 +1,9 @@
-import { checkedPathData, iconScale } from './glyph.ts';
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
+import { checkedPathData } from './glyph.ts';
 // Derived from ZenUML Core src/svg/components/return.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../../THIRD_PARTY_NOTICES.
-import {
-  transforms,
-  translate,
-  type Attrs,
-  type Paint,
-  type SvgWriter,
-} from '@mermaid-js/core/svg';
+import type { Attrs, Paint, SvgWriter } from '@mermaid-js/core/svg';
 
 const returnPaths = [
   'M256 0C114.84 0 0 114.84 0 256s114.84 256 256 256 256-114.84 256-256S397.16 0 256 0Zm0 469.33c-117.63 0-213.33-95.7-213.33-213.33S138.37 42.67 256 42.67 469.33 138.37 469.33 256 373.63 469.33 256 469.33Z',
@@ -22,9 +18,12 @@ export function drawReturnIcon(
   color: Paint,
   filter?: Attrs['filter']
 ): void {
-  const factor = iconSize / 512;
-  w.open('g', {
-    transform: transforms(translate(iconX, iconY), iconScale(factor)),
+  w.open('svg', {
+    x: iconX,
+    y: iconY,
+    width: iconSize,
+    height: iconSize,
+    viewBox: [0, 0, 512, 512],
     filter,
   });
   for (const data of returnPaths) {

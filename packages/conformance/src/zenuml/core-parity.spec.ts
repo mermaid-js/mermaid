@@ -2,13 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { pxProfile } from '@mermaid-js/core/layout';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme } from '@mermaid-js/core/theme';
-import { resolveEmoji } from '../emoji.ts';
-import { zenuml } from '../plugin.ts';
-import { parseZenuml } from '../parser/index.ts';
+import { resolveEmoji, zenumlLayoutViolations } from '@mermaid-js/diagram-zenuml/testing';
+import { zenuml, parseZenuml, layoutZenuml, type ZenumlLayout } from '@mermaid-js/diagram-zenuml';
 import cases from './core-parity.fixture.json' with { type: 'json' };
-import { zenumlLayoutViolations } from './invariants.ts';
-import { layoutZenuml } from './layout.ts';
-import type { ZenumlLayout } from './types.ts';
 
 /**
  * ZenUML parity set: what `@zenuml/core` 4.17.0 draws for each source, which is the renderer
@@ -92,14 +88,65 @@ describe('zenuml parity with @zenuml/core 4.17.0', () => {
 
   it.each(cases)('$id', ({ id, source, core }) => {
     const got = drawn(source);
-    expect(got.errors.length === 0, got.errors.join('\n')).toBe(core.accepts);
+    // Core tolerates incomplete required operands. Mermaid reports them and retains the AST.
+    const broken = [
+      'zenuml-parity/incomplete/tol-12b-assign-new',
+      'zenuml-parity/incomplete/tol-13-assignment-nothing-after',
+      'zenuml-parity/incomplete/tol-17b-half-arrow-no-target',
+      'zenuml-parity/incomplete/tol-05a-stereotype-open',
+    ].includes(id);
+    if (broken) {
+      expect(core.accepts).toBe(true);
+      expect(got.errors).toHaveLength(1);
+    } else expect(got.errors.length === 0, got.errors.join('\n')).toBe(core.accepts);
     expect(got.violations).toEqual([]);
     expect(got.groups).toEqual(core.groups);
     expect(got.events).toEqual(core.events.map(normaliseEvent));
     if (id === TYPED_ASSIGNMENT) {
       expect(core.participants).toEqual(['ReturnType', 'A', 'B']);
       expect(parseZenuml(source).model.participants.map((p) => p.id)).toEqual(['A', 'B']);
-    }
-    expect(got.participants).toEqual(core.participants);
+      expect(got.participants).toEqual(['A', 'B']);
+    } else expect(got.participants).toEqual(core.participants);
   });
 });
+
+import { createRenderHarness } from '@mermaid-js/shared/testing/render-harness';
+const renderZenumlForTest = createRenderHarness(zenuml, {
+  below: { zenuml: zenuml.configDefaults },
+});
+it.each([true, false])(
+  'matches the Core height of c03 nested self-call fragments with numbering %s',
+  async (showSequenceNumbers) => {
+    const c03 = cases.find(({ id }) => id.endsWith('/c03-demo3-nested-fragments'))!;
+    const { layout, svg } = await renderZenumlForTest(c03.source, {
+      config: { zenuml: { showSequenceNumbers } },
+    });
+    // Core HTML and both Core SVG surfaces agree on the frame edges after
+    // accounting for the 12px title gutter in the interactive surfaces.
+    const frames = layout.fragments.map(({ rect }) => rect).sort((a, b) => a.y - b.y);
+    expect(frames.map(({ y, height }) => [y + 0.5, height - 1])).toEqual([
+      [138.5, 285],
+      [262.5, 134],
+      [440.5, 285],
+      [564.5, 134],
+      [742.5, 315],
+      [881.5, 149],
+      [1074.5, 315],
+      [1213.5, 149],
+      [1406.5, 315],
+      [1545.5, 149],
+      [1738.5, 315],
+      [1877.5, 149],
+    ]);
+    expect(svg).toMatch(/viewBox="0 0 462 2145"/);
+    expect(svg).toMatch(/class="zenuml-message-label"[^>]* y="2084"[^>]*>ret<\//);
+    const calls = layout.messages.filter((message) => message.coreSelfTop !== undefined);
+    expect(calls).toHaveLength(8);
+    expect(calls.every(({ sequenceBadge }) => !!sequenceBadge === showSequenceNumbers)).toBe(true);
+    for (const [index, call] of calls.entries()) {
+      const rect = frames[4 + index]!;
+      expect(call.selfLoop!.bottom).toBeLessThan(rect.y + rect.height);
+      expect(call.labelX + call.labelBox.width / 2).toBeLessThan(rect.x + rect.width);
+    }
+  }
+);

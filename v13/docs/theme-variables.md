@@ -15,9 +15,9 @@ diagram types that are not ported yet are accepted and ignored (R-CONF-5).
 | `primaryColor` | `--mermaid-primaryColor` | base | color | | | all | core, quadrant, gitgraph, gantt, venn |
 | `secondaryColor` | `--mermaid-secondaryColor` | base | color | | | all | core |
 | `tertiaryColor` | `--mermaid-tertiaryColor` | base | color | | | all | core, gantt, railroad, sequence |
-| `background` | `--mermaid-background` | base | color | | | all | core, packet, kanban, venn, c4, json |
+| `background` | `--mermaid-background` | base | color | | | all | core, packet, kanban, venn, c4, json, zenuml |
 | `primaryTextColor` | `--mermaid-primaryTextColor` | base | color | | | all | core, class, packet, json, railroad, state, usecase |
-| `lineColor` | `--mermaid-lineColor` | base | color | | | all | flowchart, class, state, er, gitgraph, radar, agentflow, architecture, block, c4, ishikawa, json, mindmap, railroad, timeline, treeview, usecase |
+| `lineColor` | `--mermaid-lineColor` | base | color | | | all | flowchart, class, state, er, gitgraph, radar, agentflow, architecture, block, c4, ishikawa, json, mindmap, railroad, timeline, treeview, usecase, zenuml |
 | `fontFamily` | `--mermaid-fontFamily` | base | font | | | all | core, flowchart, sequence, class, state, er, journey, timeline, quadrant, mindmap, gitgraph, gantt, kanban, radar, pie, packet, cynefin, info, sankey, treemap, wardley, xychart, venn, agentflow, architecture, block, c4, eventmodeling, ishikawa, json, railroad, requirement, treeview, usecase, zenuml |
 | `fontSize` | `--mermaid-fontSize` | base | length | | | all | core, flowchart, sequence, class, state, er, journey, timeline, quadrant, mindmap, gitgraph, gantt, kanban, radar, agentflow, architecture, block, eventmodeling, ishikawa, json, railroad, requirement, usecase, zenuml |
 | `primaryBorderColor` | `--mermaid-primaryBorderColor` | derived | color | `mix(primaryColor, black, 15%)` | `mix(primaryColor, white, 20%)` | default, dark, redux-color, redux, redux-dark, redux-dark-color, classic, classic-dark, forest, neutral, neo, neo-dark | core, quadrant, gantt, json, railroad, xychart |
@@ -29,8 +29,8 @@ diagram types that are not ported yet are accepted and ignored (R-CONF-5).
 | `mainBkg` | `--mermaid-mainBkg` | derived | color | `primaryColor` | `primaryColor` | default, dark, redux-color, redux, redux-dark, redux-dark-color, classic, classic-dark, forest, neutral, neo, neo-dark | flowchart, sequence, class, state, er, timeline, mindmap, gitgraph, sankey, wardley, agentflow, block, eventmodeling, gantt, ishikawa, json, railroad, requirement, usecase |
 | `nodeBorder` | `--mermaid-nodeBorder` | derived | color | `primaryBorderColor` | `primaryBorderColor` | dark, redux-dark, redux-dark-color, classic, classic-dark, forest, neutral, neo | flowchart, sequence, class, state, er, timeline, mindmap, gitgraph, kanban, agentflow, block, c4, eventmodeling, requirement, treeview, usecase |
 | `nodeTextColor` | `--mermaid-nodeTextColor` | derived | color | `contrast(mainBkg, textColor, background)` | `contrast(mainBkg, textColor, background)` | dark, redux-dark, redux-dark-color, neo-dark | core, flowchart, state, er, agentflow, block, requirement |
-| `clusterBkg` | `--mermaid-clusterBkg` | derived | color | `tertiaryColor` | `tertiaryColor` | default, dark, redux-color, redux, redux-dark, redux-dark-color, classic, classic-dark, forest, neutral | flowchart, class, er, block, json, railroad, usecase |
-| `clusterBorder` | `--mermaid-clusterBorder` | derived | color | `tertiaryBorderColor` | `tertiaryBorderColor` | default, dark, redux-color, redux, redux-dark, redux-dark-color, classic, classic-dark, forest, neutral | flowchart, class, er, block, usecase |
+| `clusterBkg` | `--mermaid-clusterBkg` | derived | color | `tertiaryColor` | `tertiaryColor` | default, dark, redux-color, redux, redux-dark, redux-dark-color, classic, classic-dark, forest, neutral | flowchart, class, er, block, json, railroad, usecase, zenuml |
+| `clusterBorder` | `--mermaid-clusterBorder` | derived | color | `tertiaryBorderColor` | `tertiaryBorderColor` | default, dark, redux-color, redux, redux-dark, redux-dark-color, classic, classic-dark, forest, neutral | flowchart, class, er, block, usecase, zenuml |
 | `titleColor` | `--mermaid-titleColor` | derived | color | `contrast(clusterBkg, textColor, background)` | `contrast(clusterBkg, textColor, background)` | dark, redux-dark, redux-dark-color, classic, classic-dark, forest, neutral, neo, neo-dark | flowchart, class, state, er, gantt, treemap, venn, agentflow, railroad, usecase |
 | `edgeLabelBackground` | `--mermaid-edgeLabelBackground` | derived | color | `background` | `background` | | flowchart, state, agentflow, block, c4, class, usecase |
 | `arrowheadColor` | `--mermaid-arrowheadColor` | derived | color | `lineColor` | `lineColor` | | flowchart, state, agentflow, block |
@@ -80,15 +80,15 @@ diagram types that are not ported yet are accepted and ignored (R-CONF-5).
 | `dropShadow` | `--mermaid-dropShadow` | derived | filter | | | default, dark, redux-color, redux, redux-dark, redux-dark-color, neo, neo-dark | flowchart, sequence, class, state, er, timeline, mindmap, gitgraph, agentflow, block, json, requirement |
 | `headingTextColor` | `--mermaid-headingTextColor` | derived | color | `textColor` | `textColor` | classic, classic-dark, neutral | pie |
 | `seriesTextColor` | `--mermaid-seriesTextColor` | derived | color | `textColor` | `textColor` | dark, redux-dark-color | pie |
-| `scaleLabelColor` | `--mermaid-scaleLabelColor` | derived | color | `primaryTextColor` | `primaryTextColor` | classic, classic-dark, forest, neutral | core, sequence, treemap |
-| `mutedBkg` | `--mermaid-mutedBkg` | derived | color | `secondaryColor` | `secondaryColor` | classic, forest, neutral | sequence |
-| `mutedBorder` | `--mermaid-mutedBorder` | derived | color | `mix(secondaryColor, black, 12.5%)` | `mix(secondaryColor, black, 12.5%)` | classic, classic-dark, forest, neutral, neo-dark | sequence, flowchart, state |
-| `linkInkColor` | `--mermaid-linkInkColor` | derived | color | `textColor` | `textColor` | classic-dark, forest, neutral | sequence |
+| `scaleLabelColor` | `--mermaid-scaleLabelColor` | derived | color | `primaryTextColor` | `primaryTextColor` | classic, classic-dark, forest, neutral | core, sequence, treemap, zenuml |
+| `mutedBkg` | `--mermaid-mutedBkg` | derived | color | `secondaryColor` | `secondaryColor` | classic, forest, neutral | sequence, zenuml |
+| `mutedBorder` | `--mermaid-mutedBorder` | derived | color | `mix(secondaryColor, black, 12.5%)` | `mix(secondaryColor, black, 12.5%)` | classic, classic-dark, forest, neutral, neo-dark | sequence, flowchart, state, zenuml |
+| `linkInkColor` | `--mermaid-linkInkColor` | derived | color | `textColor` | `textColor` | classic-dark, forest, neutral | sequence, zenuml |
 | `lineTextColor` | `--mermaid-lineTextColor` | derived | color | `invert(lineColor)` | `invert(lineColor)` | classic, classic-dark, forest, neutral | sequence |
 | `softBorder` | `--mermaid-softBorder` | derived | color | `nodeBorder` | `nodeBorder` | forest, neutral, neo | core |
-| `frameBorder` | `--mermaid-frameBorder` | derived | color | `softBorder` | `softBorder` | dark, redux-dark, redux-dark-color, forest | sequence |
-| `actorBkg` | `--mermaid-actorBkg` | derived | color | `mainBkg` | `mainBkg` | | sequence, usecase |
-| `actorBorder` | `--mermaid-actorBorder` | derived | color | `inline(softBorder)` | `inline(softBorder)` | | sequence, usecase |
+| `frameBorder` | `--mermaid-frameBorder` | derived | color | `softBorder` | `softBorder` | dark, redux-dark, redux-dark-color, forest | sequence, zenuml |
+| `actorBkg` | `--mermaid-actorBkg` | derived | color | `mainBkg` | `mainBkg` | | sequence, usecase, zenuml |
+| `actorBorder` | `--mermaid-actorBorder` | derived | color | `inline(softBorder)` | `inline(softBorder)` | | sequence, usecase, zenuml |
 | `badgeBkg` | `--mermaid-badgeBkg` | derived | color | `ifSet(secondaryColor, adjustHue(primaryColor, -120))` | `ifSet(secondaryColor, adjustHue(primaryColor, -120))` | default, dark, redux-color, redux, redux-dark, redux-dark-color, classic, classic-dark, forest, neutral, neo, neo-dark | gitgraph, venn |
 | `badgeTextColor` | `--mermaid-badgeTextColor` | derived | color | `ifSet(secondaryTextColor, invert(ifSet(secondaryColor, adjustHue(primaryColor, -120))))` | `ifSet(secondaryTextColor, invert(ifSet(secondaryColor, adjustHue(primaryColor, -120))))` | default, dark, redux-color, redux, redux-dark, redux-dark-color, classic, classic-dark, forest, neutral, neo, neo-dark | gitgraph |
 | `calloutBkg` | `--mermaid-calloutBkg` | derived | color | `primaryColor` | `primaryColor` | classic | gitgraph |
@@ -870,30 +870,30 @@ A theme with a palette (a non-empty `borderColorArray`: default, dark, redux-col
 
 ### zenuml
 
-ZenUML defaults to the Core frame, participant and message palette. The frame uses `zenumlFrameBkg` and `zenumlFrameBorder`, participant boxes use `zenumlActorBkg`, `zenumlActorBorder`, `zenumlActorStrokeWidth`, and `zenumlActorRadius`, and `zenumlFontFamily` supplies the diagram font. Other elements keep individual lifeline, message, activation, fragment, divider, starter, and comment colours.
+ZenUML inherits the Mermaid palette and font stack. The frame uses `zenumlFrameBkg` and `zenumlFrameBorder`, participant boxes use `zenumlActorBkg`, `zenumlActorBorder`, `zenumlActorStrokeWidth`, and `zenumlActorRadius`, and `zenumlFontFamily` supplies the diagram font. Other elements keep individual lifeline, message, activation, fragment, divider, starter, and comment colours.
 
 | Variable | Nested | Kind | default | dark | redux-color | redux | redux-dark | redux-dark-color | classic | classic-dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `zenumlFrameBkg` | | color | `#ffffff` | `#1f1f1f` | `#ffffff` | `#ffffff` | `#1f1f1f` | `#1f1f1f` | `#ffffff` | `#1f1f1f` | `#ffffff` | `#ffffff` | `#ffffff` | `#ffffff` | `#1f1f1f` |
-| `zenumlFrameBorder` | | color | `#666666` | `#e1e1e1` | `#666666` | `#666666` | `#e1e1e1` | `#e1e1e1` | `#666666` | `#e1e1e1` | `#666666` | `#666666` | `#666666` | `#666666` | `#e1e1e1` |
-| `zenumlActorBkg` | | color | `#ffffff` | `#1f1f1f` | `#ffffff` | `#ffffff` | `#1f1f1f` | `#1f1f1f` | `#ffffff` | `#1f1f1f` | `#ffffff` | `#ffffff` | `#ffffff` | `#ffffff` | `#1f1f1f` |
-| `zenumlActorBorder` | | color | `#666666` | `#e1e1e1` | `#666666` | `#666666` | `#e1e1e1` | `#e1e1e1` | `#666666` | `#e1e1e1` | `#666666` | `#666666` | `#666666` | `#666666` | `#e1e1e1` |
+| `zenumlFrameBkg` | | color | `#ffffff` | `#13141f` | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#333333` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
+| `zenumlFrameBorder` | | color | `#6a6fdc` | `#bdbccc` | `#28253d` | `#28253d` | `#bdbccc` | `#bdbccc` | `#9370db` | `#cccccc` | `#326932` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `zenumlActorBkg` | | color | `#f0f1fe` | `#23254a` | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
+| `zenumlActorBorder` | | color | `#6a6fdc` | `#8a8ff5` | `#28253d` | `#28253d` | `#ffffff` | `#ffffff` | `#9370db` | `#cccccc` | `#a6cf47` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
 | `zenumlActorStrokeWidth` | | length | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` |
-| `zenumlFontFamily` | | font | `"IBM Plex Sans", Helvetica, Verdana, serif` | `"IBM Plex Sans", Helvetica, Verdana, serif` | `"IBM Plex Sans", Helvetica, Verdana, serif` | `"IBM Plex Sans", Helvetica, Verdana, serif` | `"IBM Plex Sans", Helvetica, Verdana, serif` | `"IBM Plex Sans", Helvetica, Verdana, serif` | `"IBM Plex Sans", Helvetica, Verdana, serif` | `"IBM Plex Sans", Helvetica, Verdana, serif` | `"IBM Plex Sans", Helvetica, Verdana, serif` | `"IBM Plex Sans", Helvetica, Verdana, serif` | `"IBM Plex Sans", Helvetica, Verdana, serif` | `"IBM Plex Sans", Helvetica, Verdana, serif` | `"IBM Plex Sans", Helvetica, Verdana, serif` |
-| `zenumlSequenceColor` | | color | `#6b7280` | `#ededed` | `#6b7280` | `#6b7280` | `#ededed` | `#ededed` | `#6b7280` | `#ededed` | `#6b7280` | `#6b7280` | `#6b7280` | `#6b7280` | `#ededed` |
-| `zenumlCommentColor` | | color | `#333333` | `#d4d4d4` | `#333333` | `#333333` | `#d4d4d4` | `#d4d4d4` | `#333333` | `#d4d4d4` | `#333333` | `#333333` | `#333333` | `#333333` | `#d4d4d4` |
-| `zenumlActorTextColor` | | color | `#222222` | `#fbfbfb` | `#222222` | `#222222` | `#fbfbfb` | `#fbfbfb` | `#222222` | `#fbfbfb` | `#222222` | `#222222` | `#222222` | `#222222` | `#fbfbfb` |
-| `zenumlLifelineColor` | | color | `#666666` | `#e1e1e1` | `#666666` | `#666666` | `#e1e1e1` | `#e1e1e1` | `#666666` | `#e1e1e1` | `#666666` | `#666666` | `#666666` | `#666666` | `#e1e1e1` |
-| `zenumlMessageColor` | | color | `#000000` | `#ffffff` | `#000000` | `#000000` | `#ffffff` | `#ffffff` | `#000000` | `#ffffff` | `#000000` | `#000000` | `#000000` | `#000000` | `#ffffff` |
-| `zenumlMessageTextColor` | | color | `#222222` | `#fbfbfb` | `#222222` | `#222222` | `#fbfbfb` | `#fbfbfb` | `#222222` | `#fbfbfb` | `#222222` | `#222222` | `#222222` | `#222222` | `#fbfbfb` |
-| `zenumlActivationBkg` | | color | `#dedede` | `#818181` | `#dedede` | `#dedede` | `#818181` | `#818181` | `#dedede` | `#818181` | `#dedede` | `#dedede` | `#dedede` | `#dedede` | `#818181` |
-| `zenumlActivationBorder` | | color | `#666666` | `#e1e1e1` | `#666666` | `#666666` | `#e1e1e1` | `#e1e1e1` | `#666666` | `#e1e1e1` | `#666666` | `#666666` | `#666666` | `#666666` | `#e1e1e1` |
-| `zenumlFragmentBkg` | | color | `#dedede` | `#e9e9e9` | `#dedede` | `#dedede` | `#e9e9e9` | `#e9e9e9` | `#dedede` | `#e9e9e9` | `#dedede` | `#dedede` | `#dedede` | `#dedede` | `#e9e9e9` |
-| `zenumlFragmentBorder` | | color | `#666666` | `#e1e1e1` | `#666666` | `#666666` | `#e1e1e1` | `#e1e1e1` | `#666666` | `#e1e1e1` | `#666666` | `#666666` | `#666666` | `#666666` | `#e1e1e1` |
-| `zenumlFragmentTextColor` | | color | `#000000` | `#d4d4d4` | `#000000` | `#000000` | `#d4d4d4` | `#d4d4d4` | `#000000` | `#d4d4d4` | `#000000` | `#000000` | `#000000` | `#000000` | `#d4d4d4` |
-| `zenumlDividerTextColor` | | color | `#333333` | `#000000` | `#333333` | `#333333` | `#000000` | `#000000` | `#333333` | `#000000` | `#333333` | `#333333` | `#333333` | `#333333` | `#000000` |
-| `zenumlDividerBkg` | | color | `#fff5ad` | `#cfcfcf` | `#fff5ad` | `#fff5ad` | `#cfcfcf` | `#cfcfcf` | `#fff5ad` | `#cfcfcf` | `#fff5ad` | `#fff5ad` | `#fff5ad` | `#fff5ad` | `#cfcfcf` |
-| `zenumlDividerBorder` | | color | `#aaaa33` | `#9f9f9f` | `#aaaa33` | `#aaaa33` | `#9f9f9f` | `#9f9f9f` | `#aaaa33` | `#9f9f9f` | `#aaaa33` | `#aaaa33` | `#aaaa33` | `#aaaa33` | `#9f9f9f` |
-| `zenumlStarterColor` | | color | `#222222` | `#fbfbfb` | `#222222` | `#222222` | `#fbfbfb` | `#fbfbfb` | `#222222` | `#fbfbfb` | `#222222` | `#222222` | `#222222` | `#222222` | `#fbfbfb` |
+| `zenumlFontFamily` | | font | `Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` | `Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` | `"Recursive Variable", Recursive, Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` | `"Recursive Variable", Recursive, Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` | `"Recursive Variable", Recursive, Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` | `"Recursive Variable", Recursive, Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` | `Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` | `Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` | `Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` | `Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` | `Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` | `Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` | `Arimo, Arial, "Liberation Sans", Helvetica, sans-serif` |
+| `zenumlSequenceColor` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#333333` | `#333333` | `#333333` | `#333333` | `#cccccc` |
+| `zenumlCommentColor` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#333333` | `#333333` | `#333333` | `#333333` | `#cccccc` |
+| `zenumlActorTextColor` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `zenumlLifelineColor` | | color | `#6a6fdc` | `#8a8ff5` | `#28253d` | `#28253d` | `#ffffff` | `#ffffff` | `#9370db` | `#cccccc` | `#a6cf47` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `zenumlMessageColor` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#333333` | `#333333` | `#333333` | `#333333` | `#cccccc` |
+| `zenumlMessageTextColor` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#333333` | `#333333` | `#333333` | `#333333` | `#cccccc` |
+| `zenumlActivationBkg` | | color | `#cccccc` | `#474949` | `#cccccc` | `#cccccc` | `#474949` | `#474949` | `#f4f4f4` | `#474949` | `#f4f4f4` | `#f4f4f4` | `#f4ddff` | `#cccccc` | `#474949` |
+| `zenumlActivationBorder` | | color | `#b3b3b3` | `#3e4040` | `#b3b3b3` | `#b3b3b3` | `#3e4040` | `#3e4040` | `#666666` | `#cccccc` | `#666666` | `#666666` | `#d5c1df` | `#b3b3b3` | `#2e3030` |
+| `zenumlFragmentBkg` | | color | `#f0f1fe` | `#23254a` | `#ffffff` | `#ffffff` | `#111113` | `#111113` | `#ececff` | `#1f2020` | `#cde498` | `#eeeeee` | `#fff4dd` | `#ffffff` | `#2a2020` |
+| `zenumlFragmentBorder` | | color | `#6a6fdc` | `#bdbccc` | `#28253d` | `#28253d` | `#bdbccc` | `#bdbccc` | `#9370db` | `#cccccc` | `#326932` | `#d4d4d4` | `#d9cfbc` | `#b3b3b3` | `#cccccc` |
+| `zenumlFragmentTextColor` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `zenumlDividerTextColor` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#e0dfdf` | `#e0dfdf` | `#000000` | `#d3d3d3` | `#000000` | `#333333` | `#333333` | `#333333` | `#e0dfdf` |
+| `zenumlDividerBkg` | | color | `#f9f9fb` | `#1e1a2e` | `#f9f9fb` | `#f9f9fb` | `#1e1a2e` | `#1e1a2e` | `#ffffde` | `#474949` | `#cdffb2` | `#fcfcfc` | `#f6f9ff` | `#ffffff` | `#201f1f` |
+| `zenumlDividerBorder` | | color | `#bdbccc` | `#bdbccc` | `#bdbccc` | `#bdbccc` | `#bdbccc` | `#bdbccc` | `#aaaa33` | `#ffffff40` | `#6eaa49` | `#707070` | `#d2d4d9` | `#e6e6e6` | `#4d4c4c` |
+| `zenumlStarterColor` | | color | `#1f2240` | `#e8e9f7` | `#000000` | `#000000` | `#cccccc` | `#cccccc` | `#333333` | `#d3d3d3` | `#000000` | `#666666` | `#0b0b0b` | `#000000` | `#cccccc` |
 | `zenumlActorRadius` | | length | `3.5` | `3.5` | `3.5` | `3.5` | `3.5` | `3.5` | `3.5` | `3.5` | `3.5` | `3.5` | `3.5` | `3.5` | `3.5` |
 | `zenumlGlyphBand` | | length | `24` | `24` | `24` | `24` | `24` | `24` | `24` | `24` | `24` | `24` | `24` | `24` | `24` |

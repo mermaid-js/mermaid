@@ -1,14 +1,14 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
 import { drawCoreText } from './core-text.ts';
 // From ZenUML Core src/svg/components/{message,creation,numbering}.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
-import { scale, transforms, translate, checkStyle, type SvgWriter } from '@mermaid-js/core/svg';
+import { scale, transforms, translate, type SvgWriter } from '@mermaid-js/core/svg';
 import { CORE_SELF_CALL } from '../layout/metrics.ts';
 import type { MessageLayout } from '../layout/types.ts';
 import { resolveEmoji } from '../emoji.ts';
 import type { ZenumlPaints } from './paint.ts';
 import { inkPaint, labelInk, type GroupInk } from './group-ink.ts';
-
-const dashed = checkStyle(['stroke-dasharray:6,4']).shape['stroke-dasharray'];
 
 export function drawCoreSelfCall(
   w: SvgWriter,
@@ -112,8 +112,7 @@ export function drawCoreCreation(
     stroke: shaft.color,
     filter: shaft.filter,
     'stroke-width': 1,
-    'stroke-dasharray': dashed,
-    'shape-rendering': 'crispEdges',
+    'stroke-dasharray': paint.dash.message,
     class: 'message-line',
   });
   w.leaf('polyline', {

@@ -14,6 +14,7 @@ import {
   ZENUML_INCOMPLETE,
   ZENUML_INVALID_WIDTH,
   ZENUML_PARSE,
+  ZENUML_INVALID_GROUP_COLOR,
   ZENUML_UNCLOSED_BLOCK,
 } from '../codes.ts';
 import type { ZenumlDivider, ZenumlParticipantKind, ZenumlStatement } from '../model.ts';
@@ -221,13 +222,7 @@ export abstract class ZenumlParserBase {
   }
 
   protected fail(message: string, range: Range = this.c.range, code = ZENUML_PARSE): never {
-    if (code === ZENUML_PARSE && this.atEditableEnd()) {
-      // The text ends inside this statement: the last line is still being typed. ZenUML draws
-      // what came before it, so this is a warning, not an error.
-      this.st.diagnostics.warning(ZENUML_INCOMPLETE, message, range);
-    } else {
-      this.error(message, range, code);
-    }
+    this.error(message, range, code);
     throw STOP;
   }
 
@@ -345,19 +340,36 @@ export abstract class ZenumlParserBase {
     return emoji + name;
   }
 
+  private matchedParens?: Set<number>;
+  private hasClosingParen(open: number): boolean {
+    if (!this.matchedParens) {
+      const stack: number[] = [];
+      this.matchedParens = new Set();
+      const { tokens } = this.c;
+      for (let i = open; i < tokens.length; i++) {
+        if (tokens.kind[i] === T.LParen) stack.push(i);
+        if (tokens.kind[i] === T.RParen && stack.length) this.matchedParens.add(stack.pop()!);
+      }
+    }
+    return this.matchedParens.has(open);
+  }
   protected readParenText(
     what: string,
     rejectOpenAtEof = false
   ): { readonly text: string; readonly end: number } {
     const { c } = this;
     if (!c.at(T.LParen)) this.fail(`Expected \`(\` for ${what}, got ${this.found()}.`);
+    const matched = this.hasClosingParen(c.pos);
     const openEnd = c.end;
     const openRange = c.range;
     c.next();
     let depth = 1;
     let firstLineBreak: number | undefined;
     while (!c.at(Kind.EOF) && depth > 0) {
-      if (c.at(Kind.Newline) && firstLineBreak === undefined) firstLineBreak = c.pos;
+      if (c.at(Kind.Newline) && !matched) {
+        firstLineBreak = c.pos;
+        break;
+      }
       if (c.at(T.RParen) && depth === 1) {
         const closeStart = c.start;
         const closeEnd = c.end;
@@ -717,7 +729,7 @@ export abstract class ZenumlParserBase {
       return color;
     }
     this.st.diagnostics.warning(
-      'ZENUML_INVALID_GROUP_COLOR',
+      ZENUML_INVALID_GROUP_COLOR,
       'invalid group color: expected a CSS hex color',
       { start, end }
     );

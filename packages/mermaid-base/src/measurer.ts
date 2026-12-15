@@ -12,9 +12,6 @@ import {
   type VerticalMetrics,
 } from '@mermaid-js/core/text/runtime';
 
-// Importing the full SVG entry here would eagerly load the diagram style parser.
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
 interface Context2D {
   font: string;
   measureText(text: string): {
@@ -34,19 +31,18 @@ interface FontSet {
 const MAX_CACHED = 20000;
 const MONO_FAMILY = 'monospace';
 
-function browserDocument(): Document | undefined {
-  return typeof document === 'undefined' ? undefined : document;
-}
-
 function context(): Context2D | null {
   try {
     if (typeof OffscreenCanvas !== 'undefined') {
       return new OffscreenCanvas(1, 1).getContext('2d') as Context2D | null;
     }
-    return browserDocument()?.createElement('canvas').getContext('2d') ?? null;
+    if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+      return document.createElement('canvas').getContext('2d');
+    }
   } catch {
     return null;
   }
+  return null;
 }
 
 function cssFont(font: FontKey, style: StyleBits): string {
@@ -61,31 +57,7 @@ function cssFont(font: FontKey, style: StyleBits): string {
 
 interface FontEntry {
   readonly w: Map<string, number>;
-  svg?: Map<string, number>;
   m?: VerticalMetrics;
-}
-
-/** Browser-only capability. Diagram packages keep measuring through the injected port. */
-function svgTextWidth(text: string, css: string, caps?: 'all-small-caps'): number | undefined {
-  const body = browserDocument()?.querySelector('body');
-  if (!body) return undefined;
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  const label = document.createElementNS(SVG_NS, 'text');
-  if (typeof label.getBBox !== 'function') return undefined;
-  svg.style.cssText = 'position:absolute;left:-9999px;top:-9999px';
-  label.style.font = css;
-  label.style.fontVariantCaps = caps ?? 'normal';
-  label.textContent = text;
-  svg.appendChild(label);
-  body.appendChild(svg);
-  try {
-    const width = label.getBBox().width;
-    return Number.isFinite(width) && width > 0 ? width : undefined;
-  } catch {
-    return undefined;
-  } finally {
-    svg.remove();
-  }
 }
 
 /**
@@ -97,7 +69,10 @@ function svgTextWidth(text: string, css: string, caps?: 'all-small-caps'): numbe
 export function canvasMeasurer(): Measurer | null {
   const ctx = context();
   if (!ctx) return null;
-  const fonts = browserDocument()?.fonts as unknown as FontSet | undefined;
+  const fonts =
+    typeof document === 'undefined'
+      ? undefined
+      : (document.fonts as unknown as FontSet | undefined);
   const entries = new Map<string, FontEntry>();
   let faces = fonts?.size;
   let current = '';
@@ -144,11 +119,6 @@ export function canvasMeasurer(): Measurer | null {
     lastEntry = entries.get(lastCss);
   };
 
-  function cacheWidth(map: Map<string, number>, key: string, width: number): void {
-    if (map.size >= MAX_CACHED) map.clear();
-    map.set(key, width);
-  }
-
   return markMonotone({
     id: 'canvas',
     width(text, font, style) {
@@ -157,7 +127,9 @@ export function canvasMeasurer(): Measurer | null {
       if (hit !== undefined) return hit;
       const w = measure(text).width;
       if (isLoaded(text)) {
-        cacheWidth(getEntry().w, text, w);
+        const map = getEntry().w;
+        if (map.size >= MAX_CACHED) map.clear();
+        map.set(text, w);
       } else {
         // The context resolved the font to a fallback when `font` was set; set it again
         // next time so the loaded face is picked up (Chromium keeps the fallback otherwise).
@@ -165,28 +137,17 @@ export function canvasMeasurer(): Measurer | null {
       }
       return w;
     },
-    svgWidth(text, font, caps) {
-      select(font, 0);
-      const key = (caps ?? 'normal') + '\0' + text;
-      const cached = lastEntry?.svg?.get(key);
-      if (cached !== undefined) return cached;
-      const width = svgTextWidth(text, lastCss, caps);
-      if (width !== undefined && isLoaded(text)) {
-        cacheWidth((getEntry().svg ??= new Map<string, number>()), key, width);
-      }
-      return width;
-    },
     metrics(font) {
       select(font, 0);
       if (lastEntry?.m) return lastEntry.m;
-      const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = measure('Mg');
-      if (ascent === undefined || descent === undefined) {
+      const m = measure('Mg');
+      if (m.fontBoundingBoxAscent === undefined || m.fontBoundingBoxDescent === undefined) {
         return tableMeasurer.metrics(font);
       }
       const out: VerticalMetrics = {
-        ascent,
-        descent,
-        lineHeight: ascent + descent,
+        ascent: m.fontBoundingBoxAscent,
+        descent: m.fontBoundingBoxDescent,
+        lineHeight: m.fontBoundingBoxAscent + m.fontBoundingBoxDescent,
       };
       if (isLoaded('Mg')) getEntry().m = out;
       else current = '';

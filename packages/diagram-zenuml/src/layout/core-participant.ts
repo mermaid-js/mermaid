@@ -1,5 +1,7 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
 // Derived from ZenUML Core src/svg/buildParticipantGeometry.ts and src/svg/svgConstants.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 const PARTICIPANT_BOX_PADDING = 16;
 const PARTICIPANT_ICON_ROW_WIDTH = 28;
 export const PARTICIPANT_EMOJI_WIDTH = 22;

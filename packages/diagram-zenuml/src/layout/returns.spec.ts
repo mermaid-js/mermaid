@@ -1,3 +1,4 @@
+import fixture from './returns.fixture.json' with { type: 'json' };
 import { describe, expect, it } from 'vitest';
 import { pxProfile } from '@mermaid-js/core/layout';
 import { tableMeasurer } from '@mermaid-js/core/text';
@@ -12,7 +13,7 @@ const theme = createTheme(await loadTheme('default'), { diagram: zenuml.theme })
 function returns(source: string): string[] {
   const { model } = parseZenuml(source);
   const layout = layoutZenuml(model, {
-    config: { ...zenuml.configDefaults },
+    config: { zenuml: zenuml.configDefaults },
     measurer: tableMeasurer,
     theme,
     units: pxProfile,
@@ -33,10 +34,10 @@ describe('return arrows', () => {
   });
 
   it('draws no assignment return for a self call', () => {
-    expect(returns('zenuml\nA.m() {\n  x = A.self()\n}')).toEqual([]);
+    expect(returns(fixture.self)).toEqual([]);
   });
 
   it('labels a typed assignment return with the name only', () => {
-    expect(returns('zenuml\nA.m() {\n  Receipt r = B.n()\n}')).toEqual(['B->A r']);
+    expect(returns(fixture.typed)).toEqual(['B->A r']);
   });
 });

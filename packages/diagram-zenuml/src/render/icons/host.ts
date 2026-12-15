@@ -1,7 +1,6 @@
 import { translate, writeFragment } from '@mermaid-js/core/svg';
 import { PARTICIPANT_EMOJI_WIDTH } from '../../layout/core-participant.ts';
 import type { ParticipantSymbolScene } from '../symbols.ts';
-import { defaultBrandIcon, drawDefaultBrandIcon } from './brand-vector.ts';
 import { artworkGlyph } from './artwork.ts';
 import { glyphBandHeight } from './participants.ts';
 
@@ -30,11 +29,9 @@ export function drawHostIcon(s: ParticipantSymbolScene): void {
   const band = glyphBandHeight(s);
   const glyph =
     artworkGlyph(s.artwork, annotation, band, s.warn) ?? s.icon?.(`zenuml:${annotation}`, band);
-  const brand = glyph ? undefined : defaultBrandIcon(annotation);
-  if (!glyph && !brand) return;
+  if (!glyph) return;
   const { x, y } = participantIconOrigin(s, band);
   s.w.open('g', { class: 'zenuml-participant-icon', transform: translate(x, y) });
-  if (glyph) writeFragment(s.w, glyph);
-  else if (brand) drawDefaultBrandIcon(s.w, brand, band);
+  writeFragment(s.w, glyph);
   s.w.close();
 }

@@ -255,7 +255,7 @@ class RowWalker extends MessageRows {
     const condition = sec.label ?? '';
     const keywordWidth = this.m.cells
       ? undefined
-      : coreTextWidth(sec.kind, sectionFont, this.ctx, 'small-caps');
+      : coreTextWidth(sec.kind, sectionFont, this.ctx, 'svg');
     const conditionWidth = this.m.cells
       ? undefined
       : coreTextWidth(condition, this.fonts.bold, this.ctx, 'svg');
@@ -445,7 +445,7 @@ class RowWalker extends MessageRows {
         ? 0
         : Math.ceil(this.ctx.measurer.width(number, this.fonts.small, 0) * 64) / 64;
     const guardKeywordWidth = guard.guardKeyword
-      ? coreTextWidth(guard.guardKeyword, this.fonts.small, this.ctx, 'small-caps')
+      ? coreTextWidth(guard.guardKeyword, this.fonts.small, this.ctx, 'svg')
       : undefined;
     const numbering = number === undefined ? {} : { number, numberWidth };
     const svgTab = fragmentTabRect(
@@ -529,9 +529,9 @@ class RowWalker extends MessageRows {
     );
     const { x1, x2 } = this.fitRefSpan(stmt, minW, drawCoreRef);
 
-    const height =
-      this.row?.height ??
-      snap(Math.max(this.m.refHeight, tabH + labelBox.height + this.m.refGapY), this.m.cells);
+    const height = this.row
+      ? this.row.height - this.row.commentHeight
+      : snap(Math.max(this.m.refHeight, tabH + labelBox.height + this.m.refGapY), this.m.cells);
     const topY = snap(this.y, this.m.cells);
     const rect: Rect = { x: x1, y: topY, width: x2 - x1, height };
     const tabRect: Rect = this.m.cells
@@ -573,7 +573,7 @@ class RowWalker extends MessageRows {
       const x1 = first.centerX - (first.slotWidth ?? first.width) / 2;
       const right = last.centerX + (last.slotWidth ?? last.width) / 2;
       const x2 = Math.max(x1 + 200, right);
-      const y = this.y + this.row.height / 2;
+      const y = this.y + (this.row.height - this.row.commentHeight) / 2;
       const label = resolveEmoji(stmt.label);
       const width = coreTextWidth(label, this.fonts.bold, this.ctx, 'svg');
       this.dividers.push({

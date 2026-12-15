@@ -98,15 +98,11 @@ function prepareNodes(input: unknown): SvgFragment[] {
   return input.map((node: unknown) => prepare(node, 0));
 }
 
-function roundOffset(value: number): number {
-  return Math.round(value * 1e6) / 1e6 || 0;
-}
-
 function prepareArtwork(asset: unknown) {
   if (!record(asset) || !Array.isArray(asset.viewBox) || asset.viewBox.length !== 4)
     throw new TypeError('Invalid icon view box');
   const [left, top, width, height] = asset.viewBox.map(number);
-  if (left === undefined || top === undefined || !width || !height || width < 0 || height < 0)
+  if (left === undefined || top === undefined || !width || !height || width < 0.01 || height < 0.01)
     throw new RangeError('Invalid icon view box');
   if (asset.gradients !== undefined) throw new TypeError('Icon gradients are unsupported');
   const children = prepareNodes(asset.nodes);
@@ -125,15 +121,11 @@ export function artworkGlyph(
   if (!record(assets) || !Object.hasOwn(assets, name)) return undefined;
   try {
     const { left, top, width, height, children } = prepareArtwork(assets[name]);
-    const ratio = size / Math.max(width, height);
-    const x = (size - width * ratio) / 2 - left * ratio;
-    const y = (size - height * ratio) / 2 - top * ratio;
-    const placement = iconArtworkTransform(
-      x || y ? [roundOffset(x), roundOffset(y)] : undefined,
-      undefined,
-      ratio
-    );
-    return { tag: 'g', attrs: { transform: placement }, children };
+    return {
+      tag: 'svg',
+      attrs: { viewBox: [left, top, width, height], width: size, height: size },
+      children,
+    };
   } catch {
     warn({ code: 'ICON_NOT_RENDERED', message: `Invalid ZenUML artwork for ${name}.` });
     return undefined;

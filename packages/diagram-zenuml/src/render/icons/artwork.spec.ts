@@ -1,11 +1,10 @@
-import { iconArtworkTransform, iconScale } from './glyph.ts';
+import { iconArtworkTransform, checkedPathData } from './glyph.ts';
 import {
   assertInert,
   inertProblem,
   pathBuilder,
   scale,
   streamWriter,
-  styleText,
   transforms,
   translate,
   treeWriter,
@@ -37,8 +36,8 @@ it('draws host artwork with the same checked solid geometry on both writers', ()
     w.close();
     const svg = w.finish();
     expect(warnings).toEqual([]);
-    expect(svg).toContain('scale(1.3333333333333333)');
-    expect(svg).toContain('translate(12.507 16.705) rotate(134.919)');
+    expect(svg).toContain('viewBox="0 0 18 18" width="24" height="24"');
+    expect(svg).toContain('translate(12.51,16.7) rotate(134.92)');
     expect(svg).toContain('fill="#123456"');
     expect(svg).not.toContain('<linearGradient');
     assertInert(svg, { scope: 'art' });
@@ -72,7 +71,7 @@ it.each([
 it('formats only checked transform components', () => {
   const pair: [number, number] = [2, 3];
   pair.join = () => 'unexpected serialized input';
-  expect(iconArtworkTransform(pair, 4)).toBe('translate(2 3) rotate(4)');
+  expect(iconArtworkTransform(pair, 4)).toBe('translate(2,3) rotate(4)');
 });
 
 it('validates paint and stroke properties while preserving their serialization', () => {
@@ -130,11 +129,11 @@ it.each([
   expect(notices).toEqual(['ICON_NOT_RENDERED']);
 });
 
-it('keeps exact icon scale and rounds ordinary geometry on both backings', () => {
+it('uses standard icon and geometry precision on both backings', () => {
   for (const writer of [streamWriter(), treeWriter()]) {
     writer.open('svg', { viewBox: [0, 0, 80.1234567, 30] });
     writer.open('g', {
-      transform: transforms(translate(-0.1282196044921875, 6.125), iconScale(7 / 9)),
+      transform: transforms(translate(-0.1282196044921875, 6.125), scale(7 / 9)),
     });
     writer.leaf('rect', { x: -0.1282196044921875, width: 17.1234567, height: 8 });
     writer.leaf('polyline', { points: [1.1234567, 2.9876543, 3.1234567, 4.9876543] });
@@ -145,33 +144,36 @@ it('keeps exact icon scale and rounds ordinary geometry on both backings', () =>
     writer.close();
     const svg = writer.finish();
     expect(svg).toBe(
-      '<svg viewBox="0 0 80.12 30"><g transform="translate(-0.13,6.13) scale(0.7777777777777778,0.7777777777777778)"><rect x="-0.13" width="17.12" height="8"/><polyline points="1.12,2.99 3.12,4.99"/><path d="M1.12,2.99L3.12,4.99"/></g></svg>'
+      '<svg viewBox="0 0 80.12 30"><g transform="translate(-0.13,6.13) scale(0.78,0.78)"><rect x="-0.13" width="17.12" height="8"/><polyline points="1.12,2.99 3.12,4.99"/><path d="M1.12,2.99L3.12,4.99"/></g></svg>'
     );
     assertInert(svg);
   }
   expect(scale(7 / 9, 1 / 3)).toBe('scale(0.78,0.33)');
-  expect(() => iconScale(Infinity)).toThrow(RangeError);
+  expect(() => iconArtworkTransform(undefined, Infinity)).toThrow(RangeError);
 });
 
-it('writes only the fixed small-caps style, with no clip-path support', () => {
-  expect(() => styleText({ 'font-variant-caps': 1 })).toThrow(TypeError);
-  for (const w of [streamWriter(), treeWriter()]) {
-    w.open('svg');
-    w.open('text', { style: styleText({ 'font-variant-caps': 'all-small-caps' }) });
-    w.text('Example');
-    w.close();
-    w.close();
-    const svg = w.finish();
-    assertInert(svg);
-    expect(svg).toContain('style="font-variant-caps:all-small-caps"');
-    expect(inertProblem(svg.replace('all-small-caps', 'invalid'))).toBeDefined();
-    expect(
-      inertProblem(svg.replace('font-variant-caps:all-small-caps', 'clip-path:url(#unstated)'))
-    ).toBeDefined();
-    expect(
-      inertProblem(
-        svg.replace('font-variant-caps:all-small-caps', 'clip-path:inset(0 round 4px 4px 0 0)')
-      )
-    ).toBeDefined();
+it.each([
+  'font-variant-caps:all-small-caps',
+  'clip-path:url(#unstated)',
+  'clip-path:inset(0 round 4px 4px 0 0)',
+])('rejects unsupported styling %s', (style) => {
+  expect(inertProblem(`<svg><text style="${style}">Example</text></svg>`)).toBeDefined();
+});
+
+it('decodes relative curves and arc flags to checked numeric operations', () => {
+  const path = checkedPathData('M1 1q1 2 2 0t2 0c1 0 1 1 2 1s1 1 2 0a3 2 0 011 2z');
+  expect(path).toBe(
+    pathBuilder()
+      .moveTo(1, 1)
+      .quadTo(2, 3, 3, 1)
+      .quadTo(4, -1, 5, 1)
+      .curveTo(6, 1, 6, 2, 7, 2)
+      .curveTo(8, 2, 8, 3, 9, 2)
+      .arcTo(3, 2, 0, false, true, 10, 4)
+      .close()
+      .done()
+  );
+  for (const bad of ['M0 0Z9', 'M1e999 0', 'M0 0L1 NaN', 'M0 0A2 4 0 2 1 1 1', 'M0 0<script>']) {
+    expect(() => checkedPathData(bad)).toThrow();
   }
 });

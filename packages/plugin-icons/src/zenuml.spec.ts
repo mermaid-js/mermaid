@@ -8,7 +8,7 @@ it('draws a reserved ZenUML icon only for the instance with a registered ZenUML 
   await mermaid.registerPlugins([icons]);
   const source = 'zenuml\n@EC2 Host\nHost.run()';
   const normal = await mermaid.render('normal', source);
-  expect(normal.svg).toContain('zenuml-default-brand-icon');
+  expect(normal.svg).not.toContain('zenuml-participant-icon');
   expect(normal.warnings).toEqual([]);
   mermaid.registerIconPacks([
     {
@@ -22,6 +22,11 @@ it('draws a reserved ZenUML icon only for the instance with a registered ZenUML 
     },
   ]);
   const optedIn = await mermaid.render('opted-in', source);
+  const mirrored = await mermaid.render('mirrored', source, {
+    config: { zenuml: { mirrorActors: true } },
+  });
+  expect(mirrored.svg.match(/class="zenuml-participant-icon"/g)).toHaveLength(2);
+  expect(mirrored.svg.match(/#123456/g)).toHaveLength(2);
   const other = createMermaid();
   await other.registerPlugins([icons]);
   expect((await other.render('normal', source)).svg).toEqual(normal.svg);

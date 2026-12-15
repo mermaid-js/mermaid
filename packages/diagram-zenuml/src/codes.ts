@@ -1,4 +1,5 @@
 /** The ZenUML diagram's diagnostic codes. */
+export const ZENUML_INVALID_GROUP_COLOR = 'ZENUML_INVALID_GROUP_COLOR';
 
 /** A syntax error in a ZenUML diagram. */
 export const ZENUML_PARSE = 'ZENUML_PARSE';

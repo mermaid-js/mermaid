@@ -7,7 +7,6 @@ import {
   checkStyle,
   checkUrl,
   inertProblem,
-  isSafeGeometry,
   streamWriter,
   translate,
   treeWriter,
@@ -206,64 +205,6 @@ describe('assertInert', () => {
       expect(() => assertInert(svg)).toThrow(/not inert/);
     });
   }
-
-  it.each([
-    ['shape-rendering', ['crispEdges']],
-    ['lengthAdjust', ['spacing']],
-    ['fill-rule', ['nonzero', 'evenodd']],
-    ['clip-rule', ['nonzero', 'evenodd']],
-    ['target', ['_self', '_blank', '_parent', '_top']],
-    ['cursor', ['pointer']],
-    ['attributeName', ['stroke-dashoffset']],
-    ['repeatCount', ['indefinite']],
-  ] as const)('keeps the exact keyword set for %s', (name, keywords) => {
-    const attribute = (value: string) => {
-      const rel = name === 'target' && value === '_blank' ? ' rel="noopener noreferrer"' : '';
-      return inertProblem(`<g ${name}="${value}"${rel}/>`);
-    };
-    for (const keyword of keywords) expect(attribute(keyword)).toBeUndefined();
-    for (const invalid of ['', 'inherit', 'url(#other)', 'pointer', 'spacing', '_top']) {
-      if (!keywords.some((word) => word === invalid)) expect(attribute(invalid)).toBeDefined();
-    }
-  });
-
-  it('checks geometry using the writer allow-list without coercing host objects', () => {
-    const path = 'M1.12345 2L3 4Z';
-    const transform = 'translate(1.234 2) rotate(3.456) scale(0.123456)';
-    expect(isSafeGeometry('d', path)).toBe(true);
-    expect(isSafeGeometry('transform', transform)).toBe(true);
-    expect(isSafeGeometry('d', transform)).toBe(false);
-    expect(isSafeGeometry('transform', path)).toBe(false);
-    for (const value of [null, { toString: () => '1' }, 'url(#x)', '1" onload="run()', '<svg/>']) {
-      expect(isSafeGeometry('d', value)).toBe(false);
-      expect(isSafeGeometry('transform', value)).toBe(false);
-    }
-    expect(isSafeGeometry('transform', 'notAllowed(123)')).toBe(false);
-    // Untyped callers cannot select an attribute with a less restrictive rule.
-    expect(Reflect.apply(isSafeGeometry, undefined, ['class', 'url(#x)'])).toBe(false);
-  });
-
-  it('accepts precise scale and fixed SVG paint keywords but rejects overlong coordinates', () => {
-    expect(
-      inertProblem(
-        '<svg><g transform="scale(0.3333333333333333,1)"><rect x="-0.13" width="17.13" shape-rendering="crispEdges"/></g></svg>'
-      )
-    ).toBeUndefined();
-    expect(inertProblem('<svg><rect x="-0.1282196044921875"/></svg>')).toMatch(
-      /x=.*is not a number/
-    );
-    expect(inertProblem('<svg overflow="url(https://example.com)"/>')).toMatch(/overflow/);
-    expect(inertProblem('<svg overflow="visible"/>')).toMatch(/overflow/);
-    expect(inertProblem('<svg shape-rendering="url(https://example.com)"/>')).toMatch(
-      /shape-rendering/
-    );
-  });
-
-  it('rejects embedded font styles under the SVG allow-list', () => {
-    const svg =
-      '<svg><style>@font-face {font-family: Fixture;src:url(data:font/woff2;base64,d09GMg==)}</style></svg>';
-    expect(inertProblem(svg)).toMatch(/style/);
-  });
 
   it('refuses scheme links at the stricter level', () => {
     const svg = '<a href="https://example.com"/>';

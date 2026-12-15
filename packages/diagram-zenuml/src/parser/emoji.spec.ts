@@ -1,3 +1,4 @@
+import accepted from './emoji.fixture.json' with { type: 'json' };
 import { describe, expect, it } from 'vitest';
 import { cellMeasurer } from '@mermaid-js/core/ascii';
 import { cellProfile, pxProfile } from '@mermaid-js/core/layout';
@@ -30,17 +31,7 @@ function laidOut(body: string, units = pxProfile) {
 
 /** ZenUML emoji (since 2026-04): `[rocket]Prod`, and `[name]` shortcodes in any text. */
 describe('emoji', () => {
-  it.each([
-    '[rocket]Prod->[lock]Auth: go',
-    '[rocket] Production\n[lock] Auth\nProduction->Auth: validate',
-    '@Database [fire] HotDB\n<<service>> [lock] Auth\nAuth->HotDB: query',
-    'group Backend {[database]DB [cache]Redis}\n[globe]Gateway->DB.query()',
-    '[rocket] Prod #FF6600\n[lock] Auth #0747A6\nProd->Auth.validate()',
-    '[rocket]A.[lock]auth().[fire]process()',
-    'while([rocket] deploying) {\n  A->[database]B.check()\n  B-->A: [check] status\n}',
-    'A.m() {\n  return [check] success\n}',
-    'title [rocket] Deploy\n== [fire] Phase ==\n[lock]A->[database]B.save()',
-  ])('accepts %j', (body) => {
+  it.each(accepted)('accepts %j', (body) => {
     expect(errors(body)).toEqual([]);
   });
 
@@ -146,4 +137,20 @@ it('requires an arrow after an annotated return sender at EOF', () => {
     'Expected `->` or `-->` in `@return` message, got the end of the text.',
   ]);
   expect(errors('A.m()\n@return A->B: ok')).toEqual([]);
+});
+
+it('keeps a leading shortcode on quoted sections and unquoted ref captions', () => {
+  expect(laidOut('section [rocket] "Deploy" { A.run() }').fragments[0]?.tabLabel).toBe('🚀 Deploy');
+  expect(parse('ref(A, B) [rocket] Checkout').model.statements[0]).toMatchObject({
+    kind: 'ref',
+    label: '[rocket] Checkout',
+    participants: ['A', 'B'],
+  });
+});
+
+it('decodes doubled quotes in section titles and return labels once', () => {
+  expect(laidOut('section ("a""b") { A.run() }').fragments[0]?.tabLabel).toBe('a"b');
+  expect(parse('A.run() { return "a""b" }').model.statements[0]).toMatchObject({
+    statements: [{ kind: 'return', label: 'a"b' }],
+  });
 });

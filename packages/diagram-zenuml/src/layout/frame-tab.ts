@@ -1,13 +1,13 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
 // Geometry from ZenUML Core 5a499ceb: src/positioning/{Constants,FragmentHeaderWidth}.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import { resolveEmoji } from '../emoji.ts';
 import { decodeString } from '../parser/builder.ts';
-import { CORE_FRAME_HEADER } from './metrics.ts';
+export { FRAME_TAB_CUT, FRAGMENT_TAB_HEIGHT } from './metrics.ts';
+import { CORE_FRAME_HEADER, FRAME_TAB_CUT, FRAGMENT_TAB_HEIGHT } from './metrics.ts';
 import type { FragmentLayout, Rect } from './types.ts';
 import { coreTextWidth, type ZenumlFonts, type ZenumlLayoutContext } from './measure.ts';
-
-export const FRAME_TAB_CUT = 10;
-export const FRAGMENT_TAB_HEIGHT = 25;
 
 export function fragmentTabLabel({
   tabLabel,
@@ -27,7 +27,7 @@ export function fragmentTabRect(
   fonts: ZenumlFonts,
   ctx: ZenumlLayoutContext
 ): Rect {
-  const width = coreTextWidth(fragmentTabLabel(frame), fonts.bold, ctx, 'small-caps');
+  const width = coreTextWidth(fragmentTabLabel(frame), fonts.bold, ctx, 'svg');
   return {
     ...origin,
     width: 26 + fragmentNumberInset(frame.number, frame.numberWidth) + width + 4 + FRAME_TAB_CUT,
@@ -42,7 +42,7 @@ export function diagramTitleTab(title: string, fonts: ZenumlFonts, ctx: ZenumlLa
 
 /** Section labels can be Core string literals or names; the AST keeps its source spelling. */
 export function sectionTabTitle(label: string): string {
-  const text = /^"(?:[^"\\]|\\.)*"$/u.test(label) ? decodeString(label).value : label;
+  const text = /^"(?:[^"\\]|\\.|"")*"$/u.test(label) ? decodeString(label).value : label;
   return resolveEmoji(text);
 }
 

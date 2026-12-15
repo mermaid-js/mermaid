@@ -1,6 +1,8 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
 import { drawCoreText } from './core-text.ts';
 // Derived from ZenUML Core src/svg/components/return.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { drawReturnIcon } from './icons/return.ts';
 import { resolveEmoji } from '../emoji.ts';

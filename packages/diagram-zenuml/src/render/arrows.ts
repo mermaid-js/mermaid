@@ -205,7 +205,6 @@ function drawReturnArrow(
     filter: shaft.filter,
     'stroke-width': MESSAGE_STROKE,
     'stroke-dasharray': paint.dash.message,
-    'shape-rendering': 'crispEdges',
   });
   w.leaf('polyline', {
     class: 'zenuml-arrowhead zenuml-arrowhead-open',
@@ -269,7 +268,6 @@ function drawCallArrow(
       y1: msg.y,
       x2: tipX,
       y2: msg.y,
-      'shape-rendering': 'crispEdges',
     });
     drawMessageHead(w, msg.arrowHead, tipX, msg.y, ltr, { color: paint.message.line, ink });
   }

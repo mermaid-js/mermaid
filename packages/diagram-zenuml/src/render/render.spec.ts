@@ -1,8 +1,10 @@
+import { groupInk } from './group-ink.ts';
+import { createTheme, loadTheme } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
 import { assertInert, checkColor, esc, streamWriter } from '@mermaid-js/core/svg';
 import type { ThemeName } from '@mermaid-js/core/theme';
 import { createRenderHarness } from '@mermaid-js/shared/testing/render-harness';
-import coreParity from '../layout/core-parity.fixture.json' with { type: 'json' };
+
 import { nightlyFixture } from '../mmd.fixtures.ts';
 import { zenuml } from '../plugin.ts';
 import { renderCoreDivider } from './core-divider.ts';
@@ -92,45 +94,6 @@ describe('renderZenuml', () => {
     expect(svg).toContain('class="zenuml-frame-header"');
   });
 
-  it.each([true, false])(
-    'matches the Core height of c03 nested self-call fragments with numbering %s',
-    async (showSequenceNumbers) => {
-      const c03 = coreParity.find(({ id }) => id.endsWith('/c03-demo3-nested-fragments'))!;
-      const { layout, svg } = await renderZenumlForTest(c03.source, {
-        config: { zenuml: { showSequenceNumbers } },
-      });
-      // Core HTML and both Core SVG surfaces agree on the frame edges after
-      // accounting for the 12px title gutter in the interactive surfaces.
-      const frames = layout.fragments.map(({ rect }) => rect).sort((a, b) => a.y - b.y);
-      expect(frames.map(({ y, height }) => [y + 0.5, height - 1])).toEqual([
-        [138.5, 285],
-        [262.5, 134],
-        [440.5, 285],
-        [564.5, 134],
-        [742.5, 315],
-        [881.5, 149],
-        [1074.5, 315],
-        [1213.5, 149],
-        [1406.5, 315],
-        [1545.5, 149],
-        [1738.5, 315],
-        [1877.5, 149],
-      ]);
-      expect(svg).toMatch(/viewBox="0 0 462 2145"/);
-      expect(svg).toMatch(/class="zenuml-message-label"[^>]* y="2084"[^>]*>ret<\//);
-      const calls = layout.messages.filter((message) => message.coreSelfTop !== undefined);
-      expect(calls).toHaveLength(8);
-      expect(calls.every(({ sequenceBadge }) => !!sequenceBadge === showSequenceNumbers)).toBe(
-        true
-      );
-      for (const [index, call] of calls.entries()) {
-        const rect = frames[4 + index]!;
-        expect(call.selfLoop!.bottom).toBeLessThan(rect.y + rect.height);
-        expect(call.labelX + call.labelBox.width / 2).toBeLessThan(rect.x + rect.width);
-      }
-    }
-  );
-
   it('places a single sync self-call and a following cross-participant message on separate rows', async () => {
     const { layout, svg } = await renderZenumlForTest(
       'zenuml\nA.m() {\n method()\n B.after()\n}\nA->B: done'
@@ -179,10 +142,8 @@ describe('renderZenuml', () => {
   it('uses the Core shaft, head viewport, and text anchors for both message directions', async () => {
     const res = await renderZenumlForTest('zenuml\nAlice->Bob: Hello Bob\nBob->Alice: Hi Alice');
     expect(res.svg).toContain('viewBox="0 0 222 211"');
-    expect(res.svg).toMatch(
-      /class="zenuml-lifeline"[^>]*y2="210"[^>]*shape-rendering="crispEdges"/
-    );
-    expect(res.svg).toMatch(/class="zenuml-message-line"[^>]*shape-rendering="crispEdges"/);
+    expect(res.svg).toMatch(/class="zenuml-lifeline"[^>]*y2="210"/);
+    expect(res.svg).toMatch(/class="zenuml-message-line"/);
     expect(res.svg).toMatch(
       /<g class="zenuml-arrowhead zenuml-arrowhead-(?:filled|open)" transform="translate\([^"]+\)"/
     );
@@ -221,13 +182,13 @@ describe('renderZenuml', () => {
 
   it('preserves Core author contrast and the two stereotype baselines', async () => {
     const res = await renderZenumlForTest('zenuml\n<<svc>> Api #112233');
-    expect(res.svg).toMatch(/class="zenuml-actor-meta"[^>]+y="73.75"[^>]+fill="#fff"/);
-    expect(res.svg).toMatch(/class="zenuml-actor-label"[^>]+fill="#fff"[^>]+y="89.75"/);
+    expect(res.svg).toMatch(/class="zenuml-actor-meta"[^>]+y="73.75"[^>]+fill="white"/);
+    expect(res.svg).toMatch(/class="zenuml-actor-label"[^>]+fill="white"[^>]+y="89.75"/);
   });
 
   it('paints the self-return icon at full scale in the message text color', async () => {
     const res = await renderZenumlForTest('zenuml\nreturn value');
-    expect(res.svg).toMatch(/scale\(0.0234375,0.0234375\)/);
+    expect(res.svg).toMatch(/viewBox="0 0 512 512"/);
     expect(res.svg).toMatch(/class="return-icon" fill="var\(--_zmt\)"/);
   });
 
@@ -237,19 +198,19 @@ describe('renderZenuml', () => {
     expect(res.svg).toMatch(/y="171"[^>]+class="fragment-condition">ready<\/text>/);
   });
 
-  it('serializes fragment header opacity at the authored value', async () => {
+  it('uses an opaque theme surface behind fragment labels', async () => {
     const res = await renderZenumlForTest(BASIC);
     const header = /<path class="zenuml-fragment-header"[^>]*\/>/u.exec(res.svg)?.[0];
-    expect(header).toContain('fill-opacity="0.498"');
+    expect(header).toContain('fill-opacity="1"');
     assertInert(res.svg, { gradient: res.gradient, themeStyle: res.themeStyle });
   });
 
-  it('uses opaque dark tabs with a dark rule and transparent number badges', async () => {
+  it('uses theme ink, borders and badges on dark tabs', async () => {
     const { svg } = await renderZenumlForTest(BASIC, { config: { theme: 'dark' } });
-    expect(svg).toContain('--_zfb:var(--mermaid-zenumlFragmentBkg,#e9e9e9)');
+    expect(svg).toContain('--_zfb:var(--mermaid-zenumlFragmentBkg,');
     expect(svg).toMatch(/class="zenuml-fragment-header"[^>]*fill-opacity="1"/u);
-    expect(svg).toContain('class="zenuml-fragment-header-rule" stroke="#000000"');
-    expect(svg).toMatch(/class="zenuml-fragment-number-badge"[^>]*fill-opacity="0"/u);
+    expect(svg).toContain('class="zenuml-fragment-header-rule" stroke="var(--_zfr)"');
+    expect(svg).toMatch(/class="zenuml-fragment-number-badge"[^>]*fill-opacity="0.06"/u);
   });
 
   it('puts only the ref title in the frame spanning the indicated lifelines', async () => {
@@ -348,12 +309,12 @@ describe('renderZenuml', () => {
     );
     const starter = await renderZenumlForTest('zenuml\nA.run()');
     for (const { svg } of [plain, emoji, starter]) {
-      expect(svg).toContain('d="M15.5489 4.19771C15.5489 5.18773');
-      expect(svg).toContain('d="M6.54883 11.2152L17.2025 11.2073M11.7471 8.06641');
+      expect(svg).toContain('d="M15.55,4.2C15.55,5.19');
+      expect(svg).toContain('d="M6.55,11.22L17.2,11.21M11.75,8.07');
       expect(() => assertInert(svg)).not.toThrow();
     }
-    expect(plain.svg).toContain('stroke-width="4.2083"');
-    expect(plain.svg).toContain('scale(0.2376237623762376,0.2376237623762376)');
+    expect(plain.svg).toContain('stroke-width="4.21"');
+    expect(plain.svg).toContain('viewBox="0 0 101 78"');
     expect(plain.svg).toContain('cx="12" cy="4.5" rx="9.75" ry="2.75"');
     expect(emoji.svg).toContain('>👀</text>');
   });
@@ -371,22 +332,13 @@ describe('renderZenuml', () => {
     ['strict', 'default'],
     ['stricter', 'dark'],
   ] as const)(
-    'renders the five default icons as paths at %s security with the %s theme',
+    'leaves vendor icon slots empty at %s security with the %s theme',
     async (securityLevel, theme) => {
       const { svg, themeStyle } = await renderZenumlForTest(
         'zenuml\n@EC2 A\n@Lambda B\n@VPC C\n@RDS D\n@AzureFunction E\n@IAM F\nA->B: go',
         { config: { theme }, securityLevel, tree: theme === 'dark' }
       );
-      const icons = Array.from(
-        svg.matchAll(/<g class="zenuml-default-brand-icon"[^>]*>([^]*?)<\/g>/g),
-        ([, body = '']) => body
-      );
-      expect(icons.map((body) => body.match(/<path /g)?.length)).toEqual([1, 1, 1, 1, 5]);
-      expect(icons.slice(0, 4).every((body) => body.includes('fill-rule="evenodd"'))).toBe(true);
-      expect(new Set(icons.slice(0, 4)).size).toBe(4);
-      expect(icons[4]).toMatch(/fill="url\(#[^"]+\)"/);
-      expect(svg).toContain('stop-color="#fea11b"');
-      expect(svg).toContain('stop-color="#ffd70f"');
+      expect(svg).not.toMatch(/zenuml-default-brand-icon|zenuml-participant-icon|linearGradient/);
       expect(svg).not.toMatch(/<image\b|data:image/i);
       assertInert(svg, { themeStyle });
     }
@@ -412,7 +364,7 @@ describe('renderZenuml', () => {
         error: () => undefined,
       },
     });
-    expect(svg).toContain('d="M1 1H17V17Z" fill="#123456"');
+    expect(svg).toContain('d="M1,1L17,1L17,17Z" fill="#123456"');
     expect(svg).not.toContain('zenuml-default-brand-icon');
     assertInert(svg, { themeStyle });
   });
@@ -420,8 +372,8 @@ describe('renderZenuml', () => {
   it('uses the comment font for literal inline code', async () => {
     const { svg } = await renderZenumlForTest('zenuml\n// `GET **raw**`\nA->B: request');
     const comment = /<text class="zenuml-comment-text comment-text".*?<\/text>/.exec(svg)?.[0];
-    expect(comment).toContain('<tspan dx="2"/><tspan fill="#2f3d89">GET</tspan>');
-    expect(comment).toContain('<tspan>**raw**</tspan>');
+    expect(comment).toContain('<tspan dx="2" fill="var(--_zft)">GET **raw**</tspan>');
+    expect(comment).not.toContain('<tspan dx="2"/>');
     expect(comment).not.toContain('font-family');
   });
 
@@ -430,19 +382,20 @@ describe('renderZenuml', () => {
     const { svg } = await renderZenumlForTest(source);
     const boxes = svg.match(/<rect class="zenuml-comment-code"[^>]*>/g);
     expect(boxes).toHaveLength(2);
-    expect(boxes?.every((box) => box.includes('height="22" rx="2"'))).toBe(true);
+    expect(boxes?.every((box) => box.includes('height="20" rx="2"'))).toBe(true);
     expect(svg.indexOf('class="zenuml-comment-code"')).toBeLessThan(
       svg.indexOf('class="zenuml-comment-text')
     );
-    expect(svg).toMatch(/<tspan[^>]*fill="#0d4b3b"[^>]*>POST<\/tspan>/);
+    expect(svg).toMatch(/<tspan[^>]*fill="var\(--_zft\)"[^>]*>POST \/orders<\/tspan>/);
     expect(svg.match(/\*\*raw\*\*/g)).toHaveLength(1);
     const dark = await renderZenumlForTest(source, { config: { theme: 'dark' } });
-    expect(dark.svg).not.toContain('class="zenuml-comment-code"');
+    expect(dark.svg).toContain('class="zenuml-comment-code"');
   });
 
   it('keeps empty message and section labels in the Core content coordinate system', async () => {
     const result = await renderZenumlForTest(
-      'zenuml\nA->B: go\nref(A, B) ""\nA.run(items[0], next)\ntry {} catch'
+      'zenuml\nA->B: go\nref(A, B) ""\nA.run(items[0], next)\ntry {} catch',
+      { allowErrors: true }
     );
     const emptyLabels = result.svg.match(
       /<text [^>]*transform="translate\(0,34\)"[^>]*(?:\/>|><\/text>)/g
@@ -567,8 +520,8 @@ describe('renderZenuml', () => {
   });
 
   it.each([
-    ['default', '0.1'],
-    ['dark', '0'],
+    ['default', '0.06'],
+    ['dark', '0.06'],
   ] as const)('resolves sequence badge opacity for the %s theme', async (theme, opacity) => {
     const res = await renderZenumlForTest('zenuml\nA->B: go', {
       config: {
@@ -618,8 +571,10 @@ describe('renderZenuml', () => {
         p.id === 'Alice' ? { ...p, color: 'javascript:alert(1)' } : p
       ),
     };
-    const dropped = await renderZenumlForTest(unsafeModel);
-    expect(dropped.warnings.some((w) => w.code === 'STYLE_VALUE_DROPPED')).toBe(true);
+    const dropped = await renderZenumlForTest(unsafeModel, {
+      config: { zenuml: { mirrorActors: true } },
+    });
+    expect(dropped.warnings.filter((w) => w.code === 'STYLE_VALUE_DROPPED')).toHaveLength(1);
     assertInert(dropped.svg, { gradient: dropped.gradient, themeStyle: dropped.themeStyle });
   });
 
@@ -726,4 +681,57 @@ it('keeps layout and theme ink on plain groups and on a weak tint', async () => 
   expect(labeledText(plain.svg, 'insert(cart)')).toContain('fill="var(--_zmt)"');
   expect(labeledText(tint.svg, 'insert(cart)')).toContain('fill="var(--_zmt)"');
   expect(labeledText(tint.svg, 'save(cart)')).not.toContain('filter');
+});
+
+it('uses the actual composited actor fill for translucent participant colors', async () => {
+  const { svg } = await renderZenumlForTest('zenuml\nA #0000001a\nB #ffffff1a\nA->B: ping');
+  expect(svg).toContain('class="zenuml-actor-label" data-id="A" fill="black"');
+  const dark = await renderZenumlForTest('zenuml\nA #ffffff1a\nA.go()', {
+    config: { theme: 'dark' },
+  });
+  expect(dark.svg).toContain('class="zenuml-actor-label" data-id="A" fill="white"');
+});
+
+it('keeps inline code literal and paints one non-overlapping pill per line', async () => {
+  const { svg, layout } = await renderZenumlForTest(
+    'zenuml\n// Open`POST /orders`\n// `GET /orders`\nA->B: send'
+  );
+  const note = layout.comments[0]!;
+  expect(note.labelBox.lines.map((line) => line.map((run) => run.text).join(''))).toEqual([
+    'OpenPOST /orders',
+    'GET /orders',
+  ]);
+  expect(svg).not.toMatch(/<tspan[^>]*dx="[^"]+"[^>]*\/>/);
+  expect(svg.match(/class="zenuml-comment-code"/g)).toHaveLength(2);
+  expect(note.labelBox.codeBoxes?.[1]?.[0]?.x).toBe(0);
+  expect(note.rect.height).toBe(2 * note.lineHeight!);
+});
+
+it('keeps wide divider endpoints ordered and its box inside both frame edges', async () => {
+  const { svg, layout } = await renderZenumlForTest(
+    'zenuml\nA B\n== ' + 'wide '.repeat(40) + '==\nA->B: go'
+  );
+  expect(layout.bounds.width).toBeGreaterThan(layout.dividers[0]!.labelRect.width);
+  const lines = svg.match(/<line class="zenuml-divider-line[^>]+>/g) ?? [];
+  expect(lines).toHaveLength(2);
+  for (const line of lines)
+    expect(Number(/x1="([^"]+)"/.exec(line)?.[1])).toBeLessThanOrEqual(
+      Number(/x2="([^"]+)"/.exec(line)?.[1])
+    );
+});
+
+it('uses the topmost group ink and excludes marks that only touch the left edge', async () => {
+  const { layout } = await renderZenumlForTest('zenuml\ngroup Outer #000000 { A B }\nA->B: one');
+  const outer = layout.groups[0]!;
+  const inside = {
+    ...outer,
+    color: '#ffffff',
+    rect: { ...outer.rect, x: outer.rect.x + 5, width: outer.rect.width - 10 },
+  };
+  const theme = createTheme(await loadTheme('default'), { diagram: zenuml.theme });
+  const x = outer.rect.x;
+  const ink = groupInk(theme, [outer, inside])!;
+  expect(ink('label', x + 1, x + 2)?.color).toBe('white');
+  expect(ink('label', x + 10, x + 12)).toBeUndefined();
+  expect(ink('label', x - 5, x - 0.5)).toBeUndefined();
 });

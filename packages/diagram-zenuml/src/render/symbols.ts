@@ -4,8 +4,9 @@
  */
 import { PARTICIPANT_EMOJI_WIDTH } from '../layout/core-participant.ts';
 import type { RenderContext } from '@mermaid-js/core';
-import { parseColor } from '@mermaid-js/core/theme';
-import { checkStyle, checkCssColor, translate, type SvgWriter } from '@mermaid-js/core/svg';
+import { groupTitleInk } from './group-ink.ts';
+import { parseColor, type Rgba } from '@mermaid-js/core/theme';
+import { translate, type SvgWriter } from '@mermaid-js/core/svg';
 import { GLYPH_KINDS, type ParticipantLayout, type ZenumlMetrics } from '../layout/index.ts';
 import { resolveAuthorColor, type ZenumlPaints } from './paint.ts';
 import { drawHostIcon, participantIconOrigin } from './icons/host.ts';
@@ -27,16 +28,17 @@ export interface ParticipantSymbolScene {
   readonly artwork?: unknown;
 }
 
-function participantPaint(s: ParticipantSymbolScene): ZenumlPaints {
+export function participantPaint(
+  s: Omit<ParticipantSymbolScene, 'y'>,
+  frame: Rgba | undefined
+): ZenumlPaints {
   if (s.p.color === undefined) return s.paint;
   const { actor } = s.paint;
   const fill = resolveAuthorColor(s.p.color, s.p.ast, actor.fill, s.warn);
   const rgb = fill === actor.fill ? undefined : parseColor(s.p.color);
   if (!rgb) return { ...s.paint, actor: { ...actor, fill } };
-  // Core Color.ts uses perceived brightness, ignoring alpha, for an authored fill.
-  const [r, g, b] = rgb;
-  const text = checkCssColor(r * 299 + g * 587 + b * 114 > 128_000 ? '#000' : '#fff');
-  return { ...s.paint, actor: { ...actor, fill, text: text ?? actor.text } };
+  const text = frame ? groupTitleInk(rgb, frame, actor.text) : actor.text;
+  return { ...s.paint, actor: { ...actor, fill, text } };
 }
 
 interface LabelItem {
@@ -60,10 +62,6 @@ function labelStackStartY(s: ParticipantSymbolScene, totalH: number): number {
   }
   return y + (p.height - totalH) / 2;
 }
-
-const EMOJI_FONT = checkStyle([
-  "font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji','Twemoji Mozilla',sans-serif",
-]).text['font-family'];
 
 /** The label and emoji have separate font baselines in Core's participant row. */
 function drawPlainParticipantLabel(
@@ -89,9 +87,7 @@ function drawPlainParticipantLabel(
     fill: paint.actor.text,
     x: labelX,
     y: baseline + (stereotype ? 8 : 0),
-    ...(p.id.includes(':') && p.labelWidth !== undefined
-      ? { textLength: p.labelWidth, lengthAdjust: 'spacing' as const }
-      : {}),
+
     'text-anchor': emojiX === undefined && !hasIcon ? 'middle' : 'start',
     'dominant-baseline': 'central',
   });
@@ -111,7 +107,6 @@ function drawParticipantEmoji(
       x,
       y: baseline,
       'dominant-baseline': 'central',
-      'font-family': EMOJI_FONT,
       'font-size': 14,
     });
     w.text(emoji);
@@ -187,10 +182,9 @@ function drawParticipantLabels(s: ParticipantSymbolScene): void {
 
 /** Draws a participant shape and its stacked labels (`@Annotator`, `<<stereotype>>`, name). */
 export function drawParticipantSymbol(
-  input: ParticipantSymbolScene,
+  scene: ParticipantSymbolScene,
   position: 'top' | 'bottom'
 ): void {
-  const scene = { ...input, paint: participantPaint(input) };
   const { w, p } = scene;
   w.open('g', {
     class: `zenuml-participant-box zenuml-participant-${position} zenuml-kind-${p.kind}`,

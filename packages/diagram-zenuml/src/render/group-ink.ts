@@ -1,5 +1,7 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
 // Adapted from ZenUML Core src/utils/groupContrast.ts (a527c536).
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import { checkColor, checkFilter, type Attrs, type Paint } from '@mermaid-js/core/svg';
 import {
   composite,
@@ -28,10 +30,6 @@ type Ink = NonNullable<ReturnType<GroupInk>>['color'];
 
 const BLACK = [0, 0, 0, 1] as const;
 const WHITE = [255, 255, 255, 1] as const;
-const SHADOWS = {
-  black: checkFilter('drop-shadow(0 1px 0 black) drop-shadow(0 -1px 0 black)'),
-  white: checkFilter('drop-shadow(0 1px 0 white) drop-shadow(0 -1px 0 white)'),
-};
 
 const readableInk = (background: Rgba): Ink =>
   contrastRatio(BLACK, background) >= contrastRatio(WHITE, background) ? 'black' : 'white';
@@ -41,9 +39,7 @@ export function groupTitleInk(paint: Rgba, frame: Rgba, fallback: Paint): Paint 
 }
 
 export const GROUP_BORDER_HALF = 0.5;
-export function numberBadgeOpacity(theme: Pick<Theme, 'dark'>): number {
-  return theme.dark ? 0 : 0.1;
-}
+export const NUMBER_BADGE_OPACITY = 0.06;
 
 interface ColorSpan {
   readonly left: number;
@@ -67,15 +63,13 @@ function colorSpans(groups: readonly GroupLayout[], frame: Rgba): ColorSpan[] {
 
 function correction(
   span: ColorSpan,
-  frame: Rgba,
   foreground: Rgba,
   minimum: number,
   badge: Rgba | undefined
 ): Ink | undefined {
-  const outside = badge ? composite(badge, frame) : frame;
   const inside = badge ? composite(badge, span.background) : span.background;
   const current = contrastRatio(composite(foreground, inside), inside);
-  if (current >= minimum || current >= contrastRatio(composite(foreground, outside), outside)) {
+  if (current >= minimum) {
     return;
   }
   return readableInk(inside);
@@ -99,23 +93,19 @@ export function groupInk(theme: Theme, groups: readonly GroupLayout[]): GroupInk
     number[0],
     number[1],
     number[2],
-    number[3] * numberBadgeOpacity(theme),
+    number[3] * NUMBER_BADGE_OPACITY,
   ];
   return (mark, start, end, hasBadge) => {
     const ink = foreground[mark];
     if (!ink) return;
     const low = Math.min(start, end);
     const high = Math.max(start, end);
-    for (const span of spans) {
-      if (low >= span.right || high < span.left) continue;
-      const color = correction(
-        span,
-        frame,
-        ink,
-        mark === 'arrow' ? 3 : 4.5,
-        hasBadge ? badge : undefined
-      );
+    for (let i = spans.length - 1; i >= 0; i--) {
+      const span = spans[i]!;
+      if (low >= span.right || high <= span.left) continue;
+      const color = correction(span, ink, mark === 'arrow' ? 3 : 4.5, hasBadge ? badge : undefined);
       if (color) return { color, edge: low < span.left || high > span.right };
+      if (low >= span.left && high <= span.right) return;
     }
   };
 }
@@ -128,7 +118,12 @@ export function inkPaint(
   // The writer does not accept paint-order. A checked two-sided shadow gives
   // the mark a contrasting edge without painting over its original fill.
   return change.edge
-    ? { color: fallback, filter: SHADOWS[change.color] }
+    ? {
+        color: fallback,
+        filter: checkFilter(
+          `drop-shadow(0 1px 0 ${change.color}) drop-shadow(0 -1px 0 ${change.color})`
+        ),
+      }
     : { color: checkColor(change.color) ?? fallback };
 }
 

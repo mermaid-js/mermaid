@@ -1,5 +1,7 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
 // Identifiers from ZenUML Core IconKeys.ts. These names are metadata, with no artwork.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../../THIRD_PARTY_NOTICES.
 // cspell:disable -- The following set contains opaque icon identifiers.
 const RESERVED_ICON_NAMES: ReadonlySet<string> = new Set([
   'amazonapigatewayendpoint',

@@ -1,5 +1,7 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
 // From ZenUML Core 5a499ceb: src/svg/components/frameTab.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import type { Attrs, SvgWriter } from '@mermaid-js/core/svg';
 import { FRAME_TAB_CUT } from '../layout/frame-tab.ts';
 import type { Rect } from '../layout/types.ts';

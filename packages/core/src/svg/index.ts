@@ -66,10 +66,4 @@ export {
   STYLE_PROPERTIES,
 } from './style.ts';
 export { checkStyle, joinStyle, type CheckedStyle } from './declarations.ts';
-export {
-  assertInert,
-  embeddedSvg,
-  inertProblem,
-  isSafeGeometry,
-  type InertOptions,
-} from './inert.ts';
+export { assertInert, embeddedSvg, inertProblem, type InertOptions } from './inert.ts';

@@ -1,3 +1,6 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
 /**
  * Label measurement and message text formatting for ZenUML layout.
  * Measures every label upfront through {@link readLabel} and {@link layoutLabel} using `ctx.measurer`.
@@ -20,7 +23,7 @@ export type ZenumlLayoutContext = Pick<
   RenderContext,
   'config' | 'measurer' | 'units' | 'theme' | 'warn' | 'inline'
 > &
-  Partial<Pick<RenderContext, 'limits'>>;
+  Partial<Pick<RenderContext, 'limits'>> & { readonly spend?: (steps: number) => void };
 
 export interface ZenumlFonts {
   readonly main: FontKey;
@@ -69,7 +72,7 @@ export function measureText(
 
 export type CommentRun = Run & {
   readonly dx?: number;
-  readonly httpMethod?: string;
+
   readonly isolated?: true;
 };
 
@@ -78,25 +81,8 @@ export interface MeasuredComment extends MeasuredLabel {
   readonly codeBoxes?: readonly (readonly { x: number; width: number }[])[];
 }
 
-// Code padding and HTTP method runs follow ZenUML Core src/svg/components/comment.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
-const COMMENT_CODE_PADDING = 2;
-const HTTP_ENDPOINT = /^(GET|HEAD|POST|PUT|DELETE|CONNECT|OPTIONS|TRACE|PATCH) +(.+)$/i;
-
-function commentCodeParts(
-  text: string,
-  previous?: string
-): Pick<CommentRun, 'text' | 'httpMethod'>[] {
-  const [, method, path] = HTTP_ENDPOINT.exec(text) ?? [];
-  if (!method || !path) return [{ text }];
-  return [
-    { text: previous && !previous.endsWith(' ') ? ' ' : '' },
-    { text: method, httpMethod: method.toLowerCase() },
-    { text: ' ' },
-    { text: path },
-  ];
-}
-
+// Code padding follow ZenUML Core src/svg/components/comment.ts.
+import { COMMENT_CODE_PADDING } from './metrics.ts';
 function literalCommentRun(run: Run): Run {
   const { attrs, ...contents } = run;
   const { 'font-family': _, ...rest } = attrs ?? {};
@@ -115,44 +101,30 @@ export function measureCoreComment(
 ): MeasuredComment {
   const source = readLabel(text, { markdown: true }, ctx);
   const box = layoutLabel(source.text, font, Infinity, ctx.measurer, source);
+  if (box.lines.some((line) => line.some((run) => run.kind === 'box'))) return box;
   if (!box.lines.some((line) => line.some((run) => run.style & Style.Mono))) return box;
 
-  // Measure literal spaces without the trimming applied by the SVG measurer.
-  const barWidth = coreTextWidth('||', font, ctx, 'svg');
-  const advance = (value: string) => coreTextWidth(`|${value}|`, font, ctx, 'svg') - barWidth;
   const codeBoxes: { x: number; width: number }[][] = [];
   const widths: number[] = [];
-  const lines = box.lines.map((line) => {
+  const lines = box.lines.map((line, index) => {
     const runs: CommentRun[] = [];
     const backgrounds: { x: number; width: number }[] = [];
-    let x = 0;
+    let x = box.indents[index] ?? 0;
     let pending = 0;
     for (const run of line) {
+      if (!run.text && run.kind !== 'box') continue;
       if (!(run.style & Style.Mono)) {
         runs.push(pending ? { ...run, dx: pending } : run);
-        x += advance(run.text);
+        x += run.width;
         pending = 0;
         continue;
       }
 
       const literal = literalCommentRun(run);
-      const parts = commentCodeParts(run.text, runs.at(-1)?.text);
+      const width = ctx.measurer.width(literal.text, font, literal.style);
       const start = x;
-      x += COMMENT_CODE_PADDING;
-      pending += COMMENT_CODE_PADDING;
-      for (const part of parts) {
-        const width = advance(part.text);
-        runs.push({
-          ...literal,
-          ...part,
-          width,
-          isolated: true,
-          ...(pending ? { dx: pending } : {}),
-        });
-        x += width;
-        pending = 0;
-      }
-      x += COMMENT_CODE_PADDING;
+      runs.push({ ...literal, width, isolated: true, dx: pending + COMMENT_CODE_PADDING });
+      x += 2 * COMMENT_CODE_PADDING + width;
       pending = COMMENT_CODE_PADDING;
       backgrounds.push({ x: start, width: x - start });
     }
@@ -163,10 +135,6 @@ export function measureCoreComment(
   return { ...box, lines, codeBoxes, widths, width: Math.max(0, ...widths) };
 }
 
-// ZenUML Core WidthProviderFunc.ts uses SVG glyph boxes for emoji and small caps.
-// A match requests the browser capability; it does not segment grapheme clusters.
-const CORE_SVG_GLYPHS = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]|[\u{FE00}-\u{FE0F}]|\u{200D}/u;
-
 /**
  * Core has two width policies: unrounded for individual SVG labels, and rounded after
  * measuring a whole call when sizing participant gaps. The injected backend owns shaping.
@@ -175,22 +143,12 @@ export function coreTextWidth(
   text: string,
   font: FontKey,
   ctx: Pick<ZenumlLayoutContext, 'measurer'>,
-  purpose: 'svg' | 'column-gap' | 'small-caps'
+  purpose: 'svg' | 'column-gap'
 ): number {
   const trimmed = text.trim();
   if (trimmed.length === 0) return 0;
-  const advance = () => ctx.measurer.width(trimmed, font, 0);
-  if (purpose === 'column-gap') return Math.round(advance());
-  if (purpose === 'small-caps') {
-    return (
-      ctx.measurer.svgWidth?.(trimmed, font, 'all-small-caps') ??
-      Math.max(advance(), ctx.measurer.width(trimmed.toUpperCase(), font, 0))
-    );
-  }
-  return (
-    (CORE_SVG_GLYPHS.test(trimmed) ? ctx.measurer.svgWidth?.(trimmed, font) : undefined) ??
-    advance()
-  );
+  const width = ctx.measurer.width(trimmed, font, 0);
+  return purpose === 'column-gap' ? Math.round(width) : width;
 }
 
 // From ZenUML Core src/utils/StringUtil.ts, formatText. Keep the original

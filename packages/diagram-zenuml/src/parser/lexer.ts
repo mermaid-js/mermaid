@@ -154,18 +154,6 @@ function blockCommentEnd(src: string, i: number): number {
   return close < 0 ? src.length : close + 2;
 }
 
-function stereotypeEnd(src: string, i: number): number {
-  const stop = lineEnd(src, i);
-  let j = i + 2;
-  while (j < stop) {
-    if (src.charCodeAt(j) === GT && src.charCodeAt(j + 1) === GT) {
-      return j > i + 2 ? j + 2 : -1;
-    }
-    j++;
-  }
-  return -1;
-}
-
 function identEnd(src: string, i: number): number {
   let j = i;
   while (j < src.length) {
@@ -396,14 +384,30 @@ class ZenumlLexer {
     return this.emit(pos, lineEnd(this.src, pos), T.Divider);
   }
 
+  private stereotypeLineEnd = -1;
+  private stereotypeClose = -1;
   private scanStereotype(pos: number): number | undefined {
     if (this.src.charCodeAt(pos + 1) !== LT) return undefined;
-    const end = stereotypeEnd(this.src, pos);
-    if (end > 0) return this.emit(pos, end, T.Stereotype);
+    // A run of '<' without a matching delimiter must scan the line only once.
     const open = pos + 2;
-    return this.src.slice(open, lineEnd(this.src, open)).trim() === ''
-      ? this.emit(pos, open, T.Stereotype)
-      : undefined;
+    if (pos >= this.stereotypeLineEnd) {
+      this.stereotypeLineEnd = lineEnd(this.src, pos);
+      this.stereotypeClose = pos;
+    }
+    if (this.stereotypeClose < open) {
+      let at = open;
+      while (
+        at < this.stereotypeLineEnd &&
+        !(this.src.charCodeAt(at) === GT && this.src.charCodeAt(at + 1) === GT)
+      )
+        at++;
+      this.stereotypeClose = at;
+    }
+    if (this.stereotypeClose < this.stereotypeLineEnd && this.stereotypeClose > open)
+      return this.emit(pos, this.stereotypeClose + 2, T.Stereotype);
+    let next = open;
+    while (next < this.stereotypeLineEnd && /\s/.test(this.src.charAt(next))) next++;
+    return next === this.stereotypeLineEnd ? this.emit(pos, open, T.Stereotype) : undefined;
   }
 
   private scanAnnotator(pos: number): number | undefined {

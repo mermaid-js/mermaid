@@ -1,5 +1,7 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
 // Derived from ZenUML Core src/svg/components/group.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import type { RenderContext } from '@mermaid-js/core';
 import { checkStyle, type SvgWriter } from '@mermaid-js/core/svg';
 import { parseColor, type Rgba } from '@mermaid-js/core/theme';
@@ -7,8 +9,6 @@ import { resolveEmoji } from '../emoji.ts';
 import type { GroupLayout } from '../layout/types.ts';
 import { resolveAuthorColor, type ZenumlPaints } from './paint.ts';
 import { GROUP_BORDER_HALF, groupTitleInk } from './group-ink.ts';
-
-const groupDash = checkStyle(['stroke-dasharray:4 3']).shape['stroke-dasharray'];
 
 export function renderCoreGroup(
   w: SvgWriter,
@@ -41,7 +41,7 @@ export function renderCoreGroup(
     fill,
     stroke: gp.stroke,
     'stroke-width': sw,
-    'stroke-dasharray': groupDash,
+    'stroke-dasharray': checkStyle(['stroke-dasharray:4 3']).shape['stroke-dasharray'],
   });
   if (g.label && !colored) {
     w.leaf('rect', {

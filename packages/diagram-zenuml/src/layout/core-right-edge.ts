@@ -1,5 +1,7 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
 // Adapted from ZenUML Core src/svg/buildGeometry.ts and src/positioning/FragmentHeaderWidth.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import { resolveEmoji } from '../emoji.ts';
 import type { ZenumlStatement } from '../model.ts';
 import type { ColumnLayoutResult } from './columns.ts';
@@ -40,6 +42,9 @@ function fragmentMinimumWidth(
   if (f.guardCondition) {
     width = Math.max(width, guardWidth(f.guardCondition, f.guardKeywordWidth ?? 0));
   }
+  for (const sec of f.sections)
+    if (sec.kind === 'catch' || sec.kind === 'finally')
+      width = Math.max(width, (sec.keywordWidth ?? 0) + (sec.conditionWidth ?? 0) + 18);
   if (f.fragment === 'alt') {
     for (const sec of f.sections) {
       width = Math.max(width, guardWidth(sec.condition ?? '', sec.keywordWidth ?? 0));
@@ -110,17 +115,11 @@ interface FragmentSpan {
   depth: number;
 }
 
-function fitMessageLabels(
-  messages: RowLayoutResult['messages'],
-  initialRight: number,
-  fonts: ZenumlFonts,
-  ctx: ZenumlLayoutContext
-): number {
+function fitMessageLabels(messages: RowLayoutResult['messages'], initialRight: number): number {
   let right = initialRight;
   for (const m of messages) {
     if (m.selfLoop) continue;
-    const width = coreTextWidth(m.label, fonts.main, ctx, 'column-gap');
-    right = Math.max(right, (m.fromX + m.toX) / 2 + width / 2 + LABEL_PADDING);
+    right = Math.max(right, m.labelX + m.labelBox.width / 2 + LABEL_PADDING);
   }
   return right;
 }
@@ -141,6 +140,7 @@ function fitSelfCalls(
     right = Math.max(right, contentRight);
     let owner: FragmentSpan | undefined;
     const top = m.coreSelfTop ?? m.y;
+    ctx.spend?.(spans.length);
     for (const span of spans) {
       const frame = span.fragment;
       if (
@@ -186,8 +186,9 @@ export function measureCoreRightEdge(
     depth: 0,
   }));
 
-  right = fitMessageLabels(rows.messages, right, fonts, ctx);
+  right = fitMessageLabels(rows.messages, right);
 
+  ctx.spend?.(2 * spans.length * spans.length);
   countContainingSpans(spans);
 
   for (const entry of spans) {

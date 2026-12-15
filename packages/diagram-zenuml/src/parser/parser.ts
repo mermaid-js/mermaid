@@ -180,7 +180,8 @@ class ZenumlParser extends ZenumlParserBase {
     while (this.nextRootCloser < closers.length && closers[this.nextRootCloser]! < this.c.pos) {
       this.nextRootCloser++;
     }
-    return this.nextRootCloser < closers.length;
+    const next = closers[this.nextRootCloser];
+    return next !== undefined && this.c.tokens.kind[next] === T.RBrace;
   }
 
   private parseStatements(
@@ -243,7 +244,7 @@ class ZenumlParser extends ZenumlParserBase {
     const openRange = c.range;
     const span = this.st.beginStatement(spanKind, spanStart ?? openRange.start);
     if (hasOpener) c.next();
-    else this.warnMissingOpener();
+    else this.reportMissingOpener();
     if (depth + 1 > this.maxDepth) {
       this.reportDepthLimit(depth + 1, openRange);
       const end = this.skipBalancedBlock();
@@ -276,19 +277,15 @@ class ZenumlParser extends ZenumlParserBase {
     return { statements, children, end };
   }
 
-  private warnMissingOpener(): void {
-    this.st.diagnostics.warning(
-      ZENUML_INCOMPLETE,
-      `Expected \`{\` to open a block, got ${this.found()}.`,
-      this.c.range
-    );
+  private reportMissingOpener(): void {
+    this.error(`Expected \`{\` to open a block, got ${this.found()}.`);
   }
 
   private missingBlock(spanKind: string, spanStart: number | undefined): ParsedBlock {
     const end = this.c.start;
     const range = { start: spanStart ?? end, end };
     if (ZenumlParser.BODY_REQUIRED.has(spanKind)) {
-      this.warnMissingOpener();
+      this.reportMissingOpener();
     } else {
       this.st.diagnostics.warning(
         ZENUML_INCOMPLETE,
@@ -482,11 +479,7 @@ class ZenumlParser extends ZenumlParserBase {
       outAst,
     };
     if (c.at(Kind.Newline)) {
-      this.st.diagnostics.warning(
-        ZENUML_INCOMPLETE,
-        'Expected a target participant after `->`.',
-        c.range
-      );
+      this.error('Expected a target participant after `->`, got a line break.', c.range);
       return;
     }
     if (c.at(T.New)) return this.parseCreate(callCtx);
@@ -613,7 +606,7 @@ class ZenumlParser extends ZenumlParserBase {
   /** The text of a return value; a value that is one quoted string is drawn without its quotes. */
   private returnLabel(start: number, end: number): string {
     const text = end > start ? this.src.slice(start, end).trim() : '';
-    if (!/^"(?:[^"\\]|\\.)*"$/.test(text)) return text;
+    if (!/^"(?:[^"\\]|\\.|"")*"$/.test(text)) return text;
     return decodeString(text).value;
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ZENUML_INCOMPLETE, ZENUML_UNEXPECTED_CLOSER } from '../codes.ts';
+import { ZENUML_PARSE, ZENUML_INCOMPLETE, ZENUML_UNEXPECTED_CLOSER } from '../codes.ts';
 import { parseZenuml } from './index.ts';
 
 const parse = (body: string) => parseZenuml(`zenuml\n${body}`);
@@ -59,9 +59,6 @@ describe('half-typed lines', () => {
   describe('a statement cut off by the end of the text', () => {
     it.each([
       ['A ->', ['A']],
-      ['B.', ['B']],
-      ['A->B.', ['A', 'B']],
-      ['A as', ['A']],
       ['ret =', []],
       ['a = new', []],
       ['new', []],
@@ -70,6 +67,14 @@ describe('half-typed lines', () => {
       ['@Actor', []],
       ['@Starter', []],
       ['<<x>>', []],
+    ])('%j retains earlier participants but reports missing operands', (body, participants) => {
+      expect(bySeverity(body, 'error')).toEqual([ZENUML_PARSE]);
+      expect(parse(body).model.participants.map((p) => p.id)).toEqual(participants);
+    });
+    it.each([
+      ['B.', ['B']],
+      ['A->B.', ['A', 'B']],
+      ['A as', ['A']],
       ['A->B: x\nB.', ['A', 'B']],
     ])('%j draws what came before it, with a warning', (body, participants) => {
       expect(bySeverity(body, 'error')).toEqual([]);
@@ -93,7 +98,7 @@ describe('half-typed lines', () => {
       expect(parse(body).model.statements).toMatchObject([{ kind: 'sync', to: 'B', method: '' }]);
     });
 
-    it.each(['A ->\n', 'B.\r\n', 'ret =\n  \n'])('%j still draws the preceding message', (line) => {
+    it.each(['B.\n', 'B.\r\n'])('%j still draws the preceding message', (line) => {
       const body = `A->B: ok\n${line}`;
       expect(bySeverity(body, 'error')).toEqual([]);
       expect(bySeverity(body, 'warning')).toEqual([ZENUML_INCOMPLETE]);
@@ -108,7 +113,7 @@ describe('half-typed lines', () => {
     });
 
     it('keeps messages after an unfinished arrow or guard', () => {
-      expect(bySeverity('A ->\nB->C: x', 'error')).toEqual([]);
+      expect(bySeverity('A ->\nB->C: x', 'error')).toEqual([ZENUML_PARSE]);
       expect(parse('A ->\nB->C: x').model.statements).toMatchObject([
         { kind: 'async', from: 'B', to: 'C' },
       ]);
@@ -126,7 +131,7 @@ describe('half-typed lines', () => {
     '%s diagnoses a missing opening brace without dropping the following statements',
     (header) => {
       const { model, diagnostics } = parse(`${header}\nIgnored->Audit: keep\nB.go()`);
-      expect(diagnostics.filter((d) => d.severity === 'warning').map((d) => d.message)).toContain(
+      expect(diagnostics.filter((d) => d.severity === 'error').map((d) => d.message)).toContain(
         'Expected `{` to open a block, got `Ignored`.'
       );
       expect(model.statements).toMatchObject([
@@ -145,7 +150,7 @@ describe('half-typed lines', () => {
     const body = `${header}\nIgnored\nB.go() {\n  C.step()\n}\n}\nD.after()`;
     const { model, ast, diagnostics } = parse(body);
     expect(diagnostics.map(({ code, severity }) => [code, severity])).toEqual([
-      [ZENUML_INCOMPLETE, 'warning'],
+      [ZENUML_PARSE, 'error'],
       [ZENUML_UNEXPECTED_CLOSER, 'warning'],
     ]);
     const [fragment, following] = model.statements;
@@ -169,8 +174,8 @@ describe('half-typed lines', () => {
     ]);
     expect(ast.children.find((node) => node.type === 'ZenumlFragment')?.range.end).toBe(close + 1);
     expect(ast.children.at(-1)?.range.start).toBe(source.indexOf('D.after'));
-    expect(bySeverity(body + '\n}', 'error')).toEqual([ZENUML_UNEXPECTED_CLOSER]);
-    expect(bySeverity('}\n' + body, 'error')).toEqual([ZENUML_UNEXPECTED_CLOSER]);
+    expect(bySeverity(body + '\n}', 'error')).toEqual([ZENUML_PARSE, ZENUML_UNEXPECTED_CLOSER]);
+    expect(bySeverity('}\n' + body, 'error')).toEqual([ZENUML_UNEXPECTED_CLOSER, ZENUML_PARSE]);
   });
 
   it('does not use a closing brace paired with a real nested opener', () => {
@@ -181,14 +186,38 @@ describe('half-typed lines', () => {
       { kind: 'sync', method: 'go', statements: [{ method: 'step' }] },
       { kind: 'sync', method: 'after' },
     ]);
-    expect(bySeverity(input, 'warning')).toEqual([ZENUML_INCOMPLETE]);
-    expect(bySeverity(input, 'error')).toEqual([]);
+    expect(bySeverity(input, 'warning')).toEqual([]);
+    expect(bySeverity(input, 'error')).toEqual([ZENUML_PARSE]);
   });
 
-  // ZenUML rejects these too, so they stay errors.
-  it.each(['if', 'if\nA.c()', '@Return', 'A->B: x\n@reply'])('%j stays an error', (body) => {
-    expect(bySeverity(body, 'error')).not.toEqual([]);
+  it('preserves preceding calls and rejects an incomplete assignment despite trailing whitespace', () => {
+    const input = 'A->B: ok\nret =\n  \n';
+    expect(bySeverity(input, 'error')).toEqual([ZENUML_PARSE]);
+    expect(parse(input).model.statements[0]).toMatchObject({ kind: 'async', label: 'ok' });
   });
+  it.each(['try\nA.go()\ncatch\nB.log()\n}', 'try\nA.send(})\nB.next()'])(
+    'does not borrow a brace in %j',
+    (input) => {
+      const parsed = parse(input);
+      expect(bySeverity(input, 'error')).toContain(ZENUML_PARSE);
+      expect(parsed.model.statements[0]).toMatchObject({
+        kind: 'fragment',
+        sections: [{ kind: 'try', statements: [] }],
+      });
+      expect(parsed.model.statements[1]).toMatchObject({ kind: 'sync', to: 'A' });
+    }
+  );
+  it('reports a single unclosed literal after unmatched guards', () => {
+    const parsed = parse('if(\n'.repeat(50) + 'A.call("unclosed');
+    expect(parsed.diagnostics.filter((d) => d.message.includes('Unclosed string'))).toHaveLength(1);
+  });
+  // ZenUML rejects these too, so they stay errors.
+  it.each(['if', 'if\nA.c()', '@Return', '@return A->', 'A->B: x\n@reply'])(
+    '%j stays an error',
+    (body) => {
+      expect(bySeverity(body, 'error')).not.toEqual([]);
+    }
+  );
 });
 
 it('recovers the exact group color span and retains the group and following message', () => {

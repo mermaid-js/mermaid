@@ -14,6 +14,7 @@ import {
   GRADIENT_FIXED,
   GRADIENT_TAGS,
   HREF_TAGS,
+  LINK_TARGETS,
   NUMERIC_ATTRS,
   PLAIN_ATTRS,
   RE_GRADIENT_ID,
@@ -22,16 +23,16 @@ import {
 } from './allowlist.ts';
 import { RE_INVALID_XML } from './escape.ts';
 import {
+  BLEND,
+  BLEND_MODES,
   RE_UNSAFE_STYLE,
-  PAINT_LIKE,
   STYLE_TEXT_PROPERTIES,
-  invalidRestrictedStyle,
   checkColor,
   checkFilter,
   checkLength,
   styleSheetProblem,
 } from './style.ts';
-import type { AllowedAttr, AttrTypes, EmbeddedSvg } from './types.ts';
+import type { EmbeddedSvg } from './types.ts';
 import {
   DEFAULT_SCHEMES,
   RE_NETWORK_PATH,
@@ -87,8 +88,6 @@ interface GradientScan {
   stops: number;
 }
 
-const shown = (name: string, value: string): string => `${name}="${value}"`;
-
 const RE_FRACTION = /^(?:0|1|0?\.\d{1,6})$/;
 const RE_PERCENT_STOP = /^(?:\d{1,2}(?:\.\d{1,6})?|100)%$/;
 
@@ -118,15 +117,6 @@ function gradientPlace(
   return parent !== undefined && GRADIENT_TAGS.has(parent) ? `<${tag}> in <${parent}>` : undefined;
 }
 
-function stopAttrProblem(name: string, value: string, user: boolean): string | undefined {
-  if (name === 'offset')
-    return RE_FRACTION.test(value) || RE_PERCENT_STOP.test(value) ? undefined : shown(name, value);
-  if (name === 'stop-color') return checkColor(value) ? undefined : shown(name, value);
-  if (name === 'stop-opacity')
-    return !user && RE_FRACTION.test(value) ? undefined : shown(name, value);
-  return `${name} on <stop>`;
-}
-
 /** Why an attribute of the gradient's elements, or one only they take, is not allowed. */
 function gradientAttrProblem(
   tag: string,
@@ -141,7 +131,16 @@ function gradientAttrProblem(
     g.attrs[name] = value;
     return undefined;
   }
-  if (tag === 'stop') return stopAttrProblem(name, value, g.user);
+  if (tag === 'stop') {
+    if (name === 'offset')
+      return RE_FRACTION.test(value) || RE_PERCENT_STOP.test(value)
+        ? undefined
+        : `offset="${value}"`;
+    if (name === 'stop-color') return checkColor(value) ? undefined : `stop-color="${value}"`;
+    if (name === 'stop-opacity')
+      return !g.user && RE_FRACTION.test(value) ? undefined : `stop-opacity="${value}"`;
+    return `${name} on <stop>`;
+  }
   if (tag === 'defs') return `${name} on <defs>`;
   if (name === 'id' && (value === g.id || g.ids.has(value))) return `id="${value}" is a gradient's`;
   return undefined;
@@ -207,12 +206,18 @@ const RE_PATH = /^[MLHVCSQTAZmlhvcsqtaz\d\s,.eE+-]*$/;
 const RE_ALIAS_REF = /^var\(--_[A-Za-z0-9_-]{1,64}\)$/;
 // A palette slot as `AllowedAttr['data-color-id']` types it, `color-<n>`.
 const RE_COLOR_ID = /^color-\d{1,3}$/;
-// A transform is limited to numeric punctuation and complete transform names.
-// A name may touch a number but may not be a prefix of a longer word.
-const RE_TRANSFORM =
-  /^(?:[(),.\d\s+-]|(?:translate|rotate|scale|matrix|skewX|skewY|e)(?![A-Za-z]))*$/;
-// Every ampersand must start a complete, bounded XML reference.
-const RE_BAD_AMP = /&(?!(?:amp|lt|gt|quot|apos|#\d{1,8}|#x[0-9a-fA-F]{1,8});)/;
+const RE_TRANSFORM_CHARS = /^[a-zA-Z(),.\d\s+-]*$/;
+const TRANSFORMS: ReadonlySet<string> = new Set(
+  'translate rotate scale matrix skewX skewY e'.split(' ')
+);
+const RE_WORD = /[a-zA-Z]+/g;
+const RE_ENTITY = /^&(?:amp|lt|gt|quot|apos|#\d{1,8}|#x[0-9a-fA-F]{1,8});/;
+const PAINT_LIKE: ReadonlySet<string> = new Set(
+  'fill stroke color font-family font-size font-weight font-style text-decoration letter-spacing opacity fill-opacity stroke-opacity stroke-width stroke-dasharray stroke-dashoffset'.split(
+    ' '
+  )
+);
+
 const XML_NAMED: Readonly<Record<string, string>> = {
   quot: '"',
   apos: "'",
@@ -230,6 +235,14 @@ function decodeAttr(value: string): string {
       return String.fromCodePoint(Math.min(hex ? parseInt(hex, 16) : Number(dec), 0x10ffff));
     }
   );
+}
+
+// Every `&` must start a well-formed reference.
+function badAmp(text: string): boolean {
+  for (let i = text.indexOf('&'); i !== -1; i = text.indexOf('&', i + 1)) {
+    if (!RE_ENTITY.test(text.slice(i, i + 12))) return true;
+  }
+  return false;
 }
 
 // What a browser makes of an href: tabs and line breaks dropped, then leading spaces and controls.
@@ -257,7 +270,56 @@ function hrefProblem(tag: string, value: string, options: InertOptions): string 
   return undefined;
 }
 
-function inlineStyleProblem(value: string): string | undefined {
+/** Why a value is not allowed for an attribute of this name on this tag, or undefined. */
+type AttrRule = (
+  tag: string,
+  name: string,
+  value: string,
+  options: InertOptions
+) => string | undefined;
+
+const shown = (name: string, value: string): string => `${name}="${value}"`;
+
+/** The value must match `re`. */
+const matching =
+  (re: RegExp): AttrRule =>
+  (_tag, name, value) =>
+    re.test(value) ? undefined : shown(name, value);
+
+/** The value must be one of `set`. */
+const among =
+  (set: ReadonlySet<string>): AttrRule =>
+  (_tag, name, value) =>
+    set.has(value) ? undefined : shown(name, value);
+
+const sizeRule: AttrRule = (_tag, name, value) =>
+  RE_NUMBER.test(value) || RE_PERCENT.test(value) ? undefined : `${name}="${value}" is not a size`;
+const radiusRule: AttrRule = (_tag, name, value) =>
+  RE_NUMBER.test(value) || checkLength(value) !== undefined
+    ? undefined
+    : `${name}="${value}" is not a length`;
+
+const xmlnsRule: AttrRule = (tag, _name, value) =>
+  tag === 'svg' && value === SVG_NS ? undefined : `xmlns="${value}" on <${tag}>`;
+
+const hrefRule: AttrRule = (tag, _name, value, options) =>
+  HREF_TAGS.has(tag) ? hrefProblem(tag, value, options) : `href on <${tag}>`;
+
+const relRule: AttrRule = (_tag, _name, value) =>
+  value === BLANK_REL ? undefined : `rel="${value}"`;
+
+const transformRule: AttrRule = (_tag, name, value) => {
+  if (!RE_TRANSFORM_CHARS.test(value)) return shown(name, value);
+  for (const word of value.match(RE_WORD) ?? [])
+    if (!TRANSFORMS.has(word)) return shown(name, value);
+  return undefined;
+};
+
+// A theme alias, or a drop-shadow list: never url(), which could load or reference.
+const filterRule: AttrRule = (_tag, name, value) =>
+  RE_ALIAS_REF.test(value) || checkFilter(value) !== undefined ? undefined : shown(name, value);
+
+const styleRule: AttrRule = (_tag, name, value) => {
   for (const decl of value.split(';')) {
     if (decl.trim() === '') continue;
     const at = decl.indexOf(':');
@@ -265,48 +327,38 @@ function inlineStyleProblem(value: string): string | undefined {
     if (at < 0 || (!prop.startsWith('--') && !STYLE_TEXT_PROPERTIES.has(prop)))
       return `style property ${prop}`;
     const v = decl.slice(at + 1);
-    if (RE_UNSAFE_STYLE.test(v) || invalidRestrictedStyle(prop, v.trim()))
-      return shown('style', value);
+    if (RE_UNSAFE_STYLE.test(v) || (prop === BLEND && !BLEND_MODES.has(v.trim())))
+      return shown(name, value);
   }
   return undefined;
-}
-
-// These accept only the literal keywords the writer knows about.
-const KEYWORD_ONLY: ReadonlySet<string> = new Set<AllowedAttr>([
-  'lengthAdjust',
-  'shape-rendering',
-  'target',
-  'rel',
-  'fill-rule',
-  'clip-rule',
-  'cursor',
-  'attributeName',
-  'repeatCount',
-]);
-
-const PATTERNS: Readonly<Record<string, RegExp>> = {
-  textLength: RE_NUMBER,
-  points: RE_NUMBER_LIST,
-  viewBox: RE_NUMBER_LIST,
-  d: RE_PATH,
-  transform: RE_TRANSFORM,
-  'data-color-id': RE_COLOR_ID,
 };
 
-/**
- * Apply the post-render allow-list before writing a path or transform attribute.
- * Callers still validate the geometry and bounds of the drawing.
- */
-export function isSafeGeometry<K extends 'd' | 'transform'>(
-  name: K,
-  value: unknown
-): value is AttrTypes[K] {
-  return (
-    typeof value === 'string' &&
-    (name === 'd' || name === 'transform') &&
-    attrProblem('path', name, value, {}) === undefined
-  );
-}
+const keywordRule = (name: string): AttrRule => among(PLAIN_ATTRS.get(name)!);
+
+// Safe to index as a plain object: `attrProblem` checks `ALLOWED_ATTRS.has(name)` first.
+const ATTR_RULES: Readonly<Record<string, AttrRule>> = {
+  width: sizeRule,
+  height: sizeRule,
+  rx: radiusRule,
+  ry: radiusRule,
+  xmlns: xmlnsRule,
+  href: hrefRule,
+  target: among(LINK_TARGETS),
+  rel: relRule,
+  d: matching(RE_PATH),
+  points: matching(RE_NUMBER_LIST),
+  viewBox: matching(RE_NUMBER_LIST),
+  transform: transformRule,
+  'fill-rule': keywordRule('fill-rule'),
+  'clip-rule': keywordRule('clip-rule'),
+  'data-color-id': matching(RE_COLOR_ID),
+  cursor: keywordRule('cursor'),
+  // An `<animate>` may move a dash pattern and nothing else (D606): never `href`, never an event.
+  attributeName: keywordRule('attributeName'),
+  repeatCount: keywordRule('repeatCount'),
+  filter: filterRule,
+  style: styleRule,
+};
 
 function attrProblem(
   tag: string,
@@ -316,39 +368,9 @@ function attrProblem(
 ): string | undefined {
   if (!ALLOWED_ATTRS.has(name)) return `attribute ${name} on <${tag}>`;
   if (NUMERIC_ATTRS.has(name))
-    return RE_NUMBER.test(value) ? undefined : shown(name, value) + ' is not a number';
-  if (KEYWORD_ONLY.has(name))
-    return PLAIN_ATTRS.get(name)?.has(value) ? undefined : shown(name, value);
-  // Names have already passed ALLOWED_ATTRS above.
-  const pattern = PATTERNS[name];
-  if (pattern) return pattern.test(value) ? undefined : shown(name, value);
-  if (name === 'href')
-    return HREF_TAGS.has(tag) ? hrefProblem(tag, value, options) : `href on <${tag}>`;
-  return specialAttributeProblem(tag, name, value);
-}
-
-function specialAttributeProblem(tag: string, name: string, value: string): string | undefined {
-  switch (name) {
-    case 'width':
-    case 'height':
-      return RE_NUMBER.test(value) || RE_PERCENT.test(value)
-        ? undefined
-        : shown(name, value) + ' is not a size';
-    case 'rx':
-    case 'ry':
-      return RE_NUMBER.test(value) || checkLength(value) !== undefined
-        ? undefined
-        : shown(name, value) + ' is not a length';
-    case 'xmlns':
-      return tag === 'svg' && value === SVG_NS ? undefined : `xmlns="${value}" on <${tag}>`;
-    // Only a theme alias or bounded drop shadows, never url().
-    case 'filter':
-      return RE_ALIAS_REF.test(value) || checkFilter(value) !== undefined
-        ? undefined
-        : shown(name, value);
-    case 'style':
-      return inlineStyleProblem(value);
-  }
+    return RE_NUMBER.test(value) ? undefined : `${name}="${value}" is not a number`;
+  const rule = ATTR_RULES[name];
+  if (rule !== undefined) return rule(tag, name, value, options);
   if (PAINT_LIKE.has(name) && RE_UNSAFE_STYLE.test(value)) return shown(name, value);
   return undefined;
 }
@@ -399,7 +421,7 @@ interface Scan {
   /** The innermost root's scope: its own style sheet, gradients and scope. */
   f: Scope;
   /** The start tag being read: its attributes by name, and whether it ends `/>`. */
-  readonly attrs: Map<string, string>;
+  attrs: Map<string, string>;
   selfClosing: boolean;
 }
 
@@ -419,8 +441,7 @@ function textProblem(s: Scan): string | undefined {
   s.lt = s.svg.indexOf('<', s.i);
   const text = s.svg.slice(s.i, s.lt === -1 ? s.n : s.lt);
   if (text.includes('>')) return `unescaped ">" in text near ${JSON.stringify(text.slice(0, 40))}`;
-  if (RE_BAD_AMP.test(text))
-    return `unescaped "&" in text near ${JSON.stringify(text.slice(0, 40))}`;
+  if (badAmp(text)) return `unescaped "&" in text near ${JSON.stringify(text.slice(0, 40))}`;
   return undefined;
 }
 
@@ -471,20 +492,22 @@ function attributeProblem(s: Scan, tag: string): string | undefined {
   const raw = svg.slice(s.i, end);
   s.i = end + 1;
   if (raw.includes('<')) return `"<" in attribute ${name} on <${tag}>`;
-  if (RE_BAD_AMP.test(raw)) return `unescaped "&" in attribute ${name} on <${tag}>`;
+  if (badAmp(raw)) return `unescaped "&" in attribute ${name} on <${tag}>`;
   if (s.attrs.has(name)) return `<${tag}> has ${name} twice`;
+  s.attrs.set(name, '');
   const value = decodeAttr(raw);
   const g = s.f.g;
-  s.attrs.set(name, value);
-  return (
+  const problem =
     gradientAttrProblem(tag, name, value, g) ??
-    (gradientRef(name, value, g) ? undefined : attrProblem(tag, name, value, s.options))
-  );
+    (gradientRef(name, value, g) ? undefined : attrProblem(tag, name, value, s.options));
+  if (problem !== undefined) return problem;
+  s.attrs.set(name, value);
+  return undefined;
 }
 
 /** The attributes of the start tag `tag`, up to its `>` or `/>`. */
 function attributesProblem(s: Scan, tag: string): string | undefined {
-  s.attrs.clear();
+  s.attrs = new Map();
   s.selfClosing = false;
   for (;;) {
     const before = s.i;

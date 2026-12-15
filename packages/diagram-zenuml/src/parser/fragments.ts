@@ -81,7 +81,8 @@ function fragmentKindOf(tokenKind: number): ZenumlFragmentKind {
 function readOptionalFragmentLabel(host: FragmentHost, kw: string): string | undefined {
   const { c } = host;
   if (c.at(T.LParen)) return host.readParenText(`\`${kw}\` label`).text;
-  if (c.at(T.String)) return host.readStringToken().name;
+  if (c.at(T.String))
+    return [host.leadingLabelEmoji(), host.readStringToken().name].filter(Boolean).join(' ');
   if (c.at(T.Ident)) {
     const prefix = host.leadingLabelEmoji();
     const start = c.start;
@@ -335,9 +336,10 @@ function readRefLabel(
 ): { readonly label?: string; readonly end: number } {
   const { c } = host;
   if (STMT_END[c.kind] === 1 || startsRefSibling(c)) return { end: initialEnd };
+  const prefix = host.leadingLabelEmoji();
   if (c.at(T.String)) {
     const s = host.readStringToken();
-    return { label: s.name, end: s.range.end };
+    return { label: [prefix, s.name].filter(Boolean).join(' '), end: s.range.end };
   }
   const labelStart = c.start;
   let end = initialEnd;
@@ -347,7 +349,10 @@ function readRefLabel(
     end = c.end;
     c.next();
   }
-  return { label: host.src.slice(labelStart, labelEnd).trim(), end };
+  return {
+    label: [prefix, host.src.slice(labelStart, labelEnd).trim()].filter(Boolean).join(' '),
+    end,
+  };
 }
 
 export function parseRefStatement(

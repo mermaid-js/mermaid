@@ -1,3 +1,4 @@
+import { DEFAULT_LIMITS } from '@mermaid-js/core/limits';
 import { describe, expect, it } from 'vitest';
 import { cellMeasurer } from '@mermaid-js/core/ascii';
 import { cellProfile, pxProfile, type UnitProfile } from '@mermaid-js/core/layout';
@@ -17,6 +18,8 @@ import { layoutZenuml, type ZenumlLayout } from './index.ts';
 async function runLayout(
   src: string,
   options: {
+    readonly missingOpener?: true;
+    readonly workLimit?: number;
     readonly units?: UnitProfile;
     readonly measurer?: Measurer;
     readonly config?: Readonly<Record<string, unknown>>;
@@ -25,7 +28,10 @@ async function runLayout(
 ): Promise<{ layout: ZenumlLayout; violations: string[] }> {
   const { model, diagnostics } = parseZenuml(src);
   const errors = diagnostics.filter((d) => d.severity === 'error');
-  expect(errors).toEqual([]);
+  if (options.missingOpener) {
+    expect(errors.map((e) => e.code)).toEqual(['ZENUML_PARSE']);
+    expect(errors[0]?.message).toContain('to open a block');
+  } else expect(errors).toEqual([]);
   const cfg = testConfig(
     'zenuml',
     undefined,
@@ -43,6 +49,7 @@ async function runLayout(
   });
   const ctx = {
     ...baseCtx,
+    limits: { ...DEFAULT_LIMITS, maxLayoutWork: options.workLimit ?? DEFAULT_LIMITS.maxLayoutWork },
     units: options.units ?? pxProfile,
   };
   const layout = layoutZenuml(model, ctx);
@@ -239,6 +246,10 @@ describe('layoutZenuml', () => {
     const followingY = (layout: ZenumlLayout): number =>
       layout.messages.find((message) => message.label === 'after()')!.y;
     expect(replyY(last) - replyY(followed)).toBe(1);
+    const { layout: commented } = await runLayout(
+      source('').replace('return X', '// reply\nreturn X')
+    );
+    expect(replyY(commented) - replyY(last)).toBe(commented.comments[0]!.rect.height);
     // The additional async message takes a 16px row and margin; the earlier
     // return's visible row also grows from 4px to 20px.
     expect(followingY(followed) - followingY(last)).toBe(48);
@@ -483,15 +494,10 @@ A->B: hi`,
     ]);
   });
 
-  it('includes a leading assignment type as a participant only in SVG', async () => {
+  it('keeps leading assignment types out of the participant list', async () => {
     const source = 'zenuml\nFirst\nReceipt result = Payment.charge()\nAfter later = Payment.more()';
     const { layout } = await runLayout(source);
-    expect(layout.participants.map(({ id }) => id)).toEqual([
-      IMPLICIT_STARTER,
-      'First',
-      'Receipt',
-      'Payment',
-    ]);
+    expect(layout.participants.map(({ id }) => id)).toEqual([IMPLICIT_STARTER, 'First', 'Payment']);
     expect(parseZenuml(source).model.participants.map(({ id }) => id)).toEqual([
       'First',
       'Payment',
@@ -500,7 +506,7 @@ A->B: hi`,
 
   it('puts an empty catch separator at the fragment start and keeps later calls', async () => {
     const source = 'zenuml\ntry {} catch\nB.go()';
-    const { layout, violations } = await runLayout(source);
+    const { layout, violations } = await runLayout(source, { missingOpener: true });
     expect(violations).toEqual([]);
     expect(layout.fragments[0]?.sections[0]).toMatchObject({
       kind: 'catch',
@@ -513,7 +519,7 @@ A->B: hi`,
     'draws a recovered %s body like the explicitly opened block',
     async (header) => {
       const body = '\nA->B: work\nB.go()\n}\nC.after()';
-      const recovered = await runLayout(`zenuml\n${header}${body}`);
+      const recovered = await runLayout(`zenuml\n${header}${body}`, { missingOpener: true });
       const explicit = await runLayout(`zenuml\n${header} {${body}`);
       expect(recovered.violations).toEqual([]);
       expect(recovered.layout).toEqual(explicit.layout);
@@ -655,4 +661,49 @@ it('draws canonical numbered reference frames and keeps native trailing labels i
   });
   expect(cell.layout.refs[0]).toMatchObject({ label: '', participants: ['API', 'DB'] });
   expect(cell.layout.messages).toHaveLength(0);
+});
+
+describe('SVG statement bounds', () => {
+  it('reserves the comment once above the ref and leaves the next message visible', async () => {
+    const { layout } = await runLayout(
+      'zenuml\nA B\n// one\n// two\nref ("Shipment", A, B)\nA->B: next'
+    );
+    const { layout: plain } = await runLayout('zenuml\nA B\nref ("Shipment", A, B)\nA->B: next');
+    const ref = layout.refs[0]!.rect;
+    const note = layout.comments[0]!.rect;
+    const next = layout.messages.at(-1)!;
+    expect(ref.height).toBe(plain.refs[0]!.rect.height);
+    expect(note.y + note.height).toBeLessThanOrEqual(ref.y);
+    expect(ref.y + ref.height).toBeLessThanOrEqual(next.labelY - next.labelBox.height / 2);
+  });
+  it('stays clear of a wide starter message when placing its number', async () => {
+    const { layout } = await runLayout(
+      'zenuml\n@Starter(User)\nGateway\nRepository\nGateway.submit()'
+    );
+    const m = layout.messages.find((msg) => msg.label === 'Repository')!;
+    const badge = m.sequenceBadge!.rect;
+    expect(badge.x + badge.width).toBeLessThanOrEqual(m.labelX - m.labelBox.width / 2);
+  });
+});
+
+it('accounts for layout work across nested calls and frames', async () => {
+  await expect(
+    runLayout('zenuml\nA.go() { if (valid) { B.send() } }', { workLimit: 1 })
+  ).rejects.toThrow('ZenUML layout exceeded');
+});
+
+it('fits the complete typed return and wide comments inside the viewBox', async () => {
+  const { layout } = await runLayout(
+    'zenuml\n// ' +
+      'some text '.repeat(30) +
+      '\nA.get() { VeryLongReturnTypeThatNeedsAdditionalSpace result = B.go() }'
+  );
+  const msg = layout.messages.find((m) => m.returnType)!;
+  expect(msg.returnType).toBe('VeryLongReturnTypeThatNeedsAdditionalSpace');
+  expect(layout.bounds.width).toBeGreaterThan(layout.comments[0]!.rect.width);
+  const { layout: typed } = await runLayout(
+    'zenuml\nA.get() { VeryLongReturnTypeThatNeedsAdditionalSpace result = B.go() }'
+  );
+  const result = typed.messages.find((m) => m.returnType)!;
+  expect(typed.bounds.width).toBeGreaterThan(result.labelX + result.labelBox.width / 2);
 });

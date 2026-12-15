@@ -1,5 +1,8 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
 import { drawCoreText } from './core-text.ts';
-import { checkColor, styleText, type SvgWriter } from '@mermaid-js/core/svg';
+import type { SvgWriter } from '@mermaid-js/core/svg';
 import { resolveEmoji } from '../emoji.ts';
 import type { FragmentLayout, FragmentSectionLayout } from '../layout/types.ts';
 import { drawFragmentIcon } from './icons/fragment.ts';
@@ -11,8 +14,6 @@ import {
   FRAGMENT_TAB_HEIGHT as HEADER_HEIGHT,
 } from '../layout/frame-tab.ts';
 import { drawFrameTab } from './frame-tab.ts';
-const FRAGMENT_SEPARATOR = checkColor('#e5e7eb');
-const SMALL_CAPS_STYLE = styleText({ 'font-variant-caps': 'all-small-caps' });
 
 /** Content-width tab from the Core fragment header. The outline is drawn by the caller. */
 export function drawFragmentHeader(w: SvgWriter, f: FragmentLayout, paint: ZenumlPaints): void {
@@ -61,7 +62,6 @@ export function drawFragmentHeader(w: SvgWriter, f: FragmentLayout, paint: Zenum
     x: x + 26 + numberInset,
     y: titleY - 1.5,
     fill: paint.fragment.tab.text,
-    style: SMALL_CAPS_STYLE,
     'dominant-baseline': 'central',
   });
   w.text(fragmentTabLabel(f));
@@ -69,7 +69,6 @@ export function drawFragmentHeader(w: SvgWriter, f: FragmentLayout, paint: Zenum
 }
 
 // From ZenUML Core src/svg/components/fragment.ts.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 function drawGuard(
   w: SvgWriter,
   x: number,
@@ -85,7 +84,6 @@ function drawGuard(
       x,
       y: baseline,
       fill: paint.sequence,
-      style: SMALL_CAPS_STYLE,
       'font-size': 12,
       class: 'guard-keyword',
     });
@@ -96,8 +94,7 @@ function drawGuard(
     w.open('text', {
       x: keyword ? x + keywordWidth + 4 : x,
       y: baseline,
-      fill: paint.fragment.text,
-      opacity: 0.65,
+      fill: paint.message.text,
       class: 'fragment-condition',
     });
     w.text(resolveEmoji(text));
@@ -129,9 +126,8 @@ export function drawCoreFragmentSection(
     y1: y + 0.5,
     x2: f.rect.x + f.rect.width - 1,
     y2: y + 0.5,
-    stroke: FRAGMENT_SEPARATOR,
+    stroke: paint.fragment.border,
     'stroke-width': 1,
-    'shape-rendering': 'crispEdges',
     class: 'zenuml-fragment-divider fragment-separator',
   });
   if (f.fragment === 'alt') {
@@ -139,15 +135,14 @@ export function drawCoreFragmentSection(
     return;
   }
   if (section.kind !== 'catch' && section.kind !== 'finally') return;
-  w.open('g', { class: 'fragment-section-dim', opacity: 0.65 });
+  w.open('g', { class: 'fragment-section-dim' });
   const condition = section.kind === 'catch' ? (section.condition ?? '') : undefined;
   const backdropWidth = width + (condition === undefined ? 8 : (section.conditionWidth ?? 0) + 16);
   w.leaf('rect', { x: x - 4, y: y + 1, width: backdropWidth, height: 20, fill: paint.frame.fill });
   w.open('text', {
     x,
     y: y + 16,
-    fill: paint.fragment.tab.text,
-    style: SMALL_CAPS_STYLE,
+    fill: paint.message.text,
     class: 'fragment-section-label fragment-section-keyword',
   });
   w.text(section.kind);
@@ -158,7 +153,7 @@ export function drawCoreFragmentSection(
       {
         x: x + width + 8,
         y: y + 16,
-        fill: paint.fragment.text,
+        fill: paint.message.text,
         class: 'fragment-section-label',
       },
       resolveEmoji(condition)

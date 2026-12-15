@@ -312,24 +312,12 @@ export const STYLE_PROPERTIES: ReadonlySet<string> = new Set(
   Object.keys(PROPERTIES).filter((p) => p !== BLEND)
 );
 
-// Match the existing post-render paint checks. Radii are checked as lengths first;
-// the writer restricts caps and joins to its literal keywords.
-export const PAINT_LIKE: ReadonlySet<string> = new Set(
-  [...STYLE_PROPERTIES].filter((name) => name !== 'stroke-linecap' && name !== 'stroke-linejoin')
-);
-
-export function invalidRestrictedStyle(property: string, value: string): boolean {
-  if (property === 'font-variant-caps') return value !== 'all-small-caps';
-  return property === BLEND && !BLEND_MODES.has(value);
-}
-
 /** Properties a `style` attribute built by `styleText` may set, besides custom properties. */
 export const STYLE_TEXT_PROPERTIES: ReadonlySet<string> = new Set([
   ...STYLE_PROPERTIES,
   'max-width',
   'width',
   'height',
-  'font-variant-caps',
   BLEND,
 ]);
 
@@ -338,9 +326,7 @@ export const STYLE_TEXT_PROPERTIES: ReadonlySet<string> = new Set([
  * element's `max-width` and theme aliases, DESIGN §7.2).
  */
 export function styleText(
-  declarations: Readonly<
-    Record<string, SafeColor | SafeLength | SafeValue | ThemeRef | number | 'all-small-caps'>
-  >,
+  declarations: Readonly<Record<string, SafeColor | SafeLength | SafeValue | ThemeRef | number>>,
   /** Declarations already checked by an earlier `styleText`, appended as they are. */
   tail?: StyleText
 ): StyleText {
@@ -355,7 +341,7 @@ export function styleText(
     if (
       RE_UNSAFE_STYLE.test(text) ||
       RE_INVALID_XML.test(text) ||
-      invalidRestrictedStyle(prop, text)
+      (prop === BLEND && !BLEND_MODES.has(text))
     )
       throw new TypeError(`Unsafe style value for ${prop}`);
     out += (out === '' ? '' : ';') + prop + ':' + text;

@@ -1,3 +1,6 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: draw with numeric SvgWriter primitives.
 import { checkedPathData } from './glyph.ts';
 import { translate, type Attrs, type PathData, type SvgWriter } from '@mermaid-js/core/svg';
 import type { ZenumlParticipantKind } from '../../model.ts';
@@ -243,17 +246,13 @@ function drawEntity(s: ParticipantSymbolScene): void {
 // in its authored local coordinates, independently of diagram placement.
 const CORE_ACTOR_ARMS = 'M6.54883 11.2152L17.2025 11.2073';
 const CORE_ACTOR_PATHS = [
-  checkedPathData(
-    'M15.5489 4.19771C15.5489 5.18773 15.1485 6.13721 14.4358 6.83726C13.7231 7.53731 12.7565 7.93058 11.7486 7.93058C10.7407 7.93058 9.77403 7.53731 9.06133 6.83726C8.34863 6.13721 7.94824 5.18773 7.94824 4.19771C7.94824 3.20768 8.34863 2.25822 9.06133 1.55818C9.77403 0.858126 10.7407 0.464844 11.7486 0.464844C12.7565 0.464844 13.7231 0.858126 14.4358 1.55818C15.1485 2.25822 15.5489 3.20768 15.5489 4.19771Z'
-  ),
-  checkedPathData(
-    CORE_ACTOR_ARMS +
-      'M11.7471 8.06641V19.5806V8.06641ZM11.7471 19.4385L6.79789 23.5738L11.7471 19.4385ZM11.7551 19.4385L17.1864 23.3055L11.7551 19.4385Z'
-  ),
+  'M15.5489 4.19771C15.5489 5.18773 15.1485 6.13721 14.4358 6.83726C13.7231 7.53731 12.7565 7.93058 11.7486 7.93058C10.7407 7.93058 9.77403 7.53731 9.06133 6.83726C8.34863 6.13721 7.94824 5.18773 7.94824 4.19771C7.94824 3.20768 8.34863 2.25822 9.06133 1.55818C9.77403 0.858126 10.7407 0.464844 11.7486 0.464844C12.7565 0.464844 13.7231 0.858126 14.4358 1.55818C15.1485 2.25822 15.5489 3.20768 15.5489 4.19771Z',
+  CORE_ACTOR_ARMS +
+    'M11.7471 8.06641V19.5806V8.06641ZM11.7471 19.4385L6.79789 23.5738L11.7471 19.4385ZM11.7551 19.4385L17.1864 23.3055L11.7551 19.4385Z',
 ] as const;
 
 function drawCoreActorPath(w: SvgWriter): void {
-  for (const d of CORE_ACTOR_PATHS) w.leaf('path', { d });
+  for (const d of CORE_ACTOR_PATHS) w.leaf('path', { d: checkedPathData(d) });
 }
 
 function drawStarter(s: ParticipantSymbolScene): void {

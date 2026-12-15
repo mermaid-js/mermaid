@@ -1,5 +1,7 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
 // Adapted from ZenUML Core src/positioning/VerticalCoordinates.ts and src/positioning/vertical/vm.
-// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import type { ZenumlFragment, ZenumlRef, ZenumlStatement } from '../model.ts';
 import { CORE_SELF_CALL } from './metrics.ts';
 
@@ -224,10 +226,9 @@ function measureStatement(
       if (isSelf) return commentHeight + (isLast && block.insideOccurrence ? 4 : 20);
       return commentHeight + (isLast && block.insideOccurrence ? 0 : 16);
     case 'divider':
-      return 40;
+      return commentHeight + 40;
     case 'ref':
-      // Core positions a ref comment above the box without increasing its height.
-      return layout.measureRef(stmt);
+      return commentHeight + layout.measureRef(stmt);
     case 'fragment':
       return measureFragment(stmt, block, layout, commentHeight);
   }

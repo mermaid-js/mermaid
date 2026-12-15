@@ -1,3 +1,6 @@
+// Adapted from https://github.com/mermaid-js/zenuml-core (MIT).
+// Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
+// Changed: use Mermaid models, measurement and SVG primitives.
 /**
  * Bridges documented Mermaid syntax to the equivalent ZenUML Core drawing
  * model. The original AST and diagnostic ranges remain those of the parser.
@@ -7,7 +10,6 @@ import { lex } from '../parser/lexer.ts';
 import { T } from '../parser/tokens.ts';
 import {
   IMPLICIT_STARTER,
-  type ZenumlCreateMessage,
   type ZenumlLateAlias,
   type ZenumlModel,
   type ZenumlParticipant,
@@ -33,42 +35,10 @@ function numericIndex(stmt: ZenumlSyncMessage): RegExpExecArray | null {
   return match;
 }
 
-function addLeadingType(model: ZenumlModel, participants: ZenumlParticipant[]): void {
-  // Core's header accepts a bare participant before the first assignment.
-  // A leading type name is consumed there only before the diagram body starts.
-  const first = model.statements[0];
-  if (!model.starter && first && 'assigneeType' in first && first.assigneeType) {
-    const type = first.assigneeType;
-    if (!participants.some((p) => p.id === type)) {
-      const target = participants.findIndex((p) => !p.explicit);
-      participants.splice(target < 0 ? participants.length : target, 0, {
-        id: type,
-        label: type,
-        kind: 'participant',
-        explicit: true,
-        ast: first.ast,
-      });
-    }
-  }
-}
-
 function checkProjectedLimit(name: 'maxEdges' | 'maxNodes', limit: number, actual: number): void {
   if (actual <= limit) return;
   const item = name === 'maxEdges' ? 'message' : 'participant';
   throw new LimitError(name, limit, actual, `Core compatibility exceeds the ${item} limit.`);
-}
-
-function projectCall(
-  stmt: ZenumlSyncMessage | ZenumlCreateMessage,
-  model: ZenumlModel,
-  statements: readonly ZenumlStatement[]
-): ZenumlSyncMessage | ZenumlCreateMessage {
-  // Before the first message, Core treats its leading type as a declaration.
-  if (stmt !== model.statements[0] || model.starter || stmt.assigneeType === undefined) {
-    return { ...stmt, statements };
-  }
-  const { assigneeType: _, ...call } = stmt;
-  return { ...call, statements };
 }
 
 export function projectCoreCompatibility(
@@ -158,7 +128,7 @@ export function projectCoreCompatibility(
     const index = stmt.kind === 'sync' ? numericIndex(stmt) : null;
     if (stmt.kind === 'sync' && index) return splitNumericIndex(stmt, index, owner);
     if (stmt.kind === 'sync' || stmt.kind === 'create') {
-      return [projectCall(stmt, model, project(stmt.statements, stmt.to))];
+      return [{ ...stmt, statements: project(stmt.statements, stmt.to) }];
     }
     if (stmt.kind === 'fragment') {
       return [
@@ -226,7 +196,7 @@ export function projectCoreCompatibility(
     }
     return [p];
   });
-  addLeadingType(model, participants);
+
   checkProjectedLimit('maxNodes', limits.maxNodes, participants.length);
   return { model: { ...model, statements, participants, hasImplicitStarter }, source, emptyAfter };
 }

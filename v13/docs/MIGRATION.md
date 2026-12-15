@@ -4314,15 +4314,16 @@ built into `mermaid` and loaded lazily on first use:
 - **Syntax.** The plugin reads what `@zenuml/core` 4.17.0 draws, checked by the plugin’s
   frozen layout parity fixture (`core-parity.fixture.json`): several participants on one line, emoji
   participants (`[rocket]Prod`) and `[name]` shortcodes, bare self calls, call chains, `ref(Title,
-  A, B)`, `name = new Type()` as a `name:Type` lifeline. A line still being typed (a fragment
-  header with no body, or a statement the end of the text cuts off) draws what came before it
-  with a `ZENUML_INCOMPLETE` warning, where v12 drew it silently; forms ZenUML rejects stay
-  errors. The parser still represents late aliases, trailing ref labels, and shortcode-prefixed
+  A, B)`, `name = new Type()` as a `name:Type` lifeline. Missing required targets, declarations and
+  exception block openers produce syntax errors. Empty optional fragment bodies retain a
+  `ZENUML_INCOMPLETE` warning. A leading assignment type belongs to the return label.
+  The parser still represents late aliases, trailing ref labels, and shortcode-prefixed
   constructors in the Mermaid AST. SVG layout follows Core's interpretation.
   Write `ref ("", A, B)` for an empty title spanning A and B. A quoted label after
   `ref(A, B)` becomes a separate call.
 - **Config.** The `zenuml` config section accepts `useMaxWidth` (default `true`), `mirrorActors`
   (default `false`), `actorMargin` (default `20`, minimum `10`), `showSequenceNumbers`
   (default `true`) and `markdownAlwaysOn`. Earlier v13 builds used a 50 px actor margin and
-  omitted sequence numbers by default. EC2, Lambda, VPC, RDS and Azure Functions have built-in
-  SVG icons. Register a `zenuml` icon pack on a Mermaid instance to override supported glyphs.
+  omitted sequence numbers by default. Architecture annotations reserve space for icons.
+  Register a `zenuml` icon pack on your Mermaid instance to supply artwork. No vendor icons ship
+  with the plugin.

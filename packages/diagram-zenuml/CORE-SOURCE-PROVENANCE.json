@@ -1,7 +1,6 @@
 {
   "upstream": "https://github.com/mermaid-js/zenuml-core",
   "revision": "260ab6e6a36d353ed6571a38333e0057f04b90c8",
-  "layoutWorkingTreePatchSha256": "03e5e4ed743e1e8107329c3cfb32a566121e169a91517f0804a23a57bb64a521",
   "files": {
     "src/svg/buildParticipantGeometry.ts": "e794fb72697e7b0d238bed125f11fc74a247a6b50e822d21f5f775fda4dd63be",
     "src/svg/svgConstants.ts": "767d950dec6d24c88c9585d0a753a9ee7b73e388b58f5fed0eb393f99e4e111e",
@@ -16,7 +15,7 @@
     "src/positioning/WidthProviderFunc.ts": "e0685a1dfd530e5cdbc9dcbcf1e7bf52a284e6753dfc2409a36804f1cc9cb9cf",
     "src/positioning/VerticalCoordinates.ts": "b740c61e4bd3e8cf6726df0dd43b4c09c76574d9b63c156c3aff2429c23dbdd4",
     "src/svg/computeReturnDebt.ts": "46804262879a8aefd9f999f46e9157c9d7b183e609ca0706d68db3effce5f272",
-    "src/svg/buildGeometry.ts": "adeb877302c071b9beee1622418df3fc6eeda8fc5703381878da362b0e7a845a",
+    "src/svg/buildGeometry.ts": "c6a89de9eb04c9c206ab68ad6e458d8f0c7b17ab1d6d8b0d2701a48bbf029ffe",
     "src/svg/buildCallGeometry.ts": "79f3b4c25a2a5d016525440403c3a5c0b6202016368b72e9c130372265ce5e13",
     "src/svg/buildCreationGeometry.ts": "78a37a9013de19d3d013d2c854c8137752d5157f977bdf44b830d7d8928d62f7",
     "src/svg/buildFragmentGeometry.ts": "9fa1260cc055613ffbbdfe6ae8d1a92cb87a73dc47cb580c629413fb14f4bb81",
