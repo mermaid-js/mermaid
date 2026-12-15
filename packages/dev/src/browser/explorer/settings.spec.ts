@@ -3,8 +3,9 @@ import { npmRenderConfig } from './compare-model.ts';
 import { buildExplorerUrl, isSaveKey, isViewerTab, renderConfig, VIEWER_TABS } from './settings.ts';
 
 describe('viewer tabs', () => {
-  it('exposes Diagram, Editor, Profile and Compare in order', () => {
-    expect(VIEWER_TABS).toEqual(['diagram', 'editor', 'profile', 'compare']);
+  it('exposes Diagram, Editor, Profile, Compare and ASCII in order', () => {
+    expect(VIEWER_TABS).toEqual(['diagram', 'editor', 'profile', 'compare', 'ascii']);
+    expect(isViewerTab('ascii')).toBe(true);
     expect(isViewerTab('editor')).toBe(true);
     expect(isViewerTab('code')).toBe(false);
   });
