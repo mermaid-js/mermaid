@@ -598,6 +598,15 @@ function writeBoxed(
 const plainSingle = (only: LabelSpan | undefined, inAnchor: boolean): only is LabelSpan =>
   only !== undefined && !isBox(only) && !spanAttrs(only, undefined) && (!only.link || inAnchor);
 
+const canFastMulti = (attrs: Attrs | undefined): boolean =>
+  !attrs || (!('text-anchor' in attrs) && !('xml:space' in attrs));
+
+function isPlainLines(lines: readonly (readonly LabelSpan[])[]): boolean {
+  for (const line of lines)
+    if (line.length > 0 && (line.length !== 1 || !plainSingle(line[0], false))) return false;
+  return true;
+}
+
 // Written through the primitives, so both backings agree by construction.
 function writeLabel(
   w: SvgWriter,
@@ -751,7 +760,35 @@ class Stream implements StreamSvgWriter {
     this.out += e;
   }
 
+  private writePlainMulti(
+    lines: readonly (readonly LabelSpan[])[],
+    box: LabelBox,
+    x: number,
+    y: number,
+    attrs: Attrs | undefined
+  ): void {
+    const left = leftEdge(box, x);
+    const a = this.attrs('text', attrs);
+    const top = y - box.height / 2;
+    let body = '';
+    for (let i = 0; i < lines.length; i++) {
+      const lx = num(left === undefined ? x : left + indentAt(box, i));
+      const ly = num(top + i * box.lineHeight + box.baseline);
+      const line = lines[i]!;
+      const text = line.length === 0 ? ' ' : esc(line[0]!.text);
+      body += `<tspan x="${lx}" y="${ly}"` + (text === '' ? '/>' : `>${text}</tspan>`);
+    }
+    this.flush();
+    this.out += `<text${a} text-anchor="${anchorOf(left)}" xml:space="preserve">${body}</text>`;
+  }
+
   label(box: LabelBox, x: number, y: number, attrs?: Attrs): void {
+    const lines = box.lines;
+    if (lines.length === 0) return;
+    if (lines.length > 1 && canFastMulti(attrs) && isPlainLines(lines)) {
+      this.writePlainMulti(lines, box, x, y, attrs);
+      return;
+    }
     writeLabel(this, box, x, y, attrs, this.stack.includes('a'));
   }
 
