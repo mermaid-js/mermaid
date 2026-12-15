@@ -91,7 +91,8 @@ export const assertHeadline = (speed: SiteData['speed']): void => {
 export const median = (values: number[]): number => {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  const upper = sorted[mid] ?? 0;
+  return sorted.length % 2 === 1 ? upper : ((sorted[mid - 1] ?? 0) + upper) / 2;
 };
 
 /** Milliseconds with about three significant digits: `1.75`, `45.4`, `3769`. */
@@ -115,7 +116,7 @@ export const pageBytes = (table: SizeTable, types: string[]): number => {
   }
   let total = 0;
   for (const file of files) {
-    total += table.fileBytes[file];
+    total += table.fileBytes[file] ?? 0;
   }
   return total;
 };

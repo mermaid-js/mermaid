@@ -3,8 +3,10 @@
   "extends": ["../../tsconfig.json"],
   "compilerOptions": {
     "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "noEmit": true,
-    "types": ["unplugin-icons/types/vue"]
+    "types": ["unplugin-icons/types/vue", "vite/client"]
   },
-  "include": ["./**/*.ts", "./.vitepress/**/*.ts"]
+  "include": ["./**/*.ts", "./.vitepress/**/*.ts", "../layout-elk/src/elk-worker.d.ts"],
+  "exclude": ["node_modules", ".vitepress/dist"]
 }

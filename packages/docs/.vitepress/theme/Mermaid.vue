@@ -60,6 +60,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import MermaidCodeEditor, { preloadCodeMirror } from '../components/MermaidCodeEditor.vue';
 import { render } from './mermaid';
 import { buildExampleConfig } from './exampleConfig';
+import { enableFoldKeys, focusedFold, focusFold } from './foldKeyboard';
 import { highlightMermaidHtml, highlightMermaidSync } from './mermaidHighlight';
 import '@fontsource/open-sans/400.css';
 import '@fontsource/open-sans/400-italic.css';
@@ -144,17 +145,39 @@ const { stop: stopObserver } = useIntersectionObserver(
       stopObserver();
       void renderFirstTime();
       if (props.showCode) {
-        void highlightMermaidHtml(code.value).then((html) => {
-          highlightedHtml.value = html;
-        });
+        // Without the highlighter the code block stays as plain text.
+        void highlightMermaidHtml(code.value).then(
+          (html) => {
+            highlightedHtml.value = html;
+          },
+          () => undefined
+        );
       }
     }
   },
   { rootMargin: '1000px 0px' }
 );
 
-watch(code, (_, __, onCleanup) => {
+// The text a fold toggle wrote and is drawing itself: the watcher below must not draw it
+// a second time.
+let foldSource;
+
+watch(code, (next, __, onCleanup) => {
   copyFailed.value = false;
+  if (!editorReady.value) {
+    // The static code block is still shown (a fold changed the text): keep it in step.
+    void highlightMermaidHtml(next).then(
+      (html) => {
+        if (code.value === next) highlightedHtml.value = html;
+      },
+      () => undefined
+    );
+  }
+  if (next === foldSource) {
+    foldSource = undefined;
+    return;
+  }
+  foldSource = undefined;
   const frame = requestAnimationFrame(() => void renderChart());
   onCleanup(() => cancelAnimationFrame(frame));
 });
@@ -200,15 +223,36 @@ const renderChart = async () => {
     result = await render(props.id, source, config);
   } catch {
     if (request === latestRender && source === code.value) renderFailed.value = true;
-    return;
+    return false;
   }
-  if (request !== latestRender || source !== code.value) return;
+  if (request !== latestRender || source !== code.value) return false;
   renderFailed.value = false;
   const salt = Math.random().toString(36).substring(7);
   svg.value = `${result.svg} <span style="display: none">${salt}</span>`;
   await nextTick();
+  // A newer render may have started while the page updated: it binds its own drawing.
+  if (request !== latestRender) return false;
   if (diagram.value) {
-    result.bindFunctions?.(diagram.value);
+    // The mount context is what lets the fold toggle of a JSON or YAML diagram work: it
+    // writes the fold into the text and asks for a new drawing (#9309).
+    result.bindFunctions?.(diagram.value, { source, rerender: redrawFolded });
+    enableFoldKeys(diagram.value);
+  }
+  return true;
+};
+
+const redrawFolded = async (text) => {
+  const focused = diagram.value
+    ? focusedFold(diagram.value, document.activeElement)
+    : undefined;
+  foldSource = text;
+  code.value = text;
+  const drawn = await renderChart();
+  // Only when this drawing is the one on the page, and the reader has not moved the focus
+  // elsewhere meanwhile: the toggle that was replaced leaves the focus on the body.
+  const lost = document.activeElement === null || document.activeElement === document.body;
+  if (drawn && lost && focused !== undefined && diagram.value) {
+    focusFold(diagram.value, focused);
   }
 };
 </script>
@@ -216,6 +260,11 @@ const renderChart = async () => {
 <style>
 .mermaid-diagram.pending {
   min-height: 150px;
+}
+
+.mermaid-diagram [role='button']:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
 }
 
 .editable-code:focus {

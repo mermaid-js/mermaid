@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { useClipboard } from '@vueuse/core';
 import { useData } from 'vitepress';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import IconMdiCheck from '~icons/mdi/check';
 import IconMdiContentCopy from '~icons/mdi/content-copy';
 import { BRAND_LOGOS } from '../brandLogos.js';
-import { highlightMermaidLive } from '../liveCodeHighlight.js';
+import { enableFoldKeys, focusedFold, focusFold } from '../theme/foldKeyboard.js';
+import { getLanguageService } from '../theme/mermaidHighlight.js';
 import { withSiteBase } from '../theme/siteBase.js';
 import { usePlayground } from '../playground.js';
+import siteData from '../../public/v13-demo/site-data.json' with { type: 'json' };
 import DiagramGallery from './DiagramGallery.vue';
+import { coreSizeLabel, firstError, supportsAscii } from './homePlayground.js';
+import { latestOnly } from './latestOnly.js';
 import MermaidCodeEditor from './MermaidCodeEditor.vue';
 
 const { isDark, frontmatter } = useData();
@@ -115,7 +119,7 @@ const SAMPLES: PlaygroundSample[] = [
     syntax: 'architecture',
     label: 'Architecture',
     fileName: 'cloud-edge.mmd',
-    supportsAscii: false,
+    supportsAscii: true,
     code: `architecture-beta
   group edge(cloud)[Cloud Edge]
   service gw(internet)[Gateway] in edge
@@ -151,8 +155,18 @@ const playgroundAscii = ref('');
 const playgroundError = ref<string | null>(null);
 const liveDiag = ref<{ line: number; col: number; message: string } | null>(null);
 
+// Whether the text in the editor has text output. It starts from the preset and is then asked
+// of the edited text, which may be of another diagram type.
+const asciiAvailable = ref(SAMPLES[0]!.supportsAscii);
+
+// What the CDN entry loads before any diagram type, from the measured size table.
+const coreSize = coreSizeLabel(siteData.size.v13);
+
 function selectSample(sample: PlaygroundSample) {
+  // The active preset again: the text stays, and so does what is known about it.
+  if (sample === activeSample.value) return;
   select(sample);
+  asciiAvailable.value = sample.supportsAscii;
   if (!sample.supportsAscii) outputFormat.value = 'svg';
 }
 
@@ -193,9 +207,11 @@ jobs:
     steps: [typecheck, test, build]`,
 };
 
-const foldHighlightedDark = computed(() =>
-  highlightMermaidLive(foldLiveSource.value || FOLD_SOURCES[foldFormat.value], 'dark')
-);
+// The highlighter (Shiki and its grammars) loads after mount, so it is not part of the chunk
+// every visit to the homepage waits for. Until then the source shows as plain text.
+const highlightLive = shallowRef<typeof import('../liveCodeHighlight.js').highlightMermaidLive>();
+const foldSource = computed(() => foldLiveSource.value || FOLD_SOURCES[foldFormat.value]);
+const foldHighlightedDark = computed(() => highlightLive.value?.(foldSource.value, 'dark'));
 
 // 4B. Diagrams Inside Diagrams
 const nestedSvgRaw = ref('');
@@ -347,7 +363,16 @@ let updateFoldMount: ((code: string) => Promise<void>) | undefined;
 let renderNestedCard: (() => Promise<void>) | undefined;
 
 onMounted(async () => {
-  const [{ createMermaid }, { interactions }, { createLanguageService, LineIndex }] =
+  void import('../liveCodeHighlight.js').then(
+    ({ highlightMermaidLive }) => {
+      highlightLive.value = highlightMermaidLive;
+    },
+    () => {
+      // The source stays readable as plain text.
+    }
+  );
+
+  const [{ createMermaid }, { interactions }, { LineIndex }] =
     await Promise.all([
       import('mermaid'),
       import('@mermaid-js/plugin-interactions'),
@@ -355,25 +380,22 @@ onMounted(async () => {
     ]);
 
   // Language service for instant line:col diagnostics in the Hero Playground
-  const langService = createLanguageService();
-  await langService.preload({
-    types: ['flowchart', 'sequence', 'architecture', 'json'],
-  });
+  // The service the editor and the code blocks use: one instance, with every type's support.
+  // The first render does not wait for it.
+  let langService: Awaited<ReturnType<typeof getLanguageService>> | undefined;
 
   // Keep the editable preview reproducible from the source alone.
   const pgMermaid = createMermaid();
   pgMermaid.initialize({ startOnLoad: false });
   await pgMermaid.registerPlugins([interactions]);
 
-  runPlayground = async () => {
-    const seq = ++renderSeq;
-    const text = playgroundSource.value;
-
-    // 1. Live synchronous language-service diagnostics
+  // Only errors are reported in the footer: a note or a warning does not make a diagram
+  // that renders an invalid one.
+  const diagnose = (text: string) => {
+    if (langService === undefined) return;
     try {
       const snap = langService.update('file:///playground.mmd', text);
-      const diags = snap.diagnostics();
-      const firstErr = diags.find((d) => d.severity === 'error') ?? diags[0];
+      const firstErr = firstError(snap.diagnostics());
       if (firstErr) {
         const pos = new LineIndex(text).position(firstErr.range.start);
         liveDiag.value = {
@@ -387,12 +409,37 @@ onMounted(async () => {
     } catch {
       liveDiag.value = null;
     }
+  };
+
+  void getLanguageService().then(
+    (service) => {
+      langService = service;
+      // Check what the editor holds now: the visitor may have typed meanwhile.
+      diagnose(playgroundSource.value);
+    },
+    () => {
+      // Without the service the footer reports render errors only.
+    }
+  );
+
+  runPlayground = async () => {
+    const seq = ++renderSeq;
+    const text = playgroundSource.value;
+
+    // 1. Live synchronous language-service diagnostics
+    diagnose(text);
 
     // 2. Render SVG or ASCII & time with performance.now()
     try {
       // Warm diagram chunk once if not yet loaded so timer reflects render speed
       await pgMermaid.parse(text);
       if (seq !== renderSeq) return;
+      asciiAvailable.value = supportsAscii(pgMermaid, text) ?? asciiAvailable.value;
+      if (!asciiAvailable.value && outputFormat.value === 'ascii') {
+        // The format watcher starts the SVG render.
+        outputFormat.value = 'svg';
+        return;
+      }
       const t0 = performance.now();
       if (outputFormat.value === 'ascii') {
         const res = await pgMermaid.render(`pg-txt-${seq}`, text, {
@@ -438,24 +485,32 @@ onMounted(async () => {
     });
     const res = await foldMermaid.render(`home-fold-${seq}`, text);
     if (seq !== foldSeq || !foldContainerEl.value) return;
+    // The new markup replaces the toggle that was activated from the keyboard.
+    const focused = focusedFold(foldContainerEl.value, document.activeElement);
     foldContainerEl.value.innerHTML = res.svg;
     res.bindFunctions?.(foldContainerEl.value, {
       source: text,
       rerender: (nextText: string) => drawFold(nextText),
     });
+    // The fold toggles are bound to clicks only: make them reachable from the keyboard.
+    enableFoldKeys(foldContainerEl.value);
+    if (focused !== undefined) focusFold(foldContainerEl.value, focused);
   };
   await drawFold(FOLD_SOURCES[foldFormat.value]);
   updateFoldMount = (code: string) => drawFold(code);
 
   // 4B: Diagrams Inside Diagrams
   const nestedMermaid = createMermaid();
+  const nestedRuns = latestOnly();
   renderNestedCard = async () => {
+    // Switching the colour scheme twice starts two renders: only the newest one is shown.
+    const isCurrent = nestedRuns.begin();
     nestedMermaid.initialize({
       startOnLoad: false,
       theme: isDark.value ? 'redux-dark-color' : 'redux-color',
     });
     const res = await nestedMermaid.render('home-nested', NESTED_SHOWCASE);
-    nestedSvgRaw.value = res.svg;
+    if (isCurrent()) nestedSvgRaw.value = res.svg;
   };
   await renderNestedCard();
 
@@ -469,13 +524,16 @@ onMounted(async () => {
   // Section 5: Terminal CLI ASCII Renderer
   const cliMermaid = createMermaid();
   cliMermaid.initialize({ startOnLoad: false, deterministic: true });
+  const terminalRuns = latestOnly();
   runTerminal = async () => {
+    // A slow render of the tab the visitor left must not replace the output of the new tab.
+    const isCurrent = terminalRuns.begin();
     const tab = activeCliTab.value;
     const res = await cliMermaid.render(`home-cli-${tab.id}`, tab.source, {
       format: 'ascii',
       ascii: { charset: tab.charset, maxWidth: 72 },
     });
-    cliOutput.value = res.text;
+    if (isCurrent()) cliOutput.value = res.text;
   };
   await runTerminal();
 });
@@ -595,13 +653,13 @@ watch(isDark, () => {
             class="hs-e2-pill"
             :class="{ active: outputFormat === 'ascii' }"
             :aria-pressed="outputFormat === 'ascii'"
-            :disabled="!activeSample.supportsAscii"
+            :disabled="!asciiAvailable"
             :title="
-              activeSample.supportsAscii
+              asciiAvailable
                 ? 'Render as Unicode / ASCII text'
-                : 'Architecture renders as SVG'
+                : 'This diagram type renders as SVG only'
             "
-            @click="activeSample.supportsAscii && (outputFormat = 'ascii')"
+            @click="asciiAvailable && (outputFormat = 'ascii')"
           >
             ASCII
           </button>
@@ -720,8 +778,8 @@ watch(isDark, () => {
         </a>
 
         <a :href="withSiteBase('/config/packages')" class="hs-s2-col">
-          <div class="hs-s2-figure">~1 KB</div>
-          <div class="hs-s2-title">CDN entry loader</div>
+          <div class="hs-s2-figure">{{ coreSize }}</div>
+          <div class="hs-s2-title">Gzipped core</div>
           <p class="hs-s2-desc">Load diagram types as you need them.</p>
         </a>
 
@@ -821,7 +879,7 @@ watch(isDark, () => {
           </div>
 
           <div class="hs-fold-split">
-            <pre class="hs-fold-code hs-fold-code-dark"><code v-html="foldHighlightedDark" /></pre>
+            <pre class="hs-fold-code hs-fold-code-dark"><code v-if="foldHighlightedDark" v-html="foldHighlightedDark" /><code v-else>{{ foldSource }}</code></pre>
             <div
               ref="foldContainerEl"
               class="hs-bento-canvas hs-fold-canvas mermaid-diagram"

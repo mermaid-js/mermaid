@@ -18,7 +18,7 @@ export interface DiagramOption {
 }
 
 export const DIAGRAM_LABELS: Readonly<Record<string, string>> = {
-  flowchart: 'Flowchart & Swimlane',
+  flowchart: 'Flowchart',
   sequence: 'Sequence',
   class: 'Class',
   state: 'State',

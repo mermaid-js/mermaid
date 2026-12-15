@@ -68,3 +68,5 @@ npx mermaid render diagram.mmd --format svg > diagram.svg
 ```
 
 For optional plugins, React/Vue `mount()`, SSR, or minimal-install `@mermaid-js/mermaid-base`, see **[Install & JS API](../config/usage.md)**.
+
+Mermaid ships in three tiers: `mermaid` (Standard), `@mermaid-js/mermaid-base` (Custom, you register the diagram types you use) and `@mermaid-js/mermaid-max` (every browser-compatible first-party plugin and layout registered, on a CDN as `dist/mermaid-max.esm.min.mjs`). **[Packages & Bundles](../config/packages.md)** compares them.

@@ -41,9 +41,12 @@ describe('distribution tier documentation pages (#1723)', () => {
     const introDoc = readDoc('packages/docs/intro/index.md');
     expect(introDoc).toContain('npm install mermaid');
     expect(introDoc).toContain('@mermaid-js/mermaid-base');
+    expect(introDoc).toContain('@mermaid-js/mermaid-max');
+    expect(introDoc).toContain('mermaid-max.esm.min.mjs');
 
     const pluginsDoc = readDoc('packages/docs/config/plugins.md');
     expect(pluginsDoc).toContain('@mermaid-js/layout-elk');
+    expect(pluginsDoc).toContain('@mermaid-js/layout-grid');
     expect(pluginsDoc).toContain('@mermaid-js/layout-tidy-tree');
     expect(pluginsDoc).toContain('@mermaid-js/mermaid-max');
     expect(pluginsDoc).not.toContain('elk-and-the-tiny-build');

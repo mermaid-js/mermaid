@@ -10,7 +10,7 @@ outline: 'deep'
 **New in Mermaid v13.** Both `json` and `yaml` diagrams are powered by `@mermaid-js/diagram-json` (included in `mermaid`) and support SVG as well as `{ format: 'ascii' }` plain-text rendering.
 :::
 
-Paste any valid JSON value or YAML document below a `json` or `yaml` header to render its structure as nested key-value cards and linked records.
+Paste any valid JSON value, or a YAML document without tags (`!!str`, `!custom`) or complex `?` keys, below a `json` or `yaml` header to render its structure as nested key-value cards and linked records.
 
 ---
 

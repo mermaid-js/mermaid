@@ -8,7 +8,7 @@ interface Redirect {
  * @param link - The old URL.
  */
 const getBaseFile = (url: URL): Redirect => {
-  const [path, params, ...rest] = url.hash
+  const [path = '', params] = url.hash
     .toLowerCase()
     .replace('.md', '')
     .replace(/^#\/?/g, '')
@@ -141,6 +141,51 @@ export const urlRedirectMap: Record<string, string> = {
 };
 
 /**
+ * Sections of a removed page that moved to another page than the rest of it, by the old page
+ * (without `.html`) and the old section id. A section that is not listed goes to the page in
+ * `urlRedirectMap` and keeps its id.
+ */
+export const anchorRedirectMap: Record<string, Record<string, string>> = {
+  '/intro/installation': {
+    'three-ways-to-render': 'config/usage.html#browser-rendering',
+    '_1-async-render': 'config/usage.html#_3-raw-svg-mermaid-render',
+    '_2-prepare-then-rendersync': 'config/usage.html#synchronous-hosts-preload-prepare-rendersync',
+    '_3-preload-then-rendersync': 'config/usage.html#synchronous-hosts-preload-prepare-rendersync',
+    'compose-from-base-recipe': 'config/packages.html#using-mermaid-js-mermaid-base',
+    'using-mermaid-from-a-cdn': 'config/packages.html#cdn-entry-points',
+  },
+};
+
+const withoutHtml = (path: string): string => path.replace(/\.html$/, '');
+
+/**
+ * `anchorRedirectMap` by the page a reader is on. That is the old page, or the page that
+ * replaced it: a host that answers the old URL with an HTTP redirect cannot see the section,
+ * and the browser carries it over to the new page.
+ */
+const movedSections = new Map<string, Record<string, string>>();
+/** The page a redirect target names, without its section and without `.html`. */
+const targetPage = (target = ''): string => withoutHtml(target.replace(/#.*$/, ''));
+
+for (const [oldPage, sections] of Object.entries(anchorRedirectMap)) {
+  const replacement = `/${targetPage(urlRedirectMap[`${oldPage}.html`])}`;
+  for (const page of [oldPage, replacement]) {
+    movedSections.set(page, { ...movedSections.get(page), ...sections });
+  }
+}
+
+const getMovedSection = (pathname: string, hash: string): string | undefined => {
+  const sections = movedSections.get(withoutHtml(pathname));
+  const id = hash.slice(1);
+  return sections && Object.hasOwn(sections, id) ? sections[id] : undefined;
+};
+
+/** Whole page trees that v13 removed, each with the page that replaces every page in it. */
+export const removedPageTrees: Readonly<Record<string, string>> = {
+  '/config/setup/': 'config/usage.html',
+};
+
+/**
  * Per-definition config schema pages generated for v12, now folded into the single
  * `config/schema-docs/config` reference. Listed explicitly because some
  * `config-defs-*` pages still exist.
@@ -202,9 +247,10 @@ const schemaDocsPrefix = '/config/schema-docs/';
  * and per-definition config schema pages).
  */
 const getGeneratedPageRedirect = (pathname: string): string | undefined => {
-  const page = pathname.replace(/\.html$/, '');
-  if (page.startsWith('/config/setup/')) {
-    return 'config/usage.html';
+  const page = withoutHtml(pathname);
+  const tree = Object.keys(removedPageTrees).find((prefix) => page.startsWith(prefix));
+  if (tree) {
+    return removedPageTrees[tree];
   }
   if (
     page.startsWith(schemaDocsPrefix) &&
@@ -225,9 +271,14 @@ export const getRedirect = (url: URL, base = '/'): string | undefined => {
     ? `/${url.pathname.slice(base.length)}`
     : url.pathname;
 
+  const movedSection = getMovedSection(pathname, url.hash);
+  if (movedSection) {
+    return movedSection;
+  }
+
   // Redirects for deprecated vitepress URLs
-  if (Object.hasOwn(urlRedirectMap, pathname)) {
-    const target = urlRedirectMap[pathname];
+  const target = Object.hasOwn(urlRedirectMap, pathname) ? urlRedirectMap[pathname] : undefined;
+  if (target !== undefined) {
     // A target that names its own section keeps it: the old page's anchors do not exist there.
     return target.includes('#') ? target : `${target}${url.hash}`;
   }
