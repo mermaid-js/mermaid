@@ -330,7 +330,7 @@ describe('renderZenuml', () => {
     );
   });
 
-  it('uses the same checked Actor head for plain, emoji and Starter icons', async () => {
+  it('uses the complete checked Actor path for plain, emoji and Starter icons', async () => {
     const plain = await renderZenumlForTest(
       'zenuml\n@Actor A\n@Boundary B\n@Database DB\nA->B: go'
     );
@@ -340,22 +340,73 @@ describe('renderZenuml', () => {
     const starter = await renderZenumlForTest('zenuml\nA.run()');
     for (const { svg } of [plain, emoji, starter]) {
       expect(svg).toContain('d="M15.5489 4.19771C15.5489 5.18773');
+      expect(svg).toContain('d="M6.54883 11.2152L17.2025 11.2073M11.7471 8.06641');
       expect(() => assertInert(svg)).not.toThrow();
     }
     expect(plain.svg).toContain('stroke-width="4.2083"');
     expect(plain.svg).toContain('scale(0.2376237623762376,0.2376237623762376)');
     expect(plain.svg).toContain('cx="12" cy="4.5" rx="9.75" ry="2.75"');
-    expect(emoji.svg).toContain('d="M6.54883 11.2152L17.2025 11.2073M11.75,8.07');
     expect(emoji.svg).toContain('>👀</text>');
   });
 
-  it('preserves a typed starter and reserves external icon geometry without artwork', async () => {
+  it('preserves a typed starter and a branded participant icon slot', async () => {
     const source = 'zenuml\n@Actor Client\n@EC2 <<svc>> Backend\n@Starter(Client)\nBackend.run()';
     const output = await renderZenumlForTest(source);
     expect(output.svg).toContain('zenuml-kind-actor');
     expect(output.svg).not.toContain('>@EC2<');
     const diagram = output.layout;
     expect(diagram.participants[1]).toMatchObject({ id: 'Backend', reservedIcon: true });
+  });
+
+  it.each([
+    ['strict', 'default'],
+    ['stricter', 'dark'],
+  ] as const)(
+    'renders the five default icons as paths at %s security with the %s theme',
+    async (securityLevel, theme) => {
+      const { svg, themeStyle } = await renderZenumlForTest(
+        'zenuml\n@EC2 A\n@Lambda B\n@VPC C\n@RDS D\n@AzureFunction E\n@IAM F\nA->B: go',
+        { config: { theme }, securityLevel, tree: theme === 'dark' }
+      );
+      const icons = Array.from(
+        svg.matchAll(/<g class="zenuml-default-brand-icon"[^>]*>([^]*?)<\/g>/g),
+        ([, body = '']) => body
+      );
+      expect(icons.map((body) => body.match(/<path /g)?.length)).toEqual([1, 1, 1, 1, 5]);
+      expect(icons.slice(0, 4).every((body) => body.includes('fill-rule="evenodd"'))).toBe(true);
+      expect(new Set(icons.slice(0, 4)).size).toBe(4);
+      expect(icons[4]).toMatch(/fill="url\(#[^"]+\)"/);
+      expect(svg).toContain('stop-color="#fea11b"');
+      expect(svg).toContain('stop-color="#ffd70f"');
+      expect(svg).not.toMatch(/<image\b|data:image/i);
+      assertInert(svg, { themeStyle });
+    }
+  );
+
+  it('prefers a checked host architecture icon when enabled', async () => {
+    const pack = {
+      prefix: 'zenuml',
+      icons: {},
+      zenumlArtwork: {
+        ec2: {
+          viewBox: [0, 0, 24, 24],
+          nodes: [{ tag: 'path', attrs: { d: 'M1 1H17V17Z', fill: '#123456' } }],
+        },
+      },
+    };
+    const { svg, themeStyle } = await renderZenumlForTest('zenuml\n@EC2 A\nA.run()', {
+      securityLevel: 'strict',
+      config: { zenuml: { hostIcons: true } },
+      iconPacks: {
+        names: () => ['zenuml'],
+        state: () => 'ready',
+        get: () => pack,
+        error: () => undefined,
+      },
+    });
+    expect(svg).toContain('d="M1 1H17V17Z" fill="#123456"');
+    expect(svg).not.toContain('zenuml-default-brand-icon');
+    assertInert(svg, { themeStyle });
   });
 
   it('uses the comment font for literal inline code', async () => {
@@ -505,6 +556,24 @@ describe('renderZenuml', () => {
     expect(res.svg).toContain('zenuml-participant-bottom');
     expect(res.svg).toContain('zenuml-seq-num-badge');
     expect(res.svg).toContain('>1.1.1<');
+  });
+
+  it.each([
+    ['default', '0.1'],
+    ['dark', '0'],
+  ] as const)('resolves sequence badge opacity for the %s theme', async (theme, opacity) => {
+    const res = await renderZenumlForTest('zenuml\nA->B: go', {
+      config: {
+        theme,
+        themeVariables: { zenumlSequenceColor: '#ffb347' },
+        zenuml: { showSequenceNumbers: true },
+      },
+    });
+    const badge = /<rect [^>]*class="zenuml-seq-num-badge"[^>]*>/.exec(res.svg)?.[0];
+    expect(badge).toContain(`fill-opacity="${opacity}"`);
+    expect(badge).toContain('fill="var(--_zsq)"');
+    expect(res.svg).toContain('--_zsq:var(--mermaid-zenumlSequenceColor,#ffb347)');
+    assertInert(res.svg, { gradient: res.gradient, themeStyle: res.themeStyle });
   });
 
   it.each([

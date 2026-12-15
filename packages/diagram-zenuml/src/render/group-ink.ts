@@ -41,7 +41,9 @@ export function groupTitleInk(paint: Rgba, frame: Rgba, fallback: Paint): Paint 
 }
 
 export const GROUP_BORDER_HALF = 0.5;
-export const NUMBER_BADGE_OPACITY = 0.1;
+export function numberBadgeOpacity(theme: Pick<Theme, 'dark'>): number {
+  return theme.dark ? 0 : 0.1;
+}
 
 interface ColorSpan {
   readonly left: number;
@@ -97,7 +99,7 @@ export function groupInk(theme: Theme, groups: readonly GroupLayout[]): GroupInk
     number[0],
     number[1],
     number[2],
-    number[3] * NUMBER_BADGE_OPACITY,
+    number[3] * numberBadgeOpacity(theme),
   ];
   return (mark, start, end, hasBadge) => {
     const ink = foreground[mark];

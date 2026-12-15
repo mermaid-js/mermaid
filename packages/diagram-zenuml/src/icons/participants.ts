@@ -1,11 +1,5 @@
 import { checkedPathData } from '@mermaid-js/core/svg/glyph';
-import {
-  pathBuilder,
-  translate,
-  type Attrs,
-  type PathData,
-  type SvgWriter,
-} from '@mermaid-js/core/svg';
+import { translate, type Attrs, type PathData, type SvgWriter } from '@mermaid-js/core/svg';
 import type { ZenumlParticipantKind } from '../model.ts';
 import type { ParticipantSymbolScene } from '../render/symbols.ts';
 import { drawCoreRobustnessIcon } from './robustness.ts';
@@ -258,30 +252,8 @@ const CORE_ACTOR_PATHS = [
   ),
 ] as const;
 
-// The arms and head keep the same checked asset geometry at either origin.
-// Preserve the two-decimal stem and legs when the icon starts between pixels.
-const CORE_ACTOR_FRACTIONAL_BODY = checkedPathData(
-  CORE_ACTOR_ARMS +
-    pathBuilder()
-      .moveTo(11.7471, 8.06641)
-      .lineTo(11.7471, 19.5806)
-      .lineTo(11.7471, 8.06641)
-      .close()
-      .moveTo(11.7471, 19.4385)
-      .lineTo(6.79789, 23.5738)
-      .lineTo(11.7471, 19.4385)
-      .close()
-      .moveTo(11.7551, 19.4385)
-      .lineTo(17.1864, 23.3055)
-      .lineTo(11.7551, 19.4385)
-      .close()
-      .done()
-);
-
-function drawCoreActorPath(w: SvgWriter, integerOrigin = false): void {
-  const [head, body] = CORE_ACTOR_PATHS;
-  w.leaf('path', { d: head });
-  w.leaf('path', { d: integerOrigin ? body : CORE_ACTOR_FRACTIONAL_BODY });
+function drawCoreActorPath(w: SvgWriter): void {
+  for (const d of CORE_ACTOR_PATHS) w.leaf('path', { d });
 }
 
 function drawStarter(s: ParticipantSymbolScene): void {
@@ -296,7 +268,7 @@ function drawStarter(s: ParticipantSymbolScene): void {
     fill: 'none',
     stroke: paint.starter,
   });
-  drawCoreActorPath(w, Number.isInteger(x) && Number.isInteger(top));
+  drawCoreActorPath(w);
   w.close();
 }
 

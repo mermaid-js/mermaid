@@ -19,3 +19,25 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+Architecture icons for Amazon Web Services
+
+Source: AWS Architecture Icons, AWS Asset Package (February 2024),
+https://aws.amazon.com/architecture/icons/
+Vector source files as used by ZenUML Core fd97abd08bfb09e160ecb3d68d7a36e53805ccfe:
+- Res_Amazon-EC2_Instance_48.svg
+- Res_AWS-Lambda_Lambda-Function_48.svg
+- Res_Amazon-Aurora_Amazon-RDS-Instance_48.svg
+- Res_Amazon-VPC_Virtual-private-cloud-VPC_48.svg
+Amazon Web Services and its marks are the property of Amazon.com, Inc. or its affiliates.
+Used for this local architecture-diagram rendering evaluation under the vendor's asset
+usage guidance. No open-source license for these vendor vectors is asserted here.
+
+Microsoft Azure Function Apps architecture icon
+
+Source: Microsoft Azure Architecture Icons, Compute/10029-icon-service-Function-Apps.svg.
+https://learn.microsoft.com/en-us/azure/architecture/icons/
+Microsoft Azure and its marks are the property of Microsoft Corporation. This local
+evaluation uses the icon in architecture diagrams. The icon uses a two-stop gradient
+approximation for evaluation. Microsoft reserves all other rights.

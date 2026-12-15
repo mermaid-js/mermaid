@@ -16,7 +16,7 @@ import { drawCoreText } from './core-text.ts';
 import { drawCoreCreation, drawCoreSelfCall } from './core-msg.ts';
 import { renderCoreSelfReturn } from './core-return.ts';
 import type { ZenumlPaints } from './paint.ts';
-import { inkPaint, labelInk, NUMBER_BADGE_OPACITY, type GroupInk } from './group-ink.ts';
+import { inkPaint, labelInk, type GroupInk } from './group-ink.ts';
 
 const MESSAGE_STROKE = 1;
 const HEAD_LENGTH = 5.15;
@@ -81,7 +81,7 @@ function drawSequenceNumber(
     class: 'zenuml-seq-num-badge',
     rx: 2,
     fill: paint.sequence,
-    'fill-opacity': NUMBER_BADGE_OPACITY,
+    'fill-opacity': paint.fragment.tab.badgeOpacity,
   });
   w.open('text', {
     class: 'zenuml-seq-num',

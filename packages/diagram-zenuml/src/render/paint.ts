@@ -14,6 +14,7 @@ import {
   type SafeValue,
   type ThemeRef,
 } from '@mermaid-js/core/svg';
+import { numberBadgeOpacity } from './group-ink.ts';
 import type { ZenumlLayout } from '../layout/index.ts';
 
 export interface ZenumlPaints {
@@ -108,7 +109,7 @@ function fragmentPaints(theme: RenderContext['theme'], sequence: Paint): ZenumlP
       text: darkTabInk ?? fragmentText,
       rule: checkColor(theme.dark ? '#000000' : '#e5e7eb') ?? theme.color('zenumlFragmentBorder'),
       fillOpacity: theme.dark ? 1 : checkStyle(['fill-opacity:0.498']).shape['fill-opacity'],
-      badgeOpacity: theme.dark ? 0 : 0.1,
+      badgeOpacity: numberBadgeOpacity(theme),
       number: darkTabInk ?? sequence,
     },
   };
