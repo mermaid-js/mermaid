@@ -6,11 +6,23 @@ description: 'How Mermaid v13 picks, measures, and renders fonts in browsers and
 
 ## The default
 
-Every built-in theme and the default `fontFamily` setting use one font stack:
+The default `fontFamily` setting and every built-in theme except the four `redux` themes use one font stack:
 
 ```css
 Arimo, Arial, "Liberation Sans", Helvetica, sans-serif
 ```
+
+The `redux`, `redux-color`, `redux-dark` and `redux-dark-color` themes draw in Recursive, as in v12, and put it in front of that stack:
+
+```css
+"Recursive Variable", Recursive, Arimo, Arial, "Liberation Sans", Helvetica, sans-serif
+```
+
+Mermaid ships no font file, so a page that picks a redux theme loads Recursive itself (for example [`@fontsource-variable/recursive`](https://www.npmjs.com/package/@fontsource-variable/recursive), or Google Fonts). Without it the stack falls through to Arimo or Arial, and the boxes fit that font.
+
+::: warning Redux themes rendered on a server
+In Node and under `deterministic: true`, text in a redux theme is measured with the Arimo table unless you pass `mermaid/fonts/recursive.json` in `fontTables` ([Under Node or `deterministic: true`](#under-node-or-deterministic-true)). Recursive is 4 to 25% wider than Arimo, so an SVG rendered on a server without that table overflows its boxes where Recursive is loaded.
+:::
 
 Font size and font weight still vary by theme (for example, the `redux` themes use weight `600`, while classic themes use `400`).
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useEventListener, useIntersectionObserver, useTimeoutFn } from '@vueuse/core';
 import { useData } from 'vitepress';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { withSiteBase } from '../theme/siteBase.js';
 import type { Side } from '../v13Demo.js';
 
@@ -182,9 +182,14 @@ const { stop: stopObserver, isSupported: hasObserver } = useIntersectionObserver
   { rootMargin: '600px' }
 );
 
-if (!hasObserver.value) {
-  active.value = true;
-}
+// Without IntersectionObserver the pane loads at once. Only in the browser: on the server
+// there is never an observer, and deciding there would put the iframe into the static HTML,
+// where it loads and reports `ready` before this component listens for it.
+onMounted(() => {
+  if (!hasObserver.value) {
+    active.value = true;
+  }
+});
 
 watch(active, (on) => on && startLoadTimer(), { immediate: true });
 

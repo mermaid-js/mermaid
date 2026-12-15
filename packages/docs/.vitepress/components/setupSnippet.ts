@@ -1,3 +1,4 @@
+import type { PackagePeers } from '../packagePeersLoader.js';
 import type { DiagramOption, Feature } from './setupOptions.js';
 
 export interface Setup {
@@ -18,18 +19,37 @@ export function withIcons(options: Setup) {
   return options.max || options.plugins.some((plugin) => plugin.id === 'icons');
 }
 
-export function installCommand(manager: string, options: Setup) {
+/** The packages and every peer they need, each once, the peers after what was asked for. */
+function withPeers(packages: readonly string[], peers: PackagePeers): string[] {
+  const all = [...packages];
+  // `all` grows while it is read, so the peers of a peer are added too.
+  for (const pkg of all) {
+    for (const peer of peers[pkg] ?? []) {
+      if (!all.includes(peer)) all.push(peer);
+    }
+  }
+  return all;
+}
+
+/**
+ * The install command. `peers` are the packages' required peers: Yarn does not install them by
+ * itself and, with Plug'n'Play, refuses to resolve a peer the project does not list. npm, pnpm
+ * and bun install them.
+ */
+export function installCommand(manager: string, options: Setup, peers: PackagePeers = {}) {
   const packages = [packageName(options), ...options.diagrams.map((d) => d.pkg)];
   if (!options.max) packages.push(...options.plugins.map((p) => p.pkg));
-  if (withIcons(options)) packages.push('@iconify-json/fa6-solid');
-  return [manager, manager === 'npm' ? 'install' : 'add', ...packages].join(' ');
+  const needed = manager === 'yarn' ? withPeers(packages, peers) : packages;
+  if (withIcons(options)) needed.push('@iconify-json/fa6-solid');
+  return [manager, manager === 'npm' ? 'install' : 'add', ...needed].join(' ');
 }
 
 export function configuration({ max, plugins, layout, node, diagrams }: Setup) {
   const has = (id: string) => plugins.some((p) => p.id === id);
   return {
     ...(!node && !diagrams.length && { startOnLoad: false }),
-    ...(has('hand-drawn') && { look: 'handDrawn' as const }),
+    // `look: 'handDrawn'` is v12's spelling, kept as an alias (D153).
+    ...(has('hand-drawn') && { handDrawn: true }),
     // HTML labels default to on when registered explicitly, but off in Max.
     ...(max && has('html-labels') && { htmlLabels: true }),
     ...(layout && { layout }),

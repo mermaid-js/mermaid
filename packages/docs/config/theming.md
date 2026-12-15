@@ -89,7 +89,7 @@ See `themeVariables` in **[Configuration Reference](./schema-docs/config.md)** f
 
 ## Fonts & Server Text Measurement {#fonts}
 
-All built-in themes use one metric-compatible default font stack (`Arimo, Arial, "Liberation Sans", Helvetica, sans-serif`) so server renders match macOS, Windows, and Linux desktops without shipping font files.
+Every built-in theme except the four `redux` themes uses one metric-compatible default font stack (`Arimo, Arial, "Liberation Sans", Helvetica, sans-serif`) so server renders match macOS, Windows, and Linux desktops without shipping font files. The `redux`, `redux-color`, `redux-dark` and `redux-dark-color` themes put Recursive first (`"Recursive Variable", Recursive, Arimo, Arial, "Liberation Sans", Helvetica, sans-serif`); the page loads that font. A redux theme rendered on a server without the `mermaid/fonts/recursive.json` table is measured as Arimo, and Recursive is 4 to 25% wider, so its text overflows where Recursive is loaded.
 
 - **Browsers:** Custom `fontFamily` is measured directly via the browser canvas (`mermaid.mount()` automatically re-measures when `document.fonts.ready` resolves).
 - **Node.js / `deterministic: true`:** Core ships metric tables for the default sans stack and `Courier New`. For `Trebuchet MS`, `Verdana`, or `Recursive Variable`, pass the opt-in tables under `mermaid/fonts/*.json`:

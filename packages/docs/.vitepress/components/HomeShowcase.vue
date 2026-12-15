@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { useClipboard } from '@vueuse/core';
 import { useData } from 'vitepress';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import IconMdiCheck from '~icons/mdi/check';
 import IconMdiContentCopy from '~icons/mdi/content-copy';
 import { BRAND_LOGOS } from '../brandLogos.js';
-import { highlightMermaidLive } from '../liveCodeHighlight.js';
+import { enableFoldKeys } from '../theme/foldKeyboard.js';
 import { withSiteBase } from '../theme/siteBase.js';
 import { usePlayground } from '../playground.js';
+import siteData from '../../public/v13-demo/site-data.json' with { type: 'json' };
 import DiagramGallery from './DiagramGallery.vue';
+import { coreSizeLabel, detectedType, firstError, supportsAscii } from './homePlayground.js';
+import { latestOnly } from './latestOnly.js';
 import MermaidCodeEditor from './MermaidCodeEditor.vue';
 
 const { isDark, frontmatter } = useData();
@@ -151,8 +154,16 @@ const playgroundAscii = ref('');
 const playgroundError = ref<string | null>(null);
 const liveDiag = ref<{ line: number; col: number; message: string } | null>(null);
 
+// Whether the text in the editor has text output. It starts from the preset and is then asked
+// of the edited text, which may be of another diagram type.
+const asciiAvailable = ref(SAMPLES[0]!.supportsAscii);
+
+// What the CDN entry loads before any diagram type, from the measured size table.
+const coreSize = coreSizeLabel(siteData.size.v13);
+
 function selectSample(sample: PlaygroundSample) {
   select(sample);
+  asciiAvailable.value = sample.supportsAscii;
   if (!sample.supportsAscii) outputFormat.value = 'svg';
 }
 
@@ -193,9 +204,11 @@ jobs:
     steps: [typecheck, test, build]`,
 };
 
-const foldHighlightedDark = computed(() =>
-  highlightMermaidLive(foldLiveSource.value || FOLD_SOURCES[foldFormat.value], 'dark')
-);
+// The highlighter (Shiki and its grammars) loads after mount, so it is not part of the chunk
+// every visit to the homepage waits for. Until then the source shows as plain text.
+const highlightLive = shallowRef<typeof import('../liveCodeHighlight.js').highlightMermaidLive>();
+const foldSource = computed(() => foldLiveSource.value || FOLD_SOURCES[foldFormat.value]);
+const foldHighlightedDark = computed(() => highlightLive.value?.(foldSource.value, 'dark'));
 
 // 4B. Diagrams Inside Diagrams
 const nestedSvgRaw = ref('');
@@ -347,6 +360,15 @@ let updateFoldMount: ((code: string) => Promise<void>) | undefined;
 let renderNestedCard: (() => Promise<void>) | undefined;
 
 onMounted(async () => {
+  void import('../liveCodeHighlight.js').then(
+    ({ highlightMermaidLive }) => {
+      highlightLive.value = highlightMermaidLive;
+    },
+    () => {
+      // The source stays readable as plain text.
+    }
+  );
+
   const [{ createMermaid }, { interactions }, { createLanguageService, LineIndex }] =
     await Promise.all([
       import('mermaid'),
@@ -365,15 +387,12 @@ onMounted(async () => {
   pgMermaid.initialize({ startOnLoad: false });
   await pgMermaid.registerPlugins([interactions]);
 
-  runPlayground = async () => {
-    const seq = ++renderSeq;
-    const text = playgroundSource.value;
-
-    // 1. Live synchronous language-service diagnostics
+  // Only errors are reported in the footer: a note or a warning does not make a diagram
+  // that renders an invalid one.
+  const diagnose = (text: string) => {
     try {
       const snap = langService.update('file:///playground.mmd', text);
-      const diags = snap.diagnostics();
-      const firstErr = diags.find((d) => d.severity === 'error') ?? diags[0];
+      const firstErr = firstError(snap.diagnostics());
       if (firstErr) {
         const pos = new LineIndex(text).position(firstErr.range.start);
         liveDiag.value = {
@@ -387,12 +406,43 @@ onMounted(async () => {
     } catch {
       liveDiag.value = null;
     }
+  };
+
+  // The visitor can type any diagram type, not only the presets'. Its language support loads
+  // the first time the type shows up, and the text is then checked again.
+  const preloadedTypes = new Set<string>();
+  const preloadLanguage = async (type: string, seq: number) => {
+    if (preloadedTypes.has(type)) return;
+    preloadedTypes.add(type);
+    try {
+      await langService.preload({ types: [type] });
+    } catch {
+      preloadedTypes.delete(type);
+      return;
+    }
+    if (seq === renderSeq) diagnose(playgroundSource.value);
+  };
+
+  runPlayground = async () => {
+    const seq = ++renderSeq;
+    const text = playgroundSource.value;
+
+    // 1. Live synchronous language-service diagnostics
+    diagnose(text);
 
     // 2. Render SVG or ASCII & time with performance.now()
     try {
       // Warm diagram chunk once if not yet loaded so timer reflects render speed
       await pgMermaid.parse(text);
       if (seq !== renderSeq) return;
+      const type = detectedType(pgMermaid, text);
+      if (type !== undefined) void preloadLanguage(type, seq);
+      asciiAvailable.value = supportsAscii(pgMermaid, text) ?? asciiAvailable.value;
+      if (!asciiAvailable.value && outputFormat.value === 'ascii') {
+        // The format watcher starts the SVG render.
+        outputFormat.value = 'svg';
+        return;
+      }
       const t0 = performance.now();
       if (outputFormat.value === 'ascii') {
         const res = await pgMermaid.render(`pg-txt-${seq}`, text, {
@@ -443,19 +493,24 @@ onMounted(async () => {
       source: text,
       rerender: (nextText: string) => drawFold(nextText),
     });
+    // The fold toggles are bound to clicks only: make them reachable from the keyboard.
+    enableFoldKeys(foldContainerEl.value);
   };
   await drawFold(FOLD_SOURCES[foldFormat.value]);
   updateFoldMount = (code: string) => drawFold(code);
 
   // 4B: Diagrams Inside Diagrams
   const nestedMermaid = createMermaid();
+  const nestedRuns = latestOnly();
   renderNestedCard = async () => {
+    // Switching the colour scheme twice starts two renders: only the newest one is shown.
+    const isCurrent = nestedRuns.begin();
     nestedMermaid.initialize({
       startOnLoad: false,
       theme: isDark.value ? 'redux-dark-color' : 'redux-color',
     });
     const res = await nestedMermaid.render('home-nested', NESTED_SHOWCASE);
-    nestedSvgRaw.value = res.svg;
+    if (isCurrent()) nestedSvgRaw.value = res.svg;
   };
   await renderNestedCard();
 
@@ -469,13 +524,16 @@ onMounted(async () => {
   // Section 5: Terminal CLI ASCII Renderer
   const cliMermaid = createMermaid();
   cliMermaid.initialize({ startOnLoad: false, deterministic: true });
+  const terminalRuns = latestOnly();
   runTerminal = async () => {
+    // A slow render of the tab the visitor left must not replace the output of the new tab.
+    const isCurrent = terminalRuns.begin();
     const tab = activeCliTab.value;
     const res = await cliMermaid.render(`home-cli-${tab.id}`, tab.source, {
       format: 'ascii',
       ascii: { charset: tab.charset, maxWidth: 72 },
     });
-    cliOutput.value = res.text;
+    if (isCurrent()) cliOutput.value = res.text;
   };
   await runTerminal();
 });
@@ -595,13 +653,13 @@ watch(isDark, () => {
             class="hs-e2-pill"
             :class="{ active: outputFormat === 'ascii' }"
             :aria-pressed="outputFormat === 'ascii'"
-            :disabled="!activeSample.supportsAscii"
+            :disabled="!asciiAvailable"
             :title="
-              activeSample.supportsAscii
+              asciiAvailable
                 ? 'Render as Unicode / ASCII text'
-                : 'Architecture renders as SVG'
+                : 'This diagram type renders as SVG only'
             "
-            @click="activeSample.supportsAscii && (outputFormat = 'ascii')"
+            @click="asciiAvailable && (outputFormat = 'ascii')"
           >
             ASCII
           </button>
@@ -720,8 +778,8 @@ watch(isDark, () => {
         </a>
 
         <a :href="withSiteBase('/config/packages')" class="hs-s2-col">
-          <div class="hs-s2-figure">~1 KB</div>
-          <div class="hs-s2-title">CDN entry loader</div>
+          <div class="hs-s2-figure">{{ coreSize }}</div>
+          <div class="hs-s2-title">Gzipped core</div>
           <p class="hs-s2-desc">Load diagram types as you need them.</p>
         </a>
 
@@ -821,7 +879,7 @@ watch(isDark, () => {
           </div>
 
           <div class="hs-fold-split">
-            <pre class="hs-fold-code hs-fold-code-dark"><code v-html="foldHighlightedDark" /></pre>
+            <pre class="hs-fold-code hs-fold-code-dark"><code v-if="foldHighlightedDark" v-html="foldHighlightedDark" /><code v-else>{{ foldSource }}</code></pre>
             <div
               ref="foldContainerEl"
               class="hs-bento-canvas hs-fold-canvas mermaid-diagram"

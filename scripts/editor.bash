@@ -112,17 +112,22 @@ pnpm run build
 
 # Build the v13 VitePress docs under the /docs/ subpath of the same Netlify deploy
 cd ..
-node -e '
-  const fs = require("node:fs");
-  const pkgPath = "packages/docs/package.json";
-  const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
-  if (pkg.dependencies?.mermaid === "workspace:^") {
-    pkg.dependencies.mermaid = "link:../mermaid";
-    fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
-  }
-'
-pnpm -C packages/docs install --no-frozen-lockfile --config.confirmModulesPurge=false
+# packages/docs is its own pnpm workspace with its own lockfile. It links ../mermaid, so the
+# install changes no tracked file.
+pnpm -C packages/docs install --frozen-lockfile --config.confirmModulesPurge=false
 DOCS_ORIGIN="${DEPLOY_PRIME_URL:-https://mermaid.js.org}"
-DOCS_SITE_URL="${DOCS_ORIGIN%/}/docs/" DOCS_HOSTNAME="mermaid.js.org" pnpm -C packages/docs run build
+# Only the production deploy reports to the production Plausible site. A preview reports
+# under its own host, which Plausible does not know and drops.
+if [ "${CONTEXT:-}" != "production" ]; then
+  DOCS_PREVIEW_HOST="${DOCS_ORIGIN#*://}"
+  export DOCS_PLAUSIBLE_DOMAIN="${DOCS_PREVIEW_HOST%%/*}"
+fi
+# The contributors list comes from the GitHub API without a token. A rate limit there must not
+# fail the live editor's deploy: the build then lists the team only.
+DOCS_CONTRIBUTORS_OPTIONAL=1 \
+  DOCS_SITE_URL="${DOCS_ORIGIN%/}/docs/" DOCS_HOSTNAME="mermaid.js.org" pnpm -C packages/docs run build
 rm -rf mermaid-live-editor/docs/docs
 cp -R packages/docs/.vitepress/dist mermaid-live-editor/docs/docs
+# The docs build writes 301 rules for its moved pages. Netlify reads `_redirects` only at the
+# root of the published folder, and before the redirects in netlify.toml.
+cat packages/docs/.vitepress/dist/_redirects >> mermaid-live-editor/docs/_redirects

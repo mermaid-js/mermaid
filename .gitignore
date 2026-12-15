@@ -46,6 +46,10 @@ stats/
 
 **/user-avatars/*
 **/contributor-names.json
+# Written by the docs site's dev server and build (unplugin-vue-components, Vite)
+packages/docs/.vitepress/components.d.ts
+packages/docs/.vitepress/cache/
+packages/docs/.vitepress/dist/
 .pnpm-store
 .nyc_output
 

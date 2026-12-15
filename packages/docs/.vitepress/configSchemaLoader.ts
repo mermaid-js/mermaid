@@ -14,6 +14,15 @@ import {
   type SchemaNode as BaseSchemaNode,
   type Status as ConfigStatus,
 } from '../../../tools/gen-config/src/schema.ts';
+import { INTEGRATOR_ONLY_KEYS } from '../../core/src/config/secure.ts';
+import { DEFAULT_LIMITS, type LimitName } from '../../core/src/limits/index.ts';
+import { DARK_RULES, LIGHT_RULES } from '../../core/src/theme/spec.ts';
+import {
+  BASE_VARIABLES,
+  THEME_VARIABLES,
+  TOKEN_VARIABLES,
+  type ThemeVarKind,
+} from '../../core/src/theme/vocabulary.ts';
 
 export type { ConfigStatus };
 
@@ -27,6 +36,8 @@ export interface ConfigItem {
   enumValues?: string[];
   defaultValue?: string;
   sampleValue: string;
+  /** An import the JS sample needs, where the sample names a binding. */
+  sampleImport?: string;
   active: boolean;
   status: ConfigStatus;
   summary: string;
@@ -71,22 +82,9 @@ const getAnnotation = (node?: SchemaNode): Annotation | undefined =>
 const getOneOf = (node: SchemaNode): SchemaNode[] | undefined =>
   Array.isArray(node.oneOf) ? (node.oneOf as SchemaNode[]) : undefined;
 
-const INTEGRATOR_ONLY = new Set([
-  'secure',
-  'securityLevel',
-  'startOnLoad',
-  'maxTextSize',
-  'maxEdges',
-  'suppressErrorRendering',
-  'limits',
-  'measurer',
-  'deterministic',
-  'idPrefix',
-  'output',
-  'linkSchemes',
-  'cdnBase',
-  'fontTables',
-]);
+// Core's own list, so a key core locks is never offered as YAML that core then ignores.
+// `fontTables` is a render option, not a schema key, and is integrator-only too.
+const INTEGRATOR_ONLY = new Set([...INTEGRATOR_ONLY_KEYS, 'fontTables']);
 
 const SHARED_DIAGRAM_KEYS = new Set([
   'useMaxWidth',
@@ -161,7 +159,7 @@ const POPULAR_DIAGRAMS = [
   'agentflow',
 ];
 
-const GLOBAL_PRIORITY = [
+export const GLOBAL_PRIORITY = [
   'theme',
   'layout',
   'curve',
@@ -183,6 +181,7 @@ const GLOBAL_PRIORITY = [
   'limits.maxNodes',
   'limits.maxDepth',
   'limits.maxOutputLength',
+  'limits.maxLayoutWork',
   'ascii.charset',
   'ascii.maxWidth',
   'ascii.padding',
@@ -264,12 +263,50 @@ export function cleanDescription(raw: string, path: string): { summary: string; 
   };
 }
 
-function sampleFor(type: string, def: unknown, enumValues?: string[]): string {
+const SAMPLE_COLOUR = '"#4f46e5"';
+
+/** A value of each kind that the theme accepts (`packages/core/src/theme/vocabulary.ts`). */
+const THEME_SAMPLES: Readonly<Record<ThemeVarKind, string>> = {
+  color: SAMPLE_COLOUR,
+  length: '16',
+  font: '"Verdana, sans-serif"',
+  weight: '600',
+  filter: '"none"',
+  padding: '16',
+  flag: 'true',
+  opacity: '0.5',
+  palette: '["#4f46e5", "#0ea5e9"]',
+};
+
+/**
+ * Samples the general rules get wrong: the value has to mean something to the diagram, or the
+ * copied snippet only produces a warning.
+ */
+const SAMPLE_OVERRIDES: Readonly<Record<string, string>> = {
+  // A map of node ids to colours.
+  'sankey.nodeColors': '{ "a": "#4f46e5" }',
+};
+
+/** A sample for a theme variable the schema describes: the schema says `string` for a colour. */
+function themeSample(name: string, type: string): string | undefined {
+  const kind = THEME_VARIABLES[name]?.kind;
+  if (kind !== undefined) return THEME_SAMPLES[kind];
+  return type === 'string' ? SAMPLE_COLOUR : undefined;
+}
+
+function sampleFor(path: string, type: string, def: unknown, enumValues?: string[]): string {
   if (def !== undefined && def !== null) return JSON.stringify(def);
+  const override = SAMPLE_OVERRIDES[path];
+  if (override !== undefined) return override;
   if (enumValues && enumValues.length > 0) return enumValues[0]!;
+  if (path.startsWith('themeVariables.')) {
+    const sample = themeSample(path.slice('themeVariables.'.length), type);
+    if (sample !== undefined) return sample;
+  }
   if (type.includes('boolean')) return 'true';
   if (type.includes('number') || type.includes('integer')) return '16';
   if (type.includes('array')) return '[]';
+  if (type === 'object') return '{}';
   return '"value"';
 }
 
@@ -285,15 +322,92 @@ function findPackagesDir(): string {
   return found;
 }
 
-const withRenderedHtml = (
-  items: Omit<ConfigItem, 'summaryHtml' | 'detailsHtml' | 'replacementHtml'>[]
-): ConfigItem[] =>
+const withRenderedHtml = (items: PlainItem[]): ConfigItem[] =>
   items.map((item) => ({
     ...item,
     summaryHtml: renderInline(item.summary),
     ...(item.details ? { detailsHtml: renderInline(item.details) } : {}),
     ...(item.replacement ? { replacementHtml: renderInline(item.replacement) } : {}),
   }));
+
+/** What each render limit bounds. A limit core adds has to be described here to compile. */
+const LIMIT_SUMMARIES: Readonly<Record<LimitName, string>> = {
+  maxSourceLength: 'Maximum input diagram length in UTF-16 characters (supersedes maxTextSize).',
+  maxEdges: 'Maximum rendered edges per diagram before rejecting with MermaidError { code: "LIMIT" }.',
+  maxNodes: 'Maximum vertices/nodes per diagram.',
+  maxDepth: 'Maximum container / subgraph nesting depth.',
+  maxOutputLength: 'Maximum serialized SVG character length.',
+  maxLayoutWork:
+    'Maximum steps a layout may take where the other limits do not bound its work, such as the calendar days a Gantt schedule walks.',
+};
+
+type PlainItem = Omit<ConfigItem, 'summaryHtml' | 'detailsHtml' | 'replacementHtml'>;
+
+/** One card per limit, with the default core uses (`packages/core/src/limits/index.ts`). */
+const limitItems = (): PlainItem[] =>
+  (Object.keys(DEFAULT_LIMITS) as LimitName[]).map((name) => ({
+    path: `limits.${name}`,
+    scope: 'global',
+    type: 'number',
+    defaultValue: String(DEFAULT_LIMITS[name]),
+    sampleValue: String(DEFAULT_LIMITS[name]),
+    active: true,
+    status: 'honoured',
+    summary: LIMIT_SUMMARIES[name],
+    description: LIMIT_SUMMARIES[name],
+    integratorOnly: true,
+  }));
+
+const THEME_TYPES: Readonly<Record<ThemeVarKind, string>> = {
+  color: 'string',
+  length: 'number | string',
+  font: 'string',
+  weight: 'number | string',
+  filter: 'string',
+  padding: 'number | string',
+  flag: 'boolean',
+  opacity: 'number | string',
+  palette: 'string[] | string',
+};
+
+/** How a theme variable gets its value when the author does not set it. */
+function themeSummary(name: string): string {
+  if ((BASE_VARIABLES as readonly string[]).includes(name)) {
+    return 'Base variable: every theme sets it, and the other colours are derived from the base variables.';
+  }
+  if ((TOKEN_VARIABLES as readonly string[]).includes(name)) {
+    return 'Shape token: every theme sets it.';
+  }
+  const light = LIGHT_RULES[name];
+  const dark = DARK_RULES[name];
+  if (light === undefined && dark === undefined) return 'Set by the theme.';
+  if (light === dark || dark === undefined) return `Derived as \`${light}\` unless set.`;
+  if (light === undefined) return `Derived as \`${dark}\` in dark themes unless set.`;
+  return `Derived as \`${light}\` in light themes and \`${dark}\` in dark themes unless set.`;
+}
+
+/**
+ * Core's shared theme variables (`packages/core/src/theme/vocabulary.ts`), which the schema
+ * leaves open (`themeVariables` is `any`). Each is also the CSS variable `--mermaid-<name>`.
+ */
+const themeVariableItems = (described: ReadonlySet<string>): PlainItem[] =>
+  Object.entries(THEME_VARIABLES)
+    .filter(([name]) => !described.has(`themeVariables.${name}`))
+    .map(([name, { kind, usedBy }]) => {
+      const readers = usedBy.length > 0 ? ` Read by ${usedBy.join(', ')}.` : '';
+      const summary = `${themeSummary(name)}${readers}`;
+      return {
+        path: `themeVariables.${name}`,
+        scope: 'themeVariables',
+        type: THEME_TYPES[kind],
+        sampleValue: THEME_SAMPLES[kind],
+        active: true,
+        status: 'honoured',
+        summary,
+        description: summary,
+        integratorOnly: false,
+      };
+    });
 
 const RUNTIME_INTEGRATOR_ITEMS: ConfigItem[] = withRenderedHtml([
   {
@@ -341,6 +455,7 @@ const RUNTIME_INTEGRATOR_ITEMS: ConfigItem[] = withRenderedHtml([
     scope: 'global',
     type: 'FontTable[]',
     sampleValue: '[recursive]',
+    sampleImport: "import recursive from 'mermaid/fonts/recursive.json' with { type: 'json' };",
     active: true,
     status: 'honoured',
     summary:
@@ -349,68 +464,24 @@ const RUNTIME_INTEGRATOR_ITEMS: ConfigItem[] = withRenderedHtml([
       'Custom font width metric tables (from mermaid/fonts/*.json or npx mermaid font-table) used in Node.js and deterministic renders.',
     integratorOnly: true,
   },
-  {
-    path: 'limits.maxSourceLength',
-    scope: 'global',
-    type: 'number',
-    defaultValue: '50000',
-    sampleValue: '50000',
-    active: true,
-    status: 'honoured',
-    summary: 'Maximum input diagram length in UTF-16 characters (supersedes maxTextSize).',
-    description: 'Maximum input diagram length in UTF-16 characters (supersedes maxTextSize).',
-    integratorOnly: true,
-  },
-  {
-    path: 'limits.maxEdges',
-    scope: 'global',
-    type: 'number',
-    defaultValue: '5000',
-    sampleValue: '5000',
-    active: true,
-    status: 'honoured',
-    summary: 'Maximum rendered edges per diagram before rejecting with MermaidError { code: "LIMIT" }.',
-    description:
-      'Maximum rendered edges per diagram before rejecting with MermaidError { code: "LIMIT" }.',
-    integratorOnly: true,
-  },
-  {
-    path: 'limits.maxNodes',
-    scope: 'global',
-    type: 'number',
-    defaultValue: '10000',
-    sampleValue: '10000',
-    active: true,
-    status: 'honoured',
-    summary: 'Maximum vertices/nodes per diagram.',
-    description: 'Maximum vertices/nodes per diagram.',
-    integratorOnly: true,
-  },
-  {
-    path: 'limits.maxDepth',
-    scope: 'global',
-    type: 'number',
-    defaultValue: '100',
-    sampleValue: '100',
-    active: true,
-    status: 'honoured',
-    summary: 'Maximum container / subgraph nesting depth.',
-    description: 'Maximum container / subgraph nesting depth.',
-    integratorOnly: true,
-  },
-  {
-    path: 'limits.maxOutputLength',
-    scope: 'global',
-    type: 'number',
-    defaultValue: '4000000',
-    sampleValue: '4000000',
-    active: true,
-    status: 'honoured',
-    summary: 'Maximum serialized SVG character length.',
-    description: 'Maximum serialized SVG character length.',
-    integratorOnly: true,
-  },
+  ...limitItems(),
 ]);
+
+/**
+ * Puts the `GLOBAL_PRIORITY` keys first among the global items, in that order. Every other item
+ * keeps its place: a comparator that only ranks some pairs is not an ordering, and `sort` then
+ * leaves keys wherever its algorithm happens to put them.
+ */
+function prioritiseGlobal(items: ConfigItem[]): ConfigItem[] {
+  const rank = (item: ConfigItem): number => {
+    const index = GLOBAL_PRIORITY.indexOf(item.path);
+    return index === -1 ? GLOBAL_PRIORITY.length : index;
+  };
+  // `sort` is stable, so the keys without a priority keep their order.
+  const globals = items.filter((item) => item.scope === 'global').sort((a, b) => rank(a) - rank(b));
+  let next = 0;
+  return items.map((item) => (item.scope === 'global' ? globals[next++]! : item));
+}
 
 export function loadConfigReferenceData(): ConfigReferenceData {
   const packagesDir = findPackagesDir();
@@ -475,7 +546,7 @@ export function loadConfigReferenceData(): ConfigReferenceData {
           type,
           ...(enumValues ? { enumValues } : {}),
           ...(target.default !== undefined ? { defaultValue: JSON.stringify(target.default) } : {}),
-          sampleValue: sampleFor(type, target.default, choices ?? enumValues),
+          sampleValue: sampleFor(path, type, target.default, choices ?? enumValues),
           active,
           status: ann.status,
           summary,
@@ -542,21 +613,14 @@ export function loadConfigReferenceData(): ConfigReferenceData {
   }
 
   // Filter out pure object container headers that have leaf children, plus unported 'pending' placeholders
-  const items: ConfigItem[] = [
-    ...rawItems
-      .filter((item) => !item.hasChildren && item.status !== 'pending')
-      .map(({ hasChildren: _hc, ...rest }) => rest),
+  const described = rawItems
+    .filter((item) => !item.hasChildren && item.status !== 'pending')
+    .map(({ hasChildren: _hc, ...rest }) => rest);
+  const items = prioritiseGlobal([
+    ...withRenderedHtml(themeVariableItems(new Set(described.map((item) => item.path)))),
+    ...described,
     ...RUNTIME_INTEGRATOR_ITEMS,
-  ].sort((a, b) => {
-    if (a.scope === 'global' && b.scope === 'global') {
-      const ia = GLOBAL_PRIORITY.indexOf(a.path);
-      const ib = GLOBAL_PRIORITY.indexOf(b.path);
-      if (ia !== -1 && ib !== -1) return ia - ib;
-      if (ia !== -1) return -1;
-      if (ib !== -1) return 1;
-    }
-    return 0;
-  });
+  ]);
 
   // Build scope metadata with counts
   const counts = new Map<string, { active: number; deprecated: number }>();

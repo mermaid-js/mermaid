@@ -60,6 +60,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import MermaidCodeEditor, { preloadCodeMirror } from '../components/MermaidCodeEditor.vue';
 import { render } from './mermaid';
 import { buildExampleConfig } from './exampleConfig';
+import { enableFoldKeys, focusedFold, focusFold } from './foldKeyboard';
 import { highlightMermaidHtml, highlightMermaidSync } from './mermaidHighlight';
 import '@fontsource/open-sans/400.css';
 import '@fontsource/open-sans/400-italic.css';
@@ -153,8 +154,23 @@ const { stop: stopObserver } = useIntersectionObserver(
   { rootMargin: '1000px 0px' }
 );
 
-watch(code, (_, __, onCleanup) => {
+// The text a fold toggle wrote and is drawing itself: the watcher below must not draw it
+// a second time.
+let foldSource;
+
+watch(code, (next, __, onCleanup) => {
   copyFailed.value = false;
+  if (!editorReady.value) {
+    // The static code block is still shown (a fold changed the text): keep it in step.
+    void highlightMermaidHtml(next).then((html) => {
+      if (code.value === next) highlightedHtml.value = html;
+    });
+  }
+  if (next === foldSource) {
+    foldSource = undefined;
+    return;
+  }
+  foldSource = undefined;
   const frame = requestAnimationFrame(() => void renderChart());
   onCleanup(() => cancelAnimationFrame(frame));
 });
@@ -208,7 +224,22 @@ const renderChart = async () => {
   svg.value = `${result.svg} <span style="display: none">${salt}</span>`;
   await nextTick();
   if (diagram.value) {
-    result.bindFunctions?.(diagram.value);
+    // The mount context is what lets the fold toggle of a JSON or YAML diagram work: it
+    // writes the fold into the text and asks for a new drawing (#9309).
+    result.bindFunctions?.(diagram.value, { source, rerender: redrawFolded });
+    enableFoldKeys(diagram.value);
+  }
+};
+
+const redrawFolded = async (text) => {
+  const focused = diagram.value
+    ? focusedFold(diagram.value, document.activeElement)
+    : undefined;
+  foldSource = text;
+  code.value = text;
+  await renderChart();
+  if (focused !== undefined && diagram.value) {
+    focusFold(diagram.value, focused);
   }
 };
 </script>
@@ -216,6 +247,11 @@ const renderChart = async () => {
 <style>
 .mermaid-diagram.pending {
   min-height: 150px;
+}
+
+.mermaid-diagram [role='button']:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
 }
 
 .editable-code:focus {

@@ -2,6 +2,7 @@ import type {
   PlausibleConfig,
   PlausibleEventOptions,
 } from '@plausible-analytics/tracker';
+import { withoutLinkPayload } from '../plausibleSettings.js';
 import type { PlausibleSettings } from '../plausibleSettings.js';
 
 interface PlausibleTracker {
@@ -19,6 +20,8 @@ const plausibleConfig = {
   bindToWindow: true,
   autoCapturePageviews: true,
   outboundLinks: true,
+  // Outbound link clicks are counted by destination, without what the link carries.
+  transformRequest: withoutLinkPayload,
   // A local dev session is not a visit to the site.
   captureOnLocalhost: false,
 } satisfies PlausibleConfig;

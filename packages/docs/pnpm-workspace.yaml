@@ -1,3 +1,4 @@
+minimumReleaseAge: 4320 # 4320 minutes = 3 days, as in the root workspace
 allowBuilds:
   esbuild: true
   vue-demi: false

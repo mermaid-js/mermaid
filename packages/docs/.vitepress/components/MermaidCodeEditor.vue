@@ -1,5 +1,7 @@
 <script lang="ts">
-let cmBundlePromise: Promise<{
+import { lazyOnce } from '../theme/lazyOnce.js';
+
+interface CodeMirrorBundle {
   Compartment: typeof import('@codemirror/state').Compartment;
   EditorState: typeof import('@codemirror/state').EditorState;
   RangeSetBuilder: typeof import('@codemirror/state').RangeSetBuilder;
@@ -18,41 +20,40 @@ let cmBundlePromise: Promise<{
   tags: typeof import('@lezer/highlight').tags;
   mermaid: typeof import('@mermaid-js/language-service-codemirror').mermaid;
   service: Awaited<ReturnType<typeof import('../theme/mermaidHighlight.js').getLanguageService>>;
-}> | null = null;
-
-export function preloadCodeMirror() {
-  if (!cmBundlePromise) {
-    cmBundlePromise = Promise.all([
-      import('@codemirror/state'),
-      import('@codemirror/view'),
-      import('@codemirror/commands'),
-      import('@codemirror/language'),
-      import('@lezer/highlight'),
-      import('@mermaid-js/language-service-codemirror'),
-      import('../theme/mermaidHighlight.js').then((m) => m.getLanguageService()),
-    ]).then(([stateMod, viewMod, cmdMod, langMod, lezerMod, mmdMod, service]) => ({
-      Compartment: stateMod.Compartment,
-      EditorState: stateMod.EditorState,
-      RangeSetBuilder: stateMod.RangeSetBuilder,
-      CMView: viewMod.EditorView,
-      Decoration: viewMod.Decoration,
-      keymap: viewMod.keymap,
-      cmLineNumbers: viewMod.lineNumbers,
-      highlightActiveLine: viewMod.highlightActiveLine,
-      defaultKeymap: cmdMod.defaultKeymap,
-      history: cmdMod.history,
-      historyKeymap: cmdMod.historyKeymap,
-      insertNewlineKeepIndent: cmdMod.insertNewlineKeepIndent,
-      indentWithTab: cmdMod.indentWithTab,
-      HighlightStyle: langMod.HighlightStyle,
-      syntaxHighlighting: langMod.syntaxHighlighting,
-      tags: lezerMod.tags,
-      mermaid: mmdMod.mermaid,
-      service,
-    }));
-  }
-  return cmBundlePromise;
 }
+
+// One load for every editor on the page. A failed load is tried again by the next editor
+// that mounts or is hovered, instead of leaving all of them dead until a reload (#9309).
+export const preloadCodeMirror: () => Promise<CodeMirrorBundle> = lazyOnce(() =>
+  Promise.all([
+    import('@codemirror/state'),
+    import('@codemirror/view'),
+    import('@codemirror/commands'),
+    import('@codemirror/language'),
+    import('@lezer/highlight'),
+    import('@mermaid-js/language-service-codemirror'),
+    import('../theme/mermaidHighlight.js').then((m) => m.getLanguageService()),
+  ]).then(([stateMod, viewMod, cmdMod, langMod, lezerMod, mmdMod, service]) => ({
+    Compartment: stateMod.Compartment,
+    EditorState: stateMod.EditorState,
+    RangeSetBuilder: stateMod.RangeSetBuilder,
+    CMView: viewMod.EditorView,
+    Decoration: viewMod.Decoration,
+    keymap: viewMod.keymap,
+    cmLineNumbers: viewMod.lineNumbers,
+    highlightActiveLine: viewMod.highlightActiveLine,
+    defaultKeymap: cmdMod.defaultKeymap,
+    history: cmdMod.history,
+    historyKeymap: cmdMod.historyKeymap,
+    insertNewlineKeepIndent: cmdMod.insertNewlineKeepIndent,
+    indentWithTab: cmdMod.indentWithTab,
+    HighlightStyle: langMod.HighlightStyle,
+    syntaxHighlighting: langMod.syntaxHighlighting,
+    tags: lezerMod.tags,
+    mermaid: mmdMod.mermaid,
+    service,
+  }))
+);
 </script>
 
 <script setup lang="ts">
@@ -69,6 +70,8 @@ const props = withDefaults(
     lineNumbers?: boolean;
     highlightLine?: number;
     initialClickCoords?: { x: number; y: number } | null;
+    /** The accessible name of the editable text, for screen readers. */
+    label?: string;
   }>(),
   {
     id: undefined,
@@ -77,6 +80,7 @@ const props = withDefaults(
     lineNumbers: false,
     highlightLine: undefined,
     initialClickCoords: null,
+    label: 'Mermaid diagram source',
   }
 );
 
@@ -90,6 +94,9 @@ let view: EditorView | null = null;
 let highlightCompartment: Compartment | null = null;
 let buildHighlightExt: ((lineNo?: number) => Extension) | null = null;
 let updatingFromProp = false;
+// Set on unmount. The editor is built after two awaits, and a view made after the
+// component is gone would never be destroyed.
+let disposed = false;
 
 onMounted(async () => {
   if (!host.value) return;
@@ -115,9 +122,10 @@ onMounted(async () => {
     service,
   } = await preloadCodeMirror();
 
-  if (!host.value) return;
+  if (disposed || !host.value) return;
 
   const mermaidExt = await mermaid({ service });
+  if (disposed || !host.value) return;
   highlightCompartment = new CMCompartment();
   const errorLineDeco = Decoration.line({ class: 'cm-error-line' });
 
@@ -238,6 +246,7 @@ onMounted(async () => {
       ...historyKeymap,
     ]),
     ...(props.id ? [CMView.contentAttributes.of({ id: props.id })] : []),
+    CMView.contentAttributes.of({ 'aria-label': props.label }),
     ...(props.lineNumbers ? [cmLineNumbers()] : []),
     highlightCompartment.of(buildHighlightExt(props.highlightLine)),
     highlightActiveLine(),
@@ -303,6 +312,7 @@ watch(
 defineExpose({ focus: () => view?.focus() });
 
 onUnmounted(() => {
+  disposed = true;
   view?.destroy();
   view = null;
 });

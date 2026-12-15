@@ -50,8 +50,7 @@ When including attributes on ER diagrams, you must decide whether to include for
 
 ## Default theme and layout (v12.0.0+)
 
-Entity relationship diagrams draw in the `default` theme and are laid out by the built-in `layered` engine, as every diagram type
-does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
+Entity relationship diagrams draw in the `default` theme and are laid out by the built-in `layered` engine, the default for most diagram types (mindmap, architecture and swimlane diagrams have their own) — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
 
 For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
 

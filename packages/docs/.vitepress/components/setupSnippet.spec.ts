@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { loadDiagramOptions } from '../diagramOptionsLoader.js';
+import { loadPackagePeers } from '../packagePeersLoader.js';
 import { features } from './setupOptions.js';
 import { createSnippet, installCommand, type Setup } from './setupSnippet.js';
 
 const diagrams = loadDiagramOptions();
+const peers = loadPackagePeers();
 
 const standard: Setup = {
   max: false,
@@ -36,7 +38,9 @@ describe('Mermaid installation examples', () => {
     const code = createSnippet(options, source);
     expect(code).toContain("import('@iconify-json/fa6-solid')");
     expect(code).not.toContain('registerPlugins');
-    expect(code).toContain("look: 'handDrawn'");
+    // `look` is removed in v13 (D153): the plugin's own key turns the sketch on.
+    expect(code).toContain('handDrawn: true');
+    expect(code).not.toContain('look:');
     expect(code).toContain('htmlLabels: true');
   });
 
@@ -55,9 +59,11 @@ describe('Mermaid installation examples', () => {
   });
 
   it('changes the custom renderer for text without changing the install command', () => {
+    // Every diagram type has a text renderer today (D931), so one without is made up here.
+    const svgOnly = { ...diagrams.find((d) => d.id === 'quadrantChart')!, supportsAscii: false };
     const options = {
       ...standard,
-      diagrams: diagrams.filter((d) => ['flowchart', 'class'].includes(d.id)),
+      diagrams: [diagrams.find((d) => d.id === 'flowchart')!, svgOnly],
     };
     const ascii = { ...options, ascii: true };
     expect(installCommand('npm', ascii)).toBe(installCommand('npm', options));
@@ -71,9 +77,25 @@ describe('Mermaid installation examples', () => {
     const code = createSnippet(ascii, source);
     expect(code).toContain('{ ...flowchart, ascii: flowchartAscii }');
     expect(code).toContain('@mermaid-js/diagram-flowchart/ascii');
-    expect(code).not.toContain('@mermaid-js/diagram-class/ascii');
+    expect(code).not.toContain('@mermaid-js/diagram-quadrant/ascii');
     expect(code).toContain("format: 'ascii'");
     expect(code).not.toContain('document.');
+  });
+
+  it('adds the peers Yarn does not install by itself', () => {
+    const custom = { ...standard, diagrams: diagrams.filter((d) => d.id === 'flowchart') };
+    expect(installCommand('yarn', custom, peers)).toBe(
+      'yarn add @mermaid-js/mermaid-base @mermaid-js/diagram-flowchart @mermaid-js/core @mermaid-js/shared'
+    );
+    const withElk = { ...standard, plugins: features.filter((f) => f.id === 'layout-elk') };
+    expect(installCommand('yarn', withElk, peers)).toBe(
+      'yarn add mermaid @mermaid-js/layout-elk @mermaid-js/core'
+    );
+    expect(installCommand('yarn', standard, peers)).toBe('yarn add mermaid');
+    // npm, pnpm and bun install peers themselves.
+    expect(installCommand('npm', custom, peers)).toBe(
+      'npm install @mermaid-js/mermaid-base @mermaid-js/diagram-flowchart'
+    );
   });
 
   it('keeps diagram text literal inside the generated template string', () => {

@@ -3,7 +3,6 @@ import DefaultTheme from 'vitepress/theme';
 import Contributors from '../components/Contributors.vue';
 import EditorSelectionModal from '../components/EditorSelectionModal.vue';
 import HomeFooter from '../components/HomeFooter.vue';
-import HomePage from '../components/HomePage.vue';
 import TopBar from '../components/TopBar.vue';
 import './custom.css';
 import Mermaid from './Mermaid.vue';
@@ -14,9 +13,13 @@ import Tooltip from './Tooltip.vue';
 import 'uno.css';
 import type { EnhanceAppContext } from 'vitepress';
 import Theme from 'vitepress/theme';
-import { h } from 'vue';
+import { defineAsyncComponent, h } from 'vue';
 import '../style/main.css';
 import { initPlausible } from './plausible.js';
+
+// Only the home page shows it, and it brings Mermaid, the playground and the language
+// service with it, so it stays out of the chunk that every page loads (#9309).
+const HomePage = defineAsyncComponent(() => import('../components/HomePage.vue'));
 
 export default {
   ...DefaultTheme,

@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { useClipboard, useUrlSearchParams } from '@vueuse/core';
-import MiniSearch from 'minisearch';
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { data as schemaData } from '../configSchema.data.js';
+import {
+  anchorId,
+  buildSnippet,
+  initialView,
+  type CopyFormat,
+} from '../configReferenceView.js';
 import type { ConfigItem, ConfigScopeMeta } from '../configSchemaLoader.js';
-
-type CopyFormat = 'yaml' | 'js';
+import { createConfigSearch } from '../configSearch.js';
 
 const query = ref('');
 const selectedScope = ref<string>('global');
@@ -24,41 +28,22 @@ const expandedDetails = ref<Set<string>>(new Set());
 const expandedEnums = ref<Set<string>>(new Set());
 
 onMounted(() => {
-  const params = useUrlSearchParams<{ q?: string; scope?: string }>('history');
-  if (params.q) {
-    query.value = params.q;
-    selectedScope.value = 'all';
-  } else if (params.scope) {
-    selectedScope.value = params.scope;
-  } else if (window.location.hash) {
-    const targetId = window.location.hash.slice(1);
-    const match = schemaData.items.find((i) => anchorId(i.path) === targetId);
-    if (match) {
-      if (!match.active) showDeprecated.value = true;
-      selectedScope.value = match.scope;
-    }
+  const params = useUrlSearchParams<{ q?: string | string[]; scope?: string | string[] }>(
+    'history'
+  );
+  const view = initialView(params, window.location.hash, schemaData);
+  query.value = view.query;
+  selectedScope.value = view.scope;
+  showDeprecated.value = view.showDeprecated;
+  const { targetId } = view;
+  if (targetId) {
+    // The card is only in the page once its scope is shown, so the browser's own jump to the
+    // hash found nothing.
+    void nextTick(() => document.getElementById(targetId)?.scrollIntoView());
   }
 });
 
-function anchorId(path: string): string {
-  return path.replace(/[^A-Za-z0-9_-]+/g, '-').toLowerCase();
-}
-
-const configSearch = new MiniSearch({
-  fields: ['path', 'summary', 'pluginPackage', 'enumText', 'aliasText'],
-  searchOptions: { prefix: true, fuzzy: 0.15, combineWith: 'AND' },
-  tokenize: (text) => text.toLowerCase().split(/[\s.|"'`[\],:/-]+/).filter(Boolean),
-});
-configSearch.addAll(
-  schemaData.items.map((item, idx) => ({
-    id: idx,
-    path: item.path,
-    summary: item.summary,
-    pluginPackage: item.pluginPackage ?? '',
-    enumText: item.enumValues?.join(' ') ?? '',
-    aliasText: item.legacyAliases?.join(' ') ?? '',
-  }))
-);
+const searchConfig = createConfigSearch(schemaData.items);
 
 function toggleSet(target: Set<string>, key: string): Set<string> {
   const next = new Set(target);
@@ -97,7 +82,7 @@ const effectiveScope = computed(() =>
 const filteredItems = computed(() => {
   const q = query.value.trim();
   const scope = effectiveScope.value;
-  const matchedIndices = q ? new Set(configSearch.search(q).map((r) => Number(r.id))) : null;
+  const matchedIndices = q ? searchConfig(q) : null;
 
   return schemaData.items.filter((item, idx) => {
     if (!showDeprecated.value && !item.active) return false;
@@ -135,24 +120,6 @@ const groupedSections = computed(() => {
     }));
 });
 
-function buildSnippet(item: ConfigItem): string {
-  const parts = item.path.split('.');
-  const val = item.sampleValue;
-  const useJs = copyFormat.value === 'js' || item.integratorOnly;
-
-  const pad = (depth: number) => '  '.repeat(depth + 1);
-
-  if (useJs) {
-    const keys = parts.map((p) => (p.includes('-') ? `'${p}'` : p));
-    const open = keys.map((k, i) => `${pad(i)}${k}: ${i === keys.length - 1 ? `${val},` : '{'}`);
-    const close = keys.slice(0, -1).map((_, i) => `${pad(keys.length - 2 - i)}},`);
-    return ['mermaid.initialize({', ...open, ...close, '});'].join('\n');
-  }
-
-  const lines = parts.map((p, i) => `${pad(i)}${p}:${i === parts.length - 1 ? ` ${val}` : ''}`);
-  return ['---', 'config:', ...lines, '---'].join('\n');
-}
-
 function copyLabelFor(item: ConfigItem): string {
   if (copiedPath.value === item.path) return 'Copied ✓';
   return copyFormat.value === 'js' || item.integratorOnly ? 'Copy JS' : 'Copy YAML';
@@ -160,7 +127,7 @@ function copyLabelFor(item: ConfigItem): string {
 
 async function copyItem(item: ConfigItem) {
   lastCopiedPath.value = item.path;
-  await copyText(buildSnippet(item));
+  await copyText(buildSnippet(item, copyFormat.value));
 }
 </script>
 

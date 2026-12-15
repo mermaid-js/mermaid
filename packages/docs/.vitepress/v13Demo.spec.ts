@@ -23,7 +23,7 @@ describe('v13 demo data', () => {
   it('keeps the large diagram out of the headline', () => {
     const large = speed.race.filter((entry) => entry.headline === false);
     expect(large).toHaveLength(1);
-    expect(speedup(large[0])).toBeGreaterThan(measuredHeadline(speed.race));
+    expect(speedup(large[0]!)).toBeGreaterThan(measuredHeadline(speed.race));
   });
 
   it('rejects a headline above the best everyday diagram', () => {

@@ -17,11 +17,15 @@ function isContributor(value: unknown): value is { login: string; contributions:
   );
 }
 
+const token = process.env.GITHUB_TOKEN;
+
 async function fetchContributors() {
   const commits = new Map<string, number>();
   for (let page = 1; ; page++) {
     const response = await fetch(
-      `https://api.github.com/repos/mermaid-js/mermaid/contributors?per_page=100&page=${page}`
+      `https://api.github.com/repos/mermaid-js/mermaid/contributors?per_page=100&page=${page}`,
+      // A token raises GitHub's rate limit from 60 requests an hour for each address.
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} }
     );
     if (!response.ok) {
       throw new Error(`GitHub contributors page ${page} returned ${response.status}`);
@@ -60,13 +64,12 @@ async function generate() {
   try {
     names = await fetchContributors();
   } catch (error) {
-    if (process.env.CI) {
+    // A build that cannot do without the list fails in CI. A build that sets
+    // DOCS_CONTRIBUTORS_OPTIONAL, such as the live editor's deploy, lists the team instead.
+    if (process.env.CI && !process.env.DOCS_CONTRIBUTORS_OPTIONAL) {
       throw error;
     }
-    console.warn(
-      'Could not load GitHub contributors. Using the team for local development.',
-      error
-    );
+    console.warn('Could not load GitHub contributors. Using the team only.', error);
     names = team;
   }
   await writeFile(pathContributors, JSON.stringify(names, null, 2) + '\n', 'utf8');

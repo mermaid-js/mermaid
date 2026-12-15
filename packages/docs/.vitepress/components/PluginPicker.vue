@@ -21,6 +21,7 @@ import { diagramData } from '@mermaid-js/examples';
 import DiagramThumbnail, { popularDiagrams } from '../theme/DiagramThumbnail.vue';
 import { data as measuredSizes } from '../bundleSizes.data.js';
 import { data as diagrams } from '../diagramOptions.data.js';
+import { data as peers } from '../packagePeers.data.js';
 import { features, layouts, type DiagramOption } from './setupOptions.js';
 import { createSnippet, installCommand } from './setupSnippet.js';
 
@@ -149,6 +150,11 @@ const matches = computed(() => {
 const allPicked = computed(
   () => matches.value.length > 0 && matches.value.every((d) => chosen.value.includes(d.id))
 );
+// Only Standard and All-in-one load the part that draws swimlane lanes. Custom with Flowchart
+// reads a swimlane and draws it without them (`SWIMLANE_LANES_NOT_DRAWN`).
+const swimlaneNote =
+  'Custom draws a swimlane without its lanes. Use Standard or All-in-one for swimlanes.';
+const aboutSwimlanes = computed(() => /swim/i.test(search.value));
 function clearSearch() {
   search.value = '';
   finder.value?.focus();
@@ -251,7 +257,7 @@ const command = computed(() =>
     ? '<pre class="mermaid">' +
       embedSource.replaceAll('>', '&gt;') +
       '</pre><script src="https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.min.js"><\/script>'
-    : installCommand(pm.value, options.value)
+    : installCommand(pm.value, options.value, peers)
 );
 const commandBox = ref<HTMLElement | null>(null);
 const { arrivedState, measure: measureCommandScroll } = useScroll(commandBox);
@@ -443,8 +449,8 @@ async function copy(s: string, id: number) {
                     class="dp-pick"
                     :aria-pressed="chosen.includes(d.id)"
                     @click="pick(d)"
-                    :aria-label="d.label"
-                    :title="d.label + ' · ' + d.pkg"
+                    :aria-label="titleOf(d)"
+                    :title="titleOf(d) + ' · ' + d.pkg"
                   >
                     <DiagramThumbnail
                       v-if="popular[d.id] && !search.trim()"
@@ -470,11 +476,12 @@ async function copy(s: string, id: number) {
                 role="status"
               >
                 <span v-if="notice" class="dp-notice">{{ notice }}</span>
+                <span v-else-if="aboutSwimlanes">{{ swimlaneNote }}</span>
                 <span v-else-if="search.trim()"
                   >{{ matches.length }} {{ matches.length === 1 ? 'match' : 'matches' }} across all
                   diagrams</span
                 >
-                <span v-else-if="chosen.includes('flowchart')">Flowchart includes Swimlane.</span>
+                <span v-else-if="chosen.includes('flowchart')">{{ swimlaneNote }}</span>
               </div>
             </section>
             <div class="field">
@@ -573,7 +580,7 @@ async function copy(s: string, id: number) {
             <div class="preview-options" v-if="!cdn">
               <select v-if="base" v-model="show" aria-label="Preview diagram">
                 <option v-for="d in previewChoices" :key="d.id" :value="d.id">
-                  {{ d.label.replace(' & Swimlane', '') }}
+                  {{ titleOf(d) }}
                 </option>
               </select>
               <label class="extra">

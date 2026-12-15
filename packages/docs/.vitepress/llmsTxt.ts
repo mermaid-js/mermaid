@@ -1,7 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
+import { loadDiagramOptions } from './diagramOptionsLoader.js';
+import { installChoicesMarkdown, v13DemoMarkdown } from './llmsEmbeds.js';
 import { getPageDescription } from './pageMetadata.js';
+import { repoLinkToGitHub } from './repoLinks.js';
 import { buildDiagramExamplesDoc, expandVirtualIncludes } from './virtualIncludes.js';
 
 export interface SidebarItem {
@@ -84,6 +88,105 @@ export const getLlmsSections = (sidebar: SidebarItem[]): LlmsSection[] => {
     .filter((section) => section.links.length > 0);
 };
 
+/** A line that holds one self-closing Vue component and nothing else. */
+const COMPONENT_LINE = /^<([A-Z]\w*)(?:\s[^>]*)?\/>$/gm;
+
+const FENCE = /^\s*(`{3,}|~{3,})\s*(\S*)/;
+/** Fences that the docs use for callouts. What they hold is prose, not code. */
+const CALLOUTS = new Set(['note', 'tip', 'warning', 'danger', 'info']);
+
+/** Applies `change` to the lines of `markdown` that are not inside a fenced code block. */
+const mapOutsideFences = (markdown: string, change: (line: string) => string): string => {
+  let open: { marker: string; code: boolean } | undefined;
+  return markdown
+    .split('\n')
+    .map((line) => {
+      const [, marker, language = ''] = FENCE.exec(line) ?? [];
+      if (marker === undefined) {
+        return open?.code ? line : change(line);
+      }
+      if (open === undefined) {
+        open = { marker, code: !CALLOUTS.has(language) };
+      } else if (marker.startsWith(open.marker)) {
+        open = undefined;
+      }
+      return line;
+    })
+    .join('\n');
+};
+
+/**
+ * The component tags left in a page's markdown. A reader of the markdown copy gets nothing from
+ * them, so the build fails on any (see `writeLlmsFiles`).
+ */
+export const findComponentLines = (markdown: string): string[] => {
+  const found: string[] = [];
+  mapOutsideFences(markdown, (line) => {
+    if (line.search(COMPONENT_LINE) === 0) {
+      found.push(line);
+    }
+    return line;
+  });
+  return found;
+};
+
+export interface LlmsLinkOptions {
+  siteUrl: string;
+  /** The pages that get a markdown copy, as paths relative to the docs root. */
+  exported: ReadonlySet<string>;
+  repoRoot: string;
+}
+
+/**
+ * Where a link of the page `relativePath` goes for a reader who is not on the docs site. In
+ * `llms-full.txt` every page is in one file, so a relative link has nothing to be relative to
+ * (#9309). A repository file goes to GitHub, as on the built site. A docs page goes to its
+ * markdown copy when it has one, and to its HTML page otherwise.
+ */
+const resolveHref = (href: string, relativePath: string, options: LlmsLinkOptions): string => {
+  if (/^([a-z][a-z0-9+.-]*:|#|\/\/)/i.test(href)) {
+    return href;
+  }
+  const onGitHub = repoLinkToGitHub(href, relativePath, options.repoRoot);
+  if (onGitHub) {
+    return onGitHub;
+  }
+  const [, path = '', suffix = ''] = /^([^#?]*)(.*)$/.exec(href) ?? [];
+  const resolved = path.startsWith('/')
+    ? path.slice(1)
+    : posix.normalize(posix.join(posix.dirname(relativePath), path));
+  if (resolved.startsWith('..')) {
+    return href;
+  }
+  const file = resolved === '.' ? 'index' : resolved.endsWith('/') ? `${resolved}index` : resolved;
+  const extension = posix.extname(file);
+  if (extension !== '' && extension !== '.md' && extension !== '.html') {
+    return `${options.siteUrl}${file}${suffix}`;
+  }
+  const page = `${extension === '' ? file : file.slice(0, -extension.length)}.md`;
+  const target = options.exported.has(page) ? page : page.replace(/\.md$/, '.html');
+  return `${options.siteUrl}${target}${suffix}`;
+};
+
+/** Resolves the links, images and link definitions of a page's markdown. Code is left alone. */
+export const resolveLlmsLinks = (
+  markdown: string,
+  relativePath: string,
+  options: LlmsLinkOptions
+): string => {
+  const resolve = (href: string) => resolveHref(href, relativePath, options);
+  const resolveText = (text: string) =>
+    text
+      .replace(/(\]\()([^)\s]+)/g, (_, open: string, href: string) => open + resolve(href))
+      .replace(/^(\[[^\]]+\]:\s*)(\S+)/, (_, label: string, href: string) => label + resolve(href));
+  return mapOutsideFences(markdown, (line) =>
+    line
+      .split(/(`[^`]*`)/)
+      .map((part, index) => (index % 2 === 1 ? part : resolveText(part)))
+      .join('')
+  );
+};
+
 const getFrontmatterDescription = (source: string): string | undefined => {
   const { data } = matter(source);
   return typeof data.description === 'string' ? data.description.trim() || undefined : undefined;
@@ -92,12 +195,13 @@ const getFrontmatterDescription = (source: string): string | undefined => {
 /**
  * Turns a docs page source into markdown an LLM can read without the docs site's build.
  * `embeds` gives the markdown that stands in for a component the page mounts, by its tag name:
- * a line holding only `<ConfigReference />` becomes `embeds.ConfigReference`.
+ * a line holding only `<ConfigReference />` becomes `embeds.ConfigReference`. The tag may have
+ * attributes.
  */
 export const toLlmsMarkdown = (source: string, embeds: Record<string, string> = {}): string =>
   expandVirtualIncludes(matter(source).content)
-    .replace(/^<([A-Z]\w*)\s*\/>$/gm, (tag, name: string) =>
-      Object.hasOwn(embeds, name) ? embeds[name] : tag
+    .replace(COMPONENT_LINE, (tag, name: string) =>
+      embeds[name] ?? tag
     )
     .replace(/^(`{3,}|~{3,})mermaid-(?:example|collapsed)\b/gm, '$1mermaid')
     .replace(/\n{3,}/g, '\n\n')
@@ -152,6 +256,42 @@ export const buildLlmsFullTxt = (pages: LlmsPage[], siteUrl: string): string =>
     ),
   ].join('\n\n---\n\n')}\n`;
 
+const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
+
+/**
+ * Pages that are not in the sidebar but belong in the export, each listed after the sidebar
+ * page that links to it: the second tab of the v12 to v13 demo is a page of its own.
+ */
+const UNLISTED_PAGES: Readonly<Record<string, LlmsLink>> = {
+  'v13/index.md': { title: 'v13 for diagram authors', relativePath: 'v13/authors.md' },
+};
+
+const withUnlistedPages = (sections: LlmsSection[]): LlmsSection[] =>
+  sections.map((section) => ({
+    ...section,
+    links: section.links.flatMap((link) => {
+      const unlisted = UNLISTED_PAGES[link.relativePath];
+      return unlisted ? [link, unlisted] : [link];
+    }),
+  }));
+
+/**
+ * Stand-ins that are read from the page as VitePress built it, for a component whose text is
+ * in its template. Only pages that mount such a component read their HTML.
+ */
+const builtPageEmbeds = (
+  source: string,
+  relativePath: string,
+  outDir: string,
+  siteUrl: string
+): Record<string, string> => {
+  if (!/^<V13Demo\b/m.test(source)) {
+    return {};
+  }
+  const html = readFileSync(join(outDir, relativePath.replace(/\.md$/, '.html')), 'utf8');
+  return { V13Demo: v13DemoMarkdown(html, new URL(siteUrl).origin) };
+};
+
 /**
  * VitePress buildEnd hook: writes `llms.txt` (an index of the sidebar pages), `llms-full.txt`
  * (all of them in one file) and a plain markdown copy of each page next to its HTML.
@@ -162,19 +302,36 @@ export const writeLlmsFiles = (
   outDir: string,
   siteUrl: string
 ): void => {
-  const sections = getLlmsSections(sidebar);
+  const sections = withUnlistedPages(getLlmsSections(sidebar));
+  const links = sections.flatMap((section) => section.links);
   const embeds = {
     ExamplesGallery: buildDiagramExamplesDoc(),
     ConfigReference: configReferenceMarkdown(readFileSync(join(srcDir, CONFIG_REFERENCE), 'utf8')),
+    PluginPicker: installChoicesMarkdown(loadDiagramOptions()),
+  };
+  const linkOptions: LlmsLinkOptions = {
+    siteUrl,
+    exported: new Set(links.map((link) => link.relativePath)),
+    repoRoot: REPO_ROOT,
   };
   const pages = new Map<string, LlmsPage>();
-  for (const link of sections.flatMap((section) => section.links)) {
+  for (const link of links) {
     const sourcePath = join(srcDir, link.relativePath);
     if (!existsSync(sourcePath)) {
       throw new Error(`llms.txt: sidebar link to missing page ${link.relativePath}`);
     }
     const source = readFileSync(sourcePath, 'utf8');
-    const markdown = toLlmsMarkdown(source, embeds);
+    const embedded = toLlmsMarkdown(source, {
+      ...embeds,
+      ...builtPageEmbeds(source, link.relativePath, outDir, siteUrl),
+    });
+    const components = findComponentLines(embedded);
+    if (components.length > 0) {
+      throw new Error(
+        `llms.txt: ${link.relativePath} would be exported with ${components.join(', ')}, which a markdown reader cannot use. Give the component a text stand-in in writeLlmsFiles.`
+      );
+    }
+    const markdown = resolveLlmsLinks(embedded, link.relativePath, linkOptions);
     pages.set(link.relativePath, {
       ...link,
       description: getFrontmatterDescription(source) ?? getPageDescription(source),
