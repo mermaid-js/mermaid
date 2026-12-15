@@ -254,23 +254,17 @@ const CORE_ACTOR_PATHS = [
   checkedPathData(
     'M6.54883 11.2152L17.2025 11.2073M11.7471 8.06641V19.5806V8.06641ZM11.7471 19.4385L6.79789 23.5738L11.7471 19.4385ZM11.7551 19.4385L17.1864 23.3055L11.7551 19.4385Z'
   ),
-];
+] as const;
 
-function drawCoreActorPath(w: SvgWriter): void {
-  w.leaf('path', {
-    d: pathBuilder()
-      .moveTo(15.5489, 4.19771)
-      .curveTo(15.5489, 5.18773, 15.1485, 6.13721, 14.4358, 6.83726)
-      .curveTo(13.7231, 7.53731, 12.7565, 7.93058, 11.7486, 7.93058)
-      .curveTo(10.7407, 7.93058, 9.77403, 7.53731, 9.06133, 6.83726)
-      .curveTo(8.34863, 6.13721, 7.94824, 5.18773, 7.94824, 4.19771)
-      .curveTo(7.94824, 3.20768, 8.34863, 2.25822, 9.06133, 1.55818)
-      .curveTo(9.77403, 0.858126, 10.7407, 0.464844, 11.7486, 0.464844)
-      .curveTo(12.7565, 0.464844, 13.7231, 0.858126, 14.4358, 1.55818)
-      .curveTo(15.1485, 2.25822, 15.5489, 3.20768, 15.5489, 4.19771)
-      .close()
-      .done(),
-  });
+function drawCoreActorPath(w: SvgWriter, integerOrigin = false): void {
+  const [head, body] = CORE_ACTOR_PATHS;
+  w.leaf('path', { d: head });
+  if (integerOrigin) {
+    w.leaf('path', { d: body });
+    return;
+  }
+  // Retain the existing two-decimal alignment of the thin linear strokes at
+  // fractional origins. The head is an independent static closed curve.
   w.leaf('path', {
     d: pathBuilder()
       .moveTo(6.54883, 11.2152)
@@ -303,11 +297,7 @@ function drawStarter(s: ParticipantSymbolScene): void {
     fill: 'none',
     stroke: paint.starter,
   });
-  if (Number.isInteger(x) && Number.isInteger(top)) {
-    for (const d of CORE_ACTOR_PATHS) w.leaf('path', { d });
-  } else {
-    drawCoreActorPath(w);
-  }
+  drawCoreActorPath(w, Number.isInteger(x) && Number.isInteger(top));
   w.close();
 }
 

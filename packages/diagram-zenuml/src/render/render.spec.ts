@@ -330,17 +330,23 @@ describe('renderZenuml', () => {
     );
   });
 
-  it('keeps validated built-in icon artwork in its own coordinate system', async () => {
-    const { svg } = await renderZenumlForTest(
+  it('uses the same checked Actor head for plain, emoji and Starter icons', async () => {
+    const plain = await renderZenumlForTest(
       'zenuml\n@Actor A\n@Boundary B\n@Database DB\nA->B: go'
     );
+    const emoji = await renderZenumlForTest(
+      'zenuml\n@Actor [eyes] A\n@Database [fire] DB\nA->DB: go'
+    );
     const starter = await renderZenumlForTest('zenuml\nA.run()');
-    expect(starter.svg).toContain('d="M15.5489 4.19771C15.5489 5.18773');
-    expect(svg).toContain('d="M15.55,4.2C15.55,5.19');
-    expect(svg).toContain('stroke-width="4.2083"');
-    expect(svg).toContain('scale(0.2376237623762376,0.2376237623762376)');
-    expect(svg).toContain('cx="12" cy="4.5" rx="9.75" ry="2.75"');
-    expect(() => assertInert(svg)).not.toThrow();
+    for (const { svg } of [plain, emoji, starter]) {
+      expect(svg).toContain('d="M15.5489 4.19771C15.5489 5.18773');
+      expect(() => assertInert(svg)).not.toThrow();
+    }
+    expect(plain.svg).toContain('stroke-width="4.2083"');
+    expect(plain.svg).toContain('scale(0.2376237623762376,0.2376237623762376)');
+    expect(plain.svg).toContain('cx="12" cy="4.5" rx="9.75" ry="2.75"');
+    expect(emoji.svg).toContain('d="M6.55,11.22L17.2,11.21');
+    expect(emoji.svg).toContain('>👀</text>');
   });
 
   it('preserves a typed starter and reserves external icon geometry without artwork', async () => {
