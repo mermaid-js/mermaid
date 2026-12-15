@@ -3,7 +3,7 @@
  * Paints the frame first, then the diagram layers from the background to the foreground.
  */
 import type { RenderContext } from '@mermaid-js/core';
-import { translate, type LabelSpan, type SvgWriter } from '@mermaid-js/core/svg';
+import { checkColor, translate, type SvgWriter } from '@mermaid-js/core/svg';
 import { refBodyOffset } from '../layout/frame-tab.ts';
 import { CORE_FRAME_HEADER } from '../layout/metrics.ts';
 import { centreX, centreY, openSvgRoot } from '@mermaid-js/shared/svg/document';
@@ -24,7 +24,7 @@ import {
   drawFragmentGuard,
   drawFragmentHeader,
 } from './fragment-header.ts';
-import type { MessageLayout } from '../layout/types.ts';
+import type { CommentLayout, MessageLayout } from '../layout/types.ts';
 import { paints, type ZenumlPaints } from './paint.ts';
 import { drawParticipantSymbol } from './symbols.ts';
 import { groupInk, inkPaint, type GroupInk } from './group-ink.ts';
@@ -171,8 +171,20 @@ function drawDividers(scene: Scene): void {
   w.close();
 }
 
-function drawCommentSpan(w: SvgWriter, span: LabelSpan): void {
-  if (span.bold || span.italic || span.underline || span.strike || span.attrs) {
+const COMMENT_CODE_FILL = checkColor('#f9f2f4');
+const HTTP_METHOD_PAINT = new Map([
+  ['get', checkColor('#2f3d89')],
+  ['post', checkColor('#0d4b3b')],
+  ['delete', checkColor('#7e1e23')],
+]);
+
+function drawCommentSpan(
+  w: SvgWriter,
+  span: CommentLayout['labelBox']['lines'][number][number],
+  dark: boolean
+): void {
+  const fill = !dark && span.httpMethod ? HTTP_METHOD_PAINT.get(span.httpMethod) : undefined;
+  if (span.bold || span.italic || span.underline || span.strike || span.attrs || span.dx || fill) {
     let decoration = span.attrs?.['text-decoration'];
     if (span.underline) decoration = span.strike ? 'underline line-through' : 'underline';
     else if (span.strike) decoration = 'line-through';
@@ -181,6 +193,8 @@ function drawCommentSpan(w: SvgWriter, span: LabelSpan): void {
       'font-weight': span.bold ? 'bold' : span.attrs?.['font-weight'],
       'font-style': span.italic ? 'italic' : span.attrs?.['font-style'],
       'text-decoration': decoration,
+      dx: span.dx,
+      fill,
     });
     w.text(span.text);
     w.close();
@@ -190,7 +204,8 @@ function drawCommentSpan(w: SvgWriter, span: LabelSpan): void {
 }
 
 function drawComments(scene: Scene): void {
-  const { w, layout, paint } = scene;
+  const { w, layout, paint, ctx } = scene;
+  const dark = ctx.theme.dark;
   if (layout.comments.length === 0) return;
   w.open('g', { class: 'zenuml-comments' });
   for (const c of layout.comments) {
@@ -202,6 +217,22 @@ function drawComments(scene: Scene): void {
     ) {
       const baseline = c.baseline;
       const lineHeight = c.lineHeight;
+      if (!dark) {
+        c.labelBox.codeBoxes?.forEach((boxes, index) => {
+          for (const box of boxes) {
+            w.leaf('rect', {
+              class: 'zenuml-comment-code',
+              x: c.rect.x + box.x,
+              y: baseline + index * lineHeight - 16,
+              width: box.width,
+              height: 22,
+              rx: 2,
+              fill: COMMENT_CODE_FILL,
+              opacity: 0.5,
+            });
+          }
+        });
+      }
       w.open('text', {
         class: 'zenuml-comment-text comment-text',
         fill: paint.comment,
@@ -210,7 +241,7 @@ function drawComments(scene: Scene): void {
       c.labelBox.lines.forEach((line, index) => {
         w.open('tspan', { x: c.rect.x, y: baseline + index * lineHeight });
         if (line.length === 0) w.text(' ');
-        for (const span of line) drawCommentSpan(w, span);
+        for (const span of line) drawCommentSpan(w, span, dark);
         w.close();
       });
       w.close();

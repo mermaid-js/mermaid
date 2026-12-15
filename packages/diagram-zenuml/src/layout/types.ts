@@ -1,3 +1,4 @@
+import type { MeasuredComment } from './measure.ts';
 /**
  * Plain-data layout result for `@mermaid-js/diagram-zenuml` (`layoutKind: 'custom'`).
  * Every length is in the active unit profile's units (`px` for SVG, `cell` for ASCII).
@@ -122,7 +123,7 @@ export interface ActivationLayout {
 export interface CommentLayout {
   readonly ast: AstId;
   readonly rect: Rect;
-  readonly labelBox: MeasuredLabel;
+  readonly labelBox: MeasuredComment;
   readonly text: string;
   readonly baseline?: number;
   readonly lineHeight?: number;

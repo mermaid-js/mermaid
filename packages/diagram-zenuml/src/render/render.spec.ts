@@ -340,11 +340,25 @@ describe('renderZenuml', () => {
   });
 
   it('uses the comment font for literal inline code', async () => {
-    const source = 'zenuml\n// `GET **raw**`\nA->B: request';
-    const output = await renderZenumlForTest(source);
-    expect(output.svg).toMatch(
-      /class="zenuml-comment-text comment-text"[^>]*><tspan[^>]+>GET \*\*raw\*\*<\/tspan>/
+    const { svg } = await renderZenumlForTest('zenuml\n// `GET **raw**`\nA->B: request');
+    const comment = /<text class="zenuml-comment-text comment-text".*?<\/text>/.exec(svg)?.[0];
+    expect(comment).toContain('GET</tspan> **raw**</tspan>');
+    expect(comment).not.toContain('font-family');
+  });
+
+  it('paints safe backgrounds behind inline code without duplicating text', async () => {
+    const source = 'zenuml\n// Open `POST /orders` then `**raw**`\nA->B: request';
+    const { svg } = await renderZenumlForTest(source);
+    const boxes = svg.match(/<rect class="zenuml-comment-code"[^>]*>/g);
+    expect(boxes).toHaveLength(2);
+    expect(boxes?.every((box) => box.includes('height="22" rx="2"'))).toBe(true);
+    expect(svg.indexOf('class="zenuml-comment-code"')).toBeLessThan(
+      svg.indexOf('class="zenuml-comment-text')
     );
+    expect(svg).toMatch(/<tspan[^>]*dx="2"[^>]*fill="#0d4b3b"[^>]*>POST<\/tspan>/);
+    expect(svg.match(/\*\*raw\*\*/g)).toHaveLength(1);
+    const dark = await renderZenumlForTest(source, { config: { theme: 'dark' } });
+    expect(dark.svg).not.toContain('class="zenuml-comment-code"');
   });
 
   it('keeps empty message and section labels in the Core content coordinate system', async () => {

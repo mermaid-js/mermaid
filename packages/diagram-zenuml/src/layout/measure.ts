@@ -9,6 +9,7 @@ import {
   type FontKey,
   type LabelRole,
   type MeasuredLabel,
+  type Run,
 } from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import { resolveEmoji } from '../emoji.ts';
@@ -66,35 +67,76 @@ export function measureText(
   });
 }
 
-/** SVG comments always use the native, sanitised markdown label reader. */
+type CommentRun = Run & { readonly dx?: number; readonly httpMethod?: string };
+
+export interface MeasuredComment extends MeasuredLabel {
+  readonly lines: CommentRun[][];
+  readonly codeBoxes?: readonly (readonly { x: number; width: number }[])[];
+}
+
+// Code padding and HTTP method runs follow ZenUML Core src/svg/components/comment.ts.
+// Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
+const COMMENT_CODE_PADDING = 2;
+const HTTP_ENDPOINT = /^(GET|HEAD|POST|PUT|DELETE|CONNECT|OPTIONS|TRACE|PATCH) +(.+)$/i;
+
+/** SVG comments use the native, sanitised Markdown label reader. */
 export function measureCoreComment(
   text: string,
   font: FontKey,
   ctx: ZenumlLayoutContext
-): MeasuredLabel {
+): MeasuredComment {
   const source = readLabel(text, { markdown: true }, ctx);
   const box = layoutLabel(source.text, font, Infinity, ctx.measurer, source);
   if (!box.lines.some((line) => line.some((run) => run.style & Style.Mono))) return box;
-  // Core's SVG comment component treats inline code as literal text in the
-  // comment font. Keep Mermaid's parsing so markup inside code stays escaped.
-  const lines = box.lines.map((line) =>
-    line.map((run) => {
-      if (!(run.style & Style.Mono)) return run;
+
+  // Measure literal spaces without the trimming applied by the SVG measurer.
+  const barWidth = coreTextWidth('||', font, ctx, 'svg');
+  const advance = (value: string) => coreTextWidth(`|${value}|`, font, ctx, 'svg') - barWidth;
+  const codeBoxes: { x: number; width: number }[][] = [];
+  const widths: number[] = [];
+  const lines = box.lines.map((line) => {
+    const runs: CommentRun[] = [];
+    const backgrounds: { x: number; width: number }[] = [];
+    let x = 0;
+    let pending = 0;
+    for (const run of line) {
+      if (!(run.style & Style.Mono)) {
+        runs.push(pending ? { ...run, dx: pending } : run);
+        x += advance(run.text);
+        pending = 0;
+        continue;
+      }
+
       const { attrs, ...contents } = run;
       const { 'font-family': _, ...rest } = attrs ?? {};
-      const style = run.style & ~Style.Mono;
-      return {
+      const literal = {
         ...contents,
         ...(Object.keys(rest).length ? { attrs: rest } : {}),
-        style,
-        width: ctx.measurer.width(run.text, font, style),
+        style: run.style & ~Style.Mono,
       };
-    })
-  );
-  const widths = lines.map((line, index) =>
-    line.reduce((width, run) => width + run.width, box.indents[index] ?? 0)
-  );
-  return { ...box, lines, widths, width: Math.max(0, ...widths) };
+      const [, method, path] = HTTP_ENDPOINT.exec(run.text) ?? [];
+      const parts =
+        method && path
+          ? [{ text: method, httpMethod: method.toLowerCase() }, { text: ' ' }, { text: path }]
+          : [{ text: run.text }];
+      const start = x;
+      x += COMMENT_CODE_PADDING;
+      pending += COMMENT_CODE_PADDING;
+      for (const part of parts) {
+        const width = advance(part.text);
+        runs.push({ ...literal, ...part, width, ...(pending ? { dx: pending } : {}) });
+        x += width;
+        pending = 0;
+      }
+      x += COMMENT_CODE_PADDING;
+      pending = COMMENT_CODE_PADDING;
+      backgrounds.push({ x: start, width: x - start });
+    }
+    codeBoxes.push(backgrounds);
+    widths.push(x);
+    return runs;
+  });
+  return { ...box, lines, codeBoxes, widths, width: Math.max(0, ...widths) };
 }
 
 // ZenUML Core WidthProviderFunc.ts uses SVG glyph boxes for emoji and small caps.
