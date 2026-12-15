@@ -122,6 +122,7 @@ it('keeps leading zero-width title characters in their authored runs after cente
   const result = await api.render('m', source, { format: 'ascii', styled: true });
   const row = result.styledRows[0]!;
   expect(row.map((r) => r.text)).toEqual(['   ', '\u200b', '\u200bRoad']);
+  expect(result.styledRows.at(-1)).toEqual([{ role: 'label', text: '\u200bRoadmap123' }]);
   expect(row[0]?.style).toBeUndefined();
   expect(row[1]?.style).toEqual({ italic: true });
   expect(row[2]?.style).toEqual({ bold: true });
@@ -246,12 +247,4 @@ it('retains the compact connector row between labels with roomy padding', async 
   const styled = api.renderSync(src, { ...opts, styled: true });
   expect(styled.text).toBe(plain.text);
   expect(styled.styledRows[3]).toEqual([{ role: 'connector', text: '│ │' }]);
-});
-
-it('keeps a leading zero-width space on the root label', async () => {
-  const result = await api.render('root', 'mindmap\n  root[\u200bRoot]', {
-    format: 'ascii',
-    styled: true,
-  });
-  expect(result.styledRows[0]).toEqual([{ role: 'label', text: '\u200bRoot' }]);
 });

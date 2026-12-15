@@ -221,12 +221,18 @@ it.each(['TB', 'BT'])('keeps three-digit lane numbers separate on %s', async (di
 it('uses the SVG title text color and attributes its loss to the title in plain mode', async () => {
   const m = createMermaid();
   m.initialize({ themeVariables: { textColor: '#123456', titleColor: '#654321' } });
-  const src = 'gitGraph\ntitle History\ncommit id: "Root"';
+  const src = readFileSync(
+    new URL(
+      '../../../../e2e/diagrams/git/nightly-check/118-should-render-an-in-text-title-with-acctitle-and-accdescr.mmd',
+      import.meta.url
+    ),
+    'utf8'
+  );
   const svg = await m.render('git', src);
   expect(svg.svg).toContain('class="gitTitleText" fill="var(--_tx)"');
   expect(svg.svg).toContain('--_tx:var(--mermaid-textColor,#123456)');
   const styled = await m.render('git', src, { format: 'ascii', styled: true });
-  expect(styled.styledRows[0]?.find((r) => r.text === 'History')?.style?.foreground).toBe(
+  expect(styled.styledRows[0]?.find((r) => r.text === 'Release flow')?.style?.foreground).toBe(
     '#123456'
   );
   const plain = m.renderSync(src, { format: 'ascii' });
