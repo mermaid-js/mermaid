@@ -136,9 +136,6 @@ export default defineConfig({
     } as PluginOption,
   ],
   server: {
-    cors: {
-      origin: '*',
-    },
     fs: {
       allow: [searchForWorkspaceRoot(process.cwd()), path.resolve(__dirname, '../..')],
     },

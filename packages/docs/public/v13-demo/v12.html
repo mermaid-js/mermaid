@@ -12,6 +12,10 @@
       fetches nothing from the docs site, and messages are checked by
       `event.source`, not by origin.
 
+      Any site can frame this file, so it does nothing unless its own origin
+      is opaque, and it takes only the theme and the theme variables from the
+      `config` of a request (#9309).
+
       v12.html and v13.html are the same file apart from the title and MAJOR.
 
       Protocol (postMessage, parent <-> pane). Every request carries a
@@ -161,12 +165,29 @@
         }
       };
 
+      // The framing page chooses the theme and nothing else. `securityLevel`, `cdnBase` and
+      // the other options that decide which code runs are not its to set.
+      const themeOptions = (config) => {
+        const options = {};
+        if (!config || typeof config !== 'object') {
+          return options;
+        }
+        if (typeof config.theme === 'string') {
+          options.theme = config.theme;
+        }
+        if (config.themeVariables && typeof config.themeVariables === 'object') {
+          options.themeVariables = config.themeVariables;
+        }
+        return options;
+      };
+
       const configure = (mermaid, { dark, config, source }) => {
         mermaid.initialize({
           startOnLoad: false,
           // `undefined` puts the version's default theme back after a dark render.
           theme: dark ? darkTheme(mermaid, source) : undefined,
-          ...(config && typeof config === 'object' ? config : {}),
+          ...themeOptions(config),
+          securityLevel: 'strict',
         });
       };
 
@@ -278,8 +299,13 @@
         }
       };
 
+      // With an opaque origin, nothing a framing page asks for runs in the origin of the site
+      // that serves this file. The demo's sandboxed iframe gives it one, and so does the
+      // `Content-Security-Policy: sandbox` header where the host sends it.
+      const sandboxed = window.origin === 'null' && window.parent !== window;
+
       window.addEventListener('message', (event) => {
-        if (event.source !== window.parent) {
+        if (!sandboxed || event.source !== window.parent) {
           return;
         }
         const msg = event.data;
@@ -305,7 +331,11 @@
         }
       });
 
-      post({ type: 'ready' });
+      if (sandboxed) {
+        post({ type: 'ready' });
+      } else {
+        showMessage('This page only runs inside the v12 to v13 demo.', true);
+      }
     </script>
   </body>
 </html>

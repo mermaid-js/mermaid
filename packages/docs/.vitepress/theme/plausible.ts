@@ -19,7 +19,8 @@ const plausibleConfig = {
   bindToWindow: true,
   autoCapturePageviews: true,
   outboundLinks: true,
-  captureOnLocalhost: true,
+  // A local dev session is not a visit to the site.
+  captureOnLocalhost: false,
 } satisfies PlausibleConfig;
 
 let trackerPromise: Promise<PlausibleTracker | null> | undefined;
