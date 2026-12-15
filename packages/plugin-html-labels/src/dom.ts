@@ -42,8 +42,21 @@ export interface Measured {
   readonly hasStyle?: boolean;
 }
 
-// Elements that draw without text, and table parts, whose empty cells are normal.
-const DRAWS_EMPTY = new Set(['br', 'hr', 'img', 'col', 'colgroup', 'td', 'th', 'tr']);
+// Elements that draw without text or are meant to hold none (`wbr`), and table and ruby parts,
+// whose empty cells and annotations are normal.
+const DRAWS_EMPTY = new Set([
+  'br',
+  'hr',
+  'img',
+  'wbr',
+  'col',
+  'colgroup',
+  'td',
+  'th',
+  'tr',
+  'rp',
+  'rt',
+]);
 
 const isEmpty = (el: Element): boolean =>
   el.textContent.trim() === '' && el.querySelector('img, br, hr') === null;

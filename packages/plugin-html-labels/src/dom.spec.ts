@@ -433,4 +433,11 @@ describe('emptiedElements (#8989)', () => {
     const row = el('tr', '', el('td', 'a'), el('td', ''));
     expect(names(el('div', '', el('table', '', el('tbody', '', row))))).toEqual([]);
   });
+
+  it('passes a line-break opportunity and an empty ruby annotation', () => {
+    expect(names(el('div', 'very', el('wbr', '')))).toEqual([]);
+    const ruby = el('ruby', '東', el('rt', 'とう'), el('rp', ''), el('rt', ''));
+    expect(names(el('div', '', ruby))).toEqual([]);
+    expect(names(el('div', '', el('ruby', '')))).toEqual(['ruby']);
+  });
 });
