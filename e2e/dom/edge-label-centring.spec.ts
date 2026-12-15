@@ -1,9 +1,10 @@
 /**
  * The edge-label tag centres its label line box uniformly in the tag rect (D943, replacing D716),
- * matching node labels and HTML labels: rendered in the browser, every tag's SVG text line box is
- * centred within 0.5 px of the tag rect on both axes, horizontal ink sits within 0.6 px (allowing
- * glyph sidebearing asymmetry such as `l` vs `k` in `link`), and labels without descenders have
- * their vertical ink centre within 0.5 px of the tag rect's centre.
+ * matching node labels and HTML labels: rendered in the browser, every tag's text anchor sits on
+ * the tag rect's horizontal centre, its SVG line box sits within 0.5 px vertically, horizontal
+ * ink sits within 0.6 px (allowing glyph sidebearing asymmetry such as `l` vs `k` in `link`),
+ * and labels without descenders have their vertical ink centre within 0.5 px of the tag rect's
+ * centre.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,12 +30,14 @@ interface Box {
   readonly bottom: number;
 }
 
-/** Each tag's label, its rect, its SVG text line box, and its canvas ink box. */
+/** Each tag's label, its rect, its text anchor x, its SVG line-box vertical span, and its ink box. */
 async function measure(
   page: Page,
   source: string,
   theme: Theme
-): Promise<{ label: string; rect: Box; line: Box; ink: Box }[]> {
+): Promise<
+  { label: string; rect: Box; anchorX: number; line: { top: number; bottom: number }; ink: Box }[]
+> {
   await page.goto('/index.html');
   await page.waitForFunction(() => 'mermaid' in window);
   return page.evaluate(
@@ -66,10 +69,12 @@ async function measure(
         }
         const r = (g.querySelector('rect') as SVGRectElement).getBBox();
         const t = text.getBBox();
+        const anchorX = Number(tspans[0]?.getAttribute('x') ?? text.getAttribute('x'));
         return {
           label: text.textContent,
           rect: { left: r.x, right: r.x + r.width, top: r.y, bottom: r.y + r.height },
-          line: { left: t.x, right: t.x + t.width, top: t.y, bottom: t.y + t.height },
+          anchorX,
+          line: { top: t.y, bottom: t.y + t.height },
           ink,
         };
       });
@@ -84,15 +89,16 @@ for (const theme of THEMES) {
     expect(tags.length).toBeGreaterThanOrEqual(NO_DESCENDERS.length);
     const noDescenders = tags.filter((t) => NO_DESCENDERS.includes(t.label));
     expect(noDescenders.map((t) => t.label).sort()).toEqual(NO_DESCENDERS);
-    for (const { label, rect, line, ink } of tags) {
-      const lineDx = (line.left + line.right) / 2 - (rect.left + rect.right) / 2;
-      const lineDy = (line.top + line.bottom) / 2 - (rect.top + rect.bottom) / 2;
-      const dx = (ink.left + ink.right) / 2 - (rect.left + rect.right) / 2;
-      expect(Math.abs(lineDx), `${label} horizontal line box`).toBeLessThan(0.5);
+    for (const { label, rect, anchorX, line, ink } of tags) {
+      const rectCx = (rect.left + rect.right) / 2;
+      const rectCy = (rect.top + rect.bottom) / 2;
+      const lineDy = (line.top + line.bottom) / 2 - rectCy;
+      const dx = (ink.left + ink.right) / 2 - rectCx;
+      expect(Math.abs(anchorX - rectCx), `${label} horizontal anchor`).toBeLessThan(0.05);
       expect(Math.abs(lineDy), `${label} vertical line box`).toBeLessThan(0.5);
       expect(Math.abs(dx), `${label} horizontal ink`).toBeLessThan(0.6);
       if (NO_DESCENDERS.includes(label)) {
-        const inkDy = (ink.top + ink.bottom) / 2 - (rect.top + rect.bottom) / 2;
+        const inkDy = (ink.top + ink.bottom) / 2 - rectCy;
         expect(Math.abs(inkDy), `${label} vertical ink`).toBeLessThanOrEqual(0.5);
       }
     }
