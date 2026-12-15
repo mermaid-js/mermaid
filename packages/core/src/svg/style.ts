@@ -471,16 +471,11 @@ export function checkStyle(
   return any ? { shape: shape as Attrs, text: text as Attrs } : EMPTY;
 }
 
-/**
- * SVG presentation attributes do not expose these two checked CSS values in Chromium.
- * The inline style validator accepts only the fixed value for each property.
- */
+/** Chromium requires this fixed CSS value to render SVG small caps. */
 export const SMALL_CAPS_STYLE = 'font-variant-caps:all-small-caps' as StyleText;
-export const ROUNDED_TOP_CLIP_STYLE = 'clip-path:inset(0 round 4px 4px 0 0)' as StyleText;
 
 export function invalidFixedInlineStyle(property: string, value: string): boolean {
   if (property === 'font-variant-caps') return value !== 'all-small-caps';
-  if (property === 'clip-path') return value !== 'inset(0 round 4px 4px 0 0)';
   return false;
 }
 
@@ -491,7 +486,6 @@ export const STYLE_TEXT_PROPERTIES: ReadonlySet<string> = new Set([
   'width',
   'height',
   'font-variant-caps',
-  'clip-path',
   BLEND,
 ]);
 

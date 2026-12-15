@@ -4,13 +4,6 @@
 import { num } from './escape.ts';
 import type { PathData, Transform } from './types.ts';
 
-// cspell:disable-next-line
-const PATH_CHARACTERS = /^[MLHVCSQTAZmlhvcsqtaz\d\s,.eE+-]*$/;
-
-export function isPathData(value: string): boolean {
-  return PATH_CHARACTERS.test(value);
-}
-
 export interface PathBuilder {
   moveTo(x: number, y: number): PathBuilder;
   lineTo(x: number, y: number): PathBuilder;
@@ -130,12 +123,8 @@ export function rotate(angle: number, cx?: number, cy?: number): Transform {
   );
 }
 
-export function scale(sx: number, sy: number = sx, precision?: 'full'): Transform {
-  if (precision === 'full' && (!Number.isFinite(sx) || !Number.isFinite(sy))) {
-    throw new RangeError('Cannot write a non-finite scale into SVG');
-  }
-  const format = precision === 'full' ? String : num;
-  return built(`scale(${format(sx)},${format(sy)})` as Transform);
+export function scale(sx: number, sy: number = sx): Transform {
+  return built(`scale(${num(sx)},${num(sy)})` as Transform);
 }
 
 /** Several transforms applied in order, as one attribute value. */

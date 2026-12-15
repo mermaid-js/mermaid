@@ -71,7 +71,6 @@ export {
   styleScope,
   styleText,
   SMALL_CAPS_STYLE,
-  ROUNDED_TOP_CLIP_STYLE,
   themeRef,
   themeStyleSheet,
   STYLE_PROPERTIES,

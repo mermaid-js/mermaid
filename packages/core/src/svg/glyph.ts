@@ -1,4 +1,4 @@
-import { isPathData } from './path.ts';
+import { isPathData } from './inert.ts';
 import type { PathData, Transform } from './types.ts';
 
 /** Create a safe path value from a static SVG asset's path attribute. */
@@ -34,4 +34,10 @@ export function iconArtworkTransform(
   const rotation = angle === undefined ? '' : `rotate(${angle})`;
   const scaling = zoom === undefined ? '' : `scale(${zoom})`;
   return [placement, rotation, scaling].filter(Boolean).join(' ') as Transform;
+}
+
+/** The unrounded scale of a uniformly sized, authored icon. */
+export function iconScale(factor: number): Transform {
+  if (!Number.isFinite(factor) || factor <= 0) throw new RangeError('Invalid icon scale');
+  return `scale(${factor},${factor})` as Transform;
 }

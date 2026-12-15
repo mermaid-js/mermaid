@@ -1,5 +1,5 @@
-import { checkedPathData } from '@mermaid-js/core/svg/glyph';
-import { checkStyle, scale, type Paint, type SvgWriter } from '@mermaid-js/core/svg';
+import { checkedPathData, iconScale } from '@mermaid-js/core/svg/glyph';
+import { checkStyle, type Paint, type SvgWriter } from '@mermaid-js/core/svg';
 
 // Adapted Core vectors. The source glyphs are ScottSteiner's public-domain diagrams.
 // See CORE-PORT.md for the original files and the byte-for-byte provenance checks.
@@ -40,7 +40,7 @@ const icons = {
 export function drawCoreRobustnessIcon(w: SvgWriter, kind: keyof typeof icons, color: Paint): void {
   const { viewBox, paths, strokeWidth } = icons[kind];
   const factor = 24 / Math.max(viewBox[2], viewBox[3]);
-  w.open('g', { transform: scale(factor, factor, 'full'), fill: 'none', color });
+  w.open('g', { transform: iconScale(factor), fill: 'none', color });
   for (const d of paths) w.leaf('path', { d, stroke: 'currentColor', 'stroke-width': strokeWidth });
   w.close();
 }

@@ -33,7 +33,6 @@ import {
   checkLength,
   styleSheetProblem,
 } from './style.ts';
-import { isPathData } from './path.ts';
 import type { EmbeddedSvg } from './types.ts';
 import {
   DEFAULT_SCHEMES,
@@ -203,6 +202,12 @@ function gradientRef(name: string, value: string, g: GradientScan): boolean {
 const RE_NUMBER = /^-?\d{1,15}(?:\.\d{1,15})?(?:e[-+]?\d{1,3})?$/;
 const RE_PERCENT = /^\d{1,15}(?:\.\d{1,15})?%$/;
 const RE_NUMBER_LIST = /^[\d\s,.eE+-]*$/;
+// cspell:disable-next-line
+const RE_PATH = /^[MLHVCSQTAZmlhvcsqtaz\d\s,.eE+-]*$/;
+
+export function isPathData(value: string): boolean {
+  return RE_PATH.test(value);
+}
 const RE_ALIAS_REF = /^var\(--_[A-Za-z0-9_-]{1,64}\)$/;
 // A palette slot as `AllowedAttr['data-color-id']` types it, `color-<n>`.
 const RE_COLOR_ID = /^color-\d{1,3}$/;

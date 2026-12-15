@@ -1,8 +1,7 @@
-import { checkedPathData } from '@mermaid-js/core/svg/glyph';
+import { checkedPathData, iconScale } from '@mermaid-js/core/svg/glyph';
 // Derived from ZenUML Core src/svg/components/return.ts.
 // Copyright (c) 2022 Peng Xiao. MIT license, see ../../THIRD_PARTY_NOTICES.
 import {
-  scale,
   transforms,
   translate,
   type Attrs,
@@ -25,7 +24,7 @@ export function drawReturnIcon(
 ): void {
   const factor = iconSize / 512;
   w.open('g', {
-    transform: transforms(translate(iconX, iconY), scale(factor, factor, 'full')),
+    transform: transforms(translate(iconX, iconY), iconScale(factor)),
     filter,
   });
   for (const data of returnPaths) {

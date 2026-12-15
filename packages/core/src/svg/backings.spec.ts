@@ -1,16 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  assertInert,
-  inertProblem,
-  ROUNDED_TOP_CLIP_STYLE,
-  SMALL_CAPS_STYLE,
   checkColor,
   checkUrl,
-  pathBuilder,
   px,
   streamWriter,
-  scale,
-  transforms,
   translate,
   treeWriter,
   type Attrs,
@@ -29,44 +22,6 @@ const label = (lines: LabelBox['lines']): LabelBox => ({
   lineHeight: 24,
   height: lines.length * 24,
   baseline: 17,
-});
-
-it('preserves opt-in scale precision and rounds ordinary geometry on both backings', () => {
-  for (const writer of [streamWriter(), treeWriter()]) {
-    writer.open('svg', { viewBox: [0, 0, 80.1234567, 30] });
-    writer.open('g', {
-      transform: transforms(translate(-0.1282196044921875, 6.125), scale(7 / 9, 1 / 3, 'full')),
-    });
-    writer.leaf('rect', { x: -0.1282196044921875, width: 17.1234567, height: 8 });
-    writer.leaf('polyline', { points: [1.1234567, 2.9876543, 3.1234567, 4.9876543] });
-    writer.leaf('path', {
-      d: pathBuilder().moveTo(1.1234567, 2.9876543).lineTo(3.1234567, 4.9876543).done(),
-    });
-    writer.close();
-    writer.close();
-    expect(writer.finish()).toBe(
-      '<svg viewBox="0 0 80.12 30"><g transform="translate(-0.13,6.13) scale(0.7777777777777778,0.3333333333333333)"><rect x="-0.13" width="17.12" height="8"/><polyline points="1.12,2.99 3.12,4.99"/><path d="M1.12,2.99L3.12,4.99"/></g></svg>'
-    );
-  }
-  expect(scale(7 / 9, 1 / 3)).toBe('scale(0.78,0.33)');
-  expect(() => scale(Infinity, 1, 'full')).toThrow(RangeError);
-});
-
-it('emits fixed CSS for SVG small caps and rounded clipping on both backends', () => {
-  for (const w of [streamWriter(), treeWriter()]) {
-    w.open('svg');
-    w.leaf('rect', { width: 24, height: 12, style: ROUNDED_TOP_CLIP_STYLE });
-    w.open('text', { style: SMALL_CAPS_STYLE });
-    w.text('Example');
-    w.close();
-    w.close();
-    const svg = w.finish();
-    assertInert(svg);
-    expect(svg).toContain('style="clip-path:inset(0 round 4px 4px 0 0)"');
-    expect(svg).toContain('style="font-variant-caps:all-small-caps"');
-    expect(inertProblem(svg.replace('inset(0 round 4px 4px 0 0)', 'url(#unstated)'))).toBeDefined();
-    expect(inertProblem(svg.replace('all-small-caps', 'invalid'))).toBeDefined();
-  }
 });
 
 const HANDWRITTEN: Program[] = [
