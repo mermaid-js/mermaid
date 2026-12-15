@@ -25,7 +25,7 @@
     "THIRD_PARTY_NOTICES"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=20.20.2"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && tsx scripts/build.ts",
@@ -38,9 +38,9 @@
     "@mathjax/mathjax-tex-font": "4.1.3",
     "@mathjax/src": "4.1.3",
     "@mermaid-js/core": "workspace:^",
-    "esbuild": "^0.25.12",
+    "esbuild": "^0.28.2",
     "mermaid": "workspace:*",
-    "tsx": "^4.20.6"
+    "tsx": "^4.23.15"
   },
   "mermaid": {
     "plugin": "extension",

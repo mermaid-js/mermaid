@@ -15,7 +15,7 @@
     "mermaid-fixture-extension": "1.0.0"
   },
   "devDependencies": {
-    "@rollup/plugin-node-resolve": "16.0.3",
-    "rollup": "4.64.10"
+    "@rollup/plugin-node-resolve": "16.1.0",
+    "rollup": "4.70.2"
   }
 }

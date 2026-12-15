@@ -15,7 +15,7 @@
     "mermaid-fixture-extension": "1.0.0"
   },
   "devDependencies": {
-    "webpack": "5.112.0",
-    "webpack-cli": "7.2.3"
+    "webpack": "5.113.0",
+    "webpack-cli": "7.3.3"
   }
 }

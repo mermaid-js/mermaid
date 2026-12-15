@@ -24,7 +24,7 @@
     "dist"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=20.20.2"
   },
   "scripts": {
     "gen": "tsx scripts/generate.ts",
@@ -33,7 +33,7 @@
   },
   "peerDependencies": {
     "@mermaid-js/language-service": "workspace:*",
-    "monaco-editor": ">=0.50.0"
+    "monaco-editor": ">=0.58.0"
   },
   "devDependencies": {
     "@codemirror/language": "^6.13.1",
@@ -43,7 +43,7 @@
     "@mermaid-js/language-service": "workspace:*",
     "@mermaid-js/language-service-codemirror": "workspace:*",
     "@types/node": "^22.19.21",
-    "monaco-editor": "^0.57.0",
-    "tsx": "^4.20.6"
+    "monaco-editor": "^0.58.0",
+    "tsx": "^4.23.15"
   }
 }

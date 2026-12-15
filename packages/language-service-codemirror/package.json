@@ -24,7 +24,7 @@
     "dist"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=20.20.2"
   },
   "scripts": {
     "gen": "tsx scripts/generate.ts",
@@ -34,30 +34,30 @@
   },
   "peerDependencies": {
     "@codemirror/autocomplete": "^6.18.0",
-    "@codemirror/language": "^6.10.0",
+    "@codemirror/language": "^6.13.1",
     "@codemirror/lint": "^6.8.0",
-    "@codemirror/state": "^6.4.0",
-    "@codemirror/view": "^6.26.0",
-    "@lezer/common": "^1.2.0",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@lezer/common": "^1.5.7",
     "@lezer/highlight": "^1.2.0",
     "@lezer/lr": "~1.4.2",
     "@mermaid-js/core": "workspace:*",
     "@mermaid-js/language-service": "workspace:*"
   },
   "devDependencies": {
-    "@codemirror/autocomplete": "^6.18.0",
+    "@codemirror/autocomplete": "^6.18.7",
     "@codemirror/language": "^6.13.1",
-    "@codemirror/lint": "^6.8.0",
+    "@codemirror/lint": "^6.8.5",
     "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.43.15",
+    "@codemirror/view": "^6.44.3",
     "@lezer/common": "^1.5.4",
-    "@lezer/generator": "1.7.1",
+    "@lezer/generator": "1.8.1",
     "@lezer/highlight": "^1.2.5",
     "@lezer/lr": "1.4.2",
     "@mermaid-js/core": "workspace:*",
     "@mermaid-js/diagram-flowchart": "workspace:*",
     "@mermaid-js/language-service": "workspace:*",
     "@types/node": "^22.19.21",
-    "tsx": "^4.20.6"
+    "tsx": "^4.23.15"
   }
 }

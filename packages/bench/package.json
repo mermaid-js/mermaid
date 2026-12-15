@@ -59,15 +59,15 @@
     "@mermaid-js/layout-tala": "workspace:^",
     "@mermaid-js/mermaid-base": "workspace:^",
     "@mermaid-js/mermaid-max": "workspace:^",
-    "@playwright/test": "^1.62.1",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^22.19.21",
-    "esbuild": "^0.25.12",
+    "esbuild": "^0.28.2",
     "js-yaml": "^4.3.2",
     "mermaid": "workspace:*",
-    "mermaid-v12": "npm:mermaid@^12.2.0",
-    "mermaid-v12-frozen": "npm:mermaid@12.2.0",
+    "mermaid-v12": "npm:mermaid@^12.4.1",
+    "mermaid-v12-frozen": "npm:mermaid@12.4.1",
     "pele": "^1.13.0",
-    "tsx": "^4.20.6",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.3"
   }
 }

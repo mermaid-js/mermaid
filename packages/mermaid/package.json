@@ -60,7 +60,7 @@
     "THIRD_PARTY_NOTICES"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=20.20.2"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && tsx scripts/cdn-build.ts && tsx scripts/font-tables-build.ts",
@@ -106,7 +106,7 @@
     "@mermaid-js/shared": "workspace:*"
   },
   "devDependencies": {
-    "esbuild": "^0.25.12",
-    "tsx": "^4.20.6"
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15"
   }
 }

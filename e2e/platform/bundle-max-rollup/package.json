@@ -12,8 +12,8 @@
     "@mermaid-js/mermaid-max": "13.0.0-beta.0"
   },
   "devDependencies": {
-    "@rollup/plugin-commonjs": "29.0.3",
-    "@rollup/plugin-node-resolve": "16.0.3",
-    "rollup": "4.64.10"
+    "@rollup/plugin-commonjs": "29.1.1",
+    "@rollup/plugin-node-resolve": "16.1.0",
+    "rollup": "4.70.2"
   }
 }

@@ -30,7 +30,7 @@
     "THIRD_PARTY_NOTICES"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=20.20.2"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && tsx scripts/cdn-build.ts",
@@ -49,6 +49,6 @@
     "mermaid": "workspace:*"
   },
   "devDependencies": {
-    "tsx": "^4.20.6"
+    "tsx": "^4.23.15"
   }
 }

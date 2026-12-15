@@ -17,12 +17,12 @@
     "smoke:deno": "npx --yes deno@2.9.4 run --no-prompt dist/smoke/smoke.mjs"
   },
   "devDependencies": {
-    "@codemirror/autocomplete": "^6.18.0",
+    "@codemirror/autocomplete": "^6.18.7",
     "@codemirror/commands": "^6.11.1",
     "@codemirror/language": "^6.13.1",
-    "@codemirror/lint": "^6.8.0",
+    "@codemirror/lint": "^6.8.5",
     "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.43.15",
+    "@codemirror/view": "^6.44.3",
     "@fontsource-variable/recursive": "^5.3.1",
     "@fontsource/arimo": "^5.3.1",
     "@fontsource/noto-sans-sc": "^5.3.1",
@@ -46,11 +46,11 @@
     "@types/node": "^22.19.21",
     "chokidar": "^5.0.0",
     "dotenv": "^17.4.2",
-    "esbuild": "^0.25.12",
+    "esbuild": "^0.28.2",
     "globby": "^14.1.0",
     "lit": "^3.3.3",
     "mermaid": "workspace:*",
     "pixelmatch": "^7.2.0",
-    "tsx": "^4.20.6"
+    "tsx": "^4.23.15"
   }
 }
