@@ -345,7 +345,7 @@ describe('renderZenuml', () => {
     expect(plain.svg).toContain('stroke-width="4.2083"');
     expect(plain.svg).toContain('scale(0.2376237623762376,0.2376237623762376)');
     expect(plain.svg).toContain('cx="12" cy="4.5" rx="9.75" ry="2.75"');
-    expect(emoji.svg).toContain('d="M6.55,11.22L17.2,11.21');
+    expect(emoji.svg).toContain('d="M6.54883 11.2152L17.2025 11.2073M11.75,8.07');
     expect(emoji.svg).toContain('>👀</text>');
   });
 
