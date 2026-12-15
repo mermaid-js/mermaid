@@ -11,14 +11,24 @@ import {
 } from '@mermaid-js/core';
 import { asciiOptions, cellMeasurer, cellWidth } from '@mermaid-js/core/ascii';
 import { cellLayout } from '@mermaid-js/core/internal/cell-layout';
-import { cellProfile } from '@mermaid-js/core/layout';
+import { cellProfile, type CellPadding, type UnitProfile } from '@mermaid-js/core/layout';
 import { CellStyles } from './ascii/cell-styles.ts';
 import type { Parsed } from './analysis-cache.ts';
 import type { RenderOptions, TextRenderOptions, TextRenderResult } from './api-types.ts';
 import type { BlockText, DrawBlocks } from './block-pass.ts';
 import type { Snapshot } from './config-snapshot.ts';
 import type { contextFor } from './draw-context.ts';
+import type { AnyPlugin, Registry } from './registry.ts';
 import type { Session } from './session.ts';
+
+function unitsFor(registry: Registry, plugin: AnyPlugin, padding: CellPadding): UnitProfile {
+  const layout = registry.cellLayouts.get(plugin);
+  if (plugin[cellLayout] && !layout)
+    throw new NotLoadedError([{ kind: 'diagram', name: `${plugin.id}/ascii` }]);
+  const profile = cellProfile(padding);
+  // A render-local profile carries the diagram's code across shallow context copies.
+  return layout ? Object.defineProperty({ ...profile }, cellLayout, { value: layout }) : profile;
+}
 
 /**
  * Text output (DESIGN §6.3): cell layout, the ascii hook, columns and rows (D80, D84).
@@ -38,14 +48,12 @@ export function drawAscii(
 ): TextRenderResult {
   const { prepared, plugin } = analysis;
   const hook = k.registry.ascii(plugin.id)!;
-  const layout = k.registry.cellLayouts.get(plugin);
-  if (plugin[cellLayout] && !layout)
-    throw new NotLoadedError([{ kind: 'diagram', name: `${plugin.id}/ascii` }]);
   // Text output reads the AST and the model's AST ids (D82's drop warnings).
   const parse = full ?? analysis.full();
   const { ascii: explicit, styled } = (options ?? {}) as Partial<TextRenderOptions>;
   const styles = styled === true ? new CellStyles() : undefined;
   const { charset, padding, maxWidth } = asciiOptions(prepared.config, explicit);
+  const units = unitsFor(k.registry, plugin, padding);
   const { title } = analysis;
   // The diagram's text entry reads the section from the config: hand it the resolved one.
   const ascii = Object.freeze({
@@ -70,14 +78,13 @@ export function drawAscii(
     warnings,
     hooks: textHooks,
   } = makeContext(k, text, s, options, analysis, {
-    units: cellProfile(padding),
+    units,
     measurer: cellMeasurer,
     width: maxWidth,
     text: {
       config: Object.freeze({ ...prepared.config, ascii }),
       ...(title !== undefined ? { title } : {}),
       ast: parse.ast,
-      [cellLayout]: layout,
       ...(styles && { styleCells: styles.mark }),
       ...(embedText ? { embedText } : {}),
     },

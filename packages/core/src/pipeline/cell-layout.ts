@@ -12,6 +12,8 @@ export interface CellLayoutSource<M, L> {
 
 /** The layout part is present only on this text render's context. */
 export function layoutForUnits<M, L>(model: M, ctx: RenderContext, ordinary: CellLayout<M, L>): L {
-  const part = (ctx as RenderContext & { [cellLayout]?: CellLayout<M, L> })[cellLayout];
+  const part = (ctx.units as RenderContext['units'] & { [cellLayout]?: CellLayout<M, L> })[
+    cellLayout
+  ];
   return (part ?? ordinary)(model, ctx);
 }

@@ -26,8 +26,8 @@ it('uses the same cell geometry for eager and lazy architecture hooks', async ()
   await eager.registerPlugins([
     {
       ...architecture,
-      layout(...args: Parameters<typeof architecture.layout>) {
-        placement = architecture.layout(...args);
+      layout(...[model, ctx]: Parameters<typeof architecture.layout>) {
+        placement = architecture.layout(model, { ...ctx });
         return placement;
       },
       ascii(...args: Parameters<typeof ascii>) {
@@ -36,7 +36,8 @@ it('uses the same cell geometry for eager and lazy architecture hooks', async ()
     },
     {
       id: 'check-architecture-layout',
-      postLayout(laid) {
+      postLayout(laid, ctx) {
+        expect(Object.keys(ctx)).not.toContain('@mermaid-js/core/cell-layout');
         expect(laid.layout).toBe(placement);
         return laid;
       },
