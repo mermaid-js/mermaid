@@ -64,7 +64,6 @@ export interface AttrTypes {
   width: number | `${number}%`;
   height: number | `${number}%`;
   preserveAspectRatio: 'none' | 'xMidYMid meet' | 'xMinYMin meet';
-  overflow: 'visible';
   class: string;
   id: string;
   role: 'img' | 'graphics-document' | 'math' | 'presentation';

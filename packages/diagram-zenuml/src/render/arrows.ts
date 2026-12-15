@@ -96,7 +96,7 @@ function drawSequenceNumber(
 }
 
 // Ported from ZenUML Core's SVG message renderer (MIT, see THIRD_PARTY_NOTICES).
-// Keeping the original viewport matters: the path is inset from the end of the shaft.
+// The former 7×9 viewBox met a 7×10 viewport at scale 1 with a half-pixel vertical inset.
 function drawMessageHead(
   w: SvgWriter,
   kind: 'filled' | 'open',
@@ -110,14 +110,9 @@ function drawMessageHead(
   const chosen = inkPaint(ink?.('arrow', left, left + 5.15), color);
   const path = w.path().moveTo(1, 1.25).lineTo(6.15, 4.5).lineTo(1, 7.75);
   if (kind === 'filled') path.close();
-  w.open('svg', {
+  w.open('g', {
     class: `zenuml-arrowhead zenuml-arrowhead-${kind}`,
-    x: ltr ? endX - 7 : endX,
-    y: shaftY - 5.5,
-    width: 7,
-    height: 10,
-    viewBox: [0, 0, 7, 9],
-    overflow: 'visible',
+    transform: translate(ltr ? endX - 7 : endX, shaftY - 5),
   });
   w.open('g', { transform: ltr ? undefined : transforms(scale(-1, 1), translate(-7, 0)) });
   w.leaf('path', {

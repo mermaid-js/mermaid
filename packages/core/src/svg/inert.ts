@@ -348,7 +348,6 @@ const ATTR_RULES: Readonly<Record<string, AttrRule>> = {
   lengthAdjust: keywordRule('lengthAdjust'),
   xmlns: xmlnsRule,
   href: hrefRule,
-  overflow: keywordRule('overflow'),
   'shape-rendering': keywordRule('shape-rendering'),
   target: among(LINK_TARGETS),
   rel: relRule,

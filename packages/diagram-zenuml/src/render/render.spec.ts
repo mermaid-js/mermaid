@@ -183,7 +183,9 @@ describe('renderZenuml', () => {
       /class="zenuml-lifeline"[^>]*y2="210"[^>]*shape-rendering="crispEdges"/
     );
     expect(res.svg).toMatch(/class="zenuml-message-line"[^>]*shape-rendering="crispEdges"/);
-    expect(res.svg).toMatch(/<svg [^>]*viewBox="0 0 7 9"[^>]*overflow="visible"/);
+    expect(res.svg).toMatch(
+      /<g class="zenuml-arrowhead zenuml-arrowhead-(?:filled|open)" transform="translate\([^"]+\)"/
+    );
     expect(res.svg).toContain('transform="scale(-1,1) translate(-7,0)"');
     expect(res.svg).toMatch(/class="zenuml-message-label"[^>]*x="97" y="119"/);
     expect(res.svg).toMatch(/class="zenuml-seq-num"[^>]*x="43"[^>]*text-anchor="end"/);

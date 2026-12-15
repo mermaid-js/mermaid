@@ -471,9 +471,6 @@ export function checkStyle(
   return any ? { shape: shape as Attrs, text: text as Attrs } : EMPTY;
 }
 
-/** Chromium requires this fixed CSS value to render SVG small caps. */
-export const SMALL_CAPS_STYLE = 'font-variant-caps:all-small-caps' as StyleText;
-
 export function invalidRestrictedStyle(property: string, value: string): boolean {
   if (property === 'font-variant-caps') return value !== 'all-small-caps';
   return property === BLEND && !BLEND_MODES.has(value);
@@ -494,7 +491,9 @@ export const STYLE_TEXT_PROPERTIES: ReadonlySet<string> = new Set([
  * element's `max-width` and theme aliases, DESIGN §7.2).
  */
 export function styleText(
-  declarations: Readonly<Record<string, SafeColor | SafeLength | SafeValue | ThemeRef | number>>,
+  declarations: Readonly<
+    Record<string, SafeColor | SafeLength | SafeValue | ThemeRef | number | 'all-small-caps'>
+  >,
   /** Declarations already checked by an earlier `styleText`, appended as they are. */
   tail?: StyleText
 ): StyleText {

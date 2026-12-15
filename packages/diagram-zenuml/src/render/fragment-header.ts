@@ -1,5 +1,5 @@
 import { drawCoreText } from './core-text.ts';
-import { checkColor, SMALL_CAPS_STYLE, type SvgWriter } from '@mermaid-js/core/svg';
+import { checkColor, styleText, type SvgWriter } from '@mermaid-js/core/svg';
 import { resolveEmoji } from '../emoji.ts';
 import type { FragmentLayout, FragmentSectionLayout } from '../layout/types.ts';
 import { drawFragmentIcon } from './icons/fragment.ts';
@@ -12,6 +12,7 @@ import {
 } from '../layout/frame-tab.ts';
 import { drawFrameTab } from './frame-tab.ts';
 const FRAGMENT_SEPARATOR = checkColor('#e5e7eb');
+const SMALL_CAPS_STYLE = styleText({ 'font-variant-caps': 'all-small-caps' });
 
 /** Content-width tab from the Core fragment header. The outline is drawn by the caller. */
 export function drawFragmentHeader(w: SvgWriter, f: FragmentLayout, paint: ZenumlPaints): void {

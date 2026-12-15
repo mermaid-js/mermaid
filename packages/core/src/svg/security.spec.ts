@@ -209,13 +209,14 @@ describe('assertInert', () => {
   it('accepts precise scale and fixed SVG paint keywords but rejects overlong coordinates', () => {
     expect(
       inertProblem(
-        '<svg overflow="visible"><g transform="scale(0.3333333333333333,1)"><rect x="-0.13" width="17.13" shape-rendering="crispEdges"/></g></svg>'
+        '<svg><g transform="scale(0.3333333333333333,1)"><rect x="-0.13" width="17.13" shape-rendering="crispEdges"/></g></svg>'
       )
     ).toBeUndefined();
     expect(inertProblem('<svg><rect x="-0.1282196044921875"/></svg>')).toMatch(
       /x=.*is not a number/
     );
     expect(inertProblem('<svg overflow="url(https://example.com)"/>')).toMatch(/overflow/);
+    expect(inertProblem('<svg overflow="visible"/>')).toMatch(/overflow/);
     expect(inertProblem('<svg shape-rendering="url(https://example.com)"/>')).toMatch(
       /shape-rendering/
     );

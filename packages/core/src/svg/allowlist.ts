@@ -23,7 +23,7 @@ export const ALLOWED_TAGS: ReadonlySet<string> = new Set(
 /** Every attribute the writer may emit. */
 export const ALLOWED_ATTRS: ReadonlySet<string> = new Set(
   words(
-    'xmlns viewBox width height preserveAspectRatio overflow class id role ' +
+    'xmlns viewBox width height preserveAspectRatio class id role ' +
       'aria-roledescription aria-labelledby aria-describedby aria-label aria-hidden ' +
       'data-id data-ast data-mermaid-version data-p data-color-id data-venn-sets ' +
       'style transform pointer-events cursor ' +
@@ -97,7 +97,6 @@ const RULE_KEYWORDS = ['nonzero', 'evenodd'] as const;
  */
 const KEYWORDS: { readonly [K in AllowedAttr]?: readonly Extract<AttrTypes[K], string>[] } = {
   preserveAspectRatio: ['none', 'xMidYMid meet', 'xMinYMin meet'],
-  overflow: ['visible'],
   'shape-rendering': ['crispEdges'],
   role: ['img', 'graphics-document', 'math', 'presentation'],
   'aria-hidden': ['true', 'false'],

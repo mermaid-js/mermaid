@@ -70,7 +70,6 @@ export {
   px,
   styleScope,
   styleText,
-  SMALL_CAPS_STYLE,
   themeRef,
   themeStyleSheet,
   STYLE_PROPERTIES,

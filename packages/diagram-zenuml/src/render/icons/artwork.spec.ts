@@ -4,8 +4,8 @@ import {
   inertProblem,
   pathBuilder,
   scale,
-  SMALL_CAPS_STYLE,
   streamWriter,
+  styleText,
   transforms,
   translate,
   treeWriter,
@@ -150,9 +150,10 @@ it('keeps exact icon scale and rounds ordinary geometry on both backings', () =>
 });
 
 it('writes only the fixed small-caps style, with no clip-path support', () => {
+  expect(() => styleText({ 'font-variant-caps': 1 })).toThrow(TypeError);
   for (const w of [streamWriter(), treeWriter()]) {
     w.open('svg');
-    w.open('text', { style: SMALL_CAPS_STYLE });
+    w.open('text', { style: styleText({ 'font-variant-caps': 'all-small-caps' }) });
     w.text('Example');
     w.close();
     w.close();
