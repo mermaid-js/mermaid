@@ -70,6 +70,10 @@ const props = withDefaults(
     variant?: 'inline' | 'stage' | 'v13';
     lineNumbers?: boolean;
     highlightLine?: number;
+    /** A span of the text to mark, as UTF-16 offsets (`to` excluded). */
+    highlightRange?: { from: number; to: number } | null;
+    /** A span around `highlightRange` to mark more lightly, such as its statement. */
+    contextRange?: { from: number; to: number } | null;
     initialClickCoords?: { x: number; y: number } | null;
     /** The accessible name of the editable text, for screen readers. */
     label?: string;
@@ -80,6 +84,8 @@ const props = withDefaults(
     variant: 'inline',
     lineNumbers: false,
     highlightLine: undefined,
+    highlightRange: null,
+    contextRange: null,
     initialClickCoords: null,
     label: 'Mermaid diagram source',
   }
@@ -88,12 +94,17 @@ const props = withDefaults(
 const emit = defineEmits<{
   'update:modelValue': [value: string];
   ready: [];
+  /** The cursor offset, when the user moves it. */
+  cursor: [offset: number];
 }>();
 
 const host = ref<HTMLElement | null>(null);
 let view: EditorView | null = null;
 let highlightCompartment: Compartment | null = null;
 let buildHighlightExt: ((lineNo?: number) => Extension) | null = null;
+let rangeCompartment: Compartment | null = null;
+type Span = { from: number; to: number } | null | undefined;
+let buildRangeExt: ((range: Span, context: Span) => Extension) | null = null;
 let updatingFromProp = false;
 // Set on unmount. The editor is built after two awaits, and a view made after the
 // component is gone would never be destroyed.
@@ -139,6 +150,26 @@ onMounted(async () => {
         builder.add(line.from, line.from, errorLineDeco);
       }
       return builder.finish();
+    });
+  };
+
+  rangeCompartment = new CMCompartment();
+  const rangeDeco = Decoration.mark({ class: 'cm-ast-range' });
+  const contextDeco = Decoration.mark({ class: 'cm-ast-context' });
+  buildRangeExt = (range, context) => {
+    if (!range && !context) return [];
+    return CMView.decorations.compute(['doc'], (state) => {
+      const marks = [];
+      for (const [span, deco] of [
+        [context, contextDeco],
+        [range, rangeDeco],
+      ] as const) {
+        if (!span) continue;
+        const from = Math.max(0, Math.min(span.from, state.doc.length));
+        const to = Math.max(from, Math.min(span.to, state.doc.length));
+        if (from < to) marks.push(deco.range(from, to));
+      }
+      return Decoration.set(marks, true);
     });
   };
 
@@ -203,6 +234,13 @@ onMounted(async () => {
     '.cm-error-line': {
       backgroundColor: 'var(--vp-c-danger-soft)',
     },
+    '.cm-ast-range': {
+      backgroundColor: 'rgba(224, 9, 95, 0.18)',
+      borderRadius: '3px',
+    },
+    '.cm-ast-context': {
+      backgroundColor: 'rgba(224, 9, 95, 0.1)',
+    },
     '&.cm-focused': {
       outline: 'none',
     },
@@ -250,6 +288,7 @@ onMounted(async () => {
     CMView.contentAttributes.of({ 'aria-label': props.label }),
     ...(props.lineNumbers ? [cmLineNumbers()] : []),
     highlightCompartment.of(buildHighlightExt(props.highlightLine)),
+    rangeCompartment.of(buildRangeExt(props.highlightRange, props.contextRange)),
     highlightActiveLine(),
     syntaxHighlighting(mermaidHighlightStyle),
     mermaidExt,
@@ -257,6 +296,9 @@ onMounted(async () => {
     CMView.updateListener.of((update) => {
       if (update.docChanged && !updatingFromProp) {
         emit('update:modelValue', update.state.doc.toString());
+      }
+      if (update.selectionSet && update.view.hasFocus) {
+        emit('cursor', update.state.selection.main.head);
       }
     }),
   ];
@@ -307,6 +349,14 @@ watch(
     view.dispatch({
       effects: highlightCompartment.reconfigure(buildHighlightExt(lineNo)),
     });
+  }
+);
+
+watch(
+  () => [props.highlightRange, props.contextRange] as const,
+  ([range, context]) => {
+    if (!view || !rangeCompartment || !buildRangeExt) return;
+    view.dispatch({ effects: rangeCompartment.reconfigure(buildRangeExt(range, context)) });
   }
 );
 

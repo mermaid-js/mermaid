@@ -31,16 +31,60 @@ const paneScript = (page: string): string => {
   return script.replaceAll('import(', 'importMermaid(');
 };
 
-const fakeElement = () => ({
-  textContent: '',
-  className: '',
-  innerHTML: '',
-  style: { background: '', setProperty: () => undefined, removeProperty: () => undefined },
-  getBoundingClientRect: () => ({ height: 100 }),
-});
+type Listener = (event: unknown) => void;
+
+const fakeClassList = () => {
+  const classes = new Set<string>();
+  return {
+    classes,
+    add: (name: string) => void classes.add(name),
+    contains: (name: string) => classes.has(name),
+    toggle: (name: string, on: boolean) => void (on ? classes.add(name) : classes.delete(name)),
+  };
+};
+
+const fakeElement = (children: unknown[] = []) => {
+  const listeners = new Map<string, Listener[]>();
+  return {
+    textContent: '',
+    className: '',
+    innerHTML: '',
+    style: { background: '', setProperty: () => undefined, removeProperty: () => undefined },
+    classList: fakeClassList(),
+    getBoundingClientRect: () => ({ height: 100 }),
+    querySelectorAll: () => children,
+    addEventListener: (type: string, listener: Listener) => {
+      listeners.set(type, [...(listeners.get(type) ?? []), listener]);
+    },
+    dispatch: (type: string, event: unknown) => {
+      for (const listener of listeners.get(type) ?? []) listener(event);
+    },
+  };
+};
+
+/** A drawn SVG element with `data-ast="id"`. */
+const drawnElement = (id: string) => {
+  const el = {
+    classList: fakeClassList(),
+    getAttribute: (name: string) => (name === 'data-ast' ? id : null),
+    closest: () => el,
+  };
+  return el;
+};
+
+const AST = {
+  id: 'doc',
+  type: 'Document',
+  range: { start: 0, end: 20 },
+  model: { secret: true },
+  children: [{ id: 'n:A', type: 'Node', range: { start: 13, end: 14 }, label: { text: 'A' } }],
+};
 
 /** Runs a pane with the given origin. `framed: false` opens it as a top-level page. */
-const startPane = (page: string, { origin, framed }: { origin: string; framed: boolean }) => {
+const startPane = (
+  page: string,
+  { origin, framed, drawn = [] }: { origin: string; framed: boolean; drawn?: unknown[] }
+) => {
   const posted: Message[] = [];
   const initialized: unknown[] = [];
   const listeners: ((event: { source: unknown; data: unknown }) => void)[] = [];
@@ -50,6 +94,7 @@ const startPane = (page: string, { origin, framed }: { origin: string; framed: b
     },
     render: () => Promise.resolve({ svg: '<svg></svg>' }),
     parse: () => Promise.resolve(true),
+    prepare: () => Promise.resolve({ parse: { ast: AST } }),
     detectType: () => 'flowchart-v2',
   };
   const parent = { postMessage: (message: Message) => posted.push(message) };
@@ -61,11 +106,12 @@ const startPane = (page: string, { origin, framed }: { origin: string; framed: b
   };
   window.parent = framed ? parent : window;
   window.postMessage = parent.postMessage;
+  const out = fakeElement(drawn);
   runInNewContext(paneScript(page), {
     window,
     document: {
       body: fakeElement(),
-      getElementById: fakeElement,
+      getElementById: (id: string) => (id === 'out' ? out : fakeElement()),
       querySelectorAll: () => [],
     },
     location: { hostname: 'mermaid.js.org', href: 'https://mermaid.js.org/v13-demo/' },
@@ -79,7 +125,8 @@ const startPane = (page: string, { origin, framed }: { origin: string; framed: b
     }
   };
   const send = (data: Message) => sendFrom(window.parent, data);
-  return { posted, initialized, send, sendFrom };
+  const hover = (target: unknown) => out.dispatch('mouseover', { target });
+  return { posted, initialized, send, sendFrom, hover };
 };
 
 describe.each([
@@ -192,6 +239,76 @@ describe.each([
       expect(pane.posted.map((message) => message.type)).toContain('error');
     });
     expect(pane.posted.map((message) => message.type)).not.toContain('loaded');
+  });
+
+  it('sends the AST as plain data: ids, types, ranges and children only', async () => {
+    const pane = startPane(page, { origin: 'null', framed: true });
+    pane.send({ type: 'load', version });
+    pane.send({ type: 'ast', requestId: 2, source: 'flowchart LR\n  A' });
+    await vi.waitFor(() => {
+      expect(pane.posted.map((message) => message.type)).toContain('ast');
+    });
+    expect(pane.posted.find((message) => message.type === 'ast')).toEqual({
+      type: 'ast',
+      requestId: 2,
+      ast: {
+        id: 'doc',
+        type: 'Document',
+        range: { start: 0, end: 20 },
+        children: [{ id: 'n:A', type: 'Node', range: { start: 13, end: 14 }, children: [] }],
+      },
+    });
+  });
+
+  it('marks the first drawn id it is given and says which one', async () => {
+    const drawn = [drawnElement('n:A'), drawnElement('e:A>B')];
+    const pane = startPane(page, { origin: 'null', framed: true, drawn });
+    pane.send({ type: 'load', version });
+    pane.send({ type: 'highlight', requestId: 3, ids: [42, 'n:X', 'e:A>B', 'n:A'] });
+    await vi.waitFor(() => {
+      expect(pane.posted.map((message) => message.type)).toContain('highlighted');
+    });
+    expect(pane.posted.find((message) => message.type === 'highlighted')).toEqual({
+      type: 'highlighted',
+      requestId: 3,
+      id: 'e:A>B',
+    });
+    expect(drawn.map((el) => el.classList.contains('ast-hl'))).toEqual([false, true]);
+  });
+
+  it('marks every drawn id it is given when asked for all of them', async () => {
+    const drawn = [drawnElement('n:A'), drawnElement('e:A>B'), drawnElement('n:B')];
+    const pane = startPane(page, { origin: 'null', framed: true, drawn });
+    pane.send({ type: 'load', version });
+    pane.send({ type: 'highlight', requestId: 5, ids: ['n:X', 'e:A>B', 'n:A'], all: true });
+    await vi.waitFor(() => {
+      expect(pane.posted.map((message) => message.type)).toContain('highlighted');
+    });
+    expect(pane.posted.find((message) => message.type === 'highlighted')).toEqual({
+      type: 'highlighted',
+      requestId: 5,
+      id: 'e:A>B',
+    });
+    expect(drawn.map((el) => el.classList.contains('ast-hl'))).toEqual([true, true, false]);
+  });
+
+  it('reports a hovered element once, and only after the framing page asked for the AST', async () => {
+    const pane = startPane(page, { origin: 'null', framed: true });
+    pane.send({ type: 'load', version });
+    const a = drawnElement('n:A');
+    pane.hover(a);
+    expect(pane.posted.map((message) => message.type)).not.toContain('picked');
+    pane.send({ type: 'ast', requestId: 4, source: 'flowchart LR\n  A' });
+    await vi.waitFor(() => {
+      expect(pane.posted.map((message) => message.type)).toContain('ast');
+    });
+    pane.hover(a);
+    pane.hover(a);
+    pane.hover(drawnElement('e:A>B'));
+    expect(pane.posted.filter((message) => message.type === 'picked')).toEqual([
+      { type: 'picked', id: 'n:A' },
+      { type: 'picked', id: 'e:A>B' },
+    ]);
   });
 
   it('ignores a theme or theme variables of the wrong type', async () => {
