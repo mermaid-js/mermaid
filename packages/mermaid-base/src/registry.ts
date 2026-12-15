@@ -430,42 +430,42 @@ export class Registry {
   /** @internal First-party rows, in v12 order (ADR-6); `slim.ts` fills unloaded slots (D925). */
   readonly entries: Entry[] = [];
   /** Every first-party id and v12 type, for the collision rules (D166). */
-  private readonly firstPartyNames = new Set<string>();
+  readonly #firstPartyNames = new Set<string>();
   /** @internal Explicit `{ replace: true }` registrations, by the first-party id they take over; `slim.ts` checks it (D925). */
   readonly replaced = new Map<string, Entry>();
   /** Discovered diagrams, in the order handed over; the first one with an id wins it. */
-  private discovered: Found<Entry>[] = [];
+  #discovered: Found<Entry>[] = [];
   /** Explicit diagrams, in call order. */
-  private readonly external: Entry[] = [];
+  readonly #external: Entry[] = [];
   /** @internal Detection order, rebuilt after each registration; `slim.ts` clears it after linking replaced slots (D925). */
   order: Entry[] | undefined;
   /** Discovered extensions, in the order handed over. */
-  private discoveredExtensions: Found<RegisteredExtension>[] = [];
+  #discoveredExtensions: Found<RegisteredExtension>[] = [];
   /** Every discovered (package, kind, id or name) seen so far, registered or not. */
-  private readonly claimed = new Set<string>();
+  readonly #claimed = new Set<string>();
   /** How many discovered entries were handed over so far: the next one's `seq`. */
-  private handed = 0;
+  #handed = 0;
   /** Explicit extensions, in call order (a repeated id keeps its place). */
-  private readonly explicitExtensions: RegisteredExtension[] = [];
-  private readonly plugins = new Map<string, AnyPlugin>();
-  private readonly loading = new Map<string, Promise<AnyPlugin>>();
-  private readonly asciiHooks = new Map<string, AnyAsciiHook>();
+  readonly #explicitExtensions: RegisteredExtension[] = [];
+  readonly #plugins = new Map<string, AnyPlugin>();
+  readonly #loading = new Map<string, Promise<AnyPlugin>>();
+  readonly #asciiHooks = new Map<string, AnyAsciiHook>();
   /** Explicitly registered layouts by name, with their extension (D174) and supports (D784). */
-  private readonly layoutLoaders = new Map<string, LayoutLoader>();
+  readonly #layoutLoaders = new Map<string, LayoutLoader>();
   /** Whether any ELK name (`elk`, `elk.*`) has a registered or discovered loader. */
-  private elkRegistered = false;
-  private discoveredLayouts: (Found<LayoutLoader['loader']> &
+  #elkRegistered = false;
+  #discoveredLayouts: (Found<LayoutLoader['loader']> &
     Pick<LayoutLoader, 'name' | 'extension' | 'supports'>)[] = [];
-  private readonly layouts = new Map<string, LayoutEngine>([['layered', layered]]);
-  private readonly layoutLoading = new Map<
+  readonly #layouts = new Map<string, LayoutEngine>([['layered', layered]]);
+  readonly #layoutLoading = new Map<
     string,
     { readonly loader: LayoutLoader['loader']; readonly pending: Promise<void> }
   >();
   /** First-party drawing parts injected by `mermaid` (e.g. `flowchartLanes`, #651). */
-  private readonly lazyParts: Readonly<Record<string, LayoutLoader['loader']>> | undefined;
-  private readonly fragmentsById = new Map<string, ConfigFragment>();
-  private fragmentList: readonly ConfigFragment[] = [];
-  private rules: ThemeRuleTable | undefined;
+  readonly #lazyParts: Readonly<Record<string, LayoutLoader['loader']>> | undefined;
+  readonly #fragmentsById = new Map<string, ConfigFragment>();
+  #fragmentList: readonly ConfigFragment[] = [];
+  #rules: ThemeRuleTable | undefined;
 
   /**
    * `firstParty`: the generated table, with loaders (`mermaid`) or without (`mermaid-base`).
@@ -478,10 +478,10 @@ export class Registry {
     names: readonly { readonly type: string; readonly id?: string }[] = firstParty,
     layoutParts?: Readonly<Record<string, LayoutLoader['loader']>>
   ) {
-    this.lazyParts = layoutParts;
+    this.#lazyParts = layoutParts;
     for (const e of names) {
-      this.firstPartyNames.add(e.type);
-      if (e.id !== undefined) this.firstPartyNames.add(e.id);
+      this.#firstPartyNames.add(e.type);
+      if (e.id !== undefined) this.#firstPartyNames.add(e.id);
     }
     for (const e of firstParty) {
       // The row's own fields (type, id, section, layout, loaders) come along.
@@ -500,59 +500,59 @@ export class Registry {
    * is replaced, never changed, when a fragment is added: compare it by identity.
    */
   fragments(): readonly ConfigFragment[] {
-    return this.fragmentList;
+    return this.#fragmentList;
   }
 
   /** Checks and adds a plugin's fragment; one per id, a later one replaces it. */
-  private addFragment(fragment: unknown): void {
+  #addFragment(fragment: unknown): void {
     const f = checkFragment(fragment, THEME_NAMES);
-    if (this.fragmentsById.get(f.id) === f) return;
-    this.fragmentsById.delete(f.id);
-    this.fragmentsById.set(f.id, f);
-    this.fragmentList = Object.freeze([...this.fragmentsById.values()]);
+    if (this.#fragmentsById.get(f.id) === f) return;
+    this.#fragmentsById.delete(f.id);
+    this.#fragmentsById.set(f.id, f);
+    this.#fragmentList = Object.freeze([...this.#fragmentsById.values()]);
     const rules: Record<string, string> = {};
-    for (const x of this.fragmentList) Object.assign(rules, x.themeVariables);
-    this.rules = Object.keys(rules).length > 0 ? Object.freeze(rules) : undefined;
+    for (const x of this.#fragmentList) Object.assign(rules, x.themeVariables);
+    this.#rules = Object.keys(rules).length > 0 ? Object.freeze(rules) : undefined;
   }
 
   /** The fragments' theme variables with their defaults, for `createTheme`; undefined if none. */
   themeRules(): ThemeRuleTable | undefined {
-    return this.rules;
+    return this.#rules;
   }
 
   /** The `{ replace: true }` plugin that took over a first-party row (by its id or its type). */
-  private replacementOf(row: Entry): Entry | undefined {
+  #replacementOf(row: Entry): Entry | undefined {
     return (
       (row.id === undefined ? undefined : this.replaced.get(row.id)) ?? this.replaced.get(row.type)
     );
   }
 
   /** The discovered entry `match` finds, unless an explicit one has its id. */
-  private discoveredFor(match: (e: Entry) => boolean): Entry | undefined {
-    const hit = this.discovered.find((d) => match(d.value))?.value;
-    return hit && !this.external.some((e) => e.id === hit.id) ? hit : undefined;
+  #discoveredFor(match: (e: Entry) => boolean): Entry | undefined {
+    const hit = this.#discovered.find((d) => match(d.value))?.value;
+    return hit && !this.#external.some((e) => e.id === hit.id) ? hit : undefined;
   }
 
   /** First-party (replacements in their slot), then discovered as handed over, then explicit. */
-  private detectionOrder(): Entry[] {
+  #detectionOrder(): Entry[] {
     if (this.order) return this.order;
     const out: Entry[] = [];
     const seen = new Set<Entry>();
     for (const e of this.entries) {
-      const r = this.replacementOf(e);
+      const r = this.#replacementOf(e);
       if (!r) out.push(e);
       else if (!seen.has(r)) out.push(r);
       if (r) seen.add(r);
     }
-    const explicit = new Set(this.external.map((e) => e.id));
-    for (const { value } of this.discovered) if (!explicit.has(value.id)) out.push(value);
-    out.push(...this.external);
+    const explicit = new Set(this.#external.map((e) => e.id));
+    for (const { value } of this.#discovered) if (!explicit.has(value.id)) out.push(value);
+    out.push(...this.#external);
     return (this.order = out);
   }
 
   /** The v12 type of every registered entry, in detection order. */
   types(): string[] {
-    return this.detectionOrder().map((e) => e.type);
+    return this.#detectionOrder().map((e) => e.type);
   }
 
   /** The diagram type of `src`, or throws `MermaidError` (v12 order; first match wins). */
@@ -574,7 +574,7 @@ export class Registry {
     let clean: string | undefined;
     const cleaned = () => (clean ??= detectText(src, start, pre));
     const detects = firstPartyDetects(src, start, pre);
-    for (const e of this.detectionOrder()) {
+    for (const e of this.#detectionOrder()) {
       // The entry itself: its type, id, section and layout (D534).
       if (e.detect(detects, cleaned, config)) return e;
     }
@@ -595,43 +595,43 @@ export class Registry {
 
   /** The loaded plugin for a detected type, if any. */
   plugin(id: string): AnyPlugin | undefined {
-    return this.plugins.get(id);
+    return this.#plugins.get(id);
   }
 
-  private entryFor(typeOrId: string): Entry | undefined {
+  #entryFor(typeOrId: string): Entry | undefined {
     const match = (e: Entry): boolean => e.type === typeOrId || e.id === typeOrId;
-    const explicit = this.external.find(match);
+    const explicit = this.#external.find(match);
     if (explicit) return explicit;
     // A type finds its own row before a row whose plugin id it is (`c4` after `c4beta`).
     const first = this.entries.find((e) => e.type === typeOrId) ?? this.entries.find(match);
-    if (first) return this.replacementOf(first) ?? first;
-    return this.replaced.get(typeOrId) ?? this.discoveredFor(match);
+    if (first) return this.#replacementOf(first) ?? first;
+    return this.replaced.get(typeOrId) ?? this.#discoveredFor(match);
   }
 
   /** Loads the plugin `id` (a plugin id or v12 type); undefined if it has no package. */
   async load(typeOrId: string): Promise<AnyPlugin | undefined> {
-    const entry = this.entryFor(typeOrId);
+    const entry = this.#entryFor(typeOrId);
     const id = entry?.id;
     if (!entry || id === undefined || !entry.load) return undefined;
-    const have = this.plugins.get(id);
+    const have = this.#plugins.get(id);
     if (have) return have;
-    let pending = this.loading.get(id);
+    let pending = this.#loading.get(id);
     if (!pending) {
-      const owner = this.entryFor(id);
+      const owner = this.#entryFor(id);
       pending = entry.load().then((p) => {
         // A registration while this loaded may have replaced the entry.
-        if (this.entryFor(id) === owner) this.plugins.set(id, p);
+        if (this.#entryFor(id) === owner) this.#plugins.set(id, p);
         return p;
       });
-      this.loading.set(id, pending);
-      pending.catch(() => this.loading.delete(id));
+      this.#loading.set(id, pending);
+      pending.catch(() => this.#loading.delete(id));
     }
     return pending;
   }
 
   /** `typeOrId`'s entry, unless its row draws no text (a type without its plugin's ascii). */
-  private textEntryFor(typeOrId: string): Entry | undefined {
-    const entry = this.entryFor(typeOrId);
+  #textEntryFor(typeOrId: string): Entry | undefined {
+    const entry = this.#entryFor(typeOrId);
     return entry?.rowFormats?.includes('ascii') === false ? undefined : entry;
   }
 
@@ -640,7 +640,7 @@ export class Registry {
    * own `ascii` method, else its lazily loaded `ascii` entry. Undefined when it has neither.
    */
   async loadAscii(typeOrId: string): Promise<AnyAsciiHook | undefined> {
-    const entry = this.textEntryFor(typeOrId);
+    const entry = this.#textEntryFor(typeOrId);
     const id = entry?.id;
     if (!entry || id === undefined) return undefined;
     const have = this.ascii(id);
@@ -653,22 +653,22 @@ export class Registry {
     const hook = await entry.loadAscii();
     if (typeof hook !== 'function')
       throw new TypeError(`The ascii entry of "${id}" has no ascii function`);
-    this.asciiHooks.set(id, hook);
+    this.#asciiHooks.set(id, hook);
     return hook;
   }
 
   /** The loaded text-output hook of plugin `id`, if any. */
   ascii(id: string): AnyAsciiHook | undefined {
-    const plugin = this.plugins.get(id);
+    const plugin = this.#plugins.get(id);
     if (typeof plugin?.ascii === 'function')
       return (model, layout, ctx) => plugin.ascii!(model, layout, ctx);
-    return this.asciiHooks.get(id);
+    return this.#asciiHooks.get(id);
   }
 
   formats(typeOrId: string): readonly string[] {
-    const entry = this.entryFor(typeOrId);
+    const entry = this.#entryFor(typeOrId);
     if (!entry?.id) return [];
-    const all = this.plugins.get(entry.id)?.formats ?? entry.formats;
+    const all = this.#plugins.get(entry.id)?.formats ?? entry.formats;
     const row = entry.rowFormats;
     return row ? all.filter((f) => row.includes(f)) : all;
   }
@@ -676,15 +676,15 @@ export class Registry {
   /** @internal Forgets what was loaded for `id`; an eager entry is ready again at once. */
   reset(id: string): void {
     this.order = undefined;
-    this.plugins.delete(id);
-    this.loading.delete(id);
-    this.asciiHooks.delete(id);
-    const now = this.entryFor(id);
-    if (now?.eager) this.plugins.set(id, now.eager);
+    this.#plugins.delete(id);
+    this.#loading.delete(id);
+    this.#asciiHooks.delete(id);
+    const now = this.#entryFor(id);
+    if (now?.eager) this.#plugins.set(id, now.eager);
   }
 
   /** Checks one `registerPlugins` input; loads an extension's entry (its activation). */
-  private async resolve(def: MermaidPlugin): Promise<Resolved> {
+  async #resolve(def: MermaidPlugin): Promise<Resolved> {
     const kind = kindOf(def);
     if (kind === 'extension') return { extension: checkExtension(def) };
     if (kind === 'layout') {
@@ -744,10 +744,10 @@ export class Registry {
   /** Synchronously registers one eager or lazy extension (and its config fragment) in explicit order. */
   registerExtension(ext: RegisteredExtension): void {
     const checked = checkExtension(ext);
-    if (checked.config !== undefined) this.addFragment(checked.config);
-    const at = this.explicitExtensions.findIndex((e) => e.id === checked.id);
-    if (at >= 0) this.explicitExtensions[at] = checked;
-    else this.explicitExtensions.push(checked);
+    if (checked.config !== undefined) this.#addFragment(checked.config);
+    const at = this.#explicitExtensions.findIndex((e) => e.id === checked.id);
+    if (at >= 0) this.#explicitExtensions[at] = checked;
+    else this.#explicitExtensions.push(checked);
   }
 
   /**
@@ -765,7 +765,7 @@ export class Registry {
     const flat: MermaidPlugin[] = defs.flat();
     if (diagramsOnly) refuseNonDiagrams(flat);
     for (const def of flat) {
-      const r = await this.resolve(def);
+      const r = await this.#resolve(def);
       if ('layouts' in r) {
         this.registerLayouts(r.layouts);
         continue;
@@ -776,16 +776,16 @@ export class Registry {
       }
       const entry = r.diagram;
       const id = entry.id!;
-      if (this.firstPartyNames.has(id)) {
+      if (this.#firstPartyNames.has(id)) {
         if (!replace)
           throw new TypeError(
             `"${id}" is a first-party diagram id or type; pass { replace: true } to replace it`
           );
         this.replaced.set(id, entry);
       } else {
-        const at = this.external.findIndex((e) => e.id === id);
-        if (at >= 0) this.external[at] = entry;
-        else this.external.push(entry);
+        const at = this.#external.findIndex((e) => e.id === id);
+        if (at >= 0) this.#external[at] = entry;
+        else this.#external.push(entry);
       }
       this.reset(id);
       if (!entry.eager && !lazyLoad) await this.load(id);
@@ -794,10 +794,10 @@ export class Registry {
 
   /** Extension hook order: discovered as handed over, then explicit in call order. */
   extensions(): RegisteredExtension[] {
-    const explicit = new Set(this.explicitExtensions.map((e) => e.id));
+    const explicit = new Set(this.#explicitExtensions.map((e) => e.id));
     return [
-      ...this.discoveredExtensions.filter((d) => !explicit.has(d.value.id)).map((d) => d.value),
-      ...this.explicitExtensions,
+      ...this.#discoveredExtensions.filter((d) => !explicit.has(d.value.id)).map((d) => d.value),
+      ...this.#explicitExtensions,
     ];
   }
 
@@ -820,20 +820,20 @@ export class Registry {
       });
     // One package may give several entries; each (package, kind, id or name) counts once, also
     // across batches still registering at the same time (the CDN queue's pushes).
-    const known = this.claimed;
+    const known = this.#claimed;
     const claim = (key: string): void => {
       if (known.has(key)) throw new TypeError('it was already discovered');
       known.add(key);
     };
     // Taken before the first await, so the order is the one of the calls.
-    const first = this.handed;
-    this.handed += list.length;
+    const first = this.#handed;
+    this.#handed += list.length;
     // Every entry resolves at once (extension entries load now), so slow entries share one
     // wait instead of adding up; they are then applied in list order.
     const resolved = list.map((item) => {
       const { package: name, kind } = item as { package?: unknown; kind?: unknown };
       if (kind !== 'plugin' || typeof name !== 'string' || name === '') return undefined;
-      const p = this.resolveDiscovered((item as { plugin: MermaidPlugin }).plugin);
+      const p = this.#resolveDiscovered((item as { plugin: MermaidPlugin }).plugin);
       p.catch(() => undefined);
       return p;
     });
@@ -851,8 +851,8 @@ export class Registry {
           if (!Array.isArray(item.names as unknown) || item.names.length === 0)
             throw new TypeError('it names no layouts');
           const loaders = item.names.map((n) => ({ ...item, name: n }));
-          this.discoverLayouts(from, loaders, known, skip);
-        } else this.discoverPlugin(from, (await resolved[i])!, claim, skip, known);
+          this.#discoverLayouts(from, loaders, known, skip);
+        } else this.#discoverPlugin(from, (await resolved[i])!, claim, skip, known);
       } catch (e) {
         skip(pkg || '(unnamed)', why(e));
       }
@@ -864,14 +864,14 @@ export class Registry {
    * A discovered plugin, resolved; an extension whose id is registered explicitly is not
    * loaded at all (explicit beats discovered, silently, as for diagrams and layouts).
    */
-  private async resolveDiscovered(def: MermaidPlugin): Promise<Resolved | { explicit: string }> {
+  async #resolveDiscovered(def: MermaidPlugin): Promise<Resolved | { explicit: string }> {
     const id = extensionIdOf(def);
-    if (id !== undefined && this.explicitExtensions.some((e) => e.id === id))
+    if (id !== undefined && this.#explicitExtensions.some((e) => e.id === id))
       return { explicit: id };
-    return this.resolve(def);
+    return this.#resolve(def);
   }
 
-  private placeDiscovered<T extends { readonly id?: string }>(
+  #placeDiscovered<T extends { readonly id?: string }>(
     list: Found<T>[],
     from: Omit<Found<unknown>, 'value'>,
     kind: 'extension' | 'diagram',
@@ -888,7 +888,7 @@ export class Registry {
     return [...list.filter((d) => d !== owner), { ...from, value }].sort(bySeq);
   }
 
-  private discoverPlugin(
+  #discoverPlugin(
     from: Omit<Found<unknown>, 'value'>,
     r: Resolved | { explicit: string },
     claim: (key: string) => void,
@@ -898,30 +898,30 @@ export class Registry {
     const pkg = from.package;
     if ('explicit' in r) return void claim(`${pkg}\0extension\0${r.explicit}`);
     if ('layouts' in r) {
-      this.discoverLayouts(from, r.layouts, known, skip);
+      this.#discoverLayouts(from, r.layouts, known, skip);
       return;
     }
     if ('extension' in r) {
       const id = r.extension.id;
       claim(`${pkg}\0extension\0${id}`);
       // Registered explicitly while its entry loaded: explicit wins, silently.
-      if (this.explicitExtensions.some((e) => e.id === id)) return;
-      this.discoveredExtensions = this.placeDiscovered(
-        this.discoveredExtensions,
+      if (this.#explicitExtensions.some((e) => e.id === id)) return;
+      this.#discoveredExtensions = this.#placeDiscovered(
+        this.#discoveredExtensions,
         from,
         'extension',
         r.extension,
         skip,
-        () => r.extension.config !== undefined && this.addFragment(r.extension.config)
+        () => r.extension.config !== undefined && this.#addFragment(r.extension.config)
       );
       return;
     }
     const entry = r.diagram;
     const id = entry.id!;
     claim(`${pkg}\0diagram\0${id}`);
-    if (this.firstPartyNames.has(id))
+    if (this.#firstPartyNames.has(id))
       throw new TypeError(`"${id}" is a first-party diagram id or type`);
-    this.discovered = this.placeDiscovered(this.discovered, from, 'diagram', entry, skip);
+    this.#discovered = this.#placeDiscovered(this.#discovered, from, 'diagram', entry, skip);
     this.reset(id);
   }
 
@@ -931,7 +931,7 @@ export class Registry {
    * Its extension runs on renders laid out by a name it holds, unless an explicit loader of
    * that name replaces it (with its own extension or none).
    */
-  private discoverLayouts(
+  #discoverLayouts(
     from: Omit<Found<unknown>, 'value'>,
     loaders: readonly LayoutLoader[],
     known: Set<string>,
@@ -944,7 +944,7 @@ export class Registry {
     for (const { name, loader, config, extension, supports } of loaders) {
       const key = `${pkg}\0layout\0${String(name)}`;
       let reason: string | undefined;
-      const owner = this.discoveredLayouts.find((d) => d.name === name);
+      const owner = this.#discoveredLayouts.find((d) => d.name === name);
       if (typeof (name as unknown) !== 'string' || name === '') reason = 'a layout name is empty';
       else if (known.has(key)) reason = `layout "${name}" was already discovered`;
       else if (FIRST_PARTY_LAYOUTS.has(name) || LAZY_LAYOUTS.has(name))
@@ -956,21 +956,21 @@ export class Registry {
         continue;
       }
       known.add(key);
-      if (config !== undefined) this.addFragment(config);
-      if (extension?.config !== undefined) this.addFragment(extension.config);
+      if (config !== undefined) this.#addFragment(config);
+      if (extension?.config !== undefined) this.#addFragment(extension.config);
       if (owner) skip(owner.package, `layout "${name}" belongs to "${pkg}"`);
-      this.discoveredLayouts = [
-        ...this.discoveredLayouts.filter((d) => d !== owner),
+      this.#discoveredLayouts = [
+        ...this.#discoveredLayouts.filter((d) => d !== owner),
         { ...from, name, value: loader, extension, supports },
       ];
-      if (isElkName(name)) this.elkRegistered = true;
-      if (!this.layoutLoaders.has(name)) this.forgetLayout(name);
+      if (isElkName(name)) this.#elkRegistered = true;
+      if (!this.#layoutLoaders.has(name)) this.#forgetLayout(name);
     }
   }
 
-  private forgetLayout(name: string): void {
-    this.layouts.delete(name);
-    this.layoutLoading.delete(name);
+  #forgetLayout(name: string): void {
+    this.#layouts.delete(name);
+    this.#layoutLoading.delete(name);
   }
 
   /**
@@ -986,16 +986,16 @@ export class Registry {
       }
     }
     for (const l of loaders) {
-      if (l.config !== undefined) this.addFragment(l.config);
-      if (l.extension?.config !== undefined) this.addFragment(l.extension.config);
+      if (l.config !== undefined) this.#addFragment(l.config);
+      if (l.extension?.config !== undefined) this.#addFragment(l.extension.config);
     }
     for (const l of loaders) {
       // Core's line-hop chunk (D537) and the drawing parts load under these names: no loader
       // replaces them.
       if (NOT_ENGINES.has(l.name)) continue;
-      this.layoutLoaders.set(l.name, l);
-      if (isElkName(l.name)) this.elkRegistered = true;
-      this.forgetLayout(l.name);
+      this.#layoutLoaders.set(l.name, l);
+      if (isElkName(l.name)) this.#elkRegistered = true;
+      this.#forgetLayout(l.name);
     }
     return hooked;
   }
@@ -1005,15 +1005,15 @@ export class Registry {
    * and what it supports (D784). First-party engines have none.
    */
   layoutEntry(name: string): Pick<LayoutLoader, 'extension' | 'supports'> | undefined {
-    return this.layoutLoaders.get(name) ?? this.discoveredLayouts.find((d) => d.name === name);
+    return this.#layoutLoaders.get(name) ?? this.#discoveredLayouts.find((d) => d.name === name);
   }
 
-  private layoutLoader(name: string): LayoutLoader['loader'] | undefined {
+  #layoutLoader(name: string): LayoutLoader['loader'] | undefined {
     return (
-      this.layoutLoaders.get(name)?.loader ??
-      this.discoveredLayouts.find((d) => d.name === name)?.value ??
+      this.#layoutLoaders.get(name)?.loader ??
+      this.#discoveredLayouts.find((d) => d.name === name)?.value ??
       LAZY_LAYOUTS.get(name) ??
-      this.lazyParts?.[name]
+      this.#lazyParts?.[name]
     );
   }
 
@@ -1026,15 +1026,15 @@ export class Registry {
    * diagram whose default it is not (D285), except those in `PEER_LAYOUTS` (D502).
    */
   layout(name: string, own?: DiagramPlugin['layoutEngine']): LayoutFound {
-    const found = this.find(name, name === own?.default);
+    const found = this.#find(name, name === own?.default);
     if (found.state === 'ready' || found.state === 'missing' || !own || own.default === name)
       return found;
-    const standIn = this.find(own.default, true);
+    const standIn = this.#find(own.default, true);
     return { ...standIn, state: found.state, standIn: own.default };
   }
 
-  private find(name: string, declares: boolean): LayoutFound {
-    const loader = this.layoutLoader(name);
+  #find(name: string, declares: boolean): LayoutFound {
+    const loader = this.#layoutLoader(name);
     // A lazy first-party engine that nobody replaced: only for a diagram that names it (D285),
     // unless it is a peer of `layered` (D502, D535). A chunk that is no engine: never.
     if (
@@ -1045,11 +1045,11 @@ export class Registry {
         loader === LAZY_LAYOUTS.get(name))
     )
       return { engine: layered, state: 'unknown' };
-    const engine = this.layouts.get(name);
+    const engine = this.#layouts.get(name);
     if (engine) return { engine, state: 'ready' };
     if (loader) return { engine: layered, state: 'missing', need: name };
     if (builtIn(name)) return { engine: layered, state: 'ready' };
-    if (isElkName(name) && !this.elkRegistered) return { engine: layered, state: 'elk' };
+    if (isElkName(name) && !this.#elkRegistered) return { engine: layered, state: 'elk' };
     if (name === 'tidy-tree') return { engine: layered, state: 'tidy-tree' };
     if (name === 'grid') return { engine: layered, state: 'grid' };
     return { engine: layered, state: 'unknown' };
@@ -1063,9 +1063,9 @@ export class Registry {
    * mermaid's own engine `name`, not a loader registered under it.
    */
   layoutPart(plugin: AnyPlugin, name: string): [name?: string, part?: unknown] {
-    const part = this.layoutLoaders.has(name) || plugin.layoutParts?.get(name);
-    return part === 'flowchartLanes' && this.lazyParts?.[part]
-      ? [part, this.layouts.get(part)]
+    const part = this.#layoutLoaders.has(name) || plugin.layoutParts?.get(name);
+    return part === 'flowchartLanes' && this.#lazyParts?.[part]
+      ? [part, this.#layouts.get(part)]
       : [];
   }
 
@@ -1074,20 +1074,20 @@ export class Registry {
 
   /** Loads `name` once; an engine whose loader was replaced while it loaded is dropped. */
   loadLayout(name: string): Promise<void> {
-    const loader = this.layoutLoader(name);
-    if (!loader || this.layouts.has(name)) return Promise.resolve();
-    const inflight = this.layoutLoading.get(name);
+    const loader = this.#layoutLoader(name);
+    if (!loader || this.#layouts.has(name)) return Promise.resolve();
+    const inflight = this.#layoutLoading.get(name);
     if (inflight?.loader === loader) return inflight.pending;
     const pending: Promise<void> = loader()
       .then((m) => {
         const engine = unwrap<LayoutEngine>(m);
         if (typeof engine !== 'function') throw new TypeError(`Layout "${name}" loaded no engine`);
-        if (this.layoutLoader(name) === loader) this.layouts.set(name, engine);
+        if (this.#layoutLoader(name) === loader) this.#layouts.set(name, engine);
       })
       .finally(() => {
-        if (this.layoutLoading.get(name)?.pending === pending) this.layoutLoading.delete(name);
+        if (this.#layoutLoading.get(name)?.pending === pending) this.#layoutLoading.delete(name);
       });
-    this.layoutLoading.set(name, { loader, pending });
+    this.#layoutLoading.set(name, { loader, pending });
     return pending;
   }
 }

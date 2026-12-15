@@ -19,6 +19,7 @@ import type { ClosureSize } from './size-budget.ts';
 import {
   checkBudget,
   chunkOf,
+  closureSize,
   flowchartClosureSize,
   measureMaxSize,
   measureStaticClosure,
@@ -99,6 +100,16 @@ describe('mermaid-max entry size budget (D911, mermaid-js/mermaid-v13#1720)', ()
         expect(initial).not.toContain(path);
         expect(loaded).toContain(path);
       }
+    }
+  });
+
+  it('preloads extensions without the diagram parser and document renderer', () => {
+    const { bundle } = max;
+    for (const entry of MAX_PLUGIN_AND_LAYOUT_ENGINES.filter((p) => p.startsWith('packages/plugin-'))) {
+      const size = closureSize(bundle, [chunkOf(bundle, entry)!]);
+      const inputs = staticClosureInputs({ bundle, size });
+      expect(inputs, entry).not.toContain('packages/core/src/parser-kit/unicode-table.ts');
+      expect(inputs, entry).not.toContain('packages/shared/src/svg/document.ts');
     }
   });
 

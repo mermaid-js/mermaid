@@ -2,6 +2,7 @@
 '@mermaid-js/core': patch
 '@mermaid-js/mermaid-base': patch
 '@mermaid-js/plugin-math': patch
+'@mermaid-js/plugin-interactions': patch
 '@mermaid-js/shared': patch
 '@mermaid-js/diagram-usecase': patch
 ---

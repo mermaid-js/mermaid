@@ -28,6 +28,11 @@
       "types": "./dist/parser-kit/index.d.ts",
       "default": "./dist/parser-kit/index.js"
     },
+    "./parser-kit/runtime": {
+      "mermaid-source": "./src/parser-kit/runtime.ts",
+      "types": "./dist/parser-kit/runtime.d.ts",
+      "default": "./dist/parser-kit/runtime.js"
+    },
     "./parser-kit/support": {
       "mermaid-source": "./src/parser-kit/support.ts",
       "types": "./dist/parser-kit/support.d.ts",

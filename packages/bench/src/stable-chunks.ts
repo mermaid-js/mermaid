@@ -73,20 +73,13 @@ function staticInputs(meta: Metafile, roots: readonly string[]): string[] {
 }
 
 /**
- * All first-party diagrams parse and draw labels. Without a common set of imports, their
- * parser kit, SVG and text helpers split into several files because an ASCII entry or a
- * drawing part uses only some of them. Keep these helpers together after the first diagram
- * loads. Only use modules this group already reaches, so the CDN language entries share
- * parser helpers without taking any drawing code (R-LANG-8).
+ * A first-party diagram loads its parser and the shared document renderer together. A
+ * standalone extension can use SVG and label helpers without a parser, so keep those in
+ * their own group. Editors reach only the parser subset of the diagram group (R-LANG-8).
+ * In a build without standalone extensions there is no need for two shared chunks.
  */
-const DIAGRAM_HELPERS = new Set([
-  'core/src/parser-kit/index.ts',
-  'shared/src/parser/support.ts',
-  'shared/src/parser/drop.ts',
-  'core/src/svg/index.ts',
-  'core/src/text/index.ts',
-  'core/src/text/markdown-warning.ts',
-]);
+const DIAGRAM_HELPERS = new Set(['core/src/parser-kit/index.ts', 'shared/src/parser/support.ts', 'shared/src/parser/drop.ts', 'shared/src/svg/document.ts', 'core/src/text/tags-only.ts', 'core/src/text/markdown-warning.ts']);
+const EXTENSION_HELPERS = new Set(['core/src/svg/index.ts', 'core/src/text/index.ts', 'core/src/parser-kit/ast.ts']);
 
 function anchorGroup(
   meta: Metafile,
@@ -96,12 +89,18 @@ function anchorGroup(
   reached: readonly string[],
   anchored: Map<string, readonly string[]>
 ): void {
-  // The bench builds from the checkout root and the CDN from packages/.
-  const helpers = new Set(reached.filter((i) => DIAGRAM_HELPERS.has(i.replace(/^packages\//, ''))));
-  const diagram = [...core, ...Array.from(helpers, (i) => realOf(workingDir, i))];
+  // The CDN builds from packages/, the bench from the checkout, including archived base trees.
+  const standalone = roots.some((root) => /(?:^|\/)plugin-[^/]+\/src\//.test(root));
+  const helpersByGroup = standalone
+    ? [DIAGRAM_HELPERS, EXTENSION_HELPERS]
+    : [new Set([...DIAGRAM_HELPERS, ...EXTENSION_HELPERS])];
+  const groups = helpersByGroup.map((helpers) =>
+    reached.filter((i) => helpers.has(i.split('packages/').at(-1)!))
+  );
   for (const root of roots) {
-    const draws = helpers.size > 0 && staticInputs(meta, [root]).some((i) => helpers.has(i));
-    const anchors = draws ? diagram : core;
+    const imports = new Set(staticInputs(meta, [root]));
+    const extra = groups.filter((group) => group.some((i) => imports.has(i))).flat();
+    const anchors = [...core, ...extra.map((i) => realOf(workingDir, i))];
     if (anchors.length > 0) anchored.set(realOf(workingDir, root), anchors);
   }
 }

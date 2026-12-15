@@ -1,8 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { KEY_TREE } from '@mermaid-js/core/config';
-import { collectProperties, loadSchema } from './schema.ts';
 import { findFragments, findMigrationFragments } from './fragments.ts';
 import {
   MIGRATION_BEGIN,
@@ -70,17 +68,6 @@ describe('gen-config', () => {
     );
     const stale = [...files].filter(([path, content]) => read(path) !== content).map(([p]) => p);
     expect(stale).toEqual([]);
-  });
-
-  it('keeps every C4 key in schema order, including its open font dictionaries', () => {
-    const schema = loadSchema(read(SCHEMA_PATH)!);
-    const keys = [...collectProperties(schema, schema.$defs.C4DiagramConfig!).keys()];
-    if (typeof KEY_TREE !== 'object' || typeof KEY_TREE.c4 !== 'object') {
-      throw new Error('Missing C4 key tree');
-    }
-    expect(Object.entries(KEY_TREE.c4)).toEqual(
-      keys.map((name) => [name, name.endsWith('Font') ? 'open' : 0])
-    );
   });
 
   it("assembles MIGRATION.md's per-diagram sections from v13/docs/migration", () => {

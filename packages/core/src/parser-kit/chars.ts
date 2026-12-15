@@ -12,7 +12,7 @@ import {
 import { UNICODE_LETTERS } from './unicode-table.ts';
 import { isDigit } from './word-space.ts';
 
-export { isDigit, isLetter, isSpace, isWord } from './word-space.ts';
+export { isBlank, isDigit, isLetter, isSpace, isWord } from './word-space.ts';
 
 /**
  * Build a per-lexer ASCII class table: `Uint8Array(128)` where each entry is the OR of the
@@ -43,10 +43,6 @@ export function hasClass(table: Uint8Array, code: number, flags: number): boolea
   return code < 128 && ((table[code] ?? 0) & flags) !== 0;
 }
 
-/** Space or tab. */
-export function isBlank(c: number): boolean {
-  return c === 32 || c === 9;
-}
 
 /** A line terminator: what regex `.` does not match. */
 export function isLineEnd(c: number): boolean {

@@ -17,16 +17,3 @@ export interface KeyNote {
   readonly replacement?: string;
   readonly reason?: string;
 }
-
-/** Expand a repeated group of schema keys once at module load, in declaration order. */
-export function keySeries(
-  prefixes: string,
-  suffixes: readonly string[],
-  value: 0 | 'open'
-): Record<string, KeyTree> {
-  const keys: Record<string, KeyTree> = {};
-  for (const prefix of prefixes.split(' ')) {
-    for (const suffix of suffixes) keys[prefix + suffix] = value;
-  }
-  return keys;
-}

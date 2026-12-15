@@ -32,3 +32,8 @@ export function isLetter(c: number): boolean {
 export function isWord(c: number): boolean {
   return isLetter(c) || isDigit(c) || c === 95;
 }
+
+/** Space or tab. */
+export function isBlank(c: number): boolean {
+  return c === 32 || c === 9;
+}
