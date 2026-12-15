@@ -9,15 +9,14 @@ import {
   type TextRenderContext,
   type Warning,
 } from '@mermaid-js/core';
-import type { ResolvedConfig } from '@mermaid-js/core/config';
+import { resolveSecurityLevel, type ResolvedConfig } from '@mermaid-js/core/config';
 import {
   layered,
   layoutTitles,
   type LayoutEngine,
   type UnitProfile,
 } from '@mermaid-js/core/layout';
-import { resolveSecurityLevel } from '@mermaid-js/core/svg';
-import { inlineSpans, type Measurer } from '@mermaid-js/core/text';
+import { inlineSpans, type Measurer } from '@mermaid-js/core/text/runtime';
 import {
   createTheme,
   DEFAULT_THEME,

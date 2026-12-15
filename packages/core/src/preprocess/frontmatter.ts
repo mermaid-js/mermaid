@@ -9,7 +9,7 @@
  * skipped, not read as the fence's indent (D642).
  */
 import { BOM, CR, LF, LBRACE } from '../parser-kit/char-codes.ts';
-import { isSpace } from '../parser-kit/chars.ts';
+import { isSpace } from '../parser-kit/word-space.ts';
 import type { Diagnostics } from '../parser-kit/diagnostics.ts';
 import type { Range } from '../parser-kit/positions.ts';
 import { lineEnd, newlineAt } from '../parser-kit/scanner.ts';

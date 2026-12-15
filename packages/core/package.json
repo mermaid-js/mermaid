@@ -28,6 +28,11 @@
       "types": "./dist/parser-kit/index.d.ts",
       "default": "./dist/parser-kit/index.js"
     },
+    "./parser-kit/runtime": {
+      "mermaid-source": "./src/parser-kit/runtime.ts",
+      "types": "./dist/parser-kit/runtime.d.ts",
+      "default": "./dist/parser-kit/runtime.js"
+    },
     "./parser-kit/support": {
       "mermaid-source": "./src/parser-kit/support.ts",
       "types": "./dist/parser-kit/support.d.ts",
@@ -133,6 +138,11 @@
       "types": "./dist/text/markdown-warning.d.ts",
       "default": "./dist/text/markdown-warning.js"
     },
+    "./text/runtime": {
+      "mermaid-source": "./src/text/runtime.ts",
+      "types": "./dist/text/runtime.d.ts",
+      "default": "./dist/text/runtime.js"
+    },
     "./text/tags-only": {
       "mermaid-source": "./src/text/tags-only.ts",
       "types": "./dist/text/tags-only.d.ts",
@@ -172,6 +182,9 @@
       ],
       "parser-kit": [
         "./dist/parser-kit/index.d.ts"
+      ],
+      "parser-kit/runtime": [
+        "./dist/parser-kit/runtime.d.ts"
       ],
       "parser-kit/support": [
         "./dist/parser-kit/support.d.ts"
@@ -235,6 +248,9 @@
       ],
       "text/markdown-warning": [
         "./dist/text/markdown-warning.d.ts"
+      ],
+      "text/runtime": [
+        "./dist/text/runtime.d.ts"
       ],
       "text/tags-only": [
         "./dist/text/tags-only.d.ts"

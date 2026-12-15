@@ -17,7 +17,7 @@ import {
   type Warning,
 } from '@mermaid-js/core';
 import type { MermaidConfig } from '@mermaid-js/core/config';
-import { resolveFontFamily } from '@mermaid-js/core/text';
+import { resolveFontFamily } from '@mermaid-js/core/text/runtime';
 import type { Prepared, RenderResult, SvgRenderOptions } from './api-types.ts';
 import { isPlain, type InitializeConfig } from './config-snapshot.ts';
 import type { StartOnLoadControl } from './seam.ts';

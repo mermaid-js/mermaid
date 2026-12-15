@@ -3,7 +3,7 @@
 // box drawn on the line's baseline. Math (`$$…$$`) is the first user; icons (`fa:fa-car`) the next.
 import type { Resource } from '../pipeline/errors.ts';
 import type { IconPacks } from '../pipeline/icon-packs.ts';
-import type { SecurityLevel } from '../svg/url.ts';
+import type { SecurityLevel } from '../svg/url-policy.ts';
 import type { InlineBox, LabelBoxSpan } from '../svg/writer.ts';
 import type { LabelMarkup, LabelRole } from './label.ts';
 import type { FontKey, Measurer, VerticalMetrics } from './measurer.ts';

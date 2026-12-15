@@ -10,7 +10,7 @@ import type { LeanParseResult, ParseOutput, ParseResult } from '../parser-kit/re
 import type { PreprocessResult } from '../preprocess/preprocess.ts';
 import type { EmbeddedSvg, OutlinePaint } from '../svg/types.ts';
 import type { SvgFragment, SvgWriter } from '../svg/writer.ts';
-import type { SecurityLevel } from '../svg/url.ts';
+import type { SecurityLevel } from '../svg/url-policy.ts';
 import type { InlineSpans } from '../text/inline.ts';
 import type { Measurer } from '../text/measurer.ts';
 import type { DiagramThemeTable } from '../theme/diagram.ts';
