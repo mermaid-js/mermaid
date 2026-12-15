@@ -37,6 +37,7 @@ export type {
   InlineSpans,
   LabelBoxer,
   LabelBoxes,
+  LabelHow,
   LabelRequest,
   LinkLabelConfig,
 } from './inline.ts';

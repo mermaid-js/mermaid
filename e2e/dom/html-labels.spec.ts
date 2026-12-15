@@ -465,6 +465,37 @@ test("an image fills a node's label widened to minNodeWidth, and a narrower one 
   expect(round!.width).toBeLessThan(120);
 });
 
+test("a state's label is widened to minNodeWidth too, and wrappingWidth still caps a widened label, as in v12 (D930)", async ({
+  page,
+}) => {
+  await page.route('**/test-img/fixed-64.svg', (route) =>
+    route.fulfill({ status: 200, contentType: 'image/svg+xml', body: INTRINSIC_SVG })
+  );
+  await open(page);
+  /** The width of each mounted label in `#d`, and of the image in it. */
+  const shown = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#d g.mermaid-html-label foreignObject')].map((holder) => ({
+        width: Number(holder.getAttribute('width')),
+        imageWidth: holder.querySelector('img')!.getBoundingClientRect().width,
+      }))
+    );
+  await run(page, 'stateDiagram-v2\n  state "<img src=\'/test-img/fixed-64.svg\'> pic" as s1');
+  const [state] = await shown();
+  expect(state!.width).toBeGreaterThanOrEqual(120);
+  expect(state!.imageWidth).toBeGreaterThanOrEqual(119);
+
+  // `minNodeWidth` (120) over `wrappingWidth` (80): the label is no wider than it wraps at, as
+  // v12 set its width under a max-width.
+  await page.evaluate(() => document.querySelector('#d')!.remove());
+  await run(page, "flowchart LR\n  A[<img src='/test-img/fixed-64.svg'> pic]", {
+    flowchart: { wrappingWidth: 80 },
+  });
+  const [capped] = await shown();
+  expect(capped!.width).toBeLessThanOrEqual(81);
+  expect(capped!.imageWidth).toBeLessThanOrEqual(81);
+});
+
 test('text shaped like an allowed tag that draws nothing warns HTML_LABEL_EMPTIED (#8989)', async ({
   page,
 }) => {

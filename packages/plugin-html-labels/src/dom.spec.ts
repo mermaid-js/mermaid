@@ -146,9 +146,10 @@ describe('mountLabels', () => {
   });
 });
 
-describe('measure host reuse (#8990)', () => {
+describe('measure (#8990, D930)', () => {
   function fakeMeasureDocument() {
     let bodyAppends = 0;
+    const created: Record<string, unknown>[] = [];
     const bodyChildren = new Set<object>();
     const makeEl = () => {
       const node: Record<string, unknown> = {
@@ -175,6 +176,7 @@ describe('measure host reuse (#8990)', () => {
         getBoundingClientRect: () => ({ width: 50, height: 18 }),
         scrollWidth: 50,
       };
+      created.push(node);
       return node;
     };
     const body = {
@@ -189,8 +191,30 @@ describe('measure host reuse (#8990)', () => {
       document: { body, createElement: () => makeEl() } as unknown as Document,
       bodyChildren,
       getBodyAppends: () => bodyAppends,
+      created,
     };
   }
+
+  // D930: the label is laid out at least `minWidth` wide, never past its `maxWidth` (as v12's
+  // `width` under `max-width`), and not at all for a value that is no positive width.
+  it.each([
+    [120, Infinity, '120px'],
+    [120, 200, '120px'],
+    [120, 80, '80px'],
+    [300, 200, '200px'],
+    [undefined, 200, undefined],
+    [0, 200, undefined],
+    [-5, 200, undefined],
+    [Number.NaN, 200, undefined],
+    [Infinity, 200, undefined],
+  ])('sets min-width for minWidth %s and maxWidth %s to %s', (minWidth, maxWidth, expected) => {
+    const { document, created } = fakeMeasureDocument();
+    const font = { family: 'arial', size: 12, weight: 400 };
+    const label = { html: 'ok', font, maxWidth, minWidth, className: 'html-label' };
+    measure(document, sanitize, label);
+    const wrapper = created.find((n) => n.className === 'html-label')!;
+    expect((wrapper.style as Record<string, string>).minWidth).toBe(expected);
+  });
 
   it('reuses a provided sharedHost without appending to document.body again, and cleans up wrappers', () => {
     const { document, bodyChildren, getBodyAppends } = fakeMeasureDocument();

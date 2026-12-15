@@ -26,7 +26,8 @@ export interface LabelSource {
   readonly maxWidth: number;
   /**
    * The width the diagram widens the label's shape to, in px (D930). The label is laid out at
-   * least this wide, as v12's were, so an image at `width: 100%` fills it. Absent for none.
+   * least this wide, up to `maxWidth`, as v12's were, so an image at `width: 100%` fills it.
+   * Absent for none.
    */
   readonly minWidth?: number;
   /** The wrapper's classes: `html-label`, and v12's class for the label's role (D699). */
@@ -251,6 +252,17 @@ export function createMeasureHost(document: Document): HTMLElement {
 }
 
 /**
+ * The least width of a label's wrapper in px, `undefined` for none: its `minWidth`, but never
+ * more than its `maxWidth`. CSS lets `min-width` win over `max-width`; v12 set `width` under its
+ * `max-width`, so `wrappingWidth` still capped a label that `minNodeWidth` widened (D930).
+ */
+function leastWidth(minWidth: number | undefined, maxWidth: number): number | undefined {
+  if (minWidth === undefined || !Number.isFinite(minWidth)) return undefined;
+  const least = Math.min(minWidth, maxWidth);
+  return least > 0 ? least : undefined;
+}
+
+/**
  * Lays `label` out in `document` as the mounted label will be: in a wrapper with the label's
  * font, centred, wrapped at its `maxWidth`, with a word wider than that kept whole as v12's HTML
  * labels kept it (#649). The wrapper's own HTML is what is mounted. When `sharedHost` is given,
@@ -276,9 +288,8 @@ export function measure(
   style.fontSize = `${font.size}px`;
   style.fontWeight = String(font.weight);
   if (Number.isFinite(maxWidth)) style.maxWidth = `${maxWidth}px`;
-  if (minWidth !== undefined && minWidth > 0 && Number.isFinite(minWidth)) {
-    style.minWidth = `${minWidth}px`;
-  }
+  const least = leastWidth(minWidth, maxWidth);
+  if (least !== undefined) style.minWidth = `${least}px`;
   wrapper.append(sanitize(label.html));
   // Check before `styleLabelImages`, which writes inline styles onto `<img>` elements.
   const hasStyle = wrapper.querySelectorAll('[style]').length > 0;

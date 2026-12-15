@@ -244,6 +244,44 @@ describe('a whole-label provider (D695)', () => {
     expect(minOf('Comp')).toBeUndefined();
   });
 
+  it("asks for an agentflow vertex's label to be at least minNodeWidth wide, as v12 did (D930)", async () => {
+    const asked: Asked[] = [];
+    const { m, ready } = api(boxer('whole', asked, () => false));
+    await ready;
+    await m.render(
+      'x',
+      'agentflow-beta TB\n  flow F["Group"]\n    A["Alpha"] -->|goes| B["Beta"]\n  end'
+    );
+    const minOf = (raw: string) => asked.find((a) => a.raw === raw)?.request.minWidth;
+    expect(minOf('Alpha')).toBe(120);
+    // v12 widened neither an edge label nor a flow's title.
+    expect(minOf('goes')).toBeUndefined();
+    expect(minOf('Group')).toBeUndefined();
+  });
+
+  it("asks for a use case's and a note's label to be at least minNodeWidth wide, as v12 did (D930)", async () => {
+    const asked: Asked[] = [];
+    const { m, ready } = api(boxer('whole', asked, () => false));
+    await ready;
+    const text = [
+      'usecase-beta',
+      '  actor User("User")',
+      '  systemBoundary "Group"',
+      '    Login("Login")',
+      '  end',
+      '  note for Login "Needs a session"',
+      '  User -- "enters" --> Login',
+    ].join('\n');
+    await m.render('x', text);
+    const minOf = (raw: string) => asked.find((a) => a.raw === raw)?.request.minWidth;
+    expect(minOf('Login')).toBe(120);
+    expect(minOf('Needs a session')).toBe(120);
+    // v12 widened neither an actor, an association's label nor a boundary's title.
+    expect(minOf('User')).toBeUndefined();
+    expect(minOf('enters')).toBeUndefined();
+    expect(minOf('Group')).toBeUndefined();
+  });
+
   it.each([
     [
       'class',

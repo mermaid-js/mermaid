@@ -363,7 +363,8 @@ const keepsWidth = (shape: string): boolean =>
  * `width: 100%`) fills it, as in v12 (D930).
  */
 function widenedTo(view: NodeView, m: Measure, v?: FlowVertex): number | undefined {
-  if (m.cells || view.fold || view.block || v?.img || v?.icon || m.minWidth <= 0) return undefined;
+  // A folded block (`view.fold`) is a `view.block` too.
+  if (m.cells || view.block || v?.img || v?.icon || m.minWidth <= 0) return undefined;
   return shapeHasLabel(view.shape) && !keepsWidth(view.shape) ? m.minWidth : undefined;
 }
 
