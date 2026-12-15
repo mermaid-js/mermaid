@@ -68,6 +68,7 @@ const drawnElement = (id: string) => {
     classList: fakeClassList(),
     getAttribute: (name: string) => (name === 'data-ast' ? id : null),
     closest: () => el,
+    contains: (other: unknown) => other === el,
   };
   return el;
 };
@@ -126,7 +127,8 @@ const startPane = (
   };
   const send = (data: Message) => sendFrom(window.parent, data);
   const hover = (target: unknown) => out.dispatch('mouseover', { target });
-  return { posted, initialized, send, sendFrom, hover };
+  const leave = (target: unknown) => out.dispatch('mouseout', { target, relatedTarget: null });
+  return { posted, initialized, send, sendFrom, hover, leave };
 };
 
 describe.each([
@@ -308,6 +310,43 @@ describe.each([
     expect(pane.posted.filter((message) => message.type === 'picked')).toEqual([
       { type: 'picked', id: 'n:A' },
       { type: 'picked', id: 'e:A>B' },
+    ]);
+  });
+
+  it('reports a shape again after the framing page highlighted another one', async () => {
+    const a = drawnElement('n:A');
+    const pane = startPane(page, { origin: 'null', framed: true, drawn: [a, drawnElement('n:B')] });
+    pane.send({ type: 'load', version });
+    pane.send({ type: 'ast', requestId: 7, source: 'flowchart LR\n  A' });
+    await vi.waitFor(() => {
+      expect(pane.posted.map((message) => message.type)).toContain('ast');
+    });
+    pane.hover(a);
+    pane.send({ type: 'highlight', requestId: 8, ids: ['n:B'] });
+    await vi.waitFor(() => {
+      expect(pane.posted.map((message) => message.type)).toContain('highlighted');
+    });
+    pane.hover(a);
+    expect(pane.posted.filter((message) => message.type === 'picked')).toEqual([
+      { type: 'picked', id: 'n:A' },
+      { type: 'picked', id: 'n:A' },
+    ]);
+  });
+
+  it('reports a shape again when the pointer leaves it and comes back', async () => {
+    const pane = startPane(page, { origin: 'null', framed: true });
+    pane.send({ type: 'load', version });
+    pane.send({ type: 'ast', requestId: 6, source: 'flowchart LR\n  A' });
+    await vi.waitFor(() => {
+      expect(pane.posted.map((message) => message.type)).toContain('ast');
+    });
+    const a = drawnElement('n:A');
+    pane.hover(a);
+    pane.leave(a);
+    pane.hover(a);
+    expect(pane.posted.filter((message) => message.type === 'picked')).toEqual([
+      { type: 'picked', id: 'n:A' },
+      { type: 'picked', id: 'n:A' },
     ]);
   });
 

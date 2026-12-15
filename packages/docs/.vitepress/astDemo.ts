@@ -79,11 +79,13 @@ export function astRangeOf(
 }
 
 /**
- * The ids to look for in the SVG, in order. A repeated mention (`n:A@2`) is drawn as its node
- * (`n:A`); a literal `@` in a name is written `%40`, so the suffix is always a mention count.
+ * The ids to look for in the SVG, in order: each id as it is, then without its `@n` suffix. Most
+ * repeated mentions (`n:A@2`) are drawn as their first (`n:A`), but some keep the suffix (a
+ * radar's second `title@2`). A literal `@` in a name is written `%40`, so the suffix is always a
+ * mention count.
  */
 export function drawnIds(ids: readonly string[]): string[] {
-  return [...new Set(ids.map((id) => id.replace(/@\d+$/, '')))];
+  return [...new Set(ids.flatMap((id) => [id, id.replace(/@\d+$/, '')]))];
 }
 
 /**

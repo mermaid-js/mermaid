@@ -297,6 +297,9 @@
           for (const el of drawn) {
             el.classList.toggle('ast-hl', marked.has(el.getAttribute('data-ast')));
           }
+          if (pickedEl && !pickedEl.classList.contains('ast-hl')) {
+            pickedEl = null;
+          }
           return { type: 'highlighted', id: found[0] ?? null };
         },
 
@@ -402,6 +405,11 @@
         }
         pickedEl = el;
         post({ type: 'picked', id: el.getAttribute('data-ast') });
+      });
+      outEl.addEventListener('mouseout', (event) => {
+        if (pickedEl && !pickedEl.contains(event.relatedTarget)) {
+          pickedEl = null;
+        }
       });
 
       if (sandboxed) {

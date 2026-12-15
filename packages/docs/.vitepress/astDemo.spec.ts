@@ -73,8 +73,9 @@ describe('AST demo helpers', () => {
     expect(astFamily(undefined, 'n:B')).toEqual({ ancestors: [], descendants: [] });
   });
 
-  it('maps a repeated mention to the node that is drawn', () => {
-    expect(drawnIds(['n:A@2', 'e:A>C', 'n:A'])).toEqual(['n:A', 'e:A>C']);
+  it('looks for a repeated mention as it is, then as the node that is drawn', () => {
+    expect(drawnIds(['n:A@2', 'e:A>C', 'n:A'])).toEqual(['n:A@2', 'n:A', 'e:A>C']);
+    expect(drawnIds(['title@2'])).toEqual(['title@2', 'title']);
     expect(drawnIds(['n:a%40b'])).toEqual(['n:a%40b']);
   });
 

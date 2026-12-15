@@ -99,7 +99,7 @@ flowchart LR
 | subgraph `one`                | `s:one`   |
 | 3rd unnamed `chain` statement | `chain:3` |
 
-The ids never depend on offsets, so they stay the same when you edit other lines or change the element's own label. A `%`, `>`, `@` or `#` inside a name is percent-encoded (`%25`, `%3E`, `%40`, `%23`). Every diagram type writes `data-ast`, not just flowcharts: a sequence message is `m:Alice>Bob`, a class is `n:Animal`.
+The ids never depend on offsets, so they stay the same when you edit a label or an unrelated line. Ids that count do depend on what comes before them: a new mention of `A` above the second one turns `n:A@2` into `n:A@3`, an earlier `A --> B` edge turns `e:A>B` into `e:A>B#2`, and an unnamed statement inserted before `chain:2` turns it into `chain:3`. If you keep an id across edits, look it up again after the source changes. A `%`, `>`, `@` or `#` inside a name is percent-encoded (`%25`, `%3E`, `%40`, `%23`). Every built-in diagram type writes `data-ast`, not just flowcharts: a sequence message is `m:Alice>Bob`, a class is `n:Animal`.
 
 ### Read the AST
 
@@ -158,11 +158,14 @@ async function start() {
   });
 
   // Source → diagram: the ids around the cursor, innermost first, e.g.
-  // ['n:A@2', 'e:A>C', 'chain:2']. A repeated mention draws as its node, so drop `@n`.
+  // ['n:A@2', 'e:A>C', 'chain:2']. Try each id as it is first: most repeated mentions draw as
+  // their first (`n:A`), but some keep the suffix (a radar's second `title@2`).
   const elementAt = (offset: number) => {
     for (const id of doc.astAt(offset)) {
-      const drawn = el.querySelector(`[data-ast="${CSS.escape(id.replace(/@\d+$/, ''))}"]`);
-      if (drawn) return drawn;
+      for (const want of [id, id.replace(/@\d+$/, '')]) {
+        const drawn = el.querySelector(`[data-ast="${CSS.escape(want)}"]`);
+        if (drawn) return drawn;
+      }
     }
   };
   elementAt(source.indexOf('Readers'))?.classList.add('selected');
@@ -184,7 +187,7 @@ const edits = doc.rename(source.indexOf('A['), 'Start');
 
 ### Turn `data-ast` off
 
-`data-ast` is on by default. If you never map the diagram back to its source, turn it off for a smaller SVG:
+`data-ast` is on by default for every built-in diagram type. A diagram plugin that sets `leanParse: true` writes it only when an extension reads the AST; set `output.dataAst: true` to turn it on there. If you never map the diagram back to its source, turn it off for a smaller SVG:
 
 ```ts
 mermaid.initialize({ output: { dataAst: false } });

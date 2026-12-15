@@ -115,22 +115,30 @@ const render = async () => {
   }
 };
 
+// Bumped by every selection, so a cursor reply that a newer selection overtook is dropped.
+let picks = 0;
+
 const select = (id: string) => {
+  picks++;
   selected.value = id;
   void markFamily(id);
 };
 
 const onCursor = async (offset: number) => {
   if (!inSync.value) return;
-  const ids = astIdsAt(tree.value, offset);
+  const mine = ++picks;
+  const parsed = tree.value;
+  const ids = astIdsAt(parsed, offset);
   const drawn = await mark(ids);
+  if (mine !== picks || tree.value !== parsed) return;
   // The innermost node that is drawn (a repeated mention stays itself), else the innermost.
   selected.value = drawn
-    ? (ids.find((id) => drawnIds([id])[0] === drawn) ?? drawn)
+    ? (ids.find((id) => drawnIds([id]).includes(drawn)) ?? drawn)
     : (ids[0] ?? null);
 };
 
 const choose = (index: number) => {
+  picks++;
   sample.value = index;
   selected.value = null;
   source.value = SAMPLES[index]!.source;
