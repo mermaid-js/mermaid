@@ -607,7 +607,8 @@ function isPlainLines(lines: readonly (readonly LabelSpan[])[]): boolean {
   return true;
 }
 
-// Written through the primitives, so both backings agree by construction.
+// Written through the primitives; `Stream` has its own plain multi-line path (`writePlainMulti`),
+// checked byte-for-byte against `Tree` by the backings corpus (`backings.spec.ts`).
 function writeLabel(
   w: SvgWriter,
   box: LabelBox,
