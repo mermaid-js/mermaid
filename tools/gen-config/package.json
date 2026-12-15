@@ -10,7 +10,7 @@
   },
   "devDependencies": {
     "@mermaid-js/core": "workspace:^",
-    "json-schema-to-typescript": "^15.0.4",
+    "json-schema-to-typescript": "^16.0.0",
     "yaml": "^2.9.0"
   }
 }
