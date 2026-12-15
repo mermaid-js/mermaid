@@ -83,6 +83,30 @@ export interface MeasuredComment extends MeasuredLabel {
 const COMMENT_CODE_PADDING = 2;
 const HTTP_ENDPOINT = /^(GET|HEAD|POST|PUT|DELETE|CONNECT|OPTIONS|TRACE|PATCH) +(.+)$/i;
 
+function commentCodeParts(
+  text: string,
+  previous?: string
+): Pick<CommentRun, 'text' | 'httpMethod'>[] {
+  const [, method, path] = HTTP_ENDPOINT.exec(text) ?? [];
+  if (!method || !path) return [{ text }];
+  return [
+    { text: previous && !previous.endsWith(' ') ? ' ' : '' },
+    { text: method, httpMethod: method.toLowerCase() },
+    { text: ' ' },
+    { text: path },
+  ];
+}
+
+function literalCommentRun(run: Run): Run {
+  const { attrs, ...contents } = run;
+  const { 'font-family': _, ...rest } = attrs ?? {};
+  return {
+    ...contents,
+    ...(Object.keys(rest).length ? { attrs: rest } : {}),
+    style: run.style & ~Style.Mono,
+  };
+}
+
 /** SVG comments use the native, sanitised Markdown label reader. */
 export function measureCoreComment(
   text: string,
@@ -111,25 +135,8 @@ export function measureCoreComment(
         continue;
       }
 
-      const { attrs, ...contents } = run;
-      const { 'font-family': _, ...rest } = attrs ?? {};
-      const literal = {
-        ...contents,
-        ...(Object.keys(rest).length ? { attrs: rest } : {}),
-        style: run.style & ~Style.Mono,
-      };
-      const [, method, path] = HTTP_ENDPOINT.exec(run.text) ?? [];
-      const previous = runs.at(-1)?.text;
-      const endpointIndent = previous && !previous.endsWith(' ') ? ' ' : '';
-      const parts =
-        method && path
-          ? [
-              { text: endpointIndent },
-              { text: method, httpMethod: method.toLowerCase() },
-              { text: ' ' },
-              { text: path },
-            ]
-          : [{ text: run.text }];
+      const literal = literalCommentRun(run);
+      const parts = commentCodeParts(run.text, runs.at(-1)?.text);
       const start = x;
       x += COMMENT_CODE_PADDING;
       pending += COMMENT_CODE_PADDING;
