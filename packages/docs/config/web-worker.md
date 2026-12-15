@@ -51,10 +51,14 @@ export function renderInWorker(id, text, signal = AbortSignal.timeout(5000)) {
     const worker = new Worker(new URL('./mermaid.worker.js', import.meta.url), { type: 'module' });
     const settle = (error, result) => {
       worker.terminate();
+      signal.removeEventListener('abort', onAbort);
       if (error) reject(error);
       else resolve(result);
     };
-    signal.addEventListener('abort', () => settle(signal.reason), { once: true });
+    function onAbort() {
+      settle(signal.reason);
+    }
+    signal.addEventListener('abort', onAbort);
     worker.onerror = (event) => settle(new Error(event.message));
     worker.onmessage = ({ data: { error, ...result } }) =>
       settle(error && Object.assign(new Error(error.message), error), result);
