@@ -307,6 +307,7 @@ function sidebarConfig() {
         { text: 'Install & API', link: '/config/usage' },
         { text: 'CLI', link: '/config/mermaidCLI' },
         { text: 'Packages & Bundles', link: '/config/packages' },
+        { text: 'Web Workers & Timeouts', link: '/config/web-worker' },
       ],
     },
     {
