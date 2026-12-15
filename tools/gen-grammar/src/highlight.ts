@@ -7,6 +7,7 @@
  * (a line break that closes a mode closes it at the end of the line).
  */
 import type { Grammar, LexRule } from './ebnf.ts';
+import { LEZER_TOKENIZER_BODY } from './lezer-tokenizer.ts';
 
 export interface HighlightNames {
   /** Language id, e.g. `mermaid-flowchart`. */
@@ -661,7 +662,63 @@ token { ${tokens.join(' | ')} }
 `;
 }
 
-type LezerRow = [pattern: string, token: string, push: string | null, pop: boolean];
+/**
+ * A `far` row is matched against the text to its end, not against the lookahead cut at the next
+ * trivia: a directive's rows, as where it ends depends on all the text after it. A row marked
+ * {@link CLOSED} is tried only where a `}%%` follows, one marked {@link UNCLOSED} only where
+ * none does. The tokenizer finds that out from where the last `}%%` is, not in the pattern: a
+ * lookahead for `}%%` at every opener is quadratic in a text with many openers.
+ */
+type LezerRow = [pattern: string, token: string, push: string | null, pop: boolean, far?: 1 | 2];
+const CLOSED = 1;
+const UNCLOSED = 2;
+
+/** The mode of the Lezer tokenizer for the text an unclosed directive takes to its end. */
+const DIRECTIVE_REST = '@directiveRest';
+
+/**
+ * The opener of a directive that no later `}%%` closes, up to where its argument starts, for a
+ * trivia rule that is the `%%{ … }%%` span. Core's preprocess reads such a directive as v12 did
+ * (D884): after the name, an optional `:` and whitespace (line breaks too), it takes the next
+ * word and the whitespace behind it, or else the rest of the text. `\w` and `\s` are core's
+ * `isWord` and `isSpace`. Only Lezer gets the rule: whether a `}%%` follows is a question about
+ * all the text, which TextMate and Monarch, reading a line at a time, cannot answer (D905).
+ * The pattern does not ask that question itself: see {@link LezerRow}.
+ */
+function unclosedDirective(r: LexRule): string | undefined {
+  const span = spanOf(r);
+  if (span?.end !== '\\}%%' || !span.begin.endsWith('%%\\{') || span.begin.startsWith('^'))
+    return undefined;
+  return `${span.begin}\\s*\\w+(?!\\w)\\s*(?::\\s*)?`;
+}
+
+/** The openers of {@link unclosedDirective}, one per directive trivia rule. */
+const unclosedDirectives = (g: Grammar) => g.triviaRules.flatMap((r) => unclosedDirective(r) ?? []);
+
+/** What every `far` row starts with (`%%{` after blanks), or a pattern that never matches. */
+function farOpeners(g: Grammar): string {
+  const begins = g.triviaRules.flatMap((r) =>
+    unclosedDirective(r) === undefined ? [] : `(?:${spanOf(r)?.begin})`
+  );
+  return begins.length > 0 ? [...new Set(begins)].join('|') : '(?!)';
+}
+
+/**
+ * The rows of rule `r`. A directive trivia rule gets three: the closed form, which a later
+ * directive's `}%%` may close; the unclosed form with a word, one token; and the unclosed form
+ * without, which opens {@link DIRECTIVE_REST}.
+ */
+function lezerRows(g: Grammar, r: LexRule, push: string | null, pop: boolean): LezerRow[] {
+  const token = categoryOf(scopeOf(r));
+  // Trivia rules only, as `FAR`, `TRIVIA` and `NEEDS_CLOSER` are built from those.
+  const open = g.triviaRules.includes(r) ? unclosedDirective(r) : undefined;
+  if (open === undefined) return [[r.pattern, token, push, pop]];
+  return [
+    [r.pattern, token, push, pop, CLOSED],
+    [`${open}\\w+\\s*`, token, null, false, UNCLOSED],
+    [open, token, DIRECTIVE_REST, false, UNCLOSED],
+  ];
+}
 
 /**
  * Front matter for the Lezer tokenizer, read as Monarch and TextMate read it: a `---` fence
@@ -671,7 +728,7 @@ type LezerRow = [pattern: string, token: string, push: string | null, pop: boole
  * without front matter tokenizes as before. After the closing fence the stack is `INITIAL`
  * alone, as for a text with none. No trivia rule runs in these modes.
  */
-const LEZER_FRONT_MATTER: Record<string, LezerRow[]> = {
+const LEZER_OWN_MODES: Record<string, LezerRow[]> = {
   '@frontMatterStart': [
     ['(?=(?:[^\\S\\n]*\\n)*[^\\S\\n]*---[^\\S\\n]*(?:\\n|$))', 'Other', '@frontMatterOpen', true],
     ['', 'Other', null, true],
@@ -691,225 +748,45 @@ const LEZER_FRONT_MATTER: Record<string, LezerRow[]> = {
     [`^${YAML_KEY}`, 'Variable', null, false],
     ['[^#\\n]+|\\n', 'Other', null, false],
   ],
+  // The rest of the text after an unclosed directive with no word argument: only a line or
+  // paragraph separator ends it, and the directive takes that and the whitespace behind it
+  // (D884). Entered only from a directive's rows (`lezerRows`).
+  [DIRECTIVE_REST]: [
+    ['[\\u2028\\u2029]\\s*', 'Meta', '@directiveTail', true],
+    ['[^\\u2028\\u2029]+', 'Meta', null, false],
+  ],
+  // Whitespace behind the separator that the lookahead did not hold.
+  '@directiveTail': [
+    ['\\s+', 'Meta', null, false],
+    ['', 'Other', null, true],
+  ],
 };
 
 /** Mode table for the Lezer tokenizer: mode -> [pattern, token, push target, pop]. */
 function lezerTable(g: Grammar): Record<string, LezerRow[]> {
-  const table: Record<string, LezerRow[]> = { ...LEZER_FRONT_MATTER };
+  const table: Record<string, LezerRow[]> = { ...LEZER_OWN_MODES };
   const header = headerModes(g);
   for (const mode of ['INITIAL', ...g.modes]) {
-    table[mode] = rulesIn(g, mode).map((r) => [
-      r.pattern,
-      categoryOf(scopeOf(r)),
-      pushTarget(r) ?? (header.has(mode) && has(r, 'pop') ? SEEN : null),
-      mode !== 'INITIAL' && has(r, 'pop'),
-    ]);
+    table[mode] = rulesIn(g, mode).flatMap((r) =>
+      lezerRows(
+        g,
+        r,
+        pushTarget(r) ?? (header.has(mode) && has(r, 'pop') ? SEEN : null),
+        mode !== 'INITIAL' && has(r, 'pop')
+      )
+    );
   }
   if (header.size > 0) {
-    table[SEEN] = rulesIn(g, 'INITIAL').map((rule) => {
-      const r = seenView(g, rule);
-      return [r.pattern, categoryOf(scopeOf(r)), pushTarget(r) ?? null, false];
-    });
+    const seen = rulesIn(g, 'INITIAL').map((rule) => seenView(g, rule));
+    table[SEEN] = seen.flatMap((r) => lezerRows(g, r, pushTarget(r) ?? null, false));
   }
   return table;
 }
 
-/** The part of the Lezer tokenizer module that does not depend on the grammar. */
-const LEZER_TOKENIZER_BODY = `/** An immutable mode stack. */
-class Modes {
-  constructor(stack) {
-    this.stack = stack;
-    let h = 0;
-    for (const m of stack.join('/')) h = (h * 31 + m.charCodeAt(0)) | 0;
-    this.hash = h;
-  }
-  get top() {
-    return this.stack[this.stack.length - 1];
-  }
-  apply(rule) {
-    let stack = this.stack;
-    if (rule.pop && stack.length > 1) stack = stack.slice(0, -1);
-    if (rule.push) stack = [...stack, rule.push];
-    return stack === this.stack ? this : new Modes(stack);
-  }
-}
-/** Front matter modes (\`@…\`) sit above INITIAL and pop back to it. */
-const START = new Modes(['INITIAL', '@frontMatterStart']);
-
-/** How far a token may look ahead. Each token depends on this much text (incremental reuse). */
-const LOOKAHEAD = 4096;
-
-/** The first trivia match at or after \`from\` in \`s\`, at most \`limit\` ends; -1 if none. */
-function triviaCut(s, from, limit) {
-  let cut = -1;
-  for (const re of TRIVIA) {
-    re.lastIndex = from;
-    const m = re.exec(s);
-    if (m && m.index + m[0].length <= limit && (cut < 0 || m.index < cut)) cut = m.index;
-  }
-  return cut;
-}
-
-/**
- * Per Lezer input (immutable while it is parsed): its text and, per trivia rule, the last
- * match found, so a token's trivia search reuses the one before. Matches do not depend on
- * where the search starts, so a match found from \`a\` is the first one from any \`b\` in
- * [a, match]. Single-range inputs only; others read char by char (\`aheadSlow\`).
- */
-const texts = new WeakMap();
-function textOf(input) {
-  const inner = input.input;
-  const range = input.ranges[0];
-  let entry = texts.get(inner);
-  if (!entry || entry.from !== range.from || entry.to !== range.to) {
-    entry = {
-      from: range.from,
-      to: range.to,
-      text: inner.read(range.from, range.to),
-      found: TRIVIA.map(() => ({ from: Infinity, at: -1, end: -1 })),
-    };
-    texts.set(inner, entry);
-  }
-  return entry;
-}
-
-/** The first trivia start in (from, end) whose match ends by \`end\`; \`end\` if none. */
-function nextTrivia(entry, from, end) {
-  let cut = end;
-  let exact = true;
-  for (let i = 0; i < TRIVIA.length; i++) {
-    const f = entry.found[i];
-    if (!(f.from <= from && (f.at < 0 || from <= f.at))) {
-      const re = TRIVIA[i];
-      re.lastIndex = from;
-      const m = re.exec(entry.text);
-      f.from = from;
-      f.at = m ? m.index : -1;
-      f.end = m ? m.index + m[0].length : -1;
-    }
-    if (f.at >= 0 && f.at < cut) {
-      if (f.end <= end) cut = f.at;
-      else exact = false; // runs past the lookahead: the window may hold another match
-    }
-  }
-  return exact ? cut : -1;
-}
-
-/**
- * The text a token is matched against: the lookahead, cut at the next trivia unless \`whole\`
- * (front matter, where no trivia rule runs).
- */
-function ahead(input, whole) {
-  if (!input.input || !input.ranges || input.ranges.length !== 1) return aheadSlow(input, whole);
-  const entry = textOf(input);
-  const at = input.pos - entry.from;
-  const end = Math.min(at + LOOKAHEAD, entry.text.length);
-  if (end <= at) return '';
-  input.peek(end - at - 1); // record the lookahead, as reading each character would
-  if (whole) return entry.text.slice(at, end);
-  const cut = nextTrivia(entry, at + 1, end);
-  if (cut >= 0) return entry.text.slice(at, cut);
-  const s = entry.text.slice(at, end);
-  const c = triviaCut(s, 1, s.length);
-  return c < 0 ? s : s.slice(0, c);
-}
-
-function aheadSlow(input, whole) {
-  let s = '';
-  for (let i = 0; i < LOOKAHEAD; i++) {
-    const c = input.peek(i);
-    if (c < 0) break;
-    s += String.fromCharCode(c);
-  }
-  if (whole) return s;
-  const cut = triviaCut(s, 1, s.length);
-  return cut < 0 ? s : s.slice(0, cut);
-}
-
-/** Whether only blanks stand between the line start and the input position. */
-function atLineStart(input) {
-  let k = -1;
-  while (input.peek(k) === 32 || input.peek(k) === 9) k--;
-  const c = input.peek(k);
-  return c < 0 || c === 10 || c === 13;
-}
-
-/** The next token: [term, length, modes after it]; empty matches only change the mode. */
-function next(modes, input) {
-  const text = ahead(input, inFrontMatter(modes));
-  if (text.length === 0) return undefined;
-  // The tokenizer and then the context tracker's shift ask for the same token.
-  // The key is the (immutable) Lezer input when there is one, else the text.
-  const key = input.input && input.ranges ? input.input : text;
-  if (
-    last.modes === modes &&
-    last.pos === input.pos &&
-    last.key === key &&
-    last.ranges === input.ranges
-  )
-    return last.result;
-  const result = match(modes, input, text);
-  last = { modes, pos: input.pos, key, ranges: input.ranges, result };
-  return result;
-}
-let last = { modes: undefined, pos: -1, key: undefined, ranges: undefined, result: undefined };
-
-/** Whether the top mode is a front matter one (\`@…\`), where no trivia cuts the text. */
-const inFrontMatter = (modes) => modes.top.charCodeAt(0) === 64;
-
-function match(modes, input, text) {
-  // A \`^\` rule matches only at a line start (the regex sees the text from here on).
-  const bol = atLineStart(input);
-  let whole = inFrontMatter(modes);
-  for (let guard = 0; guard < 8; guard++) {
-    // Left the front matter without reading anything: the diagram's rules see trivia cuts.
-    if (whole && !inFrontMatter(modes)) {
-      text = ahead(input, false);
-      whole = false;
-    }
-    let changed = false;
-    for (const rule of MODES[modes.top] ?? []) {
-      if (rule.bol && !bol) continue;
-      rule.re.lastIndex = 0;
-      const m = rule.re.exec(text);
-      if (!m) continue;
-      if (m[0].length > 0) return [rule.term, m[0].length, modes.apply(rule)];
-      if (rule.push || rule.pop) {
-        const after = modes.apply(rule);
-        if (after !== modes) {
-          modes = after;
-          changed = true;
-          break;
-        }
-      }
-    }
-    if (!changed) break;
-  }
-  return [TERMS.Other, 1, modes];
-}
-
-export const modeContext = new ContextTracker({
-  start: START,
-  shift(context, term, stack, input) {
-    const r = next(context, input);
-    return r ? r[2] : context;
-  },
-  hash: (context) => context.hash,
-  strict: false,
-});
-
-export const modeTokens = new ExternalTokenizer(
-  (input, stack) => {
-    const r = next(stack.context, input);
-    if (r) input.acceptToken(r[0], r[1]);
-  },
-  { contextual: true }
-);
-
-`;
-
 /** The head of the tokenizer module: the imports and the tables built from the grammar. */
 function lezerTokensHead(g: Grammar, names: HighlightNames, termsModule: string): string {
+  const trivia = [...g.triviaRules.map((r) => r.pattern), ...unclosedDirectives(g)];
+  const blanks = '[^\\S\\n]*';
   return `// Generated by tools/gen-grammar from the ${names.id} grammar file. Do not edit.
 import { ContextTracker, ExternalTokenizer } from '@lezer/lr';
 import { styleTags, tags as t } from '@lezer/highlight';
@@ -917,18 +794,28 @@ import * as TERMS from '${termsModule}';
 
 /** mode -> [pattern, token, push target, pop] in priority order. */
 const TABLE = ${JSON.stringify(lezerTable(g))};
-/** Trivia (comments, directives): no other token runs into one (the lexer never sees them). */
-const TRIVIA = ${JSON.stringify(g.triviaRules.map((r) => r.pattern))}.map(
+/**
+ * Trivia (comments, directives): no other token runs into one (the lexer never sees them).
+ * Without the blanks a pattern starts with: see \`triviaFrom\`.
+ */
+const TRIVIA = ${JSON.stringify(trivia.map((p) => (p.startsWith(blanks) ? p.slice(blanks.length) : p)))}.map(
   (p) => new RegExp(p, p.startsWith('^') ? 'gm' : 'g')
 );
+/** Per trivia: whether blanks may stand before what its pattern in \`TRIVIA\` matches. */
+const BLANKS_FIRST = ${JSON.stringify(trivia.map((p) => p.startsWith(blanks)))};
+/** Per trivia: whether it matches only where a \`}%%\` follows (a closed directive). */
+const NEEDS_CLOSER = ${JSON.stringify(g.triviaRules.map((r) => unclosedDirective(r) !== undefined))};
+/** What every far rule starts with. */
+const FAR = new RegExp(${JSON.stringify(farOpeners(g))}, 'y');
 const MODES = Object.fromEntries(
   Object.entries(TABLE).map(([mode, rules]) => [
     mode,
-    rules.map(([p, token, push, pop]) => ({
+    rules.map(([p, token, push, pop, far]) => ({
       re: new RegExp(p, '${g.ignoreCase ? 'iy' : 'y'}'),
       term: TERMS[token],
       push,
       pop,
+      far,
       bol: p.startsWith('^'),
     })),
   ])
