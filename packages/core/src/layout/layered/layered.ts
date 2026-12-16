@@ -747,7 +747,7 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
   const g: Graph = {
     n,
     real,
-    segs: segments,
+    segCount: segments,
     maxRank,
     W,
     LEFT,
@@ -1214,7 +1214,7 @@ interface Pieces {
 export interface Graph {
   n: number;
   real: number;
-  segs?: number;
+  segCount?: number;
   maxRank: number;
   W: Float64Array;
   // How far each node's room reaches left and right of its middle: `W` / 2 less and plus its
@@ -1833,20 +1833,20 @@ function snap(
   opt: LayeredOptions
 ): void {
   const { n, KIND, RANK, EF, ET, EFD, ETD, layerStart, order, pos, M } = g;
-  const segs = g.segs ?? EF.length;
-  if (segs === 0) return;
+  const segCount = g.segCount ?? EF.length;
+  if (segCount === 0) return;
   let a = EF;
   let b = ET;
   let da = EFD;
   let db = ETD;
-  let ec = segs;
+  let ec = segCount;
   if (empty) {
-    a = i32p(segs);
-    b = i32p(segs);
-    da = f64p(segs);
-    db = f64p(segs);
+    a = i32p(segCount);
+    b = i32p(segCount);
+    da = f64p(segCount);
+    db = f64p(segCount);
     ec = 0;
-    for (let e = 0; e < segs; e++) {
+    for (let e = 0; e < segCount; e++) {
       const u = EF[e]!;
       if (KIND[u]! === KIND_DUMMY && empty[RANK[u]!]! === 1) continue;
       const f = follow(g, empty, e, 1);
@@ -1979,7 +1979,7 @@ function nearCurves(
   return reaches(LINE_A, LINE_B) || reaches(LINE_B, LINE_A);
 }
 
-type TrackBufs = [
+type TrackBuffers = [
   group: Int32Array,
   seq: Int32Array,
   waiting: Int32Array,
@@ -2065,17 +2065,17 @@ function weighPairs(
   loHi: readonly [Float64Array, Float64Array],
   opts: readonly [number, number, boolean],
   list: number[],
-  bufs: TrackBufs
+  trackBuf: TrackBuffers
 ): [(number[] | undefined)[], (number[] | undefined)[]] {
   const count = list.length;
   const [half, pad] = opts;
-  const [group, seq, waiting, placed, byLo] = bufs;
+  const [group, seq, waiting, placed, byLo] = trackBuf;
   const clashes = new Array<number[] | undefined>(count);
   const above = new Array<number[] | undefined>(count);
   const after = new Array<number[] | undefined>(count);
   waiting.fill(0, 0, count);
   placed.fill(0, 0, count);
-  const pairs = nearPairs(list, loHi, byLo, pad, bufs[7]);
+  const pairs = nearPairs(list, loHi, byLo, pad, trackBuf[7]);
   for (let pi = 0; pi < pairs.length; pi += 2) {
     const i = pairs[pi]!;
     const j = pairs[pi + 1]!;
@@ -2106,8 +2106,8 @@ function weighPairs(
     }
     placed[pick] = 1;
     seq[done] = pick;
-    const nexts = after[pick];
-    if (nexts) for (const next of nexts) waiting[next]!--;
+    const afterPick = after[pick];
+    if (afterPick) for (const next of afterPick) waiting[next]!--;
   }
   return [clashes, above];
 }
@@ -2119,7 +2119,7 @@ function layTracks(
   loHi: readonly [Float64Array, Float64Array],
   opts: readonly [number, number, boolean],
   list: number[],
-  bufs: TrackBufs
+  trackBuf: TrackBuffers
 ): number {
   const count = list.length;
   const { track, levels } = p;
@@ -2131,14 +2131,14 @@ function layTracks(
   }
   const [LO, HI] = loHi;
   const [half, , curved] = opts;
-  const [group, seq, waiting, , , stamp] = bufs;
+  const [group, seq, waiting, , , stamp] = trackBuf;
 
   list.sort((a, b) => HI[b]! - LO[b]! - (HI[a]! - LO[a]!) || LO[a]! - LO[b]! || a - b);
   for (let i = 0; i < count; i++) group[i] = i;
   const weighed = count <= MAX_WEIGHED;
   let clashes: (number[] | undefined)[] | undefined;
   let above: (number[] | undefined)[] | undefined;
-  if (weighed) [clashes, above] = weighPairs(p, loHi, opts, list, bufs);
+  if (weighed) [clashes, above] = weighPairs(p, loHi, opts, list, trackBuf);
   else for (let i = 0; i < count; i++) seq[i] = i;
   const onTrack: number[][] | undefined = weighed ? undefined : [];
   let rows = 0;
@@ -2155,7 +2155,7 @@ function layTracks(
     }
     const clashAt = weighed ? clashes![at] : undefined;
     if (clashAt) {
-      const sid = ++bufs[6];
+      const sid = ++trackBuf[6];
       for (const other of clashAt) {
         const ti = track[list[other]!]!;
         if (ti >= 0) stamp[ti] = sid;
@@ -2205,7 +2205,7 @@ function assignCurvedRank(
   loHi: readonly [Float64Array, Float64Array],
   opts: readonly [number, number, boolean],
   rankAll: readonly [number, number[]],
-  bufs: TrackBufs,
+  trackBuf: TrackBuffers,
   st: CurvedState
 ): void {
   const [r, all] = rankAll;
@@ -2218,7 +2218,7 @@ function assignCurvedRank(
   const far = all.filter((k) => wide[k]! === 1);
   let levelCount = 0;
   if (far.length >= 2) {
-    layTracks(pieces, loHi, opts, far, bufs);
+    layTracks(pieces, loHi, opts, far, trackBuf);
     for (const k of far) {
       if (levels[k]! > 1) {
         inLevel[k] = 1;
@@ -2228,7 +2228,7 @@ function assignCurvedRank(
       levels[k] = 0;
     }
   }
-  const pairs = nearPairs(all, loHi, bufs[4], pad, rankPairs);
+  const pairs = nearPairs(all, loHi, trackBuf[4], pad, rankPairs);
   const curveH = Math.max(room[r]! / 2, room[r]! - 2 * M.levelLead);
   for (let pi = 0; pi < pairs.length; pi += 2) {
     const a = all[pairs[pi]!]!;
@@ -2283,7 +2283,7 @@ function assignCurvedRank(
     return;
   }
   const members = all.filter((k) => inLevel[k]! || (wide[k]! !== 1 && inBeside[k]!));
-  layTracks(pieces, loHi, opts, members, bufs);
+  layTracks(pieces, loHi, opts, members, trackBuf);
   let most = 0;
   for (const k of members) if (levels[k]! > most) most = levels[k]!;
   trackCount[r] = most;
@@ -2324,7 +2324,7 @@ function assignTracks(
   }
   const loHi = [LO, HI] as const;
   const opts = [half, pad, curved] as const;
-  const bufs: TrackBufs = [
+  const trackBuf: TrackBuffers = [
     i32p(maxLen),
     i32p(maxLen),
     i32p(maxLen),
@@ -2340,8 +2340,8 @@ function assignTracks(
   for (let r = 0; r < rankCount; r++) {
     const all = byRank[r];
     if (!all) continue;
-    if (st) assignCurvedRank(pieces, loHi, opts, [r, all], bufs, st);
-    else trackCount[r] = layTracks(pieces, loHi, opts, all, bufs);
+    if (st) assignCurvedRank(pieces, loHi, opts, [r, all], trackBuf, st);
+    else trackCount[r] = layTracks(pieces, loHi, opts, all, trackBuf);
   }
 }
 
@@ -2669,15 +2669,15 @@ export function crossed(targets: Int32Array, t: number, places: number, tree: In
 
 function offsetCounter(g: Graph, targets: Int32Array, tree: Int32Array): () => number {
   const { n, maxRank, EF, EFD, ETD, succStart, succE, predStart, predE, layerStart, order } = g;
-  const segs = g.segs ?? EF.length;
-  const place = i32p(segs);
-  const placeIn = i32p(segs, 1);
+  const segCount = g.segCount ?? EF.length;
+  const place = i32p(segCount);
+  const placeIn = i32p(segCount, 1);
   const places = i32p(n);
-  const leaving = i32p(segs);
-  copyN(leaving, succE, segs);
+  const leaving = i32p(segCount);
+  copyN(leaving, succE, segCount);
   const mixed = u8(n);
-  const arriving = i32p(segs);
-  copyN(arriving, predE, segs);
+  const arriving = i32p(segCount);
+  copyN(arriving, predE, segCount);
   const byOffset = (list: Int32Array, from: number, to: number, dx: Float64Array): boolean => {
     for (let k = from + 1; k < to; k++) {
       if (dx[list[k]!]! === dx[list[from]!]!) continue;
@@ -2948,14 +2948,14 @@ function tryMirrorOrder(
 }
 
 function buildSweepAdj(
-  { W, EF, ET, EFD, ETD, succE, predE, offsets, segs: sLen }: Graph,
+  { W, EF, ET, EFD, ETD, succE, predE, offsets, segCount: sLen }: Graph,
   succTarget: Int32Array
 ): CrossAdj {
-  const segs = sLen ?? EF.length;
-  const predSource = i32p(segs);
-  const succOff = offsets ? f64p(segs, 1) : undefined;
-  const predOff = offsets ? f64p(segs, 1) : undefined;
-  for (let k = 0; k < segs; k++) {
+  const segCount = sLen ?? EF.length;
+  const predSource = i32p(segCount);
+  const succOff = offsets ? f64p(segCount, 1) : undefined;
+  const predOff = offsets ? f64p(segCount, 1) : undefined;
+  for (let k = 0; k < segCount; k++) {
     const se = succE[k]!;
     const st = offsets ? ET[se]! : succTarget[k]!;
     if (offsets) succTarget[k] = st;
@@ -3023,11 +3023,11 @@ export function reduceCrossings(g: Graph, nodes: LNode[]): [number, number] {
   if (widest < 2) return [0, 0];
   const ip0 = ip;
   const fp0 = fp;
-  const segs = g.segs ?? EF.length;
-  const tree = i32p((offsets ? widest + segs : widest) + 1);
-  const targets = i32p(segs);
-  const succTarget = i32p(segs);
-  if (!offsets) for (let k = 0; k < segs; k++) succTarget[k] = ET[succE[k]!]!;
+  const segCount = g.segCount ?? EF.length;
+  const tree = i32p((offsets ? widest + segCount : widest) + 1);
+  const targets = i32p(segCount);
+  const succTarget = i32p(segCount);
+  if (!offsets) for (let k = 0; k < segCount; k++) succTarget[k] = ET[succE[k]!]!;
   const offCount = offsets ? offsetCounter(g, targets, tree) : undefined;
   const crossings = offCount ?? (() => countPlainCrossings(g, targets, tree, succTarget));
   const declared = crossings();
@@ -3243,7 +3243,7 @@ function flagSpan(
 
 function markConflicts(g: Graph): Uint8Array {
   const { maxRank, KIND, EF, predStart, predE, layerStart, order, pos } = g;
-  const conflict = u8(g.segs ?? EF.length);
+  const conflict = u8(g.segCount ?? EF.length);
   for (let r = 1; r <= maxRank; r++) {
     const prevLen = layerStart[r]! - layerStart[r - 1]!;
     const s = layerStart[r]!;

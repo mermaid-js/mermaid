@@ -41,7 +41,7 @@ function buildCellProfiles(): Readonly<Record<CellPadding, UnitProfile>> {
     endLabelAlong: 0,
     endLabelAcross: 1,
   };
-  // Carry the grid factory non-enumerably so standalone cell-profile layouts work with `layeredPx`.
+  // Carry the grid factory as a non-enumerable property so standalone cell-profile layouts work with `layeredPx`.
   Object.defineProperty(engine, GRID_HOOKS_KEY, { value: gridHooks });
   freezeProfile(engine);
 

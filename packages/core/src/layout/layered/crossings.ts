@@ -316,16 +316,16 @@ function countBand(c: Counting, band: number): number {
     const p = inBand[i]!;
     const here = first[p]! === band;
     const bxp = bx[p]!;
-    const lowp = low[p]!;
-    const highp = high[p]!;
-    const ownerp = owner[p]!;
+    const lowP = low[p]!;
+    const highP = high[p]!;
+    const ownerP = owner[p]!;
     for (let t = i + 1; t < bandEnd; t++) {
       const q = inBand[t]!;
       if (ax[q]! > bxp) break;
       if (
-        high[q]! < lowp ||
-        low[q]! > highp ||
-        ownerp === owner[q]! ||
+        high[q]! < lowP ||
+        low[q]! > highP ||
+        ownerP === owner[q]! ||
         (!here && first[q]! !== band)
       )
         continue;

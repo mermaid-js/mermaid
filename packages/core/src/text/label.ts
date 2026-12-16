@@ -223,7 +223,7 @@ export function layoutLiteralLine(
   );
 }
 
-/** Single-run fast path for an unbulleted line when exact table units prove it fits without wrap. */
+/** Single-run fast path for a plain line when exact table units prove it fits without wrap. */
 function fastSingleRun(
   pieces: readonly Piece[],
   font: FontKey,
