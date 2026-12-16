@@ -548,13 +548,13 @@ function rootStyleTextOf(
   return noteRootText(at[0]);
 }
 
-function gradientOf(get: Resolver[0], vars: boolean, idPrefix?: () => string): ThemeGradient {
+function gradientOf(get: Resolver[0], vars: boolean, idPrefix = 'mermaid'): ThemeGradient {
   const stop = (name: string): StopColor => {
     const lit = get(name)[1];
     return (vars ? `var(--mermaid-${name},${lit})` : lit) as StopColor;
   };
   return {
-    id: `${styleScope(idPrefix?.() ?? 'mermaid')}-gradient`,
+    id: `${styleScope(idPrefix)}-gradient`,
     start: stop('gradientStart'),
     stop: stop('gradientStop'),
   };
@@ -610,7 +610,7 @@ function makeParts(
   // `opts.idPrefix` itself is read only when the gradient is on.
   const resolveGradient = (vars: boolean, opts: ThemeOptions): ThemeGradient | null => {
     hasGradient ??= getMain('useGradient')[1] === 'true';
-    return hasGradient ? gradientOf(getMain, vars, opts.idPrefix) : null;
+    return hasGradient ? gradientOf(getMain, vars, opts.idPrefix?.()) : null;
   };
   const create = (s: ThemeSpec, opts: ThemeOptions): ResolvedTheme => {
     const vars = opts.cssVariables !== false;

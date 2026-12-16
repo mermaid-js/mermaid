@@ -787,4 +787,26 @@ describe('createTheme: each theme its own methods (review B1, R3.2)', () => {
       expect(() => t[method]()).toThrow(new TypeError('Unknown theme variable "nope"'));
     }
   });
+
+  it('preserves the options receiver when calling idPrefix for an enabled gradient', async () => {
+    const neo = await loadTheme('neo');
+    const opts = {
+      prefix: 'scoped-id',
+      idPrefix(this: { prefix: string }) {
+        return this.prefix;
+      },
+    };
+    const withGrad = createTheme(neo, opts);
+    expect(withGrad.gradient()?.id).toBe('scoped-id-gradient');
+
+    let read = 0;
+    const withoutGrad = createTheme(base, {
+      get idPrefix() {
+        read++;
+        return () => 'never';
+      },
+    });
+    expect(withoutGrad.gradient()).toBeUndefined();
+    expect(read).toBe(0);
+  });
 });
