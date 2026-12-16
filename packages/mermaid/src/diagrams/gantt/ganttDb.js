@@ -406,6 +406,34 @@ const parseDuration = function (str) {
   return [NaN, 'ms'];
 };
 
+/**
+ * Check that a leading date in `str` (YYYY-MM-DD, padded or not) names a
+ * real calendar day. Native `new Date()` silently normalizes impossible
+ * (`2023-02-30` becomes March 2), so without this check the `new Date()`
+ * fallback in `getEndDate` would accept a date the user never wrote.
+ * Only a leading ISO-shaped date is checked; other strings (times,
+ * pre-1000 years, non-ISO shapes) pass through to the fallback unchanged.
+ *
+ * @param {string} str - The date string to check.
+ * @returns {boolean} True when the string has no leading ISO date, or
+ *   that date is a real calendar day.
+ */
+const hasValidLeadingDate = function (str) {
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(str);
+  if (match === null) {
+    return true;
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1) {
+    return false;
+  }
+  const leapYear = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+  return day <= daysInMonth;
+};
+
 const getEndDate = function (prevTime, dateFormat, str, inclusive = false) {
   str = str.trim();
 
@@ -450,6 +478,28 @@ const getEndDate = function (prevTime, dateFormat, str, inclusive = false) {
     return parsedDate.toDate();
   }
 
+  // Fall back to new Date(), like getStartDate does: a date carrying a
+  // time (e.g. `2023-07-22 18:00` with dateFormat `YYYY-MM-DD`) fails
+  // strict parsing but is a valid date. Without this, the string falls
+  // through to parseDuration, which returns NaN and the task gets a zero
+  // duration. The same ±10,000-year guard applies, and anything that still
+  // does not parse falls through to the duration path below unchanged.
+  // An impossible leading date (e.g. `2023-02-30`) is rejected too:
+  // native parsing would silently roll it over to March 2, while before
+  // this fallback it reached the warn-and-zero-duration path instead.
+  const fallbackDate = new Date(str);
+  if (
+    fallbackDate !== undefined &&
+    !isNaN(fallbackDate.getTime()) &&
+    fallbackDate.getFullYear() >= -10000 &&
+    fallbackDate.getFullYear() <= 10000 &&
+    hasValidLeadingDate(str)
+  ) {
+    if (inclusive) {
+      return dayjs(fallbackDate).add(1, 'd').toDate();
+    }
+    return fallbackDate;
+  }
   let endTime = dayjs(prevTime);
   const [durationValue, durationUnit] = parseDuration(str);
   if (Number.isNaN(durationValue)) {
