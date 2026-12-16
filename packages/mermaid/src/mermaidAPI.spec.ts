@@ -45,7 +45,7 @@ import { SequenceDB } from './diagrams/sequence/sequenceDb.js';
 import { decodeEntities, encodeEntities } from './utils.js';
 import { toBase64 } from './utils/base64.js';
 import { StateDB } from './diagrams/state/stateDb.js';
-import { ensureNodeFromSelector, jsdomIt } from './tests/util.js';
+import { ensureNodeFromSelector, jsdomIt, MOCKED_BBOX } from './tests/util.js';
 import { JSDOM } from 'jsdom';
 import { log } from './logger.js';
 
@@ -1215,6 +1215,44 @@ treeView-beta
       const iconNode = ensureNodeFromSelector('.treeView-node-icon', dom.window.document);
       ensureNodeFromSelector('path', iconNode);
       expect(dom.window.document.querySelector('use')).toBeNull();
+    });
+
+    jsdomIt('renders a flowchart in a container inside a shadow root', async () => {
+      const host = document.body.appendChild(document.createElement('div'));
+      const shadowRoot = host.attachShadow({ mode: 'open' });
+      const container = shadowRoot.appendChild(document.createElement('div'));
+
+      const { svg } = await mermaidAPI.render(
+        'shadow-root-flowchart',
+        'flowchart TD\n  A --> B',
+        container
+      );
+
+      expect(svg).toContain('id="shadow-root-flowchart"');
+      expect(container.childElementCount).toBe(0);
+      expect(document.body.querySelector('#shadow-root-flowchart')).toBeNull();
+    });
+
+    jsdomIt('renders a flowchart in a container from a same-origin document', async () => {
+      const iframe = document.body.appendChild(document.createElement('iframe'));
+      const iframeWindow = iframe.contentWindow as Window & typeof globalThis;
+      Object.defineProperties(iframeWindow.Element.prototype, {
+        getBBox: { value: () => MOCKED_BBOX },
+        getComputedTextLength: { value: () => 200 },
+      });
+      const container = iframe.contentDocument!.body.appendChild(
+        iframe.contentDocument!.createElement('div')
+      );
+
+      const { svg } = await mermaidAPI.render(
+        'same-origin-flowchart',
+        'flowchart TD\n  A --> B',
+        container
+      );
+
+      expect(svg).toContain('id="same-origin-flowchart"');
+      expect(container.childElementCount).toBe(0);
+      expect(document.body.querySelector('#same-origin-flowchart')).toBeNull();
     });
 
     jsdomIt('escapes an id starting with a digit in the scoped styles', async () => {

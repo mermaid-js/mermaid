@@ -45,6 +45,7 @@ import type {
 } from './types.js';
 import { decodeEntities, getErrorMessage } from './utils.js';
 import { toBase64 } from './utils/base64.js';
+import { registerDiagramRoot, unregisterDiagramRoot } from './utils/diagramRoot.js';
 import { sanitizeCss } from './utils/sanitizeDirective.js';
 
 const MAX_TEXTLENGTH = 50_000;
@@ -525,7 +526,9 @@ const renderDiagram = async function (
     // -------------------------------------------------------------------------------
     // Remove the temporary HTML element if appropriate
     const tmpElementSelector = isSandboxed ? iFrameID_selector : enclosingDivID_selector;
-    const node = select(tmpElementSelector).node();
+    const node = isSandboxed
+      ? select(tmpElementSelector).node()
+      : root.select(tmpElementSelector).node();
     if (node && 'remove' in node) {
       node.remove();
     }
@@ -616,12 +619,13 @@ const renderDiagram = async function (
 
   const rules = createUserStyles(config, diagramType, diagramClassDefs, idSelector);
 
-  const style1 = document.createElement('style');
+  const style1 = element.ownerDocument.createElement('style');
   style1.innerHTML = rules;
   svg.insertBefore(style1, firstChild);
 
   // -------------------------------------------------------------------------------
   // Draw the diagram with the renderer
+  registerDiagramRoot(id, root, element.ownerDocument);
   try {
     if (injected.profiling) {
       await profiler.span('draw', () => diag.renderer.draw(text, id, injected.version, diag));
@@ -635,6 +639,8 @@ const renderDiagram = async function (
       errorRenderer.draw(text, id, injected.version);
     }
     throw e;
+  } finally {
+    unregisterDiagramRoot(id);
   }
 
   // This is the d3 node for the svg element
