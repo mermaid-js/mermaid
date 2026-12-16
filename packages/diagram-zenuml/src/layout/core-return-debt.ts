@@ -35,7 +35,7 @@ export function computeReturnDebt(
   // Track which sync/creation statements own each depth level
   // so we can assign inner debt when closing their blocks
   const blockOwnerKeys: (string | null)[] = [null]; // depth 0 = root (no owner)
-  const blockOwnerKinds: (string | null)[] = [null]; // "sync" | "creation" | null
+  const blockOwnerKinds: (CoreRow['kind'] | null)[] = [null];
   // Non-block assignment shift: tracks +1px CSS height excess per depth.
   // This shifts subsequent statements down but does NOT propagate as inner debt
   // (parent occurrences shouldn't grow for this).
@@ -52,11 +52,15 @@ export function computeReturnDebt(
     const ownerKey = blockOwnerKeys.pop();
     const ownerKind = blockOwnerKinds.pop();
     const hasAssign = blockHasAssignment.pop();
-    nbAssignShift.pop();
+    const shift = nbAssignShift.pop() ?? 0;
     maxDepth--;
     const innerDebt = closedDebt - directDebt + Math.max(directDebt - returnHeight, 0);
     if (ownerKey && innerDebt > 0) result.set(`inner:${ownerKey}`, innerDebt);
-    if (ownerKey && ownerKind === 'sync') {
+    if (ownerKey && ownerKind === 'fragment') {
+      const growth = closedDebt + shift;
+      if (growth > 0) result.set(`inner:${ownerKey}`, growth);
+      debtByDepth[maxDepth] = (debtByDepth[maxDepth] ?? 0) + growth;
+    } else if (ownerKey && ownerKind === 'sync') {
       debtByDepth[maxDepth] = (debtByDepth[maxDepth] ?? 0) + innerDebt;
       if (hasAssign) debtByDepth[maxDepth] = (debtByDepth[maxDepth] ?? 0) + 4;
     }
@@ -87,7 +91,11 @@ export function computeReturnDebt(
   }
 
   function recordBlockOwner(info: CoreRow): void {
-    if ((info.kind !== 'sync' && info.kind !== 'create') || !info.hasBlock) return;
+    if (
+      info.kind !== 'fragment' &&
+      ((info.kind !== 'sync' && info.kind !== 'create') || !info.hasBlock)
+    )
+      return;
     const depth = info.depth + 1;
     const hasAssign = info.kind === 'sync' && info.assignment && !info.isSelf;
     if (depth > maxDepth) maxDepth = depth;
@@ -103,7 +111,8 @@ export function computeReturnDebt(
     while (maxDepth > depth) closeBlock();
     descendTo(depth);
     if (info.sectionReset && depth < debtByDepth.length) {
-      debtByDepth[depth] = 0;
+      debtByDepth[depth] = (debtByDepth[depth] ?? 0) + (nbAssignShift[depth] ?? 0);
+      nbAssignShift[depth] = 0;
       directDebtByDepth[depth] = 0;
     }
     let totalDebt = 0;

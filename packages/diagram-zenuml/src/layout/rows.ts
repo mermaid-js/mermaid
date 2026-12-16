@@ -78,10 +78,7 @@ export interface RowLayoutResult {
 class RowWalker extends MessageRows {
   private placeCreatedBox(stmt: ZenumlCreateMessage, toCol: MeasuredColumn): number {
     if (this.row && this.core) {
-      const top = Math.max(
-        CORE_FRAME_HEADER + 28,
-        CORE_FRAME_HEADER + (this.core.creationTops.get(stmt.to) ?? this.row.top)
-      );
+      const top = Math.max(CORE_FRAME_HEADER + 28, this.rowTop(this.row) + this.row.commentHeight);
       this.createdY.set(stmt.to, top);
       const label = formatCreateLabel(stmt, false);
       const labelBox = measureText(label, this.fonts.main, this.ctx, Infinity, 'edge');
@@ -236,14 +233,18 @@ class RowWalker extends MessageRows {
   private placeFragmentDivider(
     sec: ZenumlFragment['sections'][number],
     kind: ZenumlFragment['fragment'],
-    previousY: number
+    previousY: number,
+    preserveBareCatch: boolean
   ): FragmentSectionLayout {
     if (!this.m.cells) this.y += CORE_FRAGMENT_SECTION_SEPARATOR;
     const first = sec.statements[0];
     const row = first && this.core?.byAst.get(first.ast);
-    const fallbackY = this.m.cells ? snap(this.y, true) : previousY;
     const guardHeight = kind === 'try' ? CORE_TRY_SECTION_LABEL : CORE_FRAGMENT_GUARD;
-    const divY = row ? CORE_FRAME_HEADER + row.top - guardHeight - 17 : fallbackY;
+    const fallbackY = this.m.cells
+      ? snap(this.y, true)
+      : Math.max(previousY + guardHeight + CORE_FRAGMENT_SECTION_SEPARATOR, this.y - 1);
+    const emptyY = preserveBareCatch ? previousY : fallbackY;
+    const divY = row ? this.rowTop(row) - guardHeight - 17 : emptyY;
     const secText = formatGuardLabel(sec.kind, sec.label, false);
     const secBox = secText
       ? measureText(secText, this.fonts.small, this.ctx, Infinity, undefined, false)
@@ -287,7 +288,17 @@ class RowWalker extends MessageRows {
     for (let i = 0; i < stmt.sections.length; i++) {
       const sec = stmt.sections[i]!;
       if (i > 0) {
-        sections.push(this.placeFragmentDivider(sec, stmt.fragment, sections.at(-1)?.y ?? topY));
+        sections.push(
+          this.placeFragmentDivider(
+            sec,
+            stmt.fragment,
+            sections.at(-1)?.y ?? topY,
+            !this.m.cells &&
+              stmt.sections.length === 2 &&
+              sec.kind === 'catch' &&
+              sec.label === undefined
+          )
+        );
       }
       if (!this.m.cells && sec.statements.length > 0) this.y += CORE_STATEMENT_MARGIN;
       this.walk(sec.statements, offset, !this.m.cells && stmt.fragment === 'par');
@@ -316,7 +327,7 @@ class RowWalker extends MessageRows {
     if (stmt.fragment !== 'par' || !this.core) return;
     for (const statement of stmt.sections[0]?.statements.slice(1) ?? []) {
       const row = this.core.byAst.get(statement.ast);
-      if (row) sections.push({ kind: 'par', y: CORE_FRAME_HEADER + row.top - 1, contentInsetLeft });
+      if (row) sections.push({ kind: 'par', y: this.rowTop(row) - 1, contentInsetLeft });
     }
   }
 
@@ -369,7 +380,15 @@ class RowWalker extends MessageRows {
     const { title, tabBox, tabW, tabH, guardLabel, guardBox, guardH, guard } =
       this.fragmentHeading(stmt);
 
-    const frame: OpenFrame = { depth, minX: Infinity, maxX: -Infinity, hasContent: false };
+    const coreFrame = this.coreFrames?.frames.get(stmt.ast);
+    const frame: OpenFrame = {
+      depth,
+      minX: Infinity,
+      maxX: -Infinity,
+      hasContent: false,
+      coreLeft: coreFrame?.x1,
+      contentRight: -Infinity,
+    };
     this.openFrames.push(frame);
     const headerH = Math.max(tabH, guardH);
     const primaryGuard = stmt.fragment === 'alt' || Boolean(guardLabel);
@@ -388,15 +407,19 @@ class RowWalker extends MessageRows {
       guardBox?.width ?? 0,
       sections
     );
-    const coreFrame = this.coreFrames?.frames.get(stmt.ast);
     if (sections.length === 0 && coreFrame) {
       this.addCoreParallelSeparators(stmt, sections, coreFrame.contentInsetLeft);
     }
     const x1 = coreFrame?.x1 ?? fallbackX1;
-    const x2 = coreFrame?.x2 ?? fallbackX2;
+    const commentRight =
+      stmt.comment && commentHeight
+        ? x1 + 5 + measureCoreComment(stmt.comment, this.fonts.bold, this.ctx).width
+        : -Infinity;
+    const x2 = Math.max(coreFrame?.x2 ?? fallbackX2, frame.contentRight, commentRight);
+    if (coreFrame && x2 > coreFrame.x2) this.reserveFrameRight(x2 + this.m.fragmentNestStepX);
     const minBottomY = topY + headerH + this.m.fragmentPadTop + this.m.fragmentPadBottom;
     const coreBottomY = this.row
-      ? this.rowTop(this.row) + this.row.height
+      ? this.rowTop(this.row) + this.row.height + (this.debt.get('inner:' + this.row.key) ?? 0)
       : this.y + CORE_FRAGMENT_BOTTOM;
     const bottomY = this.m.cells
       ? snap(Math.max(this.y + this.m.fragmentPadBottom, minBottomY), true)
@@ -592,11 +615,19 @@ class RowWalker extends MessageRows {
       const last = this.cols.columns.at(-1)!;
       const x1 = first.centerX - (first.slotWidth ?? first.width) / 2;
       const right = last.centerX + (last.slotWidth ?? last.width) / 2;
-      const x2 = Math.max(x1 + 200, right);
+      const baseRight = Math.max(x1 + 200, right);
       const y = this.y + (this.row.height - this.row.commentHeight) / 2;
       const label = resolveEmoji(stmt.label);
       const width = coreTextWidth(label, this.fonts.bold, this.ctx, 'svg');
       const boxWidth = width + 2 * (DIVIDER_PADDING_X + FRAME_STROKE);
+      const leftLimit = this.openFrames.reduce(
+        (left, frame) => Math.max(left, frame.coreLeft ?? left),
+        x1
+      );
+      const centered = (x1 + baseRight - boxWidth) / 2;
+      const boxX = Math.max(centered, leftLimit + 4);
+      const x2 = Math.max(baseRight, boxX + boxWidth + 4);
+      if (boxX !== centered) this.reserveFrameRight(boxX + boxWidth + 4);
       this.dividers.push({
         ast: stmt.ast,
         label,
@@ -605,7 +636,7 @@ class RowWalker extends MessageRows {
         y,
         labelBox: { ...labelBox, width },
         labelRect: {
-          x: (x1 + x2 - boxWidth) / 2,
+          x: boxX,
           y: y - DIVIDER_BOX_HEIGHT / 2,
           width: boxWidth,
           height: DIVIDER_BOX_HEIGHT,

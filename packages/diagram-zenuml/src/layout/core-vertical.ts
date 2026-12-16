@@ -42,7 +42,6 @@ export interface CoreVerticalLayout {
   readonly totalHeight: number;
   readonly rows: CoreRow[];
   readonly byAst: Map<string, CoreRow>;
-  readonly creationTops: Map<string, number>;
   readonly measureComment: (stmt: ZenumlStatement) => number;
   readonly measureRef: (stmt: ZenumlRef) => number;
   readonly emptyAfter?: ReadonlyMap<string, number>;
@@ -143,7 +142,6 @@ function measureCall(
   isSelf: boolean,
   hasBlock: boolean
 ): number {
-  if (stmt.kind === 'create') layout.creationTops.set(stmt.to, block.top + commentHeight);
   const height = stmt.kind === 'create' ? 40 : coreMessageHeight('sync', isSelf);
   const start = block.top + commentHeight + height;
   const body = hasBlock
@@ -247,7 +245,6 @@ export function layoutCoreVertical(
   const layout: Placement = {
     rows: [],
     byAst: new Map(),
-    creationTops: new Map(),
     measureComment,
     measureRef,
     emptyAfter,

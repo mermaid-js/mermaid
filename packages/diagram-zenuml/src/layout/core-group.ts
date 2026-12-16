@@ -10,7 +10,8 @@ import type { ParticipantLayout, Rect } from './types.ts';
  */
 export function coreGroupGeometry(
   members: readonly ParticipantLayout[],
-  diagramBottom: number
+  diagramBottom: number,
+  titleWidth: number
 ): Rect {
   let minLeft = Infinity;
   let maxRight = -Infinity;
@@ -21,9 +22,9 @@ export function coreGroupGeometry(
     minY = Math.min(minY, member.topY);
   }
   const outlineMargin = -2;
-  const x = minLeft + outlineMargin;
+  const width = Math.max(maxRight - minLeft - 2 * outlineMargin, titleWidth);
+  const x = (minLeft + maxRight - width) / 2;
   const y = minY - 20 + 1.5;
-  const width = maxRight - minLeft - 2 * outlineMargin;
   const height = Math.max(0, diagramBottom - y);
   return { x, y, width, height };
 }
