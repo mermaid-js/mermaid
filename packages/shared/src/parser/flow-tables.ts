@@ -71,44 +71,20 @@ export interface FlowTables {
   // list is a constant so a parse without a probe allocates nothing for them.
   readonly STATEMENT_KINDS: readonly number[];
   readonly DOC_KINDS: readonly number[];
-  readonly BLOCK_DOC_KINDS: readonly number[];
-  readonly BLANKS: readonly number[];
   /** What may stand before the header keyword, and the keyword. */
   readonly HEADER_START: readonly number[];
   /** What the parser skips before the header keyword. */
   readonly HEADER_SKIP: KindSet;
-  readonly DIR_KINDS: readonly number[];
-  readonly AFTER_DIR: readonly number[];
   /** What ends the header line right after its direction: a statement end but the text's. */
   readonly AFTER_DIR_END: KindSet;
   readonly AFTER_DIR_WANT: readonly number[];
   readonly SHAPE_KINDS: readonly number[];
-  readonly GRAPH: readonly number[];
-  readonly PS_ONLY: readonly number[];
-  readonly DIAMOND_ONLY: readonly number[];
-  readonly TRAP_ENDS: readonly number[];
-  readonly STYLE_SEPARATOR: readonly number[];
-  readonly SHAPE_DATA: readonly number[];
-  readonly SHAPE_DATA_PARTS: readonly number[];
-  readonly SPACE: readonly number[];
-  readonly AMP: readonly number[];
   readonly LINK_KINDS: readonly number[];
-  readonly LINK_AFTER_ID: readonly number[];
-  /** After an edge label: an optional blank, then the node. */
-  readonly AFTER_EDGE_LABEL: readonly number[];
-  readonly PIPE: readonly number[];
-  readonly COMMA: readonly number[];
   readonly STYLE_WANT: readonly number[];
-  /** What a label, an edge label, an id with blanks and a quoted value start with. */
+  /** What a label, an edge label, and an id with blanks start with. */
   readonly TEXT_WANT: readonly number[];
   readonly EDGE_WANT: readonly number[];
   readonly NO_TAGS_WANT: readonly number[];
-  readonly STR_WANT: readonly number[];
-  readonly LINK_STYLE_INDEX: readonly number[];
-  readonly INTERPOLATE_OR_STYLE: readonly number[];
-  readonly CLICK_ACTION: readonly number[];
-  readonly CALLBACK_ARGS: readonly number[];
-  readonly LINK_TARGET_OR_TOOLTIP: readonly number[];
   /** After a block keyword that takes an id: a blank, or the end of the line. */
   readonly BLOCK_HEADER: readonly number[];
   /**
@@ -343,41 +319,18 @@ export function flowTables(T: FlowKinds, dialect: FlowTablesDialect): FlowTables
     STATEMENT_START,
     STATEMENT_KINDS,
     DOC_KINDS,
-    BLOCK_DOC_KINDS: [...DOC_KINDS, T.End],
-    BLANKS,
     HEADER_START: [...BLANKS, ...separators, T.Graph],
     HEADER_SKIP: kindSet(...BLANKS, ...separators),
-    DIR_KINDS: [T.NoDir, T.Dir],
-    AFTER_DIR: SPACE_OR_END,
     AFTER_DIR_END: kindSet(...AFTER_DIR_KINDS),
     // Without its own separators a dialect names every statement end: the list `separator()`
     // fails with, which the hint for two statements on a line goes by.
     AFTER_DIR_WANT: separators.length === 0 ? LINE_END : AFTER_DIR_KINDS,
     SHAPE_KINDS,
-    GRAPH: [T.Graph],
-    PS_ONLY: [T.PS],
-    DIAMOND_ONLY: [T.DiamondStart],
-    TRAP_ENDS: [T.TrapEnd, T.InvTrapEnd],
-    STYLE_SEPARATOR: [T.StyleSeparator],
-    SHAPE_DATA: [T.ShapeData],
-    SHAPE_DATA_PARTS: [T.ShapeData, T.ShapeDataEnd],
-    SPACE: [T.Space],
-    AMP: [T.Amp],
     LINK_KINDS,
-    LINK_AFTER_ID: [T.Link, T.StartLink],
-    AFTER_EDGE_LABEL: [T.Space, T.NodeString],
-    PIPE: [T.Pipe],
-    COMMA: [T.Comma],
     STYLE_WANT: [T.NodeString],
     TEXT_WANT: [T.Text, T.Str],
     EDGE_WANT: [T.EdgeText, T.Str],
     NO_TAGS_WANT: [T.NodeString, T.Str],
-    STR_WANT: [T.Str],
-    LINK_STYLE_INDEX: [T.Default, T.Num],
-    INTERPOLATE_OR_STYLE: [T.Interpolate, T.NodeString],
-    CLICK_ACTION: [T.CallbackName, T.Href, T.Str, T.NodeString],
-    CALLBACK_ARGS: [T.CallbackArgs],
-    LINK_TARGET_OR_TOOLTIP: [T.LinkTarget, T.Str],
     BLOCK_HEADER: SPACE_OR_END,
     PROBE_FOLLOWS: probeFollows(T, SHAPE_KINDS, LINK_KINDS),
     EXPECTED: expected(T, dialect, { ID_KINDS, LINK_KINDS, SHAPE_KINDS, STMTS }),

@@ -252,9 +252,9 @@ export class FlowBuilder extends FlowBuilderBase<
   }
 
   /** v12 `addVertex`: create the vertex `id` if it is new, then apply `parts` to it. */
-  addVertex(id: string, ast: AstId, at: Range, parts: VertexParts = {}): void {
-    if (!id || id.trim().length === 0) return;
-    const { data } = parts;
+  addVertex(id: string, ast: AstId, at: Range, parts?: VertexParts): void {
+    if (!id.trim()) return;
+    const data = parts?.data;
     let doc: YamlMap | undefined;
     if (data !== undefined && isYamlMap(data)) {
       doc = { ...data };
@@ -275,7 +275,7 @@ export class FlowBuilder extends FlowBuilderBase<
     if (doc?.view === 'collapsed') this.foldIds.add(id);
     const vertex = this.vertexOf(id, ast, at, parts);
     if (vertex === undefined) return;
-    this.applyParts(vertex, at, parts);
+    if (parts) this.applyParts(vertex, at, parts);
 
     if (doc === undefined) return;
     vertex.metadata = { ...vertex.metadata, ...doc };
@@ -297,12 +297,16 @@ export class FlowBuilder extends FlowBuilderBase<
   }
 
   /** The vertex `id`, created when new; undefined when the node limit stops it. */
-  private vertexOf(id: string, ast: AstId, at: Range, parts: VertexParts): FlowVertex | undefined {
+  private vertexOf(id: string, ast: AstId, at: Range, parts?: VertexParts): FlowVertex | undefined {
     const existing = this.vertices.get(id);
     if (existing !== undefined) return existing;
-    const { label, type, styles } = parts;
     // Reported in finish(): a subgraph with this id (defined before or after) takes the style.
-    if (label === undefined && type === undefined && styles !== undefined)
+    if (
+      parts &&
+      parts.label === undefined &&
+      parts.type === undefined &&
+      parts.styles !== undefined
+    )
       this.unknownStyles.push({ id, at });
     if (this.atNodeLimit(at)) return undefined;
     // `props` keys are the author's: no prototype, so `__proto__` is a key like any other.

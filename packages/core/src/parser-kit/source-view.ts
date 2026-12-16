@@ -49,6 +49,8 @@ export interface SourceView {
   runs: Uint32Array | undefined;
   /** Whether {@link cook} collapses `}\s*\n` ({@link SourceViewOptions.braceNewline}). */
   braceNewline: boolean;
+  /** Whether {@link mask} carries any {@link QUOTE} bit (false when only {@link DROP} or empty). */
+  hasQuotes?: boolean;
 }
 
 export interface Hole extends Range {
@@ -57,6 +59,19 @@ export interface Hole extends Range {
 }
 
 const isNl = (c: number) => c === 10 || c === 13;
+
+function addDropHoles(m: Uint8Array, from: number, removed: Hole[]): boolean {
+  const spans = removed.length;
+  let k = 0;
+  for (let i = from; i < m.length; i++) {
+    if ((m[i]! & DROP) === 0) continue;
+    while (k < spans && removed[k]!.end <= i) k++;
+    if (k >= spans || removed[k]!.start > i) removed.push({ start: i, end: i + 1, kind: 'drop' });
+  }
+  if (removed.length <= spans) return false;
+  removed.sort((a, b) => a.start - b.start);
+  return true;
+}
 
 /**
  * The source view of `src[from…]` (the text after the diagram header's start); `directives` are
@@ -73,12 +88,17 @@ export function sourceView(
     mask ??= new Uint8Array(src.length);
     mask[i] = (mask[i] ?? 0) | bit;
   };
-  if (options.tagQuotes !== false) markTagQuotes(src, from, mark);
+  let hasQuotes = false;
+  if (options.tagQuotes !== false) {
+    markTagQuotes(src, from, mark);
+    hasQuotes = mask !== undefined;
+  }
   // v12 ran each step on the previous one's output: directives, then line comments, then the
   // semicolon drops, which therefore read the text with both cut out.
   const removed = holes(src, from, directives);
+  let pre: Pick<SourceView, 'text' | 'runs'> | undefined;
   if (options.styleSemicolons !== false && mayDropSemicolons(src, from, removed.length > 0)) {
-    const pre = cut(src, removed);
+    pre = cut(src, removed);
     const at = pre.runs ? new SourceOffsets(pre.runs) : undefined;
     // Holes start at or after `from`, so `from` is the same offset in the cut text.
     markDroppedSemicolons(
@@ -89,23 +109,13 @@ export function sourceView(
       () => mask
     );
   }
-  const m = mask;
-  if (m) {
-    const spans = removed.length;
-    let k = 0;
-    for (let i = from; i < m.length; i++) {
-      if (!((m[i] ?? 0) & DROP)) continue;
-      while (k < spans && (removed[k]?.end ?? 0) <= i) k++;
-      const h = k < spans ? removed[k] : undefined;
-      if (!h || h.start > i) removed.push({ start: i, end: i + 1, kind: 'drop' });
-    }
-    removed.sort((a, b) => a.start - b.start);
-  }
+  if (mask && addDropHoles(mask, from, removed)) pre = undefined;
   return {
     mask,
     holes: removed,
-    ...cut(src, removed),
+    ...(pre ?? cut(src, removed)),
     braceNewline: options.braceNewline === true,
+    hasQuotes,
   };
 }
 
@@ -225,6 +235,7 @@ function lineEnds(src: string, chars: readonly string[] = BREAKS): (q: number) =
 function mayDropSemicolons(src: string, from: number, holed: boolean): boolean {
   return (
     src.includes(';', from) &&
+    src.includes('#', from) &&
     (holed || src.includes('style', from) || src.includes('classDef', from))
   );
 }
@@ -451,7 +462,7 @@ export function isPlainRange(src: string, start: number, end: number, view: Sour
       if (c === CR || c === HASH || (braceNewline && c === RBRACE)) return false;
     }
   }
-  if (mask) for (let i = start; i < end; i++) if (mask[i]) return false;
+  if (mask && view.hasQuotes !== false) for (let i = start; i < end; i++) if (mask[i]) return false;
   return true;
 }
 

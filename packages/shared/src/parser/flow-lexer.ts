@@ -81,6 +81,7 @@ import type { FlowKeywords, FlowLexerDialect } from './flow-dialect.ts';
 import type { FlowKinds } from './flow-kinds.ts';
 import { StateLexer } from './state-lexer.ts';
 
+const LOWER_L = 0x6c;
 const RE_ACC_TITLE = /accTitle\s*:\s*/y;
 const RE_ACC_DESCR = /accDescr\s*:\s*/y;
 const RE_ACC_DESCR_ML = /accDescr\s*\{\s*/y;
@@ -137,7 +138,7 @@ export abstract class FlowLexer extends StateLexer {
     this.chars = dialect.chars;
     this.keywords = dialect.keywords;
     this.trimmed = dialect.trim;
-    this.mask = view.mask;
+    this.mask = view.hasQuotes === false ? undefined : view.mask;
     this.firstGraph = graphKeyword;
     this.dirNext = this.text.indexOf('direction', this.p);
     this.atNext = this.text.indexOf('@', this.p);
@@ -147,7 +148,7 @@ export abstract class FlowLexer extends StateLexer {
    * Lex to the end. With a `probe`, the start condition at the probe's offset is recorded as
    * its mode.
    */
-  run(probe?: Probe): TokenStream {
+  run(probe?: Probe, trim = true): TokenStream {
     const { T } = this;
     if (this.trimmed && this.firstGraph) this.trim();
     // Two loops, so a plain lex does no probe work per step.
@@ -157,7 +158,7 @@ export abstract class FlowLexer extends StateLexer {
     if (kind !== -1) this.emit(kind, this.len, this.len);
     if (this.state === S.INITIAL) this.emit(T.Eof, this.len, this.len);
     this.trivia(this.src.length + 1);
-    return this.w.finish(this.src);
+    return this.w.finish(this.src, trim);
   }
 
   private steps(): void {
@@ -374,9 +375,9 @@ export abstract class FlowLexer extends StateLexer {
     let q = p;
     while (q < n) {
       const ch = text.charCodeAt(q);
-      // v12 had turned `#name;` into an entity placeholder, which ends a node string.
-      if (ch === HASH && this.entityAt(q)) break;
       if (hasClass(chars, ch, NODE)) {
+        // v12 had turned `#name;` into an entity placeholder, which ends a node string.
+        if (ch === HASH && this.entityAt(q)) break;
         q++;
       } else if (ch === DASH && q + 1 < n) {
         const d = text.charCodeAt(q + 1);
@@ -446,11 +447,16 @@ export abstract class FlowLexer extends StateLexer {
   protected initial(c: number): boolean {
     if (c === LF || (c === 32 && this.dirNext < 0)) return this.blankRule(c);
     const r = c <= ASCII_MAX ? (this.chars[c] as number) : 0;
+    if (r === NODE && this.dirNext < 0 && this.atNext < 0) return this.nodeString();
     if ((r & KEYWORD_START) !== 0 && this.keyword(c)) return true;
     if (this.dirNext >= 0 && this.p >= this.dirFailed && this.direction()) return true;
     if (this.atNext >= 0 && this.linkId(c)) return true;
     if ((r & PUNCTUATION_START) !== 0 && this.punctuation(c)) return true;
-    // A character outside ASCII may be a blank too.
+    return this.initialRest(c);
+  }
+
+  /** A non-ASCII blank, a blank other than space/LF, or a word. */
+  private initialRest(c: number): boolean {
     return ((c > ASCII_MAX || isSpace(c)) && this.blankRule(c)) || this.word(c);
   }
 
@@ -524,6 +530,8 @@ export abstract class FlowLexer extends StateLexer {
   private cKeyword(): boolean {
     const { T } = this;
     const p = this.p;
+    const d = this.text.charCodeAt(p + 1);
+    if (d !== LOWER_A && d !== LOWER_L) return false;
     let e: number;
     if ((e = this.reAt(RE_CALL, p)) >= 0) {
       this.pushState(S.callbackname);
@@ -813,12 +821,12 @@ export abstract class FlowLexer extends StateLexer {
    * (a `%` of the class only when another follows it) or, with `quotes`, a quote.
    */
   private runEndAt(q: number, stop: number, quotes: boolean): number {
-    const { text, n, chars } = this;
+    const { text, n, chars, mask } = this;
     while (q < n) {
       const ch = text.charCodeAt(q);
       if (hasClass(chars, ch, stop)) {
         if (ch !== PERCENT || text.charCodeAt(q + 1) === PERCENT) break;
-      } else if (quotes && ch === DQUOTE && this.isQuote(q)) break;
+      } else if (quotes && ch === DQUOTE && (!mask || this.isQuote(q))) break;
       q++;
     }
     return q;

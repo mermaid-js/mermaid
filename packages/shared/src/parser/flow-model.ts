@@ -136,10 +136,12 @@ export abstract class FlowBuilderBase<
   private indexed = 0;
   /** Whether an edge has its user's id: else every id is generated, and starts with `L_`. */
   private userIds = false;
-  /** Edges so far per `(start, end)` pair, keyed by its base AST id (`e:<start>><end>`). */
-  private readonly pairCount = new Map<string, number>();
+  /** Base AST ids (`e:<start>><end>`) seen at least once; parallel counts live in {@link pairCount}. */
+  private readonly seenPairs = new Set<string>();
+  private pairCount: Map<string, number> | undefined;
   /** Limits already reported, so a breach is one diagnostic, not one per item. */
-  private readonly limitHit = new Set<'edges' | 'nodes'>();
+  private edgeLimitHit = false;
+  private nodeLimitHit = false;
 
   constructor(protected readonly options: O) {}
 
@@ -165,8 +167,8 @@ export abstract class FlowBuilderBase<
    */
   protected atNodeLimit(at: Range): boolean {
     if (this.vertices.size < this.options.maxNodes) return false;
-    if (!this.limitHit.has('nodes')) {
-      this.limitHit.add('nodes');
+    if (!this.nodeLimitHit) {
+      this.nodeLimitHit = true;
       this.options.error(
         LIMIT_CODES.maxNodes,
         `Node limit exceeded: the diagram has more than ${this.options.maxNodes} nodes. The limit is set by the page or app that renders the diagram.`,
@@ -245,11 +247,11 @@ export abstract class FlowBuilderBase<
   }
 
   private edgeCap(adding: number, at: Range): boolean {
-    if (this.limitHit.has('edges')) return true;
+    if (this.edgeLimitHit) return true;
     const max = this.options.maxEdges;
     const wanted = this.edges.length + adding;
     if (wanted <= max) return false;
-    this.limitHit.add('edges');
+    this.edgeLimitHit = true;
     this.options.error(
       LIMIT_CODES.maxEdges,
       `Edge limit exceeded: the diagram asks for ${wanted} edges, but the limit is ${max}. The limit is set by the page or app that renders the diagram.`,
@@ -266,8 +268,15 @@ export abstract class FlowBuilderBase<
     ids: AstIds
   ): void {
     const base = ids.edge(start, end, 1);
-    const count = this.pairCount.get(base) ?? 0;
-    this.pairCount.set(base, count + 1);
+    const seen = this.seenPairs;
+    const sz = seen.size;
+    seen.add(base);
+    let count = 0;
+    if (seen.size === sz) {
+      const map = (this.pairCount ??= new Map<string, number>());
+      count = map.get(base) ?? 1;
+      map.set(base, count + 1);
+    }
     const record: FlowEdgeRecord = {
       id: '',
       ast: count === 0 ? base : `${base}#${count + 1}`,
@@ -297,7 +306,8 @@ export abstract class FlowBuilderBase<
 
   /** Fast path for a single 1-to-1 link (avoids array and wrapper allocations). */
   addEdge(start: string, end: string, info: L, ids: AstIds, at: Range): void {
-    if (this.edgeCap(1, at)) return;
+    if ((this.edgeLimitHit || this.edges.length >= this.options.maxEdges) && this.edgeCap(1, at))
+      return;
     this.addSingleLink(start, end, info, info.id?.replace('@', ''), ids);
   }
 

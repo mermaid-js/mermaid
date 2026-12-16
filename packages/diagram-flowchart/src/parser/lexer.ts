@@ -105,9 +105,18 @@ export function lex(
   from: number,
   view: SourceView,
   graphKeyword = true,
-  probe?: Probe
+  probe?: Probe,
+  trim = true
 ): TokenStream {
-  return new FlowchartLexer(src, from, view, graphKeyword).run(probe);
+  return new FlowchartLexer(src, from, view, graphKeyword).run(probe, trim);
+}
+
+/** v12 rewrote `}\s*\n` to `}\n` before lexing: return the last newline offset, or `p`. */
+function braceCollapse(text: string, p: number, n: number): number {
+  let nl = -1;
+  for (let j = p; j < n && isSpace(text.charCodeAt(j)); j++) if (isNl(text.charCodeAt(j))) nl = j;
+  if (nl <= p) return p;
+  return text.charCodeAt(nl) === LF && text.charCodeAt(nl - 1) === CR ? nl - 1 : nl;
 }
 
 /** One lex: flowchart's own rules. */
@@ -239,31 +248,46 @@ class FlowchartLexer extends FlowLexer {
     return true;
   }
 
+  /** Emit alternating newline and space runs over `[p, k)`. */
+  private emitBlanks(p: number, k: number, c: number): true {
+    const { text } = this;
+    while (p < k) {
+      const nl = isNl(c);
+      let e = p + 1;
+      while (e < k && isNl(text.charCodeAt(e)) === nl) e++;
+      this.emit(nl ? Kind.Newline : T.Space, p, e);
+      p = e;
+      if (p < k) c = text.charCodeAt(p);
+    }
+    return true;
+  }
+
   /** Blanks: a link that opens with them, line breaks, or a space token. */
   protected blankRule(c: number): boolean {
     if (!isSpace(c)) return false;
     const { text, n } = this;
     let p = this.p;
-    // v12 rewrote `}\s*\n` to `}\n` before lexing.
     if (p > this.from && text.charCodeAt(p - 1) === RBRACE) {
-      let nl = -1;
-      for (let j = p; j < n && isSpace(text.charCodeAt(j)); j++)
-        if (isNl(text.charCodeAt(j))) nl = j;
+      const nl = braceCollapse(text, p, n);
       if (nl > p) {
-        if (text.charCodeAt(nl) === LF && text.charCodeAt(nl - 1) === CR) nl--;
         this.p = p = nl;
         this.wsFrom = this.wsTo = -1;
         c = text.charCodeAt(nl);
       }
     }
-    const k = this.skipWs(p);
+    const k = this.spaces(p + 1);
+    const ch = text.charCodeAt(k);
+    if (ch === DASH && text.charCodeAt(k + 1) === DASH && text.charCodeAt(k + 2) === GT) {
+      this.emit(T.Link, p, this.spaces(k + 3));
+      return true;
+    }
     // Bit 128 (`PUNCTUATION_START` in flow-dialect) covers every link starter (`-=. ~xo<`).
-    if (hasClass(this.chars, text.charCodeAt(k), 128) && this.link(c)) return true;
-    const nl = isNl(c);
-    let e = p + 1;
-    while (e < k && isNl(text.charCodeAt(e)) === nl) e++;
-    this.emit(nl ? Kind.Newline : T.Space, p, e);
-    return true;
+    if (hasClass(this.chars, ch, 128)) {
+      this.wsFrom = p;
+      this.wsTo = k;
+      if (this.link(c)) return true;
+    }
+    return this.emitBlanks(p, k, c);
   }
 
   /** An invisible link (`~~~`) inside a label or after the header keyword. */

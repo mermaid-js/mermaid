@@ -75,9 +75,6 @@ const TABLES = /* @__PURE__ */ flowTables(T, {
 });
 const { LINE_END } = TABLES;
 const SUBGRAPH_TITLE = [T.SQS, ...LINE_END];
-const SPACE = [T.Space];
-const SQS_ONLY = [T.SQS];
-const EMBED_END = [T.EmbedEnd];
 
 /**
  * What the parser reads past besides spaces: comments, directives and the `click` keyword
@@ -188,19 +185,19 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
     const [name, nameRange] = this.idString();
     this.nodeSymbol(name, nameRange);
     let title: FlowLabelNode | undefined;
-    this.tested(SQS_ONLY);
+    this.tested(T.SQS);
     if (this.kind() === T.SQS) {
       this.open('block title', '`]`');
       title = this.text();
       this.closer(T.SQE);
     }
-    this.tested(SPACE);
+    this.tested(T.Space);
     while (this.kind() === T.Space) this.i++;
     const opener = this.range(from, this.i);
     this.expect(T.EmbedOpen);
     const body = this.expect(T.EmbedBody);
     const bodyRange = { start: this.start(body), end: this.end(body) };
-    this.tested(EMBED_END);
+    this.tested(T.EmbedEnd);
     if (this.kind() !== T.EmbedEnd) {
       st.diagnostics.error(
         'UNCLOSED',

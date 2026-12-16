@@ -60,6 +60,13 @@ export function lexerText(text: string): string {
   return entityPlaceholders(text.includes('\r') ? text.replace(/\r/g, '\n') : text);
 }
 
+/** Advance run index `k` to the uncut run in `r` containing `pos`. */
+function findRun(r: Uint32Array, k: number, pos: number): number {
+  while (k > 0 && r[k]! > pos) k -= 2;
+  while (k + 2 < r.length && r[k + 2]! <= pos) k += 2;
+  return k;
+}
+
 /** One lex. Offsets are into {@link text}, v12's text; {@link emit} maps them to the source. */
 export abstract class StateLexer {
   /** The text v12 lexed, plus the line break v12 appended. */
@@ -89,11 +96,13 @@ export abstract class StateLexer {
   /** The next line end a regex `.` stops at, cached for {@link dotEnd} (-2: not looked up). */
   private nextEnd: number[] | undefined;
   private readonly dropSpace: boolean;
-  /** Whether a text offset is its source offset: nothing removed, folded or added. */
-  private readonly plain: boolean;
-  /** Offset shift (`src.length - len`) and start of the tail fast path (else `n + 1`). */
-  private readonly tailDelta: number;
-  private readonly tailFrom: number;
+  /** Active uncut run `[fastStart, fastEnd]` where `source(i) === i + fastDelta` with no hole. */
+  private readonly runs: Uint32Array | undefined;
+  private readonly canFast: boolean;
+  private runIdx = 0;
+  private fastStart = 0;
+  private fastEnd = -1;
+  private fastDelta = 0;
 
   constructor(
     protected readonly src: string,
@@ -103,10 +112,11 @@ export abstract class StateLexer {
   ) {
     this.crStart = options.crlf === 'keep';
     this.dropSpace = options.dropSpace;
-    this.offsets = view.runs && new SourceOffsets(view.runs);
+    const runs = (this.runs = view.runs);
+    this.offsets = runs && new SourceOffsets(runs);
     this.holes = view.holes;
-    this.hole = firstHole(view, from);
-    const start = localOffset(view, from);
+    this.hole = this.holes.length > 0 ? firstHole(view, from) : 0;
+    const start = runs ? localOffset(view, from) : from;
     this.raw = view.text;
     let text = this.viewText(view);
     if (options.crlf === 'fold' && text.includes('\r', start)) {
@@ -119,9 +129,8 @@ export abstract class StateLexer {
     this.n = this.text.length;
     this.p = start;
     this.w = new TokenWriter((((this.len - this.p) / options.charsPerToken) | 0) + 8);
-    this.plain = this.isPlain(src.length);
-    this.tailDelta = src.length - this.len;
-    this.tailFrom = this.initTail(view);
+    this.canFast = !this.at && !this.crStart && !this.dropSpace && this.len === this.raw.length;
+    this.updateFast(start);
   }
 
   /** The text to lex, before line breaks are folded: the view's, unless a lexer rewrites it. */
@@ -234,22 +243,13 @@ export abstract class StateLexer {
    * an opener may end before the blanks it consumed).
    */
   protected emit(kind: number, s: number, end: number, next: number = end): void {
-    if (this.plain) {
-      const len = this.len;
-      if (end <= len) {
-        this.w.push(kind, s, end);
-      } else {
-        const a = s < len ? s : len;
-        this.w.push(kind, a, len > s ? len : a);
-      }
+    if (end <= this.fastEnd && s >= this.fastStart) {
+      const d = this.fastDelta;
+      this.w.push(kind, s + d, end + d);
       this.p = next;
       return;
     }
-    if (this.hole >= this.holes.length && s >= this.tailFrom) {
-      this.emitTail(kind, s, end, next);
-    } else {
-      this.emitMapped(kind, s, end, next);
-    }
+    this.emitMapped(kind, s, end, next);
   }
 
   /** `emit` through the offset maps, CRLF start adjustment and hole trivia. */
@@ -269,34 +269,32 @@ export abstract class StateLexer {
     this.w.push(kind, a, b);
     if (b > this.covered) this.covered = b;
     this.p = next;
+    this.updateFast(next);
   }
 
-  /** `emit` past every hole and in the last uncut run: source offsets shift by `tailDelta`. */
-  private emitTail(kind: number, s: number, end: number, next: number): void {
-    const len = this.len;
-    const d = this.tailDelta;
-    const a = s < len ? s + d : this.src.length;
-    const last = end < len ? end : len;
-    const b = last > s ? last + d : a;
-    this.w.push(kind, a, b);
-    if (b > this.covered) this.covered = b;
-    this.p = next;
-  }
-
-  private isPlain(srcLen: number): boolean {
-    return (
-      !this.offsets && !this.at && !this.crStart && this.holes.length === 0 && this.len === srcLen
-    );
-  }
-
-  /** First `text` offset where `source(i) === i + tailDelta` once all holes are emitted. */
-  private initTail(view: SourceView): number {
-    if (this.at || this.crStart || this.len !== this.raw.length) return this.n + 1;
-    if (!view.runs) return this.holes.length === 0 && this.tailDelta === 0 ? 0 : this.len + 1;
-    const last = view.runs.length - 2;
-    const t0 = view.runs[last] ?? 0;
-    const s0 = view.runs[last + 1] ?? 0;
-    return s0 - t0 === this.tailDelta ? t0 : this.len;
+  /** Compute the uncut, hole-free text range `[fastStart, fastEnd]` containing `pos`. */
+  private updateFast(pos: number): void {
+    if (!this.canFast || pos >= this.len) {
+      this.fastEnd = -1;
+      return;
+    }
+    let end = this.len;
+    const r = this.runs;
+    if (r) {
+      const k = (this.runIdx = findRun(r, this.runIdx, pos));
+      const start = r[k]!;
+      this.fastStart = start;
+      this.fastDelta = r[k + 1]! - start;
+      if (k + 2 < r.length) end = r[k + 2]!;
+    } else {
+      this.fastStart = 0;
+      this.fastDelta = 0;
+    }
+    if (this.hole < this.holes.length) {
+      const limit = (this.holes[this.hole] as Hole).start - this.fastDelta - 1;
+      if (limit < end) end = limit;
+    }
+    this.fastEnd = end >= this.fastStart ? end : -1;
   }
 
   /** The end of the `;` v12 dropped at `b`, which belongs to the token before it; else `b`. */

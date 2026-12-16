@@ -134,6 +134,7 @@ export abstract class FlowParser<
    */
   private readonly styledOnly = new Map<string, AstId>();
   private readonly ownParts = this.mentionParts !== FlowParser.prototype.mentionParts;
+  private chainCount = 0;
 
   /** A vertex's AST id is its first mention's: `n:<name>`. */
   protected nodeAst(name: string): AstId {
@@ -152,17 +153,6 @@ export abstract class FlowParser<
     if (!known && this.db.hasEdge(name)) return this.edgeSymbol(name, r);
     const creates = !known && this.creates(name);
     this.st.symbol(name, 'node', r, creates ? 'def' : 'ref');
-  }
-
-  /** Whether `name` is an edge id and no vertex's (`e1` after `A e1@--> B`). */
-  private namesEdge(name: string): boolean {
-    return !this.db.vertices.has(name) && this.db.hasEdge(name);
-  }
-
-  /** A `class` statement target: an edge mention when it names an edge (v12 `setClass`). */
-  private classTarget(name: string, r: Range): void {
-    if (this.namesEdge(name)) this.edgeSymbol(name, r);
-    else this.st.symbol(name, 'node', r, 'ref');
   }
 
   /**
@@ -233,12 +223,12 @@ export abstract class FlowParser<
 
   /** `(…)` and `{…}`, or doubled: `((…))` and `{{…}}`. The cursor is on the opener `k`. */
   private nestedShape(k: number): FlowShapeParts {
-    const { T, tb } = this;
+    const { T } = this;
     const round = k === T.PS;
     const close = round ? T.PE : T.DiamondStop;
     const closeText = round ? '`)`' : '`}`';
     this.open('node label', closeText);
-    this.tested(round ? tb.PS_ONLY : tb.DIAMOND_ONLY);
+    this.tested(k);
     const doubled = this.kind() === k;
     if (doubled) this.open('node label', closeText);
     const label = this.text();
@@ -264,23 +254,23 @@ export abstract class FlowParser<
 
   /** `[/…\]`, `[\…/]`, `[/…/]` and `[\…\]`; the cursor is on the opener `k`. */
   private trapShape(k: number): FlowShapeParts {
-    const { T, tb } = this;
+    const { T } = this;
     const trap = k === T.TrapStart;
     this.open('node label', trap ? '`\\]` or `/]`' : '`/]` or `\\]`');
     const label = this.text();
-    this.tested(tb.TRAP_ENDS);
+    this.tested2(T.TrapEnd, T.InvTrapEnd);
     if (this.kind() !== (trap ? T.InvTrapEnd : T.TrapEnd)) {
       this.closer(trap ? T.TrapEnd : T.InvTrapEnd);
       return { label, type: trap ? 'trapezoid' : 'inv_trapezoid' };
     }
     this.i++;
-    this.opens.pop();
+    this.popOpen();
     return { label, type: trap ? 'lean_right' : 'lean_left' };
   }
 
   private styledVertex(): FlowNodeStmt {
     const node = this.vertex();
-    this.tested(this.tb.STYLE_SEPARATOR);
+    this.tested(this.T.StyleSeparator);
     if (this.kind() === this.T.StyleSeparator) {
       this.i++;
       const [cls, r] = this.idString();
@@ -310,12 +300,12 @@ export abstract class FlowParser<
    * blanks, as v12's `SPACE` was.
    */
   private node(chain: (FlowNodeStmt | FlowEdge)[]): FlowNodeStmt | FlowNodeStmt[] {
-    const { T, tb } = this;
+    const { T } = this;
     let last = this.styledVertex();
     chain.push(last);
     let nodes: FlowNodeStmt[] | undefined;
     for (;;) {
-      this.tested(tb.SHAPE_DATA);
+      this.tested(T.ShapeData);
       if (
         this.dialect.dataBlanks &&
         this.kind() === T.Space &&
@@ -323,7 +313,7 @@ export abstract class FlowParser<
       )
         this.i++;
       const data = this.kind() === T.ShapeData ? this.shapeData() : undefined;
-      this.tested(tb.SPACE);
+      this.tested(T.Space);
       const next =
         this.kind() === T.Space && this.ampersand(!!data) ? this.styledVertex() : undefined;
       if (data) this.applyData(last, data);
@@ -343,9 +333,9 @@ export abstract class FlowParser<
     const { T, tb } = this;
     do {
       this.i++;
-      this.tested(tb.SPACE);
+      this.tested(T.Space);
     } while (this.kind() === T.Space);
-    this.tested(tb.AMP);
+    this.tested(T.Amp);
     if (this.kind() !== T.Amp) {
       // In 12.2.0's grammar blanks after `@{ … }` must lead to `&` (v12 drops them before a line
       // break); 12.3.0's flowchart lets them end the node (D621).
@@ -357,7 +347,7 @@ export abstract class FlowParser<
       return false;
     }
     this.i++;
-    this.tested(tb.SPACE);
+    this.tested(T.Space);
     if (this.kind() !== T.Space) this.fail([T.Space]);
     do this.i++;
     while (this.kind() === T.Space);
@@ -375,19 +365,19 @@ export abstract class FlowParser<
       this.st.symbol(id.slice(0, -1), 'edge', r, 'def');
       this.i++;
     }
-    this.tested(tb.LINK_AFTER_ID);
+    this.tested2(T.Link, T.StartLink);
     const k = this.kind();
     if (k === T.Link) {
       const info = this.dialect.destructLink(this.raw(this.i++));
       if (id !== undefined) info.id = id;
       let label: FlowLabelNode | undefined;
-      this.tested(tb.PIPE);
+      this.tested(T.Pipe);
       if (this.kind() === T.Pipe) {
         this.open('edge label', '`|`');
         label = this.text();
         info.text = { text: label.text, type: label.type };
         this.closer(T.Pipe);
-        this.tested(tb.AFTER_EDGE_LABEL);
+        this.tested2(T.Space, T.NodeString);
         if (this.kind() === T.Space) this.i++;
       }
       return [info, this.span(from), label];
@@ -397,7 +387,7 @@ export abstract class FlowParser<
       this.open('edge label', 'arrow such as `-->`');
       const label = this.edgeText();
       const end = this.raw(this.expect(T.Link, T.EdgeText));
-      this.opens.pop();
+      this.popOpen();
       const info = this.dialect.destructLink(end, startText);
       info.text = { text: label.text, type: label.type };
       if (id !== undefined) info.id = id;
@@ -493,7 +483,7 @@ export abstract class FlowParser<
   private stylesOpt(): string[] {
     const out = [this.style()];
     for (;;) {
-      this.tested(this.tb.COMMA);
+      this.tested(this.T.Comma);
       if (this.kind() !== this.T.Comma) break;
       this.i++;
       out.push(this.style());
@@ -521,12 +511,12 @@ export abstract class FlowParser<
   }
 
   private linkStyleStatement(): void {
-    const { db, T, tb } = this;
+    const { db, T } = this;
     const at = this.i;
     this.i++;
     this.expect(T.Space);
     const positions: string[] = [];
-    this.tested(tb.LINK_STYLE_INDEX);
+    this.tested2(T.Default, T.Num);
     if (this.kind() === T.Default) positions.push(this.raw(this.i++));
     else {
       positions.push(this.raw(this.expect(T.Num, T.Default)));
@@ -536,7 +526,7 @@ export abstract class FlowParser<
       }
     }
     this.expect(T.Space);
-    this.tested(tb.INTERPOLATE_OR_STYLE);
+    this.tested2(T.Interpolate, T.NodeString);
     if (this.kind() !== T.Interpolate) {
       const styles = this.stylesOpt();
       // An index error is semantic: the statement parses on (R-PARSE-4).
@@ -556,23 +546,24 @@ export abstract class FlowParser<
     const { T, tb } = this;
     if (this.probe !== undefined) this.tested([T.Str, ...also]);
     if (this.kind() !== T.Str) return this.fail([T.Str, ...also]);
-    return this.labelRun(tb.NONE, tb.STR_WANT, 'string').text;
+    return this.labelRun(tb.NONE, [T.Str], 'string').text;
   }
 
   /** `click …` and `call …`; returns the callback, for the AST. */
   private clickStatement(out: string[]): AstCallback | undefined {
-    const { db, T, tb } = this;
+    const { db, T } = this;
     const at = this.i;
     const id = this.raw(this.i++);
     // The token's own range: `range` would widen it over `click`.
     this.refs(id, { start: this.start(at), end: this.end(at) }, out, (part, pr) =>
       this.st.symbol(part, 'node', pr, 'ref')
     );
-    this.tested(tb.CLICK_ACTION);
+    this.tested2(T.CallbackName, T.Href);
+    this.tested2(T.Str, T.NodeString);
     const k = this.kind();
     if (k === T.CallbackName) {
       const name = this.raw(this.i++);
-      this.tested(tb.CALLBACK_ARGS);
+      this.tested(T.CallbackArgs);
       const args = this.kind() === T.CallbackArgs ? this.raw(this.i++) : undefined;
       return this.callback(id, at, name, args);
     }
@@ -581,10 +572,10 @@ export abstract class FlowParser<
     const url = this.expectStr();
     let target: string | undefined;
     let tooltip: string | undefined;
-    this.tested(tb.SPACE);
+    this.tested(T.Space);
     if (this.kind() === T.Space) {
       this.i++;
-      this.tested(tb.LINK_TARGET_OR_TOOLTIP);
+      this.tested2(T.LinkTarget, T.Str);
       if (this.kind() === T.LinkTarget) target = this.raw(this.i++);
       else {
         tooltip = this.expectStr(T.LinkTarget);
@@ -601,20 +592,13 @@ export abstract class FlowParser<
   /** `click id name(args) "tooltip"`, from the name on: the callback, for the AST. */
   private callback(id: string, at: number, name: string, args?: string): AstCallback {
     const { db } = this;
-    const tooltip = this.tooltip();
+    this.tested(this.T.Space);
+    const tooltip = this.kind() === this.T.Space ? (this.i++, this.expectStr()) : undefined;
     db.setClickEvent(id, name, this.span(at), args);
     if (tooltip !== undefined) db.setTooltip(id, tooltip);
     return args === undefined
       ? { targets: id.split(','), name }
       : { targets: id.split(','), name, args };
-  }
-
-  /** An optional ` "tooltip"` after a callback. */
-  private tooltip(): string | undefined {
-    this.tested(this.tb.SPACE);
-    if (this.kind() !== this.T.Space) return undefined;
-    this.i++;
-    return this.expectStr();
   }
 
   private simple(k: FlowSimpleKind, from: number, refsOut: string[]): FlowSimpleStmt {
@@ -671,7 +655,10 @@ export abstract class FlowParser<
         const [targets, r] = this.idString();
         this.expect(T.Space);
         const [cls, cr] = this.idString();
-        this.refs(targets, r, refList, (part, pr) => this.classTarget(part, pr));
+        this.refs(targets, r, refList, (part, pr) => {
+          if (!db.vertices.has(part) && db.hasEdge(part)) this.edgeSymbol(part, pr);
+          else st.symbol(part, 'node', pr, 'ref');
+        });
         st.symbol(cls, 'class', cr, 'ref');
         refList.push(cls);
         db.setClass(targets, cls);
@@ -731,18 +718,26 @@ export abstract class FlowParser<
     const nodes = this.vertexStatement(collect, children);
     const r = this.span(from);
     this.st.statement('chain', r);
-    out.push({ id: this.ids.statement('chain'), type: 'Chain', range: r, children });
+    out.push({ id: `chain:${++this.chainCount}`, type: 'Chain', range: r, children });
     this.separator();
     return nodes;
   }
 
   // ---- the document and the header ----------------------------------------------------
 
+  private nextDocToken(): number {
+    let t = this.kind();
+    if (!this.probe) while (this.blankItem(t)) t = this.kind();
+    else {
+      this.tested(this.tb.DOC_KINDS);
+      if (this.frames.length > 0) this.tested(this.T.End);
+    }
+    return t;
+  }
+
   protected document(): void {
-    const { frames, tb } = this;
     for (;;) {
-      this.tested(frames.length > 0 ? tb.BLOCK_DOC_KINDS : tb.DOC_KINDS);
-      const t = this.kind();
+      const t = this.nextDocToken();
       if (t === Kind.EOF) break;
       try {
         this.documentItem(t);
@@ -760,11 +755,17 @@ export abstract class FlowParser<
 
   /** What starts with the token kind `t` at the cursor: an `end`, a blank, a block or a statement. */
   private documentItem(t: number): void {
+    if (t === this.T.NodeString) {
+      this.hint = undefined;
+      const item = this.chain(this.collect, this.body);
+      if (this.collect && item.length > 0) this.list.push(item);
+      return;
+    }
     if (t === this.T.End) {
       this.closeEnd();
       return;
     }
-    if (this.blankItem(t) || this.block(t)) return;
+    if ((this.probe && this.blankItem(t)) || this.block(t)) return;
     const item = this.statement(this.collect, this.body);
     if (this.collect && (typeof item !== 'object' || 'stmt' in item || item.length > 0))
       this.list.push(item);
@@ -792,10 +793,10 @@ export abstract class FlowParser<
     }
     const from = this.i;
     try {
-      this.tested(tb.GRAPH);
+      this.tested(T.Graph);
       if (this.kind() !== T.Graph) this.fail([T.Graph], noKeyword);
       this.i++;
-      this.tested(tb.DIR_KINDS);
+      this.tested2(T.NoDir, T.Dir);
       if (this.kind() === T.NoDir) {
         this.i++;
         db.setDirection('TB');
@@ -822,12 +823,12 @@ export abstract class FlowParser<
     const { T, tb } = this;
     if (this.kind() === Kind.Error) this.unknownDirection();
     const dir = this.raw(this.expect(T.Dir, T.NoDir));
-    this.tested(tb.AFTER_DIR);
+    this.tested(tb.BLOCK_HEADER);
     let t = this.kind();
     if (t === T.Space) {
       do {
         this.i++;
-        this.tested(tb.BLANKS);
+        this.tested2(T.Space, Kind.Newline);
       } while (this.kind() === T.Space);
       t = this.kind();
       if (t !== Kind.Newline) this.fail([Kind.Newline]);
@@ -847,7 +848,8 @@ export abstract class FlowParser<
     const { probe, tokens } = this;
     if (probe !== undefined) {
       for (let j = this.i; j < tokens.length && this.start(j) < e; j++) {
-        if (probe.isAt(tokens, j, this.viewFrom)) probe.tested(tb.DIR_KINDS, this.start(j));
+        if (probe.isAt(tokens, j, this.viewFrom))
+          probe.tested([this.T.NoDir, this.T.Dir], this.start(j));
       }
     }
     this.notDirection(w);

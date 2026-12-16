@@ -142,7 +142,8 @@ export interface FlowParserDialect<B extends FlowParserBuilder, O extends FlowPa
     from: number,
     view: SourceView,
     graphKeyword: boolean,
-    probe?: Probe
+    probe?: Probe,
+    trim?: boolean
   ): TokenStream;
   /** A model builder for one parse, reporting to `diagnostics`. */
   builder(options: O, diagnostics: Diagnostics): B;
@@ -225,8 +226,8 @@ export abstract class FlowParserBase<
   protected viewFrom: number;
   /** Line numbers, built for messages only. */
   private lines: LineIndex | undefined;
-  /** Brackets and labels open around the current token, innermost last. */
-  protected readonly opens: FlowOpener[] = [];
+  /** Brackets and labels open around the current token, flat triples `[tokOrRange, what, closer]`. */
+  protected readonly opens: (number | string | Range)[] = [];
   /** How the current statement is written, for errors inside it. */
   protected hint: string | undefined;
   // Lexing restarts in the initial state after an error inside a label or other lexer mode,
@@ -261,8 +262,16 @@ export abstract class FlowParserBase<
       options.probe === undefined ? undefined : new Probe(src, options.probe, tb.PROBE_FOLLOWS);
     this.viewFrom = pre.bodyStart;
     this.probe = probe;
-    this.fullTokens = dialect.lex(src, pre.bodyStart, this.view, true, probe);
+    this.fullTokens = dialect.lex(
+      src,
+      pre.bodyStart,
+      this.view,
+      true,
+      probe,
+      options.keepTokens === true
+    );
     this.tokens = significantTokens(this.fullTokens, tb.PARSER_TRIVIA);
+    this.hasMask = this.view.mask !== undefined && this.view.hasQuotes !== false;
     if (probe) {
       if (pre.frontMatter && probe.offset < pre.bodyStart) probe.outside('frontMatter');
       else probe.trivia(this.fullTokens);
@@ -289,8 +298,9 @@ export abstract class FlowParserBase<
    * `hi` is the first such character at or after `lo` (the end without one): a token past it
    * searches again from the character before it, so each part of the source is searched once.
    */
-  private lo = 0;
-  private hi = 0;
+  private readonly hasMask: boolean;
+  private lo = -1;
+  private hi = -1;
   private hk = 0;
 
   /** True when `[s, e)` neither touches a removed hole nor sits immediately after one. */
@@ -307,12 +317,13 @@ export abstract class FlowParserBase<
 
   /** A token's text as v12 saw it (removed spans dropped, entities decoded). */
   protected raw(j = this.i): string {
-    const { src, view } = this;
-    const s = this.start(j);
-    const e = this.end(j);
-    if (!view.mask && (view.holes.length === 0 || this.holeFree(s, e))) {
+    const { src, view, tokens } = this;
+    const s = tokens.start[j] ?? 0;
+    const e = tokens.end[j] ?? 0;
+    if (!this.hasMask && (view.holes.length === 0 || this.holeFree(s, e))) {
       if (s > this.hi) {
-        COOKED.lastIndex = this.lo = s - 1;
+        this.lo = s - 1;
+        COOKED.lastIndex = Math.max(0, s - 1);
         this.hi = COOKED.test(src) ? COOKED.lastIndex - 1 : src.length;
       }
       if (s > this.lo && e <= this.hi) return src.slice(s, e);
@@ -324,9 +335,13 @@ export abstract class FlowParserBase<
    * Probe hook: the parser tests the current token for `kinds` (a constant list), or would
    * accept them there. Records them when it is the probed token.
    */
-  protected tested(kinds: readonly number[]): void {
+  protected tested(kinds: number | readonly number[]): void {
     const p = this.probe;
     if (p?.isAt(this.tokens, this.i, this.viewFrom)) p.tested(kinds, this.start(this.i));
+  }
+
+  protected tested2(a: number, b: number): void {
+    if (this.probe) this.tested([a, b]);
   }
 
   /** Source start of a token, with the quotes around a string (the lexer drops them). */
@@ -442,12 +457,21 @@ export abstract class FlowParserBase<
     const k = this.kind();
     const where = this.range(this.i);
     this.unclosedString(k, where);
-    const open = opens[opens.length - 1];
-    if (open) this.unclosed(open, k, where, want);
+    const n = opens.length;
+    if (n > 0) {
+      const tok = opens[n - 3] as number | Range;
+      this.unclosed(
+        typeof tok === 'number' ? this.range(tok) : tok,
+        opens[n - 2] as string,
+        opens[n - 1] as string,
+        k,
+        where,
+        want
+      );
+    }
     // The tokens after an error may come from a lexer mode the bad text opened (`>` starts a
     // label, for one): lex again from the next statement boundary.
-    const mode =
-      opens.length > 0 || inKindSet(tb.LEXER_MODE, k) || (k === Kind.Error && this.raw() === '#');
+    const mode = n > 0 || inKindSet(tb.LEXER_MODE, k) || (k === Kind.Error && this.raw() === '#');
     this.restartAt(this.lineBreakAfter(where.start, !mode));
     if (k === Kind.Error) this.badCharacter(want, hint, where);
     st.diagnostics.unexpected(
@@ -456,7 +480,7 @@ export abstract class FlowParserBase<
       tb.EXPECTED.names(want),
       this.found(),
       undefined,
-      hint ?? this.explain(want, open !== undefined)
+      hint ?? this.explain(want, n > 0)
     );
     throw STOP;
   }
@@ -485,22 +509,29 @@ export abstract class FlowParserBase<
    * {@link fail} inside `open`, when the text ends or the error is on a later line than the
    * opener; returns when it is on the opener's line.
    */
-  private unclosed(open: FlowOpener, k: number, where: Range, want: readonly number[]): void {
+  private unclosed(
+    range: Range,
+    what: string,
+    closer: string,
+    k: number,
+    where: Range,
+    want: readonly number[]
+  ): void {
     const { st, src, tb } = this;
     const atEnd = k === Kind.EOF;
-    if (!atEnd && this.lineOf(where.start) <= this.lineOf(open.range.start)) return;
+    if (!atEnd && this.lineOf(where.start) <= this.lineOf(range.start)) return;
     const got = atEnd ? '' : ` before ${this.found()} at line ${this.lineOf(where.start)}`;
     st.diagnostics.error(
       'UNCLOSED',
-      `Unclosed ${open.what}: the \`${src.slice(open.range.start, open.range.end)}\` at line ${this.lineOf(open.range.start)} has no closing ${open.closer}${got}. Add ${open.closer} to close it.`,
-      open.range,
+      `Unclosed ${what}: the \`${src.slice(range.start, range.end)}\` at line ${this.lineOf(range.start)} has no closing ${closer}${got}. Add ${closer} to close it.`,
+      range,
       {
         expected: tb.EXPECTED.names(want),
         related: [{ message: atEnd ? 'The text ends here.' : 'Found here.', range: where }],
       }
     );
     // The label swallowed the lines after it: carry on from the line after its opener.
-    this.restartAt(this.lineBreakAfter(open.range.end));
+    this.restartAt(this.lineBreakAfter(range.end));
     throw STOP;
   }
 
@@ -568,7 +599,7 @@ export abstract class FlowParserBase<
     if (lexedAgain) lexedAgain.reset();
     else probe?.freeze(true);
     this.tokens = significantTokens(
-      this.dialect.lex(this.src, from, this.view, false, lexedAgain),
+      this.dialect.lex(this.src, from, this.view, false, lexedAgain, false),
       tb.PARSER_TRIVIA
     );
     this.viewFrom = from;
@@ -655,13 +686,17 @@ export abstract class FlowParserBase<
 
   /** Consume an opener, remembered for errors until {@link closer}. */
   protected open(what: string, close: string): void {
-    this.opens.push({ range: this.range(this.i), what, closer: close });
-    this.i++;
+    this.opens.push(this.i++, what, close);
+  }
+
+  protected popOpen(): void {
+    this.opens.length -= 3;
   }
 
   protected closer(k: number): void {
-    this.expect(k, this.T.Text);
-    this.opens.pop();
+    if (!this.probe && this.tokens.kind[this.i] === k) this.i++;
+    else this.expect(k, this.T.Text);
+    this.popOpen();
   }
 
   // ---- `@{ … }` -----------------------------------------------------------------------
@@ -683,13 +718,13 @@ export abstract class FlowParserBase<
     for (;;) {
       this.dataPieces(text);
       if (this.kind() !== T.ShapeDataEnd) {
-        this.opens.push({ range: blockOpener, what: tb.dataName, closer: '`}`' });
+        this.opens.push(blockOpener, tb.dataName, '`}`');
         this.fail([T.ShapeDataEnd]);
       }
       close = this.start(this.i);
       this.i++;
       // Blocks back to back (`A@{…}@{…}`) are one: v12's `shapeData` rule joins their texts.
-      this.tested(tb.SHAPE_DATA);
+      this.tested(T.ShapeData);
       if (this.kind() !== T.ShapeData) break;
       blockOpener = this.range(this.i);
       this.i++;
@@ -712,9 +747,9 @@ export abstract class FlowParserBase<
    * into the next, so `text.inString` carries on.
    */
   private dataPieces(text: { built: string; inString: boolean }): void {
-    const { T, tb } = this;
+    const { T } = this;
     for (;;) {
-      this.tested(tb.SHAPE_DATA_PARTS);
+      this.tested2(T.ShapeData, T.ShapeDataEnd);
       if (this.kind() !== T.ShapeData) return;
       const piece = this.raw();
       if (piece === '"' && this.end(this.i) === this.start(this.i) + 1) {
