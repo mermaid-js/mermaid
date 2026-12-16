@@ -46,9 +46,30 @@ const LIMIT_BY_CODE = new Map(
   (Object.entries(LIMIT_CODES) as [LimitName, string][]).map(([name, code]) => [code, name])
 );
 
-/** The one error type `render`, `renderSync`, `prepare` and `parse` reject or throw with. */
+function firstLine(text: string): string {
+  const end = text.search(/[\r\n]/);
+  return end === -1 ? text : text.slice(0, end);
+}
+
+/**
+ * The one error type `render`, `renderSync`, `prepare` and `parse` reject or throw with.
+ *
+ * - `message` is the full formatted error text: a multi-line code frame with source snippet and
+ *   caret for diagnostic errors (matching v12 and `renderErrorSvg`; `DESIGN §11`, `R-ERR-2`,
+ *   `D85`, `D945`), or the full error message (which may include a hint line) otherwise.
+ * - `shortMessage` is always a single-line summary (`D945`): `diagnostics[0].message` when
+ *   `diagnostics` is non-empty, otherwise the first line of `message` (before any `\r` or `\n`).
+ * - `diagnostics[0].message` holds the primary diagnostic's message when `diagnostics` is
+ *   non-empty (syntax, semantic, and parser-limit errors); `diagnostics` is empty for errors
+ *   without parse diagnostics.
+ */
 export class MermaidError extends Error {
   readonly code: MermaidErrorCode;
+  /**
+   * Single-line summary of the error (`D945`): `diagnostics[0].message` when `diagnostics` is
+   * non-empty, otherwise the first line of `message` (before any `\r` or `\n`).
+   */
+  readonly shortMessage: string;
   /** 1-based, in the original source (front matter included). */
   readonly line: number;
   /** 1-based. */
@@ -56,7 +77,7 @@ export class MermaidError extends Error {
   readonly offset: number;
   readonly length: number;
   readonly expected?: readonly string[];
-  /** Every diagnostic; the first is the primary one. */
+  /** Every diagnostic; the first is the primary one (`diagnostics[0].message`). */
   readonly diagnostics: readonly Diagnostic[];
   /** For `code: 'LIMIT'`: which limit was breached (`maxEdges`, `maxSourceLength`, …). */
   readonly limit?: LimitName;
@@ -73,6 +94,7 @@ export class MermaidError extends Error {
     this.column = at ? at.column + 1 : 1;
     if (init.expected) this.expected = init.expected;
     this.diagnostics = init.diagnostics ?? [];
+    this.shortMessage = this.diagnostics[0]?.message ?? firstLine(message);
     if (code === 'LIMIT') {
       const limit =
         init.limit ??
