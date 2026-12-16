@@ -332,6 +332,23 @@ describe('astAt and rangeOf (D97)', () => {
   });
 });
 
+describe('labelRangeOf (D944)', () => {
+  it('gives the label an element draws, and nothing for one drawn with its name', async () => {
+    const src = 'flowchart TD\n  A["Start here"] -->|go| B\n  B --> C\n';
+    const doc = await open(src);
+    const label = (id: string) => {
+      const r = doc.labelRangeOf(id);
+      return r && src.slice(r.start, r.end);
+    };
+    expect(label('n:A')).toBe('Start here');
+    expect(label('e:A>B')).toBe('go');
+    expect(label('n:B')).toBeUndefined();
+    expect(label('e:B>C')).toBeUndefined();
+    expect(label('n:nope')).toBeUndefined();
+    expect(Object.isFrozen(doc.labelRangeOf('n:A'))).toBe(true);
+  });
+});
+
 describe('folding ranges: where a fold ends (every diagram type)', () => {
   const folds = async (text: string, kind: string): Promise<string[]> => {
     const doc = await open(text, 'file:///fold.mmd');

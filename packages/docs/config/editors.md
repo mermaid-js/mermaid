@@ -175,6 +175,20 @@ void start();
 
 The CodeMirror and Monaco packages above use the same service, so an editor built on them can pass its cursor offset straight to `astAt`.
 
+### Double-click a label, retype it
+
+`labelRangeOf(id)` gives the label an element draws, as the user would retype it: without its brackets, quotes or `:` separator. Select it, and typing replaces the label. It is `undefined` for an element drawn with its name, such as `B` in `A --> B`, because retyping a name would rename the element; use `rename` for that.
+
+```ts
+el.addEventListener('dblclick', (event) => {
+  const id = (event.target as Element).closest('[data-ast]')?.getAttribute('data-ast');
+  const label = id ? doc.labelRangeOf(id) : undefined;
+  if (label) console.log(source.slice(label.start, label.end)); // ship, Write docs, Happy?
+});
+```
+
+In an editor built on the CodeMirror or Monaco package, `selectLabel` does the selecting: `selectLabel(view, id)` in CodeMirror, `selectLabel(editor, service, id)` in Monaco.
+
 ### Edit the source from the AST
 
 Because every range points into your text, an edit is a string splice. Renames come built in: `rename(offset, newName)` returns the edits for every mention.

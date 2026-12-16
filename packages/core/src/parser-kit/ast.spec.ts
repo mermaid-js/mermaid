@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AstIds, nodeId } from './index.ts';
+import { AstIds, labelRangeIn, nodeId } from './index.ts';
 
 describe('AstIds (semantic AST ids, D69)', () => {
   it('names nodes by user id and numbers later mentions', () => {
@@ -65,5 +65,27 @@ describe('AstIds (semantic AST ids, D69)', () => {
     const first = new AstIds();
     first.node('A');
     expect(new AstIds().node('A')).toBe('n:A');
+  });
+});
+
+describe('labelRangeIn (D944)', () => {
+  const inner = (written: string) => {
+    const src = `[${written}]`;
+    const r = labelRangeIn(src, { start: 1, end: src.length - 1 });
+    return src.slice(r.start, r.end);
+  };
+  it.each([
+    ['Christmas', 'Christmas'],
+    ['  padded  ', 'padded'],
+    ['"Let me think"', 'Let me think'],
+    [' " spaced quotes " ', 'spaced quotes'],
+    ['"`**Bold** text`"', '**Bold** text'],
+    ['`markdown`', 'markdown'],
+    ['""', ''],
+    ['"', '"'],
+    ['say "hi"', 'say "hi"'],
+    ["'single'", "'single'"],
+  ])('%j → %j', (written, label) => {
+    expect(inner(written)).toBe(label);
   });
 });

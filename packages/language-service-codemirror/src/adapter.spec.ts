@@ -8,7 +8,7 @@ import { foldable } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
 import { COMPLETION_TRIGGERS, createLanguageService } from '@mermaid-js/language-service';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   DIAGNOSTICS_DELAY,
   completionSource,
@@ -18,6 +18,7 @@ import {
   mermaid,
   mermaidService,
   mermaidSnapshot,
+  selectLabel,
   semanticTokenRanges,
 } from './index.ts';
 
@@ -257,5 +258,25 @@ describe('cursor → AstId', () => {
       selection: { anchor: TEXT.indexOf('C -->') },
     }).state;
     expect(cursorAst(state)).toEqual(['n:C', 'e:C>D', 'chain:2', 's:one']);
+  });
+});
+
+describe('selectLabel (D944)', () => {
+  it('selects the label an AST id draws, and nothing for a node drawn with its name', async () => {
+    let state = await stateOf(TEXT, await mermaidService());
+    const view = {
+      get state() {
+        return state;
+      },
+      dispatch: (spec: Parameters<EditorState['update']>[0]) => {
+        state = state.update(spec).state;
+      },
+      focus: vi.fn(),
+    };
+    expect(selectLabel(view as never, 'n:A')).toBe(true);
+    const { from, to } = state.selection.main;
+    expect(state.sliceDoc(from, to)).toBe('Start');
+    expect(view.focus).toHaveBeenCalled();
+    expect(selectLabel(view as never, 'n:B')).toBe(false);
   });
 });

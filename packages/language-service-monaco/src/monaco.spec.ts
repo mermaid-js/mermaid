@@ -5,7 +5,7 @@ import type * as Monaco from 'monaco-editor';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cursor, fakeMonaco } from './testing/fake-monaco.ts';
 import type { FakeModel, FakeMonaco } from './testing/fake-monaco.ts';
-import { registerMermaid, revealAst, trackAst } from './index.ts';
+import { registerMermaid, revealAst, selectLabel, trackAst } from './index.ts';
 import type { MermaidRegistration } from './index.ts';
 
 const TOKEN = {} as Monaco.CancellationToken;
@@ -337,6 +337,8 @@ function fakeEditor(model: FakeModel) {
       for (const l of listeners) l();
     },
     revealPositionInCenterIfOutsideViewport: vi.fn(),
+    revealRangeInCenterIfOutsideViewport: vi.fn(),
+    setSelection: vi.fn(),
     focus: vi.fn(),
     onDidChangeCursorPosition(l: () => void) {
       listeners.add(l);
@@ -418,6 +420,18 @@ describe('preview sync', () => {
     expect(editor.getPosition()).toEqual(pos(3, 11));
     expect(editor.focus).toHaveBeenCalled();
     expect(revealAst(editor as never, reg.service, 'n:nope')).toBe(false);
+  });
+
+  it('selects the label an AST id draws, and nothing for a node drawn with its name', () => {
+    const model = fake.createModel('file:///sel.mmd', FLOW);
+    const editor = fakeEditor(model);
+    expect(selectLabel(editor as never, reg.service, 'n:A')).toBe(true);
+    // `A["one\ntwo"]`: the label without its quotes, over two lines.
+    const range = { startLineNumber: 2, startColumn: 6, endLineNumber: 3, endColumn: 4 };
+    expect(editor.setSelection).toHaveBeenCalledWith(range);
+    expect(editor.revealRangeInCenterIfOutsideViewport).toHaveBeenCalledWith(range);
+    expect(editor.focus).toHaveBeenCalled();
+    expect(selectLabel(editor as never, reg.service, 'n:B')).toBe(false);
   });
 });
 
