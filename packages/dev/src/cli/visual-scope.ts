@@ -1,39 +1,47 @@
 /**
  * `pnpm --filter @mermaid-js/dev visual:scope`: decides what the visual job photographs
- * (D631, `visual-scope.ts`) and tells the workflow. Run in CI on the checkout of a PR, which
- * is the merge of the PR into its base: `HEAD^1` is the base.
+ * (D631, D632, D944, `visual-scope.ts`) and tells the workflow.
  *
- * Reads GITHUB_EVENT_NAME, MERMAID_E2E_FIXTURE_TIER (the tiers this run photographs) and, for
- * the `visual: full` label, GITHUB_REPOSITORY, VISUAL_PR and GITHUB_TOKEN. Writes `mode`
- * (`full`, `subset` or `skip`) and `list` (a file of fixture paths, for
- * MERMAID_E2E_FIXTURE_LIST; empty unless `subset`) to GITHUB_OUTPUT, and the reasoning to the
- * job summary. Anything that goes wrong while comparing ends in `full`, never in a smaller run.
+ * - On `pull_request`: compares `HEAD^1` (base) with `HEAD` (merge commit) and emits `full`,
+ *   `subset` (with `list`) or `skip`.
+ * - On `push`: finds the newest ancestor commit on `develop` that completed an `argos/mermaid`
+ *   reference build, compares it with `HEAD`, and emits `skip` when no PR-tier fixture was added,
+ *   modified or removed and no browser-side code changed, or `full` to refresh the baseline.
+ *
+ * Reads GITHUB_EVENT_NAME, MERMAID_E2E_FIXTURE_TIER, GITHUB_REPOSITORY, VISUAL_PR and
+ * GITHUB_TOKEN. Anything that goes wrong while comparing ends in `full`, never in a smaller run.
  */
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, copyFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
   changedFixtures,
   decideFromHashes,
+  decidePushFromHashes,
+  decidePushWithoutHashes,
   decideWithoutHashes,
   fullAfterFailure,
-  summarize,
   type Decision,
   type Hashes,
 } from '../visual-scope.ts';
+import {
+  changedFilesBetween,
+  contentChecksFor,
+  findCompletedArgosCommit,
+  git,
+  writeScopeOutputs,
+} from './visual-git.ts';
 
 const FULL_LABEL = 'visual: full';
+const ARGOS_BASELINE_CONTEXT = 'argos/mermaid';
+const MAX_BASELINE_ANCESTORS = 30;
 /** The two files the base checkout gets from this one, so both sides hash with the same code. */
 const HASHER_FILES = ['cli/visual-hashes.ts', 'fixed-clocks.ts'];
 
 const root = resolve(import.meta.dirname, '..', '..', '..', '..');
 const work = mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), 'visual-scope-'));
 const tiers = (process.env.MERMAID_E2E_FIXTURE_TIER ?? '').split(',').filter(Boolean);
-
-// The job runs in a container as another user than the checkout's owner.
-const git = (...args: string[]): string =>
-  execFileSync('git', ['-c', 'safe.directory=*', ...args], { cwd: root, encoding: 'utf8' });
 
 const run = (command: string, args: string[], cwd: string): void => {
   execFileSync(command, args, { cwd, stdio: ['ignore', 'inherit', 'inherit'] });
@@ -50,18 +58,26 @@ function hashesOf(checkout: string, name: string): Hashes {
   return JSON.parse(readFileSync(out, 'utf8')) as Hashes;
 }
 
-/** The base in a worktree of its own, installed, with this checkout's hasher copied in. */
-function baseHashes(): Hashes {
+/** `ref` in a temporary worktree of its own, installed, with this checkout's hasher copied in. */
+function baseHashes(ref: string): Hashes {
   const base = join(work, 'base');
-  git('worktree', 'add', '--detach', base, 'HEAD^1');
-  run('pnpm', ['install', '--frozen-lockfile', '--prefer-offline'], base);
-  for (const file of HASHER_FILES) {
-    copyFileSync(
-      join(root, 'packages', 'dev', 'src', file),
-      join(base, 'packages', 'dev', 'src', file)
-    );
+  git(root, 'worktree', 'add', '--detach', base, ref);
+  try {
+    run('pnpm', ['install', '--frozen-lockfile', '--prefer-offline'], base);
+    for (const file of HASHER_FILES) {
+      copyFileSync(
+        join(root, 'packages', 'dev', 'src', file),
+        join(base, 'packages', 'dev', 'src', file)
+      );
+    }
+    return hashesOf(base, 'base.json');
+  } finally {
+    try {
+      git(root, 'worktree', 'remove', '--force', base);
+    } catch {
+      // Best-effort cleanup of the temporary worktree.
+    }
   }
-  return hashesOf(base, 'base.json');
 }
 
 /** Whether the PR has the label now: a re-run sees a label added after the first run. */
@@ -76,18 +92,45 @@ async function hasFullLabel(): Promise<boolean> {
   return labels.some((label) => label.name === FULL_LABEL);
 }
 
+async function decidePush(): Promise<Decision> {
+  const baselineSha = await findCompletedArgosCommit({
+    root,
+    startRef: 'HEAD^1',
+    maxCommits: MAX_BASELINE_ANCESTORS,
+    context: ARGOS_BASELINE_CONTEXT,
+    allowedStates: ['success'],
+    repo: process.env.GITHUB_REPOSITORY,
+    token: process.env.GITHUB_TOKEN,
+  });
+  const files = baselineSha ? changedFilesBetween(root, baselineSha, 'HEAD') : [];
+  const early = decidePushWithoutHashes({
+    baselineSha,
+    files,
+    inspect: baselineSha ? contentChecksFor(root, baselineSha) : undefined,
+  });
+  if (early) return early;
+  const head = hashesOf(root, 'head.json');
+  return decidePushFromHashes(baseHashes(baselineSha!), head, tiers, baselineSha!);
+}
+
+async function decidePullRequest(): Promise<Decision> {
+  const early = decideWithoutHashes({
+    event: 'pull_request',
+    forceFull: await hasFullLabel(),
+    files: changedFilesBetween(root, 'HEAD^1', 'HEAD'),
+    inspect: contentChecksFor(root, 'HEAD^1'),
+  });
+  if (early) return early;
+  const head = hashesOf(root, 'head.json');
+  return decideFromHashes(changedFixtures(baseHashes('HEAD^1'), head), tiers);
+}
+
 async function decide(): Promise<Decision> {
   const event = process.env.GITHUB_EVENT_NAME ?? 'local';
   try {
-    const isPr = event === 'pull_request';
-    const early = decideWithoutHashes({
-      event,
-      forceFull: isPr && (await hasFullLabel()),
-      files: isPr ? git('diff', '--name-only', 'HEAD^1', 'HEAD').split('\n').filter(Boolean) : [],
-    });
-    if (early) return early;
-    const head = hashesOf(root, 'head.json');
-    return decideFromHashes(changedFixtures(baseHashes(), head), tiers);
+    if (event === 'push') return await decidePush();
+    if (event === 'pull_request') return await decidePullRequest();
+    return decideWithoutHashes({ event, forceFull: false, files: [] })!;
   } catch (error) {
     return fullAfterFailure(error);
   }
@@ -96,10 +139,4 @@ async function decide(): Promise<Decision> {
 const decision = await decide();
 const list = join(work, 'fixtures.txt');
 writeFileSync(list, decision.photograph.map((fixture) => `${fixture}\n`).join(''));
-const text = summarize(decision);
-process.stdout.write(text);
-if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
-if (process.env.GITHUB_OUTPUT) {
-  const listed = decision.mode === 'subset' ? list : '';
-  appendFileSync(process.env.GITHUB_OUTPUT, `mode=${decision.mode}\nlist=${listed}\n`);
-}
+writeScopeOutputs(decision, list);
