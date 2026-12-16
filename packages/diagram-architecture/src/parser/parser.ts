@@ -273,12 +273,11 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
   private badCharacters(where: Range): never {
     const { st, src } = this;
     const text = this.raw();
-    const line = this.lineOf(where.start);
     const c = text[0] ?? '';
     if (c === '"' || c === "'") {
       st.diagnostics.error(
         'UNCLOSED_STRING',
-        `Unclosed text icon: the \`${c}\` at line ${line} has no closing \`${c}\`. Add \`${c}\` after the text.`,
+        `Unclosed text icon: the \`${c}\` has no closing \`${c}\`. Add \`${c}\` after the text.`,
         where,
         { expected: [`\`${c}\``] }
       );
@@ -299,7 +298,7 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
       if (close < 0) {
         st.diagnostics.error(
           'UNCLOSED_LABEL',
-          `Unclosed label: the \`[\` at line ${line} has no closing \`]\` on its line. Add \`]\` after the label.`,
+          'Unclosed label: the `[` has no closing `]` on its line. Add `]` after the label.',
           where,
           { expected: ['`]`'] }
         );
