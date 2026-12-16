@@ -51,7 +51,7 @@ describe('classifyPaths', () => {
       'e2e/rendering/mmd-snapshots.spec.ts',
       'playwright.config.ts',
       'package.json',
-      'packages/mermaid/src/dom.ts',
+      'packages/mermaid-base/src/dom.ts',
       '.github/workflows/ci.yml',
       '.github/scripts/argos-upload.sh',
     ]) {

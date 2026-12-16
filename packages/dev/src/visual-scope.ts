@@ -52,7 +52,7 @@ const BROWSER_SIDE: readonly RegExp[] = [
   /^e2e\/helpers\/(?!.*\.spec\.ts$)/,
   /^e2e\/rendering\/mmd-snapshots\.spec\.ts$/,
   /^playwright\.config\.ts$/,
-  /^packages\/mermaid\/src\/dom/,
+  /^packages\/mermaid-base\/src\/dom/,
   /^\.github\/scripts\//,
 ];
 
