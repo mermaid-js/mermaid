@@ -22,10 +22,12 @@ const REPO = join(import.meta.dirname, '..', '..');
 const optionalLayouts: Plugin = {
   name: 'optional-layouts',
   setup(build) {
-    build.onResolve({ filter: /^docs-examples:/ }, async (args) => {
-      const name = args.path.slice('docs-examples:'.length);
+    // Only the page's own import of a stand-in, `./optional-layouts/<name>.ts`: when the
+    // target has the package, resolve to it; otherwise leave the stand-in (an empty list).
+    build.onResolve({ filter: /^\.\/optional-layouts\/[\w-]+\.ts$/ }, async (args) => {
+      const name = args.path.slice('./optional-layouts/'.length, -'.ts'.length);
       const layout = OPTIONAL_LAYOUTS[name];
-      if (!layout) return { errors: [{ text: `No optional layout named ${name}` }] };
+      if (!layout) return undefined;
       if (INSTALLED_DIR) {
         const found = await build.resolve(layout.pkg, {
           resolveDir: INSTALLED_DIR,
@@ -35,12 +37,8 @@ const optionalLayouts: Plugin = {
       } else if (existsSync(join(REPO, layout.source))) {
         return { path: join(REPO, layout.source) };
       }
-      return { path: name, namespace: 'missing-layout' };
+      return undefined;
     });
-    build.onLoad({ filter: /.*/, namespace: 'missing-layout' }, () => ({
-      contents: 'export default [];',
-      loader: 'js',
-    }));
   },
 };
 

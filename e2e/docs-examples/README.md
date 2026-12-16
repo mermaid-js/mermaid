@@ -20,7 +20,7 @@ Each example is rendered the way the docs site renders it:
 
 The page uses the dev explorer's local icon packs, so a run needs no network.
 
-The grid layout (`@mermaid-js/layout-grid`) is not on every branch. `page.ts` imports it as `docs-examples:layout-grid`, which `server.ts` resolves to the source or the installed package, or to an empty list when the target has neither. The examples with `layout: grid` then fail the "plugins present" check.
+The grid layout (`@mermaid-js/layout-grid`) is not on every branch. `page.ts` imports a stand-in, `optional-layouts/layout-grid.ts`, an empty list, and `server.ts` swaps it for the package's source or the installed package when the target has one. The examples with `layout: grid` then fail the "plugins present" check.
 
 ## Checks
 

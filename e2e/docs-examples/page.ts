@@ -6,9 +6,8 @@
  */
 import mermaid from '../../packages/mermaid/src/index.ts';
 import elkLayouts from '../../packages/layout-elk/src/index.ts';
-// Not on every branch, so resolved by `server.ts`: the source or the installed package when
-// there is one, else an empty list, and the examples that need it fail the plugin check.
-import gridLayouts from 'docs-examples:layout-grid';
+// Not on every branch: `server.ts` swaps this stand-in for the real package when there is one.
+import gridLayouts from './optional-layouts/layout-grid.ts';
 import tidyTreeLayouts from '../../packages/layout-tidy-tree/src/index.ts';
 import { handDrawn } from '../../packages/plugin-hand-drawn/src/index.ts';
 import { htmlLabels } from '../../packages/plugin-html-labels/src/index.ts';

@@ -19,9 +19,9 @@ export const PACKAGES = [
 
 /**
  * Layout packages the docs site registers that a target may not have (`layout-grid` is newer
- * than some branches): the page imports each as `docs-examples:<name>`, and `server.ts`
- * resolves it to the source entry or the installed package, or to an empty list when the
- * target has neither.
+ * than some branches). The page imports each from its stand-in, `optional-layouts/<name>.ts`,
+ * an empty list, and `server.ts` swaps the stand-in for the package's source entry or the
+ * installed package when the target has one.
  */
 export const OPTIONAL_LAYOUTS: Readonly<Record<string, { source: string; pkg: string }>> = {
   'layout-grid': { source: 'packages/layout-grid/src/index.ts', pkg: '@mermaid-js/layout-grid' },
