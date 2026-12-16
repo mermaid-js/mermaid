@@ -41,25 +41,42 @@ function nestedTitleGaps(
     if (list) list.push(n);
     else kids.set(n.parentId, [n]);
   }
-  const ranksIn = (id: NodeId): number[] =>
-    (kids.get(id) ?? []).flatMap((n) => (n.isGroup ? ranksIn(n.id) : (rankOf.get(n.id) ?? [])));
-  const gapOf = (group: Node): number | undefined => {
-    const ranks = ranksIn(group.id);
-    if (ranks.length === 0) return undefined;
-    return bt ? Math.max(...ranks) : Math.min(...ranks) - 1;
+  const gapCache = new Map<NodeId, number | undefined>();
+  const visiting = new Set<NodeId>();
+  const gapOf = (id: NodeId): number | undefined => {
+    if (gapCache.has(id)) return gapCache.get(id);
+    if (visiting.has(id)) return undefined;
+    visiting.add(id);
+    let best: number | undefined;
+    for (const n of kids.get(id) ?? []) {
+      const g = n.isGroup ? gapOf(n.id) : rankOf.get(n.id);
+      if (g === undefined) continue;
+      const gap = n.isGroup || bt ? g : g - 1;
+      if (best === undefined || (bt ? gap > best : gap < best)) best = gap;
+    }
+    visiting.delete(id);
+    gapCache.set(id, best);
+    return best;
   };
-  const roomAt = (group: Node, gap: number): number =>
-    nestedTitleRoom(group) +
-    Math.max(
-      0,
-      ...(kids.get(group.id) ?? [])
-        .filter((c) => c.isGroup && gapOf(c) === gap)
-        .map((c) => roomAt(c, gap))
-    );
+  const roomCache = new Map<NodeId, number>();
+  const roomAt = (group: Node, gap: number): number => {
+    const cached = roomCache.get(group.id);
+    if (cached !== undefined) return cached;
+    if (visiting.has(group.id)) return 0;
+    visiting.add(group.id);
+    let inner = 0;
+    for (const c of kids.get(group.id) ?? []) {
+      if (c.isGroup && gapOf(c.id) === gap) inner = Math.max(inner, roomAt(c, gap));
+    }
+    visiting.delete(group.id);
+    const total = nestedTitleRoom(group) + inner;
+    roomCache.set(group.id, total);
+    return total;
+  };
   const gaps = new Map<number, TitleGap>();
   for (const group of nodes) {
     if (!group.isGroup || !group.parentId) continue;
-    const gap = gapOf(group);
+    const gap = gapOf(group.id);
     if (gap === undefined) continue;
     const at = gaps.get(gap) ?? { room: 0, groups: new Set() };
     at.room = Math.max(at.room, roomAt(group, gap));

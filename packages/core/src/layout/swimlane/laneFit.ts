@@ -93,7 +93,7 @@ function moveEnd(pts: Pt[], atStart: boolean, axis: Axis, at: number, to: number
 }
 
 /** Moves the ends of `edges` that lay on `lane`'s old side `at` along `axis` onto `to`. */
-function followBorder(edges: Edge[], lane: Node, axis: Axis, at: number, to: number): void {
+export function followBorder(edges: Edge[], lane: Node, axis: Axis, at: number, to: number): void {
   for (const e of edges) {
     const pts = e.points;
     if (!pts || pts.length < 2) continue;
