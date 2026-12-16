@@ -13,7 +13,7 @@ import { StateLexer } from '@mermaid-js/shared/parser/state';
 import { referencePaths } from '@mermaid-js/shared/testing/parser-reference';
 import { parseFlowchart } from '../testing.ts';
 import { flowchartLanguage } from '../language.ts';
-import { flowSourceView, lex } from './lexer.ts';
+import { flowSourceView, lex, RE_LINK } from './lexer.ts';
 import { FlowBuilder } from './model.ts';
 import { T } from './tokens.ts';
 
@@ -288,13 +288,12 @@ describe('token text without cooking', () => {
   });
 
   describe('dashLink and space loop match the regexes they replaced', () => {
-    const OLD_RE_LINK = /\s*[xo<]?--+[-xo>]\s*/y;
     const OLD_RE_START_LINK = /\s*[xo<]?--\s*/y;
     const OLD_RE_DOTTED_LINK = /\s*[xo<]?-?\.+-[xo>]?\s*/y;
     const OLD_RE_DOTTED_START = /\s*[xo<]?-\.\s*/y;
     const OLD_RE_SPACE = /[^\S\n\r]+/y;
     const LINK_RULES: readonly [RegExp, number][] = [
-      [OLD_RE_LINK, T.Link],
+      [RE_LINK, T.Link],
       [OLD_RE_START_LINK, T.StartLink],
       [OLD_RE_DOTTED_LINK, T.Link],
       [OLD_RE_DOTTED_START, T.StartLink],
