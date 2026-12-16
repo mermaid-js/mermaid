@@ -74,6 +74,7 @@ describe('clipOutline', () => {
     expect(rounded.kind).toBe('polygon');
     if (rounded.kind !== 'polygon') return;
     expect(rounded.r).toBe(4);
+    expect(rounded.rounded?.length).toBeGreaterThan(4);
     const top = clipOutline(rounded, 0, -1);
     expect(top.y).toBeCloseTo(-50 + 4 * Math.SQRT1_2 * 0.5, 6);
     expect(outlineDistance(rounded, top)).toBeLessThan(1e-9);

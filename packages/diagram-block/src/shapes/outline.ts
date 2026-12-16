@@ -21,7 +21,13 @@ export interface Point {
 
 export type Outline =
   | { readonly kind: 'rect'; readonly width: number; readonly height: number; readonly rx: number }
-  | { readonly kind: 'polygon'; readonly points: readonly Point[]; readonly r?: number }
+  | {
+      readonly kind: 'polygon';
+      readonly points: readonly Point[];
+      readonly r?: number;
+      /** Precomputed rounded edge points for `r > 0`, built once by `leaf.ts`. */
+      readonly rounded?: readonly Point[];
+    }
   | { readonly kind: 'ellipse'; readonly rx: number; readonly ry: number }
   | {
       readonly kind: 'cylinder';
@@ -32,6 +38,7 @@ export type Outline =
 
 /** The polygon's edge points, rounding corners by `r` via the shared `roundedPolygon` (D909). */
 function polyPoints(o: Extract<Outline, { kind: 'polygon' }>): readonly Point[] {
+  if (o.rounded) return o.rounded;
   if (!(o.r && o.r > 0) || o.points.length < 3) return o.points;
   const flat: number[] = [];
   for (const p of o.points) flat.push(p.x, p.y);

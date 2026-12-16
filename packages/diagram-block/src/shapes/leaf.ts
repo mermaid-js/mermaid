@@ -6,6 +6,7 @@
  */
 import {
   capRy,
+  roundedPolygon,
   type Pads,
   type PolygonShape,
   type Shape,
@@ -62,16 +63,22 @@ const rect =
 const square = rect(() => 0);
 const ellipse: OutlineOf = (W) => ({ kind: 'ellipse', rx: W / 2, ry: W / 2 });
 
+const toPoints = (coords: readonly number[]): Point[] => {
+  const points: Point[] = [];
+  for (let i = 0; i + 1 < coords.length; i += 2) points.push({ x: coords[i]!, y: coords[i + 1]! });
+  return points;
+};
+
 /** A straight-sided shape: its outline is the shared shape's polygon. */
 const polygon = (shape: PolygonShape, radius?: (p: Pads) => number | undefined): ShapeDef => ({
   shape,
   outline: (W, H, p) => {
     const coords = shape.points(W, H, p);
-    const points: Point[] = [];
-    for (let i = 0; i + 1 < coords.length; i += 2)
-      points.push({ x: coords[i]!, y: coords[i + 1]! });
+    const points = toPoints(coords);
     const r = radius?.(p);
-    return r && r > 0 ? { kind: 'polygon', points, r } : { kind: 'polygon', points };
+    return r && r > 0
+      ? { kind: 'polygon', points, r, rounded: toPoints(roundedPolygon(coords, r)) }
+      : { kind: 'polygon', points };
   },
 });
 

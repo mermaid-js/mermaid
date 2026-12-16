@@ -146,17 +146,32 @@ describe('clearTags (#1362)', () => {
 
     // Sharp diamond tip (n3 top vertex at y=25.0) pokes 0.1px into the y=-1 clearance box; exact
     // outline testing detects it (unlike 1px rim sampling) and places the tag cleanly below n3.
+    const diamondSrc =
+      'block\n  columns 2\n  n0{"xxxxxxxx"}\n  n1{"xx"}\n  n2{"xxxxxxxxxx"}\n  space\n  n3{"xxxx"}\n  space\n  n4{"xxxxxxxx"}\n  space\n  n4 -- "(7,4)" --> n0\n';
     const sharpCtx = blockTestContext(
       await blockTestTheme(blockTestConfig(undefined, { themeVariables: { diamondRadius: 0 } }))
     );
-    const diamondTip = layoutBlock(
-      parseBlock(
-        'block\n  columns 2\n  n0{"xxxxxxxx"}\n  n1{"xx"}\n  n2{"xxxxxxxxxx"}\n  space\n  n3{"xxxx"}\n  space\n  n4{"xxxxxxxx"}\n  space\n  n4 -- "(7,4)" --> n0\n'
-      ).model,
-      sharpCtx
-    ).edges.at(-1)!.label!;
+    const diamondTip = layoutBlock(parseBlock(diamondSrc).model, sharpCtx).edges.at(-1)!.label!;
     expect(diamondTip.x).toBeCloseTo(28.66, 1);
     expect(diamondTip.y).toBeCloseTo(88, 1);
+
+    // Under the default theme (diamondRadius > 0), the placed tag clears n3's rounded outline.
+    const roundedLayout = layoutBlock(parseBlock(diamondSrc).model, ctx);
+    const roundedTag = roundedLayout.edges.at(-1)!.label!;
+    const n3 = roundedLayout.blocks.find((b) => b.id === 'n3')!;
+    expect(n3.outline?.kind).toBe('polygon');
+    if (n3.outline?.kind === 'polygon') {
+      expect(n3.outline.r).toBeGreaterThan(0);
+      expect(
+        rectAgainstOutline(
+          n3.outline,
+          roundedTag.x - n3.centre.x,
+          roundedTag.y - n3.centre.y,
+          roundedTag.x + roundedTag.width - n3.centre.x,
+          roundedTag.y + roundedTag.height - n3.centre.y
+        )
+      ).toBe('out');
+    }
   });
 });
 
@@ -204,6 +219,12 @@ describe('rectAgainstOutline analytical classification', () => {
     expect(rectAgainstOutline(diamond, -10, -10, 10, 10)).toBe('in');
     expect(rectAgainstOutline(diamond, 40, 25, 55, 38)).toBe('out');
     expect(rectAgainstOutline(diamond, 20, 10, 50, 30)).toBe('cross');
+
+    // With rounded tips, a box inside the sharp tip's cut-out is strictly outside the outline.
+    const roundedDiamond: Outline = { ...diamond, r: 10 };
+    expect(rectAgainstOutline(diamond, -1, -39.5, 1, -39)).toBe('cross');
+    expect(rectAgainstOutline(roundedDiamond, -1, -39.5, 1, -39)).toBe('out');
+    expect(rectAgainstOutline(roundedDiamond, -5, -5, 5, 5)).toBe('in');
 
     // Concave arrow-like polygon with a notch at top-right (0..20, -20..0)
     const concave: Outline = {
