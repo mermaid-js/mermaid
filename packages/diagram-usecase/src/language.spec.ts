@@ -99,12 +99,17 @@ describe('the usecase language facet', () => {
       '  User e1@--> Login',
       '  User --> Reset_password',
     ].join('\n');
-    const model = usecaseLanguage.parse(src).model as UsecaseModel;
+    const model = usecaseLanguage.parse(src, { keepTokens: true }).model as UsecaseModel;
     const declared = declaredOf(model);
     expect(declared).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: 'User', kind: 'actor', name: 'User' }),
-        expect.objectContaining({ id: 'End_User', kind: 'actor', name: 'End User', label: 'End User' }),
+        expect.objectContaining({
+          id: 'End_User',
+          kind: 'actor',
+          name: 'End User',
+          label: 'End User',
+        }),
         expect.objectContaining({ id: 'Login', kind: 'usecase', name: 'Login', label: 'Sign in' }),
         expect.objectContaining({
           id: 'Reset_password',
