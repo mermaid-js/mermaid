@@ -79,6 +79,7 @@ export function drawDiagram<M, L>(
   edges: EdgeStep = plainEdges
 ): Drawn {
   let svg: string;
+  let rootSize: readonly [number, number] | undefined;
   try {
     const run = hooks?.run;
     postParse(hooks);
@@ -103,9 +104,11 @@ export function drawDiagram<M, L>(
       run.postRender(w.tree);
       svg = w.finish();
     } else {
-      const w = edges(streamWriter(options));
+      const raw = streamWriter(options);
+      const w = edges(raw);
       plugin.render(model, layout, ctx, w);
       svg = w.finish();
+      if (w === raw && !outline?.wrote) rootSize = raw.rootSize;
     }
     // What extensions wrote is checked again, values as well as names (R-SEC-2).
     if (run?.editsTree || outline?.wrote) {
@@ -129,6 +132,7 @@ export function drawDiagram<M, L>(
     throw asLimitError(error) ?? error;
   }
   checkOutput(svg, ctx.limits);
+  if (rootSize) return { svg, width: rootSize[0], height: rootSize[1] };
   const box = VIEW_BOX.exec(svg);
   return { svg, width: box ? Number(box[3]) : 0, height: box ? Number(box[4]) : 0 };
 }

@@ -228,6 +228,8 @@ const ATTR_KIND: Readonly<Record<string, number>> = {
   style: 2,
   stroke: 3,
   fill: 3,
+  class: 4,
+  'stroke-width': 4,
 };
 for (const [n, k] of PLAIN_ATTRS)
   PLAIN[n] = {
@@ -238,17 +240,6 @@ for (const [n, k] of PLAIN_ATTRS)
 
 /** `TEXT_HOLDERS`, for a check with one property load. */
 const HOLDERS = recordOf(TEXT_HOLDERS);
-
-/** `outline` on either backing: the drawer's replacement, or the plain leaf. */
-function writeOutline(
-  w: SvgWriter,
-  draw: OutlineDraw | undefined,
-  role: OutlineRole,
-  tag: OutlineTag,
-  attrs: Attrs | undefined
-): void {
-  if (!draw?.(role, tag, attrs ?? NO_ATTRS, w)) w.leaf(tag, attrs);
-}
 
 /** `url(#id)`, the value an outline that refers to the gradient carries. */
 const refOf = (g: SvgGradient | undefined): string | undefined =>
@@ -268,11 +259,11 @@ const stopsAndEnd = (from: string, to: string) =>
  * unique within the render.
  */
 class UserGradients {
-  private readonly ids = new Map<string, string>();
-  private readonly taken = new Set<string>();
-  markup = '';
+  private readonly m = new Map<string, string>();
+  private readonly t = new Set<string>();
+  o = '';
 
-  constructor(private readonly scope: string) {}
+  constructor(private readonly s: string) {}
 
   ref(g: LinearGradient): GradientRef {
     for (const c of [g.from, g.to])
@@ -280,13 +271,13 @@ class UserGradients {
     const y = num(g.y ?? 0);
     const ends = ` x1="${num(g.x1)}" y1="${y}" x2="${num(g.x2)}" y2="${y}"`;
     const key = ends + g.from + ' ' + g.to;
-    let id = this.ids.get(key);
+    let id = this.m.get(key);
     if (id === undefined) {
       let k = key;
-      while (this.taken.has((id = `${this.scope}-g-${hash36(k)}`))) k += ' ';
-      this.ids.set(key, id);
-      this.taken.add(id);
-      this.markup +=
+      while (this.t.has((id = `${this.s}-g-${hash36(k)}`))) k += ' ';
+      this.m.set(key, id);
+      this.t.add(id);
+      this.o +=
         `<linearGradient id="${id}" gradientUnits="userSpaceOnUse"${ends}>` +
         stopsAndEnd(g.from, g.to);
     }
@@ -307,7 +298,7 @@ function withDefs(svg: string, g: SvgGradient | undefined, user: UserGradients |
   const defs =
     '<defs>' +
     (g ? `<linearGradient id="${escAttr(g.id)}"${FIXED}>` + stopsAndEnd(g.start, g.stop) : '') +
-    (user?.markup ?? '') +
+    (user?.o ?? '') +
     '</defs>';
   return svg.slice(0, end + 1) + defs + svg.slice(end + 1);
 }
@@ -324,6 +315,8 @@ function checkSheetParent(top: string | undefined, depth: number): void {
 export interface StreamSvgWriter extends SvgWriter {
   /** The markup written so far. Throws if an element is still open. */
   finish(): string;
+  /** Internal: `[width, height]` from the root `<svg>`'s numeric `viewBox`, when captured. */
+  readonly rootSize?: readonly [number, number];
 }
 
 export interface TreeSvgWriter extends SvgWriter {
@@ -598,6 +591,9 @@ function writeBoxed(
 const plainSingle = (only: LabelSpan | undefined, inAnchor: boolean): only is LabelSpan =>
   only !== undefined && !isBox(only) && !spanAttrs(only, undefined) && (!only.link || inAnchor);
 
+const canFastSingle = (attrs: Attrs | undefined): boolean =>
+  !attrs || (!('x' in attrs) && !('y' in attrs) && !('text-anchor' in attrs));
+
 const canFastMulti = (attrs: Attrs | undefined): boolean =>
   !attrs || (!('text-anchor' in attrs) && !('xml:space' in attrs));
 
@@ -647,150 +643,203 @@ function writeLabel(
   if (nested) box.onNestedLink?.();
 }
 
+function cacheCleanAttr(s: Stream, raw: string): string {
+  if (raw === s.s0 || raw === s.s1 || raw === s.s2 || raw === s.s3) return raw;
+  const e = escAttr(raw);
+  if (e === raw) {
+    s.s3 = s.s2;
+    s.s2 = s.s1;
+    s.s1 = s.s0;
+    s.s0 = raw;
+  }
+  return e;
+}
+
+function streamStringAttr(
+  s: Stream,
+  known: { readonly k?: readonly string[]; readonly t: number } | undefined,
+  raw: string
+): string {
+  const t = known ? known.t : 0;
+  if (t === 1) return isBuilt(raw) ? raw : escAttr(raw);
+  if (t >= 3) {
+    if (t === 3 && s.r !== undefined && raw === s.r) s.rf = true;
+    return cacheCleanAttr(s, raw);
+  }
+  if (t === 2) return rootStyleAttr(raw) || escAttr(raw);
+  return known?.k?.includes(raw) ? raw : escAttr(raw);
+}
+
+function streamAttrChunk(s: Stream, tag: string, name: string, raw: unknown): string {
+  const known = PLAIN[name];
+  if (known === undefined) checkName(tag, name);
+  let val: string;
+  if (typeof raw === 'string') val = streamStringAttr(s, known, raw);
+  else if (typeof raw === 'number') val = num(raw);
+  else val = formatChecked(name, raw);
+  return (known !== undefined ? known.p : ` ${name}="`) + val + '"';
+}
+
+function streamAttrs(s: Stream, tag: string, attrs: Attrs): string {
+  let out = '';
+  const blank = tag === 'a' && attrs.target === '_blank';
+  const dataAst = s.da;
+  let rel = false;
+  for (const name in attrs) {
+    const raw = (attrs as Record<string, unknown>)[name];
+    if (raw === undefined || (!dataAst && name === AST)) continue;
+    if (blank && name === 'rel') {
+      rel = true;
+      out += ` rel="${BLANK_REL}"`;
+    } else out += streamAttrChunk(s, tag, name, raw);
+  }
+  if (blank && !rel) out += ` rel="${BLANK_REL}"`;
+  return out;
+}
+
+function streamFlush(s: Stream): void {
+  if (s.p) {
+    s.o += '>';
+    s.p = false;
+  }
+}
+
+function streamBegin(s: Stream, tag: AllowedTag, attrs: Attrs | undefined, close: string): void {
+  checkTag(tag);
+  const a = attrs ? streamAttrs(s, tag, attrs) : '';
+  if (s.o === '' && tag === 'svg' && Array.isArray(attrs?.viewBox)) {
+    const vb = attrs.viewBox as readonly number[];
+    if (vb.length === 4 && vb[2]! >= 0 && vb[3]! >= 0 && vb.every((n) => (n | 0) === n))
+      s.rootSize = [vb[2]! + 0, vb[3]! + 0];
+  }
+  const lead = s.p ? '><' : '<';
+  s.p = close === '';
+  s.o += lead + tag + a + close;
+}
+
+function writePlainSingle(
+  s: Stream,
+  only: LabelSpan,
+  box: LabelBox,
+  x: number,
+  y: number,
+  attrs: Attrs | undefined
+): void {
+  const left = leftEdge(box, x);
+  if (only.link) box.onNestedLink?.();
+  const a = attrs ? streamAttrs(s, 'text', attrs) : '';
+  const lx = num(left === undefined ? x : left + indentAt(box, 0));
+  const ly = num(y - box.height / 2 + box.baseline);
+  const t = esc(only.text);
+  streamFlush(s);
+  s.o += `<text${a} x="${lx}" y="${ly}" text-anchor="${anchorOf(left)}"${t === '' ? '/>' : `>${t}</text>`}`;
+}
+
+function writePlainMulti(
+  s: Stream,
+  lines: readonly (readonly LabelSpan[])[],
+  box: LabelBox,
+  x: number,
+  y: number,
+  attrs: Attrs | undefined
+): void {
+  const left = leftEdge(box, x);
+  const a = attrs ? streamAttrs(s, 'text', attrs) : '';
+  const top = y - box.height / 2;
+  let body = '';
+  for (let i = 0; i < lines.length; i++) {
+    const lx = num(left === undefined ? x : left + indentAt(box, i));
+    const ly = num(top + i * box.lineHeight + box.baseline);
+    const line = lines[i]!;
+    const text = line.length === 0 ? ' ' : esc(line[0]!.text);
+    body += `<tspan x="${lx}" y="${ly}"` + (text === '' ? '/>' : `>${text}</tspan>`);
+  }
+  streamFlush(s);
+  s.o += `<text${a} text-anchor="${anchorOf(left)}" xml:space="preserve">${body}</text>`;
+}
+
 class Stream implements StreamSvgWriter {
-  private out = '';
-  private readonly stack: string[] = [];
-  private pending = false;
-  private readonly ref: string | undefined;
-  private referred = false;
-  private user: UserGradients | undefined;
+  o = '';
+  private readonly k: string[] = [];
+  private a = 0;
+  p = false;
+  readonly r: string | undefined;
+  rf = false;
+  private u: UserGradients | undefined;
+  s0 = '';
+  s1 = '';
+  s2 = '';
+  s3 = '';
+  rootSize: readonly [number, number] | undefined;
 
   constructor(
-    private readonly gradient: SvgGradient | undefined,
-    private readonly draw: OutlineDraw | undefined,
-    private readonly idPrefix: (() => string) | undefined,
-    private readonly dataAst: boolean
+    private readonly g: SvgGradient | undefined,
+    private readonly d: OutlineDraw | undefined,
+    private readonly id: (() => string) | undefined,
+    readonly da: boolean
   ) {
-    this.ref = refOf(gradient);
+    this.r = refOf(g);
   }
 
   linearGradient(g: LinearGradient): GradientRef {
-    return (this.user ??= usersOf(this.idPrefix)).ref(g);
-  }
-
-  private stringAttr(
-    known: { readonly k?: readonly string[]; readonly t: number } | undefined,
-    raw: string
-  ): string {
-    const t = known ? known.t : 0;
-    if (t === 1) return isBuilt(raw) ? raw : escAttr(raw);
-    if (t === 2) return rootStyleAttr(raw) || escAttr(raw);
-    if (t === 3 && this.ref !== undefined && raw === this.ref) this.referred = true;
-    return known?.k?.includes(raw) ? raw : escAttr(raw);
-  }
-
-  private attrChunk(tag: string, name: string, raw: unknown): string {
-    const known = PLAIN[name];
-    if (known === undefined) checkName(tag, name);
-    const prefix = known?.p ?? ` ${name}="`;
-    if (typeof raw === 'number') return prefix + num(raw) + '"';
-    if (typeof raw === 'string') return prefix + this.stringAttr(known, raw) + '"';
-    return prefix + formatChecked(name, raw) + '"';
-  }
-
-  private attrs(tag: string, attrs: Attrs | undefined): string {
-    if (!attrs) return '';
-    let s = '';
-    const blank = tag === 'a' && attrs.target === '_blank';
-    const dataAst = this.dataAst;
-    let rel = false;
-    for (const name in attrs) {
-      const raw = (attrs as Record<string, unknown>)[name];
-      if (raw === undefined || (!dataAst && name === AST)) continue;
-      if (blank && name === 'rel') {
-        rel = true;
-        s += ` rel="${BLANK_REL}"`;
-      } else s += this.attrChunk(tag, name, raw);
-    }
-    if (blank && !rel) s += ` rel="${BLANK_REL}"`;
-    return s;
-  }
-
-  private flush(): void {
-    if (this.pending) {
-      this.out += '>';
-      this.pending = false;
-    }
-  }
-
-  /** Writes `<tag` and its attributes, after the pending start tag's `>`. */
-  private begin(tag: AllowedTag, attrs: Attrs | undefined): void {
-    checkTag(tag);
-    const a = this.attrs(tag, attrs);
-    this.flush();
-    this.out += '<' + tag + a;
+    return (this.u ??= usersOf(this.id)).ref(g);
   }
 
   open(tag: AllowedTag, attrs?: Attrs): void {
-    this.begin(tag, attrs);
-    this.pending = true;
-    this.stack.push(tag);
+    streamBegin(this, tag, attrs, '');
+    this.k.push(tag);
+    if (tag === 'a') this.a++;
   }
 
   close(): void {
-    const tag = this.stack.pop();
+    const tag = this.k.pop();
     if (tag === undefined) throw new Error('SvgWriter.close() without a matching open()');
-    if (this.pending) {
-      this.out += '/>';
-      this.pending = false;
+    if (tag === 'a') this.a--;
+    if (this.p) {
+      this.o += '/>';
+      this.p = false;
     } else {
-      this.out += '</' + tag + '>';
+      this.o += '</' + tag + '>';
     }
   }
 
   leaf(tag: AllowedTag, attrs?: Attrs): void {
-    this.begin(tag, attrs);
-    this.out += '/>';
+    streamBegin(this, tag, attrs, '/>');
   }
 
   outline(role: OutlineRole, tag: OutlineTag, attrs?: Attrs): void {
-    writeOutline(this, this.draw, role, tag, attrs);
+    if (!this.d?.(role, tag, attrs ?? NO_ATTRS, this)) streamBegin(this, tag, attrs, '/>');
   }
 
   plainEdge(attrs: Attrs): void {
-    this.leaf('path', attrs);
+    streamBegin(this, 'path', attrs, '/>');
   }
 
   text(content: string): void {
-    const top = this.stack[this.stack.length - 1];
+    const top = this.k[this.k.length - 1];
     if (top === undefined || !HOLDERS[top])
       throw new TypeError(`<${top ?? 'document'}> cannot hold text`);
     const e = esc(content);
     if (e === '') return;
-    this.flush();
-    this.out += e;
-  }
-
-  private writePlainMulti(
-    lines: readonly (readonly LabelSpan[])[],
-    box: LabelBox,
-    x: number,
-    y: number,
-    attrs: Attrs | undefined
-  ): void {
-    const left = leftEdge(box, x);
-    const a = this.attrs('text', attrs);
-    const top = y - box.height / 2;
-    let body = '';
-    for (let i = 0; i < lines.length; i++) {
-      const lx = num(left === undefined ? x : left + indentAt(box, i));
-      const ly = num(top + i * box.lineHeight + box.baseline);
-      const line = lines[i]!;
-      const text = line.length === 0 ? ' ' : esc(line[0]!.text);
-      body += `<tspan x="${lx}" y="${ly}"` + (text === '' ? '/>' : `>${text}</tspan>`);
-    }
-    this.flush();
-    this.out += `<text${a} text-anchor="${anchorOf(left)}" xml:space="preserve">${body}</text>`;
+    streamFlush(this);
+    this.o += e;
   }
 
   label(box: LabelBox, x: number, y: number, attrs?: Attrs): void {
     const lines = box.lines;
-    if (lines.length === 0) return;
-    if (lines.length > 1 && canFastMulti(attrs) && isPlainLines(lines)) {
-      this.writePlainMulti(lines, box, x, y, attrs);
+    const n = lines.length;
+    if (n === 0) return;
+    const inAnchor = this.a > 0;
+    const only = n === 1 && lines[0]!.length === 1 ? lines[0]![0] : undefined;
+    if (plainSingle(only, inAnchor) && canFastSingle(attrs)) {
+      writePlainSingle(this, only, box, x, y, attrs);
       return;
     }
-    writeLabel(this, box, x, y, attrs, this.stack.includes('a'));
+    if (n > 1 && canFastMulti(attrs) && isPlainLines(lines)) {
+      writePlainMulti(this, lines, box, x, y, attrs);
+      return;
+    }
+    writeLabel(this, box, x, y, attrs, inAnchor);
   }
 
   path(): PathBuilder {
@@ -798,60 +847,60 @@ class Stream implements StreamSvgWriter {
   }
 
   styleSheet(css: ThemeStyleSheet): void {
-    checkSheetParent(this.stack[this.stack.length - 1], this.stack.length);
-    this.flush();
-    this.out += '<style>' + esc(css) + '</style>';
+    checkSheetParent(this.k[this.k.length - 1], this.k.length);
+    streamFlush(this);
+    this.o += '<style>' + esc(css) + '</style>';
   }
 
   embed(svg: EmbeddedSvg): void {
-    if (this.stack.length === 0) throw new TypeError('An embedded <svg> must be inside the root');
-    this.flush();
-    this.out += svg;
+    if (this.k.length === 0) throw new TypeError('An embedded <svg> must be inside the root');
+    streamFlush(this);
+    this.o += svg;
   }
 
   finish(): string {
-    if (this.stack.length > 0)
-      throw new Error(`SvgWriter.finish() with <${this.stack[this.stack.length - 1]}> still open`);
-    return withDefs(this.out, this.referred ? this.gradient : undefined, this.user);
+    if (this.k.length > 0)
+      throw new Error(`SvgWriter.finish() with <${this.k[this.k.length - 1]}> still open`);
+    return withDefs(this.o, this.rf ? this.g : undefined, this.u);
   }
 }
 
 class Tree implements TreeSvgWriter {
-  private readonly compact = new CompactTree();
-  private readonly stack: number[] = [0];
-  private user: UserGradients | undefined;
+  private readonly c = new CompactTree();
+  private readonly k: number[] = [0];
+  private u: UserGradients | undefined;
 
   constructor(
-    private readonly gradient: SvgGradient | undefined,
-    private readonly draw: OutlineDraw | undefined,
-    private readonly idPrefix: (() => string) | undefined,
-    private readonly dataAst: boolean
+    private readonly g: SvgGradient | undefined,
+    private readonly d: OutlineDraw | undefined,
+    private readonly id: (() => string) | undefined,
+    private readonly da: boolean
   ) {}
 
   linearGradient(g: LinearGradient): GradientRef {
-    return (this.user ??= usersOf(this.idPrefix)).ref(g);
+    return (this.u ??= usersOf(this.id)).ref(g);
   }
 
   get tree(): SvgTree {
-    return this.compact;
+    return this.c;
   }
 
-  private get current(): number {
-    return this.stack[this.stack.length - 1] as number;
+  private get cur(): number {
+    return this.k[this.k.length - 1] as number;
   }
 
   open(tag: AllowedTag, attrs?: Attrs): void {
-    const own = this.dataAst ? attrs : withoutAst(attrs);
-    this.stack.push(this.compact.appendElement(this.current, tag, own));
+    const own = this.da ? attrs : withoutAst(attrs);
+    this.k.push(this.c.appendElement(this.cur, tag, own));
   }
 
   close(): void {
-    if (this.stack.length === 1) throw new Error('SvgWriter.close() without a matching open()');
-    this.stack.pop();
+    if (this.k.length === 1) throw new Error('SvgWriter.close() without a matching open()');
+    this.k.pop();
   }
 
   leaf(tag: AllowedTag, attrs?: Attrs): void {
-    this.compact.appendElement(this.current, tag, this.dataAst ? attrs : withoutAst(attrs));
+    this.c.appendElement(this.cur, tag, this.da ? attrs : withoutAst(attrs));
   }
 
   plainEdge(attrs: Attrs): void {
@@ -859,11 +908,11 @@ class Tree implements TreeSvgWriter {
   }
 
   outline(role: OutlineRole, tag: OutlineTag, attrs?: Attrs): void {
-    writeOutline(this, this.draw, role, tag, attrs);
+    if (!this.d?.(role, tag, attrs ?? NO_ATTRS, this)) this.leaf(tag, attrs);
   }
 
   text(content: string): void {
-    this.compact.appendTextNode(this.current, content);
+    this.c.appendTextNode(this.cur, content);
   }
 
   label(box: LabelBox, x: number, y: number, attrs?: Attrs): void {
@@ -873,7 +922,7 @@ class Tree implements TreeSvgWriter {
       x,
       y,
       attrs,
-      this.stack.some((id) => this.compact.tagOf(id) === 'a')
+      this.k.some((id) => this.c.tagOf(id) === 'a')
     );
   }
 
@@ -882,25 +931,25 @@ class Tree implements TreeSvgWriter {
   }
 
   styleSheet(css: ThemeStyleSheet): void {
-    checkSheetParent(this.compact.tagOf(this.current), this.stack.length - 1);
-    this.compact.appendStyleSheet(this.current, css);
+    checkSheetParent(this.c.tagOf(this.cur), this.k.length - 1);
+    this.c.appendStyleSheet(this.cur, css);
   }
 
   embed(svg: EmbeddedSvg): void {
-    if (this.stack.length === 1) throw new TypeError('An embedded <svg> must be inside the root');
-    this.compact.appendRaw(this.current, svg);
+    if (this.k.length === 1) throw new TypeError('An embedded <svg> must be inside the root');
+    this.c.appendRaw(this.cur, svg);
   }
 
   finish(): string {
-    if (this.stack.length > 1) throw new Error('SvgWriter.finish() with an element still open');
-    const svg = this.compact.serialize();
+    if (this.k.length > 1) throw new Error('SvgWriter.finish() with an element still open');
+    const svg = this.c.serialize();
     // Read from the tree as the hooks left it, so a reference they add or remove counts.
-    const ref = refOf(this.gradient);
-    const t = this.compact;
+    const ref = refOf(this.g);
+    const t = this.c;
     const referred =
       ref !== undefined &&
       t.find((n) => t.getAttr(n, 'stroke') === ref || t.getAttr(n, 'fill') === ref).length > 0;
-    return withDefs(svg, referred ? this.gradient : undefined, this.user);
+    return withDefs(svg, referred ? this.g : undefined, this.u);
   }
 }
 

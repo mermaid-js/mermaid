@@ -353,7 +353,7 @@ export function drawRect(w: SvgWriter, at: RectAt, a: Attrs): void {
   });
 }
 export const centred = (w: SvgWriter, W: number, H: number, a: Attrs, rx?: number): void =>
-  drawRect(w, { x: -W / 2, y: -H / 2, width: W, height: H, rx }, a);
+  w.outline('node', 'rect', { x: -W / 2, y: -H / 2, width: W, height: H, rx, ...a });
 export const poly = (w: SvgWriter, points: number[], a: Attrs): void =>
   w.outline('node', 'polygon', { points, ...a });
 
