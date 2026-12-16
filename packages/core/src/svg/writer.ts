@@ -650,12 +650,13 @@ function streamAttrChunk(s: Stream, tag: string, name: string, raw: unknown): st
   return (known !== undefined ? known.p : ` ${name}="`) + val + '"';
 }
 
-function streamAttrs(s: Stream, tag: string, attrs: Attrs): string {
+function streamAttrs(s: Stream, tag: string, attrs: Attrs, ownOnly = false): string {
   let out = '';
   const blank = tag === 'a' && attrs.target === '_blank';
   const dataAst = s.da;
   let rel = false;
   for (const name in attrs) {
+    if (ownOnly && !Object.hasOwn(attrs, name)) continue;
     const raw = (attrs as Record<string, unknown>)[name];
     if (raw === undefined || (!dataAst && name === AST)) continue;
     if (blank && name === 'rel') {
@@ -702,7 +703,7 @@ function writePlainSingle(
 ): void {
   const left = leftEdge(box, x);
   if (only.link) box.onNestedLink?.();
-  const a = attrs ? streamAttrs(s, 'text', attrs) : '';
+  const a = attrs ? streamAttrs(s, 'text', attrs, true) : '';
   const lx = num(left === undefined ? x : left + indentAt(box, 0));
   const ly = num(y - box.height / 2 + box.baseline);
   const t = esc(only.text);
@@ -721,7 +722,7 @@ function writePlainMulti(
   attrs: Attrs | undefined
 ): void {
   const left = leftEdge(box, x);
-  const a = attrs ? streamAttrs(s, 'text', attrs) : '';
+  const a = attrs ? streamAttrs(s, 'text', attrs, true) : '';
   const top = y - box.height / 2;
   const bx = left === undefined ? num(x) : '';
   let body = '';

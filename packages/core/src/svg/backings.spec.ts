@@ -490,4 +490,21 @@ describe('streamWriter rootSize capture (review C5)', () => {
     nested.close();
     expect(nested.rootSize).toBeUndefined();
   });
+
+  it('ignores inherited enumerable attributes in plain single-line and multi-line label fast paths', () => {
+    const inherited = Object.assign(Object.create({ class: 'inherited' }) as Record<string, unknown>, {
+      fill: '#111',
+    }) as Attrs;
+    const [singleStream, singleTree] = both((w) =>
+      w.label(label([[{ text: 'hello' }]]), 50, 25, inherited)
+    );
+    expect(singleStream).toBe(singleTree);
+    expect(singleStream).not.toContain('inherited');
+
+    const [multiStream, multiTree] = both((w) =>
+      w.label(label([[{ text: 'first' }], [{ text: 'second' }]]), 50, 25, inherited)
+    );
+    expect(multiStream).toBe(multiTree);
+    expect(multiStream).not.toContain('inherited');
+  });
 });
