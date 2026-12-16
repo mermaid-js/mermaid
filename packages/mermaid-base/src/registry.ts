@@ -288,13 +288,15 @@ export function layoutName(config: ResolvedConfig, plugin: AnyPlugin): string {
 /** `elk` or `elk.<anything>`: a name only an ELK layout plugin lays out (D171, D173). */
 export const isElkName = (name: string): boolean => name === 'elk' || name.startsWith('elk.');
 
-/** A `layout` name's engine (`Registry.layout`): `[engine, state, need?, standIn?]`. */
-export type LayoutFound = readonly [
-  engine: LayoutEngine,
-  state: 'ready' | 'missing' | 'unknown' | 'elk' | 'tidy-tree' | 'grid',
-  need?: string,
-  standIn?: string,
-];
+/** A `layout` name's engine (`Registry.layout`). */
+export interface LayoutFound {
+  readonly engine: LayoutEngine;
+  readonly state: 'ready' | 'missing' | 'unknown' | 'elk' | 'tidy-tree' | 'grid';
+  /** The engine to load before a synchronous render can draw. */
+  readonly need?: string;
+  /** The diagram's default, drawing in place of an unknown or uninstalled engine. */
+  readonly standIn?: string;
+}
 
 /** What a loader resolved to: the plugin or engine itself, or the module that exports it. */
 const unwrap = <T>(m: T | { diagram: T } | { layout: T } | { default: T }): T => {
@@ -364,26 +366,32 @@ function mergeDiscovered<T extends { readonly id?: string }>(
 }
 
 function validateLayoutLoaders(loaders: readonly LayoutLoader[]): void {
-  for (const l of loaders)
-    for (const f of [l.config, l.extension?.config])
-      if (f !== undefined) checkFragment(f, THEME_NAMES);
+  const own = loaders.flatMap((l) => [l.config, l.extension?.config]);
+  for (const f of new Set(own)) if (f !== undefined) checkFragment(f, THEME_NAMES);
   for (const l of loaders) if (l.extension !== undefined) checkLayoutExtension(l.extension);
 }
 
 const belongs = (kind: string, id: string, who: string): string =>
   `${kind} "${id}" belongs to "${who}"`;
 
+/** A discovered layout name: what `layoutEntry` returns for it. */
+interface FoundLayout extends Pick<LayoutLoader, 'name' | 'extension' | 'supports'> {
+  readonly package: string;
+  readonly seq: number;
+  readonly value: LayoutLoader['loader'];
+}
+
 /** Why a discovered layout cannot take this name, in diagnostic priority order. */
 function layoutConflict(
   name: string,
   duplicate: boolean,
-  owner: Found<LayoutLoader> | undefined,
+  owner: FoundLayout | undefined,
   seq: number
 ): string | undefined {
   if (!isNonEmpty(name)) return 'a layout name is empty';
   if (duplicate) return `layout "${name}" was already discovered`;
   if (builtIn(name) || LAZY_LAYOUTS.has(name)) return `"${name}" is a first-party layout`;
-  if (owner && owner[1] < seq) return belongs('layout', name, owner[0]);
+  if (owner && owner.seq < seq) return belongs('layout', name, owner.package);
   return undefined;
 }
 
@@ -417,7 +425,7 @@ export class Registry {
   readonly #layoutLoaders = new Map<string, LayoutLoader>();
   /** Whether any ELK name (`elk`, `elk.*`) has a registered or discovered loader. */
   #elkRegistered = false;
-  readonly #discoveredLayouts: Found<LayoutLoader>[] = [];
+  readonly #discoveredLayouts: FoundLayout[] = [];
   readonly #layouts = new Map<string, LayoutEngine>();
   readonly #layoutLoading = new Map<string, readonly [LayoutLoader['loader'], Promise<void>]>();
   /** First-party drawing parts injected by `mermaid` (e.g. `flowchartLanes`, #651). */
@@ -731,10 +739,7 @@ export class Registry {
     const resolved = list.map((item) => {
       const { package: name, kind } = item as { package?: unknown; kind?: unknown };
       if (kind !== 'plugin' || !isNonEmpty(name)) return undefined;
-      const def = (item as { plugin: MermaidPlugin }).plugin;
-      const id = extensionIdOf(def);
-      const p: Promise<Resolved | string> =
-        id !== undefined && this.#hasExplicitExt(id) ? Promise.resolve(id) : this.#resolve(def);
+      const p = this.#resolveDiscovered((item as { plugin: MermaidPlugin }).plugin);
       p.catch(() => undefined);
       return p;
     });
@@ -765,6 +770,16 @@ export class Registry {
       }
     }
     return warnings;
+  }
+
+  /**
+   * A discovered plugin, resolved; an extension whose id is registered explicitly is not
+   * loaded at all (explicit beats discovered, silently, as for diagrams and layouts).
+   */
+  async #resolveDiscovered(def: MermaidPlugin): Promise<Resolved | string> {
+    const id = extensionIdOf(def);
+    if (id !== undefined && this.#hasExplicitExt(id)) return id;
+    return this.#resolve(def);
   }
 
   #claim(pkg: string, kind: string, id: string): void {
@@ -840,7 +855,7 @@ export class Registry {
     for (const l of loaders) {
       const { name } = l;
       const key = `${pkg}\0layout\0${String(name)}`;
-      const at = this.#discoveredLayouts.findIndex((d) => d[2].name === name);
+      const at = this.#discoveredLayouts.findIndex((d) => d.name === name);
       const owner = this.#discoveredLayouts[at];
       const reason = layoutConflict(name, this.#claimed.has(key), owner, seq);
       if (reason !== undefined) {
@@ -850,10 +865,11 @@ export class Registry {
       this.#claimed.add(key);
       this.#addLayoutFragments(l);
       if (owner) {
-        skip(owner[0], belongs('layout', name, pkg));
+        skip(owner.package, belongs('layout', name, pkg));
         this.#discoveredLayouts.splice(at, 1);
       }
-      this.#discoveredLayouts.push([pkg, seq, l]);
+      const { loader: value, extension, supports } = l;
+      this.#discoveredLayouts.push({ package: pkg, seq, name, value, extension, supports });
       this.#onLayout(name, !this.#layoutLoaders.has(name));
     }
   }
@@ -893,14 +909,17 @@ export class Registry {
    * The registered or discovered layout `name`, an explicit loader first: its extension (D174)
    * and what it supports (D784). First-party engines have none.
    */
-  layoutEntry(name: string): LayoutLoader | undefined {
-    return (
-      this.#layoutLoaders.get(name) ?? this.#discoveredLayouts.find((d) => d[2].name === name)?.[2]
-    );
+  layoutEntry(name: string): Pick<LayoutLoader, 'extension' | 'supports'> | undefined {
+    return this.#layoutLoaders.get(name) ?? this.#discoveredLayouts.find((d) => d.name === name);
   }
 
   #layoutLoader(name: string): LayoutLoader['loader'] | undefined {
-    return this.layoutEntry(name)?.loader ?? LAZY_LAYOUTS.get(name) ?? this.#lazyParts?.[name];
+    return (
+      this.#layoutLoaders.get(name)?.loader ??
+      this.#discoveredLayouts.find((d) => d.name === name)?.value ??
+      LAZY_LAYOUTS.get(name) ??
+      this.#lazyParts?.[name]
+    );
   }
 
   /**
@@ -913,10 +932,10 @@ export class Registry {
    */
   layout(name: string, own?: DiagramPlugin['layoutEngine']): LayoutFound {
     const found = this.#find(name, name === own?.default);
-    if (found[1] === 'ready' || found[1] === 'missing' || !own || own.default === name)
+    if (found.state === 'ready' || found.state === 'missing' || !own || own.default === name)
       return found;
-    const [engine, , need] = this.#find(own.default, true);
-    return [engine, found[1], need, own.default];
+    const standIn = this.#find(own.default, true);
+    return { ...standIn, state: found.state, standIn: own.default };
   }
 
   #find(name: string, declares: boolean): LayoutFound {
@@ -931,15 +950,15 @@ export class Registry {
         loader !== undefined &&
         loader === LAZY_LAYOUTS.get(name))
     )
-      return [layered, 'unknown'];
+      return { engine: layered, state: 'unknown' };
     const engine = this.#layouts.get(name);
-    if (engine) return [engine, 'ready'];
-    if (loader) return [layered, 'missing', name];
-    let state: LayoutFound[1] = 'unknown';
-    if (builtIn(name)) state = 'ready';
-    else if (isElkName(name) && !this.#elkRegistered) state = 'elk';
-    else if (name === 'tidy-tree' || name === 'grid') state = name;
-    return [layered, state];
+    if (engine) return { engine, state: 'ready' };
+    if (loader) return { engine: layered, state: 'missing', need: name };
+    if (builtIn(name)) return { engine: layered, state: 'ready' };
+    if (isElkName(name) && !this.#elkRegistered) return { engine: layered, state: 'elk' };
+    if (name === 'tidy-tree') return { engine: layered, state: 'tidy-tree' };
+    if (name === 'grid') return { engine: layered, state: 'grid' };
+    return { engine: layered, state: 'unknown' };
   }
 
   /**

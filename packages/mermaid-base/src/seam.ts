@@ -25,6 +25,20 @@ export interface Seam {
   add(list: readonly DiscoveredPlugin[], options?: AddOptions): Promise<readonly Warning[]>;
 }
 
+/** Whether `p` settles before `deadline` (a time from `Date.now()`). */
+function settlesBy(p: Promise<unknown>, deadline: number): Promise<boolean> {
+  const left = deadline - Date.now();
+  if (left <= 0) return Promise.resolve(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    p.then(
+      () => true,
+      () => true
+    ),
+    new Promise<boolean>((done) => (timer = setTimeout(() => done(false), left))),
+  ]).finally(() => clearTimeout(timer));
+}
+
 /** One `PLUGIN_SKIPPED` warning per entry of `list`, each naming its package. */
 function skippedAll(list: readonly DiscoveredPlugin[], reason: string): SkippedPlugin[] {
   return list.map((item) => {
@@ -65,19 +79,7 @@ export class DiscoveryQueue implements Seam {
   async settle(): Promise<void> {
     while (this.#adding.size > 0) {
       const [pending, [list, deadline, limit]] = this.#adding.entries().next().value!;
-      const left = deadline - Date.now();
-      let settled = false;
-      if (left > 0) {
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        settled = await Promise.race([
-          pending.then(
-            () => true,
-            () => true
-          ),
-          new Promise<boolean>((done) => (timer = setTimeout(() => done(false), left))),
-        ]).finally(() => clearTimeout(timer));
-      }
-      if (!settled && this.#adding.delete(pending))
+      if (!(await settlesBy(pending, deadline)) && this.#adding.delete(pending))
         this.skipped.push(
           ...skippedAll(list, `it did not finish within ${limit} ms; rendering without it.`)
         );

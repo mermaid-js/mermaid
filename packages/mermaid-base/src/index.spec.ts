@@ -2,11 +2,14 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DiagramPlugin } from '@mermaid-js/core';
+import type { LayoutEngine } from '@mermaid-js/core/layout';
 import { hasAuthoredDiagramOption } from '@mermaid-js/core/ascii';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import mermaid, { createMermaid, MermaidError } from './index.ts';
 import * as baseExports from './index.ts';
 import { createInstance } from './internal.ts';
+import { Registry, type DiscoveredPlugin } from './registry.ts';
+import { DiscoveryQueue } from './seam.ts';
 import { VERSION } from './version.ts';
 
 const FLOW = 'flowchart LR\n  A[Start] --> B(End)\n';
@@ -592,6 +595,43 @@ describe('@mermaid-js/mermaid-base (D925)', () => {
       version: string;
     };
     expect(VERSION).toBe(pkg.version);
+  });
+});
+
+describe('DiscoveryQueue.settle', () => {
+  it('yields once before it skips an addition past its deadline', async () => {
+    const q = new DiscoveryQueue(
+      () => Promise.resolve([]),
+      () => undefined
+    );
+    const item = { kind: 'plugin', package: 'p', plugin: {} } as unknown as DiscoveredPlugin;
+    void q.add([item], { timeLimitMs: 0 });
+    await Promise.resolve();
+    await q.settle();
+    expect(q.skipped).toEqual([]);
+  });
+});
+
+describe('Registry layouts', () => {
+  it('gives layout() and layoutEntry() records, not tuples or the loader', async () => {
+    const r = new Registry([]);
+    const unknown = r.layout('nope', { default: 'layered' });
+    expect({ ...unknown, engine: typeof unknown.engine }).toEqual({
+      engine: 'function',
+      state: 'unknown',
+      standIn: 'layered',
+    });
+    const loader = () => Promise.resolve({} as LayoutEngine);
+    const found = { kind: 'layout', package: 'p', names: ['x'], loader } as const;
+    expect(await r.registerDiscovered([found])).toEqual([]);
+    expect(r.layoutEntry('x')).toEqual({
+      package: 'p',
+      seq: 0,
+      name: 'x',
+      value: loader,
+      extension: undefined,
+      supports: undefined,
+    });
   });
 });
 
