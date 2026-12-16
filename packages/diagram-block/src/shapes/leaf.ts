@@ -63,14 +63,15 @@ const square = rect(() => 0);
 const ellipse: OutlineOf = (W) => ({ kind: 'ellipse', rx: W / 2, ry: W / 2 });
 
 /** A straight-sided shape: its outline is the shared shape's polygon. */
-const polygon = (shape: PolygonShape): ShapeDef => ({
+const polygon = (shape: PolygonShape, radius?: (p: Pads) => number | undefined): ShapeDef => ({
   shape,
   outline: (W, H, p) => {
     const coords = shape.points(W, H, p);
     const points: Point[] = [];
     for (let i = 0; i + 1 < coords.length; i += 2)
       points.push({ x: coords[i]!, y: coords[i + 1]! });
-    return { kind: 'polygon', points };
+    const r = radius?.(p);
+    return r && r > 0 ? { kind: 'polygon', points, r } : { kind: 'polygon', points };
   },
 });
 
@@ -85,7 +86,7 @@ const SHAPE_DEFS: Readonly<Record<LeafShape, ShapeDef>> = {
   },
   circle: { shape: circle, keepsSize: true, outline: ellipse },
   'dbl-circ': { shape: doubleCircle, keepsSize: true, outline: ellipse },
-  diam: { ...polygon(diamond), keepsSize: true },
+  diam: { ...polygon(diamond, (p) => p.diamondR), keepsSize: true },
   hex: polygon(hexagon),
   odd: polygon(odd),
   'lean-r': polygon(leanRight),

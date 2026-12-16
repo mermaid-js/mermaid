@@ -12,6 +12,7 @@
  * (D441). {@link outlineDistance} is how far a point is from the outline, for the invariants.
  */
 import { boxExit } from '@mermaid-js/core/layout/box-exit';
+import { roundedPolygon } from '@mermaid-js/shared/shapes/kit';
 
 export interface Point {
   readonly x: number;
@@ -20,7 +21,7 @@ export interface Point {
 
 export type Outline =
   | { readonly kind: 'rect'; readonly width: number; readonly height: number; readonly rx: number }
-  | { readonly kind: 'polygon'; readonly points: readonly Point[] }
+  | { readonly kind: 'polygon'; readonly points: readonly Point[]; readonly r?: number }
   | { readonly kind: 'ellipse'; readonly rx: number; readonly ry: number }
   | {
       readonly kind: 'cylinder';
@@ -28,6 +29,17 @@ export type Outline =
       readonly height: number;
       readonly ry: number;
     };
+
+/** The polygon's edge points, rounding corners by `r` via the shared `roundedPolygon` (D909). */
+function polyPoints(o: Extract<Outline, { kind: 'polygon' }>): readonly Point[] {
+  if (!(o.r && o.r > 0) || o.points.length < 3) return o.points;
+  const flat: number[] = [];
+  for (const p of o.points) flat.push(p.x, p.y);
+  const rounded = roundedPolygon(flat, o.r);
+  const out: Point[] = [];
+  for (let i = 0; i + 1 < rounded.length; i += 2) out.push({ x: rounded[i]!, y: rounded[i + 1]! });
+  return out;
+}
 
 /** The outline's extent about the centre: `[minX, minY, maxX, maxY]`. */
 export function outlineExtent(o: Outline): [number, number, number, number] {
@@ -116,9 +128,11 @@ export function clipOutline(o: Outline, dx: number, dy: number): Point {
     case 'ellipse':
       t = ellipseExit(o.rx, o.ry, 0, ux, uy);
       break;
-    case 'polygon':
-      t = o.points.length >= 3 ? polygonExit(o.points, ux, uy) : 0;
+    case 'polygon': {
+      const pts = polyPoints(o);
+      t = pts.length >= 3 ? polygonExit(pts, ux, uy) : 0;
       break;
+    }
     case 'cylinder': {
       const ry = Math.min(o.ry, o.height / 2);
       const body = boxExit(o.width / 2, o.height / 2 - ry, ux, uy);
@@ -168,10 +182,11 @@ export function outlineDistance(o: Outline, p: Point): number {
     case 'ellipse':
       return Math.abs(ellipseSigned(o.rx, o.ry, 0, p));
     case 'polygon': {
-      if (o.points.length === 0) return Math.hypot(p.x, p.y);
+      const pts = polyPoints(o);
+      if (pts.length === 0) return Math.hypot(p.x, p.y);
       let d = Infinity;
-      for (let i = 0; i < o.points.length; i++) {
-        d = Math.min(d, segmentDistance(p, o.points[i]!, o.points[(i + 1) % o.points.length]!));
+      for (let i = 0; i < pts.length; i++) {
+        d = Math.min(d, segmentDistance(p, pts[i]!, pts[(i + 1) % pts.length]!));
       }
       return d;
     }
@@ -421,6 +436,6 @@ export function rectAgainstOutline(
     case 'cylinder':
       return cylinderAgainst(o, x0, y0, x1, y1);
     case 'polygon':
-      return polygonAgainst(o.points, x0, y0, x1, y1);
+      return polygonAgainst(polyPoints(o), x0, y0, x1, y1);
   }
 }

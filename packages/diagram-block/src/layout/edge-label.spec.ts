@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Arrowheads } from '@mermaid-js/shared/svg/arrowheads';
 import { parseBlock } from '../parser/index.ts';
 import { rectAgainstOutline, type Outline } from '../shapes/outline.ts';
-import { blockTestContext, blockTestTheme } from '../test-context.ts';
+import { blockTestConfig, blockTestContext, blockTestTheme } from '../test-context.ts';
 import { clearTags } from './edge-label.ts';
 import { layoutBlock } from './layout.ts';
 import type { BlockEdgeLayout, BlockNodeLayout, PlacedLabel, Rect } from './types.ts';
@@ -146,9 +146,15 @@ describe('clearTags (#1362)', () => {
 
     // Sharp diamond tip (n3 top vertex at y=25.0) pokes 0.1px into the y=-1 clearance box; exact
     // outline testing detects it (unlike 1px rim sampling) and places the tag cleanly below n3.
-    const diamondTip = place(
-      'block\n  columns 2\n  n0{"xxxxxxxx"}\n  n1{"xx"}\n  n2{"xxxxxxxxxx"}\n  space\n  n3{"xxxx"}\n  space\n  n4{"xxxxxxxx"}\n  space\n  n4 -- "(7,4)" --> n0\n'
+    const sharpCtx = blockTestContext(
+      await blockTestTheme(blockTestConfig(undefined, { themeVariables: { diamondRadius: 0 } }))
     );
+    const diamondTip = layoutBlock(
+      parseBlock(
+        'block\n  columns 2\n  n0{"xxxxxxxx"}\n  n1{"xx"}\n  n2{"xxxxxxxxxx"}\n  space\n  n3{"xxxx"}\n  space\n  n4{"xxxxxxxx"}\n  space\n  n4 -- "(7,4)" --> n0\n'
+      ).model,
+      sharpCtx
+    ).edges.at(-1)!.label!;
     expect(diamondTip.x).toBeCloseTo(28.66, 1);
     expect(diamondTip.y).toBeCloseTo(88, 1);
   });
