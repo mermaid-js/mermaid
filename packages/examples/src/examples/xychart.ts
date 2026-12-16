@@ -1,9 +1,9 @@
-import type { DiagramMetadata } from '../types.js';
+import type { DiagramMetadata } from '../types.ts';
 
 export default {
   id: 'xychart',
   name: 'XY Chart',
-  description: 'Create scatter plots and line charts with customizable axes',
+  description: 'Create bar charts and line charts with customizable axes',
   examples: [
     {
       title: 'Sales Revenue',

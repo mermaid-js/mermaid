@@ -1,0 +1,135 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "a",
+      "width": 150,
+      "height": 47,
+      "topLeft": {
+        "x": 20,
+        "y": 40
+      },
+      "fixedTopLeft": {
+        "x": 20,
+        "y": 40
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "b",
+      "width": 150,
+      "height": 47,
+      "topLeft": {
+        "x": 300,
+        "y": -10
+      },
+      "fixedTopLeft": {
+        "x": 300,
+        "y": -10
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 3,
+      "d2id": "c",
+      "width": 150,
+      "height": 47,
+      "topLeft": {
+        "x": 284,
+        "y": 142
+      },
+      "shapeType": "Square"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "L_a_b_0",
+      "from": 1,
+      "to": 2,
+      "points": [
+        {
+          "x": 95,
+          "y": 40
+        },
+        {
+          "x": 95,
+          "y": 13
+        },
+        {
+          "x": 300,
+          "y": 13
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "L_b_c_0",
+      "from": 2,
+      "to": 3,
+      "points": [
+        {
+          "x": 367,
+          "y": 37
+        },
+        {
+          "x": 367,
+          "y": 142
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3,
+      "d2id": "L_a_c_0",
+      "from": 1,
+      "to": 3,
+      "points": [
+        {
+          "x": 95,
+          "y": 87
+        },
+        {
+          "x": 95,
+          "y": 165
+        },
+        {
+          "x": 284,
+          "y": 165
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 71,
+  "containers": {
+    "0": [
+      1,
+      2,
+      3
+    ]
+  },
+  "directions": {
+    "0": "down"
+  },
+  "crossingCost": 43.1423630252445,
+  "turnCost": 0,
+  "nonCenterPortCost": 16.725701811228276
+}

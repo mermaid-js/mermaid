@@ -1,0 +1,42 @@
+[
+  {
+    "id": "radar-cases/entities-semicolon",
+    "inputHash": "sha256:305fc05f43fa9fa1",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "radar-cases/entities-semicolon (CRLF)",
+    "inputHash": "sha256:333f2a9c0033dad1",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "radar-cases/not-radar-word",
+    "inputHash": "sha256:1f305258a1003828",
+    "kind": "accept",
+    "reason": "D946: v13 accepts bare `radar` alongside `radar-beta`; v12 required `radar-beta`.",
+    "owner": "D946",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "radar-cases/not-radar-word (CRLF)",
+    "inputHash": "sha256:bf8befc9d57bbe7a",
+    "kind": "accept",
+    "reason": "D946: v13 accepts bare `radar` alongside `radar-beta`; v12 required `radar-beta`.",
+    "owner": "D946",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "radar-cases/not-radar-word (commented)",
+    "inputHash": "sha256:82732b912bf92050",
+    "kind": "accept",
+    "reason": "D946: v13 accepts bare `radar` alongside `radar-beta`; v12 required `radar-beta`.",
+    "owner": "D946",
+    "since": "2026-12-16"
+  }
+]

@@ -1,0 +1,178 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "requirement:a",
+      "width": 133,
+      "height": 89,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "requirement:b",
+      "width": 133,
+      "height": 89,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 3,
+      "d2id": "element:c",
+      "width": 105,
+      "height": 89,
+      "topLeft": null,
+      "shapeType": "Square"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "relation:a->b",
+      "from": 2,
+      "to": 1,
+      "points": [],
+      "minWidth": 111,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 101,
+        "Height": 25
+      },
+      "style": {},
+      "reversedForLayout": true,
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "relation:a->b@2",
+      "from": 1,
+      "to": 2,
+      "points": [],
+      "minWidth": 100,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 90,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3,
+      "d2id": "relation:b->a",
+      "from": 2,
+      "to": 1,
+      "points": [],
+      "minWidth": 104,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 94,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 4,
+      "d2id": "relation:c->a",
+      "from": 3,
+      "to": 1,
+      "points": [],
+      "minWidth": 110,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 100,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 5,
+      "d2id": "relation:c->b",
+      "from": 3,
+      "to": 2,
+      "points": [],
+      "minWidth": 104,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 94,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 6,
+      "d2id": "relation:a->a",
+      "from": 1,
+      "to": 1,
+      "points": [],
+      "minWidth": 101,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 91,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 7,
+      "d2id": "relation:b->c",
+      "from": 2,
+      "to": 3,
+      "points": [],
+      "minWidth": 97,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 87,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 0,
+  "containers": {
+    "0": [
+      1,
+      2,
+      3
+    ]
+  },
+  "directions": {
+    "0": "right"
+  },
+  "crossingCost": 0,
+  "turnCost": 0,
+  "nonCenterPortCost": 0
+}

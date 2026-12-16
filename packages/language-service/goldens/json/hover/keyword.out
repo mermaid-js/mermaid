@@ -1,0 +1,32 @@
+@ 1:3  js|on
+  1:1-1:5 "json"
+  | **`json`**
+  |
+  | `json`: starts a JSON diagram, which draws the JSON document on the lines after it. `json-beta` means the same.
+@ 2:6  direc|tion LR
+  2:1-2:10 "direction"
+  | **`direction`**
+  |
+  | `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or `TD`) or `BT`. The last one wins.
+@ 4:6  "na|me": "Apple",
+  none
+@ 5:13  "ripe": tr|ue,
+  5:11-5:15 "true"
+  | **`true`**
+  |
+  | `true` or `false`: a boolean value.
+@ 6:15  "origin": nu|ll
+  6:13-6:17 "null"
+  | **`null`**
+  |
+  | `null`: the empty value, drawn in italics.
+@ 8:12  direction T|B
+  8:11-8:13 "TB"
+  | **`TB`**
+  |
+  | `TB` (top to bottom; `TD` means the same, as in flowchart), `BT` (bottom to top), `LR` (left to right) or `RL` (right to left).
+@ 9:12  direction T|D
+  9:11-9:13 "TD"
+  | **`TD`**
+  |
+  | `TB` (top to bottom; `TD` means the same, as in flowchart), `BT` (bottom to top), `LR` (left to right) or `RL` (right to left).

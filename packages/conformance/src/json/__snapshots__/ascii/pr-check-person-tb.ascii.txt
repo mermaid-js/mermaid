@@ -1,0 +1,28 @@
+                                              +-------------------------+
+                                              | Person                  |
+                                              +-------------------------+
+                                              | firstName     John      |
+                                              | lastName      Smith     |
+                                              | isAlive       true      |
+                                              | age           27        |
+                                              | address       {4 keys}  |
+                                              | phoneNumbers  [3 items] |
+                                              | children      [ ]       |
+                                              | spouse        null      |
+                                              +-+-+-----------------+-+-+
+                                                | |                 | |
+                                                | |                 | |
+                +-------------------------------+ |                 | +---------------------------+
+                |                             +---+                 +---+                         |
+                |                             |                         |                         |
++---------------+--------------+  +-----------+----------+  +-----------+----------+  +-----------+----------+
+| address                      |  | phoneNumbers[0]      |  | phoneNumbers[1]      |  | phoneNumbers[2]      |
++------------------------------+  +----------------------+  +----------------------+  +----------------------+
+| streetAddress  21 2nd Street |  | type    home         |  | type    office       |  | type    mobile       |
+| city           New York      |  | number  212 555-1234 |  | number  646 555-4567 |  | number  917 555-0199 |
+| state          NY            |  +----------------------+  +----------------------+  +----------------------+
+| postalCode     10021-3100    |
++------------------------------+
+
+ASCII_DROPPED: Text output has no colours and styles (style, classDef, class); dropped.
+ASCII_DROPPED: Text output has no row ports in TB and BT (edges leave from the middle of the box); dropped.

@@ -1,4 +1,4 @@
-import type { DiagramMetadata } from '../types.js';
+import type { DiagramMetadata } from '../types.ts';
 
 export default {
   id: 'stateDiagram',
@@ -7,7 +7,7 @@ export default {
   examples: [
     {
       title: 'Basic State Diagram',
-      code: `stateDiagram-v2
+      code: `stateDiagram
     [*] --> Still
     Still --> [*]
     Still --> Moving
@@ -18,7 +18,7 @@ export default {
     },
     {
       title: 'Order Lifecycle with Composite States',
-      code: `stateDiagram-v2
+      code: `stateDiagram
     direction LR
     [*] --> Placed
     Placed --> Paid : payment received
@@ -42,7 +42,7 @@ export default {
     },
     {
       title: 'Choice and Concurrency',
-      code: `stateDiagram-v2
+      code: `stateDiagram
     state battery_check <<choice>>
     [*] --> PowerOn
     PowerOn --> battery_check

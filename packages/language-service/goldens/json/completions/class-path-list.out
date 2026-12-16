@@ -1,0 +1,4 @@
+@ 3:19  class fruits[0],fr| hot
+  fruits property (array, 2 items) 3:17-3:19 "fr" -> "fruits"
+  fruits[0] property (object, 1 key) 3:17-3:19 "fr" -> "fruits[0]"
+  fruits[1] property (object, 1 key) 3:17-3:19 "fr" -> "fruits[1]"

@@ -1,0 +1,11 @@
+---
+description: an unknown curve name is drawn with the default curve, rounded, with one CURVE_UNKNOWN warning (#356, #1158, D681)
+config:
+  flowchart:
+    curve: bogus
+---
+flowchart TD
+  A --> B
+  A --> C
+  B --> D
+  C --> D

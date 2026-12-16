@@ -1,0 +1,8 @@
+%% #9358, D950: four events feed one read model. CartCreated's relation steps down from its box
+%% and runs straight to the shared tip, so it crosses none of the other three.
+eventmodeling
+tf 01 evt CartCreated
+rf 02 evt ItemAdded
+rf 03 evt ItemRemoved
+rf 04 evt CartCleared
+rf 05 rmo CartUI ->> 01 ->> 02 ->> 03 ->> 04

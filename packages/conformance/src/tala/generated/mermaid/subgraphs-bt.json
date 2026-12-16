@@ -1,0 +1,125 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "b1",
+      "width": 152,
+      "height": 41,
+      "topLeft": {
+        "x": 60,
+        "y": 342
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "c2",
+      "width": 152,
+      "height": 41,
+      "topLeft": {
+        "x": 60,
+        "y": 60
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 3,
+      "d2id": "two",
+      "width": 272,
+      "height": 161,
+      "topLeft": {
+        "x": 0,
+        "y": 282
+      },
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "INSIDE_TOP_CENTER",
+        "Width": 22,
+        "Height": 17
+      }
+    },
+    {
+      "id": 4,
+      "d2id": "three",
+      "width": 272,
+      "height": 161,
+      "topLeft": {
+        "x": 0,
+        "y": 0
+      },
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "INSIDE_TOP_CENTER",
+        "Width": 32,
+        "Height": 17
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "L_three_two_0",
+      "from": 4,
+      "to": 3,
+      "points": [
+        {
+          "x": 68,
+          "y": 161
+        },
+        {
+          "x": 68,
+          "y": 282
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "L_two_c2_0",
+      "from": 3,
+      "to": 2,
+      "points": [
+        {
+          "x": 136,
+          "y": 282
+        },
+        {
+          "x": 136,
+          "y": 101
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 62,
+  "containers": {
+    "0": [
+      3,
+      4
+    ],
+    "3": [
+      1
+    ],
+    "4": [
+      2
+    ]
+  },
+  "directions": {
+    "0": "up"
+  },
+  "crossingCost": 42.17660488287335,
+  "turnCost": 45.25,
+  "nonCenterPortCost": 16.351290639044365
+}

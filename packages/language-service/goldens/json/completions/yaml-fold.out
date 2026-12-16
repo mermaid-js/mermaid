@@ -1,0 +1,3 @@
+@ 2:16  services.web@{ |}
+  view: collapsed value 2:16-2:16 "" -> "view: collapsed"
+  view: expanded value 2:16-2:16 "" -> "view: expanded"

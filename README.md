@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Mermaid v13 is a rewrite of Mermaid, and the code in this repository has a new layout.** What was one package is now many packages under `packages/`. Files that older forks, branches and pull requests touch have moved. Pull requests still go to `develop`. [Read what changed and where to find things](#mermaid-v13-the-code-has-moved).
+
 <p align="center">
 <img src="https://raw.githubusercontent.com/mermaid-js/mermaid/develop/docs/public/favicon.svg" height="150">
 </p>
@@ -23,6 +26,20 @@ Generate diagrams from Markdown-like text.
 <p align="center">
 Try Live Editor previews of future releases: <a href="https://develop.git.mermaid.live/" title="Try the mermaid version from the develop branch.">Develop</a> | <a href="https://next.git.mermaid.live/" title="Try the mermaid version from the next branch.">Next</a>
 </p>
+
+## Mermaid v13: the code has been refactored & restructured
+
+Mermaid v13 is a rewrite of Mermaid, and its code is now in this repository. It accepts the same diagram syntax as v12. It renders without a browser DOM, so it runs in Node, Deno, web workers and browsers, and the same input always gives the same output.
+
+The layout of the repository changed with it. The code used to be in one package, `packages/mermaid`. It is now split into many packages under `packages/`: `core`, one `diagram-<type>` package for each diagram type, and optional plugins and layout engines. If you have a fork, a branch or an open pull request from before the change, the files it touches have moved.
+
+- [Repository layout](./packages/docs/community/repo-layout.md): which folder is what
+- [Architecture](./packages/docs/community/architecture.md): how a diagram goes from text to output
+- [Contributing guide](./packages/docs/community/contributing.md): how to set up, what to run, and how to send a pull request
+- [Migrating a v12 pull request](./packages/docs/community/contributing.md#migrating-an-open-pull-request-from-v12): how to evaluate and port an open v12 pull request onto v13, with the cross-agent [`migrate-pr-v13`](./.agents/skills/migrate-pr-v13/SKILL.md) skill (Claude, Codex, Gemini)
+- [Plugin maker's guide](./packages/docs/community/plugin-makers-guide.md): how to add a diagram type, a layout engine or an extension of your own
+
+Pull requests go to the `develop` branch, as before. To install v13, see the [`mermaid` package README](./packages/mermaid/README.md). Questions and feedback are welcome in [this discussion](https://github.com/orgs/mermaid-js/discussions/8685).
 
 <br>
 <br>
@@ -478,10 +495,6 @@ A quick note from Knut Sveidqvist:
 > _Thank you to [Tyler Long](https://github.com/tylerlong) who has been a collaborator since April 2017._
 >
 > _Thank you to the ever-growing list of [contributors](https://github.com/mermaid-js/mermaid/graphs/contributors) that brought the project this far!_
-
-<a href="https://www.blacksmith.sh/">
-  <img src="https://assets.usepylon.com/8e9111bb-c40c-46fb-b413-82f548366cbf%2F1784827274126-blacksmith-powered-wob%25281%2529.png?Expires=253370764800&Signature=nGpFqC92C3t5nm42jx5Bixizc7BYvgYmnsFvCxdDQF1NN63VR0pRQrokLvVzM720yjuhVg~lJ7PDYOQaVVOrK~qLtyLTEnULT6dJBmD1YaSUKhkll2Fkcjrr2dM5R2GLcAmL~xDoqm5nsk6FupuAslL-s1J5Z9AlMbDZxAXOg1rVn1-nwZ2rxNzOZ1V3S08FpwOMl9IlIvdhEvlj8NNka9aFEc1bfcJUVtonlDrpIL781uR7X6AWmJT1vcx-QhoQVeUIa612xmfSs3AvtDk5h-xW6NkG4rCSRlD55Vqijmt4F7njK2Z751DLo6rq2BVMzOhhu~NWJF~CAX5ZSKcGxg__&Key-Pair-Id=K3NV4LZ47N8M46" alt="CI powered by Blacksmith" width="240" />
-</a>
 
 ---
 

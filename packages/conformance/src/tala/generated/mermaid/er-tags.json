@@ -1,0 +1,157 @@
+{
+  "nodes": [
+    {
+      "id": 4,
+      "d2id": "n:ADDRESS",
+      "width": 100,
+      "height": 47,
+      "topLeft": {
+        "x": 43,
+        "y": 333
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 1,
+      "d2id": "n:CUSTOMER",
+      "width": 111,
+      "height": 47,
+      "topLeft": {
+        "x": 37,
+        "y": 222
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "n:ORDER",
+      "width": 100,
+      "height": 47,
+      "topLeft": {
+        "x": 43,
+        "y": 111
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 3,
+      "d2id": "n:LINE_ITEM",
+      "width": 103,
+      "height": 47,
+      "topLeft": {
+        "x": 41,
+        "y": 0
+      },
+      "shapeType": "Square"
+    }
+  ],
+  "edges": [
+    {
+      "id": 3,
+      "d2id": "e:CUSTOMER\u003eADDRESS",
+      "from": 1,
+      "to": 4,
+      "points": [
+        {
+          "x": 93,
+          "y": 269
+        },
+        {
+          "x": 93,
+          "y": 333
+        }
+      ],
+      "minWidth": 56,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 46,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 1,
+      "d2id": "e:CUSTOMER\u003eORDER",
+      "from": 1,
+      "to": 2,
+      "points": [
+        {
+          "x": 93,
+          "y": 222
+        },
+        {
+          "x": 93,
+          "y": 158
+        }
+      ],
+      "minWidth": 67,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 57,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "e:ORDER\u003eLINE_ITEM",
+      "from": 2,
+      "to": 3,
+      "points": [
+        {
+          "x": 93,
+          "y": 111
+        },
+        {
+          "x": 93,
+          "y": 47
+        }
+      ],
+      "minWidth": 97,
+      "minHeight": 51,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 87,
+        "Height": 41
+      },
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 111,
+  "containers": {
+    "0": [
+      4,
+      1,
+      2,
+      3
+    ]
+  },
+  "hubs": {
+    "1": [
+      4
+    ],
+    "2": [
+      3
+    ]
+  },
+  "directions": {
+    "0": "down"
+  },
+  "crossingCost": 21.233663999999997,
+  "turnCost": 24,
+  "nonCenterPortCost": 15.666666666666666
+}

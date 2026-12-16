@@ -1,0 +1,66 @@
+[
+  {
+    "id": "xychart-cases/title-unquoted-joins",
+    "inputHash": "sha256:f5c5626140deb503",
+    "kind": "model",
+    "reason": "v12 12.2.0 joined the words of unquoted text without blanks (`title Sales Report` read `SalesReport`); v13 reads one space between them, as v12's fix mermaid-js/mermaid#8575 does (D316, #683, MIGRATION.md). The generated variants and statement orders are left out of the parity corpus (`spacedWords`, `xychart/corpus.ts`).",
+    "owner": "D316",
+    "since": "2026-11-12"
+  },
+  {
+    "id": "xychart-cases/md-string-dead-rule-text",
+    "inputHash": "sha256:76072df18f177e10",
+    "kind": "model",
+    "reason": "v12 12.2.0 joined the words of unquoted text without blanks (`title Sales Report` read `SalesReport`); v13 reads one space between them, as v12's fix mermaid-js/mermaid#8575 does (D316, #683, MIGRATION.md). The generated variants and statement orders are left out of the parity corpus (`spacedWords`, `xychart/corpus.ts`).",
+    "owner": "D316",
+    "since": "2026-11-12"
+  },
+  {
+    "id": "xychart-cases/number-in-plot-title",
+    "inputHash": "sha256:ad3876eb38a2d7d0",
+    "kind": "model",
+    "reason": "v12 12.2.0 joined the words of unquoted text without blanks (`title Sales Report` read `SalesReport`); v13 reads one space between them, as v12's fix mermaid-js/mermaid#8575 does (D316, #683, MIGRATION.md). The generated variants and statement orders are left out of the parity corpus (`spacedWords`, `xychart/corpus.ts`).",
+    "owner": "D316",
+    "since": "2026-11-12"
+  },
+  {
+    "id": "xychart-cases/number-outside-states",
+    "inputHash": "sha256:32767cd8896277f1",
+    "kind": "model",
+    "reason": "v12 12.2.0 joined the words of unquoted text without blanks (`title Sales Report` read `SalesReport`); v13 reads one space between them, as v12's fix mermaid-js/mermaid#8575 does (D316, #683, MIGRATION.md). The generated variants and statement orders are left out of the parity corpus (`spacedWords`, `xychart/corpus.ts`).",
+    "owner": "D316",
+    "since": "2026-11-12"
+  },
+  {
+    "id": "xychart-cases/line-separator-in-title",
+    "inputHash": "sha256:ab2a1f7dbfb28576",
+    "kind": "model",
+    "reason": "v12 12.2.0 joined the words of unquoted text without blanks (`title Sales Report` read `SalesReport`); v13 reads one space between them, as v12's fix mermaid-js/mermaid#8575 does (D316, #683, MIGRATION.md). The generated variants and statement orders are left out of the parity corpus (`spacedWords`, `xychart/corpus.ts`).",
+    "owner": "D316",
+    "since": "2026-11-12"
+  },
+  {
+    "id": "xychart-cases/line-separator-in-band",
+    "inputHash": "sha256:284c677586e2f073",
+    "kind": "model",
+    "reason": "v12 12.2.0 joined the words of unquoted text without blanks (`title Sales Report` read `SalesReport`); v13 reads one space between them, as v12's fix mermaid-js/mermaid#8575 does (D316, #683, MIGRATION.md). The generated variants and statement orders are left out of the parity corpus (`spacedWords`, `xychart/corpus.ts`).",
+    "owner": "D316",
+    "since": "2026-11-12"
+  },
+  {
+    "id": "xychart-cases/paragraph-separator-in-band",
+    "inputHash": "sha256:b3d341dae57c10e0",
+    "kind": "model",
+    "reason": "v12 12.2.0 joined the words of unquoted text without blanks (`title Sales Report` read `SalesReport`); v13 reads one space between them, as v12's fix mermaid-js/mermaid#8575 does (D316, #683, MIGRATION.md). The generated variants and statement orders are left out of the parity corpus (`spacedWords`, `xychart/corpus.ts`).",
+    "owner": "D316",
+    "since": "2026-11-12"
+  },
+  {
+    "id": "e2e/diagrams/xychart/pr-check/unquoted-text-keeps-spaces.mmd",
+    "inputHash": "sha256:f36facc9ff5ba911",
+    "kind": "model",
+    "reason": "v12 12.2.0 joined the words of unquoted text without blanks (`title Sales Report` read `SalesReport`); v13 reads one space between them, as v12's fix mermaid-js/mermaid#8575 does (D316, #683, MIGRATION.md). The fixture shows it in the title, an axis title, a category and a plot name.",
+    "owner": "D316",
+    "since": "2026-11-12"
+  }
+]

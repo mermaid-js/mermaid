@@ -1,0 +1,117 @@
+{
+  "name": "@mermaid-js/layout-tala",
+  "version": "13.0.0-alpha.0",
+  "private": true,
+  "description": "The TALA layout for Mermaid v13 (`layout: tala`): a TypeScript port of D2's TALA layout engine, as a layout plugin.",
+  "type": "module",
+  "license": "MPL-2.0 AND BSD-3-Clause AND MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mermaid-js/mermaid",
+    "directory": "packages/layout-tala"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "mermaid-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./plugin": {
+      "mermaid-source": "./src/plugin.ts",
+      "types": "./dist/plugin.d.ts",
+      "default": "./dist/plugin.js"
+    },
+    "./adapter": {
+      "mermaid-source": "./src/adapter/index.ts",
+      "default": "./src/adapter/index.ts"
+    },
+    "./engine": {
+      "mermaid-source": "./src/engine/index.ts",
+      "default": "./src/engine/index.ts"
+    },
+    "./layoutgraph": {
+      "mermaid-source": "./src/layoutgraph/index.ts",
+      "default": "./src/layoutgraph/index.ts"
+    },
+    "./geo": {
+      "mermaid-source": "./src/geo/index.ts",
+      "default": "./src/geo/index.ts"
+    },
+    "./label": {
+      "mermaid-source": "./src/label/position.ts",
+      "default": "./src/label/position.ts"
+    },
+    "./placementcost": {
+      "mermaid-source": "./src/placementcost/index.ts",
+      "default": "./src/placementcost/index.ts"
+    },
+    "./limits": {
+      "mermaid-source": "./src/limits/work.ts",
+      "default": "./src/limits/work.ts"
+    },
+    "./go-rand": {
+      "mermaid-source": "./src/go-rand/index.ts",
+      "default": "./src/go-rand/index.ts"
+    },
+    "./go-math": {
+      "mermaid-source": "./src/go-math/index.ts",
+      "default": "./src/go-math/index.ts"
+    },
+    "./packing": {
+      "mermaid-source": "./src/packing/index.ts",
+      "default": "./src/packing/index.ts"
+    },
+    "./routing": {
+      "mermaid-source": "./src/routing/index.ts",
+      "default": "./src/routing/index.ts"
+    },
+    "./go-sort": {
+      "mermaid-source": "./src/go-sort/index.ts",
+      "default": "./src/go-sort/index.ts"
+    },
+    "./xsort": {
+      "mermaid-source": "./src/xsort/index.ts",
+      "default": "./src/xsort/index.ts"
+    },
+    "./hierarchy": {
+      "mermaid-source": "./src/hierarchy/index.ts",
+      "default": "./src/hierarchy/index.ts"
+    },
+    "./quality": {
+      "mermaid-source": "./src/quality/index.ts",
+      "default": "./src/quality/index.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.src.json"
+  },
+  "peerDependencies": {
+    "@mermaid-js/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@mermaid-js/core": "workspace:^",
+    "mermaid": "workspace:*",
+    "typescript": "~6.0.3"
+  },
+  "mermaid": {
+    "plugin": "layout",
+    "names": [
+      "tala"
+    ],
+    "entry": "./dist/index.js",
+    "config": "./dist/plugin.js",
+    "supports": [
+      "pin"
+    ]
+  }
+}

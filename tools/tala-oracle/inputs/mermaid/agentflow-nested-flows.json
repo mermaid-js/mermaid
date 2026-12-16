@@ -1,0 +1,136 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "research",
+      "width": 80,
+      "height": 61,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "lead",
+      "width": 150,
+      "height": 47,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 3,
+      "d2id": "check",
+      "width": 167,
+      "height": 167,
+      "topLeft": null,
+      "shapeType": "Diamond"
+    },
+    {
+      "id": 4,
+      "d2id": "team",
+      "width": 36,
+      "height": 17,
+      "topLeft": null,
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 36,
+        "Height": 17
+      }
+    },
+    {
+      "id": 5,
+      "d2id": "review",
+      "width": 46,
+      "height": 17,
+      "topLeft": null,
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 46,
+        "Height": 17
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "L_lead_web_0",
+      "from": 2,
+      "to": 1,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "L_summarise_check_0",
+      "from": 1,
+      "to": 3,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3,
+      "d2id": "L_check_lead_0",
+      "from": 3,
+      "to": 2,
+      "points": [],
+      "minWidth": 42,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 32,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 4,
+      "d2id": "L_check_lead_2",
+      "from": 3,
+      "to": 2,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 0,
+  "containers": {
+    "0": [
+      4
+    ],
+    "4": [
+      1,
+      2,
+      5
+    ],
+    "5": [
+      3
+    ]
+  },
+  "directions": {
+    "0": "right"
+  },
+  "crossingCost": 0,
+  "turnCost": 0,
+  "nonCenterPortCost": 0
+}

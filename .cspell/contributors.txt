@@ -1,4 +1,5 @@
 # Contributors to mermaidjs, one per line
+Alois Klink
 Ashish Jain
 cpettitt
 Dong Cai
@@ -11,3 +12,4 @@ Peng Xiao
 Per Brolin
 Sidharth Vinod
 subhash-halder
+kepano

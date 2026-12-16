@@ -1,0 +1,14 @@
+---
+description: >-
+  Layout by the TALA port (#1483, D789): inheritance and the other relationship kinds, and a class with two self-loops and multiplicities, which TALA grows; the box is drawn at the grown size and every end meets it.
+config:
+  layout: tala
+---
+classDiagram
+  classA <|-- classB : inheritance
+  classC *-- classD : composition
+  classE o-- classF : aggregation
+  classK <.. classL : dependency
+  Node "1" --> "0..*" Node : children
+  Node "1" ..> "1" Node : parent
+  Node --> Tree : root of

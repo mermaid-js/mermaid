@@ -1,0 +1,13 @@
+---
+description: >-
+  a quoted column or card title holding a tag with double-quoted attributes
+  parses as in v12 (#837, D114), in a string and a markdown string, with two
+  attributes, an event handler, and in a ticket of the shape data; the tags are
+  drawn as written text (#1440)
+---
+kanban
+  todo["<span style="color:red">red</span> text"]
+    a["<span style="color:red">red</span> text"]
+    b["`<span style="color:red">red</span> **text**`"]
+    c["<span class="k" style="color:blue">two</span> attributes"]
+    d["<span onclick="alert(1)">click</span> handler"]@{ ticket: "<span class="k">T-1</span>", assigned: knsv }

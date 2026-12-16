@@ -1,0 +1,67 @@
+# How this package plugs into the shared workspace tools (tools/workspace/diagrams.ts). Not published.
+# configDefaults: tools/gen-config writes src/generated/config-defaults.ts for the config section.
+configDefaults: true
+
+# grammars: tools/gen-grammar's targets, one per grammar file (`grammar/<grammar>.ebnf`): the
+# type names the generated tables, `title` the syntax page, `kinds` the token kinds (D94).
+grammars:
+  - type: packet
+    title: Packet diagram syntax
+    kinds:
+      module: parser/tokens.ts
+      object: T
+      # A field's label: `"` is offered after `:` (T6), with the doc.
+      documented:
+        - String
+        - Colon
+
+# languageBundle: what this package's ./language bundle must not reach (R-LANG-8, bench).
+languageBundle:
+  renderer:
+    - render/
+    - layout/
+    - plugin.ts
+    - index.ts
+    - labels.ts
+    - ascii.ts
+    - ascii/
+
+# release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
+release:
+  summary: 'The packet diagram plugin (SVG, and text output from `/ascii`; `packet`, `packet-beta`).'
+  install: 'with `mermaid/slim`'
+
+# theme: what the theme specs need from this package (tools/gen-config/src/theme-packages.ts):
+# dynamicReads: names the sources build at run time, which the usedBy scan for literals
+# can't see; someThemes / authorOnly: table rows that may resolve to `currentColor` (#374).
+theme:
+  # `paints` in render/paint.ts reads, where the theme sets `packetSlotColors` (D909), the
+  # fields' fills `blockFillVar(n)`, `packetBlockFill${n}`, and strokes `blockStrokeVar(n)`,
+  # `packetBlockStroke${n}`.
+  dynamicReads:
+    [
+      'packetBlockFill0',
+      'packetBlockFill1',
+      'packetBlockFill2',
+      'packetBlockFill3',
+      'packetBlockFill4',
+      'packetBlockFill5',
+      'packetBlockFill6',
+      'packetBlockFill7',
+      'packetBlockFill8',
+      'packetBlockFill9',
+      'packetBlockFill10',
+      'packetBlockFill11',
+      'packetBlockStroke0',
+      'packetBlockStroke1',
+      'packetBlockStroke2',
+      'packetBlockStroke3',
+      'packetBlockStroke4',
+      'packetBlockStroke5',
+      'packetBlockStroke6',
+      'packetBlockStroke7',
+      'packetBlockStroke8',
+      'packetBlockStroke9',
+      'packetBlockStroke10',
+      'packetBlockStroke11',
+    ]

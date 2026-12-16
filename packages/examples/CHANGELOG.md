@@ -1,10 +1,18 @@
 # @mermaid-js/examples
 
-## 2.1.0
+## 13.0.0-beta.2
 
-### Minor Changes
+### Patch Changes
 
-- [#8779](https://github.com/mermaid-js/mermaid/pull/8779) [`eb56a54`](https://github.com/mermaid-js/mermaid/commit/eb56a54997c60079a6a6e9894d91ed2f5b566883) Thanks [@sidharthv96](https://github.com/sidharthv96)! - feat: add swimlane diagram examples, so editors such as the Live Editor list the diagram
+- [#9370](https://github.com/mermaid-js/mermaid/pull/9370) [`459884b`](https://github.com/mermaid-js/mermaid/commit/459884b23387c8c7cbda345a33b73025cac91c12) Thanks [@knsv-bot](https://github.com/knsv-bot)! - Improve the default Three-Tier Web Architecture block diagram example and update state diagram examples to use `stateDiagram`.
+
+## 13.0.0-beta.1
+
+### Patch Changes
+
+- [#9107](https://github.com/mermaid-js/mermaid/pull/9107) [`da9170b`](https://github.com/mermaid-js/mermaid/commit/da9170b7ee031f31b1fbc4ba91a3b6b83f6c0e71) Thanks [@sidharthv96](https://github.com/sidharthv96)! - feat: first release of `@mermaid-js/examples` for Mermaid v13.
+
+- [#9108](https://github.com/mermaid-js/mermaid/pull/9108) [`f33d08d`](https://github.com/mermaid-js/mermaid/commit/f33d08df035a0b36ea81423dbc3041efdb19d858) Thanks [@sidharthv96](https://github.com/sidharthv96)! - Add top-level `main` and `types` fields, `typesVersions` subpath mappings, and `./package.json` exports across published packages, export CDN bundle files in `mermaid`, align `@mermaid-js/language-server` Node engine to `>=20.19`, and ignore non-object inputs passed to `mermaid.initialize()`.
 
 ## 2.0.0
 

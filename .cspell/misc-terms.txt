@@ -2,6 +2,7 @@ BRANDES
 browserlist
 Buzan
 circo
+geomean
 GHSA
 handDrawn
 KOEPF
@@ -10,4 +11,5 @@ neato
 newbranch
 renovatebot
 validify
-WCAG
+unstubbed
+supercalifragilisticexpialidociousness

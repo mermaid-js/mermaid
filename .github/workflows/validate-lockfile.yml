@@ -34,15 +34,13 @@ jobs:
             issues+=('- Tarball references found (forbidden)')
           fi
 
-          # 2) No unwanted vitepress paths
-          if grep -qF 'packages/mermaid/src/vitepress' pnpm-lock.yaml; then
-            issues+=('- Disallowed path `packages/mermaid/src/vitepress` present. Run `rm -rf packages/mermaid/src/vitepress && pnpm install` to regenerate.')
-          fi
-
-          # 3) Lockfile only changes when package.json changes
-          git diff --name-only "$GITHUB_BASE_SHA" "$GITHUB_HEAD_SHA" > changed.txt
-          if grep -q '^pnpm-lock.yaml$' changed.txt && ! grep -q 'package.json' changed.txt; then
-            issues+=('- `pnpm-lock.yaml` changed without any `**/package.json` modification')
+          # 2) Lockfile only changes when a package.json or pnpm-workspace.yaml (overrides,
+          #    patched dependencies) changes
+          # From the merge base: a manifest change on the base branch alone does not count.
+          git diff --name-only "$GITHUB_BASE_SHA...$GITHUB_HEAD_SHA" > changed.txt
+          if grep -q '^pnpm-lock.yaml$' changed.txt && ! grep -q -e 'package.json' -e '^pnpm-workspace.yaml$' changed.txt; then
+            # shellcheck disable=SC2016 # backticks are Markdown, not command substitution
+            issues+=('- `pnpm-lock.yaml` changed without any `**/package.json` or `pnpm-workspace.yaml` modification')
           fi
 
           # If any issues, output them and fail
@@ -52,7 +50,7 @@ jobs:
               echo "errors<<EOF"
               printf '%s\n' "${issues[@]}"
               echo "EOF"
-            } >> $GITHUB_OUTPUT
+            } >> "$GITHUB_OUTPUT"
             exit 1
           fi
         env:

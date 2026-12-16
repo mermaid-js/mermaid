@@ -1,0 +1,32 @@
+1:1-1:30 "%%{init: {\"theme\": \"dark\"}}%%" macro
+2:1-2:13 "%% a comment" comment
+3:1-3:10 "json-beta" keyword
+4:1-4:10 "direction" keyword
+4:11-4:13 "TB" keyword
+5:1-5:2 "{" operator
+6:3-6:9 "\"name\"" string
+6:9-6:10 ":" operator
+6:11-6:18 "\"Apple\"" string
+6:18-6:19 "," operator
+7:3-7:13 "\"calories\"" string
+7:13-7:14 ":" operator
+7:15-7:22 "-52.5e1" number
+7:22-7:23 "," operator
+8:3-8:9 "\"ripe\"" string
+8:9-8:10 ":" operator
+8:11-8:15 "true" enumMember
+8:15-8:16 "," operator
+9:3-9:8 "\"raw\"" string
+9:8-9:9 ":" operator
+9:10-9:15 "false" enumMember
+9:15-9:16 "," operator
+10:3-10:11 "\"origin\"" string
+10:11-10:12 ":" operator
+10:13-10:17 "null" enumMember
+10:17-10:18 "," operator
+11:3-11:9 "\"tags\"" string
+11:9-11:10 ":" operator
+11:11-11:12 "[" operator
+11:12-11:17 "\"red\"" string
+11:17-11:18 "]" operator
+12:1-12:2 "}" operator

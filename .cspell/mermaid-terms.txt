@@ -1,6 +1,7 @@
 Adamiecki
 agentflow
 agentic
+allowmixing
 arrowend
 Bendpoints
 bmatrix
@@ -16,6 +17,8 @@ deaccelerators
 doublecircle
 elem
 elems
+enduml
+endzenuml
 eventmodeling
 gantt
 gitgraph
@@ -26,12 +29,14 @@ kanban
 marginx
 marginy
 Markdownish
+markerless
 mermaidchart
 mermaidjs
 mindmap
 mindmaps
 mrtree
 multigraph
+newpage
 nodesep
 NOTEGROUP
 Pinterest
@@ -44,8 +49,12 @@ refdoc
 sandboxed
 sentencepiece
 siebling
+skinparam
+startuml
+startzenuml
 statediagram
 Structurizr
+stylables
 substate
 treeview
 unfixable

@@ -20,12 +20,16 @@ concurrency:
 jobs:
   # Build job
   build-docs:
+    if: github.repository == 'mermaid-js/mermaid'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
 
-      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
         uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
@@ -33,25 +37,35 @@ jobs:
           cache: pnpm
           node-version-file: '.node-version'
 
-      - name: Install Packages
+      - name: Install root packages
         run: pnpm install --frozen-lockfile
+
+      - name: Build workspace packages
+        run: pnpm build
+
+      - name: Install docs packages
+        run: pnpm -C packages/docs install --frozen-lockfile
 
       - name: Setup Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
 
-      - name: Run Build
-        run: pnpm --filter mermaid run docs:build:vitepress
+      - name: Build docs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm -C packages/docs run build
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
-          path: packages/mermaid/src/vitepress/.vitepress/dist
+          path: packages/docs/.vitepress/dist
 
   # Deployment job
   deploy-docs:
     environment:
       name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: build-docs
     steps:
       - name: Deploy to GitHub Pages

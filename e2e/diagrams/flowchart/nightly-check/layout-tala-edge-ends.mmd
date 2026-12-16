@@ -1,0 +1,20 @@
+---
+description: >-
+  Layout by the TALA port (@mermaid-js/layout-tala, #1480, D785). The edges of
+  baseline/edges/self-loops-and-multi.mmd, where TALA grows A and B for their
+  ports and the flowchart draws them at the grown size, and a stadium, a
+  database and a hexagon, whose outlines differ from TALA's. Every arrowhead
+  and every self-loop meets the outline drawn.
+config:
+  layout: tala
+---
+flowchart LR
+  A --> A
+  A --> B
+  A -- again --> B
+  B -.-> A
+  B --> B
+  B --> C([Stadium])
+  C --> D[(Store)]
+  D --> E{{Hexagon}}
+  E --> C

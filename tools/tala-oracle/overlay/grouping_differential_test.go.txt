@@ -1,0 +1,827 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
+package grouping
+
+// A random differential of the discovery stages (#1467), for
+// packages/layout-tala/src/engine/discovery-differential.spec.ts. Built on the
+// generator and harness of the review of #1502.
+//
+// A fixed generator (a 64-bit LCG, mirrored draw for draw by the spec) makes
+// one graph description per case: containers nested up to three deep, step
+// rows (some reversed, doubled or closed into a ring), groups of siblings
+// round shared hubs (some members of another shape kind, size or direction),
+// loose leaves and edges, nears, nears given to the vessels before Cleanup,
+// captions on every side with spaces, tabs, line breaks, long and non-ASCII
+// text, icons, paint orders, pinned and invisible nodes, and changes made
+// between Cleanup and the second AddSequences. Each case runs
+//
+//	AddSequences, AddClusters, AddHubs, nears on the vessels,
+//	ResetClusters (every third case), Cleanup, SequenceDefiningEdges,
+//	the changes, AddSequences, ResetClusters, AddClusters, AddHubs,
+//	Cleanup, AddSequences
+//
+// and dumps the graph after each step (nodes with their nears and flags,
+// containers, edges, sequences and clusters with their vessels and members,
+// hubs; floats as bits). The FNV-1a hash of the whole trace is written to
+// $GROUPING_DIFFERENTIAL_OUT. Where Go's own topology preflight (which the port
+// runs at #1479) rejects the graph before a stage, the trace stops there and
+// the case records the stage. With $GROUPING_DIFFERENTIAL_DUMP set, it also
+// writes every trace.
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"fmt"
+	"math"
+	"math/rand"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/layoutgraph"
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/proximity"
+	"github.com/d2lang/d2/lib/geo"
+	"github.com/d2lang/d2/lib/label"
+)
+
+const differentialCases = 3000
+
+// ---- the generator ----
+
+type diffRand struct{ s uint64 }
+
+func (r *diffRand) n(k int) int {
+	r.s = r.s*6364136223846793005 + 1442695040888963407
+	return int((r.s >> 33) % uint64(k))
+}
+
+// chance is true with probability perMille / 1000.
+func (r *diffRand) chance(perMille int) bool { return r.n(1000) < perMille }
+
+func pick[T any](r *diffRand, list []T) T { return list[r.n(len(list))] }
+
+// sample takes k distinct entries, by a partial Fisher-Yates shuffle of a copy.
+func (r *diffRand) sample(list []int64, k int) []int64 {
+	c := slices.Clone(list)
+	for i := range k {
+		j := i + r.n(len(c)-i)
+		c[i], c[j] = c[j], c[i]
+	}
+	return c[:k]
+}
+
+var (
+	diffAllPos = []string{
+		"OUTSIDE_TOP_LEFT", "OUTSIDE_TOP_CENTER", "OUTSIDE_TOP_RIGHT",
+		"OUTSIDE_LEFT_TOP", "OUTSIDE_LEFT_MIDDLE", "OUTSIDE_LEFT_BOTTOM",
+		"OUTSIDE_RIGHT_TOP", "OUTSIDE_RIGHT_MIDDLE", "OUTSIDE_RIGHT_BOTTOM",
+		"OUTSIDE_BOTTOM_LEFT", "OUTSIDE_BOTTOM_CENTER", "OUTSIDE_BOTTOM_RIGHT",
+		"INSIDE_TOP_LEFT", "INSIDE_TOP_CENTER", "INSIDE_MIDDLE_CENTER", "INSIDE_MIDDLE_RIGHT",
+		"INSIDE_BOTTOM_CENTER",
+	}
+	diffSidePos = []string{
+		"OUTSIDE_LEFT_TOP", "OUTSIDE_LEFT_MIDDLE", "OUTSIDE_LEFT_BOTTOM",
+		"OUTSIDE_RIGHT_TOP", "OUTSIDE_RIGHT_MIDDLE", "OUTSIDE_RIGHT_BOTTOM",
+	}
+	diffTexts = []string{
+		"a", "Middle", "two  sp", " x", "x ", "tab\tx", "nl\nx", "été", "日本  語",
+		strings.Repeat("x", 1030) + "  y", "   ", "", "a  b  c", "wide          gap",
+	}
+	diffShapes = []string{
+		"", "Square", "Circle", "Oval", "Step", "Hexagon", "Diamond", "Table", "Cloud",
+		"RealSquare", "Package", "Class", "Text",
+	}
+	diffContainerShapes = []string{"", "", "Square", "Circle", "Cloud", "Package", "Step"}
+	diffDirs            = []string{"Right", "Bottom", "Left", "Top"}
+	diffContainerDirs   = []string{"Right", "Bottom", "Left", "Top", "Right", "Right"}
+	diffHeads           = []string{"", "none", "triangle", "diamond", "arrow"}
+	diffOps             = []string{
+		"height", "width", "connect", "fixed", "invisible", "shape", "paint", "label", "dir",
+		"reverse", "connect", "height",
+	}
+)
+
+type diffLabel struct {
+	Text  string
+	Pos   string
+	W, H  float64
+	Fixed bool
+}
+
+type diffPaint struct {
+	Order, Z int
+	Opaque   bool
+}
+
+type diffNode struct {
+	ID, Container int64
+	W, H          float64
+	Shape         string
+	At, FixedAt   []float64
+	DW, DH        bool
+	Label, Icon   *diffLabel
+	Paint         *diffPaint
+	Invisible     bool
+}
+
+type diffEdge struct {
+	ID, From, To                                                 int64
+	Src, Dst                                                     string
+	Label, Explicit, Curve, Invisible, Style, SrcLabel, DstLabel bool
+	FromCol, ToCol                                               *int
+}
+
+type diffMutation struct {
+	Op       string
+	Node, To int64
+	Value    float64
+	Shape    string
+	Paint    *diffPaint
+	Label    *diffLabel
+	Dir      string
+}
+
+type diffSpec struct {
+	Seed        int64
+	Directions  [][2]any // container id, direction
+	Nodes       []diffNode
+	Edges       []diffEdge
+	Nears       [][2]int64
+	VesselNears []int64
+	Mutations   []diffMutation
+}
+
+type diffGen struct {
+	r       *diffRand
+	spec    *diffSpec
+	nextID  int64
+	placed  bool
+	mixed   bool
+	leaves  []int64
+	weights []float64
+}
+
+func (g *diffGen) node(container int64, w, h float64, shape string) int64 {
+	r := g.r
+	n := diffNode{ID: g.nextID, W: w, H: h, Shape: shape, Container: container}
+	g.nextID++
+	if g.placed && !(g.mixed && r.chance(300)) {
+		x := pick(r, []int{0, 30, 60, 90, 120, 150, 200, 260}) + r.n(5)
+		y := pick(r, []int{0, 0, 40, 80}) + r.n(5)
+		n.At = []float64{float64(x), float64(y)}
+	}
+	n.DW = r.chance(120)
+	n.DH = r.chance(120)
+	if r.chance(300) {
+		var pos string
+		if r.chance(500) {
+			pos = pick(r, diffSidePos)
+		} else {
+			pos = pick(r, diffAllPos)
+		}
+		text := pick(r, diffTexts)
+		w := pick(r, []float64{0, 8, 10, 30, 48, 120, 400})
+		h := pick(r, []float64{0, 10, 15, 21})
+		n.Label = &diffLabel{Text: text, Pos: pos, W: w, H: h, Fixed: r.chance(500)}
+	}
+	if r.chance(150) {
+		pos := pick(r, diffAllPos)
+		n.Icon = &diffLabel{Pos: pos, Fixed: r.chance(500)}
+	}
+	if r.chance(400) {
+		order := int(n.ID)
+		if !r.chance(800) {
+			order = 1 + r.n(5)
+		}
+		z := pick(r, []int{0, 0, 1, -1})
+		n.Paint = &diffPaint{Order: order, Z: z, Opaque: r.chance(600)}
+	}
+	if r.chance(25) {
+		x := r.n(50)
+		n.FixedAt = []float64{float64(x), float64(r.n(50))}
+	}
+	n.Invisible = r.chance(25)
+	g.spec.Nodes = append(g.spec.Nodes, n)
+	return n.ID
+}
+
+func (g *diffGen) leaf(container int64, w, h float64, shape string) int64 {
+	id := g.node(container, w, h, shape)
+	g.leaves = append(g.leaves, id)
+	return id
+}
+
+func (g *diffGen) edge(a, b int64, plain bool) {
+	r := g.r
+	e := diffEdge{ID: int64(len(g.spec.Edges) + 1), From: a, To: b, Src: "", Dst: "triangle"}
+	if !plain {
+		if r.chance(250) {
+			e.Src = pick(r, diffHeads)
+			e.Dst = pick(r, diffHeads)
+		}
+		e.Label = r.chance(50)
+		e.Explicit = r.chance(50)
+		e.Curve = r.chance(40)
+		e.Invisible = r.chance(40)
+		e.Style = r.chance(40)
+		e.SrcLabel = r.chance(30)
+		e.DstLabel = r.chance(30)
+		if r.chance(30) {
+			column := r.n(3)
+			e.FromCol = &column
+		}
+		if r.chance(30) {
+			column := r.n(3)
+			e.ToCol = &column
+		}
+	}
+	g.spec.Edges = append(g.spec.Edges, e)
+}
+
+func (g *diffGen) chain(container int64) []int64 {
+	r := g.r
+	k := pick(r, []int{2, 2, 3, 3, 4, 5, 7})
+	h := pick(r, []float64{10, 20, 30, 40})
+	ids := make([]int64, 0, k)
+	for range k {
+		hh := h
+		if !r.chance(900) {
+			hh = pick(r, []float64{10, 20, 30, 40})
+		}
+		shape := "Step"
+		if !r.chance(950) {
+			shape = pick(r, diffShapes)
+		}
+		w := pick(r, []float64{10, 20, 35, 40, 70, 100})
+		ids = append(ids, g.leaf(container, w, hh, shape))
+	}
+	for i := 1; i < k; i++ {
+		a, b := ids[i-1], ids[i]
+		if r.chance(80) {
+			a, b = b, a
+		}
+		g.edge(a, b, r.chance(800))
+		if r.chance(70) {
+			g.edge(a, b, true)
+		}
+	}
+	if k >= 3 && r.chance(80) {
+		g.edge(ids[0], ids[k-1], true)
+	}
+	return ids
+}
+
+func (g *diffGen) group(container int64, hubs []int64) {
+	r := g.r
+	k := pick(r, []int{2, 2, 3, 3, 4, 5, 8})
+	shape := pick(r, diffShapes)
+	var w, h float64
+	if r.chance(400) {
+		w = pick(r, []float64{20, 40, 80})
+		h = w
+	} else {
+		w = pick(r, []float64{20, 40, 80, 100})
+		h = pick(r, []float64{20, 40, 60})
+	}
+	ids := make([]int64, 0, k)
+	for range k {
+		s, ww, hh := shape, w, h
+		if (shape == "" || shape == "Square") && r.chance(400) {
+			if shape == "Square" {
+				s = ""
+			} else {
+				s = "Square"
+			}
+		} else if r.chance(60) {
+			s = pick(r, diffShapes)
+		}
+		if r.chance(80) {
+			ww = w * pick(r, []float64{2, 4, 5, 0.2})
+		}
+		if r.chance(50) {
+			hh = h * pick(r, []float64{4, 5, 0.25, 0.2})
+		}
+		ids = append(ids, g.leaf(container, ww, hh, s))
+	}
+	var mine []int64
+	if len(hubs) > 0 {
+		mine = r.sample(hubs, min(len(hubs), pick(r, []int{1, 1, 2})))
+	}
+	outward := r.chance(500)
+	for _, hub := range mine {
+		for _, n := range ids {
+			if r.chance(50) {
+				continue
+			}
+			a, b := hub, n
+			if outward {
+				a, b = n, hub
+			}
+			if r.chance(60) {
+				a, b = b, a
+			}
+			g.edge(a, b, r.chance(850))
+			if r.chance(40) {
+				g.edge(a, b, true)
+			}
+		}
+	}
+}
+
+func (g *diffGen) containers() []int64 {
+	r := g.r
+	containers := []int64{0}
+	depth := map[int64]int{0: 0}
+	for range pick(r, []int{0, 0, 1, 1, 2, 3, 4}) {
+		var eligible []int64
+		for _, c := range containers {
+			if depth[c] < 3 {
+				eligible = append(eligible, c)
+			}
+		}
+		parent := pick(r, eligible)
+		w := pick(r, []float64{100, 200, 300})
+		h := pick(r, []float64{100, 200})
+		c := g.node(parent, w, h, pick(r, diffContainerShapes))
+		containers = append(containers, c)
+		depth[c] = depth[parent] + 1
+	}
+	for _, c := range containers {
+		if r.chance(300) {
+			g.spec.Directions = append(g.spec.Directions, [2]any{c, pick(r, diffContainerDirs)})
+		}
+	}
+	return containers
+}
+
+func (g *diffGen) mutations(containers, everything []int64) {
+	r := g.r
+	for range pick(r, []int{0, 0, 0, 1, 1, 2}) {
+		op := pick(r, diffOps)
+		var target int64
+		if len(everything) > 0 {
+			target = pick(r, everything)
+		}
+		m := diffMutation{Op: op, Node: target}
+		switch op {
+		case "height", "width":
+			m.Value = pick(r, []float64{10, 20, 30, 40, 70})
+		case "connect":
+			if len(everything) > 0 {
+				m.To = pick(r, everything)
+			}
+		case "shape":
+			m.Shape = pick(r, diffShapes)
+		case "paint":
+			m.Paint = &diffPaint{Order: 1 + r.n(19), Z: pick(r, []int{0, 1}), Opaque: true}
+		case "label":
+			text := pick(r, diffTexts)
+			pos := pick(r, diffSidePos)
+			m.Label = &diffLabel{Text: text, Pos: pos, W: pick(r, []float64{30, 120}), H: 15}
+		case "dir":
+			m.Node = pick(r, containers)
+			m.Dir = pick(r, diffDirs)
+		case "reverse":
+			m.Node = pick(r, containers)
+		}
+		g.spec.Mutations = append(g.spec.Mutations, m)
+	}
+}
+
+func diffGenerate(c int) *diffSpec {
+	r := &diffRand{s: uint64(c)*0x9E3779B97F4A7C15 + 1}
+	g := &diffGen{r: r, spec: &diffSpec{Seed: int64(c)}, nextID: 1}
+	g.placed = r.chance(500)
+	g.mixed = r.chance(20)
+	containers := g.containers()
+	var chains [][]int64
+	for range pick(r, []int{0, 1, 1, 2, 3}) {
+		chains = append(chains, g.chain(pick(r, containers)))
+	}
+	// two rows joined by parallel edges
+	if len(chains) >= 2 && r.chance(300) {
+		indexes := make([]int64, len(chains))
+		for i := range indexes {
+			indexes[i] = int64(i)
+		}
+		two := r.sample(indexes, 2)
+		x := pick(r, chains[two[0]])
+		y := pick(r, chains[two[1]])
+		g.edge(x, y, true)
+		g.edge(x, y, true)
+	}
+	for range pick(r, []int{0, 1, 2, 3}) {
+		container := pick(r, containers)
+		w := pick(r, []float64{20, 40, 80})
+		h := pick(r, []float64{20, 40, 60})
+		g.leaf(container, w, h, pick(r, diffShapes))
+	}
+	for range pick(r, []int{0, 1, 1, 2, 3}) {
+		pool := append(slices.Clone(g.leaves), containers[1:]...)
+		var hubs []int64
+		if len(pool) > 0 {
+			hubs = r.sample(pool, min(len(pool), 3))
+		}
+		g.group(pick(r, containers), hubs)
+	}
+	everything := append(slices.Clone(g.leaves), containers[1:]...)
+	for range pick(r, []int{0, 0, 1, 2, 4}) {
+		if len(everything) >= 2 {
+			a := pick(r, everything)
+			g.edge(a, pick(r, everything), false)
+		}
+	}
+	for range pick(r, []int{0, 0, 0, 1, 2, 3}) {
+		if len(everything) >= 2 {
+			two := r.sample(everything, 2)
+			g.spec.Nears = append(g.spec.Nears, [2]int64{two[0], two[1]})
+		}
+	}
+	if len(everything) > 0 {
+		for range pick(r, []int{0, 0, 1, 2, 3}) {
+			g.spec.VesselNears = append(g.spec.VesselNears, pick(r, everything))
+		}
+	}
+	g.mutations(containers, everything)
+	return g.spec
+}
+
+// ---- building and changing the graph ----
+
+func diffDir(s string) geo.Orientation {
+	switch s {
+	case "Right":
+		return geo.Right
+	case "Bottom":
+		return geo.Bottom
+	case "Left":
+		return geo.Left
+	case "Top":
+		return geo.Top
+	}
+	return geo.NONE
+}
+
+func diffMakeLabel(l *diffLabel) *layoutgraph.Label {
+	out := &layoutgraph.Label{Text: l.Text, Position: label.FromString(l.Pos), Width: l.W, Height: l.H}
+	if l.Fixed {
+		out.FixPosition()
+	}
+	return out
+}
+
+func diffBuild(spec *diffSpec) *layoutgraph.Graph {
+	g := layoutgraph.NewGraph()
+	byID := map[int64]*layoutgraph.Node{}
+	for _, n := range spec.Nodes {
+		node := layoutgraph.NewNode(layoutgraph.EntityID(n.ID), n.W, n.H)
+		node.SetShape(n.Shape)
+		if n.DW {
+			node.DesiredWidth = new(node.Width)
+		}
+		if n.DH {
+			node.DesiredHeight = new(node.Height)
+		}
+		if n.At != nil {
+			node.TopLeft = geo.NewPoint(n.At[0], n.At[1])
+		}
+		if n.Label != nil {
+			node.Label = diffMakeLabel(n.Label)
+		}
+		if n.Icon != nil {
+			node.Icon = &layoutgraph.Icon{Position: label.FromString(n.Icon.Pos)}
+			if n.Icon.Fixed {
+				node.Icon.FixPosition()
+			}
+		}
+		if n.Paint != nil {
+			node.StepPaint = &layoutgraph.StepPaint{Order: n.Paint.Order, ZIndex: n.Paint.Z, Opaque: n.Paint.Opaque}
+		}
+		if n.FixedAt != nil {
+			node.FixedTopLeft = geo.NewPoint(n.FixedAt[0], n.FixedAt[1])
+		}
+		node.IsInvisible = n.Invisible
+		g.AddNewNodeToContainer(byID[n.Container], node)
+		byID[n.ID] = node
+	}
+	for _, d := range spec.Directions {
+		g.Directions[byID[d[0].(int64)]] = diffDir(d[1].(string))
+	}
+	for _, e := range spec.Edges {
+		edge := g.Connect(byID[e.From], byID[e.To])
+		edge.ID = layoutgraph.EntityID(e.ID)
+		edge.SourceArrowhead = layoutgraph.Arrowhead(e.Src)
+		edge.TargetArrowhead = layoutgraph.Arrowhead(e.Dst)
+		if e.Label {
+			edge.Label = &layoutgraph.Label{Text: "l", Width: 10, Height: 10}
+		}
+		edge.KeepExplicit = e.Explicit
+		edge.IsCurve = e.Curve
+		edge.IsInvisible = e.Invisible
+		if e.Style {
+			edge.Style.Stroke = &layoutgraph.StyleScalar{Value: "red"}
+		}
+		if e.SrcLabel {
+			edge.SourceArrowheadLabel = &layoutgraph.Label{Text: "s", Width: 5, Height: 5}
+		}
+		if e.DstLabel {
+			edge.TargetArrowheadLabel = &layoutgraph.Label{Text: "t", Width: 5, Height: 5}
+		}
+		edge.FromTableColumnIndex = e.FromCol
+		edge.ToTableColumnIndex = e.ToCol
+	}
+	for _, pair := range spec.Nears {
+		byID[pair[0]].AddNear(byID[pair[1]])
+	}
+	return g
+}
+
+func diffActive(g *layoutgraph.Graph) map[int64]*layoutgraph.Node {
+	active := map[int64]*layoutgraph.Node{}
+	for _, n := range g.Nodes {
+		active[int64(n.ID)] = n
+	}
+	return active
+}
+
+// diffVesselNears gives the live vessels, clusters first, each in id order,
+// nears among the active nodes, so that Cleanup hands them to the members.
+func diffVesselNears(g *layoutgraph.Graph, spec *diffSpec) {
+	if len(spec.VesselNears) == 0 {
+		return
+	}
+	active := diffActive(g)
+	vessels := append(diffSorted(g.Clusters), diffSorted(g.Sequences)...)
+	for i, v := range vessels {
+		if v.Graph == nil {
+			continue
+		}
+		if target := active[spec.VesselNears[i%len(spec.VesselNears)]]; target != nil && target != v {
+			v.AddNear(target)
+		}
+	}
+}
+
+func diffMutate(g *layoutgraph.Graph, spec *diffSpec) {
+	active := diffActive(g)
+	for i, m := range spec.Mutations {
+		node := active[m.Node]
+		switch m.Op {
+		case "height":
+			if node != nil {
+				node.Height = m.Value
+			}
+		case "width":
+			if node != nil {
+				node.Width = m.Value
+			}
+		case "connect":
+			if to := active[m.To]; node != nil && to != nil {
+				edge := g.Connect(node, to)
+				edge.ID = layoutgraph.EntityID(1000 + i)
+				edge.TargetArrowhead = layoutgraph.TriangleArrowhead
+			}
+		case "fixed":
+			if node != nil {
+				node.FixedTopLeft = geo.NewPoint(1, 1)
+			}
+		case "invisible":
+			if node != nil {
+				node.IsInvisible = true
+			}
+		case "shape":
+			if node != nil {
+				node.SetShape(m.Shape)
+			}
+		case "paint":
+			if node != nil {
+				node.StepPaint = &layoutgraph.StepPaint{Order: m.Paint.Order, ZIndex: m.Paint.Z, Opaque: m.Paint.Opaque}
+			}
+		case "label":
+			if node != nil {
+				node.Label = diffMakeLabel(m.Label)
+			}
+		case "dir":
+			if m.Node == 0 || node != nil {
+				g.Directions[node] = diffDir(m.Dir)
+			}
+		case "reverse":
+			if m.Node == 0 || node != nil {
+				if children, has := g.Containers[node]; has {
+					reversed := slices.Clone(children)
+					slices.Reverse(reversed)
+					g.Containers[node] = reversed
+				}
+			}
+		}
+	}
+}
+
+// ---- the dump ----
+
+func diffFloat(f float64) string { return fmt.Sprintf("%016x", math.Float64bits(f)) }
+
+func diffID(n *layoutgraph.Node) layoutgraph.EntityID {
+	if n == nil {
+		return 0
+	}
+	return n.ID
+}
+
+func diffPoint(p *geo.Point) string {
+	if p == nil {
+		return "-"
+	}
+	return diffFloat(p.X) + "," + diffFloat(p.Y)
+}
+
+func diffIDs(nodes []*layoutgraph.Node) string {
+	parts := make([]string, len(nodes))
+	for i, n := range nodes {
+		parts[i] = fmt.Sprint(diffID(n))
+	}
+	return strings.Join(parts, " ")
+}
+
+func diffAbductions(abductions []*layoutgraph.EdgeAbduction) string {
+	parts := make([]string, len(abductions))
+	for i, a := range abductions {
+		parts[i] = fmt.Sprintf("%d:%d:%d:%d:%d", a.Edge.ID, diffID(a.OriginallyFrom), diffID(a.OriginallyTo), diffID(a.CurrentFrom), diffID(a.CurrentTo))
+	}
+	return strings.Join(parts, " ")
+}
+
+func diffSorted[T any](m map[*layoutgraph.Node]T) []*layoutgraph.Node {
+	keys := make([]*layoutgraph.Node, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.SortFunc(keys, func(a, b *layoutgraph.Node) int { return cmp.Compare(diffID(a), diffID(b)) })
+	return keys
+}
+
+func diffNodeLine(b *strings.Builder, tag string, n *layoutgraph.Node) {
+	var cluster, sequence layoutgraph.EntityID
+	if n.Cluster != nil {
+		cluster = n.Cluster.Vessel.ID
+	}
+	if n.Sequence != nil {
+		sequence = n.Sequence.Vessel.ID
+	}
+	fmt.Fprintf(b, "%s %d %s %s %s %d %d %d %d %t %t %t [%s]|", tag, n.ID, diffFloat(n.Width), diffFloat(n.Height), diffPoint(n.TopLeft), diffID(n.Container), cluster, sequence, len(n.Edges), n.IsClusterVessel(), n.Graph != nil, n.HerdAssignment != nil, diffIDs(diffSorted(n.Nears)))
+}
+
+func diffDump(g *layoutgraph.Graph) string {
+	var b strings.Builder
+	for _, n := range g.Nodes {
+		diffNodeLine(&b, "n", n)
+	}
+	for _, c := range diffSorted(g.Containers) {
+		fmt.Fprintf(&b, "c %d: %s|", diffID(c), diffIDs(g.Containers[c]))
+	}
+	for _, e := range g.Edges {
+		fmt.Fprintf(&b, "e %d %d %d|", e.ID, e.From.ID, e.To.ID)
+	}
+	for _, v := range diffSorted(g.Sequences) {
+		s := g.Sequences[v]
+		diffNodeLine(&b, "sv", v)
+		fmt.Fprintf(&b, "s %d %d: %s / %s|", v.ID, diffID(s.Container), diffIDs(s.Nodes), diffAbductions(s.EdgeAbductions))
+		for _, m := range s.Nodes {
+			diffNodeLine(&b, "sm", m)
+		}
+	}
+	for _, v := range diffSorted(g.Clusters) {
+		k := g.Clusters[v]
+		diffNodeLine(&b, "kv", v)
+		fmt.Fprintf(&b, "k %d %s %s %s %t %d: %s / %s|", v.ID, k.Arrangement, k.DesiredArrangement, diffFloat(k.Padding), k.FixedSize, diffID(k.Container), diffIDs(k.Nodes), diffAbductions(k.EdgeAbductions))
+		for _, m := range k.Nodes {
+			diffNodeLine(&b, "km", m)
+		}
+	}
+	for _, h := range diffSorted(g.Hubs) {
+		fmt.Fprintf(&b, "h %d: %s|", h.ID, diffIDs(g.Hubs[h]))
+	}
+	return b.String()
+}
+
+func diffHash(text string) string {
+	hash := uint64(14695981039346656037)
+	for i := 0; i < len(text); i++ {
+		hash ^= uint64(text[i])
+		hash *= 1099511628211
+	}
+	return fmt.Sprintf("%016x", hash)
+}
+
+// ---- the run ----
+
+// diffRun returns the trace and, when Go's preflight rejected the graph before
+// a stage, that stage's name.
+func diffRun(spec *diffSpec) (string, string) {
+	ctx := context.Background()
+	g := diffBuild(spec)
+	var b strings.Builder
+	random := rand.New(rand.NewSource(spec.Seed))
+	stop := ""
+	step := func(name string, validated bool, run func() error) bool {
+		if validated {
+			if err := layoutgraph.Validate(ctx, "Differential", g); err != nil {
+				stop = name
+				return false
+			}
+		}
+		failed := false
+		func() {
+			defer func() {
+				if recover() != nil {
+					failed = true
+				}
+			}()
+			failed = run() != nil
+		}()
+		if failed {
+			b.WriteString("E " + name + "\n")
+			return false
+		}
+		b.WriteString(name + " " + diffDump(g) + "\n")
+		return true
+	}
+	steps := []struct {
+		name      string
+		validated bool
+		run       func() error
+	}{
+		{"S", true, func() error { return AddSequences(ctx, g, random) }},
+		{"C", true, func() error { return AddClusters(ctx, g, spec.Seed, random) }},
+		{"H", true, func() error { return proximity.AddHubs(ctx, g) }},
+		{"N", false, func() error { diffVesselNears(g, spec); return nil }},
+		{"T", false, func() error {
+			if spec.Seed%3 == 0 {
+				ResetClusters(g)
+			}
+			return nil
+		}},
+		{"L", false, func() error { Cleanup(g); return nil }},
+		{"D", false, func() error {
+			if len(g.Sequences) > 0 {
+				edges, err := SequenceDefiningEdges(ctx, diffBuild(spec), g)
+				if err != nil {
+					return err
+				}
+				ids := make([]int, 0, len(edges))
+				for id := range edges {
+					ids = append(ids, int(id))
+				}
+				slices.Sort(ids)
+				fmt.Fprintf(&b, "D %v\n", ids)
+			}
+			return nil
+		}},
+		{"M", false, func() error { diffMutate(g, spec); return nil }},
+		{"R", true, func() error { return AddSequences(ctx, g, random) }},
+		{"T2", false, func() error { ResetClusters(g); return nil }},
+		{"C2", true, func() error { return AddClusters(ctx, g, spec.Seed+1, random) }},
+		{"H2", true, func() error { return proximity.AddHubs(ctx, g) }},
+		{"L2", false, func() error { Cleanup(g); return nil }},
+		{"R2", true, func() error { return AddSequences(ctx, g, random) }},
+	}
+	for _, s := range steps {
+		if !step(s.name, s.validated, s.run) {
+			return b.String(), stop
+		}
+	}
+	fmt.Fprintf(&b, "Z %d\n", random.Int63())
+	return b.String(), stop
+}
+
+func TestGroupingDifferential(t *testing.T) {
+	out := os.Getenv("GROUPING_DIFFERENTIAL_OUT")
+	if out == "" {
+		t.Skip("GROUPING_DIFFERENTIAL_OUT is not set")
+	}
+	hashes := make([]string, differentialCases)
+	stops := map[string]string{}
+	var dump strings.Builder
+	for c := range differentialCases {
+		text, stop := diffRun(diffGenerate(c))
+		hashes[c] = diffHash(text)
+		if stop != "" {
+			stops[fmt.Sprint(c)] = stop
+		}
+		fmt.Fprintf(&dump, "== %d %s\n%s\n", c, stop, text)
+	}
+	data, err := json.MarshalIndent(map[string]any{"cases": hashes, "preflightStops": stops}, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(out, append(data, '\n'), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if path := os.Getenv("GROUPING_DIFFERENTIAL_DUMP"); path != "" {
+		if err := os.WriteFile(path, []byte(dump.String()), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

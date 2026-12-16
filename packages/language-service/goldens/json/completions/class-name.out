@@ -1,0 +1,3 @@
+@ 5:9  class a |
+  hot class (fill:#f00) 5:9-5:9 "" -> "hot"
+  cold class (stroke:#00f) 5:9-5:9 "" -> "cold"

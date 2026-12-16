@@ -1,0 +1,2 @@
+2:7-2:11 "nope" warning JSON_PATH_UNKNOWN: No value has the path `nope`, so the statement leaves it out.
+3:7-3:12 "[\"x\"]" warning JSON_PATH_UNKNOWN: No value has the path `["x"]`, so the statement leaves it out.
