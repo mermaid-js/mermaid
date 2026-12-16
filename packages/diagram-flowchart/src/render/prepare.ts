@@ -179,27 +179,6 @@ const SPACE = 0x20;
 // Union of label-source's RE_READ (`\n) and markdown-warning's RE_MAY_WARN (*_<]).
 const RE_FAST = /[`\\\n*_<\]]/;
 
-type ThemeMetrics = readonly [number, Pads, FontKey];
-// Keyed on a resolved theme's own `value` closure (immutable per ThemeParts): avoids repeating
-// theme variable lookups per render and keeps `font` identity for the measurer's 1-slot cache.
-const THEME_METRICS = new WeakMap<object, ThemeMetrics>();
-
-function themeMetrics(theme: FlowRenderContext['theme'], pad: number): ThemeMetrics {
-  const k = Object.hasOwn(theme, 'value')
-    ? (theme as { readonly value: (name: string) => string }).value
-    : undefined;
-  let e = k && THEME_METRICS.get(k);
-  if (e?.[0] !== pad) {
-    e = [
-      pad,
-      themePads(theme, pad),
-      { family: theme.value('fontFamily'), size: theme.number('fontSize'), weight: 400 },
-    ];
-    if (k) THEME_METRICS.set(k, e);
-  }
-  return e;
-}
-
 /** Label option slot: 0 plain node, 1 widened node, 2 edge, 3 group. */
 type LabelSlot = 0 | 1 | 2 | 3;
 
@@ -245,10 +224,15 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
   const warn = (w: FlowWarning): void => ctx.warn(w);
   const units = ctx.units ?? pxProfile;
   const flow = ctx.config.flowchart ?? {};
+  const font: FontKey = {
+    family: theme.value('fontFamily'),
+    size: theme.number('fontSize'),
+    weight: 400,
+  };
   // flowchart.padding: the classic themes' padding variables are multiples of it (D152).
   const length = configLengths(flow, flowchartConfigDefaults, warn);
   const pad = length('padding') ?? flowchartConfigDefaults.padding!;
-  const [, pads, font] = themeMetrics(theme, pad);
+  const pads = themePads(theme, pad);
   // This is the only place the builder looks at which profile it has.
   const cells = units.id === 'cell';
   const classMap =

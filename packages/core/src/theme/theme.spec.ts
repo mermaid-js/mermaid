@@ -744,3 +744,47 @@ describe('createTheme: public surface, unknown override kind, and ink parity', (
     }
   });
 });
+
+describe('createTheme: each theme its own methods (review B1, R3.2)', () => {
+  const METHODS = [
+    'color',
+    'outline',
+    'gradient',
+    'length',
+    'number',
+    'padding',
+    'font',
+    'filter',
+    'value',
+    'authorColor',
+    'rgba',
+    'ink',
+    'rootStyle',
+    'rootStyleText',
+    'autoDeclarations',
+    'paletteRgba',
+    'palette',
+  ] as const;
+
+  it('gives every theme fresh function objects, also from kept parts', () => {
+    const a = createTheme(base);
+    const b = createTheme(base);
+    for (const name of METHODS) expect(a[name], name).not.toBe(b[name]);
+    (a.value as unknown as { tag?: number }).tag = 1;
+    expect((createTheme(base).value as unknown as { tag?: number }).tag).toBeUndefined();
+  });
+
+  it('draws an outline through the theme’s own color method', () => {
+    const t = createTheme(base);
+    t.color = () => 'PATCHED' as never;
+    expect(t.outline('nodeBorder')).toBe('PATCHED');
+  });
+
+  it('names an unknown variable a font() call recorded when the root style is asked for', () => {
+    for (const method of ['rootStyle', 'rootStyleText'] as const) {
+      const t = createTheme(base);
+      expect(() => t.font('nope')).toThrow(new TypeError('Unknown theme variable "nope"'));
+      expect(() => t[method]()).toThrow(new TypeError('Unknown theme variable "nope"'));
+    }
+  });
+});

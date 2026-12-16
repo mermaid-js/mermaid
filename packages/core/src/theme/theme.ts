@@ -510,7 +510,7 @@ type VarInfo = readonly [alias: string, kind: ThemeVarKind, ref: ThemeRef];
 type RootTexts = [NotedText | undefined, Map<string, RootTexts>];
 
 function declsOf(
-  byName: ReadonlyMap<string, VarInfo>,
+  defVar: (name: string) => VarInfo,
   get: Resolver[0],
   names: Iterable<string>,
   colours: boolean | undefined
@@ -521,7 +521,7 @@ function declsOf(
     if (seen.has(name)) return;
     seen.add(name);
     const res = get(name);
-    const d = byName.get(name)!;
+    const d = defVar(name);
     if (colours === undefined || (d[1] === 'color') === colours)
       out[`--_${d[0]}`] = `var(--mermaid-${name},${res[0]})` as ThemeRef;
     for (const dep of res[3]) visit(dep);
@@ -532,7 +532,7 @@ function declsOf(
 
 function rootStyleTextOf(
   rootTexts: RootTexts,
-  byName: ReadonlyMap<string, VarInfo>,
+  defVar: (name: string) => VarInfo,
   get: Resolver[0],
   u: ReadonlySet<string>,
   hasNight: boolean
@@ -544,7 +544,7 @@ function rootStyleTextOf(
     if (!next) at[1].set(name, (next = [undefined, new Map<string, RootTexts>()]));
     at = next;
   }
-  at[0] ??= { text: styleText(declsOf(byName, get, u, hasNight ? false : undefined)) };
+  at[0] ??= { text: styleText(declsOf(defVar, get, u, hasNight ? false : undefined)) };
   return noteRootText(at[0]);
 }
 
@@ -611,54 +611,6 @@ function makeParts(
     hasGradient ??= getMain('useGradient')[1] === 'true';
     return hasGradient ? gradientOf(getMain, vars, idPrefix) : null;
   };
-  const number = (name: string): number => {
-    let n = numbers.get(name);
-    if (n !== undefined) return n;
-    const kind = defVar(name)[1];
-    if (kind !== 'length' && kind !== 'padding' && kind !== 'opacity')
-      throw new TypeError(`${name} is not a length`);
-    numbers.set(name, (n = Number(getMain(name)[1])));
-    return n;
-  };
-  const padding = (name: string, pad: number): number => {
-    let entry = paddings.get(name);
-    if (!entry) {
-      reqVar(name, 'padding');
-      const lit = getMain(name)[1];
-      const m = RE_PADDING.exec(lit);
-      paddings.set(name, (entry = m ? [true, Number(m[1] ?? 1)] : [false, Number(lit)]));
-    }
-    return entry[0] ? entry[1] * pad : entry[1];
-  };
-  const ink = (fill: string): SafeColor | undefined => {
-    const c = parseColor(fill);
-    if (!c || c[3] < 0.5) return undefined;
-    const bg = mainOpaque(c) as Rgba;
-    const lbg = luminance(bg);
-    if (!nodeText) {
-      const rgba = getMain('nodeTextColor')[2];
-      nodeText = [rgba, rgba && rgba[3] >= 1 ? luminance(rgba) : undefined];
-    }
-    if (nodeText[0]) {
-      const lt = nodeText[1] ?? luminance(mainOpaque(nodeText[0], bg) as Rgba);
-      if (lumRatio(lt, lbg) >= AA) return undefined;
-    }
-    return ((lbg + 0.05) / 0.05 >= 1.05 / (lbg + 0.05) ? '#000000' : '#ffffff') as SafeColor;
-  };
-  const palette = (name: PaletteVariable | (string & {})): readonly SafeColor[] => {
-    let list = palettes.get(name);
-    if (!list) palettes.set(name, (list = mainPalette(name)));
-    return list;
-  };
-  const value = (name: string): string => getMain(name)[1];
-  const rgba = (name: string): Rgba | undefined => getMain(name)[2];
-  const paletteRgba = (name: PaletteVariable | (string & {})): readonly (Rgba | undefined)[] =>
-    mainPalette(name, true);
-  const authorColor = (name: string): string | undefined => {
-    const r = getMain(name);
-    if (typeof r[4] === 'string') return r[4];
-    return r[4] ? r[1] : undefined;
-  };
   const create = (s: ThemeSpec, opts: ThemeOptions): ResolvedTheme => {
     const vars = opts.cssVariables !== false;
     const u = new Set<string>();
@@ -675,14 +627,64 @@ function makeParts(
       const d = reqVar(name, 'color', 'colour');
       return vars ? (u.add(name), d[2]) : (getMain(name)[1] as SafeColor);
     };
-    return {
+    // Made per theme, as each theme's own functions; the caches they read are the parts'.
+    const number = (name: string): number => {
+      let n = numbers.get(name);
+      if (n !== undefined) return n;
+      const kind = defVar(name)[1];
+      if (kind !== 'length' && kind !== 'padding' && kind !== 'opacity')
+        throw new TypeError(`${name} is not a length`);
+      numbers.set(name, (n = Number(getMain(name)[1])));
+      return n;
+    };
+    const padding = (name: string, pad: number): number => {
+      let entry = paddings.get(name);
+      if (!entry) {
+        reqVar(name, 'padding');
+        const lit = getMain(name)[1];
+        const m = RE_PADDING.exec(lit);
+        paddings.set(name, (entry = m ? [true, Number(m[1] ?? 1)] : [false, Number(lit)]));
+      }
+      return entry[0] ? entry[1] * pad : entry[1];
+    };
+    const ink = (fill: string): SafeColor | undefined => {
+      const c = parseColor(fill);
+      if (!c || c[3] < 0.5) return undefined;
+      const bg = mainOpaque(c) as Rgba;
+      const lbg = luminance(bg);
+      if (!nodeText) {
+        const rgba = getMain('nodeTextColor')[2];
+        nodeText = [rgba, rgba && rgba[3] >= 1 ? luminance(rgba) : undefined];
+      }
+      if (nodeText[0]) {
+        const lt = nodeText[1] ?? luminance(mainOpaque(nodeText[0], bg) as Rgba);
+        if (lumRatio(lt, lbg) >= AA) return undefined;
+      }
+      return ((lbg + 0.05) / 0.05 >= 1.05 / (lbg + 0.05) ? '#000000' : '#ffffff') as SafeColor;
+    };
+    const palette = (name: PaletteVariable | (string & {})): readonly SafeColor[] => {
+      let list = palettes.get(name);
+      if (!list) palettes.set(name, (list = mainPalette(name)));
+      return list;
+    };
+    const value = (name: string): string => getMain(name)[1];
+    const rgba = (name: string): Rgba | undefined => getMain(name)[2];
+    const paletteRgba = (name: PaletteVariable | (string & {})): readonly (Rgba | undefined)[] =>
+      mainPalette(name, true);
+    const authorColor = (name: string): string | undefined => {
+      const r = getMain(name);
+      if (typeof r[4] === 'string') return r[4];
+      return r[4] ? r[1] : undefined;
+    };
+    const theme: ResolvedTheme = {
       name: s.name,
       dark: darkMode,
       cssVariables: vars,
       color,
+      // Through the theme, so a replaced `color` draws outlines too.
       outline: (name) => {
         const gr = gradient();
-        return gr ? (`url(#${gr.id})` as GradientRef) : color(name);
+        return gr ? (`url(#${gr.id})` as GradientRef) : theme.color(name);
       },
       gradient,
       length: (name) => ref(name, 'length') ?? Number(getMain(name)[1]),
@@ -695,16 +697,17 @@ function makeParts(
       authorColor,
       rgba,
       ink,
-      rootStyle: () => (vars ? declsOf(byName, getMain, u, night ? false : undefined) : {}),
+      rootStyle: () => (vars ? declsOf(defVar, getMain, u, night ? false : undefined) : {}),
       rootStyleText: () =>
-        vars ? rootStyleTextOf(rootTexts, byName, getMain, u, Boolean(night)) : ('' as StyleText),
+        vars ? rootStyleTextOf(rootTexts, defVar, getMain, u, Boolean(night)) : ('' as StyleText),
       autoDeclarations: () =>
         vars && night
-          ? { light: declsOf(byName, getMain, u, true), dark: declsOf(byName, night, u, true) }
+          ? { light: declsOf(defVar, getMain, u, true), dark: declsOf(defVar, night, u, true) }
           : undefined,
       paletteRgba,
       palette,
     };
+    return theme;
   };
   const replayWarnings = (w: ThemeOptions['warn']): boolean => {
     if (w) for (const msg of warnings) w(msg);
