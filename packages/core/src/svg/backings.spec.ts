@@ -405,3 +405,41 @@ describe('SvgTree view', () => {
     expect(() => t.appendText(g!, 'x')).toThrow(TypeError);
   });
 });
+
+describe('streamWriter rootSize capture (review C5)', () => {
+  it('captures integer non-negative root <svg> viewBox sizes and ignores non-matching cases', () => {
+    const ok = streamWriter();
+    ok.open('svg', { viewBox: [-8, -4, 120, 60] });
+    ok.close();
+    expect(ok.rootSize).toEqual([120, 60]);
+
+    const nonEnum = streamWriter();
+    const attrs: Attrs = {};
+    Object.defineProperty(attrs, 'viewBox', { value: [0, 0, 50, 25], enumerable: false });
+    nonEnum.open('svg', attrs);
+    nonEnum.close();
+    expect(nonEnum.rootSize).toBeUndefined();
+
+    const neg = streamWriter();
+    neg.open('svg', { viewBox: [0, 0, -1, 10] });
+    neg.close();
+    expect(neg.rootSize).toBeUndefined();
+
+    const huge = streamWriter();
+    huge.open('svg', { viewBox: [0, 0, 1e25, 10] });
+    huge.close();
+    expect(huge.rootSize).toBeUndefined();
+
+    const frac = streamWriter();
+    frac.open('svg', { viewBox: [0, 0, 10.5, 20] });
+    frac.close();
+    expect(frac.rootSize).toBeUndefined();
+
+    const nested = streamWriter();
+    nested.open('g');
+    nested.open('svg', { viewBox: [0, 0, 50, 25] });
+    nested.close();
+    nested.close();
+    expect(nested.rootSize).toBeUndefined();
+  });
+});

@@ -75,6 +75,8 @@ export interface NodeView {
   shape: string;
   /** Resolved shape definition for {@link shape}. */
   shapeDef: Shape;
+  /** Shape name {@link shapeDef} was resolved for (detects `postLayout` mutations). */
+  shapeFor: string;
   label: MeasuredLabel;
   w: number;
   h: number;
@@ -270,6 +272,7 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
       ? EMPTY_CLASSES
       : new Map(model.classes.map((c) => [c.id, c.styles]));
   const styleOf = styleCache(classMap, ctx.warn);
+  const wrap = fromPx(units, length('wrappingWidth') ?? 0, 'x') || units.builder.wrapWidth;
   const minWidth = length('minNodeWidth') ?? 0;
   const opt = (role: 'node' | 'edge' | 'group', mw?: number): LabelOptions => ({
     inline,
@@ -307,7 +310,7 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
     ctx,
     font,
     pads,
-    wrap: fromPx(units, length('wrappingWidth') ?? 0, 'x') || units.builder.wrapWidth,
+    wrap,
     minWidth,
     titleRoom: titleMarginTop(ctx, cells, warn),
     cells,
@@ -322,11 +325,10 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
   const rootDir = dirOf(model.direction) ?? 'TB';
   const nest = nesting(model, rootDir);
   const { views, groups, nodes, flags: nodeFlags } = nodeViews(model, nest, m);
-  const curve = m.curve(model.defaultInterpolate, configCurve(model, m.ctx.config));
-  const { edges, hasLabel } = edgeViews(model, nest.collapsedInto, views, m, curve);
+  const { edges, hasLabel, defaultCurve } = edgeViews(model, nest.collapsedInto, views, m);
   const flags = nodeFlags | (hasLabel ? FLAG_EDGE_LABEL : 0);
   const graph = withConfigPins(
-    layoutGraph(rootDir, nest, { groups, nodes, edges, curve }, m, length, warn),
+    layoutGraph(rootDir, nest, { model, groups, nodes, edges, defaultCurve }, m, length, warn),
     ctx.config,
     warn
   );
@@ -352,6 +354,7 @@ function baseView(
     group,
     shape,
     shapeDef: shapeDef(shape),
+    shapeFor: shape,
     label: m.empty,
     w: 0,
     h: 0,
@@ -623,26 +626,26 @@ function edgeViews(
   model: FlowModel,
   collapsedInto: ReadonlyMap<string, string>,
   views: ReadonlyMap<string, NodeView>,
-  m: Measure,
-  defaultCurve: CurveKind
-): { edges: EdgeView[]; hasLabel: boolean } {
+  m: Measure
+): { edges: EdgeView[]; hasLabel: boolean; defaultCurve: CurveKind | undefined } {
   const edges: EdgeView[] = [];
   const hasCollapsed = collapsedInto.size > 0;
   const ids = new Set<string>();
   const edgeWrap = (m.ctx.units ?? pxProfile).builder.edgeWrap;
   const defaultDecls = model.defaultStyle;
   let defaultStyle: CheckedStyle | undefined;
+  let defaultCurve: CurveKind | undefined;
   let hasLabel = false;
   const make = (e: FlowModelEdge, sourceView: NodeView, targetView: NodeView): EdgeView => {
     const ar = arrows(e.type, e.stroke);
-    if (defaultStyle === undefined && defaultDecls?.length)
-      defaultStyle = m.style([], defaultDecls);
-    let decls = e.style;
-    if (defaultDecls?.length) decls = decls?.length ? [...defaultDecls, ...decls] : defaultDecls;
-    const style =
-      e.classes.length === 0 && !e.style?.length
-        ? (defaultStyle ?? m.plain)
-        : m.style(e.classes, decls);
+    let style: CheckedStyle;
+    if (e.classes.length === 0 && !e.style?.length) {
+      style = defaultDecls?.length ? (defaultStyle ??= m.style([], defaultDecls)) : m.plain;
+    } else {
+      let decls = e.style;
+      if (defaultDecls?.length) decls = decls?.length ? [...defaultDecls, ...decls] : defaultDecls;
+      style = m.style(e.classes, decls);
+    }
     const label = measureStyledLabel(e.text, e.labelType === 'markdown', style, edgeWrap, m, 2);
     if (label.width > 0) hasLabel = true;
     return {
@@ -656,7 +659,10 @@ function edgeViews(
       style,
       start: ar[0],
       end: ar[1],
-      curve: e.interpolate === undefined ? defaultCurve : m.curve(e.interpolate),
+      curve:
+        e.interpolate === undefined
+          ? (defaultCurve ??= m.curve(model.defaultInterpolate, configCurve(model, m.ctx.config)))
+          : m.curve(e.interpolate),
     };
   };
   for (const e of model.edges) {
@@ -673,7 +679,7 @@ function edgeViews(
       continue;
     edges.push(make(e, sourceView, targetView));
   }
-  return { edges, hasLabel };
+  return { edges, hasLabel, defaultCurve };
 }
 
 /** The graph the layout engine gets, every length from the unit profile. */
@@ -681,11 +687,15 @@ function layoutGraph(
   rootDir: Dir,
   nest: Nesting,
   {
+    model,
     groups,
     nodes,
     edges,
-    curve,
-  }: Pick<Prepared, 'groups' | 'nodes' | 'edges'> & { curve: CurveKind },
+    defaultCurve,
+  }: Pick<Prepared, 'groups' | 'nodes' | 'edges'> & {
+    model: FlowModel;
+    defaultCurve: CurveKind | undefined;
+  },
   m: Measure,
   length: ConfigLength,
   warn: (w: FlowWarning) => void
@@ -701,6 +711,7 @@ function layoutGraph(
     length,
     fromPx(units, head, rootSideways ? 'x' : 'y')
   );
+  const curve = defaultCurve ?? m.curve(model.defaultInterpolate, configCurve(model, config));
   const titleAt =
     !m.cells &&
     (groups.length > 0 ||
@@ -710,7 +721,6 @@ function layoutGraph(
       : undefined;
   const hasSubgraphs = nest.subgraphs.size > 0;
   const onGrid = units.grid !== undefined;
-  const padPx = onGrid ? undefined : length('diagramPadding');
   const spanOf = (n: NodeView): number | undefined => {
     if (m.cells || n.shape === 'img' || n.shape === 'icon') return undefined;
     if (!n.shapeDef.span) return 0;
@@ -719,35 +729,37 @@ function layoutGraph(
       n.shapeDef.span(n.w, n.h, hasSubgraphs ? sideways(nest.flowDir(n.id)) : rootSideways)
     );
   };
+  const layoutGroups: LayoutGroup[] =
+    groups.length === 0
+      ? []
+      : groups.map((g): LayoutGroup => {
+          const sg = nest.subgraphs.get(g.id);
+          const titled = g.label.height > 0;
+          const group: LayoutGroup = { id: g.id, padding: groupPadding(b, titled) };
+          if (titled) {
+            if (titleAt)
+              Object.assign(
+                group,
+                titleAt({ value: sg?.metadata?.titlePosition, id: g.id, ast: g.ast })
+              );
+            group.title = { width: g.label.width, height: g.label.height };
+            if (m.titleRoom > 0) group.titleRoom = fromPx(units, m.titleRoom, 'y');
+          }
+          if (g.parent !== undefined) group.parent = g.parent;
+          copyPlacement(group, sg?.metadata);
+          const d = dirOf(sg?.dir);
+          if (d) group.direction = d;
+          const algorithm = sg?.metadata?.algorithm;
+          if (typeof algorithm === 'string') group.algorithm = algorithm;
+          return group;
+        });
+  const padPx = onGrid ? undefined : length('diagramPadding');
   const graph: LayoutGraph = {
     direction: rootDir,
     nodes: nodes.map((n) =>
       layoutNode(n, spanOf(n), m.cells ? undefined : n.vertex?.pin, n.vertex?.metadata)
     ),
-    groups:
-      groups.length === 0
-        ? []
-        : groups.map((g): LayoutGroup => {
-            const sg = nest.subgraphs.get(g.id);
-            const titled = g.label.height > 0;
-            const group: LayoutGroup = { id: g.id, padding: groupPadding(b, titled) };
-            if (titled) {
-              if (titleAt)
-                Object.assign(
-                  group,
-                  titleAt({ value: sg?.metadata?.titlePosition, id: g.id, ast: g.ast })
-                );
-              group.title = { width: g.label.width, height: g.label.height };
-              if (m.titleRoom > 0) group.titleRoom = fromPx(units, m.titleRoom, 'y');
-            }
-            if (g.parent !== undefined) group.parent = g.parent;
-            copyPlacement(group, sg?.metadata);
-            const d = dirOf(sg?.dir);
-            if (d) group.direction = d;
-            const algorithm = sg?.metadata?.algorithm;
-            if (typeof algorithm === 'string') group.algorithm = algorithm;
-            return group;
-          }),
+    groups: layoutGroups,
     edges: edges.map((e) => {
       const edge = labelledEdge(b, e.id, e.source, e.target, e.label, e.edge.length ?? 1);
       const source = e.start !== 'none';

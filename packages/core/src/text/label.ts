@@ -159,9 +159,8 @@ const boxesOf = (
   markup: LabelMarkup,
   { inline: spans, role, minWidth }: LabelOptions
 ): LabelBoxes | undefined =>
-  (spans?.boxer
-    ? spans.label?.(raw, font, measurer, { maxWidth, markup, role, minWidth })
-    : undefined) ?? spans?.extract(raw, font, measurer);
+  spans?.label?.(raw, font, measurer, { maxWidth, markup, role, minWidth }) ??
+  spans?.extract(raw, font, measurer);
 
 const { Bold, Italic, Mono, Sub, Sup, Underline, Strike } = Style;
 
@@ -190,18 +189,20 @@ function measuredBox(
   indents: number[],
   widths: number[],
   metrics: VerticalMetrics,
-  hasBoxes?: boolean
-): Writable<MeasuredLabel> {
+  extra?: { hasBoxes?: boolean; left?: boolean; onNestedLink?: () => void }
+): MeasuredLabel {
   let width = 0;
   for (const w of widths) if (w > width) width = w;
-  const baselines = hasBoxes
+  const baselines = extra?.hasBoxes
     ? grownBaselines(lines, metrics.ascent, metrics.lineHeight)
     : undefined;
   const res = plainBox(lines, indents, widths, width, metrics);
+  if (extra?.left) res.left = true;
   if (baselines) {
     res.height = baselines.height;
     res.baselines = baselines.at;
   }
+  if (extra?.onNestedLink) res.onNestedLink = extra.onNestedLink;
   return res;
 }
 
@@ -300,11 +301,11 @@ export function layoutLabel(
     if (l.bullet !== undefined) left = true;
     addLine(l);
   }
-  const res = measuredBox(lines, indents, widths, metrics, Boolean(spans ?? img?.boxes));
-  if (left) res.left = true;
-  const warn = nestedLinkWarn(link, Boolean(spans));
-  if (warn) res.onNestedLink = warn;
-  return res;
+  return measuredBox(lines, indents, widths, metrics, {
+    hasBoxes: Boolean(spans ?? img?.boxes),
+    left,
+    onNestedLink: nestedLinkWarn(link, Boolean(spans)),
+  });
 }
 
 // What else `RE_SLOW` finds in a line that `inline` reads as more than text.
@@ -314,10 +315,16 @@ const MARKED_RE: Record<LabelMarkup, RegExp> = {
   markdown: /[<&*_`\\![]/,
 };
 
+function markedReOf(markup: LabelMarkup | undefined): RegExp {
+  if (markup === 'markdown') return MARKED_RE.markdown;
+  if (markup === 'emphasis') return MARKED_RE.emphasis;
+  return MARKED_RE.plain;
+}
+
 /** Cleans a non-markdown label's source lines for `wrapPlain`, or returns undefined if marked. */
 function cleanPlain(text: string, markup: LabelMarkup | undefined): string[] | undefined {
   if (markup === 'markdown' || RE_NON_ASCII_SPACE.test(text)) return undefined;
-  const marked = MARKED_RE[markup ?? 'plain'];
+  const marked = markedReOf(markup);
   const collapse = text.includes('\t') || text.includes('  ');
   const lines = sourceLines(text);
   for (let i = 0; i < lines.length; i++) {
@@ -368,6 +375,13 @@ function wrapPlainLines(
   return plainBox(outLines, indents, widths, width, metrics);
 }
 
+const plainFits = (text: string, width: number, maxWidth: number, plainFast: boolean): boolean =>
+  width <= maxWidth &&
+  (maxWidth === Infinity ||
+    (text.length < 1e5 && width * (1 + 1e-9) < maxWidth) ||
+    !plainFast ||
+    !RE_SLOW.test(text));
+
 function plainLabel(
   src: string,
   font: FontKey,
@@ -379,7 +393,8 @@ function plainLabel(
   const text = src.trim();
   if (text === '') return plainBox([], [], [], 0, metrics);
   const markup = options.markup;
-  if (((!markup || markup === 'plain') && SLICE in measurer ? RE_SLOW_PLAIN : RE_SLOW).test(text)) {
+  const plainFast = (!markup || markup === 'plain') && SLICE in measurer;
+  if ((plainFast ? RE_SLOW_PLAIN : RE_SLOW).test(text)) {
     const lines = cleanPlain(text, markup);
     return lines ? wrapPlainLines(lines, font, maxWidth, measurer, metrics, options) : undefined;
   }
@@ -387,7 +402,7 @@ function plainLabel(
   if (md && (RE_BULLET.test(text) || text.includes(']('))) return undefined;
   const base = options.style ?? 0;
   const width = measurer.width(text, font, base);
-  if (width <= maxWidth)
+  if (plainFits(text, width, maxWidth, plainFast))
     return plainBox([[run(text, base, width, font.size)]], [0], [width], width, metrics);
   // A markdown label's lines come from the untrimmed source; keep that to the general path.
   if ((md && src !== text) || RE_OTHER_SPACE.test(text)) return undefined;
@@ -518,7 +533,7 @@ function inline(
   const { markup, boxes, img, link } = env;
   const markdown = markup === 'markdown';
   const emphasis = markdown || markup === 'emphasis';
-  if (!boxes && !MARKED_RE[markup].test(source))
+  if (!boxes && !markedReOf(markup).test(source))
     return source === '' ? [] : [mkPiece(source, styleWithTags(base, tags), mdLink ?? link?.link)];
   const out: Piece[] = [];
   let marks: LineMarks | undefined;

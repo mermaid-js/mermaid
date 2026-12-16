@@ -231,3 +231,22 @@ describe('withoutEndBreaks', () => {
     expect(withoutEndBreaks(text)).toBe(out);
   });
 });
+
+describe('labelSource truthy flags (review B6)', () => {
+  it('treats truthy non-boolean markdown and markdownAlwaysOn values as markdown', () => {
+    expect(labelSource('plain', { markdown: 1 as unknown as boolean })).toEqual({
+      text: 'plain',
+      markup: 'markdown',
+    });
+    expect(
+      labelSource('plain', undefined, { markdownAlwaysOn: 'yes' as unknown as boolean })
+    ).toEqual({
+      text: 'plain',
+      markup: 'markdown',
+    });
+    expect(labelSource('a\\nb', { markdown: 1 as unknown as boolean })).toEqual({
+      text: 'a<br>b',
+      markup: 'markdown',
+    });
+  });
+});

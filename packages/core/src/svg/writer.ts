@@ -677,13 +677,23 @@ function streamStringAttr(
   return known?.k?.includes(raw) ? raw : escAttr(raw);
 }
 
+function captureRootSize(s: Stream, raw: unknown): void {
+  if (!Array.isArray(raw) || raw.length !== 4) return;
+  const vb = raw as readonly number[];
+  if (vb[2]! >= 0 && vb[3]! >= 0 && vb.every((n) => (n | 0) === n))
+    s.rootSize = [vb[2]! + 0, vb[3]! + 0];
+}
+
 function streamAttrChunk(s: Stream, tag: string, name: string, raw: unknown): string {
   const known = PLAIN[name];
   if (known === undefined) checkName(tag, name);
   let val: string;
   if (typeof raw === 'string') val = streamStringAttr(s, known, raw);
   else if (typeof raw === 'number') val = num(raw);
-  else val = formatChecked(name, raw);
+  else {
+    val = formatChecked(name, raw);
+    if (name === 'viewBox' && tag === 'svg' && s.o === '') captureRootSize(s, raw);
+  }
   return (known !== undefined ? known.p : ` ${name}="`) + val + '"';
 }
 
@@ -714,11 +724,6 @@ function streamFlush(s: Stream): void {
 function streamBegin(s: Stream, tag: AllowedTag, attrs: Attrs | undefined, close: string): void {
   checkTag(tag);
   const a = attrs ? streamAttrs(s, tag, attrs) : '';
-  if (tag === 'svg' && s.o === '' && Array.isArray(attrs?.viewBox)) {
-    const vb = attrs.viewBox as readonly number[];
-    if (vb.length === 4 && vb[2]! >= 0 && vb[3]! >= 0 && vb.every((n) => (n | 0) === n))
-      s.rootSize = [vb[2]! + 0, vb[3]! + 0];
-  }
   const lead = s.p ? '><' : '<';
   s.p = close === '';
   s.o += lead + tag + a + close;

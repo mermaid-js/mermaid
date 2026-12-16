@@ -54,6 +54,7 @@ import {
   FLAG_PLAIN,
   FLAG_SOLID,
   framed,
+  shapeDef,
   shapeDefInset,
   shapeOutline,
   shapeSize,
@@ -360,6 +361,26 @@ function inkOf(scene: Scene, fill: string): Ink {
   return ink;
 }
 
+/** Refreshes cached `shapeDef` and shape flags if a `postLayout` hook mutated `view.shape`. */
+function syncShapes(flow: Prepared): void {
+  let flags = 0;
+  for (const n of flow.nodes) {
+    if (n.shape !== n.shapeFor) {
+      n.shapeDef = shapeDef((n.shapeFor = n.shape));
+      flags = 1;
+    }
+  }
+  if (!flags) return;
+  flags = flow.flags & ~(FLAG_PLAIN | FLAG_SOLID | FLAG_COLLAPSED);
+  for (const n of flow.nodes) {
+    const d = n.shapeDef;
+    if (n.shape === 'collapsedGroup') flags |= FLAG_COLLAPSED;
+    if (d.plain) flags |= FLAG_PLAIN;
+    if (d.solid) flags |= FLAG_SOLID;
+  }
+  flow.flags = flags;
+}
+
 /** Writes the whole `<svg>` document for a laid-out flowchart. */
 export function renderFlowchart(
   model: FlowModel,
@@ -368,6 +389,7 @@ export function renderFlowchart(
   w: SvgWriter
 ): void {
   const flow = layout.flow ?? prepare(model, ctx);
+  if (layout.flow) syncShapes(flow);
   // Built once, at layout; a layout from elsewhere (a `postLayout` model) gets its own.
   const lanes = layout.lanes ?? lanesFor(ctx, model, flow, layout);
   const scene: Scene = {

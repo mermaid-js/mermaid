@@ -74,7 +74,7 @@ export function labelSource(
   config?: LabelConfig
 ): LabelSource {
   const last = label.charCodeAt(label.length - 1);
-  const md = options?.markdown === true || config?.markdownAlwaysOn === true;
+  const md = Boolean(options?.markdown) || Boolean(config?.markdownAlwaysOn);
   if (!(last <= SPACE || last === GT || RE_READ.test(label)))
     return { text: label, markup: md ? 'markdown' : 'plain' };
   // A markdown string has backticks, so a label with nothing to read is none.

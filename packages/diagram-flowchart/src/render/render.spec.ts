@@ -12,7 +12,8 @@ import { createTheme, loadTheme } from '@mermaid-js/core/theme';
 import { flowchartConfigDefaults } from '../generated/config-defaults.ts';
 import { parseFlowchart } from '../parser/index.ts';
 import { flowchart } from '../plugin.ts';
-import type { FlowRenderContext } from './context.ts';
+import type { FlowRenderContext, FlowWarning } from './context.ts';
+import type { FlowLayout } from './render.ts';
 
 const { theme: diagramTheme }: Pick<DiagramPlugin, 'theme'> = flowchart;
 
@@ -259,5 +260,132 @@ describe('the theme’s own paint of solid symbols and embed frames (D909)', () 
     expect(red).toEqual({ fill: '#ffffff', stroke: '#ff0000' });
     const own = await renderIn('default', embed('fill:#abcdef'));
     expect(outline(own.svg, 'B').fill).toBe('#abcdef');
+  });
+});
+
+describe('flowchart warnings and postLayout shape mutation (review A6, C6)', () => {
+  async function layoutWarnings(
+    src: string,
+    overrides: Record<string, unknown> = {}
+  ): Promise<FlowWarning[]> {
+    const pre = preprocess(src);
+    const config = resolveConfig(CORE_DEFAULTS, overrides, undefined, [], {
+      flowchart: flowchartConfigDefaults,
+    } as never);
+    const theme = createTheme(await loadTheme('default'), {
+      diagram: diagramTheme,
+      cssVariables: false,
+    });
+    const warnings: FlowWarning[] = [];
+    const ctx: FlowRenderContext = {
+      config,
+      measurer: tableMeasurer,
+      theme,
+      layout: layered,
+      warn: (w) => warnings.push(w),
+    };
+    const model = parseFlowchart(src, { preprocessed: pre }).model;
+    flowchart.layout(model, ctx);
+    return warnings;
+  }
+
+  it('A6: warns once for a dropped linkStyle default property when edge 0 also has linkStyle', async () => {
+    const src = [
+      'flowchart TD',
+      '  A-->B',
+      '  linkStyle default foo:bar',
+      '  linkStyle 0 stroke:red',
+    ].join('\n');
+    const warnings = await layoutWarnings(src);
+    expect(warnings.filter((w) => w.code === 'STYLE_PROPERTY_DROPPED')).toHaveLength(1);
+  });
+
+  it('A6: warns about unknown default curve in original order relative to edge and spacing warnings', async () => {
+    const noEdges = await layoutWarnings('flowchart TD\n  A', {
+      curve: 'bogusCurve',
+      flowchart: { nodeSpacing: -5 },
+    });
+    expect(noEdges.map((w) => w.code)).toEqual(['FLOWCHART_CONFIG_IGNORED', 'CURVE_UNKNOWN']);
+
+    const edgeStyleAndCurve = await layoutWarnings(
+      [
+        'flowchart TD',
+        '  A-->B',
+        '  linkStyle default interpolate bogusCurve',
+        '  linkStyle 0 foo:bar',
+      ].join('\n')
+    );
+    expect(edgeStyleAndCurve.map((w) => w.code)).toEqual([
+      'STYLE_PROPERTY_DROPPED',
+      'CURVE_UNKNOWN',
+    ]);
+
+    const ownAndDefaultCurve = await layoutWarnings(
+      [
+        'flowchart TD',
+        '  A-->B',
+        '  A-->C',
+        '  linkStyle default interpolate bogusDef',
+        '  linkStyle 0 interpolate bogusOwn',
+      ].join('\n')
+    );
+    expect(ownAndDefaultCurve.map((w) => w.message)).toEqual([
+      expect.stringContaining('bogusOwn'),
+      expect.stringContaining('bogusDef'),
+    ]);
+  });
+
+  it('A6: warns about invalid diagramPadding after subgraph titlePosition warnings, and wrappingWidth before minNodeWidth', async () => {
+    const src = [
+      'flowchart TD',
+      '  subgraph sg1 [Title]',
+      '    A',
+      '  end',
+      '  sg1@{ titlePosition: bogusPos }',
+    ].join('\n');
+    const warnings = await layoutWarnings(src, { flowchart: { diagramPadding: -5 } });
+    expect(warnings.map((w) => w.code)).toEqual([
+      'FLOWCHART_TITLE_POSITION',
+      'FLOWCHART_CONFIG_IGNORED',
+    ]);
+
+    const lengthOrder = await layoutWarnings('flowchart TD\n  A', {
+      flowchart: { wrappingWidth: -5, minNodeWidth: -5 },
+    });
+    expect(lengthOrder.map((w) => w.path)).toEqual([
+      'flowchart.wrappingWidth',
+      'flowchart.minNodeWidth',
+    ]);
+  });
+
+  it('C6: honours a postLayout mutation of view.shape when rendering', async () => {
+    const src = 'flowchart LR\n  A[Hello] --> B[World]';
+    const pre = preprocess(src);
+    const config = resolveConfig(CORE_DEFAULTS, {}, undefined, [], {
+      flowchart: flowchartConfigDefaults,
+    } as never);
+    const theme = createTheme(await loadTheme('default'), {
+      diagram: diagramTheme,
+      cssVariables: false,
+    });
+    const ctx: FlowRenderContext = {
+      config,
+      measurer: tableMeasurer,
+      theme,
+      layout: layered,
+      warn: () => undefined,
+    };
+    const model = parseFlowchart(src, { preprocessed: pre }).model;
+    const layout: FlowLayout = flowchart.layout(model, ctx);
+    // Simulate a postLayout hook mutating view.shape on layout.flow.nodes.
+    layout.flow!.nodes.find((n) => n.id === 'A')!.shape = 'diam';
+    layout.flow!.nodes.find((n) => n.id === 'B')!.shape = 'f-circ';
+    const w = streamWriter();
+    flowchart.render(model, layout, ctx, w);
+    const svg = w.finish();
+    // Node A was mutated from rect to diam (default theme draws a rounded-tip diamond <path>, not <rect>).
+    expect(svg).toMatch(/data-id="A"[^>]*><path /);
+    // Node B was mutated from rect to f-circ (a solid symbol in default theme uses #1f2240 stroke).
+    expect(svg).toMatch(/data-id="B"[^>]*><circle[^>]*stroke="#1f2240"/);
   });
 });
