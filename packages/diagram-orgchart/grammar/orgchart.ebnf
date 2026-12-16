@@ -2,8 +2,8 @@
 
 @lexer
 
-(** `orgchart-beta` starts an organization chart. *)
-HEADER       /orgchart-beta(?=[\t ]*(?:%%|\r\n|\r|\n|$))/ :keyword ;
+(** `orgchart` or `orgchart-beta` starts an organization chart. *)
+HEADER       /orgchart(?:-beta)?(?=[\t ]*(?:%%|\r\n|\r|\n|$))/ :keyword ;
 (** `accDescr: ...` or `accDescr { ... }` sets the accessible description. *)
 ACC_DESCR    /accDescr[\t ]*:[^\n\r]*/ :keyword ;
 ACC_DESCR    /accDescr[\t ]*\{[\s\S]*?\}/ :keyword ;

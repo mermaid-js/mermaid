@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { MarkdownOptions } from 'vitepress';
 import { defineConfig } from 'vitepress';
 import packageJson from '../../mermaid/package.json' with { type: 'json' };
+import { betaSyntaxPages } from './betaDiagrams.js';
 import { writeLlmsFiles } from './llmsTxt.js';
 import { getHeaderLogo, getHeaderLogoLink, withConditionalHomeNav } from './headerDomainRules.js';
 import { applyHomePageHeroCopy } from './homepageHeroCopy.js';
@@ -238,7 +239,7 @@ function sidebarSyntax() {
             syntaxItem('Gantt', 'gantt'),
             syntaxItem('GitGraph (Git) Diagram', 'gitgraph'),
             syntaxItem('Ishikawa', 'ishikawa'),
-            { text: 'JSON & YAML <span class="VPBadge tip">New</span>', link: '/syntax/json' },
+            syntaxItem('JSON & YAML', 'json'),
             syntaxItem('Kanban', 'kanban'),
             syntaxItem('Mindmaps', 'mindmap'),
             syntaxItem('Packet', 'packet'),
@@ -312,7 +313,7 @@ function sidebarAgentflow() {
 
 function syntaxItem(text: string, page: string) {
   return {
-    text,
+    text: betaSyntaxPages.has(page) ? `${text} <span class="VPBadge warning">Beta</span>` : text,
     link: `/syntax/${page}`,
   };
 }

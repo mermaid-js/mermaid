@@ -12,6 +12,7 @@
 // cspell:words LALR
 import { Kind, inKindSet, isLineEnd, isSpace, nodeId } from '@mermaid-js/core/parser-kit';
 import type { ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
+import { eofNote } from '@mermaid-js/shared/parser/support';
 import { LIMIT_CODES, checkLimit } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
 import type {
@@ -344,16 +345,9 @@ class ClassParser extends ParserBase {
         const r = this.range(open);
         this.st.diagnostics.error(
           'UNCLOSED_BODY',
-          `Unclosed class body: the \`{\` of class \`${name.id}\` at line ${this.lineOf(r.start)} has no closing \`}\`. Add \`}\` to close it.`,
+          `Unclosed class body: the \`{\` of class \`${name.id}\` has no closing \`}\`. Add \`}\` to close it.`,
           r,
-          {
-            related: [
-              {
-                message: 'The text ends here.',
-                range: { start: this.src.length, end: this.src.length },
-              },
-            ],
-          }
+          eofNote(this.src)
         );
         this.addMembers(name, node, lines);
         node.bodyRange = { start: r.start, end: this.src.length };
@@ -383,7 +377,7 @@ class ClassParser extends ParserBase {
     const at = trimmed(this.src, this.range(j));
     this.st.diagnostics.error(
       'UNCLOSED_BODY',
-      `Unclosed class body: the \`{\` of class \`${name.id}\` at line ${this.lineOf(r.start)} has no closing \`}\`. Add \`}\` before line ${this.lineOf(at.start)}.`,
+      `Unclosed class body: the \`{\` of class \`${name.id}\` has no closing \`}\`. Add \`}\` before the next statement.`,
       r,
       { related: [{ message: 'The body runs on to here.', range: at }] }
     );
@@ -782,16 +776,9 @@ class ClassParser extends ParserBase {
     if (frame) {
       this.st.diagnostics.error(
         'UNCLOSED_NAMESPACE',
-        `Unclosed namespace: the \`{\` of namespace \`${frame.id}\` at line ${this.lineOf(frame.opener.start)} has no closing \`}\`. Add \`}\` to close it.`,
+        `Unclosed namespace: the \`{\` of namespace \`${frame.id}\` has no closing \`}\`. Add \`}\` to close it.`,
         frame.opener,
-        {
-          related: [
-            {
-              message: 'The text ends here.',
-              range: { start: this.src.length, end: this.src.length },
-            },
-          ],
-        }
+        eofNote(this.src)
       );
     }
     while (this.frames.length > 0) this.closeFrame(this.src.length);

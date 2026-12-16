@@ -82,6 +82,7 @@ theme:
       'doubleCirclePadding',
       'circlePadding',
       'circleMinDiameter',
+      'diamondRadius',
     ]
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).

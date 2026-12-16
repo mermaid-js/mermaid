@@ -16,7 +16,7 @@ function commentStart(src: string, start: number, end: number): number {
 }
 
 function lineKind(text: string): number {
-  if (text === 'orgchart-beta') return T.Header;
+  if (text === 'orgchart' || text === 'orgchart-beta') return T.Header;
   if (/^title[\t ]+/.test(text)) return T.Title;
   if (/^accTitle[\t ]*:/.test(text)) return T.AccTitle;
   if (/^accDescr[\t ]*:/.test(text)) return T.AccDescr;

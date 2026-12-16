@@ -3,7 +3,7 @@
  * non-flowchart parsers, kept out of `@mermaid-js/shared/parser/support` so flowchart's
  * closure stays lean.
  */
-import { Kind, LineIndex } from '@mermaid-js/core/parser-kit';
+import { Kind } from '@mermaid-js/core/parser-kit';
 import type {
   AstId,
   AstNode,
@@ -86,23 +86,16 @@ export function finishDocument<M, C extends AstNode>(
 }
 
 /**
- * Shared token-kind indexing, offset accessors and lazy line-number lookup over a
- * {@link TokenView}.
+ * Shared token-kind indexing over a {@link TokenView}.
  */
 export abstract class TokenParser<T extends TokenView = TokenView> {
   protected i = 0;
   protected abstract readonly tokens: T;
-  private lines: LineIndex | undefined;
 
   protected constructor(protected readonly src: string) {}
 
   protected kind(j = this.i): number {
     return this.tokens.kind[j] ?? Kind.EOF;
-  }
-
-  /** The 1-based line of source offset `at`. */
-  protected lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
   }
 }
 

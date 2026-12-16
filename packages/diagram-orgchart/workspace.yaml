@@ -19,5 +19,5 @@ languageBundle:
     - testing.ts
 
 release:
-  summary: 'The organization chart diagram plugin (SVG and text; `orgchart-beta`).'
+  summary: 'The organization chart diagram plugin (SVG and text; `orgchart`).'
   install: 'with `mermaid/slim`'

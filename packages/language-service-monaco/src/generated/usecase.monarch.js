@@ -99,6 +99,424 @@ export default {
       [
         "usecase-beta(?!\\w)",
         {
+          "token": "keyword",
+          "next": "@body"
+        }
+      ],
+      [
+        "usecase(?![\\w-])",
+        {
+          "token": "keyword",
+          "next": "@body"
+        }
+      ],
+      [
+        "actor(?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "systemBoundary(?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "end(?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "direction(?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "TD(?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "TB(?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "BT(?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "LR(?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "RL(?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "note(?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "for(?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "json(?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "classDef(?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "class(?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "style(?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "[Ii][Nn][Cc][Ll][Uu][Dd][Ee](?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "[Ee][Xx][Tt][Ee][Nn][Dd](?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "true(?!\\w)",
+        {
+          "token": "constant"
+        }
+      ],
+      [
+        "false(?!\\w)",
+        {
+          "token": "constant"
+        }
+      ],
+      [
+        "(?:actor|systemBoundary|end|direction|TD|TB|BT|LR|RL|note|for|json|classDef|class|style|[Ii][Nn][Cc][Ll][Uu][Dd][Ee]|[Ee][Xx][Tt][Ee][Nn][Dd]|true|false)\\w+",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "--\\|>",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "\\.\\.>",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "<<",
+        {
+          "token": "delimiter",
+          "next": "@stereotype"
+        }
+      ],
+      [
+        ":::",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "--+>",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "<--(?!-)",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "<--+",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "--o",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "o--",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "--x",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "x--",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "--(?!-)",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "--+",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "@\\{",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "@",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\{",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\}",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\[",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\]",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\(",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\)",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        ",",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        ":",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "#[0-9A-Fa-f]+",
+        {
+          "token": "constant"
+        }
+      ],
+      [
+        "\"[^\\n\"]*\"|'[^\\n']*'",
+        {
+          "token": "string"
+        }
+      ],
+      [
+        "[A-Z_a-z]\\w*(?:-\\w+)+",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "\\d+\\.\\d+[A-Za-z]*",
+        {
+          "token": "number"
+        }
+      ],
+      [
+        "(?:[Aa][Ll][Ll][Oo][Ww][Mm][Ii][Xx][Ii][Nn][Gg]|[Nn][Ee][Ww][Pp][Aa][Gg][Ee]|[Pp][Aa][Cc][Kk][Aa][Gg][Ee]|[Rr][Ee][Cc][Tt][Aa][Nn][Gg][Ll][Ee]|[Ss][Kk][Ii][Nn][Pp][Aa][Rr][Aa][Mm])(?!\\w)",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "\\w+",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "\\.\\d+[A-Za-z]*",
+        {
+          "token": "number"
+        }
+      ],
+      [
+        "\\\\,",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "-",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\.",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "%",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "[!#$&*+\\/=?^_|~]",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "[;<>\\\\`]",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "[^\\t\\n\\r -~]+",
+        {
+          "token": ""
+        }
+      ]
+    ],
+    "body": [
+      [
+        "^[^\\S\\n]*%%(?!\\{)[^\\n]+",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\S\\n]*%%\\{",
+        {
+          "token": "annotation",
+          "next": "@spanTrivia1"
+        }
+      ],
+      [
+        "(?<=^|\\n)[\\t ]*(?=%%)",
+        {
+          "token": "",
+          "next": "@comment"
+        }
+      ],
+      [
+        "(?<=^|\\n)[\\t ]*(?=accTitle[\\t ]*:|accDescr[\\t ]*(?::|\\{[^}]*\\}))",
+        {
+          "token": "",
+          "next": "@acc"
+        }
+      ],
+      [
+        "[\\t ]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "\"`",
+        {
+          "token": "string",
+          "next": "@spanRule3"
+        }
+      ],
+      [
+        "\"`[\\s\\S]*",
+        {
+          "token": "string"
+        }
+      ],
+      [
+        "\\n",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "json[\\t ]+\\w+[\\t ]*@[\\t ]*(?=\\{)",
+        {
+          "token": "keyword",
+          "next": "@jsonBody"
+        }
+      ],
+      [
+        "usecase-beta(?!\\w)",
+        {
           "token": "keyword"
         }
       ],

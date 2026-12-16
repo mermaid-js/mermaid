@@ -51,7 +51,7 @@ export function lexPeg(src: string, from: number, view: SourceView): TokenStream
 class PegLexer extends RailroadLexer {
   protected scan(p: number, c = this.text.charCodeAt(p)): number {
     if (isIdStart(c)) {
-      const e = this.header('railroad-peg-beta', p);
+      const e = this.header('railroad-peg', p);
       if (e >= 0) return e;
     }
     if (c === LT && this.text.charCodeAt(p + 1) === DASH) return this.match(T.Arrow, p + 2);

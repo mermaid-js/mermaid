@@ -8,8 +8,10 @@ import mermaid from '@mermaid-js/mermaid-base';
 import { orgchart } from '@mermaid-js/diagram-orgchart';
 
 await mermaid.registerPlugins([orgchart]);
-const { svg } = await mermaid.render('org', 'orgchart-beta\n  CEO\n    Engineering');
+const { svg } = await mermaid.render('org', 'orgchart\n  CEO\n    Engineering');
 ```
+
+The `orgchart-beta` keyword is also accepted.
 
 For text output, also import `ascii` from `@mermaid-js/diagram-orgchart/ascii` and register
 `{ ...orgchart, ascii }`.

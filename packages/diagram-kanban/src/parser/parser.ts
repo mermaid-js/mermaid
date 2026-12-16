@@ -422,21 +422,26 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     for (let j = this.nextSignificant(from); t.kind[j] === T.NodeDescr; j = this.nextSignificant(j))
       last = j;
     const range = { start: this.range(from).start, end: this.range(last).end };
-    const lines = this.lineOf(range.end) - this.lineOf(range.start);
-    const next = t.kind[this.nextSignificant(last)];
+    const multiline = this.lineOf(range.end) > this.lineOf(range.start);
+    const nextIdx = this.nextSignificant(last);
+    const closedLater = multiline && t.kind[nextIdx] === T.NodeDEnd;
     let reach = 'the end of its line';
-    if (lines > 0)
-      reach =
-        next === T.NodeDEnd
-          ? `the closer on line ${this.lineOf(range.end)}, taking in the items before it`
-          : 'the end of the board, taking in every item after it';
+    if (multiline)
+      reach = closedLater
+        ? 'a later closer, taking in the items before it'
+        : 'the end of the board, taking in every item after it';
     const head = FIRST_LINE.exec(this.src.slice(range.start, range.end))?.[0] ?? '';
     const shown = head.length > 24 ? `${head.slice(0, 24)}…` : head;
     this.st.diagnostics.error(
       'UNEXPECTED',
       `Expected ${closer}, got \`${shown}\`: a \`}\` in an item's text takes the rest of its line into the text, as in mermaid@12, so the shape is not closed and its text runs on to ${reach}. Write the text in quotes, as \`["a}b"]\`, or close the shape before the \`}\`.`,
       range,
-      { expected: [closer] }
+      {
+        expected: [closer],
+        ...(closedLater && {
+          related: [{ message: 'the closer that ends the text', range: this.range(nextIdx) }],
+        }),
+      }
     );
     throw STOP;
   }
@@ -681,7 +686,7 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     if (!title && !image.endsWith('}') && /^accDescr[\t ]*\{/.test(image)) {
       this.st.diagnostics.error(
         'UNCLOSED_DESCRIPTION',
-        `Unclosed description: the \`accDescr {\` at line ${this.lineOf(range.start)} has no closing \`}\`. Add \`}\` after the description.`,
+        'Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.',
         { start: range.start, end: range.start + 'accDescr'.length }
       );
       throw STOP;

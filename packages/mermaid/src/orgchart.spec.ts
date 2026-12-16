@@ -7,6 +7,24 @@ import { createMermaid } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 
 describe('orgchart diagrams', () => {
+  it.each(['orgchart', 'orgchart-beta'])('detects and renders the %s keyword', async (header) => {
+    const mermaid = createMermaid();
+    const source = `${header}%% chart\n  CEO\n    Engineer`;
+    expect(mermaid.detectType(source)).toBe('orgchart');
+    const result = await mermaid.render('org-keyword', source);
+    expect(result.svg).toContain('>Engineer</text>');
+    const slim = createSlim();
+    await slim.registerPlugins([orgchart]);
+    expect((await slim.render('slim-keyword', source)).svg).toContain('>Engineer</text>');
+  });
+
+  it.each(['orgcharts', 'orgchart-betax', 'orgchart-alpha'])(
+    'does not detect %s as an org chart',
+    (header) => {
+      expect(() => createMermaid().detectType(`${header}\n  CEO`)).toThrow();
+    }
+  );
+
   it('renders a hierarchy with staff, labels, a title and accessible text', async () => {
     const mermaid = createMermaid();
     const result = await mermaid.render(

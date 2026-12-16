@@ -120,7 +120,7 @@ const SAMPLES: PlaygroundSample[] = [
     label: 'Architecture',
     fileName: 'cloud-edge.mmd',
     supportsAscii: true,
-    code: `architecture-beta
+    code: `architecture
   group edge(cloud)[Cloud Edge]
   service gw(internet)[Gateway] in edge
   service api(server)[Worker] in edge
@@ -130,7 +130,7 @@ const SAMPLES: PlaygroundSample[] = [
   gw:R --> L:api
   api:B --> T:db
   api:T --> B:cache`,
-    typoCode: `architecture-beta
+    typoCode: `architecture
   group edge(cloud)[Cloud Edge]
   service gw(internet)[Gateway] in missing_group
   gw:R --> L:api`,

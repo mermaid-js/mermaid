@@ -16,7 +16,7 @@
   ],
   "repository": {
     "rule-0": {
-      "match": "orgchart-beta(?=[\\t ]*(?:%%|\\r\\n|\\r|\\n|$))",
+      "match": "orgchart(?:-beta)?(?=[\\t ]*(?:%%|\\r\\n|\\r|\\n|$))",
       "name": "keyword.control.mermaid-orgchart"
     },
     "rule-1": {

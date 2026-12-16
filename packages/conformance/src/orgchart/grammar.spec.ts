@@ -9,9 +9,11 @@ const grammar = loadGrammar(join(REPO_ROOT, 'packages/diagram-orgchart/grammar/o
 const reference = buildParser(grammar.grammar);
 
 describe('orgchart grammar', () => {
-  const lineEndings = ['\n', '\r\n', '\r'].flatMap((newline) =>
-    ['', ' %% header comment'].map((comment) =>
-      [`orgchart-beta${comment}`, '  CEO', '    staff Advisor', '    Engineer', ''].join(newline)
+  const lineEndings = ['orgchart', 'orgchart-beta'].flatMap((header) =>
+    ['\n', '\r\n', '\r'].flatMap((newline) =>
+      ['', ' %% header comment'].map((comment) =>
+        [`${header}${comment}`, '  CEO', '    staff Advisor', '    Engineer', ''].join(newline)
+      )
     )
   );
 

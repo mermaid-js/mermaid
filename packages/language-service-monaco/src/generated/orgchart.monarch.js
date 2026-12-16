@@ -23,7 +23,7 @@ export default {
     ],
     "root": [
       [
-        "orgchart-beta(?=[\\t ]*(?:%%|\\r\\n|\\r|\\n|$))",
+        "orgchart(?:-beta)?(?=[\\t ]*(?:%%|\\r\\n|\\r|\\n|$))",
         {
           "token": "keyword"
         }

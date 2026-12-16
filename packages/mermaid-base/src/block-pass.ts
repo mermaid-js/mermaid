@@ -19,7 +19,13 @@ import {
 import type { MountContext } from '@mermaid-js/core';
 import type { ResolvedConfig, ResolvedSite } from '@mermaid-js/core/config';
 import { blockBody, type BlockBody } from '@mermaid-js/core/parser-kit/embed-body';
-import type { Diagnostic, EmbeddedBlock, ParseOutput, Range } from '@mermaid-js/core/parser-kit';
+import type {
+  Diagnostic,
+  EmbeddedBlock,
+  ParseOutput,
+  Range,
+  RelatedInfo,
+} from '@mermaid-js/core/parser-kit';
 import { noDiagramType as noTypeDiagnostic } from '@mermaid-js/core/parser-kit/embed-type';
 import { LIMIT_CODES } from '@mermaid-js/core/limits';
 import { preprocess } from '@mermaid-js/core/preprocess';
@@ -33,6 +39,7 @@ import type { BlockHost } from './embeds.ts';
 import type { loadText } from './prepare.ts';
 import type { AnyPlugin } from './registry.ts';
 import type { Session } from './session.ts';
+import type { FontBudget } from './web-fonts.ts';
 
 /** The blocks a parse lists, none when the type hosts none. */
 const embedsOf = (parse: ParseOutput<unknown>): readonly EmbeddedBlock[] => parse.embeds ?? [];
@@ -64,6 +71,23 @@ function bodyOf(b: EmbeddedBlock): BlockBody {
 /** Where offset `o` of a body's parsed text is in the whole text. */
 export type Pos = (o: number) => number;
 
+/** Shifts `r` from a block's parsed body into the whole text through `pos`. */
+const shiftRange = (r: Range, pos: Pos): Range => ({ start: pos(r.start), end: pos(r.end) });
+
+/** Shifts `related` entries from a block's parsed body into the whole text through `pos`. */
+const shiftRelated = (related: readonly RelatedInfo[], pos: Pos): RelatedInfo[] =>
+  related.map((r) => ({ ...r, range: shiftRange(r.range, pos) }));
+
+/** Shifts a warning's source ranges into the whole text; warnings without a position pass unchanged. */
+function shiftWarning(w: Warning, pos: Pos): Warning {
+  if (w.range === undefined && w.related === undefined) return w;
+  return {
+    ...w,
+    ...(w.range !== undefined ? { range: shiftRange(w.range, pos) } : {}),
+    ...(w.related !== undefined ? { related: shiftRelated(w.related, pos) } : {}),
+  };
+}
+
 /**
  * `e`, thrown for a block whose parsed body maps to the whole text `source` through `pos`:
  * positioned in the whole text, so the line and column are the author's. Errors without a
@@ -72,15 +96,11 @@ export type Pos = (o: number) => number;
 export function inOuterText(e: unknown, source: string, pos: Pos): unknown {
   if (!(e instanceof MermaidError) || e instanceof NotLoadedError) return e;
   if (e.diagnostics.length > 0) {
-    const shift = (r: { start: number; end: number }) => ({
-      start: pos(r.start),
-      end: pos(r.end),
-    });
     const moved = e.diagnostics.map(
       (d): Diagnostic => ({
         ...d,
-        range: shift(d.range),
-        ...(d.related ? { related: d.related.map((r) => ({ ...r, range: shift(r.range) })) } : {}),
+        range: shiftRange(d.range, pos),
+        ...(d.related ? { related: shiftRelated(d.related, pos) } : {}),
       })
     );
     return errorFromDiagnostics(source, moved) ?? e;
@@ -353,7 +373,12 @@ export interface BlockDeps {
   load(id: string): Promise<AnyPlugin | undefined>;
   loaded(id: string): AnyPlugin | undefined;
   /** Loads what `a` draws with in `format` (layout, themes, extension resources, text entry). */
-  resources(a: Analysis, format: PluginFormat, s: Snapshot): Promise<unknown>;
+  resources(
+    a: Analysis,
+    format: PluginFormat,
+    s: Snapshot,
+    fontBudget?: FontBudget
+  ): Promise<unknown>;
   /** Draws `a`, its ids prefixed `id`, with `blocks` for its own blocks. */
   draw(
     text: string,
@@ -466,12 +491,17 @@ function unavailable(root: string, missing: readonly Missing[]): MermaidError {
       ...diagnostics[0]!,
       message: `The ${missing.map(one).join(', the ')}; this mermaid cannot draw them: each is ${WHY}.`,
     };
-  const { message, offset, length } = errorFromDiagnostics(root, diagnostics)!;
+  const {
+    message,
+    offset,
+    length,
+    diagnostics: clamped,
+  } = errorFromDiagnostics(root, diagnostics)!;
   return new MermaidError('UNSUPPORTED_DIAGRAM', message, {
     source: root,
     offset,
     length,
-    diagnostics,
+    diagnostics: clamped,
   });
 }
 
@@ -530,7 +560,7 @@ export interface BlockPass {
    * Loads and parses `h`'s blocks and theirs, and with `resources` what each one draws with in
    * that format.
    */
-  prepare(h: HostAt, resources: PluginFormat | undefined): Promise<void>;
+  prepare(h: HostAt, resources: PluginFormat | undefined, fontBudget?: FontBudget): Promise<void>;
   /** `h`'s blocks drawn for its lookup (undefined when it has none). */
   draw(h: HostAt, options: Options): DrawBlocks | undefined;
   /** The types of `host`'s folded blocks by id (undefined when it has none), #670. */
@@ -564,8 +594,17 @@ export function blockPass(k: Session, rt: BlockRuntime): BlockPass {
       analyser.analyse(text, s, plugin, found, host).analysis,
     load: (id) => k.registry.load(id),
     loaded: (id) => k.registry.plugin(id),
-    resources: async (a, format, s) => {
-      if (format === 'svg') return rt.loadFor(k, a, false, s);
+    resources: async (a, format, s, fontBudget) => {
+      if (format === 'svg') {
+        await rt.loadFor(k, a, false, s);
+        if (fontBudget) {
+          await import('./web-fonts.ts').then(
+            (m) => m.default(a, fontBudget),
+            () => undefined
+          );
+        }
+        return;
+      }
       // A block without text output is a stand-in, which needs nothing loaded.
       if (analyser.textOf(a)) await Promise.all([rt.loadText(k, a), rt.loadFor(k, a, true, s)]);
     },
@@ -608,15 +647,24 @@ export function blockPass(k: Session, rt: BlockRuntime): BlockPass {
 function analysesOf(deps: BlockDeps) {
   const analyses = new WeakMap<Analysis, Map<string, Analysis>>();
 
-  /** Block `b` of `h` (detected as `f`), parsed once, its errors placed in the whole text. */
+  /** Block `b` of `h` (detected as `f`), parsed once, its errors and warnings placed in the whole text. */
   function blockOf(h: HostAt, b: EmbeddedBlock, f: Detection, plugin: AnyPlugin): Analysis {
+    const place = placeOf(h, b);
+    const pos = posOf(place);
     let a: Analysis;
     try {
       a = deps.analyse(bodyOf(b).text, h.s, f, plugin, blockHost(h.a.prepared.config));
     } catch (e) {
-      const place = placeOf(h, b);
-      throw inOuterText(e, place.root, posOf(place));
+      throw inOuterText(e, place.root, pos);
     }
+    if (a.prepared.warnings.length > 0)
+      a = {
+        ...a,
+        prepared: {
+          ...a.prepared,
+          warnings: a.prepared.warnings.map((w) => shiftWarning(w, pos)),
+        },
+      };
     let map = analyses.get(h.a);
     if (!map) analyses.set(h.a, (map = new Map<string, Analysis>()));
     map.set(b.id, a);
@@ -689,20 +737,27 @@ function walks(deps: BlockDeps): Omit<BlockPass, 'foldedType' | 'lazy'> {
   /** Prepares `h`'s blocks and theirs, nested `depth` levels down. */
   async function prepareLevel(
     h: HostAt,
-    walk: Walk & { readonly resources: PluginFormat | undefined },
+    walk: Walk & {
+      readonly resources: PluginFormat | undefined;
+      readonly fontBudget?: FontBudget;
+    },
     depth: number
   ): Promise<void> {
     for (const b of unfolded(h.a)) {
       checkDepth(placeOf(h, b), b, depth);
       const inner = counted(h, b, walk, await prepared(h, b, walk.missing));
       if (!inner) continue;
-      if (walk.resources) await deps.resources(inner.a, walk.resources, inner.s);
+      if (walk.resources) await deps.resources(inner.a, walk.resources, inner.s, walk.fontBudget);
       await prepareLevel(inner, walk, depth + 1);
     }
   }
 
-  async function prepare(h: HostAt, resources: PluginFormat | undefined): Promise<void> {
-    const walk = { ...walkFrom(h), resources };
+  async function prepare(
+    h: HostAt,
+    resources: PluginFormat | undefined,
+    fontBudget?: FontBudget
+  ): Promise<void> {
+    const walk = { ...walkFrom(h), resources, fontBudget };
     await prepareLevel(h, walk, 1);
     checkMissing(h.root, walk.missing);
   }

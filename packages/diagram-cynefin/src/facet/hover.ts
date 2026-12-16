@@ -5,13 +5,7 @@
  * one-line doc of the grammar file (`generated/docs.ts`). Items and labels have none. Never a
  * preview.
  */
-import {
-  type DocumentView,
-  type Hover,
-  type HoverTarget,
-  LineIndex,
-  type Range,
-} from '@mermaid-js/core/parser-kit';
+import type { DocumentView, Hover, HoverTarget, Range } from '@mermaid-js/core/parser-kit';
 import { cynefinDocs } from '../generated/docs.ts';
 import { CYNEFIN_DOMAIN_NAMES } from '../model.ts';
 import type { CynefinDocument, CynefinDomainNode } from '../parser/ast.ts';
@@ -29,14 +23,13 @@ const VALUE_WORDS: Readonly<Partial<Record<number, string>>> = {
 /** Kinds whose doc is for completion only: an item's quote and a transition's `:`. */
 const NO_HOVER = new Set<number>([T.String, T.Colon]);
 
-/** When the block named at `range` is not its domain's last, which line the drawn one is on. */
-function replacedBy(doc: DocumentView<CynefinDocument>, range: Range, name: string) {
+/** Whether the block named at `range` is replaced by a later block of the same domain. */
+function isReplaced(doc: DocumentView<CynefinDocument>, range: Range, name: string): boolean {
   const blocks = doc.result.ast.children.filter(
     (n): n is CynefinDomainNode => n.type === 'Domain' && n.name === name
   );
   const last = blocks[blocks.length - 1];
-  if (!last || !blocks.some((b) => b !== last && b.nameRange.start === range.start)) return;
-  return new LineIndex(doc.text).position(last.nameRange.start).line + 1;
+  return last !== undefined && blocks.some((b) => b !== last && b.nameRange.start === range.start);
 }
 
 function domainHover(doc: DocumentView<CynefinDocument>, range: Range): Hover | undefined {
@@ -45,9 +38,8 @@ function domainHover(doc: DocumentView<CynefinDocument>, range: Range): Hover | 
   const parts = [`**${code(name)}** domain`, DOMAIN_MEANING[name], domainLine(name)];
   const docText = cynefinDocs[T.DomainName];
   if (docText !== undefined) parts.push(docText);
-  const line = replacedBy(doc, range, name);
-  if (line !== undefined)
-    parts.push(`Replaced: only the last ${code(name)} block (line ${line}) is drawn.`);
+  if (isReplaced(doc, range, name))
+    parts.push(`Replaced: only the last ${code(name)} block is drawn.`);
   return { range, contents: parts.join('\n\n') };
 }
 

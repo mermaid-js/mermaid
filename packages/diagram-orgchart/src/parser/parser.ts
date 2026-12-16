@@ -100,7 +100,7 @@ function completionProbe(
   while (start < probe.offset && (src[start] === ' ' || src[start] === '\t')) start++;
   const prefix = src.slice(start, probe.offset);
   const before = src.slice(pre.bodyStart, start);
-  const hasHeader = /(?:^|[\r\n])[\t ]*orgchart-beta(?:[\t ]|[\r\n]|$)/.test(before);
+  const hasHeader = /(?:^|[\r\n])[\t ]*orgchart(?:-beta)?(?:[\t ]|%%|[\r\n]|$)/.test(before);
   const isKeyword = /^[A-Za-z-]*$/.test(prefix);
   probe.lexed(start, probe.offset + 1, isKeyword ? 'INITIAL' : 'label');
   probe.tested(hasHeader ? [T.Staff, T.Title, T.AccTitle, T.AccDescr] : [T.Header], start);
@@ -269,7 +269,11 @@ function readStatements(ctx: ParseContext, src: string, tokens: TokenStream): bo
         statements.push({ id: 'orgchart', type: 'Header', range });
         state.statement('header', range);
       } else {
-        state.diagnostics.error('ORGCHART_HEADER', 'Expected the orgchart-beta header.', range);
+        state.diagnostics.error(
+          'ORGCHART_HEADER',
+          'Expected the orgchart or orgchart-beta header.',
+          range
+        );
       }
       continue;
     }
@@ -300,7 +304,7 @@ export function parseOrgChart(
     accDescr: '',
   };
   if (!readStatements(ctx, src, tokens))
-    state.diagnostics.error('ORGCHART_HEADER', 'Expected the orgchart-beta header.', {
+    state.diagnostics.error('ORGCHART_HEADER', 'Expected the orgchart or orgchart-beta header.', {
       start: src.length,
       end: src.length,
     });

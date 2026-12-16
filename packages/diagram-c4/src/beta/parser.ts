@@ -31,7 +31,7 @@ import {
   skipTo,
   kindSet,
 } from '@mermaid-js/core/parser-kit';
-import { foundText, Stop, STOP } from '@mermaid-js/shared/parser/support';
+import { eofNote, foundText, Stop, STOP } from '@mermaid-js/shared/parser/support';
 import { probeTested, tokenRange, OffsetTokenParser } from '@mermaid-js/shared/parser/document';
 import type { ParseResult, Range, TokenStream, TokenView } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
@@ -205,7 +205,7 @@ class C4BetaParser extends OffsetTokenParser {
       range: { start: this.pre.bodyStart, end: src.length },
       children: this.children,
     };
-    const built = buildModel(ast, state.diagnostics, (at) => this.lineOf(at), this.unreadable);
+    const built = buildModel(ast, state.diagnostics, this.unreadable);
     // In source order (the facet contract, R-LANG-3): the semantic checks run after the parse.
     state.diagnostics.list.sort((a, b) => a.range.start - b.range.start);
     const warnings = state.diagnostics.list.filter((d) => d.severity === 'warning');
@@ -263,20 +263,19 @@ class C4BetaParser extends OffsetTokenParser {
   private badCharacters(j: number): void {
     const where = this.range(j);
     const text = this.raw(j);
-    const line = this.lineOf(where.start);
     const { diagnostics } = this.state;
     const quote = text.charAt(0);
     if (quote === '"' || quote === "'") {
       diagnostics.error(
         'UNCLOSED_STRING',
-        `Unclosed text: the \`${quote}\` at line ${line} has no closing \`${quote}\`. Add \`${quote}\` after the text.`,
+        `Unclosed text: the \`${quote}\` has no closing \`${quote}\`. Add \`${quote}\` after the text.`,
         where,
         { expected: [`\`${quote}\``] }
       );
     } else if (text.startsWith('accDescr')) {
       diagnostics.error(
         'UNCLOSED_ACC_DESCR',
-        `Unclosed accessible description: the \`accDescr\` at line ${line} needs a \`:\` and a line, or a \`{\` and a closing \`}\`.`,
+        'Unclosed accessible description: `accDescr` needs a `:` and a line, or a `{` and a closing `}`.',
         where
       );
     } else if (text.startsWith('accTitle')) {
@@ -477,8 +476,9 @@ class C4BetaParser extends OffsetTokenParser {
       if (!node) continue;
       this.state.diagnostics.error(
         'UNCLOSED_BLOCK',
-        `Unclosed body: the \`{\` of \`${node.name}\` at line ${this.lineOf(node.range.start)} has no closing \`}\`.`,
-        node.idRange
+        `Unclosed body: the \`{\` of \`${node.name}\` has no closing \`}\`.`,
+        node.idRange,
+        eofNote(this.src)
       );
     }
   }

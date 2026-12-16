@@ -10,8 +10,9 @@ import type { ParseOptions, ParseResult12 } from './api-types.ts';
 import { directiveConfig, mergeInto, type Plain, type Snapshot } from './config-snapshot.ts';
 import { loadFontTables, loadFor } from './draw-context.ts';
 import { outsideBlocks } from './embeds.ts';
-import { toMermaidError } from './errors.ts';
+import { cloneWarning, toMermaidError } from './errors.ts';
 import { rebuildHooks, type Session } from './session.ts';
+import type { FontBudget } from './web-fonts.ts';
 
 /** Loads the lazy-extension helper chunk once if any registered extension is lazy (D911). */
 export async function loadLazy(k: Session): Promise<void> {
@@ -50,7 +51,8 @@ export async function prepareWith(
   text: string,
   s: Snapshot,
   format?: string,
-  full = false
+  full = false,
+  skipFonts?: boolean
 ): Promise<Parsed> {
   const { analyser, registry } = k;
   if (k.discovery.pending) await k.discovery.settle();
@@ -64,11 +66,23 @@ export async function prepareWith(
     parsed = analyser.analysisOf(text, s, f, plugin, full || ascii);
   }
   const { analysis } = parsed;
+  const fontBudget: FontBudget | undefined =
+    !ascii &&
+    !skipFonts &&
+    !s.options.deterministic &&
+    (globalThis as { document?: { fonts?: { size?: number } } }).document?.fonts?.size
+      ? {}
+      : undefined;
   if (ascii) await loadText(k, analysis);
   await (
     await k.blocks.load(analysis)
-  )?.prepare({ root: text, at: 0, a: analysis, s }, ascii ? 'ascii' : 'svg');
+  )?.prepare({ root: text, at: 0, a: analysis, s }, ascii ? 'ascii' : 'svg', fontBudget);
   await Promise.all([loadFor(k, analysis, ascii, s), ascii || loadFontTables(k, s)]);
+  if (fontBudget)
+    await import('./web-fonts.ts').then(
+      (m) => m.default(analysis, fontBudget),
+      () => undefined
+    );
   return parsed;
 }
 
@@ -98,7 +112,7 @@ export async function parseText(
     return {
       diagramType: a.prepared.diagramType,
       config: config as ParseResult12['config'],
-      warnings: [...a.prepared.warnings],
+      warnings: a.prepared.warnings.map(cloneWarning),
     };
   } catch (e) {
     if (parseOptions?.suppressErrors) return false;

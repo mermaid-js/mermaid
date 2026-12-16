@@ -129,9 +129,9 @@ describe('wardley isValidId and quoteId (D423, D427)', () => {
 });
 
 describe('wardley completions (D95)', () => {
-  it('offers `wardley-beta` in an empty text', () => {
-    expect(complete('¦')).toEqual(['wardley-beta']);
-    expect(complete('war¦')).toEqual(['wardley-beta']);
+  it('offers `wardley` in an empty text', () => {
+    expect(complete('¦')).toEqual(['wardley']);
+    expect(complete('war¦')).toEqual(['wardley']);
   });
 
   it('offers the statements at the start of a line, `component` inside a pipeline', () => {
@@ -260,7 +260,12 @@ describe('wardley hover (D93, D428)', () => {
   });
 
   it('shows the keyword docs of the grammar file, only the keyword of a text statement', () => {
-    expect(hover('ward¦ley-beta')).toMatch(/^\*\*`wardley-beta`\*\*\n\n`wardley-beta`: starts/);
+    expect(hover('ward¦ley-beta')).toMatch(
+      /^\*\*`wardley-beta`\*\*\n\n`wardley` \(or its alias `wardley-beta`\): starts/
+    );
+    expect(hover('ward¦ley')).toMatch(
+      /^\*\*`wardley`\*\*\n\n`wardley` \(or its alias `wardley-beta`\): starts/
+    );
     expect(at('evo¦lve')).toMatch(/^\*\*`evolve`\*\*\n\n`evolve Kettle 0.8`/);
     expect(at('-¦> Tea')).toMatch(/^\*\*`->`\*\*/);
     expect(hover('wardley-beta\ntit¦le Shop')).toMatch(/^\*\*`title`\*\*\n\n`title Tea Shop`/);

@@ -400,8 +400,30 @@ describe('agentflow silent drops (D464)', () => {
       ['AGENTFLOW_METADATA_DROPPED', 2, [3]],
       ['AGENTFLOW_VIEW_IGNORED', 5, []],
       ['AGENTFLOW_RESERVED_ID', 10, []],
-      ['AGENTFLOW_CONNECTOR_REPLACED', 12, []],
+      ['AGENTFLOW_CONNECTOR_REPLACED', 12, [11]],
     ]);
+    const replaced = diagnostics.find((d) => d.code === 'AGENTFLOW_CONNECTOR_REPLACED');
+    expect(replaced?.message).toBe(
+      "`connector gh` replaces the earlier node `gh`: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id."
+    );
+    expect(replaced?.related).toEqual([
+      {
+        message: 'Node `gh` was written here.',
+        range: {
+          start: src.indexOf('gh --> b'),
+          end: src.indexOf('gh --> b') + 2,
+        },
+      },
+    ]);
+    const unclosed = af('flow f', '  a --> b');
+    const [dUnclosed] = parse(unclosed).diagnostics;
+    expect(dUnclosed).toMatchObject({
+      code: 'UNCLOSED_BLOCK',
+      message: 'Unclosed flow: this `flow` has no `end`. Add `end` to close it.',
+      related: [
+        { message: 'The text ends here.', range: { start: unclosed.length, end: unclosed.length } },
+      ],
+    });
     expect(diagnostics.every((d) => d.severity === 'warning')).toBe(true);
     // Each lists every element it is about, repeats included, for the render warning.
     expect((diagnostics as AgentflowParseWarning[]).map((d) => [d.code, d.astIds])).toEqual([

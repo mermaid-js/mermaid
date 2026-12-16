@@ -27,5 +27,5 @@ languageBundle:
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The Wardley map plugin (SVG, and text output from `/ascii`; `wardley-beta`).'
+  summary: 'The Wardley map plugin (SVG, and text output from `/ascii`; `wardley`, alias `wardley-beta`).'
   install: 'with `mermaid/slim`'

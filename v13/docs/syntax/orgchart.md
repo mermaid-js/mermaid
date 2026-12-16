@@ -53,7 +53,7 @@ Modes: `INITIAL`.
 
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
-| INITIAL | HEADER | `orgchart-beta(?=[\t ]*(?:%%\|\r\n\|\r\|\n\|$))` |  | `orgchart-beta` starts an organization chart. |
+| INITIAL | HEADER | `orgchart(?:-beta)?(?=[\t ]*(?:%%\|\r\n\|\r\|\n\|$))` |  | `orgchart` or `orgchart-beta` starts an organization chart. |
 | INITIAL | ACC_DESCR | `accDescr[\t ]*:[^\n\r]*` |  | `accDescr: ...` or `accDescr { ... }` sets the accessible description. |
 | INITIAL | ACC_DESCR | `accDescr[\t ]*\{[\s\S]*?\}` |  |  |
 | INITIAL | ACC_TITLE | `accTitle[\t ]*:[^\n\r]*` |  | `accTitle: ...` sets the accessible title. |

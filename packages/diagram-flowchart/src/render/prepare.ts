@@ -38,6 +38,7 @@ import { dirOf, nesting, type Nesting } from './nesting.ts';
 import { flowchartConfigDefaults } from '../generated/config-defaults.ts';
 import { assetSize } from './assets.ts';
 import { embedSize, embedSlot, embedTextSize, type EmbedSlot, type EmbedText } from './embed.ts';
+import { measureStepBadgeHalfWidth, STEP_BADGE_FONT_SIZE } from './step.ts';
 import {
   canonicalShape,
   shapeHasLabel,
@@ -111,6 +112,8 @@ export interface EdgeView {
   start: string;
   end: string;
   curve: CurveKind;
+  /** Pre-layout half-width of the step number badge when `stepNumbers` is enabled (R-ARCH-3). */
+  stepBadgeHalfWidth?: number;
 }
 
 export interface Prepared {
@@ -445,6 +448,12 @@ function turnBar(view: NodeView, nest: Nesting, cells: boolean): void {
     [view.w, view.h] = [view.h, view.w];
 }
 
+function stepBadgeFont(m: Measure): FontKey | undefined {
+  return m.ctx.config.flowchart?.stepNumbers
+    ? { family: m.font.family, size: STEP_BADGE_FONT_SIZE, weight: 400 }
+    : undefined;
+}
+
 /** One view per drawn edge; edges into a collapsed subgraph end at it, and a loop it hides goes. */
 function edgeViews(
   model: FlowModel,
@@ -453,6 +462,7 @@ function edgeViews(
   m: Measure
 ): EdgeView[] {
   const edgeWrap = (m.ctx.units ?? pxProfile).builder.edgeWrap;
+  const badgeFont = stepBadgeFont(m);
   const edges: EdgeView[] = [];
   const ids = new Set<string>();
   for (const e of model.edges) {
@@ -484,6 +494,7 @@ function edgeViews(
       // The edge's own curve, then the diagram's: a swimlane-beta's `swimlane.curve`, then
       // `flowchart.curve` (D761), then the global `curve`.
       curve: m.curveOf(e.interpolate, model.defaultInterpolate, configCurve(model, m.ctx.config)),
+      stepBadgeHalfWidth: measureStepBadgeHalfWidth(e.step, badgeFont, m.ctx.measurer),
     });
   }
   return edges;

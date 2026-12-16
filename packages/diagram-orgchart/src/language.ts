@@ -8,6 +8,7 @@ import { parseOrgChart } from './parser/parser.ts';
 import { T } from './parser/tokens.ts';
 
 const items: readonly TypedKeywordItem[] = [
+  { kind: T.Header, label: 'orgchart', item: 'keyword' },
   { kind: T.Header, label: 'orgchart-beta', item: 'keyword' },
   { kind: T.Staff, label: 'staff', item: 'keyword', insert: 'staff ' },
   { kind: T.Title, label: 'title', item: 'keyword', insert: 'title ' },

@@ -202,7 +202,7 @@ const { text, columns, rows } = await mermaid.render('txt', 'flowchart LR\n  A -
 const result = await mermaid.parse(code, { suppressErrors: true }); // ParseResult | false
 ```
 
-Failed `parse()` / `render()` calls throw `MermaidError { code, message, line, column }` (`'SYNTAX'`, `'SEMANTIC'`, `'LIMIT'`, `'UNSUPPORTED_DIAGRAM'`, `'UNSUPPORTED_FORMAT'`, `'NOT_LOADED'`, `'INTERNAL'`). `NotLoadedError` and `UnsupportedFormatError` are exported subclasses for the last two cases. Non-fatal diagnostics return in `result.warnings`, each a `{ code, message }` object.
+Failed `parse()` / `render()` calls throw `MermaidError { code, message, shortMessage, line, column, diagnostics }` (`'SYNTAX'`, `'SEMANTIC'`, `'LIMIT'`, `'UNSUPPORTED_DIAGRAM'`, `'UNSUPPORTED_FORMAT'`, `'NOT_LOADED'`, `'INTERNAL'`). `error.message` is the multi-line formatted code frame (suitable for logs, terminals, or `<pre>` blocks); use `error.shortMessage` for a uniform single-line summary (`error.diagnostics[0].message` when diagnostics exist, or the first line of `error.message` otherwise). `NotLoadedError` and `UnsupportedFormatError` are exported subclasses for the `'NOT_LOADED'` and `'UNSUPPORTED_FORMAT'` cases. Non-fatal diagnostics return in `result.warnings`, each a `{ code, message, range?, related? }` object whose optional UTF-16 `range` and `related` spans match `@mermaid-js/language-service` whenever preprocessing or parsing produced them.
 
 | `securityLevel` | Behavior |
 | :--- | :--- |

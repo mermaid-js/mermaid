@@ -33,4 +33,5 @@ export const radarCategories = /* @__PURE__ */ kindCategories(T, {
   String: 'String',
   Id: 'Variable',
   Yaml: 'Meta',
+  Radar: 'Keyword',
 });

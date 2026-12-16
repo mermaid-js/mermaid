@@ -7,7 +7,7 @@ import { T } from '../parser/tokens.ts';
  * docs: the text the syntax reference page shows. Hover reads it.
  */
 export const orgchartDocs: Readonly<Partial<Record<number, string>>> = {
-  [T.Header]: "`orgchart-beta` starts an organization chart.",
+  [T.Header]: "`orgchart` or `orgchart-beta` starts an organization chart.",
   [T.Title]: "The visible chart title.",
   [T.AccTitle]: "The accessible title.",
   [T.AccDescr]: "The accessible description.",

@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { language } from '../language.ts';
 import { parseOrgChart } from './parser.ts';
 
 const errors = (text: string) =>
   parseOrgChart(text).diagnostics.filter((diagnostic) => diagnostic.severity === 'error');
 
 describe('orgchart parser', () => {
+  it.each(['orgchart', 'orgchart-beta'])('offers statement completions after %s', (header) => {
+    const text = `${header}%% comment\n  sta`;
+    const result = parseOrgChart(text, { probe: text.length });
+    expect(result.probe).toBeDefined();
+    expect(
+      language.completions(result.probe!, { text, result }).map((item) => item.label)
+    ).toContain('staff');
+  });
+
   it('builds the hierarchy, preserving labels, ids, order and accessibility', () => {
     const text = `---
 title: Front title

@@ -8,11 +8,11 @@ description: 'Draw reporting hierarchies with staff and advisory relationships.'
 Organization charts are in beta. Their syntax may change before it is declared stable.
 ```
 
-Start with `orgchart-beta`. Indentation connects each node to the nearest preceding node at a
-smaller indentation. There must be exactly one root.
+Start with `orgchart` (`orgchart-beta` also works). Indentation connects each node to the nearest
+preceding node at a smaller indentation. There must be exactly one root.
 
 ```mermaid-example
-orgchart-beta
+orgchart
 title Company structure
 accTitle: Organization chart
 accDescr: Finance supports the CEO; Engineering and Sales report to the CEO.
