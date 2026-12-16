@@ -360,7 +360,25 @@ watch(
   }
 );
 
-defineExpose({ focus: () => view?.focus() });
+// Follow an external selection without moving focus or scrolling the surrounding page.
+const revealOffset = (offset: number) => {
+  view?.requestMeasure({
+    read(editor) {
+      const line = editor.lineBlockAt(Math.min(offset, editor.state.doc.length));
+      const top = line.top + editor.documentPadding.top;
+      const { scrollTop, clientHeight } = editor.scrollDOM;
+      if (top < scrollTop || top + line.height > scrollTop + clientHeight) {
+        return top - (clientHeight - line.height) / 2;
+      }
+      return undefined;
+    },
+    write(top, editor) {
+      if (top !== undefined) editor.scrollDOM.scrollTop = top;
+    },
+  });
+};
+
+defineExpose({ focus: () => view?.focus(), revealOffset });
 
 onUnmounted(() => {
   disposed = true;

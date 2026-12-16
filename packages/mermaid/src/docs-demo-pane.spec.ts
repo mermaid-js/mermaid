@@ -56,8 +56,8 @@ const fakeElement = (children: unknown[] = []) => {
     addEventListener: (type: string, listener: Listener) => {
       listeners.set(type, [...(listeners.get(type) ?? []), listener]);
     },
-    dispatch: (type: string, event: unknown) => {
-      for (const listener of listeners.get(type) ?? []) listener(event);
+    dispatch: (type: string, target: unknown) => {
+      for (const listener of listeners.get(type) ?? []) listener({ type, target });
     },
   };
 };
@@ -68,7 +68,6 @@ const drawnElement = (id: string) => {
     classList: fakeClassList(),
     getAttribute: (name: string) => (name === 'data-ast' ? id : null),
     closest: () => el,
-    contains: (other: unknown) => other === el,
   };
   return el;
 };
@@ -126,9 +125,10 @@ const startPane = (
     }
   };
   const send = (data: Message) => sendFrom(window.parent, data);
-  const hover = (target: unknown) => out.dispatch('mouseover', { target });
-  const leave = (target: unknown) => out.dispatch('mouseout', { target, relatedTarget: null });
-  return { posted, initialized, send, sendFrom, hover, leave };
+  const hover = (target: unknown) => out.dispatch('mousemove', target);
+  const click = (target: unknown) => out.dispatch('click', target);
+  const leave = () => out.dispatch('mouseleave', out);
+  return { posted, initialized, send, sendFrom, hover, click, leave };
 };
 
 describe.each([
@@ -243,8 +243,9 @@ describe.each([
     expect(pane.posted.map((message) => message.type)).not.toContain('loaded');
   });
 
-  it('sends the AST as plain data: ids, types, ranges and children only', async () => {
-    const pane = startPane(page, { origin: 'null', framed: true });
+  it('sends the drawn ids alongside the plain AST without model or label data', async () => {
+    const drawn = [drawnElement('n:A'), drawnElement('e:A>B')];
+    const pane = startPane(page, { origin: 'null', framed: true, drawn });
     pane.send({ type: 'load', version });
     pane.send({ type: 'ast', requestId: 2, source: 'flowchart LR\n  A' });
     await vi.waitFor(() => {
@@ -253,6 +254,7 @@ describe.each([
     expect(pane.posted.find((message) => message.type === 'ast')).toEqual({
       type: 'ast',
       requestId: 2,
+      drawn: ['n:A', 'e:A>B'],
       ast: {
         id: 'doc',
         type: 'Document',
@@ -299,6 +301,7 @@ describe.each([
     pane.send({ type: 'load', version });
     const a = drawnElement('n:A');
     pane.hover(a);
+    pane.click(a);
     expect(pane.posted.map((message) => message.type)).not.toContain('picked');
     pane.send({ type: 'ast', requestId: 4, source: 'flowchart LR\n  A' });
     await vi.waitFor(() => {
@@ -308,8 +311,26 @@ describe.each([
     pane.hover(a);
     pane.hover(drawnElement('e:A>B'));
     expect(pane.posted.filter((message) => message.type === 'picked')).toEqual([
-      { type: 'picked', id: 'n:A' },
-      { type: 'picked', id: 'e:A>B' },
+      { type: 'picked', id: 'n:A', clicked: false },
+      { type: 'picked', id: 'e:A>B', clicked: false },
+    ]);
+  });
+
+  it('reports each click on the hovered shape so it can be pinned and unpinned', async () => {
+    const pane = startPane(page, { origin: 'null', framed: true });
+    pane.send({ type: 'load', version });
+    pane.send({ type: 'ast', requestId: 4, source: 'flowchart LR\n  A' });
+    await vi.waitFor(() => {
+      expect(pane.posted.map((message) => message.type)).toContain('ast');
+    });
+    const a = drawnElement('n:A');
+    pane.hover(a);
+    pane.click(a);
+    pane.click(a);
+    expect(pane.posted.filter((message) => message.type === 'picked')).toEqual([
+      { type: 'picked', id: 'n:A', clicked: false },
+      { type: 'picked', id: 'n:A', clicked: true },
+      { type: 'picked', id: 'n:A', clicked: true },
     ]);
   });
 
@@ -328,8 +349,8 @@ describe.each([
     });
     pane.hover(a);
     expect(pane.posted.filter((message) => message.type === 'picked')).toEqual([
-      { type: 'picked', id: 'n:A' },
-      { type: 'picked', id: 'n:A' },
+      { type: 'picked', id: 'n:A', clicked: false },
+      { type: 'picked', id: 'n:A', clicked: false },
     ]);
   });
 
@@ -342,11 +363,14 @@ describe.each([
     });
     const a = drawnElement('n:A');
     pane.hover(a);
-    pane.leave(a);
+    pane.hover({ closest: () => null });
+    pane.hover(a);
+    pane.leave();
     pane.hover(a);
     expect(pane.posted.filter((message) => message.type === 'picked')).toEqual([
-      { type: 'picked', id: 'n:A' },
-      { type: 'picked', id: 'n:A' },
+      { type: 'picked', id: 'n:A', clicked: false },
+      { type: 'picked', id: 'n:A', clicked: false },
+      { type: 'picked', id: 'n:A', clicked: false },
     ]);
   });
 

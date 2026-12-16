@@ -15,6 +15,7 @@ export interface AstRow {
   id: string;
   type: string;
   depth: number;
+  branch: boolean;
   start: number;
   end: number;
   /** The node's source text on one line, shortened. */
@@ -37,6 +38,7 @@ export function astRows(tree: AstTree | undefined, source: string): AstRow[] {
         id: child.id,
         type: child.type,
         depth,
+        branch: child.children.length > 0,
         start,
         end,
         text: snippet(source.slice(start, end)),
@@ -46,6 +48,26 @@ export function astRows(tree: AstTree | undefined, source: string): AstRow[] {
   };
   if (tree) walk(tree, 0);
   return rows;
+}
+
+// Descendants of a folded row are contiguous and deeper than the row itself.
+export function visibleRows(rows: AstRow[], folded: ReadonlySet<string>): AstRow[] {
+  let hiddenBelow = Infinity;
+  return rows.filter((row) => {
+    if (row.depth > hiddenBelow) return false;
+    hiddenBelow = folded.has(row.id) ? row.depth : Infinity;
+    return true;
+  });
+}
+
+/** Prefer the innermost drawn node. Keep the mention id for its exact source range. */
+export function astIdAtCursor(
+  tree: AstTree,
+  offset: number,
+  drawn: ReadonlySet<string>
+): string | null {
+  const ids = astIdsAt(tree, offset);
+  return ids.find((id) => drawnIds([id]).some((key) => drawn.has(key))) ?? ids[0] ?? null;
 }
 
 /**
