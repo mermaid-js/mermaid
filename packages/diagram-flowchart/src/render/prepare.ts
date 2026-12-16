@@ -261,7 +261,8 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
       plainFast &&
       !markdown &&
       bits === 0 &&
-      text.charCodeAt(text.length - 1) > SPACE &&
+      // Not `> SPACE`: the empty label (NaN) reads as itself too.
+      !(text.charCodeAt(text.length - 1) <= SPACE) &&
       !RE_FAST.test(text)
     )
       return layoutLabel(text, f, max, measurer, base);
@@ -273,7 +274,9 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
         : { ...base, markup: source.markup, style: bits };
     return layoutLabel(source.text, f, unwrapped ? Infinity : max, measurer, opts);
   };
-  const reuseEmpty = !inline?.boxer;
+  // Inline spans are asked about every label, empty ones too (B6): only without them is one
+  // empty label as good as another.
+  const reuseEmpty = !inline;
   const m: Measure = {
     ctx,
     font,
@@ -283,7 +286,7 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
     titleRoom: titleMarginTop(ctx, cells, warn),
     cells,
     defClass: classMap.size > 0 && (classMap.has('default') || classMap.has('node')),
-    empty: reuseEmpty ? layoutLabel('', font, 0, measurer) : label('', false, font, 0),
+    empty: label('', false, font, 0),
     plain: styleOf([]),
     reuseEmpty,
     label,
