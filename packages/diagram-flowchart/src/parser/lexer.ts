@@ -58,7 +58,7 @@ export function flowSourceView(
   return sourceView(src, from, directives, { braceNewline: true });
 }
 
-export const RE_LINK = /\s*[xo<]?--+[-xo>]\s*/y;
+const RE_LINK = /\s*[xo<]?--+[-xo>]\s*/y;
 const RE_THICK_LINK = /\s*[xo<]?==+[=xo>]\s*/y;
 const RE_THICK_START = /\s*[xo<]?==\s*/y;
 const RE_DOTTED_LINK = /\s*[xo<]?-?\.+-[xo>]?\s*/y;
