@@ -63,10 +63,6 @@ export interface NodeView {
   /** A subgraph drawn as a cluster. */
   group: boolean;
   shape: string;
-  /** Resolved shape definition for {@link shape}. */
-  shapeDef: Shape;
-  /** Shape name {@link shapeDef} was resolved for (detects `postLayout` mutations). */
-  shapeFor: string;
   label: MeasuredLabel;
   w: number;
   h: number;
@@ -197,8 +193,8 @@ interface Measure {
   /** Character cells: every node is a text-form box (DESIGN §6.3). */
   readonly cells: boolean;
   readonly defClass: boolean;
-  /** Shared empty label and unstyled checked style for fast reuse. */
-  readonly empty: MeasuredLabel;
+  /** Fresh empty label factory and unstyled checked style for fast reuse. */
+  readonly empty: () => MeasuredLabel;
   readonly plain: CheckedStyle;
   readonly reuseEmpty: boolean;
   readonly label: (
@@ -278,8 +274,18 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
     return layoutLabel(source.text, f, unwrapped ? Infinity : max, measurer, opts);
   };
   // Inline spans are asked about every label, empty ones too (B6): only without them is one
-  // empty label as good as another.
+  // empty label as good as another; each view still gets its own mutable arrays.
   const reuseEmpty = !inline;
+  const emptyTemplate = label('', false, font, 0);
+  const empty = (): MeasuredLabel => ({
+    lines: [],
+    indents: [],
+    widths: [],
+    width: 0,
+    height: 0,
+    lineHeight: emptyTemplate.lineHeight,
+    baseline: emptyTemplate.baseline,
+  });
   const m: Measure = {
     ctx,
     font,
@@ -289,7 +295,7 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
     titleRoom: titleMarginTop(ctx, cells, warn),
     cells,
     defClass: classMap.size > 0 && (classMap.has('default') || classMap.has('node')),
-    empty: label('', false, font, 0),
+    empty,
     plain: styleOf([]),
     reuseEmpty,
     label,
@@ -326,9 +332,7 @@ function baseView(
     ast,
     group,
     shape,
-    shapeDef: shapeDef(shape),
-    shapeFor: shape,
-    label: m.empty,
+    label: m.empty(),
     w: 0,
     h: 0,
     dy: 0,
@@ -469,7 +473,7 @@ function measureStyledLabel(
   slot: LabelSlot
 ): MeasuredLabel {
   if (style === m.plain) {
-    return text === '' && m.reuseEmpty ? m.empty : m.label(text, markdown, m.font, max, 0, slot);
+    return text === '' && m.reuseEmpty ? m.empty() : m.label(text, markdown, m.font, max, 0, slot);
   }
   const [f, bits] = textStyle(style, m.font);
   return m.label(text, markdown, f, max, bits, slot);
@@ -483,10 +487,10 @@ const keepsWidth = (shape: string): boolean =>
  * The label option slot for `measureNode`: `1` (widened to `minWidth`) when the shape widens
  * around its label so a whole-label provider sizes against it as in v12 (D930), else `0`.
  */
-function nodeLabelSlot(view: NodeView, m: Measure, v?: FlowVertex): LabelSlot {
+function nodeLabelSlot(view: NodeView, def: Shape, m: Measure, v?: FlowVertex): LabelSlot {
   // A folded block (`view.fold`) is a `view.block` too.
   if (m.cells || view.block || v?.img || v?.icon || m.minWidth <= 0) return 0;
-  return view.shapeDef.noLabel !== true && !keepsWidth(view.shape) ? 1 : 0;
+  return def.noLabel !== true && !keepsWidth(view.shape) ? 1 : 0;
 }
 
 /** A text-form box: the label, its padding and a border cell on each side. */
@@ -516,6 +520,7 @@ function measureCells(view: NodeView, m: Measure, f: FontKey): void {
 
 function nodeSizeOf(
   view: NodeView,
+  def: Shape,
   has: boolean,
   f: FontKey,
   m: Measure,
@@ -536,7 +541,7 @@ function nodeSizeOf(
   if (view.block) return embedSize(view.embed, lw, lh);
   if (v?.img || v?.icon) return assetSize(v, lw, lh, m.pads.pad);
   const w = lw > 0 && has && !keepsWidth(view.shape) ? Math.max(lw, m.minWidth) : lw;
-  return view.shapeDef.size(w, lh, m.pads);
+  return def.size(w, lh, m.pads);
 }
 
 function measureNode(
@@ -550,7 +555,8 @@ function measureNode(
   let f = m.font;
   let bits = 0;
   if (styled) [f, bits] = textStyle(view.style, m.font);
-  const has = view.shapeDef.noLabel !== true;
+  const def = shapeDef(view.shape);
+  const has = def.noLabel !== true;
   // A folded block without a title shows its id, as a collapsed subgraph does.
   const title = view.fold && !text ? view.id : text;
   // A block's title stays on one line: the strip is as wide as the inner diagram allows.
@@ -558,13 +564,13 @@ function measureNode(
   const shown = has || v?.img || v?.icon ? title : '';
   view.label =
     shown === '' && !styled && m.reuseEmpty
-      ? m.empty
-      : m.label(shown, markdown, f, wrap, bits, nodeLabelSlot(view, m, v));
+      ? m.empty()
+      : m.label(shown, markdown, f, wrap, bits, nodeLabelSlot(view, def, m, v));
   if (m.cells) {
     measureCells(view, m, f);
     return;
   }
-  const s = nodeSizeOf(view, has, f, m, v);
+  const s = nodeSizeOf(view, def, has, f, m, v);
   view.w = s.w;
   view.h = s.h;
   view.dy = s.dy;
@@ -688,11 +694,9 @@ function layoutGraph(
   const onGrid = units.grid !== undefined;
   const spanOf = (n: NodeView): number | undefined => {
     if (m.cells || n.shape === 'img' || n.shape === 'icon') return undefined;
-    if (!n.shapeDef.span) return 0;
-    return Math.max(
-      0,
-      n.shapeDef.span(n.w, n.h, hasSubgraphs ? sideways(nest.flowDir(n.id)) : rootSideways)
-    );
+    const span = shapeDef(n.shape).span;
+    if (!span) return 0;
+    return Math.max(0, span(n.w, n.h, hasSubgraphs ? sideways(nest.flowDir(n.id)) : rootSideways));
   };
   const layoutGroups: LayoutGroup[] =
     groups.length === 0

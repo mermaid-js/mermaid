@@ -135,9 +135,8 @@ export function layoutFlowchart(model: FlowModel, ctx: FlowRenderContext): FlowL
 const THICK = 3.5;
 const DOTTED = '2' as SafeValue;
 
-/** The view's shape definition: the one cached at prepare while its `shape` is unchanged. */
-const defOf = (view: NodeView): Shape =>
-  view.shapeFor === view.shape ? view.shapeDef : shapeDef(view.shape);
+/** The view's shape definition, resolved by shape name so `NodeView` stays plain data. */
+const defOf = (view: NodeView): Shape => shapeDef(view.shape);
 
 function grownFrame(view: NodeView, w: number, h: number, pads: Pads): NodeView['frame'] {
   const frame = view.frame;

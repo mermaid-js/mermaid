@@ -2,6 +2,8 @@
 // regular shapes and framed shapes (clouds) grow to fill the box, while fixed-size symbols
 // and embedded blocks keep their measured picture.
 import { describe, expect, it } from 'vitest';
+
+declare function structuredClone<T>(value: T): T;
 import type { DiagramPlugin } from '@mermaid-js/core';
 import { CORE_DEFAULTS, resolveConfig } from '@mermaid-js/core/config';
 import { layered, type LayoutEngine } from '@mermaid-js/core/layout';
@@ -528,5 +530,32 @@ describe('render reads layout.flow as it is after layout (review C6)', () => {
     );
     const css = await mutated(src, (f) => (f.nodes[1]!.shape = 'collapsedGroup'), true);
     expect(rootStyle(css)).toContain('--mermaid-clusterBorder');
+  });
+
+  it('keeps plain flowchart layouts structured-cloneable', async () => {
+    let cloned: unknown;
+    await mutated('flowchart LR\n  A[one]-->B((two))', (_f, l) => {
+      cloned = structuredClone(l);
+    });
+    expect(cloned).toBeDefined();
+  });
+
+  it('gives each empty node, edge, and group label its own mutable arrays', async () => {
+    const src = 'flowchart LR\n  A[""]\n  B[""]\n  A --> B\n  B --> A';
+    const svg = await mutated(src, (f) => {
+      const a = f.views.get('A')!;
+      const b = f.views.get('B')!;
+      expect(a.label.lines).not.toBe(b.label.lines);
+      expect(a.label.indents).not.toBe(b.label.indents);
+      expect(a.label.widths).not.toBe(b.label.widths);
+      expect(f.edges[0]!.label.lines).not.toBe(f.edges[1]!.label.lines);
+      a.label.lines.push([{ text: 'ONLY_A', style: 0, width: 40 }]);
+      a.label.indents.push(0);
+      a.label.widths.push(40);
+      (a.label as { width: number; height: number }).width = 40;
+      (a.label as { width: number; height: number }).height = a.label.lineHeight;
+    });
+    expect(group(svg, '<g class="node default" data-id="A"')).toContain('ONLY_A');
+    expect(group(svg, '<g class="node default" data-id="B"')).not.toContain('ONLY_A');
   });
 });
