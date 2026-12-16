@@ -76,9 +76,18 @@ function formatKeyList(numbers: readonly number[]): string {
   return short.join(';');
 }
 
+/** Formats a positive SVG animation duration, preserving small decimals like `0.003` and large safe integers. */
+export function formatDuration(value: number): string {
+  if (!Number.isFinite(value) || value <= 0)
+    throw new RangeError(`Cannot write duration ${value} into SVG`);
+  if (value >= 1e21) return String(value);
+  const short = formatFixed(value, 6);
+  return short === '0' ? formatFixed(value, 16) : short;
+}
+
 /** `formatValue` for a defined value whose name has passed the name checks. */
 export function formatChecked(name: string, value: unknown): string {
-  if (typeof value === 'number') return num(value);
+  if (typeof value === 'number') return name === 'dur' ? formatDuration(value) : num(value);
   if (typeof value === 'string') return value;
   if (Array.isArray(value)) {
     const list = value as readonly unknown[];

@@ -1247,8 +1247,10 @@ over every e2e fixture and the v12 spec and docs examples, and the grammar is pu
   `.edge-step-dot` circle driven by single-cycle `<animateMotion>` and discrete `opacity`
   `<animate>` (no id-referenced `begin` or `<animateTransform>`), with a fixed
   `@media (prefers-reduced-motion:reduce)` `<style>` rule emitted only when step edges are present.
-  `flowchart.stepNumbers: true` places `.edge-step-badge` circles from layout geometry without DOM
-  measurement. Text output (`format: 'ascii'`) drops edge animation with `ASCII_DROPPED`.
+  `flowchart.stepNumbers: true` places `<g class="edge-step-badge">` groups (each containing an
+  unclassed `<circle>` and `<text>`) inside a top-level `<g class="edge-step-badges">` layer from
+  layout geometry without DOM measurement. Text output (`format: 'ascii'`) drops edge animation
+  with `ASCII_DROPPED`.
 - **`markdownAutoWrap: false`** keeps a markdown label (node, subgraph or edge) on its own line
   breaks, as v12 did (#357).
 - **`style`, `classDef` and `linkStyle`** go through a per-property allow-list; an unknown
@@ -1521,7 +1523,7 @@ them keep working.
 | `<style>` element with the theme's CSS, scoped by the root id | No `<style>` (except the custom-property sheet of `theme: 'auto'` and the fixed `prefers-reduced-motion` rule on flowcharts with `step` edges, D948); colours are presentation attributes reading `var(--_x)` aliases declared on the root `style` | Output is inert by construction (R-SEC-2); hosts re-theme with `--mermaid-*` (R-THEME-3) |
 | `<g class="root">` wrapper, `<defs>` and `<marker>` elements, `marker-end="url(#…)"` | Root children are the four groups, after the gradient `<defs>` when an outline uses it; arrowheads are `<path class="marker">`/`<circle class="marker">` inside each edge's group | No `<defs>` or ids needed for markers (D35); markers take the edge's colour. The only `<defs>` is the gradient: with `useGradient` on (`neo`, `neo-dark`, or `themeVariables`) one `<defs>` with `<linearGradient id="<id>-gradient">` that the outlines use, written as the root's first child only when an element refers to the gradient (D182) |
 | Element ids: nodes `flowchart-A-0`, edges `L_A_B_0`, clusters by subgraph id | `data-id` (the v12 node, edge or subgraph id) and `data-ast` (the AST id, e.g. `n:A`, `e:A>B`, `s:one`) | Ids are global in a page; `data-ast` maps an element back to its source (R-PARSE-8) |
-| Edge: `<path class="flowchart-link …" id>` directly in `edgePaths` | `<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid …" data-id data-ast>` holding the `<path>` and its markers; an invisible edge is an empty group | One element per edge carries its id and markers |
+| Edge: `<path class="flowchart-link …" id>` directly in `edgePaths` | `<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid …" data-id data-ast>` holding the `<path>` and its markers (and on `step` edges, an `.edge-step-highlight` `<path>` and an `.edge-step-dot` `<circle>` with `<animateMotion>`/`<animate>`, plus a top-level `<g class="edge-step-badges">` holding `<g class="edge-step-badge">` groups with an unclassed `<circle>` and `<text>` when `flowchart.stepNumbers: true`, D948); an invisible edge is an empty group | One element per edge carries its id, markers and step overlays |
 | Labels: `<foreignObject>` with HTML (`span.nodeLabel`, `span.edgeLabel`, `div.labelBkg`) | `<text>`/`<tspan>` | No HTML mode (D5); labels measure deterministically (R-TEXT-4) |
 | Node: `<g class="node default …" id>` with `<rect class="basic label-container">` and `<g class="label">` | `<g class="node default …" data-id data-ast transform>` with the shape elements and one `<text>`; no `label-container`/`label` classes | Fewer elements; shapes are plain outlines |
 | Cluster: `<g class="cluster" id>` with `<rect>` and `<g class="cluster-label">` | `<g class="cluster" data-id data-ast>` with `<rect>` and `<text class="cluster-label">` | Text labels |

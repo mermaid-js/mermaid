@@ -16,7 +16,7 @@ diagram types that are not ported yet are accepted and ignored (R-CONF-5).
 | `secondaryColor` | `--mermaid-secondaryColor` | base | color | | | all | core |
 | `tertiaryColor` | `--mermaid-tertiaryColor` | base | color | | | all | core, gantt, railroad, sequence |
 | `background` | `--mermaid-background` | base | color | | | all | core, packet, kanban, venn, c4, flowchart, json, zenuml |
-| `primaryTextColor` | `--mermaid-primaryTextColor` | base | color | | | all | core, class, packet, flowchart, json, railroad, state, usecase |
+| `primaryTextColor` | `--mermaid-primaryTextColor` | base | color | | | all | core, class, packet, json, railroad, state, usecase |
 | `lineColor` | `--mermaid-lineColor` | base | color | | | all | flowchart, class, state, er, gitgraph, radar, agentflow, architecture, block, c4, ishikawa, json, mindmap, railroad, timeline, treeview, usecase, zenuml |
 | `fontFamily` | `--mermaid-fontFamily` | base | font | | | all | core, flowchart, sequence, class, state, er, journey, timeline, quadrant, mindmap, gitgraph, gantt, kanban, radar, pie, packet, cynefin, info, sankey, treemap, wardley, xychart, venn, agentflow, architecture, block, c4, eventmodeling, ishikawa, json, railroad, requirement, treeview, usecase, zenuml |
 | `fontSize` | `--mermaid-fontSize` | base | length | | | all | core, flowchart, sequence, class, state, er, journey, timeline, quadrant, mindmap, gitgraph, gantt, kanban, radar, agentflow, architecture, block, eventmodeling, ishikawa, json, railroad, requirement, usecase, zenuml |

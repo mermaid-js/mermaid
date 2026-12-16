@@ -458,14 +458,19 @@ const RE_BLOCK_HEAD = /^svg\[data-p=[A-Za-z_][\w-]{0,63}\]\{/;
 const RE_REDUCED_MOTION =
   /^@media \(prefers-reduced-motion:reduce\)\{svg\[data-p=([A-Za-z_][\w-]{0,63})\] \.edge-step-dot\[data-p=\1\],svg\[data-p=\1\] \.edge-step-highlight\[data-p=\1\]\{display:none\}\}$/;
 
-/** Whether `css` is exactly a sheet {@link reducedMotionStyle} could have built. */
-export function isReducedMotionStyle(css: string): boolean {
-  return RE_REDUCED_MOTION.test(css);
+/** Whether `css` is exactly a sheet {@link reducedMotionStyle} could have built (optionally matching `expectedScope`). */
+export function isReducedMotionStyle(css: string, expectedScope?: string): boolean {
+  const m = RE_REDUCED_MOTION.exec(css);
+  return m !== null && (expectedScope === undefined || m[1] === expectedScope);
 }
 
 /** Why `css` is not a sheet `themeStyleSheet` or `reducedMotionStyle` could have built, or undefined. */
-export function styleSheetProblem(css: string, allowTheme = true): string | undefined {
-  if (isReducedMotionStyle(css)) return undefined;
+export function styleSheetProblem(
+  css: string,
+  allowTheme = true,
+  expectedReducedScope?: string
+): string | undefined {
+  if (isReducedMotionStyle(css, expectedReducedScope)) return undefined;
   if (!allowTheme) return 'a style sheet that is not the reduced-motion rule';
   let rest = css;
   const block = (): string | undefined => {
@@ -492,5 +497,7 @@ export function styleSheetProblem(css: string, allowTheme = true): string | unde
   if (second) return second;
   if (!rest.startsWith('}')) return 'extra style sheet content';
   const tail = rest.slice(1);
-  return tail === '' || isReducedMotionStyle(tail) ? undefined : 'extra style sheet content';
+  return tail === '' || isReducedMotionStyle(tail, expectedReducedScope)
+    ? undefined
+    : 'extra style sheet content';
 }

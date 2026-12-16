@@ -221,10 +221,19 @@ describe('flowchart step-by-step edge animation (D948, #9384)', () => {
     expect(dropped?.astIds?.length).toBeGreaterThan(0);
   });
 
-  it('accepts large safe-integer step values and ignores non-safe integers without breaking assertInert', async () => {
-    const big = await renderStep(`flowchart LR\n  A e1@--> B\n  e1@{ step: 99999999999 }`);
+  it('accepts large safe-integer step values, small stepDurations, and ignores non-safe integers without breaking assertInert', async () => {
+    const big = await renderStep(`flowchart LR\n  A e1@--> B\n  e1@{ step: 1000000000000000 }`);
     assertInert(big.svg);
-    expect(big.svg).toContain('data-step="99999999999"');
+    expect(big.svg).toContain('data-step="1000000000000000"');
+    expect(big.svg).toContain('dur="1000000000000000"');
+
+    const fast = await renderStep(
+      `flowchart LR\n  A e1@--> B\n  B e2@--> C\n  C e3@--> D\n  e1@{ step: 1 }\n  e2@{ step: 2 }\n  e3@{ step: 3 }`,
+      { stepDuration: 0.001 }
+    );
+    assertInert(fast.svg);
+    expect(fast.svg).toContain('dur="0.003"');
+    expect(fast.svg).not.toContain('dur="0"');
 
     const wide = await renderStep(
       `flowchart LR\n  A e1@--> B\n  B e2@--> C\n  e1@{ step: 1 }\n  e2@{ step: 3000000 }`
@@ -236,6 +245,19 @@ describe('flowchart step-by-step edge animation (D948, #9384)', () => {
     const unsafe = await renderStep(`flowchart LR\n  A e1@--> B\n  e1@{ step: 1e25 }`);
     assertInert(unsafe.svg);
     expect(unsafe.svg).not.toContain('data-step=');
+  });
+
+  it('falls back to nodeTextColor (matching theme.ink) for contrasting custom-coloured step badges', async () => {
+    const src = `flowchart LR
+  A e1@--> B
+  e1@{ step: 1 }
+  linkStyle 0 stroke:#ffff00`;
+    const { svg } = await renderStep(src, { theme: 'auto', stepNumbers: true });
+    assertInert(svg, { themeStyle: true });
+    // Yellow stroke + dark nodeTextColor contrasts -> theme.ink returns undefined -> uses nodeTextColor (var(--_nt)), not primaryTextColor.
+    expect(svg).toMatch(
+      /class="edge-step-badge"[^>]*><circle r="9" fill="#ffff00"\/><text[^>]*fill="var\(--_nt\)">1<\/text>/
+    );
   });
 
   it('keeps highlight and animateMotion aligned with hopped edges under lineHops arc and gap', async () => {

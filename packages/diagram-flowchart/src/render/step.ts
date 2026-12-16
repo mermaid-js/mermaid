@@ -78,7 +78,8 @@ interface StepTiming {
 
 function stepTiming(step: number, count: number, stepDuration: number): StepTiming {
   const n = Math.max(count, step);
-  const dur = n * stepDuration;
+  const rawDur = n * stepDuration;
+  const dur = Number.isFinite(rawDur) && rawDur > 0 ? rawDur : n;
   if (n === 1) return { dur };
   const t0 = (step - 1) / n;
   const t1 = step / n;
@@ -330,7 +331,7 @@ export function placeStepBadges(
     const textColor: OutlinePaint =
       ownStroke === undefined
         ? theme.color('background')
-        : (theme.ink(String(ownStroke)) ?? theme.color('primaryTextColor'));
+        : (theme.ink(String(ownStroke)) ?? theme.color('nodeTextColor'));
     badges.push({ step, x: pos.x, y: pos.y, fill, textColor });
     obstacles.push({
       x: pos.x,

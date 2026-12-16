@@ -434,11 +434,28 @@ describe('step-animation elements and reduced-motion style (D948)', () => {
     });
   }
 
-  it('accepts large safe-integer data-step values up to 16 digits', () => {
+  it('accepts large safe-integer data-step values and matching durations up to 16+ digits', () => {
     expect(inertProblem('<g><circle r="4" data-step="99999999999"/></g>')).toBeUndefined();
     expect(
       inertProblem(`<g><circle r="4" data-step="${Number.MAX_SAFE_INTEGER}"/></g>`)
     ).toBeUndefined();
+    expect(
+      inertProblem(
+        '<g><animateMotion path="M0,0L10,0" dur="1000000000000000" repeatCount="indefinite"/></g>'
+      )
+    ).toBeUndefined();
+    for (const w of [streamWriter(), treeWriter()]) {
+      w.open('g');
+      w.leaf('animateMotion', {
+        path: pathBuilder().moveTo(0, 0).lineTo(10, 0).done(),
+        dur: 0.003,
+        repeatCount: 'indefinite',
+      });
+      w.close();
+      const out = w.finish();
+      expect(out).toContain('dur="0.003"');
+      expect(inertProblem(out)).toBeUndefined();
+    }
   });
 
   it('preserves distinct non-collapsing fixed decimals in keyTimes for very large step counts', () => {
@@ -490,6 +507,8 @@ describe('step-animation elements and reduced-motion style (D948)', () => {
     expect(inertProblem(autoSvg, { themeStyle: false })).toBeTypeOf('string');
 
     for (const bad of [
+      `<svg data-p="m0"><style>${reducedMotionStyle('other')}</style></svg>`,
+      `<svg><style>${standalone}</style></svg>`,
       '<svg data-p="m0"><style>@media (prefers-reduced-motion:reduce){svg[data-p=m0] .edge-step-dot,svg[data-p=m0] .edge-step-highlight{display:none}}</style></svg>',
       '<svg data-p="m0"><style>@media (prefers-reduced-motion:reduce){svg[data-p=m0] .edge-step-dot[data-p=m0],svg[data-p=m1] .edge-step-highlight[data-p=m1]{display:none}}</style></svg>',
       '<svg data-p="m0"><style>@media (prefers-reduced-motion:reduce){svg[data-p=m0] .edge-step-dot[data-p=m1],svg[data-p=m0] .edge-step-highlight[data-p=m0]{display:none}}</style></svg>',

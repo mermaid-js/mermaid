@@ -199,7 +199,7 @@ function gradientRef(name: string, value: string, g: GradientScan): boolean {
   );
 }
 
-const RE_NUMBER = /^-?\d{1,15}(?:\.\d{1,16})?(?:e[-+]?\d{1,3})?$/;
+const RE_NUMBER = /^-?\d{1,21}(?:\.\d{1,16})?(?:e[-+]?\d{1,3})?$/;
 const RE_PERCENT = /^\d{1,15}(?:\.\d{1,15})?%$/;
 const RE_NUMBER_LIST = /^[\d\s,.eE+-]*$/;
 // cspell:disable-next-line
@@ -404,7 +404,9 @@ function attrProblem(
 ): string | undefined {
   if (!ALLOWED_ATTRS.has(name)) return `attribute ${name} on <${tag}>`;
   if (NUMERIC_ATTRS.has(name))
-    return RE_NUMBER.test(value) ? undefined : `${name}="${value}" is not a number`;
+    return RE_NUMBER.test(value) && Number.isFinite(Number(value))
+      ? undefined
+      : `${name}="${value}" is not a number`;
   const rule = ATTR_RULES[name];
   if (rule !== undefined) return rule(tag, name, value, options);
   if (PAINT_LIKE.has(name) && RE_UNSAFE_STYLE.test(value)) return shown(name, value);
@@ -421,6 +423,8 @@ interface Scope {
   readonly options: InertOptions;
   readonly g: GradientScan;
   sheets: number;
+  /** The root `<svg>`'s `data-p` scope attribute, used to bind reduced-motion `<style>` rules. */
+  dataP?: string;
 }
 
 function scopeOf(base: number, options: InertOptions): Scope {
@@ -495,8 +499,9 @@ function styleProblem(s: Scan): string | undefined {
   if (end === -1) return 'unclosed <style>';
   const css = svg.slice(s.lt + STYLE_OPEN.length, end);
   if (css.includes('<') || css.includes('&')) return 'markup in <style>';
-  if (!allowTheme && !isReducedMotionStyle(css)) return 'element <style>';
-  const problem = styleSheetProblem(css, allowTheme);
+  const expectedScope = f.dataP ?? '';
+  if (!allowTheme && !isReducedMotionStyle(css, expectedScope)) return 'element <style>';
+  const problem = styleSheetProblem(css, allowTheme, expectedScope);
   if (problem !== undefined) return `<style> holds ${problem}`;
   s.i = end + STYLE_CLOSE.length;
   return undefined;
@@ -587,6 +592,7 @@ function openingProblem(s: Scan, tag: string): string | undefined {
       s.f = scopeOf(s.stack.length, { ...s.options, gradient: undefined, scope: undefined });
       s.frames.push(s.f);
     }
+    if (tag === 'svg') s.f.dataP = s.attrs.get('data-p');
     s.stack.push(tag);
   }
   return undefined;
