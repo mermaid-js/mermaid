@@ -33,7 +33,7 @@ A venn diagram is `venn` (or `venn-beta`), then its statements and line breaks. 
 before the header.
 
 ```ebnf
-diagram = { NEWLINE } VENN { NEWLINE | statement } EOF ;
+diagram = { NEWLINE } ( VENN | VENN_BARE ) { NEWLINE | statement } EOF ;
 ```
 
 ```ebnf
@@ -93,7 +93,7 @@ Style @Style = STYLE ids field { COMMA field } ;
 ```
 
 ```ebnf
-field = IDENTIFIER COLON value ;
+field = ( IDENTIFIER | VENN_BARE ) COLON value ;
 ```
 
 A quoted value, or words, numbers and colours (joined with one blank).
@@ -105,6 +105,7 @@ value = STRING
 
 ```ebnf
 valueToken = IDENTIFIER
+           | VENN_BARE
            | NUMERIC
            | HEXCOLOR
            | RGBCOLOR
@@ -117,7 +118,8 @@ ids = id { COMMA id } ;
 
 ```ebnf
 id = IDENTIFIER
-   | STRING ;
+   | STRING
+   | VENN_BARE ;
 ```
 
 ## Tokens
@@ -145,7 +147,8 @@ Every rule ignores case: a rule for `ab` also matches `AB` and `aB`.
 | INITIAL, on | — | `[ \t]+` |  |  |
 | INITIAL, bol, on, onBol | EOF | `$` |  | The end of the text. |
 | INITIAL, on | TITLE | `title\s[^#\n;]+` |  | `title <text>`: the diagram title, the rest of the line (no `#` or `;`); a bare `title` takes the next line. One pair of surrounding quotes is removed. |
-| INITIAL, on | VENN | `venn-beta\b\|venn(?![\w-])` |  | `venn` (or its alias `venn-beta`): starts a venn diagram. |
+| INITIAL, on | VENN | `venn-beta\b` |  | `venn` (or its alias `venn-beta`): starts a venn diagram. |
+| INITIAL, on | VENN_BARE | `venn(?![\w-])` |  | `venn`: starts a venn diagram. After the start, bare `venn` is an identifier (D946). |
 | INITIAL | SET | `set\b` | push(on) | `set <id>`: a set, with an optional `[label]` and `: size` (10 by default). |
 | on | SET | `set\b` |  |  |
 | INITIAL | UNION | `union\b` | push(on) | `union <id>,<id>…`: the overlap of two or more declared sets, with an optional `[label]` and `: size` (10 / n² for n sets by default). |

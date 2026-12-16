@@ -36,7 +36,8 @@ treeView = Header { text } { Node } EOF ;
 `treeView` (or `treeView-beta`): starts a tree view.
 
 ```ebnf
-Header @Header = TREEVIEW_BETA ;
+Header @Header = TREEVIEW
+               | TREEVIEW_BETA ;
 ```
 
 ```ebnf
@@ -49,7 +50,7 @@ A node: its indent, its name, then its annotations in any order. Nodes nest by i
 node goes under the nearest node before it with a smaller indent, or at the top.
 
 ```ebnf
-Node @Node = [ INDENTATION ] ( QUOTED_NAME | BARE_NAME ) { CLASS_ANNOTATION | ICON_ANNOTATION | DESC_ANNOTATION } ;
+Node @Node = [ INDENTATION ] ( QUOTED_NAME | BARE_NAME | TREEVIEW ) { CLASS_ANNOTATION | ICON_ANNOTATION | DESC_ANNOTATION } ;
 ```
 
 `title Files`: the title of the diagram (the last one wins).
@@ -78,7 +79,8 @@ Modes: `INITIAL`.
 
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
-| INITIAL | TREEVIEW_BETA | `treeView(?:-beta)?(?=[\n\r]\|$\|[\t ]+(?::::[\t ]*[A-Z_a-z]\|icon\(\|##))` |  | `treeView` (or its alias `treeView-beta`): starts a tree view. Nothing may follow it on its line. |
+| INITIAL | TREEVIEW_BETA | `treeView-beta(?=[\n\r]\|$\|[\t ]+(?::::[\t ]*[A-Z_a-z]\|icon\(\|##))` |  | `treeView` (or its alias `treeView-beta`): starts a tree view. Nothing may follow it on its line. |
+| INITIAL | TREEVIEW | `treeView(?=[\n\r]\|$\|[\t ]+(?::::[\t ]*[A-Z_a-z]\|icon\(\|##))` |  | `treeView`: starts a tree view. After the start it is a node name (D946). |
 | INITIAL | ACC_DESCR | `[\t ]*accDescr[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible description of the diagram, before the first node. mermaid@12's one rule, as two tried in order; the block's `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read the block as one span. |
 | INITIAL | ACC_DESCR | `[\t ]*accDescr\s*\{[\s\S]*?\}` |  |  |
 | INITIAL | ACC_TITLE | `[\t ]*accTitle[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accTitle: …`: the accessible title of the diagram, the rest of the line, before the first node. |

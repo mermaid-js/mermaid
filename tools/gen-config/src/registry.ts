@@ -48,7 +48,7 @@ export const V12_DETECTORS: readonly (readonly [string, string, string])[] = [
   ['pie', '^\\s*pie', ''],
   ['requirement', '^\\s*requirement(Diagram)?', ''],
   ['sequence', '^\\s*sequenceDiagram', ''],
-  ['swimlane', '^\\s*swimlane(?:-beta)?(?![\\w-])', ''],
+  ['swimlane', '^\\s*swimlane(?:-beta\\b|(?![\\w-]))', ''],
   ['flowchart-v2', '^\\s*(graph|flowchart)', ''],
   ['timeline', '^\\s*timeline', ''],
   ['gitGraph', '^\\s*gitGraph', ''],

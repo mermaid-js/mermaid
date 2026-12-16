@@ -96,98 +96,102 @@
       }
     },
     "rule-7": {
-      "match": "usecase-beta(?!\\w)|usecase(?![\\w-])",
+      "match": "usecase-beta(?!\\w)",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-8": {
-      "match": "actor(?!\\w)",
+      "match": "usecase(?![\\w-])",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-9": {
-      "match": "systemBoundary(?!\\w)",
+      "match": "actor(?!\\w)",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-10": {
-      "match": "end(?!\\w)",
+      "match": "systemBoundary(?!\\w)",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-11": {
-      "match": "direction(?!\\w)",
+      "match": "end(?!\\w)",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-12": {
-      "match": "TD(?!\\w)",
+      "match": "direction(?!\\w)",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-13": {
-      "match": "TB(?!\\w)",
+      "match": "TD(?!\\w)",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-14": {
-      "match": "BT(?!\\w)",
+      "match": "TB(?!\\w)",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-15": {
-      "match": "LR(?!\\w)",
+      "match": "BT(?!\\w)",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-16": {
-      "match": "RL(?!\\w)",
+      "match": "LR(?!\\w)",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-17": {
-      "match": "note(?!\\w)",
+      "match": "RL(?!\\w)",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-18": {
-      "match": "for(?!\\w)",
+      "match": "note(?!\\w)",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-19": {
-      "match": "json(?!\\w)",
+      "match": "for(?!\\w)",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-20": {
-      "match": "classDef(?!\\w)",
+      "match": "json(?!\\w)",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-21": {
-      "match": "class(?!\\w)",
+      "match": "classDef(?!\\w)",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-22": {
-      "match": "style(?!\\w)",
+      "match": "class(?!\\w)",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-23": {
-      "match": "[Ii][Nn][Cc][Ll][Uu][Dd][Ee](?!\\w)",
+      "match": "style(?!\\w)",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-24": {
-      "match": "[Ee][Xx][Tt][Ee][Nn][Dd](?!\\w)",
+      "match": "[Ii][Nn][Cc][Ll][Uu][Dd][Ee](?!\\w)",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-25": {
+      "match": "[Ee][Xx][Tt][Ee][Nn][Dd](?!\\w)",
+      "name": "keyword.control.mermaid-usecase"
+    },
+    "rule-26": {
       "match": "true(?!\\w)",
       "name": "constant.language.mermaid-usecase"
     },
-    "rule-26": {
+    "rule-27": {
       "match": "false(?!\\w)",
       "name": "constant.language.mermaid-usecase"
     },
-    "rule-27": {
+    "rule-28": {
       "match": "(?:actor|systemBoundary|end|direction|TD|TB|BT|LR|RL|note|for|json|classDef|class|style|[Ii][Nn][Cc][Ll][Uu][Dd][Ee]|[Ee][Xx][Tt][Ee][Nn][Dd]|true|false)\\w+",
       "name": "variable.other.mermaid-usecase"
     },
-    "rule-28": {
+    "rule-29": {
       "match": "--\\|>",
       "name": "keyword.operator.mermaid-usecase"
     },
-    "rule-29": {
+    "rule-30": {
       "match": "\\.\\.>",
       "name": "keyword.operator.mermaid-usecase"
     },
-    "rule-30": {
+    "rule-31": {
       "begin": "<<",
       "end": "(>>)|((?!(?=(?:(?!>>)[^\\n])*?(?!>>)\\S)(?:(?!>>)[^\\n])+>>)[^\\n]+)",
       "patterns": [
@@ -209,139 +213,139 @@
         }
       }
     },
-    "rule-31": {
+    "rule-32": {
       "match": ":::",
       "name": "punctuation.definition.mermaid-usecase"
     },
-    "rule-32": {
+    "rule-33": {
       "match": "--+>",
       "name": "keyword.operator.mermaid-usecase"
     },
-    "rule-33": {
+    "rule-34": {
       "match": "<--(?!-)",
       "name": "keyword.operator.mermaid-usecase"
     },
-    "rule-34": {
+    "rule-35": {
       "match": "<--+",
       "name": "keyword.operator.mermaid-usecase"
     },
-    "rule-35": {
+    "rule-36": {
       "match": "--o",
       "name": "keyword.operator.mermaid-usecase"
     },
-    "rule-36": {
+    "rule-37": {
       "match": "o--",
       "name": "keyword.operator.mermaid-usecase"
     },
-    "rule-37": {
+    "rule-38": {
       "match": "--x",
       "name": "keyword.operator.mermaid-usecase"
     },
-    "rule-38": {
+    "rule-39": {
       "match": "x--",
       "name": "keyword.operator.mermaid-usecase"
     },
-    "rule-39": {
+    "rule-40": {
       "match": "--(?!-)",
       "name": "keyword.operator.mermaid-usecase"
     },
-    "rule-40": {
+    "rule-41": {
       "match": "--+",
       "name": "keyword.operator.mermaid-usecase"
     },
-    "rule-41": {
+    "rule-42": {
       "match": "@\\{",
       "name": "punctuation.definition.mermaid-usecase"
     },
-    "rule-42": {
+    "rule-43": {
       "match": "@",
       "name": "punctuation.definition.mermaid-usecase"
     },
-    "rule-43": {
+    "rule-44": {
       "match": "\\{",
       "name": "punctuation.definition.mermaid-usecase"
     },
-    "rule-44": {
+    "rule-45": {
       "match": "\\}",
       "name": "punctuation.definition.mermaid-usecase"
     },
-    "rule-45": {
+    "rule-46": {
       "match": "\\[",
       "name": "punctuation.definition.mermaid-usecase"
     },
-    "rule-46": {
+    "rule-47": {
       "match": "\\]",
       "name": "punctuation.definition.mermaid-usecase"
     },
-    "rule-47": {
+    "rule-48": {
       "match": "\\(",
       "name": "punctuation.definition.mermaid-usecase"
     },
-    "rule-48": {
+    "rule-49": {
       "match": "\\)",
       "name": "punctuation.definition.mermaid-usecase"
     },
-    "rule-49": {
+    "rule-50": {
       "match": ",",
       "name": "punctuation.definition.mermaid-usecase"
     },
-    "rule-50": {
+    "rule-51": {
       "match": ":",
       "name": "punctuation.definition.mermaid-usecase"
     },
-    "rule-51": {
+    "rule-52": {
       "match": "#[0-9A-Fa-f]+",
       "name": "constant.language.mermaid-usecase"
     },
-    "rule-52": {
+    "rule-53": {
       "match": "\"[^\\n\"]*\"|'[^\\n']*'",
       "name": "string.quoted.mermaid-usecase"
     },
-    "rule-53": {
+    "rule-54": {
       "match": "[A-Z_a-z]\\w*(?:-\\w+)+",
       "name": "variable.other.mermaid-usecase"
     },
-    "rule-54": {
+    "rule-55": {
       "match": "\\d+\\.\\d+[A-Za-z]*",
       "name": "constant.numeric.mermaid-usecase"
     },
-    "rule-55": {
+    "rule-56": {
       "match": "(?:[Aa][Ll][Ll][Oo][Ww][Mm][Ii][Xx][Ii][Nn][Gg]|[Nn][Ee][Ww][Pp][Aa][Gg][Ee]|[Pp][Aa][Cc][Kk][Aa][Gg][Ee]|[Rr][Ee][Cc][Tt][Aa][Nn][Gg][Ll][Ee]|[Ss][Kk][Ii][Nn][Pp][Aa][Rr][Aa][Mm])(?!\\w)",
       "name": "variable.other.mermaid-usecase"
     },
-    "rule-56": {
+    "rule-57": {
       "match": "\\w+",
       "name": "variable.other.mermaid-usecase"
     },
-    "rule-57": {
+    "rule-58": {
       "match": "\\.\\d+[A-Za-z]*",
       "name": "constant.numeric.mermaid-usecase"
     },
-    "rule-58": {
+    "rule-59": {
       "match": "\\\\,",
       "name": "punctuation.definition.mermaid-usecase"
     },
-    "rule-59": {
+    "rule-60": {
       "match": "-",
       "name": "punctuation.definition.mermaid-usecase"
     },
-    "rule-60": {
+    "rule-61": {
       "match": "\\.",
       "name": "punctuation.definition.mermaid-usecase"
     },
-    "rule-61": {
+    "rule-62": {
       "match": "%",
       "name": "punctuation.definition.mermaid-usecase"
     },
-    "rule-62": {
+    "rule-63": {
       "match": "[!#$&*+\\/=?^_|~]",
       "name": "punctuation.definition.mermaid-usecase"
     },
-    "rule-63": {
+    "rule-64": {
       "match": "[;<>\\\\`]",
       "name": "punctuation.definition.mermaid-usecase"
     },
-    "rule-64": {
+    "rule-65": {
       "match": "[^\\t\\n\\r -~]+"
     },
     "mode-INITIAL": {
@@ -546,6 +550,9 @@
         },
         {
           "include": "#rule-64"
+        },
+        {
+          "include": "#rule-65"
         }
       ]
     },
@@ -579,7 +586,7 @@
         }
       ]
     },
-    "rule-73": {
+    "rule-74": {
       "match": "(?=(?:(?!>>)[^\\n])*?(?!>>)\\S)(?:(?!>>)[^\\n])+(?=>>)",
       "name": "string.quoted.mermaid-usecase"
     },
@@ -592,7 +599,7 @@
           "include": "#trivia-1"
         },
         {
-          "include": "#rule-73"
+          "include": "#rule-74"
         }
       ]
     },

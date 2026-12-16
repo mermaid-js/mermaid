@@ -21,7 +21,7 @@ export default {
         }
       ]
     ],
-    "spanRule33": [
+    "spanRule34": [
       [
         "\\}",
         {
@@ -147,7 +147,13 @@ export default {
         }
       ],
       [
-        "wardley-beta|wardley(?![\\w-])",
+        "wardley-beta",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "wardley(?![\\w-])",
         {
           "token": "keyword"
         }
@@ -252,7 +258,7 @@ export default {
         "[\\t ]*accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule33"
+          "next": "@spanRule34"
         }
       ],
       [

@@ -54,7 +54,9 @@ LINK_LABEL                /;[^\n\r]+/                      :string ;
 (** `(build)`, `(buy)`, `(outsource)` or `(market)` after a component: how it is sourced. *)
 STRATEGY                  /build|buy|outsource|market/     :keyword ;
 (** `wardley` (or its alias `wardley-beta`): starts a Wardley map. *)
-WARDLEY_BETA              /wardley-beta|wardley(?![\w-])/  :keyword ;
+WARDLEY_BETA              /wardley-beta/                   :keyword ;
+(** `wardley`: starts a Wardley map. After the start it is a name (D946). *)
+WARDLEY                   /wardley(?![\w-])/               :keyword ;
 (** `size [1100, 800]`: the map's width and height in pixels (the last one wins). *)
 SIZE                      /size/                           :keyword ;
 (** `evolution Genesis -> Custom -> Product -> Commodity`: the stages along the evolution
@@ -134,11 +136,11 @@ DIRECTIVE                 /[^\S\n]*%%\{[\s\S]*?\}%%/        :meta ;
 the header's line). The `YAML`, `DIRECTIVE` and `COMMENT` tokens of the lexer are skipped
 before parsing. *)
 wardley = { NEWLINE } Header { NEWLINE | statement NEWLINE } [ statement ] EOF ;
-Header @Header = WARDLEY_BETA ;
+Header @Header = WARDLEY | WARDLEY_BETA ;
 statement = Size | Evolution | Anchor | Component | Link | Evolve | Pipeline | Note
           | Annotations | Annotation | Accelerator | Deaccelerator | Title | AccTitle | AccDescr ;
 
-name = STRING | ID | NAME ;
+name = STRING | ID | NAME | WARDLEY ;
 (** `[visibility, evolution]`, both decimals. *)
 coordinates = LBRACKET DECIMAL COMMA DECIMAL RBRACKET ;
 coordinate = DECIMAL | INT ;

@@ -25,53 +25,57 @@
       "name": "meta.embedded.mermaid-treeview"
     },
     "rule-0": {
-      "match": "treeView(?:-beta)?(?=[\\n\\r]|$|[\\t ]+(?::::[\\t ]*[A-Z_a-z]|icon\\(|##))",
+      "match": "treeView-beta(?=[\\n\\r]|$|[\\t ]+(?::::[\\t ]*[A-Z_a-z]|icon\\(|##))",
       "name": "keyword.control.mermaid-treeview"
     },
     "rule-1": {
-      "match": "[\\t ]*accDescr[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
+      "match": "treeView(?=[\\n\\r]|$|[\\t ]+(?::::[\\t ]*[A-Z_a-z]|icon\\(|##))",
       "name": "keyword.control.mermaid-treeview"
     },
     "rule-2": {
+      "match": "[\\t ]*accDescr[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
+      "name": "keyword.control.mermaid-treeview"
+    },
+    "rule-3": {
       "begin": "[\\t ]*accDescr\\s*\\{",
       "end": "\\}",
       "name": "keyword.control.mermaid-treeview"
     },
-    "rule-3": {
+    "rule-4": {
       "match": "[\\t ]*accTitle[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
       "name": "keyword.control.mermaid-treeview"
     },
-    "rule-4": {
+    "rule-5": {
       "match": "[\\t ]*title(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)",
       "name": "keyword.control.mermaid-treeview"
     },
-    "rule-5": {
+    "rule-6": {
       "match": "[\\t ]+:::[\\t ]*[A-Z_a-z][\\w-]*",
       "name": "keyword.operator.mermaid-treeview"
     },
-    "rule-6": {
+    "rule-7": {
       "match": "[\\t ]+icon\\([\\w-]*(?::[\\w-]+)?\\)",
       "name": "entity.name.function.mermaid-treeview"
     },
-    "rule-7": {
+    "rule-8": {
       "match": "[\\t ]+##[^\\n\\r]*",
       "name": "comment.line.mermaid-treeview"
     },
-    "rule-8": {
+    "rule-9": {
       "match": "[\\t ]+"
     },
-    "rule-9": {
+    "rule-10": {
       "match": "\"[^\"]*\"|'[^']*'",
       "name": "string.quoted.mermaid-treeview"
     },
-    "rule-10": {
+    "rule-11": {
       "match": "%%[^\\n]*",
       "name": "comment.line.mermaid-treeview"
     },
-    "rule-11": {
+    "rule-12": {
       "match": "\\n"
     },
-    "rule-12": {
+    "rule-13": {
       "match": "(?!:::|icon\\(|##)[^\\t\\n\\r \"'](?:(?![\\t ]+:::[\\t ]*[A-Z_a-z]|[\\t ]+icon\\(|[\\t ]+##)[^\\n\\r])*",
       "name": "variable.other.mermaid-treeview"
     },
@@ -121,6 +125,9 @@
         },
         {
           "include": "#rule-12"
+        },
+        {
+          "include": "#rule-13"
         }
       ]
     },

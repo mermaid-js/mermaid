@@ -40,7 +40,8 @@ wardley = { NEWLINE } Header { NEWLINE | statement NEWLINE } [ statement ] EOF ;
 ```
 
 ```ebnf
-Header @Header = WARDLEY_BETA ;
+Header @Header = WARDLEY
+               | WARDLEY_BETA ;
 ```
 
 ```ebnf
@@ -64,7 +65,8 @@ statement = Size
 ```ebnf
 name = STRING
      | ID
-     | NAME ;
+     | NAME
+     | WARDLEY ;
 ```
 
 `[visibility, evolution]`, both decimals.
@@ -192,7 +194,8 @@ Modes: `INITIAL`.
 | INITIAL | LINK_ARROW | `-->\|-\.->\|>\|\+'[^']*'<>\|\+'[^']*'<\|\+'[^']*'>` |  | A link's arrow: `-->`, `-.->` (dashed) or `>`, or a labelled flow such as `+'label'>`, `+'label'<` or `+'label'<>`. |
 | INITIAL | LINK_LABEL | `;[^\n\r]+` |  | `; label`: a link's label, the rest of the line. |
 | INITIAL | STRATEGY | `build\|buy\|outsource\|market` |  | `(build)`, `(buy)`, `(outsource)` or `(market)` after a component: how it is sourced. |
-| INITIAL | WARDLEY_BETA | `wardley-beta\|wardley(?![\w-])` |  | `wardley` (or its alias `wardley-beta`): starts a Wardley map. |
+| INITIAL | WARDLEY_BETA | `wardley-beta` |  | `wardley` (or its alias `wardley-beta`): starts a Wardley map. |
+| INITIAL | WARDLEY | `wardley(?![\w-])` |  | `wardley`: starts a Wardley map. After the start it is a name (D946). |
 | INITIAL | SIZE | `size` |  | `size [1100, 800]`: the map's width and height in pixels (the last one wins). |
 | INITIAL | EVOLUTION | `evolution` |  | `evolution Genesis -> Custom -> Product -> Commodity`: the stages along the evolution axis, at least two; `Name@0.3` sets where a stage ends, `Name / Second` gives it two names. |
 | INITIAL | ANCHOR | `anchor` |  | `anchor User [0.95, 0.5]`: a user or need the map starts from, at `[visibility, evolution]`. |

@@ -59,7 +59,9 @@ NEWLINE                   /\n/ ;
 `JSON.parse` (a repeated key keeps its last value and its first place). *)
 JSON_DECLARATION_START    /json[\t ]+\w+[\t ]*@[\t ]*(?=\{)/ push(jsonBody) :keyword ;
 (** `usecase` (or its alias `usecase-beta`): starts a use case diagram. *)
-USECASE                   /usecase-beta(?!\w)|usecase(?![\w-])/ :keyword ;
+USECASE                   /usecase-beta(?!\w)/             :keyword ;
+(** `usecase`: starts a use case diagram. After the start, bare `usecase` is an identifier (D946). *)
+USECASE_BARE              /usecase(?![\w-])/               :keyword ;
 (** `actor User`, `actor A, B`, `actor User --> Login`: actors, or one actor and a relation. *)
 ACTOR                     /actor(?!\w)/                    :keyword ;
 (** `systemBoundary Shop … end`: a frame around the actors and use cases declared in it, one
@@ -203,7 +205,7 @@ DIRECTIVE                 /[^\S\n]*%%\{[\s\S]*?\}%%/        :meta ;
 (** A diagram is `usecase` (or `usecase-beta`) on its own line, then statements, each on a line of its own,
 blank lines and whole-line `%%` comments. *)
 usecase = Header NEWLINE { line } EOF ;
-Header @Header = USECASE ;
+Header @Header = USECASE | USECASE_BARE ;
 line = NEWLINE | COMMENT NEWLINE | statement NEWLINE ;
 statement = AccTitle | AccDescr | Direction | actorStatement | Boundary | Note | Json
           | ClassDef | Class | Style | Metadata | entityStatement ;
@@ -214,7 +216,7 @@ AccTitle @AccTitle = ACC_TITLE_LINE ;
 AccDescr @AccDescr = ACC_DESCR_LINE | ACC_DESCR_BLOCK ;
 Direction @Direction = DIRECTION ( TD | TB | BT | LR | RL ) ;
 
-id = IDENTIFIER | PLANTUML ;
+id = IDENTIFIER | PLANTUML | USECASE_BARE ;
 keyword = USECASE | ACTOR | SYSTEM_BOUNDARY | END | DIRECTION | TD | TB | BT | LR | RL | NOTE
         | FOR | JSON | CLASS_DEF | CLASS | STYLE | INCLUDE | EXTEND | TRUE | FALSE ;
 word = keyword | id ;
@@ -239,9 +241,9 @@ entityStatement = Declaration | Relation ;
 Declaration @Element = entityHead ;
 Relation @Relation = Source relationTail ;
 Source @Element = entityHead ;
-entityHead = IDENTIFIER ( LPAREN label RPAREN | LBRACKET label RBRACKET ) [ metadata ] [ stereotype ]
+entityHead = ( IDENTIFIER | USECASE_BARE ) ( LPAREN label RPAREN | LBRACKET label RBRACKET ) [ metadata ] [ stereotype ]
              [ classSuffix ]
-           | ( IDENTIFIER | PLAIN_STRING | MARKDOWN_STRING ) [ stereotype ] [ classSuffix ] ;
+           | ( IDENTIFIER | USECASE_BARE | PLAIN_STRING | MARKDOWN_STRING ) [ stereotype ] [ classSuffix ] ;
 Target @Element = entityName ;
 entityName = ( id [ LPAREN label RPAREN | LBRACKET label RBRACKET ] | PLAIN_STRING | MARKDOWN_STRING )
              [ metadata ] [ stereotype ] [ classSuffix ] ;

@@ -98,7 +98,7 @@ const ROWS: readonly FirstPartyEntry[] = [
   },
   {
     type: 'swimlane',
-    pattern: /^\s*swimlane(?:-beta)?(?![\w-])/,
+    pattern: /^\s*swimlane(?:-beta\b|(?![\w-]))/,
     id: 'flowchart',
     section: 'swimlane',
     layout: 'swimlane',

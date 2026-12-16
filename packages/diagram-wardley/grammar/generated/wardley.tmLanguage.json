@@ -89,109 +89,113 @@
       "name": "keyword.control.mermaid-wardley"
     },
     "rule-16": {
-      "match": "wardley-beta|wardley(?![\\w-])",
+      "match": "wardley-beta",
       "name": "keyword.control.mermaid-wardley"
     },
     "rule-17": {
-      "match": "size",
+      "match": "wardley(?![\\w-])",
       "name": "keyword.control.mermaid-wardley"
     },
     "rule-18": {
-      "match": "evolution",
+      "match": "size",
       "name": "keyword.control.mermaid-wardley"
     },
     "rule-19": {
-      "match": "anchor",
+      "match": "evolution",
       "name": "keyword.control.mermaid-wardley"
     },
     "rule-20": {
-      "match": "component",
+      "match": "anchor",
       "name": "keyword.control.mermaid-wardley"
     },
     "rule-21": {
-      "match": "label",
+      "match": "component",
       "name": "keyword.control.mermaid-wardley"
     },
     "rule-22": {
-      "match": "inertia",
+      "match": "label",
       "name": "keyword.control.mermaid-wardley"
     },
     "rule-23": {
-      "match": "evolve",
+      "match": "inertia",
       "name": "keyword.control.mermaid-wardley"
     },
     "rule-24": {
-      "match": "pipeline",
+      "match": "evolve",
       "name": "keyword.control.mermaid-wardley"
     },
     "rule-25": {
-      "match": "note",
+      "match": "pipeline",
       "name": "keyword.control.mermaid-wardley"
     },
     "rule-26": {
-      "match": "annotations",
+      "match": "note",
       "name": "keyword.control.mermaid-wardley"
     },
     "rule-27": {
-      "match": "annotation",
+      "match": "annotations",
       "name": "keyword.control.mermaid-wardley"
     },
     "rule-28": {
-      "match": "accelerator",
+      "match": "annotation",
       "name": "keyword.control.mermaid-wardley"
     },
     "rule-29": {
-      "match": "deaccelerator",
+      "match": "accelerator",
       "name": "keyword.control.mermaid-wardley"
     },
     "rule-30": {
+      "match": "deaccelerator",
+      "name": "keyword.control.mermaid-wardley"
+    },
+    "rule-31": {
       "match": "(?!title\\s|accTitle|accDescr)[A-Za-z](?:[A-Za-z0-9_()&]|-(?!>))*(?:[\\t ]+[A-Za-z(](?:[A-Za-z0-9_()&]|-(?!>))*)*",
       "name": "variable.other.mermaid-wardley"
     },
-    "rule-31": {
+    "rule-32": {
       "match": "[\\t ]+"
     },
-    "rule-32": {
+    "rule-33": {
       "match": "[\\t ]*accDescr[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
       "name": "keyword.control.mermaid-wardley"
     },
-    "rule-33": {
+    "rule-34": {
       "begin": "[\\t ]*accDescr\\s*\\{",
       "end": "\\}",
       "name": "keyword.control.mermaid-wardley"
     },
-    "rule-34": {
+    "rule-35": {
       "match": "[\\t ]*accTitle[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
       "name": "keyword.control.mermaid-wardley"
     },
-    "rule-35": {
+    "rule-36": {
       "match": "[\\t ]*title(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)",
       "name": "keyword.control.mermaid-wardley"
     },
-    "rule-36": {
+    "rule-37": {
       "match": "0|[1-9][0-9]*(?!\\.)",
       "name": "constant.numeric.mermaid-wardley"
     },
-    "rule-37": {
+    "rule-38": {
       "match": "\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'",
       "name": "string.quoted.mermaid-wardley"
     },
-    "rule-38": {
+    "rule-39": {
       "match": "\\w(?:[-\\w]*\\w)?",
       "name": "variable.other.mermaid-wardley"
     },
-    "rule-39": {
+    "rule-40": {
       "match": "\\r?\\n"
     },
-    "rule-40": {
+    "rule-41": {
       "match": "---[\\t ]*\\r?\\n(?:[\\S\\s]*?\\r?\\n)?---(?:\\r?\\n|(?!\\S))",
       "name": "meta.embedded.mermaid-wardley"
     },
-    "rule-41": {
+    "rule-42": {
       "match": "[\\t ]*%%\\{[\\S\\s]*?\\}%%(?:\\r?\\n|(?!\\S))",
       "name": "meta.embedded.mermaid-wardley"
     },
-    "rule-42": {
+    "rule-43": {
       "match": "[\\t ]*%%[^\\n\\r]*",
       "name": "comment.line.mermaid-wardley"
     },
@@ -331,6 +335,9 @@
         },
         {
           "include": "#rule-42"
+        },
+        {
+          "include": "#rule-43"
         }
       ]
     },

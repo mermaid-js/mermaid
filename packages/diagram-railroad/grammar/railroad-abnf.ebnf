@@ -24,7 +24,9 @@ and `-` (no `_`), and a string has no escapes. A name that starts with `title` r
 
 (** `railroad-abnf` (or its alias `railroad-abnf-beta`): starts a railroad diagram in the ABNF
 notation, followed by a blank, a line break or `%%`. *)
-HEADER                    /railroad-abnf(?:-beta)?(?:(?=%%)|(?!\S))/ :keyword ;
+HEADER                    /railroad-abnf-beta(?:(?=%%)|(?!\S))/ :keyword ;
+(** `railroad-abnf`: starts a railroad diagram in the ABNF notation. After the start it is a rule name (D946). *)
+HEADER_BARE               /railroad-abnf(?:(?=%%)|(?!\S))/ :keyword ;
 (** `=` between a rule's name and its definition. *)
 EQUALS                    /=/                              :operator ;
 (** `;` and the rest of its line, when the line goes on: a comment. mermaid@12 tries it as the
@@ -87,12 +89,12 @@ DIRECTIVE                 /[^\S\n]*%%\{[\s\S]*?\}%%/        :meta ;
 The `YAML`, `DIRECTIVE`, `COMMENT` and `SEMI_COMMENT` tokens of the lexer are skipped before
 parsing. *)
 abnf = Header { text } { Rule } EOF ;
-Header @Header = HEADER ;
+Header @Header = HEADER | HEADER_BARE ;
 text = Title | AccTitle | AccDescr ;
 
 (** `name = … ;`: a rule, drawn as a track from its name. A name defined twice is drawn
 twice. *)
-Rule @Rule = ID EQUALS alternation SEMI ;
+Rule @Rule = ( ID | HEADER_BARE ) EQUALS alternation SEMI ;
 
 (** Alternatives, one of which is taken; one alternative is itself. *)
 alternation = concatenation { SLASH concatenation } ;
@@ -100,7 +102,7 @@ alternation = concatenation { SLASH concatenation } ;
 concatenation = element { element } ;
 (** An element and how often it repeats: `0*1` and `*1` make it optional. *)
 element = [ REPEAT | EXACT_REPEAT ] primary ;
-primary = STRING | NUM_VAL | ID
+primary = STRING | NUM_VAL | ID | HEADER_BARE
         | LPAREN alternation RPAREN
         | LBRACKET alternation RBRACKET ;
 

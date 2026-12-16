@@ -132,10 +132,11 @@ describe('flowchart parse', () => {
     expect(detectFlowchart('---\ntitle: t\n---\n%% c\n  swimlane-beta')).toBe('swimlane');
     expect(detectFlowchart('flowchart-elk TD\nA')).toBe('flowchart-elk');
     expect(detectFlowchart('graph TD\nA')).toBe('flowchart-v2');
-    // Word/hyphen boundary keeps longer prefixes from matching.
+    // Bare `swimlane` rejects longer word/hyphen prefixes; `swimlane-beta` keeps v12's `\b` boundary.
     expect(detectFlowchart('swimlane-betas\nA')).toBeUndefined();
     expect(detectFlowchart('swimlanes LR\nA')).toBeUndefined();
     expect(detectFlowchart('swimlane-foo LR\nA')).toBeUndefined();
+    expect(detectFlowchart('swimlane-beta-x\nA')).toBe('swimlane');
     // Bare `swimlane` parses identically to `swimlane-beta` and stays a valid node id after the header.
     const bare = parse('swimlane LR\n  subgraph L1\n    swimlane --> B\n  end');
     const beta = parse('swimlane-beta LR\n  subgraph L1\n    swimlane --> B\n  end');

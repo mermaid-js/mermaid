@@ -121,8 +121,8 @@ export const firstPartyFacets: readonly FacetEntry[] = [
     id: 'flowchart',
     section: 'swimlane',
     baseSection: 'flowchart',
-    pattern: /^\s*swimlane(?:-beta)?(?![\w-])/,
-    detector: (text) => /^\s*swimlane(?:-beta)?(?![\w-])/.test(text),
+    pattern: /^\s*swimlane(?:-beta\b|(?![\w-]))/,
+    detector: (text) => /^\s*swimlane(?:-beta\b|(?![\w-]))/.test(text),
     load: () => import('@mermaid-js/diagram-flowchart/language').then((m) => m.language),
   },
   {

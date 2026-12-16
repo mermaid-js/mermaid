@@ -37,7 +37,8 @@ abnf = Header { text } { Rule } EOF ;
 ```
 
 ```ebnf
-Header @Header = HEADER ;
+Header @Header = HEADER
+               | HEADER_BARE ;
 ```
 
 ```ebnf
@@ -50,7 +51,7 @@ text = Title
 twice.
 
 ```ebnf
-Rule @Rule = ID EQUALS alternation SEMI ;
+Rule @Rule = ( ID | HEADER_BARE ) EQUALS alternation SEMI ;
 ```
 
 Alternatives, one of which is taken; one alternative is itself.
@@ -75,6 +76,7 @@ element = [ REPEAT | EXACT_REPEAT ] primary ;
 primary = STRING
         | NUM_VAL
         | ID
+        | HEADER_BARE
         | LPAREN alternation RPAREN
         | LBRACKET alternation RBRACKET ;
 ```
@@ -105,7 +107,8 @@ Modes: `INITIAL`.
 
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
-| INITIAL | HEADER | `railroad-abnf(?:-beta)?(?:(?=%%)\|(?!\S))` |  | `railroad-abnf` (or its alias `railroad-abnf-beta`): starts a railroad diagram in the ABNF notation, followed by a blank, a line break or `%%`. |
+| INITIAL | HEADER | `railroad-abnf-beta(?:(?=%%)\|(?!\S))` |  | `railroad-abnf` (or its alias `railroad-abnf-beta`): starts a railroad diagram in the ABNF notation, followed by a blank, a line break or `%%`. |
+| INITIAL | HEADER_BARE | `railroad-abnf(?:(?=%%)\|(?!\S))` |  | `railroad-abnf`: starts a railroad diagram in the ABNF notation. After the start it is a rule name (D946). |
 | INITIAL | EQUALS | `=` |  | `=` between a rule's name and its definition. |
 | INITIAL | SEMI_COMMENT | `;[^\n\r]+` |  | `;` and the rest of its line, when the line goes on: a comment. mermaid@12 tries it as the longer alternative of `;`, so it is listed first. |
 | INITIAL | SEMI | `;` |  | `;` at the end of a line: the end of a rule. |

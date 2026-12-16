@@ -97,7 +97,13 @@ export default {
         }
       ],
       [
-        "usecase-beta(?!\\w)|usecase(?![\\w-])",
+        "usecase-beta(?!\\w)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "usecase(?![\\w-])",
         {
           "token": "keyword"
         }

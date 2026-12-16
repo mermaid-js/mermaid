@@ -71,6 +71,17 @@ describe('railroad detection (D513, D946)', () => {
     expect(r.diagnostics.map((d) => d.code)).toEqual(['UNEXPECTED']);
     expect(r.model.rules.map((x) => x.name)).toEqual(['a']);
   });
+
+  it('keeps prefixed rule names during missing-header recovery and bare header names in rules', () => {
+    const recovered = parseRailroad('railroadX=terminal("x");', { keepFailedRules: true });
+    expect(recovered.diagnostics.map((d) => d.code)).toEqual(['UNEXPECTED']);
+    expect(recovered.model.rules.map((r) => r.name)).toEqual(['railroadX']);
+    expect(recovered.symbols.map((s) => s.name)).toContain('railroadX');
+
+    const abnf = parseRailroad('railroad-abnf-beta\nrailroad-abnf = "a" ;');
+    expect(abnf.diagnostics).toEqual([]);
+    expect(abnf.model.rules.map((r) => r.name)).toEqual(['railroad-abnf']);
+  });
 });
 
 describe('railroad AST ids and symbols (D517)', () => {

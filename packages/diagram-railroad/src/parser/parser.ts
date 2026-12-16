@@ -440,7 +440,7 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
     const found = this.found();
     const where = this.range();
     const lower = text.toLowerCase();
-    if (k === Kind.EOF || lower.startsWith(word)) {
+    if (k === Kind.EOF || (!this.startsRule() && lower.startsWith(word))) {
       // A header in another case, or glued to more text (`railroad-betax`): skip it.
       if (k !== Kind.EOF) this.i++;
       let why = `put a blank or a line break after \`${word}\``;

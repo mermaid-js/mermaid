@@ -21,7 +21,7 @@ export default {
         }
       ]
     ],
-    "spanRule2": [
+    "spanRule3": [
       [
         "\\}",
         {
@@ -51,7 +51,13 @@ export default {
         }
       ],
       [
-        "treeView(?:-beta)?(?=[\\n\\r]|$|[\\t ]+(?::::[\\t ]*[A-Z_a-z]|icon\\(|##))",
+        "treeView-beta(?=[\\n\\r]|$|[\\t ]+(?::::[\\t ]*[A-Z_a-z]|icon\\(|##))",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "treeView(?=[\\n\\r]|$|[\\t ]+(?::::[\\t ]*[A-Z_a-z]|icon\\(|##))",
         {
           "token": "keyword"
         }
@@ -66,7 +72,7 @@ export default {
         "[\\t ]*accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule2"
+          "next": "@spanRule3"
         }
       ],
       [

@@ -36,7 +36,8 @@ peg = Header { text } { Rule } EOF ;
 ```
 
 ```ebnf
-Header @Header = HEADER ;
+Header @Header = HEADER
+               | HEADER_BARE ;
 ```
 
 ```ebnf
@@ -49,7 +50,7 @@ text = Title
 twice.
 
 ```ebnf
-Rule @Rule = ID ARROW orderedChoice SEMI ;
+Rule @Rule = ( ID | HEADER_BARE ) ARROW orderedChoice SEMI ;
 ```
 
 Alternatives, tried in order; one alternative is itself.
@@ -75,6 +76,7 @@ suffix = primary [ QUESTION | STAR | PLUS ] ;
 ```ebnf
 primary = STRING
         | ID
+        | HEADER_BARE
         | DOT
         | LPAREN orderedChoice RPAREN ;
 ```
@@ -105,7 +107,8 @@ Modes: `INITIAL`.
 
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
-| INITIAL | HEADER | `railroad-peg(?:-beta)?(?:(?=%%)\|(?!\S))` |  | `railroad-peg` (or its alias `railroad-peg-beta`): starts a railroad diagram in the PEG notation, followed by a blank, a line break or `%%`. |
+| INITIAL | HEADER | `railroad-peg-beta(?:(?=%%)\|(?!\S))` |  | `railroad-peg` (or its alias `railroad-peg-beta`): starts a railroad diagram in the PEG notation, followed by a blank, a line break or `%%`. |
+| INITIAL | HEADER_BARE | `railroad-peg(?:(?=%%)\|(?!\S))` |  | `railroad-peg`: starts a railroad diagram in the PEG notation. After the start it is a rule name (D946). |
 | INITIAL | ARROW | `<-` |  | `<-` between a rule's name and its definition. |
 | INITIAL | SEMI | `;` |  | `;` at the end of a rule. |
 | INITIAL | SLASH | `\/` |  | `a / b`: the first alternative that matches. |

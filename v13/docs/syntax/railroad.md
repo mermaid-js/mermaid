@@ -36,7 +36,8 @@ railroad = Header { text } { Rule } EOF ;
 ```
 
 ```ebnf
-Header @Header = HEADER ;
+Header @Header = HEADER
+               | HEADER_BARE ;
 ```
 
 ```ebnf
@@ -49,7 +50,7 @@ text = Title
 drawn twice.
 
 ```ebnf
-Rule @Rule = ID EQUALS expression SEMI ;
+Rule @Rule = ( ID | HEADER_BARE ) EQUALS expression SEMI ;
 ```
 
 An expression is one call: a list, a wrapper or a leaf. A list with one item is that
@@ -145,7 +146,8 @@ Modes: `INITIAL`.
 
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
-| INITIAL | HEADER | `railroad(?:-beta)?(?:(?=%%)\|(?!\S))` |  | `railroad` (or its alias `railroad-beta`): starts a railroad diagram in the IR notation, followed by a blank, a line break or `%%`. |
+| INITIAL | HEADER | `railroad-beta(?:(?=%%)\|(?!\S))` |  | `railroad` (or its alias `railroad-beta`): starts a railroad diagram in the IR notation, followed by a blank, a line break or `%%`. |
+| INITIAL | HEADER_BARE | `railroad(?:(?=%%)\|(?!\S))` |  | `railroad`: starts a railroad diagram in the IR notation. After the start it is a rule name (D946). |
 | INITIAL | KW_NONTERMINAL | `nonterminal(?![\w-])` |  | `nonterminal("name")`: a reference to the rule `name`, drawn in a square box. |
 | INITIAL | KW_ZERO_OR_MORE | `zeroOrMore(?![\w-])` |  | `zeroOrMore(e)`: `e` any number of times, or not at all: a loop below and a bypass above. |
 | INITIAL | KW_ONE_OR_MORE | `oneOrMore(?![\w-])` |  | `oneOrMore(e)`: `e` once or more: a loop below. |

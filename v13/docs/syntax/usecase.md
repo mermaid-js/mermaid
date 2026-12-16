@@ -55,7 +55,8 @@ usecase = Header NEWLINE { line } EOF ;
 ```
 
 ```ebnf
-Header @Header = USECASE ;
+Header @Header = USECASE
+               | USECASE_BARE ;
 ```
 
 ```ebnf
@@ -98,7 +99,8 @@ Direction @Direction = DIRECTION ( TD | TB | BT | LR | RL ) ;
 
 ```ebnf
 id = IDENTIFIER
-   | PLANTUML ;
+   | PLANTUML
+   | USECASE_BARE ;
 ```
 
 ```ebnf
@@ -210,8 +212,8 @@ Source @Element = entityHead ;
 ```
 
 ```ebnf
-entityHead = IDENTIFIER ( LPAREN label RPAREN | LBRACKET label RBRACKET ) [ metadata ] [ stereotype ] [ classSuffix ]
-           | ( IDENTIFIER | PLAIN_STRING | MARKDOWN_STRING ) [ stereotype ] [ classSuffix ] ;
+entityHead = ( IDENTIFIER | USECASE_BARE ) ( LPAREN label RPAREN | LBRACKET label RBRACKET ) [ metadata ] [ stereotype ] [ classSuffix ]
+           | ( IDENTIFIER | USECASE_BARE | PLAIN_STRING | MARKDOWN_STRING ) [ stereotype ] [ classSuffix ] ;
 ```
 
 ```ebnf
@@ -361,7 +363,8 @@ Modes: `INITIAL`, `comment`, `acc`, `jsonBody`, `stereotype`.
 | INITIAL | UNCLOSED_MARKDOWN_STRING | `"`[\s\S]*` |  | A Markdown text never closed: the rest of the text. |
 | INITIAL | NEWLINE | `\n` |  | A line break. |
 | INITIAL | JSON_DECLARATION_START | `json[\t ]+\w+[\t ]*@[\t ]*(?=\{)` | push(jsonBody) | `json Id@{ … }`: a JSON object drawn as a table of its keys and values, read with `JSON.parse` (a repeated key keeps its last value and its first place). |
-| INITIAL | USECASE | `usecase-beta(?!\w)\|usecase(?![\w-])` |  | `usecase` (or its alias `usecase-beta`): starts a use case diagram. |
+| INITIAL | USECASE | `usecase-beta(?!\w)` |  | `usecase` (or its alias `usecase-beta`): starts a use case diagram. |
+| INITIAL | USECASE_BARE | `usecase(?![\w-])` |  | `usecase`: starts a use case diagram. After the start, bare `usecase` is an identifier (D946). |
 | INITIAL | ACTOR | `actor(?!\w)` |  | `actor User`, `actor A, B`, `actor User --> Login`: actors, or one actor and a relation. |
 | INITIAL | SYSTEM_BOUNDARY | `systemBoundary(?!\w)` |  | `systemBoundary Shop … end`: a frame around the actors and use cases declared in it, one per line; `@{ type: package }` draws it as a package. Boundaries do not nest and hold no relations. |
 | INITIAL | END | `end(?!\w)` |  | `end`: closes a `systemBoundary`. |
