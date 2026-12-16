@@ -16,7 +16,7 @@ import {
   layoutTitles,
   type LayoutEngine,
   type UnitProfile,
-} from '@mermaid-js/core/layout/runtime';
+} from '@mermaid-js/core/internal/layout-runtime';
 import { inlineSpans, type Measurer } from '@mermaid-js/core/text/runtime';
 import {
   createTheme,

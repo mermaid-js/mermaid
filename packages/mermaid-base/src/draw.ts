@@ -9,7 +9,7 @@ import {
   type EmbeddedText,
   type Warning,
 } from '@mermaid-js/core';
-import { pxProfile } from '@mermaid-js/core/layout/runtime';
+import { pxProfile } from '@mermaid-js/core/internal/layout-runtime';
 import type {
   RenderOptions,
   RenderResult,

@@ -10,7 +10,7 @@ import {
   layeredPx as layered,
   type LayoutGraph,
   type LayoutModel,
-} from '@mermaid-js/core/layout/runtime';
+} from '@mermaid-js/core/internal/layout-runtime';
 import type { UsecaseModel } from '../model.ts';
 import { endsOnActors } from './actor-ends.ts';
 import { clipToOvals } from './clip.ts';

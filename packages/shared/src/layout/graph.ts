@@ -11,7 +11,7 @@ import type {
   Size,
   UnitProfile,
 } from '@mermaid-js/core/layout';
-import { fromPx } from '@mermaid-js/core/layout/runtime';
+import { fromPx } from '@mermaid-js/core/internal/layout-runtime';
 
 /** Whether the ranks of a drawing in this direction run across (`LR`, `RL`). */
 export const sideways = (d: Dir): boolean => d === 'LR' || d === 'RL';
