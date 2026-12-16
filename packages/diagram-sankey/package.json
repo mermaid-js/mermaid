@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/diagram-sankey",
-  "version": "13.0.0-beta.5",
+  "version": "13.0.0-beta.6",
   "description": "Sankey diagram plugin for Mermaid: parser, model, layout, SVG and text renderers and language facet.",
   "type": "module",
   "license": "MIT",

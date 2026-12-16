@@ -1,5 +1,53 @@
 # @mermaid-js/language-service
 
+## 13.0.0-beta.7
+
+### Patch Changes
+
+- [#9308](https://github.com/mermaid-js/mermaid/pull/9308) [`75eb49f`](https://github.com/mermaid-js/mermaid/commit/75eb49fd6d223c10d0e80348e4698048f371fdbf) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - Revert `class.markdownAlwaysOn` default to `false` so private class members written with a space (`- String id`) are drawn as visibility markers rather than Markdown bullet list items (D938).
+
+- [#9294](https://github.com/mermaid-js/mermaid/pull/9294) [`37fa755`](https://github.com/mermaid-js/mermaid/commit/37fa755d8cade0f0ed7eabe5eeafed5eb340e608) Thanks [@pbrolin47](https://github.com/pbrolin47)! - fix: `flowchart.subGraphTitleMargin.top` moves each subgraph title at the top of its frame down again, as in v12.4.1, and `subGraphTitleMargin.bottom` is documented as having no effect, as in v12.4.1 (mermaid-js/mermaid#9222).
+
+- [#9280](https://github.com/mermaid-js/mermaid/pull/9280) [`6e9de60`](https://github.com/mermaid-js/mermaid/commit/6e9de60800c82c4a021604c3d35bdecd89acc8e7) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - Default `markdownAlwaysOn` to `true` for ER, requirement, kanban, architecture, mindmap, class, and state diagrams to match Mermaid v12 plain-label Markdown behavior (D927).
+
+- [#9138](https://github.com/mermaid-js/mermaid/pull/9138) [`438d1bd`](https://github.com/mermaid-js/mermaid/commit/438d1bde9bd8cc73b8fae24662a9a30c88b35f38) Thanks [@MrCoder](https://github.com/MrCoder)! - Align ZenUML syntax and rendering with ZenUML Core, including emoji, reference frames, host-provided architecture icons, default message numbering and the Mermaid theme and font settings.
+
+- Updated dependencies [[`f9e3a5c`](https://github.com/mermaid-js/mermaid/commit/f9e3a5cdbd84cf36d09aa9f02c0ebcf16276bca1), [`59a4f27`](https://github.com/mermaid-js/mermaid/commit/59a4f27bd4c4d14c57d03f2fdb6b8cb08703327c), [`ba585d4`](https://github.com/mermaid-js/mermaid/commit/ba585d4c9af8848f9f24d65aff731857af839365), [`16a51ae`](https://github.com/mermaid-js/mermaid/commit/16a51aea3fe42837c9ec096fc660272fb1b90d55), [`f02b165`](https://github.com/mermaid-js/mermaid/commit/f02b165c66fc89a388fbb2784ddcbd04877b4fac), [`75eb49f`](https://github.com/mermaid-js/mermaid/commit/75eb49fd6d223c10d0e80348e4698048f371fdbf), [`e64a223`](https://github.com/mermaid-js/mermaid/commit/e64a2238fae9f4a9b80b4cd50d43737e15d9f836), [`145ce63`](https://github.com/mermaid-js/mermaid/commit/145ce63d00e383565d8db06ce39f19c0fa052fa7), [`3414ebc`](https://github.com/mermaid-js/mermaid/commit/3414ebca9fee369bfcfaf9305f4362a72deb15df), [`3c9e421`](https://github.com/mermaid-js/mermaid/commit/3c9e421e496cadfefff8aa395865904d5a39e59b), [`851e777`](https://github.com/mermaid-js/mermaid/commit/851e777da2a1aac28240e3acf7e876f7980cc2a3), [`25e70b5`](https://github.com/mermaid-js/mermaid/commit/25e70b56744cb74d135f9dc1f09aca877773f513), [`d248e10`](https://github.com/mermaid-js/mermaid/commit/d248e10cf3ee1043da0d7d7115d94c8402936223), [`21239f9`](https://github.com/mermaid-js/mermaid/commit/21239f916edb4c9551c33b9d8e2fc0a0cd65ba71), [`dc85e9c`](https://github.com/mermaid-js/mermaid/commit/dc85e9c7e7d9702a208d0b4f6bc63c47afd0df39), [`6dfd69f`](https://github.com/mermaid-js/mermaid/commit/6dfd69faca4fe0d24d30581c3762e4b2d8163ecb), [`96430fa`](https://github.com/mermaid-js/mermaid/commit/96430fa07198782cc667870dddafa9b4c72ed946), [`1990033`](https://github.com/mermaid-js/mermaid/commit/1990033a3bdee755b5f25861002e34d32cd48bc6), [`56e7a54`](https://github.com/mermaid-js/mermaid/commit/56e7a54cd9448453cc28fee1022dc1e4aa328325), [`8c9fdb5`](https://github.com/mermaid-js/mermaid/commit/8c9fdb5afd5338a600fbce364c8f80bd66ee0f2e), [`5f1deb2`](https://github.com/mermaid-js/mermaid/commit/5f1deb2cb869689d54a64670847ec694dfd9be8f), [`a7edc2a`](https://github.com/mermaid-js/mermaid/commit/a7edc2acb8e048ce8a6b5d25a59e2334cfc8c509), [`a92cbec`](https://github.com/mermaid-js/mermaid/commit/a92cbec15c8353a7768a9da8e34803fd540d84a3), [`37fa755`](https://github.com/mermaid-js/mermaid/commit/37fa755d8cade0f0ed7eabe5eeafed5eb340e608), [`4c509ff`](https://github.com/mermaid-js/mermaid/commit/4c509ff13e3ca7838081e63130d535a90d4cee9b), [`8e29386`](https://github.com/mermaid-js/mermaid/commit/8e29386810d96cc5c37bf235e8020f47c67ee86f), [`dd9b945`](https://github.com/mermaid-js/mermaid/commit/dd9b945c0e7e7a7dc5a10c572a01201cf32b1eaf), [`d991522`](https://github.com/mermaid-js/mermaid/commit/d991522cdaa925b4087923c20fa404941648eb3c), [`931ebd9`](https://github.com/mermaid-js/mermaid/commit/931ebd92b0ef1029abb4cc4cbe3db067fb457168), [`cdcecbc`](https://github.com/mermaid-js/mermaid/commit/cdcecbca2fe72341e0b1d6bc375c1401d0844672), [`49aa954`](https://github.com/mermaid-js/mermaid/commit/49aa95449957d8607984be66f7084a57a58403c9), [`6e9de60`](https://github.com/mermaid-js/mermaid/commit/6e9de60800c82c4a021604c3d35bdecd89acc8e7), [`63c1b7d`](https://github.com/mermaid-js/mermaid/commit/63c1b7d90aabc7179fed3452f58ac85d37451094), [`29be2c9`](https://github.com/mermaid-js/mermaid/commit/29be2c9ff12611abc425ac752950ccacced0e2b8), [`0b076b0`](https://github.com/mermaid-js/mermaid/commit/0b076b0ce304f7578bc770d3d12973b0875937b9), [`8a4d783`](https://github.com/mermaid-js/mermaid/commit/8a4d78388c90632bde876bb2e817466d2b5572dc), [`f796a83`](https://github.com/mermaid-js/mermaid/commit/f796a83d1ca17332545e991b054ddf64f99230c2), [`d896982`](https://github.com/mermaid-js/mermaid/commit/d8969823fcc875729fbdad5b8d694badfb003c03), [`1558fa9`](https://github.com/mermaid-js/mermaid/commit/1558fa9f413b60cf979710d183c7ab1a8bf25bad), [`9db81d5`](https://github.com/mermaid-js/mermaid/commit/9db81d51f2f067219b2d4e2b29ad193df10bff9e), [`59b59a4`](https://github.com/mermaid-js/mermaid/commit/59b59a469d5d46857c143692773f6f1fb3c008dd), [`e948676`](https://github.com/mermaid-js/mermaid/commit/e948676570c9ae554295ff917347d16b84b187bf), [`cb5301c`](https://github.com/mermaid-js/mermaid/commit/cb5301cb581981d5beab5243da542224875a067b), [`e62e768`](https://github.com/mermaid-js/mermaid/commit/e62e768df8c7c7bd211279c9e9dd86424c3b9c9f), [`e206621`](https://github.com/mermaid-js/mermaid/commit/e20662133e32139f1cefaef9d11c403327587693), [`cca641a`](https://github.com/mermaid-js/mermaid/commit/cca641a0a4425590587d7298735dd0dc301700fd), [`1efcefe`](https://github.com/mermaid-js/mermaid/commit/1efcefe67fb4af8fcb21ae21339742855eefa9e7), [`8e59d5f`](https://github.com/mermaid-js/mermaid/commit/8e59d5fc715e13d162d24d223096e386a1d4f66b), [`c9b188d`](https://github.com/mermaid-js/mermaid/commit/c9b188d39c6277bd2f557fe2836ee879be901cc1), [`670c98d`](https://github.com/mermaid-js/mermaid/commit/670c98da01183e3dc127c340e968436eb1ec2b0f), [`e4b7ec1`](https://github.com/mermaid-js/mermaid/commit/e4b7ec16b9695c8d4d3a42d86620d24274e7565c), [`adeb968`](https://github.com/mermaid-js/mermaid/commit/adeb968ceb828aa1eba47c9e775a9f9fbad96c31), [`bb5adf0`](https://github.com/mermaid-js/mermaid/commit/bb5adf0444bcd694efefbd549d7f43b9238e1c24), [`bfdc718`](https://github.com/mermaid-js/mermaid/commit/bfdc718f5523556f95459840a8c7e8431ccfaba0), [`84c003f`](https://github.com/mermaid-js/mermaid/commit/84c003fda44d35a3ff279da40901327236ac2a13), [`48f81aa`](https://github.com/mermaid-js/mermaid/commit/48f81aaa2ccfc63a4629774ed582134f597afbf2), [`9f69a76`](https://github.com/mermaid-js/mermaid/commit/9f69a7663d875bd67f68e711bf28238dac0f8ffe), [`356454e`](https://github.com/mermaid-js/mermaid/commit/356454e7bd1958e947cb0375cd1e131337404def), [`32d9be9`](https://github.com/mermaid-js/mermaid/commit/32d9be917d72e170669a4ae9fdba5ec29e73d715), [`e0e4e84`](https://github.com/mermaid-js/mermaid/commit/e0e4e84bb22c0f82f694f49ec3027f782c7925ab), [`ce1d252`](https://github.com/mermaid-js/mermaid/commit/ce1d2524994e262c32b68f1abb736e2c4ecc128b), [`438d1bd`](https://github.com/mermaid-js/mermaid/commit/438d1bde9bd8cc73b8fae24662a9a30c88b35f38), [`0187751`](https://github.com/mermaid-js/mermaid/commit/01877510ef87337268492fd6499fe84e4c8966bc)]:
+  - @mermaid-js/core@13.0.0-beta.7
+  - @mermaid-js/diagram-architecture@13.0.0-beta.5
+  - @mermaid-js/diagram-c4@13.0.0-beta.5
+  - @mermaid-js/diagram-usecase@13.0.0-beta.5
+  - @mermaid-js/diagram-class@13.0.0-beta.7
+  - @mermaid-js/diagram-cynefin@13.0.0-beta.7
+  - @mermaid-js/diagram-flowchart@13.0.0-beta.7
+  - @mermaid-js/diagram-eventmodeling@13.0.0-beta.5
+  - @mermaid-js/diagram-gantt@13.0.0-beta.6
+  - @mermaid-js/diagram-gitgraph@13.0.0-beta.6
+  - @mermaid-js/diagram-agentflow@13.0.0-beta.5
+  - @mermaid-js/diagram-er@13.0.0-beta.7
+  - @mermaid-js/diagram-requirement@13.0.0-beta.5
+  - @mermaid-js/diagram-journey@13.0.0-beta.7
+  - @mermaid-js/diagram-info@13.0.0-beta.6
+  - @mermaid-js/diagram-block@13.0.0-beta.5
+  - @mermaid-js/diagram-json@13.0.0-beta.3
+  - @mermaid-js/diagram-railroad@13.0.0-beta.5
+  - @mermaid-js/diagram-kanban@13.0.0-beta.6
+  - @mermaid-js/diagram-timeline@13.0.0-beta.7
+  - @mermaid-js/diagram-state@13.0.0-beta.7
+  - @mermaid-js/diagram-mindmap@13.0.0-beta.6
+  - @mermaid-js/diagram-treeview@13.0.0-beta.5
+  - @mermaid-js/diagram-pie@13.0.0-beta.7
+  - @mermaid-js/diagram-quadrant@13.0.0-beta.7
+  - @mermaid-js/diagram-radar@13.0.0-beta.6
+  - @mermaid-js/diagram-sankey@13.0.0-beta.6
+  - @mermaid-js/diagram-sequence@13.0.0-beta.7
+  - @mermaid-js/diagram-packet@13.0.0-beta.6
+  - @mermaid-js/diagram-ishikawa@13.0.0-beta.5
+  - @mermaid-js/diagram-treemap@13.0.0-beta.6
+  - @mermaid-js/diagram-venn@13.0.0-beta.6
+  - @mermaid-js/diagram-wardley@13.0.0-beta.6
+  - @mermaid-js/diagram-xychart@13.0.0-beta.6
+
 ## 13.0.0-beta.6
 
 ### Patch Changes
