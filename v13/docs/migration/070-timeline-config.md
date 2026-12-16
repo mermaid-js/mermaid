@@ -26,7 +26,7 @@
   `forest`, `neutral`, `redux`, `redux-dark`, `redux-color`, `redux-dark-color`, `neo`, and
   `neo-dark`), including under `useGradient: true` or a short/empty `borderColorArray`: `cScale`
   overrides box fills (and box outlines in outlined families; `neo` keeps its gradient outline)
-  and `cScaleLabel` overrides box text, while unoverridden slots keep each theme's default paint.
+  and `cScaleLabel` overrides box text, while untouched slots keep each theme's default paint.
   `cScaleInv<n>` / `cScaleInv` overrides the bottom rule on themes that draw one
   (`timelineScaleColors: true`, including `neo` and `neo-dark`). On themes without bottom rules
   (`default`, `dark`, `auto`, and the redux themes), numbered `cScaleInv<n>` overrides raise one

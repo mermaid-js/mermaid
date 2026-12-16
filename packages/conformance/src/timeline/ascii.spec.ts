@@ -153,7 +153,11 @@ it('resolves a whole author palette at its actual length and keeps the selected 
     const m = createMermaid();
     m.initialize({
       theme: 'default',
-      themeVariables: { borderColorArray: ['#aa0000'], cScale1: '#123456', cScaleLabel1: '#abcdef' },
+      themeVariables: {
+        borderColorArray: ['#aa0000'],
+        cScale1: '#123456',
+        cScaleLabel1: '#abcdef',
+      },
     });
     const r = await m.render('time', source, { format: 'ascii', styled: true });
     return r.styledRows.flat().find((run) => run.text.includes('Winter'))?.style;

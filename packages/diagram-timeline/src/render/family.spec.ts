@@ -247,7 +247,7 @@ describe('indigo themes (D909: redux geometry, tint and outline)', () => {
     expect(d.part('per:1', 'path')!.attrs).toMatchObject({ fill: '#111111', stroke: '#111111' });
     expect(d.part('per:2', 'path')!.attrs).toMatchObject({ fill: '#123456', stroke: '#123456' });
     expect(d.part('per:2', 'text')!.attrs.fill).toBe('#abcdef');
-    // Slot 2 is unoverridden: keeps borderColorArray[0] tint and outline, without leaking cScale0.
+    // Slot 2 is untouched: keeps borderColorArray[0] tint and outline, without leaking cScale0.
     expect(d.part('per:3', 'path')!.attrs).toMatchObject({ fill: '#fdf4ff', stroke: '#aa0000' });
     expect(d.part('per:3', 'text')!.attrs.fill).toBe('#1f2240');
   });
@@ -266,7 +266,7 @@ describe('indigo themes (D909: redux geometry, tint and outline)', () => {
       );
       expect(d.part('sec:1', 'path')!.attrs).toMatchObject({ fill: '#ff0000', stroke: '#ff0000' });
       expect(d.part('sec:1', 'text')!.attrs.fill).toBe('#ffffff');
-      // Unoverridden slot keeps the theme's exact default paint.
+      // Untouched slot keeps the theme's exact default paint.
       expect(d.part('sec:2', 'path')!.attrs).toEqual(base.part('sec:2', 'path')!.attrs);
       expect(d.part('sec:2', 'text')!.attrs.fill).toBe(base.part('sec:2', 'text')!.attrs.fill);
     }
@@ -305,6 +305,43 @@ describe('indigo themes (D909: redux geometry, tint and outline)', () => {
     );
     expect(d.part('sec:1', 'path')!.attrs).toMatchObject({ fill: '#ff0000', stroke: '#ff0000' });
     expect(d.part('sec:1', 'text')!.attrs.fill).toBe('#ffffff');
+  });
+
+  it('honours whole-list cScale / cScaleLabel overrides (array and comma string) and ignores invalid lists (D948)', async () => {
+    const csv = await draw(
+      fx.sections,
+      {
+        theme: 'default',
+        themeVariables: {
+          cScale: 'rgb(255, 0, 0), #00ff00',
+          cScaleLabel: '#ffffff, #111111',
+        },
+      },
+      false
+    );
+    expect(csv.part('sec:1', 'path')!.attrs).toMatchObject({
+      fill: 'rgb(255, 0, 0)',
+      stroke: 'rgb(255, 0, 0)',
+    });
+    expect(csv.part('sec:1', 'text')!.attrs.fill).toBe('#ffffff');
+    expect(csv.part('sec:2', 'path')!.attrs).toMatchObject({ fill: '#00ff00', stroke: '#00ff00' });
+    expect(csv.part('sec:2', 'text')!.attrs.fill).toBe('#111111');
+
+    const arr = await draw(
+      fx.sections,
+      { theme: 'redux', themeVariables: { cScale: ['#123456', '#654321'] } },
+      false
+    );
+    expect(arr.part('sec:1', 'path')!.attrs.fill).toBe('#123456');
+    expect(arr.part('sec:2', 'path')!.attrs.fill).toBe('#654321');
+
+    const base = await draw(fx.sections, { theme: 'default' }, false);
+    const invalid = await draw(
+      fx.sections,
+      { theme: 'default', themeVariables: { cScale: ['not-a-color'], cScaleLabel: [] } },
+      false
+    );
+    expect(invalid.part('sec:1', 'path')!.attrs).toEqual(base.part('sec:1', 'path')!.attrs);
   });
 
   it('keeps the redux paint where the theme is given no border palette', async () => {

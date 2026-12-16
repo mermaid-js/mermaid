@@ -155,20 +155,17 @@ describe('cScale overrides and TIMELINE_PALETTE_IGNORED (D766, D948, #1326, #937
     'redux-dark-color',
     'neo',
     'neo-dark',
-  ])(
-    'never warns for cScale or cScaleLabel under %s and applies both (D948)',
-    async (theme) => {
-      const set = await render({
-        theme,
-        themeVariables: { cScale0: '#ff0000', cScaleLabel0: '#ffffff' },
-      });
-      const plain = await render({ theme });
-      expect(ignored(set)).toEqual([]);
-      expect(set.svg).not.toBe(plain.svg);
-      expect(set.svg).toContain('#ff0000');
-      expect(set.svg).toContain('#ffffff');
-    }
-  );
+  ])('never warns for cScale or cScaleLabel under %s and applies both (D948)', async (theme) => {
+    const set = await render({
+      theme,
+      themeVariables: { cScale0: '#ff0000', cScaleLabel0: '#ffffff' },
+    });
+    const plain = await render({ theme });
+    expect(ignored(set)).toEqual([]);
+    expect(set.svg).not.toBe(plain.svg);
+    expect(set.svg).toContain('#ff0000');
+    expect(set.svg).toContain('#ffffff');
+  });
 
   it.each(['default', 'dark', 'auto', 'redux', 'redux-color', 'redux-dark', 'redux-dark-color'])(
     'warns for cScaleInv under %s, whose timeline draws no bottom rule (D766, D948)',
@@ -213,7 +210,12 @@ describe('cScale overrides and TIMELINE_PALETTE_IGNORED (D766, D948, #1326, #937
 
   it('counts only numbered entries that hold a colour', async () => {
     const r = await render({
-      themeVariables: { cScaleInv12: '#ff0000', cScaleInv05: '#ff0000', cScaleInv1: '', cScaleInv: [] },
+      themeVariables: {
+        cScaleInv12: '#ff0000',
+        cScaleInv05: '#ff0000',
+        cScaleInv1: '',
+        cScaleInv: [],
+      },
     });
     expect(ignored(r)).toEqual([]);
   });

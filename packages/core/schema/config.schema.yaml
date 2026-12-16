@@ -233,7 +233,7 @@ properties:
             gradient is off (classic themes). Under D948, explicit author `cScale` / `cScale<n>`
             overrides apply in every theme—overriding box fills (and box outlines in outlined
             families; `neo` keeps its gradient outline), including under `useGradient: true` or
-            a short/empty `borderColorArray`—while unoverridden slots keep each theme's default
+            a short/empty `borderColorArray`—while untouched slots keep each theme's default
             paint (D151, D227, D257, D909).
       cScaleInv:
         description: |
@@ -275,7 +275,7 @@ properties:
             text and slot 11 for the axis and connectors). Under D948, explicit author
             `cScaleLabel` / `cScaleLabel<n>` overrides override box label text in every theme
             (including `default`, `dark`, `auto`, and the redux themes, even under
-            `useGradient: true` or a short/empty `borderColorArray`), while unoverridden slots
+            `useGradient: true` or a short/empty `borderColorArray`), while untouched slots
             keep each theme's default label ink.
       git:
         description: |
