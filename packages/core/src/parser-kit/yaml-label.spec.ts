@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseYaml } from './yaml.ts';
+import { parseYaml } from '../preprocess/yaml.ts';
 import { yamlLabelRange } from './yaml-label.ts';
 
 const labelOf = (src: string, key = 'label'): string | undefined => {

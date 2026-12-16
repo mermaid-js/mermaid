@@ -12,10 +12,11 @@ import {
   isWord,
   labelRangeIn,
   LPAREN,
+  yamlLabelRange,
 } from '@mermaid-js/core/parser-kit';
 import type { Range } from '@mermaid-js/core/parser-kit';
 import { decodePlaceholders } from '@mermaid-js/core/parser-kit/support';
-import { isYamlMap, parseYaml, yamlLabelRange } from '@mermaid-js/core/preprocess';
+import { isYamlMap, parseYaml } from '@mermaid-js/core/preprocess';
 import { isNamedColor } from './colors.ts';
 import { PARTICIPANT_KINDS, type ParticipantKind } from '../model.ts';
 

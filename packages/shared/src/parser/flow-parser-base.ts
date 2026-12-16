@@ -25,6 +25,7 @@ import {
   RBRACE,
   significantTokens,
   skipTo,
+  yamlLabelRange,
 } from '@mermaid-js/core/parser-kit';
 import { STOP } from './support.ts';
 import type {
@@ -40,7 +41,7 @@ import type {
 } from '@mermaid-js/core/parser-kit';
 import { DEFAULT_LIMITS } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
-import { parseYaml, preprocess, yamlLabelRange } from '@mermaid-js/core/preprocess';
+import { parseYaml, preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult, YamlMap } from '@mermaid-js/core/preprocess';
 import type { FlowLabelNode, FlowLabelText, FlowLabelType, FlowStatement } from './flow-ast.ts';
 import type { FlowKinds } from './flow-kinds.ts';

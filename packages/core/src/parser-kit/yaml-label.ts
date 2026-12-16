@@ -2,9 +2,9 @@
  * The label range (D944) of a value written in YAML: `@{ label: … }` shape data, a sequence
  * participant's `alias`, a kanban card's `label`.
  */
-import { labelRangeIn } from '../parser-kit/ast.ts';
-import type { Range } from '../parser-kit/positions.ts';
-import type { YamlNode, YamlScalarNode } from './yaml-nodes.ts';
+import type { YamlNode, YamlScalarNode } from '../preprocess/yaml-nodes.ts';
+import { labelRangeIn } from './ast.ts';
+import type { Range } from './positions.ts';
 
 type MapRange = (r: Range) => Range | null | undefined;
 const same: MapRange = (r) => r;
