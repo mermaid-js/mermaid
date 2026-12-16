@@ -115,18 +115,6 @@ const UNICODE_WORD = {
   'TextMate: LabelSymbol is Other, highlighted Variable': 'usecase-cases/labels-punctuation at 32',
 };
 
-/**
- * Bare `usecase` inside a body (`label-syntax-compat.mmd` at 1164): the lexer reads bare `usecase`
- * as the header only before the first non-trivia token and as an `Identifier` after (D946), while
- * the stateless highlighters colour every `usecase` word as `Keyword`.
- */
-const HEADER_IN_BODY = Object.fromEntries(
-  ['Lezer', 'Monarch', 'TextMate'].map((h) => [
-    `${h}: Identifier is Variable, highlighted Keyword`,
-    `${E2E}label-syntax-compat.mmd at 1164`,
-  ])
-);
-
 describe('four-way highlighting agreement (usecase)', () => {
   it('table, TextMate, Monarch and Lezer give every token the same category', async () => {
     // Most fixtures start with front matter; the header follows it.
@@ -137,12 +125,7 @@ describe('four-way highlighting agreement (usecase)', () => {
       await highlighters('usecase'),
       [...cases(), ...sources]
     );
-    expect(result.disagreements).toEqual({
-      ...ENTITIES,
-      ...LINE_BASED,
-      ...UNICODE_WORD,
-      ...HEADER_IN_BODY,
-    });
+    expect(result.disagreements).toEqual({ ...ENTITIES, ...LINE_BASED, ...UNICODE_WORD });
     expect(result.missing, 'kinds with no sample').toEqual([]);
   }, 120_000);
 });

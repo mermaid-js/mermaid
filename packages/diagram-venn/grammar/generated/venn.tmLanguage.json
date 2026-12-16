@@ -62,7 +62,7 @@
     },
     "rule-17": {
       "begin": "(?i)set\\b",
-      "end": "$",
+      "end": "(?!)",
       "patterns": [
         {
           "include": "#mode-on"
@@ -76,7 +76,7 @@
     },
     "rule-19": {
       "begin": "(?i)union\\b",
-      "end": "$",
+      "end": "(?!)",
       "patterns": [
         {
           "include": "#mode-on"

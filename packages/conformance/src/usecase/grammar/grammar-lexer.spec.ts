@@ -33,13 +33,7 @@ describe('usecase grammar lexer', () => {
       }
       const tokens: ChevrotainPair[] = ours.tokens
         .filter((t) => t.name !== 'EOF' && (v12.errorAt === undefined || t.start < v12.errorAt))
-        // D946: v13's grammar lexes bare `usecase` as `USECASE_BARE`; v12 lexed it as `IDENTIFIER`.
-        .map(
-          (t): ChevrotainPair => [
-            t.name === 'USECASE_BARE' ? 'IDENTIFIER' : (CHEVROTAIN_NAME[t.name] ?? t.name),
-            t.text,
-          ]
-        );
+        .map((t): ChevrotainPair => [CHEVROTAIN_NAME[t.name] ?? t.name, t.text]);
       const same =
         JSON.stringify([tokens, ours.error]) === JSON.stringify([v12.tokens, v12.errorAt]);
       if (!same) {

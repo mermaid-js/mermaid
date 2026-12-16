@@ -90,7 +90,7 @@
     },
     "rule-16": {
       "begin": "wardley-beta",
-      "end": "$",
+      "end": "(?!)",
       "patterns": [
         {
           "include": "#mode-body"
@@ -104,7 +104,7 @@
     },
     "rule-18": {
       "begin": "wardley(?![\\w-])",
-      "end": "$",
+      "end": "(?!)",
       "patterns": [
         {
           "include": "#mode-body"

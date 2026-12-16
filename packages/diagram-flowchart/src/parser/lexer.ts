@@ -11,7 +11,6 @@
  */
 // cspell:words invis
 import {
-  CARET,
   closingLine,
   CR,
   DASH,
@@ -121,29 +120,16 @@ class FlowchartLexer extends FlowLexer {
     this.from = this.p;
   }
 
-  /**
-   * The bare header `swimlane`, when a blank, `;`, direction symbol (`<`, `>`, `^`) or the end
-   * follows it (`swimlane-beta` is a keyword of the table, tried by the family's rules). Only the
-   * first is the header: once a header has opened the direction state, `swimlane` is node text
-   * (D946).
-   */
-  private bareSwimlane(): boolean {
-    const e = this.p + 8;
-    if (!this.text.startsWith('swimlane', this.p)) return false;
-    const c = this.text.charCodeAt(e);
-    return (
-      (e >= this.n || isSpace(c) || c === SEMI || c === LT || c === GT || c === CARET) &&
-      this.graph(8)
-    );
-  }
-
   /** The family's rules, after the embedded block's: its `{` and body, and its `mermaid`. */
   protected override initial(c: number): boolean {
     if (this.embedBrace >= 0 && this.p >= this.embedBrace) {
       if (this.p === this.embedBrace) return this.embedBody();
       this.embedBrace = -1;
     }
-    if (this.firstGraph && this.bareSwimlane()) return true;
+    // Bare `swimlane` is the header only once (before a direction state); after, node text (D946).
+    if (this.firstGraph && /^swimlane(?=[\s;<>^]|$)/.test(this.text.slice(this.p, this.p + 9))) {
+      return this.graph(8);
+    }
     if (c === LOWER_M && this.embedOpener()) return true;
     return super.initial(c);
   }
