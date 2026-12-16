@@ -454,11 +454,20 @@ function readOffsetFields(
   return { ...fields, offset };
 }
 
-/** Whether `written`, a date formatted in its own offset, is `input`, whose `Z` stands for a zero offset. */
+/**
+ * Whether `written`, a date formatted in its own offset, is `input`, whose `Z` offset stands for a
+ * zero offset. Each `Z` in the input is tried, so a literal `Z` elsewhere in the format (`[Z]`)
+ * is kept as written.
+ */
 function isWritten(written: string | undefined, input: string, offsetText?: string): boolean {
   if (written === input) return true;
-  if (offsetText !== 'Z') return false;
-  return ['+00:00', '+0000'].some((zero) => written === input.replace('Z', zero));
+  if (written === undefined || offsetText !== 'Z') return false;
+  for (let at = input.indexOf('Z'); at !== -1; at = input.indexOf('Z', at + 1)) {
+    const before = input.slice(0, at);
+    const after = input.slice(at + 1);
+    if (['+00:00', '+0000'].some((zero) => written === before + zero + after)) return true;
+  }
+  return false;
 }
 
 /** `parseStrict`, then the same check in the offset the text wrote. */

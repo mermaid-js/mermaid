@@ -2288,7 +2288,9 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   whatever offset it writes (`2025-10-16 00:00 -0800`, `2025-10-16T12:00:00Z`) and names that
   instant. v12 accepted such a date only when its offset was the host's on that day, so the
   same chart drew a bar on one machine and none on another. An offset of a day or more, or off
-  the quarter hour, is still not a date. The chart is still drawn in host local time (D270).
+  the quarter hour, still fails this check: such an end date is not a date, and a start date
+  still falls back to the JavaScript `Date` constructor, as in v12. The chart is still drawn in
+  host local time (D270).
 - **Nothing at NaN (D277, R-LAYOUT-3):** a chart with nothing to schedule draws its title and
   an empty plot with no ticks; a task in a cycle of `after`/`until` keeps its row but draws no
   bar; an `x`/`X` timestamp past the `Date` range is an invalid date; a bar whose `until` is

@@ -380,6 +380,13 @@ describe('dates written with a UTC offset (#7026)', () => {
     );
   });
 
+  it('reads "Z" as the offset, not a literal "Z" earlier in the format', () => {
+    const literal = '[Z] YYYY-MM-DDTHH:mm:ssZ';
+    const noon = new Date(Date.UTC(2025, 9, 16, 12));
+    expect(readEndDate('Z 2025-10-16T12:00:00Z', literal, NOW)).toEqual(noon);
+    expect(readEndDate('Z 2025-10-16T12:00:00+00:00', literal, NOW)).toEqual(noon);
+  });
+
   it('still takes the host offset, and a date with no offset in its format', () => {
     const local = new Date(2025, 9, 16, 9, 30);
     expect(readEndDate('2025-10-16 09:30 ' + zone(local, false), ZZ, NOW)).toEqual(local);
