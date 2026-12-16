@@ -47,6 +47,7 @@ const LISTED: ReadonlyMap<string, { kind: string; detail: (detail: string) => bo
   ['v12-specs/eventmodeling.test.ts#1', D523],
   ['e2e/nightly-check/parser-namespace-repeated.mmd', D522],
   ['e2e/nightly-check/parser-same-lane.mmd', D522],
+  ['e2e/nightly-check/layout-swimlane-parallel-runs.mmd', D522],
 ]);
 
 async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
