@@ -44,4 +44,11 @@ Diagram text (frontmatter and `%%{init}%%` directives) **cannot** modify securit
 - `deterministic`, `measurer`, `idPrefix`, `output`
 - v12's top-level `maxTextSize` and `maxEdges`
 
+Swimlane layout checks `limits.maxLayoutWork` (default 1,500,000) before routing.
+Each edge reserves one step per node and one per other edge. Each intermediate
+layer crossed by a long edge adds six steps for ordering. The estimate includes
+layout nodes such as edge labels. A diagram over budget stops with a `LIMIT`
+error. Split the diagram or raise the limit for trusted input in the host
+application. Front matter cannot raise it.
+
 See **[Configuration Reference](./schema-docs/config.md)** for every option and default.

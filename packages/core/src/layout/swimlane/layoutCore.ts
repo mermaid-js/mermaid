@@ -22,7 +22,10 @@ export type SwimlaneDirection = 'TB' | 'LR' | 'BT' | 'RL';
  * edges at right angles, turns the TB layout to the diagram's direction and cleans the routes up.
  * It mutates `data4Layout`.
  */
-export function runSwimlaneLayoutCore(data4Layout: LayoutData): SwimlaneDirection {
+export function runSwimlaneLayoutCore(
+  data4Layout: LayoutData,
+  maxLayoutWork?: number
+): SwimlaneDirection {
   const g = toGraphView(data4Layout);
   const nodeGap = data4Layout.config.flowchart.nodeSpacing;
   const layerGap = data4Layout.config.flowchart.rankSpacing;
@@ -33,6 +36,7 @@ export function runSwimlaneLayoutCore(data4Layout: LayoutData): SwimlaneDirectio
 
   const columnsAcross = direction === 'TB' || direction === 'BT';
   const { ordered, coordinates, laneOrder } = sugiyamaLayout(g, {
+    maxLayoutWork,
     nodeGap,
     laneGap: columnsAcross ? topLaneGap(data4Layout.nodes, nodeGap) : undefined,
     layerGap,

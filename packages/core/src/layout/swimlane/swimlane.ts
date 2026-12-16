@@ -28,7 +28,8 @@ function emptyNestedGroups(data: LayoutData): Node[] {
 export function runSwimlane(
   graph: LayoutGraph,
   tuning?: Readonly<SwimlaneTuning>,
-  fixedRanks?: Readonly<Record<string, number>>
+  fixedRanks?: Readonly<Record<string, number>>,
+  maxLayoutWork?: number
 ): LayoutData {
   const data = toLayoutData(graph, tuning);
   if (fixedRanks) data.fixedRanks = fixedRanks;
@@ -37,7 +38,7 @@ export function runSwimlane(
   const withLabels = createEdgeLabelNodes(data);
   data.nodes = withLabels.nodes;
   data.edges = withLabels.edges;
-  runSwimlaneLayoutCore(data);
+  runSwimlaneLayoutCore(data, maxLayoutWork);
   for (const g of empty) g.isGroup = true;
   return data;
 }
@@ -45,7 +46,8 @@ export function runSwimlane(
 export function swimlaneLayout(
   graph: LayoutGraph,
   tuning?: Readonly<SwimlaneTuning>,
-  fixedRanks?: Readonly<Record<string, number>>
+  fixedRanks?: Readonly<Record<string, number>>,
+  maxLayoutWork?: number
 ): LayoutModel {
-  return toLayoutModel(graph, runSwimlane(graph, tuning, fixedRanks));
+  return toLayoutModel(graph, runSwimlane(graph, tuning, fixedRanks, maxLayoutWork));
 }

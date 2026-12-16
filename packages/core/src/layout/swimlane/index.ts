@@ -14,7 +14,8 @@ import { swimlaneLayout } from './swimlane.ts';
  * one side of its node, through its label. `availableWidth`, `minLen`, `grid` and groups' own
  * `direction` are not used; the model's direction is the graph's.
  */
-export const swimlane: LayoutEngine = (graph, ctx) => swimlaneLayout(graph, ctx?.config?.swimlane);
+export const swimlane: LayoutEngine = (graph, ctx) =>
+  swimlaneLayout(graph, ctx?.config?.swimlane, undefined, ctx?.maxLayoutWork);
 
 /**
  * The engine with each node's layer given (#1426 prototype, not for merge): the layers replace
@@ -25,7 +26,7 @@ export const swimlaneInLayers = (
   graph: LayoutGraph,
   layers: Readonly<Record<string, number>>,
   ctx?: LayoutContext
-): LayoutModel => swimlaneLayout(graph, ctx?.config?.swimlane, layers);
+): LayoutModel => swimlaneLayout(graph, ctx?.config?.swimlane, layers, ctx?.maxLayoutWork);
 
 /** The engine as the registry's loader reads a module (`layout`). */
 export { swimlane as layout };

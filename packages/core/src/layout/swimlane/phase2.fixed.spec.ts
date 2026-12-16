@@ -50,3 +50,20 @@ describe('swimlaneInLayers', () => {
     expect(new Set(computed).size).toBeLessThan(5);
   });
 });
+
+describe('swimlane work accounting (D542)', () => {
+  const graph = layoutGraph({ lanes: { L: ['a', 'b', 'c'] }, edges: [['a', 'c']] });
+  const ranks = { a: 0, b: 1, c: 2 };
+  it('charges one dummy for each of six sweeps before expansion', () => {
+    expect(() => swimlaneInLayers(graph, ranks, { maxLayoutWork: 9 })).toThrow(
+      expect.objectContaining({ limit: 'maxLayoutWork', max: 9, found: 10 })
+    );
+  });
+
+  it('accepts the exact budget and does not carry charges between calls', () => {
+    const ctx = { maxLayoutWork: 10 };
+    const expected = swimlaneInLayers(graph, ranks, { maxLayoutWork: Infinity });
+    expect(swimlaneInLayers(graph, ranks, ctx)).toEqual(expected);
+    expect(swimlaneInLayers(graph, ranks, ctx)).toEqual(expected);
+  });
+});
