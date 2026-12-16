@@ -7,7 +7,6 @@
  * (D514); a keyword or operator shows the one-line doc of its notation's grammar file
  * (`generated/*.docs.ts`). Never a preview.
  */
-import { LineIndex } from '@mermaid-js/core/parser-kit';
 import type { DocumentView, Hover, HoverTarget } from '@mermaid-js/core/parser-kit';
 import type { RailroadDocument } from '../parser/ast.ts';
 import { RULE_SYMBOL } from '../parser/parser.ts';
@@ -37,10 +36,8 @@ function ruleHover(name: string, doc: DocumentView<RailroadDocument>): string {
     parts.push('This rule does not parse yet: the diagram draws it once it does.');
   }
   if (rules.length > 1) {
-    const lines = new LineIndex(doc.text);
-    const at = rules.map((r) => lines.position(r.range.start).line + 1);
     parts.push(
-      `Defined ${rules.length} times (lines ${at.join(', ')}): v12 draws each rule, and the name refers to the first.`
+      `Defined ${rules.length} times: v12 draws each rule, and the name refers to the first.`
     );
   }
   return parts.join('\n\n');

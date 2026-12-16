@@ -75,6 +75,8 @@ export interface RuleLexerOptions {
   readonly charsPerToken: number;
   /** v12 trimmed leading `\s` before lexing. Default true. */
   readonly trim?: boolean;
+  /** Trivia kinds that may precede the diagram header (for {@link RuleLexer.seenToken}). */
+  readonly trivia?: Uint8Array;
 }
 
 /** One lex. Offsets are into {@link text}; {@link emit} maps them to the source. */
@@ -92,6 +94,13 @@ export abstract class RuleLexer {
   protected p: number;
   /** The kind of the last match of {@link scan}. */
   protected kind = SKIP;
+  /**
+   * Whether anything other than blanks, line breaks, and {@link RuleLexerOptions.trivia} has
+   * been scanned yet (unmatched characters count). Lexers whose bare header keyword is also a
+   * valid identifier in the body check this so the bare keyword is only lexed as the header at
+   * the start (D902, D946).
+   */
+  protected seenToken = false;
 
   // Memos that keep failed or repeated scans linear.
   /** The digit run `[digitsFrom, digitsTo)` last scanned. */
@@ -143,6 +152,7 @@ export abstract class RuleLexer {
       const end = this.scan(p);
       if (end < 0) {
         // No rule matches: skip to the next offset where one does, as Chevrotain does.
+        this.seenToken = true;
         if (error < 0) error = p;
         this.p = codePointEnd(text, p);
         continue;
@@ -151,7 +161,7 @@ export abstract class RuleLexer {
         this.emit(Kind.Error, error, p);
         error = -1;
       }
-      if (this.kind !== SKIP) this.emit(this.kind, p, end);
+      this.recordMatch(p, end);
       this.p = end;
     }
     this.trivia(this.src.length + 1);
@@ -168,6 +178,16 @@ export abstract class RuleLexer {
   protected match(kind: number, end: number): number {
     this.kind = kind;
     return end;
+  }
+
+  private recordMatch(p: number, end: number): void {
+    const k = this.kind;
+    if (k !== SKIP) this.emit(k, p, end);
+    if (!this.isLeadingTrivia(k)) this.seenToken = true;
+  }
+
+  private isLeadingTrivia(k: number): boolean {
+    return k === SKIP || k === Kind.Newline || this.kinds.trivia?.[k] === 1;
   }
 
   // --- Rules --------------------------------------------------------------------------------

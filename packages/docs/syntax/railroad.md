@@ -4,25 +4,23 @@ description: 'Document languages by rendering grammar rules written in EBNF, ABN
 
 # Railroad Diagrams (v11.16.0+)
 
-```warning
-Railroad diagrams are in beta. Diagrams start with one of the `-beta` keywords below, and the syntax may still change in a backwards-incompatible way before it is declared stable.
-```
-
 > Railroad diagrams (also known as syntax diagrams or grammar diagrams) are a visual representation of context-free grammars. They provide a graphical way to understand and document language syntax, making complex grammar rules easier to comprehend.
 
 Railroad diagrams were first popularized by Niklaus Wirth in his "Pascal User Manual" (1974) and remain widely used today, notably on [JSON.org](https://www.json.org/) for documenting the JSON syntax.
 
 Mermaid can render railroad diagrams from several grammar notations. Pick the keyword that matches the notation you want to write in:
 
-| Diagram type    | Keyword              | Notation                                                                         |
-| --------------- | -------------------- | -------------------------------------------------------------------------------- |
-| EBNF            | `railroad-ebnf-beta` | Extended Backus–Naur Form (W3C and ISO 14977 styles)                             |
-| ABNF            | `railroad-abnf-beta` | Augmented Backus–Naur Form (RFC 5234)                                            |
-| PEG             | `railroad-peg-beta`  | Parsing Expression Grammar                                                       |
-| IR (primitives) | `railroad-beta`      | Mermaid's railroad intermediate representation, written as explicit constructors |
+| Diagram type    | Keyword         | Notation                                                                         |
+| --------------- | --------------- | -------------------------------------------------------------------------------- |
+| EBNF            | `railroad-ebnf` | Extended Backus–Naur Form (W3C and ISO 14977 styles)                             |
+| ABNF            | `railroad-abnf` | Augmented Backus–Naur Form (RFC 5234)                                            |
+| PEG             | `railroad-peg`  | Parsing Expression Grammar                                                       |
+| IR (primitives) | `railroad`      | Mermaid's railroad intermediate representation, written as explicit constructors |
+
+The bare keywords are available from v13. Earlier versions require the `-beta` variants (`railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta`, and `railroad-beta`), which still work as aliases.
 
 ```mermaid-example
-railroad-ebnf-beta
+railroad-ebnf
 title "Digit Definition"
 
 digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
@@ -32,14 +30,14 @@ digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
 
 All four diagram types share the same outer structure:
 
-- Start with the diagram-type keyword on the first line (for example `railroad-ebnf-beta`).
+- Start with the diagram-type keyword on the first line (for example `railroad-ebnf`).
 - Optionally add a `title` followed by a string.
 - Optionally add `accTitle:` and `accDescr:` for accessibility metadata.
 - Define one grammar rule per statement; each rule ends with a semicolon (`;`).
 
 The rule assignment operator and the operators used inside a definition depend on the notation, and are described per type below.
 
-## EBNF (`railroad-ebnf-beta`)
+## EBNF (`railroad-ebnf`)
 
 EBNF (Extended Backus-Naur Form) is the most common notation. Mermaid supports both W3C and ISO 14977 EBNF styles. Rules are written as `rule_name = definition ;` (the `::=` assignment operator is also accepted).
 
@@ -51,7 +49,7 @@ Terminals are literal strings enclosed in quotes; non-terminals are identifiers 
 - `identifier` - non-terminal (rule reference)
 
 ```mermaid-example
-railroad-ebnf-beta
+railroad-ebnf
 letter = "a" | "b" | "c" ;
 identifier = letter ;
 ```
@@ -64,7 +62,7 @@ Elements appearing one after another define a sequence:
 - ISO 14977 notation: `A , B , C`
 
 ```mermaid-example
-railroad-ebnf-beta
+railroad-ebnf
 greeting = "Hello" " " "World" ;
 ```
 
@@ -73,7 +71,7 @@ greeting = "Hello" " " "World" ;
 The pipe symbol (`|`) indicates alternatives:
 
 ```mermaid-example
-railroad-ebnf-beta
+railroad-ebnf
 sign = "+" | "-" ;
 ```
 
@@ -85,7 +83,7 @@ Optional elements can appear zero or one time:
 - ISO 14977 notation: `[ A ]`
 
 ```mermaid-example
-railroad-ebnf-beta
+railroad-ebnf
 title "Optional Sign"
 
 sign = "+" | "-" ;
@@ -105,7 +103,7 @@ One or more repetitions:
 - W3C notation: `A+`
 
 ```mermaid-example
-railroad-ebnf-beta
+railroad-ebnf
 title "Identifier with Repetition"
 
 identifier = letter ( letter | digit | "_" )* ;
@@ -118,7 +116,7 @@ digit = "0" | "1" | "2" ;
 Parentheses group elements together:
 
 ```mermaid-example
-railroad-ebnf-beta
+railroad-ebnf
 expression = term ( ( "+" | "-" ) term )* ;
 term = "number" ;
 ```
@@ -161,7 +159,7 @@ The minus operator excludes certain alternatives:
 ### EBNF Examples
 
 ```mermaid-example
-railroad-ebnf-beta
+railroad-ebnf
 title "Arithmetic Expression Grammar"
 
 expression = term ( ( "+" | "-" ) term )* ;
@@ -172,7 +170,7 @@ digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
 ```
 
 ```mermaid-example
-railroad-ebnf-beta
+railroad-ebnf
 title "JSON Grammar"
 
 json = element ;
@@ -182,7 +180,7 @@ array = "[" [ element ( "," element )* ] "]" ;
 member = string ":" element ;
 ```
 
-## ABNF (`railroad-abnf-beta`)
+## ABNF (`railroad-abnf`)
 
 ABNF (Augmented Backus-Naur Form, [RFC 5234](https://datatracker.ietf.org/doc/html/rfc5234)) is widely used in IETF specifications. Rules are written as `name = definition ;`.
 
@@ -195,7 +193,7 @@ ABNF (Augmented Backus-Naur Form, [RFC 5234](https://datatracker.ietf.org/doc/ht
 - Comments start with `;` and run to the end of the line
 
 ```mermaid-example
-railroad-abnf-beta
+railroad-abnf
 title "Email Address"
 
 address = local-part "@" domain ;
@@ -205,7 +203,7 @@ label = 1*( ALPHA / DIGIT / "-" ) ;
 ```
 
 ```mermaid-example
-railroad-abnf-beta
+railroad-abnf
 title "Phone Number"
 
 phone = [ "+" country-code ] subscriber ;
@@ -213,7 +211,7 @@ country-code = 1*DIGIT ;
 subscriber = 1*( DIGIT / "-" / " " ) ;
 ```
 
-## PEG (`railroad-peg-beta`)
+## PEG (`railroad-peg`)
 
 PEG (Parsing Expression Grammar) describes recursive-descent parsers with ordered choice. Rules are written as `Name <- definition ;`.
 
@@ -227,7 +225,7 @@ PEG (Parsing Expression Grammar) describes recursive-descent parsers with ordere
 - Comments start with `#` and run to the end of the line
 
 ```mermaid-example
-railroad-peg-beta
+railroad-peg
 title "Calculator Grammar"
 
 Expression <- Term (("+" / "-") Term)* ;
@@ -238,7 +236,7 @@ Digit <- "0" / "1" / "2" / "3" / "4" / "5" / "6" / "7" / "8" / "9" ;
 ```
 
 ```mermaid-example
-railroad-peg-beta
+railroad-peg
 title "Identifiers (keywords excluded)"
 
 Identifier <- !Keyword Letter Letter* ;
@@ -246,9 +244,9 @@ Keyword <- "if" / "else" / "while" ;
 Letter <- "a" / "b" / "c" / "_" ;
 ```
 
-## IR Primitives (`railroad-beta`)
+## IR Primitives (`railroad`)
 
-The `railroad-beta` keyword uses Mermaid's railroad intermediate representation directly. Instead of a grammar notation, each construct is written as an explicit constructor. This gives you direct control over the rendered structure and is useful when you want a layout that does not map cleanly onto a single grammar notation. Rules are written as `rule_name = expression ;`.
+The `railroad` keyword uses Mermaid's railroad intermediate representation directly. Instead of a grammar notation, each construct is written as an explicit constructor. This gives you direct control over the rendered structure and is useful when you want a layout that does not map cleanly onto a single grammar notation. Rules are written as `rule_name = expression ;`.
 
 | Constructor           | Meaning                       |
 | --------------------- | ----------------------------- |
@@ -262,7 +260,7 @@ The `railroad-beta` keyword uses Mermaid's railroad intermediate representation 
 | `special("text")`     | Special sequence              |
 
 ```mermaid-example
-railroad-beta
+railroad
 title Expression Grammar
 
 expression = sequence(

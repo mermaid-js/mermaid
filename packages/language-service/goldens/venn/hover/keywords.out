@@ -2,7 +2,7 @@
   1:1-1:10 "venn-beta"
   | **`venn-beta`**
   |
-  | `venn-beta`: starts a venn diagram.
+  | `venn` (or its alias `venn-beta`): starts a venn diagram.
 @ 2:5  ti|tle Overlap
   2:3-2:8 "title"
   | **`title`**

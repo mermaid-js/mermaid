@@ -681,3 +681,62 @@ test('text shaped like an allowed tag that draws nothing warns HTML_LABEL_EMPTIE
     expect.stringContaining('"rows, then <table data> again" was read as <table>'),
   ]);
 });
+
+test('preserves base bold and italic styles in requirement and state diagrams (#9369)', async ({
+  page,
+}) => {
+  const styles = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#d g.mermaid-html-label foreignObject')].map((holder) => {
+        const wrapper = holder.firstElementChild as HTMLElement;
+        const cs = getComputedStyle(wrapper);
+        return {
+          text: wrapper.textContent.trim(),
+          fontWeight: Number(cs.fontWeight),
+          fontStyle: cs.fontStyle,
+        };
+      })
+    );
+
+  await open(page);
+  await run(
+    page,
+    [
+      'requirementDiagram',
+      'requirement test_req:::important {',
+      '  id: 1',
+      '  text: the test text.',
+      '}',
+      'element test_entity {',
+      '  type: simulation',
+      '}',
+      'classDef important font-weight:bold',
+    ].join('\n')
+  );
+  const req = await styles();
+  const reqBy = (t: string) => req.find((r) => r.text === t);
+  expect(reqBy('test_req')?.fontWeight).toBeGreaterThanOrEqual(700);
+  expect(reqBy('test_entity')?.fontWeight).toBeGreaterThanOrEqual(700);
+  expect(reqBy('ID: 1')?.fontWeight).toBeGreaterThanOrEqual(700);
+  expect(reqBy('Type: simulation')?.fontWeight).toBe(400);
+
+  await page.evaluate(() => document.querySelector('#d')!.remove());
+  await run(
+    page,
+    [
+      'stateDiagram-v2',
+      'classDef movement font-style:italic',
+      'classDef badBadEvent fill:#f00,color:white,font-weight:bold',
+      '[*] --> Still',
+      'Still --> Moving:::movement',
+      'Moving --> Crash:::movement',
+      'Crash:::badBadEvent --> [*]',
+    ].join('\n')
+  );
+  const state = await styles();
+  const stateBy = (t: string) => state.find((r) => r.text === t);
+  expect(stateBy('Still')).toMatchObject({ fontWeight: 400, fontStyle: 'normal' });
+  expect(stateBy('Moving')).toMatchObject({ fontWeight: 400, fontStyle: 'italic' });
+  expect(stateBy('Crash')?.fontWeight).toBeGreaterThanOrEqual(700);
+  expect(stateBy('Crash')?.fontStyle).toBe('italic');
+});

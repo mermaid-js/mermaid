@@ -363,7 +363,7 @@ class QuadrantParser extends TableParser<QuadrantStatementNode, QuadrantLex> {
       const at = this.outerStart[first] ?? 0;
       this.st.diagnostics.error(
         'UNCLOSED_DESCRIPTION',
-        `Unclosed description: the \`accDescr {\` at line ${this.lineOf(at)} has no closing \`}\`. Add \`}\` after the description.`,
+        'Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.',
         { start: at, end: Math.min(this.src.length, at + 'accDescr'.length) }
       );
       throw STOP;
@@ -555,7 +555,7 @@ class QuadrantParser extends TableParser<QuadrantStatementNode, QuadrantLex> {
     const at = { start: quote, end: quote + mark.length };
     this.st.diagnostics.error(
       'UNCLOSED_STRING',
-      `Unclosed string: the \`${mark}\` at line ${this.lineOf(quote)} has no closing \`${k === T.Str ? '"' : '`"'}\`. Add it after the text.`,
+      `Unclosed string: the \`${mark}\` has no closing \`${k === T.Str ? '"' : '`"'}\`. Add it after the text.`,
       at
     );
     return true;

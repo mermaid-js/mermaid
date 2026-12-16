@@ -33,6 +33,7 @@ const SAMPLES: { label: string; source: string }[] = [
   },
   {
     label: 'Architecture',
+    // Uses `architecture-beta` because this sample renders side-by-side in v12, which requires the `-beta` keyword.
     source: `architecture-beta
     group api(cloud)[API]
 

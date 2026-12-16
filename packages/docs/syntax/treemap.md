@@ -21,8 +21,10 @@ Treemap diagrams are particularly useful for:
 
 ## Syntax
 
+Diagrams start with the `treemap` keyword (`treemap-beta` still works as an alias).
+
 ```
-treemap-beta
+treemap
 "Section 1"
     "Leaf 1.1": 12
     "Section 1.2"
@@ -46,7 +48,7 @@ Nodes in a treemap are defined using the following syntax:
 ### Basic Treemap
 
 ```mermaid-example
-treemap-beta
+treemap
 "Category A"
     "Item A1": 10
     "Item A2": 20
@@ -58,7 +60,7 @@ treemap-beta
 ### Hierarchical Treemap
 
 ```mermaid-example
-treemap-beta
+treemap
 "Products"
     "Electronics"
         "Phones": 50
@@ -72,7 +74,7 @@ treemap-beta
 ### Treemap with Styling
 
 ```mermaid-example
-treemap-beta
+treemap
 "Section 1"
     "Leaf 1.1": 12
     "Section 1.2":::class1
@@ -94,7 +96,7 @@ Treemap diagrams can be customized using Mermaid's styling and configuration opt
 You can define custom styles for nodes using the `classDef` syntax, which is a standard feature across many Mermaid diagram types:
 
 ```mermaid-example
-treemap-beta
+treemap
 "Main"
     "A": 20
     "B":::important
@@ -114,7 +116,7 @@ You can customize the colors of your treemap using the theme configuration:
 config:
     theme: 'forest'
 ---
-treemap-beta
+treemap
 "Category A"
     "Item A1": 10
     "Item A2": 20
@@ -133,7 +135,7 @@ config:
   treemap:
     diagramPadding: 200
 ---
-treemap-beta
+treemap
 "Category A"
     "Item A1": 10
     "Item A2": 20
@@ -185,7 +187,7 @@ config:
   treemap:
     valueFormat: '$0,0'
 ---
-treemap-beta
+treemap
 "Budget"
     "Operations"
         "Salaries": 700000
@@ -202,9 +204,9 @@ Example with percentage formatting:
 ---
 config:
   treemap:
-    valueFormat: '$.1%'
+    valueFormat: '.1%'
 ---
-treemap-beta
+treemap
 "Market Share"
     "Company A": 0.35
     "Company B": 0.25

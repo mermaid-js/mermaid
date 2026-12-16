@@ -3,8 +3,14 @@
  * are built by hand, so each test names the token it expects (`start < o <= end`).
  */
 import { describe, expect, it } from 'vitest';
-import { FIRST_DIAGRAM_KIND, Kind, TokenWriter } from '@mermaid-js/core/parser-kit';
-import { textProbeMode, textStatements } from './rule-text.ts';
+import { Diagnostics, FIRST_DIAGRAM_KIND, Kind, TokenWriter } from '@mermaid-js/core/parser-kit';
+import {
+  accessibilityAsName,
+  textProbeMode,
+  textStatements,
+  unclosedLabel,
+  unreadAccessibility,
+} from './rule-text.ts';
 
 const TITLE = FIRST_DIAGRAM_KIND;
 const ACC_TITLE = FIRST_DIAGRAM_KIND + 1;
@@ -134,6 +140,87 @@ describe('textProbeMode', () => {
     expect(asked).toEqual([
       [OTHER, 0, 9],
       [Kind.Comment, 2, 6],
+    ]);
+  });
+});
+
+describe('rule-text diagnostic helpers', () => {
+  it('unclosedLabel reports a location-free message with a fix hint', () => {
+    const diagnostics = new Diagnostics();
+    const where = { start: 10, end: 18 };
+    expect(unclosedLabel(diagnostics, '"unclosed', where)).toBe(true);
+    expect(unclosedLabel(diagnostics, "'single", where, 'text')).toBe(true);
+    expect(unclosedLabel(diagnostics, 'plain', where)).toBe(false);
+    expect(diagnostics.list).toEqual([
+      {
+        severity: 'error',
+        code: 'UNCLOSED_STRING',
+        message: 'Unclosed label: the `"` has no closing `"`. Add `"` after the label.',
+        range: where,
+        expected: ['`"`'],
+      },
+      {
+        severity: 'error',
+        code: 'UNCLOSED_STRING',
+        message: "Unclosed text: the `'` has no closing `'`. Add `'` after the text.",
+        range: where,
+        expected: ["`'`"],
+      },
+    ]);
+  });
+
+  it('unreadAccessibility reports a location-free message for accDescr and accTitle', () => {
+    const diagnostics = new Diagnostics();
+    const where = { start: 4, end: 14 };
+    expect(unreadAccessibility(diagnostics, '  accDescr {', where)).toBe(true);
+    expect(unreadAccessibility(diagnostics, 'accTitle nope', where)).toBe(true);
+    expect(unreadAccessibility(diagnostics, 'other', where)).toBe(false);
+    expect(diagnostics.list).toEqual([
+      {
+        severity: 'error',
+        code: 'UNCLOSED_ACC_DESCR',
+        message:
+          'Unclosed accessible description: the `accDescr {` has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.',
+        range: where,
+      },
+      {
+        severity: 'error',
+        code: 'UNEXPECTED_CHARACTER',
+        message: 'Expected `:` after `accTitle`; write it as `accTitle: …`.',
+        range: where,
+        expected: ['`:`'],
+      },
+    ]);
+  });
+
+  it('accessibilityAsName reports a location-free message for unclosed accDescr blocks', () => {
+    const diagnostics = new Diagnostics();
+    const where = { start: 0, end: 8 };
+    accessibilityAsName(diagnostics, 'accDescr', true, where);
+    accessibilityAsName(diagnostics, 'accDescr', false, where);
+    accessibilityAsName(diagnostics, 'accTitle', false, where);
+    expect(diagnostics.list).toEqual([
+      {
+        severity: 'error',
+        code: 'UNCLOSED_ACC_DESCR',
+        message:
+          'Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.',
+        range: where,
+      },
+      {
+        severity: 'error',
+        code: 'UNEXPECTED',
+        message: 'Expected `:` after `accDescr`; write it as `accDescr: …` or `accDescr { … }`.',
+        range: where,
+        expected: ['`:`'],
+      },
+      {
+        severity: 'error',
+        code: 'UNEXPECTED',
+        message: 'Expected `:` after `accTitle`; write it as `accTitle: …`.',
+        range: where,
+        expected: ['`:`'],
+      },
     ]);
   });
 });

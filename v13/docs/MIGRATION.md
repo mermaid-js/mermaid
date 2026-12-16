@@ -2603,6 +2603,7 @@ strings; grammar in [syntax/radar.md](./syntax/radar.md)). What changes in the d
 
 | v12 | v13 | Why |
 | --- | --- | --- |
+| Only `radar-beta` (and `radar-beta:`) started a radar chart; bare `radar` was rejected | Both `radar` (and `radar:`) and `radar-beta` (and `radar-beta:`) start a radar chart, producing the same model and byte-identical SVG; `radar` stays an ordinary id after the header | D946 |
 | `radar.axisColor` was each classic theme's `lineColor`, but an author's `lineColor` override moved the axes only in `forest`, `neutral` and `base`: `default` kept `#333333`, and `dark`'s `updateColors()` resets `lineColor` to `mainContrastColor` (`lightgrey`) before it builds the `radar` block, so the axes stayed `lightgrey` | `radarAxisColor` is the rule `lineColor` in every theme, so the axes follow an author's `lineColor` (an explicit `radarAxisColor` or `themeVariables.radar.axisColor` still wins) | D351 |
 | `redux`: no `radar` block, so the axes took theme-default's `#333333` | The axes take the theme's `lineColor`, `#000000` | D333(b) |
 | `redux-color`: no `radar` block, so the axes took theme-default's `#333333` | The axes take the theme's `lineColor`, `#000000` | D333(b) |
@@ -2760,6 +2761,7 @@ only with `showDomainDescriptions`), `g.cynefin-items` (always; a translated `g`
 
 | v12 | v13 | Why |
 | --- | --- | --- |
+| Only `cynefin-beta` (and `cynefin-beta:`) started a cynefin diagram; bare `cynefin` was rejected | Both `cynefin` (and `cynefin:`) and `cynefin-beta` (and `cynefin-beta:`) start a cynefin diagram, producing the same model and byte-identical SVG | D946 |
 | Root `id="<render id>"`, `role="graphics-document document"`, `aria-roledescription="cynefin"`, a `<style>` scoped by the id that gave every stroke, font size, weight and text colour | No root `id`; `class="mermaid mermaid-cynefin"`, `role="img"`, `aria-roledescription="cynefin"` (kept), `data-mermaid-version`; no `<style>` (except `theme: 'auto'`): every fill, stroke, width, dash, opacity and font is a presentation attribute, colours reading `var(--_x)` aliases on the root `style` | Inert output (R-SEC-2), no colliding ids (R-A11Y-1), host re-theming with `--mermaid-*` (R-THEME-3, D152) |
 | `<title>` and `<desc>` written twice: once by the renderer without ids, once with ids (`chart-title-<render id>`, `chart-desc-<render id>`) by the accessibility step | One `<title id="<id>-title">` (from `accTitle` only) and one `<desc id="<id>-desc">` | D133 |
 | Arrowheads: `<defs><marker id="cynefin-arrow-<render id>">` after the root `<g>`, referenced by `marker-end` on each line | No `<marker>`, `<defs>` or id: each transition is `path.cynefinArrowLine`, then a `path.cynefinArrowHead` (v12's marker triangle, `6 × arrowWidth` long, its tip `0.1` of that past the line end as `refX 9` put it), then `text.cynefinArrowLabel` | `<marker>` and `marker-end` are not in the allow-list, and the id broke R-SEC-2 |
@@ -2881,6 +2883,7 @@ in config and drawing (spec #430):
 
 | v12 | v13 | Why |
 | --- | --- | --- |
+| Only `wardley-beta` started a Wardley map; bare `wardley` was rejected | Both `wardley` and `wardley-beta` start a Wardley map, producing the same model and byte-identical SVG; `wardley` stays an ordinary component/anchor name after the header | D946 |
 | `wardley-beta` settings were read from `initialize()` only: the section is not in v12's `defaultConfig`, so its sanitiser dropped it from front matter and `%%{init}` (`width` stayed 900) | `wardley-beta` is honoured from every source: `initialize()`, front matter (`config: wardley-beta: …`), `%%{init: {"wardley-beta": …}}` and an init `config` key. Documents that set it today get what they asked for | D421 |
 | A `wardley-beta` value below its minimum or of the wrong type was used as it was: `width: 0`, `nodeRadius: 0` or `padding` of half the canvas drew nothing, `"wide"` drew `NaN` | A number, or a numeric string as its number, at or above the key's schema minimum (`nodeRadius` above 0); anything else draws with the default and one `WARDLEY_CONFIG_INVALID` warning per key. A padding that leaves no chart falls back to 48, or to 0 where 48 leaves none either | D424, D226 |
 | `size [0, 0]` (or any dimension below 1) drew a 0 × 0 view box | The dimension falls back to the config's `width` or `height`, with one `WARDLEY_CONFIG_INVALID` warning | D424 |
@@ -3036,6 +3039,7 @@ v12 drew with (D411): two- and three-set circles equal v12's. What changes (spec
 
 | v12 | v13 | Why |
 | --- | --- | --- |
+| Only `venn-beta` started a venn diagram; bare `venn` was rejected | Both `venn` and `venn-beta` start a venn diagram, producing the same model and byte-identical SVG; `venn` stays an ordinary id after the header | D946 |
 | The layout was solved twice per render: circles with venn.js's padding 15, text nodes and hand-drawn circles with `venn.padding` (8), so text sat on circles of another size (two sets: radius 210 against 217) | One solve, at an author's `venn.padding`, else 15: the circles are v12's, and text nodes and the hand-drawn sketch sit on them. `venn.padding`'s documented default is now 15 | D412 |
 | Four or more sets: venn.js started from `Math.random`, so a diagram could change between renders | A fixed-seed start: the same diagram draws the same way every time. Four or more sets are not laid out as v12 laid them out | D413, R-ARCH-6 |
 | Text nodes were HTML spans in a `foreignObject` that the browser wrapped; set and overlap labels were `tspan` lines measured with `getComputedTextLength()`, as many as venn.js's wrapping made | Both are SVG text laid out by core ([Labels and text](#labels-and-text)): `<br>`, the drawn tags (`<b>`, `<i>`, `<u>`, `<s>`, `<sub>`, `<sup>` and their synonyms), entities, math and icons work. Markdown is read only in a quoted markdown string: a label, id or title written as `` "`…`" `` (`` set A["`**bold** set`"] ``), which is drawn without its quotes and backticks; `**x**`, a code span and backticks without quotes (`` set A[`x`] ``) stay as written, and a written `\n` breaks the line. A render with markdown in a plain label gives one `MARKDOWN_NOT_READ` warning; `markdownAlwaysOn` (global, or `venn.markdownAlwaysOn`) draws every label as markdown, quoted or not (#1368). Labels wrap to the first set's radius and stop at three lines, the rest of the text joined into the third; text nodes wrap to their cell | D414, D225, D710, #1368, #1407 |
@@ -3477,7 +3481,7 @@ placement constants are kept (spec #527). What changes:
 
 | v12 | v13 | Why |
 | --- | --- | --- |
-| Syntax errors: Langium's first message, naming tokens; a duplicate frame id threw | Every error, in words, with hints for the usual slips (a keyword as a name, `title` at a line start, upper-case keywords, parts out of order, a four-digit id, block data written inline). A duplicate frame id is the error `EVENTMODELING_DUPLICATE_FRAME`, with v12's message, at the second id | R-PARSE-1 |
+| Syntax errors: Langium's first message, naming tokens; a duplicate frame id threw | Every error, in words, with hints for the usual slips (a keyword as a name, `title` at a line start, upper-case keywords, parts out of order, a four-digit id, block data written inline). A duplicate frame id is the error `EVENTMODELING_DUPLICATE_FRAME` at the second id, without v12's ` on line N` suffix, with a hint to give each frame its own id and the earlier declaration in `related` | R-PARSE-1, D947 |
 | A source of the wrong kind, a `->>` to a later or undefined frame, an undefined `[[data]]` and a `note` or `gwt` on an undefined frame were dropped silently (the first was reported only by the unused validator) | The same output, with one warning per render for each kind: `EVENTMODELING_INVALID_SOURCE` (v12's validator message), `EVENTMODELING_UNKNOWN_SOURCE`, `EVENTMODELING_UNKNOWN_DATA`, `EVENTMODELING_UNKNOWN_FRAME`, every case in `related` | D525, D226 |
 | `%%` comment lines were kept for parsing (`preserveCommentsWhenParsing`), except in a text over `maxTextSize` (50,000), which v12 parsed with the comments stripped | Comment lines are always kept, whatever the text's length | Spec #527 T1 |
 | A new lane for every namespaced frame, so two frames of one namespace in one band could draw two lanes of the same name | One lane per band and namespace, as the syntax page says | D522 |
@@ -3545,9 +3549,11 @@ relations) are kept.
 (D534). It is flowchart's syntax, parser, AST and language support with another layout; each
 top-level subgraph is a lane, and nodes outside every subgraph go to one default lane.
 
-- **Detection and type.** v12's detector, `swimlane-beta` at a word boundary, in v12's place
-  (after `sequenceDiagram`, before `graph`/`flowchart`). `detectType` and `diagramType` report
-  `swimlane`, as in v12. `@mermaid-js/diagram-flowchart` draws it; nothing else needs installing.
+- **Detection and type.** Both `swimlane` (at a word/hyphen boundary) and its alias `swimlane-beta`
+  (keeping v12's `\b` word boundary, D946) are detected in v12's place (after `sequenceDiagram`,
+  before `graph`/`flowchart`), producing the same model and byte-identical SVG (`swimlane` stays an
+  ordinary node id after the header). `detectType` and `diagramType` report `swimlane`, as in v12.
+  `@mermaid-js/diagram-flowchart` draws it; nothing else needs installing.
 - **Layout.** The default layout is `swimlane`, a default below every config layer: `layout:
   dagre` (or `layered`) at the top level, in `swimlane.layout`, in front matter or in a
   directive moves a swimlane diagram onto layered, as v12's `swimlanesDiagram.spec.ts` asserts.
@@ -3929,6 +3935,7 @@ the layout is v12's (D514). One package draws all four, with one `railroad` conf
 
 | v12 | v13 | Why |
 | --- | --- | --- |
+| Only `railroad-beta`, `railroad-ebnf-beta`, `railroad-abnf-beta` and `railroad-peg-beta` started a railroad diagram | Both the bare headers (`railroad`, `railroad-ebnf`, `railroad-abnf`, `railroad-peg`) and their `-beta` aliases start the corresponding notation, producing the same model and byte-identical SVG; the bare word stays an ordinary rule name after the header | D946 |
 | A rule name was measured at normal weight and drawn bold, so a long bold name ran into its start marker | The name is measured bold: the start marker, the definition and the end marker move right by the difference between the bold and normal widths (a few px for a short name), and the diagram widens by as much | D514 |
 | A choice branch closer than `2 × arcRadius` to the main line (a small font, or a large `arcRadius`) was drawn with arcs that overshot it, the vertical piece running backwards | That branch, and every branch beyond it on the same side, moves out to `2 × arcRadius` from the main line, so the arcs meet it; the main line is then no longer at half the choice's height. An optional's bypass and a repetition's loop sit `max(2 × arcRadius, verticalSeparation)` from the element (v12: `2 × arcRadius`). With v12's defaults, only choices v12 overshot change | D514 |
 | The schema documented defaults for `railroad.fontSize` (14), `railroad.fontFamily` (`monospace`) and the colour keys, which v12's runtime config reset, so the theme's were drawn | No documented default: unset, the theme's font and the theme's railroad variables are drawn, as v12 drew them. Set, each wins over the theme, as in v12 | D515 |
@@ -4164,7 +4171,8 @@ changes:
 
 | v12 | v13 | Why |
 | --- | --- | --- |
-| Syntax errors: Langium's first message, naming tokens; in box-drawn input at the line and column of v12's rewritten text | Every error, in words, at its source line and column, box-drawn lines included. The traps v12 has are kept, each with its own warning: two nodes on one line (`TREEVIEW_NODES_ON_ONE_LINE`), a trailing blank that indents the next node (`TREEVIEW_TRAILING_BLANK`), an annotation on the line after its node (`TREEVIEW_ANNOTATION_NEXT_LINE`), a first node read as a title (`TREEVIEW_NAME_READ_AS_TITLE`) | D486 |
+| Only `treeView-beta` started a tree view; bare `treeView` was rejected | Both `treeView` and `treeView-beta` start a tree view (including box-drawing input), producing the same model and byte-identical SVG; `treeView` stays an ordinary node name after the header | D946 |
+| Syntax errors: Langium's first message, naming tokens; in box-drawn input at the line and column of v12's rewritten text | Every error, in words (without v12's `Line N: ` prefix on box-drawn errors), at its source line and column, box-drawn lines included. The traps v12 has are kept, each with its own warning: two nodes on one line (`TREEVIEW_NODES_ON_ONE_LINE`), a trailing blank that indents the next node (`TREEVIEW_TRAILING_BLANK`), an annotation on the line after its node (`TREEVIEW_ANNOTATION_NEXT_LINE`), a first node read as a title (`TREEVIEW_NAME_READ_AS_TITLE`) | D486, D947 |
 | v12 drew a connector into the root row `/`, from `-rowIndent` to 0, outside its `viewBox` | The `/` row is kept; that connector is gone | D482 |
 | The `viewBox` cut the right edge by half a line width, and a highlight could reach past it | The `viewBox` is v12's, grown wherever something drawn reaches past it | D224 |
 | The diagram title (`title …` or front matter) was kept and not drawn | The same: kept in the model, not drawn. Descriptions are plain text with their blank runs: `<br>`, `$$` and `fa:` print as written; names follow the label rule (next row). Entity codes are decoded, as in v12: `#35;`, `#quot;` and `#9731;` draw `#`, `"` and `☃`, in the SVG and in text output. A reference typed with `&` (`&amp;`) is decoded too; v12 showed it as written | D484, D218, D563 |
@@ -4223,6 +4231,7 @@ changes (spec #517):
 
 | v12 | v13 | Why |
 | --- | --- | --- |
+| Only `usecase-beta` started a use case diagram; bare `usecase` was rejected | Both `usecase` and `usecase-beta` start a use case diagram, producing the same model and byte-identical SVG; `usecase` stays an ordinary id after the header | D946 |
 | Laid out with the top-level `layout`, whose 12.2.0 default is `elk` | Laid out with `layered` unless `layout` (or `usecase.layout`) names another engine: `dagre` draws with `layered`, `compass` takes its sides from `direction`, `elk` and `elk.<algorithm>` need `@mermaid-js/layout-elk` and without it draw with `layered` and one `ELK_NOT_INSTALLED` warning. Positions are not ELK's | R-LAYOUT-7, D127, D173, D327 |
 | `actorFontFamily` and `usecaseFontFamily` defaulted to `"Open Sans", sans-serif` | Unset, both are the theme's `fontFamily`, as every other label; a set value takes effect | D132 |
 | The first error stopped the parse: Chevrotain's lexer and parser messages (naming tokens and rules), V8's `JSON.parse` text, or the model builder's message with `at line L, column C [s,e)` | Every error is reported, with a range. Model errors (conflicting kinds, labels or shapes, unresolved targets, invalid relations, metadata or JSON, duplicate ids, …) keep v12's message without the location suffix, and the diagram is still rejected; lexer, parser and JSON errors have v13's own messages. v12's first error is among v13's at the same offset | D473, R-PARSE-4 |

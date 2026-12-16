@@ -71,4 +71,4 @@ flowchart LR
 
 Single-line descriptions use a colon: `accDescr: Builds, tests, and deploys.`
 
-`mindmap` and `ishikawa-beta` diagrams have no `accTitle` or `accDescr`: those lines are read as diagram text.
+`mindmap` and `ishikawa` diagrams have no `accTitle` or `accDescr`: those lines are read as diagram text.

@@ -126,6 +126,10 @@ class FlowchartLexer extends FlowLexer {
       if (this.p === this.embedBrace) return this.embedBody();
       this.embedBrace = -1;
     }
+    // Bare `swimlane` is the header only once (before a direction state); after, node text (D946).
+    if (this.firstGraph && /^swimlane(?=[\s;<>^]|$)/.test(this.text.slice(this.p, this.p + 9))) {
+      return this.graph(8);
+    }
     if (c === LOWER_M && this.embedOpener()) return true;
     return super.initial(c);
   }

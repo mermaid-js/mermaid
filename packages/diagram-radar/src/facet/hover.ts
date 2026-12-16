@@ -5,12 +5,7 @@
  * ignored, D356); a keyword the
  * one-line doc of the grammar file (`generated/docs.ts`). Never a preview.
  */
-import {
-  type DocumentView,
-  type Hover,
-  type HoverTarget,
-  LineIndex,
-} from '@mermaid-js/core/parser-kit';
+import type { DocumentView, Hover, HoverTarget } from '@mermaid-js/core/parser-kit';
 import { radarDocs } from '../generated/docs.ts';
 import type { RadarAxisNode, RadarDocument, RadarEntryNode } from '../parser/ast.ts';
 import { T, TEXT_STATEMENTS } from '../parser/tokens.ts';
@@ -30,9 +25,8 @@ function axisHover(name: string, at: number, doc: DocumentView<RadarDocument>): 
     a.label === undefined ? 'No label: the chart shows the name.' : `Label: ${code(a.label)}`;
   const own = axes.find((a) => inside(at, a.nameRange));
   if (!own || own === first) return `${head}\n\n${label(first)}`;
-  const line = new LineIndex(doc.text).position(first.nameRange.start).line + 1;
   const drawn = own.label === undefined ? 'with its name' : `labelled ${code(own.label)}`;
-  return `${head}\n\n${label(first)}\n\nRepeated: this refers to the first \`axis ${name}\`, at line ${line}. v12 still draws a second spoke, ${drawn}, and entries \`${name}: …\` give both the same value.`;
+  return `${head}\n\n${label(first)}\n\nRepeated: this refers to the first \`axis ${name}\`. v12 still draws a second spoke, ${drawn}, and entries \`${name}: …\` give both the same value.`;
 }
 
 /** The detailed entry whose axis name is under `offset`, if any. */
