@@ -10,7 +10,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PRERELEASE } from './manifest.ts';
 
-interface PreState {
+export interface PreState {
   mode: 'pre' | 'exit';
   tag: string;
   changesets: string[];
