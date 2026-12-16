@@ -137,84 +137,83 @@ describe('timeline render cost', () => {
   }, 60_000);
 });
 
-describe('cScale overrides the active paint does not read (D766, #1326)', () => {
-  // The #1326 repro: `2002 : LinkedIn`, with the overrides and no theme.
+describe('cScale overrides and TIMELINE_PALETTE_IGNORED (D766, D948, #1326, #9377)', () => {
+  // The #1326 / #9377 repro: `2002 : LinkedIn`, with numbered overrides.
   const repro = fx.timeline([['2002', 'LinkedIn']]);
   const render = (config: Record<string, unknown>) => renderForTest(repro, { config });
   const ignored = (r: RenderedForTest) =>
     r.warnings.filter((w) => w.code === 'TIMELINE_PALETTE_IGNORED');
 
-  it('warns once under redux-color, naming the keys, and draws as without them', async () => {
-    const set = await render({
-      theme: 'redux-color',
-      themeVariables: { cScale0: '#ff0000', cScaleLabel0: '#ffffff' },
-    });
-    const plain = await render({ theme: 'redux-color' });
-    const [w, ...more] = ignored(set);
-    expect(more).toEqual([]);
-    expect(w?.message).toContain('cScale0');
-    expect(w?.message).toContain('cScaleLabel0');
-    expect(w?.message).toContain('theme: classic');
-    expect(set.svg).toBe(plain.svg);
-    expect(ignored(plain)).toEqual([]);
-  });
-
-  it.each(['default', 'dark', 'auto'])(
-    'does not warn for cScale or cScaleLabel under %s, which reads both (#9377)',
+  it.each([
+    'default',
+    'dark',
+    'auto',
+    'classic',
+    'redux',
+    'redux-color',
+    'redux-dark',
+    'redux-dark-color',
+    'neo',
+    'neo-dark',
+  ])(
+    'never warns for cScale or cScaleLabel under %s and applies both (D948)',
     async (theme) => {
       const set = await render({
         theme,
         themeVariables: { cScale0: '#ff0000', cScaleLabel0: '#ffffff' },
       });
+      const plain = await render({ theme });
       expect(ignored(set)).toEqual([]);
+      expect(set.svg).not.toBe(plain.svg);
       expect(set.svg).toContain('#ff0000');
       expect(set.svg).toContain('#ffffff');
     }
   );
 
-  it.each(['default', 'dark', 'auto', 'redux-dark'])(
-    'warns for cScaleInv under %s, whose paint draws no bottom rule',
+  it.each(['default', 'dark', 'auto', 'redux', 'redux-color', 'redux-dark', 'redux-dark-color'])(
+    'warns for cScaleInv under %s, whose timeline draws no bottom rule (D766, D948)',
     async (theme) => {
+      const plain = await render({ theme });
       const r = await render({ theme, themeVariables: { cScaleInv3: '#00ff00' } });
       expect(ignored(r).map((w) => w.message)).toEqual([expect.stringContaining('cScaleInv3')]);
+      expect(ignored(r)[0]?.message).toContain('theme: classic');
+      expect(r.svg).toBe(plain.svg);
     }
   );
 
-  it('names only cScale and cScaleInv under neo, which reads cScaleLabel', async () => {
-    const both = await render({
-      theme: 'neo',
-      themeVariables: { cScale0: '#ff0000', cScaleLabel0: '#ffffff' },
-    });
-    const [w, ...more] = ignored(both);
-    expect(more).toEqual([]);
-    expect(w?.message).toContain('cScale0');
-    expect(w?.message).not.toContain('cScaleLabel0');
-    const label = await render({ theme: 'neo', themeVariables: { cScaleLabel0: '#ffffff' } });
-    expect(ignored(label)).toEqual([]);
-  });
+  it.each(['classic', 'neo', 'neo-dark'])(
+    'does not warn for cScaleInv under %s, which draws bottom rules (D948)',
+    async (theme) => {
+      const r = await render({
+        theme,
+        themeVariables: { cScale0: '#ff0000', cScaleInv0: '#00ff00', cScaleLabel0: '#ffffff' },
+      });
+      expect(ignored(r)).toEqual([]);
+      expect(r.svg).toContain('#00ff00');
+    }
+  );
 
-  it('does not warn under theme: classic, which reads all three', async () => {
-    const r = await render({
-      theme: 'classic',
-      themeVariables: { cScale0: '#ff0000', cScaleInv0: '#00ff00', cScaleLabel0: '#ffffff' },
-    });
-    expect(ignored(r)).toEqual([]);
-  });
-
-  it('raises a single warning for several keys, naming each', async () => {
-    const keys = ['cScale0', 'cScale5', 'cScaleInv2', 'cScaleLabel11'];
+  it('raises a single warning naming only cScaleInv keys when mixed with cScale and cScaleLabel', async () => {
     const r = await render({
       theme: 'redux-color',
-      themeVariables: Object.fromEntries(keys.map((k) => [k, '#123456'])),
+      themeVariables: {
+        cScale0: '#111111',
+        cScaleLabel11: '#222222',
+        cScaleInv2: '#333333',
+        cScaleInv5: '#444444',
+      },
     });
     const [w, ...more] = ignored(r);
     expect(more).toEqual([]);
-    for (const k of keys) expect(w?.message).toContain(k);
+    expect(w?.message).toContain('cScaleInv2');
+    expect(w?.message).toContain('cScaleInv5');
+    expect(w?.message).not.toContain('cScale0');
+    expect(w?.message).not.toContain('cScaleLabel11');
   });
 
   it('counts only numbered entries that hold a colour', async () => {
     const r = await render({
-      themeVariables: { cScale12: '#ff0000', cScale05: '#ff0000', cScaleLabel1: '', cScale: [] },
+      themeVariables: { cScaleInv12: '#ff0000', cScaleInv05: '#ff0000', cScaleInv1: '', cScaleInv: [] },
     });
     expect(ignored(r)).toEqual([]);
   });

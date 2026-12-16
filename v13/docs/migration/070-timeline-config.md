@@ -20,12 +20,14 @@
 - **Removed**, with a `CONFIG_REMOVED_KEY` warning: `sectionFills` (D708). v12's timeline never
   read it either. Box fills come from the `cScale<n>` theme variables in the classic themes,
   otherwise from `mainBkg` or the `borderColorArray` palette (D227, D257).
-- **`cScale<n>`, `cScaleLabel<n>` and `cScaleInv<n>` overrides** recolour fills, labels and bottom
-  rules in the classic themes (`classic`, `classic-dark`, `base`, `forest`, `neutral`). In
-  `default`, `dark` and under `theme: 'auto'` (D909, #9377), `cScale<n>` overrides a slot's box
-  fill and outline and `cScaleLabel<n>` overrides its box text, while `cScaleInv<n>` has no bottom
-  rule to paint. In the redux themes they change nothing; in `neo` and `neo-dark` only
-  `cScaleLabel` counts (box text, and slot 11 for the axis and connectors). This follows v12's
-  redux and neo timeline paint (D227, D257). An override the active theme does not read raises one
-  `TIMELINE_PALETTE_IGNORED` warning per render, naming every such key and suggesting
-  `theme: 'classic'`; the drawing does not change (D766).
+- **`cScale<n>`, `cScaleLabel<n>` and `cScaleInv<n>` overrides** (D948, amends D766 and D909).
+  Explicit author `cScale<n>` / `cScale` and `cScaleLabel<n>` / `cScaleLabel` overrides apply
+  consistently across every theme (`default`, `dark`, `auto`, `classic`, `classic-dark`, `base`,
+  `forest`, `neutral`, `redux`, `redux-dark`, `redux-color`, `redux-dark-color`, `neo`, and
+  `neo-dark`), including under `useGradient: true` or a short/empty `borderColorArray`: `cScale`
+  overrides box fills (and box outlines in outlined families; `neo` keeps its gradient outline)
+  and `cScaleLabel` overrides box text, while unoverridden slots keep each theme's default paint.
+  `cScaleInv<n>` / `cScaleInv` overrides the bottom rule on themes that draw one
+  (`timelineScaleColors: true`, including `neo` and `neo-dark`). On themes without bottom rules
+  (`default`, `dark`, `auto`, and the redux themes), numbered `cScaleInv<n>` overrides raise one
+  `TIMELINE_PALETTE_IGNORED` warning per render suggesting `theme: 'classic'` (D766, D948).

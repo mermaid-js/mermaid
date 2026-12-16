@@ -203,12 +203,12 @@ describe('indigo themes (D909: redux geometry, tint and outline)', () => {
     const path = d.part('per:1', 'path')!.attrs;
     expect(path.fill).toBe('var(--_tlf0)');
     expect(path.stroke).toBe('var(--_tlb0)');
-    expect(d.part('per:1', 'text')!.attrs.fill).toBe('var(--_tll0)');
+    expect(d.part('per:1', 'text')!.attrs.fill).toBe('var(--_tx)');
     expect(d.part('ev:1.1', 'path')!.attrs.fill).toBe('var(--_tlf0)');
   });
 
   it.each(['default', 'dark'])(
-    '%s: honours cScale<n> and cScaleLabel<n> overrides, keeping tints on other slots (#9377)',
+    '%s: honours cScale<n> and cScaleLabel<n> overrides, keeping tints on other slots (D948, #9377)',
     async (theme) => {
       const d = await draw(
         fx.sections,
@@ -228,6 +228,84 @@ describe('indigo themes (D909: redux geometry, tint and outline)', () => {
       expect(d.part('sec:2', 'text')!.attrs.fill).toBe(theme === 'dark' ? '#e8e9f7' : '#1f2240');
     }
   );
+
+  it('selects cScale<n> and cScaleLabel<n> independently of a short borderColorArray (D948)', async () => {
+    const many = fx.timeline([['2000'], ['2001'], ['2002']]);
+    const d = await draw(
+      many,
+      {
+        theme: 'default',
+        themeVariables: {
+          borderColorArray: ['#aa0000'],
+          cScale0: '#111111',
+          cScale1: '#123456',
+          cScaleLabel1: '#abcdef',
+        },
+      },
+      false
+    );
+    expect(d.part('per:1', 'path')!.attrs).toMatchObject({ fill: '#111111', stroke: '#111111' });
+    expect(d.part('per:2', 'path')!.attrs).toMatchObject({ fill: '#123456', stroke: '#123456' });
+    expect(d.part('per:2', 'text')!.attrs.fill).toBe('#abcdef');
+    // Slot 2 is unoverridden: keeps borderColorArray[0] tint and outline, without leaking cScale0.
+    expect(d.part('per:3', 'path')!.attrs).toMatchObject({ fill: '#fdf4ff', stroke: '#aa0000' });
+    expect(d.part('per:3', 'text')!.attrs.fill).toBe('#1f2240');
+  });
+
+  it.each(['redux', 'redux-dark', 'redux-color', 'redux-dark-color'])(
+    '%s: honours author cScale<n> and cScaleLabel<n> overrides (D948)',
+    async (theme) => {
+      const base = await draw(fx.sections, { theme }, false);
+      const d = await draw(
+        fx.sections,
+        {
+          theme,
+          themeVariables: { cScale0: '#ff0000', cScaleLabel0: '#ffffff' },
+        },
+        false
+      );
+      expect(d.part('sec:1', 'path')!.attrs).toMatchObject({ fill: '#ff0000', stroke: '#ff0000' });
+      expect(d.part('sec:1', 'text')!.attrs.fill).toBe('#ffffff');
+      // Unoverridden slot keeps the theme's exact default paint.
+      expect(d.part('sec:2', 'path')!.attrs).toEqual(base.part('sec:2', 'path')!.attrs);
+      expect(d.part('sec:2', 'text')!.attrs.fill).toBe(base.part('sec:2', 'text')!.attrs.fill);
+    }
+  );
+
+  it.each(['neo', 'neo-dark'])(
+    '%s: honours author cScale<n>, cScaleLabel<n> and cScaleInv<n> under gradient (D948)',
+    async (theme) => {
+      const base = await draw(fx.sections, { theme });
+      const d = await draw(fx.sections, {
+        theme,
+        themeVariables: { cScale0: '#ff0000', cScaleLabel0: '#ffffff', cScaleInv0: '#00ff00' },
+      });
+      expect(d.part('sec:1', 'path')!.attrs).toMatchObject({
+        fill: '#ff0000',
+        stroke: 'url(#mermaid-0-gradient)',
+      });
+      expect(d.part('sec:1', 'text')!.attrs.fill).toBe('#ffffff');
+      expect(d.part('sec:1', 'line')!.attrs.stroke).toBe('#00ff00');
+      expect(d.part('sec:2', 'path')!.attrs.fill).toBe(base.part('sec:2', 'path')!.attrs.fill);
+      expect(d.part('sec:2', 'line')!.attrs.stroke).toBe(base.part('sec:2', 'line')!.attrs.stroke);
+    }
+  );
+
+  it.each([
+    ['useGradient: true', { useGradient: true }],
+    ['empty borderColorArray', { borderColorArray: [] }],
+  ])('default with %s still honours cScale<n> and cScaleLabel<n> (D948)', async (_, extra) => {
+    const d = await draw(
+      fx.sections,
+      {
+        theme: 'default',
+        themeVariables: { ...extra, cScale0: '#ff0000', cScaleLabel0: '#ffffff' },
+      },
+      false
+    );
+    expect(d.part('sec:1', 'path')!.attrs).toMatchObject({ fill: '#ff0000', stroke: '#ff0000' });
+    expect(d.part('sec:1', 'text')!.attrs.fill).toBe('#ffffff');
+  });
 
   it('keeps the redux paint where the theme is given no border palette', async () => {
     const d = await draw(fx.simple, { themeVariables: { borderColorArray: [] } });

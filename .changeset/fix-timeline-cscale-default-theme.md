@@ -2,4 +2,4 @@
 '@mermaid-js/diagram-timeline': patch
 ---
 
-Honour `cScale<n>` and `cScaleLabel<n>` `themeVariables` overrides in timeline diagrams under the `default`, `dark`, and `auto` themes.
+Honour explicit `cScale<n>` / `cScale` and `cScaleLabel<n>` / `cScaleLabel` `themeVariables` overrides consistently across every theme in timeline diagrams, and `cScaleInv<n>` / `cScaleInv` on every theme that draws bottom rules (D948).

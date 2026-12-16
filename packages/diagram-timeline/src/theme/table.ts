@@ -2,17 +2,15 @@ import type { DiagramThemeTable } from '@mermaid-js/core/theme';
 import { slotOutline, slotTint } from '@mermaid-js/shared/theme/tint';
 import { THEME_VARIABLE_TABLE } from './generated/variables.ts';
 
-/** A rule for each palette slot's fill, outline and label ink (slots 0 to 11). */
+/** A rule for each palette slot's fill and for its outline (slots 0 to 11). */
 const perSlot = (
   fill: (n: number) => string,
-  border: (n: number) => string,
-  label: (n: number) => string
+  border: (n: number) => string
 ): Readonly<Record<string, string>> =>
   Object.fromEntries(
     Array.from({ length: 12 }, (_, n) => n).flatMap((n) => [
       [`timelineSlotFill${n}`, fill(n)],
       [`timelineSlotBorder${n}`, border(n)],
-      [`timelineSlotLabel${n}`, label(n)],
     ])
   );
 
@@ -22,20 +20,11 @@ const perSlot = (
  */
 const PLAIN = perSlot(
   () => 'mainBkg',
-  (n) => `slot(borderColorArray, ${n}, nodeBorder)`,
-  () => 'textColor'
+  (n) => `slot(borderColorArray, ${n}, nodeBorder)`
 );
 
-/**
- * D909 "tint and outline" for palette slot `n`: the slot's pale fill and its outline, with
- * `textColor` labels. An author's `cScale<n>` paints both fill and outline, and `cScaleLabel<n>`
- * paints the label (#9377).
- */
-const TINTS = perSlot(
-  (n) => `ifSet(cScale${n}, ${slotTint(n)})`,
-  (n) => `ifSet(cScale${n}, ${slotOutline(n)})`,
-  (n) => `ifSet(cScaleLabel${n}, textColor)`
-);
+/** D909 "tint and outline" for palette slot `n`: the slot's pale fill and its outline. */
+const TINTS = perSlot(slotTint, slotOutline);
 
 /**
  * The timeline's theme table (`DiagramPlugin.theme`, D331, spec #414 T1): its geometry by family.
