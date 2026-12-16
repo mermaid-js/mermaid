@@ -51,7 +51,7 @@ describe('classifyPaths', () => {
       'e2e/rendering/mmd-snapshots.spec.ts',
       'playwright.config.ts',
       'package.json',
-      'packages/mermaid/src/dom.ts',
+      'packages/mermaid-base/src/dom.ts',
       '.github/workflows/ci.yml',
       '.github/scripts/argos-upload.sh',
     ]) {
@@ -67,6 +67,7 @@ describe('classifyPaths', () => {
       'README.md',
       '.changeset/quiet-cats.md',
       'packages/diagram-pie/src/render.spec.ts',
+      'packages/mermaid-base/src/dom.spec.ts',
       'packages/dev/src/gallery.spec.ts',
       'packages/dev/src/gallery.ts',
       'packages/dev/src/browser/explorer/ascii-settings.ts',
