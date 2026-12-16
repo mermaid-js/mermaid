@@ -34,8 +34,6 @@ import {
   OPPOSITE,
   planPorts,
   portEnds,
-  routePoints,
-  widener,
   type PortPlan,
   type Sides,
 } from './ports.ts';
@@ -109,14 +107,24 @@ export function isLayered(engine: unknown): boolean {
 export function createLayered(makeGrid?: GridFactory): LayoutEngine {
   const engine: LayoutEngine = (graph: LayoutGraph, ctx?: LayoutContext): LayoutModel => {
     void ctx;
-    check(graph);
-    const M = graph.metrics ?? pxProfile.engine;
+    const checked = check(graph);
     const available = graph.availableWidth;
-    const across = tighten(graph, graph.direction, makeGrid);
+    let across = grown(graph, graph.direction, false, checked, makeGrid);
     if (available === undefined || !(available > 0) || across.width <= available) return across;
-    if (!runsAcross(graph.direction) || available >= M.turnBreakpoint) return across;
+    const tight = grown(graph, graph.direction, true, checked, makeGrid);
+    if (tight.width < across.width) across = tight;
+    if (
+      across.width <= available ||
+      !runsAcross(graph.direction) ||
+      available >= (graph.metrics ?? pxProfile.engine).turnBreakpoint
+    )
+      return across;
     const turned = graph.turnedSpacing ? { ...graph, spacing: graph.turnedSpacing } : graph;
-    const down = tighten(turned, 'TB', makeGrid);
+    let down = grown(turned, 'TB', false, checked, makeGrid);
+    if (down.width > available) {
+      const tightDown = grown(turned, 'TB', true, checked, makeGrid);
+      if (tightDown.width < down.width) down = tightDown;
+    }
     return down.width < across.width ? down : across;
   };
   Object.defineProperty(engine, LAYERED_ENGINE_KEY, { value: true });
@@ -134,27 +142,21 @@ function runsAcross(dir: Dir): boolean {
   return dir === 'LR' || dir === 'RL';
 }
 
-// Lays out with room to spare, and tightly instead when that does not fit and tight is narrower.
-function tighten(graph: LayoutGraph, dir: Dir, makeGrid?: GridFactory): LayoutModel {
-  const loose = grown(graph, dir, false, makeGrid);
-  const available = graph.availableWidth;
-  if (available === undefined || !(available > 0) || loose.width <= available) return loose;
-  const tight = grown(graph, dir, true, makeGrid);
-  return tight.width < loose.width ? tight : loose;
-}
+type Checked = readonly [Map<string, number>, (readonly [number, number])[]];
 
 function finite(value: number, what: string, id?: string): void {
-  if (!Number.isFinite(value) || value < 0) {
+  if (!(value >= 0) || value === Infinity) {
     const label = id !== undefined ? `${what} '${id}'` : what;
     throw new RangeError(`layout: ${label} must be a finite number >= 0, got ${value}`);
   }
 }
 
-function check(graph: LayoutGraph): void {
-  const ids = new Set<string>();
+function check(graph: LayoutGraph): Checked {
+  const index = new Map<string, number>();
+  let idx = 0;
   for (const n of graph.nodes) {
-    const sz = ids.size;
-    if (ids.add(n.id).size === sz) throw new Error(`layout: duplicate node id '${n.id}'`);
+    if (index.has(n.id)) throw new Error(`layout: duplicate node id '${n.id}'`);
+    index.set(n.id, idx++);
     finite(n.width, 'width of node', n.id);
     finite(n.height, 'height of node', n.id);
     if (n.span !== undefined) finite(n.span, 'span of node', n.id);
@@ -165,8 +167,8 @@ function check(graph: LayoutGraph): void {
     }
   }
   for (const g of graph.groups) {
-    const sz = ids.size;
-    if (ids.add(g.id).size === sz) throw new Error(`layout: duplicate group id '${g.id}'`);
+    if (index.has(g.id)) throw new Error(`layout: duplicate group id '${g.id}'`);
+    index.set(g.id, idx++);
     const p = g.padding;
     finite(p.top, 'padding of group', g.id);
     finite(p.right, 'padding of group', g.id);
@@ -178,13 +180,15 @@ function check(graph: LayoutGraph): void {
     }
   }
   const edges = new Set<string>();
+  const ends: (readonly [number, number])[] = [];
   for (const e of graph.edges) {
     const sz = edges.size;
     if (edges.add(e.id).size === sz) throw new Error(`layout: duplicate edge id '${e.id}'`);
-    if (!ids.has(e.source))
-      throw new Error(`layout: edge '${e.id}' has unknown source '${e.source}'`);
-    if (!ids.has(e.target))
-      throw new Error(`layout: edge '${e.id}' has unknown target '${e.target}'`);
+    const s = index.get(e.source);
+    if (s === undefined) throw new Error(`layout: edge '${e.id}' has unknown source '${e.source}'`);
+    const t = index.get(e.target);
+    if (t === undefined) throw new Error(`layout: edge '${e.id}' has unknown target '${e.target}'`);
+    ends.push([s, t]);
     finite(e.minLen, 'minLen of edge', e.id);
     if (e.label) {
       finite(e.label.width, 'label width of edge', e.id);
@@ -200,28 +204,31 @@ function check(graph: LayoutGraph): void {
   // Only character cells: box sizes are whole cells, so a coarser quantum cannot hold them.
   if (graph.grid !== undefined && graph.grid !== 1)
     throw new RangeError(`layout: grid must be 1 (character cells), got ${graph.grid}`);
-}
-
-function resolveGrid(graph: LayoutGraph, makeGrid?: GridFactory): GridHooks | undefined {
-  if (graph.grid === undefined) return undefined;
-  const factory =
-    makeGrid ??
-    (graph.metrics as (LayoutMetrics & { [GRID_HOOKS_KEY]?: GridFactory }) | undefined)?.[
-      GRID_HOOKS_KEY
-    ];
-  if (!factory) {
-    throw new Error('layout: grid mode requires the grid-enabled layered engine');
-  }
-  return factory(graph.grid);
+  return [index, ends];
 }
 
 // Lays out the graph, in grid mode growing the sides that have too many ends, and places the
 // edge-end labels.
-function grown(graph: LayoutGraph, dir: Dir, tight: boolean, makeGrid?: GridFactory): LayoutModel {
-  const hooks = resolveGrid(graph, makeGrid);
-  const first = run(graph, dir, tight, hooks);
+function grown(
+  graph: LayoutGraph,
+  dir: Dir,
+  tight: boolean,
+  checked: Checked,
+  makeGrid?: GridFactory
+): LayoutModel {
+  let hooks: GridHooks | undefined;
+  if (graph.grid !== undefined) {
+    const factory =
+      makeGrid ??
+      (graph.metrics as (LayoutMetrics & { [GRID_HOOKS_KEY]?: GridFactory }) | undefined)?.[
+        GRID_HOOKS_KEY
+      ];
+    if (!factory) throw new Error('layout: grid mode requires the grid-enabled layered engine');
+    hooks = factory(graph.grid);
+  }
+  const first = run(graph, dir, tight, checked, hooks);
   if (!hooks) return endLabels(graph, graph.groups.length > 0 ? clearTitles(graph, first) : first);
-  const done = hooks.grow(graph, first, (g) => run(g, dir, tight, hooks));
+  const done = hooks.grow(graph, first, (g) => run(g, dir, tight, checked, hooks));
   return endLabels(done.graph, done.model, hooks);
 }
 
@@ -230,10 +237,10 @@ function grown(graph: LayoutGraph, dir: Dir, tight: boolean, makeGrid?: GridFact
 // its ends with a port are held (D794).
 function toCEdge(
   graph: LayoutGraph,
+  M: LayoutMetrics,
   e: LayoutEdge,
   src: number,
   dst: number,
-  gap: number,
   plan?: (PortPlan | undefined)[]
 ): CEdge {
   const ce: CEdge = {
@@ -251,38 +258,17 @@ function toCEdge(
     ce.srcDx = plan[0]?.dx;
     ce.dstDx = plan[1]?.dx;
   }
-  if (e.startLabel) ce.start = { ...e.startLabel, along: before(graph, e, false) + gap };
-  if (e.endLabel) ce.end = { ...e.endLabel, along: before(graph, e, true) + gap };
+  const gap = e.label ? M.endLabelAlong : 0;
+  if (e.startLabel) ce.start = { ...e.startLabel, along: before(graph, M, e, false) + gap };
+  if (e.endLabel) ce.end = { ...e.endLabel, along: before(graph, M, e, true) + gap };
   return ce;
 }
 
 // The room along an edge before an end label (D102): `endLabelAlong` past the end's own marker,
 // and at the target past `headRoom` where that is longer (D607).
-function before(graph: LayoutGraph, e: LayoutEdge, head: boolean): number {
+function before(graph: LayoutGraph, M: LayoutMetrics, e: LayoutEdge, head: boolean): number {
   const marker = (head ? e.endMarker : e.startMarker)?.length ?? 0;
-  return (
-    (graph.metrics ?? pxProfile.engine).endLabelAlong +
-    Math.max(marker, head ? (graph.headRoom ?? 0) : 0)
-  );
-}
-
-// A group's title (`titlePosition`): `bottom-…` puts it and its room below the content, `…-left`
-// and `…-right` at that side. Sets the group's padding above and below (`padTop`, `padBottom`,
-// already scaled) with the title's height and the frame's `cell`, and returns the padding the title sits in.
-function titleBand(
-  g: LayoutGraph['groups'][number],
-  c: CNode,
-  padTop: number,
-  padBottom: number,
-  cell: number
-): number {
-  const at = g.titlePosition ?? '';
-  const titleH = g.title?.height ?? 0;
-  c.titleLow = at.startsWith('b');
-  c.titleSide = at.endsWith('left') ? -1 : Number(at.endsWith('right'));
-  c.padTop = padTop + (c.titleLow ? 0 : titleH) + cell;
-  c.padBottom = padBottom + (c.titleLow ? titleH : 0) + cell;
-  return c.titleLow ? padBottom : padTop;
+  return M.endLabelAlong + Math.max(marker, head ? (graph.headRoom ?? 0) : 0);
 }
 
 // The groups as laid out. The title sits midway down the padding of its side (`bands`), in the
@@ -312,20 +298,17 @@ function groupModels(
   return groups;
 }
 
-// A self-loop sits beside its node, across the flow; the room laid out for the node grows to hold
-// it. `round` keeps the box's own size and puts the room round it (`loopW/H`), on both sides:
-// groups always (a composite state's loop among them), so the loop stays inside their parent,
-// and every node on the grid, so ports and edges from its group see the box itself. Any other
-// node grows on the side `selfLoop` draws the loop on, the far one when `far` (D692), and the
-// middle of its room moves that way (`biasX/Y`).
-function reserveLoop(
+// Reserves the room of self-loop `e` on its node, on the far side when `far`, and gives the side
+// it goes on: 2 below the node, 1 beside it.
+function loopRoom(
   c: CNode,
+  e: LayoutEdge,
   below: boolean,
-  label: number,
   round: boolean,
   far: boolean,
   M: LayoutMetrics
-) {
+): number {
+  const label = (below ? e.label?.height : e.label?.width) ?? 0;
   const room = M.loop + (label > 0 ? label + M.loopGap : 0);
   const shift = (far ? -room : room) / 2;
   if (below && round) c.loopH += 2 * room;
@@ -337,19 +320,7 @@ function reserveLoop(
     c.w += room;
     c.biasX += shift;
   }
-}
-
-// The direction of the nearest group around node `i` that names one.
-function directionOf(cnodes: CNode[], i: number): Dir | undefined {
-  let dir: Dir | undefined;
-  // At most one step per node: a cycle of parents ends the search as a repeat would.
-  for (
-    let p = cnodes[i]!.parent, steps = 0;
-    p >= 0 && dir === undefined && steps < cnodes.length;
-    p = cnodes[p]!.parent, steps++
-  )
-    dir = cnodes[p]!.dir;
-  return dir;
+  return below ? 2 : 1;
 }
 
 function scaleVal(v: number, scale: number, hooks: GridHooks | undefined): number {
@@ -361,18 +332,17 @@ function scaleVal(v: number, scale: number, hooks: GridHooks | undefined): numbe
 // takes on the grid.
 function compoundNodes(
   graph: LayoutGraph,
+  index: Map<string, number>,
   tight: boolean,
   hooks: GridHooks | undefined,
   cell: number
-): { cnodes: CNode[]; index: Map<string, number>; bands: number[] } {
+): { cnodes: CNode[]; bands: number[] } {
   const padScale = tight ? TIGHT_PAD : 1;
   const gNodes = graph.nodes;
   const nodeCount = gNodes.length;
-  const index = new Map<string, number>();
   const cnodes = new Array<CNode>(nodeCount);
   for (let i = 0; i < nodeCount; i++) {
     const n = gNodes[i]!;
-    index.set(n.id, i);
     const c = cnode(n.width, n.height);
     c.seq = i;
     cnodes[i] = c;
@@ -381,20 +351,19 @@ function compoundNodes(
   if (graph.groups.length > 0) {
     graph.groups.forEach((g, j) => {
       const idx = nodeCount + j;
-      index.set(g.id, idx);
       const c = cnode(0, 0);
       c.isGroup = true;
       c.dir = g.direction;
       c.padX = scaleVal(Math.max(g.padding.left, g.padding.right), padScale, hooks) + cell;
-      bands.push(
-        titleBand(
-          g,
-          c,
-          scaleVal(g.padding.top, padScale, hooks),
-          scaleVal(g.padding.bottom, padScale, hooks),
-          cell
-        )
-      );
+      const pt = scaleVal(g.padding.top, padScale, hooks);
+      const pb = scaleVal(g.padding.bottom, padScale, hooks);
+      const at = g.titlePosition ?? '';
+      const th = g.title?.height ?? 0;
+      c.titleLow = at.startsWith('b');
+      c.titleSide = at.endsWith('left') ? -1 : Number(at.endsWith('right'));
+      c.padTop = pt + (c.titleLow ? 0 : th) + cell;
+      c.padBottom = pb + (c.titleLow ? th : 0) + cell;
+      bands.push(c.titleLow ? pb : pt);
       c.minW = (g.title?.width ?? 0) + 2 * c.padX;
       c.seq = idx;
       c.span = Infinity;
@@ -408,7 +377,7 @@ function compoundNodes(
     graph.nodes.forEach((n, i) => (cnodes[i]!.parent = parentOf(n.parent)));
     graph.groups.forEach((g, j) => (cnodes[nodeCount + j]!.parent = parentOf(g.parent)));
   }
-  return { cnodes, index, bands };
+  return { cnodes, bands };
 }
 
 // The self-loops of each node: on which side they go (`side`, 2 below, 1 beside), how many there
@@ -419,67 +388,6 @@ interface Loops {
   count: Int32Array;
   seen: Int32Array;
   used: Float64Array;
-}
-
-function loopsFor(n: number): Loops {
-  return {
-    side: new Uint8Array(n),
-    count: new Int32Array(n),
-    seen: new Int32Array(n),
-    used: new Float64Array(2 * n),
-  };
-}
-
-// Reserves the room of self-loop `e` on its node (`reserveLoop`), on the far side when `far`, and
-// gives the side it goes on: 2 below the node, 1 beside it.
-function loopRoom(
-  c: CNode,
-  e: LayoutEdge,
-  below: boolean,
-  round: boolean,
-  far: boolean,
-  M: LayoutMetrics
-) {
-  reserveLoop(c, below, (below ? e.label?.height : e.label?.width) ?? 0, round, far, M);
-  return below ? 2 : 1;
-}
-
-// The options the compound layout runs with. Spacing is scaled down for a tight layout; on the
-// grid every edge runs at right angles on tracks, whatever routing asks (D78).
-function layeredOptions(
-  graph: LayoutGraph,
-  tight: boolean,
-  M: LayoutMetrics,
-  hooks: GridHooks | undefined
-): LayeredOptions {
-  const routing = graph.routing ?? 'curved';
-  return {
-    nodeSep: scaleVal(graph.spacing.node, tight ? TIGHT_NODE : 1, hooks),
-    edgeSep: graph.spacing.edge,
-    rankSep: scaleVal(graph.spacing.rank, tight ? TIGHT_RANK : 1, hooks),
-    portSep: M.portSep,
-    tracks: routing === 'stepped' || hooks !== undefined,
-    straight: routing === 'straight' && !hooks,
-    headRoom: graph.headRoom ?? 0,
-    metrics: M,
-    ...(hooks ? { grid: hooks } : {}),
-  };
-}
-
-// The route of the next self-loop of node `src` (`loops.seen` counts them), round its box `b`.
-function loopModel(
-  loops: Loops,
-  src: number,
-  b: LayoutModelNode,
-  label: LayoutEdge['label'],
-  M: LayoutMetrics,
-  hooks: GridHooks | undefined
-): LayoutModelEdge {
-  const nth = loops.seen[src]!++;
-  const below = loops.side[src] === 2;
-  return hooks
-    ? hooks.loop(b, below, label, M, { nth, count: loops.count[src]! })
-    : selfLoop(b, below, label, M, nth, loops.used.subarray(2 * src));
 }
 
 // A compound route (x, y, axis triples) as route points, moved by `pad`.
@@ -503,6 +411,7 @@ function run(
   graph: LayoutGraph,
   rootDir: Dir,
   tight: boolean,
+  checked: Checked,
   hooks?: GridHooks,
   again?: Again
 ): LayoutModel {
@@ -511,16 +420,37 @@ function run(
   // The room the frame of a group takes on the grid, and the margin the cells are counted from.
   const cell = hooks?.cell ?? 0;
   const nodeCount = graph.nodes.length;
-  const { cnodes, index, bands } = compoundNodes(graph, tight, hooks, cell);
-  const ends = graph.edges.map((e) => [index.get(e.source)!, index.get(e.target)!] as const);
+  const [index, ends] = checked;
+  const { cnodes, bands } = compoundNodes(graph, index, tight, hooks, cell);
   hooks?.roomForMembers(cnodes, ends);
   if (hasGroups) inheritCrossedDirections(cnodes, ends);
 
-  const dirOf = (i: number): Dir => directionOf(cnodes, i) ?? rootDir;
+  const dirOf = (i: number): Dir => {
+    let dir: Dir | undefined;
+    for (
+      let p = cnodes[i]!.parent, steps = 0;
+      p >= 0 && dir === undefined && steps < cnodes.length;
+      p = cnodes[p]!.parent, steps++
+    )
+      dir = cnodes[p]!.dir;
+    return dir ?? rootDir;
+  };
   const sideways = (i: number): boolean => runsAcross(dirOf(i));
   const plans = hooks
     ? undefined
-    : planPorts(graph, ends, dirOf, M, widener(cnodes, graph, sideways), again?.sides);
+    : planPorts(
+        graph,
+        ends,
+        dirOf,
+        M,
+        (i, room) => {
+          const c = cnodes[i]!;
+          const n = graph.nodes[i]!;
+          if (sideways(i)) c.h = Math.max(c.h, n.height + 2 * room);
+          else c.w = Math.max(c.w, n.width + 2 * room);
+        },
+        again?.sides
+      );
   const twoCorner = 2 * M.corner;
   const rootAcross = runsAcross(rootDir);
   graph.nodes.forEach((n, i) => {
@@ -535,7 +465,13 @@ function run(
   const cedges: CEdge[] = graph.edges.map((e, k) => {
     const [src, dst] = ends[k]!;
     if (src === dst) {
-      loops ??= loopsFor(cnodes.length);
+      const m = cnodes.length;
+      loops ??= {
+        side: new Uint8Array(m),
+        count: new Int32Array(m),
+        seen: new Int32Array(m),
+        used: new Float64Array(2 * m),
+      };
       loops.count[src]!++;
       loops.side[src] = loopRoom(
         cnodes[src]!,
@@ -546,10 +482,21 @@ function run(
         M
       );
     }
-    return toCEdge(graph, e, src, dst, e.label ? M.endLabelAlong : 0, plans?.[k]);
+    return toCEdge(graph, M, e, src, dst, plans?.[k]);
   });
 
-  const opt = layeredOptions(graph, tight, M, hooks);
+  const routing = graph.routing ?? 'curved';
+  const opt: LayeredOptions = {
+    nodeSep: scaleVal(graph.spacing.node, tight ? TIGHT_NODE : 1, hooks),
+    edgeSep: graph.spacing.edge,
+    rankSep: scaleVal(graph.spacing.rank, tight ? TIGHT_RANK : 1, hooks),
+    portSep: M.portSep,
+    tracks: routing === 'stepped' || hooks !== undefined,
+    straight: routing === 'straight' && !hooks,
+    headRoom: graph.headRoom ?? 0,
+    metrics: M,
+    ...(hooks ? { grid: hooks } : {}),
+  };
   const total = compoundLayout(cnodes, cedges, rootDir, opt);
 
   // The margin round the drawing; on the grid, whole cells.
@@ -562,7 +509,9 @@ function run(
     const c = cnodes[i]!;
     nodes.set(n.id, (boxes[i] = { x: c.x + pad, y: c.y + pad, width: n.width, height: n.height }));
   });
-  const groups = groupModels(graph, cnodes.slice(nodeCount), bands, pad, boxes);
+  const groups = hasGroups
+    ? groupModels(graph, cnodes.slice(nodeCount), bands, pad, boxes)
+    : new Map<string, LayoutModelGroup>();
 
   const edges = new Map<string, LayoutModelEdge>();
   const endSide = FLOW_OUT[rootDir];
@@ -571,7 +520,14 @@ function run(
     const ce = cedges[k]!;
     const { src, dst } = ce;
     if (src === dst) {
-      edges.set(e.id, loopModel(loops!, src, boxes[src]!, e.label, M, hooks));
+      const nth = loops!.seen[src]!++;
+      const below = loops!.side[src] === 2;
+      edges.set(
+        e.id,
+        hooks
+          ? hooks.loop(boxes[src]!, below, e.label, M, { nth, count: loops!.count[src]! })
+          : selfLoop(boxes[src]!, below, e.label, M, nth, loops!.used.subarray(2 * src))
+      );
       return;
     }
     const points = compoundRoute(ce.route, pad);
@@ -599,9 +555,13 @@ function run(
     const tries = again?.tries ?? 4;
     if (tries > 0) {
       const sides = misfits(graph, plans, ends, dirOf, (i) => boxes[i]!);
-      if (sides) return run(graph, rootDir, tight, hooks, { sides, tries: tries - 1 });
+      if (sides) return run(graph, rootDir, tight, checked, hooks, { sides, tries: tries - 1 });
     }
-    grow(laid, routePoints(laid), margin);
+    grow(
+      laid,
+      [...laid.edges.values()].flatMap((r) => r.points),
+      margin
+    );
   }
   // Named sides are not read here: `honourSides` (`@mermaid-js/core/layout/sides`) draws them
   // on the model, called by the diagram that names them, and places the end labels again (D718).
@@ -646,33 +606,27 @@ export function endLabels(graph: LayoutGraph, model: LayoutModel, hooks?: GridHo
   }
   const around = { walls, taken, borders };
   const across = M.endLabelAcross;
+  const placeEnd = (e: LayoutEdge, placed: LayoutModelEdge, head: boolean): void => {
+    const label = head ? e.endLabel : e.startLabel;
+    if (!label) return;
+    const { points, ports } = placed;
+    const at = endLabelAt(
+      head ? [...points].reverse() : points,
+      head ? ports.target : ports.source,
+      label,
+      { along: before(graph, M, e, head), across, grid },
+      around
+    );
+    if (head) placed.endLabel = at;
+    else placed.startLabel = at;
+    taken.push(rectOf(at, label));
+  };
   for (const e of graph.edges) {
     if (!e.startLabel && !e.endLabel) continue;
     const placed = model.edges.get(e.id);
     if (!placed || placed.points.length === 0) continue;
-    const { points, ports } = placed;
-    if (e.startLabel) {
-      const at = endLabelAt(
-        points,
-        ports.source,
-        e.startLabel,
-        { along: before(graph, e, false), across, grid },
-        around
-      );
-      placed.startLabel = at;
-      taken.push(rectOf(at, e.startLabel));
-    }
-    if (e.endLabel) {
-      const at = endLabelAt(
-        [...points].reverse(),
-        ports.target,
-        e.endLabel,
-        { along: before(graph, e, true), across, grid },
-        around
-      );
-      placed.endLabel = at;
-      taken.push(rectOf(at, e.endLabel));
-    }
+    placeEnd(e, placed, false);
+    placeEnd(e, placed, true);
   }
   return model;
 }
@@ -736,8 +690,8 @@ function sideOf(b: LayoutModelNode, p: RoutePoint | undefined, fallback: Side): 
   if (!p) return fallback;
   const dx = p.x - b.x;
   const dy = p.y - b.y;
-  const rx = b.width > 0 ? Math.abs(dx) / (b.width / 2) : Math.abs(dx);
-  const ry = b.height > 0 ? Math.abs(dy) / (b.height / 2) : Math.abs(dy);
+  const rx = Math.abs(dx) / (b.width > 0 ? b.width / 2 : 1);
+  const ry = Math.abs(dy) / (b.height > 0 ? b.height / 2 : 1);
   if (rx < 1e-6 && ry < 1e-6) return fallback;
   if (ry >= rx) return dy < 0 ? 'top' : 'bottom';
   return dx < 0 ? 'left' : 'right';
@@ -762,34 +716,21 @@ function selfLoop(
   const size = below ? label?.height : label?.width;
   used[i] = off + M.loop + (size ? size + M.loopGap : 0);
   const f = 0.5 - 0.25 / ((nth >> 1) + 1);
-  if (below) {
-    const y = b.y + (s * b.height) / 2;
-    const out = y + s * (off + M.loop);
-    const x0 = b.x - b.width * f;
-    const x1 = b.x + b.width * f;
-    return {
-      points: [
-        { x: x0, y, axis: 'v' },
-        { x: x0, y: out, axis: 'v' },
-        { x: x1, y: out, axis: 'h' },
-        { x: x1, y, axis: 'v' },
-      ],
-      ...(label ? { label: { x: b.x, y: out + s * M.loopGap + (s * label.height) / 2 } } : {}),
-      ports: s > 0 ? { source: 'bottom', target: 'bottom' } : { source: 'top', target: 'top' },
-    };
-  }
-  const x = b.x + (s * b.width) / 2;
-  const out = x + s * (off + M.loop);
-  const y0 = b.y - b.height * f;
-  const y1 = b.y + b.height * f;
+  const edge = (below ? b.y : b.x) + (s * (below ? b.height : b.width)) / 2;
+  const out = edge + s * (off + M.loop);
+  const a0 = (below ? b.x : b.y) - (below ? b.width : b.height) * f;
+  const a1 = (below ? b.x : b.y) + (below ? b.width : b.height) * f;
+  const pt = (along: number, across: number, axis: 'h' | 'v'): RoutePoint =>
+    below ? { x: across, y: along, axis } : { x: along, y: across, axis };
+  const leg = below ? 'v' : 'h';
+  const span = below ? 'h' : 'v';
+  let side: Side;
+  if (below) side = s > 0 ? 'bottom' : 'top';
+  else side = s > 0 ? 'right' : 'left';
+  const lbl = out + s * M.loopGap + (s * (size ?? 0)) / 2;
   return {
-    points: [
-      { x, y: y0, axis: 'h' },
-      { x: out, y: y0, axis: 'h' },
-      { x: out, y: y1, axis: 'v' },
-      { x, y: y1, axis: 'h' },
-    ],
-    ...(label ? { label: { x: out + s * M.loopGap + (s * label.width) / 2, y: b.y } } : {}),
-    ports: s > 0 ? { source: 'right', target: 'right' } : { source: 'left', target: 'left' },
+    points: [pt(edge, a0, leg), pt(out, a0, leg), pt(out, a1, span), pt(edge, a1, leg)],
+    ...(label ? { label: below ? { x: b.x, y: lbl } : { x: lbl, y: b.y } } : {}),
+    ports: { source: side, target: side },
   };
 }

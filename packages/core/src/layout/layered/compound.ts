@@ -9,7 +9,7 @@ import { orderByFlatLayout } from './compound-layer.ts';
 import { placeOwnEdges, placeOwnLabels, setUpOwnEdges } from './compound-own.ts';
 import { hintPorts, place } from './compound-place.ts';
 import { restore, snapshot, type Compound } from './compound-state.ts';
-import { routeCrossings, styleOf, type Style } from './crossings.ts';
+import { routeCrossings, styleOf } from './crossings.ts';
 import type { LayeredOptions } from './layered.ts';
 import type { Dir } from '../types.ts';
 import { pxProfile } from '../units.ts';
@@ -82,6 +82,7 @@ const MAX_ORDERED_EDGES = 500;
 // Crossing tolerance before trying independent group ordering.
 const FLAT_SLACK = 1.5;
 const FLAT_SPARE = 4;
+const EMPTY_F64 = new Float64Array(0);
 
 // Match Mermaid: groups crossed by edges inherit their parent's direction.
 export function inheritCrossedDirections(
@@ -143,57 +144,6 @@ export function cnode(w: number, h: number, parent = -1): CNode {
   };
 }
 
-// Whether a level is laid out once, or more than once to settle the order across groups.
-function isOrdered(c: Compound): boolean {
-  return c.ports > 1 && c.ports <= MAX_ORDERED_PORTS && c.edges.length <= MAX_ORDERED_EDGES;
-}
-
-// Places the levels with the order a flat layout gives, and again with their own when that has
-// fewer crossings (the flat layout ignores group boxes). Returns the crossings of what is kept,
-// or -1 where none were counted.
-function chooseOrder(c: Compound, style: Style): number {
-  const { nodes, edges, M } = c;
-  c.keyed = c.flat;
-  place(c);
-  if (!c.flat) return -1;
-  let crossings = routeCrossings(nodes, edges, style, M.fan);
-  if (crossings > c.flatCrossings * FLAT_SLACK + FLAT_SPARE) {
-    const first = snapshot(nodes, edges, c.order, c.total);
-    c.keyed = false;
-    place(c);
-    const own = routeCrossings(nodes, edges, style, M.fan);
-    if (own >= crossings) {
-      c.keyed = true;
-      c.total = restore(first, nodes, edges, c.order);
-    } else crossings = own;
-  }
-  return crossings;
-}
-
-// Refines port order using routes outside each group, and lays out again if that is better. Skip
-// this if independent ordering won; it rarely helps enough to justify another layout.
-function refinePortOrder(c: Compound, style: Style, crossings: number): void {
-  if (crossings === 0) return;
-  const { nodes, edges, M } = c;
-  if (!hintPorts(c)) return;
-  const before = crossings >= 0 ? crossings : routeCrossings(nodes, edges, style, M.fan);
-  const first = before > 0 ? snapshot(nodes, edges, c.order, c.total) : undefined;
-  if (!first) return;
-  place(c);
-  if (routeCrossings(nodes, edges, style, M.fan) >= before)
-    c.total = restore(first, nodes, edges, c.order);
-}
-
-// A self-loop's label sits right of its node.
-function placeLoopLabels(c: Compound): void {
-  for (const ei of c.loops) {
-    const e = c.edges[ei]!;
-    const node = c.nodes[e.src]!;
-    e.labelX = node.x + node.w / 2 + c.M.loopLabel + e.labelW / 2;
-    e.labelY = node.y;
-  }
-}
-
 // Lays out a graph whose nodes may be nested in groups. Each group is laid out on its own,
 // in its own direction, and then placed in its parent as a single box. An edge that crosses
 // a group's border passes through a port on the side facing its other end.
@@ -204,12 +154,13 @@ export function compoundLayout(
   opt: LayeredOptions
 ): CompoundResult {
   const { levelOf, order, depth } = levelsOf(nodes, rootDir);
+  const M = opt.metrics ?? pxProfile.engine;
   const c: Compound = {
     nodes,
     edges,
     rootDir,
     opt,
-    M: opt.metrics ?? pxProfile.engine,
+    M,
     hooks: opt.grid,
     levelOf,
     order,
@@ -223,7 +174,7 @@ export function compoundLayout(
     ownGapY: 0,
     local: new Int32Array(nodes.length),
     ordered: false,
-    key: new Float64Array(0),
+    key: EMPTY_F64,
     keyed: false,
     flat: false,
     flatCrossings: 0,
@@ -236,7 +187,7 @@ export function compoundLayout(
   assignEdges(c);
   if (c.stray.length > 0) setUpOwnEdges(c);
   if (multi) {
-    c.ordered = isOrdered(c);
+    c.ordered = c.ports > 1 && c.ports <= MAX_ORDERED_PORTS && edges.length <= MAX_ORDERED_EDGES;
     c.flat = c.ordered && order.every((level) => level.dir === rootDir);
     if (c.flat) {
       c.key = new Float64Array(nodes.length).fill(NaN);
@@ -244,10 +195,40 @@ export function compoundLayout(
     }
   }
   const style = styleOf(opt);
-  const crossings = chooseOrder(c, style);
-  if (c.keyed === c.flat && c.ordered) refinePortOrder(c, style, crossings);
-  placeOwnEdges(c);
-  placeOwnLabels(c);
-  placeLoopLabels(c);
+  c.keyed = c.flat;
+  place(c);
+  let crossings = -1;
+  if (c.flat) {
+    crossings = routeCrossings(nodes, edges, style, M.fan);
+    if (crossings > c.flatCrossings * FLAT_SLACK + FLAT_SPARE) {
+      const first = snapshot(nodes, edges, order, c.total);
+      c.keyed = false;
+      place(c);
+      const own = routeCrossings(nodes, edges, style, M.fan);
+      if (own >= crossings) {
+        c.keyed = true;
+        c.total = restore(first, nodes, edges, order);
+      } else crossings = own;
+    }
+  }
+  if (c.keyed === c.flat && c.ordered && crossings !== 0 && hintPorts(c)) {
+    const before = crossings >= 0 ? crossings : routeCrossings(nodes, edges, style, M.fan);
+    if (before > 0) {
+      const first = snapshot(nodes, edges, order, c.total);
+      place(c);
+      if (routeCrossings(nodes, edges, style, M.fan) >= before)
+        c.total = restore(first, nodes, edges, order);
+    }
+  }
+  if (c.ownEdges.length > 0) {
+    placeOwnEdges(c);
+    placeOwnLabels(c);
+  }
+  for (const ei of c.loops) {
+    const e = edges[ei]!;
+    const node = nodes[e.src]!;
+    e.labelX = node.x + node.w / 2 + M.loopLabel + e.labelW / 2;
+    e.labelY = node.y;
+  }
   return c.total;
 }

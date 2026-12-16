@@ -48,33 +48,6 @@ export interface OwnEdge {
   offset: number;
 }
 
-// The edges between a group and its own member (`stray`), in that order.
-export function ownEdgesOf(
-  stray: readonly number[],
-  edges: readonly CEdge[],
-  depth: Int32Array,
-  hooks: GridHooks | undefined,
-  pitch: number
-): OwnEdge[] {
-  const out: OwnEdge[] = [];
-  const byMember = new Map<number, OwnEdge[]>();
-  for (const ei of stray) {
-    const e = edges[ei]!;
-    const fromGroup = depth[e.src]! < depth[e.dst]!;
-    const [group, member] = fromGroup ? [e.src, e.dst] : [e.dst, e.src];
-    const own: OwnEdge = { ei, group, member, fromGroup, offset: 0 };
-    out.push(own);
-    if (!hooks) {
-      let lines = byMember.get(member);
-      if (!lines) byMember.set(member, (lines = []));
-      lines.push(own);
-    }
-  }
-  for (const lines of byMember.values())
-    lines.forEach((own, k) => (own.offset = (k - (lines.length - 1) / 2) * pitch));
-  return out;
-}
-
 // What the band sizing of a level reads: its laid-out items, and `boxX`, an item's x in the
 // level's box (before the box's own offset).
 export interface BandLevel {
@@ -84,19 +57,6 @@ export interface BandLevel {
   lnodes: readonly LNode[];
   boxX: (ln: LNode) => number;
   hooks: GridHooks | undefined;
-}
-
-// The height a band of `labelled` edges' labels, one a row `gapY` apart from `top` below the
-// group's top, adds below the group's top padding.
-export function ownBandHeight(
-  labelled: readonly CEdge[],
-  top: number,
-  gapY: number,
-  padTop: number
-): number {
-  let height = 0;
-  for (const e of labelled) height += e.labelH + gapY;
-  return Math.max(0, top + height - padTop);
 }
 
 // The rightmost x in the box where a line of `own` may land on its member's top (`freeTop` on
@@ -152,38 +112,29 @@ export function topBorderCrossings(
 // above its content, right of every such line, one label a row. On the grid every such edge runs
 // so; in px the labelled ones do (an unlabelled one is in `Level.own`, #415).
 export function setUpOwnEdges(c: Compound): void {
-  const { M, hooks } = c;
-  c.ownEdges = ownEdgesOf(c.stray, c.edges, c.depth, hooks, M.portPitch);
-  for (const own of c.ownEdges) {
-    let list = c.ownByGroup.get(own.group);
-    if (!list) c.ownByGroup.set(own.group, (list = []));
+  const { M, hooks, edges, depth } = c;
+  const out: OwnEdge[] = [];
+  const byMember = new Map<number, OwnEdge[]>();
+  for (const ei of c.stray) {
+    const e = edges[ei]!;
+    const fromGroup = depth[e.src]! < depth[e.dst]!;
+    const [group, member] = fromGroup ? [e.src, e.dst] : [e.dst, e.src];
+    const own: OwnEdge = { ei, group, member, fromGroup, offset: 0 };
+    out.push(own);
+    if (!hooks) {
+      let lines = byMember.get(member);
+      if (!lines) byMember.set(member, (lines = []));
+      lines.push(own);
+    }
+    let list = c.ownByGroup.get(group);
+    if (!list) c.ownByGroup.set(group, (list = []));
     list.push(own);
   }
+  for (const lines of byMember.values())
+    lines.forEach((own, k) => (own.offset = (k - (lines.length - 1) / 2) * M.portPitch));
+  c.ownEdges = out;
   c.ownGapX = hooks ? hooks.cell / 2 : Math.max(M.endLabelAcross, M.portPitch / 2);
   c.ownGapY = hooks ? 0 : M.loopGap;
-}
-
-// Where the band starts below the group's top: on the grid the title is on the border row.
-export function bandTop(c: Compound, g: CNode): number {
-  return c.hooks ? c.hooks.cell : g.padTop;
-}
-
-// Where a line that wants to end at `want` on the top of `member` ends, so that it is not drawn
-// on another line ending there (mermaid-js/mermaid#8824): the first place `pitch` clear of every
-// x in `taken`, in steps of `pitch` from `want` to the right (the labels are on that side), else
-// to the left, no nearer a corner than half a pitch. With no such place it stays at `want`.
-function freeAcross(
-  want: number,
-  taken: readonly number[],
-  pitch: number,
-  member: Pick<CNode, 'x' | 'w'>
-): number {
-  for (const step of [pitch, -pitch]) {
-    let x = want;
-    while (taken.some((t) => Math.abs(t - x) < pitch - 1e-6)) x += step;
-    if (2 * Math.abs(x - member.x) <= member.w - pitch) return x;
-  }
-  return want;
 }
 
 // Whether a vertical run at an offset from the group's centre touches its top title.
@@ -224,7 +175,16 @@ export function placeOwnEdges(c: Compound): void {
         if (o.dst === m) k = o.route.length - 3;
         return oi !== ei && Math.abs(o.route[k + 1]! - top) < 1e-6 ? [o.route[k]!] : [];
       });
-      x = freeAcross(member.x + offset, taken, M.portPitch, member);
+      const want = member.x + offset;
+      x = want;
+      for (const step of [M.portPitch, -M.portPitch]) {
+        let cur = want;
+        while (taken.some((t) => Math.abs(t - cur) < M.portPitch - 1e-6)) cur += step;
+        if (2 * Math.abs(cur - member.x) <= member.w - M.portPitch) {
+          x = cur;
+          break;
+        }
+      }
       frame = group.y - group.h / 2;
       if (underTopTitle(group, group.w, x - group.x, M.endLabelAcross)) frame += group.padTop;
     }
@@ -240,7 +200,7 @@ export function placeOwnLabels(c: Compound): void {
     const group = nodes[g]!;
     let rightmostLine = -Infinity;
     for (const o of own) rightmostLine = Math.max(rightmostLine, edges[o.ei]!.route[0]!);
-    let y = group.y - group.h / 2 + bandTop(c, group);
+    let y = group.y - group.h / 2 + (c.hooks ? c.hooks.cell : group.padTop);
     for (const { ei } of own) {
       const e = edges[ei]!;
       if (e.labelW <= 0) continue;

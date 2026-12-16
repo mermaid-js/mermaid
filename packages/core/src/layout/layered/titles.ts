@@ -20,7 +20,20 @@ export function clearTitles(graph: LayoutGraph, model: LayoutModel): LayoutModel
     if (!size || size.width <= 2 * SLACK || size.height <= 2 * SLACK) continue;
     const { x, y } = box.title;
     const half = size.width / 2;
-    const taken = spans((cut ??= pieces(model)), y, size.height / 2, gap + half);
+    const reach = gap + half;
+    const yHalf = size.height / 2;
+    const taken: (readonly [number, number])[] = [];
+    const band = (lo: number, hi: number): boolean =>
+      lo < y + yHalf - SLACK && hi > y - yHalf + SLACK;
+    for (const [p, top, bottom] of (cut ??= pieces(model))) {
+      if (!band(top, bottom)) continue;
+      for (let i = 1; i < p.length; i++) {
+        const a = p[i - 1]!;
+        const b = p[i]!;
+        if (band(Math.min(a.y, b.y), Math.max(a.y, b.y)))
+          taken.push([Math.min(a.x, b.x) - reach, Math.max(a.x, b.x) + reach]);
+      }
+    }
     // Covered, `d` inside a span's ends: d = gap + SLACK matches `titleCrossings` slack.
     const hit = (c: number, d: number): boolean =>
       taken.some(([lo, hi]) => c > lo + d && c < hi - d);
@@ -61,13 +74,11 @@ function bestClearanceX(
       bestX = c;
     }
   };
-  const boundClr = (c: number): number => {
+  for (const c of [lo, hi]) {
     let min = Infinity;
     for (const [a, b] of taken) min = Math.min(min, Math.max(a + gap - c, c - b + gap));
-    return min;
-  };
-  pick(lo, boundClr(lo));
-  pick(hi, boundClr(hi));
+    pick(c, min);
+  }
   let reach = taken[0]![1] - gap;
   for (let i = 1; i < taken.length; i++) {
     const [a, b] = taken[i]!;
@@ -87,40 +98,19 @@ type Piece = [points: readonly Point[], top: number, bottom: number];
 
 function pieces(model: LayoutModel): Piece[] {
   const cut: Piece[] = [];
-  for (const { points } of model.edges.values())
-    for (let s = 1; s < points.length; s += 32) {
+  for (const { points } of model.edges.values()) {
+    const len = points.length;
+    if (len < 2) continue;
+    for (let s = 1; s < len; s += 32) {
       const p = points.slice(s - 1, s + 32);
       let t = Infinity,
         b = -t;
       for (const { y } of p) {
-        t = Math.min(t, y);
-        b = Math.max(b, y);
+        if (y < t) t = y;
+        if (y > b) b = y;
       }
       cut.push([p, t, b]);
     }
-  return cut;
-}
-
-// The open spans of title centres that would put a title, `reach` wide either side of its
-// centre, over a route segment that runs in the band `half` above and below `y`, in route order.
-// A piece that misses the band has no segment in it. The band shrinks by SLACK at each side,
-// as the title box `titleCrossings` tests does, so a route in that outer sliver is no obstacle.
-function spans(
-  cut: Piece[],
-  y: number,
-  half: number,
-  reach: number
-): (readonly [number, number])[] {
-  const out: (readonly [number, number])[] = [];
-  const band = (lo: number, hi: number): boolean => lo < y + half - SLACK && hi > y - half + SLACK;
-  for (const [p, top, bottom] of cut) {
-    if (!band(top, bottom)) continue;
-    for (let i = 1; i < p.length; i++) {
-      const a = p[i - 1]!;
-      const b = p[i]!;
-      if (band(Math.min(a.y, b.y), Math.max(a.y, b.y)))
-        out.push([Math.min(a.x, b.x) - reach, Math.max(a.x, b.x) + reach]);
-    }
   }
-  return out;
+  return cut;
 }

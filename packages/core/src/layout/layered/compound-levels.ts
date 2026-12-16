@@ -5,6 +5,7 @@ import type { CNode, Dir } from './compound.ts';
 import { addPort, type Compound, type Level } from './compound-state.ts';
 
 const MAX_PORTS = 40000;
+const EMPTY_I32 = new Int32Array(0);
 
 function makeLevel(levelOf: Map<number, Level>, id: number, dir: Dir): Level {
   const level: Level = {
@@ -81,7 +82,7 @@ export function levelsOf(
   const levelOf = new Map<number, Level>();
   const root = makeLevel(levelOf, -1, rootDir);
   const order: Level[] = [root];
-  let depth = new Int32Array(0);
+  let depth = EMPTY_I32;
   if (nodes.some((c) => c.isGroup)) {
     const children: number[][] = [];
     for (let i = 0; i < n; i++) children.push([]);
@@ -141,53 +142,49 @@ export function budgetPorts({ nodes, edges, depth }: Compound): number {
   return ports;
 }
 
-// Puts edge `ei` in the level it runs in, and a port in each level it crosses a border of.
-function assignEdge(c: Compound, ei: number): void {
-  const { nodes, edges, depth, levelOf, hooks } = c;
-  const e = edges[ei]!;
-  e.route = [];
-  let a = e.src;
-  let b = e.dst;
-  if (a === b) {
-    c.loops.push(ei);
-    return;
-  }
-  const pa = nodes[a]!.parent;
-  if (pa === nodes[b]!.parent) {
-    levelOf.get(pa)!.edges.push({ e: ei, a, b });
-    return;
-  }
-  const aPath: number[] = [];
-  const bPath: number[] = [];
-  while (depth[a]! > depth[b]!) {
-    aPath.push(a);
-    a = nodes[a]!.parent;
-  }
-  while (depth[b]! > depth[a]!) {
-    bPath.push(b);
-    b = nodes[b]!.parent;
-  }
-  if (a === b) {
-    // Unlabelled edges between a group and its own member, in px (#405, #415).
-    if (hooks || e.labelW > 0) {
-      c.stray.push(ei);
-      return;
-    }
-    levelOf.get(a)!.own.push({ e: ei, a, b });
-  } else {
-    while (nodes[a]!.parent !== nodes[b]!.parent) {
-      aPath.push(a);
-      bPath.push(b);
-      a = nodes[a]!.parent;
-      b = nodes[b]!.parent;
-    }
-    levelOf.get(nodes[a]!.parent)!.edges.push({ e: ei, a, b });
-  }
-  for (const inner of aPath) addPort(levelOf.get(nodes[inner]!.parent)!, ei, inner, true, a, b);
-  for (const inner of bPath) addPort(levelOf.get(nodes[inner]!.parent)!, ei, inner, false, a, b);
-}
-
 // Sorts every edge into its level, with the ports it needs.
 export function assignEdges(c: Compound): void {
-  for (let ei = 0; ei < c.edges.length; ei++) assignEdge(c, ei);
+  const { nodes, edges, depth, levelOf, hooks } = c;
+  for (let ei = 0; ei < edges.length; ei++) {
+    const e = edges[ei]!;
+    e.route = [];
+    let a = e.src;
+    let b = e.dst;
+    if (a === b) {
+      c.loops.push(ei);
+      continue;
+    }
+    const pa = nodes[a]!.parent;
+    if (pa === nodes[b]!.parent) {
+      (pa < 0 ? c.order[0]! : levelOf.get(pa)!).edges.push({ e: ei, a, b });
+      continue;
+    }
+    const aPath: number[] = [];
+    const bPath: number[] = [];
+    while (depth[a]! > depth[b]!) {
+      aPath.push(a);
+      a = nodes[a]!.parent;
+    }
+    while (depth[b]! > depth[a]!) {
+      bPath.push(b);
+      b = nodes[b]!.parent;
+    }
+    if (a === b) {
+      if (hooks || e.labelW > 0) {
+        c.stray.push(ei);
+        continue;
+      }
+      levelOf.get(a)!.own.push({ e: ei, a, b });
+    } else {
+      while (nodes[a]!.parent !== nodes[b]!.parent) {
+        aPath.push(a);
+        bPath.push(b);
+        a = nodes[a]!.parent;
+        b = nodes[b]!.parent;
+      }
+      levelOf.get(nodes[a]!.parent)!.edges.push({ e: ei, a, b });
+    }
+    for (const inner of aPath) addPort(levelOf.get(nodes[inner]!.parent)!, ei, inner, true, a, b);
+    for (const inner of bPath) addPort(levelOf.get(nodes[inner]!.parent)!, ei, inner, false, a, b);
+  }
 }

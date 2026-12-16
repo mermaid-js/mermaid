@@ -77,22 +77,6 @@ const rows = (list: readonly End[]): number[] =>
 const one = (list: readonly End[]): boolean => list.every((u) => u.o === list[0]!.o);
 
 /**
- * The `widen` of {@link planPorts} for `boxes`, the laid-out boxes of `graph`'s nodes: it grows a
- * box across the flow, its height where `sideways` says the node's flow runs across.
- */
-export function widener(
-  boxes: { w: number; h: number }[],
-  graph: LayoutGraph,
-  sideways: (i: number) => boolean
-): (i: number, room: number) => void {
-  return (i, room) => {
-    const [c, n] = [boxes[i]!, graph.nodes[i]!];
-    if (sideways(i)) c.h = Math.max(c.h, n.height + 2 * room);
-    else c.w = Math.max(c.w, n.width + 2 * room);
-  };
-}
-
-/**
  * The plan of every end of `graph`'s edges with a port, or undefined where none has one. `ends`
  * gives each edge's source and target index (groups after the nodes, which ignore ports), `dirOf`
  * a node's flow direction, `sides` the sides of the facing ends where a layout is done again.
@@ -172,18 +156,11 @@ export function planPorts(
   return plans;
 }
 
-// The point on `side` of box `b`, `offset` from its top or left.
-function on(b: LayoutModelNode, side: Side, offset: number): Point {
-  const { axis, sign } = OUTWARD[side];
-  const p = { x: b.x - b.width / 2 + offset, y: b.y - b.height / 2 + offset };
-  p[axis] = b[axis] + (sign * (axis === 'x' ? b.width : b.height)) / 2;
-  return p;
-}
-
 // The points from the port of `plan` on box `b` to `q`, where `layered` held the end, first to last.
 function lead(plan: PortPlan, b: LayoutModelNode, q: Point, M: LayoutMetrics): Point[] {
-  const p = on(b, plan.side, plan.offset);
   const { axis, sign } = OUTWARD[plan.side];
+  const p = { x: b.x - b.width / 2 + plan.offset, y: b.y - b.height / 2 + plan.offset };
+  p[axis] = b[axis] + (sign * (axis === 'x' ? b.width : b.height)) / 2;
   const cross = axis === 'x' ? 'y' : 'x';
   if (plan.way === 1) return [p, { ...p, [axis]: q[axis] }, q];
   const stub = { ...p, [axis]: p[axis] + sign * M.corner };
@@ -250,24 +227,35 @@ export function misfits(
   return wrong ? want : undefined;
 }
 
-/** Every point of every route of `model`. */
-export const routePoints = (model: LayoutModel): Point[] =>
-  [...model.edges.values()].flatMap((r) => r.points);
-
 // Grows the drawing where the `drawn` points reach into its `margin`, moving everything over.
 export function grow(model: LayoutModel, drawn: readonly Point[], margin: number): LayoutModel {
-  const [dx, dy] = (['x', 'y'] as const).map((k) =>
-    Math.max(0, margin - Math.min(...drawn.map((p) => p[k])))
-  ) as [number, number];
-  model.width = Math.max(model.width, Math.max(...drawn.map((p) => p.x)) + margin) + dx;
-  model.height = Math.max(model.height, Math.max(...drawn.map((p) => p.y)) + margin) + dy;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const p of drawn) {
+    if (p.x < minX) minX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y > maxY) maxY = p.y;
+  }
+  const dx = Math.max(0, margin - minX);
+  const dy = Math.max(0, margin - minY);
+  model.width = Math.max(model.width, maxX + margin) + dx;
+  model.height = Math.max(model.height, maxY + margin) + dy;
   if (!dx && !dy) return model;
   const mv = (p: Point): void => {
     p.x += dx;
     p.y += dy;
   };
   for (const n of model.nodes.values()) mv(n);
-  for (const g of model.groups.values()) [g, g.title].forEach(mv);
-  for (const p of model.edges.values()) [...p.points, ...(p.label ? [p.label] : [])].forEach(mv);
+  for (const g of model.groups.values()) {
+    mv(g);
+    mv(g.title);
+  }
+  for (const e of model.edges.values()) {
+    for (const pt of e.points) mv(pt);
+    if (e.label) mv(e.label);
+  }
   return model;
 }
