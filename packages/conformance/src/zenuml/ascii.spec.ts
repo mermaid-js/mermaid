@@ -58,11 +58,17 @@ textFixtureProperties('zenuml', (_source, result, _charset, capture) => {
 });
 
 it.each(['ascii', 'unicode'] as const)(
-  'pins the nested call and self-return in %s',
+  'numbers nested calls by default and preserves the unnumbered drawing in %s',
   async (charset) => {
-    const { text } = await api.render('z', fixture('pr-check/basic-zen-uml-diagram'), {
-      format: 'ascii',
-      ascii: { charset },
+    const source = fixture('pr-check/basic-zen-uml-diagram');
+    const options = { format: 'ascii', ascii: { charset } } as const;
+    const numbered = await api.render('z', source, options);
+    for (const label of ['1. method()', '2. method()', '3. selfCall()', '4. X']) {
+      expect(numbered.text).toContain(label);
+    }
+    const { text } = await api.render('z', source, {
+      ...options,
+      config: { zenuml: { showSequenceNumbers: false } },
     });
     await expect(text + '\n').toMatchFileSnapshot(
       './__snapshots__/ascii/nested.' + charset + '.txt'
