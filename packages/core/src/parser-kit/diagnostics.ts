@@ -3,6 +3,8 @@
  * Ranges are offsets into the original source.
  */
 import type { Range } from './positions.ts';
+import { lineEnd } from './scanner.ts';
+import { isSpace } from './word-space.ts';
 
 export type Severity = 'error' | 'warning' | 'info';
 
@@ -88,4 +90,50 @@ export function formatExpected(names: readonly string[]): string {
 export function formatList(names: readonly string[]): string {
   if (names.length < 2) return names.join('');
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/**
+ * Normalise a zero-width EOF range (`start === src.length && end === src.length`) so an
+ * end-of-text diagnostic lands at the end of the last line containing non-whitespace content
+ * (immediately before its line break) instead of phantom line `N + 1`, column `1` (D945).
+ * Empty or whitespace-only inputs clamp to `{ start: 0, end: 0 }`. Inputs without a trailing
+ * line break are already on the last content line and stay unchanged.
+ */
+export function clampEofRange(src: string, range: Range): Range {
+  if (range.start !== src.length || range.end !== src.length) return range;
+  let i = src.length - 1;
+  while (i >= 0 && isSpace(src.charCodeAt(i))) i--;
+  if (i < 0) return range.start === 0 ? range : { start: 0, end: 0 };
+  const end = lineEnd(src, i + 1);
+  return end === src.length ? range : { start: end, end };
+}
+
+function clampRelated(
+  src: string,
+  related: readonly RelatedInfo[] | undefined
+): RelatedInfo[] | undefined {
+  if (!related) return undefined;
+  let next: RelatedInfo[] | undefined;
+  for (let i = 0; i < related.length; i++) {
+    const r = related[i]!;
+    const clamped = clampEofRange(src, r.range);
+    if (clamped !== r.range) {
+      next ??= related.slice(0, i);
+      next.push({ ...r, range: clamped });
+    } else if (next) {
+      next.push(r);
+    }
+  }
+  return next;
+}
+
+/**
+ * Clamp any zero-width EOF range on `d.range` and `d.related` against `src` (D945).
+ * Returns `d` unchanged when no range needed clamping.
+ */
+export function clampDiagnosticEof(src: string, d: Diagnostic): Diagnostic {
+  const range = clampEofRange(src, d.range);
+  const related = clampRelated(src, d.related);
+  if (range === d.range && related === undefined) return d;
+  return related === undefined ? { ...d, range } : { ...d, range, related };
 }
