@@ -139,7 +139,7 @@ ships its own self-contained lazy ES module folder (D910, D911). All CDN builds 
   betas took `initialize({ cdnBase })` to load lazy chunks from another base. That option is
   disabled: `cdnBase` is an unknown key, with a `CONFIG_UNKNOWN_KEY` warning. To serve
   the build from a mirror, load `mermaid.esm.min.mjs` itself from there. No URL in diagram text
-  ever leads to a load (R-PLUG-7).
+  ever leads to a chunk load (R-PLUG-7).
 - **Max CDN build (`@mermaid-js/mermaid-max`).** `dist/mermaid-max.esm.min.mjs` (and non-minified
   `dist/mermaid-max.esm.mjs`) with its own self-contained `chunks/` folder holding all 34
   diagrams plus lazy chunks for all eight browser plugins and layout engines (D910, D911, D912).
