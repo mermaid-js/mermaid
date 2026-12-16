@@ -4,8 +4,13 @@
 // gap between neighbouring regions (`research/state-regions.md`). No layout change: only the
 // region frames move, and they hold nothing but their own members; and each composite's title
 // is seated near the top of its title strip (D732).
-import type { LayoutModel, LayoutModelGroup, UnitProfile } from '@mermaid-js/core/layout';
-import { layeredPx as layered, pxProfile } from '@mermaid-js/core/internal/layout-runtime';
+import {
+  layered,
+  pxProfile,
+  type LayoutModel,
+  type LayoutModelGroup,
+  type UnitProfile,
+} from '@mermaid-js/core/layout';
 import type { StateModel } from '../parser/index.ts';
 import type { StateRenderContext } from './context.ts';
 import { endsOnPseudoStates } from './symbol-ends.ts';

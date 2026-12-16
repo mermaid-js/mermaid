@@ -6,11 +6,7 @@
  * warns `ELK_NOT_INSTALLED` and draws `layered`, D173; `compass` takes its sides from
  * `direction`, D327). The renderer (T4) reads `UsecaseLayout.usecase`.
  */
-import {
-  layeredPx as layered,
-  type LayoutGraph,
-  type LayoutModel,
-} from '@mermaid-js/core/internal/layout-runtime';
+import { layered, type LayoutGraph, type LayoutModel } from '@mermaid-js/core/layout';
 import type { UsecaseModel } from '../model.ts';
 import { endsOnActors } from './actor-ends.ts';
 import { clipToOvals } from './clip.ts';

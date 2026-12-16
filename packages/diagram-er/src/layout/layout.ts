@@ -1,5 +1,4 @@
-import type { LayoutModel } from '@mermaid-js/core/layout';
-import { layeredPx as layered } from '@mermaid-js/core/internal/layout-runtime';
+import { layered, type LayoutModel } from '@mermaid-js/core/layout';
 import type { ErModel } from '../parser/index.ts';
 import type { ErRenderContext } from './context.ts';
 import { prepareEr, type ErPrepared } from './prepare.ts';

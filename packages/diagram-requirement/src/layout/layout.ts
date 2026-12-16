@@ -1,5 +1,4 @@
-import type { LayoutModel } from '@mermaid-js/core/layout';
-import { layeredPx as layered } from '@mermaid-js/core/internal/layout-runtime';
+import { layered, type LayoutModel } from '@mermaid-js/core/layout';
 import { checkStyleCopies } from '../limits.ts';
 import type { RequirementModel } from '../model.ts';
 import type { RequirementRenderContext } from './context.ts';

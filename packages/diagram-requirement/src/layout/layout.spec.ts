@@ -356,6 +356,28 @@ describe('the graph', () => {
     expect(fresh.layeredPx).not.toBe(layered);
     expect(fresh.layeredPx(graph!)).toEqual(layered(graph!));
   });
+
+  it('lays out a hand-built cell UnitProfile without prior cellProfile() registration or ctx.layout', async () => {
+    const base = cellProfile();
+    // Plain copy of the documented UnitProfile fields — no non-enumerable grid factory symbol.
+    const handBuilt = {
+      ...base,
+      engine: { ...base.engine },
+      builder: { ...base.builder },
+    };
+    const model = modelOf(FULL);
+    vi.resetModules();
+    const { layoutRequirement: freshLayout } = await import('./layout.ts');
+    const laid = freshLayout(model, {
+      config: resolveConfig(CORE_DEFAULTS),
+      measurer: cellMeasurer,
+      theme,
+      warn: () => {},
+      units: handBuilt,
+    });
+    expect(laid.nodes.size).toBe(2);
+    expect(laid.edges.size).toBe(1);
+  });
 });
 
 describe('the style-copy cap (D433)', () => {

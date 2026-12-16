@@ -5,8 +5,13 @@
  * onto the frame's border (`ends.ts`). An edge between a member and the flow that holds it runs
  * straight out of the member to the nearest stretch of the frame.
  */
-import type { LayoutModel, LayoutModelEdge, Point, RoutePoint } from '@mermaid-js/core/layout';
-import { layeredPx as layered } from '@mermaid-js/core/internal/layout-runtime';
+import {
+  layered,
+  type LayoutModel,
+  type LayoutModelEdge,
+  type Point,
+  type RoutePoint,
+} from '@mermaid-js/core/layout';
 import { grownBox } from '@mermaid-js/shared/layout/grown';
 import type { AgentflowModel } from '../parser/index.ts';
 import type { AgentflowLayoutContext } from './context.ts';

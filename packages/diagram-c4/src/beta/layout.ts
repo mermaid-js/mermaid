@@ -5,7 +5,7 @@
  * usecase package's fallback does: a custom plugin's `ctx.layout` throws. A `layout` naming
  * another engine is ignored, with one warning.
  */
-import { layeredPx as layered, type LayoutModel } from '@mermaid-js/core/internal/layout-runtime';
+import { layered, type LayoutModel } from '@mermaid-js/core/layout';
 import { C4BETA_LAYOUT_IGNORED } from '../codes.ts';
 import type { C4Layout } from '../layout/types.ts';
 import { prepareC4Beta, type C4BetaLayoutContext, type C4BetaPrepared } from './prepare.ts';
