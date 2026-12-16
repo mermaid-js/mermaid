@@ -190,4 +190,19 @@ describe('drawDiagram rootSize vs VIEW_BOX (review C5)', () => {
       expect(Object.is(drawn.height, c.height), `${c.name}: height`).toBe(true);
     }
   });
+
+  it('reads final SVG dimensions when a supplied EdgeStep overrides finish() on the same writer', async () => {
+    const ctx = await makeContext();
+    const plugin = stubPlugin((_m, _l, _c, w) => {
+      w.open('svg', { viewBox: [0, 0, 40, 20] });
+      w.close();
+    });
+    const drawn = drawDiagram(plugin, null, ctx, undefined, (w) => {
+      const orig = w.finish.bind(w);
+      w.finish = () => orig().replace('0 0 40 20', '0 0 20 10');
+      return w;
+    });
+    expect(drawn.svg).toContain('viewBox="0 0 20 10"');
+    expect([drawn.width, drawn.height]).toEqual([20, 10]);
+  });
 });
