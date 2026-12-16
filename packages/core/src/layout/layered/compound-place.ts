@@ -54,7 +54,7 @@ function rankParents(c: Compound): void {
       }
     }
     if (!needed) continue;
-    const { lnodes, ledges } = buildLayer(c, level, false);
+    const [lnodes, ledges] = buildLayer(c, level, false);
     orient(lnodes, ledges);
     const start = startSide(level.dir);
     level.edges.forEach((le, i) => {
@@ -70,107 +70,46 @@ function rankParents(c: Compound): void {
   }
 }
 
-// One level laid out: its content and box, and where its content sits in the box.
-interface Fit extends Frame {
-  level: Level;
-  group: CNode | undefined;
-  lnodes: LNode[];
-  dummies: Int32Array;
-  contentW: number;
-  contentH: number;
-  padTop: number;
-  boxW: number;
-  boxH: number;
-  offX: number;
-  offY: number;
-}
-
 const across = (f: Frame, ly: number): number => (f.flip ? f.size.height - ly : ly);
 const tx = (f: Frame, lx: number, ly: number): number => f.offX + (f.vertical ? lx : across(f, ly));
 const ty = (f: Frame, lx: number, ly: number): number => f.offY + (f.vertical ? across(f, ly) : lx);
 
-// The height of the band for the labels of the group's edges to its own members (#198), below the
-// title, and widens the box for them right of the lines.
-function ownBand(c: Compound, f: Fit): number {
-  const { nodes, edges, hooks, levelOf } = c;
-  const { level, group, lnodes, vertical } = f;
-  const own = group ? c.ownByGroup.get(level.id) : undefined;
-  if (!group || !own) return 0;
-  const labelled = own.filter((o) => edges[o.ei]!.labelW > 0).map((o) => edges[o.ei]!);
-  if (labelled.length === 0) return 0;
-  const boxX = (ln: LNode): number => (vertical ? ln.x : across(f, ln.y));
-  const band: BandLevel = { nodes, edges, level, lnodes, boxX, hooks };
-  let height = 0;
-  let widest = 0;
-  for (const e of labelled) {
-    height += e.labelH + c.ownGapY;
-    widest = Math.max(widest, e.labelW);
-  }
-  const bandH = Math.max(0, (hooks ? hooks.cell : group.padTop) + height - f.padTop);
-  const crossing = topBorderCrossings(band, f.dummies, levelOf);
-  const lines = rightmostOwnLine(band, own);
-  const right = clearOf(lines + c.ownGapX, widest, crossing, c.ownGapX) + widest;
-  f.boxW = hooks
-    ? hooks.widen(f.boxW, f.contentW, right)
-    : Math.max(f.boxW, 2 * (right + group.padX) - f.contentW);
-  return bandH;
-}
-
-// Lays out `level`'s content and sizes its box: wide enough for the content, the group's least
-// width and its own edges' labels, and tall enough for its padding and the band.
-function fitLevel(c: Compound, level: Level): Fit {
-  const { nodes, opt, hooks } = c;
-  const group = level.id >= 0 ? nodes[level.id]! : undefined;
-  const vertical = isVertical(level);
-  const built = buildLayer(c, level, true);
-  const { lnodes, ledges, size } = layOutLevel(c, level, built.lnodes, built.ledges);
-  const contentW = vertical ? size.width : size.height;
-  const contentH = vertical ? size.height : size.width;
-  const padTop = group ? group.padTop : 0;
-  let boxW = Math.max(contentW + 2 * (group ? group.padX : 0), group ? group.minW : 0);
-  // On the grid a frame wider than its content (a long title) keeps the content centred:
-  // the slack is a whole number of cells either side.
-  if (hooks && level.items.length > 0) boxW = hooks.centred(boxW, contentW);
-  const f: Fit = {
-    level,
-    group,
-    vertical,
-    flip: level.dir === 'BT' || level.dir === 'RL',
-    lnodes,
-    ledges,
-    dummies: built.dummies,
-    size,
-    contentW,
-    contentH,
-    padTop,
-    boxW,
-    boxH: 0,
-    offX: 0,
-    offY: 0,
-  };
-  const bandH = ownBand(c, f) + opt.portSep * +level.ports.some((p) => p.below);
-  f.boxH = contentH + padTop + bandH + (group ? group.padBottom : 0);
-  f.offX = hooks ? hooks.floor((f.boxW - contentW) / 2) : (f.boxW - contentW) / 2;
-  f.offY = padTop + bandH;
-  return f;
+function borderAt(
+  side: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  topY = 0
+): readonly [number, number] {
+  if (side === 0) return [x, topY];
+  if (side === 2) return [x, h];
+  return side === 3 ? [0, y] : [w, y];
 }
 
 // The route of a port that has a dummy node: the route `layered` found, to the box's border.
-function dummyPortRoute(c: Compound, f: Fit, port: PortEdge, points: number[]): void {
+function dummyPortRoute(
+  c: Compound,
+  f: Frame,
+  [boxW, boxH, padTop]: readonly [number, number, number],
+  port: PortEdge,
+  points: number[],
+  group?: CNode
+): void {
   const axis = f.vertical ? 0 : 1;
   const route: number[] = [];
   for (let i = 0; i < points.length; i += 2)
     route.push(tx(f, points[i]!, points[i + 1]!), ty(f, points[i]!, points[i + 1]!), axis);
   const at = port.out ? route.length - 3 : 0;
-  let bx = route[at]!;
-  let by = route[at + 1]!;
-  if (port.side === 0) {
-    const blocked =
-      port.below && f.group && underTopTitle(f.group, f.boxW, bx - f.boxW / 2, c.M.endLabelAcross);
-    by = blocked ? f.padTop : 0;
-  } else if (port.side === 2) by = f.boxH;
-  else if (port.side === 3) bx = 0;
-  else bx = f.boxW;
+  const rx = route[at]!;
+  const topY =
+    port.side === 0 &&
+    port.below &&
+    group &&
+    underTopTitle(group, boxW, rx - boxW / 2, c.M.endLabelAcross)
+      ? padTop
+      : 0;
+  const [bx, by] = borderAt(port.side, rx, route[at + 1]!, boxW, boxH, topY);
   if (port.out) route.push(bx, by, axis);
   else route.unshift(bx, by, axis);
   port.px = bx;
@@ -179,7 +118,7 @@ function dummyPortRoute(c: Compound, f: Fit, port: PortEdge, points: number[]): 
 }
 
 // The route of a port on a side the flow does not run through: straight from its item to the border.
-function straightPortRoute(c: Compound, f: Fit, port: PortEdge): void {
+function straightPortRoute(c: Compound, boxW: number, boxH: number, port: PortEdge): void {
   const item = c.nodes[port.inner]!;
   const side = port.side;
   const vert = side === 0 || side === 2;
@@ -199,22 +138,62 @@ function straightPortRoute(c: Compound, f: Fit, port: PortEdge): void {
       else iy = c.hooks.mid(iy);
     }
   }
-  let bx = ix;
-  let by = iy;
-  if (side === 0) by = 0;
-  else if (side === 2) by = f.boxH;
-  else if (side === 3) bx = 0;
-  else bx = f.boxW;
+  const [bx, by] = borderAt(side, ix, iy, boxW, boxH);
   const a = vert ? 0 : 1;
   port.px = bx;
   port.py = by;
   port.route = port.out ? [ix, iy, a, bx, by, a] : [bx, by, a, ix, iy, a];
 }
 
-// Puts the level's items, edges and ports in its box.
-function placeInBox(c: Compound, f: Fit): void {
-  const { nodes, edges } = c;
-  const { level, lnodes, ledges } = f;
+// Lays out `level`'s content, sizes its box, and puts its items, edges and ports in its box.
+function fitAndPlace(c: Compound, level: Level): void {
+  const { nodes, edges, opt, hooks, levelOf } = c;
+  const group = level.id >= 0 ? nodes[level.id]! : undefined;
+  const vertical = isVertical(level);
+  const [rawNodes, rawEdges, dummies] = buildLayer(c, level, true);
+  const { lnodes, ledges, size } = layOutLevel(c, level, rawNodes, rawEdges);
+  const contentW = vertical ? size.width : size.height;
+  const contentH = vertical ? size.height : size.width;
+  const padTop = group ? group.padTop : 0;
+  let boxW = Math.max(contentW + 2 * (group ? group.padX : 0), group ? group.minW : 0);
+  // On the grid a frame wider than its content (a long title) keeps the content centred:
+  // the slack is a whole number of cells either side.
+  if (hooks && level.items.length > 0) boxW = hooks.centred(boxW, contentW);
+  const f: Frame = {
+    vertical,
+    flip: level.dir === 'BT' || level.dir === 'RL',
+    ledges,
+    size,
+    offX: 0,
+    offY: 0,
+  };
+  let ownBandH = 0;
+  const own = group ? c.ownByGroup.get(level.id) : undefined;
+  if (group && own) {
+    const labelled = own.filter((o) => edges[o.ei]!.labelW > 0).map((o) => edges[o.ei]!);
+    if (labelled.length > 0) {
+      const boxX = (ln: LNode): number => (vertical ? ln.x : across(f, ln.y));
+      const band: BandLevel = [nodes, edges, level, lnodes, boxX, hooks];
+      let height = 0;
+      let widest = 0;
+      for (const e of labelled) {
+        height += e.labelH + c.ownGapY;
+        widest = Math.max(widest, e.labelW);
+      }
+      ownBandH = Math.max(0, (hooks ? hooks.cell : group.padTop) + height - padTop);
+      const crossing = topBorderCrossings(band, dummies, levelOf);
+      const right =
+        clearOf(rightmostOwnLine(band, own) + c.ownGapX, widest, crossing, c.ownGapX) + widest;
+      boxW = hooks
+        ? hooks.widen(boxW, contentW, right)
+        : Math.max(boxW, 2 * (right + group.padX) - contentW);
+    }
+  }
+  const bandH = ownBandH + opt.portSep * +level.ports.some((p) => p.below);
+  const boxH = contentH + padTop + bandH + (group ? group.padBottom : 0);
+  f.offX = hooks ? hooks.floor((boxW - contentW) / 2) : (boxW - contentW) / 2;
+  f.offY = padTop + bandH;
+
   level.items.forEach((item, i) => {
     nodes[item]!.x = tx(f, lnodes[i]!.x, lnodes[i]!.y);
     nodes[item]!.y = ty(f, lnodes[i]!.x, lnodes[i]!.y);
@@ -230,9 +209,16 @@ function placeInBox(c: Compound, f: Fit): void {
   });
   let k = level.edges.length;
   level.ports.forEach((port, i) => {
-    if (f.dummies[i]! >= 0) dummyPortRoute(c, f, port, ledges[k++]!.points);
-    else straightPortRoute(c, f, port);
+    if (dummies[i]! >= 0)
+      dummyPortRoute(c, f, [boxW, boxH, padTop], port, ledges[k++]!.points, group);
+    else straightPortRoute(c, boxW, boxH, port);
   });
+  if (group) {
+    group.w = boxW;
+    group.h = boxH;
+  } else {
+    c.total = { width: boxW, height: boxH };
+  }
 }
 
 // The levels from the one holding `item` up to `level`, nearest first, that an edge leaves or
@@ -281,16 +267,7 @@ function routeInPlane(c: Compound, level: Level, ei: number, points?: number[]):
 // first in `order`), or outwards to it (#415).
 export function place(c: Compound): void {
   if (c.order.length > 1) rankParents(c);
-  for (let q = c.order.length - 1; q >= 0; q--) {
-    const f = fitLevel(c, c.order[q]!);
-    placeInBox(c, f);
-    if (f.group) {
-      f.group.w = f.boxW;
-      f.group.h = f.boxH;
-    } else {
-      c.total = { width: f.boxW, height: f.boxH };
-    }
-  }
+  for (let q = c.order.length - 1; q >= 0; q--) fitAndPlace(c, c.order[q]!);
   if (c.order.length > 1) {
     for (const level of c.order) {
       for (const item of level.items) {

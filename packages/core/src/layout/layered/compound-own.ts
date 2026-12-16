@@ -48,21 +48,20 @@ export interface OwnEdge {
   offset: number;
 }
 
-// What the band sizing of a level reads: its laid-out items, and `boxX`, an item's x in the
-// level's box (before the box's own offset).
-export interface BandLevel {
-  nodes: readonly CNode[];
-  edges: readonly CEdge[];
-  level: Level;
-  lnodes: readonly LNode[];
-  boxX: (ln: LNode) => number;
-  hooks: GridHooks | undefined;
-}
+// What the band sizing of a level reads: `[nodes, edges, level, lnodes, boxX, hooks]`.
+export type BandLevel = readonly [
+  nodes: readonly CNode[],
+  edges: readonly CEdge[],
+  level: Level,
+  lnodes: readonly LNode[],
+  boxX: (ln: LNode) => number,
+  hooks: GridHooks | undefined,
+];
 
 // The rightmost x in the box where a line of `own` may land on its member's top (`freeTop` on
 // the grid).
 export function rightmostOwnLine(
-  { nodes, level, lnodes, boxX, hooks }: BandLevel,
+  [nodes, , level, lnodes, boxX, hooks]: BandLevel,
   own: OwnEdge[]
 ): number {
   let rightmost = -Infinity;
@@ -71,36 +70,36 @@ export function rightmostOwnLine(
     let d = m;
     let x = 0;
     while (nodes[d]!.parent !== level.id) {
-      x += nodes[d]!.x - (d === m ? 0 : nodes[d]!.w / 2);
-      d = nodes[d]!.parent;
+      const nd = nodes[d]!;
+      x += nd.x - (d === m ? 0 : nd.w / 2);
+      d = nd.parent;
     }
     const dx = boxX(lnodes[level.items.indexOf(d)]!);
     const mid = d === m ? dx : dx - nodes[d]!.w / 2 + x;
-    const half = nodes[m]!.w / 2;
-    const lineX = hooks ? mid + half - hooks.ownLineInset(nodes[m]!.w) : mid + offset;
-    rightmost = Math.max(rightmost, lineX);
+    const mw = nodes[m]!.w;
+    rightmost = Math.max(rightmost, hooks ? mid + mw / 2 - hooks.ownLineInset(mw) : mid + offset);
   }
   return rightmost;
 }
 
 // Where the lines into the level's members through its top border cross the band.
 export function topBorderCrossings(
-  { nodes, edges, level, lnodes, boxX }: BandLevel,
+  [nodes, edges, level, lnodes, boxX]: BandLevel,
   dummies: Int32Array,
   levelOf: ReadonlyMap<number, Level>
 ): number[] {
   const crossing: number[] = [];
-  level.ports.forEach((port, i) => {
-    if (port.side !== 0) return;
+  level.ports.forEach(({ side, inner, e, out }, i) => {
+    if (side !== 0) return;
     const d = dummies[i]!;
     if (d >= 0) {
       crossing.push(boxX(lnodes[d]!));
       return;
     }
-    let x = boxX(lnodes[level.items.indexOf(port.inner)]!);
-    const item = nodes[port.inner]!;
-    if (item.isGroup && endpointBelow(port.inner, edges[port.e]!, port.out))
-      x += levelOf.get(port.inner)!.portOf.get(port.e * 2 + (port.out ? 0 : 1))!.px - item.w / 2;
+    let x = boxX(lnodes[level.items.indexOf(inner)]!);
+    const item = nodes[inner]!;
+    if (item.isGroup && endpointBelow(inner, edges[e]!, out))
+      x += levelOf.get(inner)!.portOf.get(e * 2 + (out ? 0 : 1))!.px - item.w / 2;
     crossing.push(x);
   });
   return crossing;
@@ -115,20 +114,19 @@ export function setUpOwnEdges(c: Compound): void {
   const { M, hooks, edges, depth } = c;
   const out: OwnEdge[] = [];
   const byMember = new Map<number, OwnEdge[]>();
+  const push = (map: Map<number, OwnEdge[]>, k: number, own: OwnEdge): void => {
+    let list = map.get(k);
+    if (!list) map.set(k, (list = []));
+    list.push(own);
+  };
   for (const ei of c.stray) {
     const e = edges[ei]!;
     const fromGroup = depth[e.src]! < depth[e.dst]!;
     const [group, member] = fromGroup ? [e.src, e.dst] : [e.dst, e.src];
     const own: OwnEdge = { ei, group, member, fromGroup, offset: 0 };
     out.push(own);
-    if (!hooks) {
-      let lines = byMember.get(member);
-      if (!lines) byMember.set(member, (lines = []));
-      lines.push(own);
-    }
-    let list = c.ownByGroup.get(group);
-    if (!list) c.ownByGroup.set(group, (list = []));
-    list.push(own);
+    if (!hooks) push(byMember, member, own);
+    push(c.ownByGroup, group, own);
   }
   for (const lines of byMember.values())
     lines.forEach((own, k) => (own.offset = (k - (lines.length - 1) / 2) * M.portPitch));
@@ -157,16 +155,17 @@ export function underTopTitle(
 // title where the title is in its way.
 export function placeOwnEdges(c: Compound): void {
   const { nodes, edges, hooks, M } = c;
+  const pitch = M.portPitch;
   for (const { ei, group: g, member: m, fromGroup, offset } of c.ownEdges) {
     const e = edges[ei]!;
     const group = nodes[g]!;
     const member = nodes[m]!;
     const top = member.y - member.h / 2;
     let x: number;
-    let frame: number;
+    let frame = group.y - group.h / 2;
     if (hooks) {
-      x = hooks.ownTop(member, edges, M.portPitch);
-      frame = group.y - group.h / 2 + hooks.cell;
+      x = hooks.ownTop(member, edges, pitch);
+      frame += hooks.cell;
     } else {
       // Where the other edges of the member, the own ones placed before this one too, end on its top.
       const taken = edges.flatMap((o, oi) => {
@@ -177,15 +176,14 @@ export function placeOwnEdges(c: Compound): void {
       });
       const want = member.x + offset;
       x = want;
-      for (const step of [M.portPitch, -M.portPitch]) {
+      for (const step of [pitch, -pitch]) {
         let cur = want;
-        while (taken.some((t) => Math.abs(t - cur) < M.portPitch - 1e-6)) cur += step;
-        if (2 * Math.abs(cur - member.x) <= member.w - M.portPitch) {
+        while (taken.some((t) => Math.abs(t - cur) < pitch - 1e-6)) cur += step;
+        if (2 * Math.abs(cur - member.x) <= member.w - pitch) {
           x = cur;
           break;
         }
       }
-      frame = group.y - group.h / 2;
       if (underTopTitle(group, group.w, x - group.x, M.endLabelAcross)) frame += group.padTop;
     }
     e.route = fromGroup ? [x, frame, 0, x, top, 0] : [x, top, 0, x, frame, 0];

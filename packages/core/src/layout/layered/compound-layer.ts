@@ -16,15 +16,11 @@ import {
   type LayeredResult,
 } from './layered.ts';
 
-// The graph `layered` gets for a level: its items and edges, and for each port of the level the
-// dummy node that stands for it (-1 where it has none).
-export interface Layer {
-  lnodes: LNode[];
-  ledges: LEdge[];
-  dummies: Int32Array;
-}
+// The graph `layered` gets for a level: `[lnodes, ledges, dummies]` (-1 where a port has none).
+export type Layer = readonly [lnodes: LNode[], ledges: LEdge[], dummies: Int32Array];
 
 const isVertical = (level: Level): boolean => level.dir === 'TB' || level.dir === 'BT';
+const neg = (n: number): Int32Array => new Int32Array(n).fill(-1);
 
 // The room an edge-end label takes along the flow of its level, with the room before it (D102).
 function endRoom(size: CEdge['start'], vertical: boolean): number {
@@ -48,8 +44,39 @@ function endOffset(
 
 const EMPTY_I32 = new Int32Array(0);
 
+// `flags`: bit 0 = `out` (tail), bit 1 = `sized`.
+function setEdgeEnd(
+  c: Compound,
+  level: Level,
+  edge: LEdge,
+  item: number,
+  ei: number,
+  flags: number
+): boolean {
+  const out = (flags & 1) !== 0;
+  const sized = (flags & 2) !== 0;
+  const e = c.edges[ei]!;
+  const atEnd = item === (out ? e.src : e.dst);
+  let held: number | undefined;
+  if (sized && atEnd) held = out ? e.srcDx : e.dstDx;
+  const grp = c.nodes[item]!.isGroup;
+  const dx = held ?? (grp ? endOffset(c, level, sized, item, ei, out) : 0);
+  const fixed = held !== undefined || (grp && endpointBelow(item, e, out));
+  const end = sized && atEnd ? endRoom(out ? e.start : e.end, isVertical(level)) : 0;
+  if (out) {
+    edge.tailDx = dx;
+    edge.tailFixed = fixed;
+    edge.tailEnd = end;
+  } else {
+    edge.headDx = dx;
+    edge.headFixed = fixed;
+    edge.headEnd = end;
+  }
+  return held !== undefined;
+}
+
 function layerEdges(c: Compound, level: Level, sized: boolean): LEdge[] {
-  const { nodes, edges, local } = c;
+  const { edges, local } = c;
   const vertical = isVertical(level);
   const srcEdges = level.edges;
   const ledges = new Array<LEdge>(srcEdges.length);
@@ -61,17 +88,9 @@ function layerEdges(c: Compound, level: Level, sized: boolean): LEdge[] {
       edge.labelW = vertical ? e.labelW : e.labelH;
       edge.labelH = vertical ? e.labelH : e.labelW;
       edge.heads = e.heads ?? 1;
-      const tail = le.a === e.src ? e.srcDx : undefined;
-      const head = le.b === e.dst ? e.dstDx : undefined;
-      const aGroup = nodes[le.a]!.isGroup;
-      const bGroup = nodes[le.b]!.isGroup;
-      edge.tailDx = tail ?? (aGroup ? endOffset(c, level, sized, le.a, le.e, true) : 0);
-      edge.headDx = head ?? (bGroup ? endOffset(c, level, sized, le.b, le.e, false) : 0);
-      edge.tailFixed = tail !== undefined || (aGroup && endpointBelow(le.a, e, true));
-      edge.port = tail !== undefined || head !== undefined;
-      edge.headFixed = head !== undefined || (bGroup && endpointBelow(le.b, e, false));
-      if (le.a === e.src) edge.tailEnd = endRoom(e.start, vertical);
-      if (le.b === e.dst) edge.headEnd = endRoom(e.end, vertical);
+      const tailPort = setEdgeEnd(c, level, edge, le.a, le.e, 3);
+      const headPort = setEdgeEnd(c, level, edge, le.b, le.e, 2);
+      edge.port = tailPort || headPort;
     }
     ledges[i] = edge;
   }
@@ -89,9 +108,8 @@ function layerPorts(
 ): Int32Array {
   if (level.ports.length === 0) return EMPTY_I32;
   const { edges, local, key, farHint } = c;
-  const vertical = isVertical(level);
   const start = startSide(level.dir);
-  const dummies = new Int32Array(level.ports.length).fill(-1);
+  const dummies = neg(level.ports.length);
   level.ports.forEach((port, i) => {
     if (port.side === start || port.side === opposite(start)) {
       const d = lnodes.length;
@@ -101,23 +119,7 @@ function layerPorts(
       lnodes.push(ln);
       dummies[i] = d;
       const edge = port.out ? ledge(local[port.inner]!, d) : ledge(d, local[port.inner]!);
-      const e = edges[port.e]!;
-      const [item, dx] = port.out ? [e.src, e.srcDx] : [e.dst, e.dstDx];
-      const held = sized && port.inner === item ? dx : undefined;
-      const isGrp = c.nodes[port.inner]!.isGroup;
-      const dxVal = held ?? (isGrp ? endOffset(c, level, sized, port.inner, port.e, port.out) : 0);
-      const fixVal = held !== undefined || (isGrp && endpointBelow(port.inner, e, port.out));
-      const endVal =
-        sized && port.inner === item ? endRoom(port.out ? e.start : e.end, vertical) : 0;
-      if (port.out) {
-        edge.tailDx = dxVal;
-        edge.tailFixed = fixVal;
-        edge.tailEnd = endVal;
-      } else {
-        edge.headDx = dxVal;
-        edge.headFixed = fixVal;
-        edge.headEnd = endVal;
-      }
+      setEdgeEnd(c, level, edge, port.inner, port.e, +port.out | (+sized << 1));
       ledges.push(edge);
     } else {
       lnodes[local[port.inner]!]!.pin = port.side === 0 || port.side === 3 ? -1 : 1;
@@ -154,8 +156,7 @@ export function buildLayer(c: Compound, level: Level, sized: boolean): Layer {
     lnodes[i] = ln;
   }
   const ledges = layerEdges(c, level, sized);
-  const dummies = layerPorts(c, level, sized, lnodes, ledges);
-  return { lnodes, ledges, dummies };
+  return [lnodes, ledges, layerPorts(c, level, sized, lnodes, ledges)];
 }
 
 // The leaves and groups of the nodes as a flat graph, with the edges between leaves, laid out
@@ -164,30 +165,30 @@ export function orderByFlatLayout(c: Compound): void {
   const { nodes, edges, key } = c;
   const vertical = c.rootDir === 'TB' || c.rootDir === 'BT';
   const n = nodes.length;
-  const leaf = new Int32Array(n).fill(-1);
-  const group = new Int32Array(n).fill(-1);
+  const leaf = neg(n);
+  const group = neg(n);
   let gCount = 0;
   for (let i = 0; i < n; i++) if (nodes[i]!.isGroup) group[i] = gCount++;
-  const parent = new Int32Array(gCount).fill(-1);
+  const parent = neg(gCount);
   const leafCount = n - gCount;
   const lnodes = new Array<LNode>(leafCount);
   const of = new Int32Array(leafCount);
   let li = 0;
   for (let i = 0; i < n; i++) {
-    const p = nodes[i]!.parent;
-    if (nodes[i]!.isGroup) parent[group[i]!] = p >= 0 ? group[p]! : -1;
+    const nd = nodes[i]!;
+    const p = nd.parent;
+    const pg = p >= 0 ? group[p]! : -1;
+    if (nd.isGroup) parent[group[i]!] = pg;
     else {
       leaf[i] = li;
-      const nd = nodes[i]!;
       const ln = lnode(vertical ? nd.w : nd.h, vertical ? nd.h : nd.w);
       ln.bias = vertical ? nd.biasX : nd.biasY;
       lnodes[li] = ln;
-      of[li] = p >= 0 ? group[p]! : -1;
-      li++;
+      of[li++] = pg;
     }
   }
   const ledges: LEdge[] = [];
-  const ledgeOf = new Int32Array(edges.length).fill(-1);
+  const ledgeOf = neg(edges.length);
   for (let ei = 0; ei < edges.length; ei++) {
     const e = edges[ei]!;
     const a = leaf[e.src]!;
@@ -206,7 +207,7 @@ export function orderByFlatLayout(c: Compound): void {
   c.flatCrossings = Math.min(laid.crossings ?? 0, laid.declared ?? 0);
   const sum = new Float64Array(n);
   const count = new Int32Array(n);
-  const last = new Int32Array(n).fill(-1);
+  const last = neg(n);
   for (let i = 0; i < n; i++) {
     if (leaf[i]! < 0) continue;
     key[i] = lnodes[leaf[i]!]!.x;

@@ -18,20 +18,13 @@ function namedHex(name: string): string | undefined {
     named = new Map();
     for (const entry of NAMED.split(' ')) named.set(entry.slice(0, -6), entry.slice(-6));
   }
-  return named.get(name.includes('grey') ? name.replace(/grey/g, 'gray') : name);
+  return named.get(name.replaceAll('grey', 'gray'));
 }
 
-const DIGIT_0 = 0x30;
-const DIGIT_9 = 0x39;
-const HEX_A = 0x61;
-const HEX_F = 0x66;
-const LOWER_BIT = 0x20;
-const HASH = 0x23;
-
 function nib(c: number): number {
-  if (c >= DIGIT_0 && c <= DIGIT_9) return c - DIGIT_0;
-  const lo = c | LOWER_BIT;
-  return lo >= HEX_A && lo <= HEX_F ? lo - 87 : -1;
+  if (c >= 48 && c <= 57) return c - 48;
+  const lo = c | 32;
+  return lo >= 97 && lo <= 102 ? lo - 87 : -1;
 }
 
 function parseHex(s: string, o: number, len: number): Rgba | undefined {
@@ -42,7 +35,8 @@ function parseHex(s: string, o: number, len: number): Rgba | undefined {
     const a = nib(s.charCodeAt(o + i * step));
     const b = step === 2 ? nib(s.charCodeAt(o + i * step + 1)) : a;
     if ((a | b) < 0) return undefined;
-    out[i] = i === 3 ? ((a << 4) | b) / 255 : (a << 4) | b;
+    const v = (a << 4) | b;
+    out[i] = i === 3 ? v / 255 : v;
   }
   return out;
 }
@@ -53,8 +47,7 @@ function part(raw: string | undefined, full: number, angle = false): number {
   if (!m) return NaN;
   const n = Number(m[1]);
   if (m[2] === '%') return angle ? NaN : (n / 100) * full;
-  if (m[2] && !angle) return NaN;
-  return n;
+  return m[2] && !angle ? NaN : n;
 }
 
 const clamp = (n: number, max: number): number => Math.min(Math.max(n, 0), max);
@@ -71,7 +64,7 @@ function hslChannels(hue: number, s: number, l: number): number[] {
 /** A colour's channels, or undefined for anything that only CSS can compute. */
 export function parseColor(value: string): Rgba | undefined {
   const s = value.trim();
-  if (s.charCodeAt(0) === HASH) return parseHex(s, 1, s.length - 1);
+  if (s.startsWith('#')) return parseHex(s, 1, s.length - 1);
   const v = s.toLowerCase();
   if (v === 'transparent') return [0, 0, 0, 0];
   const n = namedHex(v);
@@ -79,23 +72,22 @@ export function parseColor(value: string): Rgba | undefined {
   const f = RE_FUNC.exec(v);
   if (!f) return undefined;
   const body = f[2] as string;
-  const [main, alpha, extra] = body.includes(',') ? [body] : body.split('/');
+  const comma = body.includes(',');
+  const [main, alpha, extra] = comma ? [body] : body.split('/');
   if (extra !== undefined || main === undefined) return undefined;
-  const list = main.trim().split(body.includes(',') ? ',' : /\s+/);
+  const list = main.trim().split(comma ? ',' : /\s+/);
   if (alpha !== undefined) list.push(alpha);
   if (list.length < 3 || list.length > 4) return undefined;
   const a = list[3] === undefined ? 1 : clamp(part(list[3], 1), 1);
-  let rgb: number[];
-  if ((f[1] as string).startsWith('rgb')) {
-    rgb = list.slice(0, 3).map((c) => clamp(part(c, 255), 255));
-  } else {
-    const hue = (((part(list[0], 0, true) % 360) + 360) % 360) / 30;
-    const sat = clamp(part(list[1], 1), 1);
-    const l = clamp(part(list[2], 1), 1);
-    rgb = hslChannels(hue, sat, l);
-  }
-  const out = [rgb[0], rgb[1], rgb[2], a] as [number, number, number, number];
-  return out.some((c) => Number.isNaN(c)) ? undefined : out;
+  const rgb = (f[1] as string).startsWith('rgb')
+    ? list.slice(0, 3).map((c) => clamp(part(c, 255), 255))
+    : hslChannels(
+        (((part(list[0], 0, true) % 360) + 360) % 360) / 30,
+        clamp(part(list[1], 1), 1),
+        clamp(part(list[2], 1), 1)
+      );
+  const out = [rgb[0]!, rgb[1]!, rgb[2]!, a] as const;
+  return out.some(Number.isNaN) ? undefined : out;
 }
 
 /**
@@ -210,10 +202,6 @@ export function contrastRatio(a: Rgba, b: Rgba): number {
 /** `top` painted over an opaque `bottom`. */
 export function composite(top: Rgba, bottom: Rgba): Rgba {
   const a = top[3];
-  return [
-    top[0] * a + bottom[0] * (1 - a),
-    top[1] * a + bottom[1] * (1 - a),
-    top[2] * a + bottom[2] * (1 - a),
-    1,
-  ];
+  const b = 1 - a;
+  return [top[0] * a + bottom[0] * b, top[1] * a + bottom[1] * b, top[2] * a + bottom[2] * b, 1];
 }

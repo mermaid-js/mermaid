@@ -25,15 +25,10 @@ import type { LayoutMetrics } from '../units.ts';
 import { OUTWARD } from './end-markers.ts';
 
 /**
- * Where one end of an edge goes: its side, how far `layered` holds it off the middle across the
- * flow, and its way out: `0` along the flow, `1` out of a side beside it, `2` back round.
+ * Where one end of an edge goes: `[side, dx, way, offset]` (`way`: `0` along the flow, `1` out of
+ * a side beside it, `2` back round).
  */
-export interface PortPlan {
-  side: Side;
-  dx: number;
-  way: number;
-  offset: number;
-}
+export type PortPlan = [side: Side, dx: number, way: number, offset: number];
 
 /** Each edge's two ends, source first, where it has a port. */
 export type Plans = (PortPlan | undefined)[][];
@@ -54,27 +49,24 @@ export const OPPOSITE: Readonly<Record<Side, Side>> = {
   right: 'left',
 };
 const vertical = (dir: Dir): boolean => dir === 'TB' || dir === 'BT';
+const flowSide = (dir: Dir, end: number): Side => (end ? OPPOSITE[FLOW_OUT[dir]] : FLOW_OUT[dir]);
 
-// An end in a list of ends: its plan, its node and its other end's node, and where its row
-// sorts, furthest from the other end's rank first.
-interface End {
-  plan: PortPlan;
-  i: number;
-  o: number;
-  far: number;
-}
+// An end in a list of ends: `[plan, node, otherNode, far]` (furthest from the other rank first).
+type End = readonly [plan: PortPlan, i: number, o: number, far: number];
 
 // Adds `u` to the list under `key`.
 function add<K>(lists: Map<K, End[]>, key: K, u: End): void {
-  lists.set(key, [...(lists.get(key) ?? []), u]);
+  let list = lists.get(key);
+  if (!list) lists.set(key, (list = []));
+  list.push(u);
 }
 
 // The distinct rows of `list`, furthest from the other rank first.
 const rows = (list: readonly End[]): number[] =>
-  [...new Set(list.map((u) => u.far))].sort((a, b) => a - b);
+  [...new Set(list.map((u) => u[3]))].sort((a, b) => a - b);
 
 // Whether every end of `list` reaches one node.
-const one = (list: readonly End[]): boolean => list.every((u) => u.o === list[0]!.o);
+const one = (list: readonly End[]): boolean => list.every((u) => u[2] === list[0]![2]);
 
 /**
  * The plan of every end of `graph`'s edges with a port, or undefined where none has one. `ends`
@@ -103,14 +95,13 @@ export function planPorts(
   const beside = new Map<string, End[]>();
   const facing = new Map<number, End[]>();
   const file = (u: End, end: number): void => {
-    const { plan, i } = u;
-    const out = FLOW_OUT[dirOf(i)];
-    const flow = end ? OPPOSITE[out] : out;
-    if (plan.side === flow) return;
-    const back = plan.side === OPPOSITE[flow];
-    plan.way = back ? 2 : 1;
-    const sign = back ? 1 : OUTWARD[plan.side].sign;
-    add(beside, `${i} ${end} ${sign}`, back ? { ...u, far: -Infinity } : u);
+    const [plan, i] = u;
+    const flow = flowSide(dirOf(i), end);
+    if (plan[0] === flow) return;
+    const back = plan[0] === OPPOSITE[flow];
+    plan[2] = back ? 2 : 1;
+    const sign = back ? 1 : OUTWARD[plan[0]].sign;
+    add(beside, `${i} ${end} ${sign}`, back ? [plan, i, u[2], -Infinity] : u);
   };
   graph.edges.forEach((e, k) => {
     const [s, t] = ends[k]!;
@@ -122,12 +113,12 @@ export function planPorts(
       const dir = dirOf(i);
       // Rows further from the other rank first: the top rows of a TB source, and so on.
       const far = (end === 1) === (dir === 'BT' || dir === 'RL') ? port.offset : -port.offset;
-      const plan: PortPlan = { side: 'top', dx: 0, way: 0, offset: port.offset };
+      const plan: PortPlan = ['top', 0, 0, port.offset];
       (plans[k] ??= [])[end] = plan;
-      const u = { plan, i, o, far };
+      const u: End = [plan, i, o, far];
       const side = sides?.get(2 * k + end) ?? (port.side === 'facing' ? undefined : port.side);
       if (side === undefined && vertical(dir)) return add(facing, 2 * i + end, u);
-      plan.side = side ?? (end ? OPPOSITE[FLOW_OUT[dir]] : FLOW_OUT[dir]);
+      plan[0] = side ?? flowSide(dir, end);
       file(u, end);
     });
   });
@@ -135,7 +126,7 @@ export function planPorts(
     const order = rows(list);
     const left = one(list) ? 0 : order.length >> 1;
     for (const u of list) {
-      u.plan.side = order.indexOf(u.far) < left ? 'left' : 'right';
+      u[0][0] = order.indexOf(u[3]) < left ? 'left' : 'right';
       file(u, key & 1);
     }
   }
@@ -143,14 +134,14 @@ export function planPorts(
     const order = rows(list);
     const sign = key.endsWith('-1') ? -1 : 1;
     for (const u of list) {
-      const step = order.length - 1 - order.indexOf(u.far);
-      u.plan.dx = sign * (half(u.i) + M.corner + step * M.portPitch);
+      const step = order.length - 1 - order.indexOf(u[3]);
+      u[0][1] = sign * (half(u[1]) + M.corner + step * M.portPitch);
     }
-    widen(list[0]!.i, 2 * M.corner + (order.length - 1) * M.portPitch);
+    widen(list[0]![1], 2 * M.corner + (order.length - 1) * M.portPitch);
   }
   plans.forEach((pair, k) =>
     pair.forEach((plan, end) => {
-      if (plan && !plan.way) plan.dx = plan.offset - half(ends[k]![end]!);
+      if (plan && !plan[2]) plan[1] = plan[3] - half(ends[k]![end]!);
     })
   );
   return plans;
@@ -158,11 +149,11 @@ export function planPorts(
 
 // The points from the port of `plan` on box `b` to `q`, where `layered` held the end, first to last.
 function lead(plan: PortPlan, b: LayoutModelNode, q: Point, M: LayoutMetrics): Point[] {
-  const { axis, sign } = OUTWARD[plan.side];
-  const p = { x: b.x - b.width / 2 + plan.offset, y: b.y - b.height / 2 + plan.offset };
+  const { axis, sign } = OUTWARD[plan[0]];
+  const p = { x: b.x - b.width / 2 + plan[3], y: b.y - b.height / 2 + plan[3] };
   p[axis] = b[axis] + (sign * (axis === 'x' ? b.width : b.height)) / 2;
   const cross = axis === 'x' ? 'y' : 'x';
-  if (plan.way === 1) return [p, { ...p, [axis]: q[axis] }, q];
+  if (plan[2] === 1) return [p, { ...p, [axis]: q[axis] }, q];
   const stub = { ...p, [axis]: p[axis] + sign * M.corner };
   return [p, stub, { ...stub, [cross]: q[cross] }, q];
 }
@@ -178,15 +169,15 @@ export function portEnds(
   M: LayoutMetrics
 ): void {
   let pts: Point[] = edge.points;
-  if (s?.way) pts = [...lead(s, boxes[0]!, pts[0]!, M).slice(0, -1), ...pts];
-  if (t?.way) pts = [...pts, ...lead(t, boxes[1]!, pts.at(-1)!, M).reverse().slice(1)];
+  if (s?.[2]) pts = [...lead(s, boxes[0]!, pts[0]!, M).slice(0, -1), ...pts];
+  if (t?.[2]) pts = [...pts, ...lead(t, boxes[1]!, pts.at(-1)!, M).reverse().slice(1)];
   if (pts !== edge.points)
     edge.points = pts.map((p, i) => {
       const q = pts[i ? i - 1 : 1]!;
       return { x: p.x, y: p.y, axis: Math.abs(q.y - p.y) < 1e-9 ? 'h' : 'v' };
     });
-  if (s) edge.ports.source = s.side;
-  if (t) edge.ports.target = t.side;
+  if (s) edge.ports.source = s[0];
+  if (t) edge.ports.target = t[0];
 }
 
 /**
@@ -207,7 +198,7 @@ export function misfits(
       const [s, t] = ends[k]!;
       const i = end ? t : s;
       if (!plan || graph.edges[k]!.ports?.[end ? 'target' : 'source']?.side !== 'facing') return;
-      const u = { plan, i, o: end ? s : t, far: 0 };
+      const u: End = [plan, i, end ? s : t, 0];
       add(facing, 2 * i + end, u);
       keyed.push([2 * k + end, u]);
     })
@@ -215,14 +206,14 @@ export function misfits(
   const want: Sides = new Map();
   let wrong = 0;
   for (const [key, u] of keyed) {
-    const list = facing.get(2 * u.i + (key & 1))!;
+    const list = facing.get(2 * u[1] + (key & 1))!;
     // The ends that share this one's port take one side, from the middle of their other ends
     // (D828).
-    const row = list.filter((v) => v.plan.offset === u.plan.offset);
-    const mid = row.reduce((x, v) => x + box(v.o).x, 0) / row.length;
-    const side = (vertical(dirOf(u.i)) && one(list)) || mid >= box(u.i).x ? 'right' : 'left';
+    const row = list.filter((v) => v[0][3] === u[0][3]);
+    const mid = row.reduce((x, v) => x + box(v[2]).x, 0) / row.length;
+    const side = (vertical(dirOf(u[1])) && one(list)) || mid >= box(u[1]).x ? 'right' : 'left';
     want.set(key, side);
-    wrong += +(side !== u.plan.side);
+    wrong += +(side !== u[0][0]);
   }
   return wrong ? want : undefined;
 }

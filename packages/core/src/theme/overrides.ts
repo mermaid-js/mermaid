@@ -11,56 +11,34 @@ import { DARK_RULES, LIGHT_RULES, type ThemeRuleTable, type ThemeSpec } from './
 import { THEME_VARIABLE_TABLE } from './generated/variables.ts';
 import type { ThemeVarEntry, ThemeVarKind } from './vocabulary.ts';
 
-export interface Resolved {
-  /** The fallback inside `var(--mermaid-x, …)`. */
-  readonly css: string;
-  /** The value in literal mode. */
-  readonly lit: string;
-  readonly rgba: Rgba | undefined;
-  /**
-   * khroma's HSL channels, when an HSL step made the colour: the next HSL step starts from
-   * them, so a hue survives lightness 0 or 100 as it does in v12 (D258).
-   */
-  readonly hsl?: Hsl;
-  /** True for a computed author colour, or the original CSS colour when it needs a browser. */
-  readonly authored?: boolean | string | undefined;
-  /** Variables `css` references. */
-  readonly deps: readonly string[];
-  /** Live luminance partition when `contrast()` made the colour, for outer `contrast()` (#1360). */
-  readonly contrast?: ContrastPlan;
-}
+// Resolved theme variable: `[css, lit, rgba, deps, authored?, hsl?, contrast?]`.
+export type Resolved = readonly [
+  css: string,
+  lit: string,
+  rgba: Rgba | undefined,
+  deps: readonly string[],
+  authored?: boolean | string | undefined,
+  hsl?: Hsl,
+  contrast?: ContrastPlan,
+];
 
 /** v12's khroma rounds through HSL before a subsequent RGB operation (D258). */
 export const rgbChannels = (a: Resolved): Rgba | undefined =>
-  a.hsl && a.rgba ? khromaRgb(a.rgba) : a.rgba;
+  a[5] && a[2] ? khromaRgb(a[2]) : a[2];
 
 /** Apply one colour operation while keeping the source's author and CSS dependencies. */
-export function derived(
+export const derived = (
   source: Resolved,
   css: string,
   rgba: Rgba | undefined,
   hsl?: Hsl
-): Resolved {
-  return {
-    css,
-    lit: rgba ? formatColor(rgba) : source.lit,
-    rgba,
-    hsl,
-    authored: source.authored,
-    deps: source.deps,
-  };
-}
+): Resolved => [css, rgba ? formatColor(rgba) : source[1], rgba, source[3], source[4], hsl];
 
 /** Freeze a derived colour to its literal value, discarding CSS dependencies and contrast plans. */
-export const asLiteral = (value: Resolved): Resolved => ({
-  ...value,
-  css: value.lit,
-  deps: [],
-  contrast: undefined,
-});
+export const asLiteral = (v: Resolved): Resolved => [v[1], v[1], v[2], [], v[4], v[5]];
 
-export const authoredBy = (a: Resolved, b: Resolved): Resolved['authored'] =>
-  typeof b.authored === 'string' ? b.authored : a.authored || b.authored;
+export const authoredBy = (a: Resolved, b: Resolved): Resolved[4] =>
+  typeof b[4] === 'string' ? b[4] : a[4] || b[4];
 
 // A contrast choice depends on both candidates, even when one has no computable channels.
 export const contrastSource = (
@@ -68,7 +46,7 @@ export const contrastSource = (
   a: Resolved,
   b: Resolved,
   pick: Resolved
-): Resolved['authored'] => {
+): Resolved[4] => {
   const c = authoredBy(a, b);
   return typeof c === 'string' ? c : authoredBy(pick, on);
 };
@@ -86,19 +64,7 @@ export const RE_SIZE = /^(\d{1,6}(?:\.\d{1,6})?)(?:px)?$/;
 const RE_PERCENT = /^(\d{1,3}(?:\.\d{1,6})?)%$/;
 /** A multiple of the diagram's padding: `padding` or `<n> * padding`. */
 export const RE_PADDING = /^(?:(\d{1,6}(?:\.\d{1,6})?)\s*\*\s*)?padding$/;
-const WEIGHTS = new Set([
-  'normal',
-  'bold',
-  '100',
-  '200',
-  '300',
-  '400',
-  '500',
-  '600',
-  '700',
-  '800',
-  '900',
-]);
+const RE_WEIGHT = /^(?:normal|bold|[1-9]00)$/;
 
 const own = (o: object, k: string): boolean => Object.hasOwn(o, k);
 
@@ -120,7 +86,7 @@ const VALUE_CHECKS: Readonly<
   padding: (v) => (RE_SIZE.test(v) || RE_PADDING.test(v) ? v : undefined),
   weight: (v) => {
     const lo = v.toLowerCase();
-    return WEIGHTS.has(lo) ? lo : undefined;
+    return RE_WEIGHT.test(lo) ? lo : undefined;
   },
   font: checkFontFamily,
   filter: checkFilter,
@@ -131,8 +97,6 @@ const VALUE_CHECKS: Readonly<
   opacity: checkOpacity,
 };
 
-const NUMERIC_KINDS = new Set<ThemeVarKind>(['length', 'padding', 'weight', 'opacity']);
-
 /** A value of every kind but `palette`, a list that `paletteSource` checks. */
 export function checkValue(
   kind: Exclude<ThemeVarKind, 'palette'>,
@@ -140,18 +104,23 @@ export function checkValue(
 ): string | undefined {
   if (typeof raw === 'boolean') return kind === 'flag' ? String(raw) : undefined;
   if (typeof raw === 'number')
-    return NUMERIC_KINDS.has(kind) ? VALUE_CHECKS[kind](String(raw)) : undefined;
-  if (typeof raw !== 'string') return undefined;
-  return own(VALUE_CHECKS, kind) ? VALUE_CHECKS[kind](raw.trim()) : undefined;
+    return kind === 'length' || kind === 'padding' || kind === 'weight' || kind === 'opacity'
+      ? VALUE_CHECKS[kind](String(raw))
+      : undefined;
+  return typeof raw === 'string' && own(VALUE_CHECKS, kind)
+    ? VALUE_CHECKS[kind](raw.trim())
+    : undefined;
 }
 
 /** Literal values and tokens from a diagram table's family entries. */
 export type Literals = Readonly<Record<string, string | number | boolean>>;
 
-export interface SpecLayer {
-  readonly rules: ThemeRuleTable;
-  readonly writes: { readonly lits: Literals; readonly rules: ReadonlySet<string> };
-}
+// `[rules, lits, written]`
+export type SpecLayer = readonly [
+  rules: ThemeRuleTable,
+  lits: Literals,
+  written: ReadonlySet<string>,
+];
 
 /**
  * The family entries of `table` that apply under `spec` (D331): the fallback chain from the
@@ -161,7 +130,7 @@ export interface SpecLayer {
 function familyEntries(
   table: DiagramThemeTable | undefined,
   spec: ThemeSpec
-): { rules: ThemeRuleTable; lits: Literals } {
+): readonly [rules: ThemeRuleTable, lits: Literals] {
   const chain: DiagramThemeFamily[] = [];
   for (let f: ThemeFamily | undefined = spec.family; f; ) {
     const e: DiagramThemeFamily | undefined = table?.families?.[f];
@@ -176,7 +145,7 @@ function familyEntries(
       Object.assign(rules, x?.rules);
       Object.assign(lits, x?.values, x?.tokens);
     }
-  return { rules, lits };
+  return [rules, lits];
 }
 
 /** An author's value that sets nothing: absent, empty, or an empty list (D545). */
@@ -207,22 +176,31 @@ export function makeLayer(
   spec: ThemeSpec,
   dark: boolean
 ): SpecLayer {
-  const fam = familyEntries(table, spec);
-  return {
-    rules: {
+  const [famRules, famLits] = familyEntries(table, spec);
+  return [
+    {
       ...(dark ? DARK_RULES : LIGHT_RULES),
       ...table?.rules.light,
       ...(dark ? table?.rules.dark : undefined),
       ...spec.rules,
-      ...fam.rules,
+      ...famRules,
       ...fragment,
     },
-    writes: {
-      lits: fam.lits,
-      rules: new Set([...Object.keys(spec.rules ?? {}), ...Object.keys(fam.rules)]),
-    },
-  };
+    famLits,
+    new Set([...Object.keys(spec.rules ?? {}), ...Object.keys(famRules)]),
+  ];
 }
+
+export type MergedBase<V> = [
+  defs: Readonly<Record<string, ThemeVarEntry>>,
+  byName: ReadonlyMap<string, V>,
+  tablePalettes: readonly string[],
+  fragment: ThemeRuleTable,
+  table: DiagramThemeTable | undefined,
+  l?: SpecLayer,
+  d?: SpecLayer,
+  nd?: SpecLayer,
+];
 
 function addFragmentRules<V>(
   rules: ThemeRuleTable,
@@ -243,48 +221,26 @@ function addFragmentRules<V>(
   }
 }
 
-function addTableVars<V>(
-  table: DiagramThemeTable,
-  defs: Record<string, ThemeVarEntry>,
-  byName: Map<string, V>,
-  tablePalettes: string[],
-  makeInfo: (v: ThemeVarEntry) => V
-): void {
-  for (const [name, v] of Object.entries(table.vars)) {
-    if (own(THEME_VARIABLE_TABLE, name)) continue;
-    defs[name] = v;
-    byName.set(name, makeInfo(v));
-    if (v.kind === 'palette') tablePalettes.push(name);
-  }
-}
-
 export function mergeBaseEntries<V>(
   table: DiagramThemeTable | undefined,
   rules: ThemeRuleTable | undefined,
   coreByName: ReadonlyMap<string, V>,
   corePalettes: readonly string[],
   makeInfo: (v: ThemeVarEntry) => V
-): {
-  readonly defs: Readonly<Record<string, ThemeVarEntry>>;
-  readonly byName: ReadonlyMap<string, V>;
-  readonly tablePalettes: readonly string[];
-  readonly fragment: ThemeRuleTable;
-  readonly table: DiagramThemeTable | undefined;
-} {
-  if (!table && !rules) {
-    return {
-      defs: THEME_VARIABLE_TABLE,
-      byName: coreByName,
-      tablePalettes: corePalettes,
-      fragment: {},
-      table: undefined,
-    };
-  }
+): MergedBase<V> {
+  if (!table && !rules) return [THEME_VARIABLE_TABLE, coreByName, corePalettes, {}, undefined];
   const defs: Record<string, ThemeVarEntry> = { ...THEME_VARIABLE_TABLE };
   const byName = new Map(coreByName);
   const tablePalettes: string[] = [...corePalettes];
   const fragment: Record<string, string> = {};
   if (rules) addFragmentRules(rules, table, defs, byName, fragment, makeInfo);
-  if (table) addTableVars(table, defs, byName, tablePalettes, makeInfo);
-  return { defs, byName, tablePalettes, fragment, table };
+  if (table) {
+    for (const [name, v] of Object.entries(table.vars)) {
+      if (own(THEME_VARIABLE_TABLE, name)) continue;
+      defs[name] = v;
+      byName.set(name, makeInfo(v));
+      if (v.kind === 'palette') tablePalettes.push(name);
+    }
+  }
+  return [defs, byName, tablePalettes, fragment, table];
 }

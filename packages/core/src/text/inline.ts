@@ -237,13 +237,8 @@ export const INLINE_LIMIT = {
 } as const;
 const RE_PLACEHOLDER = /[\ufdd0-\ufdef]/;
 
-/** A span found from `at`: its owner (`by`), where it starts and ends (`next`), and its `source`. */
-interface Found<P> {
-  readonly by: P;
-  readonly start: number;
-  readonly next: number;
-  readonly source: string;
-}
+/** A span found from `at`: `[owner, start, next, source]`. */
+type Found<P> = readonly [by: P, start: number, next: number, source: string];
 
 /** How to find one provider's (or feature's) spans. */
 type Finder<P> = (raw: string, at: number) => Found<P> | undefined;
@@ -263,7 +258,7 @@ function finder<P extends Spans>(by: P): Finder<P> {
     re.lastIndex = at;
     for (let m = re.exec(raw); m; m = re.exec(raw)) {
       const start = m.index;
-      if (m[0]) return { by, start, next: re.lastIndex, source: pattern ? m[0] : m[1]! };
+      if (m[0]) return [by, start, re.lastIndex, pattern ? m[0] : m[1]!];
       re.lastIndex = start + (raw.codePointAt(start)! > 0xffff ? 2 : 1);
     }
     return undefined;
@@ -280,7 +275,7 @@ function earliest<P>(finders: readonly Finder<P>[], raw: string, at: number): Fo
   let found: Found<P> | undefined;
   for (const find of finders) {
     const f = find(raw, at);
-    if (f && (!found || f.start < found.start)) found = f;
+    if (f && (!found || f[1] < found[1])) found = f;
   }
   return found;
 }
@@ -296,9 +291,9 @@ function warnUncovered(
   ascii: boolean
 ): void {
   for (const find of FINDERS)
-    for (let s = find(raw, 0); s && !spans.notRendered(s.by.ascii.feature); s = find(raw, s.next))
-      if (!covered.some((c) => c.start <= s.start && s.next <= c.next))
-        spans.warn(ascii ? s.by.ascii : s.by.warning);
+    for (let s = find(raw, 0); s && !spans.notRendered(s[0].ascii.feature); s = find(raw, s[2]))
+      if (!covered.some((c) => c[1] <= s[1] && s[2] <= c[2]))
+        spans.warn(ascii ? s[0].ascii : s[0].warning);
 }
 
 const boxSpan = (
@@ -388,11 +383,11 @@ export function inlineSpans(
       let source = '';
       let at = 0;
       for (let found = earliest(finders, raw, at); found; found = earliest(finders, raw, at)) {
-        const { by, start, next } = found;
+        const [by, start, next, text] = found;
         spans.push(found);
         let box: InlineBox | undefined;
         if (boxes.length === room) once(INLINE_LIMIT);
-        else box = by.box(found.source, (request ??= requestFor(font, measurer)));
+        else box = by.box(text, (request ??= requestFor(font, measurer)));
         if (box) {
           source += raw.slice(at, start) + String.fromCharCode(PLACEHOLDER + boxes.length);
           boxes.push(boxSpan(raw.slice(start, next), box));
