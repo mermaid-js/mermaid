@@ -6,6 +6,8 @@ import type { LayoutGraph, LayoutModel } from '../layout/types.ts';
 import type { UnitProfile } from '../layout/units.ts';
 import type { Limits } from '../limits/index.ts';
 import type { AstNode } from '../parser-kit/ast.ts';
+import type { RelatedInfo } from '../parser-kit/diagnostics.ts';
+import type { Range } from '../parser-kit/positions.ts';
 import type { LeanParseResult, ParseOutput, ParseResult } from '../parser-kit/result.ts';
 import type { PreprocessResult } from '../preprocess/preprocess.ts';
 import type { EmbeddedSvg, OutlinePaint } from '../svg/types.ts';
@@ -22,6 +24,10 @@ import type { IconPacks } from './icon-packs.ts';
 export interface Warning {
   readonly code: string;
   readonly message: string;
+  /** UTF-16 offset range in the source text, when produced by preprocessing or parsing (D945). */
+  readonly range?: Range;
+  /** Secondary source locations (e.g. an earlier duplicate declaration), when present (D945). */
+  readonly related?: readonly RelatedInfo[];
   /** Config key path, for config warnings. */
   readonly path?: string;
   /** Where a config value came from (`initialize`, `frontMatter`, `directive`). */
