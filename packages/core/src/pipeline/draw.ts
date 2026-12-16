@@ -108,7 +108,9 @@ export function drawDiagram<M, L>(
       const w = edges(raw);
       plugin.render(model, layout, ctx, w);
       svg = w.finish();
-      if (w === raw && !outline?.wrote) rootSize = raw.rootSize;
+      // The stream backing's own field, not part of `StreamSvgWriter`.
+      if (w === raw && !outline?.wrote)
+        rootSize = (raw as { rootSize?: readonly [number, number] }).rootSize;
     }
     // What extensions wrote is checked again, values as well as names (R-SEC-2).
     if (run?.editsTree || outline?.wrote) {

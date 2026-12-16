@@ -48,57 +48,73 @@ const DOC = '#document';
 /** Checked markup kept as written: an embedded diagram's root (ADR-15). */
 const RAW = '#raw';
 
-type Node = [
-  tag: string,
-  text: string,
-  parent: number,
-  children: number[],
-  attrs: Map<string, string> | undefined,
-];
-
 export class CompactTree implements SvgTree {
   readonly root = 0 as SvgNode;
-  readonly #nodes: Node[] = [[DOC, '', NONE, [], undefined]];
+  // per node
+  readonly #tags: string[] = [DOC];
+  readonly #texts: string[] = [''];
+  readonly #attrStart: number[] = [0];
+  readonly #attrLen: number[] = [0];
+  readonly #parents: number[] = [NONE];
+  readonly #firstChild: number[] = [NONE];
+  readonly #lastChild: number[] = [NONE];
+  readonly #nextSibling: number[] = [NONE];
+  // attribute slices
+  readonly #attrNames: string[] = [];
+  readonly #attrValues: string[] = [];
 
   #node(n: number): number {
-    if (!Number.isInteger(n) || n < 0 || n >= this.#nodes.length)
+    if (!Number.isInteger(n) || n < 0 || n >= this.#tags.length)
       throw new RangeError(`No such SVG node: ${n}`);
     return n;
   }
 
-  #link(parent: number, tag: string, text: string, attrs?: Map<string, string>): number {
-    const n = this.#nodes.length;
-    this.#nodes.push([tag, text, parent, [], attrs]);
-    this.#nodes[parent]![3].push(n);
+  #link(parent: number, tag: string, text: string): number {
+    const n = this.#tags.length;
+    this.#tags.push(tag);
+    this.#texts.push(text);
+    this.#attrStart.push(this.#attrNames.length);
+    this.#attrLen.push(0);
+    this.#parents.push(parent);
+    this.#firstChild.push(NONE);
+    this.#lastChild.push(NONE);
+    this.#nextSibling.push(NONE);
+    const last = this.#lastChild[parent] as number;
+    if (last === NONE) this.#firstChild[parent] = n;
+    else this.#nextSibling[last] = n;
+    this.#lastChild[parent] = n;
     return n;
   }
 
   /** Appends without the view's checks on `parent`; used by the writer. */
   appendElement(parent: number, tag: string, attrs: Attrs | undefined): number {
     checkTag(tag);
-    let map: Map<string, string> | undefined;
+    const n = this.#link(parent, tag, '');
     if (attrs) {
       let blank = false;
       for (const name in attrs) {
         const value = formatValue(tag, name, (attrs as Record<string, unknown>)[name]);
         if (value === undefined) continue;
         if (name === 'target' && value === '_blank') blank = true;
-        (map ??= new Map()).set(name, value);
+        this.#attrNames.push(name);
+        this.#attrValues.push(value);
+        this.#attrLen[n] = (this.#attrLen[n] as number) + 1;
       }
       // `_blank` always gets rel="noopener noreferrer": replaced in place, or added last.
-      if (blank && tag === 'a') (map ??= new Map()).set('rel', BLANK_REL);
+      if (blank && tag === 'a') this.#writeAttr(n, 'rel', BLANK_REL);
     }
-    return this.#link(parent, tag, '', map);
+    return n;
   }
 
   /** The tag of node `n` as stored, for the writer's checks. */
   tagOf(n: number): string | undefined {
-    return this.#nodes[n]?.[0];
+    return this.#tags[n];
   }
 
   /** Appends a `<style>` holding a theme style sheet; used by the writer only. */
   appendStyleSheet(parent: number, css: string): void {
-    this.#link(this.#link(parent, 'style', ''), TEXT, css);
+    const n = this.#link(parent, 'style', '');
+    this.#link(n, TEXT, css);
   }
 
   /** Appends an embedded diagram's checked root `<svg>`, written as is; used by the writer only. */
@@ -108,14 +124,53 @@ export class CompactTree implements SvgTree {
 
   /** Appends a text node unless the text escapes to nothing. */
   appendTextNode(parent: number, text: string): void {
-    const tag = this.#nodes[parent]![0];
-    if (!TEXT_HOLDERS.has(tag)) throw new TypeError(`<${tag}> cannot hold text`);
+    if (!TEXT_HOLDERS.has(this.#tags[parent] as string)) {
+      throw new TypeError(`<${this.#tags[parent]}> cannot hold text`);
+    }
     if (esc(text) === '') return;
     this.#link(parent, TEXT, text);
   }
 
+  #findAttr(n: number, name: string): number {
+    const start = this.#attrStart[n] as number;
+    const end = start + (this.#attrLen[n] as number);
+    for (let i = start; i < end; i++) if (this.#attrNames[i] === name) return i;
+    return NONE;
+  }
+
+  #writeAttr(n: number, name: string, value: string | undefined): void {
+    const at = this.#findAttr(n, name);
+    if (value === undefined) {
+      if (at === NONE) return;
+      const end = (this.#attrStart[n] as number) + (this.#attrLen[n] as number);
+      for (let i = at; i + 1 < end; i++) {
+        this.#attrNames[i] = this.#attrNames[i + 1] as string;
+        this.#attrValues[i] = this.#attrValues[i + 1] as string;
+      }
+      this.#attrLen[n] = (this.#attrLen[n] as number) - 1;
+      return;
+    }
+    if (at !== NONE) {
+      this.#attrValues[at] = value;
+      return;
+    }
+    const start = this.#attrStart[n] as number;
+    const len = this.#attrLen[n] as number;
+    if (start + len !== this.#attrNames.length) {
+      // Move the slice to the end so it can grow.
+      const names = this.#attrNames.slice(start, start + len);
+      const values = this.#attrValues.slice(start, start + len);
+      this.#attrStart[n] = this.#attrNames.length;
+      this.#attrNames.push(...names);
+      this.#attrValues.push(...values);
+    }
+    this.#attrNames.push(name);
+    this.#attrValues.push(value);
+    this.#attrLen[n] = len + 1;
+  }
+
   #isElement(n: number): boolean {
-    const tag = this.#nodes[n]![0];
+    const tag = this.#tags[n];
     return tag !== TEXT && tag !== DOC && tag !== RAW;
   }
 
@@ -125,53 +180,56 @@ export class CompactTree implements SvgTree {
       typeof match === 'function'
         ? (n: number) => match(n as SvgNode, this)
         : (n: number) =>
-            (match.tag === undefined || this.#nodes[n]![0] === match.tag) &&
+            (match.tag === undefined || this.#tags[n] === match.tag) &&
             (match['data-id'] === undefined ||
               this.getAttr(n as SvgNode, 'data-id') === match['data-id']) &&
             (match.class === undefined ||
               (this.getAttr(n as SvgNode, 'class') ?? '').split(/\s+/).includes(match.class));
-    const stack = [...this.#nodes[0]![3]].reverse();
-    while (stack.length > 0) {
-      const c = stack.pop()!;
+    const stack: number[] = [];
+    let c = this.#firstChild[0] as number;
+    while (c !== NONE || stack.length > 0) {
+      if (c === NONE) {
+        c = this.#nextSibling[stack.pop() as number] as number;
+        continue;
+      }
       if (this.#isElement(c) && test(c)) out.push(c as SvgNode);
-      const kids = this.#nodes[c]![3];
-      for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]!);
+      stack.push(c);
+      c = this.#firstChild[c] as number;
     }
     return out;
   }
 
   tag(node: SvgNode): AllowedTag | undefined {
     const n = this.#node(node);
-    return this.#isElement(n) ? (this.#nodes[n]![0] as AllowedTag) : undefined;
+    return this.#isElement(n) ? (this.#tags[n] as AllowedTag) : undefined;
   }
 
   textOf(node: SvgNode): string | undefined {
-    const entry = this.#nodes[this.#node(node)]!;
-    return entry[0] === TEXT ? entry[1] : undefined;
+    const n = this.#node(node);
+    return this.#tags[n] === TEXT ? this.#texts[n] : undefined;
   }
 
   getAttr(node: SvgNode, name: AllowedAttr): string | undefined {
-    return this.#nodes[this.#node(node)]![4]?.get(name);
+    const n = this.#node(node);
+    const at = this.#findAttr(n, name);
+    return at === NONE ? undefined : this.#attrValues[at];
   }
 
   setAttr<K extends AllowedAttr>(node: SvgNode, name: K, value: AttrTypes[K] | undefined): void {
     const n = this.#node(node);
     if (!this.#isElement(n)) throw new TypeError('Only elements have attributes');
-    const entry = this.#nodes[n]!;
-    const tag = entry[0];
+    const tag = this.#tags[n] as string;
     let text = formatValue(tag, name, value);
-    if (name === 'rel' && text !== undefined && entry[4]?.get('target') === '_blank')
+    if (name === 'rel' && text !== undefined && this.getAttr(node, 'target') === '_blank')
       text = BLANK_REL;
-    if (text === undefined) entry[4]?.delete(name);
-    else (entry[4] ??= new Map()).set(name, text);
-    if (tag === 'a' && name === 'target' && text === '_blank')
-      (entry[4] ??= new Map()).set('rel', BLANK_REL);
+    this.#writeAttr(n, name, text);
+    if (tag === 'a' && name === 'target' && text === '_blank') this.#writeAttr(n, 'rel', BLANK_REL);
   }
 
   append(parent: SvgNode, tag: AllowedTag, attrs?: Attrs): SvgNode {
     const p = this.#node(parent);
-    const pt = this.#nodes[p]![0];
-    if (pt === TEXT || pt === RAW) throw new TypeError('Text nodes have no children');
+    if (this.#tags[p] === TEXT || this.#tags[p] === RAW)
+      throw new TypeError('Text nodes have no children');
     return this.appendElement(p, tag, attrs) as SvgNode;
   }
 
@@ -182,49 +240,71 @@ export class CompactTree implements SvgTree {
   remove(node: SvgNode): void {
     const n = this.#node(node);
     if (n === 0) throw new TypeError('The document node cannot be removed');
-    const entry = this.#nodes[n]!;
-    const p = entry[2];
+    const p = this.#parents[n] as number;
     if (p === NONE) return;
-    const kids = this.#nodes[p]![3];
-    const at = kids.indexOf(n);
-    if (at >= 0) kids.splice(at, 1);
-    entry[2] = NONE;
+    let prev = NONE;
+    let c = this.#firstChild[p] as number;
+    while (c !== NONE && c !== n) {
+      prev = c;
+      c = this.#nextSibling[c] as number;
+    }
+    if (c === NONE) return;
+    const next = this.#nextSibling[n] as number;
+    if (prev === NONE) this.#firstChild[p] = next;
+    else this.#nextSibling[prev] = next;
+    if (this.#lastChild[p] === n) this.#lastChild[p] = prev;
+    this.#parents[n] = NONE;
+    this.#nextSibling[n] = NONE;
   }
 
   children(node: SvgNode): SvgNode[] {
-    return [...this.#nodes[this.#node(node)]![3]] as SvgNode[];
+    const out: SvgNode[] = [];
+    for (
+      let c = this.#firstChild[this.#node(node)] as number;
+      c !== NONE;
+      c = this.#nextSibling[c] as number
+    ) {
+      out.push(c as SvgNode);
+    }
+    return out;
   }
 
   parent(node: SvgNode): SvgNode | undefined {
-    const p = this.#nodes[this.#node(node)]![2];
+    const p = this.#parents[this.#node(node)] as number;
     return p === NONE ? undefined : (p as SvgNode);
   }
 
   serialize(): string {
     let out = '';
     const stack: number[] = [];
-    const push = (kids: readonly number[]) => {
-      for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]!);
-    };
-    push(this.#nodes[0]![3]);
-    while (stack.length > 0) {
-      const c = stack.pop()!;
-      if (c < 0) {
-        out += '</' + this.#nodes[~c]![0] + '>';
+    let c = this.#firstChild[0] as number;
+    for (;;) {
+      if (c === NONE) {
+        const done = stack.pop();
+        if (done === undefined) break;
+        out += '</' + this.#tags[done] + '>';
+        c = this.#nextSibling[done] as number;
         continue;
       }
-      const [tag, text, , kids, attrs] = this.#nodes[c]!;
+      const tag = this.#tags[c] as string;
       if (tag === TEXT || tag === RAW) {
-        out += tag === RAW ? text : esc(text);
+        out += tag === RAW ? (this.#texts[c] as string) : esc(this.#texts[c] as string);
+        c = this.#nextSibling[c] as number;
         continue;
       }
       out += '<' + tag;
-      if (attrs) for (const [k, v] of attrs) out += ' ' + k + '="' + escAttr(v) + '"';
-      if (kids.length === 0) out += '/>';
-      else {
+      const start = this.#attrStart[c] as number;
+      const end = start + (this.#attrLen[c] as number);
+      for (let i = start; i < end; i++)
+        out += ' ' + this.#attrNames[i] + '="' + escAttr(this.#attrValues[i] as string) + '"';
+      const first = this.#firstChild[c] as number;
+      if (first === NONE) {
+        out += '/>';
+        c = this.#nextSibling[c] as number;
+      } else {
         out += '>';
-        stack.push(~c);
-        push(kids);
+        stack.push(c);
+        c = first;
       }
     }
     return out;

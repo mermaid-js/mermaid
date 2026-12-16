@@ -277,15 +277,15 @@ function addUserGradient(u: UserGradients, g: LinearGradient): GradientRef {
  * when an element refers to it, then the user-space ones (D391). Both backings escape `>` in
  * attribute values, so the first `>` ends the root's start tag.
  */
-function withDefs(svg: string, g: SvgGradient | undefined, userDefs: string | undefined) {
-  if (g === undefined && !userDefs) return svg;
+function withDefs(svg: string, g: SvgGradient | undefined, user: UserGradients | undefined) {
+  if (g === undefined && !user) return svg;
   const end = svg.indexOf('>');
   if (end < 0 || svg[end - 1] === '/')
     throw new Error('SvgWriter: the gradient is referred to by an empty root');
   const defs =
     '<defs>' +
     (g ? `<linearGradient id="${escAttr(g.id)}"${FIXED}>` + stopsAndEnd(g.start, g.stop) : '') +
-    (userDefs ?? '') +
+    (user?.[3] ?? '') +
     '</defs>';
   return svg.slice(0, end + 1) + defs + svg.slice(end + 1);
 }
@@ -305,8 +305,6 @@ const embedError = (): never => {
 export interface StreamSvgWriter extends SvgWriter {
   /** The markup written so far. Throws if an element is still open. */
   finish(): string;
-  /** Internal: `[width, height]` from the root `<svg>`'s numeric `viewBox`, when captured. */
-  readonly rootSize?: readonly [number, number];
 }
 
 export interface TreeSvgWriter extends SvgWriter {
@@ -319,14 +317,20 @@ export interface TreeSvgWriter extends SvgWriter {
 const isPlainSpan = (span: LabelSpan): boolean =>
   !span.bold && !span.italic && !span.underline && !span.strike && !span.attrs;
 
+function textDecoration(span: LabelSpan): Attrs['text-decoration'] {
+  if (span.underline) return span.strike ? 'underline line-through' : 'underline';
+  return span.strike ? 'line-through' : span.attrs?.['text-decoration'];
+}
+
 function spanAttrs(span: LabelSpan, pos: Attrs | undefined): Attrs | undefined {
   if (isPlainSpan(span)) return pos;
-  const out: Record<string, unknown> = { ...pos, ...span.attrs };
-  if (span.bold) out['font-weight'] = 'bold';
-  if (span.italic) out['font-style'] = 'italic';
-  if (span.underline) out['text-decoration'] = span.strike ? 'underline line-through' : 'underline';
-  else if (span.strike) out['text-decoration'] = 'line-through';
-  return out as Attrs;
+  return {
+    ...pos,
+    ...span.attrs,
+    'font-weight': span.bold ? 'bold' : span.attrs?.['font-weight'],
+    'font-style': span.italic ? 'italic' : span.attrs?.['font-style'],
+    'text-decoration': textDecoration(span),
+  };
 }
 
 const isBox = (span: LabelSpan): span is LabelBoxSpan => span.kind === 'box';
@@ -782,6 +786,7 @@ class Stream extends BaseWriter implements StreamSvgWriter {
   s2 = '';
   s3 = '';
   s4 = '';
+  /** `[width, height]` of the root `<svg>`'s numeric `viewBox`; `drawDiagram` reads it (C5). */
   rootSize: readonly [number, number] | undefined;
 
   open(tag: AllowedTag, attrs?: Attrs): void {
@@ -842,7 +847,7 @@ class Stream extends BaseWriter implements StreamSvgWriter {
   finish(): string {
     if (this.k.length > 0)
       throw new Error(`SvgWriter.finish() with <${this.k[this.k.length - 1]}> still open`);
-    return withDefs(this.o, this.rf ? this.g : undefined, this.u?.[3]);
+    return withDefs(this.o, this.rf ? this.g : undefined, this.u);
   }
 }
 
@@ -904,12 +909,12 @@ class Tree extends BaseWriter implements TreeSvgWriter {
     if (this.k.length > 1) throw new Error('SvgWriter.finish() with an element still open');
     const svg = this.c.serialize();
     // Read from the tree as the hooks left it, so a reference they add or remove counts.
-    const ref = this.r;
+    const ref = this.g === undefined ? undefined : `url(#${this.g.id})`;
     const t = this.c;
     const referred =
       ref !== undefined &&
       t.find((n) => t.getAttr(n, 'stroke') === ref || t.getAttr(n, 'fill') === ref).length > 0;
-    return withDefs(svg, referred ? this.g : undefined, this.u?.[3]);
+    return withDefs(svg, referred ? this.g : undefined, this.u);
   }
 }
 
