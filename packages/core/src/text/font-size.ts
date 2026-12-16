@@ -31,12 +31,14 @@ export function fontSizePx(value: unknown, base: number): number | undefined {
   const v = String(value).trim().toLowerCase();
   if (v === 'smaller') return base / 1.2;
   if (v === 'larger') return base * 1.2;
-  if (SIZE_KEYWORDS[v] !== undefined) return SIZE_KEYWORDS[v];
+  const k = SIZE_KEYWORDS[v];
+  if (k !== undefined) return k;
   const m = RE_FONT_SIZE.exec(v);
   if (!m) return undefined;
   const n = Number(m[1]);
-  const unit = m[2] ?? '';
-  if (PX_PER[unit] !== undefined) return n * PX_PER[unit];
-  if (RELATIVE[unit] !== undefined) return n * RELATIVE[unit] * base;
-  return undefined;
+  const u = m[2] ?? '';
+  const p = PX_PER[u];
+  if (p !== undefined) return n * p;
+  const r = RELATIVE[u];
+  return r === undefined ? undefined : n * r * base;
 }

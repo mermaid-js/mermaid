@@ -39,21 +39,18 @@ export function configLengths(
   defaults: object,
   warn: ((warning: ConfigLengthWarning) => void) | undefined
 ): ConfigLength {
-  const read = new Map<string, number | undefined>();
+  let warned: Set<string> | undefined;
   return (key) => {
-    if (read.has(key)) return read.get(key);
     const value = section[key];
-    // Any other string stays a string, and so is not taken.
+    if (value === undefined) return undefined;
     const n = typeof value === 'string' && NUMERIC.test(value) ? Number(value) : value;
-    const taken = typeof n === 'number' && n >= 0 && n < MAX ? n : undefined;
+    if (typeof n === 'number' && n >= 0 && n < MAX) return n;
     const fallback = (defaults as Readonly<Record<string, unknown>>)[key];
-    // Unset reads as unset: the layout's own fallback applies, as before.
-    const px =
-      taken ?? (value !== undefined && typeof fallback === 'number' ? fallback : undefined);
-    read.set(key, px);
-    if (taken === undefined && value !== undefined) {
+    const px = typeof fallback === 'number' ? fallback : undefined;
+    if (warn && !warned?.has(key)) {
+      (warned ??= new Set()).add(key);
       const path = `flowchart.${key}`;
-      warn?.({
+      warn({
         code: FLOWCHART_CONFIG_IGNORED,
         message: `Ignored ${path}: it is not a number from 0 up to 10000; using ${px ?? 'the default'}`,
         path,

@@ -48,8 +48,7 @@ export function withoutEndBreaks(text: string): string {
   // Each pass steps back over blanks and one `<br>`; `<` and `>` past the start read as no match.
   for (let end = text.length; ; ) {
     while (text.charCodeAt(end - 1) <= SPACE) end--;
-    if (text.charCodeAt(end - 1) !== GT) return end === text.length ? text : text.slice(0, end);
-    const open = text.lastIndexOf('<', end - 1);
+    const open = text.charCodeAt(end - 1) === GT ? text.lastIndexOf('<', end - 1) : -1;
     if (open < 0 || !RE_BR.test(text.slice(open, end)))
       return end === text.length ? text : text.slice(0, end);
     end = open;
@@ -75,22 +74,19 @@ export function labelSource(
   config?: LabelConfig
 ): LabelSource {
   const last = label.charCodeAt(label.length - 1);
-  const read = last <= SPACE || last === GT || RE_READ.test(label);
+  const md = options?.markdown === true || config?.markdownAlwaysOn === true;
+  if (!(last <= SPACE || last === GT || RE_READ.test(label)))
+    return { text: label, markup: md ? 'markdown' : 'plain' };
   // A markdown string has backticks, so a label with nothing to read is none.
   const quoted =
-    options?.markdown || !read || !label.includes('`')
+    options?.markdown || !label.includes('`')
       ? undefined
       : RE_QUOTED_MARKDOWN.exec(label.trim())?.[1];
-  let text = label;
-  if (read) {
-    text = quoted ?? label;
-    if (text.includes('\\')) text = text.replace(RE_WRITTEN_BREAK, (m) => (m[2] ? m : '<br>'));
-    if (text.includes('\n')) text = text.replace(RE_BLANK_LINES, '\n');
-    text = withoutEndBreaks(text);
-  }
+  let text = quoted ?? label;
+  if (text.includes('\\')) text = text.replace(RE_WRITTEN_BREAK, (m) => (m[2] ? m : '<br>'));
+  if (text.includes('\n')) text = text.replace(RE_BLANK_LINES, '\n');
   return {
-    text,
-    markup:
-      options?.markdown || quoted !== undefined || config?.markdownAlwaysOn ? 'markdown' : 'plain',
+    text: withoutEndBreaks(text),
+    markup: md || quoted !== undefined ? 'markdown' : 'plain',
   };
 }

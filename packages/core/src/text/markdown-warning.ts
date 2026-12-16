@@ -45,21 +45,23 @@ const RE_WORD = /\w/;
 // and `[TODO](later)` quiet while warning on `https://…`, `mailto:a@b`, `/docs`, `./a`, `a.md`, `#sec`.
 const RE_LINK_DEST = /^(?:mailto:\S|[^:/?#\s]+:\/\/)|[./#]/i;
 
-function mathEnd(text: string, i: number, ch: string): number {
-  if (ch !== '$' || text[i + 1] !== '$') return -1;
+const isEsc = (s: string, i: number): boolean => s[i] === '\\' && RE_ESCAPABLE.test(s[i + 1] ?? '');
+
+function mathEnd(text: string, i: number): number {
+  if (text[i] !== '$' || text[i + 1] !== '$') return -1;
   const end = text.indexOf('$$', i + 2);
   return end >= 0 ? end + 2 : -1;
 }
 
-function codeEnd(text: string, i: number, ch: string): number {
-  if (ch !== '`') return -1;
+function codeEnd(text: string, i: number): number {
+  if (text[i] !== '`') return -1;
   const end = text.indexOf('`', i + 1);
   return end > i + 1 && !RE_BR_OR_NL.test(text.slice(i + 1, end)) ? end + 1 : -1;
 }
 
-function breakEnd(text: string, i: number, ch: string): number {
-  if (ch === '\r') return i + (text[i + 1] === '\n' ? 2 : 1);
-  if (ch !== '<') return -1;
+function breakEnd(text: string, i: number): number {
+  if (text[i] === '\r') return i + (text[i + 1] === '\n' ? 2 : 1);
+  if (text[i] !== '<') return -1;
   RE_BR.lastIndex = i;
   return RE_BR.test(text) ? RE_BR.lastIndex : -1;
 }
@@ -70,32 +72,30 @@ function breakEnd(text: string, i: number, ch: string): number {
 function prepareForLinks(text: string): string {
   let out = '';
   for (let i = 0; i < text.length; ) {
-    const ch = text[i] as string;
-    if (ch === '\\' && RE_ESCAPABLE.test(text[i + 1] ?? '')) {
-      out += ch + (text[i + 1] as string);
+    if (isEsc(text, i)) {
+      out += text.slice(i, i + 2);
       i += 2;
       continue;
     }
-    const code = codeEnd(text, i, ch);
+    const code = codeEnd(text, i);
     if (code > 0) {
       out += text.slice(i, code);
       i = code;
       continue;
     }
-    const end = mathEnd(text, i, ch);
+    const end = mathEnd(text, i);
     if (end > 0) {
       out += RE_NL.test(text.slice(i, end)) ? '\n' : '.';
       i = end;
       continue;
     }
-    const br = breakEnd(text, i, ch);
+    const br = breakEnd(text, i);
     if (br > 0) {
       out += '\n';
       i = br;
       continue;
     }
-    out += ch;
-    i++;
+    out += text[i++];
   }
   return out;
 }
@@ -110,7 +110,7 @@ function linkCheckAt(
   const found = mdLinkAt(line, i, marks);
   if (!found) return i;
   const isImg = line[i - 1] === '!' && !escapedBang;
-  const prev = isImg ? line[i - 2] : line[i - 1];
+  const prev = line[i - (isImg ? 2 : 1)];
   const wordPrefix = prev !== undefined && RE_WORD.test(prev);
   const active = isImg ? images : found[0].trim() !== '';
   return !wordPrefix && active && RE_LINK_DEST.test(found[1]) ? -1 : found[3] - 1;
@@ -129,7 +129,7 @@ function hasLinkInLine(line: string, images: boolean): boolean {
   let escaped = -1;
   for (let i = 0; i < line.length; i++) {
     const ch = line[i] as string;
-    if (ch === '\\' && RE_ESCAPABLE.test(line[i + 1] ?? '')) escaped = ++i;
+    if (isEsc(line, i)) escaped = ++i;
     else if (ch === '`') i = skipCodeSpan(line, i);
     else if (ch === '[') {
       const next = linkCheckAt(line, i, marks, escaped === i - 1, images);
@@ -140,14 +140,12 @@ function hasLinkInLine(line: string, images: boolean): boolean {
   return false;
 }
 
-const hasLink = (raw: string, images: boolean): boolean =>
-  raw.includes('](') &&
-  prepareForLinks(raw)
-    .split('\n')
-    .some((line) => hasLinkInLine(line, images));
-
 const hasMarkdown = (text: string, images: boolean): boolean =>
-  hasPair(text) || hasLink(text, images);
+  hasPair(text) ||
+  (text.includes('](') &&
+    prepareForLinks(text)
+      .split('\n')
+      .some((line) => hasLinkInLine(line, images)));
 
 // Known HTML elements outside core's SVG subset (`br`, `b`/`strong`, `i`/`em`, `u`/`ins`,
 // `s`/`strike`/`del`, `sub`, `sup`, `a`); `img` is checked separately against `imageLabels`.
@@ -167,13 +165,13 @@ function linkMetaToken(
   marks: LineMarks
 ): readonly [chunk: string, next: number] | undefined {
   const ch = line[i] as string;
-  if (ch === '\\' && RE_ESCAPABLE.test(line[i + 1] ?? '')) return [line.slice(i, i + 2), i + 2];
+  if (isEsc(line, i)) return [line.slice(i, i + 2), i + 2];
   if (ch === '`') {
     const end = skipCodeSpan(line, i);
     return [line.slice(i, end + 1), end + 1];
   }
   if (ch === '$') {
-    const end = mathEnd(line, i, ch);
+    const end = mathEnd(line, i);
     return end > 0 ? [line.slice(i, end), end] : undefined;
   }
   if (ch === '[') {
@@ -199,20 +197,20 @@ function stripMdLinkMetaLine(line: string): string {
   return out;
 }
 
-/** Drops Markdown link destinations and titles while keeping displayed link text for HTML checks. */
-const stripMdLinkMeta = (text: string): string =>
-  text.split('\n').map(stripMdLinkMetaLine).join('\n');
-
 const RE_MAY_WARN = /[*_<\]]/;
-const RE_NON_BR_LT = /<(?!br\s*\/?>)/i;
 
-const hasCandidateHtmlTag = (text: string): boolean =>
-  text.includes('<') && text.includes('>') && RE_NON_BR_LT.test(text);
+function hasCandidateHtmlTag(text: string): boolean {
+  for (let pos = 0; (pos = text.indexOf('<', pos)) >= 0; pos += 4)
+    if (!text.startsWith('<br>', pos))
+      return text.includes('>', pos + 1) && /<(?!br\s*\/?>)/i.test(text);
+  return false;
+}
 
 /** Whether `text` contains an HTML tag outside core's SVG subset (or `<img>` while `!images`). */
 function hasHtmlOnlyTag(text: string, markdown: boolean, images: boolean): boolean {
   if (!hasCandidateHtmlTag(text)) return false;
-  const scan = markdown && text.includes('](') ? stripMdLinkMeta(text) : text;
+  const scan =
+    markdown && text.includes('](') ? text.split('\n').map(stripMdLinkMetaLine).join('\n') : text;
   const re = markdown ? RE_HTML_MD : RE_HTML;
   re.lastIndex = 0;
   for (let m = re.exec(scan); m; m = re.exec(scan)) {

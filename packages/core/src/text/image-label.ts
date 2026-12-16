@@ -79,9 +79,8 @@ function makeImageBox(
 ): LabelBoxSpan {
   const w = parseDim(attrs.width);
   const h = parseDim(attrs.height);
-  const side = w ?? h ?? ctx.font.size * 5;
-  const width = w ?? side;
-  const height = h ?? side;
+  const width = w ?? h ?? ctx.font.size * 5;
+  const height = h ?? width;
   return {
     kind: 'box',
     text: raw,
@@ -113,6 +112,9 @@ function pastDrawn(source: string, from: number, n: number): number {
   return at;
 }
 
+const tagBody = (raw: string, from: number): string =>
+  raw.slice(from, raw.endsWith('/>') ? -2 : -1);
+
 /**
  * The span of `raw`, an `<img>` tag, that holds the payload of a `data:` URI in its `src` (the
  * first one with a value, as `parseTagAttrs` reads it), read with its character references
@@ -121,7 +123,7 @@ function pastDrawn(source: string, from: number, n: number): number {
  */
 function payloadOf(raw: string): readonly [number, number] | undefined {
   // `<img` reads as an attribute with no value, which is passed over.
-  for (const m of raw.slice(0, raw.endsWith('/>') ? -2 : -1).matchAll(RE_ATTR)) {
+  for (const m of tagBody(raw, 0).matchAll(RE_ATTR)) {
     const value = m[2] ?? m[3] ?? m[4];
     if (value === undefined || (m[1] as string).toLowerCase() !== 'src') continue;
     const head = RE_DATA_HEAD.exec(decodeEntities(value))?.[0].length;
@@ -183,11 +185,11 @@ export function imgTagAt(
     const cut = payloadOf(raw);
     return cut && { next: 0, cut: [at + cut[0], at + cut[1], next] };
   }
-  const a = parseTagAttrs(raw.slice(4, raw.endsWith('/>') ? -2 : -1));
+  const a = parseTagAttrs(tagBody(raw, 4));
   const dec = (v: string | undefined): string | undefined => v && decodeXmlEntities(v);
   return imgFromAttrs(
     raw,
-    { src: dec(a.src), width: a.width, height: a.height, alt: dec(a.alt), title: dec(a.title) },
+    { ...a, src: dec(a.src), alt: dec(a.alt), title: dec(a.title) },
     next,
     ctx
   );

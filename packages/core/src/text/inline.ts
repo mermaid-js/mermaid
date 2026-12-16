@@ -235,13 +235,7 @@ export const INLINE_LIMIT = {
   code: 'INLINE_LIMIT',
   message: `A label has more than ${MAX_BOXES} inline spans, or a character in U+FDD0–U+FDEF: those spans are shown as written.`,
 } as const;
-const hex = (n: number): string => n.toString(16).padStart(4, '0');
-const RE_PLACEHOLDER = new RegExp(
-  `[\\u${hex(PLACEHOLDER)}-\\u${hex(PLACEHOLDER + MAX_BOXES - 1)}]`
-);
-
-/** How many of `raw`'s spans may be boxed: none in a label that holds a placeholder character. */
-const roomIn = (raw: string): number => (RE_PLACEHOLDER.test(raw) ? 0 : MAX_BOXES);
+const RE_PLACEHOLDER = /[\ufdd0-\ufdef]/;
 
 /** A span found from `at`: its owner (`by`), where it starts and ends (`next`), and its `source`. */
 interface Found<P> {
@@ -310,10 +304,15 @@ function warnUncovered(
 const boxSpan = (
   text: string,
   { width, height, baseline, node, monotone }: InlineBox
-): LabelBoxSpan =>
-  monotone === true
-    ? { kind: 'box', text, width, height, baseline, node, monotone: true }
-    : { kind: 'box', text, width, height, baseline, node };
+): LabelBoxSpan => ({
+  kind: 'box',
+  text,
+  width,
+  height,
+  baseline,
+  node,
+  ...(monotone === true && { monotone: true }),
+});
 
 /**
  * The inline spans of one render: `providers` in registration order (the span that starts first
@@ -382,7 +381,7 @@ export function inlineSpans(
     extract(raw, font, measurer) {
       // Without a provider, only a feature's span can be found, and each holds `$$` or `:fa-`.
       if (finders.length === 0 && !raw.includes('$$') && !raw.includes(':fa-')) return undefined;
-      const room = roomIn(raw);
+      const room = RE_PLACEHOLDER.test(raw) ? 0 : MAX_BOXES;
       const spans: Found<InlineProvider>[] = [];
       const boxes: LabelBoxSpan[] = [];
       let request: InlineRequest | undefined;

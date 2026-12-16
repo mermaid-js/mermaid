@@ -76,6 +76,8 @@ export function textElement(w: SvgWriter, tag: 'title' | 'desc', text: string, i
   w.close();
 }
 
+const ceil1 = (n: number): number => Math.max(1, Math.ceil(n));
+
 /**
  * Opens the `<svg>` root: its size, its accessible name, the theme's aliases and, for
  * `theme: 'auto'`, their style sheet. The theme values the drawing inherits must be read before
@@ -85,8 +87,8 @@ export function openSvgRoot(w: SvgWriter, ctx: RootContext, o: RootOptions): voi
   const { theme } = ctx;
   const prefix = (): string => ctx.idPrefix ?? 'mermaid';
   const b = o.viewBox;
-  const up = (n: number): number => Math.max(1, Math.ceil(n));
-  const viewBox = 'width' in b ? ([b.x ?? 0, b.y ?? 0, up(b.width), up(b.height)] as const) : b;
+  const viewBox =
+    'width' in b ? ([b.x ?? 0, b.y ?? 0, ceil1(b.width), ceil1(b.height)] as const) : b;
   const width = viewBox[2];
   const auto = theme.autoDeclarations();
   const { maxWidth } = o;
@@ -178,25 +180,39 @@ export function styleCache(
   base: readonly string[] = []
 ): (classes: readonly string[], own?: readonly string[]) => CheckedStyle {
   const styles = new Map<string, CheckedStyle>();
+  const single = new Map<string, CheckedStyle>();
   const hasBase = base.length > 0;
   const hasDefs = classDefs.size > 0;
-  const add = (decls: string[], name: string): void => {
-    const def = classDefs.get(name);
-    if (!def) return;
-    for (const s of joinStyle(def)) decls.push(s.trim());
+  const push = (decls: string[], raw: readonly string[] | undefined): void => {
+    if (raw) for (const s of joinStyle(raw)) decls.push(s.trim());
   };
-  return (classes, own) => {
-    const hasOwn = own !== undefined && own.length > 0;
-    if (!hasBase && !hasOwn && (!hasDefs || classes.length === 0)) return EMPTY_STYLE;
-    const decls: string[] = [];
-    if (hasBase) for (const name of base) add(decls, name);
-    if (hasDefs) for (const name of classes) add(decls, name);
-    if (hasOwn) for (const s of joinStyle(own)) decls.push(s.trim());
+  const check = (decls: readonly string[]): CheckedStyle => {
     if (decls.length === 0) return EMPTY_STYLE;
     const key = decls.join(';');
     let style = styles.get(key);
     if (!style) styles.set(key, (style = checkStyle(decls, warn, true)));
     return style;
+  };
+  const one = (name: string): CheckedStyle => {
+    let s = single.get(name);
+    if (!s) {
+      const d: string[] = [];
+      push(d, classDefs.get(name));
+      single.set(name, (s = check(d)));
+    }
+    return s;
+  };
+  return (classes, own) => {
+    const hasOwn = own !== undefined && own.length > 0;
+    if (!hasBase && !hasOwn) {
+      if (!hasDefs || classes.length === 0) return EMPTY_STYLE;
+      if (classes.length === 1) return one(classes[0]!);
+    }
+    const decls: string[] = [];
+    if (hasBase) for (const n of base) push(decls, classDefs.get(n));
+    if (hasDefs) for (const n of classes) push(decls, classDefs.get(n));
+    if (hasOwn) push(decls, own);
+    return check(decls);
   };
 }
 
@@ -294,6 +310,6 @@ export function titledViewBox(
   const half = title.label.width / 2;
   const x0 = Math.floor(Math.min(0, title.x - half - pad));
   const y0 = Math.floor(Math.min(0, title.y - title.label.height / 2 - pad));
-  const x1 = Math.ceil(Math.max(Math.max(1, Math.ceil(box.width)), title.x + half + pad));
-  return [x0, y0, x1 - x0, Math.max(1, Math.ceil(box.height)) - y0];
+  const x1 = Math.ceil(Math.max(ceil1(box.width), title.x + half + pad));
+  return [x0, y0, x1 - x0, ceil1(box.height) - y0];
 }

@@ -2,15 +2,7 @@
 // Word-wrapping and line-break primitives for `label.ts` (DESIGN §5.3, #394, #1452, D901).
 import { SPACE } from '../parser-kit/char-codes.ts';
 import type { FontKey, Measurer, StyleBits } from './measurer.ts';
-import {
-  SLICE,
-  UNITS,
-  glyphEnd,
-  unitsWidth,
-  type Slice,
-  type SliceMeasurer,
-  type Units,
-} from './table.ts';
+import { UNITS, glyphEnd, unitsWidth, type SliceMeasurer } from './table.ts';
 
 const ZWJ = '\u200d';
 
@@ -27,7 +19,7 @@ const HINT = '\\u200b\\u00ad';
 // glyph (D901). Marks with a width of their own (U+20D0–20FF) are glyphs of their own.
 const MARKS = '\\ufe00-\\ufe0f\\u0300-\\u036f';
 
-export const RE_CJK = new RegExp(`[${CJK}]`);
+const RE_CJK = new RegExp(`[${CJK}]`);
 export const RE_PIECE = new RegExp(
   `\\s*(?:[${OPEN}]*[${CJK}][${MARKS}]*(?:[${CLOSE}][${MARKS}]*)*|[^\\s${CJK}${HINT}]+[${HINT}]*[${CLOSE}]*|[${HINT}]+)\\s*|\\s+`,
   'g'
@@ -72,7 +64,7 @@ export function lineBreaks(parts: string[]): string[] {
     let brk = 0;
     for (let from = 0, to = 0; from < part.length; from = to) {
       brk = breakAt(part, from, brk);
-      out.push(part.slice(from, (to = brk < part.length ? brk : part.length)));
+      out.push(part.slice(from, (to = Math.min(brk, part.length))));
     }
   }
   return out;
@@ -80,13 +72,12 @@ export function lineBreaks(parts: string[]): string[] {
 
 /** Widths of short strings that repeat within a label (spaces, single characters), per style. */
 export function smallWidths(measure: Width): Width {
-  const byStyle = new Map<StyleBits, Map<string, number>>();
+  const widths = new Map<string, number>();
   return (text, style) => {
     if (text === '') return 0;
-    let widths = byStyle.get(style);
-    if (!widths) byStyle.set(style, (widths = new Map<string, number>()));
-    let w = widths.get(text);
-    if (w === undefined) widths.set(text, (w = measure(text, style)));
+    const key = `${style}\0${text}`;
+    let w = widths.get(key);
+    if (w === undefined) widths.set(key, (w = measure(text, style)));
     return w;
   };
 }
@@ -104,11 +95,10 @@ export function splitGlyphs(
 ): string {
   let chunk = '';
   let chunkWidth = 0;
-  let prev = '';
   for (let i = 0, end = 0; i < part.length; i = end) {
     const ch = part.slice(i, (end = glyphEnd(part, i)));
     const w = charWidth(ch, style);
-    const joined = chunk === '' || prev.endsWith(ZWJ) || w === 0 || ch.trim() === '';
+    const joined = chunk === '' || chunk.endsWith(ZWJ) || w === 0 || ch.trim() === '';
     if (!joined && chunkWidth + w > max) {
       emit(chunk);
       chunk = '';
@@ -116,7 +106,6 @@ export function splitGlyphs(
     }
     chunk += ch;
     chunkWidth += w;
-    prev = ch;
   }
   return chunk;
 }
@@ -127,32 +116,26 @@ export function exactFitWidth(
   font: FontKey,
   style: StyleBits,
   max: number,
-  table: Units | undefined
+  measurer: Measurer
 ): number {
+  const table = (measurer as Partial<SliceMeasurer>)[UNITS];
   if (!table) return -1;
   const w = unitsWidth(table.units(text, 0, text.length, font, style), table.size(font, style));
   return w > 0 && (max === Infinity || (text.length < 1e5 && w * (1 + 1e-9) < max)) ? w : -1;
 }
 
-/** Where the `RE_PIECE` match at `at` ends. */
-function pieceEnd(text: string, at: number): number {
-  RE_PIECE.lastIndex = at;
-  RE_PIECE.test(text);
-  return RE_PIECE.lastIndex;
-}
-
 const nextPiece = (text: string, i: number, hasCjk: boolean): number => {
-  if (hasCjk) return pieceEnd(text, i);
+  if (hasCjk) {
+    RE_PIECE.lastIndex = i;
+    RE_PIECE.test(text);
+    return RE_PIECE.lastIndex;
+  }
   const sp = text.indexOf(' ', i);
   return sp < 0 ? text.length : sp + 1;
 };
 
 const nextBreak = (text: string, i: number, brk: number): number =>
-  brk <= i || brk === i + 1 ? breakAt(text, i, brk) : brk;
-
-const NO_UNITS: Units = { units: () => 0, size: () => 0 };
-
-const firstBreak = (text: string): number => (RE_MAY_BREAK.test(text) ? 0 : Infinity);
+  brk <= i + 1 ? breakAt(text, i, brk) : brk;
 
 const mustSplit = (
   keep: boolean | undefined,
@@ -161,30 +144,21 @@ const mustSplit = (
   max: number
 ): boolean => !keep && line === 0 && coreWidth > max;
 
-function makeSmall(font: FontKey, measurer: Measurer, slice: Slice | undefined): Width {
-  return slice
-    ? (t, s) => slice(t, 0, t.length, font, s)
-    : smallWidths((t, s) => measurer.width(t, font, s));
+function splitPlain(
+  slice: string,
+  style: StyleBits,
+  charW: Width,
+  max: number,
+  emit: (text: string, width: number) => void
+): number {
+  const rest = splitGlyphs(slice, style, charW, max, (chunk) => emit(chunk, charW(chunk, style)));
+  return slice.length - rest.length;
 }
 
-const trailW = (
-  hasSpace: number,
-  space: number,
-  style: StyleBits,
-  getSmall: () => Width
-): number => (hasSpace === 0 ? 0 : space || getSmall()(' ', style));
-
-const spanWidthOf = (
-  u: number,
-  size: number,
-  from: number,
-  to: number,
-  fallback: (a: number, b: number) => number
-): number => unitsWidth(u, size) || fallback(from, to);
-
 /**
- * `wrap` and `finish` for a plain label: trimmed, one source line, words separated by single
- * spaces, no markup, break hints or other white space. Passes each emitted line and width to `emit`.
+ * `wrap` and `finish` for a plain label measured by a table measurer: trimmed, one source line,
+ * words separated by single spaces, no markup, break hints or other white space. Passes each
+ * emitted line and width to `emit`.
  */
 export function wrapPlain(
   text: string,
@@ -194,25 +168,20 @@ export function wrapPlain(
   options: { readonly style?: StyleBits; readonly keepWords?: boolean },
   emit: (text: string, width: number) => void
 ): boolean {
+  const table = (measurer as Partial<SliceMeasurer>)[UNITS];
+  if (!table) return false;
   const style = options.style ?? 0;
-  const m = measurer as Partial<SliceMeasurer>;
-  const slice = m[SLICE];
-  const table = m[UNITS] ?? NO_UNITS;
   const size = table.size(font, style);
   const spaceUnits = table.units(' ', 0, 1, font, style);
   const space = unitsWidth(spaceUnits, size);
   const hasCjk = RE_CJK.test(text);
-  let small: Width | undefined;
-  const getSmall = (): Width => (small ??= makeSmall(font, measurer, slice));
-  const fallback = (a: number, b: number): number =>
-    slice ? slice(text, a, b, font, style) : measurer.width(text.slice(a, b), font, style);
+  let brk = RE_MAY_BREAK.test(text) ? 0 : Infinity;
   let line = 0;
   let start = 0;
   let end = 0;
   let units = 0;
   let gap = 0;
   let part = 0;
-  let brk = firstBreak(text);
   let i = 0;
   while (i < text.length) {
     if (i >= part) part = nextPiece(text, i, hasCjk);
@@ -221,9 +190,9 @@ export function wrapPlain(
     const hasSpace = Number(text.charCodeAt(next - 1) === SPACE);
     const core = next - hasSpace;
     const coreUnits = table.units(text, i, core, font, style);
-    const coreWidth = spanWidthOf(coreUnits, size, i, core, fallback);
+    const coreWidth = unitsWidth(coreUnits, size);
     if (!(line + coreWidth <= max) && line > 0) {
-      emit(text.slice(start, end), spanWidthOf(units, size, start, end, fallback));
+      emit(text.slice(start, end), unitsWidth(units, size));
       start = i;
       line = 0;
       units = 0;
@@ -231,23 +200,25 @@ export function wrapPlain(
     }
     if (mustSplit(options.keepWords, line, coreWidth, max)) {
       if (end > start) return false;
-      let at = i;
-      const rest = splitGlyphs(text.slice(i, next), style, getSmall(), max, (chunk) => {
-        const to = at + chunk.length;
-        emit(text.slice(at, to), fallback(at, to));
-        at = to;
-      });
-      start = next - rest.length;
-      line = fallback(start, next);
+      start =
+        i +
+        splitPlain(
+          text.slice(i, next),
+          style,
+          (t, s) => unitsWidth(table.units(t, 0, t.length, font, s), size),
+          max,
+          emit
+        );
+      line = unitsWidth(table.units(text, start, next, font, style), size);
       units = table.units(text, start, core, font, style);
     } else {
       units += gap + coreUnits;
-      line += coreWidth + trailW(hasSpace, space, style, getSmall);
+      line += coreWidth + hasSpace * space;
     }
     gap = hasSpace * spaceUnits;
     end = core;
     i = next;
   }
-  emit(text.slice(start, end), spanWidthOf(units, size, start, end, fallback));
+  emit(text.slice(start, end), unitsWidth(units, size));
   return true;
 }

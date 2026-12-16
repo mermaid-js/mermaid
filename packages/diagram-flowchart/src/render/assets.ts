@@ -53,12 +53,12 @@ const framed = (v: AssetNode): boolean =>
 export function assetSize(v: AssetNode, tw: number, th: number, pad: number): ShapeSize {
   const aw = asset(v.assetWidth, v.img ? IMG : ICON);
   const ah = frameSize(v, pad);
-  const gap = framed(v) ? FRAME_GAP : GAP;
-  const top = v.pos === 't';
+  const isFramed = framed(v);
+  const gap = isFramed ? FRAME_GAP : GAP;
   return {
-    w: Math.max(aw, framed(v) ? ah : 0, tw + 8),
+    w: Math.max(aw, isFramed ? ah : 0, tw + 8),
     h: ah + (th > 0 ? th + gap : 0),
-    dy: th > 0 ? ((top ? -1 : 1) * (ah + gap)) / 2 : 0,
+    dy: th > 0 ? ((v.pos === 't' ? -1 : 1) * (ah + gap)) / 2 : 0,
   };
 }
 
@@ -117,10 +117,11 @@ export function drawIcon(
   if (found === null || found === undefined) iconMissed(ctx, found);
   const glyph = found === 'pending' ? undefined : found;
   const f: Attrs = glyph ? { ...a, stroke: a.fill } : a;
-  if (v.form === 'circle') w.outline('node', 'circle', { cy: top + box / 2, r: box / 2, ...f });
+  const half = box / 2;
+  if (v.form === 'circle') w.outline('node', 'circle', { cy: top + half, r: half, ...f });
   else if (framed(v)) {
     w.outline('node', 'rect', {
-      x: -box / 2,
+      x: -half,
       y: top,
       width: box,
       height: box,
@@ -134,18 +135,6 @@ export function drawIcon(
   w.close();
 }
 
-/** The label's band, from the frame (`top` to `bottom`) to the far side of the box; none without a label. */
-function labelBand(view: NodeView, top: number, bottom: number): [number, number] | undefined {
-  if (view.label.height === 0) return undefined;
-  return view.vertex?.pos === 't' ? [-view.h / 2, top] : [bottom, view.h / 2];
-}
-
-/**
- * How far an edge end on a side of a framed icon's box (0 top, 1 right, 2 bottom, 3 left), `t`
- * along the side from its middle, moves in to meet the frame: the outline is the frame and the
- * label's band, the box's full width, as v12's icon outline polygon. An end beside the frame on
- * the label's side reaches the label band; an icon without a frame keeps its box (0).
- */
 export function iconInset(view: NodeView, side: number, t: number, pad: number): number {
   const v = view.vertex!;
   if (!framed(v)) return 0;
@@ -153,7 +142,8 @@ export function iconInset(view: NodeView, side: number, t: number, pad: number):
   const r = box / 2;
   const cy = assetTop(view, box) + r;
   const half = view.h / 2;
-  const band = labelBand(view, cy - r, cy + r);
+  let band: [number, number] | undefined;
+  if (view.label.height !== 0) band = v.pos === 't' ? [-half, cy - r] : [cy + r, half];
   // Half the frame's chord on the line `d` from its centre, or undefined if the line misses it.
   const chord = (d: number): number | undefined => {
     if (Math.abs(d) > r) return undefined;

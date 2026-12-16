@@ -42,7 +42,7 @@ import {
   type StyleBits,
   type VerticalMetrics,
 } from './measurer.ts';
-import { SLICE, UNITS, type SliceMeasurer, type Units } from './table.ts';
+import { SLICE, type SliceMeasurer } from './table.ts';
 
 export { breakAt };
 
@@ -127,14 +127,15 @@ interface Piece {
 }
 
 interface InlineEnv {
-  readonly markup: LabelMarkup | undefined;
+  readonly markup: LabelMarkup;
   readonly boxes?: readonly LabelBoxSpan[];
   readonly img?: ImageLabelContext;
   readonly link?: LinkLabelContext;
 }
 
 // Anything that needs more than measuring once: markup, entities, escapes, explicit breaks,
-// runs of white space and break hints.
+// runs of white space and break hints. Plain mode ignores `*`, `_`, `` ` `` and `\`.
+const RE_SLOW_PLAIN = /[<&\n\r\t\u00ad\u200b]| {2}/;
 const RE_SLOW = /[<&*_`\\\n\r\t\u00ad\u200b]| {2}/;
 // White space other than the space: a plain label with any wraps on the general path.
 const RE_OTHER_SPACE = /[^\S ]/;
@@ -164,34 +165,43 @@ const boxesOf = (
 
 const { Bold, Italic, Mono, Sub, Sup, Underline, Strike } = Style;
 
-type LaidLines = [lines: Run[][], indents: number[], widths: number[]];
+const plainBox = (
+  lines: Run[][],
+  indents: number[],
+  widths: number[],
+  width: number,
+  { ascent, lineHeight }: VerticalMetrics
+): Writable<MeasuredLabel> => ({
+  lines,
+  indents,
+  widths,
+  width,
+  height: lines.length * lineHeight,
+  lineHeight,
+  baseline: ascent,
+});
 
 /**
  * Builds the `MeasuredLabel` box from laid-out lines, indents and widths; a label with inline
  * `boxes` may have lines grown around them.
  */
 function measuredBox(
-  [lines, indents, widths]: LaidLines,
-  { ascent, lineHeight }: VerticalMetrics,
-  hasBoxes?: boolean,
-  left?: boolean,
-  onNestedLink?: () => void
-): MeasuredLabel {
+  lines: Run[][],
+  indents: number[],
+  widths: number[],
+  metrics: VerticalMetrics,
+  hasBoxes?: boolean
+): Writable<MeasuredLabel> {
   let width = 0;
   for (const w of widths) if (w > width) width = w;
-  const baselines = hasBoxes ? grownBaselines(lines, ascent, lineHeight) : undefined;
-  const res: Writable<MeasuredLabel> = {
-    lines,
-    indents,
-    widths,
-    width,
-    height: baselines ? baselines.height : lines.length * lineHeight,
-    lineHeight,
-    baseline: ascent,
-  };
-  if (left) res.left = true;
-  if (baselines) res.baselines = baselines.at;
-  if (onNestedLink) res.onNestedLink = onNestedLink;
+  const baselines = hasBoxes
+    ? grownBaselines(lines, metrics.ascent, metrics.lineHeight)
+    : undefined;
+  const res = plainBox(lines, indents, widths, width, metrics);
+  if (baselines) {
+    res.height = baselines.height;
+    res.baselines = baselines.at;
+  }
   return res;
 }
 
@@ -205,7 +215,12 @@ export function layoutLiteralLine(
 ): MeasuredLabel {
   const wrapped = wrap([mkPiece(text, style)], font, measurer, maxWidth);
   const runs = wrapped.map((line, i) => finish(line, i < wrapped.length - 1, font, measurer));
-  return measuredBox([runs, runs.map(() => 0), runs.map(lineWidth)], measurer.metrics(font));
+  return measuredBox(
+    runs,
+    runs.map(() => 0),
+    runs.map(lineWidth),
+    measurer.metrics(font)
+  );
 }
 
 /** Single-run fast path for an unbulleted line when exact table units prove it fits without wrap. */
@@ -213,13 +228,13 @@ function fastSingleRun(
   pieces: readonly Piece[],
   font: FontKey,
   maxWidth: number,
-  table: Units | undefined
+  measurer: Measurer
 ): Run[] | undefined {
   if (pieces.length === 0) return [];
   if (pieces.length !== 1) return undefined;
   const p = pieces[0] as Piece;
   if (p.box || p.text.includes(SHY) || RE_OTHER_SPACE.test(p.text)) return undefined;
-  const w = exactFitWidth(p.text, font, p.style, maxWidth, table);
+  const w = exactFitWidth(p.text, font, p.style, maxWidth, measurer);
   return w >= 0 ? [run(p.text, p.style, w, font.size, 0, p.link)] : undefined;
 }
 
@@ -237,11 +252,13 @@ export function layoutLabel(
   const metrics = measurer.metrics(font);
   const markup = options.markup ?? 'plain';
   const spans = boxesOf(raw, font, maxWidth, measurer, markup, options);
+  if (!spans) {
+    const plain = plainLabel(raw, font, maxWidth, measurer, metrics, options);
+    if (plain) return plain;
+  }
   const src = spans?.source ?? raw;
   const text = src.trim();
-  if (text === '') return measuredBox([[], [], []], metrics, Boolean(spans));
-  const plain = spans ? undefined : plainLabel(src, text, font, maxWidth, measurer, options);
-  if (plain) return measuredBox(plain, metrics);
+  if (text === '') return plainBox([], [], [], 0, metrics);
 
   const base = options.style ?? 0;
   const lines: Run[][] = [];
@@ -253,10 +270,9 @@ export function layoutLabel(
   const img = imageContext(options.inline, font, metrics, spans?.boxes.length ?? 0, src, md);
   const link = linkContext(options.inline, src, md, Boolean(spans));
   const env: InlineEnv = { markup, boxes: spans?.boxes, img, link };
-  const table = (measurer as Partial<SliceMeasurer>)[UNITS];
   const addLine = ({ source, bullet }: SourceLine): void => {
     const pieces = tidy(inline(source, base, tags, env));
-    const fast = bullet === undefined ? fastSingleRun(pieces, font, maxWidth, table) : undefined;
+    const fast = bullet === undefined ? fastSingleRun(pieces, font, maxWidth, measurer) : undefined;
     if (fast) {
       lines.push(fast);
       indents.push(0);
@@ -265,8 +281,7 @@ export function layoutLabel(
     }
     // Nested bullets start where the text of a top-level item starts.
     const indent = bullet ? measurer.width(BULLETS[0], font, base) : 0;
-    const hang =
-      bullet === undefined ? 0 : ((left = true), measurer.width(BULLETS[bullet], font, base));
+    const hang = bullet === undefined ? 0 : measurer.width(BULLETS[bullet], font, base);
     const wrapped = wrap(pieces, font, measurer, maxWidth - indent - hang, options.keepWords);
     if (bullet !== undefined)
       (wrapped[0] as Piece[]).unshift({ text: BULLETS[bullet], style: base });
@@ -278,25 +293,36 @@ export function layoutLabel(
       widths.push(x + lineWidth(runs));
     }
   };
-  for (const l of md ? markdownLines(src) : plainLines(text)) addLine(l);
-  const hasBoxes = Boolean(spans ?? img?.boxes);
+  const srcLines: readonly SourceLine[] = md
+    ? markdownLines(src)
+    : sourceLines(text).map((source) => ({ source }));
+  for (const l of srcLines) {
+    if (l.bullet !== undefined) left = true;
+    addLine(l);
+  }
+  const res = measuredBox(lines, indents, widths, metrics, Boolean(spans ?? img?.boxes));
+  if (left) res.left = true;
   const warn = nestedLinkWarn(link, Boolean(spans));
-  return measuredBox([lines, indents, widths], metrics, hasBoxes, left, warn);
+  if (warn) res.onNestedLink = warn;
+  return res;
 }
 
 // What else `RE_SLOW` finds in a line that `inline` reads as more than text.
-const RE_MARKED_EMPHASIS = /[<&*_\u00ad\u200b]/;
-const RE_MARKED_PLAIN = /[<&\u00ad\u200b]/;
+const MARKED_RE: Record<LabelMarkup, RegExp> = {
+  plain: /[<&\u00ad\u200b]/,
+  emphasis: /[<&*_\u00ad\u200b]/,
+  markdown: /[<&*_`\\![]/,
+};
 
 /** Cleans a non-markdown label's source lines for `wrapPlain`, or returns undefined if marked. */
 function cleanPlain(text: string, markup: LabelMarkup | undefined): string[] | undefined {
   if (markup === 'markdown' || RE_NON_ASCII_SPACE.test(text)) return undefined;
-  const marked = markup === 'emphasis' ? RE_MARKED_EMPHASIS : RE_MARKED_PLAIN;
+  const marked = MARKED_RE[markup ?? 'plain'];
   const collapse = text.includes('\t') || text.includes('  ');
   const lines = sourceLines(text);
   for (let i = 0; i < lines.length; i++) {
     const raw = lines[i] as string;
-    const line = (collapse ? collapsed(raw) : raw).trim();
+    const line = (collapse ? raw.replace(RE_SPACES, ' ') : raw).trim();
     if (marked.test(line)) return undefined;
     lines[i] = line;
   }
@@ -309,59 +335,59 @@ function wrapPlainLines(
   font: FontKey,
   maxWidth: number,
   measurer: Measurer,
-  options: LabelOptions,
-  alreadyOver = false
-): LaidLines | undefined {
+  metrics: VerticalMetrics,
+  options: LabelOptions
+): MeasuredLabel | undefined {
   const base = options.style ?? 0;
-  const table = (measurer as Partial<SliceMeasurer>)[UNITS];
-  const out: LaidLines = [[], [], []];
+  const outLines: Run[][] = [];
+  const indents: number[] = [];
+  const widths: number[] = [];
+  let width = 0;
   const emit = (t: string, w: number): void => {
-    out[0].push(t === '' ? [] : [run(t, base, w, font.size)]);
-    out[1].push(0);
-    out[2].push(w);
+    outLines.push(t === '' ? [] : [run(t, base, w, font.size)]);
+    indents.push(0);
+    widths.push(w);
+    if (w > width) width = w;
   };
   for (const line of lines) {
     if (line === '') {
       emit('', 0);
       continue;
     }
-    const w = alreadyOver ? -1 : exactFitWidth(line, font, base, maxWidth, table);
+    const w = exactFitWidth(line, font, base, maxWidth, measurer);
     if (w >= 0) {
       emit(line, w);
       continue;
     }
     if (!wrapPlain(line, font, maxWidth, measurer, options, emit)) return undefined;
   }
-  return out;
+  return plainBox(outLines, indents, widths, width, metrics);
 }
-
-const hasMdSyntax = (text: string): boolean => RE_BULLET.test(text) || text.includes('](');
 
 function plainLabel(
   src: string,
-  text: string,
   font: FontKey,
   maxWidth: number,
   measurer: Measurer,
+  metrics: VerticalMetrics,
   options: LabelOptions
-): LaidLines | undefined {
-  if (RE_SLOW.test(text)) {
-    const lines = cleanPlain(text, options.markup);
-    return lines ? wrapPlainLines(lines, font, maxWidth, measurer, options) : undefined;
+): MeasuredLabel | undefined {
+  const text = src.trim();
+  if (text === '') return plainBox([], [], [], 0, metrics);
+  const markup = options.markup;
+  if (((!markup || markup === 'plain') && SLICE in measurer ? RE_SLOW_PLAIN : RE_SLOW).test(text)) {
+    const lines = cleanPlain(text, markup);
+    return lines ? wrapPlainLines(lines, font, maxWidth, measurer, metrics, options) : undefined;
   }
-  const md = options.markup === 'markdown';
-  if (md && hasMdSyntax(text)) return undefined;
+  const md = markup === 'markdown';
+  if (md && (RE_BULLET.test(text) || text.includes(']('))) return undefined;
   const base = options.style ?? 0;
   const width = measurer.width(text, font, base);
-  if (width <= maxWidth) return [[[run(text, base, width, font.size)]], [0], [width]];
+  if (width <= maxWidth)
+    return plainBox([[run(text, base, width, font.size)]], [0], [width], width, metrics);
   // A markdown label's lines come from the untrimmed source; keep that to the general path.
   if ((md && src !== text) || RE_OTHER_SPACE.test(text)) return undefined;
-  return wrapPlainLines([text], font, maxWidth, measurer, options, true);
-}
-
-/** `line` with its runs of spaces and tabs collapsed: only a tab or two spaces in a row change. */
-function collapsed(line: string): string {
-  return line.includes('\t') || line.includes('  ') ? line.replace(RE_SPACES, ' ') : line;
+  return wrapPlainLines([text], font, maxWidth, measurer, metrics, options);
 }
 
 /**
@@ -410,11 +436,6 @@ function sourceLines(text: string): string[] {
   if (!text.includes('<') && !text.includes('\r'))
     return text.includes('\n') ? text.split('\n') : [text];
   return text.split(RE_SPLIT_BREAK);
-}
-
-/** Lines of a plain or emphasis label, as `sourceLines`. */
-function plainLines(text: string): SourceLine[] {
-  return sourceLines(text).map((source) => ({ source }));
 }
 
 /**
@@ -472,24 +493,11 @@ const mkPiece = (text: string, style: StyleBits, link?: LabelLink, box?: LabelBo
   return p;
 };
 
-const RE_INLINE_MD = /[<&*_`\\![]/;
-
 const styleWithTags = (base: StyleBits, tags: Tags): StyleBits => {
   let next = base;
   for (const bit in tags) if ((tags[bit] as number) > 0) next |= +bit;
   return next;
 };
-
-function isPlainInline(
-  source: string,
-  boxes: readonly LabelBoxSpan[] | undefined,
-  markdown: boolean,
-  emphasis: boolean
-): boolean {
-  if (boxes) return false;
-  if (markdown) return !RE_INLINE_MD.test(source);
-  return !(emphasis ? RE_MARKED_EMPHASIS : RE_MARKED_PLAIN).test(source);
-}
 
 /**
  * Splits one line of source into styled pieces: HTML subset tags, inline links, images and
@@ -506,7 +514,7 @@ function inline(
   const { markup, boxes, img, link } = env;
   const markdown = markup === 'markdown';
   const emphasis = markdown || markup === 'emphasis';
-  if (isPlainInline(source, boxes, markdown, emphasis))
+  if (!boxes && !MARKED_RE[markup].test(source))
     return source === '' ? [] : [mkPiece(source, styleWithTags(base, tags), mdLink ?? link?.link)];
   const out: Piece[] = [];
   let marks: LineMarks | undefined;
@@ -611,14 +619,13 @@ function inline(
     ch === '<'
       ? scanTag(i) ||
         (link ? scanAnchorAt(source, i, (marks ??= {}), link, flush) : 0) ||
-        ((source.charCodeAt(i + 1) | 32) === 105
-          ? emitImg(imgTagAt(source, i, (marks ??= {}), img))
-          : 0)
+        emitImg(imgTagAt(source, i, (marks ??= {}), img))
       : scanBracket(i, ch) || scanPlain(i, ch) || scanMd(i, ch);
   restyle();
   for (let i = 0; i < source.length; ) {
     if (i >= cut[0] && i < cut[1]) {
-      [text, i] = [`${text}…`, cut[1]];
+      text += '…';
+      i = cut[1];
       continue;
     }
     const ch = source[i] as string;
@@ -650,7 +657,10 @@ function tidy(pieces: Piece[]): Piece[] {
       space = false;
       continue;
     }
-    let text = collapsed(piece.text);
+    let text =
+      piece.text.includes('\t') || piece.text.includes('  ')
+        ? piece.text.replace(RE_SPACES, ' ')
+        : piece.text;
     if (space && text.charCodeAt(0) === SPACE) text = text.slice(1);
     if (text === '') continue;
     space = text.charCodeAt(text.length - 1) === SPACE;
@@ -689,9 +699,7 @@ function wrap(
   let width = 0;
   const slice = (measurer as Partial<SliceMeasurer>)[SLICE];
   const measure: Width = (text, style) => measurer.width(text, font, style);
-  const small: Width = slice
-    ? (t, s) => (t === '' ? 0 : slice(t, 0, t.length, font, s))
-    : smallWidths(measure);
+  const small: Width = slice ? measure : smallWidths(measure);
   const commit = (): void => {
     out.push(current);
     current = [];
@@ -736,7 +744,9 @@ function wrap(
       lead = 0;
     }
     if (!keep && width === 0 && lead + coreWidth > max) {
-      part = split(part, style, small, max, out, link);
+      part = splitGlyphs(part, style, small, max, (chunk) =>
+        out.push([mkPiece(chunk, style, link)])
+      );
       width += measure(part, style);
     } else {
       width += lead + coreWidth + trail;
@@ -756,19 +766,6 @@ function wrap(
   }
   if (current.length > 0 || out.length === 0) commit();
   return out;
-}
-
-function split(
-  part: string,
-  style: StyleBits,
-  charWidth: Width,
-  max: number,
-  out: Piece[][],
-  link?: LabelLink
-): string {
-  return splitGlyphs(part, style, charWidth, max, (chunk) =>
-    out.push([mkPiece(chunk, style, link)])
-  );
 }
 
 /** Copies of `line`'s pieces, with neighbours of one style merged; a box stays a piece. */
@@ -848,8 +845,7 @@ function run(
   from = 0,
   link?: LabelLink
 ): Run {
-  if (style === 0 && from === 0)
-    return link ? { text, style, width, link } : { text, style, width };
+  if (style === 0 && from === 0 && !link) return { text, style, width };
   const r: Writable<Run> = { text, style, width };
   if (style & Bold) r.bold = true;
   if (style & Italic) r.italic = true;
