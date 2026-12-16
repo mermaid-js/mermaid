@@ -709,23 +709,9 @@ class C4Parser {
     const at = { start, end: this.lastEnd() };
     const written = [...args];
     switch (macro.role) {
-      case 'element': {
-        const { kind, table } = macro;
-        const { ast, alias } = b.element({ kind, table, args, parent: this.current() });
-        const node: C4ElementNode = {
-          id: ast,
-          type: 'Element',
-          range: at,
-          macro: name,
-          alias,
-          args: written,
-        };
-        const label = labelRangeOf(this.src, written, 1);
-        if (label) node.labelRange = label;
-        this.place(node);
-        this.st.statement('element', at);
+      case 'element':
+        this.element(macro, { name, args, at });
         return DIAGRAM_STATEMENT;
-      }
       case 'boundary':
         this.boundary({ macro: macro.boundary, name, args, at });
         return OPENED;
@@ -750,6 +736,26 @@ class C4Parser {
         return DIAGRAM_STATEMENT;
       }
     }
+  }
+
+  /** An element macro: the model's element and its AST node. */
+  private element(macro: Extract<Macro, { role: 'element' }>, parts: MacroParts): void {
+    const { kind, table } = macro;
+    const { name, args, at } = parts;
+    const written = [...args];
+    const { ast, alias } = this.builder.element({ kind, table, args, parent: this.current() });
+    const node: C4ElementNode = {
+      id: ast,
+      type: 'Element',
+      range: at,
+      macro: name,
+      alias,
+      args: written,
+    };
+    const label = labelRangeOf(this.src, written, 1);
+    if (label) node.labelRange = label;
+    this.place(node);
+    this.st.statement('element', at);
   }
 
   /** The end of the last significant token read. */

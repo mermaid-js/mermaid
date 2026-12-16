@@ -321,6 +321,16 @@ class SequenceParser extends TokenRules {
     return dataAliasRange(src, data[1]) ?? own;
   }
 
+  /**
+   * The label range of a block's title, the text token `rest` from `skip` characters on, as the
+   * `labelRange` property of its node; none when it has no title.
+   */
+  private restLabel(rest: number, titled: boolean, skip = 0): { labelRange?: Range } {
+    if (!titled) return {};
+    const end = this.end(rest);
+    return { labelRange: wrappedLabelRange(this.src, Math.min(this.start(rest) + skip, end), end) };
+  }
+
   /** The label range of a message or note text: the `:` token (`txt`) without its `:`. */
   private textLabel(txt: number): Range {
     return wrappedLabelRange(this.src, this.start(txt) + 1, this.end(txt));
@@ -697,8 +707,7 @@ class SequenceParser extends TokenRules {
       this.fragmentCount.set(fragment, n);
       const label: Wrapped = parseMessage(text);
       node = { ...base, id: `f:${fragment}#${n}`, type: 'Fragment', fragment, label: label.text };
-      if (label.text)
-        node.labelRange = wrappedLabelRange(this.src, this.start(rest), this.end(rest));
+      Object.assign(node, this.restLabel(rest, label.text !== ''));
       opened = db.openFragment(node.id, fragment, label);
       kind = fragment;
     } else if (k === T.Rect) {
@@ -710,10 +719,7 @@ class SequenceParser extends TokenRules {
       const data = parseBoxData(text);
       node = { ...base, id: this.ids.statement('box'), type: 'Box', label: data.text ?? '' };
       if (data.color !== 'transparent') node.color = data.color;
-      if (data.titleAt !== undefined) {
-        const at = Math.min(this.start(rest) + data.titleAt, this.end(rest));
-        node.labelRange = wrappedLabelRange(this.src, at, this.end(rest));
-      }
+      Object.assign(node, this.restLabel(rest, data.titleAt !== undefined, data.titleAt));
       db.openBox(node.id, data);
       kind = 'box';
     }
@@ -763,7 +769,7 @@ class SequenceParser extends TokenRules {
       label: label.text,
       children: [],
     };
-    if (label.text) node.labelRange = wrappedLabelRange(this.src, this.start(rest), this.end(rest));
+    Object.assign(node, this.restLabel(rest, label.text !== ''));
     const span = st.beginStatement(SECTION_NAMES[k] ?? 'section', range.start);
     if (frame.section) frame.section.node.range.end = this.end(from - 1);
     (frame.node.children as SequenceStatementNode[]).push(node);

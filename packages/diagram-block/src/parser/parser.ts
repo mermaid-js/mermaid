@@ -582,11 +582,23 @@ class BlockParser extends BlockParserBase {
       return;
     }
     const { id, nameRange } = this.recordBlockMention(name, parts.nameAt, existing);
+    frame.ast.push(this.leafNode(id, parts, nameRange, written));
+    if (existing) this.builder.mergeMention(existing, type, parts);
+    else this.builder.createMention(id, type, parts, span, frame.into);
+  }
+
+  /** The AST node of a block mention. */
+  private leafNode(
+    id: string,
+    parts: NodeParts,
+    nameRange: Range,
+    written: number | undefined
+  ): BlockLeafNode {
     const node: BlockLeafNode = {
       id,
       type: 'Block',
       range: { start: parts.start, end: parts.end },
-      name,
+      name: parts.name,
       nameRange,
     };
     if (parts.typeStr !== undefined) node.shape = parts.typeStr;
@@ -594,9 +606,7 @@ class BlockParser extends BlockParserBase {
     if (parts.labelAt >= 0) node.labelRange = this.labelRange(parts.labelAt);
     if (written !== undefined) node.span = written;
     if (parts.directions) node.directions = parts.directions;
-    frame.ast.push(node);
-    if (existing) this.builder.mergeMention(existing, type, parts);
-    else this.builder.createMention(id, type, parts, span, frame.into);
+    return node;
   }
 
   /** An edge from `start` to `end`: its AST node and the model's edge (one count for both). */

@@ -9,7 +9,7 @@ import type * as Monaco from 'monaco-editor';
 import { snapshotOf } from './convert.ts';
 import type { TextModel } from './convert.ts';
 
-type Editor = Pick<
+export type Editor = Pick<
   Monaco.editor.ICodeEditor,
   | 'getModel'
   | 'getPosition'

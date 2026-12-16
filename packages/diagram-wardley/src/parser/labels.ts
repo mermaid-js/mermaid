@@ -9,7 +9,7 @@
 import { labelRangeIn } from '@mermaid-js/core/parser-kit';
 import type { Range } from '@mermaid-js/core/parser-kit';
 
-interface Labelled {
+export interface Labelled {
   labelRange?: Range;
 }
 

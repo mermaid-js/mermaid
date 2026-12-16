@@ -37,7 +37,7 @@ import { STOP } from '@mermaid-js/shared/parser/support';
 import type { ParseOptions, ParseResult, Range, StatementSpan } from '@mermaid-js/core/parser-kit';
 import { holesIn, treeGrammar, TreeParser } from '@mermaid-js/shared/parser/tree';
 import { accDescrValue, accTitleValue } from '@mermaid-js/shared/parser/common-values';
-import { isYamlMap, parseYaml, preprocess } from '@mermaid-js/core/preprocess';
+import { isYamlMap, parseYaml, preprocess, yamlLabelRange } from '@mermaid-js/core/preprocess';
 import type {
   PreprocessResult,
   YamlMap,
@@ -493,14 +493,7 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
    * null when it is not a scalar or cannot be mapped to the source.
    */
   private dataLabelRange({ root, read }: ItemData): Range | null {
-    const pair = root?.kind === 'map' ? root.pairs.find((p) => p.key === 'label') : undefined;
-    const value = pair?.value;
-    if (value?.kind !== 'scalar' || value.style === 'literal' || value.style === 'folded')
-      return null;
-    const r = this.sourceRangeOf(read, value.range);
-    if (!r) return null;
-    const single = value.style === 'single';
-    return labelRangeIn(this.src, single ? { start: r.start + 1, end: r.end - 1 } : r);
+    return yamlLabelRange(this.src, root, 'label', (r) => this.sourceRangeOf(read, r)) ?? null;
   }
 
   /** v12 `addNode`'s YAML read of `text`, the data at `range`: the mapping, or undefined. */

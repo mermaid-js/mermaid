@@ -15,7 +15,7 @@ import {
 } from '@mermaid-js/core/parser-kit';
 import type { Range } from '@mermaid-js/core/parser-kit';
 import { decodePlaceholders } from '@mermaid-js/core/parser-kit/support';
-import { isYamlMap, parseYaml } from '@mermaid-js/core/preprocess';
+import { isYamlMap, parseYaml, yamlLabelRange } from '@mermaid-js/core/preprocess';
 import { isNamedColor } from './colors.ts';
 import { PARTICIPANT_KINDS, type ParticipantKind } from '../model.ts';
 
@@ -270,14 +270,5 @@ export function dataAliasRange(src: string, range: Range): Range | undefined {
     ...(multiline ? inner : { start: range.start + 1, end: range.end }),
     tree: true,
   });
-  if (root?.kind !== 'map') return undefined;
-  const value = root.pairs.find((p) => p.key === 'alias')?.value;
-  if (value?.kind !== 'scalar' || typeof value.value !== 'string' || value.value === '') {
-    return undefined;
-  }
-  const { start, end } = value.range;
-  if (value.style === 'single') return labelRangeIn(src, { start: start + 1, end: end - 1 });
-  return value.style === 'plain' || value.style === 'double'
-    ? labelRangeIn(src, value.range)
-    : undefined;
+  return yamlLabelRange(src, root, 'alias');
 }

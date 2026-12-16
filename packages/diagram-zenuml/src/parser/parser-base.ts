@@ -622,11 +622,9 @@ export abstract class ZenumlParserBase {
     readonly header: { readonly label?: string; readonly color?: string };
     readonly labelRange?: Range;
   } {
-    const { c, src } = this;
+    const { c } = this;
     const header: { label?: string; color?: string } = {};
-    let words: Range | undefined;
-    let plain = true;
-    let count = 0;
+    const words: { range: Range; ident: boolean }[] = [];
     while (c.at(T.Ident) || c.at(T.String) || c.at(T.Color)) {
       if (c.at(T.Color)) {
         header.color = c.text;
@@ -636,12 +634,21 @@ export abstract class ZenumlParserBase {
       const ident = c.at(T.Ident);
       const read = this.readName('a group name');
       header.label = header.label === undefined ? read.name : `${header.label} ${read.name}`;
-      plain &&= ident && (!words || /^\s*$/.test(src.slice(words.end, read.range.start)));
-      words = { start: words?.start ?? read.range.start, end: read.range.end };
-      count++;
+      words.push({ range: read.range, ident });
     }
-    if (!words || (count > 1 && !plain)) return { header };
-    return { header, labelRange: labelRangeIn(src, words) };
+    return { header, ...labelProp(this.groupNameRange(words)) };
+  }
+
+  /** The label range of a group's name words: one word, or plain words with only blanks between. */
+  private groupNameRange(words: readonly { range: Range; ident: boolean }[]): Range | undefined {
+    const first = words[0];
+    const last = words.at(-1);
+    if (!first || !last) return undefined;
+    const gap = (w: { range: Range }, i: number): string =>
+      this.src.slice(words[i - 1]?.range.end ?? w.range.start, w.range.start);
+    const plain = words.every((w, i) => w.ident && /^\s*$/.test(gap(w, i)));
+    if (words.length > 1 && !plain) return undefined;
+    return labelRangeIn(this.src, { start: first.range.start, end: last.range.end });
   }
 
   private parseGroupBody(

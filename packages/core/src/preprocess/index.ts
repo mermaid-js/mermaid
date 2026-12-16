@@ -11,6 +11,7 @@ export type { FrontMatter } from './frontmatter.ts';
 export { MAX_DIRECTIVE_DEPTH } from './directives.ts';
 export type { Directive, DirectiveKind } from './directives.ts';
 export { isYamlMap, MAX_YAML_DEPTH, parseYaml, YamlReader } from './yaml.ts';
+export { yamlLabelRange } from './yaml-label.ts';
 export {
   isSeqItem,
   isSpaceOrBreak,

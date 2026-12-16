@@ -18,7 +18,6 @@ import {
   inKindSet,
   isSpace,
   Kind,
-  labelRangeIn,
   LBRACE,
   LineIndex,
   ParseState,
@@ -41,7 +40,7 @@ import type {
 } from '@mermaid-js/core/parser-kit';
 import { DEFAULT_LIMITS } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
-import { parseYaml, preprocess } from '@mermaid-js/core/preprocess';
+import { parseYaml, preprocess, yamlLabelRange } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult, YamlMap } from '@mermaid-js/core/preprocess';
 import type { FlowLabelNode, FlowLabelText, FlowLabelType, FlowStatement } from './flow-ast.ts';
 import type { FlowKinds } from './flow-kinds.ts';
@@ -739,15 +738,7 @@ export abstract class FlowParserBase<
     const { built, inPlace, inner, multiline, whole } = block;
     if (this.st.lean || !inPlace || !LABEL_KEY.test(built)) return undefined;
     const range = multiline ? inner : { start: braceAt, end: whole.end };
-    const { root } = parseYaml(this.src, { ...range, tree: true });
-    if (root?.kind !== 'map') return undefined;
-    const value = root.pairs.find((p) => p.key === 'label')?.value;
-    if (value?.kind !== 'scalar' || value.value === null) return undefined;
-    const { start, end } = value.range;
-    if (value.style === 'single') return labelRangeIn(this.src, { start: start + 1, end: end - 1 });
-    return value.style === 'plain' || value.style === 'double'
-      ? labelRangeIn(this.src, value.range)
-      : undefined;
+    return yamlLabelRange(this.src, parseYaml(this.src, { ...range, tree: true }).root, 'label');
   }
 
   /**
