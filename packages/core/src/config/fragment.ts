@@ -171,7 +171,8 @@ function get(obj: Readonly<Record<string, unknown>>, path: readonly string[]): u
 // Copies along `path` (shallow per level), so the caller's objects are never changed.
 function copy(obj: Readonly<Record<string, unknown>>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(obj)) out[k] = isObject(v) ? copy(v) : v;
+  for (const [k, v] of Object.entries(obj))
+    if (!POLLUTION.has(k)) out[k] = isObject(v) ? copy(v) : v;
   return out;
 }
 
@@ -192,4 +193,43 @@ function set(obj: Record<string, unknown>, path: readonly string[], value: unkno
     at = at[p] = isObject(next) ? next : {};
   }
   at[path[path.length - 1]!] = value;
+}
+
+function aliasSecured(
+  a: ConfigAlias,
+  covered: ReadonlySet<string>,
+  secure: ReadonlySet<string>,
+  initialize?: Readonly<Record<string, unknown>>
+): boolean {
+  if (covered.has(a.from)) return true;
+  if (!initialize) return false;
+  const from = a.from.split('.');
+  return secure.has(from[0]!) && get(initialize, from) !== undefined;
+}
+
+/**
+ * Adds each alias's target top-level key to `secure` when `secure` names its `from` path
+ * (e.g. `htmlLabels` → `html`) or names the section of an alias `initialize` set
+ * (e.g. `initialize({ flowchart: { htmlLabels: false }, secure: ['flowchart'] })`).
+ */
+export function expandSecure(
+  secure: Set<string>,
+  aliases: readonly ConfigAlias[],
+  initialize?: Readonly<Record<string, unknown>>
+): void {
+  if (aliases.length === 0) return;
+  const covered = new Set<string>(secure);
+  let added = true;
+  while (added) {
+    added = false;
+    for (const a of aliases) {
+      const to = a.to.split('.')[0]!;
+      if ((secure.has(to) && covered.has(a.to)) || !aliasSecured(a, covered, secure, initialize))
+        continue;
+      covered.add(a.to);
+      covered.add(to);
+      secure.add(to);
+      added = true;
+    }
+  }
 }

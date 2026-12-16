@@ -9,6 +9,7 @@
  */
 import {
   applyAliases,
+  expandSecure,
   isObject as isPlainObject,
   withFragments,
   type ConfigAlias,
@@ -204,6 +205,7 @@ export function resolveSite(
     ...stringList(base.secure),
     ...fragments.flatMap((f) => f.secure ?? []),
   ]);
+  expandSecure(secure, aliases, initialize as Plain | undefined);
   const section = options.section ?? soleKey(plugin);
   // A chained type (D534) resolves every key all its sections' schemas have (`theme`, `layout`,
   // `useMaxWidth`, `useWidth`), each written into every section, so only where the schema has it.
@@ -258,32 +260,75 @@ export function resolveText(
     ...directives.map((d): [ConfigInput, ConfigSource] => [d, 'directive']),
   ];
   for (const [input, source] of sources) {
-    if (input === undefined) {
+    if (!isPlainObject(input)) {
       continue;
     }
-    const allowed: Plain = {};
-    const aliased = site.aliases.length > 0 ? applyAliases(input, site.aliases) : input;
-    for (const [key, value] of Object.entries(looks.strip({ ...aliased }, source))) {
-      if (site.secure.has(key)) {
-        warn({
-          code: 'CONFIG_SECURE_KEY',
-          path: key,
-          source,
-          message: `Config key "${key}" can only be set by the integrator, not by diagram text; ignored.`,
-        });
-      } else {
-        allowed[key] = value;
-      }
-    }
-    merge(text, check(allowed, site.tree, source, warn));
+    // Check raw keys before plugin aliases and `look` stripping so a secured source or section
+    // key (e.g. `htmlLabels`, `flowchart`, `look`) cannot escape through an alias rewrite.
+    const rawAllowed = stripSecureKeys(input, site.secure, source, warn);
+    const aliased = site.aliases.length > 0 ? applyAliases(rawAllowed, site.aliases) : rawAllowed;
+    const allowed =
+      aliased === rawAllowed ? rawAllowed : stripSecureKeys(aliased, site.secure, source, warn);
+    const stripped = stripSecureAppearance(looks.strip(allowed, source), site.secure, source, warn);
+    merge(text, check(stripped, site.tree, source, warn));
   }
-  if (typeof text.fontFamily === 'string') {
+  if (typeof text.fontFamily === 'string' && !site.secure.has('themeVariables')) {
     const vars = isPlainObject(text.themeVariables) ? text.themeVariables : {};
     if (vars.fontFamily === undefined) {
       text.themeVariables = { ...vars, fontFamily: text.fontFamily };
     }
   }
   return layered(site, text, under);
+}
+
+function warnSecure(path: string, source: ConfigSource, warn: (w: ConfigWarning) => void): void {
+  warn({
+    code: 'CONFIG_SECURE_KEY',
+    path,
+    source,
+    message: `Config key "${path}" can only be set by the integrator, not by diagram text; ignored.`,
+  });
+}
+
+function stripSecureKeys(
+  input: ConfigInput,
+  secure: ReadonlySet<string>,
+  source: ConfigSource,
+  warn: (w: ConfigWarning) => void
+): Plain {
+  const out: Plain = {};
+  for (const [key, value] of Object.entries(input)) {
+    if (POLLUTION_KEYS.has(key)) continue;
+    if (secure.has(key)) {
+      warnSecure(key, source, warn);
+    } else {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
+/** Drops section-scoped appearance keys (`flowchart.theme`, …) whose top-level key is secure. */
+function stripSecureAppearance(
+  config: Plain,
+  secure: ReadonlySet<string>,
+  source: ConfigSource,
+  warn: (w: ConfigWarning) => void
+): Plain {
+  const blocked = APPEARANCE_KEYS.filter((k) => secure.has(k));
+  if (blocked.length === 0) return config;
+  for (const [section, value] of Object.entries(config)) {
+    if (section === 'themeVariables' || !isPlainObject(value)) continue;
+    let copy: Plain | undefined;
+    for (const k of blocked) {
+      if (!Object.hasOwn(value, k)) continue;
+      copy ??= { ...value };
+      delete copy[k];
+      warnSecure(`${section}.${k}`, source, warn);
+    }
+    if (copy !== undefined) config[section] = copy;
+  }
+  return config;
 }
 
 // The site's base with `under` and `text` merged over it, appearance resolved, frozen. Parts

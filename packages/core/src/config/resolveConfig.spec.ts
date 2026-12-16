@@ -283,6 +283,212 @@ describe('secure and integrator-only keys', () => {
     expect(config.maxEdges).toBe(9);
     expect(warnings).toEqual([]);
   });
+
+  it('blocks aliased source, target and section keys when an alias or section is secured', () => {
+    const htmlFragment = {
+      id: 'html-labels',
+      keys: { html: { labels: 0 as const } },
+      defaults: { html: { labels: true } },
+      aliases: [
+        { from: 'htmlLabels', to: 'html.labels' },
+        { from: 'flowchart.htmlLabels', to: 'html.labels' },
+        { from: 'class.htmlLabels', to: 'html.labels' },
+      ],
+    };
+    const handDrawnFragment = {
+      id: 'hand-drawn',
+      keys: { handDrawn: 0 as const },
+      defaults: { handDrawn: false },
+      aliases: [
+        { from: 'look', when: 'handDrawn', to: 'handDrawn', value: true },
+        { from: 'flowchart.look', when: 'handDrawn', to: 'handDrawn', value: true },
+        { from: 'sequence.look', when: 'handDrawn', to: 'handDrawn', value: true },
+      ],
+    };
+    const withFrags = (
+      initialize: Record<string, unknown>,
+      frontMatter?: ConfigInput,
+      directives: ConfigInput[] = [],
+      fragments: readonly (typeof htmlFragment | typeof handDrawnFragment)[] = [
+        htmlFragment,
+        handDrawnFragment,
+      ]
+    ) => {
+      const warnings: ConfigWarning[] = [];
+      const config = resolveConfig(
+        CORE_DEFAULTS,
+        initialize as MermaidConfig,
+        frontMatter,
+        directives,
+        { flowchart: {} } as MermaidConfig,
+        { fragments, section: 'flowchart', warn: (w) => warnings.push(w) }
+      ) as Record<string, unknown>;
+      return { config, warnings };
+    };
+
+    // Securing `htmlLabels` protects `html.labels` from every alias and direct key.
+    for (const attempt of [
+      { htmlLabels: true },
+      { flowchart: { htmlLabels: true } },
+      { class: { htmlLabels: true } },
+      { html: { labels: true } },
+    ]) {
+      const fm = withFrags({ htmlLabels: false, secure: ['htmlLabels'] }, attempt);
+      expect(fm.config.html, JSON.stringify(attempt)).toEqual({ labels: false });
+      expect(
+        fm.warnings.map((w) => w.code),
+        JSON.stringify(attempt)
+      ).toEqual(['CONFIG_SECURE_KEY']);
+      const dir = withFrags({ htmlLabels: false, secure: ['htmlLabels'] }, undefined, [attempt]);
+      expect(dir.config.html, JSON.stringify(attempt)).toEqual({ labels: false });
+      expect(
+        dir.warnings.map((w) => w.code),
+        JSON.stringify(attempt)
+      ).toEqual(['CONFIG_SECURE_KEY']);
+    }
+
+    // Securing a dotted alias source (`flowchart.htmlLabels`) also protects `html`.
+    const dotted = withFrags(
+      { htmlLabels: false, secure: ['flowchart.htmlLabels'] },
+      { html: { labels: true } }
+    );
+    expect(dotted.config.html).toEqual({ labels: false });
+    expect(codes(dotted.warnings)).toEqual(['CONFIG_SECURE_KEY html']);
+
+    // Securing a section (`flowchart` / `sequence`) drops its aliased children before applyAliases.
+    const secHtml = withFrags(
+      { htmlLabels: false, secure: ['flowchart'] },
+      { flowchart: { htmlLabels: true } }
+    );
+    expect(secHtml.config.html).toEqual({ labels: false });
+    expect(codes(secHtml.warnings)).toEqual(['CONFIG_SECURE_KEY flowchart']);
+
+    const secHandDrawn = withFrags({ secure: ['flowchart'] }, { flowchart: { look: 'handDrawn' } });
+    expect(secHandDrawn.config.handDrawn).toBe(false);
+    expect(codes(secHandDrawn.warnings)).toEqual(['CONFIG_SECURE_KEY flowchart']);
+
+    // Securing `flowchart` without setting `flowchart.look` does not over-block other sections.
+    const otherSection = withFrags({ secure: ['flowchart'] }, { sequence: { look: 'handDrawn' } });
+    expect(otherSection.config.handDrawn).toBe(true);
+    expect(otherSection.warnings).toEqual([]);
+
+    // Setting an aliased key inside a secured section in `initialize()` locks its target too,
+    // including conditional (`when`-gated) aliases regardless of value.
+    const initInSecuredSection = withFrags(
+      { flowchart: { htmlLabels: false }, secure: ['flowchart'] },
+      { htmlLabels: true }
+    );
+    expect(initInSecuredSection.config.html).toEqual({ labels: false });
+    expect(codes(initInSecuredSection.warnings)).toEqual(['CONFIG_SECURE_KEY html']);
+
+    const initClassicInSecuredSection = withFrags(
+      { flowchart: { look: 'classic' }, secure: ['flowchart'] },
+      { handDrawn: true }
+    );
+    expect(initClassicInSecuredSection.config.handDrawn).toBe(false);
+    expect(codes(initClassicInSecuredSection.warnings)).toEqual([
+      'LOOK_REMOVED flowchart.look',
+      'CONFIG_SECURE_KEY handDrawn',
+    ]);
+
+    const initHandDrawnInSecuredSection = withFrags(
+      { flowchart: { look: 'handDrawn' }, secure: ['flowchart'] },
+      { handDrawn: false }
+    );
+    expect(initHandDrawnInSecuredSection.config.handDrawn).toBe(true);
+    expect(codes(initHandDrawnInSecuredSection.warnings)).toEqual(['CONFIG_SECURE_KEY handDrawn']);
+
+    // Securing `look` blocks `look` (all values), `<section>.look: handDrawn`, and `handDrawn`.
+    for (const attempt of [
+      { look: 'handDrawn' },
+      { look: 'classic' },
+      { flowchart: { look: 'handDrawn' } },
+      { handDrawn: true },
+    ]) {
+      const r = withFrags({ secure: ['look'] }, attempt);
+      expect(r.config.handDrawn, JSON.stringify(attempt)).toBe(false);
+      expect(
+        r.warnings.map((w) => w.code),
+        JSON.stringify(attempt)
+      ).toEqual(['CONFIG_SECURE_KEY']);
+    }
+
+    // Chained aliases propagate transitively to the final target top-level key.
+    const chainedWarnings: ConfigWarning[] = [];
+    const chained = resolveConfig(
+      CORE_DEFAULTS,
+      { secure: ['legacyA'] } as MermaidConfig,
+      { finalC: { on: true } },
+      [],
+      undefined,
+      {
+        fragments: [
+          {
+            id: 'chained',
+            keys: { midB: { x: 0 }, finalC: { on: 0 } },
+            defaults: { finalC: { on: false } },
+            aliases: [
+              { from: 'legacyA', to: 'midB.x' },
+              { from: 'midB.x', to: 'finalC.on' },
+            ],
+          },
+        ],
+        warn: (w) => chainedWarnings.push(w),
+      }
+    ) as Record<string, unknown>;
+    expect(chained.finalC).toEqual({ on: false });
+    expect(codes(chainedWarnings)).toEqual(['CONFIG_SECURE_KEY finalC']);
+
+    // Pollution keys alongside aliased keys (top-level and nested inside a section) never mutate prototypes.
+    for (const raw of [
+      '{"__proto__": {"polluted": 1}, "htmlLabels": false}',
+      '{"flowchart": {"__proto__": {"polluted": 2}, "htmlLabels": false}}',
+    ]) {
+      const pollRes = withFrags({}, JSON.parse(raw) as ConfigInput);
+      expect(pollRes.config.html).toEqual({ labels: false });
+      expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    }
+
+    // Non-plain frontMatter / directives are ignored safely without throwing.
+    const nullInput = withFrags({}, null as unknown as ConfigInput, [
+      null as unknown as ConfigInput,
+    ]);
+    expect(nullInput.config.html).toEqual({ labels: true });
+    expect(nullInput.warnings).toEqual([]);
+  });
+
+  it('blocks section-scoped appearance keys and fontFamily-to-themeVariables when secured', () => {
+    const theme = resolve({
+      pluginDefaults: flowchartDefaults,
+      initialize: { theme: 'classic-dark', secure: ['theme'] },
+      frontMatter: { flowchart: { theme: 'forest', curve: 'linear' } },
+    });
+    expect(theme.config.theme).toBe('classic-dark');
+    expect(theme.config.flowchart?.curve).toBe('linear');
+    expect(codes(theme.warnings)).toEqual(['CONFIG_SECURE_KEY flowchart.theme']);
+
+    const layout = resolve({
+      pluginDefaults: flowchartDefaults,
+      initialize: { layout: 'layered', secure: ['layout'] },
+      frontMatter: { flowchart: { layout: 'elk' } },
+    });
+    expect(layout.config.layout).toBe('layered');
+    expect(codes(layout.warnings)).toEqual(['CONFIG_SECURE_KEY flowchart.layout']);
+
+    const md = resolve({
+      pluginDefaults: flowchartDefaults,
+      initialize: { markdownAlwaysOn: false, secure: ['markdownAlwaysOn'] },
+      frontMatter: { flowchart: { markdownAlwaysOn: true } },
+    });
+    expect(md.config.markdownAlwaysOn).toBe(false);
+    expect(codes(md.warnings)).toEqual(['CONFIG_SECURE_KEY flowchart.markdownAlwaysOn']);
+
+    const vars = resolve({
+      initialize: { themeVariables: { fontFamily: 'Inter' }, secure: ['themeVariables'] },
+      frontMatter: { fontFamily: 'Courier' },
+    });
+    expect(vars.config.themeVariables).toEqual({ fontFamily: 'Inter' });
+  });
 });
 
 describe('unknown, removed and not-yet-ported keys (R-CONF-2, R-CONF-5)', () => {
