@@ -3,7 +3,10 @@
 // that a written `\n` breaks the line in every label, as `<br>` does. `markdownAlwaysOn`, the one
 // switch that makes every label markdown, is read here and nowhere else.
 import type { ResolvedConfig } from '../config/resolve.ts';
+import { SPACE } from '../parser-kit/char-codes.ts';
 import type { LabelMarkup } from './label.ts';
+
+const GT = 0x3e;
 
 /** What the caller knows about one label besides its text. */
 export interface LabelSourceOptions {
@@ -37,18 +40,18 @@ const RE_WRITTEN_BREAK = /\$\$[\s\S]*?\$\$|\\n/gi;
 const RE_BLANK_LINES = /\n\s*\n/g;
 const RE_BR = /^<br\s*\/?>$/i;
 // A label without these is read as written: no markdown string (its backtick), written break
-// (its backslash) or blank line, and (`RE_END`, on its last character) no blank or `<br>` at its
-// end. Two patterns: as one, `[\0- >]$` was tried at every character.
+// (its backslash) or blank line, and (on its last char) no blank (`<= 32`) or `<br>` (`>`).
 const RE_READ = /[`\\\n]/;
-const RE_END = /[\0- >]/;
 
 /** `text` without the blanks and `<br>`s at its end. */
 export function withoutEndBreaks(text: string): string {
   // Each pass steps back over blanks and one `<br>`; `<` and `>` past the start read as no match.
   for (let end = text.length; ; ) {
-    while ((text[end - 1] as string) <= ' ') end--;
+    while (text.charCodeAt(end - 1) <= SPACE) end--;
+    if (text.charCodeAt(end - 1) !== GT) return end === text.length ? text : text.slice(0, end);
     const open = text.lastIndexOf('<', end - 1);
-    if (!RE_BR.test(text.slice(open, end))) return text.slice(0, end);
+    if (open < 0 || !RE_BR.test(text.slice(open, end)))
+      return end === text.length ? text : text.slice(0, end);
     end = open;
   }
 }
@@ -71,19 +74,22 @@ export function labelSource(
   options?: LabelSourceOptions,
   config?: LabelConfig
 ): LabelSource {
-  const read = RE_READ.test(label) || RE_END.test(label.slice(-1));
+  const last = label.charCodeAt(label.length - 1);
+  const read = last <= SPACE || last === GT || RE_READ.test(label);
   // A markdown string has backticks, so a label with nothing to read is none.
   const quoted =
-    options?.markdown || !read ? undefined : RE_QUOTED_MARKDOWN.exec(label.trim())?.[1];
+    options?.markdown || !read || !label.includes('`')
+      ? undefined
+      : RE_QUOTED_MARKDOWN.exec(label.trim())?.[1];
+  let text = label;
+  if (read) {
+    text = quoted ?? label;
+    if (text.includes('\\')) text = text.replace(RE_WRITTEN_BREAK, (m) => (m[2] ? m : '<br>'));
+    if (text.includes('\n')) text = text.replace(RE_BLANK_LINES, '\n');
+    text = withoutEndBreaks(text);
+  }
   return {
-    // Blank lines between written lines go.
-    text: read
-      ? withoutEndBreaks(
-          (quoted ?? label)
-            .replace(RE_WRITTEN_BREAK, (m) => (m[2] ? m : '<br>'))
-            .replace(RE_BLANK_LINES, '\n')
-        )
-      : label,
+    text,
     markup:
       options?.markdown || quoted !== undefined || config?.markdownAlwaysOn ? 'markdown' : 'plain',
   };

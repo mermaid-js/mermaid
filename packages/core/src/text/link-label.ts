@@ -44,9 +44,14 @@ export interface LineMarks {
   links?: ReadonlyMap<number, MdLink>;
 }
 
-/** Builds a per-label link context from `LabelOptions.inline`, or `undefined` when disabled. */
-export function linkContext(inline: InlineSpans | undefined): LinkLabelContext | undefined {
-  return inline?.link
+/** Builds a per-label link context when `inline.link` is enabled and `src` may hold a link or box. */
+export function linkContext(
+  inline: InlineSpans | undefined,
+  src: string,
+  markdown: boolean,
+  hasBoxes: boolean
+): LinkLabelContext | undefined {
+  return inline?.link && (hasBoxes || (markdown && src.includes('](')) || /<a[\s>]/i.test(src))
     ? { cfg: inline.link, warn: inline.warn, open: false, used: false }
     : undefined;
 }

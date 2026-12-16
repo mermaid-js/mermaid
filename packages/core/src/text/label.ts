@@ -24,6 +24,17 @@ import {
 } from './link-label.ts';
 import { SPACE } from '../parser-kit/char-codes.ts';
 import {
+  RE_MAY_BREAK,
+  RE_PIECE,
+  breakAt,
+  exactFitWidth,
+  lineBreaks,
+  smallWidths,
+  splitGlyphs,
+  wrapPlain,
+  type Width,
+} from './label-wrap.ts';
+import {
   SMALLER,
   Style,
   type FontKey,
@@ -31,7 +42,9 @@ import {
   type StyleBits,
   type VerticalMetrics,
 } from './measurer.ts';
-import { SLICE, UNITS, glyphEnd, unitsWidth, type SliceMeasurer, type Units } from './table.ts';
+import { SLICE, UNITS, type SliceMeasurer, type Units } from './table.ts';
+
+export { breakAt };
 
 /**
  * A run of text drawn in one style, or an inline box (`kind: 'box'`, D177) whose `text` is its
@@ -125,29 +138,13 @@ interface InlineEnv {
 const RE_SLOW = /[<&*_`\\\n\r\t\u00ad\u200b]| {2}/;
 // White space other than the space: a plain label with any wraps on the general path.
 const RE_OTHER_SPACE = /[^\S ]/;
+// White space other than ASCII space, tab and line breaks (for pre-checking `cleanPlain`).
+const RE_NON_ASCII_SPACE = /[^\S \n\r\t]/;
 const RE_SPACES = /[ \t]+/g;
 const SHY = '\u00ad';
-const ZWJ = '\u200d';
 // The soft hyphen is dropped unless a line breaks at it. A zero-width space is a break hint too,
 // but stays in the drawn text, as in v12 (D646).
 const RE_SHY = /\u00ad/g;
-
-// Break between any two Chinese or Japanese characters (Hangul is left out: Korean puts spaces
-// between words). Kinsoku: closing punctuation sticks to the character before it and opening
-// punctuation to the character after it, so neither starts or ends a line on its own.
-const CJK = '\\u2e80-\\u9fff\\uf900-\\ufaff\\uff00-\\uff60';
-const CLOSE =
-  '、。，．：；！？）］｝」』】〕〉》〙〗ー…‥・ゝゞぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ,.:;!?)\\]}';
-const OPEN = '（［｛「『【〔〈《〘〖([{';
-const HINT = '\\u200b\\u00ad';
-// The zero-width combining marks and variation selectors, which stay with the character before
-// them, so a CJK-block emoji (〽️, ㊗️) keeps its U+FE0F and a piece ends where `glyphEnd` ends a
-// glyph (D901). Marks with a width of their own (U+20D0–20FF) are glyphs of their own.
-const MARKS = '\\ufe00-\\ufe0f\\u0300-\\u036f';
-const RE_PIECE = new RegExp(
-  `\\s*(?:[${OPEN}]*[${CJK}][${MARKS}]*(?:[${CLOSE}][${MARKS}]*)*|[^\\s${CJK}${HINT}]+[${HINT}]*[${CLOSE}]*|[${HINT}]+)\\s*|\\s+`,
-  'g'
-);
 
 /**
  * The label's boxes: a whole-label provider's (D695), which is asked first, with the label's role
@@ -161,8 +158,9 @@ const boxesOf = (
   markup: LabelMarkup,
   { inline: spans, role, minWidth }: LabelOptions
 ): LabelBoxes | undefined =>
-  spans?.label?.(raw, font, measurer, { maxWidth, markup, role, minWidth }) ??
-  spans?.extract(raw, font, measurer);
+  (spans?.boxer
+    ? spans.label?.(raw, font, measurer, { maxWidth, markup, role, minWidth })
+    : undefined) ?? spans?.extract(raw, font, measurer);
 
 const { Bold, Italic, Mono, Sub, Sup, Underline, Strike } = Style;
 
@@ -210,6 +208,21 @@ export function layoutLiteralLine(
   return measuredBox([runs, runs.map(() => 0), runs.map(lineWidth)], measurer.metrics(font));
 }
 
+/** Single-run fast path for an unbulleted line when exact table units prove it fits without wrap. */
+function fastSingleRun(
+  pieces: readonly Piece[],
+  font: FontKey,
+  maxWidth: number,
+  table: Units | undefined
+): Run[] | undefined {
+  if (pieces.length === 0) return [];
+  if (pieces.length !== 1) return undefined;
+  const p = pieces[0] as Piece;
+  if (p.box || p.text.includes(SHY) || RE_OTHER_SPACE.test(p.text)) return undefined;
+  const w = exactFitWidth(p.text, font, p.style, maxWidth, table);
+  return w >= 0 ? [run(p.text, p.style, w, font.size, 0, p.link)] : undefined;
+}
+
 /**
  * Lays out a label: splits it into lines, applies the markdown and HTML subsets, and wraps
  * greedily at `maxWidth` (pass `Infinity` to wrap only at explicit breaks).
@@ -236,11 +249,20 @@ export function layoutLabel(
   const widths: number[] = [];
   const tags: Tags = {};
   let left = false;
-  const img = imageContext(options.inline, font, metrics, spans?.boxes.length ?? 0);
-  const link = linkContext(options.inline);
+  const md = markup === 'markdown';
+  const img = imageContext(options.inline, font, metrics, spans?.boxes.length ?? 0, src, md);
+  const link = linkContext(options.inline, src, md, Boolean(spans));
   const env: InlineEnv = { markup, boxes: spans?.boxes, img, link };
+  const table = (measurer as Partial<SliceMeasurer>)[UNITS];
   const addLine = ({ source, bullet }: SourceLine): void => {
     const pieces = tidy(inline(source, base, tags, env));
+    const fast = bullet === undefined ? fastSingleRun(pieces, font, maxWidth, table) : undefined;
+    if (fast) {
+      lines.push(fast);
+      indents.push(0);
+      widths.push(fast[0]?.width ?? 0);
+      return;
+    }
     // Nested bullets start where the text of a top-level item starts.
     const indent = bullet ? measurer.width(BULLETS[0], font, base) : 0;
     const hang =
@@ -256,7 +278,7 @@ export function layoutLabel(
       widths.push(x + lineWidth(runs));
     }
   };
-  for (const l of markup === 'markdown' ? markdownLines(src) : plainLines(text)) addLine(l);
+  for (const l of md ? markdownLines(src) : plainLines(text)) addLine(l);
   const hasBoxes = Boolean(spans ?? img?.boxes);
   const warn = nestedLinkWarn(link, Boolean(spans));
   return measuredBox([lines, indents, widths], metrics, hasBoxes, left, warn);
@@ -268,27 +290,30 @@ const RE_MARKED_PLAIN = /[<&\u00ad\u200b]/;
 
 /** Cleans a non-markdown label's source lines for `wrapPlain`, or returns undefined if marked. */
 function cleanPlain(text: string, markup: LabelMarkup | undefined): string[] | undefined {
-  if (markup === 'markdown') return undefined;
+  if (markup === 'markdown' || RE_NON_ASCII_SPACE.test(text)) return undefined;
   const marked = markup === 'emphasis' ? RE_MARKED_EMPHASIS : RE_MARKED_PLAIN;
-  const out: string[] = [];
-  for (const raw of sourceLines(text)) {
-    let line = collapsed(raw);
-    if (RE_OTHER_SPACE.test(line) || marked.test((line = line.trim()))) return undefined;
-    out.push(line);
+  const collapse = text.includes('\t') || text.includes('  ');
+  const lines = sourceLines(text);
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i] as string;
+    const line = (collapse ? collapsed(raw) : raw).trim();
+    if (marked.test(line)) return undefined;
+    lines[i] = line;
   }
-  return out;
+  return lines;
 }
 
 /** Wraps already-cleaned plain lines through `wrapPlain`. */
 function wrapPlainLines(
-  lines: readonly string[] | undefined,
+  lines: readonly string[],
   font: FontKey,
   maxWidth: number,
   measurer: Measurer,
-  options: LabelOptions
+  options: LabelOptions,
+  alreadyOver = false
 ): LaidLines | undefined {
-  if (!lines) return undefined;
   const base = options.style ?? 0;
+  const table = (measurer as Partial<SliceMeasurer>)[UNITS];
   const out: LaidLines = [[], [], []];
   const emit = (t: string, w: number): void => {
     out[0].push(t === '' ? [] : [run(t, base, w, font.size)]);
@@ -296,20 +321,20 @@ function wrapPlainLines(
     out[2].push(w);
   };
   for (const line of lines) {
-    if (line === '') emit('', 0);
-    else if (!wrapPlain(line, font, maxWidth, measurer, options, emit)) return undefined;
+    if (line === '') {
+      emit('', 0);
+      continue;
+    }
+    const w = alreadyOver ? -1 : exactFitWidth(line, font, base, maxWidth, table);
+    if (w >= 0) {
+      emit(line, w);
+      continue;
+    }
+    if (!wrapPlain(line, font, maxWidth, measurer, options, emit)) return undefined;
   }
   return out;
 }
 
-/**
- * Lays out a label without inline boxes as the general path does, or returns undefined for it:
- * a plain label, or a label not markdown whose source lines (`sourceLines`) are plain once `tidy`
- * has collapsed and trimmed their spaces. In such a line a backtick and a backslash are text, and
- * so are `*` and `_` in the `plain` mode. Each line is laid out by `wrapPlain`. A plain label that
- * fits is measured once instead; a line between breaks is not, as `wrap` adds up the widths of
- * its words and a measurer need not be additive.
- */
 const hasMdSyntax = (text: string): boolean => RE_BULLET.test(text) || text.includes('](');
 
 function plainLabel(
@@ -321,7 +346,8 @@ function plainLabel(
   options: LabelOptions
 ): LaidLines | undefined {
   if (RE_SLOW.test(text)) {
-    return wrapPlainLines(cleanPlain(text, options.markup), font, maxWidth, measurer, options);
+    const lines = cleanPlain(text, options.markup);
+    return lines ? wrapPlainLines(lines, font, maxWidth, measurer, options) : undefined;
   }
   const md = options.markup === 'markdown';
   if (md && hasMdSyntax(text)) return undefined;
@@ -330,7 +356,7 @@ function plainLabel(
   if (width <= maxWidth) return [[[run(text, base, width, font.size)]], [0], [width]];
   // A markdown label's lines come from the untrimmed source; keep that to the general path.
   if ((md && src !== text) || RE_OTHER_SPACE.test(text)) return undefined;
-  return wrapPlainLines([text], font, maxWidth, measurer, options);
+  return wrapPlainLines([text], font, maxWidth, measurer, options, true);
 }
 
 /** `line` with its runs of spaces and tabs collapsed: only a tab or two spaces in a row change. */
@@ -375,13 +401,15 @@ export interface SourceLine {
 
 const BULLETS = ['\u2022 ', '\u25e6 '] as const;
 const RE_BULLET = /^([ \t]*)[-*] +(?=\S)/;
-const RE_MD_BREAK = /<br\s*\/?>|\r\n?/gi;
+const RE_SPLIT_BREAK = /<br\s*\/?>|\r\n?|\n/i;
 /**
  * Source lines of a plain or emphasis label: `<br>` and line ends break. A written `\n` is text
  * here: the label handler (`labelSource`, D797) has already made it a break where it is one.
  */
 function sourceLines(text: string): string[] {
-  return text.replace(RE_MD_BREAK, '\n').split('\n');
+  if (!text.includes('<') && !text.includes('\r'))
+    return text.includes('\n') ? text.split('\n') : [text];
+  return text.split(RE_SPLIT_BREAK);
 }
 
 /** Lines of a plain or emphasis label, as `sourceLines`. */
@@ -396,7 +424,7 @@ function plainLines(text: string): SourceLine[] {
 export function markdownLines(text: string): SourceLine[] {
   const out: SourceLine[] = [];
   let top: number | undefined;
-  const source = text.replace(RE_MD_BREAK, '\n').split('\n');
+  const source = sourceLines(text);
   let common = Infinity;
   for (const line of source) {
     if (line.trim() !== '') common = Math.min(common, line.length - line.trimStart().length);
@@ -444,6 +472,25 @@ const mkPiece = (text: string, style: StyleBits, link?: LabelLink, box?: LabelBo
   return p;
 };
 
+const RE_INLINE_MD = /[<&*_`\\![]/;
+
+const styleWithTags = (base: StyleBits, tags: Tags): StyleBits => {
+  let next = base;
+  for (const bit in tags) if ((tags[bit] as number) > 0) next |= +bit;
+  return next;
+};
+
+function isPlainInline(
+  source: string,
+  boxes: readonly LabelBoxSpan[] | undefined,
+  markdown: boolean,
+  emphasis: boolean
+): boolean {
+  if (boxes) return false;
+  if (markdown) return !RE_INLINE_MD.test(source);
+  return !(emphasis ? RE_MARKED_EMPHASIS : RE_MARKED_PLAIN).test(source);
+}
+
 /**
  * Splits one line of source into styled pieces: HTML subset tags, inline links, images and
  * character references, in the `emphasis` and `markdown` modes emphasis, and in `markdown`
@@ -459,8 +506,10 @@ function inline(
   const { markup, boxes, img, link } = env;
   const markdown = markup === 'markdown';
   const emphasis = markdown || markup === 'emphasis';
+  if (isPlainInline(source, boxes, markdown, emphasis))
+    return source === '' ? [] : [mkPiece(source, styleWithTags(base, tags), mdLink ?? link?.link)];
   const out: Piece[] = [];
-  const marks: LineMarks = {};
+  let marks: LineMarks | undefined;
   let text = '';
   let style = base;
   let marked = 0;
@@ -474,8 +523,7 @@ function inline(
     text = '';
   };
   const restyle = (): void => {
-    let next = base | marked;
-    for (const bit in tags) if ((tags[bit] as number) > 0) next |= +bit;
+    const next = styleWithTags(base | marked, tags);
     if (next === style) return;
     flush();
     style = next;
@@ -514,7 +562,7 @@ function inline(
     return i + m[0].length;
   };
   const scanMdLink = (i: number): number => {
-    const found = readMdLink(source, i, marks, link);
+    const found = readMdLink(source, i, (marks ??= {}), link);
     // Markdown read in one piece is not read over a payload, which is cut (D934).
     if (!found || (i < cut[0] && found[2] > cut[0])) return 0;
     flush();
@@ -552,7 +600,7 @@ function inline(
   const scanBracket = (i: number, ch: string): number => {
     if (!markdown) return 0;
     if (ch === '!' && source[i + 1] === '[') {
-      const next = emitImg(mdImageAt(source, i, marks, img));
+      const next = emitImg(mdImageAt(source, i, (marks ??= {}), img));
       if (next > 0) return next;
       text += '![';
       return i + 2;
@@ -562,8 +610,10 @@ function inline(
   const scanSpecial = (i: number, ch: string): number =>
     ch === '<'
       ? scanTag(i) ||
-        scanAnchorAt(source, i, marks, link, flush) ||
-        emitImg(imgTagAt(source, i, marks, img))
+        (link ? scanAnchorAt(source, i, (marks ??= {}), link, flush) : 0) ||
+        ((source.charCodeAt(i + 1) | 32) === 105
+          ? emitImg(imgTagAt(source, i, (marks ??= {}), img))
+          : 0)
       : scanBracket(i, ch) || scanPlain(i, ch) || scanMd(i, ch);
   restyle();
   for (let i = 0; i < source.length; ) {
@@ -600,67 +650,25 @@ function tidy(pieces: Piece[]): Piece[] {
       space = false;
       continue;
     }
-    let text = piece.text.replace(RE_SPACES, ' ');
-    if (space) text = text.replace(/^ /, '');
+    let text = collapsed(piece.text);
+    if (space && text.charCodeAt(0) === SPACE) text = text.slice(1);
     if (text === '') continue;
-    space = text.endsWith(' ');
-    out.push(mkPiece(text, piece.style, piece.link));
+    space = text.charCodeAt(text.length - 1) === SPACE;
+    piece.text = text;
+    out.push(piece);
   }
   const last = out[out.length - 1];
-  if (last && !last.box) last.text = last.text.replace(/ $/, '');
-  return out.filter((p) => p.text !== '');
+  if (last && !last.box && last.text.charCodeAt(last.text.length - 1) === SPACE) {
+    last.text = last.text.slice(0, -1);
+    if (last.text === '') out.pop();
+  }
+  return out;
 }
 
 function lineWidth(runs: Run[]): number {
   let w = 0;
   for (const run of runs) w += run.width;
   return w;
-}
-
-// Chromium/Blink UAX #14 punctuation break opportunities inside a non-CJK word (#394, #1452).
-// Each alternative matches the one character a line may end with. The one before an em dash
-// checks that character and the dash in a lookahead first: as `[^…](?=—)` it starts a match at
-// nearly every character, and scanning a label took half as long again. `.` leaves out only line
-// ends, which the class (`\s`) leaves out too.
-const DASH_AFTER = '\u2010\u2012\u2013';
-const NO_START = `\\s${HINT}"'/\\u2010-\\u2013${CLOSE}`;
-const OPEN_BEFORE = `\\s<${OPEN}`;
-const CURRENCY = '€£¥¢°±‰';
-const RE_BREAK = new RegExp(
-  `(?<=[^${OPEN_BEFORE}-])-(?=[^\\d$${NO_START}-])|` +
-    `(?:(?<=[^${OPEN_BEFORE}])[${DASH_AFTER}]|…)(?=[^-${NO_START}])|` +
-    `(?=[^${OPEN_BEFORE}—]—).|—(?=[^-—${NO_START}])|\\?(?=[^${NO_START}])|` +
-    `[!"#%&)-,.:;=>\\\\\\]|}~](?=[([{<])|` +
-    `\\$(?=[%${CURRENCY}])|[%${CURRENCY}](?=[$%${CURRENCY}])|` +
-    `[!.,:;)\\]}/](?=[${CURRENCY}¡¿])`,
-  'g'
-);
-
-/**
- * Advances a monotonic UAX #14 break cursor `brk` (start at 0) to the next break position in `s`
- * strictly after `from`, or `Infinity` when none remain. Scanning once per match keeps wrapping
- * linear even on labels with thousands of words or breaks (#1452).
- */
-export function breakAt(s: string, from: number, brk: number): number {
-  let at = brk;
-  while (at <= from || (at === from + 1 && `-${DASH_AFTER}`.includes(s[from] as string))) {
-    RE_BREAK.lastIndex = at;
-    at = (RE_BREAK.exec(s)?.index ?? Infinity) + 1;
-  }
-  return at;
-}
-
-/** Splits `RE_PIECE` parts at each UAX #14 break opportunity, in one scan of the text. */
-function lineBreaks(parts: string[]): string[] {
-  const out: string[] = [];
-  for (const part of parts) {
-    let brk = 0;
-    for (let from = 0, to = 0; from < part.length; from = to) {
-      brk = breakAt(part, from, brk);
-      out.push(part.slice(from, (to = brk < part.length ? brk : part.length)));
-    }
-  }
-  return out;
 }
 
 /**
@@ -679,8 +687,11 @@ function wrap(
   const out: Piece[][] = [];
   let current: Piece[] = [];
   let width = 0;
+  const slice = (measurer as Partial<SliceMeasurer>)[SLICE];
   const measure: Width = (text, style) => measurer.width(text, font, style);
-  const small = smallWidths(measure);
+  const small: Width = slice
+    ? (t, s) => (t === '' ? 0 : slice(t, 0, t.length, font, s))
+    : smallWidths(measure);
   const commit = (): void => {
     out.push(current);
     current = [];
@@ -712,7 +723,9 @@ function wrap(
     let trail = 0;
     if (core !== '') {
       leadLength -= part.trimStart().length;
-      coreWidth = measure(core, style);
+      coreWidth = slice
+        ? slice(part, leadLength, leadLength + core.length, font, style)
+        : measure(core, style);
       trail = small(part.slice(leadLength + core.length), style);
     }
     let lead = small(part.slice(0, leadLength), style);
@@ -737,34 +750,14 @@ function wrap(
       width += piece.box.width;
       continue;
     }
-    const parts = lineBreaks(piece.text.match(RE_PIECE) ?? []);
+    const rawParts = piece.text.match(RE_PIECE) ?? [];
+    const parts = RE_MAY_BREAK.test(piece.text) ? lineBreaks(rawParts) : rawParts;
     for (let p = 0; p < parts.length; p++) addPart(parts, p, piece.style, piece.link);
   }
   if (current.length > 0 || out.length === 0) commit();
   return out;
 }
 
-type Width = (text: string, style: StyleBits) => number;
-
-/** Widths of short strings that repeat within a label (spaces, single characters), per style. */
-function smallWidths(measure: Width): Width {
-  const byStyle = new Map<StyleBits, Map<string, number>>();
-  return (text, style) => {
-    if (text === '') return 0;
-    let widths = byStyle.get(style);
-    if (!widths) byStyle.set(style, (widths = new Map<string, number>()));
-    let w = widths.get(text);
-    if (w === undefined) widths.set(text, (w = measure(text, style)));
-    return w;
-  };
-}
-
-/**
- * Splits a piece wider than the whole line between glyphs (`glyphEnd`: an emoji sequence, a
- * flag or a character with its marks is one), pushing every full line to `out` and returning the
- * rest. Zero-width glyphs and the glyph after a ZWJ stay attached. A chunk is as wide as its
- * glyphs, so each glyph is measured once.
- */
 function split(
   part: string,
   style: StyleBits,
@@ -773,174 +766,9 @@ function split(
   out: Piece[][],
   link?: LabelLink
 ): string {
-  let chunk = '';
-  let chunkWidth = 0;
-  let prev = '';
-  for (let i = 0, end = 0; i < part.length; i = end) {
-    const ch = part.slice(i, (end = glyphEnd(part, i)));
-    const w = charWidth(ch, style);
-    const joined = chunk === '' || prev.endsWith(ZWJ) || w === 0 || ch.trim() === '';
-    if (!joined && chunkWidth + w > max) {
-      out.push([mkPiece(chunk, style, link)]);
-      chunk = '';
-      chunkWidth = 0;
-    }
-    chunk += ch;
-    chunkWidth += w;
-    prev = ch;
-  }
-  return chunk;
-}
-
-const spanWidth = (
-  u: number,
-  size: number,
-  from: number,
-  to: number,
-  width: (a: number, b: number) => number
-): number => unitsWidth(u, size) || width(from, to);
-
-const mustSplit = (
-  keep: boolean | undefined,
-  line: number,
-  coreWidth: number,
-  max: number
-): boolean => !keep && line === 0 && coreWidth > max;
-
-const trailWidth = (has: number, space: number, style: StyleBits, small: Width): number =>
-  has === 0 ? 0 : space || small(' ', style);
-
-/**
- * `wrap` and `finish` for a plain label: trimmed, one source line, words separated by single
- * spaces, no markup, break hints or other white space (`RE_SLOW`, `RE_OTHER_SPACE`). It makes the
- * same decisions with the same arithmetic in one scan by index, and slices lines from `text`.
- *
- * With a table measurer, a slice's width is its {@link SLICE} width, bit for bit what
- * `measurer.width` returns for the slice, without slicing the text. Each word's advance
- * {@link UNITS} are summed once: a line's units are its words' and the spaces' between them,
- * which add up exactly, scaled once by `unitsWidth` as the slice width scales the line's slice.
- * Any other measurer measures the same strings `wrap` and `finish` do.
- *
- * Passes each line and its width to `out`. Returns false where `wrap` would split a word after a
- * line it has started (only when the words before it measure 0), which the general path then
- * lays out.
- */
-function wrapPlain(
-  text: string,
-  font: FontKey,
-  max: number,
-  measurer: Measurer,
-  options: LabelOptions,
-  out: (text: string, width: number) => void
-): boolean {
-  const style = options.style ?? 0;
-  const [small, width, table] = plainWidths(text, font, style, measurer);
-  // Without a table measurer every count of units and the size are 0, so each width below is
-  // measured (`spanWidth`, and `small` for a space). With one, measuring gives the same number,
-  // and it is measured only where the units' width is 0 or NaN.
-  const size = table.size(font, style);
-  const spaceUnits = table.units(' ', 0, 1, font, style);
-  const space = unitsWidth(spaceUnits, size);
-  const emit = (from: number, to: number): void => out(text.slice(from, to), width(from, to));
-  // As in `wrap`, where a word never has white space before it here (the text is trimmed and
-  // each word takes the space after it), so its `lead` is 0. The current line is
-  // text[start, end), `line` wide with the space after it; it has a word where `end > start`.
-  // Lines are emitted in place: a closure that read these would hold them in its context, slower here.
-  let line = 0;
-  let start = 0;
-  let end = 0;
-  let units = 0;
-  let gap = 0;
-  let part = 0;
-  let brk = 0;
-  let i = 0;
-  while (i < text.length) {
-    if (i >= part) part = pieceEnd(text, i);
-    brk = breakAt(text, i, brk);
-    const next = brk < part ? brk : part;
-    // Without the space after it: `next - core` is 1 where the piece has one, else 0.
-    const core = next - Number(text.charCodeAt(next - 1) === SPACE);
-    const coreUnits = table.units(text, i, core, font, style);
-    const coreWidth = spanWidth(coreUnits, size, i, core, width);
-    if (!(line + coreWidth <= max) && line > 0) {
-      out(text.slice(start, end), spanWidth(units, size, start, end, width));
-      start = i;
-      line = 0;
-      units = 0;
-      gap = 0;
-    }
-    if (mustSplit(options.keepWords, line, coreWidth, max)) {
-      if (end > start) return false;
-      start = splitWord(text.slice(i, next), i, style, small, max, emit);
-      line = width(start, next);
-      units = table.units(text, start, core, font, style);
-    } else {
-      units += gap + coreUnits;
-      line += coreWidth + trailWidth(next - core, space, style, small);
-    }
-    gap = (next - core) * spaceUnits;
-    end = core;
-    i = next;
-  }
-  out(text.slice(start, end), spanWidth(units, size, start, end, width));
-  return true;
-}
-
-/** The {@link UNITS} `wrapPlain` takes for a measurer without them: none, at size 0. */
-const NO_UNITS: Units = { units: () => 0, size: () => 0 };
-
-/**
- * The widths `wrapPlain` takes of `text`: of spaces and characters (`small` in `wrap`), and of
- * text[from, to). With a table measurer they are its slice widths, without slicing the text;
- * otherwise as in `wrap` and `finish`.
- */
-function plainWidths(
-  text: string,
-  font: FontKey,
-  style: StyleBits,
-  measurer: Measurer
-): [small: Width, width: (from: number, to: number) => number, units: Units] {
-  const m = measurer as Partial<SliceMeasurer>;
-  const slice = m[SLICE];
-  const units = m[UNITS] ?? NO_UNITS;
-  if (slice) {
-    return [
-      (t, s) => slice(t, 0, t.length, font, s),
-      (from, to) => slice(text, from, to, font, style),
-      units,
-    ];
-  }
-  return [
-    smallWidths((t, s) => measurer.width(t, font, s)),
-    (from, to) => measurer.width(text.slice(from, to), font, style),
-    units,
-  ];
-}
-
-/** Where the `RE_PIECE` match at `at` ends. */
-function pieceEnd(text: string, at: number): number {
-  RE_PIECE.lastIndex = at;
-  RE_PIECE.test(text);
-  return RE_PIECE.lastIndex;
-}
-
-/**
- * `split`s `word`, wider than the line, and emits its full lines from `from` on. Returns where
- * the rest, which starts the next line, begins.
- */
-function splitWord(
-  word: string,
-  from: number,
-  style: StyleBits,
-  small: Width,
-  max: number,
-  emit: (from: number, to: number) => void
-): number {
-  const full: Piece[][] = [];
-  const rest = from + word.length - split(word, style, small, max, full).length;
-  let at = from;
-  for (const [chunk] of full) emit(at, (at += (chunk as Piece).text.length));
-  return rest;
+  return splitGlyphs(part, style, charWidth, max, (chunk) =>
+    out.push([mkPiece(chunk, style, link)])
+  );
 }
 
 /** Copies of `line`'s pieces, with neighbours of one style merged; a box stays a piece. */
@@ -972,7 +800,7 @@ function trimEnds(pieces: Piece[], broken: boolean): void {
  * zero-width space is kept (D646).
  */
 function finish(line: Piece[], broken: boolean, font: FontKey, measurer: Measurer): Run[] {
-  const merged = mergePieces(line);
+  const merged = line.length <= 1 ? line : mergePieces(line);
   trimEnds(merged, broken);
   const runs: Run[] = [];
   // The shift of the run before; the writer places the text after a box afresh.
@@ -983,7 +811,7 @@ function finish(line: Piece[], broken: boolean, font: FontKey, measurer: Measure
       shift = 0;
       continue;
     }
-    const text = piece.text.replace(RE_SHY, '');
+    const text = piece.text.includes(SHY) ? piece.text.replace(RE_SHY, '') : piece.text;
     if (text === '') continue;
     runs.push(
       run(text, piece.style, measurer.width(text, font, piece.style), font.size, shift, piece.link)
@@ -1020,6 +848,8 @@ function run(
   from = 0,
   link?: LabelLink
 ): Run {
+  if (style === 0 && from === 0)
+    return link ? { text, style, width, link } : { text, style, width };
   const r: Writable<Run> = { text, style, width };
   if (style & Bold) r.bold = true;
   if (style & Italic) r.italic = true;

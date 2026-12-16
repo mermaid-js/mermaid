@@ -43,14 +43,18 @@ export interface ImageLabelContext {
   boxes: number;
 }
 
-/** Builds a per-label image context when `inline.image` is enabled. */
+/** Builds a per-label image context when `inline.image` is enabled and `src` may hold an image. */
 export function imageContext(
   inline: InlineSpans | undefined,
   font: FontKey,
   metrics: VerticalMetrics,
-  boxes: number
+  boxes: number,
+  src: string,
+  markdown: boolean
 ): ImageLabelContext | undefined {
-  return inline?.image ? { font, metrics, cfg: inline.image, warn: inline.warn, boxes } : undefined;
+  return inline?.image && ((markdown && src.includes('![')) || /<img[\s/>]/i.test(src))
+    ? { font, metrics, cfg: inline.image, warn: inline.warn, boxes }
+    : undefined;
 }
 
 /** Result of reading an image at a line position: a box, fallback text, or nothing. */

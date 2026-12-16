@@ -203,9 +203,15 @@ function stripMdLinkMetaLine(line: string): string {
 const stripMdLinkMeta = (text: string): string =>
   text.split('\n').map(stripMdLinkMetaLine).join('\n');
 
+const RE_MAY_WARN = /[*_<\]]/;
+const RE_NON_BR_LT = /<(?!br\s*\/?>)/i;
+
+const hasCandidateHtmlTag = (text: string): boolean =>
+  text.includes('<') && text.includes('>') && RE_NON_BR_LT.test(text);
+
 /** Whether `text` contains an HTML tag outside core's SVG subset (or `<img>` while `!images`). */
 function hasHtmlOnlyTag(text: string, markdown: boolean, images: boolean): boolean {
-  if (!text.includes('<') || !text.includes('>')) return false;
+  if (!hasCandidateHtmlTag(text)) return false;
   const scan = markdown && text.includes('](') ? stripMdLinkMeta(text) : text;
   const re = markdown ? RE_HTML_MD : RE_HTML;
   re.lastIndex = 0;
@@ -254,6 +260,7 @@ export function readLabel(
   ctx: MarkdownWarningContext
 ): LabelSource {
   const source = labelSource(label, options, ctx.config);
+  if (source.markup === 'plain' && !RE_MAY_WARN.test(source.text)) return source;
   const images = ctx.config.imageLabels === true;
   const warn = ctx.inline?.warn ?? ctx.warn;
   if (source.markup === 'plain' && hasMarkdown(source.text, images)) warn(MARKDOWN_NOT_READ);
