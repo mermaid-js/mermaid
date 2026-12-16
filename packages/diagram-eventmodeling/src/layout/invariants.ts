@@ -19,7 +19,7 @@
 import { pointsBox as loopBox } from '@mermaid-js/shared/layout/points-box';
 import type { EventModel } from '../model.ts';
 import { eventModelStructure } from '../structure.ts';
-import { segmentEnters, shareRun } from './detour.ts';
+import { type Segment, segmentEnters, shareRun } from './detour.ts';
 import { drawn } from './geometry.ts';
 import { EVENTMODELING_METRICS as M } from './metrics.ts';
 import { segmentMeets } from './self-loop.ts';
@@ -108,7 +108,6 @@ function placementViolations({ lanes, boxes }: EventModelLayout, out: string[]):
 /** The segment from `p` to `q` passes through the inside of `r`, past the tolerance. */
 const enters = (p: Point, q: Point, r: Rect): boolean => segmentEnters(p, q, r, EPS, EPS);
 
-type Segment = readonly [Point, Point];
 const segments = (r: EventModelRelationLayout): Segment[] =>
   r.points.slice(1).map((q, k) => [r.points[k] as Point, q]);
 

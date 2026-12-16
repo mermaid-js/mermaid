@@ -54,7 +54,8 @@ export function segmentEnters(p: Point, q: Point, r: Rect, inset: number, min = 
   return part !== undefined && part[1] - part[0] > min;
 }
 
-type Segment = readonly [Point, Point];
+/** A straight piece of a relation's line, from its first point to its second. */
+export type Segment = readonly [Point, Point];
 
 /**
  * Two segments on one line that overlap for more than a point: the other's ends lie within `tol`
@@ -153,14 +154,20 @@ export function detourRoutes(
   }
   // Only arrows entering the same side of a target can form a fan.
   for (const r of routes) if (r.route === 'up' || r.route === 'down') arrive(scene, r, r.points);
-  return routes.map((r) => {
-    if ((r.route !== 'up' && r.route !== 'down') || !meetsAnother(scene, r))
-      return { points: [...r.points] };
-    const fan = (scene.taken.arrivals.get(arrivalSide(r))?.size ?? 0) > 1;
-    const points = (fan ? fanDetour(scene, r) : undefined) ?? detour(scene, r);
-    if (points) arrive(scene, r, points);
-    return points ? { points } : { points: [...r.points], noDetour: true };
-  });
+  return routes.map((r) =>
+    (r.route === 'up' || r.route === 'down') && meetsAnother(scene, r)
+      ? reroute(scene, r)
+      : { points: [...r.points] }
+  );
+}
+
+/** `r`, which meets another box, redrawn: a fan's diagonal where one fits, else a detour. */
+function reroute(scene: Scene, r: FirstRoute): DetourLine {
+  const fan = (scene.taken.arrivals.get(arrivalSide(r))?.size ?? 0) > 1;
+  const points = (fan ? fanDetour(scene, r) : undefined) ?? detour(scene, r);
+  if (!points) return { points: [...r.points], noDetour: true };
+  arrive(scene, r, points);
+  return { points };
 }
 
 /** The target side an up or down relation enters: `2 × target`, plus 1 for the bottom. */
