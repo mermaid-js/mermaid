@@ -45,19 +45,19 @@ import {
 } from '@mermaid-js/shared/svg/arrowheads';
 import { towardCentre } from '@mermaid-js/shared/shapes/kit';
 import { drawEdgeRoute } from '@mermaid-js/shared/svg/route';
-import { prepare, type EdgeView, type NodeView, type Prepared } from './prepare.ts';
 import {
-  drawShape,
-  framed,
-  isSymbol,
-  shapeFilled,
-  shapeInset,
-  shapeOutline,
-  shapeSize,
-  isSolid,
-  usesPlain,
-  type Pads,
-} from './shapes.ts';
+  FLAG_COLLAPSED,
+  FLAG_EDGE_LABEL,
+  FLAG_EMBED,
+  FLAG_FOLDED,
+  FLAG_PLAIN,
+  FLAG_SOLID,
+  prepare,
+  type EdgeView,
+  type NodeView,
+  type Prepared,
+} from './prepare.ts';
+import { framed, shapeDefInset, shapeOutline, shapeSize, type Pads } from './shapes.ts';
 
 /** The flowchart's layout: the engine's LayoutModel, plus the measured views when they are fresh. */
 export interface FlowLayout extends LayoutModel {
@@ -126,7 +126,7 @@ const DOTTED = '2' as SafeValue;
 const outlineInset = (view: NodeView, side: number, t: number, pads: Pads): number =>
   view.vertex?.icon
     ? iconInset(view, side, t, pads.pad)
-    : shapeInset(view.shape, view.w, view.h, side, t, framed(pads, view.frame));
+    : shapeDefInset(view.shapeDef, view.w, view.h, side, t, framed(pads, view.frame));
 
 /**
  * The node as it is drawn in its layout box: at the box's size where the layout grew the box
@@ -155,9 +155,8 @@ function grownFrame(view: NodeView, w: number, h: number, pads: Pads): NodeView[
 
 function drawnView(view: NodeView, box: LayoutModelNode | undefined, pads: Pads): NodeView {
   if (!box || view.group || view.block || view.vertex?.img || view.vertex?.icon) return view;
-  // A fixed-size symbol (a junction dot, a fork bar) keeps its size, centred in the box. The
-  // sizes first: most boxes are as measured, and the shape is looked up by name.
-  if ((box.width <= view.w && box.height <= view.h) || isSymbol(view.shape)) return view;
+  // A fixed-size symbol (a junction dot, a fork bar) keeps its size, centred in the box.
+  if ((box.width <= view.w && box.height <= view.h) || view.shapeDef.symbol === true) return view;
   const w = Math.max(view.w, box.width);
   const h = Math.max(view.h, box.height);
   return { ...view, w, h, frame: grownFrame(view, w, h, pads) };
@@ -174,6 +173,34 @@ function symbolEnd(p: RoutePoint, view: NodeView, box: LayoutModelNode, pads: Pa
   return { ...p, x: p.x - s * local.x, y: p.y - s * local.y };
 }
 
+const isPlainBox = (measured: NodeView, box: LayoutModelNode): boolean => {
+  const d = measured.shapeDef;
+  return (
+    !measured.vertex?.icon &&
+    !d.inset &&
+    !d.outline &&
+    !d.points &&
+    box.width === measured.w &&
+    box.height === measured.h
+  );
+};
+
+function sideInset(p: RoutePoint, view: NodeView, box: LayoutModelNode, pads: Pads): RoutePoint {
+  const dx = p.x - box.x;
+  const dy = p.y - box.y;
+  if (Math.abs(Math.abs(dy) - box.height / 2) < 0.5) {
+    const side = dy < 0 ? 0 : 2;
+    const a = outlineInset(view, side, dx, pads) + (box.height - view.h) / 2;
+    return a === 0 ? p : { ...p, y: p.y + (side === 0 ? a : -a) };
+  }
+  if (Math.abs(Math.abs(dx) - box.width / 2) < 0.5) {
+    const side = dx < 0 ? 3 : 1;
+    const a = outlineInset(view, side, dy, pads) + (box.width - view.w) / 2;
+    return a === 0 ? p : { ...p, x: p.x + (side === 3 ? a : -a) };
+  }
+  return p;
+}
+
 // Moves a route end from the node's box onto the outline of the shape drawn in it.
 function inset(
   p: RoutePoint,
@@ -181,23 +208,13 @@ function inset(
   box: LayoutModelNode | undefined,
   pads: Pads
 ): RoutePoint {
-  if (!measured || !box || measured.group) return p;
-  if ((box.width > measured.w + 1 || box.height > measured.h + 1) && isSymbol(measured.shape))
+  if (!measured || !box || measured.group || isPlainBox(measured, box)) return p;
+  if (
+    measured.shapeDef.symbol === true &&
+    (box.width > measured.w + 1 || box.height > measured.h + 1)
+  )
     return symbolEnd(p, measured, box, pads);
-  const view = drawnView(measured, box, pads);
-  const dx = p.x - box.x;
-  const dy = p.y - box.y;
-  if (Math.abs(Math.abs(dy) - box.height / 2) < 0.5) {
-    const side = dy < 0 ? 0 : 2;
-    const a = outlineInset(view, side, dx, pads) + (box.height - view.h) / 2;
-    return { ...p, y: p.y + (side === 0 ? a : -a) };
-  }
-  if (Math.abs(Math.abs(dx) - box.width / 2) < 0.5) {
-    const side = dx < 0 ? 3 : 1;
-    const a = outlineInset(view, side, dy, pads) + (box.width - view.w) / 2;
-    return { ...p, x: p.x + (side === 3 ? a : -a) };
-  }
-  return p;
+  return sideInset(p, drawnView(measured, box, pads), box, pads);
 }
 
 type ThemeOf = FlowRenderContext['theme'];
@@ -252,8 +269,9 @@ const UNSET = 'currentColor';
  * they are declared in.
  */
 function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
+  const { flags } = flow;
   const heads = arrowheads(theme);
-  const node = nodePaint(theme, () => flow.nodes.some((v) => usesPlain(v.shape)));
+  const node = nodePaint(theme, () => (flags & FLAG_PLAIN) !== 0);
   // Under the swimlane engine loose nodes sit in a lane, which flowchart's model does not have.
   const cluster =
     flow.groups.length > 0 || lanes
@@ -264,15 +282,15 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
           text: theme.color('titleColor'),
         }
       : undefined;
-  const collapsedLine = flow.nodes.some((v) => v.shape === 'collapsedGroup')
-    ? { stroke: theme.color('clusterBorder') }
-    : undefined;
+  const collapsedLine =
+    (flags & FLAG_COLLAPSED) !== 0 ? { stroke: theme.color('clusterBorder') } : undefined;
   const laneStroke = lanes ? theme.color('clusterBorder') : undefined;
   // Read here, not in core, so the theme inventory lists the diagrams that use them.
-  const folded = flow.nodes.some((v) => v.block === 'folded')
-    ? { ink: theme.color('nodeBorder'), muted: theme.color('mutedBorder') }
-    : undefined;
-  const embeds = flow.nodes.some((v) => v.block === 'embed');
+  const folded =
+    (flags & FLAG_FOLDED) !== 0
+      ? { ink: theme.color('nodeBorder'), muted: theme.color('mutedBorder') }
+      : undefined;
+  const embeds = (flags & FLAG_EMBED) !== 0;
   const embedBkg = embeds ? theme.color('embedBkg') : undefined;
   // The frame around an embedded diagram, where the theme fills it like the panel (D909).
   const embedFrame =
@@ -282,12 +300,13 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
   const slot = paletteSlots(theme);
   const slotOf = (view: Pick<NodeView, 'order'>): PaletteTint | undefined =>
     view.order === undefined ? undefined : slot(view.order);
-  const labelPaint = flow.edges.some((e) => e.label.width > 0)
-    ? {
-        fill: theme.color('flowchartEdgeLabelBackground'),
-        text: { fill: theme.color('flowchartEdgeLabelColor') },
-      }
-    : undefined;
+  const labelPaint =
+    (flags & FLAG_EDGE_LABEL) !== 0
+      ? {
+          fill: theme.color('flowchartEdgeLabelBackground'),
+          text: { fill: theme.color('flowchartEdgeLabelColor') },
+        }
+      : undefined;
   const shape: Attrs = {
     fill: node.fill,
     stroke: node.stroke,
@@ -297,7 +316,7 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
   const line: Attrs = { stroke: node.stroke, 'stroke-width': node.strokeWidth };
   // The solid symbols' ink (D909): set only by the themes that draw them in the edges' colour.
   const symbol =
-    flow.nodes.some((v) => isSolid(v.shape)) && theme.value('flowchartSymbolColor') !== UNSET
+    (flags & FLAG_SOLID) !== 0 && theme.value('flowchartSymbolColor') !== UNSET
       ? theme.color('flowchartSymbolColor')
       : undefined;
   // An arrowhead's paint: these three keys in this order, as an edge with a style writes them.
@@ -346,9 +365,6 @@ function inkOf({ ctx, inks }: Scene, fill: string): Ink {
   return ink;
 }
 
-/** The tooltips of a flowchart without any: never written to. */
-const NO_TIPS: ReadonlyMap<string, string> = new Map();
-
 /** Writes the whole `<svg>` document for a laid-out flowchart. */
 export function renderFlowchart(
   model: FlowModel,
@@ -387,9 +403,9 @@ export function renderFlowchart(
   w.open('g', { class: 'edgeLabels' });
   if (scene.paint.edgeLabel) for (const e of flow.edges) drawEdgeLabel(scene, e);
   w.close();
-  const tips = model.tooltips.length > 0 ? new Map(model.tooltips) : NO_TIPS;
+  const tips = model.tooltips.length > 0 ? new Map(model.tooltips) : undefined;
   w.open('g', { class: 'nodes', fill: scene.paint.node.text });
-  for (const view of flow.nodes) drawNode(scene, view, tips.get(view.id));
+  for (const view of flow.nodes) drawNode(scene, view, tips?.get(view.id));
   w.close();
   if (title && ink) {
     w.label(title.label, title.x, title.y, {
@@ -463,36 +479,37 @@ function drawClusters(scene: Scene): void {
   w.close();
 }
 
+const EDGE_NORMAL = 'edge flowchart-link edge-thickness-normal edge-pattern-solid';
+const EDGE_CLASS_BY_STROKE: Readonly<Record<string, string>> = {
+  normal: EDGE_NORMAL,
+  thick: 'edge flowchart-link edge-thickness-thick edge-pattern-solid',
+  dotted: 'edge flowchart-link edge-thickness-normal edge-pattern-dotted',
+  invisible: 'edge flowchart-link edge-thickness-invisible',
+};
+
 function edgeClass(edge: EdgeView['edge']): string {
-  const look =
-    edge.stroke === 'invisible'
-      ? ' edge-thickness-invisible'
-      : ` edge-thickness-${edge.stroke === 'thick' ? 'thick' : 'normal'} edge-pattern-${
-          edge.stroke === 'dotted' ? 'dotted' : 'solid'
-        }`;
+  const base = EDGE_CLASS_BY_STROKE[edge.stroke] ?? EDGE_NORMAL;
+  if (!edge.animate && !edge.animation && edge.classes.length === 0) return base;
   const animation =
     edge.animate || edge.animation ? ` edge-animation-${edge.animation ?? 'fast'}` : '';
-  return 'edge flowchart-link' + look + animation + cls(edge.classes);
+  return base + animation + (edge.classes.length === 0 ? '' : cls(edge.classes));
 }
 
 /** The edge's line: its weight and pattern, then the author's style, then an animation's dashes. */
 function edgeLine(edge: EdgeView['edge'], d: Attrs['d'], style: Attrs, animated: boolean): Attrs {
+  if (!animated && isEmpty(style)) {
+    if (edge.stroke === 'normal') return { d, fill: 'none' };
+    if (edge.stroke === 'thick') return { d, 'stroke-width': THICK, fill: 'none' };
+    if (edge.stroke === 'dotted')
+      return { d, 'stroke-dasharray': DOTTED, 'stroke-linecap': 'butt', fill: 'none' };
+    return { d, fill: 'none' };
+  }
   const dotted = edge.stroke === 'dotted';
   const width = edge.stroke === 'thick' ? THICK : undefined;
   const dash = dotted ? DOTTED : undefined;
   // v12 drew dotted edges with butt caps; the group's round caps close a 2px dash's gaps.
   // Animated edges keep round caps, as v12's .edge-animation-* rules set them.
   const cap = dotted && !animated ? 'butt' : undefined;
-  // The same keys in the same order either way: most edges have no style and no animation, and
-  // an object literal without a spread is built without copying one.
-  if (!animated && isEmpty(style))
-    return {
-      d,
-      'stroke-width': width,
-      'stroke-dasharray': dash,
-      'stroke-linecap': cap,
-      fill: 'none',
-    };
   return {
     d,
     'stroke-width': width,
@@ -505,38 +522,26 @@ function edgeLine(edge: EdgeView['edge'], d: Attrs['d'], style: Attrs, animated:
   };
 }
 
-function drawEdge({ w, layout, flow, paint }: Scene, e: EdgeView): void {
-  const edge = e.edge;
-  const route = layout.edges.get(e.id);
-  w.open('g', { class: edgeClass(edge), 'data-id': edge.id, 'data-ast': edge.ast });
-  if (route && route.points.length > 1 && edge.stroke !== 'invisible') {
-    const points = route.points.slice();
-    const last = points.length - 1;
-    const { views, pads } = flow;
-    points[0] = inset(points[0]!, views.get(e.source), layout.nodes.get(e.source), pads);
-    points[last] = inset(points[last]!, views.get(e.target), layout.nodes.get(e.target), pads);
-    // The copy is handed over: the route drawing works in it, without copies of its own.
-    const path = drawEdgeRoute(
-      w,
-      route,
-      e,
-      markerTrim(e.start, paint.heads),
-      markerTrim(e.end, paint.heads),
-      points
-    );
-    const style = e.style.shape;
-    w.outline('edge', 'path', edgeLine(edge, path.d, style, animateEdge(w, edge)));
-    // The head fades with its line: opacity, and stroke-opacity as the head's fill-opacity.
-    const headPaint: MarkerPaint =
-      style.stroke === undefined &&
-      style.opacity === undefined &&
-      style['stroke-opacity'] === undefined
-        ? paint.head
-        : {
-            fill: style.stroke ?? paint.node.arrow,
-            opacity: style.opacity,
-            'fill-opacity': style['stroke-opacity'],
-          };
+function drawEdgeMarkers(
+  w: SvgWriter,
+  e: EdgeView,
+  path: ReturnType<typeof drawEdgeRoute>,
+  style: Attrs,
+  paint: Paints
+): void {
+  if (e.start === 'none' && e.end === 'none') return;
+  // The head fades with its line: opacity, and stroke-opacity as the head's fill-opacity.
+  const headPaint: MarkerPaint =
+    style.stroke === undefined &&
+    style.opacity === undefined &&
+    style['stroke-opacity'] === undefined
+      ? paint.head
+      : {
+          fill: style.stroke ?? paint.node.arrow,
+          opacity: style.opacity,
+          'fill-opacity': style['stroke-opacity'],
+        };
+  if (e.start !== 'none')
     marker(
       w,
       e.start,
@@ -544,6 +549,7 @@ function drawEdge({ w, layout, flow, paint }: Scene, e: EdgeView): void {
       headPaint,
       paint.heads
     );
+  if (e.end !== 'none')
     marker(
       w,
       e.end,
@@ -551,6 +557,30 @@ function drawEdge({ w, layout, flow, paint }: Scene, e: EdgeView): void {
       headPaint,
       paint.heads
     );
+}
+
+function drawEdge({ w, layout, flow, paint }: Scene, e: EdgeView): void {
+  const edge = e.edge;
+  const route = layout.edges.get(e.id);
+  w.open('g', { class: edgeClass(edge), 'data-id': edge.id, 'data-ast': edge.ast });
+  if (route && route.points.length > 1 && edge.stroke !== 'invisible') {
+    const rp = route.points;
+    const last = rp.length - 1;
+    const { pads } = flow;
+    const p0 = inset(rp[0]!, e.sourceView, layout.nodes.get(e.source), pads);
+    const pLast = inset(rp[last]!, e.targetView, layout.nodes.get(e.target), pads);
+    const points = last === 1 ? [p0, pLast] : rp.slice();
+    if (last > 1) {
+      points[0] = p0;
+      points[last] = pLast;
+    }
+    const startTrim = e.start === 'none' ? 0 : markerTrim(e.start, paint.heads);
+    const endTrim = e.end === 'none' ? 0 : markerTrim(e.end, paint.heads);
+    // The copy is handed over: the route drawing works in it, without copies of its own.
+    const path = drawEdgeRoute(w, route, e, startTrim, endTrim, points);
+    const style = e.style.shape;
+    w.outline('edge', 'path', edgeLine(edge, path.d, style, animateEdge(w, edge)));
+    drawEdgeMarkers(w, e, path, style, paint);
   }
   w.close();
 }
@@ -581,67 +611,9 @@ function nodeClass(view: NodeView): string {
  * outline of a solid symbol, the panel's colour as the fill of an embedded diagram's frame.
  */
 function themeOwn(paint: Scene['paint'], view: NodeView): Attrs | undefined {
-  if (paint.symbol && isSolid(view.shape)) return { stroke: paint.symbol };
+  if (paint.symbol && view.shapeDef.solid === true) return { stroke: paint.symbol };
   if (paint.embedFrame && view.block === 'embed') return { fill: paint.embedFrame };
   return undefined;
-}
-
-/**
- * The outline attributes of a node, from its palette slot and its style, over `own`
- * ({@link themeOwn}): a slot or the author's style still wins.
- */
-function shapeAttrsOf(
-  paint: Scene['paint'],
-  view: NodeView,
-  slot: PaletteTint | undefined,
-  own?: Attrs
-): Attrs {
-  // A collapsed subgraph takes its palette slot; the author's style still wins (spread after).
-  if (slot === undefined && isEmpty(view.style.shape))
-    return own ? { ...paint.shape, ...own } : paint.shape;
-  return {
-    fill: slot?.fill ?? own?.fill ?? paint.node.fill,
-    stroke: slot?.stroke ?? own?.stroke ?? paint.node.stroke,
-    'stroke-width': paint.node.strokeWidth,
-    filter: paint.node.shadow,
-    ...view.style.shape,
-  };
-}
-
-/**
- * Inner lines follow the outline, except a collapsed card's separator and dots, which take
- * the palette slot's border or else clusterBorder.
- */
-function lineAttrsOf(
-  paint: Scene['paint'],
-  view: NodeView,
-  slot: PaletteTint | undefined,
-  shapeAttrs: Attrs
-): Attrs {
-  const plain = slot === undefined && isEmpty(view.style.shape);
-  let lineAttrs: Attrs = plain
-    ? paint.line
-    : { stroke: shapeAttrs.stroke, 'stroke-width': shapeAttrs['stroke-width'] };
-  if (paint.collapsedLine && view.shape === 'collapsedGroup') {
-    lineAttrs = slot ? { stroke: slot.stroke } : paint.collapsedLine;
-  }
-  return plainLine(paint.node, lineAttrs, usesPlain(view.shape));
-}
-
-/** The fill, stroke and inner-line attributes of a node. */
-function nodeAttrs(
-  paint: Scene['paint'],
-  view: NodeView,
-  slot: PaletteTint | undefined
-): { shapeAttrs: Attrs; lineAttrs: Attrs } {
-  const own = themeOwn(paint, view);
-  const shapeAttrs = shapeAttrsOf(paint, view, slot, own);
-  // A solid symbol's inner lines are ink too, unless a slot or a style paints the node.
-  if (own?.stroke && slot === undefined && isEmpty(view.style.shape)) {
-    const ink = { stroke: own.stroke, 'stroke-width': paint.line['stroke-width'] };
-    return { shapeAttrs, lineAttrs: ink };
-  }
-  return { shapeAttrs, lineAttrs: lineAttrsOf(paint, view, slot, shapeAttrs) };
 }
 
 /** A folded block's border and transparent background (#670). */
@@ -654,11 +626,11 @@ function foldedFrame(paint: Scene['paint'], view: NodeView): Attrs {
   };
 }
 
-/** The picture of a node that is not a folded block: block frame, image, icon or shape. */
-function drawNodeBody(
+/** The picture of a special node: block frame, image, or icon. */
+function drawSpecialNodeBody(
   { w, flow, ctx, paint, warn }: Scene,
   view: NodeView,
-  attrs: { shapeAttrs: Attrs; lineAttrs: Attrs }
+  shapeAttrs: Attrs
 ): void {
   const v = view.vertex;
   if (view.block) {
@@ -667,32 +639,14 @@ function drawNodeBody(
       { width: view.w, height: view.h },
       view.label.height,
       view.embed ?? null,
-      { rx: flow.pads.r > 0 ? flow.pads.r : undefined, ...attrs.shapeAttrs },
+      { rx: flow.pads.r > 0 ? flow.pads.r : undefined, ...shapeAttrs },
       paint.embedBkg
     );
   } else if (v?.img) drawImage(w, view, v.img, ctx.securityLevel ?? 'strict', warn);
   else if (v?.icon) {
     // D298: the glyph takes the author's stroke, else nodeBorder (`node.stroke`, the gradient
     // under neo).
-    drawIcon(
-      w,
-      view,
-      attrs.shapeAttrs,
-      view.style.shape.stroke ?? paint.node.stroke,
-      ctx,
-      flow.pads.pad
-    );
-  } else {
-    drawShape({
-      kind: view.shape,
-      w,
-      width: view.w,
-      height: view.h,
-      attrs: attrs.shapeAttrs,
-      lines: attrs.lineAttrs,
-      pads: flow.pads,
-      frame: view.frame,
-    });
+    drawIcon(w, view, shapeAttrs, view.style.shape.stroke ?? paint.node.stroke, ctx, flow.pads.pad);
   }
 }
 
@@ -718,44 +672,120 @@ function drawFoldedNode({ w, paint }: Scene, view: NodeView): void {
   });
 }
 
-function drawNode(scene: Scene, view: NodeView, tip?: string): void {
-  const { w, layout, paint, warn } = scene;
-  const box = layout.nodes.get(view.id);
-  if (!box) return;
-  const v = view.vertex;
-  const slot = paint.slotOf(view);
+function openNodeGroup(
+  w: SvgWriter,
+  view: NodeView,
+  box: LayoutModelNode,
+  slot: PaletteTint | undefined
+): void {
   const { block } = view;
+  const hasClasses = view.classes.length > 0;
+  if (!block && slot === undefined && !hasClasses) {
+    w.open('g', {
+      class: view.shape === 'collapsedGroup' ? 'node cluster collapsed' : 'node default',
+      'data-id': view.id,
+      'data-ast': view.ast,
+      transform: translate(box.x, box.y),
+    });
+    return;
+  }
   w.open('g', {
-    class: nodeClass(view) + cls(view.classes),
+    class: hasClasses ? nodeClass(view) + cls(view.classes) : nodeClass(view),
     'data-id': view.id,
     'data-ast': view.ast,
     'data-color-id': slot?.id,
     transform: translate(box.x, box.y),
     // A block is one image to assistive technology, named by its title (ADR-15).
     role: block ? 'img' : undefined,
-    'aria-label': block ? v?.text || view.id : undefined,
-    cursor: clickCursor(view.classes),
+    'aria-label': block ? view.vertex?.text || view.id : undefined,
+    cursor: hasClasses ? clickCursor(view.classes) : undefined,
   });
+}
+
+function resolveShapeAttrs(
+  paint: Scene['paint'],
+  styleShape: Attrs,
+  slot: PaletteTint | undefined,
+  own: Attrs | undefined,
+  plainStyle: boolean
+): Attrs {
+  if (plainStyle) return own ? { ...paint.shape, ...own } : paint.shape;
+  return {
+    fill: slot?.fill ?? own?.fill ?? paint.node.fill,
+    stroke: slot?.stroke ?? own?.stroke ?? paint.node.stroke,
+    'stroke-width': paint.node.strokeWidth,
+    filter: paint.node.shadow,
+    ...styleShape,
+  };
+}
+
+function resolveLineAttrs(
+  paint: Scene['paint'],
+  view: NodeView,
+  slot: PaletteTint | undefined,
+  own: Attrs | undefined,
+  shapeAttrs: Attrs,
+  plainStyle: boolean
+): Attrs {
+  if (own?.stroke && plainStyle) {
+    return { stroke: own.stroke, 'stroke-width': paint.line['stroke-width'] };
+  }
+  let baseLine: Attrs = plainStyle
+    ? paint.line
+    : { stroke: shapeAttrs.stroke, 'stroke-width': shapeAttrs['stroke-width'] };
+  if (paint.collapsedLine && view.shape === 'collapsedGroup') {
+    baseLine = slot ? { stroke: slot.stroke } : paint.collapsedLine;
+  }
+  return plainLine(paint.node, baseLine, view.shapeDef.plain === true);
+}
+
+function drawNodeContent(
+  scene: Scene,
+  view: NodeView,
+  box: LayoutModelNode,
+  slot: PaletteTint | undefined
+): void {
+  const { w, paint } = scene;
+  const v = view.vertex;
+  const styleShape = view.style.shape;
+  const plainStyle = slot === undefined && isEmpty(styleShape);
+  const own = themeOwn(paint, view);
+  const shapeAttrs = resolveShapeAttrs(paint, styleShape, slot, own, plainStyle);
+  const pads = scene.flow.pads;
+  const dv = drawnView(view, box, pads);
+  if (view.block || v?.img || v?.icon) {
+    drawSpecialNodeBody(scene, dv, shapeAttrs);
+  } else {
+    const lineAttrs = resolveLineAttrs(paint, view, slot, own, shapeAttrs, plainStyle);
+    view.shapeDef.draw(w, dv.w, dv.h, shapeAttrs, lineAttrs, framed(pads, dv.frame));
+  }
+}
+
+function drawNode(scene: Scene, view: NodeView, tip?: string): void {
+  const { w, layout, paint, warn } = scene;
+  const box = layout.nodes.get(view.id);
+  if (!box) return;
+  const v = view.vertex;
+  const slot = paint.slotOf(view);
+  openNodeGroup(w, view, box, slot);
   if (tip) textElement(w, 'title', tip);
   const href = nodeHref(scene, v);
   if (href) w.open('a', { href, target: checkLinkTarget(v?.linkTarget, warn) });
-  if (block === 'folded') {
+  if (view.block === 'folded') {
     drawFoldedNode(scene, view);
-    if (href) w.close();
-    w.close();
-    return;
+  } else {
+    drawNodeContent(scene, view, box, slot);
+    const fill = view.style.shape.fill;
+    const ink =
+      fill && view.shapeDef.bare !== true && !v?.img && !v?.icon ? inkOf(scene, fill) : undefined;
+    // No attributes at all writes the same label as `{ fill: undefined }`.
+    w.label(
+      view.label,
+      view.dx,
+      view.dy,
+      ink === undefined && isEmpty(view.style.text) ? undefined : { fill: ink, ...view.style.text }
+    );
   }
-  drawNodeBody(scene, drawnView(view, box, scene.flow.pads), nodeAttrs(paint, view, slot));
-  const fill = view.style.shape.fill;
-  const ink =
-    fill && shapeFilled(view.shape) && !v?.img && !v?.icon ? inkOf(scene, fill) : undefined;
-  // No attributes at all writes the same label as `{ fill: undefined }`.
-  w.label(
-    view.label,
-    view.dx,
-    view.dy,
-    ink === undefined && isEmpty(view.style.text) ? undefined : { fill: ink, ...view.style.text }
-  );
   if (href) w.close();
   w.close();
 }
