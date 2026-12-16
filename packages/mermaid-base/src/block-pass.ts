@@ -39,6 +39,7 @@ import type { BlockHost } from './embeds.ts';
 import type { loadText } from './prepare.ts';
 import type { AnyPlugin } from './registry.ts';
 import type { Session } from './session.ts';
+import type { FontBudget } from './web-fonts.ts';
 
 /** The blocks a parse lists, none when the type hosts none. */
 const embedsOf = (parse: ParseOutput<unknown>): readonly EmbeddedBlock[] => parse.embeds ?? [];
@@ -372,7 +373,12 @@ export interface BlockDeps {
   load(id: string): Promise<AnyPlugin | undefined>;
   loaded(id: string): AnyPlugin | undefined;
   /** Loads what `a` draws with in `format` (layout, themes, extension resources, text entry). */
-  resources(a: Analysis, format: PluginFormat, s: Snapshot): Promise<unknown>;
+  resources(
+    a: Analysis,
+    format: PluginFormat,
+    s: Snapshot,
+    fontBudget?: FontBudget
+  ): Promise<unknown>;
   /** Draws `a`, its ids prefixed `id`, with `blocks` for its own blocks. */
   draw(
     text: string,
@@ -554,7 +560,7 @@ export interface BlockPass {
    * Loads and parses `h`'s blocks and theirs, and with `resources` what each one draws with in
    * that format.
    */
-  prepare(h: HostAt, resources: PluginFormat | undefined): Promise<void>;
+  prepare(h: HostAt, resources: PluginFormat | undefined, fontBudget?: FontBudget): Promise<void>;
   /** `h`'s blocks drawn for its lookup (undefined when it has none). */
   draw(h: HostAt, options: Options): DrawBlocks | undefined;
   /** The types of `host`'s folded blocks by id (undefined when it has none), #670. */
@@ -588,8 +594,17 @@ export function blockPass(k: Session, rt: BlockRuntime): BlockPass {
       analyser.analyse(text, s, plugin, found, host).analysis,
     load: (id) => k.registry.load(id),
     loaded: (id) => k.registry.plugin(id),
-    resources: async (a, format, s) => {
-      if (format === 'svg') return rt.loadFor(k, a, false, s);
+    resources: async (a, format, s, fontBudget) => {
+      if (format === 'svg') {
+        await rt.loadFor(k, a, false, s);
+        if (fontBudget) {
+          await import('./web-fonts.ts').then(
+            (m) => m.default(a, fontBudget),
+            () => undefined
+          );
+        }
+        return;
+      }
       // A block without text output is a stand-in, which needs nothing loaded.
       if (analyser.textOf(a)) await Promise.all([rt.loadText(k, a), rt.loadFor(k, a, true, s)]);
     },
@@ -722,20 +737,27 @@ function walks(deps: BlockDeps): Omit<BlockPass, 'foldedType' | 'lazy'> {
   /** Prepares `h`'s blocks and theirs, nested `depth` levels down. */
   async function prepareLevel(
     h: HostAt,
-    walk: Walk & { readonly resources: PluginFormat | undefined },
+    walk: Walk & {
+      readonly resources: PluginFormat | undefined;
+      readonly fontBudget?: FontBudget;
+    },
     depth: number
   ): Promise<void> {
     for (const b of unfolded(h.a)) {
       checkDepth(placeOf(h, b), b, depth);
       const inner = counted(h, b, walk, await prepared(h, b, walk.missing));
       if (!inner) continue;
-      if (walk.resources) await deps.resources(inner.a, walk.resources, inner.s);
+      if (walk.resources) await deps.resources(inner.a, walk.resources, inner.s, walk.fontBudget);
       await prepareLevel(inner, walk, depth + 1);
     }
   }
 
-  async function prepare(h: HostAt, resources: PluginFormat | undefined): Promise<void> {
-    const walk = { ...walkFrom(h), resources };
+  async function prepare(
+    h: HostAt,
+    resources: PluginFormat | undefined,
+    fontBudget?: FontBudget
+  ): Promise<void> {
+    const walk = { ...walkFrom(h), resources, fontBudget };
     await prepareLevel(h, walk, 1);
     checkMissing(h.root, walk.missing);
   }
