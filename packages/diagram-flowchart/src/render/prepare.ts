@@ -38,18 +38,7 @@ import { dirOf, nesting, type Nesting } from './nesting.ts';
 import { flowchartConfigDefaults } from '../generated/config-defaults.ts';
 import { assetSize } from './assets.ts';
 import { embedSize, embedSlot, embedTextSize, type EmbedSlot, type EmbedText } from './embed.ts';
-import {
-  canonicalShape,
-  FLAG_COLLAPSED,
-  FLAG_EDGE_LABEL,
-  FLAG_EMBED,
-  FLAG_FOLDED,
-  FLAG_PLAIN,
-  FLAG_SOLID,
-  shapeDef,
-  type ShapeSize,
-  type Pads,
-} from './shapes.ts';
+import { canonicalShape, shapeDef, type ShapeSize, type Pads } from './shapes.ts';
 import { themePads, type Frame, type Shape } from '@mermaid-js/shared/shapes/kit';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import {
@@ -114,9 +103,6 @@ export interface EdgeView {
   id: string;
   source: string;
   target: string;
-  /** Resolved endpoint views, avoiding repeated `views.get` lookups during rendering. */
-  sourceView: NodeView;
-  targetView: NodeView;
   label: MeasuredLabel;
   style: CheckedStyle;
   start: string;
@@ -133,8 +119,6 @@ export interface Prepared {
   /** Every subgraph and vertex view by id, clusters included. */
   views: ReadonlyMap<string, NodeView>;
   pads: Pads;
-  /** Precomputed feature flags (see `FLAG_*`) for `paints()`. */
-  flags: number;
   /**
    * How far down the renderer moves a title at the top of its frame, in px: half of
    * `flowchart.subGraphTitleMargin.top`. `ctx.layout` makes a top title's box taller by `top`
@@ -324,15 +308,14 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
   };
   const rootDir = dirOf(model.direction) ?? 'TB';
   const nest = nesting(model, rootDir);
-  const { views, groups, nodes, flags: nodeFlags } = nodeViews(model, nest, m);
-  const { edges, hasLabel, defaultCurve } = edgeViews(model, nest.collapsedInto, views, m);
-  const flags = nodeFlags | (hasLabel ? FLAG_EDGE_LABEL : 0);
+  const { views, groups, nodes } = nodeViews(model, nest, m);
+  const { edges, defaultCurve } = edgeViews(model, nest.collapsedInto, views, m);
   const graph = withConfigPins(
     layoutGraph(rootDir, nest, { model, groups, nodes, edges, defaultCurve }, m, length, warn),
     ctx.config,
     warn
   );
-  return { graph, groups, nodes, edges, views, pads: m.pads, flags, titleTop: m.titleRoom / 2 };
+  return { graph, groups, nodes, edges, views, pads: m.pads, titleTop: m.titleRoom / 2 };
 }
 
 /** The classes every vertex's style starts from. */
@@ -374,10 +357,9 @@ function addSubgraphViews(
   views: Map<string, NodeView>,
   groups: NodeView[],
   nodes: NodeView[]
-): number {
+): void {
   const { collapsedInto } = nest;
   const hasCollapsed = collapsedInto.size > 0;
-  let flags = 0;
   for (const sg of model.subgraphs) {
     if (hasCollapsed && collapsedInto.has(sg.id)) continue;
     const collapsed = nest.isCollapsed(sg.id);
@@ -391,12 +373,9 @@ function addSubgraphViews(
     );
     view.order = nest.order.get(sg.id);
     views.set(sg.id, view);
-    if (collapsed) {
-      flags |= FLAG_COLLAPSED;
-      nodes.push(view);
-    } else groups.push(view);
+    if (collapsed) nodes.push(view);
+    else groups.push(view);
   }
-  return flags;
 }
 
 function vertexStyleOf(v: FlowVertex, m: Measure): CheckedStyle {
@@ -410,21 +389,16 @@ function vertexShape(v: FlowVertex): string {
   return v.icon ? 'icon' : canonicalShape(v.type);
 }
 
-function vertexFlags(view: NodeView, v: FlowVertex, m: Measure): number {
-  const sDef = view.shapeDef;
-  let flags = (sDef.plain ? FLAG_PLAIN : 0) | (sDef.solid ? FLAG_SOLID : 0);
+function vertexBlock(view: NodeView, v: FlowVertex, m: Measure): void {
   if (v.folded) {
     view.block = 'folded';
     view.fold = { type: m.ctx.foldedType?.(v.id) ?? '' };
-    flags |= FLAG_FOLDED;
   } else if (v.type === 'embed') {
     view.block = 'embed';
     view.embed = embedSlot(m.ctx, v.id);
     const text = m.cells ? m.ctx.embedText?.(v.id) : undefined;
     if (text) view.embedText = text;
-    flags |= FLAG_EMBED;
   }
-  return flags;
 }
 
 function addVertexViews(
@@ -433,12 +407,11 @@ function addVertexViews(
   m: Measure,
   views: Map<string, NodeView>,
   nodes: NodeView[]
-): number {
+): void {
   const { collapsedInto } = nest;
   const hasCollapsed = collapsedInto.size > 0;
   const hasSubgraphs = model.subgraphs.length > 0;
   let defaultNodeStyle: CheckedStyle | undefined = m.defClass ? undefined : m.plain;
-  let flags = 0;
   for (const v of model.vertices) {
     if (hasCollapsed && collapsedInto.has(v.id)) continue;
     const noOwn = v.classes.length === 0 && v.styles.length === 0;
@@ -452,11 +425,10 @@ function addVertexViews(
     const style = noOwn ? (defaultNodeStyle ??= m.style(NODE_CLASSES)) : vertexStyleOf(v, m);
     const view = baseView(v, false, vertexShape(v), style, nest, m);
     view.vertex = v;
-    flags |= vertexFlags(view, v, m);
+    vertexBlock(view, v, m);
     views.set(v.id, view);
     nodes.push(view);
   }
-  return flags;
 }
 
 /** One view per drawn subgraph and vertex, measured; clusters sorted outermost first. */
@@ -464,13 +436,12 @@ function nodeViews(
   model: FlowModel,
   nest: Nesting,
   m: Measure
-): Pick<Prepared, 'views' | 'groups' | 'nodes' | 'flags'> {
+): Pick<Prepared, 'views' | 'groups' | 'nodes'> {
   const views = new Map<string, NodeView>();
   const groups: NodeView[] = [];
   const nodes: NodeView[] = [];
-  let flags =
-    model.subgraphs.length > 0 ? addSubgraphViews(model, nest, m, views, groups, nodes) : 0;
-  flags |= addVertexViews(model, nest, m, views, nodes);
+  if (model.subgraphs.length > 0) addSubgraphViews(model, nest, m, views, groups, nodes);
+  addVertexViews(model, nest, m, views, nodes);
   for (const view of nodes) {
     const v = view.vertex;
     if (v) {
@@ -496,7 +467,7 @@ function nodeViews(
     );
   }
   if (groups.length > 1) groups.sort((g, h) => g.depth - h.depth);
-  return { views, groups, nodes, flags };
+  return { views, groups, nodes };
 }
 
 function measureStyledLabel(
@@ -627,7 +598,7 @@ function edgeViews(
   collapsedInto: ReadonlyMap<string, string>,
   views: ReadonlyMap<string, NodeView>,
   m: Measure
-): { edges: EdgeView[]; hasLabel: boolean; defaultCurve: CurveKind | undefined } {
+): { edges: EdgeView[]; defaultCurve: CurveKind | undefined } {
   const edges: EdgeView[] = [];
   const hasCollapsed = collapsedInto.size > 0;
   const ids = new Set<string>();
@@ -635,8 +606,7 @@ function edgeViews(
   const defaultDecls = model.defaultStyle;
   let defaultStyle: CheckedStyle | undefined;
   let defaultCurve: CurveKind | undefined;
-  let hasLabel = false;
-  const make = (e: FlowModelEdge, sourceView: NodeView, targetView: NodeView): EdgeView => {
+  const make = (e: FlowModelEdge, source: string, target: string): EdgeView => {
     const ar = arrows(e.type, e.stroke);
     let style: CheckedStyle;
     if (e.classes.length === 0 && !e.style?.length) {
@@ -647,14 +617,11 @@ function edgeViews(
       style = m.style(e.classes, decls);
     }
     const label = measureStyledLabel(e.text, e.labelType === 'markdown', style, edgeWrap, m, 2);
-    if (label.width > 0) hasLabel = true;
     return {
       edge: e,
       id: uniqueEdgeId(e.id, ids),
-      source: sourceView.id,
-      target: targetView.id,
-      sourceView,
-      targetView,
+      source,
+      target,
       label,
       style,
       start: ar[0],
@@ -668,18 +635,16 @@ function edgeViews(
   for (const e of model.edges) {
     const source = hasCollapsed ? (collapsedInto.get(e.start) ?? e.start) : e.start;
     const target = hasCollapsed ? (collapsedInto.get(e.end) ?? e.end) : e.end;
-    const sourceView = views.get(source);
-    const targetView = views.get(target);
-    if (!sourceView || !targetView) continue;
+    if (!views.has(source) || !views.has(target)) continue;
     if (
       hasCollapsed &&
       source === target &&
       (collapsedInto.has(e.start) || collapsedInto.has(e.end))
     )
       continue;
-    edges.push(make(e, sourceView, targetView));
+    edges.push(make(e, source, target));
   }
-  return { edges, hasLabel, defaultCurve };
+  return { edges, defaultCurve };
 }
 
 /** The graph the layout engine gets, every length from the unit profile. */

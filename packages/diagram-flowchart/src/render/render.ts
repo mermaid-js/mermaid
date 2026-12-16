@@ -43,7 +43,7 @@ import {
   type Arrowheads,
   type MarkerPaint,
 } from '@mermaid-js/shared/svg/arrowheads';
-import { towardCentre } from '@mermaid-js/shared/shapes/kit';
+import { towardCentre, type Shape } from '@mermaid-js/shared/shapes/kit';
 import { drawEdgeRoute } from '@mermaid-js/shared/svg/route';
 import { prepare, type EdgeView, type NodeView, type Prepared } from './prepare.ts';
 import {
@@ -124,6 +124,10 @@ export function layoutFlowchart(model: FlowModel, ctx: FlowRenderContext): FlowL
 const THICK = 3.5;
 const DOTTED = '2' as SafeValue;
 
+/** The view's shape definition: the one cached at prepare while its `shape` is unchanged. */
+const defOf = (view: NodeView): Shape =>
+  view.shapeFor === view.shape ? view.shapeDef : shapeDef(view.shape);
+
 function grownFrame(view: NodeView, w: number, h: number, pads: Pads): NodeView['frame'] {
   const frame = view.frame;
   if (!frame) return undefined;
@@ -141,7 +145,7 @@ function grownFrame(view: NodeView, w: number, h: number, pads: Pads): NodeView[
 function drawnView(view: NodeView, box: LayoutModelNode | undefined, pads: Pads): NodeView {
   if (!box || view.group || view.block || view.vertex?.img || view.vertex?.icon) return view;
   // A fixed-size symbol (a junction dot, a fork bar) keeps its size, centred in the box.
-  if ((box.width <= view.w && box.height <= view.h) || view.shapeDef.symbol === true) return view;
+  if ((box.width <= view.w && box.height <= view.h) || defOf(view).symbol === true) return view;
   const w = Math.max(view.w, box.width);
   const h = Math.max(view.h, box.height);
   return { ...view, w, h, frame: grownFrame(view, w, h, pads) };
@@ -153,7 +157,7 @@ function sideInset(p: RoutePoint, view: NodeView, box: LayoutModelNode, pads: Pa
   const insetAt = (side: number, t: number) =>
     view.vertex?.icon
       ? iconInset(view, side, t, pads.pad)
-      : shapeDefInset(view.shapeDef, view.w, view.h, side, t, framed(pads, view.frame));
+      : shapeDefInset(defOf(view), view.w, view.h, side, t, framed(pads, view.frame));
   if (Math.abs(Math.abs(dy) - box.height / 2) < 0.5) {
     const side = dy < 0 ? 0 : 2;
     const a = insetAt(side, dx) + (box.height - view.h) / 2;
@@ -175,7 +179,7 @@ function inset(
   pads: Pads
 ): RoutePoint {
   if (!measured || !box || measured.group) return p;
-  const d = measured.shapeDef;
+  const d = defOf(measured);
   if (
     !measured.vertex?.icon &&
     !d.inset &&
@@ -246,8 +250,23 @@ const UNSET = 'currentColor';
  * `style` can declare exactly the aliases used (theme.rootStyle()). The order is the order
  * they are declared in.
  */
+/** What `paints` needs to know of the views, read from them as they are now (C6). */
+function flagsOf(flow: Prepared): number {
+  let flags = 0;
+  for (const n of flow.nodes) {
+    const d = defOf(n);
+    if (d.plain) flags |= FLAG_PLAIN;
+    if (d.solid) flags |= FLAG_SOLID;
+    if (n.shape === 'collapsedGroup') flags |= FLAG_COLLAPSED;
+    if (n.block === 'folded') flags |= FLAG_FOLDED;
+    else if (n.block === 'embed') flags |= FLAG_EMBED;
+  }
+  for (const e of flow.edges) if (e.label.width > 0) return flags | FLAG_EDGE_LABEL;
+  return flags;
+}
+
 function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
-  const { flags } = flow;
+  const flags = flagsOf(flow);
   const heads = arrowheads(theme);
   const node = nodePaint(theme, () => (flags & FLAG_PLAIN) !== 0);
   // Under the swimlane engine loose nodes sit in a lane, which flowchart's model does not have.
@@ -343,26 +362,6 @@ function inkOf(scene: Scene, fill: string): Ink {
   return ink;
 }
 
-/** Refreshes cached `shapeDef` and shape flags if a `postLayout` hook mutated `view.shape`. */
-function syncShapes(flow: Prepared): void {
-  let flags = 0;
-  for (const n of flow.nodes) {
-    if (n.shape !== n.shapeFor) {
-      n.shapeDef = shapeDef((n.shapeFor = n.shape));
-      flags = 1;
-    }
-  }
-  if (!flags) return;
-  flags = flow.flags & ~(FLAG_PLAIN | FLAG_SOLID | FLAG_COLLAPSED);
-  for (const n of flow.nodes) {
-    const d = n.shapeDef;
-    if (n.shape === 'collapsedGroup') flags |= FLAG_COLLAPSED;
-    if (d.plain) flags |= FLAG_PLAIN;
-    if (d.solid) flags |= FLAG_SOLID;
-  }
-  flow.flags = flags;
-}
-
 /** Writes the whole `<svg>` document for a laid-out flowchart. */
 export function renderFlowchart(
   model: FlowModel,
@@ -371,7 +370,6 @@ export function renderFlowchart(
   w: SvgWriter
 ): void {
   const flow = layout.flow ?? prepare(model, ctx);
-  if (layout.flow) syncShapes(flow);
   // Built once, at layout; a layout from elsewhere (a `postLayout` model) gets its own.
   const lanes = layout.lanes ?? lanesFor(ctx, model, flow, layout);
   const paint = paints(ctx.theme, flow, !!lanes);
@@ -551,9 +549,9 @@ function drawEdge(scene: Scene, e: EdgeView): void {
   if (route && route.points.length > 1 && edge.stroke !== 'invisible') {
     const rp = route.points;
     const last = rp.length - 1;
-    const { pads } = flow;
-    const p0 = inset(rp[0]!, e.sourceView, layout.nodes.get(e.source), pads);
-    const pLast = inset(rp[last]!, e.targetView, layout.nodes.get(e.target), pads);
+    const { views, pads } = flow;
+    const p0 = inset(rp[0]!, views.get(e.source), layout.nodes.get(e.source), pads);
+    const pLast = inset(rp[last]!, views.get(e.target), layout.nodes.get(e.target), pads);
     let points: RoutePoint[] | undefined;
     if (last === 1) {
       if (p0 !== rp[0] || pLast !== rp[1]) points = [p0, pLast];
@@ -673,7 +671,7 @@ function resolveLineAttrs(
   } else {
     baseLine = { stroke: shapeAttrs.stroke, 'stroke-width': shapeAttrs['stroke-width'] };
   }
-  return plainLine(paint.node, baseLine, view.shapeDef.plain === true);
+  return plainLine(paint.node, baseLine, defOf(view).plain === true);
 }
 
 function drawNodeContent(
@@ -684,10 +682,11 @@ function drawNodeContent(
 ): void {
   const { w, flow, ctx, paint, warn } = scene;
   const v = view.vertex;
+  const d = defOf(view);
   const styleShape = view.style.shape;
   const plainStyle = slot === undefined && isEmpty(styleShape);
   let own: Attrs | undefined;
-  if (paint.symbol && view.shapeDef.solid === true) own = { stroke: paint.symbol };
+  if (paint.symbol && d.solid === true) own = { stroke: paint.symbol };
   else if (paint.embedFrame && view.block === 'embed') own = { fill: paint.embedFrame };
   const shapeAttrs = resolveShapeAttrs(paint, styleShape, slot, own, plainStyle);
   const pads = flow.pads;
@@ -706,7 +705,7 @@ function drawNodeContent(
     drawIcon(w, dv, shapeAttrs, styleShape.stroke ?? paint.node.stroke, ctx, pads.pad);
   } else {
     const lineAttrs = resolveLineAttrs(paint, view, slot, own, shapeAttrs, plainStyle);
-    view.shapeDef.draw(w, dv.w, dv.h, shapeAttrs, lineAttrs, framed(pads, dv.frame));
+    d.draw(w, dv.w, dv.h, shapeAttrs, lineAttrs, framed(pads, dv.frame));
   }
 }
 
@@ -733,7 +732,7 @@ function drawNode(scene: Scene, view: NodeView, tip?: string): void {
     drawNodeContent(scene, view, box, slot);
     const fill = view.style.shape.fill;
     const ink =
-      fill && view.shapeDef.bare !== true && !v?.img && !v?.icon ? inkOf(scene, fill) : undefined;
+      fill && defOf(view).bare !== true && !v?.img && !v?.icon ? inkOf(scene, fill) : undefined;
     // No attributes at all writes the same label as `{ fill: undefined }`.
     w.label(
       view.label,

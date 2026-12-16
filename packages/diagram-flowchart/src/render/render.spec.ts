@@ -389,3 +389,144 @@ describe('flowchart warnings and postLayout shape mutation (review A6, C6)', () 
     expect(svg).toMatch(/data-id="B"[^>]*><circle[^>]*stroke="#1f2240"/);
   });
 });
+
+describe('render reads layout.flow as it is after layout (review C6)', () => {
+  type Flow = NonNullable<FlowLayout['flow']>;
+
+  async function mutated(
+    src: string,
+    mutate: (flow: Flow, layout: FlowLayout) => void,
+    cssVariables = false
+  ): Promise<string> {
+    const config = resolveConfig(CORE_DEFAULTS, {}, undefined, [], {
+      flowchart: flowchartConfigDefaults,
+    } as never);
+    const theme = createTheme(await loadTheme('default'), {
+      diagram: diagramTheme,
+      cssVariables,
+    });
+    const ctx: FlowRenderContext = {
+      config,
+      measurer: tableMeasurer,
+      theme,
+      layout: layered,
+      warn: () => undefined,
+    };
+    const model = parseFlowchart(src, { preprocessed: preprocess(src) }).model;
+    const layout = flowchart.layout(model, ctx);
+    mutate(layout.flow!, layout);
+    const w = streamWriter();
+    flowchart.render(model, layout, ctx, w);
+    return w.finish();
+  }
+
+  /** The element that starts at `marker`, through its matching `</g>`. */
+  function group(svg: string, marker: string): string | undefined {
+    const start = svg.indexOf(marker);
+    if (start < 0) return undefined;
+    let depth = 0;
+    const re = /<g\b[^>]*?(\/?)>|<\/g>/g;
+    re.lastIndex = start;
+    for (let m; (m = re.exec(svg)); ) {
+      if (m[0] === '</g>') depth--;
+      else if (m[1] !== '/') depth++;
+      if (depth === 0) return svg.slice(start, re.lastIndex);
+    }
+    return undefined;
+  }
+  const rootStyle = (svg: string): string => /^<svg[^>]*?\sstyle="([^"]*)"/.exec(svg)![1]!;
+  const firstLabel = async (src: string) => {
+    let label: Flow['edges'][number]['label'] | undefined;
+    await mutated(src, (f) => (label = f.edges[0]!.label));
+    return label!;
+  };
+
+  it('draws an edge label added after layout, and drops the paint of one emptied', async () => {
+    const hello = await firstLabel('flowchart LR\n  A-- hello -->B');
+    const none = await firstLabel('flowchart LR\n  A-->B');
+    const added = await mutated('flowchart LR\n  A-->B', (f, l) => {
+      f.edges[0]!.label = hello;
+      const r = l.edges.get(f.edges[0]!.id)!;
+      const [p, q] = r.points;
+      (r as { label?: unknown }).label = {
+        x: (p!.x + q!.x) / 2,
+        y: p!.y,
+        width: hello.width,
+        height: hello.height,
+      };
+    });
+    expect(group(added, '<g class="edgeLabels"')).toBe(
+      '<g class="edgeLabels"><g class="edgeLabel" data-id="L_A_B_0"><rect x="162.22" y="16" width="45.57" height="24.1" rx="6" fill="#ffffff" stroke="#1f2240" stroke-width="1"/><text fill="#1f2240" x="185" y="32.67" text-anchor="middle">hello</text></g></g>'
+    );
+    const addedCss = await mutated(
+      'flowchart LR\n  A-->B',
+      (f) => (f.edges[0]!.label = hello),
+      true
+    );
+    expect(rootStyle(addedCss)).toContain('--mermaid-flowchartEdgeLabelBackground');
+    const emptied = await mutated(
+      'flowchart LR\n  A-- text -->B',
+      (f) => (f.edges[0]!.label = none),
+      true
+    );
+    expect(rootStyle(emptied)).not.toContain('flowchartEdgeLabel');
+  });
+
+  it('draws a node whose block was set after layout as a block', async () => {
+    const src = 'flowchart LR\n  A-->B';
+    const svg = await mutated(src, (f) => (f.nodes[1]!.block = 'embed'));
+    expect(group(svg, '<g class="node embed"')).toBe(
+      '<g class="node embed" data-id="B" data-ast="n:B" transform="translate(286,28.05)" role="img" aria-label="B"><rect x="-76" y="-20.05" width="152" height="40.1" rx="12" fill="#ffffff" stroke="#6a6fdc" stroke-width="2" filter="drop-shadow(4px 4px 0 rgb(0 0 0 / 0.06))"/><rect class="embed-panel" x="-68" y="8.05" width="136" height="4" rx="4" fill="#ffffff" stroke="none"/><text x="0" y="4.62" text-anchor="middle">B</text></g>'
+    );
+    const css = await mutated(src, (f) => (f.nodes[1]!.block = 'embed'), true);
+    expect(rootStyle(css)).toContain('--mermaid-embedBkg');
+  });
+
+  it('ends edges at a view replaced after layout', async () => {
+    const src = 'flowchart LR\n  A((a))-->B';
+    const edge =
+      '<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round"><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_A_B_0" data-ast="e:A&gt;B"><path d="M72,30L88.5,30" fill="none"/><path class="marker" d="M98,30L87.5,36.39L87.5,23.61Z" fill="#1f2240" stroke="none"/></g></g>';
+    const both = await mutated(src, (f) => {
+      const v = f.views.get('A')!;
+      const next = { ...v, shape: 'rect', w: v.w + 40 };
+      (f.views as Map<string, typeof v>).set('A', next);
+      f.nodes[f.nodes.indexOf(v)] = next;
+    });
+    expect(group(both, '<g class="node default" data-id="A"')).toBe(
+      '<g class="node default" data-id="A" data-ast="n:A" transform="translate(30,30)"><rect x="-42" y="-22" width="84" height="44" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2" filter="drop-shadow(4px 4px 0 rgb(0 0 0 / 0.06))"/><text x="0" y="4.62" text-anchor="middle">a</text></g>'
+    );
+    expect(group(both, '<g class="edgePaths"')).toBe(edge);
+    const mapOnly = await mutated(src, (f) => {
+      const v = f.views.get('A')!;
+      (f.views as Map<string, typeof v>).set('A', { ...v, shape: 'rect', w: v.w + 40 });
+    });
+    expect(group(mapOnly, '<g class="edgePaths"')).toBe(edge);
+  });
+
+  it('ends a retargeted edge at its new end', async () => {
+    const svg = await mutated(
+      'flowchart TD\n  A-->B\n  A-->C([c])',
+      (f) => (f.edges[0]!.target = 'C')
+    );
+    expect(group(svg, '<g class="edgePaths"')).toBe(
+      '<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round"><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_A_B_0" data-ast="e:A&gt;B"><path d="M165.51,48.1L165.51,68.1A5,5 0 0,1 160.51,73.1L89,73.1A5,5 0 0,0 84,78.1L84,104.65" fill="none"/><path class="marker" d="M84,114.15L77.61,103.65L90.39,103.65Z" fill="#1f2240" stroke="none"/></g><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_A_C_0" data-ast="e:A&gt;C"><path d="M213.51,48.1L213.51,68.1A5,5 0 0,0 218.51,73.1L290.01,73.1A5,5 0 0,1 295.01,78.1L295.01,84.6" fill="none"/><path class="marker" d="M295.01,94.1L288.62,83.6L301.4,83.6Z" fill="#1f2240" stroke="none"/></g></g>'
+    );
+    const source = await mutated(
+      'flowchart LR\n  A-->B\n  C{c}-->D',
+      (f) => (f.edges[0]!.source = 'C')
+    );
+    expect(group(source, '<g class="edgePaths"')).toBe(
+      '<g class="edgePaths" fill="none" stroke="#1f2240" stroke-width="2" stroke-linecap="round"><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_A_B_0" data-ast="e:A&gt;B"><path d="M91.05,28.05L210.6,28.05" fill="none"/><path class="marker" d="M220.1,28.05L209.6,34.44L209.6,21.66Z" fill="#1f2240" stroke="none"/></g><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_C_D_0" data-ast="e:C&gt;D"><path d="M172.69,181.15L210.6,181.15" fill="none"/><path class="marker" d="M220.1,181.15L209.6,187.54L209.6,174.76Z" fill="#1f2240" stroke="none"/></g></g>'
+    );
+  });
+
+  it('draws a node turned into a collapsed subgraph card after layout', async () => {
+    const src = 'flowchart LR\n  A-->B';
+    const svg = await mutated(src, (f) => (f.nodes[1]!.shape = 'collapsedGroup'));
+    expect(group(svg, '<g class="node cluster collapsed"')).toBe(
+      '<g class="node cluster collapsed" data-id="B" data-ast="n:B" transform="translate(286,28.05)"><rect x="-76" y="-20.05" width="152" height="40.1" rx="12" fill="#f0f1fe" stroke="#6a6fdc" stroke-width="2" filter="drop-shadow(4px 4px 0 rgb(0 0 0 / 0.06))"/><line class="collapsed-separator" x1="-68" y1="-7.95" x2="68" y2="-7.95" stroke="#bdbccc" stroke-width="0.75" stroke-dasharray="3,3"/><circle class="collapsed-indicator" cx="-10" cy="2.05" r="2.5" fill="#bdbccc" opacity="0.6"/><circle class="collapsed-indicator" cx="0" cy="2.05" r="2.5" fill="#bdbccc" opacity="0.6"/><circle class="collapsed-indicator" cx="10" cy="2.05" r="2.5" fill="#bdbccc" opacity="0.6"/><text x="0" y="4.62" text-anchor="middle">B</text></g>'
+    );
+    const css = await mutated(src, (f) => (f.nodes[1]!.shape = 'collapsedGroup'), true);
+    expect(rootStyle(css)).toContain('--mermaid-clusterBorder');
+  });
+});
