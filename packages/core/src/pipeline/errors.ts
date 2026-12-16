@@ -52,6 +52,29 @@ function firstLine(text: string): string {
   return end === -1 ? text : text.slice(0, end);
 }
 
+function resolvePosition(
+  source: string | undefined,
+  rawOffset: number,
+  length: number
+): { offset: number; line: number; column: number } {
+  if (source === undefined) return { offset: rawOffset, line: 1, column: 1 };
+  const offset =
+    length === 0 && rawOffset === source.length
+      ? clampEofRange(source, { start: rawOffset, end: rawOffset }).start
+      : rawOffset;
+  const at = new LineIndex(source).position(offset);
+  return { offset, line: at.line + 1, column: at.column + 1 };
+}
+
+function resolveLimit(
+  init: MermaidErrorInit,
+  diagnostics: readonly Diagnostic[]
+): LimitName | undefined {
+  if (init.limit !== undefined) return init.limit;
+  if (init.cause instanceof LimitError) return init.cause.limit;
+  return diagnostics.map((d) => LIMIT_BY_CODE.get(d.code)).find((n) => n !== undefined);
+}
+
 /**
  * The one error type `render`, `renderSync`, `prepare` and `parse` reject or throw with.
  *
@@ -87,24 +110,16 @@ export class MermaidError extends Error {
     super(message, init.cause === undefined ? undefined : { cause: init.cause });
     this.name = 'MermaidError';
     this.code = code;
-    const rawOffset = init.offset ?? 0;
     this.length = init.length ?? 0;
-    this.offset =
-      init.source !== undefined && this.length === 0 && rawOffset === init.source.length
-        ? clampEofRange(init.source, { start: rawOffset, end: rawOffset }).start
-        : rawOffset;
-    const at =
-      init.source === undefined ? undefined : new LineIndex(init.source).position(this.offset);
-    this.line = at ? at.line + 1 : 1;
-    this.column = at ? at.column + 1 : 1;
+    const pos = resolvePosition(init.source, init.offset ?? 0, this.length);
+    this.offset = pos.offset;
+    this.line = pos.line;
+    this.column = pos.column;
     if (init.expected) this.expected = init.expected;
     this.diagnostics = init.diagnostics ?? [];
     this.shortMessage = this.diagnostics[0]?.message ?? firstLine(message);
     if (code === 'LIMIT') {
-      const limit =
-        init.limit ??
-        (init.cause instanceof LimitError ? init.cause.limit : undefined) ??
-        this.diagnostics.map((d) => LIMIT_BY_CODE.get(d.code)).find((n) => n !== undefined);
+      const limit = resolveLimit(init, this.diagnostics);
       if (limit !== undefined) this.limit = limit;
     }
   }
