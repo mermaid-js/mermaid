@@ -538,8 +538,9 @@ export abstract class TreeParser<
     const at = this.range(j);
     this.st.diagnostics.error(
       code,
-      `Unclosed ${what}: the \`${open}\` at line ${this.lineOf(at.start)} has no closing \`${close}\`. Add \`${close}\` after its text.`,
-      at
+      `Unclosed ${what}: the \`${open}\` has no closing \`${close}\`. Add \`${close}\` after its text.`,
+      at,
+      { related: [{ message: 'The text ends here.', range: this.c.range }] }
     );
     throw STOP;
   }

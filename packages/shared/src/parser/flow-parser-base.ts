@@ -465,8 +465,8 @@ export abstract class FlowParserBase<
     st.diagnostics.error(
       'UNCLOSED_STRING',
       prevKind === T.MdStr
-        ? `Unclosed markdown string: the string opened at line ${this.lineOf(q.start)} has no closing backtick and quote.`
-        : `Unclosed string: the string opened at line ${this.lineOf(q.start)} has no closing quote.`,
+        ? 'Unclosed markdown string: this string has no closing backtick and quote. Add a closing backtick and quote.'
+        : 'Unclosed string: this string has no closing quote. Add `"` to close it.',
       q,
       { related: [{ message: 'The text ends here.', range: where }] }
     );
@@ -482,10 +482,10 @@ export abstract class FlowParserBase<
     const { st, src, tb } = this;
     const atEnd = k === Kind.EOF;
     if (!atEnd && this.lineOf(where.start) <= this.lineOf(open.range.start)) return;
-    const got = atEnd ? '' : ` before ${this.found()} at line ${this.lineOf(where.start)}`;
+    const got = atEnd ? '' : ` before ${this.found()}`;
     st.diagnostics.error(
       'UNCLOSED',
-      `Unclosed ${open.what}: the \`${src.slice(open.range.start, open.range.end)}\` at line ${this.lineOf(open.range.start)} has no closing ${open.closer}${got}. Add ${open.closer} to close it.`,
+      `Unclosed ${open.what}: the \`${src.slice(open.range.start, open.range.end)}\` has no closing ${open.closer}${got}. Add ${open.closer} to close it.`,
       open.range,
       {
         expected: tb.EXPECTED.names(want),
