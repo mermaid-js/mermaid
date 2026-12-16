@@ -114,24 +114,22 @@ export function draw(
   const parsed = prepared ?? analysisFor(k, text, s, options, format === 'ascii');
   let result: RenderResult | TextRenderResult;
   if (!('analysis' in parsed)) result = parsed;
+  else if (format === 'ascii')
+    result = drawAscii(k, text, s, options, parsed, (o) =>
+      k.blocks.of(parsed.analysis)?.drawText({ root: text, at: 0, a: parsed.analysis, s }, o)
+    );
   else {
     const { analysis } = parsed;
-    const blocks = k.blocks.of(analysis);
-    if (format === 'ascii')
-      result = drawAscii(k, text, s, options, parsed, (o) =>
-        blocks?.drawText({ root: text, at: 0, a: analysis, s }, o)
-      );
-    else {
-      const { drawn, warnings, mount } = drawSvg(k, text, s, options, parsed, {
-        blocks: blocks?.draw({ root: text, at: 0, a: analysis, s }, options),
-        rootId: options?.id ?? undefined,
-      });
-      const svg: RenderResult = { ...drawn, diagramType: analysis.prepared.diagramType, warnings };
-      // The DOM adapter's afterMount entry point (DESIGN §12.2, §12.3); `run`/`mount` call it.
-      const bind = mount(svg, true);
-      if (bind) svg.bindFunctions = bind;
-      result = svg;
-    }
+    const blockDraw = k.blocks.of(analysis)?.draw({ root: text, at: 0, a: analysis, s }, options);
+    const { drawn, warnings, mount } = drawSvg(k, text, s, options, parsed, {
+      blocks: blockDraw,
+      rootId: options?.id ?? undefined,
+    });
+    const svg: RenderResult = { ...drawn, diagramType: analysis.prepared.diagramType, warnings };
+    // The DOM adapter's afterMount entry point (DESIGN §12.2, §12.3); `run`/`mount` call it.
+    const bind = mount(svg, true);
+    if (bind) svg.bindFunctions = bind;
+    result = svg;
   }
   if (queued > 0) k.skipped.splice(0, queued);
   return result;

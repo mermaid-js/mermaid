@@ -1167,6 +1167,34 @@ describe('synchronous entry-point timing (A1 regressions)', () => {
     expect(destroyedResult.svg).toContain('<svg');
   });
 
+  it('mount writes the same svg again after a write that threw', async () => {
+    const m = createMermaid();
+    m.initialize({ suppressErrorRendering: true });
+    await m.registerPlugins([customPlugin('mstale')]);
+    let html = '';
+    let fail = true;
+    const el = {
+      getAttribute: () => null,
+      setAttribute: () => undefined,
+      closest: () => null,
+      get innerHTML() {
+        return html;
+      },
+      set innerHTML(v: string) {
+        if (fail) {
+          fail = false;
+          throw new Error('write failed');
+        }
+        html = v;
+      },
+    } as unknown as HTMLElement;
+    const mounted = m.mount(el, 'mstale a');
+    await expect(mounted.ready).rejects.toThrow('write failed');
+    await mounted.update('mstale a');
+    expect(html).toContain('mstale a');
+    mounted.destroy();
+  });
+
   it('mount(el, a) followed immediately by update(b) does not render b twice', async () => {
     const m = createMermaid();
     const rendered: string[] = [];

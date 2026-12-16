@@ -6,6 +6,7 @@ import { hasAuthoredDiagramOption } from '@mermaid-js/core/ascii';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import mermaid, { createMermaid, MermaidError } from './index.ts';
 import * as baseExports from './index.ts';
+import { createInstance } from './internal.ts';
 import { VERSION } from './version.ts';
 
 const FLOW = 'flowchart LR\n  A[Start] --> B(End)\n';
@@ -591,5 +592,14 @@ describe('@mermaid-js/mermaid-base (D925)', () => {
       version: string;
     };
     expect(VERSION).toBe(pkg.version);
+  });
+});
+
+describe('createMermaid surface', () => {
+  it('keeps its arity and plain function methods', () => {
+    expect(createInstance.length).toBe(4);
+    const m = createMermaid();
+    for (const f of [m.renderSync, m.initialize, m.detectType])
+      expect(f).toHaveProperty('prototype');
   });
 });
