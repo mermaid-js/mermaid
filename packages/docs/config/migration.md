@@ -58,7 +58,7 @@ A diagram that uses a feature whose plugin is not registered still renders, and 
 
 ## Limits & Errors {#limits}
 
-- **Structured `MermaidError`:** Failed renders throw `MermaidError { code, message, line, column }` instead of JISON `err.hash`. Warnings return in `result.warnings` instead of `console`.
+- **Structured `MermaidError` & positioned warnings:** Failed renders throw `MermaidError { code, message, shortMessage, line, column, diagnostics }` instead of JISON `err.hash`. `error.message` is a multi-line formatted code frame; read `error.shortMessage` (or `error.diagnostics[0].message` on parse errors) when you want a single-line summary. Warnings return in `result.warnings` instead of `console`, with optional UTF-16 `range` and `related` spans when produced by preprocessing or parsing.
 - **Config keys in diagram text:** Frontmatter and directives can no longer set every key. An unknown key is dropped with `CONFIG_UNKNOWN_KEY`, a key removed in v13 with `CONFIG_REMOVED_KEY`, and an integrator-only key (such as `securityLevel`, `maxEdges` or `htmlLabels` on `mermaid-max`) with `CONFIG_SECURE_KEY`. Set integrator-only keys in `mermaid.initialize()`.
 - **Resource `limits`:** Bounds input size (`maxSourceLength`, v12's `maxTextSize`), edges (`maxEdges`), nodes (`maxNodes`), depth (`maxDepth`), output size (`maxOutputLength`), and layout work (`maxLayoutWork`); exceeding one rejects with `code: 'LIMIT'`. Configure via `mermaid.initialize({ limits })`.
 

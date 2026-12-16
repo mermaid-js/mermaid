@@ -139,14 +139,29 @@ describe('railroad AST ids and symbols (D517)', () => {
     expect(exception.children[0]?.children?.map(text)).toEqual(['b', '-', 'c']);
   });
 
-  it('warns once per duplicate rule, and draws both (v12 warned and kept both)', () => {
+  it('warns once per duplicate rule, relates the first definition, and draws both', () => {
     expect(diagnostics.map((d) => [d.severity, d.code])).toEqual([
       ['warning', 'RAILROAD_DUPLICATE_RULE'],
     ]);
     expect(diagnostics[0]?.message).toBe(
-      'The rule `a` is already defined at line 2: both definitions are drawn.'
+      'The rule `a` is already defined: both definitions are drawn.'
     );
+    expect(diagnostics[0]?.related).toEqual([
+      {
+        message: 'First defined here.',
+        range: { start: src.indexOf('a ='), end: src.indexOf('a =') + 1 },
+      },
+    ]);
     expect(model.warnings).toEqual(diagnostics);
+  });
+
+  it('keeps unclosed string and comment diagnostics location-free', () => {
+    const str = parseRailroad('railroad-ebnf-beta\na = "unclosed\n');
+    expect(str.diagnostics[0]?.message).toBe(
+      'Unclosed string: the `"` has no closing `"`. Add `"` after the text.'
+    );
+    const comment = parseRailroad('railroad-beta\n/* unclosed\n');
+    expect(comment.diagnostics[0]?.message).toBe('Unclosed comment: the `/*` has no closing `*/`.');
   });
 
   it('records rule names as `rule` symbols: defined by rules, referenced by nonterminals', () => {

@@ -214,8 +214,7 @@ class RadarParser extends RuleParser<PreprocessResult> {
     if (word !== 'accDescr' && word !== 'accTitle') return;
     let j = this.i + 1;
     while (this.kind(j) === Kind.Newline) j++;
-    const line = this.lineOf(where.start);
-    accessibilityAsName(this.st.diagnostics, word, this.kind(j) === T.LBrace, line, where);
+    accessibilityAsName(this.st.diagnostics, word, this.kind(j) === T.LBrace, where);
     throw STOP;
   }
 

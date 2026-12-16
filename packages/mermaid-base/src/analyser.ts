@@ -4,6 +4,7 @@
  * place it is cleared from.
  */
 import {
+  clampDiagnosticEof,
   errorFromDiagnostics,
   UnsupportedFormatError,
   type DiagramParseContext,
@@ -53,9 +54,13 @@ function hasError(diagnostics: readonly Diagnostic[]): boolean {
   return false;
 }
 
-/** Hands the warnings among `diagnostics` to `warn`. */
-function warnOf(diagnostics: readonly Diagnostic[], warn: (w: Warning) => void): void {
-  for (const d of diagnostics) if (d.severity === 'warning') warn(d);
+/** Hands the warnings among `diagnostics` to `warn`, with EOF ranges clamped against `text`. */
+function warnOf(
+  text: string,
+  diagnostics: readonly Diagnostic[],
+  warn: (w: Warning) => void
+): void {
+  for (const d of diagnostics) if (d.severity === 'warning') warn(clampDiagnosticEof(text, d));
 }
 
 export class Analyser {
@@ -121,7 +126,7 @@ export class Analyser {
   ): Parsed {
     const warnings: Warning[] = [];
     const warn = (w: Warning): void => void warnings.push(toWarning(w, this.registry.fragments()));
-    warnOf(pre.diagnostics, warn);
+    warnOf(text, pre.diagnostics, warn);
     const { config, sources, secure } = this.layers(pre, snap, plugin, detected, warn, host);
     const t = stageStart();
     const claims = this.claims();
@@ -140,7 +145,7 @@ export class Analyser {
       return this.analyse(text, snap, plugin, { detected, pre: outside }, host, full);
     if (hasError(pre.diagnostics) || hasError(parse.diagnostics))
       throw errorFromDiagnostics(text, [...pre.diagnostics, ...parse.diagnostics])!;
-    warnOf(parse.diagnostics, warn);
+    warnOf(text, parse.diagnostics, warn);
     const analysis: Analysis = {
       detected,
       plugin,

@@ -178,7 +178,10 @@ export function preprocessBoxDrawing(input: string): {
 } {
   const lineMap = new Map<number, number>();
   const box = boxDrawing(input, 0);
-  if (box.kind === 'error') throw new Error(box.errors[0].message);
+  if (box.kind === 'error') {
+    const first = box.errors[0];
+    throw new Error(`Line ${first.line}: ${first.message}`);
+  }
   if (box.kind === 'none') return { text: input, lineMap };
   const { text, first } = box.rewrite;
   const out = text.slice(0, -1);

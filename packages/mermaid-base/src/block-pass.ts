@@ -19,7 +19,13 @@ import {
 import type { MountContext } from '@mermaid-js/core';
 import type { ResolvedConfig, ResolvedSite } from '@mermaid-js/core/config';
 import { blockBody, type BlockBody } from '@mermaid-js/core/parser-kit/embed-body';
-import type { Diagnostic, EmbeddedBlock, ParseOutput, Range } from '@mermaid-js/core/parser-kit';
+import type {
+  Diagnostic,
+  EmbeddedBlock,
+  ParseOutput,
+  Range,
+  RelatedInfo,
+} from '@mermaid-js/core/parser-kit';
 import { noDiagramType as noTypeDiagnostic } from '@mermaid-js/core/parser-kit/embed-type';
 import { LIMIT_CODES } from '@mermaid-js/core/limits';
 import { preprocess } from '@mermaid-js/core/preprocess';
@@ -64,6 +70,23 @@ function bodyOf(b: EmbeddedBlock): BlockBody {
 /** Where offset `o` of a body's parsed text is in the whole text. */
 export type Pos = (o: number) => number;
 
+/** Shifts `r` from a block's parsed body into the whole text through `pos`. */
+const shiftRange = (r: Range, pos: Pos): Range => ({ start: pos(r.start), end: pos(r.end) });
+
+/** Shifts `related` entries from a block's parsed body into the whole text through `pos`. */
+const shiftRelated = (related: readonly RelatedInfo[], pos: Pos): RelatedInfo[] =>
+  related.map((r) => ({ ...r, range: shiftRange(r.range, pos) }));
+
+/** Shifts a warning's source ranges into the whole text; warnings without a position pass unchanged. */
+function shiftWarning(w: Warning, pos: Pos): Warning {
+  if (w.range === undefined && w.related === undefined) return w;
+  return {
+    ...w,
+    ...(w.range !== undefined ? { range: shiftRange(w.range, pos) } : {}),
+    ...(w.related !== undefined ? { related: shiftRelated(w.related, pos) } : {}),
+  };
+}
+
 /**
  * `e`, thrown for a block whose parsed body maps to the whole text `source` through `pos`:
  * positioned in the whole text, so the line and column are the author's. Errors without a
@@ -72,15 +95,11 @@ export type Pos = (o: number) => number;
 export function inOuterText(e: unknown, source: string, pos: Pos): unknown {
   if (!(e instanceof MermaidError) || e instanceof NotLoadedError) return e;
   if (e.diagnostics.length > 0) {
-    const shift = (r: { start: number; end: number }) => ({
-      start: pos(r.start),
-      end: pos(r.end),
-    });
     const moved = e.diagnostics.map(
       (d): Diagnostic => ({
         ...d,
-        range: shift(d.range),
-        ...(d.related ? { related: d.related.map((r) => ({ ...r, range: shift(r.range) })) } : {}),
+        range: shiftRange(d.range, pos),
+        ...(d.related ? { related: shiftRelated(d.related, pos) } : {}),
       })
     );
     return errorFromDiagnostics(source, moved) ?? e;
@@ -466,12 +485,17 @@ function unavailable(root: string, missing: readonly Missing[]): MermaidError {
       ...diagnostics[0]!,
       message: `The ${missing.map(one).join(', the ')}; this mermaid cannot draw them: each is ${WHY}.`,
     };
-  const { message, offset, length } = errorFromDiagnostics(root, diagnostics)!;
+  const {
+    message,
+    offset,
+    length,
+    diagnostics: clamped,
+  } = errorFromDiagnostics(root, diagnostics)!;
   return new MermaidError('UNSUPPORTED_DIAGRAM', message, {
     source: root,
     offset,
     length,
-    diagnostics,
+    diagnostics: clamped,
   });
 }
 
@@ -608,15 +632,24 @@ export function blockPass(k: Session, rt: BlockRuntime): BlockPass {
 function analysesOf(deps: BlockDeps) {
   const analyses = new WeakMap<Analysis, Map<string, Analysis>>();
 
-  /** Block `b` of `h` (detected as `f`), parsed once, its errors placed in the whole text. */
+  /** Block `b` of `h` (detected as `f`), parsed once, its errors and warnings placed in the whole text. */
   function blockOf(h: HostAt, b: EmbeddedBlock, f: Detection, plugin: AnyPlugin): Analysis {
+    const place = placeOf(h, b);
+    const pos = posOf(place);
     let a: Analysis;
     try {
       a = deps.analyse(bodyOf(b).text, h.s, f, plugin, blockHost(h.a.prepared.config));
     } catch (e) {
-      const place = placeOf(h, b);
-      throw inOuterText(e, place.root, posOf(place));
+      throw inOuterText(e, place.root, pos);
     }
+    if (a.prepared.warnings.length > 0)
+      a = {
+        ...a,
+        prepared: {
+          ...a.prepared,
+          warnings: a.prepared.warnings.map((w) => shiftWarning(w, pos)),
+        },
+      };
     let map = analyses.get(h.a);
     if (!map) analyses.set(h.a, (map = new Map<string, Analysis>()));
     map.set(b.id, a);
