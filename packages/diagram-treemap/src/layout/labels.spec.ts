@@ -20,6 +20,7 @@ import type { TreemapModel, TreemapNode } from '../model.ts';
 import { treemapTestTheme } from '../test-context.ts';
 import { context, halfEm, leaf, model, section } from './fixtures.ts';
 import { layoutTreemap } from './index.ts';
+import { treemapLayoutViolations } from './invariants.ts';
 import type { TreemapLayoutContext } from './layout.ts';
 import { truncateBlock } from './text.ts';
 import type { TreemapText } from './types.ts';
@@ -433,6 +434,54 @@ describe.each(MODES)('treemap labels (%s)', (_name, mode) => {
     expect(two.title!.box.y).toBeGreaterThanOrEqual(0);
     const quoted = lay(model([leaf('a', 1)], { title: '"`a **b**`"' }));
     expect(shown(quoted.title)).toBe('a [b:b]');
+  });
+
+  it('shrinks taller block and HTML-boxed leaf labels so the numeric value fits below (#9378)', () => {
+    const docModel = model([
+      section('Section 1', leaf('Leaf 1.1', 12), section('Section 1.2', leaf('Leaf 1.2.1', 12))),
+      section('Section 2', leaf('Leaf 2.1', 20), leaf('Leaf 2.2', 25), leaf('Leaf 2.3', 12)),
+    ]);
+    const spans = inlineSpans([], () => undefined);
+    spans.boxer = (raw, req) => {
+      const width = Math.ceil(raw.length * req.font.size * 0.55);
+      const height = Math.ceil(req.font.size * 1.5);
+      return {
+        width,
+        height,
+        baseline: Math.ceil(height * 0.8),
+        monotone: true,
+        node: {
+          tag: 'g',
+          attrs: { class: 'mermaid-html-label' },
+          children: [
+            { tag: 'rect', attrs: { width, height, fill: 'none' } },
+            { tag: 'desc', children: [`<div>${raw}</div>`] },
+          ],
+        },
+      };
+    };
+    const htmlLayout = layoutTreemap(docModel, {
+      ...mode(context(theme, {}, markMonotone({ ...halfEm }))),
+      inline: spans,
+    });
+    const leaf23 = htmlLayout.leaves.find((x) => x.node.name === 'Leaf 2.3')!;
+    expect(leaf23.label).toBeDefined();
+    expect(leaf23.valueText?.text).toBe('12');
+    expect(leaf23.valueText!.box.y).toBeGreaterThanOrEqual(
+      leaf23.label!.box.y + leaf23.label!.box.height
+    );
+    expect(treemapLayoutViolations(docModel, htmlLayout)).toEqual([]);
+
+    // Multi-line SVG leaf label in the same medium-height tile also shrinks to keep its value.
+    const multiModel = model([
+      section('Section 1', leaf('Leaf 1.1', 12), section('Section 1.2', leaf('Leaf 1.2.1', 12))),
+      section('Section 2', leaf('Leaf 2.1', 20), leaf('Leaf 2.2', 25), leaf('Leaf 2.3\\nsub', 12)),
+    ]);
+    const multiLayout = lay(multiModel);
+    const multiLeaf = multiLayout.leaves.find((x) => x.node.name === 'Leaf 2.3\\nsub')!;
+    expect(multiLeaf.label).toBeDefined();
+    expect(multiLeaf.valueText?.text).toBe('12');
+    expect(treemapLayoutViolations(multiModel, multiLayout)).toEqual([]);
   });
 });
 

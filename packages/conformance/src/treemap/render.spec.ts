@@ -1,9 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { ExtensionPlugin } from '@mermaid-js/core';
 import { assertInert } from '@mermaid-js/core/svg';
 import { parseColor } from '@mermaid-js/core/theme';
 import { detectTreemap } from '@mermaid-js/diagram-treemap/testing';
 import type { TreemapModel, TreemapNode } from '@mermaid-js/diagram-treemap/testing';
 import {
+  createMermaid,
   MermaidError,
   type Mermaid,
   type MermaidConfig,
@@ -569,6 +571,103 @@ describe('treemap render: paints (D215, D227, D404, D406, D407)', () => {
       expect(p.leaf.slice(2), theme).toEqual(['3', '0.3', undefined]);
       expect(p.leaf[1], theme).toBe(p.leaf[0]);
     }
+  });
+
+  it("keeps v12's fill-opacity on classDef fills in tinted themes and renders Leaf 2.3 value (#9378)", async () => {
+    const docSource = cases.find((c) =>
+      c.id.endsWith('10-should-render-the-example-from-documentation.mmd')
+    )!.source;
+    const classdefSource = cases.find((c) => c.id.endsWith('baseline/styles/classdef.mmd'))!.source;
+
+    for (const theme of ['default', 'dark'] as const) {
+      const { tree } = await render(docSource, literal(theme));
+      // Styled section & leaf keep v12's translucent fill-opacity so raw fills blend over the theme.
+      const s12 = rectOf(tree, groupOf(tree, 'Section 1.2'));
+      expect(
+        [attr(tree, s12, 'fill'), attr(tree, s12, 'fill-opacity')],
+        `${theme} Section 1.2`
+      ).toEqual(['red', '0.6']);
+      const leaf21 = rectOf(tree, groupOf(tree, 'Leaf 2.1'));
+      expect(
+        [attr(tree, leaf21, 'fill'), attr(tree, leaf21, 'fill-opacity')],
+        `${theme} Leaf 2.1`
+      ).toEqual(['red', '0.3']);
+      // Unstyled section & leaf keep D909's opaque pre-tinted palette fills.
+      expect(attr(tree, rectOf(tree, groupOf(tree, 'Section 2')), 'fill-opacity')).toBeUndefined();
+      expect(attr(tree, rectOf(tree, groupOf(tree, 'Leaf 2.3')), 'fill-opacity')).toBeUndefined();
+      // Leaf 2.3 renders its numeric value 12.
+      const leaf23Value = tree
+        .children(groupOf(tree, 'Leaf 2.3'))
+        .find((n) => attr(tree, n, 'class') === 'treemapValue');
+      expect(leaf23Value, `${theme} Leaf 2.3 value`).toBeDefined();
+      expect(textOf(tree, leaf23Value!)).toBe('12');
+
+      // Stroke-only classDef (`dashed` has no fill) stays opaque; fill classDefs get 0.6 / 0.3.
+      const { tree: styled } = await render(classdefSource, literal(theme));
+      expect(attr(styled, rectOf(styled, groupOf(styled, 'Hot section')), 'fill-opacity')).toBe(
+        '0.6'
+      );
+      expect(attr(styled, rectOf(styled, groupOf(styled, 'Cold leaf')), 'fill-opacity')).toBe(
+        '0.3'
+      );
+      expect(
+        attr(styled, rectOf(styled, groupOf(styled, 'Dashed leaf')), 'fill-opacity')
+      ).toBeUndefined();
+
+      // An explicit fill-opacity on classDef overrides the default translucency.
+      const explicitOpacity = docSource.replace(
+        'stroke:#FFD600;',
+        'stroke:#FFD600,fill-opacity:0.85;'
+      );
+      const { tree: custom } = await render(explicitOpacity, literal(theme));
+      expect(attr(custom, rectOf(custom, groupOf(custom, 'Section 1.2')), 'fill-opacity')).toBe(
+        '0.85'
+      );
+      expect(attr(custom, rectOf(custom, groupOf(custom, 'Leaf 2.1')), 'fill-opacity')).toBe(
+        '0.85'
+      );
+    }
+
+    // With an HTML-label extension (1.5x line-height boxes, matching @mermaid-js/plugin-html-labels
+    // in the browser), Leaf 2.3 still renders its value 12 through createMermaid().render().
+    const htmlBoxExt: ExtensionPlugin = {
+      kind: 'extension',
+      id: 'test-html-box-9378',
+      label: {
+        box(raw, req) {
+          const width = Math.ceil(raw.length * req.font.size * 0.55);
+          const height = Math.ceil(req.font.size * 1.5);
+          return {
+            width,
+            height,
+            baseline: Math.ceil(height * 0.8),
+            monotone: true,
+            node: {
+              tag: 'g',
+              attrs: { class: 'mermaid-html-label' },
+              children: [
+                { tag: 'rect', attrs: { width, height, fill: 'none' } },
+                { tag: 'desc', children: [`<div>${raw}</div>`] },
+              ],
+            },
+          };
+        },
+      },
+    };
+    const htmlApi = createMermaid();
+    await htmlApi.registerPlugins([htmlBoxExt]);
+    const htmlRendered = await htmlApi.render('mermaid-html-9378', docSource);
+    expect(htmlRendered.svg).toContain('mermaid-html-label');
+    const htmlTree = parseSvg(htmlRendered.svg);
+    const htmlLeaf23 = htmlTree
+      .find({ tag: 'g' })
+      .find((n) => attr(htmlTree, n, 'data-id') === 'node:Section 2/Leaf 2.3');
+    expect(htmlLeaf23).toBeDefined();
+    const htmlLeaf23Value = htmlTree
+      .children(htmlLeaf23!)
+      .find((n) => attr(htmlTree, n, 'class') === 'treemapValue');
+    expect(htmlLeaf23Value).toBeDefined();
+    expect(textOf(htmlTree, htmlLeaf23Value!)).toBe('12');
   });
 
   it('falls back to the theme slot past a short or empty cScale list (#9156)', async () => {

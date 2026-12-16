@@ -36,6 +36,7 @@ interface CompiledClassStyle {
   readonly shape: Attrs;
   readonly text: Attrs;
   readonly hasShape: boolean;
+  readonly hasFill: boolean;
   readonly hasText: boolean;
   readonly fontWeight: Attrs['font-weight'];
   readonly fontStyle: Attrs['font-style'];
@@ -46,6 +47,7 @@ const EMPTY_CLASS_STYLE: CompiledClassStyle = Object.freeze({
   shape: EMPTY_ATTRS,
   text: EMPTY_ATTRS,
   hasShape: false,
+  hasFill: false,
   hasText: false,
   fontWeight: undefined,
   fontStyle: undefined,
@@ -93,6 +95,7 @@ function compileClassStyle(raw: readonly string[], ctx: TreemapRenderContext): C
     shape: checked.shape,
     text: textAttrs,
     hasShape: Object.keys(checked.shape).length > 0,
+    hasFill: checked.shape.fill !== undefined,
     hasText: Object.keys(textAttrs).length > 0,
     fontWeight: checked.text['font-weight'],
     fontStyle: checked.text['font-style'],
@@ -246,7 +249,11 @@ function drawSection(
     width: box.width,
     height: box.height,
     fill: paint.fill(s.fill),
-    'fill-opacity': paint.sectionFillOpacity,
+    // Tinted themes (D909) draw their own pre-mixed palette fills opaque, but an author's
+    // `classDef` fill is a raw colour and keeps v12's translucent fill-opacity unless overridden (#9378).
+    'fill-opacity': style.hasFill
+      ? (paint.sectionFillOpacity ?? M.sectionFillOpacity)
+      : paint.sectionFillOpacity,
     stroke: paint.peer(s.fill),
     'stroke-width': paint.strokes.section,
     'stroke-opacity': paint.sectionStrokeOpacity,
@@ -292,7 +299,9 @@ function drawLeaf(l: TreemapLeafLayout, paint: Paints, style: CompiledClassStyle
     width: box.width,
     height: box.height,
     fill: paint.leafFill(l.fill),
-    'fill-opacity': paint.leafFillOpacity,
+    'fill-opacity': style.hasFill
+      ? (paint.leafFillOpacity ?? M.leafFillOpacity)
+      : paint.leafFillOpacity,
     stroke: paint.leafStroke(l.fill),
     'stroke-width': paint.strokes.leaf,
   };

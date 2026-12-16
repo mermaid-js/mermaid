@@ -651,7 +651,16 @@ function fitBlockLeaf(
     return b;
   };
   const min = fit.minLabelSize;
-  const tall = (s: number): number => block(s).height + fit.gap + valueSizeOf(s, fit);
+  const hasValue = shows(frame, ctx.tile.value);
+  // A leaf's label is vertically centred, so the value sits in the lower half below
+  // `box.height / 2 + b.height / 2 + fit.gap` and must clear `M.leafValueBottomPad`.
+  // Shrinking to that budget ensures taller blocks (HTML labels at 1.5x line-height or
+  // multi-line labels) shrink enough for the value to fit instead of dropping it (#9378).
+  const heightBudget = hasValue
+    ? Math.min(availableHeight, box.height - 2 * M.leafValueBottomPad)
+    : availableHeight;
+  const tall = (s: number): number =>
+    block(s).height + (hasValue ? 2 : 1) * (fit.gap + valueSizeOf(s, fit));
   // v12 shrank 1 px at a time, to the width and then to the height with the value under it.
   const sizeBy = (monotone: boolean): number => {
     const wide = block(ctx.startSize).width;
@@ -667,9 +676,9 @@ function fitBlockLeaf(
     return largestFit(
       min,
       size,
-      high <= availableHeight,
-      (s) => tall(s) <= availableHeight,
-      (size * availableHeight) / high,
+      high <= heightBudget,
+      (s) => tall(s) <= heightBudget,
+      (size * heightBudget) / high,
       monotone
     );
   };
