@@ -28,5 +28,5 @@ languageBundle:
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The Cynefin framework plugin (SVG, and text output from `/ascii`; `cynefin-beta`).'
+  summary: 'The Cynefin framework plugin (SVG, and text output from `/ascii`; `cynefin`, alias `cynefin-beta`).'
   install: 'with `mermaid/slim`'

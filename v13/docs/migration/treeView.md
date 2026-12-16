@@ -8,6 +8,7 @@ changes:
 
 | v12 | v13 | Why |
 | --- | --- | --- |
+| Only `treeView-beta` started a tree view; bare `treeView` was rejected | Both `treeView` and `treeView-beta` start a tree view (including box-drawing input), producing the same model and byte-identical SVG; `treeView` stays an ordinary node name after the header | D946 |
 | Syntax errors: Langium's first message, naming tokens; in box-drawn input at the line and column of v12's rewritten text | Every error, in words, at its source line and column, box-drawn lines included. The traps v12 has are kept, each with its own warning: two nodes on one line (`TREEVIEW_NODES_ON_ONE_LINE`), a trailing blank that indents the next node (`TREEVIEW_TRAILING_BLANK`), an annotation on the line after its node (`TREEVIEW_ANNOTATION_NEXT_LINE`), a first node read as a title (`TREEVIEW_NAME_READ_AS_TITLE`) | D486 |
 | v12 drew a connector into the root row `/`, from `-rowIndent` to 0, outside its `viewBox` | The `/` row is kept; that connector is gone | D482 |
 | The `viewBox` cut the right edge by half a line width, and a highlight could reach past it | The `viewBox` is v12's, grown wherever something drawn reaches past it | D224 |

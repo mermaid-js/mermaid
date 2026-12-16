@@ -165,7 +165,7 @@ function valueMode(src: string, tokens: TokenStream, o: number): string | undefi
 }
 
 // What the parser expects, in Mermaid terms (R-ERR-2, R-ERR-5).
-const HEADER = ['`venn-beta`'];
+const HEADER = ['`venn` (or `venn-beta`)'];
 const STATEMENT = ['`set`', '`union`', '`text`', '`style`', '`title`'];
 const SET_ID = ['a set id such as `A` or `"A b"`'];
 const SIZE = ['a size such as `10`'];
@@ -175,8 +175,8 @@ const STYLE_KEY = ['a style such as `fill: #f00`'];
 const COLON = ['`:`'];
 const STYLE_VALUE = ['a value such as `red`, `#f00`, `2px` or `"…"`'];
 
-const HEADER_HINT = 'a venn diagram starts with `venn-beta`';
-const ONE_HEADER = '`venn-beta` starts the diagram and comes only once';
+const HEADER_HINT = 'a venn diagram starts with `venn` (or `venn-beta`)';
+const ONE_HEADER = '`venn` (or `venn-beta`) starts the diagram and comes only once';
 const ONE_SET = 'a `set` names one set; write an overlap as `union A,B`';
 const LABEL_HINT = 'a label goes right after its id, as in `set A["Alpha"]`';
 const NUMBER_LABEL = 'a text node whose id is a number takes no label; quote the id, as in `"12"`';

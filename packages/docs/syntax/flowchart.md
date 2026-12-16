@@ -201,6 +201,13 @@ flowchart TD
     id1(((This is the text in the circle)))
 ```
 
+#### Ellipse
+
+```mermaid-example
+flowchart TD
+    id1(-This is the text in the ellipse-)
+```
+
 ### Named shapes {#expanded-node-shapes-in-mermaid-flowcharts-v11-3-0}
 
 Since v11.3.0, you can set a node's shape by name. For example, `A@{ shape: rect }` draws the same rectangle as `A["A"]` or `A`.
@@ -1410,73 +1417,6 @@ flowchart TD
 ```
 
 ## Configuration
-
-### Theme and layout {#default-theme-and-layout-v12-0-0}
-
-Flowcharts draw in the `default` theme and are laid out by the built-in `layered` engine, the default for the graph diagram types (mindmap, architecture and swimlane diagrams have their own layouts, and charts place their own parts) — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
-
-For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
-
-The same diagram, drawn both ways:
-
-#### With the defaults
-
-```mermaid-example
-flowchart LR
-  subgraph Client
-    UI[Web app]
-    Cache[(Local cache)]
-  end
-  subgraph Services
-    API[API gateway]
-    Auth[Auth service]
-    Orders[Order service]
-  end
-  subgraph Storage
-    DB[(Orders DB)]
-  end
-  UI --> API
-  UI --> Cache
-  API --> Auth
-  API --> Orders
-  Orders --> DB
-  Auth -. token .-> UI
-```
-
-#### The previous appearance
-
-Both are only defaults, so anything you set yourself wins. Naming the previous theme
-in a diagram's front matter draws it the way Mermaid did before:
-
-```mermaid-example
----
-config:
-  theme: classic
----
-flowchart LR
-  subgraph Client
-    UI[Web app]
-    Cache[(Local cache)]
-  end
-  subgraph Services
-    API[API gateway]
-    Auth[Auth service]
-    Orders[Order service]
-  end
-  subgraph Storage
-    DB[(Orders DB)]
-  end
-  UI --> API
-  UI --> Cache
-  API --> Auth
-  API --> Orders
-  Orders --> DB
-  Auth -. token .-> UI
-```
-
-Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
-and scoping it to one diagram type — `mermaid.initialize({ flowchart: { theme: 'classic' } })` —
-does it for that type alone.
 
 ### Renderer
 

@@ -19,7 +19,7 @@ export { code } from '@mermaid-js/shared/parser/facet';
  * object are one token, so the keyword alone is no statement start to offer.
  */
 export const KEYWORD_ITEMS: readonly KeywordItem[] = [
-  { kind: T.Usecase, label: 'usecase-beta' },
+  { kind: T.Usecase, label: 'usecase' },
   { kind: T.Actor, label: 'actor' },
   { kind: T.SystemBoundary, label: 'systemBoundary' },
   { kind: T.End, label: 'end' },

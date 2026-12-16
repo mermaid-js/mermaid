@@ -188,15 +188,23 @@ function measured(
   env: Env,
   document: Document,
   raw: string,
-  { font, maxWidth, minWidth, markup, role }: LabelRequest,
+  { font, maxWidth, minWidth, markup, role, style }: LabelRequest,
   ctx: HookContext,
   loadedImages: ReadonlyMap<string, LoadedImage>
 ): Measured {
   const state = ctx.state as State;
   // Layout and drawing may both ask for a label.
-  const key = [markup, maxWidth, minWidth, role, font.family, font.size, font.weight, raw].join(
-    '\n'
-  );
+  const key = [
+    markup,
+    maxWidth,
+    minWidth,
+    role,
+    font.family,
+    font.size,
+    font.weight,
+    style ?? 0,
+    raw,
+  ].join('\n');
   const known = (state.measured ??= new Map<string, Measured>());
   let label = known.get(key);
   if (!label) {
@@ -211,6 +219,7 @@ function measured(
       font,
       maxWidth,
       ...(minWidth !== undefined && { minWidth }),
+      ...(style ? { style } : {}),
       className: classOf(role),
     };
     label = env.measure(document, sanitize, source, loadedImages, hostFor(state, document));

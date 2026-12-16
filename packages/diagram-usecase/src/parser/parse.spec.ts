@@ -98,6 +98,14 @@ describe('parseUsecase AST ids (D475)', () => {
       'rel:a_b->B',
     ]);
   });
+
+  it('parses bare `usecase` identically to `usecase-beta` and keeps `usecase` valid as an id (D946)', () => {
+    const body = 'actor User\nusecase(Sign in)\nUser --> usecase\n';
+    const bare = parseUsecase(`usecase\n${body}`);
+    const beta = parseUsecase(`usecase-beta\n${body}`);
+    expect(bare.diagnostics).toEqual([]);
+    expect(bare.model).toEqual(beta.model);
+  });
 });
 
 describe('parseUsecase symbols (D477)', () => {

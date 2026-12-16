@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
-import { CynefinTokenKind as T, parseCynefin } from './index.ts';
+import { CynefinTokenKind as T, detectCynefin, parseCynefin } from './index.ts';
 
 const H = 'cynefin-beta\n';
 const parse = (src: string) => {
@@ -180,6 +180,17 @@ describe('cynefin parser: warnings', () => {
   it('gives no warning for a plain diagram', () => {
     expect(parse(H + 'complex "a"\nclear "b"\ncomplex --> clear\n').diagnostics).toEqual([]);
   });
+
+  it('accepts bare `cynefin` and `cynefin:` identically to `cynefin-beta` (D946)', () => {
+    const body = 'complex "a"\nclear "b"\ncomplex --> clear : "move"\n';
+    const beta = parse(`cynefin-beta\n${body}`);
+    const bare = parse(`cynefin\n${body}`);
+    const colon = parse(`cynefin:\n${body}`);
+    expect(bare.diagnostics).toEqual([]);
+    expect(colon.diagnostics).toEqual([]);
+    expect(bare.model).toEqual(beta.model);
+    expect(colon.model).toEqual(beta.model);
+  });
 });
 
 /** Probe mode (R-LANG-7, D95, #470): what the parser would accept at one offset. */
@@ -253,5 +264,10 @@ describe('cynefin parser: probe', () => {
     expect(mode(H + 'complex "Probe"¦')).toBe('INITIAL');
     expect(mode(H + 'complex --> clear : "x¦"')).toBe('string');
     expect(mode(H + '%% c¦')).toBe('comment');
+  });
+
+  it('detects bare `cynefin` before a comment line followed by a directive (D946)', () => {
+    expect(detectCynefin('cynefin%%\n%%{init:{}}%%')).toBe(true);
+    expect(detectCynefin('cynefin-beta%%\n%%{init:{}}%%')).toBe(true);
   });
 });

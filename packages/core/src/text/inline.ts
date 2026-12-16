@@ -6,7 +6,7 @@ import type { IconPacks } from '../pipeline/icon-packs.ts';
 import type { SecurityLevel } from '../svg/url-policy.ts';
 import type { InlineBox, LabelBoxSpan } from '../svg/writer.ts';
 import type { LabelMarkup, LabelRole } from './label.ts';
-import type { FontKey, Measurer, VerticalMetrics } from './measurer.ts';
+import type { FontKey, Measurer, StyleBits, VerticalMetrics } from './measurer.ts';
 
 /** What a provider gets with each span: the label's font and how to size against it. */
 export interface InlineRequest {
@@ -85,10 +85,15 @@ export interface LabelRequest extends InlineRequest {
    * wide, as v12's HTML labels were. `undefined` asks for no minimum.
    */
   readonly minWidth?: number;
+  /**
+   * Style bits every run starts from (`LabelOptions.style`, e.g. `Style.Bold | Style.Italic`).
+   * Absent or 0 for plain text.
+   */
+  readonly style?: StyleBits;
 }
 
 /** How label layout asks {@link InlineSpans.label} for a whole label: the request's own fields. */
-export type LabelHow = Pick<LabelRequest, 'maxWidth' | 'markup' | 'role' | 'minWidth'>;
+export type LabelHow = Pick<LabelRequest, 'maxWidth' | 'markup' | 'role' | 'minWidth' | 'style'>;
 
 /** One render's whole-label providers as one function: the first box, or `undefined`. */
 export type LabelBoxer = (raw: string, request: LabelRequest) => InlineBox | undefined;
@@ -361,7 +366,7 @@ export function inlineSpans(
       ascii,
     },
     notRendered: (feature) => notDrawn.has(feature),
-    label(raw, font, measurer, { maxWidth, markup, role, minWidth }) {
+    label(raw, font, measurer, { maxWidth, markup, role, minWidth, style }) {
       if (ascii || !self.boxer || RE_PLACEHOLDER.test(raw)) return undefined;
       const box = self.boxer(raw, {
         ...requestFor(font, measurer),
@@ -369,6 +374,7 @@ export function inlineSpans(
         markup,
         role,
         ...(minWidth !== undefined && { minWidth }),
+        ...(style ? { style } : {}),
       });
       if (!box) return undefined;
       return { source: String.fromCharCode(PLACEHOLDER), boxes: [boxSpan(raw, box)] };
