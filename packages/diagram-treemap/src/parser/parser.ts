@@ -25,7 +25,6 @@ import { checkDepth, checkLimit } from '@mermaid-js/core/limits';
 import {
   ASCII_MAX,
   ExpectedTable,
-  formatExpected,
   isSpace,
   Kind,
   kindSet,
@@ -34,13 +33,19 @@ import {
   SEMI,
   TRIVIA,
 } from '@mermaid-js/core/parser-kit';
-import { excerpt, lineTokens } from '@mermaid-js/shared/parser/line-tokens';
+import {
+  abortStatement,
+  excerpt,
+  expectedMessage,
+  lineTokens,
+  nextLineStart,
+  SameLineTracker,
+  strayBlankExtra,
+} from '@mermaid-js/shared/parser/line-tokens';
 import type { LineTokenView } from '@mermaid-js/shared/parser/line-tokens';
-import { foundText, STOP } from '@mermaid-js/shared/parser/support';
+import { foundText } from '@mermaid-js/shared/parser/support';
 import type {
   AstId,
-  Diagnostic,
-  DiagnosticExtra,
   LeanParseResult,
   ParseOptions,
   ParseResult,
@@ -195,10 +200,8 @@ class TreemapParser extends RuleParser<PreprocessResult> {
   /** The statement span of each of {@link rows}. */
   private readonly rowSpans: StatementSpan[] = [];
   private readonly classDefs: ClassDefRead[] = [];
-  /** Whether the statement before is a row (a section, leaf or `classDef`). */
-  private afterRow = false;
-  /** The `TREEMAP_ROWS_ON_ONE_LINE` warning of the current line, if any. */
-  private oneLine: Diagnostic | undefined;
+  /** Tracks consecutive rows starting on the same line (D401). */
+  private readonly sameLine: SameLineTracker;
   /** The last in-text value of each (v12's Langium assignments: the last one wins). */
   private readonly texts: TextValues = { title: '', accTitle: '', accDescr: '' };
   private titleAstId: AstId | undefined;
@@ -212,6 +215,13 @@ class TreemapParser extends RuleParser<PreprocessResult> {
     const given = opts.preprocessed;
     super(src, given ?? preprocess(src), !given, GRAMMAR, lean ? undefined : opts.probe);
     this.noHoles = this.view.holes.length === 0;
+    this.sameLine = new SameLineTracker(
+      this.t,
+      this.st.diagnostics,
+      TREEMAP_ROWS_ON_ONE_LINE,
+      'row',
+      (j) => this.found(j)
+    );
   }
 
   parse(): TreemapParseResult {
@@ -258,10 +268,9 @@ class TreemapParser extends RuleParser<PreprocessResult> {
   }
 
   /** Record an error at `where` and stop the statement. */
-  private stop(code: string, message: string, where: Range, extra?: DiagnosticExtra): never {
-    this.st.diagnostics.error(code, message, where, extra);
+  private stop(code: string, message: string, where: Range, expected?: string[]): never {
     this.failedAt = this.i;
-    throw STOP;
+    abortStatement(this.st.diagnostics, code, message, where, expected ? { expected } : undefined);
   }
 
   /** Report what was found where one of `want` was expected, then stop the statement. */
@@ -272,8 +281,8 @@ class TreemapParser extends RuleParser<PreprocessResult> {
     if (k === T.Id) this.accessibilityName(where);
     const names = EXPECTED.names(want);
     const why = hint ?? this.explain(want);
-    const message = `Expected ${formatExpected(names)}, got ${this.found()}${why ? `; ${why}` : ''}.`;
-    this.stop('UNEXPECTED', message, where, { expected: names });
+    const message = expectedMessage(names, this.found(), why);
+    this.stop('UNEXPECTED', message, where, names);
   }
 
   /** Text no token rule matched: an unclosed string, or stray characters. */
@@ -285,7 +294,7 @@ class TreemapParser extends RuleParser<PreprocessResult> {
         'UNCLOSED_STRING',
         `Unclosed name: the \`${q}\` has no closing \`${q}\`. Add \`${q}\` after the name.`,
         where,
-        { expected: [`\`${q}\``] }
+        [`\`${q}\``]
       );
     }
     const shown = excerpt(text);
@@ -321,7 +330,7 @@ class TreemapParser extends RuleParser<PreprocessResult> {
       'UNEXPECTED',
       `Expected \`:\` after \`${word}\`; write it as \`${word}: …\`${word === 'accDescr' ? ' or `accDescr { … }`' : ''}.`,
       where,
-      { expected: ['`:`'] }
+      ['`:`']
     );
   }
 
@@ -370,7 +379,7 @@ class TreemapParser extends RuleParser<PreprocessResult> {
         'UNEXPECTED',
         `Expected a class name after \`classDef\`, got ${this.found(j)}; ${why}.`,
         this.range(j),
-        { expected: names }
+        names
       );
     }
     const { src } = this;
@@ -381,7 +390,7 @@ class TreemapParser extends RuleParser<PreprocessResult> {
       'UNEXPECTED',
       `Expected a class name after \`classDef\`, got the end of the line; \`classDef\` takes a class name of two characters or more, then its styles.`,
       { start: at, end: at + brk },
-      { expected: names }
+      names
     );
   }
 
@@ -402,10 +411,8 @@ class TreemapParser extends RuleParser<PreprocessResult> {
     // The indent of a row on the next line, which the failed statement took as its own blank.
     const blank = j - 1;
     if (blank > from && this.kind(blank) === T.Indentation && this.startsLine(blank)) j = blank;
-    while (j < this.t.length && this.kind(j) !== Kind.EOF && !this.startsLine(j)) j++;
-    this.i = Math.min(j, Math.max(this.t.length - 1, 0));
-    this.afterRow = false;
-    this.oneLine = undefined;
+    this.i = nextLineStart(this.t, j);
+    this.sameLine.reset();
   }
 
   /** Run one statement rule; on failure, recover. */
@@ -450,8 +457,7 @@ class TreemapParser extends RuleParser<PreprocessResult> {
       this.children.push({ id, type, range, text });
       this.st.statement(word, range);
     }
-    this.afterRow = false;
-    this.oneLine = undefined;
+    this.sameLine.reset();
   }
 
   /** Blank-run width at token `blank`, avoiding substring slicing when there are no holes. */
@@ -477,7 +483,7 @@ class TreemapParser extends RuleParser<PreprocessResult> {
     this.lineWarnings(blank, this.i);
     if (k === T.ClassDef) this.classDef();
     else this.item(indent);
-    this.afterRow = true;
+    this.sameLine.markItem();
   }
 
   /**
@@ -496,14 +502,13 @@ class TreemapParser extends RuleParser<PreprocessResult> {
     const next = end
       ? 'and no row follows it'
       : `and ${this.kind() === T.Indentation ? 'the next row has an indent of its own' : `${this.found()} is not a row`}`;
-    this.stop(
+    this.failedAt = this.i;
+    abortStatement(
+      this.st.diagnostics,
       'STRAY_BLANK',
       `Unexpected blank: ${at}, which a treemap reads as the indent of the next row, ${next}. Remove ${own ? 'the blanks' : 'it'}.`,
       where,
-      {
-        expected: EXPECTED.names(ITEM),
-        ...(end ? {} : { related: [{ message: 'the next row', range: this.range() }] }),
-      }
+      strayBlankExtra(EXPECTED.names(ITEM), end, 'row', this.range())
     );
   }
 
@@ -512,29 +517,14 @@ class TreemapParser extends RuleParser<PreprocessResult> {
    * the end of the line before.
    */
   private lineWarnings(blank: number, head: number): void {
-    const { diagnostics } = this.st;
-    const sameLine = !this.startsLine(head) && (blank < 0 || !this.startsLine(blank));
-    if (!sameLine) this.oneLine = undefined;
-    if (sameLine && this.afterRow) {
-      const range = this.range(head);
-      const shown = this.found(head);
-      if (this.oneLine) {
-        (this.oneLine.related ??= []).push({ message: `${shown} starts another row`, range });
-      } else {
-        this.oneLine = diagnostics.warning(
-          TREEMAP_ROWS_ON_ONE_LINE,
-          `${shown} starts a second row on this line. It is read as a row of its own, indented by the blanks before it, so it may nest under the row before it. Put each row on its own line.`,
-          range
-        );
-      }
-    }
+    this.sameLine.check(blank, head);
     if (blank >= 0 && !this.startsLine(blank) && this.startsLine(head)) {
       const where = this.range(blank);
       const cause =
         this.src.charCodeAt(where.end) === PERCENT
           ? 'the blank before the `%%` comment'
           : 'the blank at the end of the line';
-      diagnostics.warning(
+      this.st.diagnostics.warning(
         TREEMAP_TRAILING_BLANK,
         `This row is indented by ${cause}: a treemap reads the blanks before a name as its indent, wherever they are. Remove the blank.`,
         where,

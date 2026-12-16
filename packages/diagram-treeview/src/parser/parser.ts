@@ -24,7 +24,6 @@ import { checkDepth, checkLimit } from '@mermaid-js/core/limits';
 import {
   DQUOTE,
   ExpectedTable,
-  formatExpected,
   isBlank,
   isSpace,
   Kind,
@@ -34,7 +33,15 @@ import {
   Probe,
   sourceView,
 } from '@mermaid-js/core/parser-kit';
-import { excerpt, lineTokens } from '@mermaid-js/shared/parser/line-tokens';
+import {
+  abortStatement,
+  excerpt,
+  expectedMessage,
+  lineTokens,
+  nextLineStart,
+  SameLineTracker,
+  strayBlankExtra,
+} from '@mermaid-js/shared/parser/line-tokens';
 import type { LineTokenView } from '@mermaid-js/shared/parser/line-tokens';
 import { foundText, STOP } from '@mermaid-js/shared/parser/support';
 import { mentionId, tokenRange, TokenParser } from '@mermaid-js/shared/parser/document';
@@ -195,10 +202,8 @@ class TreeViewParser extends TokenParser<LineTokenView> {
   private readonly nodeSpans: StatementSpan[] = [];
   /** Whether a node has started: `title`, `accTitle` and `accDescr` are allowed only before. */
   private started = false;
-  /** Whether the statement before is a node. */
-  private afterNode = false;
-  /** The `TREEVIEW_NODES_ON_ONE_LINE` warning of the current line, if any. */
-  private oneLine: Diagnostic | undefined;
+  /** Tracks consecutive nodes starting on the same line. */
+  private readonly sameLine: SameLineTracker;
   /** The last in-text value of each (v12's Langium assignments: the last one wins). */
   private readonly texts: Record<TextStatement['type'], string> = {
     Title: '',
@@ -221,6 +226,13 @@ class TreeViewParser extends TokenParser<LineTokenView> {
     );
     this.lexed = lex(src, pre.bodyStart, view);
     this.tokens = this.t = lineTokens(this.lexed.tokens);
+    this.sameLine = new SameLineTracker(
+      this.t,
+      this.st.diagnostics,
+      TREEVIEW_NODES_ON_ONE_LINE,
+      'node',
+      (j) => this.found(j)
+    );
     if (opts.probe !== undefined) {
       const tokens = this.lexed.tokens;
       const probe = (this.probe = new Probe(src, opts.probe, PROBE_FOLLOWS));
@@ -304,17 +316,17 @@ class TreeViewParser extends TokenParser<LineTokenView> {
 
   /** Record an error at `where` and stop the statement. */
   private stop(code: string, message: string, where: Range, extra?: DiagnosticExtra): never {
-    this.st.diagnostics.error(code, message, where, extra);
     this.failedAt = this.i;
-    throw STOP;
+    abortStatement(this.st.diagnostics, code, message, where, extra);
   }
 
   /** Report what was found where one of `want` was expected, then stop the statement. */
   private fail(want: readonly number[], hint?: string): never {
     if (this.kind() === Kind.Error) this.badCharacters();
     const names = EXPECTED.names(want);
-    const message = `Expected ${formatExpected(names)}, got ${this.found()}${hint ? `; ${hint}` : ''}.`;
-    this.stop('UNEXPECTED', message, this.range(), { expected: names });
+    this.stop('UNEXPECTED', expectedMessage(names, this.found(), hint), this.range(), {
+      expected: names,
+    });
   }
 
   /** Whether a `)` follows `at` on its line. */
@@ -402,11 +414,8 @@ class TreeViewParser extends TokenParser<LineTokenView> {
    */
   private recover(from: number): void {
     this.probe?.freeze();
-    let j = this.failedAt > from ? this.failedAt : from + 1;
-    while (j < this.t.length && this.kind(j) !== Kind.EOF && !this.startsLine(j)) j++;
-    this.i = Math.min(j, Math.max(this.t.length - 1, 0));
-    this.afterNode = false;
-    this.oneLine = undefined;
+    this.i = nextLineStart(this.t, this.failedAt > from ? this.failedAt : from + 1);
+    this.sameLine.reset();
   }
 
   /** Run one statement rule; on failure, recover. */
@@ -469,8 +478,7 @@ class TreeViewParser extends TokenParser<LineTokenView> {
     }
     this.children.push({ id, type, range, text });
     this.st.statement(word, range);
-    this.afterNode = false;
-    this.oneLine = undefined;
+    this.sameLine.reset();
   }
 
   /** The text statement at the cursor comes after a node (v12 allows them only before). */
@@ -548,7 +556,7 @@ class TreeViewParser extends TokenParser<LineTokenView> {
     // D487: each node is a `node` symbol of its own, over its name as written (its quotes and
     // a directory's `/` included); the facet's name syntax reads the name inside them.
     this.st.symbol(name, 'node', { ...nameRange }, 'def');
-    this.afterNode = true;
+    this.sameLine.markItem();
   }
 
   /** One annotation of `node`: the last of each kind wins. */
@@ -626,10 +634,7 @@ class TreeViewParser extends TokenParser<LineTokenView> {
       'STRAY_BLANK',
       `Unexpected blank: ${where}, which a treeView reads as the indent of the next node, ${next}. Remove ${own ? 'the blanks' : 'it'}.`,
       this.range(blank),
-      {
-        expected: EXPECTED.names(NAME),
-        ...(end ? {} : { related: [{ message: 'the next node', range: this.range() }] }),
-      }
+      strayBlankExtra(EXPECTED.names(NAME), end, 'node', this.range())
     );
   }
 
@@ -638,25 +643,10 @@ class TreeViewParser extends TokenParser<LineTokenView> {
    * end of the line before, or a line of blanks.
    */
   private lineWarnings(blank: number, head: number): void {
-    const { diagnostics } = this.st;
-    const sameLine = !this.startsLine(head) && (blank < 0 || !this.startsLine(blank));
-    if (!sameLine) this.oneLine = undefined;
-    if (sameLine && this.afterNode) {
-      const range = this.range(head);
-      const shown = this.found(head);
-      if (this.oneLine) {
-        (this.oneLine.related ??= []).push({ message: `${shown} starts another node`, range });
-      } else {
-        this.oneLine = diagnostics.warning(
-          TREEVIEW_NODES_ON_ONE_LINE,
-          `${shown} starts a second node on this line. It is read as a node of its own, indented by the blanks before it, so it may nest under the node before it. Put each node on its own line.`,
-          range
-        );
-      }
-    }
+    this.sameLine.check(blank, head);
     if (blank >= 0 && this.startsLine(head)) {
       const { own, where } = this.blankAt(blank);
-      diagnostics.warning(
+      this.st.diagnostics.warning(
         TREEVIEW_TRAILING_BLANK,
         `This node is indented by the blanks before it, and ${where}: a treeView reads the blanks before a name as its indent, wherever they are. Remove ${own ? 'them' : 'it'}.`,
         this.range(blank),
