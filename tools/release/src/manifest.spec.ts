@@ -3,6 +3,7 @@ import {
   assertReleaseVersion,
   danglingExports,
   inexactWorkspaceRanges,
+  missingExportTargets,
   publishManifest,
   sourceMapEntries,
   testSupportEntries,
@@ -254,6 +255,83 @@ describe('published manifests', () => {
         (entry) => contents[entry] ?? ''
       )
     ).toEqual([]);
+  });
+
+  it('finds declared exports, main, types and bin targets missing from a tarball', () => {
+    const manifest: PackedManifest = {
+      name: 'mermaid',
+      version: '13.0.0',
+      main: './dist/index.js',
+      types: './dist/index.d.ts',
+      bin: { mermaid: './dist/cli.js' },
+      exports: {
+        '.': {
+          types: './dist/index.d.ts',
+          import: { browser: './dist/browser.js', default: './dist/index.js' },
+          fallback: ['./dist/index.js', './dist/fallback.js'],
+        },
+        './fonts/*.json': {
+          types: './dist/fonts/font-table.d.ts',
+          default: './dist/fonts/*.json',
+        },
+        './internal/*': null,
+        './package.json': './package.json',
+      },
+    };
+    const complete = [
+      'package.json',
+      'dist/index.js',
+      'dist/index.d.ts',
+      'dist/browser.js',
+      'dist/fallback.js',
+      'dist/cli.js',
+      'dist/fonts/font-table.d.ts',
+      'dist/fonts/sans.json',
+    ];
+    expect(missingExportTargets(manifest, complete)).toEqual([]);
+
+    // Missing concrete exports target and unmatched wildcard pattern.
+    expect(
+      missingExportTargets(
+        manifest,
+        complete.filter((entry) => entry !== 'dist/browser.js' && entry !== 'dist/fonts/sans.json')
+      )
+    ).toEqual(['dist/browser.js', 'dist/fonts/*.json']);
+
+    // Missing main, types, and string or record bin targets.
+    expect(
+      missingExportTargets(
+        {
+          name: '@mermaid-js/cli',
+          version: '13.0.0',
+          main: 'dist/main.js',
+          types: './dist/main.d.ts',
+          bin: './dist/bin.js',
+        },
+        ['package.json']
+      )
+    ).toEqual(['dist/main.js', 'dist/main.d.ts', 'dist/bin.js']);
+
+    expect(
+      missingExportTargets(
+        {
+          name: '@mermaid-js/multi-wildcard',
+          version: '13.0.0',
+          exports: { './*/*': './dist/*/*.js' },
+        },
+        ['package.json', 'dist/a/b.js']
+      )
+    ).toEqual([]);
+    expect(
+      missingExportTargets(
+        {
+          name: '@mermaid-js/multi-wildcard',
+          version: '13.0.0',
+          exports: { './*/*': './dist/*/*.js' },
+        },
+        ['package.json', 'dist/flat.js']
+      )
+    ).toEqual(['dist/*/*.js']);
   });
 
   it('publishes only release versions, so a prerelease is never tagged latest', () => {

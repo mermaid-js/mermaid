@@ -17,8 +17,13 @@ const manifestOf = (tarball: string) =>
 describe('packAll (this workspace)', () => {
   it('packs the published packages, dependencies first, with published manifests', async () => {
     const outDir = mkdtempSync(join(tmpdir(), 'release-pack-'));
-    // The workspace holds beta versions until the first release is versioned.
-    const packed = await packAll(root, { outDir, requireRelease: false });
+    // The workspace holds beta versions until the first release is versioned, and `pnpm test` runs
+    // without a build so `dist/` may not exist yet.
+    const packed = await packAll(root, {
+      outDir,
+      requireRelease: false,
+      requireExportTargets: false,
+    });
     const names = packed.map((p) => p.name);
     // Every published diagram package, found from its manifest (so a new port joins unchanged),
     // in name order.
@@ -142,6 +147,32 @@ describe('packAll (this workspace)', () => {
     );
     await expect(packAll(fakeComment, { outDir })).rejects.toThrow(
       /SOURCE MAP in @mermaid-js\/pkg-y.*\n.*dist\/index\.mjs \(sourceMappingURL\)/
+    );
+  });
+
+  it('refuses a tarball whose declared export, main, types or bin targets are missing', async () => {
+    const fake = mkdtempSync(join(tmpdir(), 'release-root-'));
+    const dir = join(fake, 'packages', 'pkg-z');
+    mkdirSync(join(dir, 'dist'), { recursive: true });
+    writeFileSync(
+      join(dir, 'package.json'),
+      JSON.stringify({
+        name: '@mermaid-js/pkg-z',
+        version: '13.0.0',
+        files: ['dist'],
+        main: './dist/index.js',
+        types: './dist/index.d.ts',
+        bin: { 'pkg-z': './dist/cli.js' },
+        exports: {
+          '.': { types: './dist/index.d.ts', default: './dist/index.js' },
+          './fonts/*.json': './dist/fonts/*.json',
+        },
+      })
+    );
+    writeFileSync(join(dir, 'dist', 'index.js'), 'export {};\n');
+    const outDir = mkdtempSync(join(tmpdir(), 'release-pack-'));
+    await expect(packAll(fake, { outDir })).rejects.toThrow(
+      /MISSING EXPORT TARGET in @mermaid-js\/pkg-z.*\ndist\/index\.d\.ts\ndist\/fonts\/\*\.json\ndist\/cli\.js/
     );
   });
 });

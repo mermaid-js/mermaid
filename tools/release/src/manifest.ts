@@ -17,6 +17,9 @@
 export interface PackedManifest {
   name: string;
   version: string;
+  main?: unknown;
+  types?: unknown;
+  bin?: unknown;
   exports?: unknown;
   repository?: unknown;
   dependencies?: Record<string, string>;
@@ -76,6 +79,49 @@ function targets(value: unknown): string[] {
   if (typeof value === 'string') return [value];
   if (value === null || typeof value !== 'object') return [];
   return Object.values(value).flatMap(targets);
+}
+
+/** Matches a wildcard export pattern (`*` matches any substring) against a tarball entry. */
+function matchesWildcardTarget(pattern: string, entry: string): boolean {
+  const parts = pattern.split('*');
+  const first = parts[0]!;
+  const last = parts.at(-1)!;
+  if (!entry.startsWith(first) || !entry.endsWith(last)) return false;
+  let pos = first.length;
+  const end = entry.length - last.length;
+  if (pos > end) return false;
+  for (const part of parts.slice(1, -1)) {
+    const next = entry.indexOf(part, pos);
+    if (next === -1 || next + part.length > end) return false;
+    pos = next + part.length;
+  }
+  return true;
+}
+
+function declaredTargets(manifest: PackedManifest): string[] {
+  const raw = [
+    ...targets(manifest.exports),
+    ...targets(manifest.main),
+    ...targets(manifest.types),
+    ...targets(manifest.bin),
+  ];
+  return [...new Set(raw.map((target) => target.replace(/^\.\//, '')))];
+}
+
+/**
+ * Public targets declared in `exports`, `main`, `types` or `bin` that are absent from the packed
+ * tarball. Wildcard patterns (`*`) fail when no tarball entry matches them.
+ */
+export function missingExportTargets(
+  manifest: PackedManifest,
+  entries: readonly string[]
+): string[] {
+  const entrySet = new Set(entries);
+  return declaredTargets(manifest).filter((target) =>
+    target.includes('*')
+      ? !entries.some((entry) => matchesWildcardTarget(target, entry))
+      : !entrySet.has(target)
+  );
 }
 
 /** The folders of the test subpaths a manifest publishes on purpose (core's `./svg/testing`). */

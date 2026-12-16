@@ -23,6 +23,7 @@ import {
   assertReleaseVersion,
   danglingExports,
   inexactWorkspaceRanges,
+  missingExportTargets,
   publishManifest,
   sourceMapEntries,
   testSupportEntries,
@@ -79,7 +80,15 @@ export function publishedPackages(root: string): WorkspacePackage[] {
   return ordered;
 }
 
-function validatePacked(work: string, versions: ReadonlyMap<string, string>): PackedManifest {
+function assertEmpty(header: string, problems: readonly string[]): void {
+  if (problems.length > 0) throw new Error(`${header}:\n${problems.join('\n')}`);
+}
+
+function validatePacked(
+  work: string,
+  versions: ReadonlyMap<string, string>,
+  requireExportTargets: boolean
+): PackedManifest {
   const manifestPath = join(work, 'package', 'package.json');
   const packed = JSON.parse(readFileSync(manifestPath, 'utf8')) as PackedManifest;
   // `changeset publish` ships what `pnpm pack` writes, so the hook must have done the rewrite.
@@ -87,29 +96,30 @@ function validatePacked(work: string, versions: ReadonlyMap<string, string>): Pa
     throw new Error(
       `UNSTRIPPED MANIFEST in ${packed.name}: the beforePacking hook in .pnpmfile.cjs did not run, do not publish`
     );
-  const inexact = inexactWorkspaceRanges(packed, versions);
-  if (inexact.length > 0)
-    throw new Error(`INEXACT RANGE in ${packed.name}, do not publish:\n${inexact.join('\n')}`);
-  const leaks = workspaceLeaks(packed);
-  if (leaks.length > 0)
-    throw new Error(`WORKSPACE LEAK in ${packed.name}, do not publish:\n${leaks.join('\n')}`);
-  const dangling = danglingExports(packed);
-  if (dangling.length > 0)
-    throw new Error(
-      `DANGLING EXPORT in ${packed.name} (no published target), do not publish:\n${dangling.join('\n')}`
-    );
+  assertEmpty(
+    `INEXACT RANGE in ${packed.name}, do not publish`,
+    inexactWorkspaceRanges(packed, versions)
+  );
+  assertEmpty(`WORKSPACE LEAK in ${packed.name}, do not publish`, workspaceLeaks(packed));
+  assertEmpty(
+    `DANGLING EXPORT in ${packed.name} (no published target), do not publish`,
+    danglingExports(packed)
+  );
   const packageDir = join(work, 'package');
   const entries = filesUnder(packageDir);
-  const testSupport = testSupportEntries(packed, entries);
-  if (testSupport.length > 0)
-    throw new Error(
-      `TEST SUPPORT in ${packed.name} (a stale dist? rebuild it clean), do not publish:\n${testSupport.join('\n')}`
+  if (requireExportTargets)
+    assertEmpty(
+      `MISSING EXPORT TARGET in ${packed.name}, do not publish`,
+      missingExportTargets(packed, entries)
     );
-  const sourceMaps = sourceMapEntries(entries, (entry) =>
-    readFileSync(join(packageDir, entry), 'utf8')
+  assertEmpty(
+    `TEST SUPPORT in ${packed.name} (a stale dist? rebuild it clean), do not publish`,
+    testSupportEntries(packed, entries)
   );
-  if (sourceMaps.length > 0)
-    throw new Error(`SOURCE MAP in ${packed.name}, do not publish:\n${sourceMaps.join('\n')}`);
+  assertEmpty(
+    `SOURCE MAP in ${packed.name}, do not publish`,
+    sourceMapEntries(entries, (entry) => readFileSync(join(packageDir, entry), 'utf8'))
+  );
   return packed;
 }
 
@@ -120,7 +130,12 @@ function validatePacked(work: string, versions: ReadonlyMap<string, string>): Pa
  */
 export async function packAll(
   root: string,
-  opts: { outDir: string; requireRelease?: boolean; concurrency?: number }
+  opts: {
+    outDir: string;
+    requireRelease?: boolean;
+    requireExportTargets?: boolean;
+    concurrency?: number;
+  }
 ): Promise<PackedTarball[]> {
   const packages = publishedPackages(root);
   if (opts.requireRelease !== false) packages.forEach((p) => assertReleaseVersion(p.manifest));
@@ -128,6 +143,7 @@ export async function packAll(
   mkdirSync(opts.outDir, { recursive: true });
 
   const lanes = opts.concurrency ?? DEFAULT_PACK_LANES();
+  const requireExportTargets = opts.requireExportTargets !== false;
   return pool(packages, lanes, async ({ dir }) => {
     const work = mkdtempSync(join(tmpdir(), 'mermaid-pack-'));
     try {
@@ -139,7 +155,7 @@ export async function packAll(
       if (packedFile === undefined) throw new Error(`pnpm pack wrote no tarball for ${dir}`);
       await execFileAsync('tar', ['-xzf', join(work, packedFile), '-C', work]);
 
-      const manifest = validatePacked(work, versions);
+      const manifest = validatePacked(work, versions, requireExportTargets);
       const tarball = join(opts.outDir, packedFile);
       copyFileSync(join(work, packedFile), tarball);
       return { name: manifest.name, version: manifest.version, tarball };

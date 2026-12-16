@@ -57,7 +57,7 @@ Every release is published under the npm dist-tag `latest`.
 
 Each package has its own version. The first release takes every public package to `13.0.0`. After that, a `patch` gives `13.0.1` and a `minor` gives `13.1.0`, and each package counts on its own.
 
-The packages depend on each other at exact versions (`workspace:*` in package.json, which pnpm writes as `13.0.1` when it packs). So a change to a package also releases every package that depends on it. `mermaid` depends on all of them, so every release includes a new `mermaid`, and `mermaid@13.0.1` always installs the same set.
+The packages depend on each other at exact versions (`workspace:*` in package.json, which pnpm writes as `13.0.1` when it packs). So a change to a package also releases every package that depends on it. `mermaid` depends on `@mermaid-js/core`, `@mermaid-js/mermaid-base` and every first-party diagram package (`@mermaid-js/diagram-*`), so changes to those also release `mermaid` (and `@mermaid-js/mermaid-max`), and `mermaid@13.0.1` always installs the same set. Optional packages such as `@mermaid-js/layout-elk`, `@mermaid-js/layout-grid`, `@mermaid-js/layout-tidy-tree`, `@mermaid-js/plugin-*`, `@mermaid-js/language-*` and `@mermaid-js/examples` only re-release their own dependents (for example `@mermaid-js/mermaid-max`) without releasing a new `mermaid` version.
 
 `changeset version` does not update the two `version.ts` files that `mermaid --version` reads, so `pnpm changeset:version` runs `pnpm release:sync-version` after it.
 
@@ -92,7 +92,7 @@ Never edit `version` in a package.json, `version.ts` or the CHANGELOG files by h
 | Command | Does |
 | --- | --- |
 | `pnpm changeset:version` | Bumps versions, writes the CHANGELOGs and updates `version.ts`. The release workflow runs it to fill the Version Packages PR. |
-| `pnpm changeset:publish` | Builds, runs `release:check-pack`, then `changeset publish`, which publishes each version that is not on npm yet and tags it. The release workflow runs it when the Version Packages PR is merged. |
+| `pnpm changeset:publish` | Builds, runs `release:check-pack`, then `changeset publish && changeset tag`, which publishes each version that is not on npm yet and creates any missing git tags (including for packages published in an earlier failed run). The release workflow runs it when the Version Packages PR is merged. |
 | `pnpm release:check-pack` | Packs every published package into a temp dir and checks each tarball. Publishes nothing. |
 | `pnpm release:rehearse` | Versions, builds and publishes a copy of the working tree to a local registry, then installs from it and checks the result. Run it before a release is merged into `master`; the workflow does not. |
 | `pnpm release:preview <dir>` | Packs every published package into `<dir>` for the pull request previews (§6). |
@@ -110,13 +110,13 @@ Never edit `version` in a package.json, `version.ts` or the CHANGELOG files by h
 
 ### npm trusted publishing
 
-The workflow holds no npm token. It publishes with [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), and pnpm adds provenance by itself. An owner sets this up once on npmjs.com for **every** published package: package → *Settings* → *Trusted Publisher* → GitHub Actions, organization `mermaid-js`, repository `mermaid`, workflow file `release.yml`, no environment. A package without it fails its publish; add the publisher and re-run the job.
+The workflow holds no npm token. It publishes with [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), and pnpm adds provenance by itself. An owner sets this up once on npmjs.com for **every** published package: package → *Settings* → *Trusted Publisher* → GitHub Actions, organization `mermaid-js`, repository `mermaid`, workflow file `release.yml`, no environment, with direct publishing enabled (not staging-only). A package without it fails its publish; add the publisher and re-run the job.
 
 A package that is not on npm yet cannot have a trusted publisher. An owner publishes its first version by hand and adds the trusted publisher after that.
 
 ### When something goes wrong
 
-- **Publish failed half way:** fix the cause and re-run the failed job. Versions already on npm are skipped.
+- **Publish failed half way:** fix the cause and re-run the failed job. Versions already on npm are skipped, and `changeset tag` (with all remote tags fetched) creates any missing tags so the workflow pushes every tag and creates every GitHub release.
 - **The publish stops at `release:check-pack`:** nothing is on npm yet. The message names the package and the check that failed. A `dist` with files from an older build is the usual cause: build from a clean checkout.
 - **Tags missing on GitHub:** run `pnpm changeset tag` on the released commit and push the tags.
 - **A bad version is on npm:** never unpublish, and never reuse a number. Fix forward with a new changeset and release. Meanwhile point `latest` back with `npm dist-tag add mermaid@<good> latest`, and `npm deprecate mermaid@<bad> "<why>"`.

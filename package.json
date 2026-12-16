@@ -19,7 +19,7 @@
     "check:deps": "tsx tools/check-deps/cli.ts",
     "check:licenses": "tsx tools/release/src/licenses-cli.ts",
     "changeset:version": "changeset version && pnpm release:sync-version && prettier --write .changeset \"packages/*/package.json\" \"packages/*/src/version.ts\"",
-    "changeset:publish": "pnpm build && pnpm release:check-pack && changeset publish",
+    "changeset:publish": "pnpm build && pnpm release:check-pack && changeset publish && changeset tag",
     "release:check-pack": "tsx tools/release/src/pack-check-cli.ts",
     "release:preview": "tsx tools/release/src/preview-cli.ts",
     "release:rehearse": "tsx tools/release/src/rehearse-cli.ts",

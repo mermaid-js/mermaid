@@ -119,10 +119,13 @@ describe('release workflow (v13/docs/RELEASING.md §5)', () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it('builds, checks the packed set, then publishes with changeset publish', () => {
-    // Every step is joined with `&&`: a set that fails a gate publishes nothing.
+  it('builds, checks the packed set, publishes and creates any missing tags', () => {
+    const checkout = r.steps.find((s) => (s.uses ?? '').startsWith('actions/checkout@'));
+    expect(checkout?.with?.['fetch-tags']).toBe(true);
+    // Every step is joined with `&&`: a set that fails a gate publishes nothing. `changeset tag`
+    // after `changeset publish` tags versions already published in an earlier partial run.
     expect(scripts['changeset:publish']).toBe(
-      'pnpm build && pnpm release:check-pack && changeset publish'
+      'pnpm build && pnpm release:check-pack && changeset publish && changeset tag'
     );
   });
 });
