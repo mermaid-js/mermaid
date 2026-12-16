@@ -410,11 +410,11 @@ describe('neo against v12 12.2.0 (#225, D151, D181)', () => {
   it('takes the classic timeline values, as v12 theme neo drew (D227)', async () => {
     const classic = everyTable(await loadTheme('classic'), { cssVariables: false });
     // The four box variables of spec #291 and D909's `timelineTintedBoxes`, which only the
-    // default theme's family turns on. Its 24 slot colours (`timelineSlot…`) are drawn only
+    // default theme's family turns on. Its 36 slot colours (`timelineSlot…`) are drawn only
     // there, and follow each theme's own colours.
     const boxes = TIMELINE.filter((n) => !n.startsWith('timelineSlot'));
     expect(boxes.length).toBe(5);
-    expect(TIMELINE.length).toBe(29);
+    expect(TIMELINE.length).toBe(41);
     for (const name of boxes) expect(v13Value(neo, name), name).toEqual(v13Value(classic, name));
   });
 

@@ -203,8 +203,31 @@ describe('indigo themes (D909: redux geometry, tint and outline)', () => {
     const path = d.part('per:1', 'path')!.attrs;
     expect(path.fill).toBe('var(--_tlf0)');
     expect(path.stroke).toBe('var(--_tlb0)');
+    expect(d.part('per:1', 'text')!.attrs.fill).toBe('var(--_tll0)');
     expect(d.part('ev:1.1', 'path')!.attrs.fill).toBe('var(--_tlf0)');
   });
+
+  it.each(['default', 'dark'])(
+    '%s: honours cScale<n> and cScaleLabel<n> overrides, keeping tints on other slots (#9377)',
+    async (theme) => {
+      const d = await draw(
+        fx.sections,
+        {
+          theme,
+          themeVariables: {
+            cScale0: '#ff0000',
+            cScaleLabel0: '#ffffff',
+            cScale1: '#00ff00',
+          },
+        },
+        false
+      );
+      expect(d.part('sec:1', 'path')!.attrs).toMatchObject({ fill: '#ff0000', stroke: '#ff0000' });
+      expect(d.part('sec:1', 'text')!.attrs.fill).toBe('#ffffff');
+      expect(d.part('sec:2', 'path')!.attrs).toMatchObject({ fill: '#00ff00', stroke: '#00ff00' });
+      expect(d.part('sec:2', 'text')!.attrs.fill).toBe(theme === 'dark' ? '#e8e9f7' : '#1f2240');
+    }
+  );
 
   it('keeps the redux paint where the theme is given no border palette', async () => {
     const d = await draw(fx.simple, { themeVariables: { borderColorArray: [] } });

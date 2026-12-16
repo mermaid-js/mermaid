@@ -3,8 +3,9 @@
  * No theme name and no `look` (D153): every family difference is a variable. Boxes take the
  * `cScale` palettes or the `mainBkg` / `nodeBorder` paint by `timelineScaleColors`, and with
  * `timelineTintedBoxes` (D909) the second is "tint and outline": a box fills
- * `timelineSlotFill<n>` with a `timelineSlotBorder<n>` outline, events as periods, with text in
- * `textColor` and lines in `lineColor`; the top
+ * `timelineSlotFill<n>` with a `timelineSlotBorder<n>` outline and `timelineSlotLabel<n>` text
+ * (honouring author `cScale<n>` / `cScaleLabel<n>` overrides), events as periods, and lines in
+ * `lineColor`; the top
  * corner, the label offsets, the line widths and the shadow by their own variables. The neo
  * themes carry the classic values (D227) and turn the gradient on: boxes then take `mainBkg`
  * with gradient outlines, and the rule under each box, a line of zero height that a gradient
@@ -105,12 +106,13 @@ const SCALE_PALETTES: readonly PaletteName[] = ['cScale', 'cScaleInv', 'cScaleLa
 
 /**
  * The `cScale` palettes the paint below does not read, from the same theme variables that pick
- * its branch: none in the classic themes, `cScale` and `cScaleInv` under a gradient (neo), all
- * three where boxes take `mainBkg` / `nodeBorder` (redux).
+ * its branch: none in the classic themes, `cScale` and `cScaleInv` under a gradient (neo),
+ * `cScaleInv` where boxes are "tint and outline" (indigo, no bottom rule), and all three where
+ * boxes take `mainBkg` / `nodeBorder` (redux).
  */
 function unreadPalettes(theme: Theme): readonly PaletteName[] {
-  if (!scaleColors(theme)) return SCALE_PALETTES;
-  return theme.gradient() === undefined ? [] : ['cScale', 'cScaleInv'];
+  if (scaleColors(theme)) return theme.gradient() === undefined ? [] : ['cScale', 'cScaleInv'];
+  return tinted(theme) ? ['cScaleInv'] : SCALE_PALETTES;
 }
 
 /**
@@ -228,7 +230,6 @@ export function paints(
     line = named('lineColor', false);
     shadow = theme.value('dropShadow') === 'none' ? undefined : theme.filter('dropShadow');
     const strokeWidth = theme.length('strokeWidth');
-    const text = named('textColor', false);
     const tints = new Map<number, BoxPaint>();
     paintOf = (slot) => {
       const n = at(slot, count);
@@ -238,7 +239,7 @@ export function paints(
           fill: named(`timelineSlotFill${n}`, false),
           stroke: named(`timelineSlotBorder${n}`, false),
           strokeWidth,
-          text,
+          text: named(`timelineSlotLabel${n}`, false),
           colorId: `color-${n}`,
         };
         tints.set(n, p);

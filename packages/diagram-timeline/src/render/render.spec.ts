@@ -144,9 +144,12 @@ describe('cScale overrides the active paint does not read (D766, #1326)', () => 
   const ignored = (r: RenderedForTest) =>
     r.warnings.filter((w) => w.code === 'TIMELINE_PALETTE_IGNORED');
 
-  it('warns once under the default theme, naming the keys, and draws as without them', async () => {
-    const set = await render({ themeVariables: { cScale0: '#ff0000', cScaleLabel0: '#ffffff' } });
-    const plain = await render({});
+  it('warns once under redux-color, naming the keys, and draws as without them', async () => {
+    const set = await render({
+      theme: 'redux-color',
+      themeVariables: { cScale0: '#ff0000', cScaleLabel0: '#ffffff' },
+    });
+    const plain = await render({ theme: 'redux-color' });
     const [w, ...more] = ignored(set);
     expect(more).toEqual([]);
     expect(w?.message).toContain('cScale0');
@@ -156,8 +159,21 @@ describe('cScale overrides the active paint does not read (D766, #1326)', () => 
     expect(ignored(plain)).toEqual([]);
   });
 
-  it.each(['redux-dark', 'auto'])(
-    'warns under %s, whose paint reads no cScale palette',
+  it.each(['default', 'dark', 'auto'])(
+    'does not warn for cScale or cScaleLabel under %s, which reads both (#9377)',
+    async (theme) => {
+      const set = await render({
+        theme,
+        themeVariables: { cScale0: '#ff0000', cScaleLabel0: '#ffffff' },
+      });
+      expect(ignored(set)).toEqual([]);
+      expect(set.svg).toContain('#ff0000');
+      expect(set.svg).toContain('#ffffff');
+    }
+  );
+
+  it.each(['default', 'dark', 'auto', 'redux-dark'])(
+    'warns for cScaleInv under %s, whose paint draws no bottom rule',
     async (theme) => {
       const r = await render({ theme, themeVariables: { cScaleInv3: '#00ff00' } });
       expect(ignored(r).map((w) => w.message)).toEqual([expect.stringContaining('cScaleInv3')]);

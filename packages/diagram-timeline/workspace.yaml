@@ -38,6 +38,18 @@ theme:
       'timelineSlotBorder9',
       'timelineSlotBorder10',
       'timelineSlotBorder11',
+      'timelineSlotLabel0',
+      'timelineSlotLabel1',
+      'timelineSlotLabel2',
+      'timelineSlotLabel3',
+      'timelineSlotLabel4',
+      'timelineSlotLabel5',
+      'timelineSlotLabel6',
+      'timelineSlotLabel7',
+      'timelineSlotLabel8',
+      'timelineSlotLabel9',
+      'timelineSlotLabel10',
+      'timelineSlotLabel11',
     ]
 
 # languageBundle: what this package's ./language bundle must not reach (R-LANG-8, bench).

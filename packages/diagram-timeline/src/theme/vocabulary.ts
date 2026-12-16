@@ -5,8 +5,9 @@ import type { DiagramThemeVarDef } from '@mermaid-js/core/theme';
  * out of core with their aliases. `pnpm gen:theme` writes `generated/variables.ts` from them.
  *
  * D909: `timelineTintedBoxes` turns on "tint and outline": a box in palette slot `n` (0 to 11)
- * fills `timelineSlotFill<n>` with a `timelineSlotBorder<n>` outline, its text in `textColor`,
- * the axis, connectors and arrowheads in `lineColor`.
+ * fills `timelineSlotFill<n>` with a `timelineSlotBorder<n>` outline and `timelineSlotLabel<n>`
+ * text (`textColor`, or the author's `cScaleLabel<n>`), the axis, connectors and arrowheads in
+ * `lineColor`. An author's `cScale<n>` overrides `timelineSlotFill<n>` and `timelineSlotBorder<n>`.
  */
 
 const TIMELINE: readonly string[] = ['timeline'];
@@ -26,8 +27,9 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
   timelineEventLabelShift: { alias: 'tle', kind: 'length', usedBy: ['timeline'] },
   // Whether boxes take the `cScale` palettes.
   timelineScaleColors: { alias: 'tls', kind: 'flag', usedBy: ['timeline'] },
-  // Whether boxes are "tint and outline" (D909), where they do not take the `cScale` palettes.
+  // Whether boxes are "tint and outline" (D909), following author `cScale` / `cScaleLabel` overrides.
   timelineTintedBoxes: { alias: 'tlt', kind: 'flag', usedBy: TIMELINE },
   ...Object.fromEntries(perSlot('timelineSlotFill', 'tlf')),
   ...Object.fromEntries(perSlot('timelineSlotBorder', 'tlb')),
+  ...Object.fromEntries(perSlot('timelineSlotLabel', 'tll')),
 };

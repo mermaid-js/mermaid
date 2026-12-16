@@ -142,6 +142,11 @@ it('resolves a whole author palette at its actual length and keeps the selected 
   });
   expect(tinted.label).toMatchObject({ background: '#123456', foreground: '#222211' });
   expect(tinted.connectors[0]?.style?.foreground).toBe('#ee11aa');
+  const scaled = await section({
+    theme: 'default',
+    themeVariables: { cScale0: '#ff0000', cScaleLabel0: '#ffffff' },
+  });
+  expect(scaled.label).toMatchObject({ background: '#ff0000', foreground: '#ffffff' });
 });
 
 it('stacks TD events one cell below their exact inline width', async () => {

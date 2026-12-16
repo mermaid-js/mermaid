@@ -201,18 +201,66 @@ describe('timeline config (#315, spec #291 "Config")', () => {
     cScaleInv: Array(12).fill('#345678'),
   };
 
-  it.each(['redux-color', 'redux', 'redux-dark', 'redux-dark-color', 'auto'])(
+  it.each(['redux-color', 'redux', 'redux-dark', 'redux-dark-color'])(
     'changes nothing in %s with cScale, cScaleLabel and cScaleInv overrides',
     async (theme) => {
       const base = await withInit({ theme });
       const set = await withInit({ theme, themeVariables: SCALES });
       expect(set.svg).toBe(base.svg);
       expect(set.warnings).toEqual([]);
-      expect((await withInit({})).svg).toBe((await withInit({ themeVariables: SCALES })).svg);
     }
   );
 
-  it('recolours fills, text and rules in default with the same overrides', async () => {
+  it.each(['default', undefined, 'dark', 'auto'] as const)(
+    'honours cScale and cScaleLabel overrides when theme is %s (#9377)',
+    async (theme) => {
+      const source = [
+        'timeline',
+        '  title History of Social Media Platform',
+        '    2002 : LinkedIn',
+        '    2004 : Facebook : Google',
+        '    2005 : YouTube',
+        '    2006 : Twitter',
+        '',
+      ].join('\n');
+      const config = {
+        ...(theme === undefined ? {} : { theme }),
+        themeVariables: {
+          cScale0: '#ff0000',
+          cScaleLabel0: '#ffffff',
+          cScale1: '#00ff00',
+          cScale2: '#0000ff',
+          cScaleLabel2: '#ffffff',
+        },
+      };
+      const { svg, warnings } = await withInit(config, source);
+      expect(warnings).toEqual([]);
+      const boxes = boxColours(svg, 'light');
+      const ink = theme === 'dark' ? '#e8e9f7' : '#1f2240';
+      // 2002 + LinkedIn (slot 0), 2004 + Facebook + Google (slot 1), 2005 + YouTube (slot 2),
+      // 2006 + Twitter (slot 3, untouched default tint).
+      expect(boxes.slice(0, 7)).toEqual([
+        ['#ff0000', '#ffffff'],
+        ['#ff0000', '#ffffff'],
+        ['#00ff00', ink],
+        ['#00ff00', ink],
+        ['#00ff00', ink],
+        ['#0000ff', '#ffffff'],
+        ['#0000ff', '#ffffff'],
+      ]);
+      expect(boxes[7]![0]).not.toBe('#ff0000');
+      expect(boxes[7]![1]).toBe(ink);
+      if (theme === 'auto') {
+        const darkBoxes = boxColours(svg, 'dark');
+        expect(darkBoxes[0]).toEqual(['#ff0000', '#ffffff']);
+        expect(darkBoxes[2]).toEqual(['#00ff00', '#e8e9f7']);
+        expect(darkBoxes[5]).toEqual(['#0000ff', '#ffffff']);
+        expect(darkBoxes[7]![1]).toBe('#e8e9f7');
+      }
+    }
+  );
+
+  it('recolours fills, text and rules in classic with the same overrides', async () => {
     const { svg } = await withInit({ theme: 'classic', themeVariables: SCALES });
     expect(svg).toMatch(/class="node-bkg"[^>]*fill="#123456"/);
     expect(svg).toMatch(/<text [^>]*fill="#234567"/);

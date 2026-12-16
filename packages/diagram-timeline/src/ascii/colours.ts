@@ -34,7 +34,7 @@ function fields(theme: Theme, slot: number) {
     const n = (slot % PALETTE_SLOTS) % theme.palette('borderColorArray').length;
     return {
       fill: 'timelineSlotFill' + n,
-      text: 'textColor',
+      text: 'timelineSlotLabel' + n,
       rule: 'timelineSlotBorder' + n,
       connector: 'lineColor',
     };
