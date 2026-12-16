@@ -8,6 +8,7 @@ import { loadWebFonts } from './web-fonts.ts';
 
 interface FakeFace {
   family: string;
+  style?: string;
   status: 'unloaded' | 'loading' | 'loaded' | 'error';
 }
 
@@ -148,6 +149,54 @@ describe('loadWebFonts (#9379)', () => {
     const config = { theme: 'redux-color' } as ResolvedConfig;
     await expect(loadWebFonts(config, 'actor Customer')).resolves.toBe(undefined);
     expect(load).toHaveBeenCalled();
+  });
+
+  it('loads declared italic faces alongside normal faces when pending', async () => {
+    await loadTheme('classic');
+    const { loadedCalls } = stubDocumentFonts([
+      { family: 'Brand Italic', style: 'normal', status: 'loaded' },
+      { family: 'Brand Italic', style: 'italic', status: 'unloaded' },
+    ]);
+
+    await loadWebFonts(
+      {
+        theme: 'classic',
+        themeVariables: { fontFamily: '"Brand Italic", sans-serif' },
+      } as unknown as ResolvedConfig,
+      'A --> B'
+    );
+
+    expect(loadedCalls.map((c) => c.font)).toEqual([
+      'italic 400 16px "Brand Italic"',
+      'italic 700 16px "Brand Italic"',
+    ]);
+  });
+
+  it('bounds the wait when a font download stalls so rendering falls back instead of hanging', async () => {
+    await loadTheme('redux-color');
+    vi.useFakeTimers();
+    try {
+      const never = new Promise<never>(() => undefined);
+      stubDocumentFonts([{ family: 'Recursive Variable', status: 'unloaded' }], {
+        load: () => never,
+      });
+      let done = false;
+      const waiting = loadWebFonts(
+        { theme: 'redux-color' } as ResolvedConfig,
+        'actor Customer',
+        undefined,
+        50
+      ).then(() => {
+        done = true;
+      });
+      await vi.advanceTimersByTimeAsync(49);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await waiting;
+      expect(done).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

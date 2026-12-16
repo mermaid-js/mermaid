@@ -9,6 +9,7 @@ import type { Analysis } from './analysis-cache.ts';
 
 interface BrowserFontFace {
   readonly family: string;
+  readonly style?: string;
   readonly status: string;
 }
 
@@ -19,6 +20,9 @@ interface BrowserFontSet extends Iterable<BrowserFontFace> {
 }
 
 const DEFAULT_WEIGHTS: readonly number[] = [400, 700];
+
+/** Upper bound on waiting for stalled font downloads before falling back to system metrics. */
+const FONT_LOAD_TIMEOUT_MS = 3000;
 
 const stripQuotes = (name: string): string =>
   name
@@ -141,14 +145,25 @@ function browserFonts(): BrowserFontSet | undefined {
   return fonts;
 }
 
-/** Returns unquoted names of declared `@font-face` families matching `families` that are not settled. */
-function pendingFamilies(fonts: BrowserFontSet, families: ReadonlySet<string>): string[] {
-  const pending = new Map<string, string>();
+interface PendingFamily {
+  readonly raw: string;
+  readonly styles: Set<string>;
+}
+
+const faceStyle = (style: string | undefined): string =>
+  style === 'italic' || style === 'oblique' ? 'italic' : 'normal';
+
+/** Unquoted names and declared styles of pending `@font-face` rules matching `families`. */
+function pendingFamilies(fonts: BrowserFontSet, families: ReadonlySet<string>): PendingFamily[] {
+  const pending = new Map<string, PendingFamily>();
   for (const face of fonts) {
     if (face.status !== 'unloaded' && face.status !== 'loading') continue;
     const raw = stripQuotes(face.family);
     const norm = raw.toLowerCase();
-    if (families.has(norm) && !pending.has(norm)) pending.set(norm, raw);
+    if (!families.has(norm)) continue;
+    let entry = pending.get(norm);
+    if (!entry) pending.set(norm, (entry = { raw, styles: new Set() }));
+    entry.styles.add(faceStyle(face.style));
   }
   return [...pending.values()];
 }
@@ -163,39 +178,60 @@ function isFontReady(fonts: BrowserFontSet, spec: string, sample: string): boole
   }
 }
 
-/** Queues `fonts.load()` calls for every unloaded `(family, weight)` pair overlapping `sample`. */
+/** Queues `fonts.load()` calls for every unloaded `(family, style, weight)` overlapping `sample`. */
 function queueFontLoads(
   fonts: BrowserFontSet,
-  names: readonly string[],
+  entries: readonly PendingFamily[],
   weights: ReadonlySet<number>,
   sample: string
 ): Promise<unknown>[] {
   const loads: Promise<unknown>[] = [];
-  for (const raw of names) {
+  for (const { raw, styles } of entries) {
     const quoted = JSON.stringify(raw);
-    for (const weight of weights) {
-      const spec = `${weight} 16px ${quoted}`;
-      if (isFontReady(fonts, spec, sample)) continue;
-      loads.push(
-        Promise.resolve()
-          .then(() => fonts.load!(spec, sample))
-          .catch(() => undefined)
-      );
+    for (const style of styles) {
+      const prefix = style === 'italic' ? 'italic ' : '';
+      for (const weight of weights) {
+        const spec = `${prefix}${weight} 16px ${quoted}`;
+        if (isFontReady(fonts, spec, sample)) continue;
+        loads.push(
+          Promise.resolve()
+            .then(() => fonts.load!(spec, sample))
+            .catch(() => undefined)
+        );
+      }
     }
   }
   return loads;
 }
 
+/** Awaits `promise`, releasing after `timeoutMs` so stalled font requests fall back cleanly. */
+async function waitBounded(promise: Promise<unknown>, timeoutMs: number): Promise<void> {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    await promise;
+    return;
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, timeoutMs);
+  });
+  try {
+    await Promise.race([promise, timeout]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 /**
  * Triggers and awaits browser `@font-face` downloads for any unloaded or loading web font in the
  * diagram's resolved font stack whose `unicode-range` overlaps `source`. No-op in Node, when no
- * `@font-face` matches, or once the needed subsets are already loaded. Load failures are ignored
- * so broken font URLs fall through cleanly to the fallback stack.
+ * `@font-face` matches, or once the needed subsets are already loaded. Load failures and stalled
+ * downloads (beyond `timeoutMs`) fall through cleanly to the fallback stack.
  */
 export async function loadWebFonts(
   config: ResolvedConfig,
   source: string,
-  section?: string | readonly string[]
+  section?: string | readonly string[],
+  timeoutMs = FONT_LOAD_TIMEOUT_MS
 ): Promise<void> {
   const fonts = browserFonts();
   if (!fonts) return;
@@ -204,7 +240,7 @@ export async function loadWebFonts(
   const pending = pendingFamilies(fonts, families);
   if (pending.length === 0) return;
   const loads = queueFontLoads(fonts, pending, weights, sampleText(source));
-  if (loads.length > 0) await Promise.all(loads);
+  if (loads.length > 0) await waitBounded(Promise.all(loads), timeoutMs);
 }
 
 /** Default entry for `prepareWith()`'s dynamic import. */
