@@ -2,9 +2,10 @@
  * Typed errors of the render pipeline (DESIGN §11, R-ERR-1, R-COMPAT-7, R-API-2).
  */
 import { isLimitCode, LIMIT_CODES, LimitError, type LimitName } from '../limits/index.ts';
+import { clampDiagnosticEof, clampEofRange } from '../parser-kit/diagnostics.ts';
+import type { Diagnostic } from '../parser-kit/diagnostics.ts';
 import { formatDiagnostic } from '../parser-kit/format.ts';
 import { LineIndex } from '../parser-kit/positions.ts';
-import type { Diagnostic } from '../parser-kit/diagnostics.ts';
 
 export type MermaidErrorCode =
   | 'SYNTAX'
@@ -65,8 +66,12 @@ export class MermaidError extends Error {
     super(message, init.cause === undefined ? undefined : { cause: init.cause });
     this.name = 'MermaidError';
     this.code = code;
-    this.offset = init.offset ?? 0;
+    const rawOffset = init.offset ?? 0;
     this.length = init.length ?? 0;
+    this.offset =
+      init.source !== undefined && this.length === 0 && rawOffset === init.source.length
+        ? clampEofRange(init.source, { start: rawOffset, end: rawOffset }).start
+        : rawOffset;
     const at =
       init.source === undefined ? undefined : new LineIndex(init.source).position(this.offset);
     this.line = at ? at.line + 1 : 1;
@@ -135,7 +140,9 @@ export function errorFromDiagnostics(
   const all = diagnostics.filter((d) => d.severity === 'error');
   // A breached limit is the primary error even when other errors come first (R-SEC-5).
   const limit = all.find((d) => isLimitCode(d.code));
-  const errors = limit ? [limit, ...all.filter((d) => d !== limit)] : all;
+  const errors = (limit ? [limit, ...all.filter((d) => d !== limit)] : all).map((d) =>
+    clampDiagnosticEof(source, d)
+  );
   const first = errors[0];
   if (!first) return undefined;
   const lines = new LineIndex(source);

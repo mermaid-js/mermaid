@@ -141,6 +141,45 @@ describe('Mermaid fences in a Markdown document (mermaid.markdown)', () => {
     T
   );
 
+  it(
+    'clamps EOF diagnostics and related notes inside a Markdown fence to its last content line, never the closing fence (D945)',
+    async () => {
+      const eofUri = 'file:///w/eof.md';
+      const md = [
+        '# Fence EOF',
+        '',
+        '```mermaid',
+        'flowchart TD',
+        '  A --> B',
+        '  B -->',
+        '```',
+        '',
+        '```mermaid',
+        'flowchart TD',
+        '  A[one',
+        '  B --> C',
+        '```',
+        '',
+      ].join('\n');
+      client.open(eofUri, md, 'markdown');
+      const { diagnostics } = await client.diagnostics(eofUri);
+      expect(diagnostics).toHaveLength(2);
+      // First fence: EOF error lands at end of `  B -->` (line 5, char 7), not closing ``` (line 6).
+      expect(diagnostics[0]!.range).toEqual(range(5, 7, 7));
+      // Second fence: `"The text ends here."` lands at end of `  B --> C` (line 11, char 9), not closing ``` (line 12).
+      expect(diagnostics[1]!.range).toEqual(range(10, 3, 4));
+      expect(diagnostics[1]!.relatedInformation).toEqual([
+        {
+          message: 'The text ends here.',
+          location: { uri: eofUri, range: range(11, 9, 9) },
+        },
+      ]);
+      client.close(eofUri);
+      await client.diagnostics(eofUri);
+    },
+    T
+  );
+
   it('renames inside one fence, leaving the prose and the other fence alone', async () => {
     const at = { ...doc, position: pos(14, 5) };
     expect(await request('textDocument/prepareRename', at)).toEqual({

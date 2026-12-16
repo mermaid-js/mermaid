@@ -91,7 +91,11 @@ describe('markers', () => {
         endLineNumber: 3,
         endColumn: 5,
         relatedInformation: [
-          expect.objectContaining({ message: 'The text ends here.', startLineNumber: 4 }),
+          expect.objectContaining({
+            message: 'The text ends here.',
+            startLineNumber: 3,
+            startColumn: 6,
+          }),
         ],
       }),
     ]);
@@ -108,8 +112,8 @@ describe('markers', () => {
     expect(marker!.relatedInformation).toEqual([
       expect.objectContaining({
         message: 'The text ends here.',
-        startLineNumber: 3,
-        startColumn: 1,
+        startLineNumber: 2,
+        startColumn: 6,
       }),
     ]);
   });

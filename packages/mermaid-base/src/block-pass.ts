@@ -466,12 +466,17 @@ function unavailable(root: string, missing: readonly Missing[]): MermaidError {
       ...diagnostics[0]!,
       message: `The ${missing.map(one).join(', the ')}; this mermaid cannot draw them: each is ${WHY}.`,
     };
-  const { message, offset, length } = errorFromDiagnostics(root, diagnostics)!;
+  const {
+    message,
+    offset,
+    length,
+    diagnostics: clamped,
+  } = errorFromDiagnostics(root, diagnostics)!;
   return new MermaidError('UNSUPPORTED_DIAGRAM', message, {
     source: root,
     offset,
     length,
-    diagnostics,
+    diagnostics: clamped,
   });
 }
 
