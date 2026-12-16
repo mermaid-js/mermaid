@@ -318,5 +318,32 @@ describe('flowchart recovery (R-PARSE-4)', () => {
         { message: 'The text ends here.', range: { start: mdStr.length, end: mdStr.length } },
       ],
     });
+
+    const unclosedSubgraph = 'flowchart TD\n  subgraph S\n    A --> B';
+    const [dSubgraph] = parseFlowchart(unclosedSubgraph).diagnostics;
+    expect(dSubgraph).toMatchObject({
+      code: 'UNCLOSED_SUBGRAPH',
+      message: 'Unclosed subgraph: this subgraph has no `end`. Add `end` to close it.',
+      related: [
+        {
+          message: 'The text ends here.',
+          range: { start: unclosedSubgraph.length, end: unclosedSubgraph.length },
+        },
+      ],
+    });
+
+    const unclosedBlock = 'flowchart TD\n  mermaid inner {\n    pie\n      "a" : 1';
+    const [dBlock] = parseFlowchart(unclosedBlock).diagnostics;
+    expect(dBlock).toMatchObject({
+      code: 'UNCLOSED',
+      message:
+        'Unclosed block: the `mermaid inner` block has no closing `}`. Add `}` on its own line to close it.',
+      related: [
+        {
+          message: 'The text ends here.',
+          range: { start: unclosedBlock.length, end: unclosedBlock.length },
+        },
+      ],
+    });
   });
 });

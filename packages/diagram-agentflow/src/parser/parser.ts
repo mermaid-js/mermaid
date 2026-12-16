@@ -135,7 +135,7 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
       'an agentflow starts with `agentflow` (or its alias `agentflow-beta`) and an optional direction'
     );
     this.document();
-    db.finish((at) => this.lineOf(at));
+    db.finish();
     this.dropUnclaimedReserved();
     // In source order (blocks left open are reported at the end, innermost first).
     st.diagnostics.list.sort((a, b) => a.range.start - b.range.start);
@@ -484,7 +484,7 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
       if (!frame.failed)
         st.diagnostics.error(
           'UNCLOSED_BLOCK',
-          `Unclosed ${frame.kind}: the \`${frame.kind}\` opened at line ${this.lineOf(frame.opener.start)} has no \`end\`. Add \`end\` to close it.`,
+          `Unclosed ${frame.kind}: this \`${frame.kind}\` has no \`end\`. Add \`end\` to close it.`,
           frame.opener,
           {
             related: [

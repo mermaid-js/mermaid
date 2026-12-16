@@ -204,8 +204,16 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
     if (this.kind() !== T.EmbedEnd) {
       st.diagnostics.error(
         'UNCLOSED',
-        `Unclosed block: the \`mermaid ${name}\` block at line ${this.lineOf(opener.start)} has no closing \`}\`. Add \`}\` on its own line to close it.`,
-        opener
+        `Unclosed block: the \`mermaid ${name}\` block has no closing \`}\`. Add \`}\` on its own line to close it.`,
+        opener,
+        {
+          related: [
+            {
+              message: 'The text ends here.',
+              range: { start: this.src.length, end: this.src.length },
+            },
+          ],
+        }
       );
       throw STOP;
     }
@@ -352,7 +360,7 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
       const frame = frames[frames.length - 1] as Frame;
       st.diagnostics.error(
         'UNCLOSED_SUBGRAPH',
-        `Unclosed subgraph: the subgraph opened at line ${this.lineOf(frame.opener.start)} has no \`end\`. Add \`end\` to close it.`,
+        'Unclosed subgraph: this subgraph has no `end`. Add `end` to close it.',
         frame.opener,
         {
           related: [

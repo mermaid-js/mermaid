@@ -13,7 +13,7 @@
  * - a `style` line whose value the lexer cannot read (`fill:#12`) is dropped by the parser, which
  *   hands it here for one `C4_COLOR_INVALID` warning (D635).
  */
-import type { Diagnostics, Range } from '@mermaid-js/core/parser-kit';
+import type { Diagnostics, Range, RelatedInfo } from '@mermaid-js/core/parser-kit';
 import * as codes from '../codes.ts';
 import type {
   C4BetaDocument,
@@ -70,16 +70,15 @@ export interface Place {
 }
 
 /**
- * Build the model of `doc`; `lineOf` turns an offset into a line number for messages, and
- * `unreadable` are the `style` lines the parser dropped for a value it cannot read.
+ * Build the model of `doc`; `unreadable` are the `style` lines the parser dropped for a value it
+ * cannot read.
  */
 export function buildModel(
   doc: C4BetaDocument,
   diagnostics: Diagnostics,
-  lineOf: (at: number) => number,
   unreadable: readonly Place[] = []
 ): Omit<C4BetaModel, 'warnings'> {
-  return new Builder(doc, diagnostics, lineOf, unreadable).build();
+  return new Builder(doc, diagnostics, unreadable).build();
 }
 
 class Builder {
@@ -102,7 +101,6 @@ class Builder {
   constructor(
     private readonly doc: C4BetaDocument,
     private readonly diagnostics: Diagnostics,
-    private readonly lineOf: (at: number) => number,
     private readonly unreadable: readonly Place[]
   ) {}
 
@@ -173,8 +171,7 @@ class Builder {
       return ok;
     });
     const kept = entries.map(({ key, value }) => ({ key, value }));
-    const line = this.lineOf(node.range.start);
-    this.styles.push({ target: node.target, entries: kept, line, ast: node.id });
+    this.styles.push({ target: node.target, entries: kept, ast: node.id });
   }
 
   /** The elements in statement order, a parent before its children, on a stack. */
@@ -196,7 +193,7 @@ class Builder {
   private duplicate(node: C4BetaElementNode, first: C4BetaElementNode): void {
     this.diagnostics.error(
       codes.C4BETA_DUPLICATE_ID,
-      `The id \`${node.name}\` is declared twice, at line ${this.lineOf(first.range.start)} and at line ${this.lineOf(node.range.start)}. Every element needs its own id.`,
+      `The id \`${node.name}\` is already declared. Every element needs its own id.`,
       node.idRange,
       { related: [{ message: 'First declared here.', range: first.idRange }] }
     );
@@ -265,11 +262,20 @@ class Builder {
     ];
   }
 
-  /** One warning for every place `what` happened, at the first, naming each line. */
+  /** One warning for every place `what` happened, at the first, with the rest in `related`. */
   private warn(code: string, text: string, places: readonly Place[]): void {
-    const first = places[0];
+    const [first, ...rest] = places;
     if (!first) return;
-    const named = places.map((p) => `${p.what} at line ${this.lineOf(p.range.start)}`);
-    this.diagnostics.warning(code, `${text}: ${named.join(', ')}.`, first.range);
+    const named = places.map((p) => p.what);
+    const related: RelatedInfo[] = rest.map((p) => ({
+      message: `Also here: ${p.what}.`,
+      range: p.range,
+    }));
+    this.diagnostics.warning(
+      code,
+      `${text}: ${named.join(', ')}.`,
+      first.range,
+      related.length > 0 ? { related } : undefined
+    );
   }
 }
