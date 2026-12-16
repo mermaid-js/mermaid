@@ -256,7 +256,7 @@ describe('published manifests', () => {
     ).toEqual([]);
   });
 
-  it('publishes only release versions, so a prerelease is never tagged latest (D944)', () => {
+  it('publishes only release versions, so a prerelease is never tagged latest', () => {
     expect(() => assertReleaseVersion({ name: 'mermaid', version: '13.0.0' })).not.toThrow();
     expect(() => assertReleaseVersion({ name: 'mermaid', version: '13.2.10' })).not.toThrow();
     for (const version of ['13.0.0-beta.5', '13.0.0-alpha.4', '13.0.0-rc.1', '11.16.0-b.4', '13.0'])

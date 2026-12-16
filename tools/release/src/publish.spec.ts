@@ -17,7 +17,7 @@ const manifestOf = (tarball: string) =>
 describe('packAll (this workspace)', () => {
   it('packs the published packages, dependencies first, with published manifests', async () => {
     const outDir = mkdtempSync(join(tmpdir(), 'release-pack-'));
-    // The workspace holds beta versions until the first release is versioned (D944).
+    // The workspace holds beta versions until the first release is versioned.
     const packed = await packAll(root, { outDir, requireRelease: false });
     const names = packed.map((p) => p.name);
     // Every published diagram package, found from its manifest (so a new port joins unchanged),

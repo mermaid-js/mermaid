@@ -2,7 +2,7 @@
  * The package.json that goes into a published tarball (R-REL-2).
  *
  * `pnpm pack` already turns `workspace:` ranges into concrete ones. On top of that, in the
- * `beforePacking` hook of `.pnpmfile.cjs` (so for `pnpm pack` and `pnpm publish` alike, D944):
+ * `beforePacking` hook of `.pnpmfile.cjs` (so for `pnpm pack` and `pnpm publish` alike):
  * - the `mermaid-source` export condition is dropped: it points at `src/`, which is not shipped
  *   (`danglingExports` refuses a subpath that had no other target);
  * - in a diagram package or shared, a workspace-only test subpath is dropped whole: `./testing`
@@ -27,7 +27,7 @@ export interface PackedManifest {
 }
 
 /**
- * The dist-tag a release gets (D944): `latest`, the tag v12's releases
+ * The dist-tag a release gets: `latest`, the tag v12's releases
  * got from `changeset publish`. Only release versions go out (`assertReleaseVersion`), so a
  * prerelease never moves it. `v13-beta` stays at the last beta of each package (D887).
  */
@@ -188,7 +188,7 @@ export function inexactWorkspaceRanges(
   return problems;
 }
 
-/** Only `x.y.z` goes out (D944), so a leftover beta or alpha version is never tagged `latest`. */
+/** Only `x.y.z` goes out, so a leftover beta or alpha version is never tagged `latest`. */
 export function assertReleaseVersion(manifest: Pick<PackedManifest, 'name' | 'version'>): void {
   if (!/^\d+\.\d+\.\d+$/.test(manifest.version))
     throw new Error(

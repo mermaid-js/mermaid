@@ -1,5 +1,5 @@
 /**
- * The changesets the next `changeset version` applies (R-REL-2, D944).
+ * The changesets the next `changeset version` applies.
  *
  * Outside pre mode that is every changeset file. `.changeset/pre.json` exists only until the
  * first release after the betas: in mode `exit` it consumes every file too, the ones the betas

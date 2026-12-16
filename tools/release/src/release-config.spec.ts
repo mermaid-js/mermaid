@@ -36,7 +36,7 @@ describe('changesets (R-REL-1, R-REL-2)', () => {
     expect(json('.changeset/config.json').baseBranch).toBe('develop');
   });
 
-  it('is not in pre mode: only release versions are published (D944)', () => {
+  it('is not in pre mode: only release versions are published', () => {
     // `changeset pre exit` left pre.json in mode `exit`; the first `changeset version` deletes it.
     const pre = preState(root);
     if (pre !== undefined) expect(pre.mode).toBe('exit');
@@ -72,7 +72,7 @@ describe('changesets (R-REL-1, R-REL-2)', () => {
   });
 });
 
-describe('release workflow (v13/docs/RELEASING.md §5, D944)', () => {
+describe('release workflow (v13/docs/RELEASING.md §5)', () => {
   const release = parse(readFileSync(join(root, '.github/workflows/release.yml'), 'utf8')) as {
     on: Record<string, { branches?: string[] } | undefined>;
     jobs: Record<string, Job>;
@@ -127,7 +127,7 @@ describe('release workflow (v13/docs/RELEASING.md §5, D944)', () => {
   });
 });
 
-describe('the published manifest (D944)', () => {
+describe('the published manifest', () => {
   const scripts = json('package.json').scripts as Record<string, string>;
 
   it('has a script that packs every package and runs the gates', () => {
@@ -204,8 +204,10 @@ describe('workflow branches (R-REL-1)', () => {
     expect(argosUpload('ci.yml')?.env?.ARGOS_MODE).toBeUndefined();
   });
 
-  it('photographs a PR by scope: a subset build for what changed, a skip for nothing (D632)', () => {
+  it('photographs a PR by scope: a subset build for what changed, a skip for nothing', () => {
     const steps = wf('ci.yml').jobs.visual!.steps;
+    const checkout = steps.find((s) => (s.uses ?? '').startsWith('actions/checkout@'));
+    expect(checkout?.with?.['fetch-depth']).toBe("${{ github.event_name == 'push' && 35 || 2 }}");
     const scope = steps.findIndex((s) => (s.run ?? '').includes('visual:scope'));
     const playwright = steps.findIndex((s) => (s.run ?? '').includes('playwright test'));
     expect(scope).toBeGreaterThan(-1);
@@ -219,10 +221,17 @@ describe('workflow branches (R-REL-1)', () => {
     );
     const skip = steps.find((s) => (s.run ?? '').includes('argos skip'));
     expect(skip?.if).toContain("steps.scope.outputs.mode == 'skip'");
-    // The nightly is the safety net: always every fixture, never a subset.
+    // The nightly is the safety net: never a subset, never uses Node SVG hashing; only skips
+    // scheduled runs when HEAD already has a nightly build or only non-rendering files changed.
     const nightly = wf('visual-nightly.yml').jobs.visual!.steps;
+    const nightlyCheckout = nightly.find((s) => (s.uses ?? '').startsWith('actions/checkout@'));
+    expect(nightlyCheckout?.with?.['fetch-depth']).toBe(
+      "${{ github.event_name == 'schedule' && 35 || 1 }}"
+    );
     expect(nightly.some((s) => (s.run ?? '').includes('visual:scope'))).toBe(false);
+    expect(nightly.some((s) => (s.run ?? '').includes('visual:nightly-scope'))).toBe(true);
     expect(argosUpload('visual-nightly.yml')?.env?.ARGOS_SUBSET).toBeUndefined();
+    expect(argosUpload('visual-nightly.yml')?.if).toContain("steps.scope.outputs.mode != 'skip'");
   });
 
   it('lets a docs-only change skip every job but lint and the docs tests', () => {

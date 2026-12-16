@@ -4,8 +4,8 @@
  * pnpm hooks for this workspace.
  *
  * `beforePacking` rewrites the `package.json` that goes into a tarball, for `pnpm pack` and
- * `pnpm publish` alike, so `changeset publish` ships the manifest `release:check-pack` checked
- * (v13/docs/RELEASING.md §4, D944). The rules are `publishManifest` in
+ * `pnpm publish` alike, so `changeset publish` ships the manifest `release:check-pack` checked.
+ * The rules are `publishManifest` in
  * tools/release/src/manifest.ts; the file on disk is not changed.
  *
  * pnpm keeps a checksum of this file in pnpm-lock.yaml (`pnpmfileChecksum`): after an edit here,

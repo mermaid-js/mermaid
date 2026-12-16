@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/core",
-  "version": "13.0.0-beta.6",
+  "version": "13.0.0-beta.7",
   "description": "DOM-free Mermaid core: pipeline, parser kit, text measurement, layout, SVG writer, theme and config.",
   "type": "module",
   "license": "MIT",

@@ -214,6 +214,70 @@ describe('the HTML labels extension declines (D697)', () => {
     }
   });
 
+  it('blocks diagram text from re-enabling HTML labels or preloading images when `htmlLabels` or `flowchart` is in `secure`', async () => {
+    const imgFlow = 'flowchart LR\n  A["<img src=\'https://attacker.test/pixel.png\'>"] --> B';
+    const cases: [Record<string, unknown>, string][] = [
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `---\nconfig:\n  htmlLabels: true\n---\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `---\nconfig:\n  flowchart:\n    htmlLabels: true\n---\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `---\nconfig:\n  class:\n    htmlLabels: true\n---\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `---\nconfig:\n  html:\n    labels: true\n---\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `%%{init: {"htmlLabels": true}}%%\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `%%{init: {"config": {"htmlLabels": true}}}%%\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['flowchart'] },
+        `---\nconfig:\n  flowchart:\n    htmlLabels: true\n---\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['flowchart'] },
+        `%%{init: {"config": {"htmlLabels": true}}}%%\n${imgFlow}`,
+      ],
+      [
+        { flowchart: { htmlLabels: false }, secure: ['flowchart'] },
+        `---\nconfig:\n  htmlLabels: true\n---\n${imgFlow}`,
+      ],
+    ];
+    for (const [init, text] of cases) {
+      const loadedUrls: string[] = [];
+      const { env, calls } = standIn();
+      const m = await api(
+        extensionWith({
+          ...env,
+          loadImage: async (_doc, url) => {
+            loadedUrls.push(url);
+            return { loaded: true, naturalWidth: 10, naturalHeight: 10 };
+          },
+        }),
+        init
+      );
+      const r = await m.render('x', text);
+      expect(r.svg, JSON.stringify({ init, text })).not.toContain('mermaid-html-label');
+      expect(calls.measured, JSON.stringify({ init, text })).toEqual([]);
+      expect(loadedUrls, JSON.stringify({ init, text })).toEqual([]);
+      expect(
+        r.warnings.map((w) => w.code),
+        JSON.stringify({ init, text })
+      ).toEqual(['CONFIG_SECURE_KEY']);
+    }
+  });
+
   it("lets the root key win over a section's, as in v12", async () => {
     const { env } = standIn();
     const config = { htmlLabels: true, flowchart: { htmlLabels: false } };
@@ -784,6 +848,7 @@ describe('treemap performance, sanitizer caching and host reuse (#8990)', () => 
     expect(holder.tag).toBe('foreignObject');
     expect(holder.attrs).toEqual({ width: widthAttr, height: heightAttr });
     expect(holder.children[0].firstElementChild.style).toEqual({
+      verticalAlign: 'top',
       color: 'rgb(10, 20, 30)',
       maxWidth: '100%',
       whiteSpace: 'nowrap',

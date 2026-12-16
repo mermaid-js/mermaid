@@ -10,7 +10,7 @@
  *    and no pending changesets, packs directly from the already-built working tree and prepares
  *    the isolated copy (with warm build cache) in parallel for the second-release check.
  * 2. Starts Verdaccio, proxying npmjs, and publishes to it with `changeset publish`, as the
- *    release does (D944): every version not on the registry yet, under `latest` (`DIST_TAG`).
+ *    release does: every version not on the registry yet, under `latest` (`DIST_TAG`).
  * 3. Installs as a user would, from fixtures/rehearsal, in fresh directories (in parallel):
  *    - everything (`mermaid`), base tier (`@mermaid-js/mermaid-base` + flowchart),
  *      pick your diagrams (`mermaid/slim` + flowchart), layout-grid (`mermaid` + layout-grid),

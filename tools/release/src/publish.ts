@@ -1,5 +1,5 @@
 /**
- * Packs the workspace's published packages and checks every tarball (R-REL-2, D944):
+ * Packs the workspace's published packages and checks every tarball (R-REL-2):
  * `pnpm pack` rewrites `workspace:` ranges and the `beforePacking` hook rewrites the manifest,
  * then the gates run on what was packed. `release:check-pack`, the rehearsal and the preview
  * packages use it; `changeset publish` packs the same way when it publishes.

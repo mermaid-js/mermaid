@@ -1,6 +1,6 @@
 /**
  * Packs every published package as it will be published and runs the manifest and tarball gates
- * on the result (v13/docs/RELEASING.md §4, D944), without publishing anything:
+ * on the result (v13/docs/RELEASING.md §4), without publishing anything:
  *
  *   pnpm release:check-pack
  *
