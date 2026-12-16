@@ -390,7 +390,7 @@ function prepareSteps(
         flow,
         edgePaths,
         paint.node.line,
-        ctx,
+        ctx.theme,
         (ctx.units ?? pxProfile).builder.labelPatch
       )
     : [];

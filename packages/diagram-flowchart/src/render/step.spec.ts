@@ -55,11 +55,24 @@ async function renderStep(src: string, opts: RenderOpts = {}) {
   };
   const model = parseFlowchart(src, { preprocessed: pre }).model;
   const layout = flowchart.layout(model, ctx);
+  // R-ARCH-3: rendering must never call the text measurer (badge widths are measured pre-layout).
+  const noMeasureCtx: FlowRenderContext = {
+    ...ctx,
+    measurer: {
+      id: 'forbidden-in-render',
+      width: () => {
+        throw new Error('measurer.width called during render');
+      },
+      metrics: () => {
+        throw new Error('measurer.metrics called during render');
+      },
+    },
+  };
   const sw = opts.lineHops ? hopWriter(streamWriter(), opts.lineHops) : streamWriter();
-  flowchart.render(model, layout, ctx, sw);
+  flowchart.render(model, layout, noMeasureCtx, sw);
   const svg = sw.finish();
   const tw = opts.lineHops ? hopWriter(treeWriter(), opts.lineHops) : treeWriter();
-  flowchart.render(model, layout, ctx, tw);
+  flowchart.render(model, layout, noMeasureCtx, tw);
   expect(tw.finish()).toBe(svg);
   return { svg, warnings, auto: opts.theme === 'auto' };
 }

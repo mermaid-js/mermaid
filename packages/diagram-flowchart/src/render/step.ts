@@ -4,10 +4,11 @@
  */
 import type { LayoutModel, RoutePoint } from '@mermaid-js/core/layout';
 import { translate, type OutlinePaint, type PathData, type SvgWriter } from '@mermaid-js/core/svg';
+import type { FontKey, Measurer } from '@mermaid-js/core/text';
+import type { Theme } from '@mermaid-js/core/theme';
 import type { Bounds } from '@mermaid-js/shared/svg/document';
 import type { EdgePath } from '@mermaid-js/shared/svg/route';
 import type { FlowModel } from '../parser/index.ts';
-import type { FlowRenderContext } from './context.ts';
 import type { EdgeView, Prepared } from './prepare.ts';
 
 const STEP_DURATION_DEFAULT = 1;
@@ -15,7 +16,7 @@ const STEP_HIGHLIGHT_WIDTH = 4;
 const STEP_HIGHLIGHT_OPACITY = 0.6;
 const STEP_DOT_RADIUS = 4;
 const STEP_BADGE_RADIUS = 9;
-const STEP_BADGE_FONT_SIZE = 11;
+export const STEP_BADGE_FONT_SIZE = 11;
 const STEP_BADGE_TEXT_PAD = 2.5;
 const STEP_BADGE_PILL_PAD = 4;
 const STEP_BADGE_GAP = 2;
@@ -333,9 +334,15 @@ function collectObstacles(
   return out;
 }
 
-function badgeHalfWidth(step: number, ctx: FlowRenderContext): number {
-  const font = { family: ctx.theme.value('fontFamily'), size: STEP_BADGE_FONT_SIZE, weight: 400 };
-  const textWidth = ctx.measurer.width(String(step), font, 0);
+/** Pre-layout measurement of a step badge's half-width so rendering never measures text (R-ARCH-3). */
+export function measureStepBadgeHalfWidth(
+  step: number | undefined,
+  font: FontKey | undefined,
+  measurer: Measurer
+): number | undefined {
+  if (!font || typeof step !== 'number' || !Number.isSafeInteger(step) || step <= 0)
+    return undefined;
+  const textWidth = measurer.width(String(step), font, 0);
   return textWidth + 2 * STEP_BADGE_TEXT_PAD <= STEP_BADGE_RADIUS * 2
     ? STEP_BADGE_RADIUS
     : Math.ceil(textWidth / 2 + STEP_BADGE_PILL_PAD);
@@ -347,10 +354,9 @@ export function placeStepBadges(
   flow: Prepared,
   routes: ReadonlyMap<string, StepEdgeGeometry>,
   defaultLine: OutlinePaint,
-  ctx: FlowRenderContext,
+  theme: Theme,
   labelPatch: { readonly x: number; readonly y: number }
 ): StepBadge[] {
-  const { theme } = ctx;
   const obstacles = collectObstacles(layout, flow, routes, labelPatch);
   const badges: StepBadge[] = [];
   for (const e of flow.edges) {
@@ -358,7 +364,7 @@ export function placeStepBadges(
     if (step === undefined || step <= 0) continue;
     const geom = routes.get(e.id);
     if (!geom) continue;
-    const halfWidth = badgeHalfWidth(step, ctx);
+    const halfWidth = e.stepBadgeHalfWidth ?? STEP_BADGE_RADIUS;
     const pos = chooseBadgePosition(geom.points, halfWidth, obstacles);
     if (!pos) continue;
     const ownStroke = e.style.shape.stroke;
