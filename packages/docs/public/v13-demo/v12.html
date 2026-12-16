@@ -417,6 +417,9 @@
       };
       outEl.addEventListener('mousemove', pick);
       outEl.addEventListener('click', pick);
+      outEl.addEventListener('mouseleave', () => {
+        pickedEl = null;
+      });
 
       if (sandboxed) {
         post({ type: 'ready' });
