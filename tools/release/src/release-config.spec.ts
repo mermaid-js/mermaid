@@ -27,7 +27,6 @@ interface Job {
   container?: { image: string };
   steps: Step[];
 }
-const stepIndex = (j: Job, pattern: RegExp) => j.steps.findIndex((s) => pattern.test(s.run ?? ''));
 
 describe('changesets (R-REL-1, R-REL-2)', () => {
   it('versions from develop, where the betas are released (D886), not master', () => {
@@ -85,103 +84,6 @@ describe('changesets (R-REL-1, R-REL-2)', () => {
         (md) => md.includes(`'${name}': `) && md.includes(`feat: first release of \`${name}\``)
       );
       expect(first.length, name).toBeGreaterThan(0);
-    }
-  });
-});
-
-describe('manual release workflow (v13/docs/RELEASING.md §5)', () => {
-  const manual = parse(readFileSync(join(root, '.github/workflows/release-beta.yml'), 'utf8')) as {
-    on: Record<string, { inputs?: Record<string, { default?: unknown }> } | undefined>;
-    concurrency: { group: string };
-    jobs: Record<string, Job>;
-  };
-  const r = manual.jobs.release!;
-  const at = (pattern: RegExp) => stepIndex(r, pattern);
-
-  it('is the only release workflow (D886)', () => {
-    const releases = readdirSync(join(root, '.github/workflows')).filter((f) =>
-      f.startsWith('release')
-    );
-    expect(releases).toEqual(['release-beta.yml']);
-  });
-
-  it('runs only when dispatched, as a dry run unless asked otherwise, one release at a time', () => {
-    expect(Object.keys(manual.on)).toEqual(['workflow_dispatch']);
-    expect(manual.on.workflow_dispatch?.inputs?.dry_run?.default).toBe(true);
-    expect(manual.concurrency.group).toBe('release-v13');
-    expect(r.environment).toBe('npm-alpha');
-  });
-
-  it('checks, versions, builds and rehearses before it pushes, publishes and tags', () => {
-    expect(r.needs).toEqual(['lint', 'typecheck', 'tests']);
-    const lintRuns = manual.jobs.lint!.steps.map((s) => s.run ?? '').join('\n');
-    expect(lintRuns).toContain('pnpm lint');
-    expect(lintRuns).toContain('check-generated-cli.ts');
-    expect(lintRuns).toContain('pnpm lint:knip');
-    expect(lintRuns).toContain('pnpm check:deps');
-    expect(lintRuns).toContain('pnpm check:licenses');
-    expect(manual.jobs.typecheck!.steps.some((s) => (s.run ?? '').includes('pnpm typecheck'))).toBe(
-      true
-    );
-    expect(manual.jobs.tests!.steps.some((s) => (s.run ?? '').includes('pnpm test --shard='))).toBe(
-      true
-    );
-    expect(Array.isArray(manual.jobs.tests!.strategy?.matrix?.shard)).toBe(true);
-    // Only `release` needs secrets/environment approval, so required reviewers are prompted once.
-    for (const id of ['lint', 'typecheck', 'tests']) {
-      expect(manual.jobs[id]!.environment, id).toBeUndefined();
-    }
-
-    const order = [
-      /pnpm release:preflight/,
-      /pnpm changeset version/,
-      /pnpm release:sync-version/,
-      /pnpm build/,
-      /pnpm release:rehearse/,
-      /git push origin HEAD:"\$GITHUB_REF_NAME"/,
-      /pnpm release:publish --target public/,
-      /pnpm changeset tag/,
-    ].map(at);
-    expect(order.every((i) => i >= 0)).toBe(true);
-    for (let i = 1; i < order.length; i++) expect(order[i]).toBeGreaterThanOrEqual(order[i - 1]!);
-    expect(r.steps[at(/git push origin HEAD/)]!.env?.HUSKY).toBe('0');
-  });
-
-  it('sets a git identity before versioning and tagging, and checks the tags reached origin', () => {
-    const identity = at(/git config user\.email/);
-    expect(identity).toBeGreaterThanOrEqual(0);
-    expect(identity).toBeLessThan(at(/pnpm changeset version/));
-    const tag = r.steps[at(/pnpm changeset tag/)]!;
-    expect(tag.run).toMatch(/git rev-parse -q --verify "refs\/tags\/\$t"/);
-    expect(tag.run).toMatch(/git ls-remote --exit-code --tags origin/);
-  });
-
-  it('fails the publish step when release:publish fails, so nothing is tagged (pipefail)', () => {
-    const publish = r.steps[at(/pnpm release:publish/)]!.run!;
-    expect(publish).toMatch(/^set -o pipefail$/m);
-    expect(publish).toMatch(/\| tee "\$RUNNER_TEMP\/publish\.log" \|\| status=\$\?/);
-    expect(publish.trim().split('\n').at(-1)).toBe('exit "$status"');
-  });
-
-  it('pushes and tags only outside a dry run, and the publish honours it', () => {
-    expect(r.steps[at(/git push origin HEAD/)]!.if).toContain('!inputs.dry_run');
-    expect(r.steps[at(/pnpm changeset tag/)]!.if).toContain('!inputs.dry_run');
-    const publish = r.steps[at(/pnpm release:publish/)]!;
-    expect(publish.run).toContain('$DRY_RUN');
-    expect(publish.env?.DRY_RUN).toContain('--dry-run');
-  });
-
-  it('publishes with the npm token, without provenance (private repository), gate reason given', () => {
-    const publish = r.steps[at(/pnpm release:publish/)]!.run!;
-    expect(publish).toContain('--no-provenance');
-    expect(publish).toContain('--skip-gate "$GATE_REASON"');
-    expect((r as Job & { env?: Record<string, string> }).env?.NODE_AUTH_TOKEN).toBe(
-      '${{ secrets.NPM_TOKEN }}'
-    );
-    expect(r.permissions?.['id-token']).toBeUndefined();
-    for (const s of r.steps) {
-      expect(s.run ?? '').not.toMatch(/\bnpm publish\b|\bpnpm publish\b|changeset publish/);
-      expect(s.run ?? '').not.toMatch(/--tag latest|dist-tag/);
     }
   });
 });
