@@ -16,6 +16,7 @@ import type {
   ParseResult,
   Probe,
   Range,
+  RelatedInfo,
   SourceView,
   TokenStream,
 } from '@mermaid-js/core/parser-kit';
@@ -428,14 +429,7 @@ export class BlockParserBase {
     if (k === T.StartLink) {
       const at = { start: tokens.start[j] ?? 0, end: tokens.end[j] ?? 0 };
       const message = unfinishedEdgeMessage(this.tokenText(tokens, j).trim());
-      this.st.diagnostics.error('UNCLOSED_LABEL', message, at, {
-        related: [
-          {
-            message: 'The text ends here.',
-            range: { start: this.src.length, end: this.src.length },
-          },
-        ],
-      });
+      this.st.diagnostics.error('UNCLOSED_LABEL', message, at, { related: this.eofNote() });
       throw STOP;
     }
   }
@@ -491,13 +485,16 @@ export class BlockParserBase {
         );
   }
 
+  /** Related location marking the end of the source text for unclosed constructs. */
+  protected eofNote(): RelatedInfo[] {
+    return [
+      { message: 'The text ends here.', range: { start: this.src.length, end: this.src.length } },
+    ];
+  }
+
   private unclosed(tokens: TokenStream, what: Unclosed, j: number): never {
     const at = { start: tokens.start[j] ?? 0, end: tokens.end[j] ?? 0 };
-    this.st.diagnostics.error(what.code, unclosedMessage(what), at, {
-      related: [
-        { message: 'The text ends here.', range: { start: this.src.length, end: this.src.length } },
-      ],
-    });
+    this.st.diagnostics.error(what.code, unclosedMessage(what), at, { related: this.eofNote() });
     throw STOP;
   }
 

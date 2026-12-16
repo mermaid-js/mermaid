@@ -156,7 +156,7 @@ export const unclosedMessage = ({ what, open, close }: Unclosed): string =>
 export const unfinishedEdgeMessage = (link: string): string =>
   `Unfinished edge: the \`${link}\` takes a quoted label and a closing link, as in \`a -- "text" --> b\`.`;
 
-export const unclosedBlockMessage = (): string =>
+export const UNCLOSED_BLOCK_MESSAGE =
   'Unclosed composite: the `block` has no `end`. Add `end` after its last statement.';
 
 /** The breached depth limit (R-SEC-5); the node and edge caps are core's `checkLimit`. */

@@ -19,7 +19,13 @@ import {
 import type { MountContext } from '@mermaid-js/core';
 import type { ResolvedConfig, ResolvedSite } from '@mermaid-js/core/config';
 import { blockBody, type BlockBody } from '@mermaid-js/core/parser-kit/embed-body';
-import type { Diagnostic, EmbeddedBlock, ParseOutput, Range } from '@mermaid-js/core/parser-kit';
+import type {
+  Diagnostic,
+  EmbeddedBlock,
+  ParseOutput,
+  Range,
+  RelatedInfo,
+} from '@mermaid-js/core/parser-kit';
 import { noDiagramType as noTypeDiagnostic } from '@mermaid-js/core/parser-kit/embed-type';
 import { LIMIT_CODES } from '@mermaid-js/core/limits';
 import { preprocess } from '@mermaid-js/core/preprocess';
@@ -67,15 +73,17 @@ export type Pos = (o: number) => number;
 /** Shifts `r` from a block's parsed body into the whole text through `pos`. */
 const shiftRange = (r: Range, pos: Pos): Range => ({ start: pos(r.start), end: pos(r.end) });
 
+/** Shifts `related` entries from a block's parsed body into the whole text through `pos`. */
+const shiftRelated = (related: readonly RelatedInfo[], pos: Pos): RelatedInfo[] =>
+  related.map((r) => ({ ...r, range: shiftRange(r.range, pos) }));
+
 /** Shifts a warning's source ranges into the whole text; warnings without a position pass unchanged. */
 function shiftWarning(w: Warning, pos: Pos): Warning {
   if (w.range === undefined && w.related === undefined) return w;
   return {
     ...w,
     ...(w.range !== undefined ? { range: shiftRange(w.range, pos) } : {}),
-    ...(w.related !== undefined
-      ? { related: w.related.map((r) => ({ message: r.message, range: shiftRange(r.range, pos) })) }
-      : {}),
+    ...(w.related !== undefined ? { related: shiftRelated(w.related, pos) } : {}),
   };
 }
 
@@ -91,9 +99,7 @@ export function inOuterText(e: unknown, source: string, pos: Pos): unknown {
       (d): Diagnostic => ({
         ...d,
         range: shiftRange(d.range, pos),
-        ...(d.related
-          ? { related: d.related.map((r) => ({ ...r, range: shiftRange(r.range, pos) })) }
-          : {}),
+        ...(d.related ? { related: shiftRelated(d.related, pos) } : {}),
       })
     );
     return errorFromDiagnostics(source, moved) ?? e;
