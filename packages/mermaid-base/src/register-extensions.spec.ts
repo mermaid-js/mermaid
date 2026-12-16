@@ -29,7 +29,8 @@ function fakeFlowchart(): DiagramPlugin<{ text: string }, undefined> {
 
 describe('registerExtensionsSync (D911)', () => {
   it('registers lazy extensions and config fragments synchronously with zero microtask race', async () => {
-    const m = createMermaid({ diagrams: [fakeFlowchart()] });
+    const m = createMermaid();
+    await m.registerPlugins([fakeFlowchart()]);
     let loaded = 0;
     const loader: LazyExtension = {
       id: 'sync-lazy-ext',
@@ -78,7 +79,8 @@ describe('registerExtensionsSync (D911)', () => {
   });
 
   it('registers eager extensions synchronously and rejects non-mermaid objects', async () => {
-    const m = createMermaid({ diagrams: [fakeFlowchart()] });
+    const m = createMermaid();
+    await m.registerPlugins([fakeFlowchart()]);
     await m.preload({ types: ['flowchart'] });
     const postRender = vi.fn((tree: Parameters<NonNullable<ExtensionPlugin['postRender']>>[0]) => {
       const [el] = tree.find({ tag: 'text' });

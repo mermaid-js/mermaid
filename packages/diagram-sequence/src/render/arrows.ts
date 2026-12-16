@@ -31,10 +31,12 @@ const NUMBER_LENGTHS = { short: 3, medium: 5 } as const;
 
 const HEADS = {
   // `-arrowhead`, markerUnits userSpaceOnUse; v12 CSS fills and strokes it in signalColor.
+  // v12's `<marker>` clipped `M -1 0` at x = 0; inline polygons do not clip, so start at x = 0
+  // to keep the triangle symmetric (mermaid-js/mermaid-v13#1728).
   arrow: {
     paths: [
       [
-        [-1, 0],
+        [0, 0],
         [10, 5],
         [0, 10],
       ],
@@ -214,7 +216,7 @@ function lineEnds(m: MessageLayout, d: DrawMetrics): [number, number] {
       if (fromCircle) x1 -= d.numberCentralFromShift;
     }
     if (m.central) x2 += d.numberCentralReverseShift;
-  } else x1 += d.numberShift;
+  } else x1 = m.number.x;
   return [x1, x2];
 }
 

@@ -241,7 +241,8 @@ jobs:
     #    D664's introduced-clone gap).
     # 3. Bounded, package-scoped Vitest coverage + `fallow health --baseline .fallow-baseline/health.json`
     #    for exact CRAP on changed files that have functions with cyclomatic >= 5.
-    # On same-repo PRs, failures also post/update a single sticky PR comment (`<!-- fallow-pr-audit -->`).
+    # On same-repo PRs, failures also post/update a single sticky PR comment (`<!-- fallow-pr-audit -->`);
+    # fork PRs upload `fallow-pr-summary` so `fork-pr-comments.yml` (`workflow_run`) posts/updates it.
     name: Structural audit
     needs: changes
     if: ${{ needs.changes.outputs.scope == 'code' }}
@@ -297,6 +298,16 @@ jobs:
             } else if (existing) {
               await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
             }
+      - name: Upload fallow summary for fork PR comment
+        if: >-
+          ${{ !cancelled() && github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name != github.repository }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: fallow-pr-summary
+          path: fallow-pr-summary.md
+          retention-days: 3
+          if-no-files-found: ignore
 
   checks:
     # The one check to require on the branch: green only when the scope was decided and lint,
@@ -416,7 +427,8 @@ jobs:
     # - A small browser run of v13 and mermaid@12 on 5 diagrams: Ready at (R-PERF-9), indicative speed.
     # Speed over the corpus (R-PERF-3) and stage timings run in the nightly bench
     # (bench-nightly.yml). On a PR from this repository the result is posted as a
-    # PR comment, updated in place on every run; fork PRs get a read-only token and only the artifact.
+    # PR comment, updated in place on every run; fork PRs run with a read-only token, so
+    # `fork-pr-comments.yml` (`workflow_run`) posts the uploaded `bench-report` artifact.
     name: Bench gates
     needs: changes
     if: ${{ needs.changes.outputs.scope == 'code' }}
@@ -540,8 +552,10 @@ jobs:
     # types have a v13 package (e2e/helpers/mmd-snapshots.ts), in the Playwright image so fonts
     # and rendering are fixed. Every tier runs each night (visual-nightly.yml). This job only
     # takes screenshots; the specs that assert behaviour are the `e2e` job below.
-    # A push photographs every fixture of the two tiers: that build is the baseline. A PR
-    # photographs only the fixtures it renders differently (packages/dev's visual-scope: every
+    # A push to develop compares against the newest ancestor with a completed `argos/mermaid`
+    # reference build and refreshes the full two-tier baseline only when a PR-tier fixture or
+    # browser-side code changed (D944); otherwise it skips and Argos reuses the prior baseline.
+    # A PR photographs only the fixtures it renders differently (packages/dev's visual-scope: every
     # fixture is rendered to SVG in Node on the PR and on its base, and the hashes compared) and
     # uploads them as an Argos subset build, which is never a baseline; with none, it tells
     # Argos to skip. The label `visual: full` on the PR photographs everything.
@@ -568,9 +582,9 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          # HEAD^1 is the base the scope step compares with: the base branch on a PR (HEAD is
-          # the merge commit).
-          fetch-depth: 2
+          # HEAD^1 is the base on a PR (HEAD is the merge commit). A push to develop walks recent
+          # first-parent commits to find the last completed `argos/mermaid` reference build (D944).
+          fetch-depth: ${{ github.event_name == 'push' && 35 || 2 }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
         with:

@@ -23,6 +23,8 @@ languageBundle:
     - plugin.ts
     - index.ts
     - labels.ts
+    - ascii.ts
+    - ascii/
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:

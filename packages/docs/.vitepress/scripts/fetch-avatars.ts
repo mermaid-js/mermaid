@@ -2,12 +2,11 @@
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'url';
+import { teamMembers } from '../teamMembers.js';
 
 const pathContributors = new URL('../contributor-names.json', import.meta.url);
 const getAvatarPath = (name: string) =>
   new URL(`../../public/user-avatars/${name}.png`, import.meta.url);
-
-let contributors: string[] = [];
 
 async function download(url: string, fileName: URL) {
   if (existsSync(fileName)) {
@@ -31,7 +30,10 @@ async function fetchAvatars() {
     recursive: true,
   });
 
-  contributors = JSON.parse(await readFile(pathContributors, { encoding: 'utf-8' }));
+  const names: string[] = JSON.parse(await readFile(pathContributors, 'utf-8'));
+  // GitHub may omit older maintainers from the contributors API.
+  const team = teamMembers.map((member) => member.github);
+  const contributors = [...new Set([...team, ...names])];
 
   const batchSize = 10;
   for (let i = 0; i < contributors.length; i += batchSize) {

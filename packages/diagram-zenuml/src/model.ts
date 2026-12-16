@@ -50,6 +50,8 @@ export interface ZenumlParticipant {
   readonly stereotype?: string;
   /** Participant colour as written, e.g. `#E0F7FA`. */
   readonly color?: string;
+  /** Emoji shortcode written before the name, e.g. `rocket` for `[rocket]Prod`; the first one wins. */
+  readonly emoji?: string;
   /** Optional explicit participant width when written on a declaration. */
   readonly width?: number;
   /** Enclosing {@link ZenumlGroup.id}, when declared inside a `group`. */
@@ -78,11 +80,15 @@ export interface ZenumlSyncMessage {
   readonly ast: AstId;
   readonly from: string;
   readonly to: string;
+  /** A top-level unqualified call after `@Starter(name)` has a virtual default target in Core. */
+  readonly targetsVirtualStarter?: true;
   readonly method: string;
   readonly args?: string;
   readonly assignee?: string;
   readonly assigneeType?: string;
   readonly comment?: string;
+  /** True when the source contains an explicit body, including an empty block. */
+  readonly hasBlock?: boolean;
   readonly statements: readonly ZenumlStatement[];
 }
 
@@ -104,6 +110,8 @@ export interface ZenumlCreateMessage {
   readonly assignee?: string;
   readonly assigneeType?: string;
   readonly comment?: string;
+  /** True when the source contains an explicit body, including an empty block. */
+  readonly hasBlock?: boolean;
   readonly statements: readonly ZenumlStatement[];
 }
 
@@ -161,7 +169,20 @@ export type ZenumlStatement =
   | ZenumlRef
   | ZenumlDivider;
 
+export interface ZenumlLateAlias {
+  readonly after: AstId;
+  readonly ast: AstId;
+  readonly name: string;
+  readonly label: string;
+  readonly previous?: ZenumlParticipant;
+}
+
 export interface ZenumlModel {
+  /** Source facts for the optional SVG projection; the public document AST stays unchanged. */
+  readonly coreRecovery?: {
+    readonly lateAliases: readonly ZenumlLateAlias[];
+    readonly creationLabels: Readonly<Record<AstId, string>>;
+  };
   readonly title?: string;
   /** Explicit `@Starter` participant id, if declared. */
   readonly starter?: string;

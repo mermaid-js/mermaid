@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/shared",
-  "version": "13.0.0-beta.3",
+  "version": "13.0.0-beta.4",
   "description": "Code shared by several Mermaid diagram packages: lexer and parser families, node shapes, edge drawing, graph layout helpers and ASCII drawing. Each subpath loads only with the diagrams that use it.",
   "type": "module",
   "license": "MIT",
@@ -248,7 +248,47 @@
     "./testing/test-context": {
       "mermaid-source": "./src/testing/test-context.ts"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./ascii/outline": {
+      "mermaid-source": "./src/ascii/outline.ts",
+      "types": "./dist/ascii/outline.d.ts",
+      "default": "./dist/ascii/outline.js"
+    },
+    "./ascii/styles": {
+      "mermaid-source": "./src/ascii/styles.ts",
+      "types": "./dist/ascii/styles.d.ts",
+      "default": "./dist/ascii/styles.js"
+    },
+    "./ascii/style-sources": {
+      "mermaid-source": "./src/ascii/style-sources.ts",
+      "types": "./dist/ascii/style-sources.d.ts",
+      "default": "./dist/ascii/style-sources.js"
+    },
+    "./ascii/chart": {
+      "mermaid-source": "./src/ascii/chart.ts",
+      "types": "./dist/ascii/chart.d.ts",
+      "default": "./dist/ascii/chart.js"
+    },
+    "./ascii/labels": {
+      "mermaid-source": "./src/ascii/labels.ts",
+      "types": "./dist/ascii/labels.d.ts",
+      "default": "./dist/ascii/labels.js"
+    },
+    "./ascii/embed": {
+      "mermaid-source": "./src/ascii/embed.ts",
+      "types": "./dist/ascii/embed.d.ts",
+      "default": "./dist/ascii/embed.js"
+    },
+    "./ascii/sequence": {
+      "mermaid-source": "./src/ascii/sequence.ts",
+      "types": "./dist/ascii/sequence.d.ts",
+      "default": "./dist/ascii/sequence.js"
+    },
+    "./ascii/styled-graph": {
+      "mermaid-source": "./src/ascii/styled-graph.ts",
+      "types": "./dist/ascii/styled-graph.d.ts",
+      "default": "./dist/ascii/styled-graph.js"
+    }
   },
   "typesVersions": {
     "*": {
@@ -386,6 +426,30 @@
       ],
       "theme/tint": [
         "./dist/theme/tint.d.ts"
+      ],
+      "ascii/outline": [
+        "./dist/ascii/outline.d.ts"
+      ],
+      "ascii/styles": [
+        "./dist/ascii/styles.d.ts"
+      ],
+      "ascii/style-sources": [
+        "./dist/ascii/style-sources.d.ts"
+      ],
+      "ascii/chart": [
+        "./dist/ascii/chart.d.ts"
+      ],
+      "ascii/labels": [
+        "./dist/ascii/labels.d.ts"
+      ],
+      "ascii/embed": [
+        "./dist/ascii/embed.d.ts"
+      ],
+      "ascii/sequence": [
+        "./dist/ascii/sequence.d.ts"
+      ],
+      "ascii/styled-graph": [
+        "./dist/ascii/styled-graph.d.ts"
       ]
     }
   },

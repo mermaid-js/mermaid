@@ -226,8 +226,10 @@ describe('workflow branches (R-REL-1)', () => {
     expect(argosUpload('ci.yml')?.env?.ARGOS_MODE).toBeUndefined();
   });
 
-  it('photographs a PR by scope: a subset build for what changed, a skip for nothing (D632)', () => {
+  it('photographs a PR by scope: a subset build for what changed, a skip for nothing (D632, D944)', () => {
     const steps = wf('ci.yml').jobs.visual!.steps;
+    const checkout = steps.find((s) => (s.uses ?? '').startsWith('actions/checkout@'));
+    expect(checkout?.with?.['fetch-depth']).toBe("${{ github.event_name == 'push' && 35 || 2 }}");
     const scope = steps.findIndex((s) => (s.run ?? '').includes('visual:scope'));
     const playwright = steps.findIndex((s) => (s.run ?? '').includes('playwright test'));
     expect(scope).toBeGreaterThan(-1);
@@ -241,10 +243,17 @@ describe('workflow branches (R-REL-1)', () => {
     );
     const skip = steps.find((s) => (s.run ?? '').includes('argos skip'));
     expect(skip?.if).toContain("steps.scope.outputs.mode == 'skip'");
-    // The nightly is the safety net: always every fixture, never a subset.
+    // The nightly is the safety net: never a subset, never uses Node SVG hashing; only skips
+    // scheduled runs when HEAD already has a nightly build or only non-rendering files changed.
     const nightly = wf('visual-nightly.yml').jobs.visual!.steps;
+    const nightlyCheckout = nightly.find((s) => (s.uses ?? '').startsWith('actions/checkout@'));
+    expect(nightlyCheckout?.with?.['fetch-depth']).toBe(
+      "${{ github.event_name == 'schedule' && 35 || 1 }}"
+    );
     expect(nightly.some((s) => (s.run ?? '').includes('visual:scope'))).toBe(false);
+    expect(nightly.some((s) => (s.run ?? '').includes('visual:nightly-scope'))).toBe(true);
     expect(argosUpload('visual-nightly.yml')?.env?.ARGOS_SUBSET).toBeUndefined();
+    expect(argosUpload('visual-nightly.yml')?.if).toContain("steps.scope.outputs.mode != 'skip'");
   });
 
   it('lets a docs-only change skip every job but lint and the docs tests', () => {
@@ -344,5 +353,49 @@ describe('workflow branches (R-REL-1)', () => {
       const runs = jobs[id]!.steps.map((s) => s.run ?? '').join('\n');
       expect(runs, id).not.toContain('playwright install');
     }
+  });
+
+  it('posts bench and structural audit comments on fork PRs via workflow_run without checking out PR code', () => {
+    const forkComments = wf('fork-pr-comments.yml') as {
+      on: { workflow_run?: { workflows?: string[]; types?: string[] } };
+      permissions?: Record<string, string>;
+      jobs: Record<string, Job>;
+    };
+    expect(forkComments.on.workflow_run?.workflows).toEqual(['CI']);
+    expect(forkComments.on.workflow_run?.types).toEqual(['completed']);
+    expect(forkComments.permissions).toEqual({});
+
+    const job = forkComments.jobs.comment!;
+    expect(job.if).toContain("github.event.workflow_run.event == 'pull_request'");
+    expect(job.if).toContain(
+      'github.event.workflow_run.head_repository.full_name != github.repository'
+    );
+    expect(job.permissions).toEqual({ actions: 'read', 'pull-requests': 'write' });
+
+    for (const step of job.steps) {
+      expect(step.uses ?? '').not.toContain('actions/checkout');
+      expect(step.run).toBeUndefined();
+      if (step.uses) {
+        expect(step.uses).toMatch(/@[0-9a-f]{40}$/);
+      }
+    }
+
+    const downloads = job.steps.filter((s) =>
+      (s.uses ?? '').startsWith('actions/download-artifact@')
+    );
+    expect(downloads.map((s) => s.with?.name)).toEqual(['bench-report', 'fallow-pr-summary']);
+    for (const step of downloads) {
+      expect(step.with?.['run-id']).toBe('${{ github.event.workflow_run.id }}');
+    }
+
+    const structureUpload = wf('ci.yml').jobs.structure!.steps.find(
+      (s) =>
+        (s.uses ?? '').startsWith('actions/upload-artifact@') &&
+        s.with?.name === 'fallow-pr-summary'
+    );
+    expect(structureUpload?.if).toContain(
+      'github.event.pull_request.head.repo.full_name != github.repository'
+    );
+    expect(structureUpload?.with?.path).toBe('fallow-pr-summary.md');
   });
 });

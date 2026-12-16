@@ -10,7 +10,8 @@ strings; grammar in [syntax/pie.md](./syntax/pie.md)). The differences:
   whose values sum to 0, draws its outer circle and legend only. A value too large for a number
   (309 digits or more), which v12 drew as `Infinity` and NaN, leaves its section out with a
   `PIE_VALUE_TOO_LARGE` warning, and values whose sum is past the largest number still share
-  the pie as smaller ones would.
+  the pie as smaller ones would. Values so small that v12 drew their slices at NaN (two of
+  `1e-308`, say) share it the same way.
 - **The front-matter `title`** is drawn as the chart title when the text has none (D218), as
   v12 did.
 - **Labels (D225)** go through core's label layout: `<br>` and a written `\n` break the line,
@@ -58,4 +59,4 @@ strings; grammar in [syntax/pie.md](./syntax/pie.md)). The differences:
   `pointerenter` / `pointerleave` on each `.pieCircle.highlightedOnHover` slice (scoped to its
   root `<svg>` per ADR-15) to apply `scale(1.05)` and `opacity: 1` on hover and restore resting
   styles on leave or teardown.
-- **`format: 'ascii'`** throws `UnsupportedFormatError`: pie has no text output (D216).
+- **Text output** draws a labeled bar for each section, including a zero or sub-cell slice (D931).

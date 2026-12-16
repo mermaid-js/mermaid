@@ -806,6 +806,7 @@ class VennParser {
       ast,
       sets,
       size: tail.size ?? 10 / Math.pow(written, 2),
+      ...(tail.size === undefined && { defaultSize: true }),
       ...(tail.label !== undefined ? { label: tail.label } : {}),
       ...(drawn ? { markdown: true as const } : {}),
     };

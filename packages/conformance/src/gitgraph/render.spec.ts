@@ -194,6 +194,7 @@ describe('gitGraph render properties over the gate corpus', () => {
         const id = c.tree.getAttr(el, 'id')!;
         const tag = c.tree.tag(el)!;
         const ok =
+          (tag === 'svg' && id === PREFIX) ||
           (tag === 'title' && id === `${PREFIX}-title`) ||
           (tag === 'desc' && id === `${PREFIX}-desc`) ||
           (tag === 'linearGradient' && id === `${PREFIX}-gradient`);

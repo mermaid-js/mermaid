@@ -19,6 +19,8 @@ export interface Analysis {
   readonly title: string | undefined;
   /** The author's config layers (`initialize`, front matter, directives), for line hops (D537). */
   readonly sources: readonly (Readonly<Record<string, unknown>> | undefined)[];
+  /** Keys only the integrator may set, including registered config fragments. */
+  readonly secure: ReadonlySet<string>;
   /** Whether its SVG draws write `data-ast` (`RenderContext.dataAst`). */
   readonly dataAst: boolean;
   /**

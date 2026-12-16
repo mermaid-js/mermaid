@@ -25,9 +25,11 @@ import {
   filterCrapFindings,
   findMissingHealthBaselinePaths,
   formatAnnotations,
+  formatConsoleLine,
   formatPrComment,
   isCrapCandidatePath,
   isFastCoverageSpec,
+  mergeHealthFindings,
   parseCliArgs,
   parseDeadCodeStaleness,
   parseDupesReport,
@@ -37,6 +39,7 @@ import {
   type DupesReport,
   type FallowPrReport,
   type HealthFinding,
+  type HealthParseResult,
 } from './fallow-pr.ts';
 import { git, lines, ROOT } from './scope-git.ts';
 
@@ -132,6 +135,10 @@ function combineParseErrors(a?: string, b?: string): string | undefined {
   return a ?? b;
 }
 
+function isBaselineClean(stale: number, issues: number, missing: number, error?: string): boolean {
+  return stale === 0 && issues === 0 && missing === 0 && error === undefined;
+}
+
 function runBaselineCheck(): BaselineStalenessReport {
   const res = runPnpm([
     'exec',
@@ -147,14 +154,44 @@ function runBaselineCheck(): BaselineStalenessReport {
   const deadCode = parseDeadCodeStaleness(res.stdout, res.status);
   const health = checkMissingHealthPaths();
   const parseError = combineParseErrors(deadCode.parseError, health.parseError);
-  const passed =
-    deadCode.staleEntries === 0 && health.missingFiles.length === 0 && parseError === undefined;
+  const passed = isBaselineClean(
+    deadCode.staleEntries,
+    deadCode.deadCodeIssues,
+    health.missingFiles.length,
+    parseError
+  );
   return {
     passed,
     staleDeadCodeEntries: deadCode.staleEntries,
+    deadCodeIssues: deadCode.deadCodeIssues,
     missingHealthFiles: health.missingFiles,
     ...(parseError === undefined ? {} : { parseError }),
   };
+}
+
+/**
+ * Whole-tree pure complexity check (`--complexity --max-crap 999999`, ~0.7 s, no Vitest): catches
+ * cyclomatic/cognitive/file-lines findings not in `.fallow-baseline/health.json` (including
+ * `worsened` and moved/renamed `inherited` functions) unconditionally, even when scoped Vitest
+ * coverage times out or `--skip-crap` is set.
+ */
+function runStaticComplexityCheck(): HealthParseResult {
+  const res = runPnpm([
+    'exec',
+    'fallow',
+    'health',
+    '--quiet',
+    '--complexity',
+    '--max-crap',
+    '999999',
+    '--baseline',
+    '.fallow-baseline/health.json',
+    '--format',
+    'json',
+  ]);
+  const parsed = parseHealthFindings(res.stdout, res.status);
+  if (parsed.error) return { findings: [], error: appendDetail(parsed.error, res.stderr) };
+  return parsed;
 }
 
 function appendDetail(message: string, stderr: string): string {
@@ -176,6 +213,7 @@ function crapCandidates(base: string): CandidateDiscovery {
     'exec',
     'fallow',
     'health',
+    '--complexity',
     '--changed-since',
     base,
     '--max-crap',
@@ -214,6 +252,7 @@ function readHealthFindings(candidates: readonly string[], covFile?: string): Me
     'fallow',
     'health',
     '--quiet',
+    '--complexity',
     '--baseline',
     '.fallow-baseline/health.json',
     ...(covFile ? ['--coverage', covFile] : []),
@@ -348,12 +387,24 @@ function evaluateCandidates(candidates: readonly string[]): CrapCheckResult {
   return finishNarrowMeasurement(candidates, narrow, confDirs);
 }
 
-function runCrapCheck(base: string, skipCrap: boolean): CrapCheckResult {
+function runScopedCrap(base: string, skipCrap: boolean): CrapCheckResult {
   if (skipCrap) return { findings: [], skipped: true, note: 'CRAP check skipped (`--skip-crap`).' };
   const found = crapCandidates(base);
   if (found.error) return { findings: [], skipped: false, error: found.error };
   if (found.candidates.length === 0) return { findings: [], skipped: true };
   return evaluateCandidates(found.candidates);
+}
+
+function runCrapCheck(base: string, skipCrap: boolean): CrapCheckResult {
+  const complexity = runStaticComplexityCheck();
+  const scoped = runScopedCrap(base, skipCrap);
+  const error = combineParseErrors(complexity.error, scoped.error);
+  return {
+    findings: mergeHealthFindings(complexity.findings, scoped.findings),
+    skipped: scoped.skipped,
+    ...(scoped.note === undefined ? {} : { note: scoped.note }),
+    ...(error === undefined ? {} : { error }),
+  };
 }
 
 function emitReport(report: FallowPrReport, summaryFile?: string): void {
@@ -365,18 +416,6 @@ function emitReport(report: FallowPrReport, summaryFile?: string): void {
       `${formatPrComment(report, Number.POSITIVE_INFINITY)}\n`
     );
   }
-}
-
-const okTag = (ok: boolean): string => (ok ? 'ok' : 'fail');
-
-function baselinePassed(report: FallowPrReport): boolean {
-  return report.baseline ? report.baseline.passed : true;
-}
-
-function formatConsoleLine(report: FallowPrReport): string {
-  const verdict = report.passed ? 'passed' : 'failed';
-  const crapTag = report.crapError ? 'error' : String(report.crapFindings.length);
-  return `fallow-pr: ${verdict} in ${report.elapsedSeconds.toFixed(1)} s (audit=${okTag(report.auditPassed)}, dupes=${okTag(report.dupes.passed)}, baseline=${okTag(baselinePassed(report))}, crap=${crapTag})\n`;
 }
 
 function optionalCrapFields(crap: CrapCheckResult): Pick<FallowPrReport, 'crapNote' | 'crapError'> {

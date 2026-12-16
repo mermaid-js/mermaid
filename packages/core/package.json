@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/core",
-  "version": "13.0.0-beta.6",
+  "version": "13.0.0-beta.7",
   "description": "DOM-free Mermaid core: pipeline, parser kit, text measurement, layout, SVG writer, theme and config.",
   "type": "module",
   "license": "MIT",
@@ -27,6 +27,11 @@
       "mermaid-source": "./src/parser-kit/index.ts",
       "types": "./dist/parser-kit/index.d.ts",
       "default": "./dist/parser-kit/index.js"
+    },
+    "./parser-kit/runtime": {
+      "mermaid-source": "./src/parser-kit/runtime.ts",
+      "types": "./dist/parser-kit/runtime.d.ts",
+      "default": "./dist/parser-kit/runtime.js"
     },
     "./parser-kit/support": {
       "mermaid-source": "./src/parser-kit/support.ts",
@@ -98,6 +103,11 @@
       "types": "./dist/svg/index.d.ts",
       "default": "./dist/svg/index.js"
     },
+    "./svg/arc": {
+      "mermaid-source": "./src/svg/arc.ts",
+      "types": "./dist/svg/arc.d.ts",
+      "default": "./dist/svg/arc.js"
+    },
     "./svg/folded": {
       "mermaid-source": "./src/svg/folded.ts",
       "types": "./dist/svg/folded.d.ts",
@@ -118,10 +128,20 @@
       "types": "./dist/text/index.d.ts",
       "default": "./dist/text/index.js"
     },
+    "./text/label-tags": {
+      "mermaid-source": "./src/text/label-tags.ts",
+      "types": "./dist/text/label-tags.d.ts",
+      "default": "./dist/text/label-tags.js"
+    },
     "./text/markdown-warning": {
       "mermaid-source": "./src/text/markdown-warning.ts",
       "types": "./dist/text/markdown-warning.d.ts",
       "default": "./dist/text/markdown-warning.js"
+    },
+    "./text/runtime": {
+      "mermaid-source": "./src/text/runtime.ts",
+      "types": "./dist/text/runtime.d.ts",
+      "default": "./dist/text/runtime.js"
     },
     "./text/tags-only": {
       "mermaid-source": "./src/text/tags-only.ts",
@@ -148,7 +168,12 @@
       "types": "./dist/timing/index.d.ts",
       "default": "./dist/timing/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./internal/cell-layout": {
+      "mermaid-source": "./src/pipeline/cell-layout.ts",
+      "types": "./dist/pipeline/cell-layout.d.ts",
+      "default": "./dist/pipeline/cell-layout.js"
+    }
   },
   "typesVersions": {
     "*": {
@@ -157,6 +182,9 @@
       ],
       "parser-kit": [
         "./dist/parser-kit/index.d.ts"
+      ],
+      "parser-kit/runtime": [
+        "./dist/parser-kit/runtime.d.ts"
       ],
       "parser-kit/support": [
         "./dist/parser-kit/support.d.ts"
@@ -200,6 +228,9 @@
       "svg": [
         "./dist/svg/index.d.ts"
       ],
+      "svg/arc": [
+        "./dist/svg/arc.d.ts"
+      ],
       "svg/folded": [
         "./dist/svg/folded.d.ts"
       ],
@@ -212,8 +243,14 @@
       "text": [
         "./dist/text/index.d.ts"
       ],
+      "text/label-tags": [
+        "./dist/text/label-tags.d.ts"
+      ],
       "text/markdown-warning": [
         "./dist/text/markdown-warning.d.ts"
+      ],
+      "text/runtime": [
+        "./dist/text/runtime.d.ts"
       ],
       "text/tags-only": [
         "./dist/text/tags-only.d.ts"
@@ -229,6 +266,9 @@
       ],
       "timing": [
         "./dist/timing/index.d.ts"
+      ],
+      "internal/cell-layout": [
+        "./dist/pipeline/cell-layout.d.ts"
       ]
     }
   },

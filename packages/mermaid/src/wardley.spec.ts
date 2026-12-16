@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { radar } from '@mermaid-js/diagram-radar';
 import { wardley } from '@mermaid-js/diagram-wardley';
-import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
+import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
@@ -87,17 +87,15 @@ describe('Wardley maps through the public API (#497)', () => {
     expect(m.renderSync(TEXT).diagramType).toBe('wardley');
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D320)', async () => {
+  it('supports SVG and text (D931)', () => {
     const m = createMermaid();
     expect(m.supportsFormat('wardley', 'svg')).toBe(true);
-    expect(m.supportsFormat('wardley', 'ascii')).toBe(false);
-    const e = await rejection(m.render('w', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('wardley');
+    expect(m.supportsFormat('wardley', 'ascii')).toBe(true);
   });
 
   it('renders through mermaid/slim with the wardley plugin passed in, alike', async () => {
-    const slim = createSlim({ diagrams: [wardley] });
+    const slim = createSlim();
+    await slim.registerPlugins([wardley]);
     expect((await slim.render('w', TEXT)).svg).toBe((await createMermaid().render('w', TEXT)).svg);
   });
 });

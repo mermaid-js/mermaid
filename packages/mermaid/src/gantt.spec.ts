@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import { createMermaid, UnsupportedFormatError } from './index.ts';
+import { createMermaid } from './index.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The gantt chart is a first-party type (#385): `gantt` goes to `@mermaid-js/diagram-gantt`
@@ -19,12 +19,6 @@ const TEXT = [
   '    Ship        :milestone, b2, after b1, 0d',
   '',
 ].join('\n');
-
-const rejection = (p: Promise<unknown>): Promise<unknown> =>
-  p.then(
-    () => undefined,
-    (x: unknown) => x
-  );
 
 const count = (svg: string, re: RegExp): number => svg.match(re)?.length ?? 0;
 
@@ -45,7 +39,7 @@ describe('gantt charts through the public API (#385)', () => {
   it('renders synchronously once prepared, the same as render', async () => {
     const m = createMermaid();
     await m.prepare(TEXT);
-    const sync = m.renderSync(TEXT, { now: NOW });
+    const sync = m.renderSync(TEXT, { id: 'mermaid-0', now: NOW });
     expect(sync.diagramType).toBe('gantt');
     expect(sync.svg).toBe((await m.render('mermaid-0', TEXT, { now: NOW })).svg);
   });
@@ -60,13 +54,10 @@ describe('gantt charts through the public API (#385)', () => {
     expect(() => m.detectType('Gantt\n  title x')).toThrow();
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D216)', async () => {
+  it('supports both text and SVG (D931)', () => {
     const m = createMermaid();
     expect(m.supportsFormat('gantt', 'svg')).toBe(true);
-    expect(m.supportsFormat('gantt', 'ascii')).toBe(false);
-    const e = await rejection(m.render('g5', TEXT, { format: 'ascii', now: NOW }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('gantt');
+    expect(m.supportsFormat('gantt', 'ascii')).toBe(true);
   });
 
   it('schedules after/until against tasks defined later in the diagram (#4424)', async () => {

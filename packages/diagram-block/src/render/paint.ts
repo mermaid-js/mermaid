@@ -8,15 +8,10 @@
  * (leaves, block arrows and composites), not on edges or labels (D227).
  */
 import type { Warning } from '@mermaid-js/core';
-import {
-  checkStyle,
-  type Attrs,
-  type CheckedStyle,
-  type OutlinePaint,
-  type Paint,
-} from '@mermaid-js/core/svg';
-import { paletteSlots, styleCache, type PaletteTint } from '@mermaid-js/shared/svg/document';
+import type { Attrs, CheckedStyle, OutlinePaint, Paint } from '@mermaid-js/core/svg';
+import { paletteSlots, type PaletteTint } from '@mermaid-js/shared/svg/document';
 import type { Theme } from '@mermaid-js/core/theme';
+import { blockStyles } from '../styles.ts';
 import type { Block, BlockModel } from '../model.ts';
 import { arrowheads, type Arrowheads, type MarkerPaint } from '@mermaid-js/shared/svg/arrowheads';
 import { BLOCK_RENDER } from './metrics.ts';
@@ -167,23 +162,7 @@ export function paints(
       }
     : undefined;
   const defaultLabel: Attrs = { fill: node.text };
-  const emptyStyle = checkStyle([]);
-  const hasClassDefs = model.classDefs.length > 0;
-  let cached: ((classes: readonly string[], own?: readonly string[]) => CheckedStyle) | undefined;
-  // `styles` only: v12's `textStyles` rewrote `color` as `fill` for its CSS, and `checkStyle`
-  // already sends `color` to the label.
-  const styleOf = (block: Block): CheckedStyle | undefined => {
-    if (block.styles.length === 0 && (!hasClassDefs || block.classes.length === 0)) {
-      return undefined;
-    }
-    if (!cached) {
-      const defs = new Map<string, readonly string[]>();
-      for (const c of model.classDefs) defs.set(c.id, c.styles);
-      cached = styleCache(defs, warn);
-    }
-    const style = cached(block.classes, block.styles);
-    return style === emptyStyle ? undefined : style;
-  };
+  const styleOf = blockStyles(model, warn);
   return {
     font,
     fontSize,

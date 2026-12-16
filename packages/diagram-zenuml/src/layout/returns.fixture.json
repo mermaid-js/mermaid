@@ -1,0 +1,4 @@
+{
+  "self": "zenuml\nA.m() {\n  x = A.self()\n}",
+  "typed": "zenuml\nA.m() {\n  Receipt r = B.n()\n}"
+}

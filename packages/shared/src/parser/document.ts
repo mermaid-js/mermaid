@@ -50,6 +50,13 @@ export function mentionId(mentions: Map<string, number>, base: string): AstId {
   return n === 1 ? base : `${base}@${n}`;
 }
 
+/** The parsed operands of a class definition, class assignment or inline style. */
+export interface StyleSource {
+  readonly classes?: readonly string[];
+  readonly targets?: readonly string[];
+  readonly declarations?: readonly string[];
+}
+
 /** The `Document` node at the root of a parsed AST. */
 export interface DocumentNode<C extends AstNode = AstNode> extends AstNode<'Document'> {
   children: C[];

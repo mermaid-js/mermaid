@@ -4,7 +4,6 @@ import { detectRadar } from '@mermaid-js/diagram-radar/testing';
 import type { RadarModel } from '@mermaid-js/diagram-radar/testing';
 import {
   MermaidError,
-  UnsupportedFormatError,
   type Mermaid,
   type MermaidConfig,
   type Prepared,
@@ -159,7 +158,8 @@ describe('radar render properties over the corpus', () => {
     for (const c of cases) {
       expect(c.result.svg, c.id).not.toMatch(/<g\b[^>]*\/>|<g\b[^>]*><\/g>/);
       const ids = [...c.result.svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
-      for (const id of ids) expect(['mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
+      for (const id of ids)
+        expect(['mermaid-0', 'mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
     }
   });
 
@@ -523,7 +523,7 @@ describe('radar render: accessibility, ids, security and formats', () => {
     const ids = (svg: string): string[] => [...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]!);
     const a = ids((await api.render('mermaid-1', source)).svg);
     const b = ids((await api.render('mermaid-2', source)).svg);
-    expect(a).toEqual(['mermaid-1-title', 'mermaid-1-desc']);
+    expect(a).toEqual(['mermaid-1', 'mermaid-1-title', 'mermaid-1-desc']);
     expect(new Set([...a, ...b]).size).toBe(a.length + b.length);
   });
 
@@ -537,11 +537,5 @@ describe('radar render: accessibility, ids, security and formats', () => {
       expect(wellFormed(svg), source).toBeUndefined();
       expect(svg, source).not.toMatch(/<script|<img|<svg [^>]*onload|="[^"]*(javascript:|url\()/);
     }
-  });
-
-  it('draws SVG only: ascii throws UnsupportedFormatError (D320)', async () => {
-    await expect(api.render('x', 'radar-beta\naxis A', { format: 'ascii' })).rejects.toBeInstanceOf(
-      UnsupportedFormatError
-    );
   });
 });

@@ -17,13 +17,15 @@ languageBundle:
   renderer:
     - render/
     - layout/
+    - ascii.ts
     - plugin.ts
     - index.ts
     - model.ts
+    - ascii/
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The git graph plugin (SVG; `gitGraph`, `LR`, `TB` and `BT`).'
+  summary: 'The git graph plugin (SVG and text; `gitGraph`, `LR`, `TB` and `BT`).'
   install: 'with `mermaid/slim`'
 
 # theme: what the theme specs need from this package (tools/gen-config/src/theme-packages.ts):

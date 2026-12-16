@@ -80,13 +80,14 @@ describe('detectSupported', () => {
     expect(after.id).toBe('flowchart');
   });
 
-  it('rejects a type without a package and a format the type cannot draw', () => {
+  it('rejects a type without a package and a format the type cannot draw', async () => {
     const registry = new Registry([...DETECTORS, { type: 'unported', pattern: /^\s*unported/ }]);
     const s = snapshot();
     expect(() => analyser(registry).detectSupported('unported\n', s, false)).toThrow(
       /UNSUPPORTED|unported/i
     );
-    expect(() => analyser(registry).detectSupported('pie\n "a": 1', s, true)).toThrow(MermaidError);
+    await registry.registerExternal([textDiagram('svg-only', 'svg-only')], true, true);
+    expect(() => analyser(registry).detectSupported('svg-only', s, true)).toThrow(MermaidError);
   });
 });
 

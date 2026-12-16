@@ -5,7 +5,6 @@ import { detectCynefin } from '@mermaid-js/diagram-cynefin/testing';
 import type { CynefinModel } from '@mermaid-js/diagram-cynefin/testing';
 import {
   MermaidError,
-  UnsupportedFormatError,
   type Mermaid,
   type MermaidConfig,
   type Prepared,
@@ -188,7 +187,8 @@ describe('cynefin render properties over the corpus', () => {
     for (const c of cases) {
       const ids = [...c.result.svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
       expect(new Set(ids).size, c.id).toBe(ids.length);
-      for (const id of ids) expect(['mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
+      for (const id of ids)
+        expect(['mermaid-0', 'mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
       expect(c.tree.find({ tag: 'title' }).length, c.id).toBeLessThanOrEqual(1);
       expect(c.tree.find({ tag: 'desc' }).length, c.id).toBeLessThanOrEqual(1);
     }
@@ -649,7 +649,7 @@ describe('cynefin render: accessibility, ids, security and formats', () => {
     const ids = (svg: string): string[] => [...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]!);
     const a = ids((await api.render('mermaid-1', source)).svg);
     const b = ids((await api.render('mermaid-2', source)).svg);
-    expect(a).toEqual(['mermaid-1-title', 'mermaid-1-desc']);
+    expect(a).toEqual(['mermaid-1', 'mermaid-1-title', 'mermaid-1-desc']);
     expect(new Set([...a, ...b]).size).toBe(a.length + b.length);
   });
 
@@ -667,11 +667,5 @@ describe('cynefin render: accessibility, ids, security and formats', () => {
       expect(wellFormed(svg), source).toBeUndefined();
       expect(svg, source).not.toMatch(/<script|<img|<svg [^>]*onload|="[^"]*(javascript:|url\()/);
     }
-  });
-
-  it('draws SVG only: ascii throws UnsupportedFormatError (D320)', async () => {
-    await expect(
-      api.render('x', 'cynefin-beta\ncomplex', { format: 'ascii' })
-    ).rejects.toBeInstanceOf(UnsupportedFormatError);
   });
 });

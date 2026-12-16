@@ -69,6 +69,11 @@ export interface InlineBox {
   /** Distance from the top of the box to its baseline, which sits on the line's baseline. */
   readonly baseline: number;
   readonly node: SvgFragment;
+  /**
+   * True when boxing the same label at a smaller `font.size` is guaranteed to be no wider and no
+   * taller (e.g. unwrapped HTML labels), allowing layouts to search font sizes instead of stepping.
+   */
+  readonly monotone?: boolean;
 }
 
 /** An inline box in a label line. `text` is its source as written (`$$x^2$$`). */
@@ -215,9 +220,21 @@ const NO_ATTRS: Attrs = Object.freeze({});
  */
 const PLAIN = Object.create(null) as Record<
   string,
-  { readonly k?: readonly string[]; readonly p: string } | undefined
+  { readonly k?: readonly string[]; readonly p: string; readonly t: number } | undefined
 >;
-for (const [n, k] of PLAIN_ATTRS) PLAIN[n] = { k: k.size ? [...k] : undefined, p: ` ${n}="` };
+const ATTR_KIND: Readonly<Record<string, number>> = {
+  d: 1,
+  transform: 1,
+  style: 2,
+  stroke: 3,
+  fill: 3,
+};
+for (const [n, k] of PLAIN_ATTRS)
+  PLAIN[n] = {
+    k: k.size ? [...k] : undefined,
+    p: ` ${n}="`,
+    t: ATTR_KIND[n] ?? 0,
+  };
 
 /** `TEXT_HOLDERS`, for a check with one property load. */
 const HOLDERS = recordOf(TEXT_HOLDERS);
@@ -434,9 +451,6 @@ const indentAt = (box: LabelBox, i: number): number => box.indents?.[i] ?? 0;
 const anchorOf = (left: number | undefined): 'middle' | 'start' =>
   left === undefined ? 'middle' : 'start';
 
-const singleSpan = (lines: readonly (readonly LabelSpan[])[]): LabelSpan | undefined =>
-  lines.length === 1 && (lines[0] as readonly LabelSpan[]).length === 1 ? lines[0]?.[0] : undefined;
-
 interface LineLinkState {
   anchor: LabelLink | undefined;
   nested: boolean;
@@ -444,9 +458,9 @@ interface LineLinkState {
 
 interface BoxedRunState extends LineLinkState {
   open: boolean;
+  textAttrs: Attrs;
   readonly attrs: Attrs | undefined;
   readonly inAnchor: boolean;
-  readonly boxes: { x: number; y: number; span: LabelBoxSpan }[];
 }
 
 function writeLinkedTspan(
@@ -468,20 +482,21 @@ function writeInlineBox(
   x: number,
   y: number,
   span: LabelBoxSpan,
-  attrs: Attrs | undefined,
+  { class: cls, fill, style, 'data-id': id, cursor, transform }: Attrs = NO_ATTRS,
   inAnchor: boolean
 ): boolean {
-  const a = attrs ?? NO_ATTRS;
   const at = translate(x, y);
   w.open('g', {
-    class: a.class,
-    fill: a.fill,
-    style: a.style,
-    transform: a.transform === undefined ? at : transforms(a.transform, at),
+    class: cls,
+    fill,
+    style,
+    'data-id': id,
+    cursor,
+    transform: transform === undefined ? at : transforms(transform, at),
   });
   const linked = span.link !== undefined && !inAnchor;
   if (linked) openLink(w, span.link, false);
-  const inner = writeFragmentInner(w, span.node, inAnchor || linked);
+  const inner = writeFragmentInner(w, span.node, linked || inAnchor);
   if (linked) w.close();
   w.close();
   return inner || (span.link !== undefined && inAnchor);
@@ -521,16 +536,23 @@ function writeBoxedLine(
   for (const span of line) {
     if (isBox(span)) {
       state.anchor = switchLink(w, state.anchor, undefined);
-      state.boxes.push({ x, y: y - span.baseline, span });
-      placed = false;
-    } else {
-      if (!state.open) {
-        w.open('text', { ...state.attrs, 'text-anchor': 'start', 'xml:space': 'preserve' });
-        state.open = true;
+      if (state.open) {
+        w.close();
+        state.open = false;
       }
-      writeLinkedTspan(w, span, placed ? undefined : { x, y }, state.inAnchor, state);
-      placed = true;
+      state.nested =
+        writeInlineBox(w, x, y - span.baseline, span, state.attrs, state.inAnchor) || state.nested;
+      placed = false;
+      x += span.width;
+      continue;
     }
+    if (!state.open) {
+      w.open('text', state.textAttrs);
+      state.textAttrs = { ...state.textAttrs, id: undefined, [AST]: undefined };
+      state.open = true;
+    }
+    writeLinkedTspan(w, span, placed ? undefined : { x, y }, state.inAnchor, state);
+    placed = true;
     x += span.width ?? 0;
   }
   if (state.anchor) w.close();
@@ -538,9 +560,11 @@ function writeBoxedLine(
 
 /**
  * A label with inline boxes: every line is placed from its measured widths, with
- * `text-anchor: start`, so the text after a box starts where the box ends. The text is one
- * `<text>`; each box follows it as a `<g>` translated to its top-left corner, its baseline on
- * the line's, carrying the label's paint (`class`, `fill`, `style`) for its node to inherit.
+ * `text-anchor: start`, so the text after a box starts where the box ends. Text runs and inline
+ * `<g>` boxes are interleaved in DOM reading order (#9293) so assistive technology announces
+ * surrounding text and inline formulas, icons or images in sequence; consecutive text runs
+ * without an intervening box share one `<text>`, and each box is translated to its top-left
+ * corner with its baseline on the line's, carrying the label's paint, interaction ID and cursor.
  */
 function writeBoxed(
   w: SvgWriter,
@@ -557,9 +581,9 @@ function writeBoxed(
     anchor: undefined,
     nested: false,
     open: false,
+    textAttrs: { ...attrs, 'text-anchor': 'start', 'xml:space': 'preserve' },
     attrs,
     inAnchor,
-    boxes: [],
   };
   for (let i = 0; i < box.lines.length; i++) {
     const line = box.lines[i] as readonly LabelSpan[];
@@ -568,36 +592,23 @@ function writeBoxed(
     writeBoxedLine(w, line, x, y, state);
   }
   if (state.open) w.close();
-  for (const { x, y, span } of state.boxes) {
-    if (writeInlineBox(w, x, y, span, attrs, inAnchor)) state.nested = true;
-  }
   if (state.nested) box.onNestedLink?.();
 }
 
 const plainSingle = (only: LabelSpan | undefined, inAnchor: boolean): only is LabelSpan =>
   only !== undefined && !isBox(only) && !spanAttrs(only, undefined) && (!only.link || inAnchor);
 
-function writeSingle(
-  w: SvgWriter,
-  only: LabelSpan,
-  box: LabelBox,
-  cx: number,
-  cy: number,
-  attrs: Attrs | undefined
-): void {
-  const left = leftEdge(box, cx);
-  if (only.link) box.onNestedLink?.();
-  w.open('text', {
-    ...attrs,
-    x: left === undefined ? cx : left + indentAt(box, 0),
-    y: cy - box.height / 2 + box.baseline,
-    'text-anchor': anchorOf(left),
-  });
-  w.text(only.text);
-  w.close();
+const canFastMulti = (attrs: Attrs | undefined): boolean =>
+  !attrs || (!('text-anchor' in attrs) && !('xml:space' in attrs));
+
+function isPlainLines(lines: readonly (readonly LabelSpan[])[]): boolean {
+  for (const line of lines)
+    if (line.length > 0 && (line.length !== 1 || !plainSingle(line[0], false))) return false;
+  return true;
 }
 
-// Written through the primitives, so both backings agree by construction.
+// Written through the primitives; `Stream` has its own plain multi-line path (`writePlainMulti`),
+// checked byte-for-byte against `Tree` by the backings corpus (`backings.spec.ts`).
 function writeLabel(
   w: SvgWriter,
   box: LabelBox,
@@ -608,8 +619,20 @@ function writeLabel(
 ): void {
   const lines = box.lines;
   if (lines.length === 0) return;
-  const only = singleSpan(lines);
-  if (plainSingle(only, inAnchor)) return writeSingle(w, only, box, cx, cy, attrs);
+  const only = lines.length === 1 && lines[0]!.length === 1 ? lines[0]![0] : undefined;
+  if (plainSingle(only, inAnchor)) {
+    const left = leftEdge(box, cx);
+    if (only.link) box.onNestedLink?.();
+    w.open('text', {
+      ...attrs,
+      x: left === undefined ? cx : left + indentAt(box, 0),
+      y: cy - box.height / 2 + box.baseline,
+      'text-anchor': anchorOf(left),
+    });
+    w.text(only.text);
+    w.close();
+    return;
+  }
   if (lines.some((line) => line.some(isBox))) return writeBoxed(w, box, cx, cy, attrs, inAnchor);
   const left = leftEdge(box, cx);
   const top = cy - box.height / 2;
@@ -622,24 +645,6 @@ function writeLabel(
   }
   w.close();
   if (nested) box.onNestedLink?.();
-}
-
-/**
- * The stream writer's value for attribute `name` (formatted from `raw`): numbers and number
- * lists (formatted through `num()`), the attribute's code-constant keywords (checked at load),
- * and path data and transforms equal to ones built from numbers in `path.ts` go through
- * unescaped; every other value, whoever supplied it, is escaped.
- */
-function attrValue(
-  name: string,
-  raw: unknown,
-  value: string,
-  keywords: readonly string[] | undefined
-): string {
-  if (typeof raw !== 'string') return value;
-  if (keywords) for (const k of keywords) if (k === value) return value;
-  if ((name === 'd' || name === 'transform') && isBuilt(value)) return value;
-  return (name === 'style' && rootStyleAttr(value)) || escAttr(value);
 }
 
 class Stream implements StreamSvgWriter {
@@ -663,24 +668,35 @@ class Stream implements StreamSvgWriter {
     return (this.user ??= usersOf(this.idPrefix)).ref(g);
   }
 
+  private stringAttr(
+    known: { readonly k?: readonly string[]; readonly t: number } | undefined,
+    raw: string
+  ): string {
+    const t = known ? known.t : 0;
+    if (t === 1) return isBuilt(raw) ? raw : escAttr(raw);
+    if (t === 2) return rootStyleAttr(raw) || escAttr(raw);
+    if (t === 3 && this.ref !== undefined && raw === this.ref) this.referred = true;
+    return known?.k?.includes(raw) ? raw : escAttr(raw);
+  }
+
   private attrChunk(tag: string, name: string, raw: unknown): string {
     const known = PLAIN[name];
     if (known === undefined) checkName(tag, name);
     const prefix = known?.p ?? ` ${name}="`;
     if (typeof raw === 'number') return prefix + num(raw) + '"';
-    const value = typeof raw === 'string' ? raw : formatChecked(name, raw);
-    if (value === this.ref && (name === 'stroke' || name === 'fill')) this.referred = true;
-    return prefix + attrValue(name, raw, value, known?.k) + '"';
+    if (typeof raw === 'string') return prefix + this.stringAttr(known, raw) + '"';
+    return prefix + formatChecked(name, raw) + '"';
   }
 
   private attrs(tag: string, attrs: Attrs | undefined): string {
     if (!attrs) return '';
     let s = '';
     const blank = tag === 'a' && attrs.target === '_blank';
+    const dataAst = this.dataAst;
     let rel = false;
     for (const name in attrs) {
       const raw = (attrs as Record<string, unknown>)[name];
-      if (raw === undefined || (!this.dataAst && name === AST)) continue;
+      if (raw === undefined || (!dataAst && name === AST)) continue;
       if (blank && name === 'rel') {
         rel = true;
         s += ` rel="${BLANK_REL}"`;
@@ -745,7 +761,35 @@ class Stream implements StreamSvgWriter {
     this.out += e;
   }
 
+  private writePlainMulti(
+    lines: readonly (readonly LabelSpan[])[],
+    box: LabelBox,
+    x: number,
+    y: number,
+    attrs: Attrs | undefined
+  ): void {
+    const left = leftEdge(box, x);
+    const a = this.attrs('text', attrs);
+    const top = y - box.height / 2;
+    let body = '';
+    for (let i = 0; i < lines.length; i++) {
+      const lx = num(left === undefined ? x : left + indentAt(box, i));
+      const ly = num(top + i * box.lineHeight + box.baseline);
+      const line = lines[i]!;
+      const text = line.length === 0 ? ' ' : esc(line[0]!.text);
+      body += `<tspan x="${lx}" y="${ly}"` + (text === '' ? '/>' : `>${text}</tspan>`);
+    }
+    this.flush();
+    this.out += `<text${a} text-anchor="${anchorOf(left)}" xml:space="preserve">${body}</text>`;
+  }
+
   label(box: LabelBox, x: number, y: number, attrs?: Attrs): void {
+    const lines = box.lines;
+    if (lines.length === 0) return;
+    if (lines.length > 1 && canFastMulti(attrs) && isPlainLines(lines)) {
+      this.writePlainMulti(lines, box, x, y, attrs);
+      return;
+    }
     writeLabel(this, box, x, y, attrs, this.stack.includes('a'));
   }
 

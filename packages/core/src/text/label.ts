@@ -4,6 +4,7 @@
 import type { LabelBox, LabelBoxSpan, LabelLink, LabelSpan } from '../svg/writer.ts';
 import type { Attrs, SafeValue } from '../svg/types.ts';
 import { entityAt } from './entities.ts';
+import { formattingTagAt, TAG_STYLE } from './formatting-tag.ts';
 import {
   imageContext,
   imgTagAt,
@@ -11,7 +12,7 @@ import {
   type ImageLabelContext,
   type ImgTagResult,
 } from './image-label.ts';
-import { PLACEHOLDER, type InlineSpans, type LabelBoxes } from './inline.ts';
+import { PLACEHOLDER, type InlineSpans, type LabelBoxes, type LabelHow } from './inline.ts';
 import {
   RE_ESCAPABLE,
   linkContext,
@@ -77,9 +78,11 @@ export type LabelRole = 'node' | 'edge' | 'group';
 
 /**
  * How `layoutLabel` lays a label out. A label as written is read by the label handler
- * (`labelSource`, D797), whose result gives the text and the `markup`.
+ * (`labelSource`, D797), whose result gives the text and the `markup`. `minWidth` (D930) is the
+ * width the diagram widens the label's shape to when the label is narrower, in px: only a
+ * whole-label provider reads it (`LabelRequest.minWidth`), as core's label is as wide as its text.
  */
-export interface LabelOptions {
+export interface LabelOptions extends Pick<LabelHow, 'minWidth'> {
   /** The label's mode. Default `plain`. A markdown string (`"`…`"`) is `markdown`. */
   readonly markup?: LabelMarkup;
   /** Style bits every run starts from. Default 0. */
@@ -156,9 +159,9 @@ const boxesOf = (
   maxWidth: number,
   measurer: Measurer,
   markup: LabelMarkup,
-  { inline: spans, role }: LabelOptions
+  { inline: spans, role, minWidth }: LabelOptions
 ): LabelBoxes | undefined =>
-  spans?.label?.(raw, font, measurer, maxWidth, markup, role) ??
+  spans?.label?.(raw, font, measurer, { maxWidth, markup, role, minWidth }) ??
   spans?.extract(raw, font, measurer);
 
 const { Bold, Italic, Mono, Sub, Sup, Underline, Strike } = Style;
@@ -192,6 +195,19 @@ function measuredBox(
   if (baselines) res.baselines = baselines.at;
   if (onNestedLink) res.onNestedLink = onNestedLink;
   return res;
+}
+
+/** Wrap one preformatted line without reading markup or collapsing interior spaces. */
+export function layoutLiteralLine(
+  text: string,
+  font: FontKey,
+  maxWidth: number,
+  measurer: Measurer,
+  style: StyleBits
+): MeasuredLabel {
+  const wrapped = wrap([mkPiece(text, style)], font, measurer, maxWidth);
+  const runs = wrapped.map((line, i) => finish(line, i < wrapped.length - 1, font, measurer));
+  return measuredBox([runs, runs.map(() => 0), runs.map(lineWidth)], measurer.metrics(font));
 }
 
 /**
@@ -401,26 +417,6 @@ export function markdownLines(text: string): SourceLine[] {
   return out;
 }
 
-// The tags that are drawn (D566, D710), with the `Style` bit each sets: Bold 1, Italic 2,
-// Sub 8, Sup 16, Underline 32, Strike 64 (as numbers, which keeps core small).
-const TAG_STYLE: Readonly<Record<string, StyleBits>> = {
-  b: 1,
-  strong: 1,
-  i: 2,
-  em: 2,
-  sub: 8,
-  sup: 16,
-  u: 32,
-  ins: 32,
-  s: 64,
-  strike: 64,
-  del: 64,
-};
-
-const RE_TAG = new RegExp(
-  `<(\\/?)(br|${Object.keys(TAG_STYLE).join('|')})(?:\\s[^<>]*)?\\/?>`,
-  'iy'
-);
 type Tags = Record<StyleBits, number>;
 const RE_WORD = /\w/;
 
@@ -468,6 +464,8 @@ function inline(
   let text = '';
   let style = base;
   let marked = 0;
+  // A `data:` payload drawn as `…`, and the end of its `<img>` tag (#9282, D934).
+  let cut: readonly [number, number, number] = [0, 0, 0];
   const curLink = (): LabelLink | undefined => mdLink ?? link?.link;
   const boxAt = (ch: string): LabelBoxSpan | undefined => boxes?.[ch.charCodeAt(0) - PLACEHOLDER];
   const flush = (): void => {
@@ -499,6 +497,8 @@ function inline(
   };
   const emitImg = (found: ImgTagResult | undefined): number => {
     if (!found) return 0;
+    // A tag in an attribute of one whose payload is cut is drawn as written.
+    if (found.cut && found.cut[0] >= cut[2]) cut = found.cut;
     if (found.box) {
       flush();
       out.push(mkPiece(found.box.text, style, curLink(), found.box));
@@ -506,8 +506,7 @@ function inline(
     return found.next;
   };
   const scanTag = (i: number): number => {
-    RE_TAG.lastIndex = i;
-    const m = RE_TAG.exec(source);
+    const m = formattingTagAt(source, i);
     if (!m) return 0;
     const bit = TAG_STYLE[(m[2] as string).toLowerCase()];
     if (bit !== undefined) tags[bit] = Math.max(0, (tags[bit] ?? 0) + (m[1] === '/' ? -1 : 1));
@@ -516,7 +515,8 @@ function inline(
   };
   const scanMdLink = (i: number): number => {
     const found = readMdLink(source, i, marks, link);
-    if (!found) return 0;
+    // Markdown read in one piece is not read over a payload, which is cut (D934).
+    if (!found || (i < cut[0] && found[2] > cut[0])) return 0;
     flush();
     // Omit `link` in the child env so nested `<a>` / `[…](…)` inside link text are not parsed.
     out.push(...inline(found[0], base | marked, { ...tags }, { markup, boxes, img }, found[1]));
@@ -538,7 +538,7 @@ function inline(
   const scanMd = (i: number, ch: string): number => {
     if (ch === '`') {
       const end = markdown ? source.indexOf('`', i + 1) : -1;
-      if (end <= i + 1) return 0;
+      if (end <= i + 1 || (i < cut[0] && end > cut[0])) return 0;
       flush();
       pushSource(source.slice(i + 1, end), style | Mono);
       return end + 1;
@@ -567,6 +567,10 @@ function inline(
       : scanBracket(i, ch) || scanPlain(i, ch) || scanMd(i, ch);
   restyle();
   for (let i = 0; i < source.length; ) {
+    if (i >= cut[0] && i < cut[1]) {
+      [text, i] = [`${text}…`, cut[1]];
+      continue;
+    }
     const ch = source[i] as string;
     const box = boxAt(ch);
     if (box) {

@@ -48,11 +48,9 @@ erDiagram
 
 When including attributes on ER diagrams, you must decide whether to include foreign keys as attributes. This probably depends on how closely you are trying to represent relational table structures. If your diagram is a _logical_ model which is not meant to imply a relational implementation, then it is better to leave these out because the associative relationships already convey the way that entities are associated. For example, a JSON data structure can implement a one-to-many relationship without the need for foreign key properties, using arrays. Similarly an object-oriented programming language may use pointers or references to collections. Even for models that are intended for relational implementation, you might decide that inclusion of foreign key attributes duplicates information already portrayed by the relationships, and does not add meaning to entities. Ultimately, it's your choice.
 
-## Default theme, look and layout (v12.0.0+)
+## Default theme and layout (v12.0.0+)
 
-Entity relationship diagrams use the `default` theme and the `neo` look by default, and are laid out by [ELK](https://www.eclipse.org/elk/) rather than Dagre. Every diagram type
-draws in the `default` theme — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for
-the order in which Mermaid decides.
+Entity relationship diagrams draw in the `default` theme and are laid out by the built-in `layered` engine, the default for the graph diagram types (mindmap, architecture and swimlane diagrams have their own layouts, and charts place their own parts) — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
 
 For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
 
@@ -85,15 +83,13 @@ erDiagram
 
 ### The previous appearance
 
-Both are only defaults, so anything you set yourself wins. Naming the previous theme and look
+Both are only defaults, so anything you set yourself wins. Naming the previous theme
 in a diagram's front matter draws it the way Mermaid did before:
 
 ```mermaid-example
 ---
 config:
   theme: classic
-  look: classic
-  layout: dagre
 ---
 erDiagram
   CUSTOMER ||--o{ ORDER : places
@@ -117,9 +113,9 @@ erDiagram
   }
 ```
 
-Passing the same three keys to `mermaid.initialize()` —
-`mermaid.initialize({ layout: 'dagre', theme: 'classic', look: 'classic' })` — does it for
-every diagram on the page.
+Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
+and scoping it to one diagram type — `mermaid.initialize({ er: { theme: 'classic' } })` —
+does it for that type alone.
 
 ## Syntax
 
@@ -622,14 +618,14 @@ erDiagram
 
 ### Layout
 
-The layout of the diagram is handled by [`render()`](../config/setup/mermaid/interfaces/Mermaid.md#render). The default layout is the ELK (Eclipse Layout Kernel) layout, which suits larger and more-complex diagrams. For more information, see [Customizing ELK Layout](../intro/syntax-reference.md#customizing-elk-layout).
+The layout of the diagram is handled by [`render()`](../config/usage.md#api-reference). The default is Mermaid's built-in `layered` engine.
 
-To use the classic Dagre layout instead, set it in your YAML frontmatter's `config`:
+For larger or more complex diagrams you can use the ELK (Eclipse Layout Kernel) layout instead. It is an optional package: install and register `@mermaid-js/layout-elk` (see [Plugins & Layouts](../config/plugins.md#layouts)), then name the layout in the diagram's YAML frontmatter:
 
 ```yaml
 ---
 config:
-  layout: dagre
+  layout: elk
 ---
 ```
 
@@ -639,7 +635,7 @@ Your Mermaid code should be similar to the following:
 ---
 title: Order example
 config:
-    layout: dagre
+    layout: elk
 ---
 erDiagram
     CUSTOMER ||--o{ ORDER : places

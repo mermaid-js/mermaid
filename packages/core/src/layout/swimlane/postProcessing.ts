@@ -6,6 +6,11 @@ import {
   clipEdgeEndpointsToNodeBoundaries,
   prepareEdgeEndpointsForRenderer,
 } from './direction/endpointClip.ts';
+import {
+  cropEdgeEndsToShapes,
+  revertUnsafeCrops,
+  restoreLabelledDetours,
+} from './direction/edgeEndCrop.ts';
 import { orthogonalizePolyline, simplifyPolyline } from './direction/geometry.ts';
 import { applyBtDirectionTransform, applyLrDirectionTransform } from './direction/lrTransform.ts';
 import { portSwapToLShape } from './direction/portSwap.ts';
@@ -23,6 +28,7 @@ import {
   swapDestinationTerminalTailsToReduceCrossings,
 } from './direction/materializedGeometry.ts';
 import { simplifyDetouredEdges } from './direction/detourSimplification.ts';
+import { collapseRouteSpikes } from './direction/spikeRemoval.ts';
 import { anchorLabelsToPolyline } from './direction/labelAnchoring.ts';
 import { straightenCollinearSiblingDetours } from './direction/siblingSharedFaceRouting.ts';
 import { nudgeSharedInteriorSubpaths } from './direction/sharedTrackNudging.ts';
@@ -142,8 +148,9 @@ export function postProcessSwimlaneLayout(layout: LayoutData, direction?: string
   // Wybrow-style crossing cleanup for the materialized render geometry. This
   // pass only activates when strict H/V crossings remain after the lower-level
   // nudging passes. It tries bounded port-pair and outer-channel candidates,
-  // preserving obstacle clearance and accepting only candidates that reduce the
-  // rendered crossing count or shorten an equally crossing route.
+  // preserving obstacle clearance. One edge alone is rerouted only to reduce the
+  // rendered crossing count, or to take bends off an equally crossing route
+  // without lengthening it (D919).
   finalizeRenderedEdges();
 
   // Renderer endpoint preparation materializes the visible endpoint geometry.
@@ -163,6 +170,13 @@ export function postProcessSwimlaneLayout(layout: LayoutData, direction?: string
   // rectangle's corner. Straighten the edge, or move the leg onto the port, where that is clear.
   alignTerminalLegsAndRefresh(edges, nodeByIdMap);
 
+  // Only now: a spike left between the cleanup rounds shows the next round a crossing to move the
+  // edge away from, and cutting it early leaves that edge running through a node.
+  if (collapseRouteSpikes(edges)) {
+    anchorLabelsToPolyline(edges, nodeByIdMap);
+    prepareEdgeEndpointsForRenderer(edges, nodeByIdMap);
+  }
+
   // Swimlane title bands are visual headers, not routing obstacles. After all
   // edge geometry is final, move the aligned title bands out of any clear rail
   // that still crosses the title section.
@@ -174,4 +188,12 @@ export function postProcessSwimlaneLayout(layout: LayoutData, direction?: string
   // the edges again.
   liftTopLaneTitleBandsAboveRails(edges, nodeByIdMap, direction);
   shiftLeftLaneTitleBandsLeftOfRails(edges, nodeByIdMap, direction);
+
+  const originals = cropEdgeEndsToShapes(edges, nodeByIdMap);
+  if (originals.size) {
+    prepareEdgeEndpointsForRenderer([...originals.keys()], nodeByIdMap);
+    revertUnsafeCrops(originals, nodeByIdMap);
+    anchorLabelsToPolyline(edges, nodeByIdMap);
+    restoreLabelledDetours(originals, nodeByIdMap);
+  }
 }

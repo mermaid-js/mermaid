@@ -41,6 +41,10 @@ describe('d3 arc, re-implemented', () => {
     ]);
   });
 
+  it('keeps angles proportional when the scale overflows', () => {
+    expect(pieAngles([Number.MIN_VALUE, 0, 3 * Number.MIN_VALUE])).toEqual(pieAngles([1, 0, 3]));
+  });
+
   it('centroid() is the middle of the arc', () => {
     const c = centroid({ startAngle: 0, endAngle: Math.PI }, 10, 10);
     expect(c.x).toBeCloseTo(10);

@@ -43,11 +43,9 @@ a _transition._ The example diagram above shows three states: **Still**, **Movin
 **Still** state. From **Still** you can change to the **Moving** state. From **Moving** you can change either back to the **Still** state or to
 the **Crash** state. There is no transition from **Still** to **Crash**. (You can't crash if you're still.)
 
-## Default theme, look and layout (v12.0.0+)
+## Default theme and layout (v12.0.0+)
 
-State diagrams use the `default` theme and the `neo` look by default, and are laid out by [ELK](https://www.eclipse.org/elk/) rather than Dagre. Every diagram type
-draws in the `default` theme — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for
-the order in which Mermaid decides.
+State diagrams draw in the `default` theme and are laid out by the built-in `layered` engine, the default for the graph diagram types (mindmap, architecture and swimlane diagrams have their own layouts, and charts place their own parts) — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
 
 For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
 
@@ -71,15 +69,13 @@ stateDiagram-v2
 
 ### The previous appearance
 
-Both are only defaults, so anything you set yourself wins. Naming the previous theme and look
+Both are only defaults, so anything you set yourself wins. Naming the previous theme
 in a diagram's front matter draws it the way Mermaid did before:
 
 ```mermaid-example
 ---
 config:
   theme: classic
-  look: classic
-  layout: dagre
 ---
 stateDiagram-v2
   [*] --> Draft
@@ -94,9 +90,9 @@ stateDiagram-v2
   Published --> [*]
 ```
 
-Passing the same three keys to `mermaid.initialize()` —
-`mermaid.initialize({ layout: 'dagre', theme: 'classic', look: 'classic' })` — does it for
-every diagram on the page.
+Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
+and scoping it to one diagram type — `mermaid.initialize({ state: { theme: 'classic' } })` —
+does it for that type alone.
 
 ## States
 

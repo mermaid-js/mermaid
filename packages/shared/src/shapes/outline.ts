@@ -11,6 +11,8 @@
  * arc (SVG 1.1 appendix F.6), not lengths; mindmap's `layout-literals.spec.ts` never read them.
  */
 
+import { ellipseOf, pointAt } from '@mermaid-js/core/svg/arc';
+
 export interface Point {
   readonly x: number;
   readonly y: number;
@@ -77,62 +79,6 @@ export function cloudOutline(w: number, h: number): Outline {
 }
 
 const TAU = 2 * Math.PI;
-
-/** The signed angle from `(ux, uy)` to `(vx, vy)`. */
-const angle = (ux: number, uy: number, vx: number, vy: number): number =>
-  Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
-
-/** An arc's ellipse in SVG's centre form (F.6.5): its centre, radii, turn, start angle and sweep. */
-interface ArcEllipse {
-  readonly cx: number;
-  readonly cy: number;
-  readonly rx: number;
-  readonly ry: number;
-  readonly cos: number;
-  readonly sin: number;
-  readonly t1: number;
-  readonly dt: number;
-}
-
-/**
- * The ellipse an arc from `from` runs on, with radii too small for the chord scaled up
- * (F.6.6); undefined where the arc is a line (a zero radius, or no chord).
- */
-function ellipseOf(from: Point, a: OutlineArc): ArcEllipse | undefined {
-  let rx = Math.abs(a.rx);
-  let ry = Math.abs(a.ry);
-  if (rx === 0 || ry === 0 || (from.x === a.x && from.y === a.y)) return undefined;
-  const phi = (a.rotation * Math.PI) / 180;
-  const cos = Math.cos(phi);
-  const sin = Math.sin(phi);
-  const hx = (from.x - a.x) / 2;
-  const hy = (from.y - a.y) / 2;
-  const x1 = cos * hx + sin * hy;
-  const y1 = -sin * hx + cos * hy;
-  const lambda = (x1 * x1) / (rx * rx) + (y1 * y1) / (ry * ry);
-  if (lambda > 1) {
-    rx *= Math.sqrt(lambda);
-    ry *= Math.sqrt(lambda);
-  }
-  const num = rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1;
-  const den = rx * rx * y1 * y1 + ry * ry * x1 * x1;
-  const k = (a.large === a.sweep ? -1 : 1) * Math.sqrt(Math.max(0, num / den));
-  const cx1 = (k * rx * y1) / ry;
-  const cy1 = (-k * ry * x1) / rx;
-  const cx = cos * cx1 - sin * cy1 + (from.x + a.x) / 2;
-  const cy = sin * cx1 + cos * cy1 + (from.y + a.y) / 2;
-  const t1 = angle(1, 0, (x1 - cx1) / rx, (y1 - cy1) / ry);
-  let dt = angle((x1 - cx1) / rx, (y1 - cy1) / ry, (-x1 - cx1) / rx, (-y1 - cy1) / ry);
-  if (!a.sweep && dt > 0) dt -= TAU;
-  if (a.sweep && dt < 0) dt += TAU;
-  return { cx, cy, rx, ry, cos, sin, t1, dt };
-}
-
-/** The point of the ellipse at angle `t`. */
-const pointAt = ({ cx, cy, rx, ry, cos, sin }: ArcEllipse, t: number): Point => ({
-  x: cx + rx * cos * Math.cos(t) - ry * sin * Math.sin(t),
-  y: cy + rx * sin * Math.cos(t) + ry * cos * Math.sin(t),
-});
 
 /**
  * The box an arc from `from` covers: its end points and the extremes of its ellipse that lie on

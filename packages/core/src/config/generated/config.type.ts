@@ -1265,6 +1265,15 @@ hierarchicalNamespaces?: boolean
  */
 export interface StateDiagramConfig extends BaseDiagramConfig {
 /**
+ * Reads every label of the diagram as markdown, as a markdown string (`"`…`"`) is read,
+ * whether it is written as one or not: `**bold**`, `_italic_`, code spans and lists are
+ * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
+ * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
+ * type within a config layer. Names and literal text that are no labels are not changed.
+ * 
+ */
+markdownAlwaysOn?: boolean
+/**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
  * 
@@ -1371,6 +1380,15 @@ radius?: number
  * via the `definition` "ErDiagramConfig".
  */
 export interface ErDiagramConfig extends BaseDiagramConfig {
+/**
+ * Reads every label of the diagram as markdown, as a markdown string (`"`…`"`) is read,
+ * whether it is written as one or not: `**bold**`, `_italic_`, code spans and lists are
+ * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
+ * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
+ * type within a config layer. Names and literal text that are no labels are not changed.
+ * 
+ */
+markdownAlwaysOn?: boolean
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
@@ -1734,6 +1752,15 @@ labelRotation?: number
  */
 export interface RequirementDiagramConfig extends BaseDiagramConfig {
 /**
+ * Reads every label of the diagram as markdown, as a markdown string (`"`…`"`) is read,
+ * whether it is written as one or not: `**bold**`, `_italic_`, code spans and lists are
+ * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
+ * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
+ * type within a config layer. Names and literal text that are no labels are not changed.
+ * 
+ */
+markdownAlwaysOn?: boolean
+/**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
  * 
@@ -1784,6 +1811,15 @@ line_height?: number
  * via the `definition` "ArchitectureDiagramConfig".
  */
 export interface ArchitectureDiagramConfig extends BaseDiagramConfig {
+/**
+ * Reads every label of the diagram as markdown, as a markdown string (`"`…`"`) is read,
+ * whether it is written as one or not: `**bold**`, `_italic_`, code spans and lists are
+ * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
+ * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
+ * type within a config layer. Names and literal text that are no labels are not changed.
+ * 
+ */
+markdownAlwaysOn?: boolean
 useWidth?: number
 /**
  * When this flag is set to `true`, the height and width is set to 100%
@@ -1862,6 +1898,15 @@ seed?: number
  * via the `definition` "MindmapDiagramConfig".
  */
 export interface MindmapDiagramConfig extends BaseDiagramConfig {
+/**
+ * Reads every label of the diagram as markdown, as a markdown string (`"`…`"`) is read,
+ * whether it is written as one or not: `**bold**`, `_italic_`, code spans and lists are
+ * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
+ * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
+ * type within a config layer. Names and literal text that are no labels are not changed.
+ * 
+ */
+markdownAlwaysOn?: boolean
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
@@ -1997,6 +2042,15 @@ valueFormat?: string
  * via the `definition` "KanbanDiagramConfig".
  */
 export interface KanbanDiagramConfig extends BaseDiagramConfig {
+/**
+ * Reads every label of the diagram as markdown, as a markdown string (`"`…`"`) is read,
+ * whether it is written as one or not: `**bold**`, `_italic_`, code spans and lists are
+ * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
+ * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
+ * type within a config layer. Names and literal text that are no labels are not changed.
+ * 
+ */
+markdownAlwaysOn?: boolean
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
@@ -3288,7 +3342,7 @@ mirrorActors?: boolean
  */
 actorMargin?: number
 /**
- * Whether to number messages sequentially along the diagram.
+ * Whether to display hierarchical message sequence references.
  * 
  */
 showSequenceNumbers?: boolean

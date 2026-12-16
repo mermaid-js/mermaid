@@ -1,4 +1,4 @@
-import type { EmbeddedDiagram } from '@mermaid-js/core';
+import type { EmbeddedDiagram, EmbeddedText } from '@mermaid-js/core';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
 import type { LayoutGraph, LayoutModel, UnitProfile } from '@mermaid-js/core/layout';
 import type { SecurityLevel } from '@mermaid-js/core/svg';
@@ -45,5 +45,6 @@ export interface StateRenderContext {
    */
   readonly embed?: (id: string) => EmbeddedDiagram | undefined;
   /** A folded block's inner type, by block id (#670); absent when the plugin is called directly. */
+  readonly embedText?: (id: string) => EmbeddedText | undefined;
   readonly foldedType?: (id: string) => string | undefined;
 }

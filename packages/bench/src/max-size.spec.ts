@@ -13,12 +13,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import gridLayouts from '@mermaid-js/layout-grid';
-import { createMermaid as createBaseMermaid } from '@mermaid-js/mermaid-base';
+import mermaidBase, { createMermaid as createBaseMermaid } from '@mermaid-js/mermaid-base';
 import mermaidMax from '@mermaid-js/mermaid-max';
 import type { ClosureSize } from './size-budget.ts';
 import {
   checkBudget,
   chunkOf,
+  closureSize,
+  flowchartClosureSize,
   measureMaxSize,
   measureStaticClosure,
   readMaxSizeBudget,
@@ -78,6 +80,75 @@ describe('mermaid-max entry size budget (D911, mermaid-js/mermaid-v13#1720)', ()
     }
   });
 
+  it('loads classic geometry with the classic theme and keeps it out of both entries', () => {
+    const geometry = 'packages/core/src/theme/specs/classic-geometry.ts';
+    for (const entry of [core, max]) {
+      expect(staticClosureInputs(entry)).not.toContain(geometry);
+      const { bundle } = entry;
+      const classic = chunkOf(bundle, 'packages/core/src/theme/specs/classic.ts');
+      expect(classic).toBeDefined();
+      const size = closureSize(bundle, [classic!]);
+      expect(staticClosureInputs({ bundle, size })).toContain(geometry);
+    }
+  });
+
+  it('keeps the lazy helper groups together and splits off extension helpers in Max', () => {
+    const diagram = [
+      'packages/core/src/parser-kit/index.ts',
+      'packages/shared/src/parser/support.ts',
+      'packages/shared/src/parser/drop.ts',
+      'packages/shared/src/svg/document.ts',
+      'packages/core/src/text/tags-only.ts',
+      'packages/core/src/text/markdown-warning.ts',
+    ];
+    const extension = [
+      'packages/core/src/svg/index.ts',
+      'packages/core/src/text/index.ts',
+      'packages/core/src/parser-kit/ast.ts',
+    ];
+    const chunks = (entry: ClosureSize) => Object.values(entry.bundle.graph).map((f) => f.inputs);
+    const combined = [...diagram, ...extension];
+    expect(chunks(core)).toContainEqual(expect.arrayContaining(combined));
+    const maxChunks = chunks(max);
+    expect(maxChunks).toContainEqual(expect.arrayContaining(diagram));
+    expect(maxChunks).toContainEqual(expect.arrayContaining(extension));
+    expect(maxChunks).not.toContainEqual(expect.arrayContaining(combined));
+  });
+
+  it('loads diagram parsers and styling with flowchart, outside both CDN entries', () => {
+    for (const entry of [core, max]) {
+      const initial = staticClosureInputs(entry);
+      const { bundle } = entry;
+      const loaded = staticClosureInputs({ bundle, size: flowchartClosureSize(bundle) });
+      for (const name of [
+        'text/label',
+        'text/image-label',
+        'text/link-label',
+        'text/font-size',
+        'svg/declarations',
+        'svg/url',
+        'parser-kit/unicode-table',
+        'parser-kit/expected',
+      ]) {
+        const path = `packages/core/src/${name}.ts`;
+        expect(initial).not.toContain(path);
+        expect(loaded).toContain(path);
+      }
+    }
+  });
+
+  it('preloads extensions without the diagram parser and document renderer', () => {
+    const { bundle } = max;
+    for (const entry of MAX_PLUGIN_AND_LAYOUT_ENGINES.filter((p) =>
+      p.startsWith('packages/plugin-')
+    )) {
+      const size = closureSize(bundle, [chunkOf(bundle, entry)!]);
+      const inputs = staticClosureInputs({ bundle, size });
+      expect(inputs, entry).not.toContain('packages/core/src/parser-kit/unicode-table.ts');
+      expect(inputs, entry).not.toContain('packages/shared/src/svg/document.ts');
+    }
+  });
+
   it('keeps the mermaid-max entry within the committed budget', () => {
     const check = checkBudget(max.size, maxBudget.entry);
     expect(check, check.detail).toMatchObject({ ok: true, limit: maxBudget.entry.gzipBytes });
@@ -117,6 +188,8 @@ describe('layout-grid size (D914, mermaid-js/mermaid-v13#1720)', () => {
 
 describe('bench workspace entries for the new packages', () => {
   it('exposes mermaid-base, mermaid-max and layout-grid through their public seams', () => {
+    expect(typeof mermaidBase.render).toBe('function');
+    expect(typeof mermaidBase.registerPlugins).toBe('function');
     expect(typeof createBaseMermaid).toBe('function');
     expect(typeof mermaidMax.render).toBe('function');
     expect(gridLayouts.map((l) => l.name)).toEqual(['grid']);

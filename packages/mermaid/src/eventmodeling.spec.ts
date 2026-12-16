@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { eventmodeling } from '@mermaid-js/diagram-eventmodeling';
-import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
+import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
@@ -83,12 +83,8 @@ describe('event models through the public API (#611)', () => {
     expect(m.renderSync(TEXT).diagramType).toBe('eventmodeling');
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D320, R-ASCII-5)', async () => {
-    const m = createMermaid();
-    expect(m.supportsFormat('eventmodeling', 'ascii')).toBe(false);
-    const e = await rejection(m.render('t', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('eventmodeling');
+  it('advertises the event model text entry (D931)', () => {
+    expect(createMermaid().supportsFormat('eventmodeling', 'ascii')).toBe(true);
   });
 
   it.each(['sample', 'agree'])(
@@ -105,7 +101,8 @@ describe('event models through the public API (#611)', () => {
   );
 
   it('renders through mermaid/slim with the eventmodeling plugin passed in, alike', async () => {
-    const slim = createSlim({ diagrams: [eventmodeling] });
+    const slim = createSlim();
+    await slim.registerPlugins([eventmodeling]);
     expect((await slim.render('t', TEXT)).svg).toBe((await createMermaid().render('t', TEXT)).svg);
   });
 });

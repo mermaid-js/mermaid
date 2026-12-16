@@ -4,7 +4,6 @@ import { detectPie, PIE_HOVER_IGNORED } from '@mermaid-js/diagram-pie/testing';
 import type { PieModel } from '@mermaid-js/diagram-pie/testing';
 import {
   MermaidError,
-  UnsupportedFormatError,
   type Mermaid,
   type MermaidConfig,
   type Prepared,
@@ -156,7 +155,8 @@ describe('pie render properties over the corpus', () => {
   it('writes no element ids but the title and description', () => {
     for (const c of cases) {
       const ids = [...c.result.svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
-      for (const id of ids) expect(['mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
+      for (const id of ids)
+        expect(['mermaid-0', 'mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
     }
   });
 
@@ -476,7 +476,7 @@ describe('pie render: accessibility, ids, security and formats', () => {
     const ids = (svg: string): string[] => [...svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]!);
     const a = ids((await api.render('mermaid-1', source)).svg);
     const b = ids((await api.render('mermaid-2', source)).svg);
-    expect(a).toEqual(['mermaid-1-title', 'mermaid-1-desc']);
+    expect(a).toEqual(['mermaid-1', 'mermaid-1-title', 'mermaid-1-desc']);
     expect(new Set([...a, ...b]).size).toBe(a.length + b.length);
   });
 
@@ -495,9 +495,34 @@ describe('pie render: accessibility, ids, security and formats', () => {
     }
   });
 
-  it('draws SVG only: ascii throws UnsupportedFormatError (D216)', async () => {
-    await expect(api.render('x', 'pie\n"a": 1', { format: 'ascii' })).rejects.toBeInstanceOf(
-      UnsupportedFormatError
-    );
+  it('keeps wrapped legend columns below single-line and multiline titles (#9304)', async () => {
+    const body = Array.from({ length: 17 }, (_, i) => `  "Area ${i + 1}" : 6`).join('\n');
+    const samples: readonly [string, number][] = [
+      [`pie title Share of support tickets by product area in the last quarter\n${body}`, 1],
+      [`pie title Share of support tickets by product area<br>in the last quarter\n${body}`, 2],
+      [
+        `---\ntitle: |\n  Share of support tickets by product area\n  in the last quarter\n---\npie\n${body}`,
+        2,
+      ],
+    ];
+    for (const [source, expectedLines] of samples) {
+      const tree = parseSvg((await api.render('x', source)).svg);
+      const title = tree.find({ tag: 'text', class: 'pieTitleText' })[0]!;
+      const titleSpans = tree.children(title).filter((c) => c.tag === 'tspan');
+      expect(titleSpans.length || 1, source).toBe(expectedLines);
+      const titleY = Number(
+        tree.getAttr(title, 'y') ?? tree.getAttr(titleSpans[titleSpans.length - 1]!, 'y')
+      );
+      const swatches = tree
+        .find({ tag: 'g', class: 'legend' })
+        .map((g) => tree.children(g).find((c) => c.tag === 'rect')!);
+      const xs = new Set(swatches.map((r) => Number(tree.getAttr(r, 'x'))));
+      const ys = swatches.map((r) => Number(tree.getAttr(r, 'y')));
+      expect(xs.size, source).toBe(2);
+      // Last title line baseline is at 25; swatches sit inside the pie circle [40, 410].
+      expect(Math.min(...ys), source).toBeGreaterThan(titleY);
+      expect(Math.min(...ys), source).toBeGreaterThanOrEqual(40);
+      expect(Math.max(...ys) + 18, source).toBeLessThanOrEqual(410);
+    }
   });
 });

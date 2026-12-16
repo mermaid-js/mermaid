@@ -7,6 +7,7 @@ import type {
   MermaidError,
   MountContext,
   PluginFormat,
+  StyledTextRun,
   Warning,
 } from '@mermaid-js/core';
 import type { MermaidConfig, ResolvedConfig } from '@mermaid-js/core/config';
@@ -15,7 +16,8 @@ import type { InitializeConfig } from './config-snapshot.ts';
 
 export interface RenderOptions {
   /**
-   * Prefix of the ids in the output (`render(id)` passes its id). Without one, the prefix is
+   * The root `<svg id>` and the prefix of the other ids in the output (`render(id)` passes its
+   * id). Without one, the root has no `id` and the prefix is
    * `mermaid-<hash>`, a stable hash of the source text and the resolved config, so different
    * diagrams on one page get distinct ids and the same input stays byte-identical (R-SVG-3,
    * R-ARCH-6). Pass an `id` to render the same text twice on one page.
@@ -51,6 +53,8 @@ export interface SvgRenderOptions extends RenderOptions {
 
 /** Options of a text render (R-ASCII-4, D80). */
 export interface TextRenderOptions extends RenderOptions {
+  /** Include semantic runs for each output row (D931). */
+  styled?: boolean;
   format: 'ascii';
   /**
    * Explicit text options for this call (the CLI's `--charset` and `--width`). Each key set here
@@ -71,6 +75,10 @@ export interface TextRenderResult {
   rows: number;
   diagramType: string;
   warnings: Warning[];
+}
+
+export interface StyledTextRenderResult extends TextRenderResult {
+  readonly styledRows: readonly (readonly StyledTextRun[])[];
 }
 
 export interface RenderResult {

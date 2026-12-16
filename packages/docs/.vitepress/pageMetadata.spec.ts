@@ -103,9 +103,7 @@ describe('addPageMetadata', () => {
     );
 
     expect(pageData.description).toBe(
-      'A pie chart is a circular statistical graphic, divided into slices.',
-      siteDescription,
-      siteUrl
+      'A pie chart is a circular statistical graphic, divided into slices.'
     );
     expect(pageData.frontmatter.head).toEqual([
       ['meta', { property: 'og:title', content: 'Pie chart diagrams | Mermaid' }],

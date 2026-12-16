@@ -25,7 +25,7 @@ import {
   type GlyphSet,
 } from '@mermaid-js/core/ascii';
 import type { Point } from '@mermaid-js/core/layout';
-import type { MeasuredLabel } from '@mermaid-js/core/text';
+import { Style, type MeasuredLabel } from '@mermaid-js/core/text';
 import { ARROW_HEADS, type ArrowHead } from '../model.ts';
 import type {
   MessageLayout,
@@ -35,7 +35,11 @@ import type {
   SequenceLayout,
 } from '../layout/index.ts';
 import { symbolForm } from './symbols.ts';
-import { dirOf, drawLineCells, textOf } from '@mermaid-js/shared/ascii';
+import { drawRun, row, column, stub, clear, openHead } from '@mermaid-js/shared/ascii/sequence';
+import { boxOwnership, markRuns, type StyleCells } from '@mermaid-js/shared/ascii/styles';
+import { checkStyle } from '@mermaid-js/core/svg';
+import { parseColor } from '@mermaid-js/core/theme';
+import { textOf, trimmed } from '@mermaid-js/shared/ascii';
 
 /** A head drawn in one cell: v12's marker families, in text. */
 type Head = 'arrow' | 'open' | 'cross' | 'top' | 'bottom';
@@ -54,7 +58,7 @@ const headOf = (h: ArrowHead | undefined): Head | undefined => (h ? CELL[h] : un
 
 // Heads the glyph sets have no entry for: the async head (as mermaid-ascii draws it) and the
 // half heads as harpoons, barb up (`top`) or down (`bottom`); ASCII has only `<` and `>`.
-const OPEN = { left: '(', right: ')' } as const;
+
 const HARPOON = {
   top: { left: '↼', right: '⇀' },
   bottom: { left: '↽', right: '⇁' },
@@ -68,7 +72,7 @@ function headGlyph(glyphs: GlyphSet, head: Head, d: Dir): string {
     case 'cross':
       return glyphs.cross;
     case 'open':
-      return OPEN[side];
+      return openHead(d);
     case 'top':
     case 'bottom':
       return glyphs.name === 'unicode' ? HARPOON[head][side] : sideOf(glyphs.head, d);
@@ -77,40 +81,26 @@ function headGlyph(glyphs: GlyphSet, head: Head, d: Dir): string {
 
 type Cell = Readonly<Point>;
 
-/** Draws a run of cells as one line; a one-cell run is a horizontal stroke. */
-function drawRun(canvas: Canvas, glyphs: GlyphSet, cells: readonly Cell[], dotted: boolean): void {
-  const last = cells.length - 1;
-  const [intoSource, intoTarget] =
-    last > 0 ? [dirOf(cells[1]!, cells[0]!), dirOf(cells[last - 1]!, cells[last]!)] : [LEFT, RIGHT];
-  drawLineCells(canvas, glyphs, cells, intoSource, intoTarget, {
-    dotted: dotted ? glyphs.dotted : undefined,
-  });
-}
-
-/** A one-armed stub merged into the line glyph at a cell: a lifeline becomes a tee. */
-function stub(canvas: Canvas, glyphs: GlyphSet, x: number, y: number, d: Dir): void {
-  if (canvas.get(x, y) === ' ') return;
-  canvas.draw(x, y, glyphFor(armOf(d, 1), glyphs)!);
-}
-
-const row = (x1: number, x2: number, y: number): Cell[] => {
-  const out: Cell[] = [];
-  const step = x2 >= x1 ? 1 : -1;
-  for (let x = x1; x !== x2 + step; x += step) out.push({ x, y });
-  return out;
-};
-
-const column = (x: number, y1: number, y2: number): Cell[] => {
-  const out: Cell[] = [];
-  for (let y = y1; y <= y2; y++) out.push({ x, y });
-  return out;
-};
-
 /** How the lines of a label sit in its box: `messageAlign` / `noteAlign`, else centred. */
 export type Align = 'left' | 'center' | 'right';
 
+function labelLine(
+  canvas: Canvas,
+  x: number,
+  y: number,
+  label: MeasuredLabel,
+  i: number,
+  bold = false
+): void {
+  drawText(canvas, x, y, textOf(label, i));
+  if (canvas.ownership)
+    markRuns(canvas.ownership.mark.bind(canvas.ownership), x, y, label.lines[i] ?? [], Infinity, {
+      base: bold ? Style.Bold : 0,
+    });
+}
+
 /** Writes each line of a placed label in the label's width, aligned as `align` says. */
-function writeLabel(canvas: Canvas, p: PlacedLabel, align: Align = 'center'): void {
+function writeLabel(canvas: Canvas, p: PlacedLabel, align: Align = 'center', bold = false): void {
   const { text } = p;
   text.lines.forEach((_, i) => {
     const line = textOf(text, i);
@@ -118,15 +108,22 @@ function writeLabel(canvas: Canvas, p: PlacedLabel, align: Align = 'center'): vo
     let x = p.x + Math.floor(room / 2);
     if (align === 'left') x = p.x;
     else if (align === 'right') x = p.x + room;
-    drawText(canvas, x, p.y + i, line);
+    labelLine(canvas, x, p.y + i, text, i, bold);
   });
 }
 
 /** Writes a label's lines centred in a row band `x … x + width − 1`, from row `y`. */
-function writeCentred(canvas: Canvas, label: MeasuredLabel, x: number, width: number, y: number) {
+function writeCentred(
+  canvas: Canvas,
+  label: MeasuredLabel,
+  x: number,
+  width: number,
+  y: number,
+  bold = false
+) {
   label.lines.forEach((_, i) => {
     const line = textOf(label, i);
-    drawText(canvas, x + Math.floor((width - cellWidth(line)) / 2), y + i, line);
+    labelLine(canvas, x + Math.floor((width - cellWidth(line)) / 2), y + i, label, i, bold);
   });
 }
 
@@ -147,12 +144,6 @@ function plainRun(
   return undefined;
 }
 
-/** Clears a rectangle's cells to spaces (what a filled SVG shape hides). */
-function clear(canvas: Canvas, r: CellRect): void {
-  for (let y = r.y; y < r.y + r.height; y++)
-    for (let x = r.x; x < r.x + r.width; x++) canvas.set(x, y, ' ');
-}
-
 /**
  * Writes `text` on a frame's top border from column `x`, with a space either side
  * (`┌─ text ──┐`) where that leaves the corners `left` and `right` standing.
@@ -164,7 +155,7 @@ function onBorder(canvas: Canvas, x: number, y: number, text: string, left: numb
 }
 
 class Drawing {
-  readonly canvas = new Canvas();
+  readonly canvas: Canvas;
   private readonly labels: (() => void)[] = [];
   private readonly columns: ReadonlyMap<string, ParticipantLayout>;
   // Layout coordinates may be negative (a box's margin left of the first column).
@@ -174,8 +165,10 @@ class Drawing {
   constructor(
     private readonly layout: SequenceLayout,
     private readonly glyphs: GlyphSet,
-    private readonly align: { readonly message: Align; readonly note: Align }
+    private readonly align: { readonly message: Align; readonly note: Align },
+    private readonly options: DrawOptions
   ) {
+    this.canvas = new Canvas(0, 0, options.styleCells);
     this.columns = new Map(layout.participants.map((p) => [p.id, p]));
     this.dx = -layout.bounds.x;
     this.dy = -layout.bounds.y;
@@ -187,23 +180,45 @@ class Drawing {
     return { ...p, x: p.x + this.dx, y: p.y + this.dy };
   }
 
-  draw(): string {
+  draw(): Canvas {
     this.boxes();
+    this.highlights();
+    if (this.canvas.ownership) this.canvas.ownership.owner = { role: 'connector' };
     this.lifelines();
+    if (this.canvas.ownership) this.canvas.ownership.owner = { role: 'border' };
     this.fragments();
+    if (this.canvas.ownership) this.canvas.ownership.owner = { role: 'connector' };
     this.activations();
     for (const m of this.layout.messages) this.message(m);
+    if (this.canvas.ownership) this.canvas.ownership.owner = { role: 'border' };
     this.notes();
     this.participants();
     const { title } = this.layout;
     if (title) this.labels.push(() => writeLabel(this.canvas, this.at(title)));
     for (const label of this.labels) label();
-    return this.canvas.toString();
+    return this.canvas;
+  }
+
+  private highlights(): void {
+    const owners = this.canvas.ownership;
+    if (!owners) return;
+    for (const rect of this.layout.rects) {
+      if (!parseColor(rect.color)) continue;
+      const r = this.rect(rect);
+      for (let y = r.y; y < r.y + r.height; y++)
+        owners.mark(r.x, y, r.width, { role: 'fill', style: { background: rect.color } });
+    }
   }
 
   private boxes(): void {
     for (const b of this.layout.boxes) {
       const r = this.rect(b);
+      if (this.canvas.ownership)
+        boxOwnership(
+          this.canvas,
+          b.color && parseColor(b.color) ? checkStyle(['fill:' + b.color]) : undefined,
+          r
+        );
       drawBox(this.canvas, this.glyphs, r);
       if (b.label) {
         const label = this.at(b.label);
@@ -211,11 +226,18 @@ class Drawing {
         // Centred in the box as drawn, which may be narrower than the label's own room.
         const first = textOf(label.text, 0);
         const x = Math.max(r.x + 1, r.x + Math.floor((r.width - cellWidth(first)) / 2));
-        this.labels.push(() => onBorder(this.canvas, x, r.y, first, r.x, right));
+        this.labels.push(() => {
+          onBorder(this.canvas, x, r.y, first, r.x, right);
+          if (this.canvas.ownership)
+            markRuns(
+              this.canvas.ownership.mark.bind(this.canvas.ownership),
+              x,
+              r.y,
+              label.text.lines[0] ?? []
+            );
+        });
         for (let i = 1; i < label.text.lines.length; i++)
-          this.labels.push(() =>
-            drawText(this.canvas, label.x, label.y + i, textOf(label.text, i))
-          );
+          this.labels.push(() => labelLine(this.canvas, label.x, label.y + i, label.text, i));
       }
     }
   }
@@ -268,7 +290,9 @@ class Drawing {
       const keyword = textOf(tab.text, 0);
       this.labels.push(() => {
         const at = plainRun(canvas, glyphs, r.x + 1, right - 1, r.y, cellWidth(keyword) + 2);
-        onBorder(canvas, (at ?? r.x + 1) + 1, r.y, keyword, r.x, right);
+        const x = (at ?? r.x + 1) + 1;
+        onBorder(canvas, x, r.y, keyword, r.x, right);
+        canvas.ownership?.mark(x, r.y, cellWidth(keyword), { role: 'label' });
       });
       if (f.title) {
         const title = this.at(f.title);
@@ -283,7 +307,9 @@ class Drawing {
     // The layout put the sequence number in front of the label (`1. Hello`).
     if (m.label) {
       const label = this.at(m.label);
-      this.labels.push(() => writeLabel(this.canvas, label, this.align.message));
+      this.labels.push(() =>
+        writeLabel(this.canvas, label, this.align.message, this.options.weights?.message)
+      );
     }
   }
 
@@ -343,6 +369,7 @@ class Drawing {
     for (const n of this.layout.notes) {
       const r = this.rect(n);
       clear(canvas, r);
+      boxOwnership(canvas, undefined, r);
       drawBox(canvas, glyphs, r);
       // A box side the note spans is drawn through it (the layout keeps the text clear).
       for (const b of this.layout.boxes) {
@@ -352,7 +379,9 @@ class Drawing {
             drawRun(canvas, glyphs, column(x, r.y, r.y + r.height - 1), false);
       }
       const label = this.at(n.label);
-      this.labels.push(() => writeLabel(canvas, label, this.align.note));
+      this.labels.push(() =>
+        writeLabel(canvas, label, this.align.note, this.options.weights?.note)
+      );
     }
   }
 
@@ -365,13 +394,21 @@ class Drawing {
       const box = (top: number, joint: Dir): void => {
         const r = { x, y: top, width: p.width, height: p.height };
         clear(canvas, r);
+        boxOwnership(canvas, undefined, r);
         drawBox(canvas, glyphs, r, options);
         const border = joint === DOWN ? top + p.height - 1 : top;
         const outside = joint === DOWN ? border + 1 : border - 1;
         if (canvas.get(lifeline, outside) !== ' ')
           canvas.draw(lifeline, border, glyphFor(armOf(joint, 1), glyphs)!);
         const rows = p.label.lines.length;
-        writeCentred(canvas, p.label, x, p.width, top + p.labelY - Math.floor(rows / 2));
+        writeCentred(
+          canvas,
+          p.label,
+          x,
+          p.width,
+          top + p.labelY - Math.floor(rows / 2),
+          this.options.weights?.actor
+        );
       };
       box(p.top + this.dy, DOWN);
       if (p.bottom !== undefined) box(p.bottom + this.dy, UP);
@@ -380,6 +417,8 @@ class Drawing {
 }
 
 export interface DrawOptions {
+  readonly styleCells?: StyleCells;
+  readonly weights?: { actor: boolean; message: boolean; note: boolean };
   /** The front-matter title, for a diagram with no `title` statement of its own. */
   readonly title?: string;
   readonly messageAlign?: Align;
@@ -397,18 +436,19 @@ export function drawSequence(
   options: DrawOptions = {}
 ): string {
   const align = { message: options.messageAlign ?? 'center', note: options.noteAlign ?? 'center' };
-  let lines = new Drawing(layout, glyphs, align).draw().split('\n');
+  const canvas = new Drawing(layout, glyphs, align, options).draw();
+  const body = trimmed(canvas);
   const title = options.title;
-  while (lines.length > 0 && lines[0] === '') lines.shift();
-  while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
-  const margin = Math.min(...lines.filter((l) => l !== '').map((l) => l.search(/\S/)));
-  if (margin > 0 && Number.isFinite(margin)) lines = lines.map((l) => l.slice(margin));
+  const lines = body.text === '' ? [] : body.text.split('\n');
+  const heading: string[] = [];
   const text = title?.trim();
   if (text) {
     const width = Math.max(0, ...lines.map(cellWidth));
     const out = new Canvas();
     drawText(out, Math.max(0, Math.floor((width - cellWidth(text)) / 2)), 0, text);
-    lines.unshift(out.toString(), '');
+    heading.push(...out.toString().split('\n'), '');
+    lines.unshift(...heading);
   }
+  canvas.ownership?.finish(body.left, body.top, heading);
   return lines.join('\n');
 }

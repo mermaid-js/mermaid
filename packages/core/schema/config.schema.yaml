@@ -1387,7 +1387,7 @@ properties:
     x-mermaid:
       status: honoured
       since: 13.0.0
-      reason: 'v13 reads markdown only in a markdown string (D799). Set to `true`, every label is read as a markdown string is, quoted or not; tags and a written `\n` are read as without it. A diagram section''s `markdownAlwaysOn` wins over this one within a config layer.'
+      reason: 'v13 reads markdown only in a markdown string by default for most diagram types (D799), while six types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `state`) default their own section''s `markdownAlwaysOn` to `true` (D927, amended by D938). Set to `true`, every label is read as a markdown string is, quoted or not; tags and a written `\n` are read as without it. A diagram section''s `markdownAlwaysOn` wins over this one within a config layer; setting this key in `initialize()` or diagram text overrides a diagram''s default.'
   suppressErrorRendering:
     type: boolean
     default: false
@@ -1475,8 +1475,10 @@ $defs:
           status: honoured
           since: 13.0.0
           reason: >-
-            New in v13 (D799). Off, only a markdown string is markdown. Set in a diagram section,
-            it wins over the top-level key within a config layer, as `theme` does.
+            New in v13 (D799, amended by D927 and D938). Off by default except in the six diagram
+            types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`,
+            `architecture`, `mindmap`, `state`), where the section default is `true`. Set in a
+            diagram section, it wins over the top-level key within a config layer, as `theme` does.
   C4DiagramConfig:
     title: C4 Diagram Config
     allOf: [{ $ref: '#/$defs/BaseDiagramConfig' }]
@@ -2360,6 +2362,16 @@ $defs:
     required:
       - useMaxWidth
     properties:
+      markdownAlwaysOn:
+        $ref: '#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn'
+        default: true
+        x-mermaid:
+          status: honoured
+          since: 13.0.0
+          reason: >-
+            Defaults to `true` (D927), matching v12 where requirement labels were read as markdown
+            without backticks. Set to `false` (here or at the top level) to require quoted markdown
+            strings (``"`…`"``).
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
         default: 'default'
@@ -2494,6 +2506,16 @@ $defs:
       - padding
       - iconSize
     properties:
+      markdownAlwaysOn:
+        $ref: '#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn'
+        default: true
+        x-mermaid:
+          status: honoured
+          since: 13.0.0
+          reason: >-
+            Defaults to `true` (D927), matching v12 where architecture labels were read as markdown
+            without backticks. Set to `false` (here or at the top level) to require quoted markdown
+            strings (``"`…`"``).
       useWidth:
         $ref: '#/$defs/BaseDiagramConfig/properties/useWidth'
         x-mermaid:
@@ -2649,6 +2671,16 @@ $defs:
       - maxNodeWidth
       - layoutAlgorithm
     properties:
+      markdownAlwaysOn:
+        $ref: '#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn'
+        default: true
+        x-mermaid:
+          status: honoured
+          since: 13.0.0
+          reason: >-
+            Defaults to `true` (D927), matching v12 where mindmap labels were read as markdown
+            without backticks. Set to `false` (here or at the top level) to require quoted markdown
+            strings (``"`…`"``).
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
         x-mermaid:
@@ -2911,6 +2943,16 @@ $defs:
     type: object
     unevaluatedProperties: false
     properties:
+      markdownAlwaysOn:
+        $ref: '#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn'
+        default: true
+        x-mermaid:
+          status: honoured
+          since: 13.0.0
+          reason: >-
+            Defaults to `true` (D927), matching v12 where kanban labels were read as markdown
+            without backticks. Set to `false` (here or at the top level) to require quoted markdown
+            strings (``"`…`"``).
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
         x-mermaid:
@@ -3421,6 +3463,16 @@ $defs:
       # TODO: fontSize is the only property that is not required, is this correct?
       - useMaxWidth
     properties:
+      markdownAlwaysOn:
+        $ref: '#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn'
+        default: true
+        x-mermaid:
+          status: honoured
+          since: 13.0.0
+          reason: >-
+            Defaults to `true` (D927), matching v12 where ER labels were read as markdown without
+            backticks. Set to `false` (here or at the top level) to require quoted markdown strings
+            (``"`…`"``).
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
         default: 'default'
@@ -3598,6 +3650,16 @@ $defs:
       - wrappingWidth
       - minNodeWidth
     properties:
+      markdownAlwaysOn:
+        $ref: '#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn'
+        default: true
+        x-mermaid:
+          status: honoured
+          since: 13.0.0
+          reason: >-
+            Defaults to `true` (D927), matching v12 where state labels, transitions and notes were
+            read as markdown without backticks. Set to `false` (here or at the top level) to
+            require quoted markdown strings (``"`…`"``).
       theme:
         $ref: '#/$defs/BaseDiagramConfig/properties/theme'
         default: 'default'
@@ -5284,15 +5346,35 @@ $defs:
           top:
             type: integer
             minimum: 0
-            x-mermaid: { status: pending }
+            x-mermaid:
+              status: honoured
+              since: 13.0.0
+              reason: >-
+                Draws each subgraph title at the top of its frame this many pixels lower, and grows
+                the frame by as much above its contents (D936, mermaid-js/mermaid#9222). v12.4.1
+                moved only the title, which in v13's tighter frames would put it behind the first
+                node. A title at the bottom (`groupTitlePosition: bottom-…`, or where `auto` puts
+                it), the titles of a `swimlane` layout and text output do not move. A value that is
+                not a number from 0 up to 10000 draws with 0, with one `FLOWCHART_CONFIG_IGNORED`
+                warning.
           bottom:
             type: integer
             minimum: 0
-            x-mermaid: { status: pending }
+            x-mermaid:
+              status: ignored
+              since: 13.0.0
+              reason: >-
+                v12.4.1 accepted it and drew nothing differently, so v13 does the same (D936,
+                mermaid-js/mermaid#9222).
         default:
           top: 0
           bottom: 0
-        x-mermaid: { status: pending }
+        x-mermaid:
+          status: honoured
+          since: 13.0.0
+          reason: >-
+            Flowchart reads `top` (D936); `bottom` has no effect, as in v12.4.1. A value that is not
+            an object draws with 0, with one `FLOWCHART_CONFIG_IGNORED` warning.
       groupTitlePosition:
         description: |
           Where the title of a subgraph sits: at the top or the bottom of the
@@ -6697,7 +6779,7 @@ $defs:
           Horizontal margin between participant columns, in px.
         type: number
         minimum: 10
-        default: 50
+        default: 20
         x-mermaid:
           status: honoured
           since: 13.0.0
@@ -6705,14 +6787,14 @@ $defs:
             Sets the minimum horizontal gap in px between neighbouring participant boxes.
       showSequenceNumbers:
         description: |
-          Whether to number messages sequentially along the diagram.
+          Whether to display hierarchical message sequence references.
         type: boolean
-        default: false
+        default: true
         x-mermaid:
           status: honoured
           since: 13.0.0
           reason: >-
-            When `true`, draws sequential message numbers beside each message arrow.
+            When `true`, draws message references such as 1 and 1.2 beside the arrows.
       markdownAlwaysOn:
         $ref: '#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn'
         x-mermaid:

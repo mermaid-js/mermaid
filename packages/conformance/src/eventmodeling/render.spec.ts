@@ -10,7 +10,6 @@ import {
 import type { EventModel } from '@mermaid-js/diagram-eventmodeling/testing';
 import {
   MermaidError,
-  UnsupportedFormatError,
   type Mermaid,
   type MermaidConfig,
   type Prepared,
@@ -201,7 +200,8 @@ describe('event modeling render properties over the corpus', () => {
     for (const c of cases) {
       expect(c.result.svg, c.id).not.toMatch(/<g\b[^>]*\/>|<g\b[^>]*><\/g>/);
       const ids = [...c.result.svg.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
-      for (const id of ids) expect(['mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
+      for (const id of ids)
+        expect(['mermaid-0', 'mermaid-0-title', 'mermaid-0-desc'], c.id).toContain(id);
     }
   });
 
@@ -673,11 +673,5 @@ describe('event modeling render: what is drawn', () => {
     expect(attr(r.tree, r.tree.find({ tag: 'svg' })[0], 'width')).toBe('100%');
     const invalid = r.warnings.filter((x) => x.code === 'EVENTMODELING_CONFIG_INVALID');
     expect(invalid.map((x) => x.path)).toEqual(['eventmodeling.useMaxWidth']);
-  });
-
-  it('draws SVG only: ascii is UnsupportedFormatError (D320)', async () => {
-    await expect(
-      api.render('x', fixture('pr-check/state-change-pattern.mmd'), { format: 'ascii' })
-    ).rejects.toBeInstanceOf(UnsupportedFormatError);
   });
 });
