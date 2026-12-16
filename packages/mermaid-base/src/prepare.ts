@@ -10,7 +10,7 @@ import type { ParseOptions, ParseResult12 } from './api-types.ts';
 import { directiveConfig, mergeInto, type Plain, type Snapshot } from './config-snapshot.ts';
 import { loadFontTables, loadFor } from './draw-context.ts';
 import { outsideBlocks } from './embeds.ts';
-import { toMermaidError } from './errors.ts';
+import { cloneWarning, toMermaidError } from './errors.ts';
 import { rebuildHooks, type Session } from './session.ts';
 
 /** Loads the lazy-extension helper chunk once if any registered extension is lazy (D911). */
@@ -98,7 +98,7 @@ export async function parseText(
     return {
       diagramType: a.prepared.diagramType,
       config: config as ParseResult12['config'],
-      warnings: [...a.prepared.warnings],
+      warnings: a.prepared.warnings.map(cloneWarning),
     };
   } catch (e) {
     if (parseOptions?.suppressErrors) return false;
