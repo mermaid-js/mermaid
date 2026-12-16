@@ -40,6 +40,7 @@ import { foundText, STOP } from '@mermaid-js/shared/parser/support';
 import type {
   AstId,
   Diagnostic,
+  DiagnosticExtra,
   LeanParseResult,
   ParseOptions,
   ParseResult,
@@ -257,8 +258,8 @@ class TreemapParser extends RuleParser<PreprocessResult> {
   }
 
   /** Record an error at `where` and stop the statement. */
-  private stop(code: string, message: string, where: Range, expected?: string[]): never {
-    this.st.diagnostics.error(code, message, where, expected ? { expected } : undefined);
+  private stop(code: string, message: string, where: Range, extra?: DiagnosticExtra): never {
+    this.st.diagnostics.error(code, message, where, extra);
     this.failedAt = this.i;
     throw STOP;
   }
@@ -272,20 +273,19 @@ class TreemapParser extends RuleParser<PreprocessResult> {
     const names = EXPECTED.names(want);
     const why = hint ?? this.explain(want);
     const message = `Expected ${formatExpected(names)}, got ${this.found()}${why ? `; ${why}` : ''}.`;
-    this.stop('UNEXPECTED', message, where, names);
+    this.stop('UNEXPECTED', message, where, { expected: names });
   }
 
   /** Text no token rule matched: an unclosed string, or stray characters. */
   private badCharacters(where: Range): never {
     const text = this.raw();
-    const line = this.lineOf(where.start);
     if (text.startsWith('"') || text.startsWith("'")) {
       const q = text[0] ?? '"';
       this.stop(
         'UNCLOSED_STRING',
-        `Unclosed name: the \`${q}\` at line ${line} has no closing \`${q}\`. Add \`${q}\` after the name.`,
+        `Unclosed name: the \`${q}\` has no closing \`${q}\`. Add \`${q}\` after the name.`,
         where,
-        [`\`${q}\``]
+        { expected: [`\`${q}\``] }
       );
     }
     const shown = excerpt(text);
@@ -313,7 +313,7 @@ class TreemapParser extends RuleParser<PreprocessResult> {
     if (word === 'accDescr' && this.kind(j) === Kind.Error && this.raw(j).startsWith('{')) {
       this.stop(
         'UNCLOSED_ACC_DESCR',
-        `Unclosed accessible description: the \`accDescr {\` at line ${this.lineOf(where.start)} has no closing \`}\`. Write \`accDescr { … }\` or \`accDescr: …\`.`,
+        'Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.',
         where
       );
     }
@@ -321,7 +321,7 @@ class TreemapParser extends RuleParser<PreprocessResult> {
       'UNEXPECTED',
       `Expected \`:\` after \`${word}\`; write it as \`${word}: …\`${word === 'accDescr' ? ' or `accDescr { … }`' : ''}.`,
       where,
-      ['`:`']
+      { expected: ['`:`'] }
     );
   }
 
@@ -370,7 +370,7 @@ class TreemapParser extends RuleParser<PreprocessResult> {
         'UNEXPECTED',
         `Expected a class name after \`classDef\`, got ${this.found(j)}; ${why}.`,
         this.range(j),
-        names
+        { expected: names }
       );
     }
     const { src } = this;
@@ -381,7 +381,7 @@ class TreemapParser extends RuleParser<PreprocessResult> {
       'UNEXPECTED',
       `Expected a class name after \`classDef\`, got the end of the line; \`classDef\` takes a class name of two characters or more, then its styles.`,
       { start: at, end: at + brk },
-      names
+      { expected: names }
     );
   }
 
@@ -487,21 +487,23 @@ class TreemapParser extends RuleParser<PreprocessResult> {
    */
   private strayBlank(blank: number): never {
     const where = this.range(blank);
-    const line = this.lineOf(where.start);
     const comment = this.src.charCodeAt(where.end) === PERCENT;
     const own = this.startsLine(blank);
-    let at = `there is a blank at the end of line ${line}`;
-    if (own) at = `line ${line} holds only blanks`;
-    else if (comment) at = `there is a blank before the \`%%\` comment on line ${line}`;
-    const next =
-      this.kind() === Kind.EOF
-        ? 'and no row follows it'
-        : `and ${this.kind() === T.Indentation ? 'this row has an indent of its own' : `${this.found()} is not a row`}`;
+    let at = 'there is a blank at the end of the line';
+    if (own) at = 'this line holds only blanks';
+    else if (comment) at = 'there is a blank before the `%%` comment';
+    const end = this.kind() === Kind.EOF;
+    const next = end
+      ? 'and no row follows it'
+      : `and ${this.kind() === T.Indentation ? 'the next row has an indent of its own' : `${this.found()} is not a row`}`;
     this.stop(
       'STRAY_BLANK',
       `Unexpected blank: ${at}, which a treemap reads as the indent of the next row, ${next}. Remove ${own ? 'the blanks' : 'it'}.`,
       where,
-      EXPECTED.names(ITEM)
+      {
+        expected: EXPECTED.names(ITEM),
+        ...(end ? {} : { related: [{ message: 'the next row', range: this.range() }] }),
+      }
     );
   }
 
@@ -528,11 +530,10 @@ class TreemapParser extends RuleParser<PreprocessResult> {
     }
     if (blank >= 0 && !this.startsLine(blank) && this.startsLine(head)) {
       const where = this.range(blank);
-      const line = this.lineOf(where.start);
       const cause =
         this.src.charCodeAt(where.end) === PERCENT
-          ? `the blank before the \`%%\` comment on line ${line}`
-          : `the blank at the end of line ${line}`;
+          ? 'the blank before the `%%` comment'
+          : 'the blank at the end of the line';
       diagnostics.warning(
         TREEMAP_TRAILING_BLANK,
         `This row is indented by ${cause}: a treemap reads the blanks before a name as its indent, wherever they are. Remove the blank.`,

@@ -271,12 +271,11 @@ class WardleyParser extends RuleParser<PreprocessResult> {
   private badCharacters(where: Range): never {
     const { st } = this;
     const text = this.displayed();
-    const line = this.lineOf(where.start);
     if (text.startsWith('"') || text.startsWith("'")) {
       const q = text[0] ?? '"';
       st.diagnostics.error(
         'UNCLOSED_STRING',
-        `Unclosed quote: the \`${q}\` at line ${line} has no closing \`${q}\`. Add \`${q}\` after the text.`,
+        `Unclosed quote: the \`${q}\` has no closing \`${q}\`. Add \`${q}\` after the text.`,
         where,
         { expected: [`\`${q}\``] }
       );
@@ -791,11 +790,20 @@ class WardleyParser extends RuleParser<PreprocessResult> {
   /** A pipeline's `{` with no `}` before the end or before a line that starts a statement. */
   private unclosed(parent: WardleyName | undefined, brace: Range): void {
     const of = parent ? ` of \`pipeline ${parent.value}\`` : '';
+    const atEnd = this.kind() === Kind.EOF;
     this.st.diagnostics.error(
       'UNCLOSED_PIPELINE',
-      `Unclosed pipeline: the \`{\`${of} at line ${this.lineOf(brace.start)} has no \`}\`. Add a line with \`}\` after its components.`,
+      `Unclosed pipeline: the \`{\`${of} has no \`}\`. Add a line with \`}\` after its components.`,
       brace,
-      { expected: ['`}`'] }
+      {
+        expected: ['`}`'],
+        related: [
+          {
+            message: atEnd ? 'The text ends here.' : 'The next statement starts here.',
+            range: this.range(),
+          },
+        ],
+      }
     );
   }
 

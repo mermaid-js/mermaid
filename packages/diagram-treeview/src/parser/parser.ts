@@ -337,12 +337,11 @@ class TreeViewParser extends TokenParser<LineTokenView> {
     const where = this.range();
     const { src } = this;
     const c = src.charCodeAt(where.start);
-    const line = this.lineOf(where.start);
     if (c === DQUOTE || src.startsWith("'", where.start)) {
       const q = src.charAt(where.start);
       this.stop(
         'UNCLOSED_STRING',
-        `Unclosed name: the \`${q}\` at line ${line} has no closing \`${q}\`. Add \`${q}\` after the name.`,
+        `Unclosed name: the \`${q}\` has no closing \`${q}\`. Add \`${q}\` after the name.`,
         where,
         { expected: [`\`${q}\``] }
       );
@@ -359,7 +358,7 @@ class TreeViewParser extends TokenParser<LineTokenView> {
     } else if (mark === 'icon(' && !this.closedOnLine(where.start)) {
       this.stop(
         'UNCLOSED_ICON',
-        `Unclosed icon: the \`icon(\` at line ${line} has no closing \`)\`. Add \`)\` after the icon name, as in \`icon(logos:react)\`.`,
+        'Unclosed icon: the `icon(` has no closing `)`. Add `)` after the icon name, as in `icon(logos:react)`.',
         where,
         { expected: ['`)`'] }
       );
@@ -367,7 +366,7 @@ class TreeViewParser extends TokenParser<LineTokenView> {
       why =
         '`icon(` needs its `)`, and an icon name is letters, digits, `-` and `_`, with an optional `pack:` before it, as in `icon(logos:react)`';
     }
-    this.stop('UNEXPECTED_CHARACTER', `Unexpected character at line ${line}: ${why}.`, where);
+    this.stop('UNEXPECTED_CHARACTER', `Unexpected character: ${why}.`, where);
   }
 
   /**
@@ -378,11 +377,10 @@ class TreeViewParser extends TokenParser<LineTokenView> {
     const { src, lexed } = this;
     const start = lexed.source(e.at);
     const end = e.end > e.start ? lexed.source(e.end - 1) + 1 : start;
-    const line = this.lineOf(start);
     if (e.code === 'empty-node') {
       this.st.diagnostics.error(
         'BOX_EMPTY_NODE',
-        `Empty node: line ${line} has a box-drawing prefix and no name after it. Write a name after the prefix, or remove the line.`,
+        'Empty node: this line has a box-drawing prefix and no name after it. Write a name after the prefix, or remove the line.',
         { start, end },
         { expected: EXPECTED.names(NAME) }
       );
@@ -392,7 +390,7 @@ class TreeViewParser extends TokenParser<LineTokenView> {
     while (b < end && isSpace(src.charCodeAt(b))) b++;
     this.st.diagnostics.error(
       'BOX_UNEXPECTED_INDENT',
-      `Unexpected indentation: line ${line} starts with blanks but has no \`├──\` or \`└──\` prefix, and the diagram is drawn with box-drawing lines. Write the prefix before its name, or remove the blanks.`,
+      'Unexpected indentation: this line starts with blanks but has no `├──` or `└──` prefix, and the diagram is drawn with box-drawing lines. Write the prefix before its name, or remove the blanks.',
       { start, end: b }
     );
   }
@@ -607,12 +605,11 @@ class TreeViewParser extends TokenParser<LineTokenView> {
    */
   private blankAt(blank: number): { own: boolean; where: string } {
     const r = this.range(blank);
-    const line = this.lineOf(r.start);
-    if (this.startsLine(blank)) return { own: true, where: `line ${line} holds only blanks` };
+    if (this.startsLine(blank)) return { own: true, where: 'this line holds only blanks' };
     if (this.src.charCodeAt(r.end) === PERCENT) {
-      return { own: false, where: `there is a blank before the \`%%\` comment on line ${line}` };
+      return { own: false, where: 'there is a blank before the `%%` comment' };
     }
-    return { own: false, where: `there is a blank at the end of line ${line}` };
+    return { own: false, where: 'there is a blank at the end of the line' };
   }
 
   /**
