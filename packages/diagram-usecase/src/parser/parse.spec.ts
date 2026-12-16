@@ -205,4 +205,46 @@ describe('parseUsecase diagnostics (D473)', () => {
       expect(() => parseUsecase(src)).not.toThrow();
     }
   });
+
+  it('keeps unclosed construct and JSON diagnostic messages location-free', () => {
+    const accDescr = parseUsecase('usecase-beta\naccDescr {\n  missing');
+    expect(accDescr.diagnostics[0]?.message).toBe(
+      'Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.'
+    );
+
+    const boundary = parseUsecase('usecase-beta\nsystemBoundary S\n  Login\n');
+    expect(boundary.diagnostics[0]?.message).toBe(
+      'Unclosed `systemBoundary`: this block has no `end`. Add a line with `end` after its elements.'
+    );
+    expect(boundary.diagnostics[0]?.related).toHaveLength(1);
+
+    const badJson = parseUsecase('usecase-beta\njson P@{ bad }\n');
+    expect(badJson.diagnostics[0]?.message).toMatch(/^Invalid JSON in `json P`: expected .+\.$/);
+    expect(badJson.diagnostics[0]?.message).not.toMatch(/\bline \d+\b/i);
+
+    const quote = parseUsecase('usecase-beta\nactor "Alice\n');
+    expect(quote.diagnostics[0]?.message).toBe(
+      'Unclosed quote: the `"` has no closing `"` on its line. Add `"` after the text.'
+    );
+
+    const emptyStereo = parseUsecase('usecase-beta\nA <<\n');
+    expect(emptyStereo.diagnostics[0]?.message).toBe(
+      'Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.'
+    );
+
+    const stereo = parseUsecase('usecase-beta\nA <<foo\n');
+    expect(stereo.diagnostics[0]?.message).toBe(
+      'Unclosed stereotype: the `<<` has no `>>` on its line. Write `<<text>>` on one line.'
+    );
+
+    const md = parseUsecase('usecase-beta\nA("`**bold**\n');
+    expect(md.diagnostics[0]?.message).toBe(
+      'Unclosed Markdown text: the quote and backtick have no closing backtick and quote. Close the text with a backtick and a quote.'
+    );
+
+    const unclosedJson = parseUsecase('usecase-beta\njson P@{ "a": 1\n');
+    expect(unclosedJson.diagnostics[0]?.message).toBe(
+      'Unclosed JSON object: the `{` has no closing `}`. Close every `{` and `"` of the object.'
+    );
+  });
 });

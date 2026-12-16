@@ -19,7 +19,8 @@
  *   frame and its sources as text and reports v13's `EVENTMODELING_INVALID_SOURCE` warning,
  *   one message per case (D525).
  */
-import { EVENTMODELING_INVALID_SOURCE } from '../codes.ts';
+import { LineIndex } from '@mermaid-js/core/parser-kit';
+import { EVENTMODELING_DUPLICATE_FRAME, EVENTMODELING_INVALID_SOURCE } from '../codes.ts';
 import type { EventModel } from '../model.ts';
 import { parseEventModel } from '../parser/index.ts';
 import { eventModelStructure } from '../structure.ts';
@@ -28,7 +29,13 @@ import { eventModelStructure } from '../structure.ts';
 function modelOf(text: string): EventModel {
   const result = parseEventModel(text);
   const error = result.diagnostics.find((d) => d.severity === 'error');
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (error.code === EVENTMODELING_DUPLICATE_FRAME) {
+      const line = new LineIndex(text).position(error.range.start).line + 1;
+      throw new Error(`${error.message} on line ${line}`);
+    }
+    throw new Error(error.message);
+  }
   return result.model;
 }
 

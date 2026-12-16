@@ -280,40 +280,76 @@ describe('venn errors (R-PARSE-4)', () => {
 });
 
 describe('venn warnings (D417)', () => {
-  it('warns once for every repeated set or union', () => {
-    const { model } = parse('set A\nset A:3\nset B\nunion A,B\nunion B,A');
+  it('warns once for every repeated set or union, with secondary locations in related', () => {
+    const src = 'venn-beta\nset A\nset A:3\nset B\nunion A,B\nunion B,A';
+    const { model } = parseVenn(src);
     expect(model.warnings.map((d) => d.code)).toEqual([VENN_DUPLICATE]);
-    expect(model.warnings[0]?.message).toContain('line 3');
-    expect(model.warnings[0]?.message).toContain('line 6');
+    expect(model.warnings[0]?.message).toBe(
+      'A set or overlap is declared more than once: `set A:3` and `union B,A` repeat earlier ones. Each copy is drawn, and the last size counts; declare each once.'
+    );
+    expect(
+      model.warnings[0]?.related?.map((r) => [r.message, src.slice(r.range.start, r.range.end)])
+    ).toEqual([
+      ['Also repeated: `union B,A`.', 'union B,A'],
+      ['First declared here: `set A`.', 'set A'],
+      ['First declared here: `union A,B`.', 'union A,B'],
+    ]);
     expect(model.subsets).toHaveLength(5);
   });
 
-  it('warns once for every negative size', () => {
-    expect(warnings('venn-beta\nset A:-1\nset B:-2\nset C:0')).toEqual([VENN_INVALID_SIZE]);
+  it('warns once for every negative size, with secondary locations in related', () => {
+    const src = 'venn-beta\nset A:-1\nset B:-2\nset C:0';
+    const multi = parseVenn(src);
+    expect(multi.model.warnings.map((d) => d.code)).toEqual([VENN_INVALID_SIZE]);
+    expect(
+      multi.model.warnings[0]?.related?.map((r) => [
+        r.message,
+        src.slice(r.range.start, r.range.end),
+      ])
+    ).toEqual([['Also laid out as 0: `set B:-2`.', 'set B:-2']]);
+
     const { model } = parseVenn('venn-beta\nset A:-1');
     expect(model.warnings[0]?.message).toBe(
-      'A size below 0 is laid out as 0: `set A:-1` at line 2. Use a size of 0 or more.'
+      'A size below 0 is laid out as 0: `set A:-1`. Use a size of 0 or more.'
     );
   });
 
   it('warns in the same warning for a size too large to square (D417: laid out as 0)', () => {
     const huge = `1${'0'.repeat(400)}`;
-    const { model } = parseVenn(`venn-beta\nset A:-1\nset B:${huge}\nset C:1${'0'.repeat(150)}`);
+    const src = `venn-beta\nset A:-1\nset B:${huge}\nset C:1${'0'.repeat(150)}`;
+    const { model } = parseVenn(src);
     expect(model.warnings.map((d) => d.code)).toEqual([VENN_INVALID_SIZE]);
     const message = model.warnings[0]?.message ?? '';
     expect(message).toMatch(/^A size below 0, or too large to lay out, is laid out as 0: /);
-    expect(message).toContain('at line 2');
-    expect(message).toContain('at line 3');
+    expect(message).toContain('`set A:-1`');
+    expect(message).toContain('`set B:1');
+    expect(message).not.toMatch(/\bat line \d+\b/i);
     expect(message).toMatch(/Use a size of 0 or more, with at most 154 digits\.$/);
-    expect(model.warnings[0]?.message).not.toContain('line 4');
+    expect(model.warnings[0]?.related).toHaveLength(1);
+    expect(src.slice(model.warnings[0]!.related![0]!.range.start)).toMatch(/^set B:10+/);
   });
 
-  it('warns for a style naming nothing drawn, not for a text node or 3-way pair target', () => {
-    expect(warnings('venn-beta\nset A\nstyle Q fill:red')).toEqual([VENN_UNKNOWN_TARGET]);
+  it('warns for a style naming nothing drawn, relating secondary unknown targets', () => {
+    const src = 'venn-beta\nset A\nstyle Q fill:red\nstyle R fill:blue';
+    const r = parseVenn(src);
+    expect(r.model.warnings.map((d) => d.code)).toEqual([VENN_UNKNOWN_TARGET]);
+    expect(r.model.warnings[0]?.message).not.toMatch(/\bat line \d+\b/i);
+    expect(
+      r.model.warnings[0]?.related?.map((x) => [x.message, src.slice(x.range.start, x.range.end)])
+    ).toEqual([['Also not drawn: the style.', 'style R fill:blue']]);
     expect(warnings('venn-beta\nset A\n  text t\nstyle t color:red')).toEqual([]);
     expect(
       warnings('venn-beta\nset A\nset B\nset C\nunion A,B,C\nstyle A,B fill:red\ntext B,C t')
     ).toEqual([]);
+  });
+
+  it('keeps unclosed string and label diagnostics location-free', () => {
+    expect(parseVenn('venn-beta\nset "A\n').diagnostics[0]?.message).toBe(
+      'Unclosed string: the `"` has no closing `"`. Add `"` after the text.'
+    );
+    expect(parseVenn('venn-beta\nset A[label\n').diagnostics[0]?.message).toBe(
+      'Unclosed label: the `[` has no closing `]`. Add `]` after the label.'
+    );
   });
 
   it('warns an empty diagram draws only its title, unless the parse failed', () => {

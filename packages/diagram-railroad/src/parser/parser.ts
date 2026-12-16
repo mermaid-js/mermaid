@@ -151,8 +151,8 @@ function grammar(notation: RailroadNotation): RuleGrammar {
 export abstract class RailroadParser extends RuleParser<PreprocessResult> {
   private readonly children: RailroadStatementNode[] = [];
   private readonly rules: RailroadRule[] = [];
-  /** Rules per name so far, for the ids' `@n` and duplicate warnings, and the first's line. */
-  private readonly named = new Map<string, { count: number; line: number }>();
+  /** Rules per name so far, for the ids' `@n` and duplicate warnings, and the first's range. */
+  private readonly named = new Map<string, { count: number; range: Range }>();
   private readonly maxDepth: number;
   /** Groups and calls open around the current token, for {@link NESTING_GUARD}. */
   private nest = 0;
@@ -346,13 +346,12 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
   private badCharacters(where: Range): never {
     const { st } = this;
     const text = this.raw();
-    const line = this.lineOf(where.start);
     const q = text[0];
     // ABNF strings take `"` only.
     if (q === '"' || (q === "'" && this.notation !== 'railroadAbnf')) {
       st.diagnostics.error(
         'UNCLOSED_STRING',
-        `Unclosed string: the \`${q}\` at line ${line} has no closing \`${q}\`. Add \`${q}\` after the text.`,
+        `Unclosed string: the \`${q}\` has no closing \`${q}\`. Add \`${q}\` after the text.`,
         where,
         { expected: [`\`${q}\``] }
       );
@@ -362,7 +361,7 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
     if (open === '/*') {
       st.diagnostics.error(
         'UNCLOSED_COMMENT',
-        `Unclosed comment: the \`/*\` at line ${line} has no closing \`*/\`.`,
+        'Unclosed comment: the `/*` has no closing `*/`.',
         where,
         { expected: ['`*/`'] }
       );
@@ -549,14 +548,14 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
     this.st.statement('rule', range);
     const seen = this.named.get(name);
     const count = (seen?.count ?? 0) + 1;
-    const line = this.lineOf(nameRange.start);
-    this.named.set(name, { count, line: seen?.line ?? line });
+    this.named.set(name, { count, range: seen?.range ?? nameRange });
     if (seen) {
       // D517: drawn twice, as in v12, which warned and kept both.
       this.st.diagnostics.warning(
         'RAILROAD_DUPLICATE_RULE',
-        `The rule \`${name}\` is already defined at line ${seen.line}: both definitions are drawn.`,
-        nameRange
+        `The rule \`${name}\` is already defined: both definitions are drawn.`,
+        nameRange,
+        { related: [{ message: 'First defined here.', range: seen.range }] }
       );
     }
     const astId = count === 1 ? `rule:${name}` : `rule:${name}@${count}`;
