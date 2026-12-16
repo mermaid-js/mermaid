@@ -51,6 +51,8 @@ export const T = {
   Id: F + 22,
   /** A `---` … `---` block in the body. Hidden in v12: trivia, like comments. */
   Yaml: F + 23,
+  /** The bare `radar` header keyword at the diagram start (D946); an `Id` after it. */
+  Radar: F + 24,
 } as const;
 
 /**
@@ -94,6 +96,7 @@ export const RADAR_TRIVIA = /* @__PURE__ */ kindSet(
 export const LANGIUM_NAMES: Readonly<Record<number, string>> = {
   [T.RadarBetaColon]: 'radar-beta:',
   [T.RadarBeta]: 'radar-beta',
+  [T.Radar]: 'radar',
   [T.ShowLegend]: 'showLegend',
   [T.Graticule]: 'graticule',
   [T.Curve]: 'curve',

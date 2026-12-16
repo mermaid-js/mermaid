@@ -201,12 +201,20 @@ describe('first-party detection against v12 detectType (#469)', () => {
     let rejected = 0;
     let raw = 0;
     let cutOtherwise = 0;
+    // D946: bare `cynefin`, `usecase` and `railroad` are now accepted by v13, so a seeded mix
+    // that comments out the `-beta` / `-peg-beta` suffix (e.g. `cynefin%%-beta\n` or
+    // `railroad%%{init: {}}%% %% c\n-peg-beta\n`) is detected by v13 where v12 rejected it.
+    const d946Bare = (row: string, now: string, old: string, text: string): boolean =>
+      old === 'rejected' &&
+      ((now === row && (row === 'cynefin' || row === 'usecase') && text.startsWith(`${row}%%`)) ||
+        (now === 'railroad' && text.startsWith('railroad%%')));
     for (const { row, text } of mixes) {
       const old = v12(row, text);
       const now = outcome((t) => v13.detectType(t), text);
       if (old === 'rejected') rejected++;
       if (old !== now && fromRawBody(now, text)) raw++;
       else if (old !== now && directiveCutDiffers(text)) cutOtherwise++;
+      else if (old !== now && d946Bare(row, now, old, text)) continue;
       else if (old !== now) found.push(`${JSON.stringify(text)}: v12 ${old}, v13 ${now}`);
     }
     expect(rejected).toBeGreaterThan(100);

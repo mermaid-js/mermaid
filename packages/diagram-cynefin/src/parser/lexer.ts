@@ -39,7 +39,7 @@ import type { SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
 import { CYNEFIN_DOMAIN_NAMES } from '../model.ts';
 import { T } from './tokens.ts';
 
-const HEADER = 'cynefin-beta';
+const HEADERS = ['cynefin-beta', 'cynefin'] as const;
 
 export interface LexOptions {
   /**
@@ -89,15 +89,18 @@ class CynefinLexer extends RuleLexer {
 
   // --- Rules --------------------------------------------------------------------------------
 
-  /** `cynefin-beta:` (a plain literal), else `cynefin-beta(?:(?=%%)|(?!\S))`. */
+  /** `cynefin(?:-beta)?:` (a plain literal), else `cynefin(?:-beta)?(?:(?=%%)|(?!\S))` (D946). */
   private header(p: number): number {
     const { text } = this;
-    if (!text.startsWith(HEADER, p)) return -1;
-    const q = p + HEADER.length;
-    const c = text.charCodeAt(q);
-    if (c === COLON) return this.match(T.HeaderColon, q + 1);
-    const ok = q >= this.n || isSpace(c) || (c === PERCENT && text.charCodeAt(q + 1) === PERCENT);
-    return ok ? this.match(T.Header, q) : -1;
+    for (const h of HEADERS) {
+      if (!text.startsWith(h, p)) continue;
+      const q = p + h.length;
+      const c = text.charCodeAt(q);
+      if (c === COLON) return this.match(T.HeaderColon, q + 1);
+      const ok = q >= this.n || isSpace(c) || (c === PERCENT && text.charCodeAt(q + 1) === PERCENT);
+      if (ok) return this.match(T.Header, q);
+    }
+    return -1;
   }
 
   /** DOMAIN_NAME: `complex|complicated|clear|chaotic|confusion`, with no boundary after it. */

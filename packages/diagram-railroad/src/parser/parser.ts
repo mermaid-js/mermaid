@@ -187,7 +187,7 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
       grammar(notation),
       options.probe
     );
-    this.headerWord = RAILROAD_HEADERS.find(([n]) => n === notation)?.[1] ?? 'railroad-beta';
+    this.headerWord = RAILROAD_HEADERS.find(([n]) => n === notation)?.[1] ?? 'railroad';
     this.maxDepth = options.maxDepth ?? DEFAULT_LIMITS.maxDepth;
   }
 
@@ -439,11 +439,12 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
     const text = this.raw();
     const found = this.found();
     const where = this.range();
-    if (k === Kind.EOF || text.toLowerCase().startsWith(word)) {
+    const lower = text.toLowerCase();
+    if (k === Kind.EOF || (!this.startsRule() && lower.startsWith(word))) {
       // A header in another case, or glued to more text (`railroad-betax`): skip it.
       if (k !== Kind.EOF) this.i++;
       let why = `put a blank or a line break after \`${word}\``;
-      if (text !== word && text.toLowerCase() === word) {
+      if (this.isWrongCaseHeader(text, lower, word)) {
         why = `mermaid@12 detects the diagram whatever the case, then its parser reads the keyword in lower case only: write \`${word}\``;
       } else if (k === Kind.EOF) why = `a diagram starts with \`${word}\``;
       this.st.diagnostics.error(
@@ -463,6 +464,12 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
       where,
       { expected: [`\`${word}\``] }
     );
+  }
+
+  /** Whether `text` is the header keyword (or its `-beta` alias) written in another case. */
+  private isWrongCaseHeader(text: string, lower: string, word: string): boolean {
+    const beta = `${word}-beta`;
+    return text !== word && text !== beta && (lower === word || lower === beta);
   }
 
   /** `(TITLE | ACC_TITLE | ACC_DESCR)*` after the header. */

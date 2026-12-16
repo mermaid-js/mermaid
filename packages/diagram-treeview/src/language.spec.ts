@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { language, parseTreeView, treeViewLanguage } from './language.ts';
+import type { TreeViewDocument } from './parser/ast.ts';
+import type { DocumentView } from '@mermaid-js/core/parser-kit';
 
 /**
  * The treeView language facet (#576) at its own seam: its shape, `isValidId` and its name
@@ -85,5 +87,49 @@ describe('treeView language facet', () => {
   ])('in %j renames %j to %j: %j', (body, name, newName, want) => {
     const text = `treeView-beta\n${body}`;
     expect(renamed(text, name, newName)).toBe(`treeView-beta\n${want}`);
+  });
+
+  it('offers header, statement, annotation and configured icon pack completions', () => {
+    const complete = (text: string, offset: number) => {
+      const result = treeViewLanguage.parse(text, { keepTokens: true, probe: offset });
+      const doc: DocumentView<TreeViewDocument> = { text, result };
+      return treeViewLanguage.completions(result.probe!, doc).map((i) => i.label);
+    };
+    expect(complete('treeV', 5)).toEqual(['treeView']);
+    expect(complete('treeView\n  ti', 13)).toEqual(['title']);
+    expect(complete('treeView\n  "index.js"', 15)).toEqual([]);
+    const withPacks = [
+      '---',
+      'config:',
+      '  treeView:',
+      '    defaultIconPack: mdi',
+      '    filenameIcons:',
+      '      README.md: fa:book',
+      '    extensionIcons:',
+      '      ts: devicon:ts',
+      '---',
+      'treeView',
+      '  src/ icon(lucide:folder)',
+      '  "a" ',
+      '  index.js icon(',
+    ].join('\n');
+    const afterQuoted = withPacks.indexOf('"a" ') + 4;
+    expect(complete(withPacks, afterQuoted)).toEqual(
+      expect.arrayContaining([
+        ':::highlight',
+        'icon(file)',
+        'icon(folder)',
+        'icon(none)',
+        '##',
+        'icon(lucide:',
+        'icon(mdi:',
+        'icon(fa:',
+        'icon(devicon:',
+      ])
+    );
+    const afterIcon = withPacks.length;
+    expect(complete(withPacks, afterIcon)).toContain('icon(lucide:');
+    // Inside a word whose start precedes probe.prefix.start (`"a"|`).
+    expect(complete('treeView\n  "a"', 14)).toEqual([]);
   });
 });

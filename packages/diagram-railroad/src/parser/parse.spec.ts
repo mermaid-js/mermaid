@@ -1,4 +1,4 @@
-// cspell:words nonterminal betax
+// cspell:words nonterminal betax railroadx
 import { describe, expect, it } from 'vitest';
 import { detectRailroad, parseRailroad, RULE_SYMBOL } from '../testing.ts';
 import type { RailroadNode } from '../testing.ts';
@@ -21,18 +21,42 @@ const errors = (src: string) =>
     .diagnostics.filter((d) => d.severity === 'error')
     .map((d) => d.code);
 
-describe('railroad detection (v12 detectors, D513)', () => {
+describe('railroad detection (D513, D946)', () => {
   it.each([
+    ['railroad\na = terminal("x") ;', 'railroad'],
     ['railroad-beta\na = terminal("x") ;', 'railroad'],
+    ['  RAILROAD-EBNF\na = "x" ;', 'railroadEbnf'],
     ['  RAILROAD-EBNF-BETA\na = "x" ;', 'railroadEbnf'],
+    ['%% c\n%%{init: {}}%%\nrailroad-abnf', 'railroadAbnf'],
     ['%% c\n%%{init: {}}%%\nrailroad-abnf-beta', 'railroadAbnf'],
+    ['---\ntitle: t\n---\nrailroad-peg', 'railroadPeg'],
     ['---\ntitle: t\n---\nrailroad-peg-beta', 'railroadPeg'],
+    ['railroadx', undefined],
     ['railroad-betax', 'railroad'],
+    ['railroad-ebnfx', undefined],
     ['ra%%{init: {}}%%ilroad-peg-beta', 'railroadPeg'],
     ['flowchart TD', undefined],
     ['some text railroad-beta', undefined],
   ])('%j is %s', (src, notation) => {
     expect(detectRailroad(src)).toBe(notation);
+  });
+
+  it('reads bare and -beta headers identically across all four notations (D946)', () => {
+    const pairs: [bare: string, beta: string][] = [
+      ['railroad\nrailroad = terminal("x") ;', 'railroad-beta\nrailroad = terminal("x") ;'],
+      ['railroad-ebnf\na = "x" ;', 'railroad-ebnf-beta\na = "x" ;'],
+      ['railroad-abnf\na = "x" ;', 'railroad-abnf-beta\na = "x" ;'],
+      ['railroad-peg\na <- "x" ;', 'railroad-peg-beta\na <- "x" ;'],
+    ];
+    for (const [bare, beta] of pairs) {
+      const a = parseRailroad(bare);
+      const b = parseRailroad(beta);
+      expect(a.diagnostics).toEqual([]);
+      expect(a.model.notation).toBe(b.model.notation);
+      expect(a.model.rules.map(({ name, definition }) => ({ name, definition }))).toEqual(
+        b.model.rules.map(({ name, definition }) => ({ name, definition }))
+      );
+    }
   });
 
   it('reads the notation the header names, and rejects it in the wrong case', () => {
@@ -46,6 +70,35 @@ describe('railroad detection (v12 detectors, D513)', () => {
     expect(r.model.notation).toBe('railroadEbnf');
     expect(r.diagnostics.map((d) => d.code)).toEqual(['UNEXPECTED']);
     expect(r.model.rules.map((x) => x.name)).toEqual(['a']);
+  });
+
+  it('keeps prefixed rule names during missing-header recovery and bare header names in rules', () => {
+    const recovered = parseRailroad('railroadX=terminal("x");', { keepFailedRules: true });
+    expect(recovered.diagnostics.map((d) => d.code)).toEqual(['UNEXPECTED']);
+    expect(recovered.model.rules.map((r) => r.name)).toEqual(['railroadX']);
+    expect(recovered.symbols.map((s) => s.name)).toContain('railroadX');
+
+    const abnf = parseRailroad('railroad-abnf-beta\nrailroad-abnf = "a" ;');
+    expect(abnf.diagnostics).toEqual([]);
+    expect(abnf.model.rules.map((r) => r.name)).toEqual(['railroad-abnf']);
+  });
+
+  it('does not let bare `railroad` hijack notation headers split by an inline directive', () => {
+    const ebnf = parseRailroad('railroad%%{init:{}}%%-ebnf-beta\n  r = "a" ;\n');
+    expect(ebnf.diagnostics).toEqual([]);
+    expect(ebnf.model.notation).toBe('railroadEbnf');
+
+    const abnf = parseRailroad('railroad%%{init:{}}%%-abnf-beta\n  r = "a"\n;\n');
+    expect(abnf.diagnostics).toEqual([]);
+    expect(abnf.model.notation).toBe('railroadAbnf');
+
+    const peg = parseRailroad('railroad%%{init:{}}%%-peg-beta\n  r <- "a" ;\n');
+    expect(peg.diagnostics).toEqual([]);
+    expect(peg.model.notation).toBe('railroadPeg');
+
+    const ir = parseRailroad('railroad%%{init:{}}%%\n  r = terminal("a") ;\n');
+    expect(ir.diagnostics).toEqual([]);
+    expect(ir.model.notation).toBe('railroad');
   });
 });
 

@@ -107,7 +107,7 @@ const DOMAIN_LIST = formatExpected(CYNEFIN_DOMAIN_NAMES.map((n) => `\`${n}\``));
 
 /** Human names for what the parser expects (R-ERR-2, R-ERR-5). */
 const EXPECTED = new ExpectedTable([
-  ['`cynefin-beta`', HEADER],
+  ['`cynefin` (or `cynefin-beta`)', HEADER],
   [`a domain (${DOMAIN_LIST})`, [T.DomainName]],
   ['an item such as `"Probe"`', [T.String]],
   ['`title`, `accTitle:` or `accDescr`', TEXT],
@@ -287,7 +287,7 @@ class CynefinParser extends RuleParser<PreprocessResult> {
 
   private explain(): string | undefined {
     const k = this.kind();
-    if (HEADER.includes(k)) return 'a diagram has one `cynefin-beta`, at its start';
+    if (HEADER.includes(k)) return 'a diagram has one `cynefin` (or `cynefin-beta`), at its start';
     if (k === T.Arrow) return 'a transition starts with its domain, as in `complex --> clear`';
     if (k === T.Colon)
       return 'only a transition takes `:` and a label, as in `complex --> clear : "Pattern found"`';
