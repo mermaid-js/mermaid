@@ -45,15 +45,15 @@ describe('kanban label ranges (D944)', () => {
     ]);
   });
 
-  it('moves a merged column’s label to the statement that relabels it (D855)', () => {
+  it('gives each column statement the label it writes; the language service draws the last (D855)', () => {
     const src = 'kanban\n  a[First]\n    c\n  a\n  b[Old]\n  b[New]\n  d[Old]\n  d@{ label: New }';
     expect(labels(src)).toEqual([
       ['n:a', 'First'],
       ['n:c', 'c'],
       ['n:a@2', null],
-      ['n:b', null],
+      ['n:b', 'Old'],
       ['n:b@2', 'New'],
-      ['n:d', null],
+      ['n:d', 'Old'],
       ['n:d@2', 'New'],
     ]);
   });

@@ -205,8 +205,6 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
   private readonly columns: { item: number; cards: number[] }[] = [];
   /** Index into {@link columns} of each column id seen so far (D855). */
   private readonly columnsById = new Map<string, number>();
-  /** The AST node of each column's first definition, by index into {@link columns}. */
-  private readonly columnAst: KanbanItemNode[] = [];
   /** Index into {@link columns} of the column currently open for cards (D855). */
   private activeColumn = -1;
   /** Total item statements parsed (columns, merged redefinitions and cards) for `maxNodes`. */
@@ -650,7 +648,6 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     if (isColumn) {
       this.columnsById.set(id, colIndex);
       this.columns.push({ item: index, cards: [] });
-      this.columnAst.push(node);
       this.openColumn(colIndex, range);
       return;
     }
@@ -682,9 +679,6 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
       if (parts.markdown) existing.markdown = true;
       else delete existing.markdown;
     }
-    // The column draws with its first definition's id and this label now (D855, D944).
-    if (!parts.labelIsId && parts.labelRange !== undefined)
-      delete this.columnAst[colIndex]?.labelRange;
     this.applyItemData(existing, parts.value, parts.data);
     this.last = existing;
     this.openColumn(colIndex, parts.range);
