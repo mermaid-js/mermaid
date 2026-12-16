@@ -45,6 +45,7 @@ import {
 } from '@mermaid-js/shared/svg/arrowheads';
 import { towardCentre } from '@mermaid-js/shared/shapes/kit';
 import { drawEdgeRoute } from '@mermaid-js/shared/svg/route';
+import { prepare, type EdgeView, type NodeView, type Prepared } from './prepare.ts';
 import {
   FLAG_COLLAPSED,
   FLAG_EDGE_LABEL,
@@ -52,12 +53,12 @@ import {
   FLAG_FOLDED,
   FLAG_PLAIN,
   FLAG_SOLID,
-  prepare,
-  type EdgeView,
-  type NodeView,
-  type Prepared,
-} from './prepare.ts';
-import { framed, shapeDefInset, shapeOutline, shapeSize, type Pads } from './shapes.ts';
+  framed,
+  shapeDefInset,
+  shapeOutline,
+  shapeSize,
+  type Pads,
+} from './shapes.ts';
 
 /** The flowchart's layout: the engine's LayoutModel, plus the measured views when they are fresh. */
 export interface FlowLayout extends LayoutModel {

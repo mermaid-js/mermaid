@@ -112,7 +112,7 @@ export abstract class FlowLexer extends StateLexer {
   protected readonly mask: Uint8Array | undefined;
   protected firstGraph: boolean;
   // Memos that keep the scans below linear.
-  private dirNext: number;
+  protected dirNext: number;
   private atNext: number;
   private lineEndAt = -1;
   private dirFailed = 0;

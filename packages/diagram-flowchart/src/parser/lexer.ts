@@ -248,14 +248,16 @@ class FlowchartLexer extends FlowLexer {
     return true;
   }
 
-  /** Emit alternating newline and space runs over `[p, k)`. */
+  /** Emit alternating newline and space runs over `[p, k)` (one run when `direction` is present). */
   private emitBlanks(p: number, k: number, c: number): true {
     const { text } = this;
+    const stopAfterOne = this.dirNext >= 0;
     while (p < k) {
       const nl = isNl(c);
       let e = p + 1;
       while (e < k && isNl(text.charCodeAt(e)) === nl) e++;
       this.emit(nl ? Kind.Newline : T.Space, p, e);
+      if (stopAfterOne) return true;
       p = e;
       if (p < k) c = text.charCodeAt(p);
     }

@@ -38,7 +38,18 @@ import { dirOf, nesting, type Nesting } from './nesting.ts';
 import { flowchartConfigDefaults } from '../generated/config-defaults.ts';
 import { assetSize } from './assets.ts';
 import { embedSize, embedSlot, embedTextSize, type EmbedSlot, type EmbedText } from './embed.ts';
-import { canonicalShape, shapeDef, type ShapeSize, type Pads } from './shapes.ts';
+import {
+  canonicalShape,
+  FLAG_COLLAPSED,
+  FLAG_EDGE_LABEL,
+  FLAG_EMBED,
+  FLAG_FOLDED,
+  FLAG_PLAIN,
+  FLAG_SOLID,
+  shapeDef,
+  type ShapeSize,
+  type Pads,
+} from './shapes.ts';
 import { themePads, type Frame, type Shape } from '@mermaid-js/shared/shapes/kit';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import {
@@ -55,14 +66,6 @@ const SUBGRAPH_TITLES: GroupTitleOptions = {
   bottom: true,
   own: { key: 'titlePosition', noun: 'subgraph' },
 };
-
-/** Bitmask flags on {@link Prepared.flags} summarizing drawn nodes and edges for `paints()`. */
-export const FLAG_PLAIN = 1;
-export const FLAG_COLLAPSED = 2;
-export const FLAG_FOLDED = 4;
-export const FLAG_EMBED = 8;
-export const FLAG_SOLID = 16;
-export const FLAG_EDGE_LABEL = 32;
 
 export interface NodeView {
   id: string;
@@ -178,7 +181,7 @@ const ARROWS_POINT: readonly [string, string] = ['none', 'arrow_point'];
 function arrows(type: string, stroke: string): readonly [string, string] {
   if (stroke === 'invisible' || type === 'arrow_open') return ARROWS_NONE;
   if (type.startsWith('double_')) {
-    const single = type.slice(7);
+    const single = type.slice('double_'.length);
     return [single, single];
   }
   return type === 'arrow_circle' || type === 'arrow_cross' ? ['none', type] : ARROWS_POINT;
