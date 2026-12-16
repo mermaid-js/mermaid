@@ -4,7 +4,7 @@
 // and `grid: 1`. They stand in for parser-built cell graphs until the builder takes the profile
 // (#43). Test-only: excluded from the build.
 import type { Dir, LayoutEdge, LayoutGraph, LayoutGroup, LayoutNode } from '../types.ts';
-import { cellProfile } from '../units.ts';
+import { cellProfile } from '../cell-profile.ts';
 import type { LayoutFixture } from './layered.fixtures.ts';
 
 const profile = cellProfile();

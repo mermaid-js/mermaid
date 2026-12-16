@@ -11,11 +11,12 @@ import {
 } from '@mermaid-js/core';
 import { resolveSecurityLevel, type ResolvedConfig } from '@mermaid-js/core/config';
 import {
-  layered,
+  isLayered,
+  layeredPx,
   layoutTitles,
   type LayoutEngine,
   type UnitProfile,
-} from '@mermaid-js/core/layout';
+} from '@mermaid-js/core/layout/runtime';
 import { inlineSpans, type Measurer } from '@mermaid-js/core/text/runtime';
 import {
   createTheme,
@@ -46,6 +47,7 @@ import { hooksFor, type Hooks, type Session } from './session.ts';
 /** How a render measures and sizes: px for SVG, cells for text (D77, D84). */
 export interface Units {
   readonly units: UnitProfile;
+  readonly engine?: LayoutEngine;
   readonly measurer?: Measurer;
   /** `availableWidth` in the profile's units. */
   readonly width?: number;
@@ -253,14 +255,15 @@ function chooseLayout(
   plugin: AnyPlugin,
   config: ResolvedConfig,
   textOutput: boolean,
-  warn: (w: Warning) => void
+  warn: (w: Warning) => void,
+  textEngine: LayoutEngine = layeredPx
 ): LayoutChoice {
   if (plugin.layoutKind !== 'graph') return {};
   const asked = layoutName(config, plugin);
   // Text output: core's `layered` itself, even when a loader replaced the name for SVG.
   const name = textOutput ? 'layered' : asked;
   const found = textOutput
-    ? ({ engine: layered, state: 'ready' } as LayoutFound)
+    ? ({ engine: textEngine, state: 'ready' } as LayoutFound)
     : registry.layout(name, plugin.layoutEngine);
   warnLayout(name, found, warn);
   const ready = found.state === 'ready';
@@ -304,7 +307,7 @@ function layoutCall(
 ): DrawContext['layout'] {
   let elk = elkName;
   // D794: only core's `layered` reads edge ports; any other engine draws the ends from the box.
-  let ports = engine !== layered;
+  let ports = !isLayered(engine);
   let pins = ignoresPins;
   return (graph) => {
     if (!engine) throw new TypeError(`${plugin.id} has no graph layout`);
@@ -352,7 +355,7 @@ export function contextFor(
   s: Snapshot,
   options: RenderOptions | undefined,
   analysis: Analysis,
-  { units, measurer, width, text: textOnly, blocks: drawBlocks, rootId }: Units
+  { units, engine: textEngine, measurer, width, text: textOnly, blocks: drawBlocks, rootId }: Units
 ): DrawSetup {
   const { registry, blocks, packs } = k;
   const { prepared, plugin } = analysis;
@@ -373,7 +376,7 @@ export function contextFor(
   const [standIns, lazy] = applyMissingPolicy(k, s, analysis, options, textOutput, warn);
   const hooks = lazy?.hooks ?? hooksFor(k, analysis, textOutput);
   const providers = hooks.inline();
-  const choice = chooseLayout(registry, plugin, config, textOutput, warn);
+  const choice = chooseLayout(registry, plugin, config, textOutput, warn, textEngine);
   // The theme reads the id prefix only for the gradient (D182), after ctx exists.
   const tables = { rules: registry.themeRules(), diagram: plugin.theme };
   const theme = themeFor(config, s, warn, tables, () => ctx.idPrefix);

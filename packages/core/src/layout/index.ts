@@ -35,8 +35,8 @@ export {
 } from './layered/index.ts';
 export { boxCrossings, countCrossings, titleCrossings, validateLayout } from './validate.ts';
 export { validateGrid } from './validate-grid.ts';
+export { cellProfile } from './cell-profile.ts';
 export {
-  cellProfile,
   fromPx,
   pxProfile,
   type BuilderMetrics,

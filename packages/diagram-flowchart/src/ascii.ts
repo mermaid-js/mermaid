@@ -7,7 +7,7 @@
  */
 import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, cellMeasurer, repairRoutes, type GlyphSet } from '@mermaid-js/core/ascii';
-import { cellProfile } from '@mermaid-js/core/layout';
+import { cellProfile, layered } from '@mermaid-js/core/layout';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
 import type { FlowModel } from './parser/index.ts';
 import type { FlowRenderContext } from './render/context.ts';
@@ -42,7 +42,12 @@ const glyphsFor = (ctx: FlowRenderContext): GlyphSet => glyphSetOf(ctx.config);
  */
 function layoutAscii(model: FlowModel, ctx: FlowRenderContext): FlowLayout {
   const { padding } = asciiOptions(ctx.config);
-  return layoutFlowchart(model, { ...ctx, measurer: cellMeasurer, units: cellProfile(padding) });
+  return layoutFlowchart(model, {
+    ...ctx,
+    ...(ctx.layout ? {} : { layout: layered }),
+    measurer: cellMeasurer,
+    units: cellProfile(padding),
+  });
 }
 
 /**

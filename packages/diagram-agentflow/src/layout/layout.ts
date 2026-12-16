@@ -6,7 +6,7 @@
  * straight out of the member to the nearest stretch of the frame.
  */
 import type { LayoutModel, LayoutModelEdge, Point, RoutePoint } from '@mermaid-js/core/layout';
-import { layered } from '@mermaid-js/core/layout';
+import { layeredPx as layered } from '@mermaid-js/core/layout/runtime';
 import { grownBox } from '@mermaid-js/shared/layout/grown';
 import type { AgentflowModel } from '../parser/index.ts';
 import type { AgentflowLayoutContext } from './context.ts';

@@ -7,7 +7,7 @@ import type {
   LayoutModelNode,
   RoutePoint,
 } from '@mermaid-js/core/layout';
-import { layered, pxProfile } from '@mermaid-js/core/layout';
+import { layeredPx as layered, pxProfile } from '@mermaid-js/core/layout/runtime';
 import { drawFolded } from '@mermaid-js/core/svg/folded';
 import { drawFramed } from '@mermaid-js/core/svg/framed';
 import {

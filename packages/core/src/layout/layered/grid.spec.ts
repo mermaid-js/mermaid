@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LayoutGraph, LayoutModel } from '../types.ts';
 import { validateGrid } from '../validate-grid.ts';
+import { isLayered, layeredPx } from './engine.ts';
 import { cellFixtures, randomCellFixtures, randomGroupFixtures } from './grid.fixtures.ts';
 import { layered } from './index.ts';
 
@@ -209,5 +210,18 @@ describe('layered: grid (cells)', () => {
       });
       expect(plain(layered(f.graph))).toEqual(plain(layered(copy)));
     }
+  });
+
+  it('keeps layeredPx grid-free while still supporting cellProfile() graphs and engine identity', () => {
+    const f = FIXTURES.find((x) => x.name === 'chain TB')!;
+    expect(isLayered(layered)).toBe(true);
+    expect(isLayered(layeredPx)).toBe(true);
+    expect(isLayered((g: LayoutGraph) => layered(g))).toBe(false);
+    // Graphs built with cellProfile() carry the grid factory non-enumerably on metrics.
+    expect(layeredPx(f.graph)).toEqual(layered(f.graph));
+    // A bare grid: 1 graph without cellProfile() metrics requires the grid-enabled engine.
+    expect(() => layeredPx({ ...f.graph, metrics: undefined })).toThrow(
+      /grid-enabled layered engine/
+    );
   });
 });

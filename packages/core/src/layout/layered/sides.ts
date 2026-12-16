@@ -21,7 +21,7 @@ import type {
 } from '../types.ts';
 import { pxProfile, type LayoutMetrics } from '../units.ts';
 import { hits, OUTWARD, rectOf, type Rect } from './end-markers.ts';
-import { endLabels } from './index.ts';
+import { endLabels } from './engine.ts';
 import { grow } from './ports.ts';
 
 interface Size {
@@ -347,5 +347,5 @@ export function honourSides(graph: LayoutGraph, model: LayoutModel): LayoutModel
     drawn.push({ x: b.x0, y: b.y0 }, { x: b.x1, y: b.y1 });
   }
   // The end labels go again beside the routes as drawn (D102).
-  return endLabels(graph, grow(model, drawn, graph.diagramPadding ?? 0), 0);
+  return endLabels(graph, grow(model, drawn, graph.diagramPadding ?? 0));
 }

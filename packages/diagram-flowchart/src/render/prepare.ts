@@ -4,7 +4,7 @@
 // @ 3a2f075), and measures every label
 // before layout (DESIGN §6.1).
 import type { Dir, LayoutGraph, LayoutGroup } from '@mermaid-js/core/layout';
-import { fromPx, pxProfile } from '@mermaid-js/core/layout';
+import { fromPx, pxProfile } from '@mermaid-js/core/layout/runtime';
 import { layoutNode, withConfigPins } from '@mermaid-js/shared/layout/pin';
 import {
   copyPlacement,

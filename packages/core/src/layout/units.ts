@@ -95,13 +95,14 @@ export interface UnitProfile {
 /** Cell padding presets (`ascii.padding`). */
 export type CellPadding = 'compact' | 'roomy';
 
-const freeze = <T extends object>(o: T): T => {
+/** @internal Shallow-deep freeze shared by unit profile tables. */
+export const freezeProfile = <T extends object>(o: T): T => {
   for (const v of Object.values(o)) if (v && typeof v === 'object') Object.freeze(v);
   return Object.freeze(o);
 };
 
 /** Today's `layered` constants (`layered.ts`, `compound.ts`, `index.ts`). */
-const PX_ENGINE: LayoutMetrics = freeze({
+const PX_ENGINE: LayoutMetrics = /* @__PURE__ */ freezeProfile({
   portPitch: 16,
   minPitch: 8,
   portSep: 20,
@@ -131,10 +132,10 @@ const PX_ENGINE: LayoutMetrics = freeze({
  * profile the flowchart reads the theme's own per-shape padding (`nodePaddingX`, …, D152).
  * `headRoom` is theme-independent, so the layout does not move with the arrowhead (D154).
  */
-export const pxProfile: UnitProfile = freeze({
+export const pxProfile: UnitProfile = /* @__PURE__ */ freezeProfile({
   id: 'px',
   pxPerUnit: { x: 1, y: 1 },
-  builder: freeze({
+  builder: /* @__PURE__ */ freezeProfile({
     nodePad: { x: 16, y: 12 },
     groupPad: 20,
     titlePad: 16,
@@ -148,79 +149,6 @@ export const pxProfile: UnitProfile = freeze({
   }),
   engine: PX_ENGINE,
 });
-
-// The px constants scaled to cells by hand (about px / 8, ties up; research/ascii-snapping.md).
-// Port pitch 2 leaves a free cell between edge ends (D140).
-const CELL_ENGINE: LayoutMetrics = freeze({
-  portPitch: 2,
-  minPitch: 1,
-  portSep: 2,
-  trackMargin: 2,
-  trackPitch: 1,
-  trackSpread: 2,
-  levelMargin: 3,
-  levelPitch: 1,
-  levelLead: 1,
-  levelClear: 1,
-  levelTouch: 0.5,
-  snap: 2,
-  bendSnap: 3,
-  leanClear: 5,
-  fan: 3,
-  loop: 3,
-  loopGap: 1,
-  loopLabel: 3,
-  corner: 1,
-  turnBreakpoint: 80,
-  // On the grid an end label starts in the row (or column) just off the side, with one blank
-  // cell between it and the line.
-  endLabelAlong: 0,
-  endLabelAcross: 1,
-});
-
-const CELL_COMPACT: BuilderMetrics = freeze({
-  // A text-form box is label + 2·x + 2 wide and lines + 2·y + 2 high: label + 4 × lines + 2.
-  nodePad: { x: 1, y: 0 },
-  groupPad: 1,
-  // The title sits on the group's top border.
-  titlePad: 0,
-  labelPatch: { x: 2, y: 0 },
-  headRoom: 1,
-  wrapWidth: 25,
-  edgeWrap: 25,
-  spacing: { node: 2, rank: 4, edge: 1 },
-  minSpacing: { node: 2, rank: 3, edge: 1 },
-  diagramPadding: 0,
-});
-
-// mermaid-ascii-like: box padding 1 each way, gaps of 5.
-const CELL_ROOMY: BuilderMetrics = freeze({
-  ...CELL_COMPACT,
-  nodePad: { x: 1, y: 1 },
-  spacing: { node: 5, rank: 5, edge: 1 },
-});
-
-const CELL_PROFILES: Readonly<Record<CellPadding, UnitProfile>> = {
-  compact: freeze({
-    id: 'cell',
-    pxPerUnit: { x: 8, y: 16 },
-    builder: CELL_COMPACT,
-    engine: CELL_ENGINE,
-    grid: 1,
-  }),
-  roomy: freeze({
-    id: 'cell',
-    pxPerUnit: { x: 8, y: 16 },
-    builder: CELL_ROOMY,
-    engine: CELL_ENGINE,
-    grid: 1,
-  }),
-};
-
-/** The cell profile for the ASCII backend; `compact` unless `ascii.padding` says `roomy`. */
-export function cellProfile(padding: CellPadding = 'compact'): UnitProfile {
-  return CELL_PROFILES[padding];
-}
 
 /**
  * A px config value (`nodeSpacing`, `wrappingWidth`, …) in the profile's units along `axis`,

@@ -13,7 +13,7 @@ import {
 } from '@mermaid-js/core';
 import { checkFragment, type ConfigFragment, type ResolvedConfig } from '@mermaid-js/core/config';
 import { cellLayout, type CellLayoutSource } from '@mermaid-js/core/internal/cell-layout';
-import { layered, type LayoutEngine } from '@mermaid-js/core/layout';
+import { layeredPx as layered, type LayoutEngine } from '@mermaid-js/core/layout/runtime';
 import { lineHops } from '@mermaid-js/core/layout/hops';
 import {
   detectText,

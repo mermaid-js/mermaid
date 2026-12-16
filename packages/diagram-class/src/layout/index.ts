@@ -4,7 +4,7 @@
  * The renderer (#156) reads `ClassLayout.class`: boxes with their rows and dividers, notes,
  * interfaces, namespace groups and edges with their kinds and markers.
  */
-import { layered, type LayoutModel } from '@mermaid-js/core/layout';
+import { layeredPx as layered, type LayoutModel } from '@mermaid-js/core/layout/runtime';
 import type { ClassModel } from '../parser/model.ts';
 import type { ClassLayoutContext } from './context.ts';
 import { prepare, type ClassPrepared } from './prepare.ts';

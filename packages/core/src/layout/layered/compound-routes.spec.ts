@@ -15,7 +15,7 @@ import type {
   LayoutModel,
   LayoutNode,
 } from '../types.ts';
-import { cellProfile } from '../units.ts';
+import { cellProfile } from '../cell-profile.ts';
 import * as state from './compound-state.ts';
 import { randomGroupFixtures } from './grid.fixtures.ts';
 import { handBuiltFixtures } from './layered.fixtures.ts';
