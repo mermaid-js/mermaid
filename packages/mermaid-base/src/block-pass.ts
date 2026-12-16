@@ -64,6 +64,21 @@ function bodyOf(b: EmbeddedBlock): BlockBody {
 /** Where offset `o` of a body's parsed text is in the whole text. */
 export type Pos = (o: number) => number;
 
+/** Shifts `r` from a block's parsed body into the whole text through `pos`. */
+const shiftRange = (r: Range, pos: Pos): Range => ({ start: pos(r.start), end: pos(r.end) });
+
+/** Shifts a warning's source ranges into the whole text; positionless warnings pass unchanged. */
+function shiftWarning(w: Warning, pos: Pos): Warning {
+  if (w.range === undefined && w.related === undefined) return w;
+  return {
+    ...w,
+    ...(w.range !== undefined ? { range: shiftRange(w.range, pos) } : {}),
+    ...(w.related !== undefined
+      ? { related: w.related.map((r) => ({ message: r.message, range: shiftRange(r.range, pos) })) }
+      : {}),
+  };
+}
+
 /**
  * `e`, thrown for a block whose parsed body maps to the whole text `source` through `pos`:
  * positioned in the whole text, so the line and column are the author's. Errors without a
@@ -72,15 +87,13 @@ export type Pos = (o: number) => number;
 export function inOuterText(e: unknown, source: string, pos: Pos): unknown {
   if (!(e instanceof MermaidError) || e instanceof NotLoadedError) return e;
   if (e.diagnostics.length > 0) {
-    const shift = (r: { start: number; end: number }) => ({
-      start: pos(r.start),
-      end: pos(r.end),
-    });
     const moved = e.diagnostics.map(
       (d): Diagnostic => ({
         ...d,
-        range: shift(d.range),
-        ...(d.related ? { related: d.related.map((r) => ({ ...r, range: shift(r.range) })) } : {}),
+        range: shiftRange(d.range, pos),
+        ...(d.related
+          ? { related: d.related.map((r) => ({ ...r, range: shiftRange(r.range, pos) })) }
+          : {}),
       })
     );
     return errorFromDiagnostics(source, moved) ?? e;
@@ -608,15 +621,24 @@ export function blockPass(k: Session, rt: BlockRuntime): BlockPass {
 function analysesOf(deps: BlockDeps) {
   const analyses = new WeakMap<Analysis, Map<string, Analysis>>();
 
-  /** Block `b` of `h` (detected as `f`), parsed once, its errors placed in the whole text. */
+  /** Block `b` of `h` (detected as `f`), parsed once, its errors and warnings placed in the whole text. */
   function blockOf(h: HostAt, b: EmbeddedBlock, f: Detection, plugin: AnyPlugin): Analysis {
+    const place = placeOf(h, b);
+    const pos = posOf(place);
     let a: Analysis;
     try {
       a = deps.analyse(bodyOf(b).text, h.s, f, plugin, blockHost(h.a.prepared.config));
     } catch (e) {
-      const place = placeOf(h, b);
-      throw inOuterText(e, place.root, posOf(place));
+      throw inOuterText(e, place.root, pos);
     }
+    if (a.prepared.warnings.length > 0)
+      a = {
+        ...a,
+        prepared: {
+          ...a.prepared,
+          warnings: a.prepared.warnings.map((w) => shiftWarning(w, pos)),
+        },
+      };
     let map = analyses.get(h.a);
     if (!map) analyses.set(h.a, (map = new Map<string, Analysis>()));
     map.set(b.id, a);
