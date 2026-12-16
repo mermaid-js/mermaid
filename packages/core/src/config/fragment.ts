@@ -184,7 +184,7 @@ function get(obj: Readonly<Record<string, unknown>>, path: readonly string[]): u
 function copy(obj: Readonly<Record<string, unknown>>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(obj))
-    if (!POLLUTION.has(k)) out[k] = isObject(v) ? copy(v) : v;
+    if (!POLLUTION_KEYS.has(k)) out[k] = isObject(v) ? copy(v) : v;
   return out;
 }
 
