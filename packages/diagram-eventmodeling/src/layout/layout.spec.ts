@@ -353,6 +353,9 @@ describe('layoutEventModel', () => {
     expect(outer?.points).toHaveLength(3);
     const [start, bend, tip] = outer!.points;
     expect(bend?.x).toBe(start?.x);
+    // The bend steps up toward the read model, short of it.
+    expect(bend!.y).toBeLessThan(start!.y);
+    expect(bend!.y).toBeGreaterThan(tip!.y);
     for (const line of inner) {
       expect(line.points).toHaveLength(2);
       expect(line.points[1]).toEqual(tip);
