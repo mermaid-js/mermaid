@@ -128,6 +128,19 @@ it('reports the title and task occurrences whose markup cannot be printed', asyn
   expect(plain.warnings.find((w) => w.feature === 'emphasis')?.astIds).toEqual(['st:2', 't:b']);
 });
 
+it('reports a todayMarker style that the text output cannot draw', async () => {
+  const marked = (style: string) =>
+    source.replace('tickInterval 1day', `tickInterval 1day\n  todayMarker ${style}`);
+  const m = createMermaid();
+  const lost = async (style: string, styled: boolean) => {
+    const r = await m.render('chart', marked(style), { format: 'ascii', now, styled });
+    return r.warnings.find((w) => w.feature === 'style')?.astIds ?? [];
+  };
+  expect(await lost('stroke:#0000FF', true)).toEqual([]);
+  expect(await lost('stroke:#0000FF', false)).toEqual(['st:5']);
+  expect(await lost('stroke-width:5px,stroke:#0000FF', true)).toEqual(['st:5']);
+});
+
 it('assigns the resolved status colours and derived base theme to the scheduled bars', async () => {
   const fixture = readFileSync(
     new URL('../../../../e2e/diagrams/gantt/baseline/config/theme-variables.mmd', import.meta.url),
