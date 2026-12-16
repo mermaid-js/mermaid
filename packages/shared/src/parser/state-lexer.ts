@@ -87,7 +87,7 @@ export abstract class StateLexer {
   protected p: number;
   private readonly crStart: boolean;
   /** The next line end a regex `.` stops at, cached for {@link dotEnd} (-2: not looked up). */
-  private readonly nextEnd = [-2, -2, -2];
+  private nextEnd: number[] | undefined;
   private readonly dropSpace: boolean;
   /** Whether a text offset is its source offset: nothing removed, folded or added. */
   private readonly plain: boolean;
@@ -234,10 +234,22 @@ export abstract class StateLexer {
    * an opener may end before the blanks it consumed).
    */
   protected emit(kind: number, s: number, end: number, next: number = end): void {
-    if (this.plain) this.emitPlain(kind, s, end, next);
-    else if (this.hole >= this.holes.length && s >= this.tailFrom)
+    if (this.plain) {
+      const len = this.len;
+      if (end <= len) {
+        this.w.push(kind, s, end);
+      } else {
+        const a = s < len ? s : len;
+        this.w.push(kind, a, len > s ? len : a);
+      }
+      this.p = next;
+      return;
+    }
+    if (this.hole >= this.holes.length && s >= this.tailFrom) {
       this.emitTail(kind, s, end, next);
-    else this.emitMapped(kind, s, end, next);
+    } else {
+      this.emitMapped(kind, s, end, next);
+    }
   }
 
   /** `emit` through the offset maps, CRLF start adjustment and hole trivia. */
@@ -254,18 +266,6 @@ export abstract class StateLexer {
       this.trivia(a);
       if (b > a) b = this.dropAt(b);
     }
-    this.w.push(kind, a, b);
-    if (b > this.covered) this.covered = b;
-    this.p = next;
-  }
-
-  /** `emit` where the lexed text is the source: `source` and `sourceEnd` are the identity. */
-  private emitPlain(kind: number, s: number, end: number, next: number): void {
-    // Up to the appended line break.
-    const len = this.len;
-    const a = s < len ? s : len;
-    const last = end < len ? end : len;
-    const b = last > s ? last : a;
     this.w.push(kind, a, b);
     if (b > this.covered) this.covered = b;
     this.p = next;
@@ -342,10 +342,11 @@ export abstract class StateLexer {
    * decreases between calls, so all calls cost one pass over the text.
    */
   protected dotEnd(q: number): number {
+    const next = (this.nextEnd ??= [-2, -2, -2]);
     let min = this.n;
     for (let k = 0; k < 3; k++) {
-      let e = this.nextEnd[k] ?? -1;
-      if (e !== -1 && e < q) this.nextEnd[k] = e = this.text.indexOf(DOT_ENDS[k] ?? '', q);
+      let e = next[k] ?? -1;
+      if (e !== -1 && e < q) next[k] = e = this.text.indexOf(DOT_ENDS[k] ?? '', q);
       if (e !== -1 && e < min) min = e;
     }
     return min;

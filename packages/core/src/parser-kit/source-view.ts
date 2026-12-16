@@ -15,20 +15,9 @@
  * builds label text from a source range, read a copy with the removed spans cut out (v12's text)
  * and map its offsets back to the source, so every token and range is a source offset.
  */
-import {
-  COLON,
-  CR,
-  DQUOTE,
-  EQUALS,
-  HASH,
-  LBRACE,
-  LF,
-  PERCENT,
-  RBRACE,
-  SEMI,
-} from './char-codes.ts';
+import { COLON, CR, HASH, LBRACE, LF, PERCENT, RBRACE, SEMI } from './char-codes.ts';
 import { entityAt } from '../text/entities.ts';
-import { isSpace, isWord } from './chars.ts';
+import { isLineEnd, isSpace, isWord } from './chars.ts';
 import type { Range } from './positions.ts';
 
 /** Mask bit: a `"` that v12 turned into `'` (an HTML attribute quote). */
@@ -183,6 +172,8 @@ export class SourceOffsets {
 
 /** `<(\w+)([^>]*)>` then `="([^"]*)"` inside the attributes: both quotes become `'`. */
 function markTagQuotes(src: string, from: number, mark: (i: number, bit: number) => void): void {
+  let eq = src.indexOf('="', from);
+  if (eq === -1) return;
   let gt = -1;
   let i = src.indexOf('<', from);
   while (i !== -1 && i + 1 < src.length) {
@@ -192,17 +183,15 @@ function markTagQuotes(src: string, from: number, mark: (i: number, bit: number)
     }
     if (gt < i) gt = src.indexOf('>', i);
     if (gt === -1) return;
-    let j = i + 1;
-    while (j < gt) {
-      if (src.charCodeAt(j) === EQUALS && src.charCodeAt(j + 1) === DQUOTE) {
-        let close = j + 2;
-        while (close < gt && src.charCodeAt(close) !== DQUOTE) close++;
-        if (close >= gt) break;
-        mark(j + 1, QUOTE);
-        mark(close, QUOTE);
-        j = close + 1;
-      } else j++;
+    if (eq < i) eq = src.indexOf('="', i + 1);
+    while (eq !== -1 && eq < gt) {
+      const close = src.indexOf('"', eq + 2);
+      if (close === -1 || close >= gt) break;
+      mark(eq + 1, QUOTE);
+      mark(close, QUOTE);
+      eq = src.indexOf('="', close + 1);
     }
+    if (eq === -1) return;
     i = src.indexOf('<', gt + 1);
   }
 }
@@ -303,22 +292,13 @@ export function markDroppedSemicolons(
   mark: (i: number, bit: number) => void,
   current: () => Uint8Array | undefined
 ): void {
-  if (!t.includes('style', from) && !t.includes('classDef', from)) return;
-  const words = ['style', 'classDef'];
-  const next = [-2, -2];
-  const lineEnd = lineEnds(t, LINE_ENDS);
-  let ls = from;
-  while (ls <= t.length) {
-    const le = lineEnd(ls);
-    for (let w = 0; w < 2; w++) {
-      const word = words[w] ?? '';
-      if ((next[w] ?? 0) !== -1 && (next[w] ?? 0) < ls) next[w] = t.indexOf(word, ls);
-      const k = next[w] ?? -1;
-      if (k === -1 || k >= le) continue;
+  for (const word of ['style', 'classDef']) {
+    for (let k = t.indexOf(word, from); k !== -1; ) {
+      let le = k + word.length;
+      while (le < t.length && !isLineEnd(t.charCodeAt(le))) le++;
       dropLastSemicolon(t, k + word.length, le, source, mark, current());
+      k = le < t.length ? t.indexOf(word, skipCrLf(t, le, 1)) : -1;
     }
-    if (le >= t.length) break;
-    ls = le + (t.charCodeAt(le) === CR && t.charCodeAt(le + 1) === LF ? 2 : 1);
   }
 }
 
@@ -330,7 +310,6 @@ function outsideDirectives(
   find: (q: number) => number,
   directives: readonly Range[]
 ): (q: number) => number {
-  if (directives.length === 0) return find;
   let d = 0;
   return (q) => {
     for (;;) {
@@ -382,9 +361,34 @@ function skipCrLf(src: string, e: number, min = 0): number {
   return n === e ? e + min : n;
 }
 
+/** Start of the comment line ending at `p`, or -1 if non-blanks precede `%%` on its line. */
+function commentStart(src: string, ls: number, p: number): number {
+  let k = p - 1;
+  while (k >= ls && isSpace(src.charCodeAt(k))) k--;
+  if (k < ls) return ls;
+  while (++k < p && !isLineEnd(src.charCodeAt(k)));
+  return k < p ? skipCrLf(src, k, 1) : -1;
+}
+
+/** Fast path for {@link holes} when there are no directives: jump directly between `%%` hits. */
+function commentHoles(src: string, from: number): Hole[] {
+  const out: Hole[] = [];
+  let ls = from;
+  for (let p = src.indexOf('%%', from); p !== -1; p = src.indexOf('%%', p)) {
+    let e = p + 2;
+    const start = commentStart(src, ls, p);
+    const c = src.charCodeAt(e);
+    if (start >= 0 && e < src.length && c !== LBRACE && !isNl(c)) {
+      while (++e < src.length && !isNl(src.charCodeAt(e)));
+      out.push({ start, end: (ls = p = skipCrLf(src, e)), kind: 'comment' });
+    } else p = e;
+  }
+  return out;
+}
+
 /** Directive spans plus the line comments v12 removed after them. */
 function holes(src: string, from: number, directives: readonly Range[]): Hole[] {
-  if (directives.length === 0 && !src.includes('%%', from)) return [];
+  if (directives.length === 0) return commentHoles(src, from);
   const out: Hole[] = [];
   let d = 0;
   // Next directive at or after `i`, as an index into `directives`.
@@ -414,7 +418,7 @@ function holes(src: string, from: number, directives: readonly Range[]): Hole[] 
     if (e >= src.length) break;
     ls = skipCrLf(src, e, 1);
   }
-  return directives.length > 0 ? withDirectives(out, directives, from) : out;
+  return withDirectives(out, directives, from);
 }
 
 // A removed span inside the range, or right before it (then the text before is not src's).

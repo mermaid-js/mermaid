@@ -51,7 +51,7 @@ export interface FlowTables {
   /** The keywords that cannot be ids: `end`, the header's and the dialect's own. */
   readonly KEYWORDS: KindSet;
   readonly SHAPES: Readonly<
-    Record<number, readonly [shape: string, close: number, what: string, closeText: string]>
+    Record<number, readonly [shape: string, close: number, closeText: string]>
   >;
   /** jison's `separator`. */
   readonly LINE_END: readonly number[];
@@ -138,6 +138,7 @@ export const NO_ITEMS: readonly string[] = /* @__PURE__ */ Object.freeze([]);
 /** The sets of kinds the token rules take. */
 function kindSets(
   T: FlowKinds,
+  ID_BASE: readonly number[],
   ID_KINDS: readonly number[],
   keywords: readonly number[]
 ): Pick<
@@ -154,29 +155,10 @@ function kindSets(
 > {
   return {
     ID: kindSet(...ID_KINDS),
-    ALPHANUM: kindSet(
-      T.Num,
-      T.UnicodeText,
-      T.NodeString,
-      T.Dir,
-      T.Down,
-      T.Minus,
-      T.Comma,
-      T.Colon,
-      T.Amp,
-      T.Brkt,
-      T.Mult
-    ),
+    ALPHANUM: kindSet(...ID_BASE, T.Comma, T.Dir),
     NO_TAGS: kindSet(
-      T.Num,
-      T.NodeString,
+      ...ID_BASE,
       T.Space,
-      T.Minus,
-      T.Amp,
-      T.UnicodeText,
-      T.Colon,
-      T.Mult,
-      T.Brkt,
       T.Style,
       T.LinkStyle,
       T.ClassDef,
@@ -186,7 +168,6 @@ function kindSets(
       T.Dir,
       ...keywords,
       T.End,
-      T.Down,
       T.Up,
       T.StartLink
     ),
@@ -244,10 +225,11 @@ function expected(
     ID_KINDS: readonly number[];
     LINK_KINDS: readonly number[];
     SHAPE_KINDS: readonly number[];
+    STMTS: readonly number[];
   }
 ): ExpectedTable {
-  const { keywords, separators, names } = dialect;
-  const { ID_KINDS, LINK_KINDS, SHAPE_KINDS } = lists;
+  const { separators, names } = dialect;
+  const { ID_KINDS, LINK_KINDS, SHAPE_KINDS, STMTS } = lists;
   return new ExpectedTable([
     ['`&`', [T.Amp]],
     ['a link number such as `0`', [T.Num]],
@@ -273,25 +255,7 @@ function expected(
     ['a direction such as `TD` or `LR`', [T.Dir, T.NoDir]],
     [names.header, [T.Graph]],
     ['`end`', [T.End]],
-    [
-      names.statement,
-      [
-        T.Style,
-        T.LinkStyle,
-        T.ClassDef,
-        T.Class,
-        T.Click,
-        ...keywords,
-        T.AccTitle,
-        T.AccDescr,
-        T.AccDescrMultilineValue,
-        T.DirectionTB,
-        T.DirectionBT,
-        T.DirectionLR,
-        T.DirectionRL,
-        T.DirectionTD,
-      ],
-    ],
+    [names.statement, STMTS],
     ['`default`', [T.Default]],
     ['`interpolate`', [T.Interpolate]],
     ['`href`', [T.Href]],
@@ -306,23 +270,21 @@ function expected(
 /** The tables of the dialect with the token kinds `T`. */
 export function flowTables(T: FlowKinds, dialect: FlowTablesDialect): FlowTables {
   const { keywords, separators, names } = dialect;
-  const ID_KINDS = [
+  const ID_BASE = [
     T.Num,
     T.NodeString,
     T.Down,
     T.Minus,
-    T.Default,
-    T.Comma,
     T.Colon,
     T.Amp,
     T.Brkt,
     T.Mult,
     T.UnicodeText,
   ];
+  const ID_KINDS = [...ID_BASE, T.Default, T.Comma];
   const LINE_END = [Kind.Newline, T.Semi, T.Eof, ...separators];
   const READ_PAST_KINDS = [Kind.Comment, Kind.Directive, T.ClickKeyword];
-  const STATEMENT_START = [
-    ...(dialect.starts ?? []),
+  const STMT_KW = [
     T.Style,
     T.LinkStyle,
     T.ClassDef,
@@ -331,10 +293,8 @@ export function flowTables(T: FlowKinds, dialect: FlowTablesDialect): FlowTables
     ...keywords,
     T.AccTitle,
     T.AccDescr,
-    T.NodeString,
   ];
-  const STATEMENT_KINDS = [
-    ...STATEMENT_START,
+  const DIRS = [
     T.AccDescrMultilineValue,
     T.DirectionTB,
     T.DirectionBT,
@@ -342,15 +302,10 @@ export function flowTables(T: FlowKinds, dialect: FlowTablesDialect): FlowTables
     T.DirectionLR,
     T.DirectionTD,
   ];
-  const DOC_KINDS = [
-    ...STATEMENT_KINDS,
-    T.Semi,
-    Kind.Newline,
-    T.Space,
-    T.Eof,
-    ...separators,
-    Kind.EOF,
-  ];
+  const STATEMENT_START = [...(dialect.starts ?? []), ...STMT_KW, T.NodeString];
+  const STATEMENT_KINDS = [...STATEMENT_START, ...DIRS];
+  const STMTS = [...STMT_KW, ...DIRS];
+  const DOC_KINDS = [...STATEMENT_KINDS, ...LINE_END, T.Space, Kind.EOF];
   const BLANKS = [T.Space, Kind.Newline];
   const SHAPE_KINDS = [
     T.SQS,
@@ -368,22 +323,23 @@ export function flowTables(T: FlowKinds, dialect: FlowTablesDialect): FlowTables
   ];
   const LINK_KINDS = [T.Link, T.StartLink, T.LinkId];
   const AFTER_DIR_KINDS = [T.Semi, Kind.Newline, ...separators];
+  const SPACE_OR_END = [T.Space, ...LINE_END];
   return {
-    ...kindSets(T, ID_KINDS, keywords),
+    ...kindSets(T, ID_BASE, ID_KINDS, keywords),
     SHAPES: {
-      [T.SQS]: ['square', T.SQE, 'node label', '`]`'],
-      [T.DoubleCircleStart]: ['doublecircle', T.DoubleCircleEnd, 'node label', '`)))`'],
-      [T.EllipseStart]: ['ellipse', T.EllipseEnd, 'node label', '`-)`'],
-      [T.StadiumStart]: ['stadium', T.StadiumEnd, 'node label', '`])`'],
-      [T.SubroutineStart]: ['subroutine', T.SubroutineEnd, 'node label', '`]]`'],
-      [T.CylinderStart]: ['cylinder', T.CylinderEnd, 'node label', '`)]`'],
-      [T.TagEnd]: ['odd', T.SQE, 'node label', '`]`'],
+      [T.SQS]: ['square', T.SQE, '`]`'],
+      [T.DoubleCircleStart]: ['doublecircle', T.DoubleCircleEnd, '`)))`'],
+      [T.EllipseStart]: ['ellipse', T.EllipseEnd, '`-)`'],
+      [T.StadiumStart]: ['stadium', T.StadiumEnd, '`])`'],
+      [T.SubroutineStart]: ['subroutine', T.SubroutineEnd, '`]]`'],
+      [T.CylinderStart]: ['cylinder', T.CylinderEnd, '`)]`'],
+      [T.TagEnd]: ['odd', T.SQE, '`]`'],
     },
     LINE_END,
     LINE_END_SET: kindSet(...LINE_END),
     READ_PAST: kindSet(...READ_PAST_KINDS),
     PARSER_TRIVIA: kindSet(...READ_PAST_KINDS, Kind.Space),
-    BOUNDARY: kindSet(Kind.EOF, T.Eof, Kind.Newline, T.Semi, ...separators),
+    BOUNDARY: kindSet(Kind.EOF, ...LINE_END),
     STATEMENT_START,
     STATEMENT_KINDS,
     DOC_KINDS,
@@ -392,7 +348,7 @@ export function flowTables(T: FlowKinds, dialect: FlowTablesDialect): FlowTables
     HEADER_START: [...BLANKS, ...separators, T.Graph],
     HEADER_SKIP: kindSet(...BLANKS, ...separators),
     DIR_KINDS: [T.NoDir, T.Dir],
-    AFTER_DIR: [T.Space, ...LINE_END],
+    AFTER_DIR: SPACE_OR_END,
     AFTER_DIR_END: kindSet(...AFTER_DIR_KINDS),
     // Without its own separators a dialect names every statement end: the list `separator()`
     // fails with, which the hint for two statements on a line goes by.
@@ -422,9 +378,9 @@ export function flowTables(T: FlowKinds, dialect: FlowTablesDialect): FlowTables
     CLICK_ACTION: [T.CallbackName, T.Href, T.Str, T.NodeString],
     CALLBACK_ARGS: [T.CallbackArgs],
     LINK_TARGET_OR_TOOLTIP: [T.LinkTarget, T.Str],
-    BLOCK_HEADER: [T.Space, ...LINE_END],
+    BLOCK_HEADER: SPACE_OR_END,
     PROBE_FOLLOWS: probeFollows(T, SHAPE_KINDS, LINK_KINDS),
-    EXPECTED: expected(T, dialect, { ID_KINDS, LINK_KINDS, SHAPE_KINDS }),
+    EXPECTED: expected(T, dialect, { ID_KINDS, LINK_KINDS, SHAPE_KINDS, STMTS }),
     STATEMENT_HINTS: {
       [T.Style]: 'write it as `style <node id> <styles>`, e.g. `style A fill:#f9f,stroke:#333`',
       [T.ClassDef]: 'write it as `classDef <name> <styles>`, e.g. `classDef hot fill:#f96`',

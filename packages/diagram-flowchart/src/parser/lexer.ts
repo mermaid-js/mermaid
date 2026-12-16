@@ -67,16 +67,17 @@ const RE_INVIS_LINK = /\s*~~~+\s*/y;
 
 const LOWER_M = 0x6d;
 
+const G = 'graph';
 const KEYWORDS = /* @__PURE__ */ flowKeywords([
   ['style', T.Style],
-  ['swimlane-beta', T.Graph, 'graph'],
+  ['swimlane-beta', T.Graph, G],
   ['subgraph', T.Subgraph],
   ['default', T.Default],
   ['linkStyle', T.LinkStyle],
   ['interpolate', T.Interpolate],
-  ['flowchart-elk', T.Graph, 'graph'],
-  ['flowchart', T.Graph, 'graph'],
-  ['graph', T.Graph, 'graph'],
+  ['flowchart-elk', T.Graph, G],
+  ['flowchart', T.Graph, G],
+  [G, T.Graph, G],
   ['end', T.End, 'spaces'],
 ]);
 
@@ -126,7 +127,7 @@ class FlowchartLexer extends FlowLexer {
       if (this.p === this.embedBrace) return this.embedBody();
       this.embedBrace = -1;
     }
-    if (c === LOWER_M && this.embedOpener()) return true;
+    if (c === LOWER_M && this.text.startsWith('mermaid', this.p) && this.embedOpener()) return true;
     return super.initial(c);
   }
 
@@ -212,7 +213,7 @@ class FlowchartLexer extends FlowLexer {
   protected link(c: number): boolean {
     const p = this.p;
     const { text } = this;
-    let k = this.skipWs(p);
+    let k = isSpace(c) ? this.skipWs(p) : p;
     const first = text.charCodeAt(k);
     if (first === LOWER_X || first === LOWER_O || first === LT) k++;
     const d = text.charCodeAt(k);
@@ -241,31 +242,27 @@ class FlowchartLexer extends FlowLexer {
   /** Blanks: a link that opens with them, line breaks, or a space token. */
   protected blankRule(c: number): boolean {
     if (!isSpace(c)) return false;
+    const { text, n } = this;
+    let p = this.p;
     // v12 rewrote `}\s*\n` to `}\n` before lexing.
-    if (this.text.charCodeAt(this.p - 1) === RBRACE && this.p > this.from) {
+    if (p > this.from && text.charCodeAt(p - 1) === RBRACE) {
       let nl = -1;
-      for (let j = this.p; j < this.n && isSpace(this.text.charCodeAt(j)); j++)
-        if (isNl(this.text.charCodeAt(j))) nl = j;
-      if (nl > this.p) {
-        if (this.text.charCodeAt(nl) === LF && this.text.charCodeAt(nl - 1) === CR) nl--;
-        this.p = nl;
+      for (let j = p; j < n && isSpace(text.charCodeAt(j)); j++)
+        if (isNl(text.charCodeAt(j))) nl = j;
+      if (nl > p) {
+        if (text.charCodeAt(nl) === LF && text.charCodeAt(nl - 1) === CR) nl--;
+        this.p = p = nl;
         this.wsFrom = this.wsTo = -1;
-        c = this.text.charCodeAt(nl);
+        c = text.charCodeAt(nl);
       }
     }
-    if (this.link(c)) return true;
-    let e: number;
-    if ((e = this.newlineEnd(this.p)) >= 0) {
-      this.emit(Kind.Newline, this.p, e);
-      return true;
-    }
-    e = this.p + 1;
-    while (e < this.n) {
-      const ch = this.text.charCodeAt(e);
-      if (!isSpace(ch) || isNl(ch)) break;
-      e++;
-    }
-    this.emit(T.Space, this.p, e);
+    const k = this.skipWs(p);
+    // Bit 128 (`PUNCTUATION_START` in flow-dialect) covers every link starter (`-=. ~xo<`).
+    if (hasClass(this.chars, text.charCodeAt(k), 128) && this.link(c)) return true;
+    const nl = isNl(c);
+    let e = p + 1;
+    while (e < k && isNl(text.charCodeAt(e)) === nl) e++;
+    this.emit(nl ? Kind.Newline : T.Space, p, e);
     return true;
   }
 

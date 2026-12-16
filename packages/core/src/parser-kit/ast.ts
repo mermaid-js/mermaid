@@ -110,7 +110,7 @@ export interface AstMenu {
 function esc(name: string): string {
   for (let i = 0; i < name.length; i++) {
     const c = name.charCodeAt(i);
-    if (c === PERCENT || c === GT || c === AT || c === HASH) {
+    if (c <= AT && (c === PERCENT || c === GT || c === AT || c === HASH)) {
       return name.replace(/[%>@#]/g, (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
     }
   }
@@ -135,23 +135,21 @@ export function nodeId(name: string): AstId {
  */
 export class AstIds {
   private readonly nodes = new Map<string, number>();
-  private readonly edges = new Map<string, Map<string, number>>();
+  private readonly edges = new Map<string, number>();
   private readonly subgraphs = new Map<string, number>();
   private readonly statements = new Map<string, number>();
 
   /** `n:<name>`, then `n:<name>@2`, `@3`, … for later mentions. */
-  node(name: string): AstId {
+  node(name: string, base?: AstId): AstId {
     const n = bump(this.nodes, name);
-    const id = nodeId(name);
+    const id = base ?? nodeId(name);
     return n === 1 ? id : `${id}@${n}`;
   }
 
   /** `e:<from>><to>`, then `#2`, `#3`, … for parallel edges. */
-  edge(from: string, to: string): AstId {
-    let ends = this.edges.get(from);
-    if (!ends) this.edges.set(from, (ends = new Map<string, number>()));
-    const n = bump(ends, to);
+  edge(from: string, to: string, knownCount?: number): AstId {
     const id = `e:${esc(from)}>${esc(to)}`;
+    const n = knownCount ?? bump(this.edges, id);
     return n === 1 ? id : `${id}#${n}`;
   }
 

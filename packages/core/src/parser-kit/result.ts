@@ -148,8 +148,8 @@ export class ParseState {
   }
 
   private place(span: StatementSpan): StatementSpan {
-    const parent = this.open[this.open.length - 1];
-    if (parent) (parent.children ??= []).push(span);
+    const n = this.open.length;
+    if (n > 0) ((this.open[n - 1] as StatementSpan).children ??= []).push(span);
     else this.statements.push(span);
     return span;
   }

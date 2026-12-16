@@ -30,10 +30,12 @@ export function preprocess(src: string): PreprocessResult {
   // (D704). Each line is cut off at its end, so its ranges are offsets into `src` as well.
   // `replace` visits the lines in order as `matchAll` would, without a copy of the pattern.
   const directives: Directive[] = [];
-  src.slice(0, fenceStart).replace(/^\s*%%\{.*/gm, (line, at: number) => {
-    scanDirectives(src.slice(0, at + line.length), at, diagnostics, directives);
-    return line;
-  });
+  if (fenceStart > 0) {
+    src.slice(0, fenceStart).replace(/^\s*%%\{.*/gm, (line, at: number) => {
+      scanDirectives(src.slice(0, at + line.length), at, diagnostics, directives);
+      return line;
+    });
+  }
   scanDirectives(src, bodyStart, diagnostics, directives);
   const result: PreprocessResult = { bodyStart, directives, diagnostics: diagnostics.list };
   if (frontMatter) result.frontMatter = frontMatter;

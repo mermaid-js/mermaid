@@ -29,8 +29,10 @@ import {
 import { STOP } from './support.ts';
 import type {
   AstId,
+  AstIds,
   Diagnostic,
   Diagnostics,
+  Hole,
   KindSet,
   ParseOptions,
   Range,
@@ -89,7 +91,7 @@ export interface FlowLinkParts<L extends FlowLinkInfo = FlowLinkInfo> {
   starts: string[];
   ends: string[];
   info: L;
-  astFor: (start: string, end: string) => AstId;
+  ids: AstIds;
   /** The link, for the edge-limit diagnostic. */
   at: Range;
 }
@@ -113,6 +115,7 @@ export interface FlowParserBuilder {
   edgeNamed(id: string): FlowParserEdge | undefined;
   addVertex(id: string, ast: AstId, at: Range, parts?: FlowVertexParts): void;
   addLink(parts: FlowLinkParts): void;
+  addEdge(start: string, end: string, info: FlowLinkInfo, ids: AstIds, at: Range): void;
   updateLink(positions: string[], style: string[], at: Range): boolean;
   updateLinkInterpolate(positions: string[], interpolate: string, at: Range): boolean;
   addClass(ids: string, styles: string[]): void;
@@ -288,13 +291,26 @@ export abstract class FlowParserBase<
    */
   private lo = 0;
   private hi = 0;
+  private hk = 0;
+
+  /** True when `[s, e)` neither touches a removed hole nor sits immediately after one. */
+  private holeFree(s: number, e: number): boolean {
+    const hs = this.view.holes;
+    let k = this.hk;
+    if (k > 0 && (hs[k - 1] as Hole).end > s) k = 0;
+    while (k < hs.length && (hs[k] as Hole).end <= s) k++;
+    this.hk = k;
+    return (
+      (k === hs.length || (hs[k] as Hole).start >= e) && (k === 0 || (hs[k - 1] as Hole).end !== s)
+    );
+  }
 
   /** A token's text as v12 saw it (removed spans dropped, entities decoded). */
   protected raw(j = this.i): string {
     const { src, view } = this;
     const s = this.start(j);
     const e = this.end(j);
-    if (view.holes.length === 0 && !view.mask) {
+    if (!view.mask && (view.holes.length === 0 || this.holeFree(s, e))) {
       if (s > this.hi) {
         COOKED.lastIndex = this.lo = s - 1;
         this.hi = COOKED.test(src) ? COOKED.lastIndex - 1 : src.length;
@@ -367,6 +383,7 @@ export abstract class FlowParserBase<
 
   /** Concatenated token text of a run (ids, styles), as v12 joined the token texts. */
   protected runText(from: number, to: number): string {
+    if (to === from + 1) return this.raw(from);
     let s = '';
     for (let j = from; j < to; j++) s += this.raw(j);
     return s;
@@ -398,19 +415,11 @@ export abstract class FlowParserBase<
     return t.length > 24 ? `\`${t.slice(0, 24)}…\`` : `\`${t}\``;
   }
 
-  /** Offset of the line break ending the line that holds `at`. */
-  protected lineBreakAfter(at: number): number {
+  /** Offset of the line break (or `;` when `semi`) ending the line/statement that holds `at`. */
+  protected lineBreakAfter(at: number, semi = false): number {
     const { src } = this;
     let e = at;
-    while (e < src.length && src[e] !== '\n' && src[e] !== '\r') e++;
-    return e;
-  }
-
-  /** The next statement boundary (`;` or line break) at or after `at`. */
-  private boundaryAfter(at: number): number {
-    const { src } = this;
-    let e = at;
-    while (e < src.length && src[e] !== '\n' && src[e] !== '\r' && src[e] !== ';') e++;
+    while (e < src.length && src[e] !== '\n' && src[e] !== '\r' && (!semi || src[e] !== ';')) e++;
     return e;
   }
 
@@ -437,11 +446,9 @@ export abstract class FlowParserBase<
     if (open) this.unclosed(open, k, where, want);
     // The tokens after an error may come from a lexer mode the bad text opened (`>` starts a
     // label, for one): lex again from the next statement boundary.
-    this.restartAt(
-      opens.length > 0 || inKindSet(tb.LEXER_MODE, k) || (k === Kind.Error && this.raw() === '#')
-        ? this.lineBreakAfter(where.start)
-        : this.boundaryAfter(where.start)
-    );
+    const mode =
+      opens.length > 0 || inKindSet(tb.LEXER_MODE, k) || (k === Kind.Error && this.raw() === '#');
+    this.restartAt(this.lineBreakAfter(where.start, !mode));
     if (k === Kind.Error) this.badCharacter(want, hint, where);
     st.diagnostics.unexpected(
       'UNEXPECTED',
@@ -596,6 +603,11 @@ export abstract class FlowParserBase<
   }
 
   protected idString(): [string, Range] {
+    const i = this.i;
+    if (!this.probe && this.kind(i) === this.T.NodeString && this.tb.ID[this.kind(i + 1)] !== 1) {
+      this.i = i + 1;
+      return [this.raw(i), { start: this.start(i), end: this.end(i) }];
+    }
     return this.run(this.tb.ID, this.tb.STYLE_WANT);
   }
 

@@ -40,7 +40,7 @@ export function charTable(
 
 /** True when `code` is ASCII and has any of the bits in `flags` set in `table`. */
 export function hasClass(table: Uint8Array, code: number, flags: number): boolean {
-  return code < 128 && ((table[code] ?? 0) & flags) !== 0;
+  return code < 128 && ((table[code] as number) & flags) !== 0;
 }
 
 /** A line terminator: what regex `.` does not match. */

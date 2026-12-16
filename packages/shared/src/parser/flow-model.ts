@@ -10,7 +10,7 @@
  * instead of bound, and errors are diagnostics instead of exceptions.
  */
 import { LIMIT_CODES } from '@mermaid-js/core/limits';
-import type { AstId, Range } from '@mermaid-js/core/parser-kit';
+import type { AstId, AstIds, Range } from '@mermaid-js/core/parser-kit';
 import type { FlowLabelType } from './flow-ast.ts';
 import type { FlowDocItem, FlowLinkInfo, FlowLinkParts } from './flow-parser-base.ts';
 
@@ -136,8 +136,8 @@ export abstract class FlowBuilderBase<
   private indexed = 0;
   /** Whether an edge has its user's id: else every id is generated, and starts with `L_`. */
   private userIds = false;
-  /** Edges so far per start, then per end. */
-  private readonly pairCount = new Map<string, Map<string, number>>();
+  /** Edges so far per `(start, end)` pair, keyed by its base AST id (`e:<start>><end>`). */
+  private readonly pairCount = new Map<string, number>();
   /** Limits already reported, so a breach is one diagnostic, not one per item. */
   private readonly limitHit = new Set<'edges' | 'nodes'>();
 
@@ -244,18 +244,33 @@ export abstract class FlowBuilderBase<
     }
   }
 
-  private addSingleLink(parts: {
-    start: string;
-    end: string;
-    info: L;
-    /** The user's id, when this edge takes it. */
-    id: string | undefined;
-    ast: AstId;
-  }): void {
-    const { start, end, info, id, ast } = parts;
+  private edgeCap(adding: number, at: Range): boolean {
+    if (this.limitHit.has('edges')) return true;
+    const max = this.options.maxEdges;
+    const wanted = this.edges.length + adding;
+    if (wanted <= max) return false;
+    this.limitHit.add('edges');
+    this.options.error(
+      LIMIT_CODES.maxEdges,
+      `Edge limit exceeded: the diagram asks for ${wanted} edges, but the limit is ${max}. The limit is set by the page or app that renders the diagram.`,
+      at
+    );
+    return true;
+  }
+
+  private addSingleLink(
+    start: string,
+    end: string,
+    info: L,
+    id: string | undefined,
+    ids: AstIds
+  ): void {
+    const base = ids.edge(start, end, 1);
+    const count = this.pairCount.get(base) ?? 0;
+    this.pairCount.set(base, count + 1);
     const record: FlowEdgeRecord = {
       id: '',
-      ast,
+      ast: count === 0 ? base : `${base}#${count + 1}`,
       isUserDefinedId: false,
       start,
       end,
@@ -272,42 +287,31 @@ export abstract class FlowBuilderBase<
       edge.text = unquoteLabel(info.text.text.trim());
       edge.labelType = flowLabelType(info.text.type);
     }
-    let ends = this.pairCount.get(start);
-    if (!ends) this.pairCount.set(start, (ends = new Map<string, number>()));
-    const count = ends.get(end) ?? 0;
     if (id && !this.hasEdge(id)) {
       edge.id = id;
       edge.isUserDefinedId = true;
       this.userIds = true;
     } else edge.id = `L_${start}_${end}_${count === 0 ? 0 : count + 1}`;
     this.edges.push(edge);
-    ends.set(end, count + 1);
+  }
+
+  /** Fast path for a single 1-to-1 link (avoids array and wrapper allocations). */
+  addEdge(start: string, end: string, info: L, ids: AstIds, at: Range): void {
+    if (this.edgeCap(1, at)) return;
+    this.addSingleLink(start, end, info, info.id?.replace('@', ''), ids);
   }
 
   /** v12 `addLink`: every start to every end; the user id goes to the last-start/first-end pair. */
   addLink(parts: FlowLinkParts<L>): void {
-    const { starts, ends, info, astFor, at } = parts;
-    if (this.limitHit.has('edges')) return;
-    // Checked before making any: `A & … --> B & …` multiplies, so one short line can ask for
-    // millions of edges (v12 checked one edge at a time).
-    const max = this.options.maxEdges;
-    const wanted = this.edges.length + starts.length * ends.length;
-    if (wanted > max) {
-      this.limitHit.add('edges');
-      this.options.error(
-        LIMIT_CODES.maxEdges,
-        `Edge limit exceeded: the diagram asks for ${wanted} edges, but the limit is ${max}. The limit is set by the page or app that renders the diagram.`,
-        at
-      );
-      return;
-    }
+    const { starts, ends, info, ids, at } = parts;
+    if (this.edgeCap(starts.length * ends.length, at)) return;
     const id = info.id?.replace('@', '');
     const lastStart = starts[starts.length - 1];
     const firstEnd = ends[0];
     for (const start of starts) {
       for (const end of ends) {
         const own = start === lastStart && end === firstEnd ? id : undefined;
-        this.addSingleLink({ start, end, info, id: own, ast: astFor(start, end) });
+        this.addSingleLink(start, end, info, own, ids);
       }
     }
   }

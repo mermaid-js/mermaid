@@ -54,7 +54,6 @@ import {
   LT,
   PERCENT,
   PIPE,
-  QUESTION,
   QUOTE,
   RBRACE,
   RBRACKET,
@@ -88,9 +87,7 @@ const RE_ACC_DESCR_ML = /accDescr\s*\{\s*/y;
 const RE_CALL = /call\s+/y;
 const RE_CLICK = /click\s+/y;
 // jison appends `\b` to literal rules that end in a word character.
-const RE_DIR = /\s*(?:LR|RL|TB|BT|TD|BR)\b/y;
-const RE_DIR_SYM = /\s*[<>^]/y;
-const RE_DIR_V = /\s*v\b/y;
+const RE_DIR = /\s*(?:(?:LR|RL|TB|BT|TD|BR|v)\b|[<>^])/y;
 const RE_DIRECTION = [
   /.*direction\s+TB[^\n\r]*/y,
   /.*direction\s+BT[^\n\r]*/y,
@@ -98,7 +95,6 @@ const RE_DIRECTION = [
   /.*direction\s+LR[^\n\r]*/y,
   /.*direction\s+TD[^\n\r]*/y,
 ] as const;
-const RE_SPACES = /\s*/y;
 const RE_EMPTY_CALL = /\(\s*\)/y;
 const RE_ENTITY = /#\w+;/y;
 const LINK_TARGETS = ['_self', '_blank', '_parent', '_top'] as const;
@@ -299,13 +295,15 @@ export abstract class FlowLexer extends StateLexer {
   /** First character after any run of whitespace starting at q. */
   protected skipWs(q: number): number {
     if (q >= this.wsFrom && q <= this.wsTo) return this.wsTo;
-    let j = q;
-    if (isSpace(this.text.charCodeAt(q))) {
-      while (j < this.n && isSpace(this.text.charCodeAt(j))) j++;
+    const { text, n } = this;
+    if (q < n && isSpace(text.charCodeAt(q))) {
+      let j = q + 1;
+      while (j < n && isSpace(text.charCodeAt(j))) j++;
       this.wsFrom = q;
       this.wsTo = j;
+      return j;
     }
-    return j;
+    return q;
   }
 
   // --- Rules shared by several states -------------------------------------------------------
@@ -446,9 +444,11 @@ export abstract class FlowLexer extends StateLexer {
    * put rules of its own before them.
    */
   protected initial(c: number): boolean {
-    const r = c > ASCII_MAX ? 0 : (this.chars[c] ?? 0);
+    if (c === LF || (c === 32 && this.dirNext < 0)) return this.blankRule(c);
+    const r = c <= ASCII_MAX ? (this.chars[c] as number) : 0;
     if ((r & KEYWORD_START) !== 0 && this.keyword(c)) return true;
-    if (this.direction() || this.linkId(c)) return true;
+    if (this.dirNext >= 0 && this.p >= this.dirFailed && this.direction()) return true;
+    if (this.atNext >= 0 && this.linkId(c)) return true;
     if ((r & PUNCTUATION_START) !== 0 && this.punctuation(c)) return true;
     // A character outside ASCII may be a blank too.
     return ((c > ASCII_MAX || isSpace(c)) && this.blankRule(c)) || this.word(c);
@@ -476,8 +476,7 @@ export abstract class FlowLexer extends StateLexer {
   /** `@{`, which opens shape data. */
   private shapeDataStart(): boolean {
     if (this.text.charCodeAt(this.p + 1) !== LBRACE) return false;
-    this.pushState(S.shapeData);
-    return this.token(this.T.ShapeData, 2);
+    return this.open(S.shapeData, this.T.ShapeData, 2);
   }
 
   /** A `"` at p that v12 had kept, which opens a string. */
@@ -511,16 +510,8 @@ export abstract class FlowLexer extends StateLexer {
     const p = this.p;
     if (!this.text.startsWith('acc', p)) return false;
     let e: number;
-    if ((e = this.reAt(RE_ACC_TITLE, p)) >= 0) {
-      this.pushState(S.acc_title);
-      this.emit(T.AccTitle, p, e);
-      return true;
-    }
-    if ((e = this.reAt(RE_ACC_DESCR, p)) >= 0) {
-      this.pushState(S.acc_descr);
-      this.emit(T.AccDescr, p, e);
-      return true;
-    }
+    if ((e = this.reAt(RE_ACC_TITLE, p)) >= 0) return this.open(S.acc_title, T.AccTitle, e - p);
+    if ((e = this.reAt(RE_ACC_DESCR, p)) >= 0) return this.open(S.acc_descr, T.AccDescr, e - p);
     if ((e = this.reAt(RE_ACC_DESCR_ML, p)) >= 0) {
       this.pushState(S.acc_descr_multiline);
       this.p = e;
@@ -562,7 +553,7 @@ export abstract class FlowLexer extends StateLexer {
       if (tail === 'graph') return this.graph(word.length);
       let e = this.p + word.length;
       if (tail === 'blanks') while (isBlank(this.text.charCodeAt(e))) e++;
-      else if (tail === 'spaces') e = this.reAt(RE_SPACES, e);
+      else if (tail === 'spaces') e = this.skipWs(e);
       this.emit(row[1], this.p, e);
       return true;
     }
@@ -691,8 +682,7 @@ export abstract class FlowLexer extends StateLexer {
       case LBRACE:
         return this.opener(c);
       case GT:
-        this.pushState(S.text);
-        return this.token(T.TagEnd, 1);
+        return this.open(S.text, T.TagEnd, 1);
       case BACKSLASH:
         if (this.text.charCodeAt(p + 1) === PIPE) return this.token(T.Sep, 2);
         return this.nodeString();
@@ -772,11 +762,7 @@ export abstract class FlowLexer extends StateLexer {
     } else if ((e = this.noDirEnd(p)) >= 0) {
       this.popState();
       this.emit(T.NoDir, p, e);
-    } else if (
-      (e = this.reAt(RE_DIR, p)) >= 0 ||
-      (e = this.reAt(RE_DIR_SYM, p)) >= 0 ||
-      (e = this.reAt(RE_DIR_V, p)) >= 0
-    ) {
+    } else if ((e = this.reAt(RE_DIR, p)) >= 0) {
       this.popState();
       this.emit(T.Dir, p, e);
     } else {
@@ -868,35 +854,19 @@ export abstract class FlowLexer extends StateLexer {
     }
     const own = this.labelToken(c);
     if (own !== undefined) return own;
-    const end = d === RBRACKET;
-    switch (c) {
-      case LPAREN:
-        if (!end) return this.opener(c);
-        this.popState();
-        return this.token(T.TrapEnd, 2);
-      case LBRACKET:
-      case LBRACE:
-        return this.opener(c);
-      case BACKSLASH:
-        if (!end) return this.token(T.Text, 1);
-        this.popState();
-        return this.token(T.TrapEnd, 2);
-      case SLASH:
-        if (!end) return this.token(T.Text, 1);
+    if (d === RBRACKET) {
+      if (c === SLASH) {
         this.popState();
         return this.token(T.InvTrapEnd, 2);
-      case RBRACKET:
-      case RPAREN:
-        if (!end) return false;
+      }
+      if ('(\\]?=)'.includes(this.text[p] as string)) {
         this.popState();
         return this.token(T.TrapEnd, 2);
-      case RBRACE:
-        return false;
+      }
     }
-    if ((c === QUESTION || c === EQUALS) && end) {
-      this.popState();
-      return this.token(T.TrapEnd, 2);
-    }
+    if (c === LPAREN || c === LBRACKET || c === LBRACE) return this.opener(c);
+    if (c === BACKSLASH || c === SLASH) return this.token(T.Text, 1);
+    if (c === RBRACKET || c === RPAREN || c === RBRACE) return false;
     this.emit(T.Text, p, this.runEndAt(p + 1, TRAP_STOP, false));
     return true;
   }
@@ -938,10 +908,7 @@ export abstract class FlowLexer extends StateLexer {
 
   private shapeData(c: number): boolean {
     const { T } = this;
-    if (c === DQUOTE && this.isQuote(this.p)) {
-      this.pushState(S.shapeDataStr);
-      return this.token(T.ShapeData, 1);
-    }
+    if (c === DQUOTE && this.isQuote(this.p)) return this.open(S.shapeDataStr, T.ShapeData, 1);
     if (c === RBRACE) {
       this.popState();
       return this.token(T.ShapeDataEnd, 1);

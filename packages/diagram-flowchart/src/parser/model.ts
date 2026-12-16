@@ -140,17 +140,12 @@ export type DocItem = FlowDocItem;
 
 export type BuilderOptions = FlowBuilderOptions;
 
-// The v12 arrow type of each arrowhead character, and the start character that doubles an end.
+// The v12 arrow type of each arrowhead character.
 const ARROW_TYPE: Readonly<Record<string, string>> = {
   '<': 'arrow_point',
   x: 'arrow_cross',
   o: 'arrow_circle',
 };
-const ARROW_TWIN: ReadonlyMap<string, string> = new Map([
-  ['x', 'x'],
-  ['>', '<'],
-  ['o', 'o'],
-]);
 
 function destructStartLink(raw: string): { type: string; stroke: string; length?: number } {
   let str = raw.trim();
@@ -167,11 +162,14 @@ function destructStartLink(raw: string): { type: string; stroke: string; length?
 }
 
 function destructEndLink(raw: string): { type: string; stroke: string; length: number } {
+  if (raw === ' --> ' || raw === '-->') return { type: 'arrow_point', stroke: 'normal', length: 1 };
   const str = raw.trim();
   let line = str.slice(0, -1);
   let type = 'arrow_open';
   const last = str.slice(-1);
-  const twin = ARROW_TWIN.get(last);
+  let twin = '';
+  if (last === '>') twin = '<';
+  else if (last === 'x' || last === 'o') twin = last;
   if (twin) {
     type = ARROW_TYPE[twin]!;
     if (str.startsWith(twin)) {
@@ -261,12 +259,11 @@ export class FlowBuilder extends FlowBuilderBase<
     if (data !== undefined && isYamlMap(data)) {
       doc = { ...data };
       for (const key of INTERNAL_METADATA_KEYS) delete doc[key];
-    }
-
-    const subgraph = this.subgraphById.get(id);
-    if (subgraph && doc) {
-      if (Object.keys(doc).length > 0) subgraph.metadata = { ...subgraph.metadata, ...doc };
-      return;
+      const subgraph = this.subgraphById.get(id);
+      if (subgraph) {
+        if (Object.keys(doc).length > 0) subgraph.metadata = { ...subgraph.metadata, ...doc };
+        return;
+      }
     }
 
     const edge = this.edgeNamed(id);
@@ -378,25 +375,44 @@ export class FlowBuilder extends FlowBuilderBase<
     if (idText !== undefined && idText === titleText && /\s/.test(titleText.text)) id = undefined;
 
     const { nodeList, dir } = this.listed(list);
-    const seen = new Set(nodeList);
 
     id ??= 'subGraph' + this.subCount;
     this.subCount++;
     const members = this.members;
+    const nodes: string[] = [];
+    let hasForeign = false;
+    for (const nodeId of nodeList) {
+      if (nodeId === id) continue;
+      if (!members.has(nodeId)) {
+        nodes.push(nodeId);
+        members.set(nodeId, id);
+        continue;
+      }
+      hasForeign = true;
+    }
     const subgraph: FlowModelSubgraph = {
       id,
       ast: astFor(id),
       title: (titleText?.text ?? '').trim(),
       labelType: flowLabelType(titleText?.type),
       // A node belongs to the first subgraph that lists it; a subgraph never contains itself.
-      nodes: nodeList.filter((nodeId) => !members.has(nodeId) && nodeId !== id),
+      nodes,
       classes: [],
     };
     if (dir !== undefined) subgraph.dir = dir;
-    for (const nodeId of subgraph.nodes) members.set(nodeId, id);
     const existing = this.subgraphById.get(id);
-    // A member another, earlier subgraph kept, for swimlane's shared-node warning (D536): not
-    // this one, nor one nested in it (its keeper's chain reaches this subgraph or its list).
+    const target = existing ?? subgraph;
+    if (hasForeign) this.addShared(target, id, nodeList);
+    if (existing) existing.nodes.push(...nodes);
+    else this.subgraphs.push(subgraph);
+    this.subgraphById.set(id, target);
+    return id;
+  }
+
+  /** Record `nodeList` on `target` when any node belongs to an earlier subgraph outside `id` (D536). */
+  private addShared(target: FlowModelSubgraph, id: string, nodeList: readonly string[]): void {
+    const seen = new Set(nodeList);
+    const members = this.members;
     const inside = (k: string | undefined): boolean => {
       for (
         const walked = new Set<string>();
@@ -409,11 +425,7 @@ export class FlowBuilder extends FlowBuilderBase<
       return false;
     };
     if (nodeList.some((n) => n !== id && !inside(members.get(n))))
-      ((existing ?? subgraph).listed ??= []).push(...nodeList);
-    if (existing) existing.nodes.push(...subgraph.nodes);
-    else this.subgraphs.push(subgraph);
-    this.subgraphById.set(id, existing ?? subgraph);
-    return id;
+      (target.listed ??= []).push(...nodeList);
   }
 
   /** The subgraph with this id (a map lookup: a scan made many subgraphs quadratic). */
