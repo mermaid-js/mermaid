@@ -21,7 +21,7 @@ export default {
         }
       ]
     ],
-    "spanRule2": [
+    "spanRule3": [
       [
         "\\}",
         {
@@ -57,6 +57,12 @@ export default {
         }
       ],
       [
+        "treeView(?=[\\n\\r]|$|[\\t ]+(?::::[\\t ]*[A-Z_a-z]|icon\\(|##))",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
         "[\\t ]*accDescr[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
         {
           "token": "keyword"
@@ -66,7 +72,7 @@ export default {
         "[\\t ]*accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule2"
+          "next": "@spanRule3"
         }
       ],
       [

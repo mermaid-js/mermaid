@@ -57,8 +57,12 @@
       "name": "keyword.control.mermaid-venn"
     },
     "rule-16": {
+      "match": "(?i)venn(?![\\w-])",
+      "name": "keyword.control.mermaid-venn"
+    },
+    "rule-17": {
       "begin": "(?i)set\\b",
-      "end": "$",
+      "end": "(?!)",
       "patterns": [
         {
           "include": "#mode-on"
@@ -70,9 +74,9 @@
         }
       }
     },
-    "rule-18": {
+    "rule-19": {
       "begin": "(?i)union\\b",
-      "end": "$",
+      "end": "(?!)",
       "patterns": [
         {
           "include": "#mode-on"
@@ -84,11 +88,11 @@
         }
       }
     },
-    "rule-20": {
+    "rule-21": {
       "match": "(?i)text\\b",
       "name": "keyword.control.mermaid-venn"
     },
-    "rule-21": {
+    "rule-22": {
       "match": "(?i)style\\b",
       "name": "keyword.control.mermaid-venn"
     },
@@ -101,7 +105,7 @@
         }
       ]
     },
-    "switch-quotedLabel-23": {
+    "switch-quotedLabel-24": {
       "begin": "(?:\\G|(?!(?i)\"?\\s*\\]))(?i)[^\"]*(?=\"\\])",
       "end": "(?!(?i)^[^\\S\\n]*%%(?!\\{)[^\\n]+|(?i)[^\\S\\n]*%%\\{)(?=(?i)\"?\\s*\\])",
       "patterns": [
@@ -115,7 +119,7 @@
         }
       }
     },
-    "rule-22": {
+    "rule-23": {
       "begin": "(?i)\\[\"(?=[^\"]*\"\\])",
       "end": "(?!\\G)((?i)\"?\\s*\\])|(?!\\G)",
       "applyEndPatternLast": 1,
@@ -124,7 +128,7 @@
           "include": "#phase-quotedLabel"
         },
         {
-          "include": "#switch-quotedLabel-23"
+          "include": "#switch-quotedLabel-24"
         }
       ],
       "beginCaptures": {
@@ -147,7 +151,7 @@
         }
       ]
     },
-    "switch-label-25": {
+    "switch-label-26": {
       "begin": "(?:\\G|(?!(?i)\"?\\s*\\]))(?i)[^\\]\"]*?(?=\\s*\\])",
       "end": "(?!(?i)^[^\\S\\n]*%%(?!\\{)[^\\n]+|(?i)[^\\S\\n]*%%\\{)(?=(?i)\"?\\s*\\])",
       "patterns": [
@@ -161,7 +165,7 @@
         }
       }
     },
-    "rule-24": {
+    "rule-25": {
       "begin": "(?i)\\[\\s*(?=[^\\]\"]+\\])",
       "end": "(?!\\G)((?i)\"?\\s*\\])|(?!\\G)",
       "applyEndPatternLast": 1,
@@ -170,7 +174,7 @@
           "include": "#phase-label"
         },
         {
-          "include": "#switch-label-25"
+          "include": "#switch-label-26"
         }
       ],
       "beginCaptures": {
@@ -184,35 +188,35 @@
         }
       }
     },
-    "rule-27": {
+    "rule-28": {
       "match": "(?i)[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)",
       "name": "constant.numeric.mermaid-venn"
     },
-    "rule-28": {
+    "rule-29": {
       "match": "(?i)#[0-9a-fA-F]{3,8}",
       "name": "constant.language.mermaid-venn"
     },
-    "rule-29": {
+    "rule-30": {
       "match": "(?i)rgba\\(\\s*[0-9.]+\\s*,\\s*[0-9.]+\\s*,\\s*[0-9.]+\\s*,\\s*[0-9.]+\\s*\\)",
       "name": "constant.language.mermaid-venn"
     },
-    "rule-30": {
+    "rule-31": {
       "match": "(?i)rgb\\(\\s*[0-9.]+\\s*,\\s*[0-9.]+\\s*,\\s*[0-9.]+\\s*\\)",
       "name": "constant.language.mermaid-venn"
     },
-    "rule-31": {
+    "rule-32": {
       "match": "(?i)[A-Za-z_][A-Za-z0-9\\-_]*",
       "name": "variable.other.mermaid-venn"
     },
-    "rule-32": {
+    "rule-33": {
       "match": "(?i)\"[^\"]*\"",
       "name": "string.quoted.mermaid-venn"
     },
-    "rule-33": {
+    "rule-34": {
       "match": "(?i),",
       "name": "punctuation.definition.mermaid-venn"
     },
-    "rule-34": {
+    "rule-35": {
       "match": "(?i):",
       "name": "punctuation.definition.mermaid-venn"
     },
@@ -249,10 +253,10 @@
           "include": "#rule-16"
         },
         {
-          "include": "#rule-18"
+          "include": "#rule-17"
         },
         {
-          "include": "#rule-20"
+          "include": "#rule-19"
         },
         {
           "include": "#rule-21"
@@ -261,10 +265,10 @@
           "include": "#rule-22"
         },
         {
-          "include": "#rule-24"
+          "include": "#rule-23"
         },
         {
-          "include": "#rule-27"
+          "include": "#rule-25"
         },
         {
           "include": "#rule-28"
@@ -286,6 +290,9 @@
         },
         {
           "include": "#rule-34"
+        },
+        {
+          "include": "#rule-35"
         }
       ]
     },
@@ -359,11 +366,11 @@
         }
       }
     },
-    "rule-17": {
+    "rule-18": {
       "match": "(?i)set\\b",
       "name": "keyword.control.mermaid-venn"
     },
-    "rule-19": {
+    "rule-20": {
       "match": "(?i)union\\b",
       "name": "keyword.control.mermaid-venn"
     },
@@ -397,10 +404,10 @@
           "include": "#rule-15"
         },
         {
-          "include": "#rule-17"
+          "include": "#rule-16"
         },
         {
-          "include": "#rule-19"
+          "include": "#rule-18"
         },
         {
           "include": "#rule-20"
@@ -412,10 +419,10 @@
           "include": "#rule-22"
         },
         {
-          "include": "#rule-24"
+          "include": "#rule-23"
         },
         {
-          "include": "#rule-27"
+          "include": "#rule-25"
         },
         {
           "include": "#rule-28"
@@ -437,6 +444,9 @@
         },
         {
           "include": "#rule-34"
+        },
+        {
+          "include": "#rule-35"
         }
       ]
     },

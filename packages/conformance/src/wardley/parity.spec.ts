@@ -36,6 +36,8 @@ const LISTED: ReadonlyMap<string, { kind: string; detail: RegExp }> = new Map([
     'e2e/nightly-check/parser-entity-codes.mmd',
     { kind: 'model', detail: /^links\[0\]\.target, nodes\[1\]\.id, nodes\[1\]\.label$/ },
   ],
+  // D946: v13 accepts bare `wardley` alongside `wardley-beta`.
+  ['wardley-cases/not-wardley-bare', { kind: 'accept', detail: /^No diagram type detected/ }],
 ]);
 
 async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {

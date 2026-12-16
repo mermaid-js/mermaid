@@ -19,7 +19,7 @@
         }
       ]
     ],
-    "spanRule17": [
+    "spanRule18": [
       [
         "\\}",
         {
@@ -34,7 +34,7 @@
         }
       ]
     ],
-    "spanRule24": [
+    "spanRule25": [
       [
         "\\*\\/",
         {
@@ -65,6 +65,12 @@
       ],
       [
         "railroad-beta(?:(?=%%)|(?!\\S))",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "railroad(?:(?=%%)|(?!\\S))",
         {
           "token": "keyword"
         }
@@ -169,7 +175,7 @@
         "accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule17"
+          "next": "@spanRule18"
         }
       ],
       [
@@ -212,7 +218,7 @@
         "\\/\\*",
         {
           "token": "comment",
-          "next": "@spanRule24"
+          "next": "@spanRule25"
         }
       ]
     ],

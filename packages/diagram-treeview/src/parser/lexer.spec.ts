@@ -95,4 +95,17 @@ describe('no box drawing', () => {
     expect(treeViewLex('treeView-beta %% x\n├── a').box).toEqual({ kind: 'none' });
     expect(treeViewLex('treeView-beta\n%% ├── a\n  b').box).toEqual({ kind: 'none' });
   });
+
+  it('supports bare `treeView` with box-drawing and keeps `treeView` valid as a node name (D946)', () => {
+    const src = 'treeView\nroot/\n├── treeView\n└── README.md';
+    const tokens = significant(src);
+    expect(tokens.map((t) => [t.kind, t.text])).toEqual([
+      [T.TreeViewBeta, 'treeView'],
+      [T.BareName, 'root/'],
+      [T.Indentation, '    '],
+      [T.BareName, 'treeView'],
+      [T.Indentation, '    '],
+      [T.BareName, 'README.md'],
+    ]);
+  });
 });

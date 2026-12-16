@@ -34,6 +34,14 @@ describe('venn model', () => {
     ]);
   });
 
+  it('parses bare `venn` identically to `venn-beta` and keeps `venn` valid as an id (D946)', () => {
+    const body = 'set venn["Venn"]\nset B\nunion venn,B\n';
+    const bare = parse(body, 'venn\n');
+    const beta = parse(body, 'venn-beta\n');
+    expect(bare.diagnostics).toEqual([]);
+    expect(bare.model).toEqual(beta.model);
+  });
+
   it('defaults a size to 10 / n² for n ids as written (12.2.0: 10, 2.5, 1.111…)', () => {
     const { model } = parse('set A\nset B\nset C\nunion A,B\nunion A,B,C\nunion A,A');
     expect(model.subsets.map((s) => s.size)).toEqual([10, 10, 10, 2.5, 10 / 9, 2.5]);

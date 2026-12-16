@@ -327,7 +327,7 @@ class WardleyParser extends RuleParser<PreprocessResult> {
     if (want.includes(T.Int) && !want.includes(T.Decimal) && k === T.Decimal) {
       return 'this is a whole number, without a `.`';
     }
-    if (k === T.WardleyBeta) return 'a map has one `wardley-beta`, at its start';
+    if (k === T.WardleyBeta) return 'a map has one `wardley` (or `wardley-beta`), at its start';
     if (this.inPipeline) return pipelineHint(k, want);
     if (want.includes(Kind.Newline) && KEYWORD_LINE[k] === 1) {
       return 'each statement goes on a line of its own';
@@ -399,15 +399,15 @@ class WardleyParser extends RuleParser<PreprocessResult> {
 
   // ---- rules --------------------------------------------------------------------------
 
-  /** `NEWLINE* "wardley-beta"` */
+  /** `NEWLINE* ("wardley" | "wardley-beta")` */
   private header(): void {
     this.skipNewlines(HEAD);
     const k = this.kind();
     if (k !== T.WardleyBeta) {
       const raw = k === T.Name ? this.displayed() : '';
-      const hint = raw.toLowerCase().startsWith('wardley-beta')
-        ? 'a Wardley map starts with `wardley-beta`, in lower case'
-        : 'a Wardley map starts with `wardley-beta`';
+      const hint = raw.toLowerCase().startsWith('wardley')
+        ? 'a Wardley map starts with `wardley` (or `wardley-beta`), in lower case'
+        : 'a Wardley map starts with `wardley` (or `wardley-beta`)';
       this.fail([T.WardleyBeta], hint);
     }
     const range = this.range(this.i++);

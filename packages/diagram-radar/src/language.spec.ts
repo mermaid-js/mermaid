@@ -125,10 +125,10 @@ describe('radar isValidId (D357)', () => {
 });
 
 describe('radar completions (D95)', () => {
-  it('offers `radar-beta` in an empty text', () => {
-    expect(complete('¦')).toEqual(['radar-beta']);
-    expect(complete('rad¦')).toEqual(['radar-beta']);
-    expect(complete('%% c\n\n¦')).toEqual(['radar-beta']);
+  it('offers `radar` in an empty text', () => {
+    expect(complete('¦')).toEqual(['radar']);
+    expect(complete('rad¦')).toEqual(['radar']);
+    expect(complete('%% c\n\n¦')).toEqual(['radar']);
   });
 
   it('offers the statements at the start of a line', () => {

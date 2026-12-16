@@ -48,9 +48,10 @@ import {
 import { commonTrivia, idEnd, RuleLexer } from '@mermaid-js/shared/parser/rule';
 import type { RuleLexerOptions } from '@mermaid-js/shared/parser/rule';
 import type { SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
-import { PREFIX_KEYWORDS, T } from './tokens.ts';
+import { PREFIX_KEYWORDS, RADAR_TRIVIA, T } from './tokens.ts';
 
-const HEADER = 'radar-beta';
+const HEADER_BETA = 'radar-beta';
+const HEADER = 'radar';
 
 /** The word keywords after the header, in Chevrotain's order; each yields to a longer ID. */
 const WORDS: readonly (readonly [word: string, kind: number])[] = [
@@ -85,6 +86,7 @@ const OPTIONS: RuleLexerOptions = {
   title: T.Title,
   string: T.String,
   yaml: T.Yaml,
+  trivia: RADAR_TRIVIA,
   charsPerToken: 4,
 };
 
@@ -118,18 +120,28 @@ class RadarLexer extends RuleLexer {
   // --- Rules --------------------------------------------------------------------------------
 
   /**
-   * `radar-beta:`; `radar-beta(?:(?=%%)|(?!\S))`; then the word keywords, each of which gives
-   * way to an ID that matches longer (Chevrotain's `LONGER_ALT`). The header's ID can never be
-   * longer: its boundary ends every name.
+   * `radar-beta:`; `radar-beta(?:(?=%%)|(?!\S))`; bare `radar` at the start only (D946); then
+   * the word keywords, each of which gives way to an ID that matches longer (Chevrotain's
+   * `LONGER_ALT`).
    */
   private keywords(p: number): number {
     const { text } = this;
-    if (text.startsWith(HEADER, p)) {
-      const q = p + HEADER.length;
+    if (text.startsWith(HEADER_BETA, p)) {
+      const q = p + HEADER_BETA.length;
       const c = text.charCodeAt(q);
       if (c === COLON) return this.match(T.RadarBetaColon, q + 1);
       const ok = q >= this.n || isSpace(c) || (c === PERCENT && text.charCodeAt(q + 1) === PERCENT);
       return ok ? this.match(T.RadarBeta, q) : -1;
+    }
+    if (!this.seenToken && text.startsWith(HEADER, p)) {
+      const q = p + HEADER.length;
+      const c = text.charCodeAt(q);
+      const ok =
+        q >= this.n ||
+        c === COLON ||
+        isSpace(c) ||
+        (c === PERCENT && text.charCodeAt(q + 1) === PERCENT);
+      if (ok) return this.match(T.Radar, q);
     }
     return this.keywordOrId(p, WORDS, T.Id);
   }

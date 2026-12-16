@@ -314,7 +314,7 @@ describe('completion scoping (D96)', () => {
       'flowchart',
       'graph',
       'flowchart-elk',
-      'swimlane-beta',
+      'swimlane',
     ]);
     expect(doc.hover(at)?.contents).toMatch(/^\*\*`flowchart`\*\*/);
   });

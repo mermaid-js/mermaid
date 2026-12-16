@@ -224,20 +224,25 @@ describe('completion', () => {
   const labels = (items: CompletionItem[]) => items.map((i) => i.label);
 
   it('offers the four headers at the start', () => {
+    expect(labels(complete('railroad|'))).toEqual([
+      'railroad',
+      'railroad-ebnf',
+      'railroad-abnf',
+      'railroad-peg',
+    ]);
     expect(labels(complete('railroad-|beta'))).toEqual([
-      'railroad-beta',
-      'railroad-ebnf-beta',
-      'railroad-abnf-beta',
-      'railroad-peg-beta',
+      'railroad-ebnf',
+      'railroad-abnf',
+      'railroad-peg',
     ]);
   });
 
   it('offers only the headers where the header goes, in an empty text too', () => {
     expect(labels(complete('|'))).toEqual([
-      'railroad-beta',
-      'railroad-ebnf-beta',
-      'railroad-abnf-beta',
-      'railroad-peg-beta',
+      'railroad',
+      'railroad-ebnf',
+      'railroad-abnf',
+      'railroad-peg',
     ]);
   });
 

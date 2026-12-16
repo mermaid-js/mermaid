@@ -68,7 +68,7 @@ sequenceDiagram
 ### State & Class Diagrams
 
 ```mermaid-example
-stateDiagram-v2
+stateDiagram
     [*] --> Idle
     Idle --> Charging: $$V_{\text{in}} > 5\text{ V}$$
     Charging --> Full: $$I < 0.05\,C$$

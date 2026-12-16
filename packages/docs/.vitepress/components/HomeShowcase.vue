@@ -11,7 +11,7 @@ import { withSiteBase } from '../theme/siteBase.js';
 import { usePlayground } from '../playground.js';
 import siteData from '../../public/v13-demo/site-data.json' with { type: 'json' };
 import DiagramGallery from './DiagramGallery.vue';
-import { coreSizeLabel, firstError, supportsAscii } from './homePlayground.js';
+import { coreSizeLabel, firstError, playgroundTheme, supportsAscii } from './homePlayground.js';
 import { latestOnly } from './latestOnly.js';
 import MermaidCodeEditor from './MermaidCodeEditor.vue';
 
@@ -120,7 +120,7 @@ const SAMPLES: PlaygroundSample[] = [
     label: 'Architecture',
     fileName: 'cloud-edge.mmd',
     supportsAscii: true,
-    code: `architecture-beta
+    code: `architecture
   group edge(cloud)[Cloud Edge]
   service gw(internet)[Gateway] in edge
   service api(server)[Worker] in edge
@@ -130,7 +130,7 @@ const SAMPLES: PlaygroundSample[] = [
   gw:R --> L:api
   api:B --> T:db
   api:T --> B:cache`,
-    typoCode: `architecture-beta
+    typoCode: `architecture
   group edge(cloud)[Cloud Edge]
   service gw(internet)[Gateway] in missing_group
   gw:R --> L:api`,
@@ -386,7 +386,7 @@ onMounted(async () => {
 
   // Keep the editable preview reproducible from the source alone.
   const pgMermaid = createMermaid();
-  pgMermaid.initialize({ startOnLoad: false });
+  pgMermaid.initialize({ startOnLoad: false, theme: playgroundTheme(isDark.value) });
   await pgMermaid.registerPlugins([interactions]);
 
   // Only errors are reported in the footer: a note or a warning does not make a diagram
@@ -431,6 +431,8 @@ onMounted(async () => {
 
     // 2. Render SVG or ASCII & time with performance.now()
     try {
+      // Follow the site's light/dark toggle while letting author frontmatter/directives override it.
+      pgMermaid.initialize({ startOnLoad: false, theme: playgroundTheme(isDark.value) });
       // Warm diagram chunk once if not yet loaded so timer reflects render speed
       await pgMermaid.parse(text);
       if (seq !== renderSeq) return;
@@ -566,6 +568,9 @@ watch(activeCliTabId, () => {
 });
 
 watch(isDark, () => {
+  if (outputFormat.value === 'svg') {
+    void runPlayground?.();
+  }
   void updateFoldMount?.(foldLiveSource.value || FOLD_SOURCES[foldFormat.value]);
   void renderNestedCard?.();
 });
@@ -1427,11 +1432,6 @@ html:not(.dark) .hs-em-rose {
   align-items: safe center;
   justify-content: safe center;
   overflow: auto;
-}
-
-/* Default SVG strokes are dark, even when the surrounding docs are dark. */
-.dark .hs-e2-canvas:has(.hs-svg-target) {
-  background: radial-gradient(#e4e4e7 1px, transparent 1px) 0 0 / 16px 16px #fff;
 }
 
 .dark .hs-e2-speed { color: #34d399; }
