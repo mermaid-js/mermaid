@@ -231,9 +231,6 @@ const aligned = (p: readonly RoutePoint[], i: number): boolean =>
 const straight = (p: readonly RoutePoint[], kind: CurveKind, i: number): boolean =>
   kind === 'linear' || kind === 'rounded' || aligned(p, i);
 
-const legLength = (p: readonly RoutePoint[], i: number): number =>
-  Math.abs(p[i]!.x - p[i - 1]!.x) + Math.abs(p[i]!.y - p[i - 1]!.y);
-
 function turnsAt(p: readonly RoutePoint[], linear: boolean, i: number): boolean {
   if (linear || i <= 0 || i >= p.length - 1) return false;
   const a = p[i - 1]!;
@@ -382,7 +379,8 @@ export function drawRoute(
       : 0;
   if (arrives >= 1) {
     const end = p[last]!;
-    p.splice(last, 0, { x: end.x - edx * arrives, y: end.y - edy * arrives, axis: end.axis });
+    p[last] = { x: end.x - edx * arrives, y: end.y - edy * arrives, axis: end.axis };
+    p.push(end);
     last++;
   }
   if (leaves >= 1) {
@@ -392,69 +390,74 @@ export function drawRoute(
   return { d: draw(w, p, kind, radius), sx, sy, sdx: -sdx, sdy: -sdy, ex, ey, edx, edy };
 }
 
-interface DrawState {
-  readonly b: ReturnType<SvgWriter['path']>;
-  readonly p: readonly RoutePoint[];
-  readonly k: CurveKind;
-  readonly r: number;
-  x: number;
-  y: number;
+// Current pen position during `draw()` (non-reentrant: only calls PathBuilder methods).
+let curX = 0;
+let curY = 0;
+
+function drawLine(b: ReturnType<SvgWriter['path']>, x: number, y: number): void {
+  if (near(x, y, curX, curY)) return;
+  b.lineTo(x, y);
+  curX = x;
+  curY = y;
 }
 
-function drawLine(s: DrawState, x: number, y: number): void {
-  if (near(x, y, s.x, s.y)) return;
-  s.b.lineTo(x, y);
-  s.x = x;
-  s.y = y;
-}
-
-function drawSweep(s: DrawState, pt: RoutePoint): void {
-  const { x: atX, y: atY } = s;
+function drawSweep(b: ReturnType<SvgWriter['path']>, pt: RoutePoint): void {
   const x = pt.x;
   const y = pt.y;
   const down = pt.axis !== 'h';
-  const run = down ? y - atY : x - atX;
-  const k = Math.abs(run) * ease(down ? x - atX : y - atY, run);
+  const run = down ? y - curY : x - curX;
+  const k = Math.abs(run) * ease(down ? x - curX : y - curY, run);
   const ux = down ? 0 : Math.sign(run) * k;
   const uy = down ? Math.sign(run) * k : 0;
-  s.b.curveTo(atX + ux, atY + uy, x - ux, y - uy, x, y);
-  s.x = x;
-  s.y = y;
+  b.curveTo(curX + ux, curY + uy, x - ux, y - uy, x, y);
+  curX = x;
+  curY = y;
 }
 
-function drawCorner(s: DrawState, i: number, prev: boolean, next: boolean): void {
-  const { b, p, k: kind, r: radius } = s;
+function drawCorner(
+  b: ReturnType<SvgWriter['path']>,
+  p: readonly RoutePoint[],
+  kind: CurveKind,
+  radius: number,
+  i: number,
+  halves: number
+): void {
+  const a = p[i - 1]!;
   const pt = p[i]!;
+  const c = p[i + 1]!;
   const x = pt.x;
   const y = pt.y;
-  let before = legLength(p, i) / (prev ? 2 : 1);
-  let after = legLength(p, i + 1) / (next ? 2 : 1);
-  if (kind === 'rounded') before = after = Math.min(radius, before, after);
-  if (isStepped(kind) || !before) {
-    drawLine(s, x, y);
+  const dx1 = x - a.x;
+  const dy1 = y - a.y;
+  const dx2 = c.x - x;
+  const dy2 = c.y - y;
+  const rounded = kind === 'rounded';
+  let before = (Math.abs(dx1) + Math.abs(dy1)) * (halves & 1 ? 0.5 : 1);
+  let after = (Math.abs(dx2) + Math.abs(dy2)) * (halves & 2 ? 0.5 : 1);
+  if (rounded) before = after = Math.min(radius, before, after);
+  if ((!rounded && isStepped(kind)) || !before) {
+    drawLine(b, x, y);
     return;
   }
-  unitDir(p, kind, i - 1, i);
-  const ux = unitX;
-  const uy = unitY;
-  unitDir(p, kind, i, i + 1);
-  const vx = unitX;
-  const vy = unitY;
-  drawLine(s, x - ux * before, y - uy * before);
-  const atX = x + vx * after;
-  const atY = y + vy * after;
-  s.x = atX;
-  s.y = atY;
-  if (kind === 'rounded') {
-    b.arcTo(before, before, 0, false, ux * vy - uy * vx > 0, atX, atY);
+  const len1 = hypot0(dx1, dy1);
+  const ux = dx1 / len1;
+  const uy = dy1 / len1;
+  const len2 = hypot0(dx2, dy2);
+  const vx = dx2 / len2;
+  const vy = dy2 / len2;
+  drawLine(b, x - ux * before, y - uy * before);
+  curX = x + vx * after;
+  curY = y + vy * after;
+  if (rounded) {
+    b.arcTo(before, before, 0, false, ux * vy - uy * vx > 0, curX, curY);
   } else {
     b.curveTo(
       x - ux * before * (1 - HANDLE),
       y - uy * before * (1 - HANDLE),
       x + vx * after * (1 - HANDLE),
       y + vy * after * (1 - HANDLE),
-      atX,
-      atY
+      curX,
+      curY
     );
   }
 }
@@ -462,25 +465,21 @@ function drawCorner(s: DrawState, i: number, prev: boolean, next: boolean): void
 /** The path data through a route's points: S-curves between offset points, corners rounded. */
 function draw(w: SvgWriter, p: readonly RoutePoint[], kind: CurveKind, radius = RADIUS): PathData {
   const linear = kind === 'linear';
+  const alwaysStraight = linear || kind === 'rounded';
   const p0 = p[0]!;
-  const s: DrawState = {
-    b: w.path().moveTo(p0.x, p0.y),
-    p,
-    k: kind,
-    r: radius,
-    x: p0.x,
-    y: p0.y,
-  };
+  const b = w.path().moveTo(p0.x, p0.y);
+  curX = p0.x;
+  curY = p0.y;
   let prev = false;
   let cur = turnsAt(p, linear, 1);
   for (let i = 1; i < p.length; i++) {
     const next = turnsAt(p, linear, i + 1);
     const pt = p[i]!;
-    if (!straight(p, kind, i)) drawSweep(s, pt);
-    else if (cur) drawCorner(s, i, prev, next);
-    else if (!midRun(p, i)) drawLine(s, pt.x, pt.y);
+    if (!alwaysStraight && !aligned(p, i)) drawSweep(b, pt);
+    else if (cur) drawCorner(b, p, kind, radius, i, (prev ? 1 : 0) | (next ? 2 : 0));
+    else if (!midRun(p, i)) drawLine(b, pt.x, pt.y);
     prev = cur;
     cur = next;
   }
-  return s.b.done();
+  return b.done();
 }

@@ -305,7 +305,7 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
     fill: node.fill,
     stroke: node.stroke,
     'stroke-width': node.strokeWidth,
-    ...(node.shadow && { filter: node.shadow }),
+    filter: node.shadow,
   };
   const line: Attrs = { stroke: node.stroke, 'stroke-width': node.strokeWidth };
   // The solid symbols' ink (D909): set only by the themes that draw them in the edges' colour.
@@ -501,6 +501,16 @@ function edgeLine(edge: EdgeView['edge'], d: Attrs['d'], style: Attrs, animated:
   };
 }
 
+// Scratch LineEnd passed synchronously to `marker` (which only writes `w.leaf`, non-reentrant).
+const END_BUF = { x: 0, y: 0, dx: 0, dy: 0 };
+const endAt = (x: number, y: number, dx: number, dy: number) => {
+  END_BUF.x = x;
+  END_BUF.y = y;
+  END_BUF.dx = dx;
+  END_BUF.dy = dy;
+  return END_BUF;
+};
+
 function drawEdgeMarkers(
   w: SvgWriter,
   e: EdgeView,
@@ -521,24 +531,13 @@ function drawEdgeMarkers(
           'fill-opacity': style['stroke-opacity'],
         };
   if (e.start !== 'none')
-    marker(
-      w,
-      e.start,
-      { x: path.sx, y: path.sy, dx: path.sdx, dy: path.sdy },
-      headPaint,
-      paint.heads
-    );
+    marker(w, e.start, endAt(path.sx, path.sy, path.sdx, path.sdy), headPaint, paint.heads);
   if (e.end !== 'none')
-    marker(
-      w,
-      e.end,
-      { x: path.ex, y: path.ey, dx: path.edx, dy: path.edy },
-      headPaint,
-      paint.heads
-    );
+    marker(w, e.end, endAt(path.ex, path.ey, path.edx, path.edy), headPaint, paint.heads);
 }
 
-function drawEdge({ w, layout, flow, paint }: Scene, e: EdgeView): void {
+function drawEdge(scene: Scene, e: EdgeView): void {
+  const { w, layout, flow, paint } = scene;
   const edge = e.edge;
   const route = layout.edges.get(e.id);
   w.open('g', { class: edgeClass(edge), 'data-id': edge.id, 'data-ast': edge.ast });
@@ -700,15 +699,12 @@ function resolveLineAttrs(
 ): Attrs {
   if (plainStyle && !own && !paint.collapsedLine && !paint.node.plainStroke) return paint.line;
   let baseLine: Attrs;
-  if (plainStyle) {
-    baseLine = own?.stroke
-      ? { stroke: own.stroke, 'stroke-width': paint.line['stroke-width'] }
-      : paint.line;
-  } else {
-    baseLine = { stroke: shapeAttrs.stroke, 'stroke-width': shapeAttrs['stroke-width'] };
-  }
   if (paint.collapsedLine && view.shape === 'collapsedGroup') {
     baseLine = slot ? { stroke: slot.stroke } : paint.collapsedLine;
+  } else if (plainStyle && !own?.stroke) {
+    baseLine = paint.line;
+  } else {
+    baseLine = { stroke: shapeAttrs.stroke, 'stroke-width': shapeAttrs['stroke-width'] };
   }
   return plainLine(paint.node, baseLine, view.shapeDef.plain === true);
 }

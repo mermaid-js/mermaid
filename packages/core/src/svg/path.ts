@@ -81,21 +81,11 @@ class Builder implements PathBuilder {
     x: number,
     y: number
   ): PathBuilder {
-    this.#d +=
-      'A' +
-      num(rx) +
-      ',' +
-      num(ry) +
-      ' ' +
-      num(rotation) +
-      ' ' +
-      (large ? '1' : '0') +
-      ',' +
-      (sweep ? '1' : '0') +
-      ' ' +
-      num(x) +
-      ',' +
-      num(y);
+    const rxs = num(rx);
+    let mid: string;
+    if (rotation === 0 && !large) mid = sweep ? ' 0 0,1 ' : ' 0 0,0 ';
+    else mid = ' ' + num(rotation) + ' ' + (large ? '1,' : '0,') + (sweep ? '1 ' : '0 ');
+    this.#d += 'A' + rxs + ',' + (rx === ry ? rxs : num(ry)) + mid + num(x) + ',' + num(y);
     return this;
   }
   close(): PathBuilder {

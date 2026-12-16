@@ -230,6 +230,7 @@ const ATTR_KIND: Readonly<Record<string, number>> = {
   fill: 3,
   class: 4,
   'stroke-width': 4,
+  filter: 4,
 };
 for (const [n, k] of PLAIN_ATTRS)
   PLAIN[n] = {
@@ -331,8 +332,11 @@ function textDecoration(span: LabelSpan): Attrs['text-decoration'] {
   return span.strike ? 'line-through' : span.attrs?.['text-decoration'];
 }
 
+const isPlainSpan = (span: LabelSpan): boolean =>
+  !span.bold && !span.italic && !span.underline && !span.strike && !span.attrs;
+
 function spanAttrs(span: LabelSpan, pos: Attrs | undefined): Attrs | undefined {
-  if (!span.bold && !span.italic && !span.underline && !span.strike && !span.attrs) return pos;
+  if (isPlainSpan(span)) return pos;
   return {
     ...pos,
     ...span.attrs,
@@ -589,7 +593,7 @@ function writeBoxed(
 }
 
 const plainSingle = (only: LabelSpan | undefined, inAnchor: boolean): only is LabelSpan =>
-  only !== undefined && !isBox(only) && !spanAttrs(only, undefined) && (!only.link || inAnchor);
+  only !== undefined && !isBox(only) && isPlainSpan(only) && (!only.link || inAnchor);
 
 const canFastSingle = (attrs: Attrs | undefined): boolean =>
   !attrs || (!('x' in attrs) && !('y' in attrs) && !('text-anchor' in attrs));
@@ -644,9 +648,10 @@ function writeLabel(
 }
 
 function cacheCleanAttr(s: Stream, raw: string): string {
-  if (raw === s.s0 || raw === s.s1 || raw === s.s2 || raw === s.s3) return raw;
+  if (raw === s.s0 || raw === s.s1 || raw === s.s2 || raw === s.s3 || raw === s.s4) return raw;
   const e = escAttr(raw);
   if (e === raw) {
+    s.s4 = s.s3;
     s.s3 = s.s2;
     s.s2 = s.s1;
     s.s1 = s.s0;
@@ -661,11 +666,13 @@ function streamStringAttr(
   raw: string
 ): string {
   const t = known ? known.t : 0;
-  if (t === 1) return isBuilt(raw) ? raw : escAttr(raw);
-  if (t >= 3) {
-    if (t === 3 && s.r !== undefined && raw === s.r) s.rf = true;
+  if (t === 3) {
+    if (raw === 'none') return raw;
+    if (s.r !== undefined && raw === s.r) s.rf = true;
     return cacheCleanAttr(s, raw);
   }
+  if (t === 4) return cacheCleanAttr(s, raw);
+  if (t === 1) return isBuilt(raw) ? raw : escAttr(raw);
   if (t === 2) return rootStyleAttr(raw) || escAttr(raw);
   return known?.k?.includes(raw) ? raw : escAttr(raw);
 }
@@ -707,7 +714,7 @@ function streamFlush(s: Stream): void {
 function streamBegin(s: Stream, tag: AllowedTag, attrs: Attrs | undefined, close: string): void {
   checkTag(tag);
   const a = attrs ? streamAttrs(s, tag, attrs) : '';
-  if (s.o === '' && tag === 'svg' && Array.isArray(attrs?.viewBox)) {
+  if (tag === 'svg' && s.o === '' && Array.isArray(attrs?.viewBox)) {
     const vb = attrs.viewBox as readonly number[];
     if (vb.length === 4 && vb[2]! >= 0 && vb[3]! >= 0 && vb.every((n) => (n | 0) === n))
       s.rootSize = [vb[2]! + 0, vb[3]! + 0];
@@ -746,9 +753,10 @@ function writePlainMulti(
   const left = leftEdge(box, x);
   const a = attrs ? streamAttrs(s, 'text', attrs) : '';
   const top = y - box.height / 2;
+  const bx = left === undefined ? num(x) : '';
   let body = '';
   for (let i = 0; i < lines.length; i++) {
-    const lx = num(left === undefined ? x : left + indentAt(box, i));
+    const lx = left === undefined ? bx : num(left + indentAt(box, i));
     const ly = num(top + i * box.lineHeight + box.baseline);
     const line = lines[i]!;
     const text = line.length === 0 ? ' ' : esc(line[0]!.text);
@@ -770,6 +778,7 @@ class Stream implements StreamSvgWriter {
   s1 = '';
   s2 = '';
   s3 = '';
+  s4 = '';
   rootSize: readonly [number, number] | undefined;
 
   constructor(
