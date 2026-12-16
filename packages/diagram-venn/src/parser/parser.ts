@@ -51,7 +51,6 @@ import {
   Kind,
   kindSet,
   LBRACKET,
-  LineIndex,
   ParseState,
   significantTokens,
   skipTo,
@@ -230,7 +229,6 @@ class VennParser {
   private i = 0;
   private readonly st = new ParseState();
   private readonly probe: Probe | undefined;
-  private lines: LineIndex | undefined;
   private readonly children: VennStatementNode[] = [];
   /** Mentions per id base, for the `@n` suffixes. */
   private readonly mentions = new Map<string, number>();
@@ -285,7 +283,6 @@ class VennParser {
       textNodes: this.textNodes,
       styles: this.styles,
       header: this.headerRange ?? { start: pre.bodyStart, end: pre.bodyStart },
-      lineOf: (at) => this.lineOf(at),
       quote: (r) => this.shown(r),
       perOccurrence: this.options.perOccurrence === true,
     });
@@ -342,10 +339,6 @@ class VennParser {
     if (k === Kind.EOF || k === T.Eof) return true;
     const r = this.range(i);
     return k === Kind.Newline && r.start === r.end;
-  }
-
-  private lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
   }
 
   /** `base`, then `base@2`, `base@3`, … */
@@ -427,13 +420,12 @@ class VennParser {
     }
     const { src } = this;
     const text = src.slice(at.start, end);
-    const line = this.lineOf(at.start);
     const d = this.st.diagnostics;
     const first = text.charAt(0);
     if (first === '"') {
       d.error(
         'UNCLOSED_STRING',
-        `Unclosed string: the \`"\` at line ${line} has no closing \`"\`. Add \`"\` after the text.`,
+        'Unclosed string: the `"` has no closing `"`. Add `"` after the text.',
         at
       );
       return;
@@ -457,7 +449,7 @@ class VennParser {
       } else {
         d.error(
           'UNCLOSED_LABEL',
-          `Unclosed label: the \`[\` at line ${line} has no closing \`]\`. Add \`]\` after the label.`,
+          'Unclosed label: the `[` has no closing `]`. Add `]` after the label.',
           at
         );
       }
