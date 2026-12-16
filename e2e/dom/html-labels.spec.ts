@@ -5,10 +5,18 @@
  * site and, for a stored svg string, through `mountHtmlLabels(el)`. What `render()` returns
  * holds no HTML, and what is mounted has been through the sanitizer.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { hostileLabelSources } from '../../packages/core/src/svg/testing/index.ts';
 
 const FLOW = 'flowchart LR\n  A["Alpha <b>one</b>"] -->|goes| B("`**Beta** two`")';
+
+/** A wardley map: its component, axis and note labels are smaller than a page's usual text. */
+const TEA_SHOP = readFileSync(
+  join(import.meta.dirname, '../diagrams/wardley/pr-check/1-should-render-tea-shop.mmd'),
+  'utf8'
+);
 
 declare global {
   interface Window {
@@ -80,6 +88,42 @@ test('run() mounts each label as HTML of the size it was measured at', async ({ 
     expect(label.color).toBe(label.fill);
   }
   await expect(page.locator('#d text')).toHaveCount(0);
+});
+
+test('a label stays at the top of its foreignObject on a page whose text is larger than the label (mermaid-js/mermaid#9341)', async ({
+  page,
+}) => {
+  await open(page);
+  // Most pages set 16 px text with a 1.5 line height. A wardley map's labels are 10 to 12.6 px,
+  // and their <foreignObject> inherits the page's text: an inline-block label aligned to the
+  // baseline of that taller line dropped, and the <foreignObject> clipped its bottom. `#d` is a
+  // <pre>, which the browser gives smaller monospace text, so the page's style is set on it.
+  await page.addStyleTag({
+    content: '#d { font-family: sans-serif; font-size: 16px; line-height: 1.5; }',
+  });
+  await run(page, TEA_SHOP);
+  const mounted = await page.evaluate(() =>
+    [...document.querySelectorAll('#d g.mermaid-html-label foreignObject')].map((holder) => {
+      const wrapper = holder.firstElementChild as HTMLElement;
+      const box = holder.getBoundingClientRect();
+      const content = wrapper.getBoundingClientRect();
+      const ctm = (holder as SVGGraphicsElement).getScreenCTM();
+      return {
+        text: wrapper.textContent.trim(),
+        // A rotated label's screen box is not its own: the axis title "Visibility".
+        rotated: !ctm || Math.abs(ctm.b) > 1e-6,
+        fontSize: parseFloat(getComputedStyle(wrapper).fontSize),
+        top: content.top - box.top,
+        bottom: box.bottom - content.bottom,
+      };
+    })
+  );
+  // The map has labels smaller than the page's text, the case that dropped.
+  expect(mounted.filter((label) => label.fontSize < 16).length).toBeGreaterThan(10);
+  for (const label of mounted.filter((l) => !l.rotated)) {
+    expect(Math.abs(label.top), label.text).toBeLessThan(0.5);
+    expect(label.bottom, label.text).toBeGreaterThan(-0.5);
+  }
 });
 
 test("a node's label and an edge's carry v12's classes (D699)", async ({ page }) => {
@@ -299,7 +343,7 @@ test('linkSchemes decide which links a label keeps', async ({ page }) => {
   expect(hrefs).toEqual(['tel:123', null]);
 });
 
-test('stricter keeps raster data: images, drops external img src, and refuses svg data: images at every level (D849)', async ({
+test('keeps raster data: and external images, and refuses svg data: images (D854)', async ({
   page,
 }) => {
   await open(page);
@@ -307,13 +351,19 @@ test('stricter keeps raster data: images, drops external img src, and refuses sv
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
   const svgData =
     'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=';
+  // The label's external image is preloaded before `render()` settles: keep it off the network.
+  await page.route('https://example.test/pic.png', (route) =>
+    route.fulfill({
+      contentType: 'image/png',
+      body: Buffer.from(png.slice(png.indexOf(',') + 1), 'base64'),
+    })
+  );
   const source = [
     'flowchart LR',
-    `  A["<img src='${png}'> <img src='https://example.com/pic.png'> <img src='${svgData}'>"]`,
+    `  A["<img src='${png}'> <img src='https://example.test/pic.png'> <img src='${svgData}'>"]`,
   ].join('\n');
   const out = await page.evaluate(
     async ([src]) => {
-      window.mermaid.initialize({ securityLevel: 'stricter' });
       await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
       const result = await window.mermaid.render('d-img', src);
       const el = document.createElement('div');
@@ -328,8 +378,46 @@ test('stricter keeps raster data: images, drops external img src, and refuses sv
     },
     [source] as const
   );
-  expect(out.srcs).toEqual([png, null, null]);
-  expect(out.warnings).toEqual(['URL_REFUSED', 'URL_REFUSED']);
+  expect(out.srcs).toEqual([png, 'https://example.test/pic.png', null]);
+  expect(out.warnings).toEqual(['URL_REFUSED']);
+});
+
+test('stricter draws SVG labels and fetches nothing a label names', async ({ page }) => {
+  await open(page);
+  const requested: string[] = [];
+  await page.route('http://probe.test/**', (route) => {
+    requested.push(route.request().url());
+    return route.fulfill({ status: 404 });
+  });
+  const source = [
+    'flowchart LR',
+    `  A["<img src='http://probe.test/img.png'> <b>bold</b>"]`,
+    `  B["<span style='background:var(--x, url(http://probe.test/css.png))'>styled</span>"]`,
+  ].join('\n');
+  const out = await page.evaluate(
+    async ([src]) => {
+      window.mermaid.initialize({ securityLevel: 'stricter' });
+      await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
+      const result = await window.mermaid.render('d-stricter', src);
+      const el = document.createElement('div');
+      el.id = 'd';
+      el.innerHTML = result.svg;
+      document.body.appendChild(el);
+      result.bindFunctions?.(el);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      return {
+        foreignObjects: el.querySelectorAll('foreignObject').length,
+        texts: el.querySelectorAll('g.node text').length,
+        warnings: result.warnings.map((w) => w.code),
+      };
+    },
+    [source] as const
+  );
+  expect(out.foreignObjects).toBe(0);
+  expect(out.texts).toBe(2);
+  // Core warns too, for the tags an SVG label cannot draw.
+  expect(out.warnings.filter((w) => w === 'HTML_LABELS_STRICTER')).toHaveLength(1);
+  expect(requested).toEqual([]);
 });
 
 test('htmlLabels: false draws SVG labels, as without the plugin', async ({ page }) => {
@@ -465,6 +553,76 @@ test('labels with no-store intrinsic <img>, explicit width, and broken <img> siz
   expect(maxWidthOnly.height).toBeGreaterThanOrEqual(70);
   expect(maxWidthOnly.contentWidth!).toBeLessThanOrEqual(maxWidthOnly.width);
   expect(maxWidthOnly.contentHeight!).toBeLessThanOrEqual(maxWidthOnly.height);
+});
+
+test("an image fills a node's label widened to minNodeWidth, and a narrower one is centred, as in v12 (mermaid-js/mermaid#9229)", async ({
+  page,
+}) => {
+  await page.route('**/test-img/fixed-64.svg', (route) =>
+    route.fulfill({ status: 200, contentType: 'image/svg+xml', body: INTRINSIC_SVG })
+  );
+  await open(page);
+  const source = [
+    'flowchart LR',
+    "  A[<img src='/test-img/fixed-64.svg'> pic]",
+    "  B[<img src='/test-img/fixed-64.svg' width='40'> a caption that wraps the label]",
+    "  C((<img src='/test-img/fixed-64.svg'> pic))",
+  ].join('\n');
+  await run(page, source);
+  const shown = await page.evaluate(() =>
+    [...document.querySelectorAll('#d g.mermaid-html-label foreignObject')].map((holder) => {
+      const wrapper = holder.firstElementChild as HTMLElement;
+      const box = wrapper.getBoundingClientRect();
+      const img = wrapper.querySelector('img')!.getBoundingClientRect();
+      return {
+        node: holder.closest('g.node')?.getAttribute('data-id'),
+        width: Number(holder.getAttribute('width')),
+        imageWidth: img.width,
+        // How far the image's centre is from the label's.
+        offCentre: Math.abs(img.left + img.width / 2 - (box.left + box.width / 2)),
+      };
+    })
+  );
+  const [short, sized, round] = ['A', 'B', 'C'].map((id) => shown.find((l) => l.node === id));
+  // A rectangle's label is at least minNodeWidth (120 px), and an image beside text fills it.
+  expect(short!.width).toBeGreaterThanOrEqual(120);
+  expect(short!.imageWidth).toBeGreaterThanOrEqual(119);
+  // An image with its own width stays that wide, centred as the text is.
+  expect(sized!.imageWidth).toBeCloseTo(40, 0);
+  expect(sized!.offCentre).toBeLessThan(1);
+  // v12 did not widen a circle's label.
+  expect(round!.width).toBeLessThan(120);
+});
+
+test("a state's label is widened to minNodeWidth too, and wrappingWidth still caps a widened label, as in v12 (D930)", async ({
+  page,
+}) => {
+  await page.route('**/test-img/fixed-64.svg', (route) =>
+    route.fulfill({ status: 200, contentType: 'image/svg+xml', body: INTRINSIC_SVG })
+  );
+  await open(page);
+  /** The width of each mounted label in `#d`, and of the image in it. */
+  const shown = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#d g.mermaid-html-label foreignObject')].map((holder) => ({
+        width: Number(holder.getAttribute('width')),
+        imageWidth: holder.querySelector('img')!.getBoundingClientRect().width,
+      }))
+    );
+  await run(page, 'stateDiagram-v2\n  state "<img src=\'/test-img/fixed-64.svg\'> pic" as s1');
+  const [state] = await shown();
+  expect(state!.width).toBeGreaterThanOrEqual(120);
+  expect(state!.imageWidth).toBeGreaterThanOrEqual(119);
+
+  // `minNodeWidth` (120) over `wrappingWidth` (80): the label is no wider than it wraps at, as
+  // v12 set its width under a max-width.
+  await page.evaluate(() => document.querySelector('#d')!.remove());
+  await run(page, "flowchart LR\n  A[<img src='/test-img/fixed-64.svg'> pic]", {
+    flowchart: { wrappingWidth: 80 },
+  });
+  const [capped] = await shown();
+  expect(capped!.width).toBeLessThanOrEqual(81);
+  expect(capped!.imageWidth).toBeLessThanOrEqual(81);
 });
 
 test('text before and after a failed image fits its HTML label (#9223)', async ({ page }) => {

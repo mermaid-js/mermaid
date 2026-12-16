@@ -24,6 +24,8 @@ import type { AstId, Diagnostic } from '@mermaid-js/core/parser-kit';
 
 /** A label as written: plain and quoted text are `markdown: false`, a markdown string is `true`. */
 export interface QuadrantText {
+  /** The parser appended the axis arrow to this label for a trailing `-->`. */
+  readonly trailingArrow?: true;
   readonly text: string;
   readonly markdown: boolean;
 }

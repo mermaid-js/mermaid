@@ -75,7 +75,7 @@ function mounted(g: ReturnType<typeof placeholder>) {
 }
 
 describe('mountLabels', () => {
-  it('swaps each placeholder for a foreignObject of its size holding the sanitized HTML', () => {
+  it('swaps each placeholder for a foreignObject of its size holding the sanitized HTML, aligned to its top (#9341)', () => {
     const g = placeholder({ rect: { width: '40', height: '20' }, desc: '<b>x</b>' });
     expect(mountLabels(rootOf([g]), sanitize)).toBe(1);
     const holder = mounted(g);
@@ -84,7 +84,7 @@ describe('mountLabels', () => {
     expect(holder.attrs).toEqual({ width: '40', height: '20' });
     expect(holder.children[0].firstElementChild).toEqual({
       html: '<b>x</b>',
-      style: { color: 'rgb(1, 2, 3)' },
+      style: { verticalAlign: 'top', color: 'rgb(1, 2, 3)' },
     });
   });
 
@@ -92,7 +92,10 @@ describe('mountLabels', () => {
     for (const fill of ['none', 'url(#gradient)', '']) {
       const g = placeholder({ fill });
       mountLabels(rootOf([g]), sanitize);
-      expect(mounted(g).children[0].firstElementChild).toEqual({ html: '<b>x</b>', style: {} });
+      expect(mounted(g).children[0].firstElementChild).toEqual({
+        html: '<b>x</b>',
+        style: { verticalAlign: 'top' },
+      });
     }
   });
 
@@ -141,14 +144,19 @@ describe('mountLabels', () => {
     const mountedWrapper = mounted(g).children[0].firstElementChild as {
       style: Record<string, string>;
     };
-    expect(mountedWrapper.style).toEqual({ color: 'rgb(1, 2, 3)', ...expectedEllipsis });
+    expect(mountedWrapper.style).toEqual({
+      verticalAlign: 'top',
+      color: 'rgb(1, 2, 3)',
+      ...expectedEllipsis,
+    });
     expect(nestedDiv.style).toEqual(expectedEllipsis);
   });
 });
 
-describe('measure host reuse (#8990)', () => {
+describe('measure (#8990, D930)', () => {
   function fakeMeasureDocument() {
     let bodyAppends = 0;
+    const created: Record<string, unknown>[] = [];
     const bodyChildren = new Set<object>();
     const makeEl = () => {
       const node: Record<string, unknown> = {
@@ -175,6 +183,7 @@ describe('measure host reuse (#8990)', () => {
         getBoundingClientRect: () => ({ width: 50, height: 18 }),
         scrollWidth: 50,
       };
+      created.push(node);
       return node;
     };
     const body = {
@@ -189,8 +198,30 @@ describe('measure host reuse (#8990)', () => {
       document: { body, createElement: () => makeEl() } as unknown as Document,
       bodyChildren,
       getBodyAppends: () => bodyAppends,
+      created,
     };
   }
+
+  // D930: the label is laid out at least `minWidth` wide, never past its `maxWidth` (as v12's
+  // `width` under `max-width`), and not at all for a value that is no positive width.
+  it.each([
+    [120, Infinity, '120px'],
+    [120, 200, '120px'],
+    [120, 80, '80px'],
+    [300, 200, '200px'],
+    [undefined, 200, undefined],
+    [0, 200, undefined],
+    [-5, 200, undefined],
+    [Number.NaN, 200, undefined],
+    [Infinity, 200, undefined],
+  ])('sets min-width for minWidth %s and maxWidth %s to %s', (minWidth, maxWidth, expected) => {
+    const { document, created } = fakeMeasureDocument();
+    const font = { family: 'arial', size: 12, weight: 400 };
+    const label = { html: 'ok', font, maxWidth, minWidth, className: 'html-label' };
+    measure(document, sanitize, label);
+    const wrapper = created.find((n) => n.className === 'html-label')!;
+    expect((wrapper.style as Record<string, string>).minWidth).toBe(expected);
+  });
 
   it('reuses a provided sharedHost without appending to document.body again, and cleans up wrappers', () => {
     const { document, bodyChildren, getBodyAppends } = fakeMeasureDocument();
@@ -238,7 +269,18 @@ function imgNode(attrs: Record<string, string> = {}, style: Record<string, strin
     tagName: 'IMG',
     childNodes: [],
     attrs,
-    style: { display: '', flexDirection: '', width: '', minWidth: '', maxWidth: '', ...style },
+    style: {
+      display: '',
+      flexDirection: '',
+      width: '',
+      minWidth: '',
+      maxWidth: '',
+      marginLeft: '',
+      marginRight: '',
+      marginInlineStart: '',
+      marginInlineEnd: '',
+      ...style,
+    },
     hasAttribute: (name) => name in attrs,
   };
 }
@@ -315,6 +357,32 @@ describe('hasTextBesidesImages and styleLabelImages (#1577)', () => {
     });
     expect(withStyle.style).toMatchObject({ width: '50px', minWidth: '', maxWidth: '' });
     expect(withMax.style).toMatchObject({ width: '80px', minWidth: '', maxWidth: '120px' });
+  });
+
+  it('centres every image in its label, as the text is centred (mermaid-js/mermaid#9229)', () => {
+    const sized = imgNode({ width: '60' });
+    const auto = imgNode();
+    styleLabelImages(wrapperOf([sized, textNode(' text '), auto]), 16);
+    for (const img of [sized, auto]) {
+      expect(img.style).toMatchObject({ marginLeft: 'auto', marginRight: 'auto' });
+    }
+  });
+
+  it("keeps an author's horizontal margin (mermaid-js/mermaid#9229)", () => {
+    const left = imgNode({}, { marginLeft: '4px' });
+    const right = imgNode({}, { marginRight: '0px' });
+    styleLabelImages(wrapperOf([left, textNode(' text '), right]), 16);
+    expect(left.style).toMatchObject({ marginLeft: '4px', marginRight: '' });
+    expect(right.style).toMatchObject({ marginLeft: '', marginRight: '0px' });
+  });
+
+  it("keeps an author's logical inline margin (mermaid-js/mermaid#9229)", () => {
+    const start = imgNode({}, { marginInlineStart: '4px' });
+    const end = imgNode({}, { marginInlineEnd: '0px' });
+    styleLabelImages(wrapperOf([start, textNode(' text '), end]), 16);
+    for (const img of [start, end]) {
+      expect(img.style).toMatchObject({ marginLeft: '', marginRight: '' });
+    }
   });
 });
 

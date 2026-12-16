@@ -49,7 +49,7 @@ export default defineConfig({
     __DOCS_PLAUSIBLE__: JSON.stringify(getPlausibleSettings()),
   },
   build: {
-    target: 'modules',
+    target: 'baseline-widely-available',
   },
   optimizeDeps: {
     exclude: ['vitepress'],
@@ -136,9 +136,6 @@ export default defineConfig({
     } as PluginOption,
   ],
   server: {
-    cors: {
-      origin: '*',
-    },
     fs: {
       allow: [searchForWorkspaceRoot(process.cwd()), path.resolve(__dirname, '../..')],
     },

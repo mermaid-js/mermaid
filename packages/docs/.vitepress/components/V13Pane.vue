@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { useEventListener, useIntersectionObserver, useTimeoutFn } from '@vueuse/core';
 import { useData } from 'vitepress';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { withSiteBase } from '../theme/siteBase.js';
+import type { AstTree } from '../astDemo.js';
 import type { Side } from '../v13Demo.js';
 
 /**
@@ -17,6 +18,11 @@ export interface PaneReply {
   renders?: number;
   text?: string;
   times?: number[];
+  ast?: AstTree;
+  drawn?: string[];
+  clicked?: boolean;
+  /** `highlight`: the id that was drawn and marked, or `null`. */
+  id?: string | null;
 }
 
 /** What a failed request rejects with. `code`, `line` and `column` come from v13 only. */
@@ -54,7 +60,11 @@ const props = withDefaults(
   { height: undefined, minHeight: 200, maxHeight: 640, hidden: false }
 );
 
-const emit = defineEmits<{ height: [height: number] }>();
+const emit = defineEmits<{
+  height: [height: number];
+  /** The `data-ast` of a hovered or clicked diagram element, once the pane has sent an AST. */
+  pick: [id: string, clicked: boolean];
+}>();
 
 const { isDark } = useData();
 
@@ -114,6 +124,12 @@ const onMessage = (event: MessageEvent) => {
     markLoaded();
     return;
   }
+  if (msg.type === 'picked') {
+    if (typeof msg.id === 'string') {
+      emit('pick', msg.id, msg.clicked === true);
+    }
+    return;
+  }
   if (msg.type === 'error' && msg.requestId === null) {
     failLoad({ message: String(msg.message) });
     return;
@@ -148,7 +164,7 @@ const onMessage = (event: MessageEvent) => {
  * setting and background go along unless the payload sets its own.
  */
 const request = async (
-  type: 'render' | 'parse' | 'vars' | 'race',
+  type: 'render' | 'parse' | 'vars' | 'race' | 'ast' | 'highlight',
   payload: Record<string, unknown> = {},
   onProgress?: (progress: Progress) => void
 ): Promise<PaneReply> => {
@@ -182,9 +198,14 @@ const { stop: stopObserver, isSupported: hasObserver } = useIntersectionObserver
   { rootMargin: '600px' }
 );
 
-if (!hasObserver.value) {
-  active.value = true;
-}
+// Without IntersectionObserver the pane loads at once. Only in the browser: on the server
+// there is never an observer, and deciding there would put the iframe into the static HTML,
+// where it loads and reports `ready` before this component listens for it.
+onMounted(() => {
+  if (!hasObserver.value) {
+    active.value = true;
+  }
+});
 
 watch(active, (on) => on && startLoadTimer(), { immediate: true });
 

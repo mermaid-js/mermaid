@@ -1,4 +1,4 @@
-import contributorUsernames from './contributor-names.json';
+import contributorUsernames from './contributor-names.json' with { type: 'json' };
 
 export const avatarPath = (username: string) => `/user-avatars/${username}.png`;
 

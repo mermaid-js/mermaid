@@ -132,6 +132,11 @@ const { svg, width, height, warnings } = await m.render('arch', 'flowchart TD\n 
 Pass `output: { cssVariables: false }` to `initialize()` when rasterizing outside a browser so colors emit as static hex/RGB instead of CSS Color 5 expressions.
 :::
 
+### Running in an Web Worker
+
+See [Web Workers & Timeouts](./web-worker.md) on how to render within a web worker,
+with a timeout to limit slow diagram and potential DoS (denial-of-service) attacks.
+
 ### Synchronous Hosts (`preload`, `prepare` & `renderSync`)
 
 | Method | When to use |
@@ -179,6 +184,8 @@ Pass `{ placeholders: true }` to `renderSync()` to draw a stand-in for a missing
 ---
 
 ## Plain-Text (`ascii`) Output
+
+Every built-in diagram supports text output. Unicode box drawing is the default. Set `ascii.charset` to `'ascii'` for ASCII glyphs, or pass `styled: true` alongside `format` to receive semantic runs in `styledRows` with either charset.
 
 ```js
 const { text, columns, rows } = await mermaid.render('txt', 'flowchart LR\n  A --> B', {

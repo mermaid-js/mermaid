@@ -13,15 +13,16 @@
  * statically, as core held each type's variables before, and grows core by the table.
  */
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import type { Plugin } from 'esbuild';
+import { build, type Plugin } from 'esbuild';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Bundle } from './build.ts';
-import { bundle } from './build.ts';
+import { benchDefine, bundle } from './build.ts';
+import { stableCorePlan } from './stable-chunks.ts';
 import type { SizedFile } from './report.ts';
 import { chunkOf, closureSize, flowchartClosureSize } from './size-budget.ts';
 
@@ -31,10 +32,8 @@ import { chunkOf, closureSize, flowchartClosureSize } from './size-budget.ts';
  */
 const ROW_ALLOWANCE = 64;
 /**
- * Loaded growth for a stub that imports only `@mermaid-js/core/parser-kit`, gzip bytes. Since
- * #1066 every parser that loads the lazy parser-kit modules also loads
- * `shared/parser/support.ts`, so esbuild ships them in one chunk; the stub splits it again
- * (measured 215 B).
+ * Loaded growth for a stub that imports only `@mermaid-js/core/parser-kit`, gzip bytes. The stub
+ * can split modules otherwise shared by the first-party parsers into a separate chunk.
  */
 const PARSER_KIT_LOADED_ALLOWANCE = 240;
 
@@ -49,6 +48,8 @@ const STUBS = {
   'svg and text, no layout': new URL('./__fixtures__/stub-diagram/svg-text.ts', import.meta.url),
   'svg only': new URL('./__fixtures__/stub-diagram/svg.ts', import.meta.url),
   'text only': new URL('./__fixtures__/stub-diagram/text.ts', import.meta.url),
+  // Without D313 this separates line hops from the registry in the initial closure.
+  'line hops only': new URL('./__fixtures__/stub-diagram/hops.ts', import.meta.url),
   'layout only': new URL('./__fixtures__/stub-diagram/layout.ts', import.meta.url),
   'parser-kit only': new URL('./__fixtures__/stub-diagram/parser.ts', import.meta.url),
   'a theme table': new URL('./__fixtures__/stub-diagram/themed.ts', import.meta.url),
@@ -196,6 +197,34 @@ describe('stable core chunking (D313, R-PERF-8)', () => {
   it('loads core as the entry and one shared chunk', () => {
     expect(stable.files).toBe(2);
     expect(plain.files).toBeGreaterThan(2);
+  });
+
+  it('does not use a helper already shared with core to pull in a lazy parser', async () => {
+    // Older benchmark bases import SVG and text from core. Model that graph with the stubs
+    // so the test needs neither git history nor a particular checkout of the base.
+    const main = realpathSync(STUBS['svg and text, no layout']);
+    const svg = realpathSync(STUBS['svg only']);
+    const text = realpathSync(STUBS['text only']);
+    const parser = realpathSync(STUBS['parser-kit only']);
+    const workingDir = fileURLToPath(new URL('../../../', import.meta.url));
+    const { metafile } = await build({
+      absWorkingDir: workingDir,
+      entryPoints: [main, svg, text, parser],
+      outdir: 'out',
+      write: false,
+      bundle: true,
+      splitting: true,
+      format: 'esm',
+      conditions: ['mermaid-source'],
+      define: benchDefine(false),
+      metafile: true,
+    });
+    const plan = stableCorePlan(metafile, workingDir, main);
+    const parserKit = realpathSync(new URL('../../core/src/parser-kit/index.ts', import.meta.url));
+    expect(plan.anchored.get(parser)).toContain(parserKit);
+    for (const root of [svg, text]) {
+      expect(plan.anchored.get(root)).toEqual(plan.shared);
+    }
   });
 
   it('moves no module into or out of core, only between its files', () => {

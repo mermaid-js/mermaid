@@ -31,7 +31,6 @@ A ✅ indicates native platform support. See [Building an Integration](#building
 - <span id="platform-azuredevops"></span>[Azure Devops](https://learn.microsoft.com/en-us/azure/devops/project/wiki/markdown-guidance?view=azure-devops#add-mermaid-diagrams-to-a-wiki-page) ✅
 - [Deepdwn](https://billiam.itch.io/deepdwn) ✅
 - [Doctave](https://www.doctave.com/) ✅
-  - [Mermaid in Markdown code blocks](https://docs.doctave.com/components/mermaid) ✅
 - [Forgejo](https://forgejo.org/) ✅
 - [GitBook](https://gitbook.com)
   - [Mermaid Plugin](https://github.com/JozoVilcek/gitbook-plugin-mermaid)
@@ -77,7 +76,6 @@ A ✅ indicates native platform support. See [Building an Integration](#building
 
 LLM integrations to create mermaid diagrams using AI from text descriptions.
 
-- [HueHive - Create mermaid diagrams with text](https://huehive.co/tools/diagrams)
 - [MCP Server Mermaid](https://github.com/hustcc/mcp-mermaid) - Generate mermaid diagram and chart with AI MCP dynamically.
 - [Mermaid Studio](https://mermaidstudio.dev) - Leverage Mermaid Studio's code intelligence and diagram generation capabilities via MCP to create high-quality diagrams (requires a [JetBrains IDE](https://jetbrains.com/ides)) using your favorite coding agent.
 
@@ -281,7 +279,7 @@ Communication tools and platforms
 ## Building an Integration {#building-an-integration}
 
 - **File extensions:** `.mmd` or `.mermaid`
-- **MIME type:** [`text/vnd.mermaid`](https://www.iana.org/assignments/media-types/text/vnd.mermaid)
+- **MIME type:** `text/vnd.mermaid`
 - **List your integration:** Open a pull request on [`mermaid-js/mermaid`](https://github.com/mermaid-js/mermaid) or share in `#showcase` on [Discord](https://discord.gg/sKeNQX4Wtj).
 
-<!--- cspell:ignore Blazorade HueHive Visimer --->
+<!--- cspell:ignore Blazorade --->

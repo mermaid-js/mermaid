@@ -78,6 +78,11 @@ export interface BoxMetrics {
   readonly rowGap: number;
   /** Drop empty compartments (`class.hideEmptyMembersBox`). */
   readonly hideEmpty: boolean;
+  /** One cell for each border and compartment divider in a terminal drawing. */
+  readonly border?: number;
+  /** Cell measurement leaves the structural bold name to the drawing, retaining authored run styles. */
+  readonly nameStyle?: StyleBits;
+  readonly asciiQuotes?: boolean;
 }
 
 const CLASSIFIER_STYLE: Readonly<Record<string, StyleBits>> = {
@@ -148,20 +153,22 @@ export function measureBox(
   const { lineHeight } = measurer.metrics(font);
   const tall = (label: MeasuredLabel): number => Math.max(label.height, lineHeight);
   const P = m.pad.y;
-  let y = P;
+  const border = m.border ?? 0;
+  let y = P + border;
   const centred: { text: string; label: MeasuredLabel; style: StyleBits; y: number }[] = [];
   const first = node.annotations[0];
   let annotation: (typeof centred)[number] | undefined;
   if (first !== undefined) {
-    const text = `«${first}»`;
-    annotation = { text, label: measure(read(text), 0), style: 0, y };
+    const text = m.asciiQuotes ? `<<${first}>>` : `«${first}»`;
+    const label = read(m.asciiQuotes ? `&lt;&lt;${first}&gt;&gt;` : text);
+    annotation = { text, label: measure(label, 0), style: 0, y };
     centred.push(annotation);
     y += tall(annotation.label);
   }
   const title = classTitle(node);
   const name = {
     text: title,
-    label: measure(readTitle(node, read), Style.Bold),
+    label: measure(readTitle(node, read), m.nameStyle ?? Style.Bold),
     style: Style.Bold,
     y,
   };
@@ -180,7 +187,7 @@ export function measureBox(
     dividers.push(y);
     const top = y;
     const rows: ClassRow[] = [];
-    let at = top + P;
+    let at = top + border + P;
     for (const member of list) {
       const text = memberLabel(member);
       const style = CLASSIFIER_STYLE[member.classifier] ?? 0;
@@ -189,7 +196,7 @@ export function measureBox(
       rows.push({
         text,
         label,
-        x: m.pad.x,
+        x: m.pad.x + border,
         y: at,
         anchor: 'start',
         style,
@@ -199,12 +206,13 @@ export function measureBox(
       at += tall(label);
       widest = Math.max(widest, label.width);
     }
-    const empty = none ? 1.5 * P : 2 * P;
+    const pxEmpty = none ? 1.5 * P : 2 * P;
+    const empty = border ? border + 1 + 2 * P : pxEmpty;
     const height = rows.length > 0 ? at + P - top : empty;
     compartments.push({ kind, top, height, rows });
     y = top + height;
   }
-  const width = widest + 2 * m.pad.x;
+  const width = Math.max(border, widest) + 2 * (m.pad.x + border);
   const row = (r: (typeof centred)[number]): ClassRow => ({
     text: r.text,
     label: r.label,
@@ -215,7 +223,7 @@ export function measureBox(
   });
   return {
     width,
-    height: y,
+    height: y + border,
     ...(annotation ? { annotation: row(annotation) } : {}),
     name: row(name),
     compartments,

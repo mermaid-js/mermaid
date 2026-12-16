@@ -7,7 +7,7 @@ outline: 'deep'
 # Embedded Diagrams
 
 ::: tip
-**New in Mermaid v13.** A `flowchart` or `stateDiagram-v2` node can contain an entire diagram of any Mermaid type — including `sequenceDiagram`, `erDiagram`, `classDiagram`, `mindmap`, `json`, or another `flowchart`.
+**New in Mermaid v13.** A `flowchart` or `stateDiagram` node can contain an entire diagram of any Mermaid type — including `sequenceDiagram`, `erDiagram`, `classDiagram`, `mindmap`, `json`, or another `flowchart`.
 :::
 
 Each `mermaid <id> { … }` block renders as a self-contained node box with an optional header title, and outer edges connect directly to `<id>`:
@@ -35,18 +35,36 @@ mermaid <id>["Optional Title"] {
 
 - **`<id>`** (required): Unique node or state identifier so edges can point to or from the block (`Start --> auth`).
 - **`["Optional Title"]`**: Displayed in a header strip at the top of the frame.
-- **Inner diagram body**: Any valid Mermaid diagram (including its own YAML frontmatter or `config:`), indented however you prefer. Shared leading indentation is stripped automatically before parsing.
+- **Inner diagram body**: Any valid Mermaid diagram, indented however you prefer. Its own YAML frontmatter or `config:` can set its diagram section only (such as `sequence:` in an embedded sequence diagram). The theme, the fonts and every other top-level key come from the host diagram; an inner `theme: dark` is ignored with an `EMBED_CONFIG_IGNORED` warning. Shared leading indentation is stripped automatically before parsing.
 - **Nesting**: Flowcharts and state diagrams can nest blocks up to **4 levels deep**.
 - **Braces in the body**: a line that starts with `}` closes the block unless an earlier line of the body ended in `{`. In an embedded `json` body, end the line after each `{`, so its `}` is matched.
+
+An embedded diagram sets its own section in its frontmatter. Here the inner sequence diagram turns off the mirrored actors, and takes its theme from the flowchart around it:
+
+```mermaid-example
+flowchart LR
+    Start([Request]) --> auth
+    mermaid auth["Auth Handshake"] {
+      ---
+      config:
+        sequence:
+          mirrorActors: false
+      ---
+      sequenceDiagram
+        Client->>IdP: Credentials
+        IdP-->>Client: Signed JWT
+    }
+    auth --> Dashboard([App])
+```
 
 ---
 
 ## Inside Subgraphs & State Diagrams
 
-Embedded blocks work inside `subgraph` containers, accept `classDef` / `class` / `style` on `<id>`, and act as states inside `stateDiagram-v2`:
+Embedded blocks work inside `subgraph` containers, accept `classDef` / `class` / `style` on `<id>`, and act as states inside `stateDiagram`:
 
 ```mermaid-example
-stateDiagram-v2
+stateDiagram
     [*] --> Idle
     Idle --> checkout : Begin order
     mermaid checkout["Checkout Pipeline"] {

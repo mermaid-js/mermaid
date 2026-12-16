@@ -149,7 +149,7 @@
       ]
     },
     "front-matter-yaml": {
-      "begin": "\\G(?<!\\n)(?:([^\\S\\n]*---[^\\S\\n]*$)\\n?)?",
+      "begin": "^(?:([^\\S\\n]*---[^\\S\\n]*$)\\n?|(?=[ \\t\\r]*[^ \\t\\r\\n]))",
       "beginCaptures": {
         "1": {
           "name": "meta.embedded.mermaid-treeview"

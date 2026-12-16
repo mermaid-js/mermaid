@@ -7,7 +7,7 @@ import {
   SANKEY_CONFIG_INVALID,
   SANKEY_INVALID_VALUE,
 } from '@mermaid-js/diagram-sankey/testing';
-import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
+import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
@@ -112,13 +112,10 @@ describe('sankey diagrams through the public API (#503)', () => {
     expect(svg).not.toMatch(/<text[^>]*>Energy</);
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D320)', async () => {
+  it('supports SVG and text output (D931)', () => {
     const m = createMermaid();
     expect(m.supportsFormat('sankey', 'svg')).toBe(true);
-    expect(m.supportsFormat('sankey', 'ascii')).toBe(false);
-    const e = await rejection(m.render('s8', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('sankey');
+    expect(m.supportsFormat('sankey', 'ascii')).toBe(true);
   });
 
   it('has a schema default for every sankey key the layout and renderer read', () => {

@@ -19,14 +19,14 @@ const DETECT = /^\s*sankey/;
  * The sankey plugin (DESIGN §12.1, spec #427): `layoutKind: 'custom'` with its own
  * `SankeyLayout`. `parse` takes the whole source and the integrator's node and link limits
  * (R-SEC-5); `layout` runs d3-sankey 0.12.3's layout (re-implemented) and measures the labels;
- * `render` writes the whole `<svg>` document. SVG only (D320). Labels are plain text (D395), so
+ * `render` writes the whole `<svg>` document. Text output loads separately (D931). Labels are plain text (D395), so
  * there is no `labels` hook, and sankey adds no theme variables (D152), so there is no `theme`
  * table (as info's). The registry loads it from the package's `mermaid` manifest (#503);
  * `configDefaults` are the `sankey` section's generated defaults.
  */
 export const sankey = {
   id: 'sankey',
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'custom' as const,
   configDefaults: sankeyConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => DETECT.test(text),

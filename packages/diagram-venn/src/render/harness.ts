@@ -17,7 +17,7 @@ export { TEST_VERSION } from '@mermaid-js/shared/testing/test-context';
 
 export type RenderVennOptions = Pick<
   TestRenderOptions,
-  'config' | 'idPrefix' | 'outline' | 'measurer'
+  'config' | 'idPrefix' | 'outline' | 'measurer' | 'tree'
 >;
 
 export type RenderedVenn = TestRender<VennModel, VennLayout, VennDocument>;

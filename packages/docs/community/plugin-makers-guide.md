@@ -20,7 +20,7 @@ For how a render moves through the code, read [architecture.md](./architecture.m
 
 The types are exported from two packages:
 
-- `mermaid` exports `DiagramPlugin`, `ExtensionPlugin`, `LayoutLoader`, `LazyDiagram`, `ManifestPlugin`, `ExternalDiagram`, `HookContext`, `LaidOut`, `PluginManifest`, `Resource`, `Warning`, `RenderResult` and the error classes. See [`packages/mermaid/src/exports.ts`](../../mermaid/src/exports.ts).
+- `mermaid` exports `DiagramPlugin`, `ExtensionPlugin`, `LayoutLoader`, `LazyDiagram`, `ManifestPlugin`, `ExternalDiagram`, `HookContext`, `LaidOut`, `PluginManifest`, `Resource`, `Warning`, `RenderResult` and the error classes. See [`packages/mermaid-base/src/exports.ts`](../../mermaid-base/src/exports.ts).
 - `@mermaid-js/core` and its subpaths export everything a plugin calls or builds: the layout types (`@mermaid-js/core/layout`), the SVG writer and its checked value constructors (`@mermaid-js/core/svg`), label layout and the measurer types (`@mermaid-js/core/text`), the parser kit (`@mermaid-js/core/parser-kit`) and the config fragment type (`@mermaid-js/core/config`).
 
 The existing extension packages show which parts of the extension contract a real plugin uses:
@@ -56,7 +56,7 @@ interface DiagramPlugin<M = unknown, L = unknown> {
   icons?(model: M): readonly DiagramIcon[];
   layout?(model: M, ctx: RenderContext): L;
   render(model: M, layout: L, ctx: RenderContext, w: SvgWriter): void;
-  ascii?(model: M, layout: L, ctx: TextRenderContext): string;
+  ascii?: AsciiHook<M, L>;
 }
 ```
 
@@ -69,7 +69,7 @@ interface DiagramPlugin<M = unknown, L = unknown> {
 | `render(model, layout, ctx, w)` | yes | Writes the whole `<svg>` document through the `SvgWriter` |
 | `layout(model, ctx)` | no | Measures and places. Its result is passed to `render`. Without it, `render` gets `undefined` |
 | `formats` | no | The output formats the plugin can draw. `['svg']` when absent |
-| `ascii(model, layout, ctx)` | no | Text output. Needed when `formats` lists `'ascii'` |
+| `ascii(model, layout, ctx)` | no | Returns the text drawing as a string. A plugin that declares `'ascii'` can also supply this function through its lazy text entry |
 | `configDefaults` | no | The defaults of the plugin's config section |
 | `configSection` | no | The config section, when it is not `id` |
 | `layoutEngine` | no | For a graph diagram: the engine it uses when no config sets `layout`, and aliases that map other `layout` names to engines |
@@ -78,6 +78,15 @@ interface DiagramPlugin<M = unknown, L = unknown> {
 | `labels(model)`, `icons(model)` | no | Every label text and icon name the layout will draw. Extensions read these to decide what to load. Without `labels`, an extension has to scan every string in the model |
 | `leanParse` | no | Says that `parse` honours `ctx.lean` and returns a `LeanParseResult` without an AST when only the drawing reads the result |
 | `aliases` | no | Other names for the plugin |
+
+A text hook receives a `TextRenderContext`. When the caller asks for `styled: true`, use
+`ctx.styleCells?.(x, y, width, owner)` to mark a horizontal span as you draw it. Coordinates
+and widths are in terminal cells. An owner may carry a role, a zero-based series index, and
+foreground, background, bold or italic styling. Later marks replace earlier ones on the same
+cells. To give an authored zero-width space (U+200B) its own style, mark a width of zero at
+its column. Mark consecutive zero-width spaces in text order. Return the same text in both
+modes. For an existing string hook, a styled call returns one literal run per nonempty
+unmarked row and an empty array for each blank row.
 
 `parse` returns the shape defined in [`packages/core/src/parser-kit/result.ts`](../../core/src/parser-kit/result.ts): `model`, `diagnostics`, and for a full parse `ast`, `symbols` and `statements`. The model must be plain data that `structuredClone` can copy.
 
@@ -108,7 +117,7 @@ type LayoutEngine = (graph: LayoutGraph, ctx?: LayoutContext) => LayoutModel;
 
 It receives a graph whose nodes, edge labels and group titles are already measured, and it returns a position for every node and group and a route for every edge. It never measures text and never touches the DOM.
 
-You register it under one or more layout names with a `LayoutLoader`, defined in [`packages/mermaid/src/registry.ts`](../../mermaid/src/registry.ts):
+You register it under one or more layout names with a `LayoutLoader`, defined in [`packages/mermaid-base/src/registry.ts`](../../mermaid-base/src/registry.ts):
 
 | Member | Required | What it is for |
 | --- | --- | --- |
@@ -365,7 +374,7 @@ The CDN build (`mermaid.min.js` and `mermaid.esm.min.mjs`) has one extra way in,
 </script>
 ```
 
-Each entry is anything `registerPlugins` accepts, plus a `package` field with the plugin's npm package name. The name decides the detection and hook order, so that a page orders plugins the same way an npm install does. An entry without `package` still registers, with a console warning. A layout package pushes `{ kind: 'layout', package, names, loader, config?, extension?, supports? }`. A bad entry is skipped with a `PLUGIN_SKIPPED` warning on the next render. A draw waits up to five seconds for a registration that is still in progress, then renders without it and adds a `PLUGIN_DISCOVERY_FAILED` warning. See [`packages/mermaid/src/plugin-queue.ts`](../../mermaid/src/plugin-queue.ts).
+Each entry is anything `registerPlugins` accepts, plus a `package` field with the plugin's npm package name. The name decides the detection and hook order, so that a page orders plugins the same way an npm install does. An entry without `package` still registers, with a console warning. A layout package pushes `{ kind: 'layout', package, names, loader, config?, extension?, supports? }`. A bad entry is skipped with a `PLUGIN_SKIPPED` warning on the next render. A draw waits up to five seconds for a registration that is still in progress, then renders without it and adds a `PLUGIN_DISCOVERY_FAILED` warning. See [`packages/mermaid-base/src/plugin-queue.ts`](../../mermaid-base/src/plugin-queue.ts).
 
 The npm build does not read the queue. There you register in code.
 

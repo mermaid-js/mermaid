@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { layered, pxProfile, titleCrossings, validateLayout } from '../index.ts';
-import type { LayoutEdge, LayoutGraph, LayoutGroup, LayoutModel, LayoutNode } from '../types.ts';
+import type {
+  LayoutEdge,
+  LayoutGraph,
+  LayoutGroup,
+  LayoutModel,
+  LayoutModelEdge,
+  LayoutNode,
+  Side,
+} from '../types.ts';
+import { clearTitles } from './titles.ts';
 
 const GAP = pxProfile.engine.endLabelAcross;
 const PAD = 20;
@@ -48,6 +57,59 @@ function routeXInBand(model: LayoutModel, edgeId: string, groupId: string): numb
     }
   }
   throw new Error(`edge '${edgeId}' does not cross band y=${y}`);
+}
+
+/** A straight vertical route at `x`, crossing a title band at y = 50. */
+function verticalEdge(x: number): LayoutModelEdge {
+  return {
+    points: [
+      { x, y: 0, axis: 'v' },
+      { x, y: 50, axis: 'v' },
+      { x, y: 100, axis: 'v' },
+    ],
+    ports: { source: 'bottom' as Side, target: 'top' as Side },
+  };
+}
+
+/** Build a single-group graph and model for direct `clearTitles` tests. */
+function titledCase(opts: {
+  boxX: number;
+  boxWidth: number;
+  titleX?: number;
+  title?: { width: number; height: number };
+  padSide?: number;
+  edges: Record<string, LayoutModelEdge>;
+}): { graph: LayoutGraph; model: LayoutModel } {
+  const {
+    boxX,
+    boxWidth,
+    titleX = boxX,
+    title = { width: 40, height: 14 },
+    padSide = PAD,
+    edges,
+  } = opts;
+  const graph = baseGraph(
+    [
+      { id: 'a', width: 20, height: 30 },
+      { id: 'b', width: 20, height: 30, parent: 'g' },
+    ],
+    Object.keys(edges).map((id) => ({ id, source: 'a', target: 'b', minLen: 1 })),
+    [group('g', title, { padding: { top: 20, right: padSide, bottom: 20, left: padSide } })]
+  );
+  const model: LayoutModel = {
+    width: Math.max(200, boxWidth),
+    height: 200,
+    direction: 'TB',
+    nodes: new Map([
+      ['a', { x: boxX, y: 0, width: 20, height: 30 }],
+      ['b', { x: boxX, y: 100, width: 20, height: 30 }],
+    ]),
+    edges: new Map(Object.entries(edges)),
+    groups: new Map([
+      ['g', { x: boxX, y: 75, width: boxWidth, height: 150, title: { x: titleX, y: 50 } }],
+    ]),
+  };
+  return { graph, model };
 }
 
 describe('layered group title clearing (D850, #675)', () => {
@@ -281,5 +343,174 @@ describe('layered group title clearing (D850, #675)', () => {
     const lBox = mLeft.groups.get('g')!;
     expect(lBox.title.x - 30).toBeGreaterThanOrEqual(lBox.x - lBox.width / 2 + PAD - 1e-6);
     expect(lBox.title.x + 30).toBeLessThanOrEqual(lBox.x + lBox.width / 2 - PAD + 1e-6);
+  });
+
+  it('falls back to max-clearance position when no gap-clear place exists (#9127)', () => {
+    // Group width 120 centred at 100 -> room 20 -> centre range [80, 120].
+    // Edge at x=100 -> span [74, 126]: neither span end fits, so fallback picks 80 (tie -> left).
+    const { graph, model } = titledCase({
+      boxX: 100,
+      boxWidth: 120,
+      edges: { e: verticalEdge(100) },
+    });
+    clearTitles(graph, model);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(80, 4);
+    expect(titleCrossings(graph, model)).toEqual([]);
+  });
+
+  it('picks a midpoint between close spans for max clearance (#9127)', () => {
+    // Routes at 60, 100, 142 -> spans [34,86], [74,126], [116,168]; centre range [60, 140].
+    // Gap midpoint 121 has clearance 1 px (best).
+    const { graph, model } = titledCase({
+      boxX: 100,
+      boxWidth: 160,
+      edges: { e1: verticalEdge(60), e2: verticalEdge(100), e3: verticalEdge(142) },
+    });
+    clearTitles(graph, model);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(121, 4);
+    expect(titleCrossings(graph, model)).toEqual([]);
+  });
+
+  it('uses the single clear point where merged obstacles touch, not raw span ends (#9127)', () => {
+    // Routes at 86, 94, 134 -> obstacles [66,106], [74,114], [114,154] touch at x = 114.
+    const { graph, model } = titledCase({
+      boxX: 112,
+      boxWidth: 104,
+      edges: { e1: verticalEdge(86), e2: verticalEdge(94), e3: verticalEdge(134) },
+    });
+    clearTitles(graph, model);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(114, 6);
+    expect(titleCrossings(graph, model)).toEqual([]);
+  });
+
+  it('finds the optimal centre across three overlapping spans (#9127)', () => {
+    // Routes at 60, 101, 109 -> obstacles [40,80], [81,121], [89,129]; gap (80,81) midpoint 80.5.
+    const { graph, model } = titledCase({
+      boxX: 85,
+      boxWidth: 130,
+      edges: { e1: verticalEdge(60), e2: verticalEdge(101), e3: verticalEdge(109) },
+    });
+    clearTitles(graph, model);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(80.5, 6);
+    expect(titleCrossings(graph, model)).toEqual([]);
+  });
+
+  it('keeps a crossed title that is already clearance-free rather than moving it worse (#9127)', () => {
+    // Room 0.3 ([99.7, 100.3]), routes at 80.2 and 119.8: initial x=100 has clearance -0.2 (within SLACK).
+    const { graph, model } = titledCase({
+      boxX: 100,
+      boxWidth: 80.6,
+      edges: { e1: verticalEdge(80.2), e2: verticalEdge(119.8) },
+    });
+    clearTitles(graph, model);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(100, 6);
+    expect(titleCrossings(graph, model)).toEqual([]);
+  });
+
+  it('keeps a sub-SLACK crossed title even when a clear span end fits (#9127)', () => {
+    // Route at 100, title at 80.2 (clearance -0.2, uncrossed under SLACK): stays at 80.2 even though 74 fits.
+    const { graph, model } = titledCase({
+      boxX: 100,
+      boxWidth: 140,
+      titleX: 80.2,
+      edges: { e: verticalEdge(100) },
+    });
+    clearTitles(graph, model);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(80.2, 6);
+    expect(titleCrossings(graph, model)).toEqual([]);
+  });
+
+  it('finds an interior gap narrower than 2*SLACK between merged obstacles (#9127)', () => {
+    // Routes at 70, 109.4, 140 -> obstacles [50,90], [89.4,129.4], [120,160]; midpoint 89.7 has clearance -0.3.
+    const { graph, model } = titledCase({
+      boxX: 100,
+      boxWidth: 140,
+      edges: { e1: verticalEdge(70), e2: verticalEdge(109.4), e3: verticalEdge(140) },
+    });
+    clearTitles(graph, model);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(89.7, 6);
+    expect(titleCrossings(graph, model)).toEqual([]);
+  });
+
+  it('sweeps a sub-SLACK gap to a crossing-free centre past a title-edge route (#9127)', () => {
+    // Routes at 100, 139.25 -> obstacles [80,120], [119.25,159.25]; midpoint 119.625 has clearance -0.375.
+    const { graph, model } = titledCase({
+      boxX: 115,
+      boxWidth: 100,
+      edges: { e1: verticalEdge(100), e2: verticalEdge(139.25) },
+    });
+    clearTitles(graph, model);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(119.625, 6);
+    expect(titleCrossings(graph, model)).toEqual([]);
+  });
+
+  it('ignores a route in the outer SLACK of the band, as titleCrossings does (#9127)', () => {
+    // Horizontal route at y = 56.8 lies outside the shrunk band [43.5, 56.5], so only the vertical
+    // route at x = 100 counts and the title shifts to 74.
+    const { graph, model } = titledCase({
+      boxX: 100,
+      boxWidth: 140,
+      edges: {
+        e1: verticalEdge(100),
+        e2: {
+          points: [
+            { x: 60, y: 56.8, axis: 'h' },
+            { x: 140, y: 56.8, axis: 'h' },
+          ],
+          ports: { source: 'right' as Side, target: 'left' as Side },
+        },
+      },
+    });
+    clearTitles(graph, model);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(74, 6);
+    expect(titleCrossings(graph, model)).toEqual([]);
+  });
+
+  it('skips a title thinner than 2*SLACK, matching titleCrossings (#9127)', () => {
+    // A 0.2 px tall title has an empty shrunk band in titleCrossings; clearTitles leaves it put.
+    const { graph, model } = titledCase({
+      boxX: 100,
+      boxWidth: 140,
+      title: { width: 40, height: 0.2 },
+      edges: { e: verticalEdge(100) },
+    });
+    clearTitles(graph, model);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(100, 6);
+    expect(titleCrossings(graph, model)).toEqual([]);
+  });
+
+  it('keeps a crossed title in place when room < 0 (padding exceeds available space) (#9127)', () => {
+    // boxWidth = 120, padSide = 50, half = 20 -> room = 60 - 50 - 20 = -10.
+    const { graph, model } = titledCase({
+      boxX: 100,
+      boxWidth: 120,
+      padSide: 50,
+      edges: { e: verticalEdge(100) },
+    });
+    clearTitles(graph, model);
+    expect(model.groups.get('g')!.title.x).toBeCloseTo(100, 6);
+  });
+
+  it('keeps a crossed title centred via layered() when the group is too tight for any shift', () => {
+    const titleW = 40;
+    const g = baseGraph(
+      [
+        { id: 'a', width: 20, height: 30 },
+        { id: 'b', width: 20, height: 30, parent: 'g' },
+      ],
+      [{ id: 'e', source: 'a', target: 'b', minLen: 1 }],
+      [
+        group(
+          'g',
+          { width: titleW, height: 14 },
+          { padding: { top: 20, right: 50, bottom: 20, left: 50 } }
+        ),
+      ]
+    );
+    const model = layered(g);
+    const box = model.groups.get('g')!;
+    expect(box.title.x).toBeCloseTo(box.x, 4);
+    expect(box.title.x - titleW / 2).toBeGreaterThanOrEqual(box.x - box.width / 2 - 1e-6);
+    expect(box.title.x + titleW / 2).toBeLessThanOrEqual(box.x + box.width / 2 + 1e-6);
   });
 });

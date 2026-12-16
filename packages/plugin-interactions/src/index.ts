@@ -20,7 +20,7 @@
  * unchanged, so it still passes the allow-list (R-SEC-2).
  */
 import type { ExtensionPlugin } from '@mermaid-js/core';
-import { callbackArgs, nodeId, type AstNode } from '@mermaid-js/core/parser-kit';
+import { callbackArgs, nodeId, type AstNode } from '@mermaid-js/core/parser-kit/runtime';
 import { defineFeature, isBag, looseGate, type AnyFeature } from './feature.ts';
 import { configFragment } from './generated/config-fragment.ts';
 import { folds } from './fold.ts';

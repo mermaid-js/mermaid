@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { withSiteBase } from '../theme/siteBase.js';
 import type { SiteData } from '../v13Demo.js';
+import V13Ast from './V13Ast.vue';
 import V13Copy from './V13Copy.vue';
 import V13Errors from './V13Errors.vue';
 import V13Race from './V13Race.vue';
@@ -36,6 +37,7 @@ bindFunctions?.(el);`;
   <V13TextOutput :data="props.data" />
   <V13Theming :data="props.data" />
   <V13Errors :data="props.data" />
+  <V13Ast :data="props.data" />
 
   <section id="also-changed" class="v13-section">
     <h2 class="v13-h2">What changes when you upgrade</h2>

@@ -15,8 +15,8 @@
  *
  * Its config fragment owns `html.labels` (on by default) and aliases v12's `htmlLabels` keys
  * (D696). The provider declines, and core draws the SVG label, when the key is false, there is
- * no DOM, the render is deterministic, or the label holds math or an icon (D697). Text output
- * never asks it.
+ * no DOM, the render is deterministic, `securityLevel` is `stricter`, or the label holds
+ * math or an icon (D697). Text output never asks it.
  *
  * The label's wrapper carries v12's `nodeLabel` or `edgeLabel` class where the diagram says what
  * the label names (D699).
@@ -48,9 +48,10 @@ export default htmlLabels;
  * Swaps the label placeholders under `element` for their HTML: for a host that inserted an svg
  * string itself and has no `RenderResult` to call `bindFunctions` on (a cached string). `links`
  * are the link rules to sanitize with; the defaults are core's (http, https, mailto, relative).
- * Returns how many labels it swapped.
+ * Returns how many labels it swapped: none under `securityLevel: 'stricter'`.
  */
 export function mountHtmlLabels(element: Element, links: LinkRules = {}): number {
+  if (links.securityLevel === 'stricter') return 0;
   const view = element.ownerDocument.defaultView;
   return view ? mountLabels(element, createSanitizer(view, links)) : 0;
 }

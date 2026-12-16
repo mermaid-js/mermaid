@@ -83,6 +83,20 @@ describe('the HTML labels extension', () => {
     expect(calls.measured[0]!.font.family).not.toBe('');
   });
 
+  it("measures a node's label at least as wide as the diagram asks, and others without a minimum (mermaid-js/mermaid#9229)", async () => {
+    const { env, calls } = standIn();
+    await (await api(extensionWith(env))).render('x', 'flowchart LR\n  A["Alpha"] -->|goes| B');
+    const minOf = (html: string) => calls.measured.find((m) => m.html === html)?.minWidth;
+    expect(minOf('Alpha')).toBe(120);
+    expect(minOf('goes')).toBeUndefined();
+  });
+
+  it('measures the same label again when its minimum width differs (mermaid-js/mermaid#9229)', async () => {
+    const { env, calls } = standIn();
+    await (await api(extensionWith(env))).render('x', 'flowchart LR\n  A["Same"] --> B(("Same"))');
+    expect(calls.measured.map((m) => m.minWidth).sort()).toEqual([120, undefined]);
+  });
+
   it("gives a node's and a group's label v12's nodeLabel class, an edge's edgeLabel (D699)", async () => {
     const { env, calls } = standIn();
     const text = 'flowchart LR\n  subgraph G["Group"]\n    A["Alpha"]\n  end\n  A -->|goes| B';
@@ -200,6 +214,70 @@ describe('the HTML labels extension declines (D697)', () => {
     }
   });
 
+  it('blocks diagram text from re-enabling HTML labels or preloading images when `htmlLabels` or `flowchart` is in `secure`', async () => {
+    const imgFlow = 'flowchart LR\n  A["<img src=\'https://attacker.test/pixel.png\'>"] --> B';
+    const cases: [Record<string, unknown>, string][] = [
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `---\nconfig:\n  htmlLabels: true\n---\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `---\nconfig:\n  flowchart:\n    htmlLabels: true\n---\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `---\nconfig:\n  class:\n    htmlLabels: true\n---\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `---\nconfig:\n  html:\n    labels: true\n---\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `%%{init: {"htmlLabels": true}}%%\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `%%{init: {"config": {"htmlLabels": true}}}%%\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['flowchart'] },
+        `---\nconfig:\n  flowchart:\n    htmlLabels: true\n---\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['flowchart'] },
+        `%%{init: {"config": {"htmlLabels": true}}}%%\n${imgFlow}`,
+      ],
+      [
+        { flowchart: { htmlLabels: false }, secure: ['flowchart'] },
+        `---\nconfig:\n  htmlLabels: true\n---\n${imgFlow}`,
+      ],
+    ];
+    for (const [init, text] of cases) {
+      const loadedUrls: string[] = [];
+      const { env, calls } = standIn();
+      const m = await api(
+        extensionWith({
+          ...env,
+          loadImage: async (_doc, url) => {
+            loadedUrls.push(url);
+            return { loaded: true, naturalWidth: 10, naturalHeight: 10 };
+          },
+        }),
+        init
+      );
+      const r = await m.render('x', text);
+      expect(r.svg, JSON.stringify({ init, text })).not.toContain('mermaid-html-label');
+      expect(calls.measured, JSON.stringify({ init, text })).toEqual([]);
+      expect(loadedUrls, JSON.stringify({ init, text })).toEqual([]);
+      expect(
+        r.warnings.map((w) => w.code),
+        JSON.stringify({ init, text })
+      ).toEqual(['CONFIG_SECURE_KEY']);
+    }
+  });
+
   it("lets the root key win over a section's, as in v12", async () => {
     const { env } = standIn();
     const config = { htmlLabels: true, flowchart: { htmlLabels: false } };
@@ -220,6 +298,33 @@ describe('the HTML labels extension declines (D697)', () => {
     const r = await (await api(extensionWith(env))).render('x', FLOW, { format: 'ascii' });
     expect(calls.measured).toEqual([]);
     expect(r.text).toContain('Alpha');
+  });
+
+  it('under securityLevel stricter, with one HTML_LABELS_STRICTER warning', async () => {
+    const { env, calls } = standIn();
+    const { without, withIt } = await both(env, { securityLevel: 'stricter' });
+    expect(withIt.svg).toBe(without.svg);
+    expect(calls.measured).toEqual([]);
+    expect(calls.links).toEqual([]);
+    expect(withIt.warnings.map((w) => w.code)).toEqual(['HTML_LABELS_STRICTER']);
+    withIt.bindFunctions?.({} as Element);
+    expect(calls.mounted).toBe(0);
+  });
+
+  it('gives no HTML_LABELS_STRICTER warning when HTML labels are off anyway', async () => {
+    for (const config of [{ htmlLabels: false }, { deterministic: true }]) {
+      const { env } = standIn();
+      const m = await api(extensionWith(env), { ...config, securityLevel: 'stricter' });
+      const r = await m.render('x', FLOW);
+      expect(r.warnings, JSON.stringify(config)).toEqual([]);
+    }
+  });
+
+  it('gives no HTML_LABELS_STRICTER warning without a document', async () => {
+    const { env } = standIn(false);
+    const { without, withIt } = await both(env, { securityLevel: 'stricter' });
+    expect(withIt.svg).toBe(without.svg);
+    expect(withIt.warnings).toEqual([]);
   });
 
   it('does not offer bindFunctions work when no label was boxed', async () => {
@@ -291,37 +396,18 @@ describe('HTML label URL and image sanitization through render() + bindFunctions
     ['webp', 'data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA='],
   ] as const;
 
-  it.each(RASTER)(
-    'under stricter, keeps inline %s data: <img src> with no warning',
-    async (_kind, url) => {
-      const { env, mountedHtml } = sanitizingEnv();
-      const m = await api(extensionWith(env), { securityLevel: 'stricter' });
-      const r = await m.render('x', `flowchart LR\n  A["<img src='${url}'>"]`);
-      expect(r.warnings).toEqual([]);
-      const stored = descText(r.svg);
-      expect(stored).toContain(`src="${url}"`);
-      r.bindFunctions!({ html: stored } as unknown as Element);
-      expect(mountedHtml[0]).toContain(`src="${url}"`);
-    }
-  );
-
-  it('under stricter, strips external https:// <img src> with URL_REFUSED and keeps relative src', async () => {
+  it.each(RASTER)('keeps inline %s data: <img src> with no warning', async (_kind, url) => {
     const { env, mountedHtml } = sanitizingEnv();
-    const m = await api(extensionWith(env), { securityLevel: 'stricter' });
-    const r = await m.render(
-      'x',
-      "flowchart LR\n  A[\"<img src='https://example.com/pic.png'> <img src='./ok.png'>\"]"
-    );
-    expect(r.warnings.map((w) => w.code)).toEqual(['URL_REFUSED']);
+    const m = await api(extensionWith(env));
+    const r = await m.render('x', `flowchart LR\n  A["<img src='${url}'>"]`);
+    expect(r.warnings).toEqual([]);
     const stored = descText(r.svg);
-    expect(stored).not.toContain('https://example.com/pic.png');
-    expect(stored).toContain('src="./ok.png"');
+    expect(stored).toContain(`src="${url}"`);
     r.bindFunctions!({ html: stored } as unknown as Element);
-    expect(mountedHtml[0]).not.toContain('https://example.com/pic.png');
-    expect(mountedHtml[0]).toContain('src="./ok.png"');
+    expect(mountedHtml[0]).toContain(`src="${url}"`);
   });
 
-  it.each(['loose', 'strict', 'stricter'] as const)(
+  it.each(['loose', 'strict'] as const)(
     'under %s, refuses data:image/svg+xml <img src> with URL_REFUSED and does not warn again on mount',
     async (level) => {
       const { env, mountedHtml } = sanitizingEnv();
@@ -439,14 +525,14 @@ describe('HTML label image preloading through resources (#1577, D858)', () => {
     });
   });
 
-  it('never preloads refused external images under securityLevel: stricter', async () => {
+  it('preloads no image at all under securityLevel: stricter', async () => {
     const { env, loadedUrls } = preloadEnv();
     const m = await api(extensionWith(env), { securityLevel: 'stricter' });
     await m.render(
       'x',
       "flowchart LR\n  A[\"<img src='https://evil.test/t.png'> <img src='./ok.png'>\"]"
     );
-    expect(loadedUrls).toEqual(['./ok.png']);
+    expect(loadedUrls).toEqual([]);
   });
 
   it('skips image preloading in deterministic renders, text output, and when htmlLabels is false', async () => {
@@ -762,6 +848,7 @@ describe('treemap performance, sanitizer caching and host reuse (#8990)', () => 
     expect(holder.tag).toBe('foreignObject');
     expect(holder.attrs).toEqual({ width: widthAttr, height: heightAttr });
     expect(holder.children[0].firstElementChild.style).toEqual({
+      verticalAlign: 'top',
       color: 'rgb(10, 20, 30)',
       maxWidth: '100%',
       whiteSpace: 'nowrap',

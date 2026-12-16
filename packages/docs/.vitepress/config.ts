@@ -7,8 +7,10 @@ import { writeLlmsFiles } from './llmsTxt.js';
 import { getHeaderLogo, getHeaderLogoLink, withConditionalHomeNav } from './headerDomainRules.js';
 import { applyHomePageHeroCopy } from './homepageHeroCopy.js';
 import MermaidExample from './mermaid-markdown-all.js';
+import { netlifyRedirects } from './netlifyRedirects.js';
 import { addNoindex, isNoindexPage } from './noindexPages.js';
 import { addPageMetadata } from './pageMetadata.js';
+import { withSearchContent } from './searchContent.js';
 import { getDocsHostname, getSiteBase, getSiteUrl } from './siteUrl.js';
 import v13SiteData from '../public/v13-demo/site-data.json' with { type: 'json' };
 import { assertHeadline } from './v13Demo.js';
@@ -35,6 +37,9 @@ export default defineConfig({
   title: 'Mermaid',
   description: 'Create diagrams and visualizations using text and code.',
   base: getSiteBase(siteUrl),
+  // Under node_modules, so the repository's checks that walk the tree (licences, D818) never
+  // read Vite's pre-bundled dependencies.
+  cacheDir: './node_modules/.vitepress-cache',
   markdown: allMarkdownTransformers,
   sitemap: {
     hostname: siteUrl,
@@ -42,6 +47,9 @@ export default defineConfig({
   },
   buildEnd: ({ srcDir, outDir }) => {
     writeLlmsFiles(sidebarAll(), srcDir, outDir, siteUrl);
+    // Netlify reads `_redirects` from the root of the published folder: `scripts/editor.bash`
+    // appends this file to the one there. Other hosts ignore it.
+    writeFileSync(join(outDir, '_redirects'), netlifyRedirects(getSiteBase(siteUrl)));
     writeFileSync(
       join(outDir, 'robots.txt'),
       `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}sitemap.xml\n`
@@ -71,6 +79,16 @@ export default defineConfig({
     logoLink: getHeaderLogoLink(getDocsHostname()),
     search: {
       provider: 'local',
+      options: {
+        // The reference and the gallery render through Vue: give the index their content.
+        _render: (source, env, md) => {
+          const { relativePath } = env as { relativePath?: string };
+          const html = md.render(withSearchContent(source, relativePath), env);
+          // Rendering is what reads the front matter into `env`.
+          const { frontmatter } = env as { frontmatter?: { search?: boolean } };
+          return frontmatter?.search === false ? '' : html;
+        },
+      },
     },
     nav: nav(),
     editLink: {
@@ -307,6 +325,7 @@ function sidebarConfig() {
         { text: 'Install & API', link: '/config/usage' },
         { text: 'CLI', link: '/config/mermaidCLI' },
         { text: 'Packages & Bundles', link: '/config/packages' },
+        { text: 'Web Workers & Timeouts', link: '/config/web-worker' },
       ],
     },
     {

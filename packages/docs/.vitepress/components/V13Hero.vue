@@ -6,6 +6,7 @@ import IconMdiCodeTags from '~icons/mdi/code-tags';
 import IconMdiLockOutline from '~icons/mdi/lock-outline';
 import IconMdiRestore from '~icons/mdi/restore';
 import type { Side, SiteData } from '../v13Demo.js';
+import { latestOnly } from './latestOnly.js';
 import V13Pane from './V13Pane.vue';
 import V13Source from './V13Source.vue';
 
@@ -103,15 +104,23 @@ const failed = ref<Record<Side, boolean>>({ v12: false, v13: false });
 const panes = ref<Partial<Record<Side, InstanceType<typeof V13Pane>>>>({});
 const stacked = ref(false);
 
+// A reply to an older text must not change the state shown for the newest one.
+const renders = latestOnly();
+
 const render = () => {
+  const isCurrent = renders.begin();
   for (const side of SIDES) {
     // A failed render shows its error, unedited, inside the pane.
     panes.value[side]?.request('render', { source: source.value }).then(
       () => {
-        failed.value[side] = false;
+        if (isCurrent()) {
+          failed.value[side] = false;
+        }
       },
       () => {
-        failed.value[side] = !panes.value[side]?.loadFailed;
+        if (isCurrent()) {
+          failed.value[side] = !panes.value[side]?.loadFailed;
+        }
       }
     );
   }

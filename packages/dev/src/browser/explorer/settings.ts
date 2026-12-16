@@ -3,16 +3,22 @@
  * the ←/→ shortcut guard (v12 `diagram-viewer.ts:250-330`, `compare-versions.ts:224-449`).
  *
  * Tabs may use `readUrlParam` / `setUrlParams` / `readStorage` / `writeStorage` for their own
- * state (e.g. Compare's `left`/`right`/`diff`), with keys of their own. The shell owns `path`,
+ * state (e.g. Compare's `left`/`right`/`diff`, ASCII's `asciiCharset` …), with keys of their own. The shell owns `path`,
  * `file`, `tab`, `theme` and `layout`, and the `devExplorer.viewer.*` keys it writes below.
  */
 import { loadTheme, THEME_NAMES } from '@mermaid-js/core/theme';
 import { sourceTheme } from '../../source-theme.ts';
 import type { InitializeConfig } from '../mermaid.ts';
 
-export type ViewerTab = 'diagram' | 'editor' | 'profile' | 'compare';
+export type ViewerTab = 'diagram' | 'editor' | 'profile' | 'compare' | 'ascii';
 /** In tab-strip order. */
-export const VIEWER_TABS: readonly ViewerTab[] = ['diagram', 'editor', 'profile', 'compare'];
+export const VIEWER_TABS: readonly ViewerTab[] = [
+  'diagram',
+  'editor',
+  'profile',
+  'compare',
+  'ascii',
+];
 
 export const isViewerTab = (v: unknown): v is ViewerTab =>
   typeof v === 'string' && (VIEWER_TABS as readonly string[]).includes(v);
@@ -79,6 +85,25 @@ export function readSplit(key: string, fallback: number): number {
 /** Persists a `sl-split-panel` percentage rounded to one decimal place. */
 export function saveSplit(key: string, position: number): void {
   writeStorage(key, String(Math.round(position * 10) / 10));
+}
+
+/** An `sl-split-panel` position remembered in localStorage under `key`. */
+export class RememberedSplit {
+  position: number;
+  readonly #key: string;
+
+  constructor(key: string, fallback: number) {
+    this.#key = key;
+    this.position = readSplit(key, fallback);
+  }
+
+  /** The panel's `sl-reposition` listener. */
+  readonly onReposition = (e: Event): void => {
+    const pos = (e.target as HTMLElement & { position: number }).position;
+    if (pos === this.position) return;
+    this.position = pos;
+    saveSplit(this.#key, pos);
+  };
 }
 
 /** Sets (or, for `null`/`undefined`/'', removes) params in place: `history.replaceState`. */

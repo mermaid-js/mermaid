@@ -479,11 +479,12 @@ const YAML_KEY = '[^\\S\\n]*(?:- )?[^\\s#:\'"-][^:#\\n]*(?=:(?:\\s|$))';
  * Front matter as Monarch reads it (`MONARCH_FRONT_MATTER`): a `---` fence on the first
  * non-blank line, at any indent, up to the next `---` line. `front-matter-start` opens at the
  * start of the text when the first line is blank or a fence, passes blank lines and ends before
- * any other text. An opening fence inside it starts `front-matter`, and the line after it
- * `front-matter-yaml` (fences meta, YAML keys variables, `#` comments comments), which takes a
- * fence on that line as the YAML's document marker (D894); the closing fence starts `front-matter-body`, which holds
- * the diagram to the end of the text, so a later `---` line opens nothing. Neither ends (`(?!)`
- * never matches): an unclosed block runs to the end of the text, as in Monarch.
+ * any other text. An opening fence inside it starts `front-matter`, which passes blank lines and
+ * opens `front-matter-yaml` (fences meta, YAML keys variables, `#` comments comments) on the
+ * first non-blank line, taking a fence there as the YAML's document marker (D894, D940); the
+ * closing fence starts `front-matter-body`, which holds the diagram to the end of the text, so a
+ * later `---` line opens nothing. Neither ends (`(?!)` never matches): an unclosed block runs to
+ * the end of the text, as in Monarch.
  */
 function textMateFrontMatter(suffix: string): Record<string, object> {
   const fence = '^[^\\S\\n]*---[^\\S\\n]*$';
@@ -497,18 +498,20 @@ function textMateFrontMatter(suffix: string): Record<string, object> {
       patterns: [{ include: '#front-matter' }],
     },
     'front-matter': {
-      // The opening fence takes its line break, so `\G` is the start of the next line, where
-      // `front-matter-yaml` starts.
+      // Passes blank lines after the opening fence; `front-matter-yaml` opens on the first
+      // non-blank line.
       begin: `(${fence})\\n?`,
       beginCaptures: { '1': meta['0'] },
       end: '(?!)',
       patterns: [{ include: '#front-matter-yaml' }],
     },
     'front-matter-yaml': {
-      // A fence on the line after the opening one is the YAML's document marker and closes
-      // nothing (D894): the begin takes it. A fence on any later line starts the body. `\G` is
-      // also the end of the opening fence's line, after its line break: not there.
-      begin: `\\G(?<!\\n)(?:(${fence.slice(1)})\\n?)?`,
+      // Opens on the first non-blank line after the opening fence (ASCII space/tab only,
+      // matching core's D940/#8986 YAML-blank rule). A fence there is the YAML's document marker
+      // and closes nothing (D894, D940): the begin takes it (and its line break). Any other
+      // non-blank line enters without consuming it. Both alternatives require text on the line,
+      // so this never fires at the end of the opening fence's line.
+      begin: `^(?:(${fence.slice(1)})\\n?|(?=[ \\t\\r]*[^ \\t\\r\\n]))`,
       beginCaptures: { '1': meta['0'] },
       end: '(?!)',
       patterns: [
@@ -623,10 +626,11 @@ const MONARCH_FRONT_MATTER = {
     ['[^\\S\\n]*(?:\\n|$)', { token: '' }],
     ['', { token: '', switchTo: '@root' }],
   ],
-  // The line after the opening fence: a fence there is the YAML's document marker and closes
-  // nothing (D894).
+  // After the opening fence: ASCII-blank lines stay here; a fence on the first non-blank line is
+  // the YAML's document marker and closes nothing (D894, D940).
   frontMatterFirst: [
     [FENCE, { token: 'annotation', switchTo: '@frontMatter' }],
+    ['[ \\t\\r]*(?:\\n|$)', { token: '' }],
     ['', { token: '', switchTo: '@frontMatter' }],
   ],
   frontMatter: [
@@ -770,9 +774,11 @@ const LEZER_OWN_MODES: Record<string, LezerRow[]> = {
     [FENCE, 'Meta', '@frontMatterFirst', true],
     ['[^\\S\\n]*\\n', 'Other', null, false],
   ],
-  // The line after the opening fence: a fence there is the YAML's document marker (D894).
+  // After the opening fence: ASCII-blank lines stay here; a fence on the first non-blank line is
+  // the YAML's document marker (D894, D940).
   '@frontMatterFirst': [
     [FENCE, 'Meta', '@frontMatter', true],
+    ['[ \\t\\r]*\\n', 'Other', null, false],
     ['', 'Other', '@frontMatter', true],
   ],
   '@frontMatter': [

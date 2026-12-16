@@ -44,6 +44,8 @@ languageBundle:
     - labels.ts
     - limits.ts
     - testing.ts
+    - ascii.ts
+    - ascii/
     # Type-only today; listed so the bundle stays as the old allow-list had it (language, codes,
     # facet/, parser/, generated/).
     - model.ts
