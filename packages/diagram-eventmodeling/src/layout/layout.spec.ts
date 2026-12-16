@@ -2,11 +2,12 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { Warning } from '@mermaid-js/core';
 import { Style, type Measurer } from '@mermaid-js/core/text';
 import type { Theme, ThemeName } from '@mermaid-js/core/theme';
-import { EVENTMODELING_CONFIG_INVALID } from '../codes.ts';
+import { EVENTMODELING_CONFIG_INVALID, EVENTMODELING_LAYOUT_FALLBACK } from '../codes.ts';
 import { eventModelTestContext, eventModelTestTheme } from '../test-context.ts';
 import { frame, halfEm, model } from './layout.fixtures.ts';
 import { eventModelLayoutViolations } from './invariants.ts';
 import { layoutEventModel } from './layout.ts';
+import { SWIMLANE_MAX_FRAMES } from './metrics.ts';
 import type { EventModel } from '../model.ts';
 import type { EventModelLayout } from './types.ts';
 
@@ -626,5 +627,46 @@ describe('layoutEventModel', () => {
     const l = lay(model());
     expect([l.lanes, l.boxes, l.relations]).toEqual([[], [], []]);
     expect(l.bounds).toEqual({ x: -30, y: -30, width: 60, height: 60 });
+  });
+});
+
+describe('which layout draws an event model (D949, #9358)', () => {
+  /** The model laid out with `layout` (none: unset), and the warnings. */
+  function layWith(m: EventModel, layout: string | undefined) {
+    const warnings: Warning[] = [];
+    const base = eventModelTestContext(theme, {}, halfEm, (w) => warnings.push(w));
+    const config = { ...base.config, layout } as typeof base.config;
+    return { layout: layoutEventModel(m, { ...base, config }), warnings };
+  }
+  /** The swimlane layout turns every lane label; `staggered` none. */
+  const swimlane = (l: EventModelLayout): boolean => l.lanes.every((lane) => lane.turned);
+  const small = model(frame('cmd', 'Add'), frame('evt', 'Added', { sources: ['01'] }));
+
+  it('lays out with swimlane unless the layout is staggered', () => {
+    for (const name of [undefined, 'swimlane', 'layered', 'dagre', 'elk', 'nonsense']) {
+      const { layout, warnings } = layWith(small, name);
+      expect(swimlane(layout), String(name)).toBe(true);
+      // A layout event modeling has no use for, often set for a whole site, is not reported.
+      expect(warnings, String(name)).toEqual([]);
+    }
+    const { layout, warnings } = layWith(small, 'staggered');
+    expect(layout.lanes.some((lane) => lane.turned)).toBe(false);
+    expect(warnings).toEqual([]);
+  });
+
+  it(`draws more than ${SWIMLANE_MAX_FRAMES} frames staggered, with one warning`, () => {
+    const frames = (n: number) =>
+      model(...Array.from({ length: n }, (_, k) => frame(k % 2 ? 'evt' : 'cmd', `F${k}`)));
+    const atLimit = layWith(frames(SWIMLANE_MAX_FRAMES), undefined);
+    expect(swimlane(atLimit.layout)).toBe(true);
+    expect(atLimit.warnings).toEqual([]);
+    const over = layWith(frames(SWIMLANE_MAX_FRAMES + 1), undefined);
+    expect(over.layout.lanes.some((lane) => lane.turned)).toBe(false);
+    expect(over.warnings.map((w) => [w.code, w.path])).toEqual([
+      [EVENTMODELING_LAYOUT_FALLBACK, 'layout'],
+    ]);
+    expect(over.warnings[0]?.message).toContain(`${SWIMLANE_MAX_FRAMES + 1} frames`);
+    // Asked for, staggered draws it without a word.
+    expect(layWith(frames(SWIMLANE_MAX_FRAMES + 1), 'staggered').warnings).toEqual([]);
   });
 });

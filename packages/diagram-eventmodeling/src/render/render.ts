@@ -102,7 +102,7 @@ function drawLane(
   w: SvgWriter
 ): void {
   const id = lane.id;
-  // `layout: swimlane` (#1426 prototype): the lane's palette slot, as flowchart's swimlane.
+  // The swimlane layout (D949): the lane's palette slot, as flowchart's swimlane.
   w.open('g', { class: 'em-swimlane', 'data-id': id, 'data-color-id': slot?.id });
   // A group's frame (D302): sketched under `look: handDrawn`.
   w.outline('group', 'rect', {
@@ -116,7 +116,7 @@ function drawLane(
     stroke: slot?.stroke ?? paint.laneStroke,
   });
   const text = lane.label.text;
-  // `layout: swimlane` (#1426 prototype): centred on `labelAt`, turned −90°.
+  // The swimlane layout (D949): centred on `labelAt`, turned −90°.
   if (lane.turned) {
     const { x, y } = lane.labelAt;
     w.label(text, x, y, {

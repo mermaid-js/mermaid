@@ -16,14 +16,19 @@ export const eventModelTestTheme = (
   themeVariables?: Readonly<Record<string, unknown>>
 ): Promise<Theme> => namedTestTheme(name, table, themeVariables);
 
-/** A layout context over `theme` with the `eventmodeling` config section `section`. */
+/**
+ * A layout context over `theme` with the `eventmodeling` config section `section`, and
+ * `layout: staggered`: the type's own layout, which the specs that use this context test. The
+ * default, swimlane (D949), is tested through `createMermaid().render()`, or with a `config` whose
+ * `layout` the caller sets.
+ */
 export const eventModelTestContext = (
   theme: Theme,
   section: Readonly<Record<string, unknown>> = {},
   measurer: Measurer = tableMeasurer,
   warn?: EventModelLayoutContext['warn']
 ): EventModelLayoutContext => ({
-  config: sectionConfig('eventmodeling', section),
+  config: { ...sectionConfig('eventmodeling', section), layout: 'staggered' },
   theme,
   measurer,
   ...(warn ? { warn } : {}),

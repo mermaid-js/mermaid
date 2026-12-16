@@ -862,7 +862,7 @@ export const configSchema: ConfigSchema = {
     },
     "layout": {
       "$ref": "#/$defs/BaseDiagramConfig/properties/layout",
-      "description": "Defines which layout algorithm to use for rendering the diagram.\n\nDefaults to `layered`, the layout engine built into core (DESIGN §6.1);\nmindmap defaults to `tree`, core's two-sided tidy tree, and maps v12's\n`cose-bilkent` to it.\nThe v12 name `dagre` is still accepted and maps to `layered`. `elk` and\n`elk.<algorithm>` need an ELK layout plugin; without one they draw with\nthe diagram's default engine and warn `ELK_NOT_INSTALLED`. `tidy-tree`\nneeds a tidy-tree layout plugin; without one it draws with the diagram's\ndefault engine and warns `TIDY_TREE_NOT_INSTALLED`. `grid` needs a grid\nlayout plugin; without one it draws with the diagram's default engine and\nwarns `GRID_NOT_INSTALLED`. Text output (`format: 'ascii'`) always uses\n`layered`.\n",
+      "description": "Defines which layout algorithm to use for rendering the diagram.\n\nDefaults to `layered`, the layout engine built into core (DESIGN §6.1);\nmindmap defaults to `tree`, core's two-sided tidy tree, and maps v12's\n`cose-bilkent` to it. Event modeling defaults to `swimlane` and also\ntakes `staggered`, its own layout (see `eventmodeling.layout`).\nThe v12 name `dagre` is still accepted and maps to `layered`. `elk` and\n`elk.<algorithm>` need an ELK layout plugin; without one they draw with\nthe diagram's default engine and warn `ELK_NOT_INSTALLED`. `tidy-tree`\nneeds a tidy-tree layout plugin; without one it draws with the diagram's\ndefault engine and warns `TIDY_TREE_NOT_INSTALLED`. `grid` needs a grid\nlayout plugin; without one it draws with the diagram's default engine and\nwarns `GRID_NOT_INSTALLED`. Text output (`format: 'ascii'`) always uses\n`layered`.\n",
       "default": "layered",
       "x-mermaid": {
         "status": "honoured",
@@ -7090,6 +7090,16 @@ export const configSchema: ConfigSchema = {
       "type": "object",
       "unevaluatedProperties": false,
       "properties": {
+        "layout": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/layout",
+          "description": "How an event model is laid out (D949).\n\n`swimlane`, the default: core's swimlane engine places the boxes in\ntheir lanes, time running left to right, and routes the relations at\nright angles. Frames of different lanes may share a column.\n`staggered`: the event modeling layout of v12, one frame after the\nother, a box in a new lane starting before the previous one ends, and\nstraight relations. Any other name draws `swimlane`. An event model of\nmore than 500 frames is drawn with `staggered`, with one\n`EVENTMODELING_LAYOUT_FALLBACK` warning.\n",
+          "default": "swimlane",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "v12 drew every event model with its own layout and read no `layout`. v13 draws it with `swimlane` (D949, #9358); `layout: staggered` keeps v12's placement, with v13's changes to it (D521, D659, D743)."
+          }
+        },
         "useWidth": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/useWidth",
           "x-mermaid": {

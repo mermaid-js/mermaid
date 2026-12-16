@@ -2,11 +2,13 @@
 
 The event modeling parser accepts the v12 language, `eventmodeling` (oracle parity over every e2e
 fixture, the v12 spec strings and the syntax page; grammar in
-[syntax/eventmodeling.md](./syntax/eventmodeling.md)). Lanes, relations, box order and v12's
-placement constants are kept (spec #527). What changes:
+[syntax/eventmodeling.md](./syntax/eventmodeling.md)). Lanes, relations and box order are
+kept (spec #527). v13 lays an event model out with the swimlane layout by default (D949);
+`layout: staggered` keeps v12's placement constants, with the changes below. What changes:
 
 | v12 | v13 | Why |
 | --- | --- | --- |
+| One layout, v12's own: boxes one frame after the other, a box in a new lane starting before the previous one ends, relations between lanes in one straight segment; `layout` was not read | Laid out by core's swimlane engine unless a config layer sets `layout: staggered`: boxes in their lanes with time running left to right, frames of different lanes sharing a column where they can, relations routed at right angles round the boxes, lane labels turned in a band at each lane's left edge, and each lane coloured from the theme's palette, as flowchart's swimlane draws them. Any `layout` other than `staggered` (`layered`, `dagre`, `elk`, …) draws the swimlane layout, without a warning. `layout: staggered` draws v12's layout with the changes in the rows below. An event model of more than 500 frames is drawn with `staggered`, with one `EVENTMODELING_LAYOUT_FALLBACK` warning | D949, #9358 |
 | Syntax errors: Langium's first message, naming tokens; a duplicate frame id threw | Every error, in words, with hints for the usual slips (a keyword as a name, `title` at a line start, upper-case keywords, parts out of order, a four-digit id, block data written inline). A duplicate frame id is the error `EVENTMODELING_DUPLICATE_FRAME` at the second id, without v12's ` on line N` suffix, with a hint to give each frame its own id and the earlier declaration in `related` | R-PARSE-1, D947 |
 | A source of the wrong kind, a `->>` to a later or undefined frame, an undefined `[[data]]` and a `note` or `gwt` on an undefined frame were dropped silently (the first was reported only by the unused validator) | The same output, with one warning per render for each kind: `EVENTMODELING_INVALID_SOURCE` (v12's validator message), `EVENTMODELING_UNKNOWN_SOURCE`, `EVENTMODELING_UNKNOWN_DATA`, `EVENTMODELING_UNKNOWN_FRAME`, every case in `related` | D525, D226 |
 | `%%` comment lines were kept for parsing (`preserveCommentsWhenParsing`), except in a text over `maxTextSize` (50,000), which v12 parsed with the comments stripped | Comment lines are always kept, whatever the text's length | Spec #527 T1 |

@@ -8,6 +8,8 @@
  *   the recovered model).
  * - `CONFIG_INVALID` is a layout warning (D226): an invalid `padding` or `useMaxWidth` is
  *   replaced by its default, so the output is what the default draws.
+ * - `LAYOUT_FALLBACK` is a layout warning (D949): a model too large for the swimlane layout is
+ *   drawn with `staggered`.
  */
 
 /** A `->>` source of the wrong kind (`evt ->> evt`), with v12's validator message. */
@@ -26,3 +28,8 @@ export const EVENTMODELING_DUPLICATE_FRAME = 'EVENTMODELING_DUPLICATE_FRAME';
  * warning). Not a D525 code.
  */
 export const EVENTMODELING_CONFIG_INVALID = 'EVENTMODELING_CONFIG_INVALID';
+/**
+ * An event model of more than `SWIMLANE_MAX_FRAMES` frames, which the swimlane layout would take
+ * too long to lay out: it is drawn with `layout: staggered` instead (D949).
+ */
+export const EVENTMODELING_LAYOUT_FALLBACK = 'EVENTMODELING_LAYOUT_FALLBACK';

@@ -28,8 +28,8 @@ import { deterministicApi } from '../render-api.ts';
  * with CRLF and comment lines), through the public `render()`/`renderSync()` with
  * `deterministic: true`, in the default, a dark neo and an `auto` theme: well-formed XML, the
  * allow-list, render-twice determinism, no NaN/Infinity/undefined, no `foreignObject`,
- * `<marker>`, `clipPath` or transform (but a lane label's turn under `layout: swimlane`, the
- * #1426 prototype), no empty `<g>`, every drawn coordinate inside the viewBox,
+ * `<marker>`, `clipPath` or transform (but a lane label's turn under the swimlane layout, the
+ * default, D949), no empty `<g>`, every drawn coordinate inside the viewBox,
  * ids only on the title and description, and the AST round-trip (R-PARSE-8).
  *
  * The round-trip rule (D528), both ways: every `data-ast` is an AST node, a frame's on its
@@ -149,7 +149,7 @@ function notDrawnIds(
 const STATEMENTS_NOT_DRAWN = new Set(['Header', 'Title', 'AccTitle', 'AccDescr']);
 
 /**
- * A lane label's turn under `layout: swimlane` (#1426 prototype): the `transform` of a lane's
+ * A lane label's turn under the swimlane layout (D949): the `transform` of a lane's
  * `<text>`, exactly `rotate(-90,x,y)`; the first group is the tag up to it.
  */
 const TURNED_LANE_LABEL =
@@ -182,10 +182,10 @@ describe('event modeling render properties over the corpus', () => {
 
   it('writes no NaN, Infinity, undefined, foreignObject, marker, clipPath or transform, and a <style> only for auto', () => {
     for (const c of cases) {
-      // #1426 prototype: with `layout: swimlane` a lane label is turned −90° in the engine's
-      // title band, the one transform allowed, and only on a lane's `<text>`.
+      // With the swimlane layout (the default, D949) a lane label is turned −90° in the
+      // engine's title band, the one transform allowed, and only on a lane's `<text>`.
       const svg =
-        c.prepared.config.layout === 'swimlane'
+        c.prepared.config.layout !== 'staggered'
           ? c.result.svg.replace(TURNED_LANE_LABEL, '$1')
           : c.result.svg;
       expect(svg, c.id).not.toMatch(
@@ -300,10 +300,14 @@ const render = async (src: string, m: Mermaid = api) => {
   const result = await m.render('x', src);
   return { ...result, tree: parseSvg(result.svg) };
 };
-/** Paints as literal colours (`output.cssVariables: false`), in `theme`. */
+/**
+ * Paints as literal colours (`output.cssVariables: false`), in `theme`, with `layout: staggered`:
+ * the swimlane layout (the default, D949) colours each lane from the theme's palette.
+ */
 const literal = (theme: MermaidConfig['theme'], themeVariables?: object) =>
   deterministicApi({
     theme,
+    layout: 'staggered',
     output: { cssVariables: false },
     ...(themeVariables ? { themeVariables } : {}),
   } as MermaidConfig);
@@ -315,10 +319,10 @@ const hex = (v: string | undefined): string | undefined => {
 describe('event modeling render: what is drawn', () => {
   it("draws v12's order: lanes, then boxes, then each relation's path and its head", async () => {
     // In `redux-color`, which keeps v12's radii and bold text (the default theme's are its
-    // own, D909).
+    // own, D909), and with `layout: staggered`, which draws v12's lanes and lines (D949).
     const { tree } = await render(
       fixture('nightly-check/layout-relations.mmd'),
-      deterministicApi({ theme: 'redux-color' })
+      deterministicApi({ theme: 'redux-color', layout: 'staggered' })
     );
     const root = tree.find({ tag: 'svg' })[0]!;
     expect(classOf(tree, root)).toBe('mermaid mermaid-eventmodeling');
@@ -369,6 +373,7 @@ describe('event modeling render: what is drawn', () => {
         // Literal values: a weight the theme sets is otherwise a reference (R-THEME-3).
         deterministicApi({
           theme,
+          layout: 'staggered',
           lineHops: false,
           output: { cssVariables: false },
         } as MermaidConfig)
@@ -489,8 +494,13 @@ describe('event modeling render: what is drawn', () => {
   it('draws relations as one line, a self relation and one under its row in three, the inferred one without data-ast', async () => {
     // Without line hops, which add commands where two relations cross. They are off by default
     // (D689); the explicit `false` keeps this independent of the default.
-    // In `redux-color`: v12's line width of 1 (the default theme's is its own, D909).
-    const plain = deterministicApi({ theme: 'redux-color', lineHops: false } as MermaidConfig);
+    // In `redux-color`: v12's line width of 1 (the default theme's is its own, D909). With
+    // `layout: staggered`, whose relations are these lines (D949).
+    const plain = deterministicApi({
+      theme: 'redux-color',
+      layout: 'staggered',
+      lineHops: false,
+    } as MermaidConfig);
     const { tree } = await render(fixture('nightly-check/layout-relations.mmd'), plain);
     const paths = tree.find((n, t) => t.getAttr(n, 'class') === 'em-relation');
     // The self loop and 02 → 04, which skips 03 in the Events lane (D659).

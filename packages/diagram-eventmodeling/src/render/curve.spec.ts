@@ -45,8 +45,9 @@ const r2 = (n: number): number => Math.round(n * 100) / 100;
 const selfOf = (layout: { relations: readonly { route: string }[] }): number =>
   layout.relations.findIndex((r) => r.route === 'self');
 
+/** With `layout: staggered`, the layout that builds every route above (D949). */
 async function draw(config?: Record<string, unknown>) {
-  const r = await render(SOURCE, config ? { config } : {});
+  const r = await render(SOURCE, { config: { layout: 'staggered', ...config } });
   return { relations: drawn(r.svg), warnings: r.warnings, layout: r.layout, svg: r.svg };
 }
 

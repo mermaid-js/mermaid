@@ -153,3 +153,9 @@ export const PADDING_HEADROOM = 4;
  * `Style.Bold` (`weighted` in `layout.ts`), data `Style.Mono`.
  */
 export const FONT_WEIGHT = 400;
+
+/**
+ * D949: the most frames the swimlane layout lays out. Its time grows about with the square of the
+ * frame count: about 170 ms at 500 frames in Node, where `staggered` takes under 5 ms.
+ */
+export const SWIMLANE_MAX_FRAMES = 500;

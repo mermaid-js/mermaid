@@ -5,6 +5,7 @@ import type { EventModelingDiagramConfig } from '@mermaid-js/core/config';
 /** Defaults of the `eventmodeling` config section. */
 export const eventmodelingConfigDefaults: EventModelingDiagramConfig = {
   "useMaxWidth": true,
+  "layout": "swimlane",
   "padding": 30,
   "rowHeight": 32
 };

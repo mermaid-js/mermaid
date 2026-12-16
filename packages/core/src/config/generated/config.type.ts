@@ -75,7 +75,8 @@ look?: ("classic" | "handDrawn" | "neo")
  * 
  * Defaults to `layered`, the layout engine built into core (DESIGN §6.1);
  * mindmap defaults to `tree`, core's two-sided tidy tree, and maps v12's
- * `cose-bilkent` to it.
+ * `cose-bilkent` to it. Event modeling defaults to `swimlane` and also
+ * takes `staggered`, its own layout (see `eventmodeling.layout`).
  * The v12 name `dagre` is still accepted and maps to `layered`. `elk` and
  * `elk.<algorithm>` need an ELK layout plugin; without one they draw with
  * the diagram's default engine and warn `ELK_NOT_INSTALLED`. `tidy-tree`
@@ -2736,6 +2737,11 @@ layout?: string
  * via the `definition` "EventModelingDiagramConfig".
  */
 export interface EventModelingDiagramConfig extends BaseDiagramConfig {
+/**
+ * Defines which layout algorithm to use for rendering the diagram.
+ * 
+ */
+layout?: string
 useWidth?: number
 /**
  * When this flag is set to `true`, the height and width is set to 100%

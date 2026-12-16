@@ -339,9 +339,9 @@ Supported types are:
 - `html`
 - `text`
 
-## Swimlane Layout
+## Layout
 
-By default, Event Modeling diagrams use their built-in horizontal timeline layout. You can also render any Event Modeling diagram with Mermaid's `swimlane` layout engine by setting `layout: swimlane` in YAML frontmatter, which packs frames into columns with vertical lane headers and routes edges orthogonally between lanes.
+Event Modeling diagrams are laid out with Mermaid's `swimlane` layout. Each lane is a horizontal band with its label turned at its left edge, time runs from left to right, frames of different lanes share a column where they can, and relations are routed at right angles around the boxes.
 
 ### Default layout
 
@@ -353,12 +353,14 @@ tf 02 cmd AddItem { description: string }
 tf 03 evt ItemAdded { description: string }
 ```
 
-### With `layout: swimlane`
+### With `layout: staggered`
+
+`layout: staggered` draws the layout of Mermaid v12: one frame after the other, each box in a new lane starting just before the previous box ends, and relations between lanes as straight lines.
 
 ```mermaid-example
 ---
 config:
-  layout: swimlane
+  layout: staggered
 ---
 eventmodeling
 
@@ -366,3 +368,5 @@ tf 01 ui CartUI
 tf 02 cmd AddItem { description: string }
 tf 03 evt ItemAdded { description: string }
 ```
+
+Any other `layout` value draws the `swimlane` layout. A diagram with more than 500 frames is drawn with `staggered`, and Mermaid reports a warning.

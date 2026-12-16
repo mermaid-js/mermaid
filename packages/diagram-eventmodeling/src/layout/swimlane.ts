@@ -1,14 +1,14 @@
 /**
- * The event model laid out by core's swimlane engine (#1426 prototype, not for merge): with
- * `layout: swimlane`, the lanes and sized boxes of the type's own layout go to the engine as a
+ * The event model laid out by core's swimlane engine, the default layout (D949, #9358; built for
+ * #1426): unless `layout: staggered`, the lanes and sized boxes of the type's own layout go to the engine as a
  * `LayoutGraph` (a lane is a group, a box a node, a relation an edge), each box in the layer of
  * its frame, so time runs left to right as in the type's own layout. The engine places the boxes
  * and routes the relations at right angles; this file turns its `LayoutModel` back into an
  * `EventModelLayout`, so the renderer is unchanged.
  *
- * Not decided: importing the engine statically puts it into this package's chunk for every
- * render (R-PERF-8), and its routes do not follow D659 and D743 (see the research note,
- * `v13/docs/research/eventmodeling-layout.md`).
+ * The engine is imported statically, so it is in this package's chunk for every render
+ * (R-PERF-8); it was before D949 made it the default. Its routes do not follow D659 and D743,
+ * which hold for `staggered` (D949; the research note, `v13/docs/research/eventmodeling-layout.md`).
  */
 import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { growRect, type LayoutGraph, type LayoutModel } from '@mermaid-js/core/layout';

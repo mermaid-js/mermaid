@@ -123,6 +123,8 @@ Packed columns put boxes of neighbouring lanes in one column, which core's swiml
 
 ## Decisions for Knut
 
+Answered by [D949](../decisions/D949.md) (2026-12-16, #9358): the swimlane layout is the default, imported statically (1a); D659 and D743 hold for `layout: staggered`, the type's own layout (3); frames are packed (4); and the default changes (5). Decision 2 is as built: the internal export of P1.
+
 1. **How event modeling reaches the engine.** (a) Import it statically, as the prototype does: no contract change, up to 53 KB gzipped more for every event model render (R-PERF-8). (b) Make event modeling a graph diagram, so the registry loads the engine lazily (DESIGN §12.1): the layout returns a `LayoutModel` and the renderer changes. (c) Let a custom diagram ask the registry for an engine: a change to core's and `mermaid`'s plugin contract.
 2. **Fixed layers in core's swimlane engine.** (a) An argument of an internal export, as in P1: only callers that know it use it. (b) A field of `LayoutNode` (a rank), a `LayoutGraph` contract change that flowchart's `swimlane-beta` could use too.
 3. **Which D659 and D743 rules hold for `layout: swimlane`.** The adapter can draw the type's own self loop (D659) in place of the engine's, which would clear 6 violations. The shared run and the two route ends off their boxes need the engine's router, or a decision to accept them. Relations that skip a box of their lane would route the engine's way, not under the row.

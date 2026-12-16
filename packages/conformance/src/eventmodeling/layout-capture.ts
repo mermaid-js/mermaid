@@ -14,12 +14,12 @@ export type EventModelingV12 =
   | { accepted: true; geometry: EventModelV12Geometry };
 
 /**
- * The gate corpus but the `layout-swimlane/` fixtures (#1426 prototype): other fixtures with
- * `layout: swimlane`, which v12 has no counterpart for; the spec lays out with the type's own
- * layout, so they would only count their originals twice.
+ * The gate corpus but the `layout-staggered/` fixtures: other fixtures with `layout: staggered`
+ * (D949); the spec lays out every fixture with `staggered`, so they would only count their
+ * originals twice.
  */
 export const eventModelingLayoutCorpus = async (): Promise<CorpusItem[]> =>
-  (await eventModelingGateCorpus()).filter((i) => !i.id.includes('/layout-swimlane/'));
+  (await eventModelingGateCorpus()).filter((i) => !i.id.includes('/layout-staggered/'));
 
 export const layoutCapture = {
   runs: [{ items: eventModelingLayoutCorpus }],

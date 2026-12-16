@@ -31,15 +31,15 @@ export interface Paints {
   readonly boxStrokeWidth: number | undefined;
   readonly relationStrokeWidth: number;
   /**
-   * The `order`-th lane's palette slot, as flowchart's swimlane colours its lanes; only with
-   * `layout: swimlane` (#1426 prototype), and undefined when the theme has no palette.
+   * The `order`-th lane's palette slot, as flowchart's swimlane colours its lanes; only from the
+   * swimlane layout (D949), and undefined when the theme has no palette.
    */
   readonly laneSlot?: (order: number) => PaletteTint | undefined;
 }
 
 /**
  * Every paint the diagram uses, read before the root is written so that it declares them. The
- * palette is read only for `layout: swimlane` (`slots`), so no other drawing changes.
+ * palette is read only for the swimlane layout (`slots`, D949), so `staggered` keeps v12's lanes.
  */
 export function paints(theme: Theme, slots = false): Paints {
   const boxStroke = theme.number('emBoxStrokeWidth');

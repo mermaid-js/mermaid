@@ -869,7 +869,8 @@ properties:
 
       Defaults to `layered`, the layout engine built into core (DESIGN §6.1);
       mindmap defaults to `tree`, core's two-sided tidy tree, and maps v12's
-      `cose-bilkent` to it.
+      `cose-bilkent` to it. Event modeling defaults to `swimlane` and also
+      takes `staggered`, its own layout (see `eventmodeling.layout`).
       The v12 name `dagre` is still accepted and maps to `layered`. `elk` and
       `elk.<algorithm>` need an ELK layout plugin; without one they draw with
       the diagram's default engine and warn `ELK_NOT_INSTALLED`. `tidy-tree`
@@ -5987,6 +5988,29 @@ $defs:
     type: object
     unevaluatedProperties: false
     properties:
+      layout:
+        $ref: '#/$defs/BaseDiagramConfig/properties/layout'
+        description: |
+          How an event model is laid out (D949).
+
+          `swimlane`, the default: core's swimlane engine places the boxes in
+          their lanes, time running left to right, and routes the relations at
+          right angles. Frames of different lanes may share a column.
+          `staggered`: the event modeling layout of v12, one frame after the
+          other, a box in a new lane starting before the previous one ends, and
+          straight relations. Any other name draws `swimlane`. An event model of
+          more than 500 frames is drawn with `staggered`, with one
+          `EVENTMODELING_LAYOUT_FALLBACK` warning.
+        # Declared here, as swimlane's is, so a `layout` the diagram text or `initialize()`
+        # sets still wins.
+        default: 'swimlane'
+        x-mermaid:
+          status: honoured
+          since: 13.0.0
+          reason: >-
+            v12 drew every event model with its own layout and read no `layout`. v13 draws it
+            with `swimlane` (D949, #9358); `layout: staggered` keeps v12's placement, with
+            v13's changes to it (D521, D659, D743).
       useWidth:
         $ref: '#/$defs/BaseDiagramConfig/properties/useWidth'
         x-mermaid:

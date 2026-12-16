@@ -11,10 +11,12 @@ import type { CorpusItem } from '../types.ts';
 import { eventModelingCorpus } from './corpus.ts';
 
 /**
- * #1426 prototype (not for merge): the event modeling layout invariants on `layout: swimlane`,
- * over every e2e fixture and v12 spec string, with the table measurer. It pins which rules the
- * swimlane engine breaks, as the evidence `v13/docs/research/eventmodeling-layout.md` cites, so
- * a change to the prototype shows here. Also counted: D743's distinct points where relations
+ * The event modeling layout invariants on the swimlane layout, the default (D949, #9358), over
+ * every e2e fixture and v12 spec string, with the table measurer. It pins which rules the
+ * swimlane engine breaks, as `v13/docs/research/eventmodeling-layout.md` and D949 cite, so a
+ * change to the engine or the adapter shows here. The invariants were written for `staggered`:
+ * D949 accepts that packed columns break the strictly increasing x, and leaves the other rules
+ * below to bug reports. Also counted: D743's distinct points where relations
  * leave a box, which no invariant checks.
  */
 
@@ -43,14 +45,15 @@ let corpus: CorpusItem[];
 beforeAll(async () => {
   // In `classic`: the counts below are of v12's sizes and bold names, which it keeps (D909).
   theme = await eventModelTestTheme('classic');
-  // Every diagram is laid out with `layout: swimlane` here, so the `layout-swimlane/` fixtures,
-  // copies of others with that config, are left out: they would count their originals twice.
+  // Every diagram is laid out with `layout: swimlane` here, so the `layout-staggered/` fixtures,
+  // copies of others with `layout: staggered`, are left out: they would count their originals
+  // twice.
   corpus = (await eventModelingCorpus()).filter(
-    (i) => !i.id.includes('/layout-swimlane/') && parseEventModel(i.source).model.frames.length > 0
+    (i) => !i.id.includes('/layout-staggered/') && parseEventModel(i.source).model.frames.length > 0
   );
 });
 
-describe('event modeling with layout: swimlane (#1426 prototype)', () => {
+describe('event modeling with layout: swimlane (D949)', () => {
   it('breaks only these invariants over the corpus', () => {
     const rules: Record<string, number> = {};
     const failing = new Set<string>();

@@ -1,6 +1,6 @@
 /**
  * Geometry the event modeling layouts share: the arrowhead at a route's end and the rectangles
- * of everything drawn. Its own file so that the swimlane prototype (#1426) and the type's own
+ * of everything drawn. Its own file so that the swimlane layout (D949) and the type's own
  * layout both import it.
  */
 import { EVENTMODELING_METRICS as M } from './metrics.ts';

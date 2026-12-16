@@ -17,7 +17,12 @@ describe('eventmodeling plugin (spec #527 T4)', () => {
     expect(eventmodeling.labels()).toEqual([]);
   });
 
-  it('carries the eventmodeling section defaults (#611)', () => {
-    expect(eventmodeling.configDefaults).toEqual({ useMaxWidth: true, padding: 30, rowHeight: 32 });
+  it('carries the eventmodeling section defaults, swimlane the layout (#611, D949)', () => {
+    expect(eventmodeling.configDefaults).toEqual({
+      layout: 'swimlane',
+      useMaxWidth: true,
+      padding: 30,
+      rowHeight: 32,
+    });
   });
 });

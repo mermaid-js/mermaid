@@ -25,7 +25,7 @@
  * out and flagged (v12 clipped it). Relations leaving one side of a box leave from distinct points,
  * and one between lanes that would meet another box goes around it (D743, `detour.ts`).
  */
-import type { RenderContext } from '@mermaid-js/core';
+import type { RenderContext, Warning } from '@mermaid-js/core';
 import {
   layoutLabel,
   layoutLiteralLine,
@@ -36,6 +36,7 @@ import {
   type Run,
 } from '@mermaid-js/core/text';
 import { tagsOnly } from '@mermaid-js/core/text/tags-only';
+import { EVENTMODELING_LAYOUT_FALLBACK } from '../codes.ts';
 import { eventModelingConfig } from '../config.ts';
 import type { EventModel, EventModelFrame } from '../model.ts';
 import {
@@ -51,6 +52,7 @@ import {
   FONT_WEIGHT,
   share,
   SOURCE_ANCHOR,
+  SWIMLANE_MAX_FRAMES,
   TARGET_ANCHOR,
 } from './metrics.ts';
 import { planDepartures, upward, type LoopLegs } from './self-loop.ts';
@@ -220,8 +222,9 @@ export function layoutEventModel(
   const { padding } = eventModelingConfig(ctx.config.eventmodeling, ctx.warn ?? ignore);
   const structure = eventModelStructure(model);
   const { sized, texts, laneTallest } = sizeBoxes(model, structure, env);
-  // #1426 prototype: `layout: swimlane` places and routes with core's swimlane engine.
-  if (ctx.config.layout === 'swimlane')
+  // D949 (#9358): core's swimlane engine places and routes, unless `layout: staggered` asks for
+  // the type's own layout or the model is too large for the engine.
+  if (useSwimlane(ctx.config.layout, model.frames.length, ctx.warn ?? ignore))
     return swimlaneEventModel({
       structure,
       sized,
@@ -295,6 +298,27 @@ export function layoutEventModel(
 
 /** For a layout run without a `warn` sink (unit tests, the invariants). */
 const ignore = (): void => undefined;
+
+/**
+ * Whether the swimlane layout draws the model (D949): for every `layout` but `staggered`, the
+ * type's own layout, and only up to `SWIMLANE_MAX_FRAMES` frames. Past that, `staggered` draws
+ * it, with one `EVENTMODELING_LAYOUT_FALLBACK`. A layout name event modeling has no use for
+ * (`elk`, `layered`, often set for a whole site) draws swimlane without a warning.
+ */
+function useSwimlane(
+  layout: string | undefined,
+  frames: number,
+  warn: (w: Warning) => void
+): boolean {
+  if (layout === 'staggered') return false;
+  if (frames <= SWIMLANE_MAX_FRAMES) return true;
+  warn({
+    code: EVENTMODELING_LAYOUT_FALLBACK,
+    message: `This event model has ${frames} frames, more than the ${SWIMLANE_MAX_FRAMES} the swimlane layout draws; it is drawn with layout: staggered`,
+    path: 'layout',
+  });
+  return false;
+}
 
 /** The box indices that have an `under` route ending on their bottom edge. */
 function underBoxesOf(

@@ -30,7 +30,7 @@ export interface EventModelLaneLayout extends Rect {
   readonly label: PlacedLabel;
   /**
    * The label is turned −90° (reading upward), centred on `labelAt` in a band at the lane's left
-   * edge; `label` is the turned label's box. Only with `layout: swimlane` (#1426 prototype).
+   * edge; `label` is the turned label's box. Only from the swimlane layout (D949).
    */
   readonly turned?: true;
 }
