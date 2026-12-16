@@ -217,23 +217,13 @@ export interface RegistrationHost {
   load(id: string): Promise<AnyPlugin | undefined>;
   registerLayouts(loaders: readonly LayoutLoader[]): boolean;
   registerExtension(ext: RegisteredExtension): void;
+  isFirstPartyLayout(name: string): boolean;
 }
 
 /** Names the built-in engine answers to silently (DESIGN §6.1): `layered` and v12's `dagre`. */
 export const FIRST_PARTY_LAYOUTS: ReadonlySet<string> = new Set(['layered', 'dagre']);
 
 export const builtIn = (name: string): boolean => FIRST_PARTY_LAYOUTS.has(name);
-
-/** First-party engines loaded on first use (D280, D284), each its own chunk outside core's closure. */
-export const LAZY_LAYOUTS = new Map<string, LayoutLoader['loader']>([
-  ['tree', () => import('@mermaid-js/core/layout/tree').then((m) => m.tree)],
-  ['compass', () => import('@mermaid-js/core/layout/compass').then((m) => m.compass)],
-  ['swimlane', () => import('@mermaid-js/core/layout/swimlane')],
-]);
-
-/** Whether `name` is a built-in or lazy first-party layout engine name. */
-export const isFirstPartyLayout = (name: string): boolean =>
-  FIRST_PARTY_LAYOUTS.has(name) || LAZY_LAYOUTS.has(name);
 
 /** `elk` or `elk.<anything>`: a name only an ELK layout plugin lays out (D171, D173). */
 export const isElkName = (name: string): boolean => name === 'elk' || name.startsWith('elk.');

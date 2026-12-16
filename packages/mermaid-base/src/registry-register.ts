@@ -11,7 +11,6 @@ import {
   checkExtension,
   checkLayoutExtension,
   isElkName,
-  isFirstPartyLayout,
   unwrap,
   type AnyAsciiHook,
   type AnyPlugin,
@@ -79,12 +78,13 @@ const bySeq = (a: { readonly seq: number }, b: { readonly seq: number }): number
 function layoutConflict(
   name: string,
   duplicate: boolean,
+  firstParty: boolean,
   owner: DiscoveredEntry<unknown> | undefined,
   seq: number
 ): string | undefined {
   if (typeof (name as unknown) !== 'string' || name === '') return 'a layout name is empty';
   if (duplicate) return `layout "${name}" was already discovered`;
-  if (isFirstPartyLayout(name)) return `"${name}" is a first-party layout`;
+  if (firstParty) return `"${name}" is a first-party layout`;
   if (owner && owner.seq < seq) return `layout "${name}" belongs to "${owner.package}"`;
   return undefined;
 }
@@ -190,7 +190,13 @@ function registerDiscoveredLayout(
   const key = `${pkg}\0layout\0${String(name)}`;
   const ownerIndex = host.discoveredLayouts.findIndex((d) => d.name === name);
   const owner = ownerIndex >= 0 ? host.discoveredLayouts[ownerIndex] : undefined;
-  const reason = layoutConflict(name, known.has(key), owner, from.seq);
+  const reason = layoutConflict(
+    name,
+    known.has(key),
+    host.isFirstPartyLayout(name),
+    owner,
+    from.seq
+  );
   if (reason !== undefined) {
     skip(pkg, reason);
     return;

@@ -19,8 +19,8 @@ import {
   builtIn,
   checkExtension,
   checkLayoutExtension,
+  FIRST_PARTY_LAYOUTS,
   isElkName,
-  LAZY_LAYOUTS,
   unwrap,
   type AnyAsciiHook,
   type AnyPlugin,
@@ -56,6 +56,13 @@ export type {
   RegisteredExtension,
   SkippedPlugin,
 } from './registry-types.ts';
+
+/** First-party engines loaded on first use (D280, D284), each its own chunk outside core's closure. */
+const LAZY_LAYOUTS = new Map<string, LayoutLoader['loader']>([
+  ['tree', () => import('@mermaid-js/core/layout/tree').then((m) => m.tree)],
+  ['compass', () => import('@mermaid-js/core/layout/compass').then((m) => m.compass)],
+  ['swimlane', () => import('@mermaid-js/core/layout/swimlane')],
+]);
 
 /**
  * Lazy chunks loaded under a layout name that are no engine: flowchart's lane part, the one
@@ -343,6 +350,7 @@ export class Registry {
       load: (id) => this.load(id),
       registerLayouts: (loaders) => this.registerLayouts(loaders),
       registerExtension: (ext) => this.registerExtension(ext),
+      isFirstPartyLayout: (name) => FIRST_PARTY_LAYOUTS.has(name) || LAZY_LAYOUTS.has(name),
     });
   }
 
