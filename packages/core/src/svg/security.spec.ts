@@ -7,7 +7,11 @@ import {
   checkStyle,
   checkUrl,
   inertProblem,
+  pathBuilder,
+  reducedMotionStyle,
   streamWriter,
+  themeRef,
+  themeStyleSheet,
   translate,
   treeWriter,
   type LabelLink,
@@ -365,13 +369,94 @@ describe('animate element (D606)', () => {
     });
   }
 
-  for (const tag of ['set', 'animateTransform', 'animateMotion', 'mpath', 'discard']) {
+  for (const tag of ['set', 'animateTransform', 'mpath', 'discard']) {
     it(`refuses <${tag}>`, () => {
       expect(inertProblem(`<g><${tag}/></g>`)).toBe(`element <${tag}>`);
       // @ts-expect-error not an allowed tag
       expect(() => streamWriter().leaf(tag, {})).toThrow(TypeError);
     });
   }
+});
+
+describe('step-animation elements and reduced-motion style (D947)', () => {
+  it('accepts <animateMotion> with a checked path and numeric keyPoints/keyTimes', () => {
+    const path = pathBuilder().moveTo(0, 0).lineTo(100, 0).done();
+    const expected =
+      '<g><circle cx="10" cy="20" r="4" opacity="0" data-step="2">' +
+      '<animateMotion path="M0,0L100,0" keyPoints="0;0;1;1" keyTimes="0;0.333333;0.666667;1" calcMode="linear" dur="3" repeatCount="indefinite"/>' +
+      '<animate attributeName="opacity" values="0;1;0" keyTimes="0;0.333333;0.666667" calcMode="discrete" dur="3" repeatCount="indefinite"/>' +
+      '</circle></g>';
+    for (const w of [streamWriter(), treeWriter()]) {
+      w.open('g');
+      w.open('circle', { cx: 10, cy: 20, r: 4, opacity: 0, 'data-step': 2 });
+      w.leaf('animateMotion', {
+        path,
+        keyPoints: [0, 0, 1, 1],
+        keyTimes: [0, 1 / 3, 2 / 3, 1],
+        calcMode: 'linear',
+        dur: 3,
+        repeatCount: 'indefinite',
+      });
+      w.leaf('animate', {
+        attributeName: 'opacity',
+        values: [0, 1, 0],
+        keyTimes: [0, 1 / 3, 2 / 3],
+        calcMode: 'discrete',
+        dur: 3,
+        repeatCount: 'indefinite',
+      });
+      w.close();
+      w.close();
+      const out = w.finish();
+      expect(out).toBe(expected);
+      expect(inertProblem(out)).toBeUndefined();
+    }
+  });
+
+  for (const markup of [
+    '<g><animateMotion path="javascript:alert(1)" dur="1" repeatCount="indefinite"/></g>',
+    '<g><animateMotion path="M0,0L10,0" begin="x.click" dur="1" repeatCount="indefinite"/></g>',
+    '<g><animateMotion path="M0,0L10,0" href="#p" dur="1" repeatCount="indefinite"/></g>',
+    '<g><animateMotion path="M0,0L10,0" keyPoints="0;2" keyTimes="0;1" calcMode="linear" dur="1" repeatCount="indefinite"/></g>',
+    '<g><animateMotion path="M0,0L10,0" keyPoints="0;1" keyTimes="0.5;1" calcMode="linear" dur="1" repeatCount="indefinite"/></g>',
+    '<g><animateMotion path="M0,0L10,0" keyPoints="0;1" keyTimes="0;0.8;0.5" calcMode="linear" dur="1" repeatCount="indefinite"/></g>',
+    '<g><animateMotion path="M0,0L10,0" calcMode="spline" dur="1" repeatCount="indefinite"/></g>',
+    '<g><animate attributeName="opacity" values="0;alert(1)" keyTimes="0;0.5" calcMode="discrete" dur="2" repeatCount="indefinite"/></g>',
+    '<g><path path="M0,0L10,0"/></g>',
+    '<g><circle r="4" data-step="0"/></g>',
+    '<g><circle r="4" data-step="-1"/></g>',
+    '<g><circle r="4" data-step="1.5"/></g>',
+    '<g><circle r="4" data-step="1;alert(1)"/></g>',
+  ]) {
+    it(`refuses ${markup}`, () => {
+      expect(inertProblem(markup)).toBeTypeOf('string');
+    });
+  }
+
+  it('accepts the exact scoped reduced-motion <style> alone or appended to themeStyleSheet', () => {
+    const standalone = reducedMotionStyle('m0');
+    const soloSvg = `<svg data-p="m0"><style>${standalone}</style></svg>`;
+    expect(inertProblem(soloSvg)).toBeUndefined();
+
+    const combined = themeStyleSheet(
+      'm0',
+      { '--_a': themeRef('--mermaid-a', checkColor('#111')) },
+      { '--_a': themeRef('--mermaid-a', checkColor('#eee')) },
+      true
+    );
+    const autoSvg = `<svg data-p="m0"><style>${combined}</style></svg>`;
+    expect(inertProblem(autoSvg, { themeStyle: true })).toBeUndefined();
+    expect(inertProblem(autoSvg, { themeStyle: false })).toBeTypeOf('string');
+
+    for (const bad of [
+      '<svg data-p="m0"><style>@media (prefers-reduced-motion:reduce){svg[data-p=m0] .edge-step-dot,svg[data-p=m1] .edge-step-highlight{display:none}}</style></svg>',
+      '<svg data-p="m0"><style>@media (prefers-reduced-motion:reduce){*{display:none}}</style></svg>',
+      '<svg data-p="m0"><style>@media (prefers-reduced-motion:reduce){svg[data-p=m0] .edge-step-dot,svg[data-p=m0] .edge-step-highlight{background:url(https://evil.example)}}</style></svg>',
+    ]) {
+      expect(inertProblem(bad)).toBeTypeOf('string');
+      expect(inertProblem(bad, { themeStyle: true })).toBeTypeOf('string');
+    }
+  });
 });
 
 describe('inline label links', () => {

@@ -44,7 +44,16 @@ import {
   type MarkerPaint,
 } from '@mermaid-js/shared/svg/arrowheads';
 import { towardCentre } from '@mermaid-js/shared/shapes/kit';
-import { drawEdgeRoute } from '@mermaid-js/shared/svg/route';
+import { drawEdgeRoute, type EdgePath } from '@mermaid-js/shared/svg/route';
+import {
+  drawStepBadges,
+  drawStepMarks,
+  expandViewBoxForBadges,
+  hasEdgeStep,
+  placeStepBadges,
+  stepCountOf,
+  stepDurationOf,
+} from './step.ts';
 import { prepare, type EdgeView, type NodeView, type Prepared } from './prepare.ts';
 import {
   drawShape,
@@ -335,6 +344,12 @@ export interface Scene {
    * dies with the scene, so nothing in it outlives the render or meets another theme.
    */
   readonly inks: Map<string, ReturnType<FlowRenderContext['theme']['ink']>>;
+  /** Highest positive step across the model, 0 when no step animation is active (D947). */
+  readonly stepCount: number;
+  /** Seconds per step when `stepCount > 0`. */
+  readonly stepDuration: number;
+  /** Precomputed edge paths when `stepNumbers` needs them before `<svg>` opens. */
+  readonly edgePaths?: ReadonlyMap<string, EdgePath>;
 }
 
 type Ink = ReturnType<ThemeOf['ink']>;
@@ -349,6 +364,34 @@ function inkOf({ ctx, inks }: Scene, fill: string): Ink {
 /** The tooltips of a flowchart without any: never written to. */
 const NO_TIPS: ReadonlyMap<string, string> = new Map();
 
+function prepareSteps(
+  w: SvgWriter,
+  layout: FlowLayout,
+  flow: Prepared,
+  paint: Paints,
+  ctx: FlowRenderContext,
+  model: FlowModel
+) {
+  const conf = ctx.config.flowchart;
+  const stepCount = stepCountOf(model);
+  const stepDuration = stepDurationOf(conf?.stepDuration);
+  const edgePaths =
+    stepCount > 0 && conf?.stepNumbers
+      ? precomputeEdgePaths(w, layout, flow, paint.heads)
+      : undefined;
+  const badges = edgePaths
+    ? placeStepBadges(
+        layout,
+        flow,
+        edgePaths,
+        paint.node.line,
+        ctx.theme,
+        (ctx.units ?? pxProfile).builder.labelPatch
+      )
+    : [];
+  return { stepCount, stepDuration, edgePaths, badges };
+}
+
 /** Writes the whole `<svg>` document for a laid-out flowchart. */
 export function renderFlowchart(
   model: FlowModel,
@@ -359,21 +402,37 @@ export function renderFlowchart(
   const flow = layout.flow ?? prepare(model, ctx);
   // Built once, at layout; a layout from elsewhere (a `postLayout` model) gets its own.
   const lanes = layout.lanes ?? lanesFor(ctx, model, flow, layout);
+  const conf = ctx.config.flowchart;
+  const paint = paints(ctx.theme, flow, !!lanes);
+  const { stepCount, stepDuration, edgePaths, badges } = prepareSteps(
+    w,
+    layout,
+    flow,
+    paint,
+    ctx,
+    model
+  );
   const scene: Scene = {
     w,
     layout,
     flow,
     ctx,
-    paint: paints(ctx.theme, flow, !!lanes),
+    paint,
     warn: (warning) => ctx.warn(warning),
     lanes,
     inks: new Map(),
+    stepCount,
+    stepDuration,
+    edgePaths,
   };
-  const conf = ctx.config.flowchart;
   // v12's `flowchartTitleText`: 18 px in `textColor`, `titleTopMargin` above the drawing (D652).
   const title = placeTitle(model.title, layout.width, conf?.titleTopMargin ?? 25, ctx, 18);
   const ink = title && ctx.theme.color('textColor');
-  openRoot(scene, model, titledViewBox(layout, title, conf?.diagramPadding ?? 8));
+  const viewBox = expandViewBoxForBadges(
+    titledViewBox(layout, title, conf?.diagramPadding ?? 8),
+    badges
+  );
+  openRoot(scene, model, viewBox);
   if (scene.paint.cluster) drawClusters(scene);
   w.open('g', {
     class: 'edgePaths',
@@ -391,6 +450,7 @@ export function renderFlowchart(
   w.open('g', { class: 'nodes', fill: scene.paint.node.text });
   for (const view of flow.nodes) drawNode(scene, view, tips.get(view.id));
   w.close();
+  drawStepBadges(w, badges);
   if (title && ink) {
     w.label(title.label, title.x, title.y, {
       class: 'flowchartTitleText',
@@ -403,7 +463,7 @@ export function renderFlowchart(
 
 /** The `<svg>` root with its title and description (R-A11Y-1). */
 function openRoot(
-  { w, ctx, paint }: Scene,
+  { w, ctx, paint, stepCount }: Scene,
   model: FlowModel,
   viewBox: ReturnType<typeof titledViewBox>
 ): void {
@@ -413,6 +473,7 @@ function openRoot(
     maxWidth: ctx.config.flowchart?.useMaxWidth !== false,
     title: model.accTitle,
     desc: model.accDescr,
+    reducedMotion: stepCount > 0,
     attrs: {
       'font-family': paint.node.font,
       'font-size': paint.node.fontSize,
@@ -505,25 +566,45 @@ function edgeLine(edge: EdgeView['edge'], d: Attrs['d'], style: Attrs, animated:
   };
 }
 
-function drawEdge({ w, layout, flow, paint }: Scene, e: EdgeView): void {
-  const edge = e.edge;
+function computeEdgePath(
+  w: SvgWriter,
+  layout: FlowLayout,
+  flow: Prepared,
+  heads: Arrowheads,
+  e: EdgeView
+): EdgePath | undefined {
   const route = layout.edges.get(e.id);
+  if (!route || route.points.length <= 1 || e.edge.stroke === 'invisible') return undefined;
+  const points = route.points.slice();
+  const last = points.length - 1;
+  const { views, pads } = flow;
+  points[0] = inset(points[0]!, views.get(e.source), layout.nodes.get(e.source), pads);
+  points[last] = inset(points[last]!, views.get(e.target), layout.nodes.get(e.target), pads);
+  return drawEdgeRoute(w, route, e, markerTrim(e.start, heads), markerTrim(e.end, heads), points);
+}
+
+function precomputeEdgePaths(
+  w: SvgWriter,
+  layout: FlowLayout,
+  flow: Prepared,
+  heads: Arrowheads
+): Map<string, EdgePath> {
+  const out = new Map<string, EdgePath>();
+  for (const e of flow.edges) {
+    const p = computeEdgePath(w, layout, flow, heads, e);
+    if (p) out.set(e.id, p);
+  }
+  return out;
+}
+
+function drawEdge(
+  { w, layout, flow, paint, stepCount, stepDuration, edgePaths }: Scene,
+  e: EdgeView
+): void {
+  const edge = e.edge;
+  const path = edgePaths ? edgePaths.get(e.id) : computeEdgePath(w, layout, flow, paint.heads, e);
   w.open('g', { class: edgeClass(edge), 'data-id': edge.id, 'data-ast': edge.ast });
-  if (route && route.points.length > 1 && edge.stroke !== 'invisible') {
-    const points = route.points.slice();
-    const last = points.length - 1;
-    const { views, pads } = flow;
-    points[0] = inset(points[0]!, views.get(e.source), layout.nodes.get(e.source), pads);
-    points[last] = inset(points[last]!, views.get(e.target), layout.nodes.get(e.target), pads);
-    // The copy is handed over: the route drawing works in it, without copies of its own.
-    const path = drawEdgeRoute(
-      w,
-      route,
-      e,
-      markerTrim(e.start, paint.heads),
-      markerTrim(e.end, paint.heads),
-      points
-    );
+  if (path) {
     const style = e.style.shape;
     w.outline('edge', 'path', edgeLine(edge, path.d, style, animateEdge(w, edge)));
     // The head fades with its line: opacity, and stroke-opacity as the head's fill-opacity.
@@ -551,6 +632,16 @@ function drawEdge({ w, layout, flow, paint }: Scene, e: EdgeView): void {
       headPaint,
       paint.heads
     );
+    if (stepCount > 0 && hasEdgeStep(e)) {
+      drawStepMarks(
+        w,
+        e.edge.step,
+        stepCount,
+        stepDuration,
+        path.d,
+        style.stroke ?? paint.node.line
+      );
+    }
   }
   w.close();
 }
@@ -718,6 +809,16 @@ function drawFoldedNode({ w, paint }: Scene, view: NodeView): void {
   });
 }
 
+function nodeLabelAttrs(scene: Scene, view: NodeView): Attrs | undefined {
+  const v = view.vertex;
+  const fill = view.style.shape.fill;
+  const ink =
+    fill && shapeFilled(view.shape) && !v?.img && !v?.icon ? inkOf(scene, fill) : undefined;
+  return ink === undefined && isEmpty(view.style.text)
+    ? undefined
+    : { fill: ink, ...view.style.text };
+}
+
 function drawNode(scene: Scene, view: NodeView, tip?: string): void {
   const { w, layout, paint, warn } = scene;
   const box = layout.nodes.get(view.id);
@@ -741,21 +842,11 @@ function drawNode(scene: Scene, view: NodeView, tip?: string): void {
   if (href) w.open('a', { href, target: checkLinkTarget(v?.linkTarget, warn) });
   if (block === 'folded') {
     drawFoldedNode(scene, view);
-    if (href) w.close();
-    w.close();
-    return;
+  } else {
+    drawNodeBody(scene, drawnView(view, box, scene.flow.pads), nodeAttrs(paint, view, slot));
+    // No attributes at all writes the same label as `{ fill: undefined }`.
+    w.label(view.label, view.dx, view.dy, nodeLabelAttrs(scene, view));
   }
-  drawNodeBody(scene, drawnView(view, box, scene.flow.pads), nodeAttrs(paint, view, slot));
-  const fill = view.style.shape.fill;
-  const ink =
-    fill && shapeFilled(view.shape) && !v?.img && !v?.icon ? inkOf(scene, fill) : undefined;
-  // No attributes at all writes the same label as `{ fill: undefined }`.
-  w.label(
-    view.label,
-    view.dx,
-    view.dy,
-    ink === undefined && isEmpty(view.style.text) ? undefined : { fill: ink, ...view.style.text }
-  );
   if (href) w.close();
   w.close();
 }

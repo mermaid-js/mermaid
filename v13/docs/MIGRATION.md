@@ -1242,8 +1242,13 @@ over every e2e fixture and the v12 spec and docs examples, and the grammar is pu
   The motion is an SVG `<animate>` in the edge's group, not v12's `@keyframes`, since the output
   has no `<style>`; CSS that overrode v12's `animation` on `.edge-animation-*` has no effect on
   it.
-- **Step animation** (`step` on edges, `flowchart.stepNumbers`, `flowchart.stepDuration`) is
-  parsed but not drawn.
+- **Step animation** (`step` on edges, `flowchart.stepNumbers`, `flowchart.stepDuration`) is drawn
+  in SVG (D947, #9384): each step edge renders an `.edge-step-highlight` path and an
+  `.edge-step-dot` circle driven by single-cycle `<animateMotion>` and discrete `opacity`
+  `<animate>` (no id-referenced `begin` or `<animateTransform>`), with a fixed
+  `@media (prefers-reduced-motion:reduce)` `<style>` rule emitted only when step edges are present.
+  `flowchart.stepNumbers: true` places `.edge-step-badge` circles from layout geometry without DOM
+  measurement. Text output (`format: 'ascii'`) drops edge animation with `ASCII_DROPPED`.
 - **`markdownAutoWrap: false`** keeps a markdown label (node, subgraph or edge) on its own line
   breaks, as v12 did (#357).
 - **`style`, `classDef` and `linkStyle`** go through a per-property allow-list; an unknown

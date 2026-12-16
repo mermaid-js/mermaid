@@ -1,0 +1,18 @@
+---
+description: Flowchart step-by-step edge animation with step number badges enabled (D947, #9384)
+config:
+  flowchart:
+    stepNumbers: true
+    stepDuration: 0.75
+---
+flowchart LR
+  Client e1@--> API
+  API e2@--> Cache
+  Cache e3@-->|miss| DB
+  DB e4@--> API
+  API e5@--> Client
+  e1@{ step: 1 }
+  e2@{ step: 2 }
+  e3@{ step: 3 }
+  e4@{ step: 4 }
+  e5@{ step: 5 }

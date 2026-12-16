@@ -81,6 +81,8 @@ export interface AttrTypes {
   'data-color-id': `color-${number}`;
   /** A venn area's member ids joined with `_` (v12 venn.js's `data-venn-sets`). */
   'data-venn-sets': string;
+  /** The 1-based step number on a flowchart step-animation element (D947). */
+  'data-step': number;
   style: StyleText;
   transform: Transform;
   'pointer-events': 'none' | 'all' | 'visiblePainted';
@@ -139,11 +141,20 @@ export interface AttrTypes {
   href: SafeUrl;
   target: LinkTarget;
   rel: 'noopener noreferrer';
-  // an animated edge's `<animate>` (D606)
-  /** `stroke-dashoffset` only: the one property a diagram may animate. */
-  attributeName: 'stroke-dashoffset';
+  // animated edges: `<animate>` (D606) and step-by-step `<animateMotion>` (D947)
+  /** `stroke-dashoffset` or `opacity`: the only properties a diagram may animate. */
+  attributeName: 'stroke-dashoffset' | 'opacity';
   from: number;
   to: number;
+  /** Semicolon-separated finite numbers for `<animate>` (D947). */
+  values: readonly number[];
+  /** Semicolon-separated `[0, 1]` fractions for `<animate>` / `<animateMotion>` (D947). */
+  keyTimes: readonly number[];
+  /** Semicolon-separated `[0, 1]` path fractions for `<animateMotion>` (D947). */
+  keyPoints: readonly number[];
+  calcMode: 'linear' | 'discrete';
+  /** Checked path data for `<animateMotion>` (D947). */
+  path: PathData;
   /** Seconds. */
   dur: number;
   repeatCount: 'indefinite';
@@ -170,7 +181,8 @@ export type AllowedTag =
   | 'title'
   | 'desc'
   | 'image'
-  | 'animate';
+  | 'animate'
+  | 'animateMotion';
 
 /**
  * The gradient's elements (D182). They are on the allow-list, but only the writer emits them,

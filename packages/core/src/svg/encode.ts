@@ -50,6 +50,12 @@ export function formatValue(tag: string, name: string, value: unknown): string |
   return formatChecked(name, value);
 }
 
+function keyNum(value: number): string {
+  if (!Number.isFinite(value)) throw new RangeError(`Cannot write the number ${value} into SVG`);
+  const rounded = Math.round(value * 1e6) / 1e6;
+  return rounded === 0 ? '0' : String(rounded);
+}
+
 /** `formatValue` for a defined value whose name has passed the name checks. */
 export function formatChecked(name: string, value: unknown): string {
   if (typeof value === 'number') return num(value);
@@ -59,6 +65,8 @@ export function formatChecked(name: string, value: unknown): string {
     for (const v of list) if (typeof v !== 'number') throw new TypeError(`${name} takes numbers`);
     const numbers = list as readonly number[];
     if (name === 'viewBox') return numbers.map(num).join(' ');
+    if (name === 'values' || name === 'keyTimes' || name === 'keyPoints')
+      return numbers.map(keyNum).join(';');
     if (name === 'points') {
       let out = '';
       for (let i = 0; i + 1 < numbers.length; i += 2) {

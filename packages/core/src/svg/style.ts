@@ -403,6 +403,7 @@ export function hash36(text: string): string {
   return (h >>> 0).toString(36);
 }
 const MEDIA_DARK = '@media (prefers-color-scheme:dark){';
+const MEDIA_REDUCED = '@media (prefers-reduced-motion:reduce){';
 
 function sheetBlock(scope: string, decls: Readonly<Record<string, ThemeRef>>): string {
   let body = '';
@@ -425,23 +426,47 @@ function safeSheetValue(value: string): boolean {
 }
 
 /**
- * The only `<style>` content the writer emits (R-THEME-8, DESIGN §8.1 item 6): custom
+ * The fixed reduced-motion `<style>` rule for diagrams with step-by-step edge animation (D947):
+ * hides travelling dots and active highlights under `prefers-reduced-motion: reduce`, scoped to
+ * `svg[data-p=<scope>]`.
+ */
+export function reducedMotionStyle(scope: string): ThemeStyleSheet {
+  if (!RE_SCOPE.test(scope)) throw new TypeError(`${JSON.stringify(scope)} is not a style scope`);
+  return `${MEDIA_REDUCED}svg[data-p=${scope}] .edge-step-dot,svg[data-p=${scope}] .edge-step-highlight{display:none}}` as ThemeStyleSheet;
+}
+
+/**
+ * The `<style>` content the writer emits (R-THEME-8, DESIGN §8.1 item 6, D947): custom
  * property declarations scoped to `svg[data-p=<scope>]`, once for light and once under
- * `prefers-color-scheme: dark`.
+ * `prefers-color-scheme: dark`, optionally followed by the fixed reduced-motion rule.
  */
 export function themeStyleSheet(
   scope: string,
   light: Readonly<Record<string, ThemeRef>>,
-  dark: Readonly<Record<string, ThemeRef>>
+  dark: Readonly<Record<string, ThemeRef>>,
+  reducedMotion = false
 ): ThemeStyleSheet {
   if (!RE_SCOPE.test(scope)) throw new TypeError(`${JSON.stringify(scope)} is not a style scope`);
-  return (sheetBlock(scope, light) + MEDIA_DARK + sheetBlock(scope, dark) + '}') as ThemeStyleSheet;
+  return (sheetBlock(scope, light) +
+    MEDIA_DARK +
+    sheetBlock(scope, dark) +
+    '}' +
+    (reducedMotion ? reducedMotionStyle(scope) : '')) as ThemeStyleSheet;
 }
 
 const RE_BLOCK_HEAD = /^svg\[data-p=[A-Za-z_][\w-]{0,63}\]\{/;
+const RE_REDUCED_MOTION =
+  /^@media \(prefers-reduced-motion:reduce\)\{svg\[data-p=([A-Za-z_][\w-]{0,63})\] \.edge-step-dot,svg\[data-p=\1\] \.edge-step-highlight\{display:none\}\}$/;
 
-/** Why `css` is not a sheet `themeStyleSheet` could have built, or undefined when it is. */
-export function styleSheetProblem(css: string): string | undefined {
+/** Whether `css` is exactly a sheet {@link reducedMotionStyle} could have built. */
+export function isReducedMotionStyle(css: string): boolean {
+  return RE_REDUCED_MOTION.test(css);
+}
+
+/** Why `css` is not a sheet `themeStyleSheet` or `reducedMotionStyle` could have built, or undefined. */
+export function styleSheetProblem(css: string, allowTheme = true): string | undefined {
+  if (isReducedMotionStyle(css)) return undefined;
+  if (!allowTheme) return 'a style sheet that is not the reduced-motion rule';
   let rest = css;
   const block = (): string | undefined => {
     const head = RE_BLOCK_HEAD.exec(rest);
@@ -465,5 +490,7 @@ export function styleSheetProblem(css: string): string | undefined {
   rest = rest.slice(MEDIA_DARK.length);
   const second = block();
   if (second) return second;
-  return rest === '}' ? undefined : 'extra style sheet content';
+  if (!rest.startsWith('}')) return 'extra style sheet content';
+  const tail = rest.slice(1);
+  return tail === '' || isReducedMotionStyle(tail) ? undefined : 'extra style sheet content';
 }

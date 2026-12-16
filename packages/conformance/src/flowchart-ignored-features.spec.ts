@@ -90,6 +90,35 @@ describe('flowchart: edge animation (#918, D606)', () => {
   });
 });
 
+describe('flowchart: step-by-step edge animation (#9384, D947)', () => {
+  const STEP_FIXTURE = 'nightly-check/step-animation-badges';
+
+  it('draws step dots, highlights, reduced-motion style, and badges through createMermaid()', async () => {
+    const { svg } = await draw(fixture(STEP_FIXTURE));
+    expect(svg.match(/class="edge-step-highlight"/g)).toHaveLength(5);
+    expect(svg.match(/class="edge-step-dot"/g)).toHaveLength(5);
+    expect(svg.match(/<animateMotion\b/g)).toHaveLength(5);
+    expect(svg.match(/class="edge-step-badge"/g)).toHaveLength(5);
+    expect(svg).toContain('dur="3.75"');
+    expect(svg).toContain('@media (prefers-reduced-motion:reduce)');
+    expect(svg.indexOf('class="edge-step-badges"')).toBeGreaterThan(svg.indexOf('class="nodes"'));
+  });
+
+  it('draws the same through prepare() and renderSync()', async () => {
+    const text = fixture(STEP_FIXTURE);
+    expect((await drawPrepared(text)).svg).toBe((await draw(text)).svg);
+  });
+
+  it('drops step animation in ASCII output with ASCII_DROPPED', async () => {
+    const m = createMermaid();
+    m.initialize({ deterministic: true });
+    const { warnings } = await m.render('mermaid-0', fixture(STEP_FIXTURE), { format: 'ascii' });
+    expect(warnings.some((w) => w.code === 'ASCII_DROPPED' && w.feature === 'animation')).toBe(
+      true
+    );
+  });
+});
+
 describe('flowchart: markdownAutoWrap (#357)', () => {
   // The two fixtures have the same labels; only `markdownAutoWrap` differs (true, false).
   const wrapped = fixture(
