@@ -29,10 +29,10 @@
         parent -> pane    { type: 'parse', source }
         pane   -> parent  { type: 'parsed' }
         parent -> pane    { type: 'ast', source }                 v13 only
-        pane   -> parent  { type: 'ast', ast }
+        pane   -> parent  { type: 'ast', ast, drawn }
         parent -> pane    { type: 'highlight', ids, all? }   the first drawn id, or all
         pane   -> parent  { type: 'highlighted', id }
-        pane   -> parent  { type: 'picked', id }     the pointer moved onto a shape, after an 'ast'
+        pane   -> parent  { type: 'picked', id, clicked }   hover or click after an 'ast'
         parent -> pane    { type: 'vars', vars, background }      v13 only: no render
         pane   -> parent  { type: 'applied', renders }
         parent -> pane    { type: 'race', source, reps, dark, background }
@@ -82,7 +82,11 @@
         cursor: pointer;
       }
       #out .ast-hl {
-        filter: drop-shadow(0 0 2px #e0095f) drop-shadow(0 0 4px #e0095f);
+        filter: drop-shadow(0 0 3px #e0095f88);
+      }
+      #out .ast-hl > :is(rect, polygon, ellipse, path, line) {
+        stroke: #e0095f;
+        stroke-width: 2.5px;
       }
       #msg {
         margin: 0;
@@ -284,7 +288,10 @@
         async ast(mermaid, msg) {
           const { parse } = await mermaid.prepare(msg.source);
           document.body.classList.add('ast-mode');
-          return { type: 'ast', ast: plainAst(parse.ast) };
+          const drawn = [...outEl.querySelectorAll('[data-ast]')].map((el) =>
+            el.getAttribute('data-ast')
+          );
+          return { type: 'ast', ast: plainAst(parse.ast), drawn };
         },
 
         // Marks the first of `ids` that is drawn, and says which one it was.
@@ -297,9 +304,7 @@
           for (const el of drawn) {
             el.classList.toggle('ast-hl', marked.has(el.getAttribute('data-ast')));
           }
-          if (pickedEl && !pickedEl.classList.contains('ast-hl')) {
-            pickedEl = null;
-          }
+          if (msg.all || pickedEl?.getAttribute('data-ast') !== found[0]) pickedEl = null;
           return { type: 'highlighted', id: found[0] ?? null };
         },
 
@@ -354,7 +359,10 @@
           post({ ...(await handlers[msg.type](mermaid, msg)), requestId });
         } catch (e) {
           const details = errorDetails(e);
-          if (!QUIET.includes(msg.type)) {
+          // The AST inspector reports errors alongside the last successful preview.
+          if (msg.type === 'render' && document.body.classList.contains('ast-mode')) {
+            outEl.querySelectorAll('.ast-hl').forEach((el) => el.classList.remove('ast-hl'));
+          } else if (!QUIET.includes(msg.type)) {
             outEl.innerHTML = '';
             showMessage(details.message, true);
           }
@@ -394,23 +402,21 @@
         }
       });
 
+      // A pointer can re-enter this iframe over the same element without a new mouseover.
       let pickedEl = null;
-      outEl.addEventListener('mouseover', (event) => {
+      const pick = (event) => {
         if (!sandboxed || !document.body.classList.contains('ast-mode')) {
           return;
         }
         const el = event.target.closest?.('[data-ast]');
-        if (!el || el === pickedEl) {
-          return;
-        }
+        const clicked = event.type === 'click';
+        if (!clicked && el === pickedEl) return;
         pickedEl = el;
-        post({ type: 'picked', id: el.getAttribute('data-ast') });
-      });
-      outEl.addEventListener('mouseout', (event) => {
-        if (pickedEl && !pickedEl.contains(event.relatedTarget)) {
-          pickedEl = null;
-        }
-      });
+        if (!el) return;
+        post({ type: 'picked', id: el.getAttribute('data-ast'), clicked });
+      };
+      outEl.addEventListener('mousemove', pick);
+      outEl.addEventListener('click', pick);
 
       if (sandboxed) {
         post({ type: 'ready' });

@@ -19,6 +19,8 @@ export interface PaneReply {
   text?: string;
   times?: number[];
   ast?: AstTree;
+  drawn?: string[];
+  clicked?: boolean;
   /** `highlight`: the id that was drawn and marked, or `null`. */
   id?: string | null;
 }
@@ -60,8 +62,8 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   height: [height: number];
-  /** The `data-ast` of a clicked diagram element, once the pane has sent an AST. */
-  pick: [id: string];
+  /** The `data-ast` of a hovered or clicked diagram element, once the pane has sent an AST. */
+  pick: [id: string, clicked: boolean];
 }>();
 
 const { isDark } = useData();
@@ -124,7 +126,7 @@ const onMessage = (event: MessageEvent) => {
   }
   if (msg.type === 'picked') {
     if (typeof msg.id === 'string') {
-      emit('pick', msg.id);
+      emit('pick', msg.id, msg.clicked === true);
     }
     return;
   }
