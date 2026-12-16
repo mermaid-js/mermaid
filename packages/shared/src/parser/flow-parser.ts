@@ -142,9 +142,9 @@ export abstract class FlowParser<
   }
 
   /** The AST id of a node mention of `name` (`n:<name>`, `n:<name>@2`, …). */
-  protected nodeMention(name: string, base?: AstId): AstId {
+  protected nodeMention(name: string): AstId {
     if (this.#styledOnly.size > 0) this.#styledOnly.delete(name);
-    return this.ids.node(name, base);
+    return this.ids.node(name);
   }
 
   /** A mention that may create the vertex: its definition when it does. */
@@ -178,8 +178,7 @@ export abstract class FlowParser<
     const [name, nameRange] = this.idString();
     const existing = db.vertices.get(name);
     this.nodeSymbol(name, nameRange, existing !== undefined);
-    const base = existing && !existing.ast.includes('@') ? existing.ast : undefined;
-    const id = this.nodeMention(name, base);
+    const id = this.nodeMention(name);
     const node: FlowNodeStmt = {
       id,
       type: 'Node',
@@ -192,7 +191,8 @@ export abstract class FlowParser<
     if (!parts && existing !== undefined && !this.#ownParts) return node;
     db.addVertex(
       name,
-      base ?? (id.includes('@') ? nodeId(name) : id),
+      // A first mention's id is `nodeId(name)`, which `nodeAst` gives for a new vertex.
+      existing?.ast ?? (id.includes('@') ? this.nodeAst(name) : id),
       nameRange,
       this.#ownParts ? this.mentionParts(node, parts ?? {}, shapeFrom) : parts
     );

@@ -104,4 +104,15 @@ describe('agentflow mention AST ids after connector replacement', () => {
       | undefined;
     expect(shapeWarn?.astIds).toEqual(['n:A@3']);
   });
+
+  it('gives a mention of a vertex made by a closed flow its own `n:` id', () => {
+    // `closeFlow` makes vertex `F` with the subgraph id when the flow's `@{}` does not parse.
+    const r = parseAgentflow('agentflow-beta\nflow F@{ a: [ }\nX --> Y\nend\nF --> Z\n');
+    const ids: string[] = [];
+    for (const stmt of r.ast.children) {
+      if (stmt.type !== 'Chain') continue;
+      for (const c of stmt.children) if (c.type === 'Node' && c.name === 'F') ids.push(c.id);
+    }
+    expect(ids).toEqual(['n:F']);
+  });
 });
