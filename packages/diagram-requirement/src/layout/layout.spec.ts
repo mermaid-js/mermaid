@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { cellMeasurer } from '@mermaid-js/core/ascii';
 import { CORE_DEFAULTS, resolveConfig, type MermaidConfig } from '@mermaid-js/core/config';
-import { layered, type LayoutGraph } from '@mermaid-js/core/layout';
+import { cellProfile, layered, type LayoutGraph } from '@mermaid-js/core/layout';
 import { LimitError } from '@mermaid-js/core/limits';
 import { Style, tableMeasurer, type FontKey, type Measurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
+import { layoutAscii } from '../ascii.ts';
 import { parseRequirement } from '../testing.ts';
 import type { RequirementModel } from '../model.ts';
 import { layoutRequirement, type RequirementLayout } from './layout.ts';
@@ -305,6 +307,29 @@ describe('the graph', () => {
     });
     expect(layout.nodes.size).toBe(2);
     expect(layout.edges.size).toBe(1);
+  });
+
+  // B5: calling layoutRequirement / layoutAscii directly with cellProfile() and no ctx.layout.
+  it('lays out in cell mode when called directly with cellProfile() and no ctx.layout (B5)', () => {
+    const model = modelOf(FULL);
+    const ctx = {
+      config: resolveConfig(CORE_DEFAULTS),
+      measurer: cellMeasurer,
+      theme,
+      warn: () => {},
+      units: cellProfile(),
+    };
+    const direct = layoutRequirement(model, ctx);
+    expect(direct.nodes.size).toBe(2);
+    expect(direct.edges.size).toBe(1);
+    const asciiLaid = layoutAscii(model, {
+      config: resolveConfig(CORE_DEFAULTS),
+      measurer: tableMeasurer,
+      theme,
+      warn: () => {},
+    });
+    expect(asciiLaid.nodes.size).toBe(2);
+    expect(asciiLaid.edges.size).toBe(1);
   });
 });
 

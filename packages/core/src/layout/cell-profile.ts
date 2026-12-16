@@ -1,6 +1,6 @@
 // The cell unit profile (DESIGN §6.3, D77, ADR-13), split from `units.ts` so SVG-only bundles
 // carry neither the cell constants nor the character-cell grid hooks (R-ASCII-9, R-PERF-8).
-import { GRID_HOOKS_KEY } from './layered/engine.ts';
+import { GRID_HOOKS_KEY, registerGridHooks } from './layered/engine.ts';
 import { gridHooks } from './layered/grid.ts';
 import {
   freezeProfile,
@@ -41,7 +41,8 @@ function buildCellProfiles(): Readonly<Record<CellPadding, UnitProfile>> {
     endLabelAlong: 0,
     endLabelAcross: 1,
   };
-  // Carry the grid factory as a non-enumerable property so standalone cell-profile layouts work with `layeredPx`.
+  // Register grid hooks for spread/cloned cell metrics and attach as a non-enumerable property for cross-bundle calls (D912).
+  registerGridHooks(gridHooks);
   Object.defineProperty(engine, GRID_HOOKS_KEY, { value: gridHooks });
   freezeProfile(engine);
 

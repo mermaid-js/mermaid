@@ -47,6 +47,12 @@ export type GridFactory = (grid: number | undefined) => GridHooks | undefined;
 /** Non-enumerable key on cell `LayoutMetrics` carrying the grid factory for standalone cell calls. */
 export const GRID_HOOKS_KEY = '@mermaid-js/core/layered-grid';
 const LAYERED_ENGINE_KEY = '@mermaid-js/core/layered-engine';
+let defaultGrid: GridFactory | undefined;
+
+/** Registers the character-cell grid factory once `cellProfile()` is loaded (R-ASCII-9). */
+export function registerGridHooks(factory: GridFactory | undefined): void {
+  defaultGrid = factory;
+}
 
 const EMPTY_BORDERS: GridBorders = { rows: [], columns: [] };
 
@@ -145,7 +151,7 @@ function runsAcross(dir: Dir): boolean {
 type Checked = readonly [Map<string, number>, (readonly [number, number])[]];
 
 function finite(value: number, what: string, id?: string): void {
-  if (!(value >= 0) || value === Infinity) {
+  if (!Number.isFinite(value) || value < 0) {
     const label = id !== undefined ? `${what} '${id}'` : what;
     throw new RangeError(`layout: ${label} must be a finite number >= 0, got ${value}`);
   }
@@ -222,7 +228,8 @@ function grown(
       makeGrid ??
       (graph.metrics as (LayoutMetrics & { [GRID_HOOKS_KEY]?: GridFactory }) | undefined)?.[
         GRID_HOOKS_KEY
-      ];
+      ] ??
+      defaultGrid;
     if (!factory) throw new Error('layout: grid mode requires the grid-enabled layered engine');
     hooks = factory(graph.grid);
   }
@@ -518,7 +525,7 @@ function run(
   const startSide = OPPOSITE[endSide];
   graph.edges.forEach((e, k) => {
     const ce = cedges[k]!;
-    const { src, dst } = ce;
+    const [src, dst] = ends[k]!;
     if (src === dst) {
       const nth = loops!.seen[src]!++;
       const below = loops!.side[src] === 2;

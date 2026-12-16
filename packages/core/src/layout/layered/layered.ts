@@ -402,6 +402,13 @@ function setPositions({ maxRank, layerStart, order, pos }: Graph): void {
 // Its scratch arrays live until it returns (see scratch.ts); none is kept in what it gives back.
 export function layered(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredResult {
   if (nodes.length === 0) return { width: 0, height: 0 };
+  if (nodes.length === 1 && edges.length === 0 && nodes[0]!.kind === KIND_NODE) {
+    const node = nodes[0]!;
+    node.rank = 0;
+    node.x = node.w / 2 - node.bias;
+    node.y = node.h / 2;
+    return { width: node.w, height: node.h };
+  }
   const ip0 = ip;
   const fp0 = fp;
   try {
@@ -1249,10 +1256,18 @@ export interface Graph {
 // top of its cycle, and a cycle with no source is oriented from its node declared first, as
 // before. An acyclic graph has no edge to reverse, so the order of the roots does not change it.
 export function orient(nodes: LNode[], edges: LEdge[]): void {
+  if (edges.length === 0) return;
+  const ip0 = ip;
+  try {
+    orientGraph(nodes, edges);
+  } finally {
+    ip = ip0;
+  }
+}
+
+function orientGraph(nodes: LNode[], edges: LEdge[]): void {
   const n = nodes.length;
   const m = edges.length;
-  if (m === 0) return;
-  const ip0 = ip;
   const start = i32p(n + 1, 1);
   // 1 for a node with an incoming edge: not a source.
   const fed = u8(n);
@@ -1302,13 +1317,20 @@ export function orient(nodes: LNode[], edges: LEdge[]): void {
       }
     }
   }
-  ip = ip0;
 }
 
 export function rank(nodes: LNode[], edges: LEdge[], step: number): void {
+  const ip0 = ip;
+  try {
+    rankGraph(nodes, edges, step);
+  } finally {
+    ip = ip0;
+  }
+}
+
+function rankGraph(nodes: LNode[], edges: LEdge[], step: number): void {
   const n = nodes.length;
   const m = edges.length;
-  const ip0 = ip;
   const from = i32p(m);
   const to = i32p(m);
   const len = i32p(m);
@@ -1388,7 +1410,6 @@ export function rank(nodes: LNode[], edges: LEdge[], step: number): void {
   }
 
   normalizeRanks(nodes, r, step);
-  ip = ip0;
 }
 
 function normalizeRanks(nodes: LNode[], r: Int32Array, step: number): void {
@@ -1953,7 +1974,7 @@ function nearCurves(
       const t = i / SAMPLES;
       const u = 1 - t;
       out[2 * i] = fk + dx * t * t * (3 - 2 * t);
-      out[2 * i + 1] = h * (3 * t * u * (c * u + (1 - c) * t) + t * t * t);
+      out[2 * i + 1] = h * (3 * c * t * u * u + 3 * (1 - c) * t * t * u + t * t * t);
     }
   };
   const reaches = (pts: Float64Array, line: Float64Array): boolean => {
@@ -2858,8 +2879,14 @@ function meanPos(
   const deg = to - from;
   if (deg === 1) return off ? pos[list[from]!]! + off[from]! : pos[list[from]!]!;
   let sum = 0;
-  if (off) for (let k = from; k < to; k++) sum += pos[list[k]!]! + off[k]!;
-  else for (let k = from; k < to; k++) sum += pos[list[k]!]!;
+  if (off) {
+    for (let k = from; k < to; k++) {
+      sum += pos[list[k]!]!;
+      sum += off[k]!;
+    }
+  } else {
+    for (let k = from; k < to; k++) sum += pos[list[k]!]!;
+  }
   return sum / deg;
 }
 
@@ -2915,33 +2942,30 @@ function sweepPass(cx: SweepCtx, down: boolean, biasRight: boolean): boolean {
   return changed;
 }
 
-function countOutOfOrder({ maxRank, real, layerStart, order }: Graph): [number, number] {
+function countOutOfOrder({ maxRank, real, layerStart, order }: Graph): number {
   let total = 0;
-  let realPairs = 0;
   for (let r = 0; r <= maxRank; r++) {
     const end = layerStart[r + 1]!;
-    let rc = 0;
     for (let i = layerStart[r]!; i < end; i++) {
       const oi = order[i]!;
       if (oi >= real) continue;
-      rc++;
       for (let j = i + 1; j < end; j++) if (order[j]! < oi) total++;
     }
-    realPairs += (rc * (rc - 1)) >> 1;
   }
-  return [total, realPairs];
+  return total;
 }
 
 function tryMirrorOrder(
   g: Graph,
   chosen: Int32Array,
   best: number,
-  offCount: (() => number) | undefined
+  chosenOut: number,
+  crossings: () => number
 ): void {
   const { n, maxRank, layerStart, order } = g;
   for (let r = 0; r <= maxRank; r++) order.subarray(layerStart[r], layerStart[r + 1]).reverse();
   setPositions(g);
-  if (offCount && offCount() > best) {
+  if (crossings() > best || countOutOfOrder(g) >= chosenOut) {
     copyN(order, chosen, n);
     setPositions(g);
   }
@@ -2996,13 +3020,28 @@ function runSweeps(
     if (c < found) {
       found = c;
       copyN(foundOrder, order, n);
-    } else copyN(order, foundOrder, n);
+    }
   }
   return found;
 }
 
 // Returns [final crossings, crossings before grouping or reordering]. Exported for tests.
 export function reduceCrossings(g: Graph, nodes: LNode[]): [number, number] {
+  const { maxRank, layerStart } = g;
+  let widest = 0;
+  for (let r = 0; r <= maxRank; r++) widest = Math.max(widest, layerStart[r + 1]! - layerStart[r]!);
+  if (widest < 2) return [0, 0];
+  const ip0 = ip;
+  const fp0 = fp;
+  try {
+    return reduceCrossingsBody(g, nodes, widest);
+  } finally {
+    ip = ip0;
+    fp = fp0;
+  }
+}
+
+function reduceCrossingsBody(g: Graph, nodes: LNode[], widest: number): [number, number] {
   const {
     n,
     real,
@@ -3018,11 +3057,6 @@ export function reduceCrossings(g: Graph, nodes: LNode[]): [number, number] {
     GRP,
     groupParent,
   } = g;
-  let widest = 0;
-  for (let r = 0; r <= maxRank; r++) widest = Math.max(widest, layerStart[r + 1]! - layerStart[r]!);
-  if (widest < 2) return [0, 0];
-  const ip0 = ip;
-  const fp0 = fp;
   const segCount = g.segCount ?? EF.length;
   const tree = i32p((offsets ? widest + segCount : widest) + 1);
   const targets = i32p(segCount);
@@ -3042,11 +3076,7 @@ export function reduceCrossings(g: Graph, nodes: LNode[]): [number, number] {
     }
     best = crossings();
   }
-  if (best === 0) {
-    ip = ip0;
-    fp = fp0;
-    return [0, declared];
-  }
+  if (best === 0) return [0, declared];
   let pinned = false;
   for (let i = 0; !pinned && i < real; i++) if (nodes[i]!.pin !== 0) pinned = true;
   const cx: SweepCtx = [
@@ -3065,7 +3095,6 @@ export function reduceCrossings(g: Graph, nodes: LNode[]): [number, number] {
   const small = n <= 600;
   let chosen = initial;
   let chosenOut = Infinity;
-  let realPairs = 0;
   const buf0 = i32p(n);
   const buf1 = small ? i32p(n) : buf0;
   for (let attempt = 0; attempt < (small ? 2 : 1); attempt++) {
@@ -3076,8 +3105,7 @@ export function reduceCrossings(g: Graph, nodes: LNode[]): [number, number] {
     const foundOrder = attempt === 0 ? buf0 : buf1;
     copyN(foundOrder, initial, n);
     const found = runSweeps(cx, foundOrder, start, attempt, crossings);
-    let out = 0;
-    if (small) [out, realPairs] = countOutOfOrder(g);
+    const out = small ? countOutOfOrder(g) : 0;
     if (attempt === 0 || found < best || (found === best && out < chosenOut)) {
       best = found;
       chosen = foundOrder;
@@ -3088,10 +3116,8 @@ export function reduceCrossings(g: Graph, nodes: LNode[]): [number, number] {
   copyN(order, chosen, n);
   setPositions(g);
   if (arrange) best = crossings();
-  if (small && !pinned && chosenOut * 2 > realPairs && !fixed[0]! && !fixed[maxRank]!)
-    tryMirrorOrder(g, chosen, best, offCount);
-  ip = ip0;
-  fp = fp0;
+  if (small && !pinned && chosenOut > 0 && !fixed[0]! && !fixed[maxRank]!)
+    tryMirrorOrder(g, chosen, best, chosenOut, crossings);
   return [best, declared];
 }
 

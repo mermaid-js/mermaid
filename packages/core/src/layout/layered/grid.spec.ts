@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { LayoutGraph, LayoutModel } from '../types.ts';
 import { validateGrid } from '../validate-grid.ts';
-import { isLayered, layeredPx } from './engine.ts';
+import { isLayered, layeredPx, registerGridHooks } from './engine.ts';
+import { gridHooks } from './grid.ts';
 import { cellFixtures, randomCellFixtures, randomGroupFixtures } from './grid.fixtures.ts';
 import { layered } from './index.ts';
 
@@ -217,11 +218,21 @@ describe('layered: grid (cells)', () => {
     expect(isLayered(layered)).toBe(true);
     expect(isLayered(layeredPx)).toBe(true);
     expect(isLayered((g: LayoutGraph) => layered(g))).toBe(false);
-    // Graphs built with cellProfile() carry the grid factory non-enumerably on metrics.
+    // Graphs built with cellProfile() work with layeredPx, even when metrics are spread or cloned.
     expect(layeredPx(f.graph)).toEqual(layered(f.graph));
-    // A bare grid: 1 graph without cellProfile() metrics requires the grid-enabled engine.
-    expect(() => layeredPx({ ...f.graph, metrics: undefined })).toThrow(
-      /grid-enabled layered engine/
-    );
+    const spread: LayoutGraph = {
+      ...f.graph,
+      metrics: { ...f.graph.metrics!, portPitch: 4 },
+    };
+    expect(layeredPx(spread)).toEqual(layered(spread));
+    // Without registered grid hooks or cellProfile() metrics, a bare grid: 1 graph requires the grid engine.
+    registerGridHooks(undefined);
+    try {
+      expect(() => layeredPx({ ...f.graph, metrics: undefined })).toThrow(
+        /grid-enabled layered engine/
+      );
+    } finally {
+      registerGridHooks(gridHooks);
+    }
   });
 });
