@@ -8,7 +8,6 @@ import { NAMED } from './named.ts';
 /** sRGB channels 0–255 and alpha 0–1. Channels are not rounded. */
 export type Rgba = readonly [number, number, number, number];
 
-const RE_HEX = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const RE_FUNC = /^(rgba?|hsla?)\(([^()]{1,100})\)$/i;
 const RE_NUM = /^([+-]?(?:\d{1,10}(?:\.\d{1,10})?|\.\d{1,10}))(%|deg)?$/i;
 
@@ -19,13 +18,33 @@ function namedHex(name: string): string | undefined {
     named = new Map();
     for (const entry of NAMED.split(' ')) named.set(entry.slice(0, -6), entry.slice(-6));
   }
-  return named.get(name.replace(/grey/g, 'gray'));
+  return named.get(name.includes('grey') ? name.replace(/grey/g, 'gray') : name);
 }
 
-function hex(digits: string): Rgba {
-  const d = digits.length < 6 ? digits.replace(/./g, '$&$&') : digits;
-  const at = (i: number): number => parseInt(d.slice(2 * i, 2 * i + 2), 16);
-  return [at(0), at(1), at(2), d.length === 8 ? at(3) / 255 : 1];
+const DIGIT_0 = 0x30;
+const DIGIT_9 = 0x39;
+const HEX_A = 0x61;
+const HEX_F = 0x66;
+const LOWER_BIT = 0x20;
+const HASH = 0x23;
+
+function nib(c: number): number {
+  if (c >= DIGIT_0 && c <= DIGIT_9) return c - DIGIT_0;
+  const lo = c | LOWER_BIT;
+  return lo >= HEX_A && lo <= HEX_F ? lo - 87 : -1;
+}
+
+function parseHex(s: string, o: number, len: number): Rgba | undefined {
+  if (len !== 3 && len !== 4 && len !== 6 && len !== 8) return undefined;
+  const step = len >= 6 ? 2 : 1;
+  const out: [number, number, number, number] = [0, 0, 0, 1];
+  for (let i = 0; i * step < len; i++) {
+    const a = nib(s.charCodeAt(o + i * step));
+    const b = step === 2 ? nib(s.charCodeAt(o + i * step + 1)) : a;
+    if ((a | b) < 0) return undefined;
+    out[i] = i === 3 ? ((a << 4) | b) / 255 : (a << 4) | b;
+  }
+  return out;
 }
 
 // A number or percentage; `full` is what 100% means. NaN when it is neither.
@@ -51,12 +70,12 @@ function hslChannels(hue: number, s: number, l: number): number[] {
 
 /** A colour's channels, or undefined for anything that only CSS can compute. */
 export function parseColor(value: string): Rgba | undefined {
-  const v = value.trim().toLowerCase();
-  const h = RE_HEX.exec(v);
-  if (h) return hex(h[1] as string);
+  const s = value.trim();
+  if (s.charCodeAt(0) === HASH) return parseHex(s, 1, s.length - 1);
+  const v = s.toLowerCase();
   if (v === 'transparent') return [0, 0, 0, 0];
   const n = namedHex(v);
-  if (n) return hex(n);
+  if (n) return parseHex(n, 0, 6);
   const f = RE_FUNC.exec(v);
   if (!f) return undefined;
   const body = f[2] as string;
@@ -71,9 +90,9 @@ export function parseColor(value: string): Rgba | undefined {
     rgb = list.slice(0, 3).map((c) => clamp(part(c, 255), 255));
   } else {
     const hue = (((part(list[0], 0, true) % 360) + 360) % 360) / 30;
-    const s = clamp(part(list[1], 1), 1);
+    const sat = clamp(part(list[1], 1), 1);
     const l = clamp(part(list[2], 1), 1);
-    rgb = hslChannels(hue, s, l);
+    rgb = hslChannels(hue, sat, l);
   }
   const out = [rgb[0], rgb[1], rgb[2], a] as [number, number, number, number];
   return out.some((c) => Number.isNaN(c)) ? undefined : out;

@@ -10,16 +10,7 @@
  * -4). With `cssVariables: false` the same values are written as literals for renderers that do not
  * resolve CSS variables.
  */
-import {
-  checkColor,
-  checkCssColor,
-  checkFilter,
-  checkFontFamily,
-  noteRootText,
-  styleScope,
-  styleText,
-  type NotedText,
-} from '../svg/style.ts';
+import { checkColor, noteRootText, styleScope, styleText, type NotedText } from '../svg/style.ts';
 import type {
   GradientRef,
   Length,
@@ -51,10 +42,20 @@ import {
   type Hsl,
   type Rgba,
 } from './color.ts';
-import type { DiagramThemeFamily, DiagramThemeTable, ThemeFamily } from './diagram.ts';
+import type { DiagramThemeTable } from './diagram.ts';
 import { contrastCss, type ContrastPlan } from './contrast-css.ts';
 import { parseRule, type Expr, type Fn } from './dsl.ts';
-import { DARK_RULES, LIGHT_RULES, type ThemeRuleTable, type ThemeSpec } from './spec.ts';
+import type { ThemeRuleTable, ThemeSpec } from './spec.ts';
+import {
+  RE_PADDING,
+  RE_SIZE,
+  checkValue,
+  flatten,
+  makeLayer,
+  mergeBaseEntries,
+  type Literals,
+  type SpecLayer,
+} from './overrides.ts';
 import { BASE_SERIES } from './specs/palettes.ts';
 import { NO_PALETTES, paletteSource, type PaletteSource } from './palette-source.ts';
 import { THEME_VARIABLE_TABLE } from './generated/variables.ts';
@@ -221,69 +222,10 @@ function contrastSource(on: Resolved, a: Resolved, b: Resolved, pick: Resolved) 
   return typeof candidates === 'string' ? candidates : authoredBy(pick, on);
 }
 
-const RE_SIZE = /^(\d{1,6}(?:\.\d{1,6})?)(?:px)?$/;
-const RE_PERCENT = /^(\d{1,3}(?:\.\d{1,6})?)%$/;
-/** A multiple of the diagram's padding: `padding` or `<n> * padding`. */
-const RE_PADDING = /^(?:(\d{1,6}(?:\.\d{1,6})?)\s*\*\s*)?padding$/;
-const WEIGHTS = new Set([
-  'normal',
-  'bold',
-  '100',
-  '200',
-  '300',
-  '400',
-  '500',
-  '600',
-  '700',
-  '800',
-  '900',
-]);
-const BLACK: Rgba = [0, 0, 0, 1];
 const WHITE: Rgba = [255, 255, 255, 1];
 const AA = 4.5;
 
 const own = (o: object, k: string): boolean => Object.hasOwn(o, k);
-
-/**
- * An opacity: a plain number from 0 to 1 (D221), `RE_SIZE` without its `px`, or a percentage from
- * 0% to 100%, kept as N/100 to 6 decimals so that `number()` still reads 0 to 1 (D707).
- */
-function checkOpacity(v: string): string | undefined {
-  const pct = RE_PERCENT.exec(v);
-  if (pct) return +pct[1]! <= 100 ? String(Math.round(+pct[1]! * 1e4) / 1e6) : undefined;
-  return RE_SIZE.test(v) && +v <= 1 ? v : undefined;
-}
-
-/** A value of every kind but `palette`, a list that `paletteSource` checks. */
-function checkValue(kind: Exclude<ThemeVarKind, 'palette'>, raw: unknown): string | undefined {
-  if (typeof raw === 'boolean') return kind === 'flag' ? String(raw) : undefined;
-  if (typeof raw === 'number')
-    return kind === 'length' || kind === 'padding' || kind === 'weight' || kind === 'opacity'
-      ? checkValue(kind, String(raw))
-      : undefined;
-  if (typeof raw !== 'string') return undefined;
-  const v = raw.trim();
-  switch (kind) {
-    case 'color':
-      return checkCssColor(v);
-    case 'length':
-      return RE_SIZE.test(v) ? v : undefined;
-    case 'padding':
-      return RE_SIZE.test(v) || RE_PADDING.test(v) ? v : undefined;
-    case 'weight':
-      return WEIGHTS.has(v.toLowerCase()) ? v.toLowerCase() : undefined;
-    case 'font':
-      return checkFontFamily(v);
-    case 'filter':
-      return checkFilter(v);
-    case 'flag': {
-      const f = v.toLowerCase();
-      return f === 'true' || f === 'false' ? f : undefined;
-    }
-    case 'opacity':
-      return checkOpacity(v);
-  }
-}
 
 const parsed = new Map<string, Expr>();
 function rule(source: string): Expr {
@@ -383,7 +325,9 @@ class Resolver {
   }
 
   get(name: string): Resolved {
-    return this.once(name, name, () => this.compute(name));
+    const hit = this.memo.get(name);
+    if (hit) return hit;
+    return this.once(name, name, false);
   }
 
   /**
@@ -391,15 +335,16 @@ class Resolver {
    * of it. The rule's own references still follow their overrides.
    */
   private written(name: string): Resolved {
-    return this.once(' ' + name, name, () => this.fromSpec(name) ?? this.unset(name));
-  }
-
-  private once(key: string, name: string, f: () => Resolved): Resolved {
+    const key = ' ' + name;
     const hit = this.memo.get(key);
     if (hit) return hit;
+    return this.once(key, name, true);
+  }
+
+  private once(key: string, name: string, isWritten: boolean): Resolved {
     if (this.active.has(key)) throw new Error(`Theme rule cycle through ${name}`);
     this.active.add(key);
-    const r = f();
+    const r = isWritten ? (this.fromSpec(name) ?? this.unset(name)) : this.compute(name);
     this.active.delete(key);
     this.memo.set(key, r);
     return r;
@@ -687,6 +632,10 @@ function checkOverrides(
   return out;
 }
 
+interface VarInfo extends ThemeVarEntry {
+  readonly ref: ThemeRef;
+}
+
 /** Builds one render's theme. */
 interface ThemeParts {
   darkMode: boolean;
@@ -695,11 +644,21 @@ interface ThemeParts {
   /** Each palette read so far, as literal colours. */
   palettes: Map<string, readonly SafeColor[]>;
   /** `defs` as a map, for the lookups every themed value makes. */
-  byName: ReadonlyMap<string, ThemeVarEntry>;
+  byName: ReadonlyMap<string, VarInfo>;
   /** `rootStyleText()` by the aliases used, in the order they were first used. */
   rootTexts: RootTexts;
   /** Each padding variable read so far: a multiple of the diagram's padding, or px. */
   paddings: Map<string, { readonly scale: boolean; readonly n: number }>;
+  /** Each numeric variable read so far (validated kind, parsed number). */
+  numbers: Map<string, number>;
+  /** Whether `useGradient` is enabled on this theme; cached on first `gradient()` call. */
+  hasGradient?: boolean;
+  /** Cached `nodeTextColor` channels and opaque luminance, for `ink()`. */
+  nodeText?: { readonly rgba: Rgba | undefined; readonly lum?: number };
+  /** Pre-bound parts-only readers (safe to pass unbound without per-render closure allocation). */
+  readonly value: (name: string) => string;
+  readonly rgba: (name: string) => Rgba | undefined;
+  readonly paletteRgba: (name: PaletteVariable | (string & {})) => readonly (Rgba | undefined)[];
   /** What checking the overrides warned of, replayed when the parts are kept. */
   warnings: readonly ThemeWarning[];
 }
@@ -710,273 +669,355 @@ interface RootTexts {
   readonly next: Map<string, RootTexts>;
 }
 
-/** Literal values and tokens from a diagram table's family entries. */
-type Literals = Readonly<Record<string, string | number | boolean>>;
-
-/**
- * The family entries of `table` that apply under `spec` (D331): the fallback chain from the
- * deepest fallback up to the spec's own family, each level's dark entries over its own when the
- * spec is a dark theme (its trait, not the author's `darkMode`, as for a spec's own values).
- */
-function familyEntries(
-  table: DiagramThemeTable | undefined,
-  spec: ThemeSpec
-): { rules: ThemeRuleTable; lits: Literals } {
-  const chain: DiagramThemeFamily[] = [];
-  for (let f: ThemeFamily | undefined = spec.family; f; ) {
-    const e: DiagramThemeFamily | undefined = table?.families?.[f];
-    if (!e || chain.includes(e)) break;
-    chain.unshift(e);
-    f = e.fallback;
-  }
-  const rules: Record<string, string> = {};
-  const lits: Record<string, string | number | boolean> = {};
-  for (const e of chain)
-    for (const x of [e, spec.dark ? e.dark : undefined]) {
-      Object.assign(rules, x?.rules);
-      Object.assign(lits, x?.values, x?.tokens);
-    }
-  return { rules, lits };
-}
-
-/** An author's value that sets nothing: absent, empty, or an empty list (D545). */
-const unset = (v: unknown): boolean =>
-  v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
-
-/**
- * `themeVariables` with the table's nested section (`themeVariables.packet.startByteColor`)
- * mapped onto its flat names key by key (D335, D540). A flat name the author set wins; one
- * {@link unset} leaves the nested key to apply.
- */
-function flatten(
-  tv: Readonly<Record<string, unknown>> | undefined,
-  table: DiagramThemeTable | undefined
-): Readonly<Record<string, unknown>> | undefined {
-  const sec = table?.section !== undefined ? tv?.[table.section] : undefined;
-  if (!tv || typeof sec !== 'object' || sec === null) return tv;
-  const out: Record<string, unknown> = { ...tv };
-  for (const [name, { nested: key }] of Object.entries(table!.vars))
-    if (key !== undefined && own(sec, key) && unset(out[name]))
-      out[name] = (sec as Record<string, unknown>)[key];
-  return out;
-}
-
-// Without overrides a theme derives the same values on every render, so its resolvers (and
-// their memos) are kept, keyed by the spec, the `auto` dark spec, the diagram's table and the
-// registered fragment rules (D336). A render's own state is only `used`.
-// With overrides the same holds for equal overrides: their parts are kept by their value
-// (`dataKey`), never by the object that holds them, and what checking them warned of is replayed
-// to each render's own `warn`. Overrides that are not plain data are not kept.
 const PARTS: KeptLevel<ThemeParts> = new WeakMap();
 const NONE = {};
+
+interface LeafBase {
+  readonly defs: Readonly<Record<string, ThemeVarEntry>>;
+  readonly byName: ReadonlyMap<string, VarInfo>;
+  readonly tablePalettes: readonly string[];
+  readonly fragment: ThemeRuleTable;
+  readonly table: DiagramThemeTable | undefined;
+  l?: SpecLayer;
+  d?: SpecLayer;
+  nd?: SpecLayer;
+}
+
+const varInfo = (v: ThemeVarEntry): VarInfo => ({
+  alias: v.alias,
+  kind: v.kind,
+  ref: `var(--_${v.alias})` as ThemeRef,
+});
+
+const CORE_BY_NAME = new Map<string, VarInfo>();
+const CORE_PALETTES: string[] = [];
+for (const name of Object.keys(THEME_VARIABLE_TABLE)) {
+  const e = THEME_VARIABLE_TABLE[name]!;
+  CORE_BY_NAME.set(name, varInfo(e));
+  if (e.kind === 'palette') CORE_PALETTES.push(name);
+}
+const LEAF_BASE = new WeakMap<object, LeafBase>();
+
+function buildBase(
+  table: DiagramThemeTable | undefined,
+  rules: ThemeRuleTable | undefined
+): LeafBase {
+  return mergeBaseEntries(table, rules, CORE_BY_NAME, CORE_PALETTES, varInfo);
+}
+
+function hasKeys(o: Readonly<Record<string, unknown>>): boolean {
+  for (const k in o) if (own(o, k)) return true;
+  return false;
+}
+
+let lastPlain:
+  | [
+      ThemeSpec,
+      ThemeSpec | undefined,
+      DiagramThemeTable | undefined,
+      ThemeRuleTable | undefined,
+      ThemeParts,
+    ]
+  | undefined;
+
+function samePlain(spec: ThemeSpec, options: ThemeOptions): ThemeParts | undefined {
+  return lastPlain &&
+    spec === lastPlain[0] &&
+    options.dark === lastPlain[1] &&
+    options.diagram === lastPlain[2] &&
+    options.rules === lastPlain[3]
+    ? lastPlain[4]
+    : undefined;
+}
+
+function leafBaseFor(leaf: object, options: ThemeOptions): LeafBase {
+  let base = LEAF_BASE.get(leaf);
+  if (!base) LEAF_BASE.set(leaf, (base = buildBase(options.diagram, options.rules)));
+  return base;
+}
+
+function keptParts(
+  spec: ThemeSpec,
+  options: ThemeOptions,
+  tv: Readonly<Record<string, unknown>> | undefined,
+  key: string
+): ThemeParts {
+  if (key === '') {
+    const quick = samePlain(spec, options);
+    if (quick) return quick;
+  }
+  const leaf = keptLeaf(PARTS, [
+    spec,
+    options.dark ?? NONE,
+    options.diagram ?? NONE,
+    options.rules ?? NONE,
+  ]);
+  const base = leafBaseFor(leaf, options);
+  const [parts, hit] = kept(leaf, key, () => deriveParts(spec, options, tv, base));
+  if (hit) for (const w of parts.warnings) options.warn?.(w);
+  if (key === '' && parts.warnings.length === 0)
+    lastPlain = [spec, options.dark, options.diagram, options.rules, parts];
+  return parts;
+}
 
 function themeParts(spec: ThemeSpec, options: ThemeOptions): ThemeParts {
   const tv = flatten(options.themeVariables, options.diagram);
   // `''` is no value's key. The table is part of the path, so the overrides as given will do.
-  const key = tv === undefined || !Object.keys(tv).length ? '' : dataKey(options.themeVariables);
-  if (key === undefined) return deriveParts(spec, options, tv);
-  const path = [spec, options.dark ?? NONE, options.diagram ?? NONE, options.rules ?? NONE];
-  const [parts, hit] = kept(keptLeaf(PARTS, path), key, () => deriveParts(spec, options, tv));
-  if (hit) for (const w of parts.warnings) options.warn?.(w);
-  return parts;
+  const key = tv === undefined || !hasKeys(tv) ? '' : dataKey(options.themeVariables);
+  return key === undefined ? deriveParts(spec, options, tv) : keptParts(spec, options, tv, key);
 }
 
 function deriveParts(
   spec: ThemeSpec,
   options: ThemeOptions,
-  tv: Readonly<Record<string, unknown>> | undefined
+  tv: Readonly<Record<string, unknown>> | undefined,
+  base: LeafBase = buildBase(options.diagram, options.rules)
 ): ThemeParts {
-  const table = options.diagram;
   const warnings: ThemeWarning[] = [];
   const warn = (w: ThemeWarning): void => {
     warnings.push(w);
     options.warn?.(w);
   };
-  const defs: Record<string, ThemeVarEntry> = { ...THEME_VARIABLE_TABLE };
-  // A fragment's rule for a name the diagram's own table defines loses to the table (D337). A
-  // table var that shadows a core name is ignored, so it takes no fragment rule away either.
-  const fragment: Record<string, string> = {};
-  for (const [name, r] of Object.entries(options.rules ?? {})) {
-    if (table && own(table.vars, name) && !own(THEME_VARIABLE_TABLE, name)) continue;
-    fragment[name] = r;
-    if (!own(defs, name)) defs[name] = { alias: name, kind: 'color' };
-  }
-  for (const [name, v] of Object.entries(table?.vars ?? {}))
-    if (!own(THEME_VARIABLE_TABLE, name)) defs[name] = v;
-  const overrides = checkOverrides(tv, defs, warn);
-  const tablePalettes = Object.keys(defs).filter((name) => defs[name]!.kind === 'palette');
+  const overrides = checkOverrides(tv, base.defs, warn);
   const authorDark = tv?.darkMode === true || tv?.darkMode === 'true';
   const darkMode = spec.dark || authorDark;
-  // The layers of today's precedence (spec #414): shared and diagram light/dark rules, the
-  // theme's rules, the diagram's family rules, then the fragments'. Values beat every rule.
-  const resolver = (s: ThemeSpec, dark: boolean, palettes?: PaletteSource): Resolver => {
-    const fam = familyEntries(table, s);
-    const rules: ThemeRuleTable = {
-      ...(dark ? DARK_RULES : LIGHT_RULES),
-      ...table?.rules.light,
-      ...(dark ? table?.rules.dark : undefined),
-      ...s.rules,
-      ...fam.rules,
-      ...fragment,
-    };
-    const written = new Set([...Object.keys(s.rules ?? {}), ...Object.keys(fam.rules)]);
-    return new Resolver(s, rules, { lits: fam.lits, rules: written }, overrides, defs, palettes);
-  };
-  const parts: ThemeParts = {
+  const mainLayer = darkMode
+    ? (base.d ??= makeLayer(base.table, base.fragment, spec, true))
+    : (base.l ??= makeLayer(base.table, base.fragment, spec, false));
+  const main = new Resolver(
+    spec,
+    mainLayer.rules,
+    mainLayer.writes,
+    overrides,
+    base.defs,
+    paletteSource(spec, tv, warn, authorDark, base.tablePalettes)
+  );
+  let night: Resolver | undefined;
+  if (options.dark) {
+    const nl = (base.nd ??= makeLayer(base.table, base.fragment, options.dark, true));
+    night = new Resolver(
+      options.dark,
+      nl.rules,
+      nl.writes,
+      overrides,
+      base.defs,
+      paletteSource(options.dark, tv, undefined, authorDark, base.tablePalettes)
+    );
+  }
+  return {
     darkMode,
-    main: resolver(spec, darkMode, paletteSource(spec, tv, warn, authorDark, tablePalettes)),
-    // The dark spec's own palettes, so a series slot read follows it there (D332).
-    night: options.dark
-      ? resolver(
-          options.dark,
-          true,
-          paletteSource(options.dark, tv, undefined, authorDark, tablePalettes)
-        )
-      : undefined,
+    main,
+    night,
     palettes: new Map(),
-    byName: new Map(Object.entries(defs)),
+    byName: base.byName,
     rootTexts: { next: new Map() },
     paddings: new Map(),
+    numbers: new Map(),
+    value: (name: string) => main.get(name).lit,
+    rgba: (name: string) => main.get(name).rgba,
+    paletteRgba: (name: PaletteVariable | (string & {})) => main.palette(name, true),
     warnings,
   };
-  return parts;
 }
 
-export function createTheme(spec: ThemeSpec, options: ThemeOptions = {}): ResolvedTheme {
-  const { byName, darkMode, main, night, palettes, rootTexts, paddings } = themeParts(
-    spec,
-    options
-  );
-  const vars = options.cssVariables !== false;
-  const used = new Set<string>();
+function declsOf(
+  byName: ReadonlyMap<string, VarInfo>,
+  r: Resolver,
+  names: Iterable<string>,
+  colours: boolean | undefined
+): Record<AliasName, ThemeRef> {
+  const out: Record<AliasName, ThemeRef> = {};
+  const seen = new Set<string>();
+  const visit = (name: string): void => {
+    if (seen.has(name)) return;
+    seen.add(name);
+    const res = r.get(name);
+    const d = byName.get(name)!;
+    if (colours === undefined || (d.kind === 'color') === colours)
+      out[`--_${d.alias}`] = `var(--mermaid-${name},${res.css})` as ThemeRef;
+    for (const dep of res.deps) visit(dep);
+  };
+  for (const name of names) visit(name);
+  return out;
+}
+
+class ResolvedThemeImpl implements ResolvedTheme {
+  readonly name: string;
+  readonly dark: boolean;
+  readonly cssVariables: boolean;
+  readonly value: (name: string) => string;
+  readonly rgba: (name: string) => Rgba | undefined;
+  readonly paletteRgba: (name: PaletteVariable | (string & {})) => readonly (Rgba | undefined)[];
+  private readonly p: ThemeParts;
+  private readonly u = new Set<string>();
   // null: off. Built on first use, so the id prefix is only read when the gradient is on.
-  let grad: ThemeGradient | null | undefined;
-  const gradient = (): ThemeGradient | undefined => {
-    if (grad === undefined) {
-      if (main.get('useGradient').lit !== 'true') grad = null;
+  private g: ThemeGradient | null | undefined;
+  private readonly id: (() => string) | undefined;
+
+  constructor(spec: ThemeSpec, p: ThemeParts, vars: boolean, idPrefix?: () => string) {
+    this.name = spec.name;
+    this.dark = p.darkMode;
+    this.cssVariables = vars;
+    this.p = p;
+    this.value = p.value;
+    this.rgba = p.rgba;
+    this.paletteRgba = p.paletteRgba;
+    this.id = idPrefix;
+  }
+
+  private def(name: string): VarInfo {
+    const d = this.p.byName.get(name);
+    if (!d) throw new TypeError(`Unknown theme variable ${JSON.stringify(name)}`);
+    return d;
+  }
+
+  private req(name: string, kind: ThemeVarKind, as: string = kind): VarInfo {
+    const d = this.def(name);
+    if (d.kind !== kind) throw new TypeError(`${name} is not a ${as}`);
+    return d;
+  }
+
+  color(name: string): Paint {
+    const d = this.req(name, 'color', 'colour');
+    return this.cssVariables ? (this.u.add(name), d.ref) : (this.p.main.get(name).lit as SafeColor);
+  }
+
+  outline(name: string): OutlinePaint {
+    const g = this.gradient();
+    return g ? (`url(#${g.id})` as GradientRef) : this.color(name);
+  }
+
+  gradient(): ThemeGradient | undefined {
+    if (this.g === undefined) {
+      const p = this.p;
+      p.hasGradient ??= p.main.get('useGradient').lit === 'true';
+      if (!p.hasGradient) this.g = null;
       else {
-        // A stop is written on the gradient itself, after the root style: the public
-        // variable over the computed value, not an alias.
         const stop = (name: string): StopColor => {
-          const lit = main.get(name).lit;
-          return (vars ? `var(--mermaid-${name},${lit})` : lit) as StopColor;
+          const lit = p.main.get(name).lit;
+          return (this.cssVariables ? `var(--mermaid-${name},${lit})` : lit) as StopColor;
         };
-        grad = {
-          id: `${styleScope(options.idPrefix?.() ?? 'mermaid')}-gradient`,
+        this.g = {
+          id: `${styleScope(this.id?.() ?? 'mermaid')}-gradient`,
           start: stop('gradientStart'),
           stop: stop('gradientStop'),
         };
       }
     }
-    return grad ?? undefined;
-  };
+    return this.g ?? undefined;
+  }
 
-  const def = (name: string): ThemeVarEntry => {
-    const d = byName.get(name);
-    if (!d) throw new TypeError(`Unknown theme variable ${JSON.stringify(name)}`);
-    return d;
-  };
-  const ref = (name: string): ThemeRef => {
-    used.add(name);
-    return `var(--_${def(name).alias})` as ThemeRef;
-  };
-  const decls = (r: Resolver, names: Iterable<string>, colours: boolean | undefined) => {
-    const out: Record<AliasName, ThemeRef> = {};
-    const seen = new Set<string>();
-    const visit = (name: string): void => {
-      if (seen.has(name)) return;
-      seen.add(name);
-      const res = r.get(name);
-      const d = def(name);
-      if (colours === undefined || (d.kind === 'color') === colours)
-        out[`--_${d.alias}`] = `var(--mermaid-${name},${res.css})` as ThemeRef;
-      for (const dep of res.deps) visit(dep);
-    };
-    for (const name of names) visit(name);
-    return out;
-  };
+  length(name: string): Length {
+    const d = this.req(name, 'length');
+    return this.cssVariables ? (this.u.add(name), d.ref) : Number(this.p.main.get(name).lit);
+  }
 
-  const theme: ResolvedTheme = {
-    name: spec.name,
-    dark: darkMode,
-    cssVariables: vars,
-    color(name) {
-      if (def(name).kind !== 'color') throw new TypeError(`${name} is not a colour`);
-      return vars ? ref(name) : (main.get(name).lit as SafeColor);
-    },
-    outline(name) {
-      const g = gradient();
-      return g ? (`url(#${g.id})` as GradientRef) : theme.color(name);
-    },
-    gradient,
-    length(name) {
-      if (def(name).kind !== 'length') throw new TypeError(`${name} is not a length`);
-      return vars ? ref(name) : Number(main.get(name).lit);
-    },
-    number(name) {
-      const kind = def(name).kind;
-      if (kind !== 'length' && kind !== 'padding' && kind !== 'opacity')
-        throw new TypeError(`${name} is not a length`);
-      return Number(main.get(name).lit);
-    },
-    padding(name, padding) {
-      let p = paddings.get(name);
-      if (!p) {
-        if (def(name).kind !== 'padding') throw new TypeError(`${name} is not a padding`);
-        const lit = main.get(name).lit;
-        const m = RE_PADDING.exec(lit);
-        p = m ? { scale: true, n: Number(m[1] ?? 1) } : { scale: false, n: Number(lit) };
-        paddings.set(name, p);
-      }
-      return p.scale ? p.n * padding : p.n;
-    },
-    font(name = 'fontFamily') {
-      return vars ? ref(name) : (main.get(name).lit as SafeValue);
-    },
-    filter(name) {
-      if (def(name).kind !== 'filter') throw new TypeError(`${name} is not a filter`);
-      return vars ? ref(name) : (main.get(name).lit as SafeFilter);
-    },
-    value: (name) => main.get(name).lit,
-    authorColor(name) {
-      const resolved = main.get(name);
-      if (typeof resolved.authored === 'string') return resolved.authored;
-      return resolved.authored ? resolved.lit : undefined;
-    },
-    rgba: (name) => main.get(name).rgba,
-    ink(fill) {
-      const c = parseColor(fill);
-      if (!c || c[3] < 0.5) return undefined;
-      const bg = main.opaque(c) as Rgba;
-      const text = main.get('nodeTextColor').rgba;
-      if (text && contrastRatio(main.opaque(text, bg) as Rgba, bg) >= AA) return undefined;
-      return (
-        contrastRatio(BLACK, bg) >= contrastRatio(WHITE, bg) ? '#000000' : '#ffffff'
-      ) as SafeColor;
-    },
-    rootStyle: () => (vars ? decls(main, used, night ? false : undefined) : {}),
-    rootStyleText() {
-      if (!vars) return '' as StyleText;
-      // A walk down the names used, not a key joined from them on every render.
-      let at = rootTexts;
-      for (const name of used) {
-        let next = at.next.get(name);
-        if (!next) at.next.set(name, (next = { next: new Map() }));
-        at = next;
-      }
-      at.text ??= { text: styleText(decls(main, used, night ? false : undefined)) };
-      return noteRootText(at.text);
-    },
-    autoDeclarations: () =>
-      vars && night
-        ? { light: decls(main, used, true), dark: decls(night, used, true) }
-        : undefined,
-    paletteRgba: (name) => main.palette(name, true),
-    palette(name) {
-      let list = palettes.get(name);
-      if (!list) palettes.set(name, (list = main.palette(name)));
-      return list;
-    },
-  };
-  return theme;
+  number(name: string): number {
+    const p = this.p;
+    let n = p.numbers.get(name);
+    if (n !== undefined) return n;
+    const kind = this.def(name).kind;
+    if (kind !== 'length' && kind !== 'padding' && kind !== 'opacity')
+      throw new TypeError(`${name} is not a length`);
+    p.numbers.set(name, (n = Number(p.main.get(name).lit)));
+    return n;
+  }
+
+  padding(name: string, padding: number): number {
+    const p = this.p;
+    let entry = p.paddings.get(name);
+    if (!entry) {
+      this.req(name, 'padding');
+      const lit = p.main.get(name).lit;
+      const m = RE_PADDING.exec(lit);
+      p.paddings.set(
+        name,
+        (entry = m ? { scale: true, n: Number(m[1] ?? 1) } : { scale: false, n: Number(lit) })
+      );
+    }
+    return entry.scale ? entry.n * padding : entry.n;
+  }
+
+  font(name = 'fontFamily'): SafeValue | ThemeRef {
+    return this.cssVariables
+      ? (this.u.add(name), this.def(name).ref)
+      : (this.p.main.get(name).lit as SafeValue);
+  }
+
+  filter(name: string): SafeFilter | ThemeRef {
+    const d = this.req(name, 'filter');
+    return this.cssVariables
+      ? (this.u.add(name), d.ref)
+      : (this.p.main.get(name).lit as SafeFilter);
+  }
+
+  authorColor(name: string): string | undefined {
+    const { authored, lit } = this.p.main.get(name);
+    if (typeof authored === 'string') return authored;
+    return authored ? lit : undefined;
+  }
+
+  ink(fill: string): SafeColor | undefined {
+    const c = parseColor(fill);
+    if (!c || c[3] < 0.5) return undefined;
+    const p = this.p;
+    const bg = p.main.opaque(c) as Rgba;
+    const lbg = luminance(bg);
+    let nt = p.nodeText;
+    if (!nt) {
+      const rgba = p.main.get('nodeTextColor').rgba;
+      nt = p.nodeText = { rgba, lum: rgba && rgba[3] >= 1 ? luminance(rgba) : undefined };
+    }
+    if (nt.rgba) {
+      const lt = nt.lum ?? luminance(p.main.opaque(nt.rgba, bg) as Rgba);
+      if ((lt >= lbg ? (lt + 0.05) / (lbg + 0.05) : (lbg + 0.05) / (lt + 0.05)) >= AA)
+        return undefined;
+    }
+    return ((lbg + 0.05) / 0.05 >= 1.05 / (lbg + 0.05) ? '#000000' : '#ffffff') as SafeColor;
+  }
+
+  private decls(r: Resolver, colours: boolean | undefined): Record<AliasName, ThemeRef> {
+    return declsOf(this.p.byName, r, this.u, colours);
+  }
+
+  rootStyle(): Readonly<Record<AliasName, ThemeRef>> {
+    return this.cssVariables ? this.decls(this.p.main, this.p.night ? false : undefined) : {};
+  }
+
+  rootStyleText(): StyleText {
+    if (!this.cssVariables) return '' as StyleText;
+    const p = this.p;
+    // A walk down the names used, not a key joined from them on every render.
+    let at = p.rootTexts;
+    for (const name of this.u) {
+      let next = at.next.get(name);
+      if (!next) at.next.set(name, (next = { next: new Map() }));
+      at = next;
+    }
+    at.text ??= { text: styleText(this.decls(p.main, p.night ? false : undefined)) };
+    return noteRootText(at.text);
+  }
+
+  autoDeclarations(): AutoDeclarations | undefined {
+    const p = this.p;
+    return this.cssVariables && p.night
+      ? { light: this.decls(p.main, true), dark: this.decls(p.night, true) }
+      : undefined;
+  }
+
+  palette(name: PaletteVariable | (string & {})): readonly SafeColor[] {
+    const p = this.p;
+    let list = p.palettes.get(name);
+    if (!list) p.palettes.set(name, (list = p.main.palette(name)));
+    return list;
+  }
+}
+
+export function createTheme(spec: ThemeSpec, options: ThemeOptions = {}): ResolvedTheme {
+  return new ResolvedThemeImpl(
+    spec,
+    themeParts(spec, options),
+    options.cssVariables !== false,
+    options.idPrefix
+  );
 }
