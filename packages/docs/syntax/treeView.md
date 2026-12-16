@@ -4,24 +4,20 @@ description: 'Draw directory-like hierarchies with file and folder icons, connec
 
 # TreeView Diagram (v11.14.0+)
 
-```warning
-TreeView diagrams are in beta. Diagrams start with the `treeView-beta` keyword, and the syntax may still change in a backwards-incompatible way before it is declared stable.
-```
-
 ## Introduction
 
 A TreeView diagram is used to represent hierarchical data in the form of a directory-like structure, with file/folder icons, connector lines, and optional annotations.
 
 ## Syntax
 
-The structure of the tree depends only on indentation. Labels can be **bare** (unquoted) or **quoted** (for names containing spaces).
+Diagrams start with the `treeView` keyword (`treeView-beta` still works as an alias). The structure of the tree depends only on indentation. Labels can be **bare** (unquoted) or **quoted** (for names containing spaces).
 
 - Directories are indicated by a trailing `/` on the label — they render in bold text.
 - Icons are hidden by default — enable the built-in file/folder icons with the `showIcons` config option, or set one per node with `icon()`.
 - Quoted labels (`"my file"`) support spaces in names.
 
 ```
-treeView-beta
+treeView
     my-project/
         src/
             index.js
@@ -32,7 +28,7 @@ treeView-beta
 Quoted labels (backward compatible):
 
 ```
-treeView-beta
+treeView
     "my project"
         "folder with spaces"
             "file.js"
@@ -45,7 +41,7 @@ As an alternative to indentation, you can use box-drawing characters to define t
 Both standard (`├──`, `└──`, `│`) and heavy (`┣━━`, `┗━━`, `┃`) Unicode variants are supported.
 
 ```mermaid-example
-treeView-beta
+treeView
 ├── src/
 │   ├── index.ts
 │   └── utils.ts
@@ -56,7 +52,7 @@ treeView-beta
 All annotations work the same way — just append them after the label:
 
 ```mermaid-example
-treeView-beta
+treeView
 ├── src/
 │   ├── App.tsx :::highlight icon(logos:react) ## main component
 │   └── index.ts ## entry point
@@ -68,7 +64,7 @@ treeView-beta
 Depth is inferred from the column position of the branch character, so deeper nesting works naturally:
 
 ```mermaid-example
-treeView-beta
+treeView
 ├── packages/
 │   ├── mermaid/
 │   │   ├── src/
@@ -89,7 +85,7 @@ treeView-beta
 Annotate a node with `:::className` to apply a CSS class. A built-in `highlight` class is provided:
 
 ```mermaid-example
-treeView-beta
+treeView
     src/
         App.tsx :::highlight
         index.js
@@ -101,7 +97,7 @@ treeView-beta
 Add a visible description after `##` — rendered next to the label in italic:
 
 ```mermaid-example
-treeView-beta
+treeView
     src/
         index.js ## app entry point
         config.ts ## runtime configuration
@@ -118,7 +114,7 @@ config:
   treeView:
     showIcons: true
 ---
-treeView-beta
+treeView
     src/
         index.js
     package.json
@@ -141,7 +137,7 @@ config:
       .tsx: react-ts
       .txt: none
 ---
-treeView-beta
+treeView
     src/
         App.tsx
         utils.ts
@@ -155,7 +151,7 @@ treeView-beta
 Set a node's icon explicitly with `icon(name)`, where `name` is any icon from a registered [icon pack](../config/plugins.md#icons), referenced as `pack:name`. Explicit icons always render, even when `showIcons` is off:
 
 ```mermaid-example
-treeView-beta
+treeView
     src/
         App.tsx icon(logos:react)
         index.js
@@ -178,7 +174,7 @@ config:
   treeView:
     showIcons: true
 ---
-treeView-beta
+treeView
     src/
         index.js icon(none)
     package.json
@@ -189,7 +185,7 @@ treeView-beta
 Annotations can be combined in any order:
 
 ```mermaid-example
-treeView-beta
+treeView
     my-project/
         src/
             App.tsx :::highlight icon(logos:react) ## main component
@@ -204,7 +200,7 @@ treeView-beta
 Use `%%` for invisible comments (standard Mermaid convention):
 
 ```
-treeView-beta
+treeView
     %% Generated files — do not edit
     src/
         generated/
@@ -216,7 +212,7 @@ treeView-beta
 Basic with quoted labels:
 
 ```mermaid-example
-treeView-beta
+treeView
     "packages"
         "mermaid"
             "src"
@@ -228,7 +224,7 @@ Unicode and emoji in labels:
 Labels are rendered exactly as written — unicode characters and consecutive spaces are preserved. Since the built-in icons are hidden by default, emoji make handy inline icons:
 
 ```mermaid-example
-treeView-beta
+treeView
     🚀 rocket-app/
         📦 packages/
             🎨 ui/
@@ -252,7 +248,7 @@ config:
             labelColor: '#FF0000'
             lineColor: '#00FF00'
 ---
-treeView-beta
+treeView
     "packages"
         "mermaid"
             "src"

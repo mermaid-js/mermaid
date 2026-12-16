@@ -4,10 +4,6 @@ description: 'Show relationships between sets with overlapping circles, labels, 
 
 # Venn diagrams (v11.12.3+)
 
-```warning
-Venn diagrams are in beta. Diagrams start with the `venn-beta` keyword, and the syntax may still change in a backwards-incompatible way before it is declared stable.
-```
-
 Venn diagrams show relationships between sets using overlapping circles.
 
 ## Default theme (v12.0.0+)
@@ -20,7 +16,7 @@ The same diagram, drawn both ways:
 ### With the defaults
 
 ```mermaid-example
-venn-beta
+venn
   title What makes a good feature
   set Desirable
   set Feasible
@@ -41,7 +37,7 @@ in a diagram's front matter draws it the way Mermaid did before:
 config:
   theme: classic
 ---
-venn-beta
+venn
   title What makes a good feature
   set Desirable
   set Feasible
@@ -58,14 +54,14 @@ does it for that type alone.
 
 ## Syntax
 
-- Start with `venn-beta`.
+- Start with `venn` (`venn-beta` still works as an alias).
 - Use `set` for a single set name.
 - Use `union` for an overlap of two or more set names.
 - Identifiers in `union` must be defined by earlier `set` lines.
 - Set identifiers can be bare words (`A`, `Set_1`) or quoted strings (`"Foo Bar"`).
 
 ```mermaid-example
-venn-beta
+venn
   title "Team overlap"
   set Frontend
   set Backend
@@ -77,7 +73,7 @@ venn-beta
 Use bracket syntax `["..."]` to set a display label while keeping the identifier short:
 
 ```mermaid-example
-venn-beta
+venn
   set A["Alpha"]
   set B["Beta"]
   union A,B["AB"]
@@ -90,7 +86,7 @@ pairwise overlaps automatically, so the label on the higher-arity union has a
 visible region to sit in:
 
 ```mermaid-example
-venn-beta
+venn
   set Desirable
   set Feasible
   set Viable
@@ -102,7 +98,7 @@ venn-beta
 Use `:N` suffix to set the size of a set or union:
 
 ```mermaid-example
-venn-beta
+venn
   set A["Alpha"]:20
   set B["Beta"]:12
   union A,B["AB"]:3
@@ -115,7 +111,7 @@ venn-beta
 - Use bracket syntax `["..."]` to set a display label for text nodes.
 
 ```mermaid-example
-venn-beta
+venn
   set A["Frontend"]
     text A1["React"]
     text A2["Design Systems"]
@@ -136,7 +132,7 @@ Use `style` statements to apply visual styles to sets, unions, and text nodes:
 - `fill-opacity`: change the fill opacity
 
 ```mermaid-example
-venn-beta
+venn
   set A["Alpha"]:20
     text A1["React"]
     text A2["Design Systems"]

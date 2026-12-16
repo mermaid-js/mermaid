@@ -4,10 +4,6 @@ description: 'Compare data series across several axes in a circular radar (spide
 
 # Radar Diagram (v11.6.0+)
 
-```warning
-Radar diagrams are in beta. Diagrams start with the `radar-beta` keyword, and the syntax may still change in a backwards-incompatible way before it is declared stable.
-```
-
 ## Introduction
 
 A radar diagram is a simple way to plot low-dimensional data in a circular format.
@@ -22,8 +18,10 @@ It is commonly used to graphically summarize and compare the performance of mult
 
 ## Syntax
 
+Diagrams start with the `radar` keyword (`radar-beta` still works as an alias).
+
 ```md
-radar-beta
+radar
 axis A, B, C, D, E
 curve c1{1,2,3,4,5}
 curve c2{5,4,3,2,1}
@@ -36,7 +34,7 @@ curve c2{5,4,3,2,1}
 ---
 title: "Grades"
 ---
-radar-beta
+radar
   axis m["Math"], s["Science"], e["English"]
   axis h["History"], g["Geography"], a["Art"]
   curve a["Alice"]{85, 90, 80, 70, 75, 90}
@@ -47,7 +45,7 @@ radar-beta
 ```
 
 ```mermaid-example
-radar-beta
+radar
   title Restaurant Comparison
   axis food["Food Quality"], service["Service"], price["Price"]
   axis ambiance["Ambiance"]
@@ -69,7 +67,7 @@ radar-beta
 `title`: The title is an optional field that allows to render a title at the top of the radar diagram.
 
 ```
-radar-beta
+radar
   title Title of the Radar Diagram
   ...
 ```
@@ -83,7 +81,7 @@ Each axis is represented by an ID and an optional label.
 Multiple axes can be defined in a single line.
 
 ```
-radar-beta
+radar
   axis id1["Label1"]
   axis id2["Label2"], id3["Label3"]
   ...
@@ -100,7 +98,7 @@ Values can be defined by a list of numbers or a list of key-value pairs. If key-
 Multiple curves can be defined in a single line.
 
 ```
-radar-beta
+radar
   axis axis1, axis2, axis3
   curve id1["Label1"]{1, 2, 3}
   curve id2["Label2"]{4, 5, 6}, id3{7, 8, 9}
@@ -117,7 +115,7 @@ radar-beta
 - `ticks`: The ticks keyword is used to define the number of ticks on the graticule. It is the number of concentric circles or polygons drawn to indicate the scale of the radar diagram. If not provided, the default number of ticks is `5`.
 
 ```
-radar-beta
+radar
   ...
   showLegend true
   max 100
@@ -208,7 +206,7 @@ config:
     radar:
       curveOpacity: 0
 ---
-radar-beta
+radar
   axis A, B, C, D, E
   curve c1{1,2,3,4,5}
   curve c2{5,4,3,2,1}

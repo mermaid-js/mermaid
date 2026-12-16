@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { betaSyntaxPages, optionalBetaKeywordPages } from './betaDiagrams.js';
+import { betaSyntaxPages } from './betaDiagrams.js';
 import { getDiagramType } from './theme/exampleConfig.js';
 
 const syntaxDir = [
@@ -22,9 +22,14 @@ const pages = readdirSync(syntaxDir)
   .map((file) => file.replace(/\.md$/, ''));
 
 describe('betaSyntaxPages', () => {
-  it.each(pages)('marks %s as beta only if its keyword ends in -beta', (page) => {
-    const usesBetaKeyword = firstDiagramType(page)?.endsWith('-beta') ?? false;
-    expect(betaSyntaxPages.has(page)).toBe(usesBetaKeyword && !optionalBetaKeywordPages.has(page));
+  it('lists only existing syntax pages', () => {
+    for (const page of betaSyntaxPages) {
+      expect(pages).toContain(page);
+    }
+  });
+
+  it.each(pages)('uses a non-beta primary keyword in %s', (page) => {
+    expect(firstDiagramType(page)?.endsWith('-beta') ?? false).toBe(false);
   });
 });
 

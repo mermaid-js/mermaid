@@ -4,10 +4,6 @@ description: 'Map components by visibility and evolution, connect value-chain de
 
 # Wardley Maps (v11.14.0+)
 
-```warning
-Wardley maps are in beta. Diagrams start with the `wardley-beta` keyword, and the syntax may still change in a backwards-incompatible way before it is declared stable.
-```
-
 > Wardley Maps are visual representations of business strategy that map value chains and component evolution. They help identify strategic opportunities, dependencies, and guide technology decisions.
 
 ## Introduction
@@ -27,7 +23,7 @@ This dual positioning enables strategic analysis of:
 ## Basic Example
 
 ```mermaid-example
-wardley-beta
+wardley
 title Tea Shop Value Chain
 
 anchor Business [0.95, 0.63]
@@ -53,15 +49,15 @@ note "Standardising power allows Kettles to evolve faster" [0.30, 0.49]
 
 ### Diagram Declaration
 
-Every Wardley diagram starts with the `wardley-beta` keyword:
+Every Wardley diagram starts with the `wardley` keyword (`wardley-beta` still works as an alias):
 
 ```mermaid
-wardley-beta
+wardley
 title Your Map Title
 size [1100, 600]
 ```
 
-- `wardley-beta` - Required diagram type identifier (beta release)
+- `wardley` - Required diagram type identifier (`wardley-beta` still works as an alias)
 - `title` - Optional title displayed at top
 - `size` - Optional canvas dimensions in pixels (default: `[1100, 600]`)
 
@@ -75,7 +71,7 @@ size [1100, 600]
 This is **opposite** of typical (x, y) notation!
 
 ```mermaid
-wardley-beta
+wardley
 title Coordinate Examples
 
 component Infrastructure [0.30, 0.20]        %% Low visibility, low evolution
@@ -96,7 +92,7 @@ component Name [visibility, evolution] (decorator)
 Example:
 
 ```mermaid-example
-wardley-beta
+wardley
 title Components
 
 component API [0.60, 0.70]
@@ -107,7 +103,7 @@ component "Custom Service" [0.55, 0.35]
 Names may contain hyphens (`real-time processing`, `end-user`) without quoting. Quote a name only if it begins with a non-letter or contains a character the grammar does not otherwise accept.
 
 ```mermaid-example
-wardley-beta
+wardley
 title Hyphenated Names
 
 component real-time processing [0.55, 0.40]
@@ -121,7 +117,7 @@ end-user -> real-time processing
 Anchors represent users or customers with bold labels:
 
 ```mermaid-example
-wardley-beta
+wardley
 title Anchors
 
 anchor Customer [0.90, 0.95]
@@ -140,7 +136,7 @@ Business -> Service
 Mark components resistant to change:
 
 ```mermaid-example
-wardley-beta
+wardley
 title Inertia
 
 component Legacy System [0.45, 0.40] (inertia)
@@ -159,7 +155,7 @@ Indicate build/buy/outsource decisions:
 - `(market)` - Circle symbol
 
 ```mermaid-example
-wardley-beta
+wardley
 title Sourcing Strategy
 
 anchor Customer [0.80, 0.95]
@@ -190,7 +186,7 @@ A +'text'> B        %% Labeled flow
 Example:
 
 ```mermaid-example
-wardley-beta
+wardley
 title Link Types
 
 component User [0.90, 0.95]
@@ -213,7 +209,7 @@ Cache +'backup'> Database
 Show component evolution with red dashed arrows:
 
 ```mermaid-example
-wardley-beta
+wardley
 title Evolution
 
 component Database [0.40, 0.50]
@@ -240,7 +236,7 @@ Note: Trends use standard (x, y) order, not [visibility, evolution]!
 Pipeline components share visibility and only vary by evolution:
 
 ```mermaid-example
-wardley-beta
+wardley
 title Pipeline Evolution
 
 component Database [0.40, 0.60]
@@ -258,7 +254,7 @@ pipeline Database {
 Define custom axis labels:
 
 ```mermaid-example
-wardley-beta
+wardley
 title Custom Stages
 
 evolution Unmodelled -> Divergent -> Convergent -> Modelled
@@ -271,7 +267,7 @@ component Reports [0.75, 0.70]
 #### Dual Labels
 
 ```mermaid-example
-wardley-beta
+wardley
 title Dual Label Stages
 
 evolution Genesis / Concept -> Custom / Emerging -> Product / Converging -> Commodity / Accepted
@@ -287,7 +283,7 @@ component Utility [0.95, 0.90]
 Specify custom boundary widths using `@` notation:
 
 ```mermaid-example
-wardley-beta
+wardley
 title Custom Widths
 
 evolution Genesis@0.2 -> Custom@0.4 -> Product@0.75 -> Commodity@1.0
@@ -311,7 +307,7 @@ note "text" [visibility, evolution]
 > **Note**: Text must be enclosed in quotes.
 
 ```mermaid-example
-wardley-beta
+wardley
 title Notes
 
 component API [0.60, 0.70]
@@ -335,7 +331,7 @@ annotation number,[x, y] "text"
 > **Note**: Annotation text must be enclosed in quotes.
 
 ```mermaid-example
-wardley-beta
+wardley
 title Annotations
 
 component API [0.60, 0.70]
@@ -358,7 +354,7 @@ annotation 3,[0.40, 0.35] "Data persistence"
 Forces affecting evolution:
 
 ```mermaid-example
-wardley-beta
+wardley
 title Forces
 
 component Legacy [0.20, 0.85]
@@ -388,7 +384,7 @@ Negative Y moves up, positive Y moves down.
 ### Custom Canvas Size
 
 ```mermaid
-wardley-beta
+wardley
 title Custom Size
 size [800, 1000]
 ```
@@ -396,7 +392,7 @@ size [800, 1000]
 ## Complete Example
 
 ```mermaid-example
-wardley-beta
+wardley
 title Software Platform Strategy
 size [1100, 800]
 
@@ -449,7 +445,7 @@ Wardley Maps support Mermaid's theme system. Use standard Mermaid configuration 
 
 | Element    | Syntax                              | Example                             |
 | ---------- | ----------------------------------- | ----------------------------------- |
-| Diagram    | `wardley-beta`                      | `wardley-beta`                      |
+| Diagram    | `wardley`                           | `wardley`                           |
 | Title      | `title Text`                        | `title My Map`                      |
 | Size       | `size [width, height]`              | `size [1100, 800]`                  |
 | Component  | `component Name [vis, evo]`         | `component API [0.6, 0.7]`          |

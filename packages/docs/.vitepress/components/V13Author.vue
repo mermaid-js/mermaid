@@ -12,6 +12,7 @@ const props = defineProps<{ data: SiteData }>();
 const BETTER_LOOK: Record<string, LiveSample> = {
   architecture: {
     label: 'Architecture',
+    // Uses `architecture-beta` because this sample renders side-by-side in v12, which requires the `-beta` keyword.
     source: `architecture-beta
     group public(cloud)[Public]
     group private(server)[Private]
