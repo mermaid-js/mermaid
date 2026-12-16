@@ -50,9 +50,9 @@ export interface BoxError {
    * or `indent` (leading blanks and no box glyph).
    */
   code: 'empty-node' | 'indent';
-  /** v12's message, `Line N: …` with v12's line number (line 1 is the header line). */
+  /** Location-free message (without v12's `Line N: ` prefix; D947). */
   message: string;
-  /** That line number. */
+  /** 1-based line number (line 1 is the header line). */
   line: number;
   /** The line's range in the text given to {@link boxDrawing}. */
   start: number;
@@ -127,8 +127,14 @@ export function boxDrawing(text: string, from: number): BoxPass {
   };
   const errors: BoxError[] = [];
   const fail = (code: BoxError['code'], i: number, l: Line, point: number): void => {
-    const message = `Line ${i + 1}: ${MESSAGES[code]}`;
-    errors.push({ code, message, line: i + 1, start: l.start, end: l.end, at: point });
+    errors.push({
+      code,
+      message: MESSAGES[code],
+      line: i + 1,
+      start: l.start,
+      end: l.end,
+      at: point,
+    });
   };
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i]!;

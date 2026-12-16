@@ -108,7 +108,7 @@ export const withoutQuotes = (message: string): string =>
   message
     .replace(/got `[\s\S]*?`/g, 'got `…`')
     .replace(/character `[\s\S]*?`/g, 'character `…`')
-    .replace(/`[^`]*` at line/g, '`…` at line')
+    .replace(/`(?:set|union|style) [^`]*`/g, '`…`')
     .replace(/text node `[^`]*`/g, 'text node `…`')
     .replace(/identifier: [^.]*\./g, 'identifier: ….')
     .replace(/as in `set [^`]*`/g, 'as in `set …`');

@@ -57,4 +57,31 @@ describe('wardley parse', () => {
     expect(parseWardley('wardley-beta', { keepTokens: true }).tokens?.length).toBeGreaterThan(0);
     expect(parseWardley('wardley-beta').tokens).toBeUndefined();
   });
+
+  it('reports unclosed quotes and pipelines without line numbers and links where the pipeline stops (D947)', () => {
+    const quote = errors('wardley-beta\ncomponent "Open [0.5, 0.5]')[0];
+    expect(quote?.code).toBe('UNCLOSED_STRING');
+    expect(quote?.message).toBe(
+      'Unclosed quote: the `"` has no closing `"`. Add `"` after the text.'
+    );
+    const eofSrc =
+      'wardley-beta\ncomponent Kettle [0.5, 0.5]\npipeline Kettle {\n  component A [0.2]';
+    const eof = errors(eofSrc)[0];
+    expect(eof?.code).toBe('UNCLOSED_PIPELINE');
+    expect(eof?.message).toBe(
+      'Unclosed pipeline: the `{` of `pipeline Kettle` has no `}`. Add a line with `}` after its components.'
+    );
+    expect(eof?.related).toEqual([
+      { message: 'The text ends here.', range: { start: eofSrc.length, end: eofSrc.length } },
+    ]);
+    const nextSrc =
+      'wardley-beta\ncomponent Kettle [0.5, 0.5]\npipeline Kettle {\n  component A [0.2]\nnote "hi" [0.1, 0.1]';
+    const next = errors(nextSrc)[0];
+    expect(next?.related).toEqual([
+      {
+        message: 'The next statement starts here.',
+        range: { start: nextSrc.indexOf('note'), end: nextSrc.indexOf('note') + 4 },
+      },
+    ]);
+  });
 });

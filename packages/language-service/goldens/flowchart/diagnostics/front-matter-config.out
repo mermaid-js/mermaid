@@ -6,4 +6,4 @@
 14:3-14:18 "dompurifyConfig" warning CONFIG_REMOVED_KEY: Config key "dompurifyConfig" was removed in 13.0.0 and has no effect. v13 has no HTML sanitizer: output is safe by construction (R-SEC-1). Replacement: none.
 15:3-15:11 "zzzzzzzz" warning CONFIG_UNKNOWN_KEY: Unknown config key "zzzzzzzz"; ignored.
 17:3-17:11 "myPlugin" warning CONFIG_UNKNOWN_KEY: Unknown config key "myPlugin"; ignored.
-22:1-22:1 "" error UNEXPECTED: Expected a node id, got the end of the text.
+21:8-21:8 "" error UNEXPECTED: Expected a node id, got the end of the text.

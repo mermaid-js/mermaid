@@ -29,6 +29,7 @@ import {
   checkColor,
   checkFilter,
   checkLength,
+  isReducedMotionStyle,
   styleSheetProblem,
 } from './style.ts';
 import type { EmbeddedSvg } from './types.ts';
@@ -68,7 +69,7 @@ export interface InertOptions {
 const RE_FRACTION = /^(?:0|1|0?\.\d{1,6})$/;
 const RE_PERCENT_STOP = /^(?:\d{1,2}(?:\.\d{1,6})?|100)%$/;
 
-const RE_NUMBER = /^-?\d{1,15}(?:\.\d{1,15})?(?:e[-+]?\d{1,3})?$/;
+const RE_NUMBER = /^-?\d{1,21}(?:\.\d{1,16})?(?:e[-+]?\d{1,3})?$/;
 const RE_PERCENT = /^\d{1,15}(?:\.\d{1,15})?%$/;
 const RE_NUMBER_LIST = /^[\d\s,.eE+-]*$/;
 // cspell:disable-next-line
@@ -76,6 +77,8 @@ const RE_PATH = /^[MLHVCSQTAZmlhvcsqtaz\d\s,.eE+-]*$/;
 const RE_ALIAS_REF = /^var\(--_[A-Za-z0-9_-]{1,64}\)$/;
 // A palette slot as `AllowedAttr['data-color-id']` types it, `color-<n>`.
 const RE_COLOR_ID = /^color-\d{1,3}$/;
+const RE_POS_INT = /^[1-9]\d{0,15}$/;
+const ANIM_TAGS: ReadonlySet<string> = new Set(['animate', 'animateMotion']);
 const RE_TRANSFORM_CHARS = /^[a-zA-Z(),.\d\s+-]*$/;
 const TRANSFORMS: ReadonlySet<string> = new Set(
   'translate rotate scale matrix skewX skewY e'.split(' ')
@@ -165,6 +168,36 @@ const radiusRule: AttrRule = (_tag, name, value) =>
     ? undefined
     : `${shown(name, value)} is not a length`;
 
+/** Semicolon-separated finite numbers, optionally bounded to `[0, 1]` and monotonic from `0`. */
+function numListRule(unit: boolean, monotonic: boolean, tags: ReadonlySet<string>): AttrRule {
+  return (tag, name, value) => {
+    if (!tags.has(tag)) return `${name} on <${tag}>`;
+    const parts = value.split(';');
+    let prev = -Infinity;
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i]!;
+      if (!RE_NUMBER.test(part)) return shown(name, value);
+      const n = Number(part);
+      if (unit && (n < 0 || n > 1)) return shown(name, value);
+      if (monotonic && (i === 0 ? n !== 0 : n < prev)) return shown(name, value);
+      prev = n;
+    }
+    return undefined;
+  };
+}
+
+const MOTION_ONLY: ReadonlySet<string> = new Set(['animateMotion']);
+const ANIMATE_ONLY: ReadonlySet<string> = new Set(['animate']);
+
+const motionPathRule: AttrRule = (tag, name, value) =>
+  tag === 'animateMotion' && RE_PATH.test(value) ? undefined : shown(name, value);
+
+const CALC_MODES = PLAIN_ATTRS.get('calcMode')!;
+const calcModeRule: AttrRule = (tag, name, value) => {
+  if (!ANIM_TAGS.has(tag)) return `${name} on <${tag}>`;
+  return CALC_MODES.has(value) ? undefined : shown(name, value);
+};
+
 // Safe to index as a plain object: `attrProblem` checks `ALLOWED_ATTRS.has(name)` first.
 const ATTR_RULES: Record<string, AttrRule> = {
   width: sizeRule,
@@ -176,6 +209,7 @@ const ATTR_RULES: Record<string, AttrRule> = {
   href: (tag, _name, value, options) =>
     HREF_TAGS.has(tag) ? hrefProblem(tag, value, options) : `href on <${tag}>`,
   d: matching(RE_PATH),
+  path: motionPathRule,
   points: matching(RE_NUMBER_LIST),
   viewBox: matching(RE_NUMBER_LIST),
   transform: (_tag, name, value) =>
@@ -184,6 +218,12 @@ const ATTR_RULES: Record<string, AttrRule> = {
       ? shown(name, value)
       : undefined,
   'data-color-id': matching(RE_COLOR_ID),
+  'data-step': matching(RE_POS_INT),
+  // Animated edges (D606, D948): dash offset, opacity, or path motion only; never `href` or events.
+  values: numListRule(false, false, ANIMATE_ONLY),
+  keyTimes: numListRule(true, true, ANIM_TAGS),
+  keyPoints: numListRule(true, false, MOTION_ONLY),
+  calcMode: calcModeRule,
   // A theme alias, or a drop-shadow list: never url(), which could load or reference.
   filter: (_tag, name, value) =>
     RE_ALIAS_REF.test(value) || checkFilter(value) !== undefined ? undefined : shown(name, value),
@@ -215,7 +255,9 @@ function attrProblem(
 ): string | undefined {
   if (!ALLOWED_ATTRS.has(name)) return `attribute ${name} on <${tag}>`;
   if (NUMERIC_ATTRS.has(name))
-    return RE_NUMBER.test(value) ? undefined : `${shown(name, value)} is not a number`;
+    return RE_NUMBER.test(value) && Number.isFinite(Number(value))
+      ? undefined
+      : `${shown(name, value)} is not a number`;
   const rule = ATTR_RULES[name];
   if (rule !== undefined) return rule(tag, name, value, options);
   if (PAINT_LIKE.has(name) && RE_UNSAFE_STYLE.test(value)) return shown(name, value);
@@ -238,11 +280,26 @@ type Scope = [
   user: boolean,
   stops: number,
   sheets: number,
+  dataP: string | undefined,
 ];
 
 function newScope(base: number, options: InertOptions): Scope {
   const g = typeof options.gradient === 'string' ? options.gradient : undefined;
-  return [base, options, g, options.scope ?? g?.slice(0, -9), 0, 0, 0, new Set(), {}, false, 0, 0];
+  return [
+    base,
+    options,
+    g,
+    options.scope ?? g?.slice(0, -9),
+    0,
+    0,
+    0,
+    new Set(),
+    {},
+    false,
+    0,
+    0,
+    undefined,
+  ];
 }
 
 type Scan = [
@@ -342,19 +399,24 @@ function readName(s: Scan): string {
   return s[0].slice(start, s[3]);
 }
 
+/** A `<style>` under the root: `theme: 'auto'` custom properties and/or reduced-motion (D948). */
 function styleProblem(s: Scan): string | undefined {
   const svg = s[0];
   const f = s[7];
-  if (svg.slice(s[4], s[4] + STYLE_OPEN.length) !== STYLE_OPEN) return '<style> with attributes';
+  const allowTheme = Boolean(s[2].themeStyle);
+  if (svg.slice(s[4], s[4] + STYLE_OPEN.length) !== STYLE_OPEN)
+    return allowTheme ? '<style> with attributes' : 'element <style>';
   if (s[5].length !== f[0] + 1 || s[5][f[0]] !== 'svg')
-    return '<style> that is not a child of <svg>';
+    return allowTheme ? '<style> that is not a child of <svg>' : 'element <style>';
   if (++f[11] > 1) return 'a second <style>';
   f[4]++;
   const end = svg.indexOf(STYLE_CLOSE, s[4]);
   if (end === -1) return 'unclosed <style>';
   const css = svg.slice(s[4] + STYLE_OPEN.length, end);
   if (css.includes('<') || css.includes('&')) return 'markup in <style>';
-  const problem = styleSheetProblem(css);
+  const expectedScope = f[12] ?? '';
+  if (!allowTheme && !isReducedMotionStyle(css, expectedScope)) return 'element <style>';
+  const problem = styleSheetProblem(css, allowTheme, expectedScope);
   if (problem !== undefined) return `<style> holds ${problem}`;
   s[3] = end + STYLE_CLOSE.length;
   return undefined;
@@ -440,6 +502,7 @@ function openingProblem(s: Scan, tag: string): string | undefined {
       s[7] = newScope(s[5].length, { ...s[2], gradient: undefined, scope: undefined });
       s[6].push(s[7]);
     }
+    if (tag === 'svg') s[7][12] = s[8].get('data-p');
     s[5].push(tag);
   }
   return undefined;
@@ -453,7 +516,7 @@ function markupProblem(s: Scan): string | undefined {
   const tag = readName(s);
   if (tag === '' || !/^[A-Za-z]/.test(tag))
     return `markup ${JSON.stringify(svg.slice(s[4], s[4] + 20))}`;
-  if (tag === 'style' && s[2].themeStyle && !closing) return styleProblem(s);
+  if (tag === 'style' && !closing) return styleProblem(s);
   if (!ALLOWED_TAGS.has(tag)) return `element <${tag}>`;
   return closing ? closingProblem(s, tag) : openingProblem(s, tag);
 }

@@ -26,7 +26,7 @@ import {
   significantTokens,
   skipTo,
 } from '@mermaid-js/core/parser-kit';
-import { STOP } from './support.ts';
+import { eofNote, eofRelated, STOP } from './support.ts';
 import type {
   AstId,
   AstIds,
@@ -496,9 +496,11 @@ export abstract class FlowParserBase<
     const md = prevKind === T.MdStr;
     st.diagnostics.error(
       'UNCLOSED_STRING',
-      `Unclosed ${md ? 'markdown ' : ''}string: the string opened at line ${this.lineOf(q.start)} has no closing ${md ? 'backtick and ' : ''}quote.`,
+      md
+        ? 'Unclosed markdown string: this string has no closing backtick and quote. Add a closing backtick and quote.'
+        : 'Unclosed string: this string has no closing quote. Add `"` to close it.',
       q,
-      { related: [{ message: 'The text ends here.', range: where }] }
+      eofNote(src, where)
     );
     this.#restartAt(this.lineBreakAfter(q.end));
     throw STOP;
@@ -519,14 +521,14 @@ export abstract class FlowParserBase<
     const { st, src, tb } = this;
     const atEnd = k === Kind.EOF;
     if (!atEnd && this.lineOf(where.start) <= this.lineOf(range.start)) return;
-    const got = atEnd ? '' : ` before ${this.found()} at line ${this.lineOf(where.start)}`;
+    const got = atEnd ? '' : ` before ${this.found()}`;
     st.diagnostics.error(
       'UNCLOSED',
-      `Unclosed ${what}: the \`${src.slice(range.start, range.end)}\` at line ${this.lineOf(range.start)} has no closing ${closer}${got}. Add ${closer} to close it.`,
+      `Unclosed ${what}: the \`${src.slice(range.start, range.end)}\` has no closing ${closer}${got}. Add ${closer} to close it.`,
       range,
       {
         expected: tb.EXPECTED.names(want),
-        related: [{ message: atEnd ? 'The text ends here.' : 'Found here.', range: where }],
+        related: [atEnd ? eofRelated(src, where) : { message: 'Found here.', range: where }],
       }
     );
     // The label swallowed the lines after it: carry on from the line after its opener.

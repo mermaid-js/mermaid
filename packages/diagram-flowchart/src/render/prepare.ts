@@ -38,6 +38,7 @@ import { dirOf, nesting, type Nesting } from './nesting.ts';
 import { flowchartConfigDefaults } from '../generated/config-defaults.ts';
 import { assetSize } from './assets.ts';
 import { embedSize, embedSlot, embedTextSize, type EmbedSlot, type EmbedText } from './embed.ts';
+import { measureStepBadgeHalfWidth, STEP_BADGE_FONT_SIZE } from './step.ts';
 import { canonicalShape, shapeDef, type ShapeSize, type Pads } from './shapes.ts';
 import { themePads, type Frame, type Shape } from '@mermaid-js/shared/shapes/kit';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
@@ -108,6 +109,8 @@ export interface EdgeView {
   start: string;
   end: string;
   curve: CurveKind;
+  /** Pre-layout half-width of the step number badge when `stepNumbers` is enabled (R-ARCH-3). */
+  stepBadgeHalfWidth?: number;
 }
 
 export interface Prepared {
@@ -579,6 +582,12 @@ function uniqueEdgeId(base: string, ids: Set<string>): string {
   return id;
 }
 
+function stepBadgeFont(m: Measure): FontKey | undefined {
+  return m.ctx.config.flowchart?.stepNumbers
+    ? { family: m.font.family, size: STEP_BADGE_FONT_SIZE, weight: 400 }
+    : undefined;
+}
+
 /** One view per drawn edge; edges into a collapsed subgraph end at it, and a loop it hides goes. */
 function edgeViews(
   model: FlowModel,
@@ -586,6 +595,7 @@ function edgeViews(
   views: ReadonlyMap<string, NodeView>,
   m: Measure
 ): { edges: EdgeView[]; defaultCurve: CurveKind | undefined } {
+  const badgeFont = stepBadgeFont(m);
   const edges: EdgeView[] = [];
   const hasCollapsed = collapsedInto.size > 0;
   const ids = new Set<string>();
@@ -613,10 +623,13 @@ function edgeViews(
       style,
       start: ar[0],
       end: ar[1],
+      // The edge's own curve, then the diagram's: a swimlane-beta's `swimlane.curve`, then
+      // `flowchart.curve` (D761), then the global `curve`.
       curve:
         e.interpolate === undefined
           ? (defaultCurve ??= m.curve(model.defaultInterpolate, configCurve(model, m.ctx.config)))
           : m.curve(e.interpolate),
+      stepBadgeHalfWidth: measureStepBadgeHalfWidth(e.step, badgeFont, m.ctx.measurer),
     };
   };
   for (const e of model.edges) {

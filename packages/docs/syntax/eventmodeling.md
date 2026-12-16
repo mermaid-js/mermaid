@@ -222,6 +222,8 @@ rf 05 evt CartCleared
 tf 01 rmo CartUI ->> 02 ->> 03 ->> 04 ->> 05
 ```
 
+In this example, all four arrows point to `CartUI`. The outer arrow bends away from the events before joining the others at the read model.
+
 ## Event Modeling patterns
 
 This chapter briefly summarizes each Event Modeling pattern.

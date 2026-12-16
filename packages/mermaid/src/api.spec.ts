@@ -13,6 +13,7 @@ import mermaid, {
   detectType,
   MermaidError,
   NotLoadedError,
+  UnsupportedFormatError,
   parse,
   render,
   renderSync,
@@ -1204,5 +1205,102 @@ describe('synchronous entry-point timing (A1 regressions)', () => {
     expect(updatedRes.svg).toContain('mcount second');
     expect(rendered).toEqual(['mcount second']);
     updated.destroy();
+  });
+});
+
+describe('MermaidError.shortMessage through the public API (D947, #9346)', () => {
+  it('returns diagnostics[0].message for syntax, semantic and parser-limit errors while preserving multi-line message', async () => {
+    const syntax = await rejection(render('x', 'flowchart TD\n  A --> B\n  C[one\n'));
+    expect(syntax.code).toBe('SYNTAX');
+    expect(syntax.diagnostics.length).toBeGreaterThan(0);
+    expect(syntax.shortMessage).toBe(syntax.diagnostics[0]!.message);
+    expect(syntax.shortMessage).not.toMatch(/[\r\n]/);
+    expect(syntax.message).toContain('\n');
+    expect(syntax.message).toContain('3 |   C[one');
+
+    const fromParse = await rejection(parse('flowchart TD\n  A --> B\n  C[one\n'));
+    expect(fromParse.shortMessage).toBe(fromParse.diagnostics[0]!.message);
+    expect(fromParse.message).toContain('\n');
+
+    const semantic = await rejection(render('x', 'flowchart LR\n  A@{ shape: no-such-shape }\n'));
+    expect(semantic.code).toBe('SEMANTIC');
+    expect(semantic.diagnostics.length).toBeGreaterThan(0);
+    expect(semantic.shortMessage).toBe(semantic.diagnostics[0]!.message);
+    expect(semantic.shortMessage).not.toMatch(/[\r\n]/);
+    expect(semantic.message).toContain('\n');
+
+    const m = createMermaid();
+    m.initialize({ limits: { maxEdges: 1 } });
+    const parserLimit = await rejection(m.render('x', 'flowchart LR\n  A --> B --> C\n'));
+    expect(parserLimit.code).toBe('LIMIT');
+    expect(parserLimit.diagnostics.length).toBeGreaterThan(0);
+    expect(parserLimit.shortMessage).toBe(parserLimit.diagnostics[0]!.message);
+    expect(parserLimit.shortMessage).not.toMatch(/[\r\n]/);
+    expect(parserLimit.message).toContain('\n');
+  });
+
+  it('returns the single first line of message for non-diagnostic errors', async () => {
+    // UNSUPPORTED_DIAGRAM with multi-line plugin hint.
+    const unknown = await rejection(render('x', 'not a diagram'));
+    expect(unknown.code).toBe('UNSUPPORTED_DIAGRAM');
+    expect(unknown.diagnostics).toEqual([]);
+    expect(unknown.message).toContain('\n');
+    expect(unknown.shortMessage).toBe(
+      'No diagram type detected matching given configuration for text: not a diagram'
+    );
+    expect(unknown.shortMessage).not.toMatch(/[\r\n]/);
+
+    // Multi-line unknown text also truncates at the first line break.
+    const multiUnknown = thrown(() => detectType('first line\nsecond line'));
+    expect(multiUnknown.code).toBe('UNSUPPORTED_DIAGRAM');
+    expect(multiUnknown.shortMessage).toBe(
+      'No diagram type detected matching given configuration for text: first line'
+    );
+    expect(multiUnknown.shortMessage).not.toMatch(/[\r\n]/);
+
+    // Source-length LIMIT (no parse diagnostics).
+    const mLimit = createMermaid();
+    mLimit.initialize({ limits: { maxSourceLength: 20 } });
+    const sourceLimit = await rejection(mLimit.render('x', FLOW));
+    expect(sourceLimit.code).toBe('LIMIT');
+    expect(sourceLimit.diagnostics).toEqual([]);
+    expect(sourceLimit.shortMessage).toBe(sourceLimit.message);
+    expect(sourceLimit.shortMessage).not.toMatch(/[\r\n]/);
+
+    // NotLoadedError.
+    const notLoaded = thrown(() => createMermaid().renderSync(FLOW));
+    expect(notLoaded).toBeInstanceOf(NotLoadedError);
+    expect(notLoaded.diagnostics).toEqual([]);
+    expect(notLoaded.shortMessage).toBe(notLoaded.message);
+    expect(notLoaded.shortMessage).not.toMatch(/[\r\n]/);
+
+    // UnsupportedFormatError.
+    const unsupportedFormat = await rejection(
+      render('x', FLOW, { format: 'pdf' as unknown as 'svg' })
+    );
+    expect(unsupportedFormat).toBeInstanceOf(UnsupportedFormatError);
+    expect(unsupportedFormat.diagnostics).toEqual([]);
+    expect(unsupportedFormat.shortMessage).toBe(unsupportedFormat.message);
+    expect(unsupportedFormat.shortMessage).not.toMatch(/[\r\n]/);
+
+    // INTERNAL wrapping a multi-line thrown Error.
+    const mInternal = createMermaid();
+    const broken: ExtensionPlugin = {
+      id: 'broken-short-message-test',
+      postRender() {
+        throw new Error('hook failed\nadditional detail');
+      },
+    };
+    await mInternal.registerPlugins([broken]);
+    const internal = await rejection(mInternal.render('x', FLOW));
+    expect(internal.code).toBe('INTERNAL');
+    expect(internal.diagnostics).toEqual([]);
+    expect(internal.message).toBe(
+      'Extension "broken-short-message-test" failed in postRender: hook failed\nadditional detail'
+    );
+    expect(internal.shortMessage).toBe(
+      'Extension "broken-short-message-test" failed in postRender: hook failed'
+    );
+    expect(internal.shortMessage).not.toMatch(/[\r\n]/);
   });
 });

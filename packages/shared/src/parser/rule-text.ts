@@ -181,13 +181,11 @@ function inTextValue(
  * Report `text`, which no token rule matched, when it starts with a quote: a label with no
  * closing quote. Whether it did.
  *
- * @param line - The 1-based line of `where`.
  * @param noun - What the message calls the quoted text (`label`, or gitGraph's `text`).
  */
 export function unclosedLabel(
   diagnostics: Diagnostics,
   text: string,
-  line: number,
   where: Range,
   noun = 'label'
 ): boolean {
@@ -195,7 +193,7 @@ export function unclosedLabel(
   const q = text[0] ?? '"';
   diagnostics.error(
     'UNCLOSED_STRING',
-    `Unclosed ${noun}: the \`${q}\` at line ${line} has no closing \`${q}\`. Add \`${q}\` after the ${noun}.`,
+    `Unclosed ${noun}: the \`${q}\` has no closing \`${q}\`. Add \`${q}\` after the ${noun}.`,
     where,
     { expected: [`\`${q}\``] }
   );
@@ -205,20 +203,13 @@ export function unclosedLabel(
 /**
  * Report `text`, which no token rule matched, when it starts with `accDescr` or `accTitle`:
  * an `accDescr {` with no `}`, or either keyword without its `:`. Whether it did.
- *
- * @param line - The 1-based line of `where`.
  */
-export function unreadAccessibility(
-  diagnostics: Diagnostics,
-  text: string,
-  line: number,
-  where: Range
-): boolean {
+export function unreadAccessibility(diagnostics: Diagnostics, text: string, where: Range): boolean {
   const word = /^[\t ]*(accDescr|accTitle)/.exec(text)?.[1];
   if (word === 'accDescr') {
     diagnostics.error(
       'UNCLOSED_ACC_DESCR',
-      `Unclosed accessible description: the \`accDescr {\` at line ${line} has no closing \`}\`, and \`accDescr\` without \`{\` takes a \`:\`. Write \`accDescr: …\` or \`accDescr { … }\`.`,
+      'Unclosed accessible description: the `accDescr {` has no closing `}`, and `accDescr` without `{` takes a `:`. Write `accDescr: …` or `accDescr { … }`.',
       where
     );
     return true;
@@ -238,20 +229,17 @@ export function unreadAccessibility(
 /**
  * Report `accDescr` or `accTitle` read as a name (`word`): no `:` after it, or (`block`) a
  * `{` with no `}`, where v12's lexer has no accessibility token.
- *
- * @param line - The 1-based line of `where`.
  */
 export function accessibilityAsName(
   diagnostics: Diagnostics,
   word: 'accDescr' | 'accTitle',
   block: boolean,
-  line: number,
   where: Range
 ): void {
   if (word === 'accDescr' && block) {
     diagnostics.error(
       'UNCLOSED_ACC_DESCR',
-      `Unclosed accessible description: the \`accDescr {\` at line ${line} has no closing \`}\`. Write \`accDescr { … }\` or \`accDescr: …\`.`,
+      'Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.',
       where
     );
     return;

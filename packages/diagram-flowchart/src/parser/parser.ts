@@ -15,7 +15,7 @@
  */
 // cspell:words LALR
 import { Kind } from '@mermaid-js/core/parser-kit';
-import { STOP } from '@mermaid-js/shared/parser/support';
+import { eofNote, STOP } from '@mermaid-js/shared/parser/support';
 import type {
   AstId,
   ParseOptions,
@@ -201,8 +201,9 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
     if (this.kind() !== T.EmbedEnd) {
       st.diagnostics.error(
         'UNCLOSED',
-        `Unclosed block: the \`mermaid ${name}\` block at line ${this.lineOf(opener.start)} has no closing \`}\`. Add \`}\` on its own line to close it.`,
-        opener
+        `Unclosed block: the \`mermaid ${name}\` block has no closing \`}\`. Add \`}\` on its own line to close it.`,
+        opener,
+        eofNote(this.src)
       );
       throw STOP;
     }
@@ -346,13 +347,9 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
       const opener = frame[5];
       st.diagnostics.error(
         'UNCLOSED_SUBGRAPH',
-        `Unclosed subgraph: the subgraph opened at line ${this.lineOf(opener.start)} has no \`end\`. Add \`end\` to close it.`,
+        'Unclosed subgraph: this subgraph has no `end`. Add `end` to close it.',
         opener,
-        {
-          related: [
-            { message: 'The text ends here.', range: { start: src.length, end: src.length } },
-          ],
-        }
+        eofNote(src)
       );
       frames.pop();
       this.#closeSubgraph(frame, src.length);

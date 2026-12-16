@@ -93,7 +93,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Every theme carries v12's values (D258): derived from `primaryColor`, `secondaryColor` and `tertiaryColor` by hue steps and khroma `darken` in `base` (25, 75 under `darkMode`), `forest` (10), `neo-dark` and `redux-dark` (25), from `mainBkg` in `redux`; fixed lists in `classic`, `classic-dark` (slot 0 is `primaryColor`), `neutral`, `neo` and the colour themes (Tailwind-300 in `default`, `dark`, `redux-color` and `redux-dark-color`). Read as literal colours, not CSS variables. An unsafe colour drops that override with `THEME_VARIABLE_DROPPED`. The timeline paints with it only where `timelineScaleColors` is true and the gradient is off: an override changes nothing in `default` and `dark` (D909), the redux themes, `theme: 'auto'`, `neo` or `neo-dark`, as v12's redux and neo timeline paint ignored it (D227, D257); v12's default theme is v13's `classic`."
+            "reason": "Every theme carries v12's values (D258): derived from `primaryColor`, `secondaryColor` and `tertiaryColor` by hue steps and khroma `darken` in `base` (25, 75 under `darkMode`), `forest` (10), `neo-dark` and `redux-dark` (25), from `mainBkg` in `redux`; fixed lists in `classic`, `classic-dark` (slot 0 is `primaryColor`), `neutral`, `neo` and the colour themes (Tailwind-300 in `default`, `dark`, `redux-color` and `redux-dark-color`). Read as literal colours, not CSS variables. An unsafe colour drops that override with `THEME_VARIABLE_DROPPED`. The timeline paints with it by default where `timelineScaleColors` is true and the gradient is off (classic themes). Under D949, explicit author `cScale` / `cScale<n>` overrides apply in every theme—overriding box fills (and box outlines in outlined families; `neo` keeps its gradient outline), including under `useGradient: true` or a short/empty `borderColorArray`—while untouched slots keep each theme's default paint (D151, D227, D257, D909)."
           }
         },
         "cScaleInv": {
@@ -108,7 +108,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "v12's values in every theme (D258): the inverse of the slot (a half turn of hue in `forest`), fixed in `classic`. Where v12 inverts the slot before it applies an author's `cScale<n>`, so does v13. Read as literal colours, not CSS variables. The timeline draws it only where `timelineScaleColors` is true and the gradient is off: an override changes nothing in `default` and `dark` (D909), the redux themes, `theme: 'auto'`, `neo` or `neo-dark` (v12's redux and neo paint, D227, D257)."
+            "reason": "v12's values in every theme (D258): the inverse of the slot (a half turn of hue in `forest`), fixed in `classic`. Where v12 inverts the slot before it applies an author's `cScale<n>`, so does v13. Read as literal colours, not CSS variables. The timeline draws it on themes that draw a bottom rule (`timelineScaleColors` is true, including explicit author overrides in `neo` and `neo-dark` under a gradient, D949): on themes without bottom rules (`default`, `dark`, `auto`, and the redux themes), numbered `cScaleInv<n>` overrides have no bottom rule to paint and raise `TIMELINE_PALETTE_IGNORED` (D766, D949)."
           }
         },
         "cScaleLabel": {
@@ -123,7 +123,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "v12's values in every theme (D258): `labelTextColor` in most themes, with slots 0 and 3 inverted in `classic`, slots 0 and 2 `cScale1` in `neutral`, black under `darkMode` in `classic-dark` and `neutral`, and each slot darkened by 75 in `redux-dark-color` and `dark`. Read as literal colours, not CSS variables. The timeline reads it only where `timelineScaleColors` is true: an override changes nothing in `default` and `dark` (D909), the redux themes or `theme: 'auto'`; in `neo` and `neo-dark` it is the box text and (slot 11) the axis and connectors (v12's redux and neo paint, D227, D257)."
+            "reason": "v12's values in every theme (D258): `labelTextColor` in most themes, with slots 0 and 3 inverted in `classic`, slots 0 and 2 `cScale1` in `neutral`, black under `darkMode` in `classic-dark` and `neutral`, and each slot darkened by 75 in `redux-dark-color` and `dark`. Read as literal colours, not CSS variables. The timeline reads it by default where `timelineScaleColors` is true (classic themes, and in `neo` and `neo-dark` for box text and slot 11 for the axis and connectors). Under D949, explicit author `cScaleLabel` / `cScaleLabel<n>` overrides override box label text in every theme (including `default`, `dark`, `auto`, and the redux themes, even under `useGradient: true` or a short/empty `borderColorArray`), while untouched slots keep each theme's default label ink."
           }
         },
         "git": {
@@ -6599,7 +6599,8 @@ export const configSchema: ConfigSchema = {
           "exclusiveMinimum": 0,
           "default": 1,
           "x-mermaid": {
-            "status": "pending"
+            "status": "honoured",
+            "since": "13.0.0"
           }
         },
         "stepNumbers": {
@@ -6607,7 +6608,8 @@ export const configSchema: ConfigSchema = {
           "type": "boolean",
           "default": false,
           "x-mermaid": {
-            "status": "pending"
+            "status": "honoured",
+            "since": "13.0.0"
           }
         },
         "inheritDir": {

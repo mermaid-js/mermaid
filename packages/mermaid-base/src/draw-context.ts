@@ -30,7 +30,7 @@ import type { RenderOptions } from './api-types.ts';
 import type { Analysis } from './analysis-cache.ts';
 import type { DrawBlocks, LazyBlocks } from './block-pass.ts';
 import { defaultIdPrefix, optionsKey, type Snapshot } from './config-snapshot.ts';
-import { toWarning, type DrawContext } from './errors.ts';
+import { cloneWarning, toWarning, type DrawContext } from './errors.ts';
 import { packsUnsupported } from './icon-packs.ts';
 import type { ResolvedLazy } from './lazy.ts';
 import { selectMeasurer } from './measurer.ts';
@@ -336,7 +336,7 @@ export function contextFor(
   const warnings: Warning[] =
     k.skipped.length === 0 && prepared.warnings.length === 0
       ? []
-      : [...k.skipped, ...prepared.warnings];
+      : [...k.skipped, ...prepared.warnings.map(cloneWarning)];
   const warn = (w: Warning): void => {
     const { code } = w;
     const claims = k.hooks.claims();

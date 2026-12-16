@@ -4,7 +4,7 @@
  * compact tree used when a `postRender` hook is registered.
  */
 import { BLANK_REL, GRADIENT_FIXED, PLAIN_ATTRS, TEXT_HOLDERS } from './allowlist.ts';
-import { checkName, checkTag, formatChecked, recordOf } from './encode.ts';
+import { checkName, checkTag, formatChecked, formatDuration, recordOf } from './encode.ts';
 import { esc, escAttr, num } from './escape.ts';
 import { isBuilt, pathBuilder, transforms, translate, type PathBuilder } from './path.ts';
 import { checkColor, hash36, rootStyleAttr, styleScope } from './style.ts';
@@ -645,7 +645,7 @@ function streamAttrChunk(s: Stream, tag: string, name: string, raw: unknown): st
   if (known === undefined) checkName(tag, name);
   let val: string;
   if (typeof raw === 'string') val = streamStringAttr(s, known, raw);
-  else if (typeof raw === 'number') val = num(raw);
+  else if (typeof raw === 'number') val = name === 'dur' ? formatDuration(raw) : num(raw);
   else val = formatChecked(name, raw);
   return (known !== undefined ? known.p : ` ${name}="`) + val + '"';
 }

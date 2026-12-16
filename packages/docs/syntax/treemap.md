@@ -84,7 +84,7 @@ treemap
     "Leaf 2.2": 25
     "Leaf 2.3": 12
 
-classDef class1 fill:red,color:blue,stroke:#FFD600;
+classDef class1 fill:#991b1b,color:#ffffff,stroke:#f59e0b;
 ```
 
 ## Styling and Configuration

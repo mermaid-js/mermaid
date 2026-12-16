@@ -333,4 +333,12 @@ describe('hover', () => {
       'one of the expressions'
     );
   });
+
+  it('describes duplicate rule definitions without diagram-relative line numbers', () => {
+    const shown = hover('railroad-ebnf-beta\n|a = "1" ;\na = "2" ;\n');
+    expect(shown).toContain(
+      'Defined 2 times: v12 draws each rule, and the name refers to the first.'
+    );
+    expect(shown).not.toMatch(/\blines?\s+\d+/i);
+  });
 });

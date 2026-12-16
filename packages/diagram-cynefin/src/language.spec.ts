@@ -158,7 +158,7 @@ describe('cynefin hover (D93)', () => {
 
   it('says when a block is replaced by a later one (D364)', () => {
     expect(hover(`${H}comp¦lex "a"\ncomplex "b"`)).toMatch(
-      /Replaced: only the last `complex` block \(line 3\) is drawn\.$/
+      /Replaced: only the last `complex` block is drawn\.$/
     );
     expect(hover(`${H}complex "a"\ncomp¦lex "b"`)).not.toMatch(/Replaced/);
   });

@@ -1239,11 +1239,18 @@ over every e2e fixture and the v12 spec and docs examples, and the grammar is pu
 - **Edge `animate` and `animation`** move the edge's dashes as v12 did (#918, D606): the
   pattern `9,5` with round caps, running from the source to the target, in 20 s for `fast` and
   `animate: true` and in 50 s for `slow`. The edge keeps its `edge-animation-fast|slow` class.
-  The motion is an SVG `<animate>` in the edge's group, not v12's `@keyframes`, since the output
-  has no `<style>`; CSS that overrode v12's `animation` on `.edge-animation-*` has no effect on
-  it.
-- **Step animation** (`step` on edges, `flowchart.stepNumbers`, `flowchart.stepDuration`) is
-  parsed but not drawn.
+  The motion is an SVG `<animate>` in the edge's group, not v12's `@keyframes`, since plain
+  flowcharts without `step` edges emit no `<style>`; CSS that overrode v12's `animation` on
+  `.edge-animation-*` has no effect on it.
+- **Step animation** (`step` on edges, `flowchart.stepNumbers`, `flowchart.stepDuration`) is drawn
+  in SVG (D948, #9384): each step edge renders an `.edge-step-highlight` path and an
+  `.edge-step-dot` circle driven by single-cycle `<animateMotion>` and discrete `opacity`
+  `<animate>` (no id-referenced `begin` or `<animateTransform>`), with a fixed
+  `@media (prefers-reduced-motion:reduce)` `<style>` rule emitted only when step edges are present.
+  `flowchart.stepNumbers: true` places `<g class="edge-step-badge">` groups (each containing an
+  unclassed `<circle>` and `<text>`) inside a top-level `<g class="edge-step-badges">` layer from
+  layout geometry without DOM measurement. Text output (`format: 'ascii'`) drops edge animation
+  with `ASCII_DROPPED`.
 - **`markdownAutoWrap: false`** keeps a markdown label (node, subgraph or edge) on its own line
   breaks, as v12 did (#357).
 - **`style`, `classDef` and `linkStyle`** go through a per-property allow-list; an unknown
@@ -1497,7 +1504,7 @@ per-diagram SVG structure sections below for full element and class details.
 | CSS on `.label`, `.nodeLabel` with `color` | Matches nothing in default SVG text mode: labels are `<text>`/`<tspan>`. Use `.node text`, `.cluster-label` or `.edgeLabel text` with `fill` ([Labels and text](#labels-and-text); HTML labels use `@mermaid-js/plugin-html-labels`, [HTML labels](#html-labels)) |
 | CSS on `.edgePath path` (singular) | Matches nothing in v13 (nor in v12.4.1, where the group class is `.edgePaths`) |
 | `#<render id>` and `#flowchart-A-0` style id selectors | Root `#<render id>` works with an explicit caller `id` (`render(id, text)`, `renderSync(text, { id })`, `mount(el, text, { id })`) and with the generated `mermaid-<n>` id written by `run()` and `mount()` (D922); only `renderSync(text)` without `{ id }` and nested embedded `<svg>` elements emit no root `id`. Inner element ids (`#flowchart-A-0`, `#L_A_B_0`, subgraph ids) are gone: use `[data-id="A"]` for a node or subgraph, exact `.edgePaths [data-id="L_A_B_0"]` for an edge (`_0` is the edge index for parallel edges; edge labels share the edge's `data-id`), or `[data-ast="…"]` (omitted when `output.dataAst: false`, in which case use `data-id`) |
-| `themeCSS`, and CSS that relied on v12's `<style>` element | `themeCSS` is ignored with `CONFIG_REMOVED_KEY`, and the SVG has no `<style>` sheet (except `theme: 'auto'`'s custom-property block). Use `themeVariables`, `--mermaid-*` variables or host page CSS ([Themes](#themes), [Config behaviour](#config-behaviour)) |
+| `themeCSS`, and CSS that relied on v12's `<style>` element | `themeCSS` is ignored with `CONFIG_REMOVED_KEY`, and the SVG has no `<style>` sheet (except `theme: 'auto'`'s custom-property block and the fixed `prefers-reduced-motion` rule on flowcharts with `step` edges, D948). Use `themeVariables`, `--mermaid-*` variables or host page CSS ([Themes](#themes), [Config behaviour](#config-behaviour)) |
 | `classDef`, `style` and `linkStyle` in the diagram | Work; written as allow-listed presentation attributes (`fill`, `stroke`, …) instead of inline `style` attributes ([Flowchart SVG structure](#flowchart-svg-structure)) |
 | Finding a node or edge from script to add a listener or highlight it | Works through `[data-id="A"]` / `[data-ast="n:A"]` for nodes and `.edgePaths [data-id="L_A_B_0"]` / `[data-ast="e:A>B"]` for edges (use `data-id` when `output.dataAst: false`); diagram `click` callbacks need `@mermaid-js/plugin-interactions` with `securityLevel: 'loose'` ([Click callbacks and bindFunctions](#click-callbacks-and-bindfunctions)) |
 | Exporting the SVG string to PNG through `<img>` and `<canvas>` | Works without tainting the canvas in default SVG text mode: v13 draws labels as SVG `<text>` with presentation attributes rather than `<foreignObject>` HTML and a `<style>` sheet (v12's `<foreignObject>` labels taint `<canvas>`, so `toDataURL()` throws). When `@mermaid-js/plugin-html-labels` is active, `render()` returns label placeholders until mounted, so exporting the raw SVG string omits label text — set `htmlLabels: false` when exporting the render string. Host page CSS is not included when the SVG string loads in `<img>`, so use `themeVariables` or diagram styles (`classDef`, `style`, `linkStyle`) for colours that must survive export |
@@ -1513,10 +1520,10 @@ them keep working.
 | v12 | v13 | Why |
 | --- | --- | --- |
 | Root `id="<render id>"`, `class="flowchart"`, `role="graphics-document document"`, `aria-roledescription="flowchart-v2"` | Root `id="<render id>"` with an explicit caller `id` (`render(id, text)`, `renderSync(text, { id })`, `mount(el, text, { id })`) or the generated `mermaid-<n>` id from `run()` / `mount()`; no root `id` for `renderSync(text)` without `{ id }` or nested embedded `<svg>` elements; `class="mermaid mermaid-flowchart"`, `role="img"`, `aria-roledescription="flowchart"`, `data-mermaid-version` | Root `id` kept for caller lookup (D922); the only other ids are `<id>-title` and `<id>-desc` (R-A11Y-1), and `<id>-gradient` under `useGradient` (D182), so two diagrams in one page never collide |
-| `<style>` element with the theme's CSS, scoped by the root id | No `<style>` (except the custom-property sheet of `theme: 'auto'`); colours are presentation attributes reading `var(--_x)` aliases declared on the root `style` | Output is inert by construction (R-SEC-2); hosts re-theme with `--mermaid-*` (R-THEME-3) |
+| `<style>` element with the theme's CSS, scoped by the root id | No `<style>` (except the custom-property sheet of `theme: 'auto'` and the fixed `prefers-reduced-motion` rule on flowcharts with `step` edges, D948); colours are presentation attributes reading `var(--_x)` aliases declared on the root `style` | Output is inert by construction (R-SEC-2); hosts re-theme with `--mermaid-*` (R-THEME-3) |
 | `<g class="root">` wrapper, `<defs>` and `<marker>` elements, `marker-end="url(#…)"` | Root children are the four groups, after the gradient `<defs>` when an outline uses it; arrowheads are `<path class="marker">`/`<circle class="marker">` inside each edge's group | No `<defs>` or ids needed for markers (D35); markers take the edge's colour. The only `<defs>` is the gradient: with `useGradient` on (`neo`, `neo-dark`, or `themeVariables`) one `<defs>` with `<linearGradient id="<id>-gradient">` that the outlines use, written as the root's first child only when an element refers to the gradient (D182) |
 | Element ids: nodes `flowchart-A-0`, edges `L_A_B_0`, clusters by subgraph id | `data-id` (the v12 node, edge or subgraph id) and `data-ast` (the AST id, e.g. `n:A`, `e:A>B`, `s:one`) | Ids are global in a page; `data-ast` maps an element back to its source (R-PARSE-8) |
-| Edge: `<path class="flowchart-link …" id>` directly in `edgePaths` | `<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid …" data-id data-ast>` holding the `<path>` and its markers; an invisible edge is an empty group | One element per edge carries its id and markers |
+| Edge: `<path class="flowchart-link …" id>` directly in `edgePaths` | `<g class="edge flowchart-link edge-thickness-normal edge-pattern-solid …" data-id data-ast>` holding the `<path>` and its markers (and on `step` edges, an `.edge-step-highlight` `<path>` and an `.edge-step-dot` `<circle>` with `<animateMotion>`/`<animate>`, plus a top-level `<g class="edge-step-badges">` holding `<g class="edge-step-badge">` groups with an unclassed `<circle>` and `<text>` when `flowchart.stepNumbers: true`, D948); an invisible edge is an empty group | One element per edge carries its id, markers and step overlays |
 | Labels: `<foreignObject>` with HTML (`span.nodeLabel`, `span.edgeLabel`, `div.labelBkg`) | `<text>`/`<tspan>` | No HTML mode (D5); labels measure deterministically (R-TEXT-4) |
 | Node: `<g class="node default …" id>` with `<rect class="basic label-container">` and `<g class="label">` | `<g class="node default …" data-id data-ast transform>` with the shape elements and one `<text>`; no `label-container`/`label` classes | Fewer elements; shapes are plain outlines |
 | Cluster: `<g class="cluster" id>` with `<rect>` and `<g class="cluster-label">` | `<g class="cluster" data-id data-ast>` with `<rect>` and `<text class="cluster-label">` | Text labels |
@@ -1787,15 +1794,17 @@ Legend entries carry `data-id="a:<name>"` only.
 - **Removed**, with a `CONFIG_REMOVED_KEY` warning: `sectionFills` (D708). v12's timeline never
   read it either. Box fills come from the `cScale<n>` theme variables in the classic themes,
   otherwise from `mainBkg` or the `borderColorArray` palette (D227, D257).
-- **`cScale<n>`, `cScaleLabel<n>` and `cScaleInv<n>` overrides** recolour a timeline only in the
-  classic themes (`classic`, `classic-dark`, `base`, `forest`, `neutral`). They change nothing
-  in `default` and `dark` (D909), in the redux themes, or under `theme: 'auto'` (which is
-  `default` and `dark`); in `neo` and `neo-dark` only `cScaleLabel` counts (box text, and
-  slot 11 for the axis and connectors). This follows v12's redux and neo timeline paint (D227,
-  D257), but v12's default theme was the one v13 names `classic`, so a v12 diagram that set them
-  without a `theme` needs `theme: 'classic'` to keep its colours. An override the active theme
-  does not read raises one `TIMELINE_PALETTE_IGNORED` warning per render, naming every such key
-  and suggesting `theme: 'classic'`; the drawing does not change (D766).
+- **`cScale<n>`, `cScaleLabel<n>` and `cScaleInv<n>` overrides** (D949, amends D766 and D909).
+  Explicit author `cScale<n>` / `cScale` and `cScaleLabel<n>` / `cScaleLabel` overrides apply
+  consistently across every theme (`default`, `dark`, `auto`, `classic`, `classic-dark`, `base`,
+  `forest`, `neutral`, `redux`, `redux-dark`, `redux-color`, `redux-dark-color`, `neo`, and
+  `neo-dark`), including under `useGradient: true` or a short/empty `borderColorArray`: `cScale`
+  overrides box fills (and box outlines in outlined families; `neo` keeps its gradient outline)
+  and `cScaleLabel` overrides box text, while untouched slots keep each theme's default paint.
+  `cScaleInv<n>` / `cScaleInv` overrides the bottom rule on themes that draw one
+  (`timelineScaleColors: true`, including `neo` and `neo-dark`). On themes without bottom rules
+  (`default`, `dark`, `auto`, and the redux themes), numbered `cScaleInv<n>` overrides raise one
+  `TIMELINE_PALETTE_IGNORED` warning per render suggesting `theme: 'classic'` (D766, D949).
 
 ## Mindmap
 
@@ -3481,7 +3490,7 @@ placement constants are kept (spec #527). What changes:
 
 | v12 | v13 | Why |
 | --- | --- | --- |
-| Syntax errors: Langium's first message, naming tokens; a duplicate frame id threw | Every error, in words, with hints for the usual slips (a keyword as a name, `title` at a line start, upper-case keywords, parts out of order, a four-digit id, block data written inline). A duplicate frame id is the error `EVENTMODELING_DUPLICATE_FRAME`, with v12's message, at the second id | R-PARSE-1 |
+| Syntax errors: Langium's first message, naming tokens; a duplicate frame id threw | Every error, in words, with hints for the usual slips (a keyword as a name, `title` at a line start, upper-case keywords, parts out of order, a four-digit id, block data written inline). A duplicate frame id is the error `EVENTMODELING_DUPLICATE_FRAME` at the second id, without v12's ` on line N` suffix, with a hint to give each frame its own id and the earlier declaration in `related` | R-PARSE-1, D947 |
 | A source of the wrong kind, a `->>` to a later or undefined frame, an undefined `[[data]]` and a `note` or `gwt` on an undefined frame were dropped silently (the first was reported only by the unused validator) | The same output, with one warning per render for each kind: `EVENTMODELING_INVALID_SOURCE` (v12's validator message), `EVENTMODELING_UNKNOWN_SOURCE`, `EVENTMODELING_UNKNOWN_DATA`, `EVENTMODELING_UNKNOWN_FRAME`, every case in `related` | D525, D226 |
 | `%%` comment lines were kept for parsing (`preserveCommentsWhenParsing`), except in a text over `maxTextSize` (50,000), which v12 parsed with the comments stripped | Comment lines are always kept, whatever the text's length | Spec #527 T1 |
 | A new lane for every namespaced frame, so two frames of one namespace in one band could draw two lanes of the same name | One lane per band and namespace, as the syntax page says | D522 |
@@ -3490,7 +3499,7 @@ placement constants are kept (spec #527). What changes:
 | Box sizes from 16 px bold trebuchet markup strings, a box with data at a third of its width | Boxes sized from the name and data measured in the theme's font (each `clamp(text + 20, 80, 450) + 20` wide, `clamp(text + 20, 80, 750) + 20` high, v12's bounds), so boxes and every later x differ | D521 |
 | A box could overlap or touch (less than 10 px from) its lane's previous box | It moves right to 10 px past it; later boxes follow | D521 |
 | A relation within a lane ran from one box's middle through both boxes, and through every box between them; a frame named as its own source drew a line through its box | A relation to the next box of its lane runs from the source's right edge to the target's left edge. One that skips boxes of its lane runs under the row, from the source's bottom to the target's bottom, overlapping ones 10 px apart. A self relation loops under the box's bottom right corner. A lane that holds such a route or loop is taller, so the lanes below it move down; box tops in their lane stay | D521, D659 |
-| A relation between lanes ran in one segment from ⅔ of the source's width to ⅓ of the target's, through or along any box between, and every relation leaving one side of a box left from the same point | The relations leaving one side of a box leave from distinct points, the first at ⅔. A relation that would enter or pass within 5 px of another box goes around it: up or down 10 px clear of the boxes between, with a jog in the gap between two lanes where it cannot leave or enter its boxes there | D743 |
+| A relation between lanes ran in one segment from ⅔ of the source's width to ⅓ of the target's, through or along any box between, and every relation leaving one side of a box left from the same point | The relations leaving one side of a box leave from distinct points, the first at ⅔. A relation that would enter or pass within 5 px of another box goes around it: up or down 10 px clear of the boxes between, with a jog in the gap between two lanes where it cannot leave or enter its boxes there. In a fan of relations entering one side of a box from the next lane, the outer one steps 10 px away from its source and runs straight to the shared tip, so it crosses none of the others | D743, D950 |
 | Text past the greatest box height (750 px) was clipped by the `foreignObject`, mid-line | Lines past it are left out, data lines first, then name lines | Spec #527 T3 |
 | Lanes reached 15 px past the rightmost box, unless an earlier box ended right of the last one | Lanes reach 25 px past the rightmost box | Spec #527 T3 |
 | Notes, `gwt` blocks and entities were parsed and not drawn | The same: in the model and the language service, not drawn | D526 |
@@ -3645,6 +3654,13 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
     between the two sides, so nested boxes are a little larger.
   - Lanes grow so that routes and edge labels stay 10px inside them; with flowchart's 20px
     subgraph padding, v12's outer routes ran along the lane border.
+  - **Fixed:** a subgraph inside a lane keeps room for its title: its title height and 8px
+    more above its nodes, in every direction; in `TB` and `BT` the rank gap on that side opens
+    by as much. v12 kept none, so the title sat over the subgraph's first node and over the
+    arrowhead of an edge coming in from above (#9277). The title starts above the left side of the
+    nodes, not centred, or further right where an edge runs through that place. Where no place is
+    free, the subgraph gets wider or its nodes move down. An edge can still cross a title where
+    other nodes leave no room for that on either side.
   - `LR` and `RL` route on the drawn (turned) sizes; v12 routed `RL` with `TB` widths, so its
     detours could miss boxes or cut through them.
   - In `LR` (and `RL`), the flow axis is stretched by `flowAxisStretch` (average node width
@@ -4172,7 +4188,7 @@ changes:
 | v12 | v13 | Why |
 | --- | --- | --- |
 | Only `treeView-beta` started a tree view; bare `treeView` was rejected | Both `treeView` and `treeView-beta` start a tree view (including box-drawing input), producing the same model and byte-identical SVG; `treeView` stays an ordinary node name after the header | D946 |
-| Syntax errors: Langium's first message, naming tokens; in box-drawn input at the line and column of v12's rewritten text | Every error, in words, at its source line and column, box-drawn lines included. The traps v12 has are kept, each with its own warning: two nodes on one line (`TREEVIEW_NODES_ON_ONE_LINE`), a trailing blank that indents the next node (`TREEVIEW_TRAILING_BLANK`), an annotation on the line after its node (`TREEVIEW_ANNOTATION_NEXT_LINE`), a first node read as a title (`TREEVIEW_NAME_READ_AS_TITLE`) | D486 |
+| Syntax errors: Langium's first message, naming tokens; in box-drawn input at the line and column of v12's rewritten text | Every error, in words (without v12's `Line N: ` prefix on box-drawn errors), at its source line and column, box-drawn lines included. The traps v12 has are kept, each with its own warning: two nodes on one line (`TREEVIEW_NODES_ON_ONE_LINE`), a trailing blank that indents the next node (`TREEVIEW_TRAILING_BLANK`), an annotation on the line after its node (`TREEVIEW_ANNOTATION_NEXT_LINE`), a first node read as a title (`TREEVIEW_NAME_READ_AS_TITLE`) | D486, D947 |
 | v12 drew a connector into the root row `/`, from `-rowIndent` to 0, outside its `viewBox` | The `/` row is kept; that connector is gone | D482 |
 | The `viewBox` cut the right edge by half a line width, and a highlight could reach past it | The `viewBox` is v12's, grown wherever something drawn reaches past it | D224 |
 | The diagram title (`title …` or front matter) was kept and not drawn | The same: kept in the model, not drawn. Descriptions are plain text with their blank runs: `<br>`, `$$` and `fa:` print as written; names follow the label rule (next row). Entity codes are decoded, as in v12: `#35;`, `#quot;` and `#9731;` draw `#`, `"` and `☃`, in the SVG and in text output. A reference typed with `&` (`&amp;`) is decoded too; v12 showed it as written | D484, D218, D563 |

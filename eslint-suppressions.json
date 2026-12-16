@@ -428,9 +428,6 @@
   "packages/diagram-flowchart/src/render/render.ts": {
     "mermaid/no-brand-cast": {
       "count": 1
-    },
-    "unicorn/prefer-spread": {
-      "count": 1
     }
   },
   "packages/diagram-flowchart/src/v12-specs/adapter.ts": {

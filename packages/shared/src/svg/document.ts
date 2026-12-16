@@ -7,6 +7,7 @@ import {
   checkStyle,
   joinStyle,
   px,
+  reducedMotionStyle,
   styleScope,
   styleText,
   themeStyleSheet,
@@ -67,6 +68,8 @@ export interface RootOptions {
   readonly desc?: string | undefined;
   /** Attributes the drawing inherits (font, fill…), written after `style`. */
   readonly attrs?: Attrs;
+  /** Emits the scoped reduced-motion `<style>` rule for step-animated edges (D948). */
+  readonly reducedMotion?: boolean;
 }
 
 /** A `<title>` or `<desc>` holding `text`. */
@@ -77,6 +80,17 @@ export function textElement(w: SvgWriter, tag: 'title' | 'desc', text: string, i
 }
 
 const ceil1 = (n: number): number => Math.max(1, Math.ceil(n));
+
+function writeRootStyle(
+  w: SvgWriter,
+  auto: ReturnType<RootContext['theme']['autoDeclarations']>,
+  reduced: boolean,
+  scope: string | undefined
+): void {
+  if (!scope) return;
+  if (auto) w.styleSheet(themeStyleSheet(scope, auto.light, auto.dark, reduced));
+  else if (reduced) w.styleSheet(reducedMotionStyle(scope));
+}
 
 /**
  * Opens the `<svg>` root: its size, its accessible name, the theme's aliases and, for
@@ -91,6 +105,8 @@ export function openSvgRoot(w: SvgWriter, ctx: RootContext, o: RootOptions): voi
     'width' in b ? ([b.x ?? 0, b.y ?? 0, ceil1(b.width), ceil1(b.height)] as const) : b;
   const width = viewBox[2];
   const auto = theme.autoDeclarations();
+  const reduced = Boolean(o.reducedMotion);
+  const scope = auto || reduced ? styleScope(prefix()) : undefined;
   const { maxWidth } = o;
   const title = o.title?.trim();
   const desc = o.desc?.trim();
@@ -107,11 +123,11 @@ export function openSvgRoot(w: SvgWriter, ctx: RootContext, o: RootOptions): voi
     'aria-labelledby': title ? `${prefix()}-title` : undefined,
     'aria-describedby': desc ? `${prefix()}-desc` : undefined,
     'data-mermaid-version': ctx.version ?? '13',
-    'data-p': auto ? styleScope(prefix()) : undefined,
+    'data-p': scope,
     style: styleText(maxWidth ? { 'max-width': px(width) } : {}, theme.rootStyleText()),
     ...o.attrs,
   });
-  if (auto) w.styleSheet(themeStyleSheet(styleScope(prefix()), auto.light, auto.dark));
+  writeRootStyle(w, auto, reduced, scope);
   if (title) textElement(w, 'title', title, `${prefix()}-title`);
   if (desc) textElement(w, 'desc', desc, `${prefix()}-desc`);
 }

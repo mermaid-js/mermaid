@@ -156,25 +156,36 @@ describe('cynefin parser: symbols and statements', () => {
 });
 
 describe('cynefin parser: warnings', () => {
-  it('warns once for every replaced block, naming them (D364)', () => {
-    const r = parse(H + 'complex\n"a"\nclear\ncomplex\n"b"\nclear\ncomplex\n');
+  it('warns once for every replaced block, naming them and relating every block (D364)', () => {
+    const src = H + 'complex\n"a"\nclear\ncomplex\n"b"\nclear\ncomplex\n';
+    const r = parse(src);
     const w = r.diagnostics.filter((d) => d.code === 'CYNEFIN_DUPLICATE_DOMAIN');
     expect(w).toHaveLength(1);
     expect(w[0]?.severity).toBe('warning');
     expect(w[0]?.message).toBe(
-      'Only the last block of a domain is drawn: the `complex` block at line 2, the `clear` block at line 4 and the `complex` block at line 5 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.'
+      'Only the last block of a domain is drawn: 3 blocks (`complex` and `clear`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.'
     );
+    expect(w[0]?.related?.map((x) => [x.message, src.slice(x.range.start, x.range.end)])).toEqual([
+      ['Replaced `clear` block.', 'clear'],
+      ['Replaced `complex` block.', 'complex'],
+      ['Kept: this later `clear` block is drawn.', 'clear'],
+      ['Kept: this later `complex` block is drawn.', 'complex'],
+    ]);
     expect(r.model.warnings).toEqual(w);
   });
 
-  it('warns once for every self-loop, naming them (D365)', () => {
-    const r = parse(H + 'complex --> complex\nclear --> chaotic\nclear --> clear : "x"\n');
+  it('warns once for every self-loop, naming them and relating secondary loops (D365)', () => {
+    const src = H + 'complex --> complex\nclear --> chaotic\nclear --> clear : "x"\n';
+    const r = parse(src);
     const w = r.diagnostics.filter((d) => d.code === 'CYNEFIN_SELF_LOOP');
     expect(w).toHaveLength(1);
     expect(w[0]?.severity).toBe('warning');
     expect(w[0]?.message).toBe(
-      'A transition from a domain to itself is not drawn: `complex --> complex` at line 2 and `clear --> clear` at line 4. A transition goes from one domain to another.'
+      'A transition from a domain to itself is not drawn: `complex --> complex` and `clear --> clear`. A transition goes from one domain to another.'
     );
+    expect(w[0]?.related?.map((x) => [x.message, src.slice(x.range.start, x.range.end)])).toEqual([
+      ['Also not drawn: `clear --> clear`.', 'clear --> clear : "x"'],
+    ]);
   });
 
   it('gives no warning for a plain diagram', () => {

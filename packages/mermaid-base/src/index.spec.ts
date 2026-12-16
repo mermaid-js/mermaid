@@ -119,6 +119,8 @@ describe('@mermaid-js/mermaid-base (D925)', () => {
     const e = await rejection(m.render('s', FLOW));
     expect(e.code).toBe('UNSUPPORTED_DIAGRAM');
     expect(e.message).toContain('"flowchart-v2"');
+    expect(e.shortMessage).toBe(e.message);
+    expect(e.shortMessage).not.toMatch(/[\r\n]/);
     expect(() => m.renderSync(FLOW)).toThrowError(MermaidError);
     expect(m.supportsFormat('flowchart-v2', 'svg')).toBe(false);
   });
