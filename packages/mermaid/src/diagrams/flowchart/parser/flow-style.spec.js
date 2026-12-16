@@ -243,6 +243,163 @@ describe('[Style] when parsing', () => {
     expect(classes.get('exClass').styles[0]).toBe('background:#bbb');
     expect(classes.get('exClass').styles[1]).toBe('border:1px solid red');
   });
+  it('should be possible to apply a class to a vertex with a space before the ::: shorthand', function () {
+    let statement = '';
+
+    statement = statement + 'graph TD;' + '\n';
+    statement = statement + 'classDef auto fill:#dff;' + '\n';
+    statement = statement + 'A([Start]) :::auto --> B;' + '\n';
+
+    const res = flow.parser.parse(statement);
+    const vertices = flow.parser.yy.getVertices();
+
+    expect(vertices.get('A').classes[0]).toBe('auto');
+  });
+  it('should be possible to apply a class to a vertex with a space after the ::: shorthand', function () {
+    let statement = '';
+
+    statement = statement + 'graph TD;' + '\n';
+    statement = statement + 'classDef exClass background:#bbb,border:1px solid red;' + '\n';
+    statement = statement + 'A[test]::: exClass;' + '\n';
+
+    const res = flow.parser.parse(statement);
+    const vertices = flow.parser.yy.getVertices();
+
+    expect(vertices.get('A').classes[0]).toBe('exClass');
+  });
+  it('should be possible to apply a class to a vertex with spaces on both sides of the ::: shorthand', function () {
+    let statement = '';
+
+    statement = statement + 'graph TD;' + '\n';
+    statement = statement + 'classDef exClass background:#bbb,border:1px solid red;' + '\n';
+    statement = statement + 'A[test] ::: exClass;' + '\n';
+
+    const res = flow.parser.parse(statement);
+    const vertices = flow.parser.yy.getVertices();
+
+    expect(vertices.get('A').classes[0]).toBe('exClass');
+  });
+  it('should be possible to apply a class to a bare vertex id with a space before the ::: shorthand', function () {
+    let statement = '';
+
+    statement = statement + 'graph TD;' + '\n';
+    statement = statement + 'classDef exClass background:#bbb,border:1px solid red;' + '\n';
+    statement = statement + 'A :::exClass;' + '\n';
+
+    const res = flow.parser.parse(statement);
+    const vertices = flow.parser.yy.getVertices();
+
+    expect(vertices.get('A').classes[0]).toBe('exClass');
+  });
+  it('should be possible to apply a class to a vertex with a tab before the ::: shorthand', function () {
+    let statement = '';
+
+    statement = statement + 'graph TD;' + '\n';
+    statement = statement + 'classDef exClass background:#bbb,border:1px solid red;' + '\n';
+    statement = statement + 'A[test]\t:::exClass;' + '\n';
+
+    const res = flow.parser.parse(statement);
+    const vertices = flow.parser.yy.getVertices();
+
+    expect(vertices.get('A').classes[0]).toBe('exClass');
+  });
+  it('should be possible to apply a class to a vertex in a chain with a space before the ::: shorthand', function () {
+    let statement = '';
+
+    statement = statement + 'graph TD;' + '\n';
+    statement = statement + 'classDef C1 background:#bbb;' + '\n';
+    statement = statement + 'A & B :::C1 --> E;' + '\n';
+
+    const res = flow.parser.parse(statement);
+    const vertices = flow.parser.yy.getVertices();
+
+    expect(vertices.get('B').classes[0]).toBe('C1');
+  });
+  it('should be possible to apply a class to a vertex at the end of an edge with a space before the ::: shorthand', function () {
+    let statement = '';
+
+    statement = statement + 'graph TD;' + '\n';
+    statement = statement + 'classDef exClass background:#bbb,border:1px solid red;' + '\n';
+    statement = statement + 'A --> B :::exClass;' + '\n';
+
+    const res = flow.parser.parse(statement);
+    const vertices = flow.parser.yy.getVertices();
+
+    expect(vertices.get('B').classes[0]).toBe('exClass');
+  });
+  it('should be possible to apply a class to a vertex with shape data, with or without a space before the ::: shorthand', function () {
+    for (const stmt of ['A@{ shape: rect }:::exClass;', 'A@{ shape: rect } :::exClass;']) {
+      flow.parser.yy = new FlowDB();
+      flow.parser.yy.clear();
+      flow.parser.yy.setGen('gen-2');
+
+      let statement = '';
+
+      statement = statement + 'graph TD;' + '\n';
+      statement = statement + 'classDef exClass background:#bbb,border:1px solid red;' + '\n';
+      statement = statement + stmt + '\n';
+
+      const res = flow.parser.parse(statement);
+      const vertices = flow.parser.yy.getVertices();
+
+      expect(vertices.get('A').classes[0]).toBe('exClass');
+    }
+  });
+  it('should be possible to apply a class to a vertex with shape data at the end of an edge', function () {
+    let statement = '';
+
+    statement = statement + 'graph TD;' + '\n';
+    statement = statement + 'classDef exClass background:#bbb,border:1px solid red;' + '\n';
+    statement = statement + 'A --> B@{ shape: rect } :::exClass;' + '\n';
+
+    const res = flow.parser.parse(statement);
+    const vertices = flow.parser.yy.getVertices();
+
+    expect(vertices.get('B').classes[0]).toBe('exClass');
+  });
+  it('should be possible to apply a class to a vertex with shape data with trailing whitespace before the semicolon', function () {
+    let statement = '';
+
+    statement = statement + 'graph TD;' + '\n';
+    statement = statement + 'classDef exClass background:#bbb,border:1px solid red;' + '\n';
+    statement = statement + 'A@{ shape: rect } :::exClass ;' + '\n';
+
+    const res = flow.parser.parse(statement);
+    const vertices = flow.parser.yy.getVertices();
+
+    expect(vertices.get('A').classes[0]).toBe('exClass');
+  });
+  it('should be possible to apply a class to a vertex with shape data at the end of an edge with trailing whitespace before the semicolon', function () {
+    let statement = '';
+
+    statement = statement + 'graph TD;' + '\n';
+    statement = statement + 'classDef exClass background:#bbb,border:1px solid red;' + '\n';
+    statement = statement + 'A --> B@{ shape: rect } :::exClass ;' + '\n';
+
+    const res = flow.parser.parse(statement);
+    const vertices = flow.parser.yy.getVertices();
+
+    expect(vertices.get('B').classes[0]).toBe('exClass');
+  });
+  it('should be possible to apply a class to a vertex with shape data in an & chain', function () {
+    let statement = '';
+
+    statement = statement + 'graph TD;' + '\n';
+    statement = statement + 'classDef C1 background:#bbb;' + '\n';
+    statement = statement + 'A@{ shape: rect } :::C1 & B --> C;' + '\n';
+
+    const res = flow.parser.parse(statement);
+    const vertices = flow.parser.yy.getVertices();
+    const edges = flow.parser.yy.getEdges();
+    const data = flow.parser.yy.getData();
+
+    expect(vertices.get('A').classes[0]).toBe('C1');
+    expect(data.nodes.find((node) => node.id === 'A').shape).toBe('rect');
+    expect(edges.length).toBe(2);
+    expect(edges.map((edge) => edge.start).sort()).toEqual(['A', 'B']);
+    expect(edges[0].end).toBe('C');
+    expect(edges[1].end).toBe('C');
+  });
   it('should be possible to apply a class to a comma separated list of vertices', function () {
     let statement = '';
 
