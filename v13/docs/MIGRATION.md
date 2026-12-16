@@ -1794,15 +1794,17 @@ Legend entries carry `data-id="a:<name>"` only.
 - **Removed**, with a `CONFIG_REMOVED_KEY` warning: `sectionFills` (D708). v12's timeline never
   read it either. Box fills come from the `cScale<n>` theme variables in the classic themes,
   otherwise from `mainBkg` or the `borderColorArray` palette (D227, D257).
-- **`cScale<n>`, `cScaleLabel<n>` and `cScaleInv<n>` overrides** recolour a timeline only in the
-  classic themes (`classic`, `classic-dark`, `base`, `forest`, `neutral`). They change nothing
-  in `default` and `dark` (D909), in the redux themes, or under `theme: 'auto'` (which is
-  `default` and `dark`); in `neo` and `neo-dark` only `cScaleLabel` counts (box text, and
-  slot 11 for the axis and connectors). This follows v12's redux and neo timeline paint (D227,
-  D257), but v12's default theme was the one v13 names `classic`, so a v12 diagram that set them
-  without a `theme` needs `theme: 'classic'` to keep its colours. An override the active theme
-  does not read raises one `TIMELINE_PALETTE_IGNORED` warning per render, naming every such key
-  and suggesting `theme: 'classic'`; the drawing does not change (D766).
+- **`cScale<n>`, `cScaleLabel<n>` and `cScaleInv<n>` overrides** (D949, amends D766 and D909).
+  Explicit author `cScale<n>` / `cScale` and `cScaleLabel<n>` / `cScaleLabel` overrides apply
+  consistently across every theme (`default`, `dark`, `auto`, `classic`, `classic-dark`, `base`,
+  `forest`, `neutral`, `redux`, `redux-dark`, `redux-color`, `redux-dark-color`, `neo`, and
+  `neo-dark`), including under `useGradient: true` or a short/empty `borderColorArray`: `cScale`
+  overrides box fills (and box outlines in outlined families; `neo` keeps its gradient outline)
+  and `cScaleLabel` overrides box text, while untouched slots keep each theme's default paint.
+  `cScaleInv<n>` / `cScaleInv` overrides the bottom rule on themes that draw one
+  (`timelineScaleColors: true`, including `neo` and `neo-dark`). On themes without bottom rules
+  (`default`, `dark`, `auto`, and the redux themes), numbered `cScaleInv<n>` overrides raise one
+  `TIMELINE_PALETTE_IGNORED` warning per render suggesting `theme: 'classic'` (D766, D949).
 
 ## Mindmap
 
