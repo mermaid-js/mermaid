@@ -229,10 +229,12 @@ properties:
             `primaryColor`), `neutral`, `neo` and the colour themes (Tailwind-300 in `default`,
             `dark`, `redux-color` and `redux-dark-color`). Read as literal colours, not
             CSS variables. An unsafe colour drops that override with `THEME_VARIABLE_DROPPED`.
-            The timeline paints with it only where `timelineScaleColors` is true and the gradient
-            is off: an override changes nothing in `default` and `dark` (D909), the redux
-            themes, `theme: 'auto'`, `neo` or `neo-dark`, as v12's redux and neo timeline paint
-            ignored it (D227, D257); v12's default theme is v13's `classic`.
+            The timeline paints with it where `timelineScaleColors` is true and the gradient is
+            off (classic themes), and in `default`, `dark` and `theme: 'auto'` where
+            `timelineTintedBoxes` is true (D909, #9377, overriding the slot's fill and outline):
+            an override changes nothing in the redux themes, `neo` or `neo-dark`, as v12's redux
+            and neo timeline paint ignored it (D227, D257); v12's default theme is v13's
+            `classic`.
       cScaleInv:
         description: |
           The colour drawn against each `cScale` slot (the timeline's rule under a box), twelve
@@ -266,10 +268,11 @@ properties:
             3 inverted in `classic`, slots 0 and 2 `cScale1` in `neutral`, black under `darkMode`
             in `classic-dark` and `neutral`, and each slot darkened by 75 in `redux-dark-color`
             and `dark`. Read as
-            literal colours, not CSS variables. The timeline reads it only where
-            `timelineScaleColors` is true: an override changes nothing in `default` and `dark`
-            (D909), the redux themes or `theme: 'auto'`; in `neo` and `neo-dark` it is the
-            box text and (slot 11) the axis and connectors (v12's redux and neo paint, D227, D257).
+            literal colours, not CSS variables. The timeline reads it where `timelineScaleColors`
+            is true (classic themes, and in `neo` and `neo-dark` for box text and slot 11 for the
+            axis and connectors), and in `default`, `dark` and `theme: 'auto'` where
+            `timelineTintedBoxes` is true (D909, #9377, overriding the slot's label colour): an
+            override changes nothing in the redux themes (v12's redux and neo paint, D227, D257).
       git:
         description: |
           gitGraph branch colours (commit bullets, branch lines, arrows, label backgrounds), eight
