@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/release",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Release tooling: license check (R-REL-4), pack checks and the release rehearsal (R-REL-2).",
   "type": "module",
