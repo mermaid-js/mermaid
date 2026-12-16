@@ -1,5 +1,21 @@
 # @mermaid-js/core
 
+## 13.0.0-beta.8
+
+### Patch Changes
+
+- [#9353](https://github.com/mermaid-js/mermaid/pull/9353) [`aeaf228`](https://github.com/mermaid-js/mermaid/commit/aeaf22868eea4237264cb26a6d7e84f08398dd72) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - fix(core): enforce `secure` config keys before plugin alias rewriting and propagate aliased secure keys to their target keys, preventing diagram front matter and directives from bypassing integrator `secure` policies (including section-scoped aliases and appearance keys).
+
+- [#9355](https://github.com/mermaid-js/mermaid/pull/9355) [`021cfdf`](https://github.com/mermaid-js/mermaid/commit/021cfdf02595c51e63cd58f2d242f3804ab551e4) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: improve diagnostic ergonomics — add `MermaidError.shortMessage`, preserve UTF-16 `range` and `related` spans on `Warning` (including shifted ranges for embedded blocks), clamp EOF diagnostic ranges to the last content line, and remove diagram-relative line numbers from diagnostic and hover messages.
+
+- [#9368](https://github.com/mermaid-js/mermaid/pull/9368) [`991c632`](https://github.com/mermaid-js/mermaid/commit/991c632322a63acd8ae398487b8682220709de49) Thanks [@aloisklink](https://github.com/aloisklink)! - fix: the `cdnBase` option of `initialize()` is disabled. Lazy chunks of the CDN ES module builds always load from the folder the entry was loaded from; `cdnBase` is now an unknown config key and has no effect. To use a mirror, load `mermaid.esm.min.mjs` itself from it.
+
+- [#9387](https://github.com/mermaid-js/mermaid/pull/9387) [`c24b1a5`](https://github.com/mermaid-js/mermaid/commit/c24b1a55d2b13ecd59c1f8698990d41e011d1c74) Thanks [@knsv-bot](https://github.com/knsv-bot)! - Flowcharts now animate step-by-step edges (`step` metadata, `flowchart.stepDuration`) in SVG, respect `prefers-reduced-motion`, and draw step number badges when `flowchart.stepNumbers` is enabled.
+
+- [#9383](https://github.com/mermaid-js/mermaid/pull/9383) [`00b610a`](https://github.com/mermaid-js/mermaid/commit/00b610a4f0de87bdc5acfd2f0d8030dd83120ef4) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - Preserve bold, italic, monospace, underline, and strikethrough text styles when rendering labels with `@mermaid-js/plugin-html-labels`.
+
+- [#9320](https://github.com/mermaid-js/mermaid/pull/9320) [`df161ab`](https://github.com/mermaid-js/mermaid/commit/df161ab12c34644bb335c112d4fece4ef704efcc) Thanks [@Apurvborhade](https://github.com/Apurvborhade)! - fix: in a swimlane diagram, a subgraph nested in a lane keeps room above its nodes for its title. The title now starts at the left of the subgraph, where no edge runs through it, and a subgraph too narrow for that gets wider (#9277).
+
 ## 13.0.0-beta.7
 
 ### Patch Changes

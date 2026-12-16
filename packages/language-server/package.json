@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/language-server",
-  "version": "13.0.0-beta.7",
+  "version": "13.0.0-beta.8",
   "description": "Mermaid language server (LSP over stdio) for .mmd and .mermaid files.",
   "type": "module",
   "license": "MIT",

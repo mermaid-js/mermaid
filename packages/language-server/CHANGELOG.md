@@ -1,5 +1,47 @@
 # @mermaid-js/language-server
 
+## 13.0.0-beta.8
+
+### Patch Changes
+
+- Updated dependencies [[`6103a28`](https://github.com/mermaid-js/mermaid/commit/6103a28a58d5291dca1ed740423bf4c226f3d781), [`58504f1`](https://github.com/mermaid-js/mermaid/commit/58504f109201b9f0c2ba4ce03b2c63da708cf67f), [`aeaf228`](https://github.com/mermaid-js/mermaid/commit/aeaf22868eea4237264cb26a6d7e84f08398dd72), [`021cfdf`](https://github.com/mermaid-js/mermaid/commit/021cfdf02595c51e63cd58f2d242f3804ab551e4), [`991c632`](https://github.com/mermaid-js/mermaid/commit/991c632322a63acd8ae398487b8682220709de49), [`4921a14`](https://github.com/mermaid-js/mermaid/commit/4921a144286ca5009bb99f6a0da2ccdd3277dbfa), [`e7286e4`](https://github.com/mermaid-js/mermaid/commit/e7286e45888c8b36aef7ab325df52f15eb9bbc38), [`a7fcf1b`](https://github.com/mermaid-js/mermaid/commit/a7fcf1b6020a5ae460003e923c65515d7a1f742b), [`c24b1a5`](https://github.com/mermaid-js/mermaid/commit/c24b1a55d2b13ecd59c1f8698990d41e011d1c74), [`00b610a`](https://github.com/mermaid-js/mermaid/commit/00b610a4f0de87bdc5acfd2f0d8030dd83120ef4), [`df161ab`](https://github.com/mermaid-js/mermaid/commit/df161ab12c34644bb335c112d4fece4ef704efcc)]:
+  - @mermaid-js/diagram-cynefin@13.0.0-beta.8
+  - @mermaid-js/diagram-flowchart@13.0.0-beta.8
+  - @mermaid-js/diagram-radar@13.0.0-beta.7
+  - @mermaid-js/diagram-railroad@13.0.0-beta.6
+  - @mermaid-js/diagram-treeview@13.0.0-beta.6
+  - @mermaid-js/diagram-usecase@13.0.0-beta.6
+  - @mermaid-js/diagram-venn@13.0.0-beta.7
+  - @mermaid-js/diagram-wardley@13.0.0-beta.7
+  - @mermaid-js/diagram-block@13.0.0-beta.6
+  - @mermaid-js/core@13.0.0-beta.8
+  - @mermaid-js/language-service@13.0.0-beta.8
+  - @mermaid-js/diagram-agentflow@13.0.0-beta.6
+  - @mermaid-js/diagram-architecture@13.0.0-beta.6
+  - @mermaid-js/diagram-c4@13.0.0-beta.6
+  - @mermaid-js/diagram-class@13.0.0-beta.8
+  - @mermaid-js/diagram-er@13.0.0-beta.8
+  - @mermaid-js/diagram-eventmodeling@13.0.0-beta.6
+  - @mermaid-js/diagram-gantt@13.0.0-beta.7
+  - @mermaid-js/diagram-info@13.0.0-beta.7
+  - @mermaid-js/diagram-ishikawa@13.0.0-beta.6
+  - @mermaid-js/diagram-journey@13.0.0-beta.8
+  - @mermaid-js/diagram-kanban@13.0.0-beta.7
+  - @mermaid-js/diagram-packet@13.0.0-beta.7
+  - @mermaid-js/diagram-pie@13.0.0-beta.8
+  - @mermaid-js/diagram-quadrant@13.0.0-beta.8
+  - @mermaid-js/diagram-requirement@13.0.0-beta.6
+  - @mermaid-js/diagram-sankey@13.0.0-beta.7
+  - @mermaid-js/diagram-sequence@13.0.0-beta.8
+  - @mermaid-js/diagram-state@13.0.0-beta.8
+  - @mermaid-js/diagram-timeline@13.0.0-beta.8
+  - @mermaid-js/diagram-treemap@13.0.0-beta.7
+  - @mermaid-js/diagram-xychart@13.0.0-beta.7
+  - @mermaid-js/diagram-gitgraph@13.0.0-beta.7
+  - @mermaid-js/diagram-json@13.0.0-beta.4
+  - @mermaid-js/diagram-mindmap@13.0.0-beta.7
+  - @mermaid-js/plugin-autoload@13.0.0-beta.5
+
 ## 13.0.0-beta.7
 
 ### Patch Changes

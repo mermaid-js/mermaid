@@ -1,5 +1,23 @@
 # @mermaid-js/mermaid-max
 
+## 13.0.0-beta.3
+
+### Patch Changes
+
+- [#9368](https://github.com/mermaid-js/mermaid/pull/9368) [`991c632`](https://github.com/mermaid-js/mermaid/commit/991c632322a63acd8ae398487b8682220709de49) Thanks [@aloisklink](https://github.com/aloisklink)! - fix: the `cdnBase` option of `initialize()` is disabled. Lazy chunks of the CDN ES module builds always load from the folder the entry was loaded from; `cdnBase` is now an unknown config key and has no effect. To use a mirror, load `mermaid.esm.min.mjs` itself from it.
+
+- Updated dependencies [[`6103a28`](https://github.com/mermaid-js/mermaid/commit/6103a28a58d5291dca1ed740423bf4c226f3d781), [`021cfdf`](https://github.com/mermaid-js/mermaid/commit/021cfdf02595c51e63cd58f2d242f3804ab551e4), [`991c632`](https://github.com/mermaid-js/mermaid/commit/991c632322a63acd8ae398487b8682220709de49), [`e27ea77`](https://github.com/mermaid-js/mermaid/commit/e27ea775dce85486170927d0af4c8489580ca788), [`00b610a`](https://github.com/mermaid-js/mermaid/commit/00b610a4f0de87bdc5acfd2f0d8030dd83120ef4)]:
+  - @mermaid-js/mermaid-base@13.0.0-beta.3
+  - mermaid@13.0.0-beta.8
+  - @mermaid-js/plugin-html-labels@13.0.0-beta.4
+  - @mermaid-js/layout-elk@13.0.0-beta.8
+  - @mermaid-js/layout-grid@13.0.0-beta.3
+  - @mermaid-js/layout-tidy-tree@13.0.0-beta.3
+  - @mermaid-js/plugin-hand-drawn@13.0.0-beta.8
+  - @mermaid-js/plugin-icons@13.0.0-beta.8
+  - @mermaid-js/plugin-interactions@13.0.0-beta.8
+  - @mermaid-js/plugin-math@13.0.0-beta.8
+
 ## 13.0.0-beta.2
 
 ### Patch Changes

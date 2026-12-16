@@ -1,5 +1,12 @@
 # @mermaid-js/language-service-monaco
 
+## 13.0.0-beta.8
+
+### Patch Changes
+
+- Updated dependencies [[`021cfdf`](https://github.com/mermaid-js/mermaid/commit/021cfdf02595c51e63cd58f2d242f3804ab551e4), [`991c632`](https://github.com/mermaid-js/mermaid/commit/991c632322a63acd8ae398487b8682220709de49), [`c24b1a5`](https://github.com/mermaid-js/mermaid/commit/c24b1a55d2b13ecd59c1f8698990d41e011d1c74)]:
+  - @mermaid-js/language-service@13.0.0-beta.8
+
 ## 13.0.0-beta.7
 
 ### Patch Changes

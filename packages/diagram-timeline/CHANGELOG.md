@@ -1,5 +1,17 @@
 # @mermaid-js/diagram-timeline
 
+## 13.0.0-beta.8
+
+### Patch Changes
+
+- [#9355](https://github.com/mermaid-js/mermaid/pull/9355) [`021cfdf`](https://github.com/mermaid-js/mermaid/commit/021cfdf02595c51e63cd58f2d242f3804ab551e4) Thanks [@knsv-bot](https://github.com/knsv-bot)! - feat: improve diagnostic ergonomics — add `MermaidError.shortMessage`, preserve UTF-16 `range` and `related` spans on `Warning` (including shifted ranges for embedded blocks), clamp EOF diagnostic ranges to the last content line, and remove diagram-relative line numbers from diagnostic and hover messages.
+
+- [#9390](https://github.com/mermaid-js/mermaid/pull/9390) [`e7286e4`](https://github.com/mermaid-js/mermaid/commit/e7286e45888c8b36aef7ab325df52f15eb9bbc38) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - Honour explicit `cScale<n>` / `cScale` and `cScaleLabel<n>` / `cScaleLabel` `themeVariables` overrides consistently across every theme in timeline diagrams, and `cScaleInv<n>` / `cScaleInv` on every theme that draws bottom rules (D949).
+
+- Updated dependencies [[`6103a28`](https://github.com/mermaid-js/mermaid/commit/6103a28a58d5291dca1ed740423bf4c226f3d781), [`aeaf228`](https://github.com/mermaid-js/mermaid/commit/aeaf22868eea4237264cb26a6d7e84f08398dd72), [`021cfdf`](https://github.com/mermaid-js/mermaid/commit/021cfdf02595c51e63cd58f2d242f3804ab551e4), [`991c632`](https://github.com/mermaid-js/mermaid/commit/991c632322a63acd8ae398487b8682220709de49), [`c24b1a5`](https://github.com/mermaid-js/mermaid/commit/c24b1a55d2b13ecd59c1f8698990d41e011d1c74), [`00b610a`](https://github.com/mermaid-js/mermaid/commit/00b610a4f0de87bdc5acfd2f0d8030dd83120ef4), [`df161ab`](https://github.com/mermaid-js/mermaid/commit/df161ab12c34644bb335c112d4fece4ef704efcc)]:
+  - @mermaid-js/shared@13.0.0-beta.5
+  - @mermaid-js/core@13.0.0-beta.8
+
 ## 13.0.0-beta.7
 
 ### Patch Changes

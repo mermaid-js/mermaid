@@ -1,5 +1,11 @@
 # @mermaid-js/examples
 
+## 13.0.0-beta.2
+
+### Patch Changes
+
+- [#9370](https://github.com/mermaid-js/mermaid/pull/9370) [`459884b`](https://github.com/mermaid-js/mermaid/commit/459884b23387c8c7cbda345a33b73025cac91c12) Thanks [@knsv-bot](https://github.com/knsv-bot)! - Improve the default Three-Tier Web Architecture block diagram example and update state diagram examples to use `stateDiagram`.
+
 ## 13.0.0-beta.1
 
 ### Patch Changes
