@@ -12,9 +12,9 @@ await mermaid.run(); // labels are HTML from here on
 
 Registering the plugin turns HTML labels on. `htmlLabels: false` turns them off, as in v12; the plugin's own config key is `html.labels`. Diagram text can set it too, as in v12. To keep that to your page, list the key in `secure`: `mermaid.initialize({ secure: ['html'] })`.
 
-Coming from v12: [the migration guide](https://github.com/mermaid-js/mermaid-v13/blob/mermaid-v13/v13/docs/MIGRATION.md#html-labels).
+Coming from v12: [the migration guide](https://github.com/mermaid-js/mermaid/blob/develop/v13/docs/MIGRATION.md#html-labels).
 
-Install `@mermaid-js/plugin-html-labels@v13-beta` together with the newest `mermaid@v13-beta`.
+Install with `npm install @mermaid-js/plugin-html-labels`.
 
 ## The svg string holds no HTML
 
@@ -58,6 +58,3 @@ Mermaid draws no style sheet. A label takes the font and text colour of the diag
 - Under `securityLevel: 'stricter'`, which this plugin does not support. The render warns `HTML_LABELS_STRICTER`.
 - A label with math (`$$…$$`) or an icon (`fa:…`), so `@mermaid-js/plugin-math` and `@mermaid-js/plugin-icons` still draw it.
 - Text a diagram draws without Mermaid's label layout: all of it in gitgraph, info, railroad, sankey, treeView and wardley diagrams, and part of it in cynefin, gantt, packet, treemap (section and leaf values stay SVG while titles, section names and leaf names become HTML) and xychart.
-
-> [!WARNING]
-> APIs can change between builds. Pin an exact version.
