@@ -1,8 +1,8 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { pendingChangesets } from './changesets.ts';
+import { preState } from './changesets.ts';
 
 const root = join(import.meta.dirname, '..', '..', '..');
 const json = (path: string) =>
@@ -29,21 +29,21 @@ interface Job {
 }
 
 describe('changesets (R-REL-1, R-REL-2)', () => {
-  it('versions from develop, where the betas are released (D886), not master', () => {
+  it('compares with develop, where pull requests add their changesets', () => {
     expect(json('.changeset/config.json').baseBranch).toBe('develop');
   });
 
-  it('is in pre mode with tag beta (D886)', () => {
-    const pre = json('.changeset/pre.json');
-    expect(pre.mode).toBe('pre');
-    expect(pre.tag).toBe('beta');
+  it('is not in pre mode: only release versions are published (D944)', () => {
+    // `changeset pre exit` left pre.json in mode `exit`; the first `changeset version` deletes it.
+    const pre = preState(root);
+    if (pre !== undefined) expect(pre.mode).toBe('exit');
   });
 
   it('versions each package on its own; a change re-releases its dependents (v13/docs/RELEASING.md)', () => {
     expect(json('.changeset/config.json').fixed).toEqual([]);
     expect(json('.changeset/config.json').linked).toEqual([]);
     // Exact workspace ranges: Changesets bumps every dependent, so `mermaid` always ships the
-    // newest set, and a pinned `mermaid` never floats onto another beta of its packages.
+    // newest set, and a pinned `mermaid` never floats onto another release of its packages.
     for (const dir of [
       'mermaid',
       'mermaid-base',
@@ -66,25 +66,6 @@ describe('changesets (R-REL-1, R-REL-2)', () => {
 
   it('does not version or tag private workspace packages', () => {
     expect(json('.changeset/config.json').privatePackages).toEqual({ version: false, tag: false });
-  });
-
-  it('gives every public package that has not been released a pending feat: changeset', () => {
-    const released = Object.keys(json('.changeset/pre.json').initialVersions as object);
-    const pending = pendingChangesets(root).map((id) =>
-      readFileSync(join(root, '.changeset', `${id}.md`), 'utf8')
-    );
-    const unreleased = readdirSync(join(root, 'packages'))
-      .filter((dir) => existsSync(join(root, 'packages', dir, 'package.json')))
-      .map((dir) => json(`packages/${dir}/package.json`) as { name: string; private?: boolean })
-      .filter((pkg) => pkg.private !== true && !released.includes(pkg.name))
-      .map((pkg) => pkg.name);
-    // Empty right after a release, when `changeset version` has added every package to pre.json.
-    for (const name of unreleased) {
-      const first = pending.filter(
-        (md) => md.includes(`'${name}': `) && md.includes(`feat: first release of \`${name}\``)
-      );
-      expect(first.length, name).toBeGreaterThan(0);
-    }
   });
 });
 
