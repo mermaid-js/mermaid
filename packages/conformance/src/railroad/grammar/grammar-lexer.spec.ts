@@ -59,6 +59,13 @@ describe.each(NOTATIONS)('railroad grammar lexer (%s)', (notation) => {
       }
     }
     expect(compared).toBeGreaterThan(150);
-    expect(diffs.slice(0, 20)).toEqual([]);
+    // #9324: the EBNF grammar reads `title`-prefixed names as names, where v12 split them;
+    // those corpus cases differ on purpose, and no others may.
+    const divergent =
+      notation === 'railroadEbnf'
+        ? diffs.filter((d) => /^railroad-cases\/title-[\w-]+-ebnf/.test(d))
+        : [];
+    expect(divergent).toHaveLength(notation === 'railroadEbnf' ? 10 : 0);
+    expect(diffs.filter((d) => !divergent.includes(d)).slice(0, 20)).toEqual([]);
   }, 120_000);
 });

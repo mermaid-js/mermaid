@@ -79,10 +79,17 @@ describe('EBNF lexer quirks (D513)', () => {
     expect(lexed('a ::= "x" ;')[1]).toEqual([T.Define, '::=']);
   });
 
-  it('splits a name that starts with `title`', () => {
-    expect(lexed('a = titles ;').slice(2, 4)).toEqual([
-      [T.Title, 'title'],
-      [T.Id, 's'],
+  it('reads a name that starts with `title` as one name in a rule (#9324)', () => {
+    expect(lexed('a = titles title ;').slice(2, 5)).toEqual([
+      [T.Id, 'titles'],
+      [T.Id, 'title'],
+      [T.Semi, ';'],
     ]);
+    expect(lexed('title = "x" ;').slice(0, 2)).toEqual([
+      [T.Id, 'title'],
+      [T.Equals, '='],
+    ]);
+    // A leading `title` line is still the diagram title.
+    expect(lexed('title "x"\na = "y" ;')[0]).toEqual([T.Title, 'title "x"']);
   });
 });

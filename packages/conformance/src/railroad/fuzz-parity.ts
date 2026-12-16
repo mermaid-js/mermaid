@@ -72,10 +72,22 @@ export async function railroadFuzzParity(
   }
   const report = await runParity({ adapters: RAILROAD_ADAPTERS, ...v12, corpus: items });
   const show = (id: string) => JSON.stringify(items.find((i) => i.id === id)?.source);
+  // #9324: an EBNF name that starts with `title` is a name now; v12 split it into a `title`
+  // line and the rest, so a difference on an input holding one is intentional
+  // (divergences/railroad.json). The inputs are still compared; only those diffs are dropped.
+  const titleName = (id: string) => {
+    const source = items.find((i) => i.id === id)?.source ?? '';
+    return (
+      source.includes('railroad-ebnf-beta') &&
+      (/\btitle[\w-]/.test(source) || /\btitle\s*(?:::=|=)/.test(source))
+    );
+  };
   return {
     inputs: items.length,
     accepted: report.results.filter((r) => r.oracleAccepted).length,
     core,
-    diverging: report.unlisted.map((d) => `${d.id} ${d.kind}: ${show(d.id)} (${d.detail})`),
+    diverging: report.unlisted
+      .filter((d) => !titleName(d.id))
+      .map((d) => `${d.id} ${d.kind}: ${show(d.id)} (${d.detail})`),
   };
 }

@@ -22,8 +22,8 @@ opaque text; and a line break appended. Keywords are case-sensitive.
 Three punctuation characters give way to a longer token that starts with them, as in
 mermaid@12: `(` and `*` open a comment, `? … ?` (no `;` or `?` inside, and something other than
 blanks) is a special sequence, and a `---` line block is skipped. Elsewhere `?` is the
-optional postfix and `-` the exception. A name that starts with `title` reads as a `title`
-line. Line breaks are blanks: a rule may span lines, and ends at its `;`.
+optional postfix and `-` the exception. A name that starts with `title` is a name inside a rule and before `=`/`::=` (#9324);
+a `title` line before the rules is the diagram title. Line breaks are blanks: a rule may span lines, and ends at its `;`.
 
 ## Grammar
 
@@ -133,7 +133,7 @@ Modes: `INITIAL`.
 | INITIAL | PLUS | `\+` |  | `e+`: `e` once or more. |
 | INITIAL | YAML | `---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n\|(?!\S))` |  | A `---` … `---` block inside the body: skipped. mermaid@12 tries it as the longer alternative of `-`, so it is listed first. |
 | INITIAL | MINUS | `-` |  | `a - b`: `a` except `b`, drawn as `a`, a `-` box and `b`. |
-| INITIAL | TITLE | `title(?:[\t ][^\n\r]*?(?=%%)\|[\t ][^\n\r]*\|)` |  | `title …`: the diagram's title, the rest of the line (quotes around it are dropped). It is not drawn. |
+| INITIAL | TITLE | `title(?![\w-])(?![\t ]*(?:=\|::=))(?:[\t ][^\n\r]*?(?=%%)\|[\t ][^\n\r]*\|)` |  | `title …`: the diagram's title, the rest of the line (quotes around it are dropped). It is not drawn. A `title`-prefixed name (`titles`, `titleCase`) and `title` before `=`/`::=` are names, not a title line (#9324); inside a rule the hand-written lexer reads `title` itself as a name too, which this context-free token cannot say. |
 | INITIAL | ACC_TITLE | `accTitle[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accTitle: …`: the accessible title of the diagram, the rest of the line. |
 | INITIAL | ACC_DESCR | `accDescr[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible description of the diagram. mermaid@12's one rule, as two tried in order; the block's `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read the block as one span. |
 | INITIAL | ACC_DESCR | `accDescr\s*\{[\s\S]*?\}` |  |  |

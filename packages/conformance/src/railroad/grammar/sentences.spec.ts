@@ -19,9 +19,15 @@ describe.each(NOTATIONS)('railroad grammar differential, generated sentences (%s
   it('agrees on generated sentences', async () => {
     const run = (await runs).find((r) => r.name === `railroad ${notation}`);
     expect(run).toBeDefined();
+    const differs = v12Differs(grammarV12('railroad').sentence, v12Syntax);
     await checkSentences({
       ...run!,
-      v12: v12Differs(grammarV12('railroad').sentence, v12Syntax),
+      // #9324: a generated EBNF sentence with a `title`-prefixed name (or a rule named `title`)
+      // is read as names now, where v12 split them; v12 is not compared on those.
+      v12: (text, accepted) =>
+        notation === 'railroadEbnf' && /\btitle[\w-]|\btitle\s*(?:::=|=)/.test(text)
+          ? Promise.resolve(undefined)
+          : differs(text, accepted),
     });
   }, 600_000);
 });

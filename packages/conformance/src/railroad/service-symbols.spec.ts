@@ -55,6 +55,8 @@ describe('railroad definition, references, rename and folding through the servic
     let undefinedNames = 0;
     let folds = 0;
     for (const item of await railroadGateCorpus()) {
+      // #9324: EBNF `title`-prefixed names are names now; v12's symbols for them differ on purpose.
+      if (/^railroad-cases\/title-[\w-]+-ebnf/.test(item.id)) continue;
       const read = await v12.read(item);
       if (!read) continue;
       const doc = service.update(`corpus:///${item.id}`, item.source);

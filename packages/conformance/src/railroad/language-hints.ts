@@ -18,8 +18,9 @@ export const HINT_CASES: readonly (readonly [
   ['railroad-beta', 'title-x = terminal("x") ;', [], false],
   ['railroad-beta', 'title=terminal("x") ;', ['RAILROAD_TITLE_RULE'], false],
   ['railroad-beta', 'title = terminal("x") ;', ['RAILROAD_TITLE_RULE'], true],
-  ['railroad-ebnf-beta', 'title_x = "x" ;', ['RAILROAD_TITLE_PREFIX'], true],
-  ['railroad-ebnf-beta', 'title::="x" ;', ['RAILROAD_TITLE_RULE'], false],
+  // EBNF reads `title`-prefixed names as names (#9324): no hint, where v12 split them.
+  ['railroad-ebnf-beta', 'title_x = "x" ;', [], true],
+  ['railroad-ebnf-beta', 'title::="x" ;', [], false],
   ['railroad-abnf-beta', 'titlex = "x" ;', ['RAILROAD_TITLE_PREFIX'], true],
   ['railroad-abnf-beta', 'title_x = "x" ;', [], false],
   ['railroad-abnf-beta', 'title-x = "x" ;', [], false],

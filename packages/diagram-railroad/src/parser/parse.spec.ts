@@ -152,6 +152,24 @@ describe('railroad title and accessibility (D218)', () => {
     expect(model.rules.map((r) => r.name)).toEqual(['Case']);
     expect(model).not.toHaveProperty('title');
   });
+
+  it('EBNF: `title`-prefixed names are non-terminals inside a rule (#9324)', () => {
+    const src =
+      'railroad-ebnf-beta\ntitle "Title bug"\nstatement = "TITLE" title titles titleCase ;\ntitle = "t" ;\ntitles ::= "u" ;\n';
+    const { model, diagnostics } = parseRailroad(src);
+    expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(model.title).toBe('Title bug');
+    expect(model.rules.map((r) => r.name)).toEqual(['statement', 'title', 'titles']);
+    expect(model.rules[0]?.definition).toMatchObject({
+      type: 'sequence',
+      elements: [
+        { type: 'terminal', value: 'TITLE' },
+        { type: 'nonterminal', name: 'title' },
+        { type: 'nonterminal', name: 'titles' },
+        { type: 'nonterminal', name: 'titleCase' },
+      ],
+    });
+  });
 });
 
 describe('railroad depth limit (R-SEC-5)', () => {

@@ -22,7 +22,9 @@ describe.each(NOTATIONS)('railroad grammar differential (%s)', (notation) => {
       const ref = referenceVerdict(notation, item.source);
       const hand = handWrittenVerdict(notation, item.source);
       const v12 = captured.parse(item);
-      if (v12Syntax(v12) === !ref.accepted) {
+      // #9324: EBNF `title`-prefixed names are names now; v12 split them (divergences/railroad.json).
+      const divergent = /^railroad-cases\/title-[\w-]+-ebnf/.test(item.id);
+      if (!divergent && v12Syntax(v12) === !ref.accepted) {
         diffs.push(
           `${item.id}: grammar ${ref.accepted ? 'accepts' : 'rejects'}, mermaid@12 ${ref.accepted ? 'rejects' : 'accepts'}`
         );
