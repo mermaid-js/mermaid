@@ -75,11 +75,9 @@ class StyleColours {
   }
 }
 
-/** The one `C4_COLOR_INVALID` of a render, naming every dropped value and its line. */
+/** The one `C4_COLOR_INVALID` of a render, naming every dropped value. */
 function styleColourWarning(dropped: readonly Said[]): Warning {
-  const named = dropped.map(
-    (d) => `\`${d.key}:${d.value}\` in \`style ${d.target}\` at line ${d.line}`
-  );
+  const named = dropped.map((d) => `\`${d.key}:${d.value}\` in \`style ${d.target}\``);
   return {
     code: C4_COLOR_INVALID,
     message: `Not a colour, so the theme colour is drawn instead (${COLOUR_FORMS}): ${named.join(', ')}.`,
@@ -106,8 +104,6 @@ interface Styling {
   readonly styles: ReadonlyMap<string, readonly C4BetaStyle[]>;
   readonly colours: Colours;
   readonly checker: StyleColours;
-  /** Each `style` statement's line by its AST id. */
-  readonly lineAt: ReadonlyMap<string, number>;
 }
 
 /** The two theme rows an element takes its colours from: its text and its outline. */
@@ -236,7 +232,6 @@ export function betaPaints(model: C4BetaModel, layout: C4Layout, ctx: C4RenderCo
     styles: stylesByTarget(model),
     colours,
     checker: new StyleColours(),
-    lineAt: new Map(model.styles.map((s) => [s.ast, s.line])),
   };
   const boundaries = boundaryPaints(st, layout);
   const elements = elementPaints(st, layout);
@@ -272,7 +267,7 @@ function tagSaid(st: Styling, tag: Tag, key: 'fill' | 'stroke'): Said | undefine
   if (value === undefined) return undefined;
   const from = keysOf(st.styles, [tag.name])[key];
   const ast = from?.ast ?? tag.ast;
-  return { key, value, target: tag.name, line: from?.line ?? st.lineAt.get(ast) ?? 0, ast };
+  return { key, value, target: tag.name, ast };
 }
 
 /** A tag row: the style's own colours (`stroke` falls back to `fill`, then to the text colour). */

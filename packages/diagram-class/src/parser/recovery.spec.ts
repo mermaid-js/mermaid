@@ -280,4 +280,60 @@ describe('class recovery', () => {
   it('has at least 20 cases', () => {
     expect(CASES.length).toBeGreaterThanOrEqual(20);
   });
+
+  it('emits location-free unclosed diagnostics with related locations (D945)', () => {
+    const bodyEof = 'classDiagram\n  class Animal {\n    +int age';
+    const [dBodyEof] = parseClass(bodyEof).diagnostics;
+    expect(dBodyEof).toMatchObject({
+      code: 'UNCLOSED_BODY',
+      message:
+        'Unclosed class body: the `{` of class `Animal` has no closing `}`. Add `}` to close it.',
+      related: [
+        { message: 'The text ends here.', range: { start: bodyEof.length, end: bodyEof.length } },
+      ],
+    });
+
+    const bodyRunsOn = 'classDiagram\n  class Animal {\n    +int age\n  class Dog';
+    const [dRunsOn] = parseClass(bodyRunsOn).diagnostics;
+    const dogStart = bodyRunsOn.indexOf('class Dog');
+    expect(dRunsOn).toMatchObject({
+      code: 'UNCLOSED_BODY',
+      message:
+        'Unclosed class body: the `{` of class `Animal` has no closing `}`. Add `}` before the next statement.',
+      related: [
+        {
+          message: 'The body runs on to here.',
+          range: { start: dogStart, end: bodyRunsOn.length },
+        },
+      ],
+    });
+
+    const ns = 'classDiagram\n  namespace N {\n    class C';
+    const [dNs] = parseClass(ns).diagnostics;
+    expect(dNs).toMatchObject({
+      code: 'UNCLOSED_NAMESPACE',
+      message:
+        'Unclosed namespace: the `{` of namespace `N` has no closing `}`. Add `}` to close it.',
+      related: [{ message: 'The text ends here.', range: { start: ns.length, end: ns.length } }],
+    });
+
+    const str = 'classDiagram\n  note "unclosed';
+    const [dStr] = parseClass(str).diagnostics;
+    expect(dStr).toMatchObject({
+      code: 'UNCLOSED_STRING',
+      message: 'Unclosed string: the `"` has no closing quote `"`. Add quote `"` to close it.',
+      related: [{ message: 'The text ends here.', range: { start: str.length, end: str.length } }],
+    });
+
+    const backtick = 'classDiagram\n  class `Animal';
+    const [dBacktick] = parseClass(backtick).diagnostics;
+    expect(dBacktick).toMatchObject({
+      code: 'UNCLOSED_NAME',
+      message:
+        'Unclosed name: this backtick has no closing backtick, so the name runs to the end of the text. Add a backtick to close it.',
+      related: [
+        { message: 'The text ends here.', range: { start: backtick.length, end: backtick.length } },
+      ],
+    });
+  });
 });

@@ -277,7 +277,7 @@ const NO_RANGE: Range = { start: 0, end: 0 };
  * Occurrences of one D464 warning: the first is the diagnostic's range, the rest related; every
  * one's AST id is in `astIds`.
  */
-type Occurrences = (Mark & { message: string })[];
+type Occurrences = (Mark & { message: string; extra?: RelatedInfo })[];
 
 /** Collects one parse's model, in v12 AgentFlowDB order. Create one per parse. */
 export class AgentflowBuilder extends FlowBuilderBase<
@@ -598,7 +598,7 @@ export class AgentflowBuilder extends FlowBuilderBase<
   }
 
   /** Where each D464 kind of silent drop happened, for {@link finish}. */
-  private dropWarnings(lineOf: (at: number) => number): void {
+  private dropWarnings(): void {
     const { options, flowById, vertices } = this;
     const dropped: Occurrences = [];
     const ignored: Occurrences = [];
@@ -615,7 +615,13 @@ export class AgentflowBuilder extends FlowBuilderBase<
     const once = (code: string, list: Occurrences, message: (first: string) => string) => {
       const [first, ...rest] = list;
       if (!first) return;
-      const related = rest.map((o) => ({ message: o.message, range: o.at }));
+      const related: RelatedInfo[] = [];
+      for (const o of list) {
+        if (o.extra) related.push(o.extra);
+      }
+      for (const o of rest) {
+        related.push({ message: o.message, range: o.at });
+      }
       options.warn(code, message(first.message), first.at, {
         ...(related.length ? { related } : {}),
         astIds: list.map((o) => o.ast),
@@ -647,7 +653,8 @@ export class AgentflowBuilder extends FlowBuilderBase<
       this.replaced.map(({ at, ast, id, first }) => ({
         at,
         ast,
-        message: `\`connector ${id}\` replaces the node \`${id}\` written at line ${lineOf(first.start)}.`,
+        message: `\`connector ${id}\` replaces the earlier node \`${id}\`.`,
+        extra: { message: `Node \`${id}\` was written here.`, range: first },
       })),
       (m) =>
         `${m.slice(0, -1)}: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.`
@@ -662,7 +669,7 @@ export class AgentflowBuilder extends FlowBuilderBase<
    * flow for every assignment and the members of each collapsed flow again for each collapsed
    * flow around it; here both are linear (union-find roots, and redirects between collapses).
    */
-  finish(lineOf: (at: number) => number): void {
+  finish(): void {
     const { flows, flowById, vertices, globalNodes } = this;
     if (globalNodes.size > 0) {
       for (const flow of flows) {
@@ -712,7 +719,7 @@ export class AgentflowBuilder extends FlowBuilderBase<
       this.options.warn(id, message, range, { astIds: [shape?.ast ?? v.ast] });
       this.findings.push({ id, severity: 'warning', message, nodeId: v.id, range });
     }
-    this.dropWarnings(lineOf);
+    this.dropWarnings();
   }
 
   model(warnings: Diagnostic[], title: string | undefined): AgentflowModel {

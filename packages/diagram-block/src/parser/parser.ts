@@ -277,8 +277,12 @@ class BlockParser extends BlockParserBase {
   private closeUnclosed(f: Frame, curStart: number): void {
     const opener =
       f.openerStart >= 0 ? { start: f.openerStart, end: f.openerEnd } : this.curRange();
-    const message = unclosedBlockMessage(this.lineOf(opener.start));
-    this.st.diagnostics.error('UNCLOSED_BLOCK', message, opener);
+    const message = unclosedBlockMessage();
+    this.st.diagnostics.error('UNCLOSED_BLOCK', message, opener, {
+      related: [
+        { message: 'The text ends here.', range: { start: this.src.length, end: this.src.length } },
+      ],
+    });
     if (this.lean) return;
     if (f.span) this.st.endStatement(f.span, curStart);
     if (f.node) f.node.range = { start: f.node.range.start, end: curStart };

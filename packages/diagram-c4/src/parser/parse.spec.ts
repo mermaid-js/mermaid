@@ -708,7 +708,9 @@ describe('#681: quotes that do not close', () => {
   it('stops an unclosed string at the line before a statement, and parses the rest', () => {
     const r = parse('C4Context\nPerson(a, "A)\nPerson(b, "B")\nPerson(c, "C")');
     expect(r.diagnostics.map((d) => [d.severity, d.code])).toEqual([['error', 'UNCLOSED_STRING']]);
-    expect(r.diagnostics[0]?.message).toContain('line 2');
+    expect(r.diagnostics[0]?.message).toBe(
+      'Unclosed string: this string has no closing `"`. Add `"` after it.'
+    );
     expect(r.model.elements.map((e) => [e.alias, e.label])).toEqual([
       ['b', 'B'],
       ['c', 'C'],
@@ -739,8 +741,21 @@ describe('#681: quotes that do not close', () => {
     expect(r.diagnostics.map((d) => [d.severity, d.code])).toEqual([
       ['warning', codes.C4_QUOTE_IN_ARGUMENT],
     ]);
-    expect(r.diagnostics[0]?.message).toContain('line 2');
+    expect(r.diagnostics[0]?.message).toBe(
+      'This argument holds a `"`, which does not escape a quote: a quoted text ends at the next `"`. Write `\'` or `#quot;` for a quote inside the text.'
+    );
     expect(r.model.elements[0]).toMatchObject({ label: 'A \\', descr: 'q\\" B"' });
     expect(lineOf('C4Context\nPerson(a, "A")', codes.C4_QUOTE_IN_ARGUMENT)).toBe(0);
+  });
+
+  it('reports an unclosed boundary with a location-free message and EOF related range (D945)', () => {
+    const src = 'C4Context\nBoundary(b, "B") {\n  Person(a, "A")';
+    const [d] = parse(src).diagnostics;
+    expect(d).toMatchObject({
+      code: 'UNCLOSED_BLOCK',
+      message:
+        'Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.',
+      related: [{ message: 'The text ends here.', range: { start: src.length, end: src.length } }],
+    });
   });
 });

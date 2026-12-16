@@ -412,7 +412,7 @@ Expecting 'SEMI', 'NEWLINE', 'SPACE', 'EOF', 'subgraph', 'end', 'acc_title', 'ac
 v13:
 
 ```text
-Error at line 2, column 3: Unclosed subgraph: the subgraph opened at line 2 has no `end`. Add `end` to close it.
+Error at line 2, column 3: Unclosed subgraph: this subgraph has no `end`. Add `end` to close it.
 2 |   subgraph one
   |   ^^^^^^^^
 Note at line 3, column 12: The text ends here.

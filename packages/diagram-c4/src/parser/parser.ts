@@ -34,7 +34,6 @@ import {
   inKindSet,
   Kind,
   kindSet,
-  LineIndex,
   ParseState,
   Probe,
   ProbeCursor,
@@ -302,7 +301,6 @@ class C4Parser {
   private readonly frames: Frame[] = [];
   /** The source of each statement that failed: an alias in one is not reported unknown. */
   private readonly failed: Range[] = [];
-  private lines: LineIndex | undefined;
 
   constructor(
     private readonly src: string,
@@ -418,10 +416,6 @@ class C4Parser {
     return `\`${text.length > 40 ? `${text.slice(0, 40)}…` : text}\``;
   }
 
-  private lineOf(offset: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(offset).line + 1;
-  }
-
   // ---- diagnostics and recovery ---------------------------------------------------------
 
   /** Report what was found where `names` were expected, then stop the statement. */
@@ -448,7 +442,7 @@ class C4Parser {
   private unclosed(code: string, what: string, open: Range, close: string): never {
     this.st.diagnostics.error(
       code,
-      `Unclosed ${what}: the one at line ${this.lineOf(open.start)} has no closing \`${close}\`. Add \`${close}\` after it.`,
+      `Unclosed ${what}: this ${what} has no closing \`${close}\`. Add \`${close}\` after it.`,
       open
     );
     throw STOP;
@@ -794,7 +788,7 @@ class C4Parser {
   private quoteInArgument(at: Range): void {
     this.st.diagnostics.warning(
       codes.C4_QUOTE_IN_ARGUMENT,
-      `The argument at line ${this.lineOf(at.start)} holds a \`"\`, which does not escape a quote: a quoted text ends at the next \`"\`. Write \`'\` or \`#quot;\` for a quote inside the text.`,
+      'This argument holds a `"`, which does not escape a quote: a quoted text ends at the next `"`. Write `\'` or `#quot;` for a quote inside the text.',
       at
     );
   }
@@ -938,8 +932,16 @@ class C4Parser {
       if (!frame) continue;
       this.st.diagnostics.error(
         'UNCLOSED_BLOCK',
-        `Unclosed boundary: the \`{\` at line ${this.lineOf(frame.open.start)} has no closing \`}\`. Add \`}\` on a line after its statements.`,
-        frame.open
+        'Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.',
+        frame.open,
+        {
+          related: [
+            {
+              message: 'The text ends here.',
+              range: { start: this.src.length, end: this.src.length },
+            },
+          ],
+        }
       );
     }
     while (this.frames.length > 0)
