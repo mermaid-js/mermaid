@@ -587,6 +587,11 @@ interface ThemeParts {
   readonly value: (name: string) => string;
   readonly rgba: (name: string) => Rgba | undefined;
   readonly paletteRgba: (name: PaletteVariable | (string & {})) => readonly (Rgba | undefined)[];
+  readonly number: (name: string) => number;
+  readonly padding: (name: string, padding: number) => number;
+  readonly authorColor: (name: string) => string | undefined;
+  readonly ink: (fill: string) => SafeColor | undefined;
+  readonly palette: (name: PaletteVariable | (string & {})) => readonly SafeColor[];
   /** What checking the overrides warned of, replayed when the parts are kept. */
   warnings: readonly ThemeWarning[];
 }
@@ -728,7 +733,7 @@ function deriveParts(
       paletteSource(options.dark, tv, undefined, authorDark, base.tablePalettes)
     );
   }
-  return {
+  const parts: ThemeParts = {
     darkMode,
     main,
     night,
@@ -737,11 +742,100 @@ function deriveParts(
     rootTexts: { next: new Map() },
     paddings: new Map(),
     numbers: new Map(),
-    value: (name: string) => main.get(name).lit,
-    rgba: (name: string) => main.get(name).rgba,
-    paletteRgba: (name: PaletteVariable | (string & {})) => main.palette(name, true),
+    value: (name) => main.get(name).lit,
+    rgba: (name) => main.get(name).rgba,
+    paletteRgba: (name) => main.palette(name, true),
+    number: (name) => readNumber(parts, name),
+    padding: (name, padding) => readPadding(parts, name, padding),
+    authorColor: (name) => readAuthorColor(main, name),
+    ink: (fill) => readInk(parts, fill),
+    palette: (name) => readPalette(parts, name),
     warnings,
   };
+  return parts;
+}
+
+function defVar(p: ThemeParts, name: string): VarInfo {
+  const d = p.byName.get(name);
+  if (!d) throw new TypeError(`Unknown theme variable ${JSON.stringify(name)}`);
+  return d;
+}
+
+function reqVar(p: ThemeParts, name: string, kind: ThemeVarKind, as: string = kind): VarInfo {
+  const d = defVar(p, name);
+  if (d.kind !== kind) throw new TypeError(`${name} is not a ${as}`);
+  return d;
+}
+
+function resolveGradient(
+  p: ThemeParts,
+  vars: boolean,
+  idPrefix?: () => string
+): ThemeGradient | null {
+  p.hasGradient ??= p.main.get('useGradient').lit === 'true';
+  if (!p.hasGradient) return null;
+  const stop = (name: string): StopColor => {
+    const lit = p.main.get(name).lit;
+    return (vars ? `var(--mermaid-${name},${lit})` : lit) as StopColor;
+  };
+  return {
+    id: `${styleScope(idPrefix?.() ?? 'mermaid')}-gradient`,
+    start: stop('gradientStart'),
+    stop: stop('gradientStop'),
+  };
+}
+
+function readNumber(p: ThemeParts, name: string): number {
+  let n = p.numbers.get(name);
+  if (n !== undefined) return n;
+  const kind = defVar(p, name).kind;
+  if (kind !== 'length' && kind !== 'padding' && kind !== 'opacity')
+    throw new TypeError(`${name} is not a length`);
+  p.numbers.set(name, (n = Number(p.main.get(name).lit)));
+  return n;
+}
+
+function readPadding(p: ThemeParts, name: string, padding: number): number {
+  let entry = p.paddings.get(name);
+  if (!entry) {
+    reqVar(p, name, 'padding');
+    const lit = p.main.get(name).lit;
+    const m = RE_PADDING.exec(lit);
+    p.paddings.set(
+      name,
+      (entry = m ? { scale: true, n: Number(m[1] ?? 1) } : { scale: false, n: Number(lit) })
+    );
+  }
+  return entry.scale ? entry.n * padding : entry.n;
+}
+
+function readAuthorColor(main: Resolver, name: string): string | undefined {
+  const { authored, lit } = main.get(name);
+  if (typeof authored === 'string') return authored;
+  return authored ? lit : undefined;
+}
+
+function readInk(p: ThemeParts, fill: string): SafeColor | undefined {
+  const c = parseColor(fill);
+  if (!c || c[3] < 0.5) return undefined;
+  const bg = p.main.opaque(c) as Rgba;
+  const lbg = luminance(bg);
+  let nt = p.nodeText;
+  if (!nt) {
+    const rgba = p.main.get('nodeTextColor').rgba;
+    nt = p.nodeText = { rgba, lum: rgba && rgba[3] >= 1 ? luminance(rgba) : undefined };
+  }
+  if (nt.rgba) {
+    const lt = nt.lum ?? luminance(p.main.opaque(nt.rgba, bg) as Rgba);
+    if (lumRatio(lt, lbg) >= AA) return undefined;
+  }
+  return ((lbg + 0.05) / 0.05 >= 1.05 / (lbg + 0.05) ? '#000000' : '#ffffff') as SafeColor;
+}
+
+function readPalette(p: ThemeParts, name: PaletteVariable | (string & {})): readonly SafeColor[] {
+  let list = p.palettes.get(name);
+  if (!list) p.palettes.set(name, (list = p.main.palette(name)));
+  return list;
 }
 
 function declsOf(
@@ -765,182 +859,66 @@ function declsOf(
   return out;
 }
 
-class ResolvedThemeImpl implements ResolvedTheme {
-  readonly name: string;
-  readonly dark: boolean;
-  readonly cssVariables: boolean;
-  readonly value: (name: string) => string;
-  readonly rgba: (name: string) => Rgba | undefined;
-  readonly paletteRgba: (name: PaletteVariable | (string & {})) => readonly (Rgba | undefined)[];
-  private readonly p: ThemeParts;
-  private readonly u = new Set<string>();
-  // null: off. Built on first use, so the id prefix is only read when the gradient is on.
-  private g: ThemeGradient | null | undefined;
-  private readonly id: (() => string) | undefined;
-
-  constructor(spec: ThemeSpec, p: ThemeParts, vars: boolean, idPrefix?: () => string) {
-    this.name = spec.name;
-    this.dark = p.darkMode;
-    this.cssVariables = vars;
-    this.p = p;
-    this.value = p.value;
-    this.rgba = p.rgba;
-    this.paletteRgba = p.paletteRgba;
-    this.id = idPrefix;
+function rootStyleTextOf(p: ThemeParts, u: ReadonlySet<string>): StyleText {
+  // A walk down the names used, not a key joined from them on every render.
+  let at = p.rootTexts;
+  for (const name of u) {
+    let next = at.next.get(name);
+    if (!next) at.next.set(name, (next = { next: new Map() }));
+    at = next;
   }
-
-  private def(name: string): VarInfo {
-    const d = this.p.byName.get(name);
-    if (!d) throw new TypeError(`Unknown theme variable ${JSON.stringify(name)}`);
-    return d;
-  }
-
-  private req(name: string, kind: ThemeVarKind, as: string = kind): VarInfo {
-    const d = this.def(name);
-    if (d.kind !== kind) throw new TypeError(`${name} is not a ${as}`);
-    return d;
-  }
-
-  color(name: string): Paint {
-    const d = this.req(name, 'color', 'colour');
-    return this.cssVariables ? (this.u.add(name), d.ref) : (this.p.main.get(name).lit as SafeColor);
-  }
-
-  outline(name: string): OutlinePaint {
-    const g = this.gradient();
-    return g ? (`url(#${g.id})` as GradientRef) : this.color(name);
-  }
-
-  gradient(): ThemeGradient | undefined {
-    if (this.g === undefined) {
-      const p = this.p;
-      p.hasGradient ??= p.main.get('useGradient').lit === 'true';
-      if (!p.hasGradient) this.g = null;
-      else {
-        const stop = (name: string): StopColor => {
-          const lit = p.main.get(name).lit;
-          return (this.cssVariables ? `var(--mermaid-${name},${lit})` : lit) as StopColor;
-        };
-        this.g = {
-          id: `${styleScope(this.id?.() ?? 'mermaid')}-gradient`,
-          start: stop('gradientStart'),
-          stop: stop('gradientStop'),
-        };
-      }
-    }
-    return this.g ?? undefined;
-  }
-
-  length(name: string): Length {
-    const d = this.req(name, 'length');
-    return this.cssVariables ? (this.u.add(name), d.ref) : Number(this.p.main.get(name).lit);
-  }
-
-  number(name: string): number {
-    const p = this.p;
-    let n = p.numbers.get(name);
-    if (n !== undefined) return n;
-    const kind = this.def(name).kind;
-    if (kind !== 'length' && kind !== 'padding' && kind !== 'opacity')
-      throw new TypeError(`${name} is not a length`);
-    p.numbers.set(name, (n = Number(p.main.get(name).lit)));
-    return n;
-  }
-
-  padding(name: string, padding: number): number {
-    const p = this.p;
-    let entry = p.paddings.get(name);
-    if (!entry) {
-      this.req(name, 'padding');
-      const lit = p.main.get(name).lit;
-      const m = RE_PADDING.exec(lit);
-      p.paddings.set(
-        name,
-        (entry = m ? { scale: true, n: Number(m[1] ?? 1) } : { scale: false, n: Number(lit) })
-      );
-    }
-    return entry.scale ? entry.n * padding : entry.n;
-  }
-
-  font(name = 'fontFamily'): SafeValue | ThemeRef {
-    return this.cssVariables
-      ? (this.u.add(name), this.def(name).ref)
-      : (this.p.main.get(name).lit as SafeValue);
-  }
-
-  filter(name: string): SafeFilter | ThemeRef {
-    const d = this.req(name, 'filter');
-    return this.cssVariables
-      ? (this.u.add(name), d.ref)
-      : (this.p.main.get(name).lit as SafeFilter);
-  }
-
-  authorColor(name: string): string | undefined {
-    const { authored, lit } = this.p.main.get(name);
-    if (typeof authored === 'string') return authored;
-    return authored ? lit : undefined;
-  }
-
-  ink(fill: string): SafeColor | undefined {
-    const c = parseColor(fill);
-    if (!c || c[3] < 0.5) return undefined;
-    const p = this.p;
-    const bg = p.main.opaque(c) as Rgba;
-    const lbg = luminance(bg);
-    let nt = p.nodeText;
-    if (!nt) {
-      const rgba = p.main.get('nodeTextColor').rgba;
-      nt = p.nodeText = { rgba, lum: rgba && rgba[3] >= 1 ? luminance(rgba) : undefined };
-    }
-    if (nt.rgba) {
-      const lt = nt.lum ?? luminance(p.main.opaque(nt.rgba, bg) as Rgba);
-      if (lumRatio(lt, lbg) >= AA) return undefined;
-    }
-    return ((lbg + 0.05) / 0.05 >= 1.05 / (lbg + 0.05) ? '#000000' : '#ffffff') as SafeColor;
-  }
-
-  rootStyle(): Readonly<Record<AliasName, ThemeRef>> {
-    const p = this.p;
-    return this.cssVariables ? declsOf(p.byName, p.main, this.u, p.night ? false : undefined) : {};
-  }
-
-  rootStyleText(): StyleText {
-    if (!this.cssVariables) return '' as StyleText;
-    const p = this.p;
-    // A walk down the names used, not a key joined from them on every render.
-    let at = p.rootTexts;
-    for (const name of this.u) {
-      let next = at.next.get(name);
-      if (!next) at.next.set(name, (next = { next: new Map() }));
-      at = next;
-    }
-    at.text ??= { text: styleText(declsOf(p.byName, p.main, this.u, p.night ? false : undefined)) };
-    return noteRootText(at.text);
-  }
-
-  autoDeclarations(): AutoDeclarations | undefined {
-    const p = this.p;
-    return this.cssVariables && p.night
-      ? {
-          light: declsOf(p.byName, p.main, this.u, true),
-          dark: declsOf(p.byName, p.night, this.u, true),
-        }
-      : undefined;
-  }
-
-  palette(name: PaletteVariable | (string & {})): readonly SafeColor[] {
-    const p = this.p;
-    let list = p.palettes.get(name);
-    if (!list) p.palettes.set(name, (list = p.main.palette(name)));
-    return list;
-  }
+  at.text ??= { text: styleText(declsOf(p.byName, p.main, u, p.night ? false : undefined)) };
+  return noteRootText(at.text);
 }
 
 export function createTheme(spec: ThemeSpec, options: ThemeOptions = {}): ResolvedTheme {
-  return new ResolvedThemeImpl(
-    spec,
-    themeParts(spec, options),
-    options.cssVariables !== false,
-    options.idPrefix
-  );
+  const p = themeParts(spec, options);
+  const vars = options.cssVariables !== false;
+  const u = new Set<string>();
+  // null: off. Built on first use, so the id prefix is only read when the gradient is on.
+  let g: ThemeGradient | null | undefined;
+  const gradient = (): ThemeGradient | undefined =>
+    (g = g !== undefined ? g : resolveGradient(p, vars, options.idPrefix)) ?? undefined;
+  const color = (name: string): Paint => {
+    const d = reqVar(p, name, 'color', 'colour');
+    return vars ? (u.add(name), d.ref) : (p.main.get(name).lit as SafeColor);
+  };
+  return {
+    name: spec.name,
+    dark: p.darkMode,
+    cssVariables: vars,
+    color,
+    outline: (name) => {
+      const gr = gradient();
+      return gr ? (`url(#${gr.id})` as GradientRef) : color(name);
+    },
+    gradient,
+    length: (name) => {
+      const d = reqVar(p, name, 'length');
+      return vars ? (u.add(name), d.ref) : Number(p.main.get(name).lit);
+    },
+    number: p.number,
+    padding: p.padding,
+    font: (name = 'fontFamily') =>
+      vars ? (u.add(name), defVar(p, name).ref) : (p.main.get(name).lit as SafeValue),
+    filter: (name) => {
+      const d = reqVar(p, name, 'filter');
+      return vars ? (u.add(name), d.ref) : (p.main.get(name).lit as SafeFilter);
+    },
+    value: p.value,
+    authorColor: p.authorColor,
+    rgba: p.rgba,
+    ink: p.ink,
+    rootStyle: () => (vars ? declsOf(p.byName, p.main, u, p.night ? false : undefined) : {}),
+    rootStyleText: () => (vars ? rootStyleTextOf(p, u) : ('' as StyleText)),
+    autoDeclarations: () =>
+      vars && p.night
+        ? {
+            light: declsOf(p.byName, p.main, u, true),
+            dark: declsOf(p.byName, p.night, u, true),
+          }
+        : undefined,
+    paletteRgba: p.paletteRgba,
+    palette: p.palette,
+  };
 }

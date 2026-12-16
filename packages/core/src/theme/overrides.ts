@@ -142,7 +142,7 @@ export function checkValue(
   if (typeof raw === 'number')
     return NUMERIC_KINDS.has(kind) ? VALUE_CHECKS[kind](String(raw)) : undefined;
   if (typeof raw !== 'string') return undefined;
-  return VALUE_CHECKS[kind](raw.trim());
+  return own(VALUE_CHECKS, kind) ? VALUE_CHECKS[kind](raw.trim()) : undefined;
 }
 
 /** Literal values and tokens from a diagram table's family entries. */

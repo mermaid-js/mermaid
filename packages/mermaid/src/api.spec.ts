@@ -1083,3 +1083,98 @@ describe('determinism key (R-ARCH-6, D77)', () => {
     expect(defaultIdPrefix('flowchart TD\n  A', {}, {}, cellProfile())).not.toBe(px);
   });
 });
+
+describe('synchronous entry-point timing (A1 regressions)', () => {
+  const customPlugin = (id: string, onRender?: (text: string) => void) => ({
+    id,
+    layoutKind: 'custom' as const,
+    detector: (text: string) => text.trimStart().startsWith(id),
+    parse: (text: string) => ({
+      model: text.trim(),
+      ast: { id, type: 'Text', range: { start: 0, end: text.length } },
+      diagnostics: [],
+      symbols: [],
+      statements: [],
+    }),
+    render: (
+      model: string,
+      _l: undefined,
+      _ctx: unknown,
+      w: {
+        open(tag: string, attrs?: Record<string, unknown>): void;
+        text(s: string): void;
+        close(): void;
+      }
+    ) => {
+      onRender?.(model);
+      w.open('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: [0, 0, 10, 20] });
+      w.open('text');
+      w.text(model);
+      w.close();
+      w.close();
+    },
+  });
+
+  const makeEl = (): HTMLElement =>
+    ({
+      innerHTML: '',
+      getAttribute: () => null,
+      setAttribute: () => undefined,
+      closest: () => null,
+    }) as unknown as HTMLElement;
+
+  it('registerPlugins([eager]) unawaited is visible to renderSync after microtasks flush', async () => {
+    vi.resetModules();
+    const { createMermaid: freshCreateMermaid } = await import('./index.ts');
+    const m = freshCreateMermaid();
+    const pending = m.registerPlugins([customPlugin('synceager')]);
+    await Promise.resolve();
+    expect(m.renderSync('synceager hi').svg).toContain('synceager hi');
+    await pending;
+  });
+
+  it('parse() snapshots site config synchronously before a following initialize()', async () => {
+    const m = createMermaid();
+    m.initialize({ maxTextSize: 5 });
+    const p = m.parse(FLOW);
+    m.initialize({ maxTextSize: 50000 });
+    const err = await rejection(p);
+    expect(err).toBeInstanceOf(MermaidError);
+    expect(err.code).toBe('LIMIT');
+  });
+
+  it('run({ nodes: [] }) still resets the deterministicIds counter', async () => {
+    const m = createMermaid();
+    m.initialize({ deterministicIds: true });
+    const first = m.mount(makeEl(), FLOW);
+    const firstRes = await first.ready;
+    expect(firstRes.svg).toContain('id="mermaid-0"');
+    await m.run({ nodes: [] });
+    const second = m.mount(makeEl(), FLOW);
+    const secondRes = await second.ready;
+    expect(secondRes.svg).toContain('id="mermaid-0"');
+    first.destroy();
+    second.destroy();
+  });
+
+  it('mount(el, t).destroy() resolves ready with a RenderResult', async () => {
+    const m = createMermaid();
+    await m.registerPlugins([customPlugin('mdestroy')]);
+    const destroyed = m.mount(makeEl(), 'mdestroy a');
+    destroyed.destroy();
+    const destroyedResult = await destroyed.ready;
+    expect(destroyedResult).toBeDefined();
+    expect(destroyedResult.svg).toContain('<svg');
+  });
+
+  it('mount(el, a) followed immediately by update(b) does not render b twice', async () => {
+    const m = createMermaid();
+    const rendered: string[] = [];
+    await m.registerPlugins([customPlugin('mcount', (text) => rendered.push(text))]);
+    const updated = m.mount(makeEl(), 'mcount first');
+    const updatedRes = await updated.update('mcount second');
+    expect(updatedRes.svg).toContain('mcount second');
+    expect(rendered).toEqual(['mcount second']);
+    updated.destroy();
+  });
+});

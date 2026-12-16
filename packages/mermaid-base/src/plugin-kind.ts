@@ -2,7 +2,7 @@
  * What kind of plugin a `registerPlugins` input is (D920): its `kind` tag, else its members.
  */
 import { readManifest } from '@mermaid-js/core';
-import type { LayoutLoader, ManifestPlugin, MermaidPlugin } from './registry-types.ts';
+import type { LayoutLoader, ManifestPlugin, MermaidPlugin } from './registry.ts';
 
 export type Kind = 'plugin' | 'lazy' | 'manifest' | 'extension' | 'layout';
 

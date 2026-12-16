@@ -6,7 +6,8 @@
  */
 import type { Warning } from '@mermaid-js/core';
 import type { Mermaid } from './api.ts';
-import type { DiscoveredPlugin, DiscoveryBatch } from './registry-types.ts';
+import { why } from './errors.ts';
+import type { DiscoveredPlugin, SkippedPlugin } from './registry.ts';
 import type { Session } from './session.ts';
 
 /** How long a draw waits for a discovered registration still in flight. */
@@ -23,12 +24,45 @@ export interface Seam {
   add(list: readonly DiscoveredPlugin[], options?: AddOptions): Promise<readonly Warning[]>;
 }
 
+/** Whether `p` settles before `deadline` (a time from `Date.now()`). */
+function settlesBy(p: Promise<unknown>, deadline: number): Promise<boolean> {
+  const left = deadline - Date.now();
+  if (left <= 0) return Promise.resolve(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    p.then(
+      () => true,
+      () => true
+    ),
+    new Promise<boolean>((done) => (timer = setTimeout(() => done(false), left))),
+  ]).finally(() => clearTimeout(timer));
+}
+
+/** One `PLUGIN_SKIPPED` warning per entry of `list`, each naming its package. */
+function skippedAll(list: readonly DiscoveredPlugin[], reason: string): SkippedPlugin[] {
+  return list.map((item) => {
+    const { package: name } = item as { package?: unknown };
+    const pkg = typeof name === 'string' && name !== '' ? name : '(unnamed)';
+    return {
+      code: 'PLUGIN_SKIPPED',
+      message: `Plugin package "${pkg}" was skipped: ${reason}`,
+      package: pkg,
+    };
+  });
+}
+
+interface Adding {
+  readonly list: readonly DiscoveredPlugin[];
+  readonly deadline: number;
+  readonly limit: number;
+}
+
 export class DiscoveryQueue implements Seam {
   /** The seam's warnings; they leave only once a draw that succeeds has them. */
   readonly skipped: Warning[] = [];
   // Additions still registering (the CDN queue's pushes), with the time each one's wait ends:
   // a draw waits for each until then, and renders without it after (one warning per entry).
-  readonly #adding = new Map<Promise<unknown>, DiscoveryBatch>();
+  readonly #adding = new Map<Promise<unknown>, Adding>();
   readonly #register: (list: readonly DiscoveredPlugin[]) => Promise<readonly Warning[]>;
   readonly #clear: () => void;
 
@@ -51,9 +85,13 @@ export class DiscoveryQueue implements Seam {
 
   /** Waits for each addition until its deadline. */
   async settle(): Promise<void> {
-    if (this.#adding.size === 0) return;
-    const { settleDiscovery } = await import('./registry-register.ts');
-    await settleDiscovery(this.#adding, this.skipped);
+    while (this.#adding.size > 0) {
+      const [pending, { list, deadline, limit }] = this.#adding.entries().next().value!;
+      if (!(await settlesBy(pending, deadline)) && this.#adding.delete(pending))
+        this.skipped.push(
+          ...skippedAll(list, `it did not finish within ${limit} ms; rendering without it.`)
+        );
+    }
   }
 
   /**
@@ -72,9 +110,8 @@ export class DiscoveryQueue implements Seam {
           this.skipped.push(...warnings);
           return warnings;
         },
-        async (e: unknown): Promise<readonly Warning[]> => {
-          const { skippedFailed } = await import('./registry-register.ts');
-          const failed = skippedFailed(list, e);
+        (e: unknown): readonly Warning[] => {
+          const failed = skippedAll(list, `its registration failed: ${why(e)}`);
           this.skipped.push(...failed);
           return failed;
         }

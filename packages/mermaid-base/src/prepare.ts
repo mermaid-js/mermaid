@@ -3,9 +3,14 @@
  * text needs, so the synchronous draw in `draw.ts` finds it ready.
  */
 import { UnsupportedFormatError, type PluginFormat } from '@mermaid-js/core';
+import { INTEGRATOR_ONLY_KEYS } from '@mermaid-js/core/config';
 import type { Analysis, Parsed } from './analysis-cache.ts';
-import type { Snapshot } from './config-snapshot.ts';
+import { sectionOf } from './analyser.ts';
+import type { ParseOptions, ParseResult12 } from './api-types.ts';
+import { directiveConfig, mergeInto, type Plain, type Snapshot } from './config-snapshot.ts';
 import { loadFontTables, loadFor } from './draw-context.ts';
+import { outsideBlocks } from './embeds.ts';
+import { toMermaidError } from './errors.ts';
 import { rebuildHooks, type Session } from './session.ts';
 
 /** Loads the lazy-extension helper chunk once if any registered extension is lazy (D911). */
@@ -65,4 +70,40 @@ export async function prepareWith(
   )?.prepare({ root: text, at: 0, a: analysis, s }, ascii ? 'ascii' : 'svg');
   await Promise.all([loadFor(k, analysis, ascii, s), ascii || loadFontTables(k, s)]);
   return parsed;
+}
+
+export async function parseText(
+  k: Session,
+  text: string,
+  parseOptions?: ParseOptions
+): Promise<ParseResult12 | false> {
+  const { analyser } = k;
+  if (k.discovery.pending) await k.discovery.settle();
+  const s = k.site;
+  try {
+    const f = analyser.detectSupported(text, s, false);
+    const { detected, pre } = f;
+    const plugin = await k.registry.load(detected.id);
+    // A lean parse: what `parse` returns reads no AST (DESIGN §4.2).
+    const a = analyser.cache.get(text, s) ?? analyser.analysisOf(text, s, f, plugin).analysis;
+    await (await k.blocks.load(a))?.prepare({ root: text, at: 0, a, s }, undefined);
+    const config: Plain = {};
+    const front = pre.frontMatter?.config;
+    for (const c of [
+      ...(front ? [front] : []),
+      ...directiveConfig(outsideBlocks(pre, a.prepared.parse), sectionOf(detected, plugin)),
+    ])
+      mergeInto(config, c as Plain);
+    for (const key of INTEGRATOR_ONLY_KEYS) delete config[key];
+    return {
+      diagramType: a.prepared.diagramType,
+      config: config as ParseResult12['config'],
+      warnings: [...a.prepared.warnings],
+    };
+  } catch (e) {
+    if (parseOptions?.suppressErrors) return false;
+    const error = toMermaidError(e);
+    k.parseErrorHandler?.(error);
+    throw error;
+  }
 }

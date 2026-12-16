@@ -74,6 +74,15 @@ describe('selectMeasurer', () => {
     expect(selectMeasurer({ deterministic: false }).id).toBe('table');
   });
 
+  it('picks up a canvas that appears after an earlier call without one', async () => {
+    const { selectMeasurer } = await freshModule();
+    expect(selectMeasurer().id).toBe('table');
+    browser.install();
+    const m = selectMeasurer();
+    expect(m.id).toBe('canvas');
+    expect(selectMeasurer()).toBe(m);
+  });
+
   it('uses the canvas measurer in a browser', async () => {
     browser.install();
     const { selectMeasurer } = await freshModule();
