@@ -342,6 +342,39 @@ describe('indigo themes (D909: redux geometry, tint and outline)', () => {
       false
     );
     expect(invalid.part('sec:1', 'path')!.attrs).toEqual(base.part('sec:1', 'path')!.attrs);
+
+    // Trailing, leading and repeated commas drop empty fields, matching core's `splitTopLevel`.
+    const trailing = await draw(
+      fx.sections,
+      { theme: 'default', themeVariables: { cScale: '#ff0000,', cScaleLabel: ',#ffffff,,' } },
+      false
+    );
+    expect(trailing.part('sec:1', 'path')!.attrs).toMatchObject({
+      fill: '#ff0000',
+      stroke: '#ff0000',
+    });
+    expect(trailing.part('sec:1', 'text')!.attrs.fill).toBe('#ffffff');
+    expect(trailing.part('sec:2', 'path')!.attrs).toMatchObject({
+      fill: '#ff0000',
+      stroke: '#ff0000',
+    });
+
+    const neoTrailing = await draw(fx.sections, {
+      theme: 'neo',
+      themeVariables: { cScale: '#ff0000,', cScaleInv: '#00ff00,' },
+    });
+    expect(neoTrailing.part('sec:1', 'path')!.attrs.fill).toBe('#ff0000');
+    expect(neoTrailing.part('sec:1', 'line')!.attrs.stroke).toBe('#00ff00');
+
+    // Unbalanced parentheses are rejected just like core's `splitTopLevel`.
+    for (const bad of ['rgb(255, 0, 0', '#ff0000)']) {
+      const rejected = await draw(
+        fx.sections,
+        { theme: 'default', themeVariables: { cScale: bad } },
+        false
+      );
+      expect(rejected.part('sec:1', 'path')!.attrs).toEqual(base.part('sec:1', 'path')!.attrs);
+    }
   });
 
   it('keeps the redux paint where the theme is given no border palette', async () => {

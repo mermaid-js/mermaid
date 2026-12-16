@@ -153,21 +153,27 @@ export interface ScaleOverrides {
 
 const MAX_PALETTE = 64;
 
-/** Splits `raw` on top-level commas (outside parentheses), matching core's `checkPalette`. */
-function splitPalette(raw: string): string[] {
+/**
+ * Splits on top-level commas (outside parentheses), trims parts and drops empty ones, returning
+ * undefined on unbalanced parentheses — matching core's `splitTopLevel(raw, 'comma')`.
+ */
+function splitPalette(raw: string): string[] | undefined {
   const out: string[] = [];
-  let start = 0;
   let depth = 0;
+  let start = 0;
+  const push = (end: number) => {
+    const item = raw.slice(start, end).trim();
+    if (item !== '') out.push(item);
+    start = end + 1;
+  };
   for (let i = 0; i < raw.length; i++) {
     const ch = raw[i];
     if (ch === '(') depth++;
-    else if (ch === ')' && depth > 0) depth--;
-    else if (ch === ',' && depth === 0) {
-      out.push(raw.slice(start, i));
-      start = i + 1;
-    }
+    else if (ch === ')' && --depth < 0) return undefined;
+    else if (ch === ',' && depth === 0) push(i);
   }
-  out.push(raw.slice(start));
+  if (depth !== 0) return undefined;
+  push(raw.length);
   return out;
 }
 
