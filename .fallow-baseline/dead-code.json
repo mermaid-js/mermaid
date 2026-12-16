@@ -96,7 +96,6 @@
     "private-type-leak:packages/core/src/layout/swimlane/direction/materializedGeometry.ts:swapDestinationTerminalTailsToReduceCrossings:MaterializedEdge",
     "private-type-leak:packages/core/src/layout/swimlane/direction/materializedGeometry.ts:swapDestinationTerminalTailsToReduceCrossings:MaterializedNode",
     "private-type-leak:packages/core/src/layout/swimlane/helpers.ts:applyNestedGroupBounds:Bounds",
-    "private-type-leak:packages/core/src/layout/swimlane/laneFit.ts:shiftBeyond:Axis",
     "private-type-leak:packages/core/src/svg/folded.ts:drawFolded:Measured",
     "private-type-leak:packages/core/src/svg/folded.ts:foldedCells:Measured",
     "private-type-leak:packages/core/src/svg/folded.ts:foldedSize:Measured",
