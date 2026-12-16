@@ -37,7 +37,7 @@ import { pool } from '../../workspace/parallel.ts';
 import { ADAPTER_FIXTURES, ADAPTERS, adapterChecks, FACET_PEERS } from './adapters-check.ts';
 import { pendingChangesets } from './changesets.ts';
 import { DIST_TAG } from './manifest.ts';
-import { withDependents } from './preflight.ts';
+import { withDependents } from './dependents.ts';
 import { packAll, publishAll, publishedPackages, type PackedTarball } from './publish.ts';
 import {
   allSettledOrThrow,
