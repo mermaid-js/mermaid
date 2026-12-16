@@ -19,7 +19,7 @@
 import { pointsBox as loopBox } from '@mermaid-js/shared/layout/points-box';
 import type { EventModel } from '../model.ts';
 import { eventModelStructure } from '../structure.ts';
-import { segmentEnters } from './detour.ts';
+import { segmentEnters, shareRun } from './detour.ts';
 import { drawn } from './geometry.ts';
 import { EVENTMODELING_METRICS as M } from './metrics.ts';
 import { segmentMeets } from './self-loop.ts';
@@ -111,22 +111,6 @@ const enters = (p: Point, q: Point, r: Rect): boolean => segmentEnters(p, q, r, 
 type Segment = readonly [Point, Point];
 const segments = (r: EventModelRelationLayout): Segment[] =>
   r.points.slice(1).map((q, k) => [r.points[k] as Point, q]);
-
-/** Two segments on one line that overlap for more than a point. */
-function shareRun([a, b]: Segment, [c, d]: Segment): boolean {
-  const ux = b.x - a.x;
-  const uy = b.y - a.y;
-  const length = Math.hypot(ux, uy);
-  if (length <= EPS) return false;
-  // Both of the other segment's ends on this one's line …
-  const off = (p: Point): number => Math.abs(ux * (p.y - a.y) - uy * (p.x - a.x)) / length;
-  if (off(c) > EPS || off(d) > EPS) return false;
-  // … and their spans along it overlapping.
-  const along = (p: Point): number => (ux * (p.x - a.x) + uy * (p.y - a.y)) / length;
-  const lo = Math.max(0, Math.min(along(c), along(d)));
-  const hi = Math.min(length, Math.max(along(c), along(d)));
-  return hi - lo > EPS;
-}
 
 /** The segment's x extent. */
 const xs = ([p, q]: Segment): [number, number] => [Math.min(p.x, q.x), Math.max(p.x, q.x)];
@@ -258,7 +242,7 @@ function sharedRunViolations(relations: readonly EventModelRelationLayout[], out
     for (let k = open.length - 1; k >= 0; k--)
       if ((open[k] as (typeof all)[number]).x[1] < cur.x[0] - EPS) open.splice(k, 1);
     for (const other of open)
-      if (other.i !== cur.i && shareRun(other.seg, cur.seg))
+      if (other.i !== cur.i && shareRun(other.seg, cur.seg, EPS))
         out.push(`relations ${id(other.i)} and ${id(cur.i)} share a run`);
     open.push(cur);
   }

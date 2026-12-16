@@ -373,6 +373,22 @@ describe('layoutEventModel', () => {
     expect(l.relations[1]?.points).toHaveLength(2);
   });
 
+  it('keeps a fan diagonal off one that runs along the same line (#9373, D659)', () => {
+    // Boxes 1 and 9 detour around the taller box 17 to a wide command. Their bends, 16 lower
+    // each, lie on one line to the shared tip, so the second takes the ordinary detour.
+    const data = (n: number) => ({
+      data: { text: Array.from({ length: n }, () => 'x').join('\n') },
+    });
+    const taller: Record<number, number> = { 0: 3, 8: 4, 16: 5 };
+    const events = Array.from({ length: 31 }, (_, i) =>
+      frame('ui', 'U', { reset: true, ...(taller[i] ? data(taller[i]) : {}) })
+    );
+    const l = lay(model(...events, frame('cmd', 'C'.repeat(50), { sources: ['01', '09'] })));
+    const [first, second] = l.relations;
+    expect(first?.points).toHaveLength(3);
+    expect(second?.points).not.toHaveLength(3);
+  });
+
   it('keeps every detour run inside the gap between its lanes (D743)', () => {
     // Fan-out (#1234): several detours share the gaps above the events lane.
     const l = lay(
