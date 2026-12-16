@@ -384,12 +384,6 @@ function checkBox(box: InlineBox): InlineBox {
 
 const MAX_DEPTH = 64;
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
-
-const badExt = (plugin: { id: string }, msg: string): never => {
-  throw new TypeError(`Extension "${plugin.id}": ${msg}`);
-};
-
 /**
  * The whole fragment: allowed tags and attribute names, children fragments or strings. The
  * error is the extension's (`failed`), which names the hook.
@@ -397,7 +391,7 @@ const badExt = (plugin: { id: string }, msg: string): never => {
 function checkFragment(node: unknown, depth = 0): void {
   if (depth > MAX_DEPTH) throw new TypeError(`a node is nested over ${MAX_DEPTH} deep`);
   const f = node as { tag?: unknown; attrs?: unknown; children?: unknown } | null;
-  if (!isObj(f) || typeof f.tag !== 'string' || !isAllowedTag(f.tag))
+  if (typeof f !== 'object' || f === null || typeof f.tag !== 'string' || !isAllowedTag(f.tag))
     throw new TypeError(`a node holds ${describe(f)}, not an allowed SVG element`);
   checkAttrs(f.tag, f.attrs);
   checkChildren(f.tag, f.children, depth);
@@ -406,7 +400,8 @@ function checkFragment(node: unknown, depth = 0): void {
 /** The attributes of a `<tag>` fragment: none, or an object of allowed names. */
 function checkAttrs(tag: string, attrs: unknown): void {
   if (attrs === undefined) return;
-  if (!isObj(attrs)) throw new TypeError(`<${tag}> has attrs that are not an object`);
+  if (typeof attrs !== 'object' || attrs === null)
+    throw new TypeError(`<${tag}> has attrs that are not an object`);
   for (const name of Object.keys(attrs))
     if (!isAllowedAttr(name))
       throw new TypeError(`${name} on <${tag}> is not an allowed attribute`);
@@ -421,7 +416,7 @@ function checkChildren(tag: string, children: unknown, depth: number): void {
 }
 
 function describe(f: { tag?: unknown } | null): string {
-  if (!isObj(f)) return String(f);
+  if (f === null || typeof f !== 'object') return String(f);
   return typeof f.tag === 'string' ? `<${f.tag}>` : 'an element without a tag';
 }
 
@@ -437,7 +432,9 @@ function guarded(plugin: { id: string }, provider: InlineProvider): InlineProvid
       (open && close && typeof open === 'string' && typeof close === 'string')
     )
   )
-    badExt(plugin, 'an inline provider needs open and close strings or a pattern, and box()');
+    throw new TypeError(
+      `Extension "${plugin.id}": an inline provider needs open and close strings or a pattern, and box()`
+    );
   return {
     ...(provider as object),
     box: (source: string, request: InlineRequest) => {
@@ -454,8 +451,13 @@ function guarded(plugin: { id: string }, provider: InlineProvider): InlineProvid
 function checkOutline(plugin: { id: string }, o: unknown): OutlineDrawer | undefined {
   if (o === undefined) return undefined;
   const d = o as Partial<OutlineDrawer> | null;
-  if (!isObj(d) || typeof d.active !== 'function' || typeof d.draw !== 'function')
-    badExt(plugin, 'outline needs active() and draw()');
+  if (
+    typeof d !== 'object' ||
+    d === null ||
+    typeof d.active !== 'function' ||
+    typeof d.draw !== 'function'
+  )
+    throw new TypeError(`Extension "${plugin.id}": outline needs active() and draw()`);
   return d as OutlineDrawer;
 }
 
@@ -523,16 +525,20 @@ function guardedOutline(
   return active;
 }
 
+const providesResource = (provided: Resource, needed: Resource): boolean =>
+  provided.kind === needed.kind && (provided.name === needed.name || provided.name === '*');
+
 function checkResources(plugin: { id: string }, r: unknown): ExtensionResources | undefined {
   if (r === undefined) return undefined;
   const res = r as Partial<ExtensionResources> | null;
   if (
-    !isObj(res) ||
+    typeof res !== 'object' ||
+    res === null ||
     !Array.isArray(res.provides) ||
     typeof res.missing !== 'function' ||
     typeof res.load !== 'function'
   )
-    badExt(plugin, 'resources needs provides, missing() and load()');
+    throw new TypeError(`Extension "${plugin.id}": resources needs provides, missing() and load()`);
   return res as ExtensionResources;
 }
 
@@ -544,7 +550,7 @@ function checkProvider(
 ): void {
   const provider = plugin[hook] as Record<string, unknown> | undefined;
   if (provider && typeof provider[method] !== 'function')
-    badExt(plugin, `${hook} needs a ${method}() function`);
+    throw new TypeError(`Extension "${plugin.id}": ${hook} needs a ${method}() function`);
 }
 
 /**
@@ -600,35 +606,40 @@ function need(
   };
 }
 
-type Entry<El, R> = readonly [
-  plugin: ExtensionPlugin<El, R>,
-  providers: readonly InlineProvider[],
-  resources: ExtensionResources | undefined,
-  drawer: OutlineDrawer | undefined,
-];
-
 /**
  * The registered extensions, in registration order. One per `mermaid` API object; call
  * {@link HookRunner.start} once per render.
  */
 export class HookRunner<El = unknown, R = unknown> {
-  readonly #entries: Entry<El, R>[] = [];
+  readonly #list: ExtensionPlugin<El, R>[] = [];
+  readonly #providers = new Map<ExtensionPlugin<El, R>, readonly InlineProvider[]>();
+  /** Each extension's `resources`, checked once at registration. */
+  readonly #loaders = new Map<ExtensionPlugin<El, R>, ExtensionResources>();
+  /** Each extension's outline drawer, checked once at registration. */
+  readonly #drawers = new Map<ExtensionPlugin<El, R>, OutlineDrawer>();
 
   /** Adds an extension, or replaces the one with the same id in place (keeping its order). */
   register(plugin: ExtensionPlugin<El, R>): void {
     if (typeof plugin.id !== 'string' || plugin.id === '')
       throw new TypeError('An extension plugin needs a non-empty string id');
     const inline: unknown = plugin.inline ?? [];
-    if (!Array.isArray(inline)) badExt(plugin, 'inline must be an array of providers');
+    if (!Array.isArray(inline))
+      throw new TypeError(`Extension "${plugin.id}": inline must be an array of providers`);
     const providers = (inline as readonly InlineProvider[]).map((p) => guarded(plugin, p));
     const resources = checkResources(plugin, plugin.resources);
     checkProvider(plugin, 'glyphs', 'glyph');
     checkProvider(plugin, 'label', 'box');
     const drawer = checkOutline(plugin, plugin.outline);
-    const entry: Entry<El, R> = [plugin, providers, resources, drawer];
-    const at = this.#entries.findIndex(([p]) => p.id === plugin.id);
-    if (at >= 0) this.#entries[at] = entry;
-    else this.#entries.push(entry);
+    const at = this.#list.findIndex((p) => p.id === plugin.id);
+    if (at >= 0) {
+      this.#providers.delete(this.#list[at]!);
+      this.#loaders.delete(this.#list[at]!);
+      this.#drawers.delete(this.#list[at]!);
+      this.#list[at] = plugin;
+    } else this.#list.push(plugin);
+    this.#providers.set(plugin, providers);
+    if (resources) this.#loaders.set(plugin, resources);
+    if (drawer) this.#drawers.set(plugin, drawer);
   }
 
   /**
@@ -638,18 +649,15 @@ export class HookRunner<El = unknown, R = unknown> {
    * does nothing, and a `failed` one runs its loader again.
    */
   resources(parse: ParseOutput<unknown>, request: ResourceRequest): readonly ExtensionNeed[] {
-    return this.#entries.flatMap(([p, , resources]) => {
+    return this.#list.flatMap((p) => {
+      const resources = this.#loaders.get(p);
       if (!resources) return [];
       try {
         return resources.missing(parse, request).map((r) => {
           // The API object's pack registry loads (or ignores) icon packs (D294).
           if (r.kind === 'iconPack')
             return { resource: r, load: () => request.iconPacks.load(r.name) };
-          if (
-            !resources.provides.some(
-              (q) => q.kind === r.kind && (q.name === r.name || q.name === '*')
-            )
-          )
+          if (!resources.provides.some((q) => providesResource(q, r)))
             throw new TypeError(
               `missing() reported ${r.kind} "${r.name}", which it does not provide`
             );
@@ -663,18 +671,18 @@ export class HookRunner<El = unknown, R = unknown> {
 
   /** Every resource of `kind` the registered extensions provide, for `preload`. */
   provided(kind: Resource['kind']): readonly ExtensionNeed[] {
-    return this.#entries.flatMap(([p, , resources]) =>
-      resources
-        ? resources.provides
-            .filter((r) => r.kind === kind && r.name !== '*')
-            .map((r) => need(p, resources, r))
-        : []
-    );
+    return this.#list.flatMap((p) => {
+      const resources = this.#loaders.get(p);
+      if (!resources) return [];
+      return resources.provides
+        .filter((r) => r.kind === kind && r.name !== '*')
+        .map((r) => need(p, resources, r));
+    });
   }
 
   /** Every extension's inline-box providers, in registration order (D177). */
   inline(): readonly InlineProvider[] {
-    return this.#entries.flatMap(([, providers]) => providers);
+    return this.#list.flatMap((p) => this.#providers.get(p) ?? []);
   }
 
   /**
@@ -685,7 +693,7 @@ export class HookRunner<El = unknown, R = unknown> {
    * gives the render's once-per-render warnings and scratch (`InlineSpans`).
    */
   icon(spans: Pick<InlineSpans, 'warn' | 'scratch'>, iconPacks?: IconPacks): RenderContext['icon'] {
-    const list = this.#entries.map(([p]) => p).filter((p) => p.glyphs);
+    const list = this.#list.filter((p) => p.glyphs);
     if (!list[0]) return undefined;
     const { warn, scratch } = spans;
     const lookup = (name: string, size: number, options?: GlyphOptions & { pending?: true }) => {
@@ -710,7 +718,7 @@ export class HookRunner<El = unknown, R = unknown> {
   }
 
   get size(): number {
-    return this.#entries.length;
+    return this.#list.length;
   }
 
   /**
@@ -718,22 +726,27 @@ export class HookRunner<El = unknown, R = unknown> {
    * and the drawn elements' `data-ast` to find the AST nodes' elements again.
    */
   get readsAst(): boolean {
-    return this.#entries.some(([p]) => typeof p.postParse === 'function');
+    return this.#list.some((p) => typeof p.postParse === 'function');
   }
 
   /** Every claim of every extension, for `DiagramParseContext.claims`. */
   claims(): readonly string[] {
-    return [...new Set(this.#entries.flatMap(([p]) => p.claims ?? []))];
+    return [...new Set(this.#list.flatMap((p) => p.claims ?? []))];
   }
 
   /** The hooks of one render with `ctx`; `diagram` is the diagram plugin id. */
   start(ctx: RenderContext, diagram: string): HookRun<El, R> {
-    const entries = [...this.#entries];
-    const list = entries.map(([p]) => p);
+    const list = [...this.#list];
     const contexts = new Map<ExtensionPlugin<El, R>, HookContext>();
+    const states = new Map<ExtensionPlugin<El, R>, Record<string, unknown>>();
+    const stateOf = (p: ExtensionPlugin<El, R>): Record<string, unknown> => {
+      let s = states.get(p);
+      if (!s) states.set(p, (s = {}));
+      return s;
+    };
     const context = (p: ExtensionPlugin<El, R>): HookContext => {
       let c = contexts.get(p);
-      if (!c) contexts.set(p, (c = Object.freeze({ ...ctx, diagram, state: {} })));
+      if (!c) contexts.set(p, (c = Object.freeze({ ...ctx, diagram, state: stateOf(p) })));
       return c;
     };
     const each = <T>(hook: Hook, value: T, call: (p: ExtensionPlugin<El, R>, v: T) => T): T => {
@@ -748,21 +761,22 @@ export class HookRunner<El = unknown, R = unknown> {
       return value;
     };
     setLabelBoxer(list, ctx.inline, context);
-    const owner = entries.find((e) => e[3]);
+    const owner = list.find((p) => this.#drawers.has(p));
     let outline: ActiveOutline | undefined | null = owner === undefined ? undefined : null;
     const activeOutline = (): ActiveOutline | undefined => {
       if (outline !== null) return outline;
-      const [p, , , drawer] = owner!;
+      const p = owner as ExtensionPlugin<El, R>;
+      const drawer = this.#drawers.get(p) as OutlineDrawer;
       const c = context(p);
       let on: unknown;
       try {
-        on = drawer!.active(c);
+        on = drawer.active(c);
         if (typeof on !== 'boolean')
           throw new TypeError(`active() must return a boolean, got ${typeof on}`);
       } catch (e) {
         throw failed(p, 'outline', e);
       }
-      outline = on ? guardedOutline(p, drawer!, c) : undefined;
+      outline = on ? guardedOutline(p, drawer, c) : undefined;
       return outline;
     };
     return {
@@ -796,7 +810,7 @@ export class HookRunner<El = unknown, R = unknown> {
         }),
       afterMount: (el, result, mount) =>
         void each('afterMount', el, (p, e) => {
-          p.afterMount!(e, result, context(p).state, mount);
+          p.afterMount!(e, result, stateOf(p), mount);
           return e;
         }),
       outline: activeOutline,
