@@ -120,12 +120,40 @@ export function detourRoutes(
     addEnd(scene, r.source, r.points[0]);
     addEnd(scene, r.target, r.points[r.points.length - 1]);
   }
+  // Only arrows entering the same side of a target can form a fan.
+  const arrivals = new Map<number, number>();
+  const side = (r: FirstRoute) => 2 * r.target + (r.route === 'up' ? 1 : 0);
+  for (const r of routes) {
+    if (r.route === 'up' || r.route === 'down')
+      arrivals.set(side(r), (arrivals.get(side(r)) ?? 0) + 1);
+  }
   return routes.map((r) => {
     if ((r.route !== 'up' && r.route !== 'down') || !meetsAnother(scene, r))
       return { points: [...r.points] };
-    const points = detour(scene, r);
+    const fan = (arrivals.get(side(r)) ?? 0) > 1;
+    const points = (fan ? fanDetour(scene, r) : undefined) ?? detour(scene, r);
     return points ? { points } : { points: [...r.points], noDetour: true };
   });
+}
+
+/**
+ * A horizontal run across a fan cuts through its inner arrows (#9358). Step away from
+ * the source row, then go directly to the shared tip. Keep the ordinary detour when
+ * the diagonal would graze a box or there is another lane to cross (D743).
+ */
+function fanDetour(scene: Scene, r: FirstRoute): Point[] | undefined {
+  const s = scene.boxes[r.source] as EventModelBoxLayout;
+  const t = scene.boxes[r.target] as EventModelBoxLayout;
+  if (Math.abs(s.lane - t.lane) !== 1) return undefined;
+  const [from, to] = r.points as [Point, Point];
+  const step = Math.sign(to.y - from.y) * M.detourClearance;
+  if (Math.abs(to.y - from.y) <= M.detourClearance) return undefined;
+  const bend = { x: from.x, y: from.y + step };
+  const points = [from, bend, to];
+  if (!verticalsFree(scene, points, [from.x]) || meetsAnother(scene, { ...r, points: [bend, to] }))
+    return undefined;
+  take(scene, r, [], points);
+  return points;
 }
 
 /** 0 for an end on a box's top edge, 1 on its bottom; `undefined` for any other. */
