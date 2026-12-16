@@ -124,17 +124,6 @@ export function layoutFlowchart(model: FlowModel, ctx: FlowRenderContext): FlowL
 const THICK = 3.5;
 const DOTTED = '2' as SafeValue;
 
-// From the node's box to the outline drawn in it; an icon's frame (#1150) is not in the table.
-const outlineInset = (view: NodeView, side: number, t: number, pads: Pads): number =>
-  view.vertex?.icon
-    ? iconInset(view, side, t, pads.pad)
-    : shapeDefInset(view.shapeDef, view.w, view.h, side, t, framed(pads, view.frame));
-
-/**
- * The frame of a framed shape (the cloud) whose drawing covers `w` × `h`: the cloud bulges out of
- * its frame by amounts that follow the frame's width, so a frame scaled with the box would leave
- * the drawing short of the box. A few steps of the shape's own size bring it there.
- */
 function grownFrame(view: NodeView, w: number, h: number, pads: Pads): NodeView['frame'] {
   const frame = view.frame;
   if (!frame) return undefined;
@@ -158,40 +147,21 @@ function drawnView(view: NodeView, box: LayoutModelNode | undefined, pads: Pads)
   return { ...view, w, h, frame: grownFrame(view, w, h, pads) };
 }
 
-/**
- * An end at a fixed-size symbol in a box the layout grew (D785): the side of the box can be far
- * from the symbol, so the end goes straight from there to the symbol's outline.
- */
-function symbolEnd(p: RoutePoint, view: NodeView, box: LayoutModelNode, pads: Pads): RoutePoint {
-  const polygons = shapeOutline(view.shape, view.w, view.h, framed(pads, view.frame)) ?? [];
-  const local = { x: p.x - box.x, y: p.y - box.y };
-  const s = towardCentre(local, polygons);
-  return { ...p, x: p.x - s * local.x, y: p.y - s * local.y };
-}
-
-const isPlainBox = (measured: NodeView, box: LayoutModelNode): boolean => {
-  const d = measured.shapeDef;
-  return (
-    !measured.vertex?.icon &&
-    !d.inset &&
-    !d.outline &&
-    !d.points &&
-    box.width === measured.w &&
-    box.height === measured.h
-  );
-};
-
 function sideInset(p: RoutePoint, view: NodeView, box: LayoutModelNode, pads: Pads): RoutePoint {
   const dx = p.x - box.x;
   const dy = p.y - box.y;
+  const insetAt = (side: number, t: number) =>
+    view.vertex?.icon
+      ? iconInset(view, side, t, pads.pad)
+      : shapeDefInset(view.shapeDef, view.w, view.h, side, t, framed(pads, view.frame));
   if (Math.abs(Math.abs(dy) - box.height / 2) < 0.5) {
     const side = dy < 0 ? 0 : 2;
-    const a = outlineInset(view, side, dx, pads) + (box.height - view.h) / 2;
+    const a = insetAt(side, dx) + (box.height - view.h) / 2;
     return a === 0 ? p : { ...p, y: p.y + (side === 0 ? a : -a) };
   }
   if (Math.abs(Math.abs(dx) - box.width / 2) < 0.5) {
     const side = dx < 0 ? 3 : 1;
-    const a = outlineInset(view, side, dy, pads) + (box.width - view.w) / 2;
+    const a = insetAt(side, dy) + (box.width - view.w) / 2;
     return a === 0 ? p : { ...p, x: p.x + (side === 3 ? a : -a) };
   }
   return p;
@@ -204,12 +174,24 @@ function inset(
   box: LayoutModelNode | undefined,
   pads: Pads
 ): RoutePoint {
-  if (!measured || !box || measured.group || isPlainBox(measured, box)) return p;
+  if (!measured || !box || measured.group) return p;
+  const d = measured.shapeDef;
   if (
-    measured.shapeDef.symbol === true &&
-    (box.width > measured.w + 1 || box.height > measured.h + 1)
+    !measured.vertex?.icon &&
+    !d.inset &&
+    !d.outline &&
+    !d.points &&
+    box.width === measured.w &&
+    box.height === measured.h
   )
-    return symbolEnd(p, measured, box, pads);
+    return p;
+  if (d.symbol === true && (box.width > measured.w + 1 || box.height > measured.h + 1)) {
+    const polygons =
+      shapeOutline(measured.shape, measured.w, measured.h, framed(pads, measured.frame)) ?? [];
+    const local = { x: p.x - box.x, y: p.y - box.y };
+    const s = towardCentre(local, polygons);
+    return { ...p, x: p.x - s * local.x, y: p.y - s * local.y };
+  }
   return sideInset(p, drawnView(measured, box, pads), box, pads);
 }
 
@@ -392,12 +374,14 @@ export function renderFlowchart(
   if (layout.flow) syncShapes(flow);
   // Built once, at layout; a layout from elsewhere (a `postLayout` model) gets its own.
   const lanes = layout.lanes ?? lanesFor(ctx, model, flow, layout);
+  const paint = paints(ctx.theme, flow, !!lanes);
+  const { node } = paint;
   const scene: Scene = {
     w,
     layout,
     flow,
     ctx,
-    paint: paints(ctx.theme, flow, !!lanes),
+    paint,
     warn: (warning) => ctx.warn(warning),
     lanes,
   };
@@ -411,23 +395,23 @@ export function renderFlowchart(
     maxWidth: conf?.useMaxWidth !== false,
     title: model.accTitle,
     desc: model.accDescr,
-    attrs: { 'font-family': scene.paint.node.font, 'font-size': scene.paint.node.fontSize },
+    attrs: { 'font-family': node.font, 'font-size': node.fontSize },
   });
-  if (scene.paint.cluster) drawClusters(scene);
+  if (paint.cluster) drawClusters(scene);
   w.open('g', {
     class: 'edgePaths',
     fill: 'none',
-    stroke: scene.paint.node.line,
-    'stroke-width': scene.paint.node.strokeWidth,
+    stroke: node.line,
+    'stroke-width': node.strokeWidth,
     'stroke-linecap': 'round',
   });
   for (const e of flow.edges) drawEdge(scene, e);
   w.close();
   w.open('g', { class: 'edgeLabels' });
-  if (scene.paint.edgeLabel) for (const e of flow.edges) drawEdgeLabel(scene, e);
+  if (paint.edgeLabel) for (const e of flow.edges) drawEdgeLabel(scene, e);
   w.close();
   const tips = model.tooltips.length > 0 ? new Map(model.tooltips) : undefined;
-  w.open('g', { class: 'nodes', fill: scene.paint.node.text });
+  w.open('g', { class: 'nodes', fill: node.text });
   for (const view of flow.nodes) drawNode(scene, view, tips?.get(view.id));
   w.close();
   if (title && ink) {
@@ -610,46 +594,6 @@ function nodeClass(view: NodeView): string {
   return view.block === 'folded' ? 'node embed folded' : 'node embed';
 }
 
-function themeOwn(paint: Scene['paint'], view: NodeView): Attrs | undefined {
-  if (paint.symbol && view.shapeDef.solid === true) return { stroke: paint.symbol };
-  if (paint.embedFrame && view.block === 'embed') return { fill: paint.embedFrame };
-  return undefined;
-}
-
-/** The checked link of a node, or undefined when it has none or the level refuses it. */
-function nodeHref({ ctx, warn }: Scene, v: NodeView['vertex']): ReturnType<typeof checkUrl> {
-  if (v?.link === undefined) return undefined;
-  return checkUrl(v.link, {
-    securityLevel: ctx.securityLevel ?? 'strict',
-    linkSchemes: ctx.linkSchemes,
-    warn,
-  });
-}
-
-/** The picture of a special node: block frame, image, or icon. */
-function drawSpecialNodeBody(
-  { w, flow, ctx, paint, warn }: Scene,
-  view: NodeView,
-  shapeAttrs: Attrs
-): void {
-  const v = view.vertex;
-  if (view.block) {
-    drawFramed(
-      w,
-      { width: view.w, height: view.h },
-      view.label.height,
-      view.embed ?? null,
-      { rx: flow.pads.r > 0 ? flow.pads.r : undefined, ...shapeAttrs },
-      paint.embedBkg
-    );
-  } else if (v?.img) drawImage(w, view, v.img, ctx.securityLevel ?? 'strict', warn);
-  else if (v?.icon) {
-    // D298: the glyph takes the author's stroke, else nodeBorder (`node.stroke`, the gradient
-    // under neo).
-    drawIcon(w, view, shapeAttrs, view.style.shape.stroke ?? paint.node.stroke, ctx, flow.pads.pad);
-  }
-}
-
 /** A folded block: its frame, mark and title. */
 function drawFoldedNode({ w, paint }: Scene, view: NodeView): void {
   const frame: Attrs = {
@@ -738,16 +682,28 @@ function drawNodeContent(
   box: LayoutModelNode,
   slot: PaletteTint | undefined
 ): void {
-  const { w, paint } = scene;
+  const { w, flow, ctx, paint, warn } = scene;
   const v = view.vertex;
   const styleShape = view.style.shape;
   const plainStyle = slot === undefined && isEmpty(styleShape);
-  const own = themeOwn(paint, view);
+  let own: Attrs | undefined;
+  if (paint.symbol && view.shapeDef.solid === true) own = { stroke: paint.symbol };
+  else if (paint.embedFrame && view.block === 'embed') own = { fill: paint.embedFrame };
   const shapeAttrs = resolveShapeAttrs(paint, styleShape, slot, own, plainStyle);
-  const pads = scene.flow.pads;
+  const pads = flow.pads;
   const dv = drawnView(view, box, pads);
-  if (view.block || v?.img || v?.icon) {
-    drawSpecialNodeBody(scene, dv, shapeAttrs);
+  if (view.block) {
+    drawFramed(
+      w,
+      { width: dv.w, height: dv.h },
+      dv.label.height,
+      dv.embed ?? null,
+      { rx: pads.r > 0 ? pads.r : undefined, ...shapeAttrs },
+      paint.embedBkg
+    );
+  } else if (v?.img) drawImage(w, dv, v.img, ctx.securityLevel ?? 'strict', warn);
+  else if (v?.icon) {
+    drawIcon(w, dv, shapeAttrs, styleShape.stroke ?? paint.node.stroke, ctx, pads.pad);
   } else {
     const lineAttrs = resolveLineAttrs(paint, view, slot, own, shapeAttrs, plainStyle);
     view.shapeDef.draw(w, dv.w, dv.h, shapeAttrs, lineAttrs, framed(pads, dv.frame));
@@ -755,14 +711,21 @@ function drawNodeContent(
 }
 
 function drawNode(scene: Scene, view: NodeView, tip?: string): void {
-  const { w, layout, paint, warn } = scene;
+  const { w, layout, ctx, paint, warn } = scene;
   const box = layout.nodes.get(view.id);
   if (!box) return;
   const v = view.vertex;
   const slot = view.order === undefined ? undefined : paint.slotOf(view);
   openNodeGroup(w, view, box, slot);
   if (tip) textElement(w, 'title', tip);
-  const href = nodeHref(scene, v);
+  const href =
+    v?.link === undefined
+      ? undefined
+      : checkUrl(v.link, {
+          securityLevel: ctx.securityLevel ?? 'strict',
+          linkSchemes: ctx.linkSchemes,
+          warn,
+        });
   if (href) w.open('a', { href, target: checkLinkTarget(v?.linkTarget, warn) });
   if (view.block === 'folded') {
     drawFoldedNode(scene, view);

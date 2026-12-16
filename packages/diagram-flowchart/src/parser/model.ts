@@ -221,24 +221,24 @@ export class FlowBuilder extends FlowBuilderBase<
   /** Embedded diagram blocks (ADR-15) for `ParseResult.embeds`; each is a vertex too. */
   readonly embeds: EmbeddedBlock[] = [];
   /** Each block id's range, the first per id: a block id names the block only (ADR-15). */
-  private readonly blockAt = new Map<string, Range>();
+  readonly #blockAt = new Map<string, Range>();
   /** Where a statement other than a block gave a node a shape or label, the first per id. */
-  private readonly shapedAt = new Map<string, Range>();
+  readonly #shapedAt = new Map<string, Range>();
   /** Ids given `@{ view: collapsed }`: a block among them is folded (#670). */
-  private readonly foldIds = new Set<string>();
-  private readonly subgraphById = new Map<string, FlowModelSubgraph>();
+  readonly #foldIds = new Set<string>();
+  readonly #subgraphById = new Map<string, FlowModelSubgraph>();
   /** Each subgraph member (node or subgraph id) and the subgraph that keeps it. */
-  private readonly members = new Map<string, string>();
-  private subCount = 0;
+  readonly #members = new Map<string, string>();
+  #subCount = 0;
   /** `style X` on an id nothing defined yet; warned at the end unless X is a subgraph. */
-  private readonly unknownStyles: { id: string; at: Range }[] = [];
+  readonly #unknownStyles: { id: string; at: Range }[] = [];
 
   protected edgeOf(edge: FlowEdgeRecord): FlowModelEdge {
     return edge;
   }
 
   protected container(id: string): FlowModelSubgraph | undefined {
-    return this.subgraphById.get(id);
+    return this.#subgraphById.get(id);
   }
 
   protected noEdgeAt(pos: string): string {
@@ -259,7 +259,7 @@ export class FlowBuilder extends FlowBuilderBase<
     if (data !== undefined && isYamlMap(data)) {
       doc = { ...data };
       for (const key of INTERNAL_METADATA_KEYS) delete doc[key];
-      const subgraph = this.subgraphById.get(id);
+      const subgraph = this.#subgraphById.get(id);
       if (subgraph) {
         if (Object.keys(doc).length > 0) subgraph.metadata = { ...subgraph.metadata, ...doc };
         return;
@@ -268,24 +268,24 @@ export class FlowBuilder extends FlowBuilderBase<
 
     const edge = this.edgeNamed(id);
     if (edge) {
-      this.edgeTarget(edge, doc, at);
+      this.#edgeTarget(edge, doc, at);
       return;
     }
 
-    if (doc?.view === 'collapsed') this.foldIds.add(id);
-    const vertex = this.vertexOf(id, ast, at, parts);
+    if (doc?.view === 'collapsed') this.#foldIds.add(id);
+    const vertex = this.#vertexOf(id, ast, at, parts);
     if (vertex === undefined) return;
-    if (parts) this.applyParts(vertex, at, parts);
+    if (parts) this.#applyParts(vertex, at, parts);
 
     if (doc === undefined) return;
     vertex.metadata = { ...vertex.metadata, ...doc };
-    this.vertexShape(vertex, doc, at);
+    this.#vertexShape(vertex, doc, at);
     applyVertexDoc(vertex, doc);
-    this.vertexPin(vertex, doc, at);
+    this.#vertexPin(vertex, doc, at);
   }
 
   /** The metadata `x` and `y` of a vertex; a value that is no pin is reported and ignored. */
-  private vertexPin(vertex: FlowVertex, doc: YamlMap, at: Range): void {
+  #vertexPin(vertex: FlowVertex, doc: YamlMap, at: Range): void {
     const { values, problem } = readPin(doc);
     if (values) vertex.pin = values;
     else if (problem)
@@ -297,7 +297,7 @@ export class FlowBuilder extends FlowBuilderBase<
   }
 
   /** The vertex `id`, created when new; undefined when the node limit stops it. */
-  private vertexOf(id: string, ast: AstId, at: Range, parts?: VertexParts): FlowVertex | undefined {
+  #vertexOf(id: string, ast: AstId, at: Range, parts?: VertexParts): FlowVertex | undefined {
     const existing = this.vertices.get(id);
     if (existing !== undefined) return existing;
     // Reported in finish(): a subgraph with this id (defined before or after) takes the style.
@@ -307,7 +307,7 @@ export class FlowBuilder extends FlowBuilderBase<
       parts.type === undefined &&
       parts.styles !== undefined
     )
-      this.unknownStyles.push({ id, at });
+      this.#unknownStyles.push({ id, at });
     if (this.atNodeLimit(at)) return undefined;
     // `props` keys are the author's: no prototype, so `__proto__` is a key like any other.
     const own = Object.create(null) as Record<string, string>;
@@ -325,9 +325,14 @@ export class FlowBuilder extends FlowBuilderBase<
   }
 
   /** The label, type, styles and props of an `addVertex` call. */
-  private applyParts(vertex: FlowVertex, at: Range, parts: VertexParts): void {
+  #applyParts(vertex: FlowVertex, at: Range, parts: VertexParts): void {
     const { label, type, styles, props } = parts;
-    if (label !== undefined || type !== undefined) this.noteShaped(vertex.id, type, at);
+    if (
+      (label !== undefined || type !== undefined) &&
+      type !== 'embed' &&
+      !this.#shapedAt.has(vertex.id)
+    )
+      this.#shapedAt.set(vertex.id, at);
     if (label !== undefined) {
       vertex.labelType = label.type;
       vertex.text = unquoteLabel(label.text.trim());
@@ -337,13 +342,8 @@ export class FlowBuilder extends FlowBuilderBase<
     if (props) for (const [k, v] of Object.entries(props)) vertex.props[k] = v;
   }
 
-  /** Remember where a vertex was first given a label or a type (an `embed` does not count). */
-  private noteShaped(id: string, type: string | undefined, at: Range): void {
-    if (type !== 'embed' && !this.shapedAt.has(id)) this.shapedAt.set(id, at);
-  }
-
   /** `addVertex` on an edge id: its metadata and `step`. */
-  private edgeTarget(edge: FlowModelEdge, doc: YamlMap | undefined, at: Range): void {
+  #edgeTarget(edge: FlowModelEdge, doc: YamlMap | undefined, at: Range): void {
     if (doc) this.edgeData(edge, doc, at);
     if (doc?.step !== undefined) {
       const step = doc.step;
@@ -352,19 +352,17 @@ export class FlowBuilder extends FlowBuilderBase<
   }
 
   /** The metadata `shape` of a vertex; an unusable one is reported and the type kept. */
-  private vertexShape(vertex: FlowVertex, doc: YamlMap, at: Range): void {
-    if (!doc.shape) return;
+  #vertexShape(vertex: FlowVertex, doc: YamlMap, at: Range): void {
     const shape = doc.shape;
-    if (typeof shape !== 'string') {
-      this.options.error('UNKNOWN_SHAPE', `No such shape: ${String(shape)}.`, at);
-    } else if (shape !== shape.toLowerCase() || shape.includes('_')) {
+    if (!shape) return;
+    const badCase =
+      typeof shape === 'string' && (shape !== shape.toLowerCase() || shape.includes('_'));
+    if (typeof shape !== 'string' || badCase || !isValidShape(shape)) {
       this.options.error(
         'UNKNOWN_SHAPE',
-        `No such shape: ${shape}. Shape names should be lowercase.`,
+        `No such shape: ${String(shape)}.${badCase ? ' Shape names should be lowercase.' : ''}`,
         at
       );
-    } else if (!isValidShape(shape)) {
-      this.options.error('UNKNOWN_SHAPE', `No such shape: ${shape}.`, at);
     } else vertex.type = shape;
   }
 
@@ -380,9 +378,9 @@ export class FlowBuilder extends FlowBuilderBase<
 
     const { nodeList, dir } = this.listed(list);
 
-    id ??= 'subGraph' + this.subCount;
-    this.subCount++;
-    const members = this.members;
+    id ??= 'subGraph' + this.#subCount;
+    this.#subCount++;
+    const members = this.#members;
     const nodes: string[] = [];
     let hasForeign = false;
     for (const nodeId of nodeList) {
@@ -404,19 +402,19 @@ export class FlowBuilder extends FlowBuilderBase<
       classes: [],
     };
     if (dir !== undefined) subgraph.dir = dir;
-    const existing = this.subgraphById.get(id);
+    const existing = this.#subgraphById.get(id);
     const target = existing ?? subgraph;
-    if (hasForeign) this.addShared(target, id, nodeList);
+    if (hasForeign) this.#addShared(target, id, nodeList);
     if (existing) existing.nodes.push(...nodes);
     else this.subgraphs.push(subgraph);
-    this.subgraphById.set(id, target);
+    this.#subgraphById.set(id, target);
     return id;
   }
 
   /** Record `nodeList` on `target` when any node belongs to an earlier subgraph outside `id` (D536). */
-  private addShared(target: FlowModelSubgraph, id: string, nodeList: readonly string[]): void {
+  #addShared(target: FlowModelSubgraph, id: string, nodeList: readonly string[]): void {
     const seen = new Set(nodeList);
-    const members = this.members;
+    const members = this.#members;
     const inside = (k: string | undefined): boolean => {
       for (
         const walked = new Set<string>();
@@ -434,13 +432,13 @@ export class FlowBuilder extends FlowBuilderBase<
 
   /** The subgraph with this id (a map lookup: a scan made many subgraphs quadratic). */
   subgraph(id: string): FlowModelSubgraph | undefined {
-    return this.subgraphById.get(id);
+    return this.#subgraphById.get(id);
   }
 
   /** Reports what needs the whole document: STYLE_UNKNOWN_NODE for ids that are not subgraphs. */
   /** Embedded block `block`, its id at `at`; a second block with its id is an error. */
   addEmbed(block: EmbeddedBlock, at: Range): void {
-    if (this.blockAt.has(block.id)) {
+    if (this.#blockAt.has(block.id)) {
       this.options.error(
         'EMBED_DUPLICATE_ID',
         `Duplicate block id \`${block.id}\`: another \`mermaid ${block.id}\` block has it. Give each block its own id.`,
@@ -448,26 +446,26 @@ export class FlowBuilder extends FlowBuilderBase<
       );
       return;
     }
-    this.blockAt.set(block.id, at);
+    this.#blockAt.set(block.id, at);
     this.embeds.push(block);
   }
 
   finish(): void {
     // The fold may come before or after its block, as a subgraph's does.
     this.embeds.forEach((b, i) => {
-      if (!this.foldIds.has(b.id)) return;
+      if (!this.#foldIds.has(b.id)) return;
       this.embeds[i] = { ...b, folded: true };
       const v = this.vertices.get(b.id);
       if (v) v.folded = true;
     });
-    for (const [id, at] of this.blockAt) {
-      if (this.subgraphById.has(id))
+    for (const [id, at] of this.#blockAt) {
+      if (this.#subgraphById.has(id))
         this.options.error(
           'EMBED_DUPLICATE_ID',
           `Duplicate id \`${id}\`: a subgraph has the id of the \`mermaid ${id}\` block. Give the block its own id.`,
           at
         );
-      const shaped = this.shapedAt.get(id);
+      const shaped = this.#shapedAt.get(id);
       if (shaped)
         this.options.error(
           'EMBED_DUPLICATE_ID',
@@ -475,8 +473,8 @@ export class FlowBuilder extends FlowBuilderBase<
           shaped
         );
     }
-    for (const { id, at } of this.unknownStyles) {
-      if (this.subgraphById.has(id)) continue;
+    for (const { id, at } of this.#unknownStyles) {
+      if (this.#subgraphById.has(id)) continue;
       this.options.warn(
         'STYLE_UNKNOWN_NODE',
         `Style applied to unknown node "${id}". This may indicate a typo. The node will be created automatically.`,
@@ -507,25 +505,6 @@ export class FlowBuilder extends FlowBuilderBase<
 
 /** The metadata keys of a vertex other than `shape`: label, icon, form, pos, image, size. */
 function applyVertexDoc(vertex: FlowVertex, doc: YamlMap): void {
-  applyDocLabel(vertex, doc);
-  if (doc.form) vertex.form = String(doc.form);
-  if (doc.pos) vertex.pos = String(doc.pos);
-  if (doc.constraint) vertex.constraint = String(doc.constraint);
-  applyAssetSize(vertex, doc);
-}
-
-function applyAssetSize(vertex: FlowVertex, doc: YamlMap): void {
-  const w = Number(doc.w);
-  const h = Number(doc.h);
-  if (doc.w && Number.isFinite(w)) vertex.assetWidth = w;
-  if (doc.h && Number.isFinite(h)) vertex.assetHeight = h;
-}
-
-/**
- * The metadata `label`, `icon` and `img`; an icon or image with no label drops the id text. A
- * label is text unless it is a markdown string or has a `labelType` (#1368, #1432).
- */
-function applyDocLabel(vertex: FlowVertex, doc: YamlMap): void {
   const docLabel = typeof doc.label === 'string' ? doc.label : undefined;
   if (doc.label) {
     const label = shapeDataLabel(String(doc.label), doc.labelType);
@@ -537,4 +516,11 @@ function applyDocLabel(vertex: FlowVertex, doc: YamlMap): void {
     vertex[key] = String(doc[key]);
     if (!docLabel?.trim() && vertex.text === vertex.id) vertex.text = '';
   }
+  if (doc.form) vertex.form = String(doc.form);
+  if (doc.pos) vertex.pos = String(doc.pos);
+  if (doc.constraint) vertex.constraint = String(doc.constraint);
+  const w = Number(doc.w);
+  const h = Number(doc.h);
+  if (doc.w && Number.isFinite(w)) vertex.assetWidth = w;
+  if (doc.h && Number.isFinite(h)) vertex.assetHeight = h;
 }

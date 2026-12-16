@@ -132,16 +132,16 @@ export abstract class FlowBuilderBase<
    * Edges by id, the first one given it; filled from {@link edges} on lookup, up to
    * {@link indexed}.
    */
-  private readonly edgeById = new Map<string, E>();
-  private indexed = 0;
+  readonly #edgeById = new Map<string, E>();
+  #indexed = 0;
   /** Whether an edge has its user's id: else every id is generated, and starts with `L_`. */
-  private userIds = false;
+  #userIds = false;
   /** Base AST ids (`e:<start>><end>`) seen at least once; parallel counts live in {@link pairCount}. */
-  private readonly seenPairs = new Set<string>();
-  private pairCount: Map<string, number> | undefined;
+  readonly #seenPairs = new Set<string>();
+  #pairCount: Map<string, number> | undefined;
   /** Limits already reported, so a breach is one diagnostic, not one per item. */
-  private edgeLimitHit = false;
-  private nodeLimitHit = false;
+  #edgeLimitHit = false;
+  #nodeLimitHit = false;
 
   constructor(protected readonly options: O) {}
 
@@ -167,8 +167,8 @@ export abstract class FlowBuilderBase<
    */
   protected atNodeLimit(at: Range): boolean {
     if (this.vertices.size < this.options.maxNodes) return false;
-    if (!this.nodeLimitHit) {
-      this.nodeLimitHit = true;
+    if (!this.#nodeLimitHit) {
+      this.#nodeLimitHit = true;
       this.options.error(
         LIMIT_CODES.maxNodes,
         `Node limit exceeded: the diagram has more than ${this.options.maxNodes} nodes. The limit is set by the page or app that renders the diagram.`,
@@ -211,10 +211,11 @@ export abstract class FlowBuilderBase<
 
   /** The edge `id` names (the first one given it), if any. */
   edgeNamed(id: string): E | undefined {
-    if (!this.userIds && !id.startsWith('L_')) return undefined;
-    const { edges, edgeById } = this;
-    for (; this.indexed < edges.length; this.indexed++) {
-      const edge = edges[this.indexed];
+    if (!this.#userIds && !id.startsWith('L_')) return undefined;
+    const { edges } = this;
+    const edgeById = this.#edgeById;
+    for (; this.#indexed < edges.length; this.#indexed++) {
+      const edge = edges[this.#indexed];
       if (edge && !edgeById.has(edge.id)) edgeById.set(edge.id, edge);
     }
     return edgeById.get(id);
@@ -246,12 +247,12 @@ export abstract class FlowBuilderBase<
     }
   }
 
-  private edgeCap(adding: number, at: Range): boolean {
-    if (this.edgeLimitHit) return true;
+  #edgeCap(adding: number, at: Range): boolean {
+    if (this.#edgeLimitHit) return true;
     const max = this.options.maxEdges;
     const wanted = this.edges.length + adding;
     if (wanted <= max) return false;
-    this.edgeLimitHit = true;
+    this.#edgeLimitHit = true;
     this.options.error(
       LIMIT_CODES.maxEdges,
       `Edge limit exceeded: the diagram asks for ${wanted} edges, but the limit is ${max}. The limit is set by the page or app that renders the diagram.`,
@@ -260,20 +261,14 @@ export abstract class FlowBuilderBase<
     return true;
   }
 
-  private addSingleLink(
-    start: string,
-    end: string,
-    info: L,
-    id: string | undefined,
-    ids: AstIds
-  ): void {
+  #addSingleLink(start: string, end: string, info: L, id: string | undefined, ids: AstIds): void {
     const base = ids.edge(start, end, 1);
-    const seen = this.seenPairs;
+    const seen = this.#seenPairs;
     const sz = seen.size;
     seen.add(base);
     let count = 0;
     if (seen.size === sz) {
-      const map = (this.pairCount ??= new Map<string, number>());
+      const map = (this.#pairCount ??= new Map<string, number>());
       count = map.get(base) ?? 1;
       map.set(base, count + 1);
     }
@@ -299,35 +294,35 @@ export abstract class FlowBuilderBase<
     if (id && !this.hasEdge(id)) {
       edge.id = id;
       edge.isUserDefinedId = true;
-      this.userIds = true;
+      this.#userIds = true;
     } else edge.id = `L_${start}_${end}_${count === 0 ? 0 : count + 1}`;
     this.edges.push(edge);
   }
 
   /** Fast path for a single 1-to-1 link (avoids array and wrapper allocations). */
   addEdge(start: string, end: string, info: L, ids: AstIds, at: Range): void {
-    if ((this.edgeLimitHit || this.edges.length >= this.options.maxEdges) && this.edgeCap(1, at))
+    if ((this.#edgeLimitHit || this.edges.length >= this.options.maxEdges) && this.#edgeCap(1, at))
       return;
-    this.addSingleLink(start, end, info, info.id?.replace('@', ''), ids);
+    this.#addSingleLink(start, end, info, info.id?.replace('@', ''), ids);
   }
 
   /** v12 `addLink`: every start to every end; the user id goes to the last-start/first-end pair. */
   addLink(parts: FlowLinkParts<L>): void {
     const { starts, ends, info, ids, at } = parts;
-    if (this.edgeCap(starts.length * ends.length, at)) return;
+    if (this.#edgeCap(starts.length * ends.length, at)) return;
     const id = info.id?.replace('@', '');
     const lastStart = starts[starts.length - 1];
     const firstEnd = ends[0];
     for (const start of starts) {
       for (const end of ends) {
         const own = start === lastStart && end === firstEnd ? id : undefined;
-        this.addSingleLink(start, end, info, own, ids);
+        this.#addSingleLink(start, end, info, own, ids);
       }
     }
   }
 
   /** v12 indexed `edges[pos]` with the index text, so only canonical integers hit an edge. */
-  private edgeAt(pos: string, at: Range): E | undefined {
+  #edgeAt(pos: string, at: Range): E | undefined {
     const edge = /^(?:0|[1-9]\d*)$/.test(pos) ? this.edges[Number(pos)] : undefined;
     if (!edge) this.options.error('LINK_STYLE_INDEX', this.noEdgeAt(pos), at);
     return edge;
@@ -338,7 +333,7 @@ export abstract class FlowBuilderBase<
     for (const pos of positions) {
       if (pos === 'default') this.defaultInterpolate = interpolate;
       else {
-        const edge = this.edgeAt(pos, at);
+        const edge = this.#edgeAt(pos, at);
         if (!edge) return false;
         edge.interpolate = interpolate;
       }
@@ -353,7 +348,7 @@ export abstract class FlowBuilderBase<
         this.defaultStyle = style;
         continue;
       }
-      const edge = this.edgeAt(pos, at);
+      const edge = this.#edgeAt(pos, at);
       if (!edge) return false;
       edge.style = style;
       if (style.length > 0 && !style.some((s) => s.startsWith('fill'))) style.push('fill:none');

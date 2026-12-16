@@ -47,7 +47,7 @@ export const lowerCode = (c: number): number => (c >= 65 && c <= 90 ? c + 32 : c
  * takes its `#` or `;`: v12's `encodeEntities` placeholders (`ﬂ°name¶ß`), which hold neither.
  */
 export function entityPlaceholders(text: string): string {
-  return text.includes('#') ? text.replace(/#(\w+);/g, (_, name: string) => `ﬂ${name}¶`) : text;
+  return text.includes('#') ? text.replace(/#(\w+);/g, 'ﬂ$1¶') : text;
 }
 
 /**
@@ -94,15 +94,15 @@ export abstract class StateLexer {
   protected p: number;
   private readonly crStart: boolean;
   /** The next line end a regex `.` stops at, cached for {@link dotEnd} (-2: not looked up). */
-  private nextEnd: number[] | undefined;
-  private readonly dropSpace: boolean;
+  #nextEnd: number[] | undefined;
+  readonly #dropSpace: boolean;
   /** Active uncut run `[fastStart, fastEnd]` where `source(i) === i + fastDelta` with no hole. */
-  private readonly runs: Uint32Array | undefined;
-  private readonly canFast: boolean;
-  private runIdx = 0;
-  private fastStart = 0;
-  private fastEnd = -1;
-  private fastDelta = 0;
+  readonly #runs: Uint32Array | undefined;
+  readonly #canFast: boolean;
+  #runIdx = 0;
+  #fastStart = 0;
+  #fastEnd = -1;
+  #fastDelta = 0;
 
   constructor(
     protected readonly src: string,
@@ -111,8 +111,8 @@ export abstract class StateLexer {
     options: StateLexerOptions
   ) {
     this.crStart = options.crlf === 'keep';
-    this.dropSpace = options.dropSpace;
-    const runs = (this.runs = view.runs);
+    this.#dropSpace = options.dropSpace;
+    const runs = (this.#runs = view.runs);
     this.offsets = runs && new SourceOffsets(runs);
     this.holes = view.holes;
     this.hole = this.holes.length > 0 ? firstHole(view, from) : 0;
@@ -121,7 +121,7 @@ export abstract class StateLexer {
     let text = this.viewText(view);
     if (options.crlf === 'fold' && text.includes('\r', start)) {
       const at = new Uint32Array(text.length + 1);
-      text = this.fold(text, start, at);
+      text = this.#fold(text, start, at);
       this.at = at.subarray(0, text.length + 1);
     }
     this.len = text.length;
@@ -129,8 +129,8 @@ export abstract class StateLexer {
     this.n = this.text.length;
     this.p = start;
     this.w = new TokenWriter((((this.len - this.p) / options.charsPerToken) | 0) + 8);
-    this.canFast = !this.at && !this.crStart && !this.dropSpace && this.len === this.raw.length;
-    this.updateFast(start);
+    this.#canFast = !this.at && !this.crStart && !this.#dropSpace && this.len === this.raw.length;
+    this.#updateFast(start);
   }
 
   /** The text to lex, before line breaks are folded: the view's, unless a lexer rewrites it. */
@@ -151,7 +151,7 @@ export abstract class StateLexer {
    * character came from. A CR and an LF that a removed span left side by side are two line
    * ends: v12 turned CRs into LFs before it removed anything. Offsets before `start` are kept.
    */
-  private fold(raw: string, start: number, at: Uint32Array): string {
+  #fold(raw: string, start: number, at: Uint32Array): string {
     const out: string[] = [];
     let k = 0;
     let run = 0;
@@ -189,14 +189,14 @@ export abstract class StateLexer {
    */
   protected loop(probe: Probe | undefined, names: readonly string[]): void {
     if (probe !== undefined) {
-      this.loopProbed(probe, names);
+      this.#loopProbed(probe, names);
       return;
     }
     const { text, n } = this;
     while (this.p < n) this.step(text.charCodeAt(this.p));
   }
 
-  private loopProbed(probe: Probe, names: readonly string[]): void {
+  #loopProbed(probe: Probe, names: readonly string[]): void {
     const { text, n } = this;
     while (this.p < n) {
       const before = this.source(this.p);
@@ -240,7 +240,7 @@ export abstract class StateLexer {
     for (let h = hs[this.hole]; h && h.start < at; h = hs[++this.hole]) {
       if (h.kind === 'comment') this.w.push(Kind.Comment, h.start, h.end);
       else if (h.kind === 'directive') this.w.push(Kind.Directive, h.start, h.end);
-      else if (this.dropSpace && h.start >= this.covered) this.w.push(Kind.Space, h.start, h.end);
+      else if (this.#dropSpace && h.start >= this.covered) this.w.push(Kind.Space, h.start, h.end);
     }
   }
 
@@ -249,17 +249,17 @@ export abstract class StateLexer {
    * an opener may end before the blanks it consumed).
    */
   protected emit(kind: number, s: number, end: number, next: number = end): void {
-    if (end <= this.fastEnd && s >= this.fastStart) {
-      const d = this.fastDelta;
+    if (end <= this.#fastEnd && s >= this.#fastStart) {
+      const d = this.#fastDelta;
       this.w.push(kind, s + d, end + d);
       this.p = next;
       return;
     }
-    this.emitMapped(kind, s, end, next);
+    this.#emitMapped(kind, s, end, next);
   }
 
   /** `emit` through the offset maps, CRLF start adjustment and hole trivia. */
-  private emitMapped(kind: number, s: number, end: number, next: number): void {
+  #emitMapped(kind: number, s: number, end: number, next: number): void {
     let a = this.source(s);
     const last = Math.min(end, this.len);
     let b = last > s ? this.sourceEnd(last - 1) : a;
@@ -275,32 +275,32 @@ export abstract class StateLexer {
     this.w.push(kind, a, b);
     if (b > this.covered) this.covered = b;
     this.p = next;
-    this.updateFast(next);
+    this.#updateFast(next);
   }
 
   /** Compute the uncut, hole-free text range `[fastStart, fastEnd]` containing `pos`. */
-  private updateFast(pos: number): void {
-    if (!this.canFast || pos >= this.len) {
-      this.fastEnd = -1;
+  #updateFast(pos: number): void {
+    if (!this.#canFast || pos >= this.len) {
+      this.#fastEnd = -1;
       return;
     }
     let end = this.len;
-    const r = this.runs;
+    const r = this.#runs;
     if (r) {
-      const k = (this.runIdx = findRun(r, this.runIdx, pos));
+      const k = (this.#runIdx = findRun(r, this.#runIdx, pos));
       const start = r[k]!;
-      this.fastStart = start;
-      this.fastDelta = r[k + 1]! - start;
+      this.#fastStart = start;
+      this.#fastDelta = r[k + 1]! - start;
       if (k + 2 < r.length) end = r[k + 2]!;
     } else {
-      this.fastStart = 0;
-      this.fastDelta = 0;
+      this.#fastStart = 0;
+      this.#fastDelta = 0;
     }
     if (this.hole < this.holes.length) {
-      const limit = (this.holes[this.hole] as Hole).start - this.fastDelta - 1;
+      const limit = (this.holes[this.hole] as Hole).start - this.#fastDelta - 1;
       if (limit < end) end = limit;
     }
-    this.fastEnd = end >= this.fastStart ? end : -1;
+    this.#fastEnd = end >= this.#fastStart ? end : -1;
   }
 
   /** The end of the `;` v12 dropped at `b`, which belongs to the token before it; else `b`. */
@@ -346,11 +346,11 @@ export abstract class StateLexer {
    * decreases between calls, so all calls cost one pass over the text.
    */
   protected dotEnd(q: number): number {
-    const next = (this.nextEnd ??= [-2, -2, -2]);
+    const next = (this.#nextEnd ??= [-2, -2, -2]);
     let min = this.n;
     for (let k = 0; k < 3; k++) {
-      let e = next[k] ?? -1;
-      if (e !== -1 && e < q) next[k] = e = this.text.indexOf(DOT_ENDS[k] ?? '', q);
+      let e = next[k]!;
+      if (e !== -1 && e < q) next[k] = e = this.text.indexOf(DOT_ENDS[k]!, q);
       if (e !== -1 && e < min) min = e;
     }
     return min;
