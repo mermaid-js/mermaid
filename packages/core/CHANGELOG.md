@@ -1,5 +1,75 @@
 # @mermaid-js/core
 
+## 13.0.0-beta.7
+
+### Patch Changes
+
+- [#9291](https://github.com/mermaid-js/mermaid/pull/9291) [`f9e3a5c`](https://github.com/mermaid-js/mermaid/commit/f9e3a5cdbd84cf36d09aa9f02c0ebcf16276bca1) Thanks [@knsv-bot](https://github.com/knsv-bot)! - Allow postLayout extensions to inspect and adjust the service positions, frame sizes and routes used in architecture text output.
+
+- [#9291](https://github.com/mermaid-js/mermaid/pull/9291) [`59a4f27`](https://github.com/mermaid-js/mermaid/commit/59a4f27bd4c4d14c57d03f2fdb6b8cb08703327c) Thanks [@knsv-bot](https://github.com/knsv-bot)! - Render architecture diagrams as text with named ports, framed groups, junctions and labeled routes.
+
+- [#9308](https://github.com/mermaid-js/mermaid/pull/9308) [`75eb49f`](https://github.com/mermaid-js/mermaid/commit/75eb49fd6d223c10d0e80348e4698048f371fdbf) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - Revert `class.markdownAlwaysOn` default to `false` so private class members written with a space (`- String id`) are drawn as visibility markers rather than Markdown bullet list items (D938).
+
+- [#9301](https://github.com/mermaid-js/mermaid/pull/9301) [`e64a223`](https://github.com/mermaid-js/mermaid/commit/e64a2238fae9f4a9b80b4cd50d43737e15d9f836) Thanks [@knsv-bot](https://github.com/knsv-bot)! - fix: emit mixed text and inline-box labels (math formulas, icons, inline images) in DOM reading order so screen readers announce inline elements in sequence with their surrounding text.
+
+- [#9291](https://github.com/mermaid-js/mermaid/pull/9291) [`851e777`](https://github.com/mermaid-js/mermaid/commit/851e777da2a1aac28240e3acf7e876f7980cc2a3) Thanks [@knsv-bot](https://github.com/knsv-bot)! - Expose flowchart labels, frames, connectors and author declarations in styled text output, including embedded diagrams.
+
+- [#9291](https://github.com/mermaid-js/mermaid/pull/9291) [`6dfd69f`](https://github.com/mermaid-js/mermaid/commit/6dfd69faca4fe0d24d30581c3762e4b2d8163ecb) Thanks [@knsv-bot](https://github.com/knsv-bot)! - Request styled rows with `styled: true` on an ASCII render. Text plugins can annotate cell spans with roles, series and literal colors.
+
+- [#9291](https://github.com/mermaid-js/mermaid/pull/9291) [`96430fa`](https://github.com/mermaid-js/mermaid/commit/96430fa07198782cc667870dddafa9b4c72ed946) Thanks [@knsv-bot](https://github.com/knsv-bot)! - Return cell roles and supported author styles for built-in ASCII and Unicode drawings.
+
+- [#9063](https://github.com/mermaid-js/mermaid/pull/9063) [`56e7a54`](https://github.com/mermaid-js/mermaid/commit/56e7a54cd9448453cc28fee1022dc1e4aa328325) Thanks [@cestercian](https://github.com/cestercian)! - fix: diagram detection now skips a second front-matter block directly after the first, as in v12, so packet, gitGraph, radar and pie diagrams are found again. The first block's title and config still apply; parser support for the leftover block still varies (flowchart and mindmap reject it).
+
+- [#9180](https://github.com/mermaid-js/mermaid/pull/9180) [`5f1deb2`](https://github.com/mermaid-js/mermaid/commit/5f1deb2cb869689d54a64670847ec694dfd9be8f) Thanks [@chrishimm](https://github.com/chrishimm)! - Move crossed group titles to the clearest uncrossed spot inside the group's padding when no 6 px-clear spot fits
+
+- [#9290](https://github.com/mermaid-js/mermaid/pull/9290) [`a7edc2a`](https://github.com/mermaid-js/mermaid/commit/a7edc2acb8e048ce8a6b5d25a59e2334cfc8c509) Thanks [@knsv-bot](https://github.com/knsv-bot)! - fix: render `\xtwoheadrightarrow`, `\Overrightarrow`, `\utilde`, `\widecheck`, `\overgroup`/`\undergroup`, `\KaTeX`, and `\enclose{longdiv}` accurately
+
+- [#9327](https://github.com/mermaid-js/mermaid/pull/9327) [`a92cbec`](https://github.com/mermaid-js/mermaid/commit/a92cbec15c8353a7768a9da8e34803fd540d84a3) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - Speed up flowchart rendering and SVG serialization without changing output.
+
+- [#9294](https://github.com/mermaid-js/mermaid/pull/9294) [`37fa755`](https://github.com/mermaid-js/mermaid/commit/37fa755d8cade0f0ed7eabe5eeafed5eb340e608) Thanks [@pbrolin47](https://github.com/pbrolin47)! - fix: `flowchart.subGraphTitleMargin.top` moves each subgraph title at the top of its frame down again, as in v12.4.1, and `subGraphTitleMargin.bottom` is documented as having no effect, as in v12.4.1 (mermaid-js/mermaid#9222).
+
+- [#9297](https://github.com/mermaid-js/mermaid/pull/9297) [`4c509ff`](https://github.com/mermaid-js/mermaid/commit/4c509ff13e3ca7838081e63130d535a90d4cee9b) Thanks [@zuromu](https://github.com/zuromu)! - Treat blank lines between an opening `---` front-matter fence and a second `---` marker as empty when another closing fence follows, applying the front-matter config as in v12 (#9231).
+
+- [#9260](https://github.com/mermaid-js/mermaid/pull/9260) [`d991522`](https://github.com/mermaid-js/mermaid/commit/d991522cdaa925b4087923c20fa404941648eb3c) Thanks [@jipeng6036-del](https://github.com/jipeng6036-del)! - Preserve element IDs on HTML labels in Gantt, class and sequence diagrams. Gantt labels trigger the same callback as their bars, and sequence menus open from the whole participant box.
+
+- [#9286](https://github.com/mermaid-js/mermaid/pull/9286) [`931ebd9`](https://github.com/mermaid-js/mermaid/commit/931ebd92b0ef1029abb4cc4cbe3db067fb457168) Thanks [@pbrolin47](https://github.com/pbrolin47)! - fix: with HTML labels, an image beside text in a flowchart node, a state, an agentflow vertex, a use case or a use case note is as wide as the label widened to `minNodeWidth` (never wider than `wrappingWidth`), as in v12, not only as wide as the text beside it, and an image narrower than its label is centred like the text (mermaid-js/mermaid#9229).
+
+- [#9292](https://github.com/mermaid-js/mermaid/pull/9292) [`cdcecbc`](https://github.com/mermaid-js/mermaid/commit/cdcecbca2fe72341e0b1d6bc375c1401d0844672) Thanks [@knsv-bot](https://github.com/knsv-bot)! - fix: a label with an `<img src='data:…'>` drawn as written text, without `imageLabels` or the HTML labels plugin, now shows the data URI shortened to its media type (`data:image/png;base64,…`), so the node no longer grows as wide as the whole URI (mermaid-js/mermaid#9282).
+
+- [#9280](https://github.com/mermaid-js/mermaid/pull/9280) [`6e9de60`](https://github.com/mermaid-js/mermaid/commit/6e9de60800c82c4a021604c3d35bdecd89acc8e7) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - Default `markdownAlwaysOn` to `true` for ER, requirement, kanban, architecture, mindmap, class, and state diagrams to match Mermaid v12 plain-label Markdown behavior (D927).
+
+- [#9288](https://github.com/mermaid-js/mermaid/pull/9288) [`63c1b7d`](https://github.com/mermaid-js/mermaid/commit/63c1b7d90aabc7179fed3452f58ac85d37451094) Thanks [@knsv-bot](https://github.com/knsv-bot)! - fix: math formulas now carry `role="math"` and an `aria-label` with their TeX source so screen readers can reach them, and fallback `<text>` glyphs inside a formula are marked `aria-hidden="true"`.
+
+- [#9209](https://github.com/mermaid-js/mermaid/pull/9209) [`d896982`](https://github.com/mermaid-js/mermaid/commit/d8969823fcc875729fbdad5b8d694badfb003c03) Thanks [@sidharthv96](https://github.com/sidharthv96)! - fix: the placeholder SVG drawn for a diagram that failed to load now carries the explicit render `id` on its root `<svg>`, like a normal render
+
+- [#9185](https://github.com/mermaid-js/mermaid/pull/9185) [`59b59a4`](https://github.com/mermaid-js/mermaid/commit/59b59a469d5d46857c143692773f6f1fb3c008dd) Thanks [@knsv-bot](https://github.com/knsv-bot)! - fix: the `redux`, `redux-color`, `redux-dark` and `redux-dark-color` themes draw in Recursive again, as in v12, when the page loads the font, and fall back to Arimo or Arial when it does not (D929)
+
+- [#9168](https://github.com/mermaid-js/mermaid/pull/9168) [`e948676`](https://github.com/mermaid-js/mermaid/commit/e948676570c9ae554295ff917347d16b84b187bf) Thanks [@sidharthv96](https://github.com/sidharthv96)! - feat: breaking: register extensions and layouts with the new `registerPlugins`, which takes plugins of every kind in one call (`registerPlugins([box, math, elkLayouts])`); `registerExternalDiagrams` now takes diagrams only, as in v12, and throws a `TypeError` naming `registerPlugins` for anything else (D920). Plugins can carry `kind: 'diagram' | 'extension' | 'layout'` (`defineDiagram` and `defineExtension` from `@mermaid-js/core` add it), and a diagram that lacks its detector now throws instead of registering as an extension that never runs.
+
+- [#9200](https://github.com/mermaid-js/mermaid/pull/9200) [`cb5301c`](https://github.com/mermaid-js/mermaid/commit/cb5301cb581981d5beab5243da542224875a067b) Thanks [@sidharthv96](https://github.com/sidharthv96)! - fix: `render(id, text)` and `renderSync(text, { id })` write the id on the root `<svg>` again, as v12 did. A render without an id still has no root id, and an embedded diagram's nested `<svg>` never gets one.
+
+- [#9291](https://github.com/mermaid-js/mermaid/pull/9291) [`1efcefe`](https://github.com/mermaid-js/mermaid/commit/1efcefe67fb4af8fcb21ae21339742855eefa9e7) Thanks [@knsv-bot](https://github.com/knsv-bot)! - Draw state diagrams as text, including composite states, concurrent regions, notes, transitions and nested diagrams.
+
+- [#9187](https://github.com/mermaid-js/mermaid/pull/9187) [`8e59d5f`](https://github.com/mermaid-js/mermaid/commit/8e59d5fc715e13d162d24d223096e386a1d4f66b) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix: in a `swimlane` diagram, the step that removes crossings no longer moves an edge onto a longer route only to save a bend. Such a move could end with a neighbouring edge drawn round the whole diagram.
+
+- [#9199](https://github.com/mermaid-js/mermaid/pull/9199) [`c9b188d`](https://github.com/mermaid-js/mermaid/commit/c9b188d39c6277bd2f557fe2836ee879be901cc1) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix(swimlanes): an edge no longer ends inside the box it points at, where the box painted over its arrowhead
+
+- [#9207](https://github.com/mermaid-js/mermaid/pull/9207) [`670c98d`](https://github.com/mermaid-js/mermaid/commit/670c98da01183e3dc127c340e968436eb1ec2b0f) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix(swimlanes): an edge label no longer sits on a bend of its edge, where it was hard to tell which line it named
+
+- [#9208](https://github.com/mermaid-js/mermaid/pull/9208) [`e4b7ec1`](https://github.com/mermaid-js/mermaid/commit/e4b7ec16b9695c8d4d3a42d86620d24274e7565c) Thanks [@filipsajdak](https://github.com/filipsajdak)! - fix(swimlanes): a route no longer hooks up and over to part from a line running along a box border
+
+- [#9291](https://github.com/mermaid-js/mermaid/pull/9291) [`adeb968`](https://github.com/mermaid-js/mermaid/commit/adeb968ceb828aa1eba47c9e775a9f9fbad96c31) Thanks [@knsv-bot](https://github.com/knsv-bot)! - Preserve complete grapheme clusters across emphasis changes in text labels and clear their styles when drawing over a wide character.
+
+- [#9268](https://github.com/mermaid-js/mermaid/pull/9268) [`bb5adf0`](https://github.com/mermaid-js/mermaid/commit/bb5adf0444bcd694efefbd549d7f43b9238e1c24) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - perf: speed up treemap rendering with `@mermaid-js/plugin-html-labels` by adding `InlineBox.monotone` for binary-search font fitting, caching sanitized fragments and reusing a single off-screen measurement host per render, and clamping overflowing HTML placeholder boxes so truncated section headers and complex leaves never overflow their tiles (#8990).
+
+- [#9272](https://github.com/mermaid-js/mermaid/pull/9272) [`bfdc718`](https://github.com/mermaid-js/mermaid/commit/bfdc718f5523556f95459840a8c7e8431ccfaba0) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - fix: treemap sections past the end of a short `cScale` list now fall back to the theme's own `cScale<n>` slot instead of `currentColor`, keeping section fills, leaf fills, strokes, and leaf label inks aligned (#9156).
+
+- [#9315](https://github.com/mermaid-js/mermaid/pull/9315) [`48f81aa`](https://github.com/mermaid-js/mermaid/commit/48f81aaa2ccfc63a4629774ed582134f597afbf2) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - Reduce the initial download of Mermaid and Mermaid Max by over 10 KiB gzipped by loading label parsing and styling with the diagrams that use them.
+
+- [#9265](https://github.com/mermaid-js/mermaid/pull/9265) [`ce1d252`](https://github.com/mermaid-js/mermaid/commit/ce1d2524994e262c32b68f1abb736e2c4ecc128b) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - fix: treat only ASCII space, tab and line breaks as YAML blanks so non-breaking spaces and other Unicode spaces in front matter, shape data and YAML diagrams stay literal text as in v12 (#8986).
+
+- [#9138](https://github.com/mermaid-js/mermaid/pull/9138) [`438d1bd`](https://github.com/mermaid-js/mermaid/commit/438d1bde9bd8cc73b8fae24662a9a30c88b35f38) Thanks [@MrCoder](https://github.com/MrCoder)! - Align ZenUML syntax and rendering with ZenUML Core, including emoji, reference frames, host-provided architecture icons, default message numbering and the Mermaid theme and font settings.
+
 ## 13.0.0-beta.6
 
 ### Minor Changes

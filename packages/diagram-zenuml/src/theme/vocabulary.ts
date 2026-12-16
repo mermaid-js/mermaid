@@ -9,6 +9,14 @@ const ZENUML: readonly string[] = ['zenuml'];
  * to `generated/variables.ts`.
  */
 export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
+  zenumlFrameBkg: { alias: 'zbg', kind: 'color', usedBy: ZENUML },
+  zenumlFrameBorder: { alias: 'zbo', kind: 'color', usedBy: ZENUML },
+  zenumlActorBkg: { alias: 'zpb', kind: 'color', usedBy: ZENUML },
+  zenumlActorBorder: { alias: 'zpo', kind: 'color', usedBy: ZENUML },
+  zenumlActorStrokeWidth: { alias: 'zpw', kind: 'length', usedBy: ZENUML },
+  zenumlFontFamily: { alias: 'zff', kind: 'font', usedBy: ZENUML },
+  zenumlSequenceColor: { alias: 'zsq', kind: 'color', usedBy: ZENUML },
+  zenumlCommentColor: { alias: 'zct', kind: 'color', usedBy: ZENUML },
   zenumlActorTextColor: { alias: 'zat', kind: 'color', usedBy: ZENUML },
   zenumlLifelineColor: { alias: 'zlc', kind: 'color', usedBy: ZENUML },
   zenumlMessageColor: { alias: 'zmc', kind: 'color', usedBy: ZENUML },
@@ -18,6 +26,7 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
   zenumlFragmentBkg: { alias: 'zfb', kind: 'color', usedBy: ZENUML },
   zenumlFragmentBorder: { alias: 'zfr', kind: 'color', usedBy: ZENUML },
   zenumlFragmentTextColor: { alias: 'zft', kind: 'color', usedBy: ZENUML },
+  zenumlDividerTextColor: { alias: 'zdt', kind: 'color', usedBy: ZENUML },
   zenumlDividerBkg: { alias: 'zdb', kind: 'color', usedBy: ZENUML },
   zenumlDividerBorder: { alias: 'zdr', kind: 'color', usedBy: ZENUML },
   zenumlStarterColor: { alias: 'zsc', kind: 'color', usedBy: ZENUML },
@@ -28,4 +37,4 @@ export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
 
 /** The inventory doc's note (`v13/docs/theme-variables.md`): what the rows below do not show. */
 export const THEME_NOTE =
-  'ZenUML participant boxes take the shared `actorBkg` and `actorBorder` with `zenumlActorTextColor` ink, `zenumlActorRadius` corner rounding and `zenumlGlyphBand` header band height (`0` in classic themes, `44` in redux and neo). Lifelines follow `zenumlLifelineColor`, messages and their labels follow `zenumlMessageColor` and `zenumlMessageTextColor`, activation bars use `zenumlActivationBkg`/`zenumlActivationBorder`, control-flow fragments use `zenumlFragmentBkg`/`zenumlFragmentBorder`/`zenumlFragmentTextColor`, section dividers use `zenumlDividerBkg`/`zenumlDividerBorder`, and the `@Starter` indicator uses `zenumlStarterColor`.';
+  'ZenUML inherits the Mermaid palette and font stack. The frame uses `zenumlFrameBkg` and `zenumlFrameBorder`, participant boxes use `zenumlActorBkg`, `zenumlActorBorder`, `zenumlActorStrokeWidth`, and `zenumlActorRadius`, and `zenumlFontFamily` supplies the diagram font. Other elements keep individual lifeline, message, activation, fragment, divider, starter, and comment colours.';

@@ -1,5 +1,25 @@
 # @mermaid-js/mermaid-max
 
+## 13.0.0-beta.2
+
+### Patch Changes
+
+- [#9291](https://github.com/mermaid-js/mermaid/pull/9291) [`6dfd69f`](https://github.com/mermaid-js/mermaid/commit/6dfd69faca4fe0d24d30581c3762e4b2d8163ecb) Thanks [@knsv-bot](https://github.com/knsv-bot)! - Request styled rows with `styled: true` on an ASCII render. Text plugins can annotate cell spans with roles, series and literal colors.
+
+- [#9273](https://github.com/mermaid-js/mermaid/pull/9273) [`aad4478`](https://github.com/mermaid-js/mermaid/commit/aad4478fe558ec9e3d32125b5dedaf775cbfebc9) Thanks [@ashishjain0512](https://github.com/ashishjain0512)! - Unify all three distribution tiers (`@mermaid-js/mermaid-base`, `mermaid`, `@mermaid-js/mermaid-max`) and `mermaid/slim` onto one public API (default `mermaid` instance, named methods, and zero-arg `createMermaid()`), registering first-party diagrams on `mermaid-base` and `mermaid/slim` via `registerPlugins()` as eager objects or lazy `{ id, loader, ascii? }` entries (D925, #9179).
+
+- Updated dependencies [[`6dfd69f`](https://github.com/mermaid-js/mermaid/commit/6dfd69faca4fe0d24d30581c3762e4b2d8163ecb), [`905b306`](https://github.com/mermaid-js/mermaid/commit/905b30624b08d4cdfaa9fd422f5745c15c28f0af), [`2bf62e0`](https://github.com/mermaid-js/mermaid/commit/2bf62e0346f153ad8e6934123498a176cd8aba22), [`79e3088`](https://github.com/mermaid-js/mermaid/commit/79e3088e2e42208bb81393d7db3c6437836c5f8b), [`a7edc2a`](https://github.com/mermaid-js/mermaid/commit/a7edc2acb8e048ce8a6b5d25a59e2334cfc8c509), [`780ce13`](https://github.com/mermaid-js/mermaid/commit/780ce136d940cdecc18dde60d0d7f6e4ec9c2ff0), [`d991522`](https://github.com/mermaid-js/mermaid/commit/d991522cdaa925b4087923c20fa404941648eb3c), [`931ebd9`](https://github.com/mermaid-js/mermaid/commit/931ebd92b0ef1029abb4cc4cbe3db067fb457168), [`8c9d1db`](https://github.com/mermaid-js/mermaid/commit/8c9d1db88caab3bb195920165dd62a0eecc8329b), [`63c1b7d`](https://github.com/mermaid-js/mermaid/commit/63c1b7d90aabc7179fed3452f58ac85d37451094), [`d896982`](https://github.com/mermaid-js/mermaid/commit/d8969823fcc875729fbdad5b8d694badfb003c03), [`fa259ab`](https://github.com/mermaid-js/mermaid/commit/fa259abfbd68cd1fdf6f267e33c24ae90fab18a8), [`e7c35c9`](https://github.com/mermaid-js/mermaid/commit/e7c35c9a97808f66fe683f9457108b069d69429a), [`e948676`](https://github.com/mermaid-js/mermaid/commit/e948676570c9ae554295ff917347d16b84b187bf), [`cb5301c`](https://github.com/mermaid-js/mermaid/commit/cb5301cb581981d5beab5243da542224875a067b), [`648fe64`](https://github.com/mermaid-js/mermaid/commit/648fe643426cfa811dfb8844c1395f7f98cc1c14), [`bb5adf0`](https://github.com/mermaid-js/mermaid/commit/bb5adf0444bcd694efefbd549d7f43b9238e1c24), [`48f81aa`](https://github.com/mermaid-js/mermaid/commit/48f81aaa2ccfc63a4629774ed582134f597afbf2), [`aad4478`](https://github.com/mermaid-js/mermaid/commit/aad4478fe558ec9e3d32125b5dedaf775cbfebc9)]:
+  - mermaid@13.0.0-beta.7
+  - @mermaid-js/mermaid-base@13.0.0-beta.2
+  - @mermaid-js/layout-elk@13.0.0-beta.7
+  - @mermaid-js/plugin-math@13.0.0-beta.7
+  - @mermaid-js/plugin-interactions@13.0.0-beta.7
+  - @mermaid-js/plugin-html-labels@13.0.0-beta.3
+  - @mermaid-js/plugin-hand-drawn@13.0.0-beta.7
+  - @mermaid-js/plugin-icons@13.0.0-beta.7
+  - @mermaid-js/layout-tidy-tree@13.0.0-beta.2
+  - @mermaid-js/layout-grid@13.0.0-beta.2
+
 ## 13.0.0-beta.1
 
 ### Patch Changes

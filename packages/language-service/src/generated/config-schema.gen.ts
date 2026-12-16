@@ -7924,7 +7924,7 @@ export const configSchema: ConfigSchema = {
           "description": "Horizontal margin between participant columns, in px.\n",
           "type": "number",
           "minimum": 10,
-          "default": 50,
+          "default": 20,
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
@@ -7932,13 +7932,13 @@ export const configSchema: ConfigSchema = {
           }
         },
         "showSequenceNumbers": {
-          "description": "Whether to number messages sequentially along the diagram.\n",
+          "description": "Whether to display hierarchical message sequence references.\n",
           "type": "boolean",
-          "default": false,
+          "default": true,
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "When `true`, draws sequential message numbers beside each message arrow."
+            "reason": "When `true`, draws message references such as 1 and 1.2 beside the arrows."
           }
         },
         "markdownAlwaysOn": {
