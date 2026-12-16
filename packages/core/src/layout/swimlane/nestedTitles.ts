@@ -186,9 +186,10 @@ function sideRoom(data: LayoutData, group: Node, need: number, far: boolean): Si
 /** Makes `group` wide enough for its title, on the side that needs less. */
 function openBeside(data: LayoutData, group: Node, spans: readonly Span[], room: Span, w: number) {
   const last = Math.max(room.lo, ...spans.map((s) => s.hi));
-  const first = Math.min(...spans.map((s) => s.lo));
-  const sides = [sideRoom(data, group, last + w - room.hi, true)];
-  if (spans.length > 0) sides.push(sideRoom(data, group, room.lo + w - first, false));
+  const near = room.lo + w - Math.min(...spans.map((s) => s.lo));
+  // Where the title ends before the first span, only the far border is in its way.
+  const sides = [sideRoom(data, group, (near > 0 ? last : room.lo) + w - room.hi, true)];
+  if (near > 0) sides.push(sideRoom(data, group, near, false));
   const side = sides
     .filter((s) => s !== undefined)
     .reduce<Side | undefined>((a, b) => (a && a.by <= b.by ? a : b), undefined);
