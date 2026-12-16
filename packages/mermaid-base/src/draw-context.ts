@@ -34,6 +34,7 @@ import { toWarning, type DrawContext } from './errors.ts';
 import { packsUnsupported } from './icon-packs.ts';
 import type { ResolvedLazy } from './lazy.ts';
 import { selectMeasurer } from './measurer.ts';
+import { typeError } from './plugin-kind.ts';
 import {
   isElkName,
   layoutName,
@@ -70,7 +71,7 @@ export interface DrawSetup {
 function missingLayout(registry: Registry, a: Analysis, missing: Resource[]): void {
   if (a.plugin.layoutKind !== 'graph') return;
   const name = layoutName(a.prepared.config, a.plugin);
-  const { need } = registry.layout(name, a.plugin.layoutEngine);
+  const need = registry.layout(name, a.plugin.layoutEngine)[2];
   if (need !== undefined) missing.push({ kind: 'layout', name: need });
   const [part, loaded] = registry.layoutPart(a.plugin, name);
   if (part && !loaded) missing.push({ kind: 'layout', name: part });
@@ -85,10 +86,10 @@ function missingFor(registry: Registry, a: Analysis, text = false): Resource[] {
   const vars: unknown = config.themeVariables;
   if (!text || (vars && typeof vars === 'object' && Object.keys(vars).length)) {
     const { name, dark } = resolveThemeName(config.theme);
-    if (!loadedTheme(name)) missing.push({ kind: 'theme', name });
-    if (dark && !loadedTheme(dark)) missing.push({ kind: 'theme', name: dark });
+    for (const t of dark ? [name, dark] : [name])
+      if (!loadedTheme(t)) missing.push({ kind: 'theme', name: t });
   }
-  for (const r of a.plugin.resources?.(a.prepared.parse, config) ?? []) missing.push(r);
+  missing.push(...(a.plugin.resources?.(a.prepared.parse, config) ?? []));
   return missing;
 }
 
@@ -114,19 +115,13 @@ function extensionNeeds(
   });
 }
 
-/** The table measurer of `s`'s font tables, once `loadFontTables` has made it (D645). */
-function fontTablesOf(k: Session, s: Snapshot): Measurer | undefined {
-  const tables = s.options.fontTables;
-  return tables && k.fontTables.get(tables);
-}
-
 /**
  * Loads the font-table chunk and checks `s`'s font tables (D645), only when `fontTables` is set;
  * a malformed entry rejects with `MermaidError { code: 'SEMANTIC' }`.
  */
 export async function loadFontTables(k: Session, s: Snapshot): Promise<void> {
   const tables = s.options.fontTables;
-  if (tables === undefined || fontTablesOf(k, s)) return;
+  if (tables === undefined || k.fontTables.has(tables)) return;
   const { createTableMeasurer } = await import('@mermaid-js/core/text/font-tables');
   k.fontTables.set(tables, createTableMeasurer({ faces: tables }));
 }
@@ -135,10 +130,11 @@ export async function loadFontTables(k: Session, s: Snapshot): Promise<void> {
 export function loadFor(k: Session, a: Analysis, ascii: boolean, s: Snapshot): Promise<unknown> {
   const { registry } = k;
   const base = Promise.all(
-    missingFor(registry, a, ascii).map(async (r) => {
-      if (r.kind === 'layout') await registry.loadLayout(r.name);
-      else if (r.kind === 'theme') await loadTheme(r.name as ThemeName);
-      else if (r.kind === 'diagram') await registry.load(r.name);
+    missingFor(registry, a, ascii).map((r) => {
+      if (r.kind === 'layout') return registry.loadLayout(r.name);
+      if (r.kind === 'theme') return loadTheme(r.name as ThemeName);
+      if (r.kind === 'diagram') return registry.load(r.name);
+      return undefined;
     })
   ).then(() => undefined);
   return k.lazy
@@ -149,8 +145,7 @@ export function loadFor(k: Session, a: Analysis, ascii: boolean, s: Snapshot): P
 /** A usage error, as a bad `limits` option is: `+now` of a bad Date or a string is NaN. */
 function instantOf(options: RenderOptions | undefined): number {
   const now = +(options?.now ?? Date.now());
-  if (!Number.isFinite(now))
-    throw new TypeError(`RenderOptions.now is no instant: ${String(options?.now)}`);
+  if (!Number.isFinite(now)) typeError(`RenderOptions.now is no instant: ${String(options?.now)}`);
   return now;
 }
 
@@ -174,7 +169,7 @@ function applyMissingPolicy(
   for (const { resource: r } of lazy?.needs ?? extensionNeeds(k, analysis, textOutput, s))
     if (r.kind !== 'iconPack' || k.iconPacks.state(r.name) === 'pending') missing.push(r);
   const tables = s.options.fontTables;
-  if (!textOutput && tables !== undefined && !fontTablesOf(k, s))
+  if (!textOutput && tables !== undefined && !k.fontTables.has(tables))
     missing.push({
       kind: 'fontTables',
       name: [tables]
@@ -195,27 +190,29 @@ function applyMissingPolicy(
   return [missing, lazy];
 }
 
-/** The layout a draw calls: its engine, its part of the drawing and, when ELK lays out, its name. */
-interface LayoutChoice {
-  readonly engine?: LayoutEngine;
-  readonly part?: unknown;
-  /** Whether the name found a registered layout (`RenderContext.layoutFound`). */
-  readonly found?: boolean;
-  readonly elkName?: string;
-  /** Whether the engine that draws ignores `LayoutNode.pin` (D784). */
-  readonly ignoresPins?: boolean;
-}
+/** The layout a draw calls: `[engine, part, found, elkName, ignoresPins]`. */
+type LayoutChoice = readonly [
+  engine?: LayoutEngine,
+  part?: unknown,
+  found?: boolean,
+  elkName?: string,
+  ignoresPins?: boolean,
+];
 
 /** Warns when the SVG layout name found no engine (D173). */
-function warnLayout(name: string, found: LayoutFound, warn: (w: Warning) => void): void {
-  const using = `using the built-in ${found.standIn ?? 'layered'} engine`;
-  if (found.state === 'unknown') {
+function warnLayout(
+  name: string,
+  [, state, , standIn = 'layered']: LayoutFound,
+  warn: (w: Warning) => void
+): void {
+  const using = `using the built-in ${standIn} engine`;
+  if (state === 'unknown') {
     warn({ code: 'LAYOUT_UNKNOWN', message: `Unknown layout "${name}"; ${using}.` });
-  } else if (found.state !== 'ready' && found.state !== 'missing') {
+  } else if (state !== 'ready' && state !== 'missing') {
     // D173, D888, D914: `mermaid` names the package; core never does (D153).
     warn({
-      code: `${found.state.toUpperCase().replace('-', '_')}_NOT_INSTALLED`,
-      message: `Layout "${name}" needs @mermaid-js/layout-${found.state}, which is not registered; ${using}.`,
+      code: `${state.toUpperCase().replace('-', '_')}_NOT_INSTALLED`,
+      message: `Layout "${name}" needs @mermaid-js/layout-${state}, which is not registered; ${using}.`,
     });
   }
 }
@@ -229,15 +226,15 @@ function chooseLayout(
   warn: (w: Warning) => void,
   textEngine: LayoutEngine = layeredPx
 ): LayoutChoice {
-  if (plugin.layoutKind !== 'graph') return {};
-  const asked = layoutName(config, plugin);
+  if (plugin.layoutKind !== 'graph') return [];
   // Text output: core's `layered` itself, even when a loader replaced the name for SVG.
-  const name = textOutput ? 'layered' : asked;
-  const found = textOutput
-    ? ({ engine: textEngine, state: 'ready' } as LayoutFound)
+  const name = textOutput ? 'layered' : layoutName(config, plugin);
+  const found: LayoutFound = textOutput
+    ? [textEngine, 'ready']
     : registry.layout(name, plugin.layoutEngine);
   warnLayout(name, found, warn);
-  const ready = found.state === 'ready';
+  const ready = found[1] === 'ready';
+  const available = ready || found[1] === 'missing';
   // The layout's part of the drawing (`layoutParts`), only when that layout lays it out: ready
   // (a stand-in engine never is). Only mermaid's own part counts (#651).
   const [lanes, part] = ready ? registry.layoutPart(plugin, name) : [];
@@ -251,26 +248,18 @@ function chooseLayout(
       message: `Layout "swimlane" draws lanes only for flowchart; this ${plugin.id} diagram's groups are placed side by side as plain groups.`,
     });
   }
-  const offers: unknown = entry?.supports;
-  return {
-    // D784: text output lays out with core's `layered`, whatever loader has the name.
-    // `supports` is an offer: a value this Mermaid does not know is not asked for, and one that
-    // is no list (a loader's own mistake) offers nothing.
-    ignoresPins: textOutput || !(Array.isArray(offers) && offers.includes('pin')),
-    // Also while `layered` stands in for a registered layout that is not loaded yet: the name
-    // found its layout, and a diagram treats the drawing as that layout's (D792).
-    found: ready || found.state === 'missing',
-    engine: found.engine,
-    // Only when ELK lays the graph out: with LAYOUT_UNKNOWN or ELK_NOT_INSTALLED, layered
-    // draws every group, as that warning says.
-    elkName: isElkName(name) && (ready || found.state === 'missing') ? name : undefined,
+  return [
+    found[0],
     part,
-  };
+    available,
+    isElkName(name) && available ? name : undefined,
+    textOutput || !(Array.isArray(entry?.supports) && entry.supports.includes('pin')),
+  ];
 }
 
 /** `ctx.layout` of a draw: the chosen engine, fitted to the width, with D174's one warning. */
 function layoutCall(
-  { engine, elkName, ignoresPins }: LayoutChoice,
+  [engine, , , elkName, ignoresPins]: LayoutChoice,
   plugin: AnyPlugin,
   config: ResolvedConfig,
   width: number | undefined,
@@ -281,7 +270,7 @@ function layoutCall(
   let ports = !isLayered(engine);
   let pins = ignoresPins;
   return (graph) => {
-    if (!engine) throw new TypeError(`${plugin.id} has no graph layout`);
+    if (!engine) typeError(`${plugin.id} has no graph layout`);
     if (ports && graph.edges.some((e) => e.ports)) {
       warn({ code: 'LAYOUT_PORT_IGNORED', message: 'This layout ignores edge ports.' });
       ports = false;
@@ -331,12 +320,11 @@ export function contextFor(
   const { registry, blocks, packs } = k;
   const { prepared, plugin } = analysis;
   const { config } = prepared;
+  const table = s.options.fontTables && k.fontTables.get(s.options.fontTables);
   const now = instantOf(options);
   const textOutput = units.id === 'cell';
   const warnings: Warning[] =
-    k.skipped.length === 0 && prepared.warnings.length === 0
-      ? []
-      : [...k.skipped, ...prepared.warnings];
+    k.skipped.length || prepared.warnings.length ? [...k.skipped, ...prepared.warnings] : [];
   const warn = (w: Warning): void => {
     const { code } = w;
     const claims = k.hooks.claims();
@@ -351,6 +339,7 @@ export function contextFor(
   const hooks = lazy?.hooks ?? hooksFor(k, analysis, textOutput);
   const providers = hooks.inline();
   const choice = chooseLayout(registry, plugin, config, textOutput, warn, textEngine);
+  const getPrefix = (): string => ctx.idPrefix;
   // The theme reads the id prefix only for the gradient (D182), after ctx exists.
   const themeChoice = resolveThemeName(config.theme, warn);
   const theme = createTheme(loadedTheme(themeChoice.name) ?? loadedTheme(DEFAULT_THEME)!, {
@@ -360,7 +349,7 @@ export function contextFor(
     diagram: plugin.theme,
     cssVariables: s.options.output?.cssVariables,
     warn,
-    idPrefix: () => ctx.idPrefix,
+    idPrefix: getPrefix,
   });
   let idPrefix: string | undefined;
   const securityLevel = resolveSecurityLevel(config.securityLevel, warn);
@@ -374,7 +363,7 @@ export function contextFor(
   });
   const icon = textOutput ? undefined : hooks.icon(inline, packs);
   // The blocks (ADR-15) are drawn at the first lookup, with this draw's id prefix.
-  const { embed, mounter } = blocks.lookup(drawBlocks, () => ctx.idPrefix, warn);
+  const { embed, mounter } = blocks.lookup(drawBlocks, getPrefix, warn);
   // `null` too, as `??` read it when the prefix was always a getter.
   const id = options?.id ?? undefined;
   const ctx: DrawContext = {
@@ -384,7 +373,7 @@ export function contextFor(
       selectMeasurer({
         measurer: s.options.measurer,
         deterministic: s.options.deterministic,
-        table: fontTablesOf(k, s),
+        table,
       }),
     units,
     theme,
@@ -401,8 +390,8 @@ export function contextFor(
     now,
     availableWidth: width,
     iconPacks: packs,
-    layoutPart: choice.part,
-    layoutFound: choice.found,
+    layoutPart: choice[1],
+    layoutFound: choice[2],
     layout: layoutCall(choice, plugin, config, width, warn),
     inline,
     icon,
@@ -415,13 +404,7 @@ export function contextFor(
   // Without one, the default prefix hashes the text, so it is worked out at the first read.
   if (id === undefined)
     Object.defineProperty(ctx, 'idPrefix', {
-      get: () =>
-        (idPrefix ??= defaultIdPrefix(
-          text,
-          config,
-          optionsKey(s.options, fontTablesOf(k, s)),
-          units
-        )),
+      get: () => (idPrefix ??= defaultIdPrefix(text, config, optionsKey(s.options, table), units)),
       enumerable: true,
       configurable: true,
     });

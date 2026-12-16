@@ -28,11 +28,10 @@ const OWNER = 'mermaid:pluginQueueOwner';
 /** This build copy. */
 const COPY = {};
 
-interface Connection {
-  /** Every entry the queue took, in order: an API object connected later registers them too. */
-  readonly taken: unknown[];
-  readonly apis: { readonly api: Mermaid; readonly options?: AddOptions }[];
-}
+type Connection = readonly [
+  taken: unknown[],
+  apis: (readonly [api: Mermaid, options: AddOptions | undefined])[],
+];
 
 const connections = new WeakMap<object, Connection>();
 let warnedCopies = false;
@@ -53,8 +52,8 @@ function toDiscovered(entry: unknown): DiscoveredPlugin {
     const e = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
     if ('package' in e && ('plugin' in e || 'names' in e))
       return { kind: 'names' in e ? 'layout' : 'plugin', ...e } as DiscoveredPlugin;
-    const manifest = e.manifest as Record<string, unknown> | undefined;
-    const name = e.package ?? manifest?.id ?? e.id ?? e.name;
+    const name =
+      e.package ?? (e.manifest as Record<string, unknown> | undefined)?.id ?? e.id ?? e.name;
     return {
       kind: 'plugin',
       package: typeof name === 'string' ? name : '',
@@ -107,19 +106,19 @@ export function connectPluginQueue(
   const current = scope.mermaidPlugins;
   const known = Array.isArray(current) ? connections.get(current) : undefined;
   if (known) {
-    if (known.apis.some((a) => a.api === api)) return true;
-    known.apis.push({ api, options });
-    for (const item of known.taken) register(api, item, options);
+    if (known[1].some((a) => a[0] === api)) return true;
+    known[1].push([api, options]);
+    for (const item of known[0]) register(api, item, options);
     return true;
   }
   const queue: unknown[] = Array.isArray(current) ? current : [];
   scope.mermaidPlugins = queue;
-  const connection: Connection = { taken: [], apis: [{ api, options }] };
+  const connection: Connection = [[], [[api, options]]];
   connections.set(queue, connection);
   const take = (items: readonly unknown[]): void => {
     for (const item of items) {
-      connection.taken.push(item);
-      for (const a of [...connection.apis]) register(a.api, item, a.options);
+      connection[0].push(item);
+      for (const [a, o] of [...connection[1]]) register(a, item, o);
     }
   };
   Object.defineProperty(queue, OWNER, { configurable: true, value: COPY });
@@ -128,7 +127,7 @@ export function connectPluginQueue(
     writable: true,
     value: (...items: unknown[]): number => {
       take(items);
-      return connection.taken.length;
+      return connection[0].length;
     },
   });
   take(queue.splice(0));
@@ -146,19 +145,18 @@ const CDN_COPY = 'mermaid:cdnCopy';
  */
 export function registerCdnGlobal(api: Mermaid): boolean {
   const g = globalThis as { mermaid?: Record<PropertyKey, unknown> };
-  const otherCopy = g.mermaid !== (api as unknown) && g.mermaid?.[CDN_COPY] === true;
-  const second = queueOwnedElsewhere() || otherCopy;
+  const second =
+    queueOwnedElsewhere() || (g.mermaid !== (api as unknown) && g.mermaid?.[CDN_COPY] === true);
   if (second) {
     warnTwoCopies();
-    sessionOf(api).startOnLoad?.setCdn(false);
     api.contentLoaded = () => undefined;
-    return true;
+  } else {
+    Object.defineProperty(api, CDN_COPY, { value: true });
+    g.mermaid = api as never;
+    connectPluginQueue(api);
   }
-  Object.defineProperty(api, CDN_COPY, { value: true });
-  g.mermaid = api as never;
-  connectPluginQueue(api);
-  sessionOf(api).startOnLoad?.setCdn(true);
-  return false;
+  sessionOf(api).startOnLoad?.setCdn(!second);
+  return second;
 }
 
 /**
@@ -171,15 +169,16 @@ export function initCdnEntry<T extends Mermaid>(
   createSite: () => T,
   entryUrl: string
 ): { readonly initialize: T['initialize']; readonly createMermaid: () => T } {
-  const initialize = withCdnBase(mermaid.initialize) as T['initialize'];
+  const wrap = (api: T): T['initialize'] =>
+    (api.initialize = withCdnBase(api.initialize) as T['initialize']);
+  const initialize = wrap(mermaid);
   setDefaultBase(entryUrl);
-  mermaid.initialize = initialize;
   const second = registerCdnGlobal(mermaid);
   return {
     initialize,
     createMermaid(): T {
       const api = createSite();
-      api.initialize = withCdnBase(api.initialize) as T['initialize'];
+      wrap(api);
       if (!second) connectPluginQueue(api);
       return api;
     },

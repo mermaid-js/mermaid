@@ -165,14 +165,23 @@ async function register(
   }
 }
 
-/** The state of one API object, with discovery and the blocks wired to it. */
-function createSession(
+const snapshotFor = (k: Session, options?: RenderOptions): Snapshot => {
+  const extra = options?.config;
+  return isPlain(extra) ? k.overlays.get(k.site, extra) : k.site;
+};
+
+/**
+ * One `mermaid` API object with its own registry and defaults, detecting the types of
+ * `firstParty` in its order. `mermaid` passes the generated table with loaders, `mermaid/slim`
+ * the detectors with only the integrator's diagrams loadable.
+ */
+export function createMermaid(
   firstParty: readonly FirstPartyEntry[],
-  firstPartyNames: readonly { readonly type: string; readonly id?: string }[] | undefined,
-  iconPacks: Session['iconPacks'],
+  firstPartyNames?: readonly { readonly type: string; readonly id?: string }[],
   layoutParts?: Readonly<Record<string, LayoutLoader['loader']>>,
   version = ''
-): Session {
+): Mermaid {
+  const [iconPacks, registerPacks] = iconPackRegistry();
   const registry = new Registry(firstParty, firstPartyNames, layoutParts);
   const siteConfigs = new SiteConfigs();
   // The analyser reads the claims of the hooks as they are at each parse.
@@ -215,18 +224,10 @@ function createSession(
   };
   // The block loader's callbacks read the session when a text with a block draws.
   k.blocks = blockLoader(k, { loadFor, loadText, drawSvg, drawAscii });
-  return k;
-}
-
-function renderMethods(k: Session): Pick<Mermaid, 'prepare' | 'render' | 'renderSync'> {
-  function snapshotFor(options?: RenderOptions): Snapshot {
-    const extra = options?.config;
-    return isPlain(extra) ? k.overlays.get(k.site, extra) : k.site;
-  }
 
   async function prepare(text: string, options?: RenderOptions): Promise<Prepared> {
     try {
-      const s = snapshotFor(options);
+      const s = snapshotFor(k, options);
       const { analysis, full } = await prepareWith(k, text, s, options?.format, true);
       return { ...analysis.prepared, parse: full ?? analysis.full() };
     } catch (e) {
@@ -234,148 +235,17 @@ function renderMethods(k: Session): Pick<Mermaid, 'prepare' | 'render' | 'render
     }
   }
 
-  /**
-   * Draws synchronously what `prepare`/`preload` loaded. It does not wait for a plugin the CDN
-   * queue is still registering: `await preload()` or `prepare()` first.
-   */
-  function renderSync(
-    text: string,
-    options: TextRenderOptions & { styled: true }
-  ): StyledTextRenderResult;
-  function renderSync(
-    text: string,
-    options: TextRenderOptions & { styled?: false }
-  ): TextRenderResult;
-  function renderSync(
-    text: string,
-    options: TextRenderOptions
-  ): TextRenderResult | StyledTextRenderResult;
-  function renderSync(text: string, options?: SvgRenderOptions): RenderResult;
-  function renderSync(text: string, options?: RenderOptions): RenderResult | TextRenderResult {
+  const renderSync = ((text: string, options?: RenderOptions): RenderResult | TextRenderResult => {
     try {
-      return draw(k, text, snapshotFor(options), options);
+      return draw(k, text, snapshotFor(k, options), options);
     } catch (e) {
       throw toMermaidError(e);
     }
-  }
+  }) as Mermaid['renderSync'];
 
-  // The third argument is v12's DOM container (v13 is DOM-free and does not need it) or an
-  // options object (D80); render's `id` wins over `options.id`.
-  async function render(
-    id: string,
-    text: string,
-    options: TextRenderOptions & { styled: true }
-  ): Promise<StyledTextRenderResult>;
-  async function render(
-    id: string,
-    text: string,
-    options: TextRenderOptions & { styled?: false }
-  ): Promise<TextRenderResult>;
-  async function render(
-    id: string,
-    text: string,
-    options: TextRenderOptions
-  ): Promise<TextRenderResult | StyledTextRenderResult>;
-  async function render(
-    id: string,
-    text: string,
-    containerOrOptions?: Element | SvgRenderOptions
-  ): Promise<RenderResult>;
-  async function render(
-    id: string,
-    text: string,
-    containerOrOptions?: Element | RenderOptions
-  ): Promise<RenderResult | TextRenderResult> {
-    const options =
-      isPlain(containerOrOptions) && typeof containerOrOptions.nodeType !== 'number'
-        ? (containerOrOptions as RenderOptions)
-        : undefined;
-    const s = snapshotFor(options);
-    try {
-      const parsed = await prepareWith(k, text, s, options?.format);
-      return draw(k, text, s, { ...options, id }, parsed);
-    } catch (e) {
-      // v12's render() passed every failure to `parseError` too (#757).
-      const error = toMermaidError(e);
-      k.parseErrorHandler?.(error);
-      throw error;
-    }
-  }
-  return { prepare, render, renderSync };
-}
-
-/**
- * One `mermaid` API object with its own registry and defaults, detecting the types of
- * `firstParty` in its order. `mermaid` passes the generated table with loaders, `mermaid/slim`
- * the detectors with only the integrator's diagrams loadable.
- */
-export function createMermaid(
-  firstParty: readonly FirstPartyEntry[],
-  firstPartyNames?: readonly { readonly type: string; readonly id?: string }[],
-  layoutParts?: Readonly<Record<string, LayoutLoader['loader']>>,
-  version?: string
-): Mermaid {
-  const [iconPacks, registerPacks] = iconPackRegistry();
-  const k = createSession(firstParty, firstPartyNames, iconPacks, layoutParts, version);
-  const { registry, analyser } = k;
-
-  const { prepare, render, renderSync } = renderMethods(k);
-
-  async function parse(
-    text: string,
-    parseOptions: ParseOptions & { suppressErrors: true }
-  ): Promise<ParseResult12 | false>;
-  async function parse(text: string, parseOptions?: ParseOptions): Promise<ParseResult12>;
-  async function parse(text: string, parseOptions?: ParseOptions): Promise<ParseResult12 | false> {
-    return parseText(k, text, parseOptions);
-  }
-
-  function initialize(config?: InitializeConfig): void;
-  function initialize(config: InitializeConfig): void;
-  function initialize(config?: InitializeConfig): void {
+  const initialize: Mermaid['initialize'] = (config?: InitializeConfig): void => {
     k.site = snapshot(config);
     startOnLoad.onInitialize(config);
-  }
-
-  /**
-   * The v12 type of `text`. Synchronous: it does not wait for a plugin the CDN queue is still
-   * registering, so its type is known only after an awaited `preload()`, `prepare()`, `parse()`
-   * or `render()`.
-   */
-  function detectType(text: string, config?: MermaidConfig): string {
-    // v12 passed `config` to detectors; v13 detectors get the `initialize()` config.
-    void config;
-    try {
-      return analyser.detect(text, k.site).detected.type;
-    } catch (e) {
-      throw toMermaidError(e);
-    }
-  }
-
-  /**
-   * Whether `type` can draw `format`. Synchronous: it does not wait for a plugin the CDN queue
-   * is still registering (`await preload()` first).
-   */
-  function supportsFormat(type: string, format: PluginFormat): boolean {
-    return registry.formats(type).includes(format);
-  }
-
-  const registerLayoutLoaders = (loaders: readonly LayoutLoader[]): void => {
-    const before = registry.fragments();
-    const hooked = registry.registerLayouts(loaders);
-    k.layoutRunners.clear();
-    if (registry.fragments() !== before || hooked) analyser.invalidate();
-  };
-
-  /**
-   * v12's icon packs (D290, D294), `{ name, icons }` or `{ name, loader }`: `name` overrides the
-   * pack's `prefix`. A loader runs in `prepare()` only for a diagram that names its pack, or in
-   * `preload({ iconPacks })`. Without an extension that claims `icons`, renders carry an
-   * `ICON_PACKS_UNSUPPORTED` warning (D299). A name registered again replaces its pack.
-   */
-  const registerIconPacks = (packs: readonly IconLoader[]): void => {
-    registerPacks(packs);
-    k.hasIconPacks = true;
   };
 
   // The DOM adapter (run, mount) reads the defaults at the start of each call, like render.
@@ -384,75 +254,76 @@ export function createMermaid(
     renderSync,
     siteConfig: () => k.site.config,
     onParseError: (error) => k.parseErrorHandler?.(error),
-    version: k.version,
+    version,
   });
 
-  /**
-   * @deprecated Use `detectType(text)` and `supportsFormat(type, format)`. v12's list of
-   * detectors: `[{ id }]` with each v12 type in detection order, after v12's `error` and `---`.
-   * Synchronous, so a CDN-queue plugin's type is listed only after an awaited `preload()` or
-   * render.
-   */
-  function getRegisteredDiagramsMetadata(): { id: string }[] {
-    return ['error', '---', ...registry.types()].map((id) => ({ id }));
-  }
-
   const api: Mermaid = {
-    /**
-     * @deprecated Use `initialize({ startOnLoad })`. Off by default on npm, on in CDN builds
-     * (D913); `false` stops the page-load `run()` as the config key does (D643).
-     */
     get startOnLoad(): boolean {
       return startOnLoad.enabled();
     },
     set startOnLoad(value: boolean) {
       startOnLoad.setProp(value);
     },
-    render,
+    render: (async (
+      id: string,
+      text: string,
+      containerOrOptions?: Element | RenderOptions
+    ): Promise<RenderResult | TextRenderResult> => {
+      const options =
+        isPlain(containerOrOptions) && typeof containerOrOptions.nodeType !== 'number'
+          ? (containerOrOptions as RenderOptions)
+          : undefined;
+      const s = snapshotFor(k, options);
+      try {
+        const parsed = await prepareWith(k, text, s, options?.format);
+        return draw(k, text, s, { ...options, id }, parsed);
+      } catch (e) {
+        const error = toMermaidError(e);
+        k.parseErrorHandler?.(error);
+        throw error;
+      }
+    }) as Mermaid['render'],
     prepare,
     renderSync,
     preload: (req: PreloadRequest) => preload(k, req),
-    parse,
+    parse: ((text: string, parseOptions?: ParseOptions) =>
+      parseText(k, text, parseOptions)) as Mermaid['parse'],
     initialize,
     run,
     mount,
     contentLoaded,
-    detectType,
-    supportsFormat,
-    /**
-     * Plugins of every kind (D920): diagrams, extensions and layouts, each given, lazily or by
-     * manifest. A layout package's `LayoutLoader[]` may be given as one item. A plugin's `kind`
-     * tag (`defineDiagram`, `defineExtension`, or `kind: 'layout'`) says what it is; an untagged
-     * one with any diagram member is checked as a diagram. Diagrams are detected after
-     * first-party types and the CDN queue's plugins, in call order (D588). A first-party id or
-     * v12 type (`flowchart`, `pie`, `classDiagram`) throws `TypeError` unless `replace: true`,
-     * which makes the diagram take over that id or type (detected in its first-party slot).
-     * `lazyLoad` and `replace` apply to diagrams only.
-     */
+    detectType(text: string, config?: MermaidConfig): string {
+      void config;
+      try {
+        return analyser.detect(text, k.site).detected.type;
+      } catch (e) {
+        throw toMermaidError(e);
+      }
+    },
+    supportsFormat: (type: string, format: PluginFormat): boolean =>
+      registry.formats(type).includes(format),
     registerPlugins: (
       plugins: readonly (MermaidPlugin | readonly LayoutLoader[])[],
       options: RegisterOptions = {}
     ): Promise<void> => register(k, plugins, options, false),
-    /**
-     * v12's registration, for diagrams only (D920): an extension or a layout, given or by
-     * manifest, throws `TypeError` naming `registerPlugins`, and nothing in the call is
-     * registered. Otherwise as `registerPlugins`.
-     */
     registerExternalDiagrams: (
       diagrams: readonly ExternalDiagram[],
       options: RegisterOptions = {}
     ): Promise<void> => register(k, diagrams, options, true),
-    registerLayoutLoaders,
-    registerIconPacks,
+    registerLayoutLoaders(loaders: readonly LayoutLoader[]): void {
+      const before = registry.fragments();
+      const hooked = registry.registerLayouts(loaders);
+      k.layoutRunners.clear();
+      if (registry.fragments() !== before || hooked) analyser.invalidate();
+    },
+    registerIconPacks(packs: readonly IconLoader[]): void {
+      registerPacks(packs);
+      k.hasIconPacks = true;
+    },
     setParseErrorHandler: (handler: ParseErrorHandler) => void (k.parseErrorHandler = handler),
-    /** @deprecated Use `initialize(config)`, then `run({ querySelector, nodes })` (D643). */
     init: v12Init(initialize, run),
-    /** @deprecated Use `detectType(text)` and `supportsFormat(type, format)` (D643). */
-    getRegisteredDiagramsMetadata,
-    /**
-     * @deprecated v12's hook, the one `setParseErrorHandler` sets: called with the
-     * `MermaidError` of a failed `parse()`, `render()` or `run()` element (R-API-4, #757).
-     */
+    getRegisteredDiagramsMetadata: (): { id: string }[] =>
+      ['error', '---', ...registry.types()].map((id) => ({ id })),
     get parseError(): ParseErrorHandler | undefined {
       return k.parseErrorHandler;
     },

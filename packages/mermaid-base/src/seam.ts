@@ -7,7 +7,8 @@
 import type { Warning } from '@mermaid-js/core';
 import type { Mermaid } from './api.ts';
 import { why } from './errors.ts';
-import type { DiscoveredPlugin, SkippedPlugin } from './registry.ts';
+import { isNonEmpty, typeError } from './plugin-kind.ts';
+import { skippedWarning, type DiscoveredPlugin, type SkippedPlugin } from './registry.ts';
 import type { Session } from './session.ts';
 
 /** How long a draw waits for a discovered registration still in flight. */
@@ -24,38 +25,15 @@ export interface Seam {
   add(list: readonly DiscoveredPlugin[], options?: AddOptions): Promise<readonly Warning[]>;
 }
 
-/** Whether `p` settles before `deadline` (a time from `Date.now()`). */
-function settlesBy(p: Promise<unknown>, deadline: number): Promise<boolean> {
-  const left = deadline - Date.now();
-  if (left <= 0) return Promise.resolve(false);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  return Promise.race([
-    p.then(
-      () => true,
-      () => true
-    ),
-    new Promise<boolean>((done) => (timer = setTimeout(() => done(false), left))),
-  ]).finally(() => clearTimeout(timer));
-}
-
 /** One `PLUGIN_SKIPPED` warning per entry of `list`, each naming its package. */
 function skippedAll(list: readonly DiscoveredPlugin[], reason: string): SkippedPlugin[] {
   return list.map((item) => {
     const { package: name } = item as { package?: unknown };
-    const pkg = typeof name === 'string' && name !== '' ? name : '(unnamed)';
-    return {
-      code: 'PLUGIN_SKIPPED',
-      message: `Plugin package "${pkg}" was skipped: ${reason}`,
-      package: pkg,
-    };
+    return skippedWarning(isNonEmpty(name) ? name : '(unnamed)', reason);
   });
 }
 
-interface Adding {
-  readonly list: readonly DiscoveredPlugin[];
-  readonly deadline: number;
-  readonly limit: number;
-}
+type Adding = readonly [list: readonly DiscoveredPlugin[], deadline: number, limit: number];
 
 export class DiscoveryQueue implements Seam {
   /** The seam's warnings; they leave only once a draw that succeeds has them. */
@@ -86,8 +64,20 @@ export class DiscoveryQueue implements Seam {
   /** Waits for each addition until its deadline. */
   async settle(): Promise<void> {
     while (this.#adding.size > 0) {
-      const [pending, { list, deadline, limit }] = this.#adding.entries().next().value!;
-      if (!(await settlesBy(pending, deadline)) && this.#adding.delete(pending))
+      const [pending, [list, deadline, limit]] = this.#adding.entries().next().value!;
+      const left = deadline - Date.now();
+      let settled = false;
+      if (left > 0) {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        settled = await Promise.race([
+          pending.then(
+            () => true,
+            () => true
+          ),
+          new Promise<boolean>((done) => (timer = setTimeout(() => done(false), left))),
+        ]).finally(() => clearTimeout(timer));
+      }
+      if (!settled && this.#adding.delete(pending))
         this.skipped.push(
           ...skippedAll(list, `it did not finish within ${limit} ms; rendering without it.`)
         );
@@ -103,24 +93,18 @@ export class DiscoveryQueue implements Seam {
     { timeLimitMs = ADD_TIME_LIMIT_MS }: AddOptions = {}
   ): Promise<readonly Warning[]> {
     this.#clear();
+    const record = (warnings: readonly Warning[]): readonly Warning[] => {
+      this.skipped.push(...warnings);
+      return warnings;
+    };
     // The cache is cleared again at the end: a draw during the wait may have filled it.
     const pending: Promise<readonly Warning[]> = this.#register(list)
-      .then(
-        (warnings) => {
-          this.skipped.push(...warnings);
-          return warnings;
-        },
-        (e: unknown): readonly Warning[] => {
-          const failed = skippedAll(list, `its registration failed: ${why(e)}`);
-          this.skipped.push(...failed);
-          return failed;
-        }
-      )
+      .then(record, (e: unknown) => record(skippedAll(list, `its registration failed: ${why(e)}`)))
       .finally(() => {
         this.#clear();
         this.#adding.delete(pending);
       });
-    this.#adding.set(pending, { list, deadline: Date.now() + timeLimitMs, limit: timeLimitMs });
+    this.#adding.set(pending, [list, Date.now() + timeLimitMs, timeLimitMs]);
     return pending;
   }
 }
@@ -139,7 +123,5 @@ export function registerSeam(api: object, session: Session): void {
 
 /** The session of `api`, an object `createMermaid` made. */
 export function sessionOf(api: Mermaid): Session {
-  const session = sessions.get(api);
-  if (!session) throw new TypeError('Not a mermaid API object');
-  return session;
+  return sessions.get(api) ?? typeError('Not a mermaid API object');
 }

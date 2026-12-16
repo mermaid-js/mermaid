@@ -59,6 +59,7 @@ export interface Hole extends Range {
 }
 
 const isNl = (c: number) => c === 10 || c === 13;
+const hole = (start: number, end: number, kind: Hole['kind']): Hole => ({ start, end, kind });
 
 function addDropHoles(m: Uint8Array, from: number, removed: Hole[]): boolean {
   const spans = removed.length;
@@ -66,7 +67,7 @@ function addDropHoles(m: Uint8Array, from: number, removed: Hole[]): boolean {
   for (let i = from; i < m.length; i++) {
     if ((m[i]! & DROP) === 0) continue;
     while (k < spans && removed[k]!.end <= i) k++;
-    if (k >= spans || removed[k]!.start > i) removed.push({ start: i, end: i + 1, kind: 'drop' });
+    if (k >= spans || removed[k]!.start > i) removed.push(hole(i, i + 1, 'drop'));
   }
   if (removed.length <= spans) return false;
   removed.sort((a, b) => a.start - b.start);
@@ -86,7 +87,7 @@ export function sourceView(
   let mask: Uint8Array | undefined;
   const mark = (i: number, bit: number) => {
     mask ??= new Uint8Array(src.length);
-    mask[i] = (mask[i] ?? 0) | bit;
+    mask[i]! |= bit;
   };
   let hasQuotes = false;
   if (options.tagQuotes !== false) {
@@ -97,7 +98,12 @@ export function sourceView(
   // semicolon drops, which therefore read the text with both cut out.
   const removed = holes(src, from, directives);
   let pre: Pick<SourceView, 'text' | 'runs'> | undefined;
-  if (options.styleSemicolons !== false && mayDropSemicolons(src, from, removed.length > 0)) {
+  if (
+    options.styleSemicolons !== false &&
+    src.includes(';', from) &&
+    src.includes('#', from) &&
+    (removed.length > 0 || src.includes('style', from) || src.includes('classDef', from))
+  ) {
     pre = cut(src, removed);
     const at = pre.runs ? new SourceOffsets(pre.runs) : undefined;
     // Holes start at or after `from`, so `from` is the same offset in the cut text.
@@ -108,12 +114,14 @@ export function sourceView(
       mark,
       () => mask
     );
+    if (mask && addDropHoles(mask, from, removed)) pre = undefined;
   }
-  if (mask && addDropHoles(mask, from, removed)) pre = undefined;
+  const { text, runs } = pre ?? cut(src, removed);
   return {
     mask,
     holes: removed,
-    ...(pre ?? cut(src, removed)),
+    text,
+    runs,
     braceNewline: options.braceNewline === true,
     hasQuotes,
   };
@@ -152,31 +160,34 @@ export function cut(src: string, removed: readonly Hole[]): Pick<SourceView, 'te
  * either direction costs O(runs passed). `near` (a text offset) starts it at that run, found by
  * binary search, so a lookup in the middle of a long text does not walk every run before it.
  */
-export class SourceOffsets {
-  private k = 0;
-  private readonly last: number;
+function findRun(runs: Uint32Array, at: number, col: 0 | 1): number {
+  let lo = 0;
+  let hi = (runs.length >> 1) - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (runs[2 * mid + col]! <= at) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
 
-  constructor(
-    private readonly runs: Uint32Array,
-    near = 0
-  ) {
-    this.last = (runs.length >> 1) - 1;
-    let hi = this.last;
-    while (this.k < hi) {
-      const mid = (this.k + hi + 1) >> 1;
-      if ((runs[2 * mid] ?? 0) <= near) this.k = mid;
-      else hi = mid - 1;
-    }
+export class SourceOffsets {
+  #k: number;
+  readonly #runs: Uint32Array;
+
+  constructor(runs: Uint32Array, near = 0) {
+    this.#runs = runs;
+    this.#k = findRun(runs, near, 0) * 2;
   }
 
   /** The source offset of `text[i]`. */
   source(i: number): number {
-    const r = this.runs;
-    let k = this.k;
-    while (k < this.last && (r[2 * k + 2] ?? 0) <= i) k++;
-    while (k > 0 && (r[2 * k] ?? 0) > i) k--;
-    this.k = k;
-    return (r[2 * k + 1] ?? 0) + i - (r[2 * k] ?? 0);
+    const r = this.#runs;
+    let k = this.#k;
+    while (k + 2 < r.length && r[k + 2]! <= i) k += 2;
+    while (k > 0 && r[k]! > i) k -= 2;
+    this.#k = k;
+    return r[k + 1]! + i - r[k]!;
   }
 }
 
@@ -206,71 +217,38 @@ function markTagQuotes(src: string, from: number, mark: (i: number, bit: number)
   }
 }
 
-/** LF and CR: where v12's `[^\n]` stopped once it had turned CR into LF. */
-const BREAKS = ['\n', '\r'] as const;
-/** What a regex `.` does not match, and what `^` (multiline) follows. */
-const LINE_ENDS = ['\n', '\r', '\u2028', '\u2029'] as const;
+function nextIn(src: string, chars: string, next: number[], q: number): number {
+  let min = src.length;
+  for (let k = 0; k < chars.length; k++) {
+    let at = next[k]!;
+    if (at !== -1 && at < q) next[k] = at = src.indexOf(chars[k]!, q);
+    if (at !== -1 && at < min) min = at;
+  }
+  return min;
+}
 
 /**
- * The first of `chars` at or after `q`, or the end. Found with `indexOf`, keeping the next of
- * each, so calls with non-decreasing `q` cost one pass over the text in total.
+ * The first of `chars` at or after `q` that lies outside `directives`, or the end. Keeps the
+ * next index of each char, so calls with non-decreasing `q` cost one pass over the text.
  */
-function lineEnds(src: string, chars: readonly string[] = BREAKS): (q: number) => number {
-  const next = chars.map(() => -2);
+function nextBreak(
+  src: string,
+  directives: readonly Range[],
+  chars: string
+): (q: number) => number {
+  const next = Array.from(chars, () => -2);
+  let d = 0;
   return (q) => {
-    let min = src.length;
-    for (let k = 0; k < chars.length; k++) {
-      let at = next[k] ?? -1;
-      if (at !== -1 && at < q) next[k] = at = src.indexOf(chars[k] ?? '', q);
-      if (at !== -1 && at < min) min = at;
+    for (;;) {
+      const min = nextIn(src, chars, next, q);
+      while (d < directives.length && directives[d]!.end <= min) d++;
+      const r = directives[d];
+      if (!r || r.start > min) return min;
+      q = r.end;
     }
-    return min;
   };
 }
 
-/**
- * Whether `encodeEntities` could drop a `;` of `src[from…]`. With spans cut out, `style` or
- * `classDef` may only appear once they are gone, so the cut text decides.
- */
-function mayDropSemicolons(src: string, from: number, holed: boolean): boolean {
-  return (
-    src.includes(';', from) &&
-    src.includes('#', from) &&
-    (holed || src.includes('style', from) || src.includes('classDef', from))
-  );
-}
-
-/** Whether source offset `source(x)` is already cut by the mask `m`. */
-function isGone(m: Uint8Array | undefined, source: (i: number) => number, x: number): boolean {
-  return m !== undefined && ((m[source(x)] ?? 0) & DROP) !== 0;
-}
-
-/**
- * The `#` of the first `:\S*#` in `t[from, le)` that the mask has not cut, or -1: a space
- * between the `:` and the `#` resets the colon.
- */
-function findHashAfterColon(
-  t: string,
-  from: number,
-  le: number,
-  source: (i: number) => number,
-  m: Uint8Array | undefined
-): number {
-  let colon = false;
-  for (let j = from; j < le; j++) {
-    const c = t.charCodeAt(j);
-    if (isGone(m, source, j)) continue;
-    if (c === COLON) colon = true;
-    else if (c === HASH && colon) return j;
-    else if (isSpace(c)) colon = false;
-  }
-  return -1;
-}
-
-/**
- * One `style.*:\S*#.*;` match of `t[from, le)`: the line's last `;` after the `#` is marked
- * as dropped.
- */
 function dropLastSemicolon(
   t: string,
   from: number,
@@ -279,10 +257,21 @@ function dropLastSemicolon(
   mark: (i: number, bit: number) => void,
   m: Uint8Array | undefined
 ): void {
-  const hash = findHashAfterColon(t, from, le, source, m);
+  const gone = (x: number) => m !== undefined && (m[source(x)]! & DROP) !== 0;
+  let colon = false;
+  let hash = -1;
+  for (let j = from; j < le; j++) {
+    const c = t.charCodeAt(j);
+    if (gone(j)) continue;
+    if (c === COLON) colon = true;
+    else if (c === HASH && colon) {
+      hash = j;
+      break;
+    } else if (isSpace(c)) colon = false;
+  }
   if (hash < 0) return;
   for (let j = le - 1; j > hash; j--) {
-    if (t.charCodeAt(j) === SEMI && !isGone(m, source, j)) {
+    if (t.charCodeAt(j) === SEMI && !gone(j)) {
       mark(source(j), DROP);
       break;
     }
@@ -305,32 +294,13 @@ export function markDroppedSemicolons(
 ): void {
   for (const word of ['style', 'classDef']) {
     for (let k = t.indexOf(word, from); k !== -1; ) {
-      let le = k + word.length;
+      const start = k + word.length;
+      let le = start;
       while (le < t.length && !isLineEnd(t.charCodeAt(le))) le++;
-      dropLastSemicolon(t, k + word.length, le, source, mark, current());
+      dropLastSemicolon(t, start, le, source, mark, current());
       k = le < t.length ? t.indexOf(word, skipCrLf(t, le, 1)) : -1;
     }
   }
-}
-
-/**
- * `find` (a {@link lineEnds} lookup) skipping the line ends inside directives: v12 removed
- * directives before it looked for line comments. Calls must have non-decreasing `q`.
- */
-function outsideDirectives(
-  find: (q: number) => number,
-  directives: readonly Range[]
-): (q: number) => number {
-  let d = 0;
-  return (q) => {
-    for (;;) {
-      const e = find(q);
-      while (d < directives.length && (directives[d]?.end ?? 0) <= e) d++;
-      const r = directives[d];
-      if (!r || r.start > e) return e;
-      q = r.end;
-    }
-  };
 }
 
 // The directives no comment swallowed, merged into `comments` in source order. Both are sorted
@@ -340,16 +310,15 @@ function withDirectives(comments: Hole[], directives: readonly Range[], from: nu
   let k = 0;
   for (const r of directives) {
     if (r.start < from) continue;
-    while (k < comments.length && (comments[k] as Hole).end <= r.start)
-      all.push(comments[k++] as Hole);
+    while (k < comments.length && comments[k]!.end <= r.start) all.push(comments[k++]!);
     const h = comments[k];
     if (h && h.start <= r.start && r.end <= h.end) continue;
     // A comment that starts first but ends inside the directive sorts before it (as a stable
     // sort did); it cannot reach a later directive.
-    if (h && h.start <= r.start) all.push(comments[k++] as Hole);
-    all.push({ start: r.start, end: r.end, kind: 'directive' });
+    if (h && h.start <= r.start) all.push(comments[k++]!);
+    all.push(hole(r.start, r.end, 'directive'));
   }
-  while (k < comments.length) all.push(comments[k++] as Hole);
+  while (k < comments.length) all.push(comments[k++]!);
   return all;
 }
 
@@ -391,7 +360,7 @@ function commentHoles(src: string, from: number): Hole[] {
     const c = src.charCodeAt(e);
     if (start >= 0 && e < src.length && c !== LBRACE && !isNl(c)) {
       while (++e < src.length && !isNl(src.charCodeAt(e)));
-      out.push({ start, end: (ls = p = skipCrLf(src, e)), kind: 'comment' });
+      out.push(hole(start, (ls = p = skipCrLf(src, e)), 'comment'));
     } else p = e;
   }
   return out;
@@ -402,26 +371,24 @@ function holes(src: string, from: number, directives: readonly Range[]): Hole[] 
   if (directives.length === 0) return commentHoles(src, from);
   const out: Hole[] = [];
   let d = 0;
-  // Next directive at or after `i`, as an index into `directives`.
-  const dirAt = (i: number) => {
-    while (d < directives.length && (directives[d]?.end ?? 0) <= i) d++;
-    const r = directives[d];
-    return r && r.start === i ? r : undefined;
-  };
   // Line ends and `%%` as in the text with directives cut out, where v12 looked for comments.
-  const lineEnd = outsideDirectives(lineEnds(src), directives);
-  const nextLine = outsideDirectives(lineEnds(src, LINE_ENDS), directives);
+  const lineEnd = nextBreak(src, directives, '\n\r');
+  const nextLine = nextBreak(src, directives, '\n\r\u2028\u2029');
   // `i`, or the first offset after the directives that start there.
   const past = (i: number) => {
-    for (let r = dirAt(i); r; r = dirAt(i)) i = r.end;
-    return i;
+    for (;;) {
+      while (d < directives.length && directives[d]!.end <= i) d++;
+      const r = directives[d];
+      if (!r || r.start !== i) return i;
+      i = r.end;
+    }
   };
   let ls = from;
   while (ls < src.length) {
     const third = commentAt(src, ls, past);
     if (third >= 0) {
       const e = skipCrLf(src, lineEnd(third));
-      out.push({ start: ls, end: e, kind: 'comment' });
+      out.push(hole(ls, e, 'comment'));
       ls = e;
       continue;
     }
@@ -436,7 +403,7 @@ function holes(src: string, from: number, directives: readonly Range[]): Hole[] 
 function isSplit(view: SourceView, start: number, end: number): boolean {
   const removed = view.holes;
   const k = firstHole(view, start);
-  return (removed[k]?.start ?? end) < end || (k > 0 && removed[k - 1]?.end === start);
+  return (removed[k]?.start ?? end) < end || (k > 0 && removed[k - 1]!.end === start);
 }
 
 /**
@@ -466,6 +433,18 @@ export function isPlainRange(src: string, start: number, end: number, view: Sour
   return true;
 }
 
+function entityRef(name: string): string {
+  const ref = /^\d+$/.test(name) ? `&#${name};` : `&${name};`;
+  return ref[1] === '#' || entityAt(ref, 0) ? ref : `#${name};`;
+}
+
+function crEnd(text: string, offsets: SourceOffsets | undefined, i: number): number {
+  return text.charCodeAt(i + 1) === LF &&
+    (!offsets || offsets.source(i + 1) === offsets.source(i) + 1)
+    ? i + 1
+    : i;
+}
+
 /**
  * The text v12's parser saw for the source range `[start, end)` (one label or value), with
  * entity placeholders already decoded back to `&name;` / `&#123;` as v12's renderer did. A
@@ -482,7 +461,7 @@ export function cook(src: string, start: number, end: number, view: SourceView):
   for (let i = from; i < to; i++) {
     const c = text.charCodeAt(i);
     let r: number;
-    if (isQuoted(mask, offsets, i)) {
+    if (mask && mask[offsets ? offsets.source(i) : i]! & QUOTE) {
       out += "'";
     } else if (c === CR) {
       out += '\n';
@@ -491,7 +470,7 @@ export function cook(src: string, start: number, end: number, view: SourceView):
       out += entityRef(text.slice(i + 1, r));
       i = r;
     } else if (braceNewline && (r = braceBlanks(text, i, from, to, c)) !== NO_BRACE_CASE) {
-      out += braceText(c, r);
+      out += (c === RBRACE ? '}' : '') + (r < NO_BRACE_CASE ? '\n' : '');
       i = r < NO_BRACE_CASE ? NO_BRACE_CASE - 1 - r : r;
     } else {
       out += text[i];
@@ -503,54 +482,12 @@ export function cook(src: string, start: number, end: number, view: SourceView):
 /** `braceBlanks`: the caller's character is not handled here, so it is copied. */
 const NO_BRACE_CASE = -1;
 
-function isQuoted(
-  mask: Uint8Array | undefined,
-  offsets: SourceOffsets | undefined,
-  i: number
-): boolean {
-  return ((mask?.[offsets ? offsets.source(i) : i] ?? 0) & QUOTE) !== 0;
-}
-
-/**
- * The index of the last character a CR at `i` consumes. A CRLF in the source takes the LF too;
- * a CR and an LF that a removed span left side by side were two line ends to v12, which turned
- * CRs into LFs before removing anything.
- */
-function crEnd(text: string, offsets: SourceOffsets | undefined, i: number): number {
-  return text.charCodeAt(i + 1) === LF &&
-    (!offsets || offsets.source(i + 1) === offsets.source(i) + 1)
-    ? i + 1
-    : i;
-}
-
 /** The index of the `;` that closes the `#name` entity at `i` (below `to`), or -1. */
 function entityEnd(text: string, i: number, to: number): number {
   let j = i + 1;
   while (j < to && isWord(text.charCodeAt(j))) j++;
   return j > i + 1 && j < to && text.charCodeAt(j) === SEMI ? j : -1;
 }
-
-/** `#name;` as v12 drew it: `&#123;` or `&name;`. */
-function entityRef(name: string): string {
-  // A name core cannot decode stays `#name;`, as the author wrote it (D561); v12 drew `&name;`.
-  const ref = /^\d+$/.test(name) ? `&#${name};` : `&${name};`;
-  return ref[1] === '#' || entityAt(ref, 0) ? ref : `#${name};`;
-}
-
-function blanksEnd(text: string, from: number, to: number): number {
-  let j = from;
-  while (j < to && isSpace(text.charCodeAt(j))) j++;
-  return j;
-}
-
-/** The last line break of `text[from, to)`, or -1. */
-function lastNewline(text: string, from: number, to: number): number {
-  for (let j = to - 1; j >= from; j--) if (isNl(text.charCodeAt(j))) return j;
-  return -1;
-}
-
-const braceText = (c: number, r: number): string =>
-  (c === RBRACE ? '}' : '') + (r < NO_BRACE_CASE ? '\n' : '');
 
 /**
  * The blanks after a `}` (at `i`) or at the start of a range that follows one. Returns
@@ -560,18 +497,16 @@ const braceText = (c: number, r: number): string =>
  */
 function braceBlanks(text: string, i: number, from: number, to: number, c: number): number {
   const brace = c === RBRACE;
-  if (!brace && (i !== from || text.charCodeAt(i - 1) !== RBRACE || !isSpace(c))) {
+  if (!brace && (i !== from || text.charCodeAt(i - 1) !== RBRACE || !isSpace(c)))
     return NO_BRACE_CASE;
-  }
   const at = brace ? i + 1 : i;
-  const j = blanksEnd(text, at, to);
-  const nl = lastNewline(text, at, j);
+  let j = at;
+  while (j < to && isSpace(text.charCodeAt(j))) j++;
   // v12 appended a line break, so blanks up to the end of the text reach one too; the
   // final line break itself belongs to no source text.
   if (j >= text.length) return j - 1;
-  if (nl >= 0) {
-    const k = text.charCodeAt(nl) === CR && text.charCodeAt(nl + 1) === LF ? nl + 1 : nl;
-    return NO_BRACE_CASE - 1 - k;
+  for (let nl = j - 1; nl >= at; nl--) {
+    if (isNl(text.charCodeAt(nl))) return NO_BRACE_CASE - skipCrLf(text, nl);
   }
   return NO_BRACE_CASE;
 }
@@ -581,17 +516,11 @@ export function localOffset(view: SourceView, at: number): number {
   const r = view.runs;
   if (!r) return at;
   // The last run that starts at or before `at`.
-  let lo = 0;
-  let hi = (r.length >> 1) - 1;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if ((r[2 * mid + 1] ?? 0) <= at) lo = mid;
-    else hi = mid - 1;
-  }
-  const t = r[2 * lo] ?? 0;
-  const s = r[2 * lo + 1] ?? 0;
+  const lo = findRun(r, at, 1);
+  const t = r[2 * lo]!;
+  const s = r[2 * lo + 1]!;
   if (at < s) return t;
-  const end = 2 * lo + 2 < r.length ? (r[2 * lo + 2] ?? 0) : view.text.length;
+  const end = 2 * lo + 2 < r.length ? r[2 * lo + 2]! : view.text.length;
   return Math.min(t + at - s, end);
 }
 
@@ -602,7 +531,7 @@ export function firstHole(view: SourceView, at: number): number {
   let hi = hs.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if ((hs[mid]?.end ?? 0) <= at) lo = mid + 1;
+    if (hs[mid]!.end <= at) lo = mid + 1;
     else hi = mid;
   }
   return lo;

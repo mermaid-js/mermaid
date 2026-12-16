@@ -135,7 +135,7 @@ export class ParseState {
   readonly lean: boolean;
   /** Whether the model gets its AST ids: in a full parse always, in a lean one when asked. */
   readonly astIds: boolean;
-  private readonly open: StatementSpan[] = [];
+  readonly #open: StatementSpan[] = [];
 
   constructor(options?: { readonly lean?: boolean; readonly astIds?: boolean }) {
     this.lean = options?.lean === true;
@@ -147,31 +147,31 @@ export class ParseState {
     if (!this.lean) this.symbols.push({ name, kind, range, role });
   }
 
-  private place(span: StatementSpan): StatementSpan {
-    const n = this.open.length;
-    if (n > 0) ((this.open[n - 1] as StatementSpan).children ??= []).push(span);
+  #place(span: StatementSpan): StatementSpan {
+    const n = this.#open.length;
+    if (n > 0) (this.#open[n - 1]!.children ??= []).push(span);
     else this.statements.push(span);
     return span;
   }
 
   /** Record a complete statement, inside the innermost open block if any. */
   statement(kind: string, range: Range): StatementSpan {
-    return this.lean ? NO_SPAN : this.place({ kind, range });
+    return this.lean ? NO_SPAN : this.#place({ kind, range });
   }
 
   /** Open a block statement at `start`; statements recorded until its end nest under it. */
   beginStatement(kind: string, start: number): StatementSpan {
     if (this.lean) return NO_SPAN;
-    const span = this.place({ kind, range: { start, end: start } });
-    this.open.push(span);
+    const span = this.#place({ kind, range: { start, end: start } });
+    this.#open.push(span);
     return span;
   }
 
   /** Close `span` (and any block left open inside it) at `end`. */
   endStatement(span: StatementSpan, end: number): void {
-    const i = this.open.lastIndexOf(span);
+    const i = this.#open.lastIndexOf(span);
     if (i < 0) return;
-    for (const s of this.open.splice(i)) s.range.end = end;
+    for (const s of this.#open.splice(i)) s.range.end = end;
   }
 
   /**

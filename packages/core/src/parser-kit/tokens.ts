@@ -48,55 +48,54 @@ export function tokenText(tokens: TokenStream, i: number): string {
   return tokens.source.slice(tokens.start[i] ?? 0, tokens.end[i] ?? 0);
 }
 
+function double<T extends Uint16Array | Uint32Array>(a: T, Ctor: new (n: number) => T): T {
+  const next = new Ctor(a.length * 2);
+  next.set(a);
+  return next;
+}
+
 /** Append-only builder for a {@link TokenStream}; create one per lex. */
 export class TokenWriter {
-  private kind: Uint16Array;
-  private start: Uint32Array;
-  private end: Uint32Array;
-  private n = 0;
+  #kind: Uint16Array;
+  #start: Uint32Array;
+  #end: Uint32Array;
+  #n = 0;
 
   /** `capacity` is a guess at the token count; the arrays grow past it. */
   constructor(capacity = 16) {
     const size = Math.max(4, capacity | 0);
-    this.kind = new Uint16Array(size);
-    this.start = new Uint32Array(size);
-    this.end = new Uint32Array(size);
+    this.#kind = new Uint16Array(size);
+    this.#start = new Uint32Array(size);
+    this.#end = new Uint32Array(size);
   }
 
   push(kind: TokenKind, start: number, end: number): void {
-    const n = this.n;
-    if (n === this.kind.length) this.grow();
-    this.kind[n] = kind;
-    this.start[n] = start;
-    this.end[n] = end;
-    this.n = n + 1;
+    const n = this.#n;
+    if (n === this.#kind.length) {
+      this.#kind = double(this.#kind, Uint16Array);
+      this.#start = double(this.#start, Uint32Array);
+      this.#end = double(this.#end, Uint32Array);
+    }
+    this.#kind[n] = kind;
+    this.#start[n] = start;
+    this.#end[n] = end;
+    this.#n = n + 1;
   }
 
   /** Append the EOF token at `source.length` and return the finished stream. */
   finish(source: string, trim = true): TokenStream {
     this.push(Kind.EOF, source.length, source.length);
-    const n = this.n;
-    if (!trim && n < this.kind.length) this.kind[n] = Kind.EOF;
+    const n = this.#n;
+    if (!trim && n < this.#kind.length) this.#kind[n] = Kind.EOF;
+    const take = <T extends Uint16Array | Uint32Array>(a: T): T =>
+      trim ? (a.slice(0, n) as T) : a;
     return {
       // Copies: a view of a small on-heap array moves its buffer off the heap, which costs more.
-      kind: trim ? this.kind.slice(0, n) : this.kind,
-      start: trim ? this.start.slice(0, n) : this.start,
-      end: trim ? this.end.slice(0, n) : this.end,
+      kind: take(this.#kind),
+      start: take(this.#start),
+      end: take(this.#end),
       source,
       length: n,
     };
-  }
-
-  private grow(): void {
-    const size = this.kind.length * 2;
-    const kind = new Uint16Array(size);
-    kind.set(this.kind);
-    this.kind = kind;
-    const start = new Uint32Array(size);
-    start.set(this.start);
-    this.start = start;
-    const end = new Uint32Array(size);
-    end.set(this.end);
-    this.end = end;
   }
 }

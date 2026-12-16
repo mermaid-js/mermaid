@@ -242,10 +242,6 @@ for (const [n, k] of PLAIN_ATTRS)
 /** `TEXT_HOLDERS`, for a check with one property load. */
 const HOLDERS = recordOf(TEXT_HOLDERS);
 
-/** `url(#id)`, the value an outline that refers to the gradient carries. */
-const refOf = (g: SvgGradient | undefined): string | undefined =>
-  g === undefined ? undefined : `url(#${g.id})`;
-
 const FIXED = Object.entries(GRADIENT_FIXED)
   .map(([k, v]) => ` ${k}="${v}"`)
   .join('');
@@ -254,36 +250,26 @@ const FIXED = Object.entries(GRADIENT_FIXED)
 const stopsAndEnd = (from: string, to: string) =>
   `<stop offset="0" stop-color="${escAttr(from)}"/><stop offset="1" stop-color="${escAttr(to)}"/></linearGradient>`;
 
-/**
- * The render's user-space gradients (D391), keyed by their written ends and stops, so equal
- * ones share an id. A hash that two different gradients share is hashed again, so ids stay
- * unique within the render.
- */
-class UserGradients {
-  private readonly m = new Map<string, string>();
-  private readonly t = new Set<string>();
-  o = '';
+/** User-space gradient accumulator: `[scope, byKey, usedIds, defsMarkup]`. */
+type UserGradients = [string, Map<string, string>, Set<string>, string];
 
-  constructor(private readonly s: string) {}
-
-  ref(g: LinearGradient): GradientRef {
-    for (const c of [g.from, g.to])
-      if (checkColor(c) !== c) throw new TypeError(`${JSON.stringify(c)} is not a stop colour`);
-    const y = num(g.y ?? 0);
-    const ends = ` x1="${num(g.x1)}" y1="${y}" x2="${num(g.x2)}" y2="${y}"`;
-    const key = ends + g.from + ' ' + g.to;
-    let id = this.m.get(key);
-    if (id === undefined) {
-      let k = key;
-      while (this.t.has((id = `${this.s}-g-${hash36(k)}`))) k += ' ';
-      this.m.set(key, id);
-      this.t.add(id);
-      this.o +=
-        `<linearGradient id="${id}" gradientUnits="userSpaceOnUse"${ends}>` +
-        stopsAndEnd(g.from, g.to);
-    }
-    return `url(#${id})` as GradientRef;
+function addUserGradient(u: UserGradients, g: LinearGradient): GradientRef {
+  const { from, to } = g;
+  for (const c of [from, to])
+    if (checkColor(c) !== c) throw new TypeError(`${JSON.stringify(c)} is not a stop colour`);
+  const y = num(g.y ?? 0);
+  const ends = ` x1="${num(g.x1)}" y1="${y}" x2="${num(g.x2)}" y2="${y}"`;
+  const key = ends + from + ' ' + to;
+  let id = u[1].get(key);
+  if (id === undefined) {
+    let k = key;
+    while (u[2].has((id = `${u[0]}-g-${hash36(k)}`))) k += ' ';
+    u[1].set(key, id);
+    u[2].add(id);
+    u[3] +=
+      `<linearGradient id="${id}" gradientUnits="userSpaceOnUse"${ends}>` + stopsAndEnd(from, to);
   }
+  return `url(#${id})` as GradientRef;
 }
 
 /**
@@ -291,27 +277,30 @@ class UserGradients {
  * when an element refers to it, then the user-space ones (D391). Both backings escape `>` in
  * attribute values, so the first `>` ends the root's start tag.
  */
-function withDefs(svg: string, g: SvgGradient | undefined, user: UserGradients | undefined) {
-  if (g === undefined && !user) return svg;
+function withDefs(svg: string, g: SvgGradient | undefined, userDefs: string | undefined) {
+  if (g === undefined && !userDefs) return svg;
   const end = svg.indexOf('>');
   if (end < 0 || svg[end - 1] === '/')
     throw new Error('SvgWriter: the gradient is referred to by an empty root');
   const defs =
     '<defs>' +
     (g ? `<linearGradient id="${escAttr(g.id)}"${FIXED}>` + stopsAndEnd(g.start, g.stop) : '') +
-    (user?.o ?? '') +
+    (userDefs ?? '') +
     '</defs>';
   return svg.slice(0, end + 1) + defs + svg.slice(end + 1);
 }
-
-/** The writer's user-space gradients, made on the first `linearGradient()` call. */
-const usersOf = (idPrefix: (() => string) | undefined) =>
-  new UserGradients(styleScope(idPrefix ? idPrefix() : 'mermaid'));
 
 function checkSheetParent(top: string | undefined, depth: number): void {
   if (top !== 'svg' || depth !== 1)
     throw new TypeError('A theme style sheet must be a child of the root <svg>');
 }
+
+const closeError = (): never => {
+  throw new Error('SvgWriter.close() without a matching open()');
+};
+const embedError = (): never => {
+  throw new TypeError('An embedded <svg> must be inside the root');
+};
 
 export interface StreamSvgWriter extends SvgWriter {
   /** The markup written so far. Throws if an element is still open. */
@@ -327,26 +316,26 @@ export interface TreeSvgWriter extends SvgWriter {
   finish(): string;
 }
 
-function textDecoration(span: LabelSpan): Attrs['text-decoration'] {
-  if (span.underline) return span.strike ? 'underline line-through' : 'underline';
-  return span.strike ? 'line-through' : span.attrs?.['text-decoration'];
-}
-
 const isPlainSpan = (span: LabelSpan): boolean =>
   !span.bold && !span.italic && !span.underline && !span.strike && !span.attrs;
 
 function spanAttrs(span: LabelSpan, pos: Attrs | undefined): Attrs | undefined {
   if (isPlainSpan(span)) return pos;
-  return {
-    ...pos,
-    ...span.attrs,
-    'font-weight': span.bold ? 'bold' : span.attrs?.['font-weight'],
-    'font-style': span.italic ? 'italic' : span.attrs?.['font-style'],
-    'text-decoration': textDecoration(span),
-  };
+  const out: Record<string, unknown> = { ...pos, ...span.attrs };
+  if (span.bold) out['font-weight'] = 'bold';
+  if (span.italic) out['font-style'] = 'italic';
+  if (span.underline) out['text-decoration'] = span.strike ? 'underline line-through' : 'underline';
+  else if (span.strike) out['text-decoration'] = 'line-through';
+  return out as Attrs;
 }
 
 const isBox = (span: LabelSpan): span is LabelBoxSpan => span.kind === 'box';
+
+function textEl(w: SvgWriter, tag: AllowedTag, content: string, attrs?: Attrs): void {
+  w.open(tag, attrs);
+  w.text(content);
+  w.close();
+}
 
 function openLink(w: SvgWriter, link: LabelLink, underline: boolean): void {
   w.open('a', {
@@ -355,11 +344,7 @@ function openLink(w: SvgWriter, link: LabelLink, underline: boolean): void {
     'text-decoration': underline ? 'underline' : undefined,
     cursor: 'pointer',
   });
-  if (link.title) {
-    w.open('title');
-    w.text(link.title);
-    w.close();
-  }
+  if (link.title) textEl(w, 'title', link.title);
 }
 
 /** Switches the open inline `<a>` to match `link`, returning the now-open link. */
@@ -382,27 +367,11 @@ function switchLink(
   return link;
 }
 
-function writeChildren(
-  w: SvgWriter,
-  children: readonly (SvgFragment | string)[],
-  flattenA: boolean,
-  inText: boolean
-): boolean {
-  let nested = false;
-  for (const child of children) {
-    if (typeof child === 'string') w.text(child);
-    else if (writeFragmentInner(w, child, flattenA, inText)) nested = true;
-  }
-  return nested;
-}
-
-const LINK_ATTRS = new Set(['href', 'target', 'rel', 'cursor']);
-
 function openFlattened(w: SvgWriter, attrs: Attrs | undefined, inText: boolean): boolean {
   let kept: Record<string, unknown> | undefined;
   for (const k in attrs) {
     const v = attrs[k as keyof Attrs];
-    if (v !== undefined && !LINK_ATTRS.has(k)) (kept ??= {})[k] = v;
+    if (v !== undefined && !/^(?:href|target|rel|cursor)$/.test(k)) (kept ??= {})[k] = v;
   }
   if (!kept) return false;
   w.open(inText ? 'tspan' : 'g', kept as Attrs);
@@ -424,20 +393,19 @@ function writeFragmentInner(
   const wrapped = drop
     ? openFlattened(w, node.attrs, inText)
     : (w.open(node.tag, node.attrs), true);
-  const nested = writeChildren(w, children, flattenA, inText || TEXT_HOLDERS.has(node.tag));
+  const childInText = inText || TEXT_HOLDERS.has(node.tag);
+  let nested = drop;
+  for (const child of children) {
+    if (typeof child === 'string') w.text(child);
+    else if (writeFragmentInner(w, child, flattenA, childInText)) nested = true;
+  }
   if (wrapped) w.close();
-  return drop || nested;
+  return nested;
 }
 
 /** Replays `node` into `w` through `open`/`leaf`/`text`/`close`, so the allow-list holds. */
 export function writeFragment(w: SvgWriter, node: SvgFragment): void {
   writeFragmentInner(w, node, false);
-}
-
-function lineWidth(line: readonly LabelSpan[]): number {
-  let width = 0;
-  for (const span of line) width += span.width ?? 0;
-  return width;
 }
 
 const leftEdge = (box: LabelBox, cx: number): number | undefined =>
@@ -449,15 +417,15 @@ const anchorOf = (left: number | undefined): 'middle' | 'start' =>
   left === undefined ? 'middle' : 'start';
 
 interface LineLinkState {
-  anchor: LabelLink | undefined;
-  nested: boolean;
+  a: LabelLink | undefined;
+  n: boolean;
 }
 
 interface BoxedRunState extends LineLinkState {
-  open: boolean;
-  textAttrs: Attrs;
-  readonly attrs: Attrs | undefined;
-  readonly inAnchor: boolean;
+  o: boolean;
+  t: Attrs;
+  readonly r: Attrs | undefined;
+  readonly i: boolean;
 }
 
 function writeLinkedTspan(
@@ -467,36 +435,33 @@ function writeLinkedTspan(
   inAnchor: boolean,
   state: LineLinkState
 ): void {
-  if (inAnchor) state.nested ||= span.link !== undefined;
-  else state.anchor = switchLink(w, state.anchor, span.link);
-  w.open('tspan', spanAttrs(span, pos));
-  w.text(span.text);
-  w.close();
+  if (inAnchor) state.n ||= span.link !== undefined;
+  else state.a = switchLink(w, state.a, span.link);
+  textEl(w, 'tspan', span.text, spanAttrs(span, pos));
 }
+
+const BOX_ATTRS = 'class fill style data-id cursor'.split(' ');
 
 function writeInlineBox(
   w: SvgWriter,
   x: number,
   y: number,
   span: LabelBoxSpan,
-  { class: cls, fill, style, 'data-id': id, cursor, transform }: Attrs = NO_ATTRS,
+  attrs: Attrs = NO_ATTRS,
   inAnchor: boolean
 ): boolean {
   const at = translate(x, y);
-  w.open('g', {
-    class: cls,
-    fill,
-    style,
-    'data-id': id,
-    cursor,
-    transform: transform === undefined ? at : transforms(transform, at),
-  });
-  const linked = span.link !== undefined && !inAnchor;
-  if (linked) openLink(w, span.link, false);
+  const g: Record<string, unknown> = {};
+  for (const k of BOX_ATTRS) g[k] = attrs[k as keyof Attrs];
+  g.transform = attrs.transform === undefined ? at : transforms(attrs.transform, at);
+  w.open('g', g as Attrs);
+  const link = span.link;
+  const linked = link !== undefined && !inAnchor;
+  if (linked) openLink(w, link, false);
   const inner = writeFragmentInner(w, span.node, linked || inAnchor);
   if (linked) w.close();
   w.close();
-  return inner || (span.link !== undefined && inAnchor);
+  return inner || (link !== undefined && inAnchor);
 }
 
 function writeTextLine(
@@ -507,17 +472,14 @@ function writeTextLine(
   inAnchor: boolean
 ): boolean {
   if (line.length === 0) {
-    w.open('tspan', { x, y });
-    w.text(' ');
-    w.close();
+    textEl(w, 'tspan', ' ', { x, y });
     return false;
   }
-  const state: LineLinkState = { anchor: undefined, nested: false };
-  for (let j = 0; j < line.length; j++) {
-    writeLinkedTspan(w, line[j] as LabelSpan, j === 0 ? { x, y } : undefined, inAnchor, state);
-  }
-  if (state.anchor) w.close();
-  return state.nested;
+  const state: LineLinkState = { a: undefined, n: false };
+  for (let j = 0; j < line.length; j++)
+    writeLinkedTspan(w, line[j]!, j === 0 ? { x, y } : undefined, inAnchor, state);
+  state.a = switchLink(w, state.a, undefined);
+  return state.n;
 }
 
 function writeBoxedLine(
@@ -525,34 +487,32 @@ function writeBoxedLine(
   line: readonly LabelSpan[],
   x0: number,
   y: number,
-  state: BoxedRunState
+  s: BoxedRunState
 ): void {
   let x = x0;
   let placed = false;
-  state.anchor = undefined;
   for (const span of line) {
     if (isBox(span)) {
-      state.anchor = switchLink(w, state.anchor, undefined);
-      if (state.open) {
+      s.a = switchLink(w, s.a, undefined);
+      if (s.o) {
         w.close();
-        state.open = false;
+        s.o = false;
       }
-      state.nested =
-        writeInlineBox(w, x, y - span.baseline, span, state.attrs, state.inAnchor) || state.nested;
+      s.n = writeInlineBox(w, x, y - span.baseline, span, s.r, s.i) || s.n;
       placed = false;
       x += span.width;
       continue;
     }
-    if (!state.open) {
-      w.open('text', state.textAttrs);
-      state.textAttrs = { ...state.textAttrs, id: undefined, [AST]: undefined };
-      state.open = true;
+    if (!s.o) {
+      w.open('text', s.t);
+      s.t = { ...s.t, id: undefined, [AST]: undefined };
+      s.o = true;
     }
-    writeLinkedTspan(w, span, placed ? undefined : { x, y }, state.inAnchor, state);
+    writeLinkedTspan(w, span, placed ? undefined : { x, y }, s.i, s);
     placed = true;
     x += span.width ?? 0;
   }
-  if (state.anchor) w.close();
+  s.a = switchLink(w, s.a, undefined);
 }
 
 /**
@@ -575,31 +535,32 @@ function writeBoxed(
   const left = leftEdge(box, cx);
   const baselines = box.baselines;
   const state: BoxedRunState = {
-    anchor: undefined,
-    nested: false,
-    open: false,
-    textAttrs: { ...attrs, 'text-anchor': 'start', 'xml:space': 'preserve' },
-    attrs,
-    inAnchor,
+    a: undefined,
+    n: false,
+    o: false,
+    t: { ...attrs, 'text-anchor': 'start', 'xml:space': 'preserve' },
+    r: attrs,
+    i: inAnchor,
   };
   for (let i = 0; i < box.lines.length; i++) {
-    const line = box.lines[i] as readonly LabelSpan[];
-    const y = top + (baselines ? (baselines[i] as number) : i * box.lineHeight + box.baseline);
-    const x = left === undefined ? cx - lineWidth(line) / 2 : left + indentAt(box, i);
+    const line = box.lines[i]!;
+    const y = top + (baselines ? baselines[i]! : i * box.lineHeight + box.baseline);
+    let x: number;
+    if (left === undefined) {
+      let width = 0;
+      for (const span of line) width += span.width ?? 0;
+      x = cx - width / 2;
+    } else {
+      x = left + indentAt(box, i);
+    }
     writeBoxedLine(w, line, x, y, state);
   }
-  if (state.open) w.close();
-  if (state.nested) box.onNestedLink?.();
+  if (state.o) w.close();
+  if (state.n) box.onNestedLink?.();
 }
 
 const plainSingle = (only: LabelSpan | undefined, inAnchor: boolean): only is LabelSpan =>
   only !== undefined && !isBox(only) && isPlainSpan(only) && (!only.link || inAnchor);
-
-const canFastSingle = (attrs: Attrs | undefined): boolean =>
-  !attrs || (!('x' in attrs) && !('y' in attrs) && !('text-anchor' in attrs));
-
-const canFastMulti = (attrs: Attrs | undefined): boolean =>
-  !attrs || (!('text-anchor' in attrs) && !('xml:space' in attrs));
 
 function isPlainLines(lines: readonly (readonly LabelSpan[])[]): boolean {
   for (const line of lines)
@@ -623,14 +584,12 @@ function writeLabel(
   if (plainSingle(only, inAnchor)) {
     const left = leftEdge(box, cx);
     if (only.link) box.onNestedLink?.();
-    w.open('text', {
+    textEl(w, 'text', only.text, {
       ...attrs,
       x: left === undefined ? cx : left + indentAt(box, 0),
       y: cy - box.height / 2 + box.baseline,
       'text-anchor': anchorOf(left),
     });
-    w.text(only.text);
-    w.close();
     return;
   }
   if (lines.some((line) => line.some(isBox))) return writeBoxed(w, box, cx, cy, attrs, inAnchor);
@@ -641,7 +600,7 @@ function writeLabel(
   for (let i = 0; i < lines.length; i++) {
     const x = left === undefined ? cx : left + indentAt(box, i);
     const y = top + i * box.lineHeight + box.baseline;
-    if (writeTextLine(w, lines[i] as readonly LabelSpan[], x, y, inAnchor)) nested = true;
+    if (writeTextLine(w, lines[i]!, x, y, inAnchor)) nested = true;
   }
   w.close();
   if (nested) box.onNestedLink?.();
@@ -677,13 +636,6 @@ function streamStringAttr(
   return known?.k?.includes(raw) ? raw : escAttr(raw);
 }
 
-function captureRootSize(s: Stream, raw: unknown): void {
-  if (!Array.isArray(raw) || raw.length !== 4) return;
-  const vb = raw as readonly number[];
-  if (vb[2]! >= 0 && vb[3]! >= 0 && vb.every((n) => (n | 0) === n))
-    s.rootSize = [vb[2]! + 0, vb[3]! + 0];
-}
-
 function streamAttrChunk(s: Stream, tag: string, name: string, raw: unknown): string {
   const known = PLAIN[name];
   if (known === undefined) checkName(tag, name);
@@ -692,7 +644,17 @@ function streamAttrChunk(s: Stream, tag: string, name: string, raw: unknown): st
   else if (typeof raw === 'number') val = num(raw);
   else {
     val = formatChecked(name, raw);
-    if (name === 'viewBox' && tag === 'svg' && s.o === '') captureRootSize(s, raw);
+    if (
+      name === 'viewBox' &&
+      tag === 'svg' &&
+      s.o === '' &&
+      Array.isArray(raw) &&
+      raw.length === 4
+    ) {
+      const vb = raw as readonly number[];
+      if (vb[2]! >= 0 && vb[3]! >= 0 && vb.every((n) => (n | 0) === n))
+        s.rootSize = [vb[2]! + 0, vb[3]! + 0];
+    }
   }
   return (known !== undefined ? known.p : ` ${name}="`) + val + '"';
 }
@@ -714,11 +676,11 @@ function streamAttrs(s: Stream, tag: string, attrs: Attrs): string {
   return out;
 }
 
-function streamFlush(s: Stream): void {
+function streamAppend(s: Stream, chunk: string): void {
   if (s.p) {
-    s.o += '>';
+    s.o += '>' + chunk;
     s.p = false;
-  }
+  } else s.o += chunk;
 }
 
 function streamBegin(s: Stream, tag: AllowedTag, attrs: Attrs | undefined, close: string): void {
@@ -743,8 +705,10 @@ function writePlainSingle(
   const lx = num(left === undefined ? x : left + indentAt(box, 0));
   const ly = num(y - box.height / 2 + box.baseline);
   const t = esc(only.text);
-  streamFlush(s);
-  s.o += `<text${a} x="${lx}" y="${ly}" text-anchor="${anchorOf(left)}"${t === '' ? '/>' : `>${t}</text>`}`;
+  streamAppend(
+    s,
+    `<text${a} x="${lx}" y="${ly}" text-anchor="${anchorOf(left)}"${t === '' ? '/>' : `>${t}</text>`}`
+  );
 }
 
 function writePlainMulti(
@@ -767,37 +731,58 @@ function writePlainMulti(
     const text = line.length === 0 ? ' ' : esc(line[0]!.text);
     body += `<tspan x="${lx}" y="${ly}"` + (text === '' ? '/>' : `>${text}</tspan>`);
   }
-  streamFlush(s);
-  s.o += `<text${a} text-anchor="${anchorOf(left)}" xml:space="preserve">${body}</text>`;
+  streamAppend(s, `<text${a} text-anchor="${anchorOf(left)}" xml:space="preserve">${body}</text>`);
 }
 
-class Stream implements StreamSvgWriter {
+abstract class BaseWriter {
+  protected readonly g: SvgGradient | undefined;
+  readonly r: string | undefined;
+  protected readonly d: OutlineDraw | undefined;
+  protected readonly id: (() => string) | undefined;
+  readonly da: boolean;
+  protected u: UserGradients | undefined;
+
+  constructor(options?: WriterOptions) {
+    const g = (this.g = options?.gradient);
+    this.r = g === undefined ? undefined : `url(#${g.id})`;
+    this.d = options?.outline;
+    this.id = options?.idPrefix;
+    this.da = options?.dataAst !== false;
+  }
+
+  abstract leaf(tag: AllowedTag, attrs?: Attrs): void;
+
+  plainEdge(attrs: Attrs): void {
+    this.leaf('path', attrs);
+  }
+
+  outline(role: OutlineRole, tag: OutlineTag, attrs?: Attrs): void {
+    if (!this.d?.(role, tag, attrs ?? NO_ATTRS, this as unknown as OutlineSink))
+      this.leaf(tag, attrs);
+  }
+
+  linearGradient(g: LinearGradient): GradientRef {
+    this.u ??= [styleScope(this.id ? this.id() : 'mermaid'), new Map(), new Set(), ''];
+    return addUserGradient(this.u, g);
+  }
+
+  path(): PathBuilder {
+    return pathBuilder();
+  }
+}
+
+class Stream extends BaseWriter implements StreamSvgWriter {
   o = '';
   private readonly k: string[] = [];
   private a = 0;
   p = false;
-  readonly r: string | undefined;
   rf = false;
-  private u: UserGradients | undefined;
   s0 = '';
   s1 = '';
   s2 = '';
   s3 = '';
   s4 = '';
   rootSize: readonly [number, number] | undefined;
-
-  constructor(
-    private readonly g: SvgGradient | undefined,
-    private readonly d: OutlineDraw | undefined,
-    private readonly id: (() => string) | undefined,
-    readonly da: boolean
-  ) {
-    this.r = refOf(g);
-  }
-
-  linearGradient(g: LinearGradient): GradientRef {
-    return (this.u ??= usersOf(this.id)).ref(g);
-  }
 
   open(tag: AllowedTag, attrs?: Attrs): void {
     streamBegin(this, tag, attrs, '');
@@ -807,7 +792,7 @@ class Stream implements StreamSvgWriter {
 
   close(): void {
     const tag = this.k.pop();
-    if (tag === undefined) throw new Error('SvgWriter.close() without a matching open()');
+    if (tag === undefined) closeError();
     if (tag === 'a') this.a--;
     if (this.p) {
       this.o += '/>';
@@ -821,22 +806,12 @@ class Stream implements StreamSvgWriter {
     streamBegin(this, tag, attrs, '/>');
   }
 
-  outline(role: OutlineRole, tag: OutlineTag, attrs?: Attrs): void {
-    if (!this.d?.(role, tag, attrs ?? NO_ATTRS, this)) streamBegin(this, tag, attrs, '/>');
-  }
-
-  plainEdge(attrs: Attrs): void {
-    streamBegin(this, 'path', attrs, '/>');
-  }
-
   text(content: string): void {
     const top = this.k[this.k.length - 1];
     if (top === undefined || !HOLDERS[top])
       throw new TypeError(`<${top ?? 'document'}> cannot hold text`);
     const e = esc(content);
-    if (e === '') return;
-    streamFlush(this);
-    this.o += e;
+    if (e !== '') streamAppend(this, e);
   }
 
   label(box: LabelBox, x: number, y: number, attrs?: Attrs): void {
@@ -845,88 +820,63 @@ class Stream implements StreamSvgWriter {
     if (n === 0) return;
     const inAnchor = this.a > 0;
     const only = n === 1 && lines[0]!.length === 1 ? lines[0]![0] : undefined;
-    if (plainSingle(only, inAnchor) && canFastSingle(attrs)) {
-      writePlainSingle(this, only, box, x, y, attrs);
-      return;
-    }
-    if (n > 1 && canFastMulti(attrs) && isPlainLines(lines)) {
-      writePlainMulti(this, lines, box, x, y, attrs);
-      return;
+    if (!attrs || !('text-anchor' in attrs)) {
+      if (plainSingle(only, inAnchor) && (!attrs || (!('x' in attrs) && !('y' in attrs))))
+        return writePlainSingle(this, only, box, x, y, attrs);
+      if (n > 1 && (!attrs || !('xml:space' in attrs)) && isPlainLines(lines))
+        return writePlainMulti(this, lines, box, x, y, attrs);
     }
     writeLabel(this, box, x, y, attrs, inAnchor);
   }
 
-  path(): PathBuilder {
-    return pathBuilder();
-  }
-
   styleSheet(css: ThemeStyleSheet): void {
     checkSheetParent(this.k[this.k.length - 1], this.k.length);
-    streamFlush(this);
-    this.o += '<style>' + esc(css) + '</style>';
+    streamAppend(this, '<style>' + esc(css) + '</style>');
   }
 
   embed(svg: EmbeddedSvg): void {
-    if (this.k.length === 0) throw new TypeError('An embedded <svg> must be inside the root');
-    streamFlush(this);
-    this.o += svg;
+    if (this.k.length === 0) embedError();
+    streamAppend(this, svg);
   }
 
   finish(): string {
     if (this.k.length > 0)
       throw new Error(`SvgWriter.finish() with <${this.k[this.k.length - 1]}> still open`);
-    return withDefs(this.o, this.rf ? this.g : undefined, this.u);
+    return withDefs(this.o, this.rf ? this.g : undefined, this.u?.[3]);
   }
 }
 
-class Tree implements TreeSvgWriter {
+class Tree extends BaseWriter implements TreeSvgWriter {
   private readonly c = new CompactTree();
   private readonly k: number[] = [0];
-  private u: UserGradients | undefined;
-
-  constructor(
-    private readonly g: SvgGradient | undefined,
-    private readonly d: OutlineDraw | undefined,
-    private readonly id: (() => string) | undefined,
-    private readonly da: boolean
-  ) {}
-
-  linearGradient(g: LinearGradient): GradientRef {
-    return (this.u ??= usersOf(this.id)).ref(g);
-  }
 
   get tree(): SvgTree {
     return this.c;
   }
 
-  private get cur(): number {
+  private get p(): number {
     return this.k[this.k.length - 1] as number;
   }
 
+  private e(tag: AllowedTag, attrs?: Attrs): number {
+    return this.c.appendElement(this.p, tag, this.da ? attrs : withoutAst(attrs));
+  }
+
   open(tag: AllowedTag, attrs?: Attrs): void {
-    const own = this.da ? attrs : withoutAst(attrs);
-    this.k.push(this.c.appendElement(this.cur, tag, own));
+    this.k.push(this.e(tag, attrs));
   }
 
   close(): void {
-    if (this.k.length === 1) throw new Error('SvgWriter.close() without a matching open()');
+    if (this.k.length === 1) closeError();
     this.k.pop();
   }
 
   leaf(tag: AllowedTag, attrs?: Attrs): void {
-    this.c.appendElement(this.cur, tag, this.da ? attrs : withoutAst(attrs));
-  }
-
-  plainEdge(attrs: Attrs): void {
-    this.leaf('path', attrs);
-  }
-
-  outline(role: OutlineRole, tag: OutlineTag, attrs?: Attrs): void {
-    if (!this.d?.(role, tag, attrs ?? NO_ATTRS, this)) this.leaf(tag, attrs);
+    this.e(tag, attrs);
   }
 
   text(content: string): void {
-    this.c.appendTextNode(this.cur, content);
+    this.c.appendTextNode(this.p, content);
   }
 
   label(box: LabelBox, x: number, y: number, attrs?: Attrs): void {
@@ -940,49 +890,35 @@ class Tree implements TreeSvgWriter {
     );
   }
 
-  path(): PathBuilder {
-    return pathBuilder();
-  }
-
   styleSheet(css: ThemeStyleSheet): void {
-    checkSheetParent(this.c.tagOf(this.cur), this.k.length - 1);
-    this.c.appendStyleSheet(this.cur, css);
+    checkSheetParent(this.c.tagOf(this.p), this.k.length - 1);
+    this.c.appendStyleSheet(this.p, css);
   }
 
   embed(svg: EmbeddedSvg): void {
-    if (this.k.length === 1) throw new TypeError('An embedded <svg> must be inside the root');
-    this.c.appendRaw(this.cur, svg);
+    if (this.k.length === 1) embedError();
+    this.c.appendRaw(this.p, svg);
   }
 
   finish(): string {
     if (this.k.length > 1) throw new Error('SvgWriter.finish() with an element still open');
     const svg = this.c.serialize();
     // Read from the tree as the hooks left it, so a reference they add or remove counts.
-    const ref = refOf(this.g);
+    const ref = this.r;
     const t = this.c;
     const referred =
       ref !== undefined &&
       t.find((n) => t.getAttr(n, 'stroke') === ref || t.getAttr(n, 'fill') === ref).length > 0;
-    return withDefs(svg, referred ? this.g : undefined, this.u);
+    return withDefs(svg, referred ? this.g : undefined, this.u?.[3]);
   }
 }
 
 /** The default backing: writes straight into a string buffer. */
 export function streamWriter(options?: WriterOptions): StreamSvgWriter {
-  return new Stream(
-    options?.gradient,
-    options?.outline,
-    options?.idPrefix,
-    options?.dataAst !== false
-  );
+  return new Stream(options);
 }
 
 /** The tree backing, for when a `postRender` hook is registered. */
 export function treeWriter(options?: WriterOptions): TreeSvgWriter {
-  return new Tree(
-    options?.gradient,
-    options?.outline,
-    options?.idPrefix,
-    options?.dataAst !== false
-  );
+  return new Tree(options);
 }
