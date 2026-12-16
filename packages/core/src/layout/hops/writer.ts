@@ -7,14 +7,94 @@
  * finished markup, in place of the lines that give way.
  * Hops never need the tree writer: a render without hops never gets here.
  */
+import { pathBuilder } from '../../svg/path.ts';
 import type { Attrs } from '../../svg/types.ts';
 import type { StreamSvgWriter, TreeSvgWriter } from '../../svg/writer.ts';
-import { hopPaths, type HopStyle } from './hops.ts';
+import { hopPaths, parsePath, type HopStyle } from './hops.ts';
+
+/** Shifts `d` so its initial point is at `(0, 0)`, matching `<animateMotion path="...">`. */
+function toOriginPath(d: string): string {
+  const commands = parsePath(d);
+  if (!commands) return d;
+  const x0 = commands[0]!.args[0]!;
+  const y0 = commands[0]!.args[1]!;
+  const p = pathBuilder();
+  for (const { op, args: n } of commands) {
+    if (op === 'M') p.moveTo(n[0]! - x0, n[1]! - y0);
+    else if (op === 'L') p.lineTo(n[0]! - x0, n[1]! - y0);
+    else if (op === 'C')
+      p.curveTo(n[0]! - x0, n[1]! - y0, n[2]! - x0, n[3]! - y0, n[4]! - x0, n[5]! - y0);
+    else if (op === 'Q') p.quadTo(n[0]! - x0, n[1]! - y0, n[2]! - x0, n[3]! - y0);
+    else if (op === 'A')
+      p.arcTo(n[0]!, n[1]!, n[2]!, n[3]! !== 0, n[4]! !== 0, n[5]! - x0, n[6]! - y0);
+    else p.close();
+  }
+  return p.done();
+}
+
+/** Rewrites step highlight `d` and `<animateMotion path>` inside one hopped edge's `<g>`. */
+function syncStepMarks(chunk: string, oldD: string, newD: string): string {
+  const updated = chunk.replace(` d="${oldD}"`, ` d="${newD}"`);
+  return updated.replace(
+    /<animateMotion path="[^"]*"/,
+    `<animateMotion path="${toOriginPath(newD)}"`
+  );
+}
 
 /** One edge line: its path data as written, and its coordinate frame. */
 interface Line {
   readonly d: string;
   readonly frame: number;
+}
+
+/** Computes hopped path replacements grouped by coordinate frame. */
+function computeHops(lines: readonly Line[], style: HopStyle): Map<Line, string> {
+  const hopped = new Map<Line, string>();
+  const byFrame = new Map<number, Line[]>();
+  for (const line of lines) {
+    const list = byFrame.get(line.frame) ?? [];
+    byFrame.set(line.frame, list);
+    list.push(line);
+  }
+  for (const list of byFrame.values())
+    hopPaths(
+      list.map((l) => l.d),
+      style
+    ).forEach((d, i) => {
+      if (d !== undefined) hopped.set(list[i]!, d);
+    });
+  return hopped;
+}
+
+/** Applies hopped edge paths (and any matching step marks inside the same `<g>`) to `svg`. */
+function applyHops(svg: string, lines: readonly Line[], hopped: ReadonlyMap<Line, string>): string {
+  // The lines are in the markup in drawing order: each is looked for after the one before.
+  // (A path elsewhere with the very same data, drawn before its edge line, would be taken
+  // for it; edge lines start and end on node borders, so none does in practice.)
+  let out = '';
+  let at = 0;
+  for (const line of lines) {
+    const written = ` d="${line.d}"`;
+    const i = svg.indexOf(written, at);
+    if (i < 0) continue;
+    const after = i + written.length;
+    const groupEnd = svg.indexOf('</g>', after);
+    const chunk = groupEnd >= 0 ? svg.slice(after, groupEnd) : '';
+    const hasStep = chunk.includes('edge-step-highlight') && !chunk.includes('<g');
+    const d = hopped.get(line);
+    if (d === undefined) {
+      const next = hasStep ? groupEnd : after;
+      out += svg.slice(at, next);
+      at = next;
+    } else if (hasStep) {
+      out += svg.slice(at, i) + ` d="${d}"` + syncStepMarks(chunk, line.d, d);
+      at = groupEnd;
+    } else {
+      out += svg.slice(at, i) + ` d="${d}"`;
+      at = after;
+    }
+  }
+  return out + svg.slice(at);
 }
 
 /**
@@ -36,35 +116,8 @@ export function hopWriter<W extends StreamSvgWriter | TreeSvgWriter>(w: W, style
   };
   const done = (svg: string): string => {
     if (lines.length < 2) return svg;
-    const hopped = new Map<Line, string>();
-    const byFrame = new Map<number, Line[]>();
-    for (const line of lines) {
-      const list = byFrame.get(line.frame) ?? [];
-      byFrame.set(line.frame, list);
-      list.push(line);
-    }
-    for (const list of byFrame.values())
-      hopPaths(
-        list.map((l) => l.d),
-        style
-      ).forEach((d, i) => {
-        if (d !== undefined) hopped.set(list[i]!, d);
-      });
-    if (hopped.size === 0) return svg;
-    // The lines are in the markup in drawing order: each is looked for after the one before.
-    // (A path elsewhere with the very same data, drawn before its edge line, would be taken
-    // for it; edge lines start and end on node borders, so none does in practice.)
-    let out = '';
-    let at = 0;
-    for (const line of lines) {
-      const written = ` d="${line.d}"`;
-      const i = svg.indexOf(written, at);
-      if (i < 0) continue;
-      const d = hopped.get(line);
-      out += svg.slice(at, i) + (d === undefined ? written : ` d="${d}"`);
-      at = i + written.length;
-    }
-    return out + svg.slice(at);
+    const hopped = computeHops(lines, style);
+    return hopped.size === 0 ? svg : applyHops(svg, lines, hopped);
   };
   const writer: StreamSvgWriter & Partial<TreeSvgWriter> = {
     open(tag, attrs) {

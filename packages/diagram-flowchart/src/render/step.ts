@@ -129,14 +129,20 @@ function relativePath(w: SvgWriter, d: PathData): { x0: number; y0: number; path
   return { x0, y0, path: p.done() };
 }
 
+/** Arguments for drawing one step edge's highlight stroke and travelling dot. */
+export interface StepMarksOptions {
+  readonly step: number;
+  readonly count: number;
+  readonly stepDuration: number;
+  readonly d: PathData;
+  readonly color: OutlinePaint;
+  readonly scope: string;
+}
+
 /** Writes the highlight stroke and travelling dot for a step edge inside its `<g>`. */
 export function drawStepMarks(
   w: SvgWriter,
-  step: number,
-  count: number,
-  stepDuration: number,
-  d: PathData,
-  color: OutlinePaint
+  { step, count, stepDuration, d, color, scope }: StepMarksOptions
 ): void {
   const rel = relativePath(w, d);
   const timing = stepTiming(step, count, stepDuration);
@@ -162,6 +168,7 @@ export function drawStepMarks(
     opacity: opAnim ? 0 : undefined,
     'pointer-events': 'none' as const,
     'data-step': step,
+    'data-p': scope,
   };
   if (opAnim) {
     w.open('path', highlightAttrs);
@@ -180,6 +187,7 @@ export function drawStepMarks(
     stroke: 'none',
     opacity: opAnim ? 0 : undefined,
     'data-step': step,
+    'data-p': scope,
   });
   w.leaf('animateMotion', {
     path: rel.path,

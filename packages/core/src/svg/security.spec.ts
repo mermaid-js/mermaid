@@ -441,6 +441,39 @@ describe('step-animation elements and reduced-motion style (D947)', () => {
     ).toBeUndefined();
   });
 
+  it('preserves distinct non-collapsing fixed decimals in keyTimes for very large step counts', () => {
+    const path = pathBuilder().moveTo(0, 0).lineTo(100, 0).done();
+    const t = 1 / 3_000_000;
+    for (const w of [streamWriter(), treeWriter()]) {
+      w.open('g');
+      w.open('circle', { cx: 0, cy: 0, r: 4, opacity: 0, 'data-step': 1 });
+      w.leaf('animateMotion', {
+        path,
+        keyPoints: [0, 1, 1],
+        keyTimes: [0, t, 1],
+        calcMode: 'linear',
+        dur: 3_000_000,
+        repeatCount: 'indefinite',
+      });
+      w.leaf('animate', {
+        attributeName: 'opacity',
+        values: [1, 0],
+        keyTimes: [0, t],
+        calcMode: 'discrete',
+        dur: 3_000_000,
+        repeatCount: 'indefinite',
+      });
+      w.close();
+      w.close();
+      const out = w.finish();
+      expect(out).not.toContain('keyTimes="0;0;1"');
+      expect(out).not.toContain('keyTimes="0;0"');
+      expect(out).toContain('keyTimes="0;0.0000003333333333;1"');
+      expect(out).toContain('keyTimes="0;0.0000003333333333"');
+      expect(inertProblem(out)).toBeUndefined();
+    }
+  });
+
   it('accepts the exact scoped reduced-motion <style> alone or appended to themeStyleSheet', () => {
     const standalone = reducedMotionStyle('m0');
     const soloSvg = `<svg data-p="m0"><style>${standalone}</style></svg>`;
@@ -457,9 +490,11 @@ describe('step-animation elements and reduced-motion style (D947)', () => {
     expect(inertProblem(autoSvg, { themeStyle: false })).toBeTypeOf('string');
 
     for (const bad of [
-      '<svg data-p="m0"><style>@media (prefers-reduced-motion:reduce){svg[data-p=m0] .edge-step-dot,svg[data-p=m1] .edge-step-highlight{display:none}}</style></svg>',
+      '<svg data-p="m0"><style>@media (prefers-reduced-motion:reduce){svg[data-p=m0] .edge-step-dot,svg[data-p=m0] .edge-step-highlight{display:none}}</style></svg>',
+      '<svg data-p="m0"><style>@media (prefers-reduced-motion:reduce){svg[data-p=m0] .edge-step-dot[data-p=m0],svg[data-p=m1] .edge-step-highlight[data-p=m1]{display:none}}</style></svg>',
+      '<svg data-p="m0"><style>@media (prefers-reduced-motion:reduce){svg[data-p=m0] .edge-step-dot[data-p=m1],svg[data-p=m0] .edge-step-highlight[data-p=m0]{display:none}}</style></svg>',
       '<svg data-p="m0"><style>@media (prefers-reduced-motion:reduce){*{display:none}}</style></svg>',
-      '<svg data-p="m0"><style>@media (prefers-reduced-motion:reduce){svg[data-p=m0] .edge-step-dot,svg[data-p=m0] .edge-step-highlight{background:url(https://evil.example)}}</style></svg>',
+      '<svg data-p="m0"><style>@media (prefers-reduced-motion:reduce){svg[data-p=m0] .edge-step-dot[data-p=m0],svg[data-p=m0] .edge-step-highlight[data-p=m0]{background:url(https://evil.example)}}</style></svg>',
     ]) {
       expect(inertProblem(bad)).toBeTypeOf('string');
       expect(inertProblem(bad, { themeStyle: true })).toBeTypeOf('string');

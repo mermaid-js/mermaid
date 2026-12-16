@@ -13,6 +13,7 @@ import { drawFramed } from '@mermaid-js/core/svg/framed';
 import {
   checkLinkTarget,
   checkUrl,
+  styleScope,
   translate,
   type Attrs,
   type OutlinePaint,
@@ -349,6 +350,8 @@ export interface Scene {
   readonly stepCount: number;
   /** Seconds per step when `stepCount > 0`. */
   readonly stepDuration: number;
+  /** Root `data-p` scope for reduced-motion CSS isolation when `stepCount > 0`. */
+  readonly stepScope: string;
   /** Precomputed edge paths when `stepNumbers` needs them before `<svg>` opens. */
   readonly edgePaths?: ReadonlyMap<string, StepEdgeGeometry>;
 }
@@ -376,6 +379,7 @@ function prepareSteps(
   const conf = ctx.config.flowchart;
   const stepCount = stepCountOf(model);
   const stepDuration = stepDurationOf(conf?.stepDuration);
+  const stepScope = stepCount > 0 ? styleScope(ctx.idPrefix ?? 'mermaid') : '';
   const edgePaths =
     stepCount > 0 && conf?.stepNumbers
       ? precomputeEdgePaths(w, layout, flow, paint.heads)
@@ -390,7 +394,7 @@ function prepareSteps(
         (ctx.units ?? pxProfile).builder.labelPatch
       )
     : [];
-  return { stepCount, stepDuration, edgePaths, badges };
+  return { stepCount, stepDuration, stepScope, edgePaths, badges };
 }
 
 /** Writes the whole `<svg>` document for a laid-out flowchart. */
@@ -405,7 +409,7 @@ export function renderFlowchart(
   const lanes = layout.lanes ?? lanesFor(ctx, model, flow, layout);
   const conf = ctx.config.flowchart;
   const paint = paints(ctx.theme, flow, !!lanes);
-  const { stepCount, stepDuration, edgePaths, badges } = prepareSteps(
+  const { stepCount, stepDuration, stepScope, edgePaths, badges } = prepareSteps(
     w,
     layout,
     flow,
@@ -424,6 +428,7 @@ export function renderFlowchart(
     inks: new Map(),
     stepCount,
     stepDuration,
+    stepScope,
     edgePaths,
   };
   // v12's `flowchartTitleText`: 18 px in `textColor`, `titleTopMargin` above the drawing (D652).
@@ -615,7 +620,7 @@ function precomputeEdgePaths(
 }
 
 function drawEdge(
-  { w, layout, flow, paint, stepCount, stepDuration, edgePaths }: Scene,
+  { w, layout, flow, paint, stepCount, stepDuration, stepScope, edgePaths }: Scene,
   e: EdgeView
 ): void {
   const edge = e.edge;
@@ -652,14 +657,14 @@ function drawEdge(
       paint.heads
     );
     if (stepCount > 0 && hasEdgeStep(e)) {
-      drawStepMarks(
-        w,
-        e.edge.step,
-        stepCount,
+      drawStepMarks(w, {
+        step: e.edge.step,
+        count: stepCount,
         stepDuration,
-        path.d,
-        style.stroke ?? paint.node.line
-      );
+        d: path.d,
+        color: style.stroke ?? paint.node.line,
+        scope: stepScope,
+      });
     }
   }
   w.close();

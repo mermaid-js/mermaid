@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DiagramPlugin } from '@mermaid-js/core';
 import { CORE_DEFAULTS, resolveConfig } from '@mermaid-js/core/config';
+import { hopWriter, type HopStyle } from '@mermaid-js/core/layout/hops';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { assertInert, streamWriter, treeWriter } from '@mermaid-js/core/svg';
 import { tableMeasurer } from '@mermaid-js/core/text';
@@ -18,6 +19,8 @@ interface RenderOpts {
   readonly stepDuration?: number;
   readonly stepNumbers?: boolean;
   readonly idPrefix?: string;
+  readonly lineHops?: HopStyle;
+  readonly curve?: 'linear';
 }
 
 async function renderStep(src: string, opts: RenderOpts = {}) {
@@ -27,6 +30,7 @@ async function renderStep(src: string, opts: RenderOpts = {}) {
     flowchart: {
       ...(opts.stepDuration !== undefined ? { stepDuration: opts.stepDuration } : {}),
       ...(opts.stepNumbers !== undefined ? { stepNumbers: opts.stepNumbers } : {}),
+      ...(opts.curve !== undefined ? { curve: opts.curve } : {}),
     },
   };
   const resolved = resolveConfig(CORE_DEFAULTS, site, undefined, [], {
@@ -49,10 +53,10 @@ async function renderStep(src: string, opts: RenderOpts = {}) {
   };
   const model = parseFlowchart(src, { preprocessed: pre }).model;
   const layout = flowchart.layout(model, ctx);
-  const sw = streamWriter();
+  const sw = opts.lineHops ? hopWriter(streamWriter(), opts.lineHops) : streamWriter();
   flowchart.render(model, layout, ctx, sw);
   const svg = sw.finish();
-  const tw = treeWriter();
+  const tw = opts.lineHops ? hopWriter(treeWriter(), opts.lineHops) : treeWriter();
   flowchart.render(model, layout, ctx, tw);
   expect(tw.finish()).toBe(svg);
   return { svg, warnings, auto: opts.theme === 'auto' };
@@ -81,10 +85,12 @@ describe('flowchart step-by-step edge animation (D947, #9384)', () => {
     );
     expect(svg).toContain('keyPoints="0;0;1" keyTimes="0;0.666667;1" calcMode="linear" dur="3"');
 
-    // Reduced-motion style is scoped to svg[data-p=...] and hides dots and highlights.
+    // Reduced-motion style is scoped to both svg[data-p=...] and its own step marks (ADR-15 safe).
     expect(svg).toContain('data-p="m0"');
+    expect(svg.match(/class="edge-step-highlight"[^>]*data-p="m0"/g)).toHaveLength(3);
+    expect(svg.match(/class="edge-step-dot"[^>]*data-p="m0"/g)).toHaveLength(3);
     expect(svg).toContain(
-      '<style>@media (prefers-reduced-motion:reduce){svg[data-p=m0] .edge-step-dot,svg[data-p=m0] .edge-step-highlight{display:none}}</style>'
+      '<style>@media (prefers-reduced-motion:reduce){svg[data-p=m0] .edge-step-dot[data-p=m0],svg[data-p=m0] .edge-step-highlight[data-p=m0]{display:none}}</style>'
     );
   });
 
@@ -220,8 +226,59 @@ describe('flowchart step-by-step edge animation (D947, #9384)', () => {
     assertInert(big.svg);
     expect(big.svg).toContain('data-step="99999999999"');
 
+    const wide = await renderStep(
+      `flowchart LR\n  A e1@--> B\n  B e2@--> C\n  e1@{ step: 1 }\n  e2@{ step: 3000000 }`
+    );
+    assertInert(wide.svg);
+    expect(wide.svg).toContain('keyTimes="0;0.0000003333333333;1"');
+    expect(wide.svg).toContain('keyTimes="0;0.9999996666666666;1"');
+
     const unsafe = await renderStep(`flowchart LR\n  A e1@--> B\n  e1@{ step: 1e25 }`);
     assertInert(unsafe.svg);
     expect(unsafe.svg).not.toContain('data-step=');
+  });
+
+  it('keeps highlight and animateMotion aligned with hopped edges under lineHops arc and gap', async () => {
+    // K_{3,3} is non-planar, so linear routing always produces at least one crossing hop.
+    const src = `flowchart LR
+  A e1@--> D
+  A e2@--> E
+  A e3@--> F
+  B e4@--> D
+  B e5@--> E
+  B e6@--> F
+  C e7@--> D
+  C e8@--> E
+  C e9@--> F
+  e1@{ step: 1 }
+  e2@{ step: 2 }
+  e3@{ step: 3 }
+  e4@{ step: 4 }
+  e5@{ step: 5 }
+  e6@{ step: 6 }
+  e7@{ step: 7 }
+  e8@{ step: 8 }
+  e9@{ step: 9 }`;
+    for (const lineHops of ['arc', 'gap'] as const) {
+      const { svg } = await renderStep(src, { lineHops, curve: 'linear' });
+      assertInert(svg);
+      const edgeGroups = [...svg.matchAll(/<g class="edge [^"]*"[^>]*>([\s\S]*?)<\/g>/g)].map(
+        (m) => m[1]!
+      );
+      const hoppedStepGroup = edgeGroups.find(
+        (g) =>
+          g.includes('edge-step-highlight') &&
+          (lineHops === 'arc' ? g.includes('A6,6') : /d="M[^"]*M/.test(g))
+      );
+      expect(hoppedStepGroup, `expected a hopped stepped edge for ${lineHops}`).toBeDefined();
+      const mainD = /<path d="([^"]+)"/.exec(hoppedStepGroup!)?.[1];
+      const highlightD = /class="edge-step-highlight"[^>]*d="([^"]+)"/.exec(hoppedStepGroup!)?.[1];
+      const motionPath = /<animateMotion path="([^"]+)"/.exec(hoppedStepGroup!)?.[1];
+      expect(mainD).toBeDefined();
+      expect(highlightD).toBe(mainD);
+      expect(motionPath).toBeDefined();
+      if (lineHops === 'arc') expect(motionPath).toContain('A6,6');
+      else expect(motionPath).toMatch(/^M0,0.*M/);
+    }
   });
 });

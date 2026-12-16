@@ -50,10 +50,30 @@ export function formatValue(tag: string, name: string, value: unknown): string |
   return formatChecked(name, value);
 }
 
-function keyNum(value: number): string {
+function formatFixed(value: number, digits: number): string {
   if (!Number.isFinite(value)) throw new RangeError(`Cannot write the number ${value} into SVG`);
-  const rounded = Math.round(value * 1e6) / 1e6;
-  return rounded === 0 ? '0' : String(rounded);
+  if (value === 0) return '0';
+  const raw = value.toFixed(digits);
+  let end = raw.length;
+  while (end > 0 && raw[end - 1] === '0') end--;
+  if (end > 0 && raw[end - 1] === '.') end--;
+  const s = raw.slice(0, end);
+  return s === '-0' || s === '' ? '0' : s;
+}
+
+/**
+ * Formats a semicolon-separated timing/value list: 6 decimals by default, falling back to 16
+ * decimals whenever rounding would collapse two distinct consecutive numbers (e.g. step 1 of
+ * 3,000,000), keeping pure decimal SVG animation syntax without scientific notation.
+ */
+function formatKeyList(numbers: readonly number[]): string {
+  const short = numbers.map((n) => formatFixed(n, 6));
+  for (let i = 1; i < numbers.length; i++) {
+    if (numbers[i] !== numbers[i - 1] && short[i] === short[i - 1]) {
+      return numbers.map((n) => formatFixed(n, 16)).join(';');
+    }
+  }
+  return short.join(';');
 }
 
 /** `formatValue` for a defined value whose name has passed the name checks. */
@@ -66,7 +86,7 @@ export function formatChecked(name: string, value: unknown): string {
     const numbers = list as readonly number[];
     if (name === 'viewBox') return numbers.map(num).join(' ');
     if (name === 'values' || name === 'keyTimes' || name === 'keyPoints')
-      return numbers.map(keyNum).join(';');
+      return formatKeyList(numbers);
     if (name === 'points') {
       let out = '';
       for (let i = 0; i + 1 < numbers.length; i += 2) {

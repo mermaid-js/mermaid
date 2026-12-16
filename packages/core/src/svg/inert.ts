@@ -199,7 +199,7 @@ function gradientRef(name: string, value: string, g: GradientScan): boolean {
   );
 }
 
-const RE_NUMBER = /^-?\d{1,15}(?:\.\d{1,15})?(?:e[-+]?\d{1,3})?$/;
+const RE_NUMBER = /^-?\d{1,15}(?:\.\d{1,16})?(?:e[-+]?\d{1,3})?$/;
 const RE_PERCENT = /^\d{1,15}(?:\.\d{1,15})?%$/;
 const RE_NUMBER_LIST = /^[\d\s,.eE+-]*$/;
 // cspell:disable-next-line

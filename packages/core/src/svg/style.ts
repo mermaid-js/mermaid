@@ -432,7 +432,7 @@ function safeSheetValue(value: string): boolean {
  */
 export function reducedMotionStyle(scope: string): ThemeStyleSheet {
   if (!RE_SCOPE.test(scope)) throw new TypeError(`${JSON.stringify(scope)} is not a style scope`);
-  return `${MEDIA_REDUCED}svg[data-p=${scope}] .edge-step-dot,svg[data-p=${scope}] .edge-step-highlight{display:none}}` as ThemeStyleSheet;
+  return `${MEDIA_REDUCED}svg[data-p=${scope}] .edge-step-dot[data-p=${scope}],svg[data-p=${scope}] .edge-step-highlight[data-p=${scope}]{display:none}}` as ThemeStyleSheet;
 }
 
 /**
@@ -456,7 +456,7 @@ export function themeStyleSheet(
 
 const RE_BLOCK_HEAD = /^svg\[data-p=[A-Za-z_][\w-]{0,63}\]\{/;
 const RE_REDUCED_MOTION =
-  /^@media \(prefers-reduced-motion:reduce\)\{svg\[data-p=([A-Za-z_][\w-]{0,63})\] \.edge-step-dot,svg\[data-p=\1\] \.edge-step-highlight\{display:none\}\}$/;
+  /^@media \(prefers-reduced-motion:reduce\)\{svg\[data-p=([A-Za-z_][\w-]{0,63})\] \.edge-step-dot\[data-p=\1\],svg\[data-p=\1\] \.edge-step-highlight\[data-p=\1\]\{display:none\}\}$/;
 
 /** Whether `css` is exactly a sheet {@link reducedMotionStyle} could have built. */
 export function isReducedMotionStyle(css: string): boolean {
