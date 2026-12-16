@@ -72,6 +72,37 @@ describe('drawDiagram rootSize vs VIEW_BOX (review C5)', () => {
     expect(drawn.height).toBe(20);
   });
 
+  it('reports the size written into the viewBox when the tuple reads differently each time', async () => {
+    const ctx = await makeContext();
+    let reads = 0;
+    const viewBox = [0, 0, 0, 20] as unknown as [number, number, number, number];
+    Object.defineProperty(viewBox, 2, {
+      get: () => (++reads <= 2 ? 40 : 99),
+      enumerable: true,
+    });
+    const plugin = stubPlugin((_m, _l, _c, w) => {
+      w.open('svg', { viewBox });
+      w.close();
+    });
+    const drawn = drawDiagram(plugin, null, ctx);
+    expect(drawn.svg).toBe('<svg viewBox="0 0 40 20"/>');
+    expect([drawn.width, drawn.height]).toEqual([40, 20]);
+  });
+
+  it('reports 0x0 for a fallback root after a root open that failed part way', async () => {
+    const ctx = await makeContext();
+    const plugin = stubPlugin((_m, _l, _c, w) => {
+      try {
+        w.open('svg', { viewBox: [0, 0, 40, 20], width: NaN });
+      } catch {
+        w.leaf('svg');
+      }
+    });
+    const drawn = drawDiagram(plugin, null, ctx);
+    expect(drawn.svg).toBe('<svg/>');
+    expect([drawn.width, drawn.height]).toEqual([0, 0]);
+  });
+
   it('matches VIEW_BOX regex on edge-case viewBox values and root tags', async () => {
     const ctx = await makeContext();
     const cases: readonly {

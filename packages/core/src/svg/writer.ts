@@ -646,20 +646,7 @@ function streamAttrChunk(s: Stream, tag: string, name: string, raw: unknown): st
   let val: string;
   if (typeof raw === 'string') val = streamStringAttr(s, known, raw);
   else if (typeof raw === 'number') val = num(raw);
-  else {
-    val = formatChecked(name, raw);
-    if (
-      name === 'viewBox' &&
-      tag === 'svg' &&
-      s.o === '' &&
-      Array.isArray(raw) &&
-      raw.length === 4
-    ) {
-      const vb = raw as readonly number[];
-      if (vb[2]! >= 0 && vb[3]! >= 0 && vb.every((n) => (n | 0) === n))
-        s.rootSize = [vb[2]! + 0, vb[3]! + 0];
-    }
-  }
+  else val = formatChecked(name, raw);
   return (known !== undefined ? known.p : ` ${name}="`) + val + '"';
 }
 
@@ -687,12 +674,22 @@ function streamAppend(s: Stream, chunk: string): void {
   } else s.o += chunk;
 }
 
+/** The root's viewBox is `0 0 W H` (DESIGN §7.2): `drawDiagram` reports W and H (groups 3, 4). */
+export const VIEW_BOX = /^<svg\b[^>]*?\sviewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"/;
+
 function streamBegin(s: Stream, tag: AllowedTag, attrs: Attrs | undefined, close: string): void {
   checkTag(tag);
   const a = attrs ? streamAttrs(s, tag, attrs) : '';
   const lead = s.p ? '><' : '<';
   s.p = close === '';
-  s.o += lead + tag + a + close;
+  const text = lead + tag + a + close;
+  if (s.o !== '') s.o += text;
+  else {
+    s.o = text;
+    // The root tag, once written: its size as `drawDiagram` would read it from the output (C5).
+    const box = VIEW_BOX.exec(text);
+    if (box) s.rootSize = [Number(box[3]), Number(box[4])];
+  }
 }
 
 function writePlainSingle(
@@ -786,7 +783,7 @@ class Stream extends BaseWriter implements StreamSvgWriter {
   s2 = '';
   s3 = '';
   s4 = '';
-  /** `[width, height]` of the root `<svg>`'s numeric `viewBox`; `drawDiagram` reads it (C5). */
+  /** `[width, height]` of the written root `<svg>`'s `viewBox` ({@link VIEW_BOX}); `drawDiagram` reads it (C5). */
   rootSize: readonly [number, number] | undefined;
 
   open(tag: AllowedTag, attrs?: Attrs): void {

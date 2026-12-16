@@ -455,7 +455,7 @@ describe('streamWriter rootSize capture (review C5)', () => {
     streamWriter() as ReturnType<typeof streamWriter> & {
       readonly rootSize?: readonly [number, number];
     };
-  it('captures integer non-negative root <svg> viewBox sizes and ignores non-matching cases', () => {
+  it('captures the written root <svg> viewBox size as VIEW_BOX reads it, else nothing', () => {
     const ok = sized();
     ok.open('svg', { viewBox: [-8, -4, 120, 60] });
     ok.close();
@@ -481,7 +481,7 @@ describe('streamWriter rootSize capture (review C5)', () => {
     const frac = sized();
     frac.open('svg', { viewBox: [0, 0, 10.5, 20] });
     frac.close();
-    expect(frac.rootSize).toBeUndefined();
+    expect(frac.rootSize).toEqual([10.5, 20]);
 
     const nested = sized();
     nested.open('g');

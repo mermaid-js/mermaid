@@ -11,6 +11,7 @@ import { styleScope } from '../svg/style.ts';
 import {
   streamWriter,
   treeWriter,
+  VIEW_BOX,
   type StreamSvgWriter,
   type TreeSvgWriter,
 } from '../svg/writer.ts';
@@ -39,9 +40,6 @@ export interface DrawHooks {
 function postParse(hooks: DrawHooks | undefined): void {
   if (hooks?.ast) hooks.run.postParse(hooks.ast);
 }
-
-// The root's viewBox is `0 0 W H` (DESIGN §7.2).
-const VIEW_BOX = /^<svg\b[^>]*?\sviewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"/;
 
 /**
  * The draw step's writer wrapper for D537's line hops: the same kind of writer, whose `finish`
