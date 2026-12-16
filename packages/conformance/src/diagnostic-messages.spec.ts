@@ -6,8 +6,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { Diagnostic } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from '@mermaid-js/language-service';
+import { createMermaid, type Warning } from 'mermaid';
 import { resolveCorpus } from './corpus.ts';
 import { readV12Messages } from './error-snapshot.ts';
 import { PARITY_SUITES } from './registry.ts';
@@ -23,8 +23,7 @@ const CHECK_URI = 'guardrail:///check.mmd';
  * - "(line 2)", "(lines 2, 5)"
  * - "Line 3:" or "line 3 ..."
  */
-const LINE_NUMBER_IN_PROSE =
-  /\b(?:at|on|before|from)\s+line\s+\d+\b|\(lines?\s+\d+\b|\blines?\s+\d+\b/i;
+const LINE_NUMBER_IN_PROSE = /\blines?\s+\d+\b/i;
 
 function readGoldenText(source: string): { text: string; markers: number[] } {
   let text = '';
@@ -71,14 +70,22 @@ function listErrorSnapshots(): readonly { id: string; path: string }[] {
   return out;
 }
 
+interface MessageItem {
+  readonly code: string;
+  readonly severity?: string;
+  readonly message: string;
+  readonly related?: readonly { readonly message: string }[];
+}
+
 function collectViolations(
   sourceId: string,
-  diagnostics: readonly Diagnostic[],
+  items: readonly MessageItem[],
   violations: string[]
 ): void {
-  for (const d of diagnostics) {
+  for (const d of items) {
+    const kind = d.severity ?? 'warning';
     if (LINE_NUMBER_IN_PROSE.test(d.message)) {
-      violations.push(`${sourceId} [${d.severity} ${d.code}]: ${d.message}`);
+      violations.push(`${sourceId} [${kind} ${d.code}]: ${d.message}`);
     }
     for (const r of d.related ?? []) {
       if (LINE_NUMBER_IN_PROSE.test(r.message)) {
@@ -87,6 +94,147 @@ function collectViolations(
     }
   }
 }
+
+/**
+ * Samples exercising grouped-warning and render-time warning paths not hit by language-service
+ * facets (e.g. ishikawa `clampPerCause: false`, venn `unknownPerId: false`, c4-beta render-time
+ * `C4_COLOR_INVALID`, and grouped multi-occurrence warnings).
+ */
+const NON_FACET_WARNING_SAMPLES: readonly {
+  readonly id: string;
+  readonly source: string;
+  readonly parseCodes: readonly string[];
+  readonly renderCodes?: readonly string[];
+}[] = [
+  {
+    id: 'ishikawa/grouped-clamped',
+    source: ['ishikawa-beta', 'Problem', '    First', '      Sub', '  Second', ' Third'].join('\n'),
+    parseCodes: ['ISHIKAWA_INDENT_CLAMPED'],
+  },
+  {
+    id: 'venn/grouped-warnings',
+    source: [
+      'venn-beta',
+      'set A',
+      'set A:3',
+      'set B:-1',
+      'set C:-2',
+      'union A,B',
+      'union B,A',
+      'style Q fill:red',
+      'style R fill:blue',
+    ].join('\n'),
+    parseCodes: ['VENN_DUPLICATE', 'VENN_INVALID_SIZE', 'VENN_UNKNOWN_TARGET'],
+  },
+  {
+    id: 'c4beta/render-and-grouped-warnings',
+    source: [
+      'c4-beta',
+      'person p "Customer" "Pays." "Browser"',
+      'person q "Admin" "Manages." "CLI"',
+      'softwareSystem s "Billing" instances "2" :::billing',
+      'softwareSystem t "Ledger" instances "3" :::ledger',
+      '1: p --> s : "Pays"',
+      '2: q --> t : "Audits"',
+      'style billing fill:lightgren, stroke:notacolor',
+      'style ledger line:#7c3aed, shape:triangle',
+    ].join('\n'),
+    parseCodes: [
+      'C4BETA_TECHNOLOGY_DROPPED',
+      'C4BETA_INSTANCES_DROPPED',
+      'C4BETA_STEP_IGNORED',
+      'C4BETA_STYLE_IGNORED',
+    ],
+    renderCodes: [
+      'C4BETA_TECHNOLOGY_DROPPED',
+      'C4BETA_INSTANCES_DROPPED',
+      'C4BETA_STEP_IGNORED',
+      'C4BETA_STYLE_IGNORED',
+      'C4_COLOR_INVALID',
+    ],
+  },
+  {
+    id: 'requirement/grouped-warnings',
+    source: [
+      'requirementDiagram',
+      'style a fill:red',
+      'class a c',
+      'classDef default fill:blue',
+      'requirement a {',
+      '  id: 1',
+      '}',
+      'requirement a {',
+      '  id: 2',
+      '}',
+      'element a {',
+      '}',
+      'a - traces -> missing1',
+      'missing2 - copies -> a',
+    ].join('\n'),
+    parseCodes: [
+      'REQUIREMENT_STYLE_DROPPED',
+      'REQUIREMENT_DUPLICATE',
+      'REQUIREMENT_SHARED_NAME',
+      'REQUIREMENT_UNKNOWN_NODE',
+    ],
+  },
+  {
+    id: 'cynefin/grouped-warnings',
+    source: [
+      'cynefin-beta',
+      'complex "a"',
+      'complex "b"',
+      'complex "c"',
+      'clear "d"',
+      'complex --> complex',
+      'clear --> clear',
+    ].join('\n'),
+    parseCodes: ['CYNEFIN_DUPLICATE_DOMAIN', 'CYNEFIN_SELF_LOOP'],
+  },
+  {
+    id: 'treemap/warnings',
+    source: [
+      'treemap-beta',
+      '"Root"',
+      '  "a": 1 "b": 2',
+      '  "c": 1_000',
+      '  "d": .',
+      'classDef hot',
+      '  "e": 3',
+      '"r" ',
+      '"s": 1',
+    ].join('\n'),
+    parseCodes: [
+      'TREEMAP_ROWS_ON_ONE_LINE',
+      'TREEMAP_INVALID_VALUE',
+      'TREEMAP_CLASSDEF_NEXT_LINE',
+      'TREEMAP_TRAILING_BLANK',
+    ],
+  },
+  {
+    id: 'treeView/warnings',
+    source: [
+      'treeView-beta',
+      'title.txt',
+      '  "a.js" b.js',
+      '  "c.js" ',
+      'd.js',
+      '  e.js',
+      '  :::highlight',
+    ].join('\n'),
+    parseCodes: [
+      'TREEVIEW_NAME_READ_AS_TITLE',
+      'TREEVIEW_NODES_ON_ONE_LINE',
+      'TREEVIEW_TRAILING_BLANK',
+      'TREEVIEW_ANNOTATION_NEXT_LINE',
+    ],
+  },
+  {
+    id: 'agentflow/grouped-connector-replaced',
+    source: ['agentflow-beta', 'a[Start] --> b[End]', 'connector a', 'connector b'].join('\n'),
+    parseCodes: ['AGENTFLOW_CONNECTOR_REPLACED'],
+  },
+];
 
 describe('diagnostic and hover messages are location-free (D945, #9344)', () => {
   const service = createLanguageService();
@@ -197,6 +345,38 @@ describe('diagnostic and hover messages are location-free (D945, #9344)', () => 
 
     expect(fixtures).toBeGreaterThan(100);
     expect(diagnosticsCount).toBeGreaterThan(0);
+    expect(violations).toEqual([]);
+  }, 60_000);
+
+  it('no non-facet grouped or render warning embeds a line number', async () => {
+    const mermaid = createMermaid();
+    const violations: string[] = [];
+
+    const checkWarnings = (
+      id: string,
+      warnings: readonly Warning[],
+      expectedCodes: readonly string[]
+    ) => {
+      expect(warnings.length, `${id}: expected warnings`).toBeGreaterThan(0);
+      const codes = new Set(warnings.map((w) => w.code));
+      for (const code of expectedCodes) {
+        expect(codes.has(code), `${id}: missing ${code} in [${[...codes].join(', ')}]`).toBe(true);
+      }
+      collectViolations(id, warnings, violations);
+    };
+
+    for (const sample of NON_FACET_WARNING_SAMPLES) {
+      const parsed = await mermaid.parse(sample.source);
+      checkWarnings(`${sample.id} (parse)`, parsed.warnings, sample.parseCodes);
+
+      const expectedRender = sample.renderCodes ?? sample.parseCodes;
+      const rendered = await mermaid.render('guardrail', sample.source);
+      checkWarnings(`${sample.id} (render)`, rendered.warnings, expectedRender);
+
+      const sync = mermaid.renderSync(sample.source);
+      checkWarnings(`${sample.id} (renderSync)`, sync.warnings, expectedRender);
+    }
+
     expect(violations).toEqual([]);
   }, 60_000);
 });

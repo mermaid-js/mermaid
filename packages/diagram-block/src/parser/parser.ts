@@ -70,7 +70,7 @@ import {
   STATEMENT,
   STATEMENT_OR_END,
   STYLES,
-  unclosedBlockMessage,
+  UNCLOSED_BLOCK_MESSAGE,
   UNQUOTED_HINT,
   withHint,
 } from './messages.ts';
@@ -277,11 +277,8 @@ class BlockParser extends BlockParserBase {
   private closeUnclosed(f: Frame, curStart: number): void {
     const opener =
       f.openerStart >= 0 ? { start: f.openerStart, end: f.openerEnd } : this.curRange();
-    const message = unclosedBlockMessage();
-    this.st.diagnostics.error('UNCLOSED_BLOCK', message, opener, {
-      related: [
-        { message: 'The text ends here.', range: { start: this.src.length, end: this.src.length } },
-      ],
+    this.st.diagnostics.error('UNCLOSED_BLOCK', UNCLOSED_BLOCK_MESSAGE, opener, {
+      related: this.eofNote(),
     });
     if (this.lean) return;
     if (f.span) this.st.endStatement(f.span, curStart);
