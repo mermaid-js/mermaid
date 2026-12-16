@@ -68,7 +68,7 @@ config:
       Review: { row: 1, column: 2 }
       Published: { row: 2, column: 2 }
 ---
-stateDiagram-v2
+stateDiagram
 
   Draft --> Review
   Review --> Published

@@ -7,7 +7,7 @@ outline: 'deep'
 # Embedded Diagrams
 
 ::: tip
-**New in Mermaid v13.** A `flowchart` or `stateDiagram-v2` node can contain an entire diagram of any Mermaid type — including `sequenceDiagram`, `erDiagram`, `classDiagram`, `mindmap`, `json`, or another `flowchart`.
+**New in Mermaid v13.** A `flowchart` or `stateDiagram` node can contain an entire diagram of any Mermaid type — including `sequenceDiagram`, `erDiagram`, `classDiagram`, `mindmap`, `json`, or another `flowchart`.
 :::
 
 Each `mermaid <id> { … }` block renders as a self-contained node box with an optional header title, and outer edges connect directly to `<id>`:
@@ -61,10 +61,10 @@ flowchart LR
 
 ## Inside Subgraphs & State Diagrams
 
-Embedded blocks work inside `subgraph` containers, accept `classDef` / `class` / `style` on `<id>`, and act as states inside `stateDiagram-v2`:
+Embedded blocks work inside `subgraph` containers, accept `classDef` / `class` / `style` on `<id>`, and act as states inside `stateDiagram`:
 
 ```mermaid-example
-stateDiagram-v2
+stateDiagram
     [*] --> Idle
     Idle --> checkout : Begin order
     mermaid checkout["Checkout Pipeline"] {
