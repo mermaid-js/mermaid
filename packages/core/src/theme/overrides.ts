@@ -2,10 +2,85 @@
  * Theme variable validation and diagram family entry merging.
  */
 import { checkCssColor, checkFilter, checkFontFamily } from '../svg/style.ts';
+import { num } from '../svg/escape.ts';
+import { formatColor, khromaRgb, type Hsl, type Rgba } from './color.ts';
+import type { ContrastPlan } from './contrast-css.ts';
 import type { DiagramThemeFamily, DiagramThemeTable, ThemeFamily } from './diagram.ts';
+import { parseRule, type Expr } from './dsl.ts';
 import { DARK_RULES, LIGHT_RULES, type ThemeRuleTable, type ThemeSpec } from './spec.ts';
 import { THEME_VARIABLE_TABLE } from './generated/variables.ts';
 import type { ThemeVarEntry, ThemeVarKind } from './vocabulary.ts';
+
+export interface Resolved {
+  /** The fallback inside `var(--mermaid-x, …)`. */
+  readonly css: string;
+  /** The value in literal mode. */
+  readonly lit: string;
+  readonly rgba: Rgba | undefined;
+  /**
+   * khroma's HSL channels, when an HSL step made the colour: the next HSL step starts from
+   * them, so a hue survives lightness 0 or 100 as it does in v12 (D258).
+   */
+  readonly hsl?: Hsl;
+  /** True for a computed author colour, or the original CSS colour when it needs a browser. */
+  readonly authored?: boolean | string | undefined;
+  /** Variables `css` references. */
+  readonly deps: readonly string[];
+  /** Live luminance partition when `contrast()` made the colour, for outer `contrast()` (#1360). */
+  readonly contrast?: ContrastPlan;
+}
+
+/** v12's khroma rounds through HSL before a subsequent RGB operation (D258). */
+export const rgbChannels = (a: Resolved): Rgba | undefined =>
+  a.hsl && a.rgba ? khromaRgb(a.rgba) : a.rgba;
+
+/** Apply one colour operation while keeping the source's author and CSS dependencies. */
+export function derived(
+  source: Resolved,
+  css: string,
+  rgba: Rgba | undefined,
+  hsl?: Hsl
+): Resolved {
+  return {
+    css,
+    lit: rgba ? formatColor(rgba) : source.lit,
+    rgba,
+    hsl,
+    authored: source.authored,
+    deps: source.deps,
+  };
+}
+
+/** Freeze a derived colour to its literal value, discarding CSS dependencies and contrast plans. */
+export const asLiteral = (value: Resolved): Resolved => ({
+  ...value,
+  css: value.lit,
+  deps: [],
+  contrast: undefined,
+});
+
+export const authoredBy = (a: Resolved, b: Resolved): Resolved['authored'] =>
+  typeof b.authored === 'string' ? b.authored : a.authored || b.authored;
+
+// A contrast choice depends on both candidates, even when one has no computable channels.
+export const contrastSource = (
+  on: Resolved,
+  a: Resolved,
+  b: Resolved,
+  pick: Resolved
+): Resolved['authored'] => {
+  const c = authoredBy(a, b);
+  return typeof c === 'string' ? c : authoredBy(pick, on);
+};
+
+const parsed = new Map<string, Expr>();
+export function rule(source: string): Expr {
+  let e = parsed.get(source);
+  if (!e) parsed.set(source, (e = parseRule(source)));
+  return e;
+}
+
+export const signed = (d: number): string => `${d < 0 ? '-' : '+'} ${num(Math.abs(d))}`;
 
 export const RE_SIZE = /^(\d{1,6}(?:\.\d{1,6})?)(?:px)?$/;
 const RE_PERCENT = /^(\d{1,3}(?:\.\d{1,6})?)%$/;

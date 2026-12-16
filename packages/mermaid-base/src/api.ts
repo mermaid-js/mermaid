@@ -22,7 +22,7 @@ import type {
   TextRenderResult,
   StyledTextRenderResult,
 } from './api-types.ts';
-import { Analyser } from './analyser.ts';
+import { Analyser, sectionOf } from './analyser.ts';
 import {
   isPlain,
   Overlays,
@@ -38,13 +38,13 @@ import {
   type MountOptions,
   type RunOptions,
 } from './dom.ts';
-import { blockLoader, type BlockLoader } from './embeds.ts';
+import { blockLoader, outsideBlocks, type BlockLoader } from './embeds.ts';
 import { loadFor } from './draw-context.ts';
 import { draw, drawAscii, drawSvg } from './draw.ts';
 import { toMermaidError } from './errors.ts';
 import { iconPackRegistry, type IconLoader } from './icon-packs.ts';
 import { preload } from './preload.ts';
-import { loadLazy, loadText, parseText, prepareWith } from './prepare.ts';
+import { loadLazy, loadText, prepareWith } from './prepare.ts';
 import {
   Registry,
   type ExternalDiagram,
@@ -339,7 +339,8 @@ export function createMermaid(
   ): Promise<ParseResult12 | false>;
   async function parse(text: string, parseOptions?: ParseOptions): Promise<ParseResult12>;
   async function parse(text: string, parseOptions?: ParseOptions): Promise<ParseResult12 | false> {
-    return parseText(k, text, parseOptions);
+    const { parseText } = await import('./parse.ts');
+    return parseText(k, text, parseOptions, outsideBlocks, sectionOf);
   }
 
   function initialize(config?: InitializeConfig): void;

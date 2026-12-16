@@ -21,7 +21,8 @@ export {
   type TextConfigs,
 } from './config-snapshot.ts';
 export { addDiscovered, type DiscoveredPlugin } from './discovery.ts';
-export { createDomAdapter, dedent } from './dom.ts';
+export { createDomAdapter } from './dom.ts';
+export { dedent } from './dom-types.ts';
 export { DETECTORS } from './generated/detectors.gen.ts';
 export { createBase } from './slim.ts';
 export { connectPluginQueue, initCdnEntry, registerCdnGlobal } from './plugin-queue.ts';

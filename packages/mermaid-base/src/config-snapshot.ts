@@ -199,37 +199,37 @@ const OVERLAY_CACHE_SIZE = 16;
  * holds, not by its identity.
  */
 export class Overlays {
-  private base: Snapshot | undefined;
-  private readonly snapshots = new Map<string, Snapshot>();
-  private readonly measurerIds = new WeakMap<object, number>();
-  private measurers = 0;
+  #base: Snapshot | undefined;
+  readonly #snapshots = new Map<string, Snapshot>();
+  readonly #measurerIds = new WeakMap<object, number>();
+  #measurers = 0;
 
   /** `site` with `extra` merged over it. */
   get(site: Snapshot, extra: InitializeConfig): Snapshot {
-    if (this.base !== site) {
-      this.snapshots.clear();
-      this.base = site;
+    if (this.#base !== site) {
+      this.#snapshots.clear();
+      this.#base = site;
     }
-    const key = this.key(extra);
-    let s = this.snapshots.get(key);
+    const key = this.#key(extra);
+    let s = this.#snapshots.get(key);
     if (s) {
-      this.snapshots.delete(key);
+      this.#snapshots.delete(key);
     } else {
       s = overlay(site, extra);
-      if (this.snapshots.size >= OVERLAY_CACHE_SIZE)
-        this.snapshots.delete(this.snapshots.keys().next().value!);
+      if (this.#snapshots.size >= OVERLAY_CACHE_SIZE)
+        this.#snapshots.delete(this.#snapshots.keys().next().value!);
     }
-    this.snapshots.set(key, s);
+    this.#snapshots.set(key, s);
     return s;
   }
 
   // A measurer counts by identity: two measurers are never equal by their contents.
-  private key(extra: InitializeConfig): string {
+  #key(extra: InitializeConfig): string {
     const { measurer, ...rest } = extra as Plain;
     if (measurer === undefined || measurer === null || typeof measurer !== 'object')
       return stableJson(extra);
-    let n = this.measurerIds.get(measurer);
-    if (n === undefined) this.measurerIds.set(measurer, (n = ++this.measurers));
+    let n = this.#measurerIds.get(measurer);
+    if (n === undefined) this.#measurerIds.set(measurer, (n = ++this.#measurers));
     return `${n}\u0000${stableJson(rest)}`;
   }
 }
@@ -334,11 +334,8 @@ function resolveSiteConfig(
  * once, and its warnings replayed.
  */
 export class SiteConfigs {
-  private bySnapshot = new WeakMap<
-    Snapshot,
-    WeakMap<AnyPlugin, Map<string, Map<string, SiteConfig>>>
-  >();
-  private fragments: readonly ConfigFragment[] = [];
+  #bySnapshot = new WeakMap<Snapshot, WeakMap<AnyPlugin, Map<string, Map<string, SiteConfig>>>>();
+  #fragments: readonly ConfigFragment[] = [];
 
   get(
     snap: Snapshot,
@@ -347,11 +344,11 @@ export class SiteConfigs {
     section: Sections,
     fragments: readonly ConfigFragment[]
   ): SiteConfig {
-    if (fragments !== this.fragments) {
-      this.fragments = fragments;
-      this.bySnapshot = new WeakMap();
+    if (fragments !== this.#fragments) {
+      this.#fragments = fragments;
+      this.#bySnapshot = new WeakMap();
     }
-    const byPlugin = getOrSet(this.bySnapshot, snap, () => new WeakMap());
+    const byPlugin = getOrSet(this.#bySnapshot, snap, () => new WeakMap());
     const byType = getOrSet(byPlugin, plugin, () => new Map<string, Map<string, SiteConfig>>());
     const bySection = getOrSet(byType, detected.type, () => new Map<string, SiteConfig>());
     return getOrSet(bySection, String(section), () =>

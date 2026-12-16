@@ -121,7 +121,9 @@ export type Hsl = readonly [number, number, number];
 
 /** `c` as khroma's HSL channels, unrounded. */
 export function rgbToHsl(c: Rgba): Hsl {
-  const [r, g, b] = [c[0] / 255, c[1] / 255, c[2] / 255];
+  const r = c[0] / 255;
+  const g = c[1] / 255;
+  const b = c[2] / 255;
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
   const l = (max + min) / 2;
@@ -195,11 +197,14 @@ export function luminance(c: Rgba): number {
   return 0.2126 * linear(c[0]) + 0.7152 * linear(c[1]) + 0.0722 * linear(c[2]);
 }
 
+/** WCAG 2 contrast ratio from two relative luminances, 1–21. */
+export function lumRatio(la: number, lb: number): number {
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
 /** WCAG 2 contrast ratio, 1–21. Translucent colours should be composited first. */
 export function contrastRatio(a: Rgba, b: Rgba): number {
-  const la = luminance(a);
-  const lb = luminance(b);
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  return lumRatio(luminance(a), luminance(b));
 }
 
 /** `top` painted over an opaque `bottom`. */

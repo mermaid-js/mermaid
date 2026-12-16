@@ -2,14 +2,15 @@
 import type { LayoutManifest, PluginManifest } from '@mermaid-js/core';
 import type { LayoutEngine } from '@mermaid-js/core/layout';
 import type {
-  diagramEntry,
   AnyAsciiHook,
   AnyPlugin,
+  Entry,
   LayoutLoader,
+  LazyDiagram,
   ManifestPlugin,
   RegisteredExtension,
   Resolved,
-} from './registry.ts';
+} from './registry-types.ts';
 
 /** Extracts a manifest's export from a loaded module, or falls back to `fallback`. */
 function moduleExport(
@@ -86,7 +87,11 @@ export function resolveManifest(
   manifestDef: ManifestPlugin,
   module: unknown,
   registry: {
-    diagramEntry: typeof diagramEntry;
+    diagramEntry: (
+      def: AnyPlugin | LazyDiagram,
+      isPlugin: boolean,
+      loadAscii?: () => Promise<AnyAsciiHook>
+    ) => Entry;
     checkExtension: (value: unknown) => RegisteredExtension;
   }
 ): Resolved {

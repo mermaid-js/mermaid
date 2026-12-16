@@ -30,30 +30,35 @@ import {
   adjustChannels,
   composite,
   contrastRatio,
-  formatColor,
   hslToRgb,
   invertColor,
-  khromaRgb,
+  lumRatio,
   luminance,
   mixColors,
   parseColor,
   rgbToHsl,
   shiftHsl,
-  type Hsl,
   type Rgba,
 } from './color.ts';
 import type { DiagramThemeTable } from './diagram.ts';
-import { contrastCss, type ContrastPlan } from './contrast-css.ts';
-import { parseRule, type Expr, type Fn } from './dsl.ts';
+import { contrastCss } from './contrast-css.ts';
+import type { Expr, Fn } from './dsl.ts';
 import type { ThemeRuleTable, ThemeSpec } from './spec.ts';
 import {
   RE_PADDING,
   RE_SIZE,
+  asLiteral,
+  authoredBy,
   checkValue,
+  contrastSource,
+  derived,
   flatten,
   makeLayer,
   mergeBaseEntries,
-  type Literals,
+  rgbChannels,
+  rule,
+  signed,
+  type Resolved,
   type SpecLayer,
 } from './overrides.ts';
 import { BASE_SERIES } from './specs/palettes.ts';
@@ -171,114 +176,57 @@ export interface AutoDeclarations {
   readonly dark: Readonly<Record<AliasName, ThemeRef>>;
 }
 
-interface Resolved {
-  /** The fallback inside `var(--mermaid-x, …)`. */
-  readonly css: string;
-  /** The value in literal mode. */
-  readonly lit: string;
-  readonly rgba: Rgba | undefined;
-  /**
-   * khroma's HSL channels, when an HSL step made the colour: the next HSL step starts from
-   * them, so a hue survives lightness 0 or 100 as it does in v12 (D258).
-   */
-  readonly hsl?: Hsl;
-  /** True for a computed author colour, or the original CSS colour when it needs a browser. */
-  readonly authored?: boolean | string | undefined;
-  /** Variables `css` references. */
-  readonly deps: readonly string[];
-  /** Live luminance partition when `contrast()` made the colour, for outer `contrast()` (#1360). */
-  readonly contrast?: ContrastPlan;
-}
-
-/** v12's khroma rounds through HSL before a subsequent RGB operation (D258). */
-function rgbChannels(a: Resolved): Rgba | undefined {
-  return a.hsl && a.rgba ? khromaRgb(a.rgba) : a.rgba;
-}
-
-/** Apply one colour operation while keeping the source's author and CSS dependencies. */
-function derived(source: Resolved, css: string, rgba: Rgba | undefined, hsl?: Hsl): Resolved {
-  return {
-    css,
-    lit: rgba ? formatColor(rgba) : source.lit,
-    rgba,
-    hsl,
-    authored: source.authored,
-    deps: source.deps,
-  };
-}
-
-/** Freeze a derived colour to its literal value, discarding CSS dependencies and contrast plans. */
-function asLiteral(value: Resolved): Resolved {
-  return { ...value, css: value.lit, deps: [], contrast: undefined };
-}
-
-function authoredBy(a: Resolved, b: Resolved): Resolved['authored'] {
-  return typeof b.authored === 'string' ? b.authored : a.authored || b.authored;
-}
-
-// A contrast choice depends on both candidates, even when one has no computable channels.
-function contrastSource(on: Resolved, a: Resolved, b: Resolved, pick: Resolved) {
-  const candidates = authoredBy(a, b);
-  return typeof candidates === 'string' ? candidates : authoredBy(pick, on);
-}
-
 const WHITE: Rgba = [255, 255, 255, 1];
 const AA = 4.5;
 
 const own = (o: object, k: string): boolean => Object.hasOwn(o, k);
 
-const parsed = new Map<string, Expr>();
-function rule(source: string): Expr {
-  let e = parsed.get(source);
-  if (!e) {
-    e = parseRule(source);
-    parsed.set(source, e);
-  }
-  return e;
-}
-
-/** A call of a colour function; `literal()`, `inline()` and `slot()` are handled by `evaluate`. */
+/** A call of a colour function; `literal()`, `inline()` and `slot()` are handled by `#evaluate`. */
 type Call = Expr & { k: 'call'; fn: Exclude<Fn, 'literal' | 'inline' | 'slot'> };
 
 /** Resolves every variable of one spec under one set of overrides. */
 class Resolver {
-  private readonly memo = new Map<string, Resolved>();
-  private readonly active = new Set<string>();
+  readonly #memo = new Map<string, Resolved>();
+  readonly #active = new Set<string>();
+  readonly #slots = new Map<string, Resolved | undefined>();
+  readonly #spec: ThemeSpec;
+  readonly #layer: SpecLayer;
+  readonly #overrides: ReadonlyMap<string, string>;
+  readonly #defs: Readonly<Record<string, ThemeVarEntry>>;
+  readonly #palettes: PaletteSource;
 
   constructor(
-    private readonly spec: ThemeSpec,
-    private readonly rules: ThemeRuleTable,
-    /**
-     * What the theme writes beyond its base, tokens and values: the diagram's family values and
-     * tokens (D331), which beat every rule as spec values do, and the names the spec's rules and
-     * the family's rules write, for `inline(v, b)`.
-     */
-    private readonly writes: { readonly lits: Literals; readonly rules: ReadonlySet<string> },
-    private readonly overrides: ReadonlyMap<string, string>,
-    private readonly defs: Readonly<Record<string, ThemeVarEntry>>,
-    private readonly palettes: PaletteSource = NO_PALETTES
-  ) {}
-
-  private readonly slots = new Map<string, Resolved | undefined>();
+    spec: ThemeSpec,
+    layer: SpecLayer,
+    overrides: ReadonlyMap<string, string>,
+    defs: Readonly<Record<string, ThemeVarEntry>>,
+    palettes: PaletteSource = NO_PALETTES
+  ) {
+    this.#spec = spec;
+    this.#layer = layer;
+    this.#overrides = overrides;
+    this.#defs = defs;
+    this.#palettes = palettes;
+  }
 
   /**
    * Entry `i` of a palette: the author's numbered override, else the author's list, else the
    * theme's colour or rule, else for the series v12 theme-base's derivation (`BASE_SERIES`).
    * Undefined past the end of every list.
    */
-  slot(p: string, i: number): Resolved | undefined {
+  #slot(p: string, i: number): Resolved | undefined {
     const key = `${p}${i}`;
     // Only theme specs write palette rules, so no author input can make a cycle here.
-    if (this.slots.has(key)) return this.slots.get(key);
-    const user = this.palettes.slots.get(key) ?? this.palettes.user[p]?.[i];
+    if (this.#slots.has(key)) return this.#slots.get(key);
+    const user = this.#palettes.slots.get(key) ?? this.#palettes.user[p]?.[i];
     let r: Resolved | undefined;
     if (user !== undefined) r = this.literal('', user, true);
     else {
       const entry =
-        this.palettes.spec[p]?.[i] ?? (p === 'seriesColorArray' ? BASE_SERIES[i] : undefined);
+        this.#palettes.spec[p]?.[i] ?? (p === 'seriesColorArray' ? BASE_SERIES[i] : undefined);
       if (entry !== undefined) r = this.evaluate(rule(entry));
     }
-    this.slots.set(key, r);
+    this.#slots.set(key, r);
     return r;
   }
 
@@ -286,21 +234,21 @@ class Resolver {
    * The palette a name reads: a shared one itself; a table's `palette` variable its own list, or,
    * where the author leaves it unset, the shared palette its rule names (D545). Else undefined.
    */
-  private paletteOf(p: string): string | undefined {
+  #paletteOf(p: string): string | undefined {
     if ((PALETTE_VARIABLES as readonly string[]).includes(p)) return p;
-    if (this.defs[p]?.kind !== 'palette') return undefined;
-    const reads = !this.palettes.user[p] && this.rules[p];
+    if (this.#defs[p]?.kind !== 'palette') return undefined;
+    const reads = !this.#palettes.user[p] && this.#layer.rules[p];
     return reads && (PALETTE_VARIABLES as readonly string[]).includes(reads) ? reads : p;
   }
 
-  /** The palette's entries as literal colours, or as channels, read through `paletteOf`. */
+  /** The palette's entries as literal colours, or as channels, read through `#paletteOf`. */
   palette(p: string): SafeColor[];
   palette(p: string, rgba: true): (Rgba | undefined)[];
   palette(p: string, rgba?: true): (SafeColor | Rgba | undefined)[] {
-    const source = this.paletteOf(p) ?? p;
-    const n = (this.palettes.user[source] ?? this.palettes.spec[source] ?? []).length;
+    const source = this.#paletteOf(p) ?? p;
+    const n = (this.#palettes.user[source] ?? this.#palettes.spec[source] ?? []).length;
     return Array.from({ length: n }, (_, i) => {
-      const r = this.slot(source, i);
+      const r = this.#slot(source, i);
       return rgba ? r?.rgba : ((checkColor(r?.lit ?? '') ?? 'currentColor') as SafeColor);
     });
   }
@@ -309,54 +257,50 @@ class Resolver {
    * Whether the theme wrote `name`: the spec's base, tokens, values or rules, or a family entry.
    * A shared or diagram light/dark rule does not count, nor does the author's override.
    */
-  private isSet(name: string): boolean {
-    return this.source(name) !== undefined || this.writes.rules.has(name);
+  #isSet(name: string): boolean {
+    return this.#source(name) !== undefined || this.#layer.writes.rules.has(name);
   }
 
   /** The spec's own value or rule, ignoring overrides. */
-  private source(name: string): string | undefined {
-    const s = this.spec;
+  #source(name: string): string | undefined {
+    const s = this.#spec;
     if (own(s.base, name)) return (s.base as Record<string, string>)[name];
     if (own(s.tokens, name))
       return String((s.tokens as Record<string, number | string | boolean>)[name]);
     if (s.values && own(s.values, name)) return s.values[name];
-    const { lits } = this.writes;
+    const { lits } = this.#layer.writes;
     return own(lits, name) ? String(lits[name]) : undefined;
   }
 
   get(name: string): Resolved {
-    const hit = this.memo.get(name);
-    if (hit) return hit;
-    return this.once(name, name, false);
+    return this.#memo.get(name) ?? this.#once(name, name, false);
   }
 
   /**
    * `name` as the theme wrote it, for `inline()`: its value or rule, never the author's override
    * of it. The rule's own references still follow their overrides.
    */
-  private written(name: string): Resolved {
+  #written(name: string): Resolved {
     const key = ' ' + name;
-    const hit = this.memo.get(key);
-    if (hit) return hit;
-    return this.once(key, name, true);
+    return this.#memo.get(key) ?? this.#once(key, name, true);
   }
 
-  private once(key: string, name: string, isWritten: boolean): Resolved {
-    if (this.active.has(key)) throw new Error(`Theme rule cycle through ${name}`);
-    this.active.add(key);
-    const r = isWritten ? (this.fromSpec(name) ?? this.unset(name)) : this.compute(name);
-    this.active.delete(key);
-    this.memo.set(key, r);
+  #once(key: string, name: string, isWritten: boolean): Resolved {
+    if (this.#active.has(key)) throw new Error(`Theme rule cycle through ${name}`);
+    this.#active.add(key);
+    const r = isWritten ? (this.#fromSpec(name) ?? this.#unset(name)) : this.compute(name);
+    this.#active.delete(key);
+    this.#memo.set(key, r);
     return r;
   }
 
-  private unset(name: string): Resolved {
-    const fallback = this.defs[name]?.kind === 'filter' ? 'none' : 'currentColor';
+  #unset(name: string): Resolved {
+    const fallback = this.#defs[name]?.kind === 'filter' ? 'none' : 'currentColor';
     return { css: fallback, lit: fallback, rgba: undefined, deps: [] };
   }
 
   private literal(name: string, text: string, authored = false): Resolved {
-    const kind = this.defs[name]?.kind ?? 'color';
+    const kind = this.#defs[name]?.kind ?? 'color';
     const padding = kind === 'padding' && RE_PADDING.exec(text);
     let lit = text;
     let css = text;
@@ -377,37 +321,35 @@ class Resolver {
   }
 
   private compute(name: string): Resolved {
-    if (this.defs[name]?.kind === 'palette') {
-      // A palette has no CSS variable: its value is its colours, comma-separated (D545).
-      const source = this.paletteOf(name) ?? name;
+    if (this.#defs[name]?.kind === 'palette') {
       const lit = this.palette(name).join(',');
-      return { css: lit, lit, rgba: undefined, authored: !!this.palettes.user[source], deps: [] };
+      const authored = !!this.#palettes.user[this.#paletteOf(name) ?? name];
+      return { css: lit, lit, rgba: undefined, authored, deps: [] };
     }
-    const user = this.overrides.get(name);
+    const user = this.#overrides.get(name);
     if (user !== undefined) {
       const r = this.literal(name, user, true);
-      // A colour JS cannot compute (oklch, var()) keeps the theme's value for derivation.
-      if (r.rgba !== undefined || this.defs[name]?.kind !== 'color') return r;
-      return { ...r, rgba: this.fromSpec(name)?.rgba };
+      if (r.rgba !== undefined || this.#defs[name]?.kind !== 'color') return r;
+      return { ...r, rgba: this.#fromSpec(name)?.rgba };
     }
-    return this.fromSpec(name) ?? this.unset(name);
+    return this.#fromSpec(name) ?? this.#unset(name);
   }
 
-  private fromSpec(name: string): Resolved | undefined {
-    const text = this.source(name);
+  #fromSpec(name: string): Resolved | undefined {
+    const text = this.#source(name);
     // A base colour that is not a CSS colour is a rule (`invert(background)`, #797).
     if (text !== undefined)
-      return own(this.spec.base, name) && this.defs[name]?.kind === 'color' && !checkColor(text)
+      return own(this.#spec.base, name) && this.#defs[name]?.kind === 'color' && !checkColor(text)
         ? this.evaluate(rule(text))
         : this.literal(name, text);
-    if (own(this.rules, name)) return this.evaluate(rule(this.rules[name]!));
-    const slot = !own(this.defs, name) && PALETTE_SLOT.exec(name);
-    return slot ? this.entry(slot[1]!, +slot[2]!) : undefined;
+    if (own(this.#layer.rules, name)) return this.evaluate(rule(this.#layer.rules[name]!));
+    const slot = !own(this.#defs, name) && PALETTE_SLOT.exec(name);
+    return slot ? this.#entry(slot[1]!, +slot[2]!) : undefined;
   }
 
   /** A rule's read of palette entry `i`, `bkgColorArray2` or `slot()`'s (D258, D332, D474). */
-  private entry(p: string, i: number): Resolved {
-    const r = this.slot(p, i);
+  #entry(p: string, i: number): Resolved {
+    const r = this.#slot(p, i);
     // A series entry reads as the theme wrote it, so its CSS follows the base colours as the
     // rule it replaces did (D332).
     if (!r) return this.literal('', 'currentColor');
@@ -425,13 +367,13 @@ class Resolver {
       case 'lit':
         return this.literal('', e.text);
       case 'ref': {
-        if (own(this.defs, e.name))
+        if (own(this.#defs, e.name))
           return {
             ...this.get(e.name),
-            css: `var(--_${this.defs[e.name]!.alias})`,
+            css: `var(--_${this.#defs[e.name]!.alias})`,
             deps: [e.name],
           };
-        const s = this.fromSpec(e.name);
+        const s = this.#fromSpec(e.name);
         if (s) return s;
         if (parseColor(e.name) === undefined) throw new SyntaxError(`Unknown colour ${e.name}`);
         return this.literal('', e.name);
@@ -439,31 +381,22 @@ class Resolver {
       case 'call': {
         const [x] = e.args as [Expr];
         if (e.fn === 'inline') {
-          // A shared input as the theme wrote it (D332): its value or rule, CSS included, with
-          // no alias of its own, so a diagram reads each theme's own shape byte-identically. The
-          // author's override of the input is not read: it reaches only what reads the input
-          // itself, as in v12 (an author's scaleLabelColor recolours cScaleLabel, not sequence).
-          if (x.k !== 'ref' || !own(this.defs, x.name))
+          if (x.k !== 'ref' || !own(this.#defs, x.name))
             throw new SyntaxError('inline needs a variable');
-          // `inline(v, b)`: b where the theme did not write v.
           const b = e.args[1];
-          if (b !== undefined && !this.isSet(x.name)) return this.evaluate(b);
-          return this.written(x.name);
+          if (b !== undefined && !this.#isSet(x.name)) return this.evaluate(b);
+          return this.#written(x.name);
         }
         if (e.fn === 'slot') {
-          // The slot when the palette is non-empty, else the fallback (D474).
           const [, n, b] = e.args as [Expr, Expr, Expr];
-          // A table's palette reads its shared one as palette() does (D545, D749).
-          const p = x.k === 'ref' ? this.paletteOf(x.name) : undefined;
+          const p = x.k === 'ref' ? this.#paletteOf(x.name) : undefined;
           if (p === undefined) throw new SyntaxError('slot needs a palette');
           if (n.k !== 'num' || !Number.isInteger(n.value) || n.value < 0)
             throw new SyntaxError('slot needs a slot number');
-          const list = this.palettes.user[p] ?? this.palettes.spec[p];
-          return list?.length ? this.entry(p, n.value) : this.evaluate(b);
+          const list = this.#palettes.user[p] ?? this.#palettes.spec[p];
+          return list?.length ? this.#entry(p, n.value) : this.evaluate(b);
         }
         if (e.fn !== 'literal') return this.call(e as Call);
-        // The computed colour, written as a literal (D332): a hue turn stays byte-identical
-        // to the value a theme pinned.
         return asLiteral(this.evaluate(x));
       }
     }
@@ -477,22 +410,24 @@ class Resolver {
     const [x, y, z] = e.args as [Expr, Expr | undefined, Expr | undefined];
     switch (e.fn) {
       case 'mix':
-        return this.mix(this.evaluate(x), this.evaluate(y as Expr), pct(z));
+        return this.#mix(this.evaluate(x), this.evaluate(y as Expr), pct(z));
       case 'lighten':
-        return this.mix(this.evaluate(x), this.literal('', 'white'), pct(y));
+        return this.#mix(this.evaluate(x), this.literal('', 'white'), pct(y));
       case 'darken':
-        return this.mix(this.evaluate(x), this.literal('', 'black'), pct(y));
+        return this.#mix(this.evaluate(x), this.literal('', 'black'), pct(y));
       case 'lightenHsl':
       case 'darkenHsl': {
-        // khroma's lighten/darken, as v12's classic themes derive with them (D117).
         const a = this.evaluate(x);
         const d = e.fn === 'lightenHsl' ? pct(y) : -pct(y);
-        // Clamped as khroma does: relative colour syntax keeps an out-of-range lightness.
-        const l = `l ${d < 0 ? '-' : '+'} ${num(Math.abs(d))}`;
-        return this.hslStep(a, 0, d, `hsl(from ${a.css} h s clamp(0, ${l}, 100) / alpha)`);
+        return this.#hslStep(
+          a,
+          0,
+          d,
+          `hsl(from ${a.css} h s clamp(0, l ${signed(d)}, 100) / alpha)`
+        );
       }
       case 'adjustHue':
-        return this.adjustHue(this.evaluate(x), y);
+        return this.#adjustHue(this.evaluate(x), y);
       case 'ifSet':
         return this.ifSet(x, y as Expr);
       case 'alpha': {
@@ -502,21 +437,17 @@ class Resolver {
         return derived(a, `color-mix(in srgb,${a.css} ${num(p)}%,transparent)`, rgba);
       }
       case 'invert':
-        return this.invert(this.evaluate(x));
+        return this.#invert(this.evaluate(x));
       case 'adjust': {
-        // khroma's adjust(c, { r, g, b }), as v12's quadrant fills derive (D232).
         const a = this.evaluate(x);
         const [r, g, b] = e.args.slice(1).map((arg) => {
           if (arg.k !== 'num' || Math.abs(arg.value) > 255)
             throw new SyntaxError('adjust needs a number from -255 to 255');
           return arg.value;
         }) as [number, number, number];
-        // After an HSL step, khroma's own conversion, as for invert (D258).
         const from = rgbChannels(a);
         const rgba = from && adjustChannels(from, r, g, b);
-        // Clamped as khroma does: relative colour syntax keeps an out-of-range channel.
-        const ch = (c: string, d: number) =>
-          `clamp(0, ${c} ${d < 0 ? '-' : '+'} ${num(Math.abs(d))}, 255)`;
+        const ch = (c: string, d: number) => `clamp(0, ${c} ${signed(d)}, 255)`;
         const css = `rgb(from ${a.css} ${ch('r', r)} ${ch('g', g)} ${ch('b', b)} / alpha)`;
         return derived(a, css, rgba);
       }
@@ -554,7 +485,7 @@ class Resolver {
    * An HSL step (khroma's `adjust`, `lighten`, `darken`; D117, D258). It starts from the HSL
    * channels of an earlier HSL step, as khroma reads v12's hsl() strings.
    */
-  private hslStep(a: Resolved, dh: number, dl: number, css: string): Resolved {
+  #hslStep(a: Resolved, dh: number, dl: number, css: string): Resolved {
     if (!a.rgba) return derived(a, css, undefined);
     const hsl = shiftHsl(a.hsl ?? rgbToHsl(a.rgba), dh, dl);
     const rgba = hslToRgb(hsl, a.rgba[3]);
@@ -562,38 +493,35 @@ class Resolver {
   }
 
   /** khroma's `adjust(c, { h })`, v12's cScale hue steps (D258). */
-  private adjustHue(a: Resolved, deg: Expr | undefined): Resolved {
+  #adjustHue(a: Resolved, deg: Expr | undefined): Resolved {
     const h = deg?.k === 'num' ? deg.value : NaN;
     if (!(Math.abs(h) <= 360)) throw new SyntaxError('adjustHue needs degrees, ±360');
     if (h === 0) return a;
-    const turn = `calc(h ${h < 0 ? '-' : '+'} ${num(Math.abs(h))})`;
-    return this.hslStep(a, h, 0, `hsl(from ${a.css} ${turn} s l / alpha)`);
+    return this.#hslStep(a, h, 0, `hsl(from ${a.css} calc(h ${signed(h)}) s l / alpha)`);
   }
 
   /** v12's `this.v || derived`: the author's value, else the theme's derivation (D258). */
   private ifSet(v: Expr, fallback: Expr): Resolved {
-    const slot = v.k === 'ref' && !own(this.defs, v.name) ? PALETTE_SLOT.exec(v.name) : null;
-    if (v.k !== 'ref' || (!slot && !own(this.defs, v.name)))
+    const slot = v.k === 'ref' && !own(this.#defs, v.name) ? PALETTE_SLOT.exec(v.name) : null;
+    if (v.k !== 'ref' || (!slot && !own(this.#defs, v.name)))
       throw new SyntaxError('ifSet needs a variable');
     const set = slot
-      ? this.palettes.slots.has(v.name) || this.palettes.user[slot[1]!]?.[+slot[2]!] !== undefined
-      : this.overrides.has(v.name);
+      ? this.#palettes.slots.has(v.name) || this.#palettes.user[slot[1]!]?.[+slot[2]!] !== undefined
+      : this.#overrides.has(v.name);
     if (set) return this.evaluate(v);
     const b = this.evaluate(fallback);
     // A palette entry is literal only, so it has no CSS variable to prefer.
     return slot ? b : { ...b, css: `var(--mermaid-${v.name},${b.css})` };
   }
 
-  private invert(a: Resolved): Resolved {
-    // After an HSL step, khroma's own conversion, as v12's invert of an hsl() string (D258).
+  #invert(a: Resolved): Resolved {
     const from = rgbChannels(a);
     const rgba = from && invertColor(from);
-    // Relative colour syntax, so the inverse follows a host override of `a` (R-THEME-4).
     const css = `color(from ${a.css} srgb calc(1 - r) calc(1 - g) calc(1 - b) / alpha)`;
     return derived(a, css, rgba);
   }
 
-  private mix(a: Resolved, b: Resolved, p: number): Resolved {
+  #mix(a: Resolved, b: Resolved, p: number): Resolved {
     const rgba = a.rgba && b.rgba && mixColors(a.rgba, b.rgba, 1 - p / 100);
     const css = `color-mix(in srgb,${a.css} ${num(100 - p)}%,${b.css})`;
     return { ...derived(a, css, rgba), authored: authoredBy(a, b), deps: [...a.deps, ...b.deps] };
@@ -698,17 +626,15 @@ for (const name of Object.keys(THEME_VARIABLE_TABLE)) {
 }
 const LEAF_BASE = new WeakMap<object, LeafBase>();
 
-function buildBase(
+const buildBase = (
   table: DiagramThemeTable | undefined,
   rules: ThemeRuleTable | undefined
-): LeafBase {
-  return mergeBaseEntries(table, rules, CORE_BY_NAME, CORE_PALETTES, varInfo);
-}
+): LeafBase => mergeBaseEntries(table, rules, CORE_BY_NAME, CORE_PALETTES, varInfo);
 
-function hasKeys(o: Readonly<Record<string, unknown>>): boolean {
+const hasKeys = (o: Readonly<Record<string, unknown>>): boolean => {
   for (const k in o) if (own(o, k)) return true;
   return false;
-}
+};
 
 let lastPlain:
   | [
@@ -786,8 +712,7 @@ function deriveParts(
     : (base.l ??= makeLayer(base.table, base.fragment, spec, false));
   const main = new Resolver(
     spec,
-    mainLayer.rules,
-    mainLayer.writes,
+    mainLayer,
     overrides,
     base.defs,
     paletteSource(spec, tv, warn, authorDark, base.tablePalettes)
@@ -797,8 +722,7 @@ function deriveParts(
     const nl = (base.nd ??= makeLayer(base.table, base.fragment, options.dark, true));
     night = new Resolver(
       options.dark,
-      nl.rules,
-      nl.writes,
+      nl,
       overrides,
       base.defs,
       paletteSource(options.dark, tv, undefined, authorDark, base.tablePalettes)
@@ -970,18 +894,14 @@ class ResolvedThemeImpl implements ResolvedTheme {
     }
     if (nt.rgba) {
       const lt = nt.lum ?? luminance(p.main.opaque(nt.rgba, bg) as Rgba);
-      if ((lt >= lbg ? (lt + 0.05) / (lbg + 0.05) : (lbg + 0.05) / (lt + 0.05)) >= AA)
-        return undefined;
+      if (lumRatio(lt, lbg) >= AA) return undefined;
     }
     return ((lbg + 0.05) / 0.05 >= 1.05 / (lbg + 0.05) ? '#000000' : '#ffffff') as SafeColor;
   }
 
-  private decls(r: Resolver, colours: boolean | undefined): Record<AliasName, ThemeRef> {
-    return declsOf(this.p.byName, r, this.u, colours);
-  }
-
   rootStyle(): Readonly<Record<AliasName, ThemeRef>> {
-    return this.cssVariables ? this.decls(this.p.main, this.p.night ? false : undefined) : {};
+    const p = this.p;
+    return this.cssVariables ? declsOf(p.byName, p.main, this.u, p.night ? false : undefined) : {};
   }
 
   rootStyleText(): StyleText {
@@ -994,14 +914,17 @@ class ResolvedThemeImpl implements ResolvedTheme {
       if (!next) at.next.set(name, (next = { next: new Map() }));
       at = next;
     }
-    at.text ??= { text: styleText(this.decls(p.main, p.night ? false : undefined)) };
+    at.text ??= { text: styleText(declsOf(p.byName, p.main, this.u, p.night ? false : undefined)) };
     return noteRootText(at.text);
   }
 
   autoDeclarations(): AutoDeclarations | undefined {
     const p = this.p;
     return this.cssVariables && p.night
-      ? { light: this.decls(p.main, true), dark: this.decls(p.night, true) }
+      ? {
+          light: declsOf(p.byName, p.main, this.u, true),
+          dark: declsOf(p.byName, p.night, this.u, true),
+        }
       : undefined;
   }
 
