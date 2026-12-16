@@ -283,7 +283,7 @@ export abstract class ParserBase extends TokenParser {
       const written = src.slice(opener.start, opener.end).trim();
       this.st.diagnostics.error(
         code,
-        `Unclosed ${what}: the ${written ? `\`${written}\`` : 'text'} at line ${this.lineOf(opener.start)} has no closing ${closer}. Add ${closer} to close it.`,
+        `Unclosed ${what}: the ${written ? `\`${written}\`` : 'text'} has no closing ${closer}. Add ${closer} to close it.`,
         opener.end > opener.start ? opener : { start: s, end: Math.min(s + 1, src.length) },
         {
           related: [
@@ -445,8 +445,16 @@ export abstract class ParserBase extends TokenParser {
     const r = this.range(j);
     this.st.diagnostics.warning(
       'UNCLOSED_NAME',
-      `Unclosed name: the backtick at line ${this.lineOf(r.start)} has no closing backtick, so the name runs to the end of the text. Add a backtick to close it.`,
-      { start: r.start, end: Math.min(r.start + 1, this.src.length) }
+      'Unclosed name: this backtick has no closing backtick, so the name runs to the end of the text. Add a backtick to close it.',
+      { start: r.start, end: Math.min(r.start + 1, this.src.length) },
+      {
+        related: [
+          {
+            message: 'The text ends here.',
+            range: { start: this.src.length, end: this.src.length },
+          },
+        ],
+      }
     );
     return this.val(j) + v12.text.slice(Math.max(v12.length, textStart[k] ?? 0), e);
   }

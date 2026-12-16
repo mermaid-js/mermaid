@@ -63,12 +63,12 @@ describe('box-drawing source ranges', () => {
 });
 
 describe('box-drawing errors', () => {
-  it("reports v12's message, its line, and the source line", () => {
+  it('reports a location-free message alongside the line number (D945)', () => {
     const src = '%% c\ntreeView-beta\n├── a\n  b';
     const { box } = treeViewLex(src);
     expect(box.kind).toBe('error');
     expect(box.kind === 'error' && box.errors[0].message).toBe(
-      'Line 3: Unexpected indentation without box-drawing characters. In box-drawing format, use ├── or └── prefixes for indented nodes.'
+      'Unexpected indentation without box-drawing characters. In box-drawing format, use ├── or └── prefixes for indented nodes.'
     );
     expect(box.kind === 'error' && box.errors[0].line).toBe(3);
   });

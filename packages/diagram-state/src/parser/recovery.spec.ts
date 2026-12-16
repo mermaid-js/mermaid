@@ -233,4 +233,42 @@ describe('state recovery set', () => {
     const ids = new Set(r.model.states.map((s) => s.id));
     for (const k of keeps ?? []) expect(ids, k).toContain(k);
   });
+
+  it('emits location-free unclosed diagnostics with related locations (D945)', () => {
+    const composite = 'stateDiagram-v2\n  state Outer {\n    A --> B';
+    const [dComposite] = parseState(composite).diagnostics;
+    expect(dComposite).toMatchObject({
+      code: 'UNCLOSED_COMPOSITE',
+      message:
+        'Unclosed composite state: the `{` of `Outer` has no closing `}`. Add `}` after its last statement.',
+      related: [
+        {
+          message: 'The text ends here.',
+          range: { start: composite.length, end: composite.length },
+        },
+      ],
+    });
+
+    const note = 'stateDiagram-v2\n  note left of A';
+    const [dNote] = parseState(note).diagnostics;
+    expect(dNote).toMatchObject({
+      code: 'UNCLOSED_NOTE',
+      message:
+        'Unclosed note: the note on `A` has no text. Write it after `:` on the same line, or on the lines after it and end it with `end note`.',
+      related: [
+        { message: 'The text ends here.', range: { start: note.length, end: note.length } },
+      ],
+    });
+
+    const block = 'stateDiagram-v2\n  mermaid inner {\n    pie\n      "a" : 1';
+    const [dBlock] = parseState(block).diagnostics;
+    expect(dBlock).toMatchObject({
+      code: 'UNCLOSED',
+      message:
+        'Unclosed block: the `mermaid inner` block has no closing `}`. Add `}` on its own line to close it.',
+      related: [
+        { message: 'The text ends here.', range: { start: block.length, end: block.length } },
+      ],
+    });
+  });
 });

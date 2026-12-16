@@ -277,6 +277,22 @@ describe('xychart parser: model', () => {
       [XYCHART_NO_PLOT, 'No Plot to render, please provide a plot with some data'],
     ]);
   });
+
+  it('reports unclosed descriptions and strings without diagram-relative line numbers (D945)', () => {
+    const desc = parseXyChart('xychart\nbar [1]\naccDescr {\n  still open').diagnostics;
+    expect(desc.map((d) => [d.code, d.message])).toEqual([
+      [
+        'XYCHART_UNCLOSED_DESCRIPTION',
+        'Unclosed description: the `accDescr {` has no closing `}`, so the chart has no description. Add `}` after the description.',
+      ],
+    ]);
+    const str = parseXyChart('xychart\ntitle "open\nbar [1]').diagnostics.filter(
+      (d) => d.code === 'UNCLOSED_STRING'
+    );
+    expect(str.map((d) => d.message)).toEqual([
+      'Unclosed string: the `"` has no closing `"`. Add it after the text.',
+    ]);
+  });
 });
 
 describe('xychart parser: AST', () => {

@@ -146,7 +146,7 @@ Expecting 'ATTRIBUTE_WORD', '?', got '1'
 v13:
 
 ```text
-Error at line 2, column 12: Unclosed attribute block: the `{` at line 2 has no closing `}`. Add `}` after the last attribute.
+Error at line 2, column 12: Unclosed attribute block: the `{` has no closing `}`. Add `}` after the last attribute.
 2 |   CUSTOMER {
   |            ^
 Expected: an attribute type or name
@@ -255,10 +255,13 @@ Expecting 'EOF', 'NEWLINE', 'title', 'acc_title', 'acc_descr', 'acc_descr_multil
 v13:
 
 ```text
-Error at line 2, column 12: Unclosed subgraph: the subgraph opened at line 2 has no `end`. Add `end` after its last statement.
+Error at line 2, column 12: Unclosed subgraph: this subgraph has no `end`. Add `end` after its last statement.
 2 |   subgraph Shop
   |            ^^^^
 Expected: `end`
+Note at line 3, column 13: The text ends here.
+3 |     CUSTOMER
+  |             ^
 ```
 
 ## stray end
@@ -436,9 +439,12 @@ Expecting 'EOF', 'NEWLINE', 'title', 'acc_title', 'acc_descr', 'acc_descr_multil
 v13:
 
 ```text
-Error at line 2, column 3: Unclosed description: the `accDescr {` at line 2 has no closing `}`. Add `}` after the description.
+Error at line 2, column 3: Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.
 2 |   accDescr {
   |   ^^^^^^^^^^
+Note at line 4, column 11: The text ends here.
+4 |   CUSTOMER
+  |           ^
 ```
 
 ## keyword as a name
