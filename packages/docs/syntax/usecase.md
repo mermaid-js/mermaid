@@ -2,7 +2,7 @@
 description: 'Describe system behavior with UML actors, use cases, system boundaries, and include/extend relationships.'
 ---
 
-# Use case diagrams (12.0.0+)
+# Use case diagrams (v12.0.0+)
 
 Use case diagrams show how actors interact with a system and its use cases. Start a diagram with the `usecase` keyword (available from v13; earlier versions require `usecase-beta`, which still works as an alias). Put each statement on its own physical line.
 
@@ -19,67 +19,6 @@ Customer --> Checkout
 ```
 
 Use `direction` with `TD`, `TB`, `BT`, `LR`, or `RL` to choose the layout direction.
-
-## Default theme and layout (v12.0.0+)
-
-Use case diagrams draw in the `default` theme and are laid out by the built-in `layered` engine, the default for the graph diagram types (mindmap, architecture and swimlane diagrams have their own layouts, and charts place their own parts) — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
-
-For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
-
-The same diagram, drawn both ways:
-
-### With the defaults
-
-```mermaid-example
-usecase
-direction LR
-actor Customer
-actor Support
-systemBoundary Storefront
-  Browse("Browse catalogue")
-  Checkout("Checkout")
-end
-systemBoundary Fulfilment
-  Track("Track delivery")
-end
-Customer --> Browse
-Customer --> Checkout
-Customer --> Track
-Support --> Track
-Checkout ..> : include Browse
-```
-
-### The previous appearance
-
-Both are only defaults, so anything you set yourself wins. Naming the previous theme
-in a diagram's front matter draws it the way Mermaid did before:
-
-```mermaid-example
----
-config:
-  theme: classic
----
-usecase
-direction LR
-actor Customer
-actor Support
-systemBoundary Storefront
-  Browse("Browse catalogue")
-  Checkout("Checkout")
-end
-systemBoundary Fulfilment
-  Track("Track delivery")
-end
-Customer --> Browse
-Customer --> Checkout
-Customer --> Track
-Support --> Track
-Checkout ..> : include Browse
-```
-
-Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
-and scoping it to one diagram type — `mermaid.initialize({ usecase: { theme: 'classic' } })` —
-does it for that type alone.
 
 ## Actors and use cases
 
@@ -377,8 +316,8 @@ Actor metadata is typed and is not a style map. `fillColor`, `strokeColor`, `str
 
 ## Colors
 
-Colour is keyed to the kind of element, not to the order elements are declared. Actors take
-one colour, use cases another, and system boundaries a third, so the colour of an element
+Color is keyed to the kind of element, not to the order elements are declared. Actors take
+one color, use cases another, and system boundaries a third, so the color of an element
 says what it is and does not change when you edit the diagram around it. Adding a use case
 in the middle of a document leaves every other element exactly as it was, which keeps
 diffs, documentation screenshots, and visual baselines stable.
@@ -398,10 +337,10 @@ always did, and you can override any of them through `themeVariables`.
 | `usecaseExtendLine`     | `extend` relationship stroke              |
 
 `include` and `extend` are both dashed, which is hard to tell apart at small sizes, so the
-colour themes give them separate hues as well.
+color themes give them separate hues as well.
 
 System boundaries are the exception to the rule above: they are numbered rather than given
-one shared colour. The first boundary in the document takes the first colour of the theme's
+one shared color. The first boundary in the document takes the first color of the theme's
 palette, the second takes the second, and so on, exactly as flowchart subgraphs are
 numbered. For a container the number means something — it says which group an element
 belongs to — and it stays put as long as the order of the boundaries does, so adding an
@@ -427,17 +366,17 @@ Browse --> Checkout
 Checkout ..> : include Browse
 ```
 
-### Per-element colour rotation
+### Per-element color rotation
 
 Set `colorScheme: rotate` to extend the numbering from the boundaries to the actors and use
 cases as well, so every element takes its own slot from the theme's categorical palette, the
-way entity relationship and class diagrams are coloured. Actors and use cases share one
+way entity relationship and class diagrams are colored. Actors and use cases share one
 cycle, with the actors numbered first and the use cases after them, each in declaration
 order. An `actor A`, `usecase U`, `actor B` written in that order is therefore numbered A,
 B, U rather than A, U, B. This buys per-element variety at the cost of the stability
-described above: inserting an element shifts the colour of every later element of its own
+described above: inserting an element shifts the color of every later element of its own
 kind, and inserting an actor shifts the use cases too. Boundaries keep their own numbering
-either way. Only the colour themes (`default`, `dark`, `redux-color` and `redux-dark-color`) carry a palette,
+either way. Only the color themes (`default`, `dark`, `redux-color` and `redux-dark-color`) carry a palette,
 so on any other theme the two settings render identically.
 
 ```mermaid-example
@@ -458,7 +397,7 @@ Browse --> Checkout
 Auditor --> Checkout
 ```
 
-`classDef` and `style` override both schemes, so per-element semantic colour stays
+`classDef` and `style` override both schemes, so per-element semantic color stays
 available whichever one is active. See [Styling](#styling).
 
 ## Configuration
@@ -476,7 +415,7 @@ Use case diagrams accept these diagram configuration keys:
 | `nodeSpacing`       | `50`                      | Spacing between nodes on the same level       |
 | `rankSpacing`       | `50`                      | Spacing between layout ranks                  |
 | `diagramPadding`    | `20`                      | Padding around the diagram                    |
-| `colorScheme`       | `role`                    | How the diagram takes colour from the theme   |
+| `colorScheme`       | `role`                    | How the diagram takes color from the theme    |
 | `useMaxWidth`       | `true`                    | Whether the SVG scales to the available width |
 
 ```mermaid-example

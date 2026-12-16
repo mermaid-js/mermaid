@@ -76,7 +76,9 @@ treeView
 └── README.md
 ```
 
-> **Note:** If a parse error occurs, line numbers in the error message refer to your original input. Tab characters are automatically expanded to spaces.
+```note
+If a parse error occurs, line numbers in the error message refer to your original input. Tab characters are automatically expanded to spaces.
+```
 
 ## Annotations
 
@@ -270,12 +272,13 @@ treeView
 
 ### Theme Variables
 
-| Property         | Description                                               | Default Value        |
-| ---------------- | --------------------------------------------------------- | -------------------- |
-| labelFontSize    | Font size of the label                                    | '16px'               |
-| labelColor       | Color of the label                                        | 'black'              |
-| lineColor        | Color of the line                                         | 'black'              |
-| iconColor        | Color of icons (applies to icons that use `currentColor`) | '#546e7a'            |
-| descriptionColor | Color of `##` description text                            | '#6a9955'            |
-| highlightBg      | Highlight background fill                                 | rgba(255,193,7,0.15) |
-| highlightStroke  | Highlight border stroke                                   | #ffc107              |
+| Property         | Description                                                                   | Default Value                                             |
+| ---------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------- |
+| labelFontSize    | Font size of the label                                                        | `'16px'`                                                  |
+| labelColor       | Color of the label                                                            | Theme `textColor` (`'black'` in light classic/redux)      |
+| dirLabelColor    | Color of directory labels (trailing `/`)                                      | `#2f3391` / `#b9bcff` in default/dark; else `labelColor`  |
+| lineColor        | Color of the connector lines                                                  | Theme `nodeBorder` / `lineColor` (`'black'` in light)     |
+| iconColor        | Color of icons (applies to icons that use `currentColor`)                     | `'#546e7a'` (`'#90a4ae'` in dark themes)                  |
+| descriptionColor | Color of `##` description text                                                | `'#6a9955'`                                               |
+| highlightBg      | Highlight background fill                                                     | `rgba(255, 193, 7, 0.15)`                                 |
+| highlightStroke  | Highlight border stroke                                                       | `#ffc107`                                                 |

@@ -6,7 +6,7 @@ description: 'Show a chronology of events grouped by time period and section, wi
 
 "A timeline is a type of diagram used to illustrate a chronology of events, dates, or periods of time. It is usually presented graphically to indicate the passing of time, and it is usually organized chronologically. A basic timeline presents a list of events in chronological order, usually using dates as markers. A timeline can also be used to show the relationship between events, such as the relationship between the events of a person's life" [(Wikipedia)](https://en.wikipedia.org/wiki/Timeline).
 
-### An example of a timeline
+## An example of a timeline
 
 ```mermaid
 timeline
@@ -26,19 +26,19 @@ After that there is a possibility to add a title to the timeline. This is done b
 
 Then you add the timeline data, where you always start with a time period, followed by a colon and then the text for the event. Optionally you can add a second colon and then the text for the event. So, you can have one or more events per time period.
 
-```json
+```text
 {time period} : {event}
 ```
 
 or
 
-```json
+```text
 {time period} : {event} : {event}
 ```
 
 or
 
-```json
+```text
 {time period} : {event}
               : {event}
               : {event}
@@ -106,7 +106,7 @@ timeline
           2300 BC : People arrive from Europe and settle in Britain. <br>They bring farming and metalworking.
                   : New styles of pottery and ways of burying the dead appear.
           2200 BC : The last major building works are completed at Stonehenge.<br> People now bury their dead in stone circles.
-                  : The first metal objects are made in Britain.Some other nice things happen. it is a good time to be alive.
+                  : The first metal objects are made in Britain. Some other nice things happen. It is a good time to be alive.
 
 ```
 
@@ -141,7 +141,7 @@ timeline TD
 Possible directions are:
 
 - `LR`: Left to right (default)
-- `TD`: Top top down.
+- `TD`: Top to down.
 
 ## Styling of time periods and events
 
@@ -163,29 +163,24 @@ However, if there is no section defined, then we have two possibilities:
 
 **NOTE**: that there are no sections defined, and each time period and its corresponding events will have its own color scheme.
 
-2. Disable the multiColor option using the `disableMultiColor` option. This will make all time periods and events follow the same color scheme.
+2. Disable the multicolor option using the `disableMulticolor` option. This will make all time periods and events follow the same color scheme.
 
-You will need to add this option either via mermaid.initialize function or directives.
+You can set this option via `mermaid.initialize` or YAML frontmatter `config:`.
 
 ```javascript
 mermaid.initialize({
-        theme: 'base',
-        startOnLoad: true,
-        logLevel: 0,
-        timeline: {
-          disableMulticolor: false,
-        },
-        ...
-        ...
+  startOnLoad: true,
+  timeline: {
+    disableMulticolor: true,
+  },
+});
 ```
 
-let us look at same example, where we have disabled the multiColor option.
+Let us look at the same example with `disableMulticolor` enabled.
 
 ```mermaid-example
 ---
 config:
-  logLevel: 'debug'
-  theme: 'base'
   timeline:
     disableMulticolor: true
 ---
@@ -203,7 +198,7 @@ config:
 You can customize the color scheme using the `cScale0` to `cScale11` theme variables, which will change the background colors. Mermaid allows you to set unique colors for up-to 12 sections, where `cScale0` variable will drive the value of the first section or time-period, `cScale1` will drive the value of the second section and so on.
 In case you have more than 12 sections, the color scheme will start to repeat.
 
-If you also want to change the foreground color of a section, you can do so use theme variables corresponding `cScaleLabel0` to `cScaleLabel11` variables.
+If you also want to change the foreground color of a section, you can do so using the corresponding `cScaleLabel0` to `cScaleLabel11` theme variables.
 
 **NOTE**: Default values for these theme variables are picked from the selected theme. If you want to override the default values, you can use the `initialize` call to add your custom theme variable values.
 
@@ -244,6 +239,7 @@ Mermaid supports a bunch of pre-defined themes which you can use to find the rig
 The following are the different pre-defined theme options:
 
 - `default` (the default)
+- `auto`
 - `dark`
 - `redux-color`
 - `redux-dark-color`
@@ -267,6 +263,8 @@ Let's put a few of them to use, and see how our sample diagram looks in differen
 config:
   logLevel: 'debug'
   theme: 'base'
+  timeline:
+    disableMulticolor: true
 ---
     timeline
         title History of Social Media Platform
@@ -361,8 +359,8 @@ Timeline is included in mermaid and loaded on demand, the first time a page uses
 
 ```html
 <script type="module">
-  import mermaid from '<CDN_URL>/mermaid@<MERMAID_VERSION>/dist/mermaid.esm.min.mjs';
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.esm.min.mjs';
 </script>
 ```
 
-You can also refer the [implementation in the live editor](https://github.com/mermaid-js/mermaid-live-editor/blob/develop/src/lib/util/mermaid.ts) to see how the async loading is done.
+You can also refer to the [implementation in the live editor](https://github.com/mermaid-js/mermaid-live-editor/blob/develop/src/lib/util/mermaid.ts) to see how the async loading is done.

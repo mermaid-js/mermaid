@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Style } from '@mermaid-js/core/text';
 import {
   applyCachedIntrinsicSize,
   CLIP_CLASS,
@@ -248,6 +249,26 @@ describe('measure (#8990, D930)', () => {
     measure(document, sanitize, label);
     expect(getBodyAppends()).toBe(2);
     expect(bodyChildren.size).toBe(0);
+  });
+
+  it('applies base StyleBits (bold, italic, underline, strike, mono) to the measured wrapper', () => {
+    const { document, created } = fakeMeasureDocument();
+    const font = { family: 'arial', size: 12, weight: 400 };
+    measure(document, sanitize, {
+      html: 'ok',
+      font,
+      maxWidth: Infinity,
+      className: 'html-label',
+      style: Style.Bold | Style.Italic | Style.Underline | Style.Strike | Style.Mono,
+    });
+    const wrapper = created.find((n) => n.className === 'html-label')!;
+    expect(wrapper.style).toMatchObject({
+      fontFamily: 'monospace',
+      fontSize: '12px',
+      fontWeight: 'bold',
+      fontStyle: 'italic',
+      textDecoration: 'underline line-through',
+    });
   });
 });
 

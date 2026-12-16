@@ -10,66 +10,6 @@ A swimlane diagram shows a process divided by responsibility. Each lane represen
 
 Use swimlane diagrams when the most important question is not only "what happens next?" but also "who owns this step?" They are useful for approval flows, support processes, delivery workflows, and any process where work crosses teams or systems.
 
-## Default theme (v12.0.0+)
-
-Swimlane diagrams draw in the `default` theme, as every diagram type
-does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
-
-The same diagram, drawn both ways:
-
-### With the defaults
-
-```mermaid-example
-swimlane LR
-  subgraph Customer
-    Browse[Browse catalogue]
-    Pay[Pay]
-  end
-  subgraph Warehouse
-    Pick[Pick items]
-    Ship[Ship order]
-  end
-  subgraph Finance
-    Invoice[Raise invoice]
-  end
-  Browse --> Pay
-  Pay --> Pick
-  Pick --> Ship
-  Pay --> Invoice
-```
-
-### The previous appearance
-
-Both are only defaults, so anything you set yourself wins. Naming the previous theme
-in a diagram's front matter draws it the way Mermaid did before:
-
-```mermaid-example
----
-config:
-  theme: classic
----
-swimlane LR
-  subgraph Customer
-    Browse[Browse catalogue]
-    Pay[Pay]
-  end
-  subgraph Warehouse
-    Pick[Pick items]
-    Ship[Ship order]
-  end
-  subgraph Finance
-    Invoice[Raise invoice]
-  end
-  Browse --> Pay
-  Pay --> Pick
-  Pick --> Ship
-  Pay --> Invoice
-```
-
-Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
-and scoping it to one diagram type — `mermaid.initialize({ swimlane: { theme: 'classic' } })` —
-does it for that type alone.
-
 ## Basic Example
 
 ```mermaid-example
@@ -100,11 +40,11 @@ swimlane LR
 
 A swimlane diagram starts with the `swimlane` keyword (available from v13; earlier versions require `swimlane-beta`, which still works as an alias). You can optionally add a direction after the keyword.
 
-```
+```text
 swimlane
 ```
 
-```
+```text
 swimlane LR
 ```
 

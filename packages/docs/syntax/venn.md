@@ -6,52 +6,6 @@ description: 'Show relationships between sets with overlapping circles, labels, 
 
 Venn diagrams show relationships between sets using overlapping circles.
 
-## Default theme (v12.0.0+)
-
-Venn diagrams draw in the `default` theme, as every diagram type
-does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
-
-The same diagram, drawn both ways:
-
-### With the defaults
-
-```mermaid-example
-venn
-  title What makes a good feature
-  set Desirable
-  set Feasible
-  set Viable
-  union Desirable,Feasible["Buildable"]
-  union Feasible,Viable["Sustainable"]
-  union Desirable,Viable["Marketable"]
-  union Desirable,Feasible,Viable["Ship it"]
-```
-
-### The previous appearance
-
-Both are only defaults, so anything you set yourself wins. Naming the previous theme
-in a diagram's front matter draws it the way Mermaid did before:
-
-```mermaid-example
----
-config:
-  theme: classic
----
-venn
-  title What makes a good feature
-  set Desirable
-  set Feasible
-  set Viable
-  union Desirable,Feasible["Buildable"]
-  union Feasible,Viable["Sustainable"]
-  union Desirable,Viable["Marketable"]
-  union Desirable,Feasible,Viable["Ship it"]
-```
-
-Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
-and scoping it to one diagram type — `mermaid.initialize({ venn: { theme: 'classic' } })` —
-does it for that type alone.
-
 ## Syntax
 
 - Start with `venn` (available from v13; earlier versions require `venn-beta`, which still works as an alias).
