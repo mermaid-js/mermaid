@@ -143,20 +143,26 @@ export function withFragments(
  */
 export function applyAliases(
   input: Readonly<Record<string, unknown>>,
-  aliases: readonly ConfigAlias[]
+  aliases: readonly ConfigAlias[],
+  keep = false
 ): Readonly<Record<string, unknown>> {
   let out: Record<string, unknown> | undefined;
   for (const a of aliases) {
     const from = a.from.split('.');
-    const src = out ?? input;
-    const v = get(src, from);
+    const v = get(out ?? input, from);
     if (v === undefined || (a.when !== undefined && v !== a.when)) continue;
     out ??= copy(input);
-    remove(out, from);
-    const to = a.to.split('.');
-    if (get(out, to) === undefined) set(out, to, a.value === undefined ? v : a.value);
+    if (!keep) remove(out, from);
+    assignAlias(out, a, v);
   }
   return out ?? input;
+}
+
+function assignAlias(out: Record<string, unknown>, a: ConfigAlias, v: unknown): void {
+  const to = a.to.split('.');
+  if (get(out, to) !== undefined) return;
+  const next = a.value === undefined ? v : a.value;
+  set(out, to, isObject(next) ? copy(next) : next);
 }
 
 function get(obj: Readonly<Record<string, unknown>>, path: readonly string[]): unknown {
@@ -218,13 +224,14 @@ export function expandSecure(
   initialize?: Readonly<Record<string, unknown>>
 ): void {
   if (aliases.length === 0) return;
+  const init = initialize ? applyAliases(initialize, aliases, true) : undefined;
   const covered = new Set<string>(secure);
   let added = true;
   while (added) {
     added = false;
     for (const a of aliases) {
       const to = a.to.split('.')[0]!;
-      if ((secure.has(to) && covered.has(a.to)) || !aliasSecured(a, covered, secure, initialize))
+      if ((secure.has(to) && covered.has(a.to)) || !aliasSecured(a, covered, secure, init))
         continue;
       covered.add(a.to);
       covered.add(to);

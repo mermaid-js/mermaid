@@ -269,7 +269,7 @@ export function resolveText(
     const aliased = site.aliases.length > 0 ? applyAliases(rawAllowed, site.aliases) : rawAllowed;
     const allowed =
       aliased === rawAllowed ? rawAllowed : stripSecureKeys(aliased, site.secure, source, warn);
-    const stripped = stripSecureAppearance(looks.strip(allowed, source), site.secure, source, warn);
+    const stripped = stripSecureAppearance(looks.strip(allowed, source), site, source, warn);
     merge(text, check(stripped, site.tree, source, warn));
   }
   if (typeof text.fontFamily === 'string' && !site.secure.has('themeVariables')) {
@@ -311,14 +311,16 @@ function stripSecureKeys(
 /** Drops section-scoped appearance keys (`flowchart.theme`, …) whose top-level key is secure. */
 function stripSecureAppearance(
   config: Plain,
-  secure: ReadonlySet<string>,
+  { sections, secure }: Pick<ResolvedSite, 'sections' | 'secure'>,
   source: ConfigSource,
   warn: (w: ConfigWarning) => void
 ): Plain {
+  if (sections.length === 0) return config;
   const blocked = APPEARANCE_KEYS.filter((k) => secure.has(k));
   if (blocked.length === 0) return config;
-  for (const [section, value] of Object.entries(config)) {
-    if (section === 'themeVariables' || !isPlainObject(value)) continue;
+  for (const section of sections) {
+    const value = config[section];
+    if (!isPlainObject(value)) continue;
     let copy: Plain | undefined;
     for (const k of blocked) {
       if (!Object.hasOwn(value, k)) continue;

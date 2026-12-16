@@ -4,6 +4,7 @@ import {
   resolveConfig,
   resolveSite,
   resolveText,
+  type ConfigFragment,
   type ConfigInput,
   type ConfigWarning,
   type MermaidConfig,
@@ -488,6 +489,89 @@ describe('secure and integrator-only keys', () => {
       frontMatter: { fontFamily: 'Courier' },
     });
     expect(vars.config.themeVariables).toEqual({ fontFamily: 'Inter' });
+  });
+
+  it('propagates secure protection through object-valued chained aliases without over-blocking unset ones', () => {
+    const fragments: ConfigFragment[] = [
+      {
+        id: 'obj-chained',
+        keys: { mid: { x: 0, y: 0 }, final: { on: 0 }, other: { on: 0 } },
+        defaults: { final: { on: true }, other: { on: false } },
+        aliases: [
+          { from: 'legacy', to: 'mid' },
+          { from: 'mid.x', to: 'final.on' },
+          { from: 'mid.y', to: 'other.on' },
+        ],
+      },
+    ];
+    const run = (initialize: Record<string, unknown>, frontMatter: ConfigInput) => {
+      const warnings: ConfigWarning[] = [];
+      const config = resolveConfig(
+        CORE_DEFAULTS,
+        initialize as MermaidConfig,
+        frontMatter,
+        [],
+        undefined,
+        { fragments, warn: (w) => warnings.push(w) }
+      ) as Record<string, unknown>;
+      return { config, warnings };
+    };
+
+    const moved = run(
+      { legacy: { x: false }, secure: ['legacy'] },
+      { final: { on: true }, other: { on: true } }
+    );
+    expect(moved.config.final).toEqual({ on: false });
+    expect(moved.config.other).toEqual({ on: true });
+    expect(codes(moved.warnings)).toEqual(['CONFIG_SECURE_KEY final']);
+
+    const unset = run({ secure: ['legacy'] }, { mid: { x: false }, final: { on: false } });
+    expect(unset.config.final).toEqual({ on: false });
+    expect(codes(unset.warnings)).toEqual(['CONFIG_SECURE_KEY mid']);
+  });
+
+  it('keeps unrelated plugin layout/theme keys usable when global appearance keys are secured', () => {
+    const customPlugin: ConfigFragment = {
+      id: 'custom-plugin',
+      keys: { customPlugin: { layout: 0, theme: 0 } },
+      defaults: { customPlugin: { layout: 'grid', theme: 'plain' } },
+    };
+    const singleWarnings: ConfigWarning[] = [];
+    const single = resolveConfig(
+      CORE_DEFAULTS,
+      { layout: 'layered', theme: 'classic-dark', secure: ['layout', 'theme'] } as MermaidConfig,
+      { flowchart: { layout: 'elk' }, customPlugin: { layout: 'compact', theme: 'vivid' } },
+      [],
+      flowchartDefaults,
+      { fragments: [customPlugin], warn: (w) => singleWarnings.push(w) }
+    ) as Record<string, unknown>;
+    expect(single.layout).toBe('layered');
+    expect(single.customPlugin).toEqual({ layout: 'compact', theme: 'vivid' });
+    expect(codes(singleWarnings)).toEqual(['CONFIG_SECURE_KEY flowchart.layout']);
+
+    const chainedWarnings: ConfigWarning[] = [];
+    const chained = resolveConfig(
+      CORE_DEFAULTS,
+      { layout: 'layered', secure: ['layout'] } as MermaidConfig,
+      {
+        swimlane: { layout: 'elk' },
+        flowchart: { layout: 'elk' },
+        customPlugin: { layout: 'compact' },
+      },
+      [],
+      flowchartDefaults,
+      {
+        section: ['swimlane', 'flowchart'],
+        fragments: [customPlugin],
+        warn: (w) => chainedWarnings.push(w),
+      }
+    ) as Record<string, unknown>;
+    expect(chained.layout).toBe('layered');
+    expect(chained.customPlugin).toEqual({ layout: 'compact', theme: 'plain' });
+    expect(codes(chainedWarnings)).toEqual([
+      'CONFIG_SECURE_KEY swimlane.layout',
+      'CONFIG_SECURE_KEY flowchart.layout',
+    ]);
   });
 });
 
