@@ -25,6 +25,33 @@ textFixtureProperties('gantt', (_source, result, charset, captured) => {
   checkSchedule(result.text, captured.layout as GanttLayout, charset);
 });
 
+it.each([
+  'pr-check/multiple-dependencies-syntax.mmd',
+  'baseline/features/compact.mmd',
+  'baseline/features/top-axis.mmd',
+  'baseline/text/title-and-accessibility.mmd',
+])('labels each axis tick once, at an even pitch, in %s (#9360)', async (name) => {
+  const fixture = readFileSync(
+    new URL(`../../../../e2e/diagrams/gantt/${name}`, import.meta.url),
+    'utf8'
+  );
+  const { text } = await createMermaid().render('chart', fixture, { format: 'ascii', now });
+  const rows = text.split('\n');
+  const axis = rows.findIndex((row) => row.includes('┴'));
+  const tees = [...rows[axis]!.matchAll(/┴/g)].map((match) => match.index);
+  const labels = tees.map((x) => rows[axis - 1]!.slice(x).trim().split(/\s+/)[0]);
+  expect(new Set(labels).size).toBe(labels.length);
+  const gaps = tees.slice(1).map((x, i) => x - tees[i]!);
+  expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThanOrEqual(1);
+  if (name.includes('multiple-dependencies')) {
+    expect(labels).toEqual(
+      ['20', '21', '22', '23', '24', '25', '26', '27', '28'].map((d) => `${d}/07`)
+    );
+  }
+  const gate = rows.find((row) => row.startsWith('Gate'));
+  if (gate) expect(rows[axis - 1]!.indexOf('2024-01-04')).toBe(gate.indexOf('│'));
+});
+
 it.each(['ascii', 'unicode'] as const)(
   'pins sectioned milestones and vertical markers in %s',
   async (charset) => {
