@@ -76,7 +76,7 @@ The HTML labels plugin is pre-registered, but only the integrator can turn it on
 
 | Package | `FirstPartyDiagramId` | Named Export | Header Keywords | `ascii` | `./language` |
 | :--- | :--- | :--- | :--- | :---: | :---: |
-| `@mermaid-js/diagram-flowchart` | `flowchart` | `flowchart` | `flowchart`, `flowchart-elk`, `graph`, `swimlane-beta` | Yes | Yes |
+| `@mermaid-js/diagram-flowchart` | `flowchart` | `flowchart` | `flowchart`, `flowchart-elk`, `graph`, `swimlane`, `swimlane-beta` | Yes | Yes |
 | `@mermaid-js/diagram-sequence` | `sequence` | `sequence` | `sequenceDiagram` | Yes | Yes |
 | `@mermaid-js/diagram-class` | `class` | `classDiagram` | `classDiagram`, `classDiagram-v2` | — | Yes |
 | `@mermaid-js/diagram-state` | `state` | `state` | `stateDiagram`, `stateDiagram-v2` | — | Yes |
@@ -97,16 +97,16 @@ The HTML labels plugin is pre-registered, but only the integrator can turn it on
 | `@mermaid-js/diagram-packet` | `packet` | `packet` | `packet`, `packet-beta` | Yes | Yes |
 | `@mermaid-js/diagram-kanban` | `kanban` | `kanban` | `kanban` | Yes | Yes |
 | `@mermaid-js/diagram-architecture` | `architecture` | `architecture` | `architecture`, `architecture-beta` | — | Yes |
-| `@mermaid-js/diagram-radar` | `radar` | `radar` | `radar-beta` | — | Yes |
+| `@mermaid-js/diagram-radar` | `radar` | `radar` | `radar`, `radar-beta` | — | Yes |
 | `@mermaid-js/diagram-treemap` | `treemap` | `treemap` | `treemap`, `treemap-beta` | — | Yes |
-| `@mermaid-js/diagram-venn` | `venn` | `venn` | `venn-beta` | — | Yes |
+| `@mermaid-js/diagram-venn` | `venn` | `venn` | `venn`, `venn-beta` | — | Yes |
 | `@mermaid-js/diagram-ishikawa` | `ishikawa` | `ishikawa` | `ishikawa`, `ishikawa-beta` | Yes | Yes |
-| `@mermaid-js/diagram-wardley` | `wardley` | `wardley` | `wardley-beta` | — | Yes |
-| `@mermaid-js/diagram-cynefin` | `cynefin` | `cynefin` | `cynefin-beta` | — | Yes |
-| `@mermaid-js/diagram-treeview` | `treeView` | `treeView` | `treeView-beta` | Yes | Yes |
+| `@mermaid-js/diagram-wardley` | `wardley` | `wardley` | `wardley`, `wardley-beta` | — | Yes |
+| `@mermaid-js/diagram-cynefin` | `cynefin` | `cynefin` | `cynefin`, `cynefin-beta` | — | Yes |
+| `@mermaid-js/diagram-treeview` | `treeView` | `treeView` | `treeView`, `treeView-beta` | Yes | Yes |
 | `@mermaid-js/diagram-eventmodeling` | `eventmodeling` | `eventmodeling` | `eventmodeling` | — | Yes |
-| `@mermaid-js/diagram-usecase` | `usecase` | `usecase` | `usecase-beta` | Yes | Yes |
-| `@mermaid-js/diagram-railroad` | `railroad` | `railroad` | `railroad-beta`, `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta` | Yes | Yes |
+| `@mermaid-js/diagram-usecase` | `usecase` | `usecase` | `usecase`, `usecase-beta` | Yes | Yes |
+| `@mermaid-js/diagram-railroad` | `railroad` | `railroad` | `railroad`, `railroad-beta`, `railroad-ebnf`, `railroad-ebnf-beta`, `railroad-abnf`, `railroad-abnf-beta`, `railroad-peg`, `railroad-peg-beta` | Yes | Yes |
 | `@mermaid-js/diagram-agentflow` | `agentflow` | `agentflow` | `agentflow`, `agentflow-beta` | Yes | Yes |
 | `@mermaid-js/diagram-json` | `json` | `json` | `json`, `json-beta`, `yaml`, `yaml-beta` | Yes | Yes |
 | `@mermaid-js/diagram-info` | `info` | `info` | `info` | Yes | Yes |

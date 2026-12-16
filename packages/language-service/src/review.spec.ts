@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { flowchartLanguage } from '@mermaid-js/diagram-flowchart/language';
+import { clampDiagnosticEof } from '@mermaid-js/core/parser-kit';
 import type { DocumentView, LanguageFacet } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from './index.ts';
 import { contextOf } from './snapshot.ts';
@@ -330,7 +331,7 @@ describe('diagnostics are frozen copies', () => {
     const d = doc.diagnostics().find((x) => x.related?.length)!;
     expect(d.related!.length).toBeGreaterThan(0);
     const src = own.find((x) => x.code === d.code)!;
-    expect(d).toEqual(src);
+    expect(d).toEqual(clampDiagnosticEof(doc.text, src));
     for (const part of [d, d.range, d.related, d.related![0], d.related![0]!.range])
       expect(Object.isFrozen(part)).toBe(true);
     if (d.expected) expect(Object.isFrozen(d.expected)).toBe(true);

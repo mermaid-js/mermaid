@@ -38,6 +38,19 @@ const ENTITY_NAMES: ReadonlyMap<string, RegExp> = new Map([
   ['e2e/baseline/text/entity-codes.mmd', /^rows\[4\]\[5\]$/],
 ]);
 
+/** Bare `treeView` accepted by v13 when `commented()` splits `treeView-beta` (D946). */
+const BARE_HEADER: ReadonlyMap<string, RegExp> = new Map([
+  ['treeView-cases/header-line-separator (commented)', /^No diagram type detected/],
+  ['treeView-cases/bare-simple (commented)', /^No diagram type detected/],
+  ['treeView-cases/bare-slash-only (commented)', /^No diagram type detected/],
+  ['treeView-cases/front-matter (commented)', /^No diagram type detected/],
+  ['treeView-cases/box-header-indented (commented)', /^No diagram type detected/],
+  ['treeView-cases/bom (commented)', /^No diagram type detected/],
+  ['treeView-recovery/text-after-the-header (commented)', /^No diagram type detected/],
+  ['treeView-recovery/a-blank-after-the-header (commented)', /^No diagram type detected/],
+  ['line separators 23 (commented)', /^No diagram type detected/],
+]);
+
 async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
   yield* items;
 }
@@ -66,9 +79,9 @@ describe('treeView oracle parity with mermaid@12', () => {
     });
   }, 300_000);
 
-  it('differs only in core, where the list says (unknown entity names)', async () => {
+  it('differs only in core or D946 bare-header acceptance, where the list says', async () => {
     const report = await run();
-    const prefixes = [...ENTITY_NAMES.keys()];
+    const prefixes = [...ENTITY_NAMES.keys(), ...BARE_HEADER.keys()];
     for (const prefix of prefixes) {
       expect(
         report.expected.some((d) => d.id.startsWith(prefix)),
@@ -78,8 +91,9 @@ describe('treeView oracle parity with mermaid@12', () => {
     for (const d of report.expected) {
       const prefix = prefixes.find((p) => d.id.startsWith(p));
       expect(prefix, d.id).toBeDefined();
-      expect(d.kind, d.id).toBe('model');
-      expect(d.detail, d.id).toMatch(ENTITY_NAMES.get(prefix ?? '') ?? /^$/);
+      const bare = BARE_HEADER.get(prefix ?? '');
+      expect(d.kind, d.id).toBe(bare ? 'accept' : 'model');
+      expect(d.detail, d.id).toMatch(bare ?? ENTITY_NAMES.get(prefix ?? '') ?? /^$/);
     }
   }, 300_000);
 });

@@ -69,19 +69,35 @@ describe('a style value the lexer cannot read', () => {
     );
     expect(r.diagnostics.map((d) => [d.severity, d.code])).toEqual([['warning', C4_COLOR_INVALID]]);
     const [warning] = r.diagnostics;
-    expect(warning?.message).toContain('`fill:#12` at line 3');
+    expect(warning?.message).toContain('`fill:#12`');
+    expect(warning?.message).not.toMatch(/at line \d+/);
     expect(warning?.message).toContain('3, 4, 6 or 8 hex digits');
     expect(warning?.message).toContain('`rgb(…)`');
     expect(r.model.styles.map((s) => s.target)).toEqual(['p']);
     expect(r.model.elements.map((e) => e.id)).toEqual(['p', 'q']);
   });
 
-  it('names every dropped line in the one warning', () => {
-    const r = parseC4Beta(`${H}style a fill:#12\nstyle b stroke:rgb(1, 2\nstyle c color:red;`);
+  it('names every dropped line in the one warning with secondary locations in related', () => {
+    const src = `${H}style a fill:#12\nstyle b stroke:rgb(1, 2\nstyle c color:red;`;
+    const r = parseC4Beta(src);
     expect(r.diagnostics.map((d) => d.code)).toEqual([C4_COLOR_INVALID]);
-    expect(r.diagnostics[0]?.message).toMatch(
-      /`fill:#12` at line 2, `stroke:rgb\(1, 2` at line 3, `color:red;` at line 4\.$/
-    );
+    expect(r.diagnostics[0]?.message).toMatch(/: `fill:#12`, `stroke:rgb\(1, 2`, `color:red;`\.$/);
+    expect(r.diagnostics[0]?.related).toEqual([
+      {
+        message: 'Also here: `stroke:rgb(1, 2`.',
+        range: {
+          start: src.indexOf('stroke:rgb(1, 2'),
+          end: src.indexOf('stroke:rgb(1, 2') + 'stroke:rgb(1, 2'.length,
+        },
+      },
+      {
+        message: 'Also here: `color:red;`.',
+        range: {
+          start: src.indexOf('color:red;'),
+          end: src.indexOf('color:red;') + 'color:red;'.length,
+        },
+      },
+    ]);
     expect(r.model.styles).toEqual([]);
   });
 
@@ -92,19 +108,36 @@ describe('a style value the lexer cannot read', () => {
 });
 
 describe('what C4BETA_STYLE_IGNORED says', () => {
-  it('names what each key takes', () => {
-    const r = parseC4Beta(`${H}style async line:#7c3aed, shape:hexagon, size:big`);
+  it('names what each key takes and attaches secondary entries in related', () => {
+    const src = `${H}style async line:#7c3aed, shape:hexagon, size:big`;
+    const r = parseC4Beta(src);
     expect(r.diagnostics.map((d) => d.code)).toEqual([C4BETA_STYLE_IGNORED]);
     expect(r.diagnostics[0]?.message).toBe(
-      'These style entries are ignored (`fill`, `stroke` and `color` take a colour; `line` takes `solid`, `dashed` or `dotted`; `shape` takes `cylinder`): `line:#7c3aed` at line 2, `shape:hexagon` at line 2, `size:big` at line 2.'
+      'These style entries are ignored (`fill`, `stroke` and `color` take a colour; `line` takes `solid`, `dashed` or `dotted`; `shape` takes `cylinder`): `line:#7c3aed`, `shape:hexagon`, `size:big`.'
     );
+    expect(r.diagnostics[0]?.related).toEqual([
+      {
+        message: 'Also here: `shape:hexagon`.',
+        range: {
+          start: src.indexOf('shape:hexagon'),
+          end: src.indexOf('shape:hexagon') + 'shape:hexagon'.length,
+        },
+      },
+      {
+        message: 'Also here: `size:big`.',
+        range: {
+          start: src.indexOf('size:big'),
+          end: src.indexOf('size:big') + 'size:big'.length,
+        },
+      },
+    ]);
   });
 });
 
 describe('a colour word that is not a CSS colour', () => {
   const LEDGER = `${H}softwareSystem t "Ledger" :::ledger\n`;
 
-  it('is dropped with C4_COLOR_INVALID naming it and its line, and the theme colour is drawn', async () => {
+  it('is dropped with C4_COLOR_INVALID without a line number, and the theme colour is drawn', async () => {
     const r = await renderC4BetaForTest(`${LEDGER}style ledger fill:lightgren`);
     expect(r.svg).not.toContain('lightgren');
     const theme = await renderC4BetaForTest(LEDGER);
@@ -112,7 +145,8 @@ describe('a colour word that is not a CSS colour', () => {
     expect(body(r.svg)).toBe(body(theme.svg));
     const colour = r.warnings.filter((w) => w.code === C4_COLOR_INVALID);
     expect(colour).toHaveLength(1);
-    expect(colour[0]?.message).toContain('`fill:lightgren` in `style ledger` at line 3');
+    expect(colour[0]?.message).toContain('`fill:lightgren` in `style ledger`.');
+    expect(colour[0]?.message).not.toMatch(/at line \d+/);
   });
 
   it('names each refused word once, in one warning, however many items it paints', async () => {
@@ -123,7 +157,7 @@ describe('a colour word that is not a CSS colour', () => {
     const colour = r.warnings.filter((w) => w.code === C4_COLOR_INVALID);
     expect(colour).toHaveLength(1);
     expect(colour[0]?.message).toMatch(
-      /: `fill:notacolour` in `style t` at line 6, `stroke:dark-green` in `style t` at line 6\.$/
+      /: `fill:notacolour` in `style t`, `stroke:dark-green` in `style t`\.$/
     );
   });
 

@@ -681,20 +681,24 @@ Integrators should not need a sanitizer either (R-SEC-1, D61): the output is mea
 ```ts
 class MermaidError extends Error {
   code: 'SYNTAX' | 'SEMANTIC' | 'UNSUPPORTED_DIAGRAM' | 'UNSUPPORTED_FORMAT' | 'NOT_LOADED' | 'LIMIT' | 'INTERNAL';
-  line: number; column: number; offset: number; length: number;   // original source, 1-based line/col
-  expected?: string[]; diagnostics: Diagnostic[];                   // all diagnostics, first is primary
+  message: string;                                                // multi-line formatted code frame (or full error text)
+  readonly shortMessage: string;                                  // single-line summary: diagnostics[0].message or first line of message (D947)
+  line: number; column: number; offset: number; length: number;   // original source, 1-based line/col (EOF clamped, D947)
+  expected?: string[]; diagnostics: Diagnostic[];                 // all diagnostics, first is primary
   limit?: 'maxSourceLength' | 'maxEdges' | 'maxNodes' | 'maxDepth' | 'maxOutputLength' | 'maxLayoutWork'; // code LIMIT
 }
 ```
 
 `NotLoadedError` (`code: 'NOT_LOADED'`, `missing: Resource[]`) and `UnsupportedFormatError` (`code: 'UNSUPPORTED_FORMAT'`) are subclasses.
 
-**Messages (R-ERR-2, R-ERR-5, D50).** Messages are written for authors, not parser developers:
+**Messages (R-ERR-2, R-ERR-5, D50, D947).** Messages are written for authors, not parser developers:
 
-- They name the construct in Mermaid terms ("unclosed node label started at line 3"), never a token kind or grammar rule. The `Expected` table (§4.2) maps every token kind to a human name, and a test fails if a message contains a raw token or rule name.
-- They add a fix hint where the cause is clear ("add `end` to close the subgraph opened at line 2").
-- They include the snippet with a caret, at most 5 grouped expectations, and the opener's position for unclosed constructs.
-- The error corpus in `diagram-flowchart/test/errors/` is snapshotted with v12's message next to v13's, and reviewed; the bar is "clearly better than v12".
+- They name the construct in Mermaid terms ("Unclosed node label: the `[` has no closing `]`."), never a token kind or grammar rule and never a diagram-relative line number (D947). The `Expected` table (§4.2) maps every token kind to a human name, and tests fail if a message contains a raw token/rule name or an embedded line number. Secondary locations (such as an earlier duplicate declaration or where an unclosed construct ends) are carried in `Diagnostic.related` instead.
+- They add a fix hint where the cause is clear ("Add `end` after the last statement.").
+- `MermaidError.message` keeps the multi-line formatted code frame (snippet with a caret, at most 5 grouped expectations, and related notes; D85, D947), while `MermaidError.shortMessage` always returns a single-line summary (`diagnostics[0].message` when diagnostics exist, otherwise the first line of `message`; D947).
+- Zero-width EOF ranges (`src.length..src.length`) on diagnostics and `related` notes are clamped at diagnostic boundaries to the end of the last non-whitespace content line (or `0..0` for empty/whitespace-only input) so trailing newlines never land past the diagram or onto a closing Markdown fence, while `LineIndex` and completion probing (`probe: offset`) stay exact (D947).
+- Non-fatal warnings returned in `parse()`, `render()` and `renderSync()` `warnings` preserve optional UTF-16 `range` and `related` fields from preprocessing and parsing (defensively copied and shifted for embedded `mermaid id { ... }` blocks; D947).
+- The error corpus in `packages/conformance/src/<type>/__snapshots__/<type>-errors.md` is snapshotted with v12's message next to v13's, and reviewed; the bar is "clearly better than v12".
 
 **Error image (R-ERR-3, D49).** Behaviour matches v12. `render()` rejects with `MermaidError`, and unless `suppressErrorRendering` is set, the DOM adapter puts an error image where the diagram would be. `run()` catches per diagram and carries on with the rest. The error image is an SVG built by core's `renderErrorSvg(error, ctx)` through the same `SvgWriter`, so it is themed and inside the allow-list; the message is escaped text.
 

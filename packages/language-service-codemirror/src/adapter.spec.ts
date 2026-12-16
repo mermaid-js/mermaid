@@ -95,9 +95,9 @@ describe('diagnostics', () => {
     expect(text.slice(d!.from, d!.to)).toBe('[');
     // As core's formatDiagnostic and the LSP server render it.
     expect(d!.message).toContain('\nExpected: label text, `]`');
-    expect(d!.message).toContain('\nNote at line 3, column 1: The text ends here.');
+    expect(d!.message).toContain('\nNote at line 2, column 6: The text ends here.');
     // The related place is one action away.
-    expect(d!.actions?.map((a) => a.name)).toEqual(['Line 3: The text ends here.']);
+    expect(d!.actions?.map((a) => a.name)).toEqual(['Line 2: The text ends here.']);
   });
 
   it('is empty for a valid diagram', async () => {

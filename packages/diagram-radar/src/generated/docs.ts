@@ -7,8 +7,8 @@ import { T } from '../parser/tokens.ts';
  * docs: the text the syntax reference page shows. Hover reads it.
  */
 export const radarDocs: Readonly<Partial<Record<number, string>>> = {
-  [T.RadarBetaColon]: "`radar-beta:`: starts a radar chart, as `radar-beta` does.",
-  [T.RadarBeta]: "`radar-beta`: starts a radar chart. `radar-beta:` and `radar-beta :` do too.",
+  [T.RadarBetaColon]: "`radar-beta:`: starts a radar chart, as `radar` does.",
+  [T.RadarBeta]: "`radar-beta`: starts a radar chart (alias of `radar`). `radar-beta:` and `radar-beta :` do too.",
   [T.ShowLegend]: "`showLegend true|false`: whether the legend lists the curves (default `true`; the last one wins, as for every option).",
   [T.Graticule]: "`graticule circle|polygon`: the shape of the rings and of the curves (default `circle`).",
   [T.Curve]: "`curve c[\"Label\"]{1, 2, 3}`: a curve, its values in axis order or as `axis: value` pairs.",
@@ -21,4 +21,5 @@ export const radarDocs: Readonly<Partial<Record<number, string>>> = {
   [T.AccDescr]: "`accDescr: …` or `accDescr { … }`: the accessible description.",
   [T.AccTitle]: "`accTitle: …`: the accessible title.",
   [T.Title]: "`title Skills`: the title drawn at the top (the last one wins).",
+  [T.Radar]: "`radar`: starts a radar chart (`radar:` and `radar :` do too). After the start it is an id (D946).",
 };

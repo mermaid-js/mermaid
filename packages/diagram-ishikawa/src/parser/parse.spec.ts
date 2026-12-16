@@ -190,8 +190,8 @@ describe('ishikawa parser: warnings (D496)', () => {
     expect(warnings.map((d) => d.code)).toEqual([ISHIKAWA_INDENT_CLAMPED]);
     const w = warnings[0]!;
     expect(w.range.start).toBe(src.indexOf('B'));
-    expect(w.related?.map((x) => src.slice(x.range.start, x.range.end))).toEqual(['B', 'C']);
-    expect(w.message).toMatch(/2 causes are indented less than the first cause \(`A` at line 3\)/);
+    expect(w.related?.map((x) => src.slice(x.range.start, x.range.end))).toEqual(['B', 'C', 'A']);
+    expect(w.message).toMatch(/2 causes are indented less than the first cause \(`A`\)/);
   });
 
   it('names every clamped cause in the message, up to ten, then how many more (D496)', () => {
@@ -203,18 +203,20 @@ describe('ishikawa parser: warnings (D496)', () => {
       ).model.warnings[0]!;
     const five = clamp(5);
     expect(five.message).toBe(
-      '5 causes are indented less than the first cause (`A` at line 3), so they are read as top-level causes: `C1` at line 4, `C2` at line 5, `C3` at line 6, `C4` at line 7, `C5` at line 8. Indent them at least as deep as the first cause to nest them.'
+      '5 causes are indented less than the first cause (`A`), so they are read as top-level causes: `C1`, `C2`, `C3`, `C4`, `C5`. Indent them at least as deep as the first cause to nest them.'
     );
-    expect(five.related).toHaveLength(5);
+    expect(five.related).toHaveLength(6);
+    expect(five.related?.at(-1)?.message).toBe('First cause (`A`) sets the baseline indentation.');
     const twelve = clamp(12);
-    expect(twelve.message).toContain(': `C1` at line 4, `C2` at line 5,');
+    expect(twelve.message).toContain(': `C1`, `C2`,');
     expect(twelve.message).toContain(
-      '`C10` at line 13, and 2 more. Indent them at least as deep as the first cause to nest them.'
+      '`C10`, and 2 more. Indent them at least as deep as the first cause to nest them.'
     );
     expect(twelve.message).not.toContain('`C11`');
-    expect(twelve.related?.map((r) => r.message.split(' ')[0])).toEqual(
+    expect(twelve.related?.slice(0, 12).map((r) => r.message.split(' ')[0])).toEqual(
       Array.from({ length: 12 }, (_, i) => `\`C${i + 1}\``)
     );
+    expect(twelve.related).toHaveLength(13);
   });
 });
 

@@ -21,64 +21,6 @@ A note on nodes, the word "end" could potentially break the diagram, due to the 
 If unavoidable, one must use parentheses(), quotation marks "", or brackets {},[], to enclose the word "end". i.e : (end), [end], {end}.
 ```
 
-## Default theme (v12.0.0+)
-
-Sequence diagrams draw in the `default` theme, as every diagram type
-does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
-
-The same diagram, drawn both ways:
-
-### With the defaults
-
-```mermaid-example
-sequenceDiagram
-  autonumber
-  actor Customer
-  participant Web as Web app
-  participant API as API gateway
-  participant Bank
-  Customer->>Web: Place order
-  Web->>API: POST /orders
-  activate API
-  API->>Bank: Authorise payment
-  Bank-->>API: Approved
-  API-->>Web: 201 Created
-  deactivate API
-  Web-->>Customer: Order confirmed
-  Note over Customer,Bank: One order, one transaction
-```
-
-### The previous appearance
-
-Both are only defaults, so anything you set yourself wins. Naming the previous theme
-in a diagram's front matter draws it the way Mermaid did before:
-
-```mermaid-example
----
-config:
-  theme: classic
----
-sequenceDiagram
-  autonumber
-  actor Customer
-  participant Web as Web app
-  participant API as API gateway
-  participant Bank
-  Customer->>Web: Place order
-  Web->>API: POST /orders
-  activate API
-  API->>Bank: Authorise payment
-  Bank-->>API: Approved
-  API-->>Web: 201 Created
-  deactivate API
-  Web-->>Customer: Order confirmed
-  Note over Customer,Bank: One order, one transaction
-```
-
-Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
-and scoping it to one diagram type — `mermaid.initialize({ sequence: { theme: 'classic' } })` —
-does it for that type alone.
-
 ## Syntax
 
 ### Participants
@@ -308,7 +250,7 @@ end
 
 ```mermaid-example
     sequenceDiagram
-    box Purple Alice & John
+    box rgba(147, 112, 219, 0.2) Alice & John
     participant A
     participant J
     end
@@ -324,7 +266,7 @@ end
 
 ## Messages
 
-Messages can be of two displayed either solid or with a dotted line.
+Messages can be displayed either with a solid or a dotted line.
 
 ```
 [Actor][Arrow][Actor]:Message text
@@ -332,7 +274,7 @@ Messages can be of two displayed either solid or with a dotted line.
 
 Lines can be solid or dotted, and can end with various types of arrowheads, crosses, or open arrows.
 
-#### Supported Arrow Types
+### Supported Arrow Types
 
 **Standard Arrow Types**
 
@@ -347,7 +289,7 @@ Lines can be solid or dotted, and can end with various types of arrowheads, cros
 | `-x`     | Solid line with a cross at the end                   |
 | `--x`    | Dotted line with a cross at the end                  |
 | `-)`     | Solid line with an open arrow at the end (async)     |
-| `--)`    | Dotted line with a open arrow at the end (async)     |
+| `--)`    | Dotted line with an open arrow at the end (async)    |
 
 **Half-Arrows (v11.12.3+)**
 
@@ -363,8 +305,8 @@ The following half-arrow types are supported for more expressive sequence diagra
 | `--\|/` | Dotted line with bottom half arrowhead               |
 | `/\|-`  | Solid line with reverse top half arrowhead           |
 | `/\|--` | Dotted line with reverse top half arrowhead          |
-| `\\-`   | Solid line with reverse bottom half arrowhead        |
-| `\\--`  | Dotted line with reverse bottom half arrowhead       |
+| `\\|-`  | Solid line with reverse bottom half arrowhead        |
+| `\\|--` | Dotted line with reverse bottom half arrowhead       |
 | `-\\`   | Solid line with top stick half arrowhead             |
 | `--\\`  | Dotted line with top stick half arrowhead            |
 | `-//`   | Solid line with bottom stick half arrowhead          |
@@ -381,7 +323,7 @@ This is useful to represent messages or signals that connect to a central point,
 
 To indicate a central connection, append `()` to the arrow syntax.
 
-#### Basic Syntax
+### Basic Syntax
 
 ```mermaid-example
 sequenceDiagram
@@ -453,7 +395,7 @@ sequenceDiagram
     Note over Alice,John: A typical interaction<br/>But now in two lines
 ```
 
-Line breaks in Actor names requires aliases:
+Line breaks in Actor names require aliases:
 
 ```mermaid-example
 sequenceDiagram
@@ -564,7 +506,7 @@ sequenceDiagram
 
 ## Critical Region
 
-It is possible to show actions that must happen automatically with conditional handling of circumstances.
+It is possible to show actions that must happen atomically with conditional handling of circumstances.
 
 This is done by the notation
 
@@ -657,10 +599,10 @@ sequenceDiagram
     participant Alice
     participant John
 
-    rect rgb(191, 223, 255)
+    rect rgba(100, 149, 237, 0.2)
     note right of Alice: Alice calls John.
     Alice->>+John: Hello John, how are you?
-    rect rgb(200, 150, 255)
+    rect rgba(155, 89, 182, 0.2)
     Alice->>+John: John, can you hear me?
     John-->>-Alice: Hi Alice, I can hear you!
     end
@@ -696,7 +638,7 @@ Numbers given are base 10, so `#` can be encoded as `#35;`. It is also supported
 
 Because semicolons can be used instead of line breaks to define the markup, you need to use `#59;` to include a semicolon in message text.
 
-## sequenceNumbers
+## Sequence Numbers {#sequencenumbers}
 
 It is possible to get a sequence number attached to each arrow in a sequence diagram. This can be configured when adding mermaid to the website as shown below:
 
@@ -735,13 +677,17 @@ autonumber <start> <increment>
 
 Actors can have popup-menus containing individualized links to external pages. For example, if an actor represented a web service, useful links might include a link to the service health dashboard, repo containing the code for the service, or a wiki page describing the service.
 
+```note
+In Mermaid v13, actor popup menus require registering `@mermaid-js/plugin-interactions` and setting `securityLevel: 'loose'`. See [Plugins](../config/plugins.md#math) for setup details.
+```
+
 This can be configured by adding one or more link lines with the format:
 
 ```
 link <actor>: <link-label> @ <link-url>
 ```
 
-```mermaid
+```mermaid-example
 sequenceDiagram
     participant Alice
     participant John
@@ -754,7 +700,7 @@ sequenceDiagram
     Alice-)John: See you later!
 ```
 
-#### Advanced Menu Syntax
+### Advanced Menu Syntax
 
 There is an advanced syntax that relies on JSON formatting. If you are comfortable with JSON format, then this exists as well.
 
@@ -779,15 +725,15 @@ sequenceDiagram
 
 ## Styling
 
-Styling of a sequence diagram is done by defining a number of css classes. During rendering these classes are extracted from the file located at src/themes/sequence.scss
+Sequence diagrams can be styled through [themes and theme variables](../config/theming.md) or by targeting the SVG classes emitted on diagram elements from your page's stylesheet.
 
 ### Classes used
 
 | Class          | Description                                                    |
 | -------------- | -------------------------------------------------------------- |
 | actor          | Styles for the actor box.                                      |
-| actor-top      | Styles for the actor figure/ box at the top of the diagram.    |
-| actor-bottom   | Styles for the actor figure/ box at the bottom of the diagram. |
+| actor-top      | Styles for the actor figure/box at the top of the diagram.     |
+| actor-bottom   | Styles for the actor figure/box at the bottom of the diagram.  |
 | text.actor     | Styles for text of all of the actors.                          |
 | text.actor-box | Styles for text of the actor box.                              |
 | text.actor-man | Styles for text of the actor figure.                           |
@@ -795,28 +741,26 @@ Styling of a sequence diagram is done by defining a number of css classes. Durin
 | messageLine0   | Styles for the solid message line.                             |
 | messageLine1   | Styles for the dotted message line.                            |
 | messageText    | Defines styles for the text on the message arrows.             |
+| arrowhead      | Styles for inline message arrowheads (`<polygon>`/`<polyline>`). |
 | labelBox       | Defines styles label to left in a loop.                        |
 | labelText      | Styles for the text in label for loops.                        |
 | loopText       | Styles for the text in the loop box.                           |
 | loopLine       | Defines styles for the lines in the loop box.                  |
 | note           | Styles for the note box.                                       |
-| noteText       | Styles for the text on in the note boxes.                      |
+| noteText       | Styles for the text in the note boxes.                         |
 
 ### Sample stylesheet
 
 ```css
-body {
-  background: white;
-}
-
 .actor {
   stroke: #ccccff;
   fill: #ececff;
 }
+
 text.actor {
   fill: black;
   stroke: none;
-  font-family: Helvetica;
+  font-family: Helvetica, sans-serif;
 }
 
 .actor-line {
@@ -825,25 +769,24 @@ text.actor {
 
 .messageLine0 {
   stroke-width: 1.5;
-  stroke-dasharray: '2 2';
-  marker-end: 'url(#arrowhead)';
   stroke: black;
 }
 
 .messageLine1 {
   stroke-width: 1.5;
-  stroke-dasharray: '2 2';
+  stroke-dasharray: 2 2;
   stroke: black;
 }
 
-#arrowhead {
+.arrowhead {
   fill: black;
+  stroke: black;
 }
 
 .messageText {
   fill: black;
   stroke: none;
-  font-family: 'trebuchet ms', verdana, arial;
+  font-family: 'trebuchet ms', verdana, arial, sans-serif;
   font-size: 14px;
 }
 
@@ -855,19 +798,18 @@ text.actor {
 .labelText {
   fill: black;
   stroke: none;
-  font-family: 'trebuchet ms', verdana, arial;
+  font-family: 'trebuchet ms', verdana, arial, sans-serif;
 }
 
 .loopText {
   fill: black;
   stroke: none;
-  font-family: 'trebuchet ms', verdana, arial;
+  font-family: 'trebuchet ms', verdana, arial, sans-serif;
 }
 
 .loopLine {
   stroke-width: 2;
-  stroke-dasharray: '2 2';
-  marker-end: 'url(#arrowhead)';
+  stroke-dasharray: 2 2;
   stroke: #ccccff;
 }
 
@@ -879,43 +821,45 @@ text.actor {
 .noteText {
   fill: black;
   stroke: none;
-  font-family: 'trebuchet ms', verdana, arial;
+  font-family: 'trebuchet ms', verdana, arial, sans-serif;
   font-size: 14px;
 }
 ```
 
 ## Configuration
 
-It is possible to adjust the margins for rendering the sequence diagram.
-
-This is done by defining `mermaid.sequenceConfig` or by the CLI to use a json file with the configuration.
+It is possible to adjust the margins and typography for rendering the sequence diagram via `mermaid.initialize({ sequence: { ... } })`, YAML frontmatter `config:`, or a CLI JSON config file.
 How to use the CLI is described in the [mermaidCLI](../config/mermaidCLI.md) page.
-`mermaid.sequenceConfig` can be set to a JSON string with config parameters or the corresponding object.
 
 ```javascript
-mermaid.sequenceConfig = {
-  diagramMarginX: 50,
-  diagramMarginY: 10,
-  boxTextMargin: 5,
-  noteMargin: 10,
-  messageMargin: 35,
-  mirrorActors: true,
-};
+mermaid.initialize({
+  sequence: {
+    diagramMarginX: 50,
+    diagramMarginY: 10,
+    boxTextMargin: 5,
+    noteMargin: 10,
+    mirrorActors: true,
+  },
+});
+```
+
+```note
+The legacy `messageMargin` option is ignored — messages are spaced by `boxMargin` and their label height.
 ```
 
 ### Possible configuration parameters:
 
-| Parameter         | Description                                                                                                                                | Default value                  |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| mirrorActors      | Turns on/off the rendering of actors below the diagram as well as above it                                                                 | false                          |
-| bottomMarginAdj   | Adjusts how far down the graph ended. Wide borders styles with css could generate unwanted clipping which is why this config param exists. | 1                              |
-| actorFontSize     | Sets the font size for the actor's description                                                                                             | 14                             |
-| actorFontFamily   | Sets the font family for the actor's description                                                                                           | "Open Sans", sans-serif        |
-| actorFontWeight   | Sets the font weight for the actor's description                                                                                           | "Open Sans", sans-serif        |
-| noteFontSize      | Sets the font size for actor-attached notes                                                                                                | 14                             |
-| noteFontFamily    | Sets the font family for actor-attached notes                                                                                              | "trebuchet ms", verdana, arial |
-| noteFontWeight    | Sets the font weight for actor-attached notes                                                                                              | "trebuchet ms", verdana, arial |
-| noteAlign         | Sets the text alignment for text in actor-attached notes                                                                                   | center                         |
-| messageFontSize   | Sets the font size for actor<->actor messages                                                                                              | 16                             |
-| messageFontFamily | Sets the font family for actor<->actor messages                                                                                            | "trebuchet ms", verdana, arial |
-| messageFontWeight | Sets the font weight for actor<->actor messages                                                                                            | "trebuchet ms", verdana, arial |
+| Parameter         | Description                                                                                                                                | Default value                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| mirrorActors      | Turns on/off the rendering of actors below the diagram as well as above it                                                                 | `true`                                             |
+| bottomMarginAdj   | Adjusts how far down the graph ended. Wide borders styles with css could generate unwanted clipping which is why this config param exists. | `1`                                                |
+| actorFontSize     | Sets the font size for the actor's description                                                                                             | Theme `fontSize` (`16` by default) or global `fontSize` |
+| actorFontFamily   | Sets the font family for the actor's description                                                                                           | Theme `fontFamily`                                 |
+| actorFontWeight   | Sets the font weight for the actor's description                                                                                           | `400`                                              |
+| noteFontSize      | Sets the font size for actor-attached notes                                                                                                | Theme `fontSize` (`16` by default) or global `fontSize` |
+| noteFontFamily    | Sets the font family for actor-attached notes                                                                                              | Theme `fontFamily`                                 |
+| noteFontWeight    | Sets the font weight for actor-attached notes                                                                                              | `400`                                              |
+| noteAlign         | Sets the text alignment for text in actor-attached notes                                                                                   | `'center'`                                         |
+| messageFontSize   | Sets the font size for actor<->actor messages                                                                                              | Theme `fontSize` (`16` by default) or global `fontSize` |
+| messageFontFamily | Sets the font family for actor<->actor messages                                                                                            | Theme `fontFamily`                                 |
+| messageFontWeight | Sets the font weight for actor<->actor messages                                                                                            | `400`                                              |

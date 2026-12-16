@@ -19,7 +19,7 @@
         }
       ]
     ],
-    "spanRule12": [
+    "spanRule13": [
       [
         "\\}",
         {
@@ -50,6 +50,12 @@
       ],
       [
         "railroad-abnf-beta(?:(?=%%)|(?!\\S))",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "railroad-abnf(?:(?=%%)|(?!\\S))",
         {
           "token": "keyword"
         }
@@ -124,7 +130,7 @@
         "accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule12"
+          "next": "@spanRule13"
         }
       ],
       [

@@ -16,7 +16,7 @@ const refs = (...names: string[]): Ref[] => names.map((name) => ({ name, range: 
 
 const builder = (): RequirementBuilder => new RequirementBuilder();
 
-const built = (db: RequirementBuilder) => db.model(undefined, () => 1).model;
+const built = (db: RequirementBuilder) => db.model(undefined).model;
 
 describe('requirementDb (v12) as the model builder', () => {
   it('should add a requirement', () => {
@@ -133,13 +133,19 @@ describe('the builder beyond v12 (D433, D434)', () => {
 
   it('lists each lost statement once, with all its lost names', () => {
     const db = builder();
+    const boxRange = { start: 30, end: 50 };
     db.setClass(refs('x', 'y', 'x'), ['c'], at('class:1'));
-    db.addRequirement('y', 'Requirement', { ast: 'requirement:y', range: R, nameRange: R });
-    const w = db.model(undefined, () => 4).warnings[0];
+    db.addRequirement('y', 'Requirement', {
+      ast: 'requirement:y',
+      range: boxRange,
+      nameRange: boxRange,
+    });
+    const w = db.model(undefined).warnings[0];
     expect(w?.astIds).toEqual(['class:1']);
     expect(w?.message).toBe(
-      'The class for "x" and "y" is lost: no requirement or element is named "x"; "y" is defined only later, at line 4. Move the statement after the definition.'
+      'The class for "x" and "y" is lost: no requirement or element is named "x"; "y" is defined only later. Move the statement after the definition.'
     );
+    expect(w?.related).toContainEqual({ message: '"y" is defined here.', range: boxRange });
   });
 
   it('names the first five lost names and counts the rest, keeping every entry', () => {
@@ -147,7 +153,7 @@ describe('the builder beyond v12 (D433, D434)', () => {
     const names = Array.from({ length: 40 }, (_, k) => `n${k}`);
     db.setClass(refs(...names, 'n0'), ['c'], at('class:1'));
     db.setClass(refs('m'), ['c'], at('class:2'));
-    const w = db.model(undefined, () => 4).warnings[0];
+    const w = db.model(undefined).warnings[0];
     expect(w?.astIds).toEqual(['class:1', 'class:2']);
     expect(w?.related).toHaveLength(2);
     expect(w?.related?.[0]?.message).toBe(
@@ -170,7 +176,7 @@ describe('the builder beyond v12 (D433, D434)', () => {
     db.addElement('a', def('element:a'));
     db.addRequirement('a', 'Requirement', def('requirement:a'));
     db.addRelationship('traces', 'a', 'x', at('relation:a->x'));
-    const { model, warnings } = db.model(undefined, () => 1);
+    const { model, warnings } = db.model(undefined);
     expect(model.relations[0]).toMatchObject({ from: 'requirement:a', to: undefined });
     expect(warnings.map((w) => w.code)).toEqual([
       'REQUIREMENT_SHARED_NAME',

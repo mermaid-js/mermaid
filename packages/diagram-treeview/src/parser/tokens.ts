@@ -7,8 +7,14 @@ import { FIRST_DIAGRAM_KIND, Kind, kindSet } from '@mermaid-js/core/parser-kit';
 
 const F = FIRST_DIAGRAM_KIND;
 
-/** The header: v12's one keyword, and the line its box-drawing pass looks for. */
-export const HEADER = 'treeView-beta';
+/** The header keywords: `treeView` and its backwards-compatible alias `treeView-beta` (D946). */
+export const HEADER = 'treeView';
+export const HEADER_BETA = 'treeView-beta';
+export const HEADERS = [HEADER_BETA, HEADER] as const;
+
+/** Whether a trimmed line is a treeView header (`treeView` or `treeView-beta`). */
+export const isHeaderLine = (trimmed: string): boolean =>
+  trimmed === HEADER || trimmed === HEADER_BETA;
 
 export const T = {
   /**

@@ -50,18 +50,24 @@ describe('Wardley maps through the public API (#497)', () => {
     assertInert(result.svg);
   });
 
-  it('keeps v12’s detector pattern and place, after venn and before cynefin', async () => {
+  it('detects bare `wardley` and `wardley-beta`, after venn and before cynefin (D946)', async () => {
     const types = DETECTORS.map((d) => d.type);
     expect(types.indexOf('wardley')).toBe(types.indexOf('venn') + 1);
     expect(types.indexOf('cynefin')).toBe(types.indexOf('wardley') + 1);
     const m = createMermaid();
     expect(m.detectType('  wardley-beta\ncomponent A [0.5, 0.5]')).toBe('wardley');
-    // v12's detector is case-insensitive and its grammar is not: detected, then a syntax error.
+    expect(m.detectType('  wardley\ncomponent A [0.5, 0.5]')).toBe('wardley');
+    // Case-insensitive detector, case-sensitive grammar: detected, then a syntax error.
     expect(m.detectType('Wardley-Beta\n')).toBe('wardley');
+    expect(m.detectType('Wardley\n')).toBe('wardley');
     const upper = await rejection(m.render('w', 'Wardley-Beta\ncomponent A [0.5, 0.5]\n'));
     expect((upper as MermaidError).code).toBe('SYNTAX');
-    const bare = await rejection(m.render('w', 'wardley\ncomponent A [0.5, 0.5]\n'));
-    expect((bare as MermaidError).code).toBe('UNSUPPORTED_DIAGRAM');
+    const badPrefix = await rejection(m.render('w', 'wardleyx\ncomponent A [0.5, 0.5]\n'));
+    expect((badPrefix as MermaidError).code).toBe('UNSUPPORTED_DIAGRAM');
+    const beta = await m.render('w', TEXT);
+    const bare = await m.render('w', TEXT.replace('wardley-beta', 'wardley'));
+    expect(bare.diagramType).toBe('wardley');
+    expect(bare.svg).toBe(beta.svg);
   });
 
   it('reports what v12 rejects as a positioned SYNTAX MermaidError', async () => {

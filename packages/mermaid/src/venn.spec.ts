@@ -62,16 +62,20 @@ describe('venn diagrams through the public API (#501)', () => {
     expect(m.renderSync(TEXT).diagramType).toBe('venn');
   });
 
-  it('keeps v12’s detector pattern and place, after the railroad rows and before wardley', () => {
+  it('detects bare `venn` and `venn-beta`, after the railroad rows and before wardley (D946)', async () => {
     const types = DETECTORS.map((d) => d.type);
     expect(types.indexOf('venn')).toBe(types.indexOf('railroadPeg') + 1);
     expect(types.indexOf('wardley')).toBe(types.indexOf('venn') + 1);
     const m = createMermaid();
-    // Case-sensitive, with no word boundary, as v12's `/^\s*venn-beta/`.
     expect(m.detectType('  venn-beta\n  set A')).toBe('venn');
+    expect(m.detectType('  venn\n  set A')).toBe('venn');
     expect(m.detectType('venn-betax\n  set A')).toBe('venn');
     expect(() => m.detectType('VENN-BETA\n  set A')).toThrow();
-    expect(() => m.detectType('venn\n  set A')).toThrow();
+    expect(() => m.detectType('vennx\n  set A')).toThrow();
+    const beta = await m.render('v', TEXT);
+    const bare = await m.render('v', TEXT.replace('venn-beta', 'venn'));
+    expect(bare.diagramType).toBe('venn');
+    expect(bare.svg).toBe(beta.svg);
   });
 
   it('rejects what v12 rejects, detected headers included', async () => {

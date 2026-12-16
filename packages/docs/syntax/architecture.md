@@ -4,16 +4,12 @@ description: 'Illustrate cloud and CI/CD deployments with services, groups, junc
 
 # Architecture Diagrams Documentation (v11.1.0+)
 
-```warning
-Architecture diagrams are in beta. Diagrams start with the `architecture-beta` keyword, and the syntax may still change in a backwards-incompatible way before it is declared stable.
-```
-
 > In the context of mermaid-js, the architecture diagram is used to show the relationship between services and resources commonly found within the Cloud or CI/CD deployments. In an architecture diagram, services (nodes) are connected by edges. Related services can be placed within groups to better illustrate how they are organized.
 
 ## Example
 
 ```mermaid-example
-architecture-beta
+architecture
     group api(cloud)[API]
 
     service db(database)[Database] in api
@@ -32,7 +28,7 @@ The building blocks of an architecture are `groups`, `services`, `edges`, and `j
 
 For supporting components, icons are declared by surrounding the icon name with `()`, while labels are declared by surrounding the text with `[]`.
 
-To begin an architecture diagram, use the keyword `architecture-beta`, followed by your groups, services, edges, and junctions. While each of the 3 building blocks can be declared in any order, care must be taken to ensure the identifier was previously declared by another component.
+To begin an architecture diagram, use the keyword `architecture` (available from v13; earlier versions require `architecture-beta`, which still works as an alias), followed by your groups, services, edges, and junctions. While each of the 3 building blocks can be declared in any order, care must be taken to ensure the identifier was previously declared by another component.
 
 ### Groups
 
@@ -152,7 +148,7 @@ Pick the axis based on how the listed members are connected:
 Three databases all feeding `mcp` via right-to-left edges → stack them in a column:
 
 ```mermaid-example
-architecture-beta
+architecture
     group api(cloud)[API]
     service db1(database)[DB1] in api
     service db2(database)[DB2] in api
@@ -167,7 +163,7 @@ architecture-beta
 Three sources all feeding `proc` via top-to-bottom edges → arrange them in a row:
 
 ```mermaid-example
-architecture-beta
+architecture
     service src1(server)[Source 1]
     service src2(server)[Source 2]
     service src3(server)[Source 3]
@@ -187,7 +183,7 @@ The order of members in the `align` directive determines their order along the a
 `align row` only pins the y-coordinate of its members. To produce a clean grid where columns also align across tiers, pair each `align row` with one or more `align column` directives. The columns can span as many rows as you like — chain every node that should share an x-coordinate, even across groups.
 
 ```mermaid-example
-architecture-beta
+architecture
     group sources(cloud)[Sources]
         service src_a(server)[Source A] in sources
         service src_b(server)[Source B] in sources
@@ -234,7 +230,7 @@ junction {junction id} (in {parent id})?
 ```
 
 ```mermaid-example
-architecture-beta
+architecture
     service left_disk(disk)[Disk]
     service top_disk(disk)[Disk]
     service bottom_disk(disk)[Disk]
@@ -267,7 +263,7 @@ config:
   architecture:
     randomize: true
 ---
-architecture-beta
+architecture
     group api(cloud)[API]
     service db(database)[Database] in api
     service server(server)[Server] in api
@@ -308,7 +304,7 @@ config:
   architecture:
     idealEdgeLengthMultiplier: 3
 ---
-architecture-beta
+architecture
     service a(server)[A]
     service b(server)[B]
     service c(server)[C]
@@ -326,7 +322,7 @@ Users can use any of the 200,000+ icons available in iconify.design, or add othe
 After the icons are installed, they can be used in the architecture diagram by using the format "name:icon-name", where name is the value used when registering the icon pack.
 
 ```mermaid-example
-architecture-beta
+architecture
     group api(logos:aws-lambda)[API]
 
     service db(logos:aws-aurora)[Database] in api

@@ -49,13 +49,22 @@ describe('cynefin diagrams through the public API (#469)', () => {
     expect(m.renderSync(TEXT).diagramType).toBe('cynefin');
   });
 
-  it('keeps v12’s detector pattern and place, after wardley', () => {
+  it('detects bare `cynefin` and `cynefin-beta` after wardley, and renders identically (D946)', async () => {
     const types = DETECTORS.map((d) => d.type);
     expect(types.indexOf('cynefin')).toBe(types.indexOf('wardley') + 1);
     const m = createMermaid();
     expect(m.detectType('  cynefin-beta\n complex "a"')).toBe('cynefin');
     expect(m.detectType('cynefin-beta: x')).toBe('cynefin');
+    expect(m.detectType('  cynefin\n complex "a"')).toBe('cynefin');
+    expect(m.detectType('cynefin: x')).toBe('cynefin');
     expect(() => m.detectType('cynefin-betax\n')).toThrow();
+    expect(() => m.detectType('cynefinx\n')).toThrow();
+    const beta = await m.render('c', TEXT);
+    const bare = await m.render('c', TEXT.replace('cynefin-beta', 'cynefin'));
+    const colon = await m.render('c', TEXT.replace('cynefin-beta', 'cynefin:'));
+    expect(bare.diagramType).toBe('cynefin');
+    expect(bare.svg).toBe(beta.svg);
+    expect(colon.svg).toBe(beta.svg);
   });
 
   it('detects a header with a comment right after it, as v12’s detectType does', async () => {

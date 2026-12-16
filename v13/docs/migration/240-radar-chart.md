@@ -6,6 +6,7 @@ strings; grammar in [syntax/radar.md](./syntax/radar.md)). What changes in the d
 
 | v12 | v13 | Why |
 | --- | --- | --- |
+| Only `radar-beta` (and `radar-beta:`) started a radar chart; bare `radar` was rejected | Both `radar` (and `radar:`) and `radar-beta` (and `radar-beta:`) start a radar chart, producing the same model and byte-identical SVG; `radar` stays an ordinary id after the header | D946 |
 | `radar.axisColor` was each classic theme's `lineColor`, but an author's `lineColor` override moved the axes only in `forest`, `neutral` and `base`: `default` kept `#333333`, and `dark`'s `updateColors()` resets `lineColor` to `mainContrastColor` (`lightgrey`) before it builds the `radar` block, so the axes stayed `lightgrey` | `radarAxisColor` is the rule `lineColor` in every theme, so the axes follow an author's `lineColor` (an explicit `radarAxisColor` or `themeVariables.radar.axisColor` still wins) | D351 |
 | `redux`: no `radar` block, so the axes took theme-default's `#333333` | The axes take the theme's `lineColor`, `#000000` | D333(b) |
 | `redux-color`: no `radar` block, so the axes took theme-default's `#333333` | The axes take the theme's `lineColor`, `#000000` | D333(b) |
