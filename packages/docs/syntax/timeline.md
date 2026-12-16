@@ -141,7 +141,7 @@ timeline TD
 Possible directions are:
 
 - `LR`: Left to right (default)
-- `TD`: Top to down.
+- `TD`: Top to bottom.
 
 ## Styling of time periods and events
 

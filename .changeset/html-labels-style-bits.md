@@ -3,4 +3,4 @@
 '@mermaid-js/plugin-html-labels': patch
 ---
 
-fix: forward base text `StyleBits` (`bold`, `italic`, `underline`, `strike`, `mono`) to whole-label providers so `@mermaid-js/plugin-html-labels` preserves bold/italic styling on diagram labels such as requirement node names and `classDef` text styles (#9369).
+Preserve bold, italic, monospace, underline, and strikethrough text styles when rendering labels with `@mermaid-js/plugin-html-labels`.
