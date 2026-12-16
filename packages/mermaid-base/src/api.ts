@@ -148,12 +148,6 @@ export interface RegisterOptions {
   readonly replace?: boolean;
 }
 
-/** `render`'s third argument: v12's container element, or an options object (D80). */
-function renderOptions(arg: unknown): RenderOptions | undefined {
-  if (!isPlain(arg) || typeof arg.nodeType === 'number') return undefined;
-  return arg as RenderOptions;
-}
-
 async function register(
   k: Session,
   plugins: readonly (MermaidPlugin | readonly LayoutLoader[])[],
@@ -205,6 +199,7 @@ function createSession(
     skipped: discovery.skipped,
     siteConfigs,
     iconPacks,
+    hasIconPacks: false,
     // What a draw reads: the packs without their loader, so a draw cannot start one (R-ARCH-6).
     packs: (({ load: _, ...rest }) => rest)(iconPacks),
     overlays: new Overlays(),
@@ -221,16 +216,6 @@ function createSession(
   // The block loader's callbacks read the session when a text with a block draws.
   k.blocks = blockLoader(k, { loadFor, loadText, drawSvg, drawAscii });
   return k;
-}
-
-/** Registers layout loaders on `k`, clearing cached runners and invalidating analyses if needed. */
-function registerLayouts(k: Session, loaders: readonly LayoutLoader[]): void {
-  const before = k.registry.fragments();
-  const hooked = k.registry.registerLayouts(loaders);
-  k.layoutRunners.clear();
-  // A new fragment changes how config resolves, and a new hook how texts draw: parsed texts
-  // must resolve again.
-  if (k.registry.fragments() !== before || hooked) k.analyser.invalidate();
 }
 
 function renderMethods(k: Session): Pick<Mermaid, 'prepare' | 'render' | 'renderSync'> {
@@ -301,7 +286,10 @@ function renderMethods(k: Session): Pick<Mermaid, 'prepare' | 'render' | 'render
     text: string,
     containerOrOptions?: Element | RenderOptions
   ): Promise<RenderResult | TextRenderResult> {
-    const options = renderOptions(containerOrOptions);
+    const options =
+      isPlain(containerOrOptions) && typeof containerOrOptions.nodeType !== 'number'
+        ? (containerOrOptions as RenderOptions)
+        : undefined;
     const s = snapshotFor(options);
     try {
       const parsed = await prepareWith(k, text, s, options?.format);
@@ -373,8 +361,12 @@ export function createMermaid(
     return registry.formats(type).includes(format);
   }
 
-  const registerLayoutLoaders = (loaders: readonly LayoutLoader[]): void =>
-    registerLayouts(k, loaders);
+  const registerLayoutLoaders = (loaders: readonly LayoutLoader[]): void => {
+    const before = registry.fragments();
+    const hooked = registry.registerLayouts(loaders);
+    k.layoutRunners.clear();
+    if (registry.fragments() !== before || hooked) analyser.invalidate();
+  };
 
   /**
    * v12's icon packs (D290, D294), `{ name, icons }` or `{ name, loader }`: `name` overrides the
@@ -382,15 +374,10 @@ export function createMermaid(
    * `preload({ iconPacks })`. Without an extension that claims `icons`, renders carry an
    * `ICON_PACKS_UNSUPPORTED` warning (D299). A name registered again replaces its pack.
    */
-  const registerIconPacks: (packs: readonly IconLoader[]) => void = registerPacks;
-
-  /**
-   * @deprecated Catch the `MermaidError` that `parse()` or `render()` rejects with instead.
-   * The same hook as `mermaid.parseError = handler`, as in v12.
-   */
-  function setParseErrorHandler(handler: ParseErrorHandler): void {
-    k.parseErrorHandler = handler;
-  }
+  const registerIconPacks = (packs: readonly IconLoader[]): void => {
+    registerPacks(packs);
+    k.hasIconPacks = true;
+  };
 
   // The DOM adapter (run, mount) reads the defaults at the start of each call, like render.
   const { run, mount, contentLoaded, startOnLoad } = createDomAdapter({
@@ -458,7 +445,7 @@ export function createMermaid(
     ): Promise<void> => register(k, diagrams, options, true),
     registerLayoutLoaders,
     registerIconPacks,
-    setParseErrorHandler,
+    setParseErrorHandler: (handler: ParseErrorHandler) => void (k.parseErrorHandler = handler),
     /** @deprecated Use `initialize(config)`, then `run({ querySelector, nodes })` (D643). */
     init: v12Init(initialize, run),
     /** @deprecated Use `detectType(text)` and `supportsFormat(type, format)` (D643). */

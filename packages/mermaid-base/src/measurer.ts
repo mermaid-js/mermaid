@@ -156,7 +156,7 @@ export function canvasMeasurer(): Measurer | null {
   });
 }
 
-let shared: Measurer | undefined;
+let shared: Measurer | null | undefined;
 
 export interface MeasurerOptions {
   /** An integrator-supplied measurer. `deterministic` overrides it (R-TEXT-7). */
@@ -175,6 +175,6 @@ export function selectMeasurer(options: MeasurerOptions = {}): Measurer {
   const table = options.table ?? tableMeasurer;
   if (options.deterministic) return table;
   if (options.measurer) return options.measurer;
-  shared ??= canvasMeasurer() ?? undefined;
+  if (shared === undefined) shared = canvasMeasurer();
   return shared ?? table;
 }

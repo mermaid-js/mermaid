@@ -178,18 +178,6 @@ export function snapshot(input?: InitializeConfig): Snapshot {
   return withLimits(freeze(merged), Object.freeze(options) as IntegratorOptions);
 }
 
-function overlay(base: Snapshot, extra: InitializeConfig): Snapshot {
-  const next = snapshot(extra);
-  const limits =
-    base.options.limits || next.options.limits
-      ? { ...base.options.limits, ...next.options.limits }
-      : undefined;
-  return withLimits(
-    freeze(mergeInto(mergeInto({}, base.config as Plain), next.config as Plain)),
-    Object.freeze({ ...base.options, ...next.options, ...(limits ? { limits } : {}) })
-  );
-}
-
 const OVERLAY_CACHE_SIZE = 16;
 
 /**
@@ -215,7 +203,15 @@ export class Overlays {
     if (s) {
       this.#snapshots.delete(key);
     } else {
-      s = overlay(site, extra);
+      const next = snapshot(extra);
+      const limits =
+        site.options.limits || next.options.limits
+          ? { ...site.options.limits, ...next.options.limits }
+          : undefined;
+      s = withLimits(
+        freeze(mergeInto(mergeInto({}, site.config as Plain), next.config as Plain)),
+        Object.freeze({ ...site.options, ...next.options, ...(limits ? { limits } : {}) })
+      );
       if (this.#snapshots.size >= OVERLAY_CACHE_SIZE)
         this.#snapshots.delete(this.#snapshots.keys().next().value!);
     }
@@ -281,60 +277,13 @@ export interface SiteConfig {
   readonly warnings: readonly Warning[];
 }
 
-function getOrSet<K extends object, V>(map: WeakMap<K, V>, key: K, create: () => V): V;
-function getOrSet<K, V>(map: Map<K, V>, key: K, create: () => V): V;
-function getOrSet<K, V>(
-  map: { get(k: K): V | undefined; set(k: K, v: V): unknown },
-  key: K,
-  create: () => V
-): V {
-  let value = map.get(key);
-  if (value === undefined) map.set(key, (value = create()));
-  return value;
-}
-
-function buildPluginDefaults(plugin: AnyPlugin, detected: Detected): Plain {
-  const defaults: Plain = {};
-  // The plugin's defaults go to its own section; a type's own section (D534) sits over
-  // them, so on a key both sections have (`theme`, `useMaxWidth`) its defaults outrank the
-  // plugin's.
-  if (plugin.configDefaults) defaults[plugin.configSection ?? plugin.id] = plugin.configDefaults;
-  if (detected.section) defaults[detected.section] = (CORE_DEFAULTS as Plain)[detected.section];
-  // The plugin's engine (D284), and the type's default layout (v12's flowchart-elk detector's
-  // `elk`, swimlane's `swimlane`), sit below the user's config.
-  if (plugin.layoutEngine) defaults.layout = plugin.layoutEngine.default;
-  if (detected.layout) defaults.layout = detected.layout;
-  return defaults;
-}
-
-function resolveSiteConfig(
-  snap: Snapshot,
-  plugin: AnyPlugin,
-  detected: Detected,
-  section: Sections,
-  fragments: readonly ConfigFragment[]
-): SiteConfig {
-  const recorded: Warning[] = [];
-  const site = resolveSite(
-    CORE_DEFAULTS,
-    snap.config,
-    buildPluginDefaults(plugin, detected) as MermaidConfig,
-    {
-      warn: (w) => void recorded.push(w),
-      section,
-      ...(fragments.length > 0 ? { fragments } : {}),
-    }
-  );
-  return { site, warnings: recorded };
-}
-
 /**
  * Everything in a resolved config but the diagram text's own part depends only on the
  * snapshot, the plugin, the detected type and the registered config fragments: it is resolved
  * once, and its warnings replayed.
  */
 export class SiteConfigs {
-  #bySnapshot = new WeakMap<Snapshot, WeakMap<AnyPlugin, Map<string, Map<string, SiteConfig>>>>();
+  #bySnapshot = new WeakMap<Snapshot, WeakMap<AnyPlugin, Map<string, SiteConfig>>>();
   #fragments: readonly ConfigFragment[] = [];
 
   get(
@@ -348,12 +297,29 @@ export class SiteConfigs {
       this.#fragments = fragments;
       this.#bySnapshot = new WeakMap();
     }
-    const byPlugin = getOrSet(this.#bySnapshot, snap, () => new WeakMap());
-    const byType = getOrSet(byPlugin, plugin, () => new Map<string, Map<string, SiteConfig>>());
-    const bySection = getOrSet(byType, detected.type, () => new Map<string, SiteConfig>());
-    return getOrSet(bySection, String(section), () =>
-      resolveSiteConfig(snap, plugin, detected, section, fragments)
-    );
+    let byPlugin = this.#bySnapshot.get(snap);
+    if (!byPlugin)
+      this.#bySnapshot.set(snap, (byPlugin = new WeakMap<AnyPlugin, Map<string, SiteConfig>>()));
+    let byKey = byPlugin.get(plugin);
+    if (!byKey) byPlugin.set(plugin, (byKey = new Map<string, SiteConfig>()));
+    const key = `${detected.type}\0${String(section)}`;
+    let hit = byKey.get(key);
+    if (!hit) {
+      const defaults: Plain = {};
+      if (plugin.configDefaults)
+        defaults[plugin.configSection ?? plugin.id] = plugin.configDefaults;
+      if (detected.section) defaults[detected.section] = (CORE_DEFAULTS as Plain)[detected.section];
+      if (plugin.layoutEngine) defaults.layout = plugin.layoutEngine.default;
+      if (detected.layout) defaults.layout = detected.layout;
+      const warnings: Warning[] = [];
+      const site = resolveSite(CORE_DEFAULTS, snap.config, defaults as MermaidConfig, {
+        warn: (w) => void warnings.push(w),
+        section,
+        ...(fragments.length > 0 ? { fragments } : {}),
+      });
+      byKey.set(key, (hit = { site, warnings }));
+    }
+    return hit;
   }
 }
 
@@ -379,7 +345,8 @@ export function textConfig(
   directives: readonly ConfigInput[],
   warn: (w: Warning) => void
 ): ResolvedConfig {
-  const key = front || directives[0] ? dataKey([front, directives]) : undefined;
+  if (!front && !directives[0]) return hit.site.plain;
+  const key = dataKey([front, directives]);
   if (key === undefined) return resolveText(hit.site, front, directives, { warn });
   let byKey = texts.get(hit);
   if (!byKey) texts.set(hit, (byKey = new Map<string, [ResolvedConfig, readonly Warning[]]>()));

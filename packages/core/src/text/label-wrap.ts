@@ -1,8 +1,15 @@
 // cspell:words kinsoku
 // Word-wrapping and line-break primitives for `label.ts` (DESIGN §5.3, #394, #1452, D901).
 import { SPACE } from '../parser-kit/char-codes.ts';
-import type { FontKey, Measurer, StyleBits } from './measurer.ts';
-import { UNITS, glyphEnd, unitsWidth, type SliceMeasurer } from './table.ts';
+import { Style, type FontKey, type Measurer, type StyleBits } from './measurer.ts';
+import {
+  UNITS,
+  advancesUnits,
+  glyphEnd,
+  unitsWidth,
+  type Advances,
+  type SliceMeasurer,
+} from './table.ts';
 
 const ZWJ = '\u200d';
 
@@ -144,16 +151,7 @@ const mustSplit = (
   max: number
 ): boolean => !keep && line === 0 && coreWidth > max;
 
-function splitPlain(
-  slice: string,
-  style: StyleBits,
-  charW: Width,
-  max: number,
-  emit: (text: string, width: number) => void
-): number {
-  const rest = splitGlyphs(slice, style, charW, max, (chunk) => emit(chunk, charW(chunk, style)));
-  return slice.length - rest.length;
-}
+const spaceUnitsOf = (a: Advances, mono: boolean): number => (mono ? 600 : a.table[0]!);
 
 /**
  * `wrap` and `finish` for a plain label measured by a table measurer: trimmed, one source line,
@@ -171,8 +169,10 @@ export function wrapPlain(
   const table = (measurer as Partial<SliceMeasurer>)[UNITS];
   if (!table) return false;
   const style = options.style ?? 0;
+  const a = table.advances(font, style);
+  const mono = (style & Style.Mono) !== 0;
   const size = table.size(font, style);
-  const spaceUnits = table.units(' ', 0, 1, font, style);
+  const spaceUnits = spaceUnitsOf(a, mono);
   const space = unitsWidth(spaceUnits, size);
   const hasCjk = RE_CJK.test(text);
   let brk = RE_MAY_BREAK.test(text) ? 0 : Infinity;
@@ -189,7 +189,7 @@ export function wrapPlain(
     const next = Math.min(brk, part);
     const hasSpace = Number(text.charCodeAt(next - 1) === SPACE);
     const core = next - hasSpace;
-    const coreUnits = table.units(text, i, core, font, style);
+    const coreUnits = advancesUnits(a, mono, text, i, core);
     const coreWidth = unitsWidth(coreUnits, size);
     if (!(line + coreWidth <= max) && line > 0) {
       emit(text.slice(start, end), unitsWidth(units, size));
@@ -200,17 +200,13 @@ export function wrapPlain(
     }
     if (mustSplit(options.keepWords, line, coreWidth, max)) {
       if (end > start) return false;
-      start =
-        i +
-        splitPlain(
-          text.slice(i, next),
-          style,
-          (t, s) => unitsWidth(table.units(t, 0, t.length, font, s), size),
-          max,
-          emit
-        );
-      line = unitsWidth(table.units(text, start, next, font, style), size);
-      units = table.units(text, start, core, font, style);
+      const charW: Width = (t) => unitsWidth(advancesUnits(a, mono, t, 0, t.length), size);
+      const rest = splitGlyphs(text.slice(i, next), style, charW, max, (chunk) =>
+        emit(chunk, charW(chunk, style))
+      );
+      start = next - rest.length;
+      line = unitsWidth(advancesUnits(a, mono, text, start, next), size);
+      units = advancesUnits(a, mono, text, start, core);
     } else {
       units += gap + coreUnits;
       line += coreWidth + hasSpace * space;

@@ -31,12 +31,6 @@ export const HTML_NOT_RENDERED = {
 // `my_file_name.ts`, `__init__.py`, `2*3*4`, `a * b * c`, `[*]` and a lone `*` are text.
 const RE_PAIR = /\$\$[\s\S]*?\$\$|`[^`]*`|(?<!\w)(\*\*?|__?)[^\s*_][^\n]*?(?<![\s*_])\1(?!\.?\w)/g;
 
-// A pair's match starts with its mark, `*` or `_`, which sort between math's `$` and a code
-// span's backtick. Plain labels without `*` or `_` skip the regex altogether.
-const hasPair = (text: string): boolean =>
-  (text.includes('*') || text.includes('_')) &&
-  (text.match(RE_PAIR)?.some((m) => m > '%' && m < '`') ?? false);
-
 const RE_BR = /<br\s*\/?>/iy;
 const RE_BR_OR_NL = /<br\s*\/?>|[\r\n]/i;
 const RE_NL = /[\r\n]/;
@@ -141,7 +135,8 @@ function hasLinkInLine(line: string, images: boolean): boolean {
 }
 
 const hasMarkdown = (text: string, images: boolean): boolean =>
-  hasPair(text) ||
+  ((text.includes('*') || text.includes('_')) &&
+    (text.match(RE_PAIR)?.some((m) => m > '%' && m < '`') ?? false)) ||
   (text.includes('](') &&
     prepareForLinks(text)
       .split('\n')
@@ -159,40 +154,28 @@ const RE_HTML = /\$\$[\s\S]*?\$\$|`[^`\r\n]*`|(?<!<)<(\/?)([a-z][a-z0-9]*)(?=[\s
 const RE_HTML_MD =
   /\\[!-/:-@[-`{-~]|\$\$[\s\S]*?\$\$|`[^`\r\n]*`|(?<!<)<(\/?)([a-z][a-z0-9]*)(?=[\s/>])([^<>]*)>/gi;
 
-function linkMetaToken(
-  line: string,
-  i: number,
-  marks: LineMarks
-): readonly [chunk: string, next: number] | undefined {
-  const ch = line[i] as string;
-  if (isEsc(line, i)) return [line.slice(i, i + 2), i + 2];
-  if (ch === '`') {
-    const end = skipCodeSpan(line, i);
-    return [line.slice(i, end + 1), end + 1];
-  }
-  if (ch === '$') {
-    const end = mathEnd(line, i);
-    return end > 0 ? [line.slice(i, end), end] : undefined;
-  }
-  if (ch === '[') {
-    const found = mdLinkAt(line, i, marks);
-    return found ? [found[0], found[3]] : undefined;
-  }
-  return undefined;
-}
-
 function stripMdLinkMetaLine(line: string): string {
   if (!line.includes('](')) return line;
   const marks: LineMarks = {};
   let out = '';
   for (let i = 0; i < line.length; ) {
-    const tok = linkMetaToken(line, i, marks);
-    if (tok) {
-      out += tok[0];
-      i = tok[1];
-    } else {
-      out += line[i++];
+    const ch = line[i] as string;
+    let end = -1;
+    if (isEsc(line, i)) end = i + 2;
+    else if (ch === '`') end = skipCodeSpan(line, i) + 1;
+    else if (ch === '$') end = mathEnd(line, i);
+    else if (ch === '[') {
+      const found = mdLinkAt(line, i, marks);
+      if (found) {
+        out += found[0];
+        i = found[3];
+        continue;
+      }
     }
+    if (end > 0) {
+      out += line.slice(i, end);
+      i = end;
+    } else out += line[i++];
   }
   return out;
 }

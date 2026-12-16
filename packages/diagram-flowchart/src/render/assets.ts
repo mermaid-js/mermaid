@@ -114,7 +114,26 @@ export function drawIcon(
   const box = frameSize(v, pad);
   const top = assetTop(view, box);
   const found = ctx.icon?.(v.icon!, size, { paint, pending: true });
-  if (found === null || found === undefined) iconMissed(ctx, found);
+  if (found === null || found === undefined) {
+    const warn = ctx.inline?.warn ?? ((x: FlowWarning) => ctx.warn(x));
+    if (!ctx.icon) {
+      warn({
+        code: 'ICON_NOT_RENDERED',
+        message:
+          'Icons are not rendered without an icons extension: icon shapes draw their frame alone, or nothing without a form.',
+      });
+    } else if (found === undefined) {
+      warn({
+        code: 'ICON_NOT_RENDERED',
+        message:
+          'Icons not rendered: no icons extension has a glyph for an icon shape, which draws its frame alone, or nothing without a form.',
+      });
+    }
+    warn({
+      code: 'ICON_UNAVAILABLE',
+      message: 'ICON_UNAVAILABLE is deprecated and goes in the next alpha: read ICON_NOT_RENDERED.',
+    });
+  }
   const glyph = found === 'pending' ? undefined : found;
   const f: Attrs = glyph ? { ...a, stroke: a.fill } : a;
   const half = box / 2;
@@ -158,33 +177,4 @@ export function iconInset(view: NodeView, side: number, t: number, pad: number):
   const ys = [...(c === undefined ? [] : [cy - c, cy + c]), ...(band ?? [])];
   if (ys.length === 0) return 0;
   return side === 0 ? Math.min(...ys) + half : half - Math.max(...ys);
-}
-
-/**
- * When an icon shape's glyph is not drawn: no extension has glyphs, or none has this one
- * (`undefined`), and flowchart says `ICON_NOT_RENDERED` itself; or one reported it unresolved
- * (`null`) and says `ICON_NOT_RENDERED` (D291), naming it. Beside it, for one alpha, the
- * deprecated alias `ICON_UNAVAILABLE` (D299), a fixed message as sequence's `SEQUENCE_MATH`. Both
- * go through the render's deduplicating `warn`, so each comes once per render. A placeholder
- * gives neither.
- */
-function iconMissed(ctx: FlowRenderContext, found: null | undefined): void {
-  const warn = ctx.inline?.warn ?? ((x: FlowWarning) => ctx.warn(x));
-  if (!ctx.icon) {
-    warn({
-      code: 'ICON_NOT_RENDERED',
-      message:
-        'Icons are not rendered without an icons extension: icon shapes draw their frame alone, or nothing without a form.',
-    });
-  } else if (found === undefined) {
-    warn({
-      code: 'ICON_NOT_RENDERED',
-      message:
-        'Icons not rendered: no icons extension has a glyph for an icon shape, which draws its frame alone, or nothing without a form.',
-    });
-  }
-  warn({
-    code: 'ICON_UNAVAILABLE',
-    message: 'ICON_UNAVAILABLE is deprecated and goes in the next alpha: read ICON_NOT_RENDERED.',
-  });
 }

@@ -186,6 +186,30 @@ function arrows(type: string, stroke: string): readonly [string, string] {
 
 const EMPTY_CLASSES: ReadonlyMap<string, readonly string[]> = new Map();
 const MD_SOURCE_OPT = { markdown: true } as const;
+const SPACE = 0x20;
+// Union of label-source's RE_READ (`\n) and markdown-warning's RE_MAY_WARN (*_<]).
+const RE_FAST = /[`\\\n*_<\]]/;
+
+type ThemeMetrics = readonly [number, Pads, FontKey];
+// Keyed on a resolved theme's own `value` closure (immutable per ThemeParts): avoids repeating
+// theme variable lookups per render and keeps `font` identity for the measurer's 1-slot cache.
+const THEME_METRICS = new WeakMap<object, ThemeMetrics>();
+
+function themeMetrics(theme: FlowRenderContext['theme'], pad: number): ThemeMetrics {
+  const k = Object.hasOwn(theme, 'value')
+    ? (theme as { readonly value: (name: string) => string }).value
+    : undefined;
+  let e = k && THEME_METRICS.get(k);
+  if (e?.[0] !== pad) {
+    e = [
+      pad,
+      themePads(theme, pad),
+      { family: theme.value('fontFamily'), size: theme.number('fontSize'), weight: 400 },
+    ];
+    if (k) THEME_METRICS.set(k, e);
+  }
+  return e;
+}
 
 /** Label option slot: 0 plain node, 1 widened node, 2 edge, 3 group. */
 type LabelSlot = 0 | 1 | 2 | 3;
@@ -232,14 +256,10 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
   const warn = (w: FlowWarning): void => ctx.warn(w);
   const units = ctx.units ?? pxProfile;
   const flow = ctx.config.flowchart ?? {};
-  const font: FontKey = {
-    family: theme.value('fontFamily'),
-    size: theme.number('fontSize'),
-    weight: 400,
-  };
   // flowchart.padding: the classic themes' padding variables are multiples of it (D152).
   const length = configLengths(flow, flowchartConfigDefaults, warn);
   const pad = length('padding') ?? flowchartConfigDefaults.padding!;
+  const [, pads, font] = themeMetrics(theme, pad);
   // This is the only place the builder looks at which profile it has.
   const cells = units.id === 'cell';
   const classMap =
@@ -260,28 +280,38 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
     opt('edge'),
     opt('group'),
   ];
+  const plainFast = !ctx.config.markdownAlwaysOn;
   const label: Measure['label'] = (text, markdown, f, max, bits = 0, slot = 0) => {
+    const base = slots[slot]!;
+    if (
+      plainFast &&
+      !markdown &&
+      bits === 0 &&
+      text.charCodeAt(text.length - 1) > SPACE &&
+      !RE_FAST.test(text)
+    )
+      return layoutLabel(text, f, max, measurer, base);
     const source = readLabel(text, markdown ? MD_SOURCE_OPT : undefined, ctx);
     const unwrapped = source.markup === 'markdown' && ctx.config.markdownAutoWrap === false;
-    const base = slots[slot]!;
     const opts =
       bits === 0 && source.markup === 'plain'
         ? base
         : { ...base, markup: source.markup, style: bits };
     return layoutLabel(source.text, f, unwrapped ? Infinity : max, measurer, opts);
   };
+  const reuseEmpty = !inline?.boxer;
   const m: Measure = {
     ctx,
     font,
-    pads: themePads(ctx.theme, pad),
+    pads,
     wrap: fromPx(units, length('wrappingWidth') ?? 0, 'x') || units.builder.wrapWidth,
     minWidth,
     titleRoom: titleMarginTop(ctx, cells, warn),
     cells,
     defClass: classMap.size > 0 && (classMap.has('default') || classMap.has('node')),
-    empty: label('', false, font, 0),
+    empty: reuseEmpty ? layoutLabel('', font, 0, measurer) : label('', false, font, 0),
     plain: styleOf([]),
-    reuseEmpty: !inline?.boxer,
+    reuseEmpty,
     label,
     curve: curveResolver(ctx.config.curve, FLOWCHART_CURVE, warn),
     style: styleOf,
@@ -363,19 +393,6 @@ function addSubgraphViews(
   return flags;
 }
 
-function attachBlock(view: NodeView, v: FlowVertex, m: Measure): number {
-  if (v.folded) {
-    view.block = 'folded';
-    view.fold = { type: m.ctx.foldedType?.(v.id) ?? '' };
-    return FLAG_FOLDED;
-  }
-  view.block = 'embed';
-  view.embed = embedSlot(m.ctx, v.id);
-  const text = m.cells ? m.ctx.embedText?.(v.id) : undefined;
-  if (text) view.embedText = text;
-  return FLAG_EMBED;
-}
-
 function vertexStyleOf(v: FlowVertex, m: Measure): CheckedStyle {
   if (!m.defClass) return m.style(v.classes, v.styles);
   const classes = v.classes.length === 0 ? NODE_CLASSES : [...NODE_CLASSES, ...v.classes];
@@ -390,7 +407,17 @@ function vertexShape(v: FlowVertex): string {
 function vertexFlags(view: NodeView, v: FlowVertex, m: Measure): number {
   const sDef = view.shapeDef;
   let flags = (sDef.plain ? FLAG_PLAIN : 0) | (sDef.solid ? FLAG_SOLID : 0);
-  if (v.folded || v.type === 'embed') flags |= attachBlock(view, v, m);
+  if (v.folded) {
+    view.block = 'folded';
+    view.fold = { type: m.ctx.foldedType?.(v.id) ?? '' };
+    flags |= FLAG_FOLDED;
+  } else if (v.type === 'embed') {
+    view.block = 'embed';
+    view.embed = embedSlot(m.ctx, v.id);
+    const text = m.cells ? m.ctx.embedText?.(v.id) : undefined;
+    if (text) view.embedText = text;
+    flags |= FLAG_EMBED;
+  }
   return flags;
 }
 

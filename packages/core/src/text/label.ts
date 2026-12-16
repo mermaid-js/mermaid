@@ -331,7 +331,7 @@ function cleanPlain(text: string, markup: LabelMarkup | undefined): string[] | u
 
 /** Wraps already-cleaned plain lines through `wrapPlain`. */
 function wrapPlainLines(
-  lines: readonly string[],
+  lines: readonly string[] | string,
   font: FontKey,
   maxWidth: number,
   measurer: Measurer,
@@ -349,6 +349,10 @@ function wrapPlainLines(
     widths.push(w);
     if (w > width) width = w;
   };
+  if (typeof lines === 'string')
+    return wrapPlain(lines, font, maxWidth, measurer, options, emit)
+      ? plainBox(outLines, indents, widths, width, metrics)
+      : undefined;
   for (const line of lines) {
     if (line === '') {
       emit('', 0);
@@ -387,7 +391,7 @@ function plainLabel(
     return plainBox([[run(text, base, width, font.size)]], [0], [width], width, metrics);
   // A markdown label's lines come from the untrimmed source; keep that to the general path.
   if ((md && src !== text) || RE_OTHER_SPACE.test(text)) return undefined;
-  return wrapPlainLines([text], font, maxWidth, measurer, metrics, options);
+  return wrapPlainLines(text, font, maxWidth, measurer, metrics, options);
 }
 
 /**
@@ -827,16 +831,6 @@ function shiftOf(style: StyleBits): number {
   return style & Sub ? 0.3 : 0;
 }
 
-function runAttrs(style: StyleBits, size: number, from: number): Attrs | undefined {
-  const shift = shiftOf(style);
-  if (!(style & (Mono | Sub | Sup)) && shift === from) return undefined;
-  const attrs: Writable<Attrs> = {};
-  if (style & Mono) attrs['font-family'] = MONO;
-  if (style & (Sub | Sup)) attrs['font-size'] = size / SMALLER;
-  if (shift !== from) attrs.dy = (shift - from) * size;
-  return attrs;
-}
-
 function run(
   text: string,
   style: StyleBits,
@@ -851,8 +845,14 @@ function run(
   if (style & Italic) r.italic = true;
   if (style & Underline) r.underline = true;
   if (style & Strike) r.strike = true;
-  const attrs = runAttrs(style, size, from);
-  if (attrs) r.attrs = attrs;
+  const shift = shiftOf(style);
+  if (style & (Mono | Sub | Sup) || shift !== from) {
+    const attrs: Writable<Attrs> = {};
+    if (style & Mono) attrs['font-family'] = MONO;
+    if (style & (Sub | Sup)) attrs['font-size'] = size / SMALLER;
+    if (shift !== from) attrs.dy = (shift - from) * size;
+    r.attrs = attrs;
+  }
   if (link) r.link = link;
   return r;
 }
