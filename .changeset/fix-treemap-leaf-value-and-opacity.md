@@ -2,4 +2,4 @@
 "@mermaid-js/diagram-treemap": patch
 ---
 
-Keep treemap leaf values visible under taller HTML/multi-line labels and preserve translucent `fill-opacity` on `classDef` fills in tinted themes.
+Keep treemap leaf numeric values visible beneath taller HTML and multi-line labels instead of dropping them.

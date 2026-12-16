@@ -483,6 +483,73 @@ describe.each(MODES)('treemap labels (%s)', (_name, mode) => {
     expect(multiLeaf.valueText?.text).toBe('12');
     expect(treemapLayoutViolations(multiModel, multiLayout)).toEqual([]);
   });
+
+  it('falls back to a label-only fit when no size can also fit the leaf value (#9378)', () => {
+    // Non-monotone provider: size 38 fits the tile (height 40 <= 72) while smaller sizes jump to
+    // height 80 (> 72). No size fits the value below the centred label, yet the label at 38 stays.
+    const nonMonoSpans = inlineSpans([], () => undefined);
+    nonMonoSpans.boxer = (raw, req) => {
+      const height = req.font.size === 38 ? 40 : 80;
+      const baseline = req.font.size === 38 ? 32 : 64;
+      return {
+        width: 10,
+        height,
+        baseline,
+        node: {
+          tag: 'g',
+          attrs: { class: 'mermaid-html-label' },
+          children: [
+            { tag: 'rect', attrs: { width: 10, height, fill: 'none' } },
+            { tag: 'desc', children: [`<div>${raw}</div>`] },
+          ],
+        },
+      };
+    };
+    const rootLeaf = model([leaf('Only', 12)]);
+    const nonMonoLayout = layoutTreemap(rootLeaf, {
+      ...mode(context(theme, { nodeWidth: 20, nodeHeight: 12.5, padding: 0 }, halfEm)),
+      inline: nonMonoSpans,
+    });
+    const only = nonMonoLayout.leaves[0]!;
+    expect(only.box.height).toBe(80);
+    expect(only.label?.font.size).toBe(38);
+    expect(only.valueText).toBeUndefined();
+    expect(treemapLayoutViolations(rootLeaf, nonMonoLayout)).toEqual([]);
+
+    // Monotone HTML-boxed label in a shallow tile (box.height = 32, availableHeight = 24):
+    // even at minLabelSize (8px -> height 12, value 6) the value does not fit below centre, so
+    // fallback preserves the larger label-only size (10px) instead of clamping to 8px.
+    const monoSpans = inlineSpans([], () => undefined);
+    monoSpans.boxer = (raw, req) => {
+      const width = Math.ceil(raw.length * req.font.size * 0.55);
+      const height = Math.ceil(req.font.size * 1.5);
+      return {
+        width,
+        height,
+        baseline: Math.ceil(height * 0.8),
+        monotone: true,
+        node: {
+          tag: 'g',
+          attrs: { class: 'mermaid-html-label' },
+          children: [
+            { tag: 'rect', attrs: { width, height, fill: 'none' } },
+            { tag: 'desc', children: [`<div>${raw}</div>`] },
+          ],
+        },
+      };
+    };
+    const shallowLayout = layoutTreemap(rootLeaf, {
+      ...mode(
+        context(theme, { nodeWidth: 20, nodeHeight: 7.7, padding: 0 }, markMonotone({ ...halfEm }))
+      ),
+      inline: monoSpans,
+    });
+    const shallow = shallowLayout.leaves[0]!;
+    expect(shallow.box.height).toBe(32);
+    expect(shallow.label?.font.size).toBe(10);
+    expect(shallow.valueText).toBeUndefined();
+    expect(treemapLayoutViolations(rootLeaf, shallowLayout)).toEqual([]);
+  });
 });
 
 describe('treemap parser: markdown strings', () => {

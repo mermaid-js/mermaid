@@ -633,6 +633,25 @@ function largestFit(
 const hasNonMonotoneBox = (label: MeasuredLabel): boolean =>
   label.lines.some((line) => line.some((run) => isBoxRun(run) && !run.monotone));
 
+/** Largest integer size in `[min, start]` whose `tall(size)` fits `budget`. */
+function fitBlockHeight(
+  min: number,
+  start: number,
+  budget: number,
+  tall: (size: number) => number,
+  monotone: boolean
+): number {
+  const high = tall(start);
+  return largestFit(
+    min,
+    start,
+    high <= budget,
+    (s) => tall(s) <= budget,
+    (start * budget) / high,
+    monotone
+  );
+}
+
 /** Multi-line or styled leaf label fitting (markdown, HTML tags, inline boxes). */
 function fitBlockLeaf(
   ctx: LeafFitContext,
@@ -656,15 +675,16 @@ function fitBlockLeaf(
   // `box.height / 2 + b.height / 2 + fit.gap` and must clear `M.leafValueBottomPad`.
   // Shrinking to that budget ensures taller blocks (HTML labels at 1.5x line-height or
   // multi-line labels) shrink enough for the value to fit instead of dropping it (#9378).
-  const heightBudget = hasValue
-    ? Math.min(availableHeight, box.height - 2 * M.leafValueBottomPad)
-    : availableHeight;
-  const tall = (s: number): number =>
-    block(s).height + (hasValue ? 2 : 1) * (fit.gap + valueSizeOf(s, fit));
+  // When no size can fit the value as well, fall back to v12's label-only height fit so a
+  // drawable label is preserved.
+  const valueBudget = Math.min(availableHeight, box.height - 2 * M.leafValueBottomPad);
+  const tallLabel = (s: number): number => block(s).height + fit.gap + valueSizeOf(s, fit);
+  const tallWithValue = (s: number): number =>
+    block(s).height + 2 * (fit.gap + valueSizeOf(s, fit));
   // v12 shrank 1 px at a time, to the width and then to the height with the value under it.
-  const sizeBy = (monotone: boolean): number => {
+  const sizeBy = (monotone: boolean, withValue: boolean): number => {
     const wide = block(ctx.startSize).width;
-    const size = largestFit(
+    const widthSize = largestFit(
       min,
       ctx.startSize,
       wide <= availableWidth,
@@ -672,26 +692,32 @@ function fitBlockLeaf(
       (ctx.startSize * availableWidth) / wide,
       monotone
     );
-    const high = tall(size);
-    return largestFit(
-      min,
-      size,
-      high <= heightBudget,
-      (s) => tall(s) <= heightBudget,
-      (size * heightBudget) / high,
-      monotone
-    );
+    if (withValue) {
+      const valueSize = fitBlockHeight(min, widthSize, valueBudget, tallWithValue, monotone);
+      if (tallWithValue(valueSize) <= valueBudget) return valueSize;
+    }
+    return fitBlockHeight(min, widthSize, availableHeight, tallLabel, monotone);
   };
   // Under a monotone measurer a block of text (or monotone boxes such as unwrapped HTML labels)
   // is no wider and no taller at a smaller size, so a search finds the size the steps find. Any
   // box that does not declare `monotone: true` falls back to stepping 1 px at a time.
   const search = isMonotoneMeasurer(frame.measurer) && !hasNonMonotoneBox(block(ctx.startSize));
-  let size = sizeBy(search);
-  if (search && seen.nonMonotone) size = sizeBy(false);
+  const pick = (withValue: boolean): number => {
+    const found = sizeBy(search, withValue);
+    return search && seen.nonMonotone ? sizeBy(false, withValue) : found;
+  };
+  let size = pick(hasValue);
   if (size < min) return {};
   const centre = leafCentre(box);
-  const b = block(size);
-  const label = placeBlockLabel(ctx, b, size, centre);
+  let b = block(size);
+  let label = placeBlockLabel(ctx, b, size, centre);
+  if (!label && hasValue) {
+    size = pick(false);
+    if (size >= min) {
+      b = block(size);
+      label = placeBlockLabel(ctx, b, size, centre);
+    }
+  }
   if (!label) return {};
   return withLeafValue(ctx, label, b.height, size, centre.x);
 }
