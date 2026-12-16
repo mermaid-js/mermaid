@@ -217,9 +217,11 @@ function polygonHit(
   let best = Infinity;
   for (let i = 0; i < c.length; i += 2) {
     const j = (i + 2) % c.length;
-    const [a, b] = [c[i + u]!, c[j + u]!];
+    const a = c[i + u]!;
+    const b = c[j + u]!;
     if ((a - t) * (b - t) > 0 || (a === b && !flatSide)) continue;
-    const [av, bv] = [c[i + (u ^ 1)]!, c[j + (u ^ 1)]!];
+    const av = c[i + (u ^ 1)]!;
+    const bv = c[j + (u ^ 1)]!;
     const v = a === b ? far * Math.max(far * av, far * bv) : av + ((t - a) / (b - a)) * (bv - av);
     best = Math.min(best, (u ? W : H) / 2 - far * v);
   }
@@ -366,10 +368,12 @@ function roundedCorners(points: readonly number[], r: number): number[][] {
   const n = points.length;
   const out: number[][] = [];
   for (let i = 0; i < n; i += 2) {
-    const [x, y] = [points[i]!, points[i + 1]!];
+    const x = points[i]!;
+    const y = points[i + 1]!;
     const corner = [x, y];
     for (const j of [(i + n - 2) % n, (i + 2) % n]) {
-      const [dx, dy] = [points[j]! - x, points[j + 1]! - y];
+      const dx = points[j]! - x;
+      const dy = points[j + 1]! - y;
       const len = Math.hypot(dx, dy);
       // A side of no length has no direction to round along: the corner stays where it is.
       const k = len > 0 ? Math.min(Math.max(r, 0) / len, 0.5) : 0;
@@ -589,8 +593,10 @@ export function towardCentre(p: { x: number; y: number }, polygons: readonly num
     // Each side runs from corner `j` to the next one, `i`.
     for (let i = 0, j = c.length - 2; i < c.length; j = i, i += 2) {
       // p + s (-p) = a + u (b - a), for s and u in [0, 1].
-      const [ex, ey] = [c[i]! - c[j]!, c[i + 1]! - c[j + 1]!];
-      const [ax, ay] = [c[j]! - p.x, c[j + 1]! - p.y];
+      const ex = c[i]! - c[j]!;
+      const ey = c[i + 1]! - c[j + 1]!;
+      const ax = c[j]! - p.x;
+      const ay = c[j + 1]! - p.y;
       const den = ey * -p.x + ex * p.y;
       if (den === 0) continue;
       const s = (ax * ey - ay * ex) / den;

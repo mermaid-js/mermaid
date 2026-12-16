@@ -86,6 +86,17 @@ const optionalString = (m: Record<string, unknown>, key: string): string | undef
   return v as string | undefined;
 };
 
+function addOptional(
+  out: Record<string, unknown>,
+  m: Record<string, unknown>,
+  keys: readonly string[]
+): void {
+  for (const k of keys) {
+    const v = optionalString(m, k);
+    if (v !== undefined) out[k] = v;
+  }
+}
+
 /**
  * Checks a manifest (the `mermaid` value of a package.json) and returns it typed, with
  * `formats` defaulted. Throws `TypeError` naming the problem. Unknown keys are kept out.
@@ -97,18 +108,13 @@ export function readManifest(value: unknown): PluginManifest {
   if (m.plugin === 'layout') return readLayout(m);
   const id = m.id;
   if (typeof id !== 'string' || !RE_ID.test(id)) return fail('"id" must be a plugin id');
-  const entry = optionalString(m, 'entry');
-  const exp = optionalString(m, 'export');
-  const common = {
-    id,
-    ...(entry !== undefined ? { entry } : {}),
-    ...(exp !== undefined ? { export: exp } : {}),
-  };
+  const out: Record<string, unknown> = { plugin: m.plugin, id };
+  addOptional(out, m, ['entry', 'export']);
   if (m.plugin === 'extension') {
     if (m.detector !== undefined) fail(`extension "${id}" must not have a detector`);
     if (m.formats !== undefined) fail(`extension "${id}" has no formats`);
     if (m.ascii !== undefined) fail(`extension "${id}" has no ascii entry`);
-    return { plugin: 'extension', ...common };
+    return out as unknown as ExtensionManifest;
   }
   if (m.plugin !== 'diagram') return fail('"plugin" must be "diagram", "extension" or "layout"');
   const formats = m.formats ?? ['svg'];
@@ -116,17 +122,11 @@ export function readManifest(value: unknown): PluginManifest {
     fail(`"formats" of "${id}" must be a non-empty array`);
   for (const f of formats as unknown[])
     if (typeof f !== 'string' || !FORMATS.has(f)) fail(`unknown format ${JSON.stringify(f)}`);
-  const detector = optionalString(m, 'detector');
-  const ascii = optionalString(m, 'ascii');
-  if (ascii !== undefined && !(formats as unknown[]).includes('ascii'))
+  out.formats = [...new Set(formats as PluginFormat[])];
+  addOptional(out, m, ['detector', 'ascii']);
+  if (out.ascii !== undefined && !(formats as unknown[]).includes('ascii'))
     fail(`"${id}" has an ascii entry but no "ascii" in formats`);
-  return {
-    plugin: 'diagram',
-    ...common,
-    formats: [...new Set(formats as PluginFormat[])],
-    ...(detector !== undefined ? { detector } : {}),
-    ...(ascii !== undefined ? { ascii } : {}),
-  };
+  return out as unknown as DiagramManifest;
 }
 
 function readLayout(m: Record<string, unknown>): LayoutManifest {
@@ -146,28 +146,17 @@ function readLayout(m: Record<string, unknown>): LayoutManifest {
   if (entry === undefined) fail('a layout needs an "entry"');
   for (const key of ['detector', 'formats', 'ascii'])
     if (m[key] !== undefined) fail(`a layout has no "${key}"`);
-  const exp = optionalString(m, 'export');
-  const config = optionalString(m, 'config');
-  const supports = offered(m.supports);
-  return {
-    plugin: 'layout',
-    ...(id !== undefined ? { id: id as string } : {}),
-    names: [...new Set(names as string[])],
-    entry: entry as string,
-    ...(exp !== undefined ? { export: exp } : {}),
-    ...(config !== undefined ? { config } : {}),
-    ...(supports !== undefined ? { supports } : {}),
-  };
-}
-
-/**
- * What a layout offers (`supports`, D784), as the values this Mermaid knows. It is an offer, not
- * a requirement: a value from a later Mermaid is left out, so the layout still loads. `pin` is
- * the one value known so far. Anything but an array of strings is an invalid manifest.
- */
-function offered(offers: unknown): LayoutSupport[] | undefined {
-  if (offers === undefined) return undefined;
-  if (!Array.isArray(offers) || offers.some((v) => typeof v !== 'string'))
-    fail('"supports" must be an array of strings');
-  return [...new Set(offers as string[])].filter((v): v is LayoutSupport => v === 'pin');
+  const out: Record<string, unknown> = { plugin: 'layout' };
+  if (id !== undefined) out.id = id;
+  out.names = [...new Set(names as string[])];
+  out.entry = entry;
+  addOptional(out, m, ['export', 'config']);
+  if (m.supports !== undefined) {
+    if (!Array.isArray(m.supports) || m.supports.some((v) => typeof v !== 'string'))
+      fail('"supports" must be an array of strings');
+    out.supports = [...new Set(m.supports as string[])].filter(
+      (v): v is LayoutSupport => v === 'pin'
+    );
+  }
+  return out as unknown as LayoutManifest;
 }

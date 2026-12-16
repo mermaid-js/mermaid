@@ -26,6 +26,7 @@ import {
 import { isSpace, isWord } from '../parser-kit/word-space.ts';
 import type { Diagnostics } from '../parser-kit/diagnostics.ts';
 import type { Range } from '../parser-kit/positions.ts';
+import { UNSAFE_KEYS } from './yaml-nodes.ts';
 
 export type DirectiveKind = 'init' | 'wrap' | 'other';
 
@@ -45,13 +46,10 @@ export interface Directive {
 /** Maximum nesting of arrays and objects in a directive argument. */
 export const MAX_DIRECTIVE_DEPTH = 64;
 
-const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-
-const DIRECTIVE_KINDS: ReadonlyMap<string, DirectiveKind> = new Map([
-  ['init', 'init'],
-  ['initialize', 'init'],
-  ['wrap', 'wrap'],
-]);
+function directiveKind(name: string): DirectiveKind {
+  if (name === 'init' || name === 'initialize') return 'init';
+  return name === 'wrap' ? 'wrap' : 'other';
+}
 
 function isJsonSpace(c: number): boolean {
   return c === 32 || c === 9 || c === 10 || c === 13;
@@ -123,8 +121,7 @@ function read(
     end = spaces(src, b);
   }
   const name = src.slice(nameStart, nameEnd);
-  const kind: DirectiveKind = DIRECTIVE_KINDS.get(name) ?? 'other';
-  const directive: Directive = { kind, name, range: { start: open, end } };
+  const directive: Directive = { kind: directiveKind(name), name, range: { start: open, end } };
 
   while (b > a && isSpace(src.charCodeAt(b - 1))) b--;
   if (b <= a) return directive;
@@ -172,20 +169,27 @@ const ESCAPES: Record<string, string> = {
  * may open and close with either. Duplicate keys keep the last value, as `JSON.parse` does.
  */
 class JsonReader {
-  private readonly unsafe: [string, number][] = [];
+  readonly #unsafe: [string, number][] = [];
+  readonly #src: string;
+  readonly #end: number;
+  readonly #name: string;
+  readonly #diagnostics: Diagnostics;
+  #at = 0;
 
-  constructor(
-    private readonly src: string,
-    private readonly end: number,
-    private readonly name: string,
-    private readonly diagnostics: Diagnostics
-  ) {}
+  constructor(src: string, end: number, name: string, diagnostics: Diagnostics) {
+    this.#src = src;
+    this.#end = end;
+    this.#name = name;
+    this.#diagnostics = diagnostics;
+  }
 
   parse(a: number): unknown {
-    const [value, next] = this.value(a, 1);
-    if (next < this.end) this.fail('unexpected text after the value', this.skip(next));
-    for (const [key, at] of this.unsafe) {
-      this.diagnostics.warning(
+    this.#at = a;
+    const value = this.#value(1);
+    this.#skip();
+    if (this.#at < this.#end) this.#fail('unexpected text after the value');
+    for (const [key, at] of this.#unsafe) {
+      this.#diagnostics.warning(
         'DIRECTIVE_UNSAFE_KEY',
         `The key \`${key}\` is not allowed and was ignored.`,
         { start: at, end: at + key.length + 2 }
@@ -194,148 +198,168 @@ class JsonReader {
     return value;
   }
 
-  private fail(detail: string, at: number, code = 'INVALID_DIRECTIVE'): never {
-    throw new JsonError(code, `The \`${this.name}\` directive is not valid JSON: ${detail}.`, at);
+  #fail(detail: string, at = this.#at, code = 'INVALID_DIRECTIVE'): never {
+    throw new JsonError(code, `The \`${this.#name}\` directive is not valid JSON: ${detail}.`, at);
   }
 
-  private got(at: number): string {
-    return at >= this.end ? 'the end of the directive' : `\`${this.src[at] ?? ''}\``;
+  #got(): string {
+    return this.#at >= this.#end ? 'the end of the directive' : `\`${this.#src[this.#at] ?? ''}\``;
   }
 
-  private skip(at: number): number {
-    while (at < this.end && isJsonSpace(this.src.charCodeAt(at))) at++;
-    return at;
+  #skip(): void {
+    while (this.#at < this.#end && isJsonSpace(this.#src.charCodeAt(this.#at))) this.#at++;
   }
 
-  private isQuote(at: number): boolean {
-    const c = this.src.charCodeAt(at);
-    return at < this.end && (c === DQUOTE || c === APOSTROPHE);
+  #isQuote(): boolean {
+    const c = this.#src.charCodeAt(this.#at);
+    return this.#at < this.#end && (c === DQUOTE || c === APOSTROPHE);
   }
 
-  private value(at: number, depth: number): [unknown, number] {
-    at = this.skip(at);
-    const s = this.src;
+  #value(depth: number): unknown {
+    this.#skip();
+    const s = this.#src;
+    const at = this.#at;
     const c = s[at];
-    if (at < this.end && (c === '{' || c === '[')) {
-      if (depth > MAX_DIRECTIVE_DEPTH) {
-        this.fail(`nesting is deeper than ${MAX_DIRECTIVE_DEPTH} levels`, at, 'DIRECTIVE_TOO_DEEP');
-      }
-      return c === '{' ? this.object(at, depth) : this.array(at, depth);
+    if (at < this.#end && (c === '{' || c === '[')) {
+      if (depth > MAX_DIRECTIVE_DEPTH)
+        this.#fail(
+          `nesting is deeper than ${MAX_DIRECTIVE_DEPTH} levels`,
+          at,
+          'DIRECTIVE_TOO_DEEP'
+        );
+      this.#at++;
+      return c === '{' ? this.#object(depth) : this.#array(depth);
     }
-    if (this.isQuote(at)) return this.string(at);
+    if (this.#isQuote()) return this.#string();
     for (const [word, value] of [
       ['true', true],
       ['false', false],
       ['null', null],
     ] as const) {
-      if (s.startsWith(word, at) && at + word.length <= this.end) return [value, at + word.length];
-    }
-    if (c === '-' || (c !== undefined && c >= '0' && c <= '9')) return this.number(at);
-    return this.fail(`expected a value, got ${this.got(at)}`, at);
-  }
-
-  private object(open: number, depth: number): [unknown, number] {
-    const out: Record<string, unknown> = {};
-    let at = this.skip(open + 1);
-    if (this.src[at] === '}' && at < this.end) return [out, at + 1];
-    for (;;) {
-      at = this.skip(at);
-      if (!this.isQuote(at)) this.fail(`expected a string key, got ${this.got(at)}`, at);
-      const keyAt = at;
-      let key: string;
-      [key, at] = this.string(at);
-      at = this.skip(at);
-      if (this.src[at] !== ':' || at >= this.end)
-        this.fail(`expected \`:\`, got ${this.got(at)}`, at);
-      let value: unknown;
-      [value, at] = this.value(at + 1, depth + 1);
-      if (UNSAFE_KEYS.has(key)) {
-        this.unsafe.push([key, keyAt]);
-      } else {
-        out[key] = value;
+      if (s.startsWith(word, at) && at + word.length <= this.#end) {
+        this.#at += word.length;
+        return value;
       }
-      at = this.skip(at);
-      const c = at < this.end ? this.src[at] : undefined;
-      if (c === '}') return [out, at + 1];
-      if (c !== ',') this.fail(`expected \`,\` or \`}\`, got ${this.got(at)}`, at);
-      at++;
     }
+    if (c === '-' || (c !== undefined && c >= '0' && c <= '9')) return this.#number();
+    return this.#fail(`expected a value, got ${this.#got()}`);
   }
 
-  private array(open: number, depth: number): [unknown, number] {
+  #step(close: '}' | ']'): boolean {
+    this.#skip();
+    const c = this.#at < this.#end ? this.#src[this.#at] : undefined;
+    if (c === close) {
+      this.#at++;
+      return false;
+    }
+    if (c !== ',') this.#fail(`expected \`,\` or \`${close}\`, got ${this.#got()}`);
+    this.#at++;
+    return true;
+  }
+
+  #object(depth: number): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    this.#skip();
+    if (this.#at < this.#end && this.#src[this.#at] === '}') {
+      this.#at++;
+      return out;
+    }
+    do {
+      this.#skip();
+      if (!this.#isQuote()) this.#fail(`expected a string key, got ${this.#got()}`);
+      const keyAt = this.#at;
+      const key = this.#string();
+      this.#skip();
+      if (this.#at >= this.#end || this.#src[this.#at] !== ':')
+        this.#fail(`expected \`:\`, got ${this.#got()}`);
+      this.#at++;
+      const value = this.#value(depth + 1);
+      if (UNSAFE_KEYS.has(key)) this.#unsafe.push([key, keyAt]);
+      else out[key] = value;
+    } while (this.#step('}'));
+    return out;
+  }
+
+  #array(depth: number): unknown[] {
     const out: unknown[] = [];
-    let at = this.skip(open + 1);
-    if (this.src[at] === ']' && at < this.end) return [out, at + 1];
-    for (;;) {
-      let value: unknown;
-      [value, at] = this.value(at, depth + 1);
-      out.push(value);
-      at = this.skip(at);
-      const c = at < this.end ? this.src[at] : undefined;
-      if (c === ']') return [out, at + 1];
-      if (c !== ',') this.fail(`expected \`,\` or \`]\`, got ${this.got(at)}`, at);
-      at++;
+    this.#skip();
+    if (this.#at < this.#end && this.#src[this.#at] === ']') {
+      this.#at++;
+      return out;
     }
+    do {
+      out.push(this.#value(depth + 1));
+    } while (this.#step(']'));
+    return out;
   }
 
-  private string(open: number): [string, number] {
-    const s = this.src;
+  #escape(): string {
+    const s = this.#src;
+    const at = this.#at;
+    const e = s[at + 1] ?? '';
+    if (e === 'u') {
+      const hex = s.slice(at + 2, at + 6);
+      if (at + 6 > this.#end || !/^[0-9a-fA-F]{4}$/.test(hex))
+        this.#fail('`\\u` needs four hex digits');
+      this.#at = at + 6;
+      return String.fromCharCode(parseInt(hex, 16));
+    }
+    if (e in ESCAPES && at + 1 < this.#end) {
+      this.#at = at + 2;
+      return ESCAPES[e]!;
+    }
+    this.#fail('unknown escape sequence');
+  }
+
+  #string(): string {
+    const s = this.#src;
+    const open = this.#at++;
     let out = '';
-    let at = open + 1;
-    let run = at;
+    let run = this.#at;
     for (;;) {
-      if (at >= this.end) this.fail('the string is never closed', open);
+      const at = this.#at;
+      if (at >= this.#end) this.#fail('the string is never closed', open);
       const c = s.charCodeAt(at);
-      if (c === DQUOTE || c === APOSTROPHE) return [out + s.slice(run, at), at + 1];
-      if (c === LF || c === CR) this.fail('line breaks in strings must be written as `\\n`', at);
-      if (c < SPACE) this.fail('control characters in strings must be escaped', at);
+      if (c === DQUOTE || c === APOSTROPHE) {
+        this.#at = at + 1;
+        return out + s.slice(run, at);
+      }
+      if (c === LF || c === CR) this.#fail('line breaks in strings must be written as `\\n`');
+      if (c < SPACE) this.#fail('control characters in strings must be escaped');
       if (c !== BACKSLASH) {
-        at++;
+        this.#at++;
         continue;
       }
-      out += s.slice(run, at);
-      const e = s[at + 1] ?? '';
-      if (e === 'u') {
-        const hex = s.slice(at + 2, at + 6);
-        if (at + 6 > this.end || !/^[0-9a-fA-F]{4}$/.test(hex)) {
-          this.fail('`\\u` needs four hex digits', at);
-        }
-        out += String.fromCharCode(parseInt(hex, 16));
-        at += 6;
-      } else if (e in ESCAPES && at + 1 < this.end) {
-        out += ESCAPES[e];
-        at += 2;
-      } else {
-        this.fail('unknown escape sequence', at);
-      }
-      run = at;
+      out += s.slice(run, at) + this.#escape();
+      run = this.#at;
     }
   }
 
-  private number(start: number): [number, number] {
-    const s = this.src;
-    const digits = (at: number) => {
-      while (at < this.end && s.charCodeAt(at) >= DIGIT_0 && s.charCodeAt(at) <= DIGIT_9) at++;
-      return at;
-    };
-    let at = start;
-    if (s[at] === '-') at++;
-    const intStart = at;
-    if (s[at] === '0') at++;
-    else at = digits(at);
-    if (at === intStart || at > this.end) this.fail('expected a digit', at);
-    if (s[at] === '.' && at < this.end) {
-      const frac = digits(at + 1);
-      if (frac === at + 1) this.fail('expected a digit', frac);
-      at = frac;
+  #digits(): void {
+    const start = this.#at;
+    while (this.#at < this.#end) {
+      const c = this.#src.charCodeAt(this.#at);
+      if (c < DIGIT_0 || c > DIGIT_9) break;
+      this.#at++;
     }
-    if ((s[at] === 'e' || s[at] === 'E') && at < this.end) {
-      at++;
-      if ((s[at] === '+' || s[at] === '-') && at < this.end) at++;
-      const exp = digits(at);
-      if (exp === at) this.fail('expected a digit', at);
-      at = exp;
+    if (this.#at === start) this.#fail('expected a digit');
+  }
+
+  #number(): number {
+    const s = this.#src;
+    const start = this.#at;
+    if (s[this.#at] === '-') this.#at++;
+    if (this.#at < this.#end && s[this.#at] === '0') this.#at++;
+    else this.#digits();
+    if (this.#at < this.#end && s[this.#at] === '.') {
+      this.#at++;
+      this.#digits();
     }
-    return [Number(s.slice(start, at)), at];
+    if (this.#at < this.#end && (s[this.#at] === 'e' || s[this.#at] === 'E')) {
+      this.#at++;
+      if (this.#at < this.#end && (s[this.#at] === '+' || s[this.#at] === '-')) this.#at++;
+      this.#digits();
+    }
+    return Number(s.slice(start, this.#at));
   }
 }

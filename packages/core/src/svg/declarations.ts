@@ -14,36 +14,11 @@ import {
   declarationValue,
   isSafeStyleValue,
   type Kind,
-  type Target,
 } from './style.ts';
 
-const FONT_SIZES: ReadonlySet<string> = new Set([
-  'xx-small',
-  'x-small',
-  'small',
-  'medium',
-  'large',
-  'x-large',
-  'xx-large',
-  'smaller',
-  'larger',
-]);
-const WEIGHTS: ReadonlySet<string> = new Set([
-  'normal',
-  'bold',
-  'bolder',
-  'lighter',
-  '100',
-  '200',
-  '300',
-  '400',
-  '500',
-  '600',
-  '700',
-  '800',
-  '900',
-]);
-const DECORATIONS: ReadonlySet<string> = new Set(['none', 'underline', 'overline', 'line-through']);
+const words = (s: string): ReadonlySet<string> => new Set(s.split(' '));
+const FONT_SIZES = words('xx-small x-small small medium large x-large xx-large smaller larger');
+const DECORATIONS = words('none underline overline line-through');
 
 type ValueCheck = (v: string, lower: string) => string | undefined;
 
@@ -52,10 +27,6 @@ const oneOf =
   (set: ReadonlySet<string>): ValueCheck =>
   (_v, lower) =>
     set.has(lower) ? lower : undefined;
-
-const FONT_STYLES: ReadonlySet<string> = new Set(['normal', 'italic', 'oblique']);
-const LINE_CAPS: ReadonlySet<string> = new Set(['butt', 'round', 'square']);
-const LINE_JOINS: ReadonlySet<string> = new Set(['miter', 'round', 'bevel']);
 
 /** Each kind's check: the value as it may be written, or undefined when it is not allowed. */
 const VALUE_CHECKS: Readonly<Record<Kind, ValueCheck>> = {
@@ -72,22 +43,18 @@ const VALUE_CHECKS: Readonly<Record<Kind, ValueCheck>> = {
       ? parts.join(' ')
       : undefined;
   },
-  weight: oneOf(WEIGHTS),
-  fontStyle: oneOf(FONT_STYLES),
+  weight: oneOf(words('normal bold bolder lighter 100 200 300 400 500 600 700 800 900')),
+  fontStyle: oneOf(words('normal italic oblique')),
   family: fontFamilyValue,
   decoration: (_v, lower) => {
-    const words = lower.split(/\s+/);
-    return words.length <= 3 && words.every((w) => DECORATIONS.has(w))
-      ? words.join(' ')
+    const wordsList = lower.split(/\s+/);
+    return wordsList.length <= 3 && wordsList.every((w) => DECORATIONS.has(w))
+      ? wordsList.join(' ')
       : undefined;
   },
-  cap: oneOf(LINE_CAPS),
-  join: oneOf(LINE_JOINS),
+  cap: oneOf(words('butt round square')),
+  join: oneOf(words('miter round bevel')),
 };
-
-function checkValue(kind: Kind, v: string): string | undefined {
-  return VALUE_CHECKS[kind](v, v.toLowerCase());
-}
 
 /** Checked style declarations, split by what they apply to, as presentation attributes. */
 export interface CheckedStyle {
@@ -139,21 +106,6 @@ export function joinStyle(declarations: readonly string[]): readonly string[] {
 
 type Attributes = Record<string, string>;
 
-function setProperty(
-  shape: Attributes,
-  text: Attributes,
-  prop: string,
-  value: string,
-  target: Target
-): void {
-  if (target === 'style') {
-    shape.style = prop + ':' + value;
-    return;
-  }
-  if (target !== 'text') shape[prop] = value;
-  if (target !== 'shape') text[prop === 'color' ? 'fill' : prop] = value;
-}
-
 function applyDeclaration(decl: string, shape: Attributes, text: Attributes, warn?: Warn): boolean {
   const at = decl.indexOf(':');
   const prop = (at < 0 ? decl : decl.slice(0, at)).trim().toLowerCase();
@@ -167,7 +119,7 @@ function applyDeclaration(decl: string, shape: Attributes, text: Attributes, war
     return false;
   }
   const raw = declarationValue(decl.slice(at + 1));
-  const value = isSafeStyleValue(raw) ? checkValue(entry[0], raw) : undefined;
+  const value = isSafeStyleValue(raw) ? VALUE_CHECKS[entry[0]](raw, raw.toLowerCase()) : undefined;
   if (value === undefined) {
     warn?.({
       code: 'STYLE_VALUE_DROPPED',
@@ -175,7 +127,13 @@ function applyDeclaration(decl: string, shape: Attributes, text: Attributes, war
     });
     return false;
   }
-  setProperty(shape, text, prop, value, entry[1]);
+  const target = entry[1];
+  if (target === 'style') {
+    shape.style = prop + ':' + value;
+    return true;
+  }
+  if (target !== 'text') shape[prop] = value;
+  if (target !== 'shape') text[prop === 'color' ? 'fill' : prop] = value;
   return true;
 }
 

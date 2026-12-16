@@ -141,12 +141,11 @@ export const rhombusPoints = (W: number, H: number): number[] => [
 export const rhombusInset: Inset = (W, H, side, t) =>
   side & 1 ? (Math.abs(t) * W) / H : (Math.abs(t) * H) / W;
 
-/** Whether the theme rounds a diamond's tips: a `diamondRadius` above 0, as `drawPoly` tests. */
-const rounds = (p: Pads): boolean => p.diamondR !== undefined && p.diamondR > 0;
-
 /** The diamond as drawn: its tips rounded by the theme's `diamondRadius` (D909), sharp at 0. */
 const diamondOutline = (W: number, H: number, p: Pads): number[][] => [
-  rounds(p) ? roundedPolygon(rhombusPoints(W, H), p.diamondR!) : rhombusPoints(W, H),
+  p.diamondR && p.diamondR > 0
+    ? roundedPolygon(rhombusPoints(W, H), p.diamondR)
+    : rhombusPoints(W, H),
 ];
 
 /**
@@ -175,7 +174,9 @@ const roundedRhombusInset: Inset = (W, H, side, t, p) => {
 export const diamond: PolygonShape = {
   // Rounded tips stand back from the box: an end at a tip meets the curve.
   inset: (W, H, side, t, p) =>
-    rounds(p) ? roundedRhombusInset(W, H, side, t, p) : rhombusInset(W, H, side, t, p),
+    p.diamondR && p.diamondR > 0
+      ? roundedRhombusInset(W, H, side, t, p)
+      : rhombusInset(W, H, side, t, p),
   span: roundSpan,
   size: (tw, th, p) => {
     const s = tw + th + 2 * p.pad;
@@ -226,16 +227,6 @@ type Cuts = readonly [tl: boolean, tr: boolean, br: boolean, bl: boolean];
  * How far a slanted side is inside the box at `t`: H / 4 at a cut corner, nothing at the other,
  * in a straight line between them.
  */
-function leanInset([tl, tr, br, bl]: Cuts): Inset {
-  return (_W, H, side, t) => {
-    if (!(side & 1)) return 0;
-    const down = Math.min(1, Math.max(0, t / H + 0.5));
-    const [top, bottom] = side === 1 ? [tr, br] : [tl, bl];
-    return (H / 4) * ((top ? 1 - down : 0) + (bottom ? down : 0));
-  };
-}
-
-/** A box with some corners cut in by a quarter of its height: the lean and trapezoid shapes. */
 function slanted(cuts: Cuts, size = lean): PolygonShape {
   const [tl, tr, br, bl] = cuts;
   const points = (W: number, H: number): number[] => {
@@ -254,7 +245,13 @@ function slanted(cuts: Cuts, size = lean): PolygonShape {
     ];
   };
   return {
-    inset: leanInset(cuts),
+    inset: (_W, H, side, t) => {
+      if (!(side & 1)) return 0;
+      const down = Math.min(1, Math.max(0, t / H + 0.5));
+      const top = side === 1 ? tr : tl;
+      const bottom = side === 1 ? br : bl;
+      return (H / 4) * ((top ? 1 - down : 0) + (bottom ? down : 0));
+    },
     span: flatAcross((H) => H / 4),
     size,
     points,
@@ -277,11 +274,6 @@ export const trapezoidTop: PolygonShape = /* @__PURE__ */ slanted(
 /** A document's wave: its outline is about 10 inside the box along the bottom. */
 export const waveInset: Inset = (W, _H, side, t) =>
   side === 2 ? WAVE.depth - waveDip(t, W / 2) : 0;
-// A rounded corner of radius r on a side of length `len`: how far in the outline is at `t`.
-const cornerInset = (len: number, t: number, r: number): number => {
-  const k = Math.abs(t) - (len / 2 - r);
-  return r > 0 && k > 0 ? r - Math.sqrt(Math.max(0, r * r - Math.min(k, r) ** 2)) : 0;
-};
 
 // The collapsed-subgraph card (v12 collapsedGroup): fixed padding, gap and indicator row.
 const CARD_PAD = 8;
@@ -308,7 +300,11 @@ export const linedDocument: Shape = {
  */
 export const collapsedGroup: Shape = {
   span: flat,
-  inset: (W, H, side, t, p) => cornerInset(side & 1 ? H : W, t, cardRadius(W, H, p)),
+  inset: (W, H, side, t, p) => {
+    const r = cardRadius(W, H, p);
+    const k = Math.abs(t) - ((side & 1 ? H : W) / 2 - r);
+    return r > 0 && k > 0 ? r - Math.sqrt(Math.max(0, r * r - Math.min(k, r) ** 2)) : 0;
+  },
   size: (tw, th) => ({
     w: Math.max(tw + 2 * CARD_PAD, CARD_MIN_W),
     h: th + CARD_GAP + CARD_ROW + 2 * CARD_PAD,

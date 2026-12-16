@@ -48,10 +48,8 @@ export function sectionOf(detected: Detected, plugin?: AnyPlugin): string | stri
 }
 
 /** Whether `diagnostics` hold an error: only then does `errorFromDiagnostics` make one. */
-function hasError(diagnostics: readonly Diagnostic[]): boolean {
-  for (const d of diagnostics) if (d.severity === 'error') return true;
-  return false;
-}
+const hasError = (diagnostics: readonly Diagnostic[]): boolean =>
+  diagnostics.some((d) => d.severity === 'error');
 
 /** Hands the warnings among `diagnostics` to `warn`. */
 function warnOf(diagnostics: readonly Diagnostic[], warn: (w: Warning) => void): void {

@@ -12,7 +12,6 @@
  */
 import { pathBuilder } from '../../svg/path.ts';
 import type { PathData } from '../../svg/types.ts';
-import type { Point } from '../types.ts';
 
 /** `arc` draws a half circle over the crossing; `gap` breaks the line there. */
 export type HopStyle = 'arc' | 'gap';
@@ -51,41 +50,44 @@ export function parsePath(d: string): PathCommand[] | undefined {
   return out.length > 0 && out[0]!.op === 'M' ? out : undefined;
 }
 
-/** A straight run of one edge: command `index` (an `L`) from `a` to `b`. */
-interface Run {
-  edge: number;
-  index: number;
-  a: Point;
-  b: Point;
-}
+/** A straight run of one edge: `[edge, index, ax, ay, bx, by]`. */
+type Run = readonly [number, number, number, number, number, number];
 
 function runsOf(edge: number, commands: PathCommand[]): Run[] {
   const runs: Run[] = [];
-  let at: Point = { x: 0, y: 0 };
-  let start = at;
+  let ax = 0;
+  let ay = 0;
+  let sx = 0;
+  let sy = 0;
   commands.forEach((c, index) => {
     if (c.op === 'Z') {
-      at = start;
+      ax = sx;
+      ay = sy;
       return;
     }
-    const end = { x: c.args[c.args.length - 2]!, y: c.args[c.args.length - 1]! };
-    if (c.op === 'L') runs.push({ edge, index, a: at, b: end });
-    if (c.op === 'M') start = end;
-    at = end;
+    const ex = c.args[c.args.length - 2]!;
+    const ey = c.args[c.args.length - 1]!;
+    if (c.op === 'L') runs.push([edge, index, ax, ay, ex, ey]);
+    if (c.op === 'M') {
+      sx = ex;
+      sy = ey;
+    }
+    ax = ex;
+    ay = ey;
   });
   return runs;
 }
 
-/** Where two runs cross inside both, with each one's parameter; null for joins and parallels. */
-function crossing(a: Run, b: Run): { point: Point; tA: number; tB: number } | null {
-  const dxA = a.b.x - a.a.x;
-  const dyA = a.b.y - a.a.y;
-  const dxB = b.b.x - b.a.x;
-  const dyB = b.b.y - b.a.y;
+/** Where two runs cross inside both, `[x, y, tA, tB]`; null for joins and parallels. */
+function crossing(a: Run, b: Run): readonly [number, number, number, number] | null {
+  const dxA = a[4] - a[2];
+  const dyA = a[5] - a[3];
+  const dxB = b[4] - b[2];
+  const dyB = b[5] - b[3];
   const denom = dxA * dyB - dyA * dxB;
   if (denom === 0) return null;
-  const dx = b.a.x - a.a.x;
-  const dy = b.a.y - a.a.y;
+  const dx = b[2] - a[2];
+  const dy = b[3] - a[3];
   const tA = (dx * dyB - dy * dxB) / denom;
   const tB = (dx * dyA - dy * dxA) / denom;
   if (
@@ -95,19 +97,13 @@ function crossing(a: Run, b: Run): { point: Point; tA: number; tB: number } | nu
     tB >= 1 - ENDPOINT_EPSILON
   )
     return null;
-  return { point: { x: a.a.x + tA * dxA, y: a.a.y + tA * dyA }, tA, tB };
+  return [a[2] + tA * dxA, a[3] + tA * dyA, tA, tB];
 }
 
-const horizontal = (r: Run): boolean => Math.abs(r.b.x - r.a.x) >= Math.abs(r.b.y - r.a.y);
+const horizontal = (r: Run): boolean => Math.abs(r[4] - r[2]) >= Math.abs(r[5] - r[3]);
 
-interface Hop {
-  /** Distance from the run's start. */
-  d: number;
-  point: Point;
-  r: number;
-  /** Half its length along the run: `r`, or more for a hop merged over close crossings. */
-  w?: number;
-}
+/** `[distance, x, y, radius, halfWidth]` */
+type Hop = [number, number, number, number, number];
 
 /**
  * Which edge gives way at each crossing, per edge and command (v12 `findEdgeIntersections`):
@@ -116,20 +112,20 @@ interface Hop {
 function hopsOf(lines: (PathCommand[] | undefined)[]): Map<number, Map<number, Hop[]>> {
   const runs = lines.map((commands, edge) => (commands ? runsOf(edge, commands) : []));
   const out = new Map<number, Map<number, Hop[]>>();
-  const add = (run: Run, t: number, point: Point): void => {
-    const byCommand = out.get(run.edge) ?? new Map<number, Hop[]>();
-    out.set(run.edge, byCommand);
-    const list = byCommand.get(run.index) ?? [];
-    byCommand.set(run.index, list);
-    list.push({ d: t * Math.hypot(run.b.x - run.a.x, run.b.y - run.a.y), point, r: JUMP_RADIUS });
+  const add = (run: Run, t: number, x: number, y: number): void => {
+    let byCommand = out.get(run[0]);
+    if (!byCommand) out.set(run[0], (byCommand = new Map<number, Hop[]>()));
+    let list = byCommand.get(run[1]);
+    if (!list) byCommand.set(run[1], (list = []));
+    list.push([t * Math.hypot(run[4] - run[2], run[5] - run[3]), x, y, JUMP_RADIUS, 0]);
   };
   const between = (first: Run[], later: Run[]): void => {
     for (const a of first)
       for (const b of later) {
         const hit = crossing(a, b);
         if (!hit) continue;
-        if (horizontal(a) !== horizontal(b) && horizontal(a)) add(a, hit.tA, hit.point);
-        else add(b, hit.tB, hit.point);
+        if (horizontal(a) !== horizontal(b) && horizontal(a)) add(a, hit[2], hit[0], hit[1]);
+        else add(b, hit[3], hit[0], hit[1]);
       }
   };
   for (let i = 0; i < runs.length; i++)
@@ -143,49 +139,48 @@ function fitted(hops: Hop[], length: number): Hop[] {
   // Dropped before the neighbour pass, so a hop squeezed out by a run's end does not also
   // shrink its neighbours.
   const list = [...hops]
-    .sort((a, b) => a.d - b.d)
+    .sort((a, b) => a[0] - b[0])
     .filter((h) => {
-      h.r = Math.min(h.r, Math.min(h.d, length - h.d) - CORNER_JUMP_CLEARANCE);
-      return h.r >= min;
+      h[3] = Math.min(h[3], Math.min(h[0], length - h[0]) - CORNER_JUMP_CLEARANCE);
+      return h[3] >= min;
     });
   // The radius each has room for at the run's ends, before its neighbours squeeze it.
-  const room = list.map((h) => h.r);
+  const room = list.map((h) => h[3]);
   for (let k = 0; k < list.length - 1; k++) {
-    const gap = list[k + 1]!.d - list[k]!.d;
-    if (list[k]!.r + list[k + 1]!.r > gap) {
-      list[k]!.r = Math.min(list[k]!.r, gap / 2);
-      list[k + 1]!.r = Math.min(list[k + 1]!.r, gap / 2);
+    const gap = list[k + 1]![0] - list[k]![0];
+    if (list[k]![3] + list[k + 1]![3] > gap) {
+      list[k]![3] = Math.min(list[k]![3], gap / 2);
+      list[k + 1]![3] = Math.min(list[k + 1]![3], gap / 2);
     }
   }
   // Neighbours too close to carry a hop each carry one hop over them all (D650, #793; v12 drew
-  // none), from the first crossing less a radius to the last plus one. A squeezed hop always
-  // has a squeezed neighbour, so such a cluster has two or more crossings, and the hops beside
-  // it, which draw as before, bound its radius.
+  // none), from the first crossing less a radius to the last plus one.
   const out: Hop[] = [];
   for (let k = 0; k < list.length; k++) {
     const first = list[k]!;
-    if (first.r >= min) {
+    if (first[3] >= min) {
       out.push(first);
       continue;
     }
     let j = k;
-    while (list[j + 1] && list[j + 1]!.r < min) j++;
+    while (list[j + 1] && list[j + 1]![3] < min) j++;
     const last = list[j]!;
     const before = list[k - 1];
     const after = list[j + 1];
     const r = Math.min(
       room[k]!,
       room[j]!,
-      before ? first.d - before.d - before.r : JUMP_RADIUS,
-      after ? after.d - last.d - after.r : JUMP_RADIUS
+      before ? first[0] - before[0] - before[3] : JUMP_RADIUS,
+      after ? after[0] - last[0] - after[3] : JUMP_RADIUS
     );
     if (r >= min)
-      out.push({
-        d: (first.d + last.d) / 2,
-        point: { x: (first.point.x + last.point.x) / 2, y: (first.point.y + last.point.y) / 2 },
+      out.push([
+        (first[0] + last[0]) / 2,
+        (first[1] + last[1]) / 2,
+        (first[2] + last[2]) / 2,
         r,
-        w: (last.d - first.d) / 2 + r,
-      });
+        (last[0] - first[0]) / 2 + r,
+      ]);
     k = j;
   }
   return out;
@@ -199,39 +194,44 @@ function withHops(
 ): PathData | undefined {
   const b = pathBuilder();
   let drawn = 0;
-  let at: Point = { x: 0, y: 0 };
-  let start = at;
+  let ax = 0;
+  let ay = 0;
+  let sx = 0;
+  let sy = 0;
   commands.forEach((c, index) => {
     const [a0, a1, a2, a3, a4, a5, a6] = c.args;
-    const end =
-      c.op === 'Z' ? start : { x: c.args[c.args.length - 2]!, y: c.args[c.args.length - 1]! };
+    const ex = c.op === 'Z' ? sx : c.args[c.args.length - 2]!;
+    const ey = c.op === 'Z' ? sy : c.args[c.args.length - 1]!;
     if (c.op === 'L') {
-      const length = Math.hypot(end.x - at.x, end.y - at.y);
-      const ux = (end.x - at.x) / length;
-      const uy = (end.y - at.y) / length;
+      const length = Math.hypot(ex - ax, ey - ay);
+      const ux = (ex - ax) / length;
+      const uy = (ey - ay) / length;
       // Horizontal runs bump up and vertical runs bump right, whichever way they go (y down).
       const sweep = Math.abs(ux) >= Math.abs(uy) ? ux >= 0 : uy >= 0;
       for (const h of fitted(hops.get(index) ?? [], length)) {
         drawn++;
-        const w = h.w ?? h.r;
-        b.lineTo(h.point.x - ux * w, h.point.y - uy * w);
-        const x = h.point.x + ux * w;
-        const y = h.point.y + uy * w;
+        const r = h[3];
+        const w = h[4] || r;
+        b.lineTo(h[1] - ux * w, h[2] - uy * w);
+        const x = h[1] + ux * w;
+        const y = h[2] + uy * w;
         // A merged hop is half an ellipse along the run, as tall as any other hop; one over
         // crossings at the same point is a plain hop.
-        const turn = w - h.r > ENDPOINT_EPSILON ? (Math.atan(uy / ux) * 180) / Math.PI : 0;
-        if (style === 'arc') b.arcTo(w, h.r, turn, false, sweep, x, y);
+        const turn = w - r > ENDPOINT_EPSILON ? (Math.atan(uy / ux) * 180) / Math.PI : 0;
+        if (style === 'arc') b.arcTo(w, r, turn, false, sweep, x, y);
         else b.moveTo(x, y);
       }
-      b.lineTo(end.x, end.y);
+      b.lineTo(ex, ey);
     } else if (c.op === 'M') {
       b.moveTo(a0!, a1!);
-      start = end;
+      sx = ex;
+      sy = ey;
     } else if (c.op === 'C') b.curveTo(a0!, a1!, a2!, a3!, a4!, a5!);
     else if (c.op === 'Q') b.quadTo(a0!, a1!, a2!, a3!);
     else if (c.op === 'A') b.arcTo(a0!, a1!, a2!, a3 !== 0, a4 !== 0, a5!, a6!);
     else b.close();
-    at = end;
+    ax = ex;
+    ay = ey;
   });
   return drawn > 0 ? b.done() : undefined;
 }

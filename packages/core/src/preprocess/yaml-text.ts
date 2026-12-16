@@ -6,14 +6,9 @@
  */
 import {
   ASCII_MAX,
-  BMP_LAST,
   C1_LAST,
   CR,
-  HIGH_SURROGATE_FIRST,
-  HIGH_SURROGATE_LAST,
   LF,
-  LOW_SURROGATE_FIRST,
-  LOW_SURROGATE_LAST,
   NEL,
   REVERSED_BOM,
   SPACE,
@@ -76,8 +71,6 @@ export function splitKey(line: string): { key: string; length: number } | null {
   while (isSpaceOrBreak(line[length])) length++;
   return { key: line.slice(0, end), length };
 }
-
-export const HEX_ESCAPE_LENGTH: Readonly<Record<'x' | 'u' | 'U', number>> = { x: 2, u: 4, U: 8 };
 
 export const ESCAPES: Record<string, string> = {
   '0': '\0',
@@ -155,18 +148,16 @@ export function mappingIndicator(s: string, value: boolean): number {
 export function nonPrintable(src: string, start: number, end: number): number {
   for (let i = start; i < end; i++) {
     const c = src.charCodeAt(i);
-    if (c < SPACE) {
-      if (c !== TAB && c !== LF && c !== CR) return i;
-    } else if (c >= ASCII_MAX && c <= C1_LAST) {
-      if (c !== NEL) return i;
-    } else if (c === REVERSED_BOM || c === BMP_LAST) {
+    if (
+      (c < SPACE && c !== TAB && c !== LF && c !== CR) ||
+      (c >= ASCII_MAX && c <= C1_LAST && c !== NEL) ||
+      c >= REVERSED_BOM ||
+      c >> 10 === 0x37
+    )
       return i;
-    } else if (c >= HIGH_SURROGATE_FIRST && c <= HIGH_SURROGATE_LAST) {
-      const next = i + 1 < end ? src.charCodeAt(i + 1) : 0;
-      if (next < LOW_SURROGATE_FIRST || next > LOW_SURROGATE_LAST) return i;
+    if (c >> 10 === 0x36) {
+      if (i + 1 >= end || src.charCodeAt(i + 1) >> 10 !== 0x37) return i;
       i++;
-    } else if (c >= LOW_SURROGATE_FIRST && c <= LOW_SURROGATE_LAST) {
-      return i;
     }
   }
   return -1;

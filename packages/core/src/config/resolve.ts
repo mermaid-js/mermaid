@@ -10,6 +10,7 @@
 import {
   applyAliases,
   isObject as isPlainObject,
+  POLLUTION_KEYS,
   withFragments,
   type ConfigAlias,
   type ConfigFragment,
@@ -81,9 +82,6 @@ export interface ResolveConfigOptions {
    */
   readonly fragments?: readonly ConfigFragment[];
 }
-
-/** Never copied from any source: they would reach `Object.prototype` on assignment. */
-const POLLUTION_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /**
  * The keys a diagram section may set over the top-level one (v12's `theme` and `layout`, and
@@ -201,10 +199,13 @@ export function resolveSite(
   // so `initialize({ secure })` can extend the list but not shrink it.
   const secure = new Set<string>([
     ...INTEGRATOR_ONLY_KEYS,
-    ...stringList(base.secure),
+    ...(Array.isArray(base.secure)
+      ? base.secure.filter((v): v is string => typeof v === 'string')
+      : []),
     ...fragments.flatMap((f) => f.secure ?? []),
   ]);
-  const section = options.section ?? soleKey(plugin);
+  const pluginKeys = Object.keys(plugin);
+  const section = options.section ?? (pluginKeys.length === 1 ? pluginKeys[0] : undefined);
   // A chained type (D534) resolves every key all its sections' schemas have (`theme`, `layout`,
   // `useMaxWidth`, `useWidth`), each written into every section, so only where the schema has it.
   // Not `curve` (D761): `swimlane.curve` is a diagram-specific key, not a layout-specific one,
@@ -253,14 +254,8 @@ export function resolveText(
   const looks = lookStripper(warn, site.lookWarned);
   // v12 fed front matter and directives through one `addDirective` layer.
   const text: Plain = {};
-  const sources: [ConfigInput | undefined, ConfigSource][] = [
-    [frontMatter, 'frontMatter'],
-    ...directives.map((d): [ConfigInput, ConfigSource] => [d, 'directive']),
-  ];
-  for (const [input, source] of sources) {
-    if (input === undefined) {
-      continue;
-    }
+  const apply = (input: ConfigInput | undefined, source: ConfigSource) => {
+    if (input === undefined) return;
     const allowed: Plain = {};
     const aliased = site.aliases.length > 0 ? applyAliases(input, site.aliases) : input;
     for (const [key, value] of Object.entries(looks.strip({ ...aliased }, source))) {
@@ -276,7 +271,9 @@ export function resolveText(
       }
     }
     merge(text, check(allowed, site.tree, source, warn));
-  }
+  };
+  apply(frontMatter, 'frontMatter');
+  for (const d of directives) apply(d, 'directive');
   if (typeof text.fontFamily === 'string') {
     const vars = isPlainObject(text.themeVariables) ? text.themeVariables : {};
     if (vars.fontFamily === undefined) {
@@ -300,6 +297,19 @@ function layered(
   return deepFreeze(config) as ResolvedConfig;
 }
 
+function noteMessage(
+  head: string,
+  note: { readonly reason?: string; readonly replacement?: string } | undefined
+): string {
+  return [
+    head,
+    note?.reason,
+    note?.replacement === undefined ? undefined : `Replacement: ${note.replacement}.`,
+  ]
+    .filter((s) => s !== undefined)
+    .join(' ');
+}
+
 /**
  * `look` is removed (D153): whatever value it has, at the top level or in any section, it
  * is dropped before the schema check, so it is never a `CONFIG_UNKNOWN_KEY` and never reaches
@@ -310,21 +320,17 @@ function layered(
 function lookStripper(warn: (w: ConfigWarning) => void, already = false) {
   let warned = already;
   const report = (path: string, source: ConfigSource | undefined) => {
-    if (warned || source === undefined) {
-      return;
-    }
+    if (warned || source === undefined) return;
     warned = true;
     const note = KEY_NOTES.look;
     warn({
       code: 'LOOK_REMOVED',
       path,
       source,
-      message: [
+      message: noteMessage(
         `Config key "${path}" is ignored: \`look\` was removed in ${note?.since ?? 'v13'}.`,
-        note?.replacement === undefined ? undefined : `Replacement: ${note.replacement}.`,
-      ]
-        .filter((s) => s !== undefined)
-        .join(' '),
+        { replacement: note?.replacement }
+      ),
     });
   };
   /** Removes `look` from `config` and its sections in place; `source` undefined = silent. */
@@ -440,15 +446,12 @@ function check(
           code: moved ? 'CONFIG_MOVED_KEY' : 'CONFIG_REMOVED_KEY',
           path: at,
           source,
-          message: [
+          message: noteMessage(
             moved
               ? `Config key "${at}" moved to ${note?.movedTo ?? 'another package'}.`
               : `Config key "${at}" was removed in ${note?.since ?? 'v13'} and has no effect.`,
-            note?.reason,
-            note?.replacement === undefined ? undefined : `Replacement: ${note.replacement}.`,
-          ]
-            .filter((s) => s !== undefined)
-            .join(' '),
+            note
+          ),
         });
         if (moved) {
           out[key] = clone(child);
@@ -501,10 +504,6 @@ function parenStep(d: number, closed: boolean, ch: string): number {
   return d === 0 && closed && ch !== ',' && ch > ' ' ? -1 : d;
 }
 
-/**
- * True when `value` is a CSS colour function (or a comma-separated palette containing one)
- * with balanced parentheses, no `;` or `:` declaration syntax, and no trailing tokens (#1442).
- */
 function isColorFunction(value: string): boolean {
   if (/[;:]/.test(value) || !COLOR_FUNCTION.test(value)) return false;
   let d = 0;
@@ -543,19 +542,12 @@ function sanitizeThemeVariables(
 
 /** v12 `sanitizeCss`. */
 function balancedCss(value: string): string {
-  let open = 0;
-  let close = 0;
+  let depth = 0;
   for (const ch of value) {
-    if (open < close) {
-      return '{ /* ERROR: Unbalanced CSS */ }';
-    }
-    if (ch === '{') {
-      open++;
-    } else if (ch === '}') {
-      close++;
-    }
+    if (ch === '{') depth++;
+    else if (ch === '}' && --depth < 0) return '{ /* ERROR: Unbalanced CSS */ }';
   }
-  return open === close ? value : '{ /* ERROR: Unbalanced CSS */ }';
+  return depth === 0 ? value : '{ /* ERROR: Unbalanced CSS */ }';
 }
 
 /**
@@ -569,15 +561,10 @@ function merge(dst: Plain, src: Plain): void {
     }
     const current = dst[key];
     if (isPlainObject(value)) {
-      if (isPlainObject(current)) {
-        const into = Object.isFrozen(current) ? { ...current } : current;
-        dst[key] = into;
-        merge(into, value);
-      } else {
-        const fresh: Plain = {};
-        merge(fresh, value);
-        dst[key] = fresh;
-      }
+      let into: Plain = {};
+      if (isPlainObject(current)) into = Object.isFrozen(current) ? { ...current } : current;
+      dst[key] = into;
+      merge(into, value);
     } else if (Array.isArray(value) && Array.isArray(current)) {
       const into = Object.isFrozen(current) ? [...(current as unknown[])] : current;
       dst[key] = into;
@@ -607,13 +594,4 @@ function clone(value: unknown): unknown {
     return out;
   }
   return value;
-}
-
-function stringList(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
-}
-
-function soleKey(value: Plain): string | undefined {
-  const keys = Object.keys(value);
-  return keys.length === 1 ? keys[0] : undefined;
 }

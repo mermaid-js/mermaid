@@ -60,15 +60,8 @@ export interface IntegratorOptions {
 /** `initialize()` input: the schema config plus the integrator-only options. */
 export type InitializeConfig = MermaidConfig & IntegratorOptions;
 
-const INTEGRATOR_KEYS = [
-  'measurer',
-  'deterministic',
-  'fontTables',
-  'linkSchemes',
-  'output',
-  'limits',
-  'cdnBase',
-] as const;
+const INTEGRATOR_KEYS: readonly string[] =
+  'measurer deterministic fontTables linkSchemes output limits cdnBase'.split(' ');
 
 export type Plain = Record<string, unknown>;
 export const isPlain = (v: unknown): v is Plain =>
@@ -165,7 +158,7 @@ export function snapshot(input?: InitializeConfig): Snapshot {
   const options: Plain = {};
   if (isPlain(input))
     for (const [k, v] of Object.entries(input)) {
-      if ((INTEGRATOR_KEYS as readonly string[]).includes(k)) options[k] = v;
+      if (INTEGRATOR_KEYS.includes(k)) options[k] = v;
       else if (!UNSAFE.has(k)) config[k] = v;
     }
   const merged = mergeInto({}, config) as MermaidConfig;
@@ -176,6 +169,17 @@ export function snapshot(input?: InitializeConfig): Snapshot {
       merged.themeVariables = { ...vars, fontFamily: merged.fontFamily };
   }
   return withLimits(freeze(merged), Object.freeze(options) as IntegratorOptions);
+}
+
+function lruGet<V>(map: Map<string, V>, key: string, max: number, make: () => V): V {
+  let v = map.get(key);
+  if (v !== undefined) map.delete(key);
+  else {
+    v = make();
+    if (map.size >= max) map.delete(map.keys().next().value!);
+  }
+  map.set(key, v);
+  return v;
 }
 
 const OVERLAY_CACHE_SIZE = 16;
@@ -198,25 +202,17 @@ export class Overlays {
       this.#snapshots.clear();
       this.#base = site;
     }
-    const key = this.#key(extra);
-    let s = this.#snapshots.get(key);
-    if (s) {
-      this.#snapshots.delete(key);
-    } else {
+    return lruGet(this.#snapshots, this.#key(extra), OVERLAY_CACHE_SIZE, () => {
       const next = snapshot(extra);
       const limits =
         site.options.limits || next.options.limits
           ? { ...site.options.limits, ...next.options.limits }
           : undefined;
-      s = withLimits(
+      return withLimits(
         freeze(mergeInto(mergeInto({}, site.config as Plain), next.config as Plain)),
         Object.freeze({ ...site.options, ...next.options, ...(limits ? { limits } : {}) })
       );
-      if (this.#snapshots.size >= OVERLAY_CACHE_SIZE)
-        this.#snapshots.delete(this.#snapshots.keys().next().value!);
-    }
-    this.#snapshots.set(key, s);
-    return s;
+    });
   }
 
   // A measurer counts by identity: two measurers are never equal by their contents.
@@ -350,17 +346,13 @@ export function textConfig(
   if (key === undefined) return resolveText(hit.site, front, directives, { warn });
   let byKey = texts.get(hit);
   if (!byKey) texts.set(hit, (byKey = new Map<string, [ResolvedConfig, readonly Warning[]]>()));
-  let t = byKey.get(key);
-  if (t) byKey.delete(key);
-  else {
+  const t = lruGet(byKey, key, TEXT_CONFIGS, (): [ResolvedConfig, readonly Warning[]] => {
     const warnings: Warning[] = [];
-    t = [
+    return [
       resolveText(hit.site, front, directives, { warn: (w) => void warnings.push(w) }),
       warnings,
     ];
-    if (byKey.size >= TEXT_CONFIGS) byKey.delete(byKey.keys().next().value!);
-  }
-  byKey.set(key, t);
+  });
   for (const w of t[1]) warn(w);
   return t[0];
 }

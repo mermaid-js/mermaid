@@ -47,7 +47,12 @@ export interface ConfigFragment {
 }
 
 const RE_KEY = /^[A-Za-z_$][\w$-]*$/;
-const POLLUTION = new Set(['__proto__', 'constructor', 'prototype']);
+/** Keys that could reach `Object.prototype` on assignment; dropped from every source. */
+export const POLLUTION_KEYS: ReadonlySet<string> = new Set([
+  '__proto__',
+  'constructor',
+  'prototype',
+]);
 
 export const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -56,7 +61,8 @@ function checkTree(tree: unknown, at: string, id: string): void {
   if (tree === 0 || tree === 'open' || tree === 'removed' || tree === 'moved') return;
   if (!isObject(tree)) throw new TypeError(`Config fragment "${id}": bad key tree at "${at}"`);
   for (const [k, child] of Object.entries(tree)) {
-    if (POLLUTION.has(k)) throw new TypeError(`Config fragment "${id}": key "${k}" is not allowed`);
+    if (POLLUTION_KEYS.has(k))
+      throw new TypeError(`Config fragment "${id}": key "${k}" is not allowed`);
     checkTree(child, at === '' ? k : `${at}.${k}`, id);
   }
 }
@@ -64,7 +70,7 @@ function checkTree(tree: unknown, at: string, id: string): void {
 function checkPath(path: unknown, what: string, id: string): void {
   const ok =
     typeof path === 'string' &&
-    path.split('.').every((part) => RE_KEY.test(part) && !POLLUTION.has(part));
+    path.split('.').every((part) => RE_KEY.test(part) && !POLLUTION_KEYS.has(part));
   if (!ok) throw new TypeError(`Config fragment "${id}": alias ${what} must be a dotted key path`);
 }
 
@@ -111,7 +117,7 @@ export function checkFragment(
     for (const [name, rule] of Object.entries(value.themeVariables)) {
       if (typeof rule !== 'string')
         throw new TypeError(`Config fragment "${id}": theme variable "${name}" needs a string`);
-      if (taken.has(name) || POLLUTION.has(name))
+      if (taken.has(name) || POLLUTION_KEYS.has(name))
         throw new TypeError(
           `Config fragment "${id}": theme variable "${name}" is core's; name the plugin's own`
         );
