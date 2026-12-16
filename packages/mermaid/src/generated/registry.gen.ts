@@ -199,7 +199,7 @@ const ROWS: readonly FirstPartyEntry[] = [
   },
   {
     type: 'railroad',
-    pattern: /^\s*railroad(?:-beta|(?![\w-]))/i,
+    pattern: /^\s*railroad(?:-beta|(?![\w-]|%%\{))/i,
     load: () => import('@mermaid-js/diagram-railroad').then((m) => m.railroad),
     loadAscii: textLoader('railroad'),
   },

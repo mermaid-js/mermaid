@@ -142,6 +142,13 @@ describe('flowchart parse', () => {
     const beta = parse('swimlane-beta LR\n  subgraph L1\n    swimlane --> B\n  end');
     expect(bare.diagnostics).toEqual([]);
     expect(bare.model).toEqual(beta.model);
+    // Direction symbols immediately following bare `swimlane` match `swimlane-beta`.
+    for (const sym of ['>', '<', '^']) {
+      const bareSym = parse(`swimlane${sym}\n  A --> B`);
+      const betaSym = parse(`swimlane-beta${sym}\n  A --> B`);
+      expect(bareSym.diagnostics, sym).toEqual([]);
+      expect(bareSym.model, sym).toEqual(betaSym.model);
+    }
   });
 
   it('keeps every range in the original source: front matter, CRLF, comments, directives', () => {

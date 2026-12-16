@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
-import { CynefinTokenKind as T, parseCynefin } from './index.ts';
+import { CynefinTokenKind as T, detectCynefin, parseCynefin } from './index.ts';
 
 const H = 'cynefin-beta\n';
 const parse = (src: string) => {
@@ -264,5 +264,10 @@ describe('cynefin parser: probe', () => {
     expect(mode(H + 'complex "Probe"¦')).toBe('INITIAL');
     expect(mode(H + 'complex --> clear : "x¦"')).toBe('string');
     expect(mode(H + '%% c¦')).toBe('comment');
+  });
+
+  it('detects bare `cynefin` before a comment line followed by a directive (D946)', () => {
+    expect(detectCynefin('cynefin%%\n%%{init:{}}%%')).toBe(true);
+    expect(detectCynefin('cynefin-beta%%\n%%{init:{}}%%')).toBe(true);
   });
 });

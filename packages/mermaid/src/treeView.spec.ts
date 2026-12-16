@@ -65,6 +65,10 @@ describe('tree views through the public API (#577)', () => {
     const bare = await m.render('t', TEXT.replace('treeView-beta', 'treeView'));
     expect(bare.diagramType).toBe('treeView');
     expect(bare.svg).toBe(beta.svg);
+    const box = '├── src/\n│   └── index.ts\n└── README.md\n';
+    expect((await m.render('t-box', `treeView\n${box}`)).svg).toBe(
+      (await m.render('t-box', `treeView-beta\n${box}`)).svg
+    );
   });
 
   it('rejects text v12 rejects with SYNTAX, at the line', async () => {

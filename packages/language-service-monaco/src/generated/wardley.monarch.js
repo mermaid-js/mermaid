@@ -21,7 +21,7 @@ export default {
         }
       ]
     ],
-    "spanRule34": [
+    "spanRule35": [
       [
         "\\}",
         {
@@ -149,11 +149,287 @@ export default {
       [
         "wardley-beta",
         {
-          "token": "keyword"
+          "token": "keyword",
+          "next": "@body"
         }
       ],
       [
         "wardley(?![\\w-])",
+        {
+          "token": "keyword",
+          "next": "@body"
+        }
+      ],
+      [
+        "size",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "evolution",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "anchor",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "component",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "label",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "inertia",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "evolve",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "pipeline",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "note",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "annotations",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "annotation",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accelerator",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "deaccelerator",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "(?!title\\s|accTitle|accDescr)[A-Za-z](?:[A-Za-z0-9_()&]|-(?!>))*(?:[\\t ]+[A-Za-z(](?:[A-Za-z0-9_()&]|-(?!>))*)*",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "[\\t ]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "[\\t ]*accDescr[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "[\\t ]*accDescr\\s*\\{",
+        {
+          "token": "keyword",
+          "next": "@spanRule35"
+        }
+      ],
+      [
+        "[\\t ]*accTitle[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "[\\t ]*title(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "0|[1-9][0-9]*(?!\\.)",
+        {
+          "token": "number"
+        }
+      ],
+      [
+        "\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'",
+        {
+          "token": "string"
+        }
+      ],
+      [
+        "\\w(?:[-\\w]*\\w)?",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "\\r?\\n",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "---[\\t ]*\\r?\\n(?:[\\S\\s]*?\\r?\\n)?---(?:\\r?\\n|(?!\\S))",
+        {
+          "token": "annotation"
+        }
+      ],
+      [
+        "[\\t ]*%%\\{[\\S\\s]*?\\}%%(?:\\r?\\n|(?!\\S))",
+        {
+          "token": "annotation"
+        }
+      ],
+      [
+        "[\\t ]*%%[^\\n\\r]*",
+        {
+          "token": "comment"
+        }
+      ]
+    ],
+    "body": [
+      [
+        "^[^\\S\\n]*%%(?!\\{)[^\\n]+",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\S\\n]*%%\\{",
+        {
+          "token": "annotation",
+          "next": "@spanTrivia1"
+        }
+      ],
+      [
+        "\\[",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        ",",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\]",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "@",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\/",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\(",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\)",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "-(?!>|->|\\.->|--[\\t ]*\\r?\\n(?:[\\S\\s]*?\\r?\\n)?---(?:\\r?\\n|(?!\\S)))",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "\\{",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\}",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "[0-9]+\\.[0-9]+",
+        {
+          "token": "number"
+        }
+      ],
+      [
+        "->",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "\\+<>|\\+>|\\+<",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "-->|-\\.->|>|\\+'[^']*'<>|\\+'[^']*'<|\\+'[^']*'>",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        ";[^\\n\\r]+",
+        {
+          "token": "string"
+        }
+      ],
+      [
+        "build|buy|outsource|market",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "wardley-beta",
         {
           "token": "keyword"
         }
@@ -258,7 +534,7 @@ export default {
         "[\\t ]*accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule34"
+          "next": "@spanRule35"
         }
       ],
       [

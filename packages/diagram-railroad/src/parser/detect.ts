@@ -1,13 +1,14 @@
 // cspell:words betax ilroad railroadx
 /**
- * Railroad detection (`/^\s*railroad(?:-beta)?(?![\w-])/i`,
- * `/^\s*railroad-ebnf(?:-beta)?(?![\w-])/i`, `/^\s*railroad-abnf(?:-beta)?(?![\w-])/i`,
- * `/^\s*railroad-peg(?:-beta)?(?![\w-])/i`, D946): after the front matter, with directives and
+ * Railroad detection (`/^\s*railroad(?:-beta|(?![\w-]|%%\{))/i`,
+ * `/^\s*railroad-ebnf(?:-beta|(?![\w-]))/i`, `/^\s*railroad-abnf(?:-beta|(?![\w-]))/i`,
+ * `/^\s*railroad-peg(?:-beta|(?![\w-]))/i`, D946): after the front matter, with directives and
  * `%%` comments removed, as core's registry tests a first-party row (`firstPartyDetects`).
  * Word/hyphen boundaries keep bare `railroad` from shadowing `railroad-ebnf`/`-abnf`/`-peg` or
- * unrelated prefixes like `railroadx`. The tests ignore case and the grammars do not, so
- * `RAILROAD-EBNF` / `RAILROAD-EBNF-BETA` are detected and then rejected by the notation's
- * parser (D513).
+ * unrelated prefixes like `railroadx`, and excluding `%%{` lets inline directives inside a
+ * notation header (`railroad%%{init:{}}%%-ebnf-beta`) fall through to directive-stripped matching.
+ * The tests ignore case and the grammars do not, so `RAILROAD-EBNF` / `RAILROAD-EBNF-BETA` are
+ * detected and then rejected by the notation's parser (D513).
  */
 import { LOWER_A } from '@mermaid-js/core/parser-kit';
 import { diagramStart, firstPartyDetects, preprocess } from '@mermaid-js/core/preprocess';
@@ -37,10 +38,14 @@ function startsWithIgnoringCase(text: string, word: string): boolean {
   return true;
 }
 
-/** Whether `text` starts with `bare-beta` (as in v12) or `bare` followed by a non-`[\w-]` boundary. */
+/** Whether `text` starts with `bare-beta` (as in v12) or `bare` followed by a non-`[\w-]` boundary (and not `%%{` for `railroad`). */
 function matchesHeader(text: string, bare: string): boolean {
   if (startsWithIgnoringCase(text, `${bare}-beta`)) return true;
-  return startsWithIgnoringCase(text, bare) && !WORD_OR_DASH.test(text.charAt(bare.length));
+  return (
+    startsWithIgnoringCase(text, bare) &&
+    !WORD_OR_DASH.test(text.charAt(bare.length)) &&
+    !(bare === 'railroad' && text.startsWith('%%{', bare.length))
+  );
 }
 
 /** The notation `src` starts with, or undefined when it is not a railroad diagram. */

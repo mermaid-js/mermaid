@@ -82,6 +82,24 @@ describe('railroad detection (D513, D946)', () => {
     expect(abnf.diagnostics).toEqual([]);
     expect(abnf.model.rules.map((r) => r.name)).toEqual(['railroad-abnf']);
   });
+
+  it('does not let bare `railroad` hijack notation headers split by an inline directive', () => {
+    const ebnf = parseRailroad('railroad%%{init:{}}%%-ebnf-beta\n  r = "a" ;\n');
+    expect(ebnf.diagnostics).toEqual([]);
+    expect(ebnf.model.notation).toBe('railroadEbnf');
+
+    const abnf = parseRailroad('railroad%%{init:{}}%%-abnf-beta\n  r = "a"\n;\n');
+    expect(abnf.diagnostics).toEqual([]);
+    expect(abnf.model.notation).toBe('railroadAbnf');
+
+    const peg = parseRailroad('railroad%%{init:{}}%%-peg-beta\n  r <- "a" ;\n');
+    expect(peg.diagnostics).toEqual([]);
+    expect(peg.model.notation).toBe('railroadPeg');
+
+    const ir = parseRailroad('railroad%%{init:{}}%%\n  r = terminal("a") ;\n');
+    expect(ir.diagnostics).toEqual([]);
+    expect(ir.model.notation).toBe('railroad');
+  });
 });
 
 describe('railroad AST ids and symbols (D517)', () => {

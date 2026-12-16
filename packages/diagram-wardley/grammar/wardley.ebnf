@@ -25,102 +25,105 @@ above 100 an error. A stage's `@boundary` is a fraction of the axis, whatever it
 
 @lexer
 
-LBRACKET                  /\[/                             :punctuation ;
-COMMA                     /,/                              :punctuation ;
-RBRACKET                  /\]/                             :punctuation ;
-AT                        /@/                              :punctuation ;
-SLASH                     /\//                             :punctuation ;
-LPAREN                    /\(/                             :punctuation ;
-RPAREN                    /\)/                             :punctuation ;
+@modes body ;
+
+<*> LBRACKET              /\[/                             :punctuation ;
+<*> COMMA                 /,/                              :punctuation ;
+<*> RBRACKET              /\]/                             :punctuation ;
+<*> AT                    /@/                              :punctuation ;
+<*> SLASH                 /\//                             :punctuation ;
+<*> LPAREN                /\(/                             :punctuation ;
+<*> RPAREN                /\)/                             :punctuation ;
 (** `-` before a label offset: `label [-10, 5]`. A `->`, `-->`, `-.->` or `---` block starting
 here is that token instead (mermaid@12's longer alternatives of `-`). *)
-DASH                      /-(?!>|->|\.->|--[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S)))/ :operator ;
-LBRACE                    /\{/                             :punctuation ;
-RBRACE                    /\}/                             :punctuation ;
+<*> DASH                  /-(?!>|->|\.->|--[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S)))/ :operator ;
+<*> LBRACE                /\{/                             :punctuation ;
+<*> RBRACE                /\}/                             :punctuation ;
 (** A coordinate or boundary: a decimal such as `0.5`, with digits on both sides of its `.`. A
 coordinate up to 1 is a fraction of the axis, above 1 a percentage; a stage boundary is always
 a fraction, drawn clamped to [0, 1] (D424). *)
-DECIMAL                   /[0-9]+\.[0-9]+/                 :number ;
+<*> DECIMAL               /[0-9]+\.[0-9]+/                 :number ;
 (** `->`: a link from one component to another, or the next evolution stage. *)
-ARROW                     /->/                             :operator ;
+<*> ARROW                 /->/                             :operator ;
 (** `+>`, `+<` or `+<>`: a flow along a link (forward, backward or both ways), after either
 name. *)
-LINK_PORT                 /\+<>|\+>|\+</                   :operator ;
+<*> LINK_PORT             /\+<>|\+>|\+</                   :operator ;
 (** A link's arrow: `-->`, `-.->` (dashed) or `>`, or a labelled flow such as `+'label'>`,
 `+'label'<` or `+'label'<>`. *)
-LINK_ARROW                /-->|-\.->|>|\+'[^']*'<>|\+'[^']*'<|\+'[^']*'>/ :operator ;
+<*> LINK_ARROW            /-->|-\.->|>|\+'[^']*'<>|\+'[^']*'<|\+'[^']*'>/ :operator ;
 (** `; label`: a link's label, the rest of the line. *)
-LINK_LABEL                /;[^\n\r]+/                      :string ;
+<*> LINK_LABEL            /;[^\n\r]+/                      :string ;
 (** `(build)`, `(buy)`, `(outsource)` or `(market)` after a component: how it is sourced. *)
-STRATEGY                  /build|buy|outsource|market/     :keyword ;
+<*> STRATEGY              /build|buy|outsource|market/     :keyword ;
 (** `wardley` (or its alias `wardley-beta`): starts a Wardley map. *)
-WARDLEY_BETA              /wardley-beta/                   :keyword ;
-(** `wardley`: starts a Wardley map. After the start it is a name (D946). *)
-WARDLEY                   /wardley(?![\w-])/               :keyword ;
+WARDLEY_BETA              /wardley-beta/                   push(body) :keyword ;
+<body> WARDLEY_BETA       /wardley-beta/                   :keyword ;
+(** `wardley`: starts a Wardley map. After the header it is an ordinary name (D946). *)
+WARDLEY                   /wardley(?![\w-])/               push(body) :keyword ;
 (** `size [1100, 800]`: the map's width and height in pixels (the last one wins). *)
-SIZE                      /size/                           :keyword ;
+<*> SIZE                  /size/                           :keyword ;
 (** `evolution Genesis -> Custom -> Product -> Commodity`: the stages along the evolution
 axis, at least two; `Name@0.3` sets where a stage ends, `Name / Second` gives it two names. *)
-EVOLUTION                 /evolution/                      :keyword ;
+<*> EVOLUTION             /evolution/                      :keyword ;
 (** `anchor User [0.95, 0.5]`: a user or need the map starts from, at `[visibility,
 evolution]`. *)
-ANCHOR                    /anchor/                         :keyword ;
+<*> ANCHOR                /anchor/                         :keyword ;
 (** `component Tea [0.8, 0.6]`: a component at `[visibility, evolution]`, then optionally
 `label [x, y]`, a strategy such as `(build)`, and `inertia`. Inside a pipeline it has only its
 evolution: `component Gas [0.3]`. *)
-COMPONENT                 /component/                      :keyword ;
+<*> COMPONENT             /component/                      :keyword ;
 (** `label [x, y]`: moves a component's label by `x`, `y` pixels. *)
-LABEL                     /label/                          :keyword ;
+<*> LABEL                 /label/                          :keyword ;
 (** `inertia` or `(inertia)` after a component: it resists change. *)
-INERTIA                   /inertia/                        :keyword ;
+<*> INERTIA               /inertia/                        :keyword ;
 (** `evolve Kettle 0.8`: the evolution a component is moving to (the last one per component
 wins). *)
-EVOLVE                    /evolve/                         :keyword ;
+<*> EVOLVE                /evolve/                         :keyword ;
 (** `pipeline Kettle { … }`: the components of a pipeline, one per line, each `component Name
 [evolution]` on the parent's visibility. *)
-PIPELINE                  /pipeline/                       :keyword ;
+<*> PIPELINE              /pipeline/                       :keyword ;
 (** `note "text" [0.3, 0.5]`: a note on the map. *)
-NOTE                      /note/                           :keyword ;
+<*> NOTE                  /note/                           :keyword ;
 (** `annotations [0.1, 0.9]`: where the box that lists the annotations goes (the first one
 wins). *)
-ANNOTATIONS               /annotations/                    :keyword ;
+<*> ANNOTATIONS           /annotations/                    :keyword ;
 (** `annotation 1, [0.5, 0.5] "text"`: a numbered marker on the map, listed in the box. *)
-ANNOTATION                /annotation/                     :keyword ;
+<*> ANNOTATION            /annotation/                     :keyword ;
 (** `accelerator Cloud [0.5, 0.8]`: a force that speeds evolution up. *)
-ACCELERATOR               /accelerator/                    :keyword ;
+<*> ACCELERATOR           /accelerator/                    :keyword ;
 (** `deaccelerator Legacy [0.5, 0.3]`: a force that slows evolution down. *)
-DEACCELERATOR             /deaccelerator/                  :keyword ;
+<*> DEACCELERATOR         /deaccelerator/                  :keyword ;
 (** A name: words of ASCII letters, digits, `_`, `&`, `(`, `)` and `-` (not before `>`),
 separated by blanks; never starting with `title` and a blank, `accTitle` or `accDescr`. *)
-NAME                      /(?!title\s|accTitle|accDescr)[A-Za-z](?:[A-Za-z0-9_()&]|-(?!>))*(?:[\t ]+[A-Za-z(](?:[A-Za-z0-9_()&]|-(?!>))*)*/ :variable ;
--                         /[\t ]+/ ;
+<*> NAME                  /(?!title\s|accTitle|accDescr)[A-Za-z](?:[A-Za-z0-9_()&]|-(?!>))*(?:[\t ]+[A-Za-z(](?:[A-Za-z0-9_()&]|-(?!>))*)*/ :variable ;
+<*> -                     /[\t ]+/ ;
 (** `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible
 description of the map. mermaid@12's one rule, as two tried in order; the block's
 `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read the block as one span. *)
-ACC_DESCR                 /[\t ]*accDescr[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/ :keyword ;
-ACC_DESCR                 /[\t ]*accDescr\s*\{[\s\S]*?\}/ :keyword ;
+<*> ACC_DESCR             /[\t ]*accDescr[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/ :keyword ;
+<*> ACC_DESCR             /[\t ]*accDescr\s*\{[\s\S]*?\}/ :keyword ;
 (** `accTitle: …`: the accessible title of the map, the rest of the line. *)
-ACC_TITLE                 /[\t ]*accTitle[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/ :keyword ;
+<*> ACC_TITLE             /[\t ]*accTitle[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/ :keyword ;
 (** `title …`: the title drawn at the top of the map, the rest of the line. *)
-TITLE                     /[\t ]*title(?:[\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|)/ :keyword ;
+<*> TITLE                 /[\t ]*title(?:[\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|)/ :keyword ;
 (** A whole number such as `10`: a size, a label offset, an annotation's number, or an
 annotation coordinate (`1` is 100 %); no leading zeros. *)
-INT                       /0|[1-9][0-9]*(?!\.)/            :number ;
+<*> INT                   /0|[1-9][0-9]*(?!\.)/            :number ;
 (** A quoted name or text: `"…"` or `'…'`; `\` escapes the next character, and it may span
 lines. *)
-STRING                    /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/ :string ;
+<*> STRING                /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/ :string ;
 (** A name of ASCII letters, digits, `_` and `-` that no other rule reads (one that starts
 with `_`, or `accTitleX`). *)
-ID                        /\w(?:[-\w]*\w)?/                :variable ;
-NEWLINE                   /\r?\n/ ;
+<*> ID                    /\w(?:[-\w]*\w)?/                :variable ;
+<*> NEWLINE               /\r?\n/ ;
 (** A `---` … `---` block inside the body: skipped. *)
-YAML                      /---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S))/ :meta ;
+<*> YAML                  /---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S))/ :meta ;
 (** A `%%{…}%%` left in the text the lexer reads: skipped. *)
-DIRECTIVE                 /[\t ]*%%\{[\S\s]*?\}%%(?:\r?\n|(?!\S))/ :meta ;
+<*> DIRECTIVE             /[\t ]*%%\{[\S\s]*?\}%%(?:\r?\n|(?!\S))/ :meta ;
 (** `%%` to the end of the line, after other text: a comment. *)
-COMMENT                   /[\t ]*%%[^\n\r]*/              :comment ;
+<*> COMMENT               /[\t ]*%%[^\n\r]*/              :comment ;
 (** The end of the text. *)
-EOF                       /$/ ;
+<*> EOF                   /$/ ;
 
 @trivia
 
@@ -140,7 +143,7 @@ Header @Header = WARDLEY | WARDLEY_BETA ;
 statement = Size | Evolution | Anchor | Component | Link | Evolve | Pipeline | Note
           | Annotations | Annotation | Accelerator | Deaccelerator | Title | AccTitle | AccDescr ;
 
-name = STRING | ID | NAME | WARDLEY ;
+name = STRING | ID | NAME ;
 (** `[visibility, evolution]`, both decimals. *)
 coordinates = LBRACKET DECIMAL COMMA DECIMAL RBRACKET ;
 coordinate = DECIMAL | INT ;

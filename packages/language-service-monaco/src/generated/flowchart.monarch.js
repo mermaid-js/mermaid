@@ -140,7 +140,7 @@ export default {
         }
       ],
       [
-        "swimlane(?=[\\s;]|$)",
+        "swimlane(?=[\\s;<>^]|$)",
         {
           "token": "variable"
         }
@@ -557,7 +557,7 @@ export default {
         }
       ],
       [
-        "swimlane(?=[\\s;]|$)",
+        "swimlane(?=[\\s;<>^]|$)",
         {
           "token": "keyword",
           "next": "@dir"

@@ -245,7 +245,7 @@
       }
     },
     "rule-40": {
-      "begin": "swimlane(?=[\\s;]|$)",
+      "begin": "swimlane(?=[\\s;<>^]|$)",
       "end": "(?!)",
       "patterns": [
         {
@@ -2337,7 +2337,7 @@
       "name": "keyword.control.mermaid-flowchart"
     },
     "seen-rule-40": {
-      "match": "swimlane(?=[\\s;]|$)",
+      "match": "swimlane(?=[\\s;<>^]|$)",
       "name": "variable.other.mermaid-flowchart"
     },
     "seen-rule-41": {

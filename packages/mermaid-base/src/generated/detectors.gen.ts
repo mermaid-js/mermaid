@@ -33,7 +33,7 @@ export const DETECTORS: readonly FirstPartyEntry[] = [
   { type: 'radar', pattern: /^\s*radar(?:-beta|(?![\w-]))/, id: 'radar', formats: ['svg', 'ascii'] },
   { type: 'ishikawa', pattern: /^\s*ishikawa(-beta)?\b/i, id: 'ishikawa', formats: ['svg', 'ascii'] },
   { type: 'treemap', pattern: /^\s*treemap/, id: 'treemap', formats: ['svg', 'ascii'] },
-  { type: 'railroad', pattern: /^\s*railroad(?:-beta|(?![\w-]))/i, id: 'railroad', formats: ['svg', 'ascii'] },
+  { type: 'railroad', pattern: /^\s*railroad(?:-beta|(?![\w-]|%%\{))/i, id: 'railroad', formats: ['svg', 'ascii'] },
   { type: 'railroadEbnf', pattern: /^\s*railroad-ebnf(?:-beta|(?![\w-]))/i, id: 'railroad', formats: ['svg', 'ascii'] },
   { type: 'railroadAbnf', pattern: /^\s*railroad-abnf(?:-beta|(?![\w-]))/i, id: 'railroad', formats: ['svg', 'ascii'] },
   { type: 'railroadPeg', pattern: /^\s*railroad-peg(?:-beta|(?![\w-]))/i, id: 'railroad', formats: ['svg', 'ascii'] },

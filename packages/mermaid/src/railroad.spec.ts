@@ -90,6 +90,14 @@ describe('railroad diagrams through the public API (#615)', () => {
     expect(m.detectType('railroad-betax\n')).toBe('railroad');
     expect(() => m.detectType('railroadx\n')).toThrow();
     expect(() => m.detectType('railroad-ebnfx\n')).toThrow();
+    // Inline directives inside a notation header must fall through to directive-stripped detection.
+    expect(m.detectType('railroad%%{init:{}}%%-ebnf-beta\n  r = "a" ;\n')).toBe('railroadEbnf');
+    expect(m.detectType('railroad%%{init:{}}%%-abnf-beta\n  r = "a" ;\n')).toBe('railroadAbnf');
+    expect(m.detectType('railroad%%{init:{}}%%-peg-beta\n  r <- "a" ;\n')).toBe('railroadPeg');
+    expect(m.detectType('railroad%%{init:{}}%%-ebnf\n  r = "a" ;\n')).toBe('railroadEbnf');
+    expect(m.detectType('railroad%%{init:{}}%%-abnf\n  r = "a" ;\n')).toBe('railroadAbnf');
+    expect(m.detectType('railroad%%{init:{}}%%-peg\n  r <- "a" ;\n')).toBe('railroadPeg');
+    expect(m.detectType('railroad%%{init:{}}%%\n  r = terminal("a") ;\n')).toBe('railroad');
   });
 
   it('renders bare railroad headers byte-identically to -beta aliases across all four notations (D946)', async () => {

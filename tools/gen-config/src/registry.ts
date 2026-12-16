@@ -64,7 +64,7 @@ export const V12_DETECTORS: readonly (readonly [string, string, string])[] = [
   ['radar', '^\\s*radar(?:-beta|(?![\\w-]))', ''],
   ['ishikawa', '^\\s*ishikawa(-beta)?\\b', 'i'],
   ['treemap', '^\\s*treemap', ''],
-  ['railroad', '^\\s*railroad(?:-beta|(?![\\w-]))', 'i'],
+  ['railroad', '^\\s*railroad(?:-beta|(?![\\w-]|%%\\{))', 'i'],
   ['railroadEbnf', '^\\s*railroad-ebnf(?:-beta|(?![\\w-]))', 'i'],
   ['railroadAbnf', '^\\s*railroad-abnf(?:-beta|(?![\\w-]))', 'i'],
   ['railroadPeg', '^\\s*railroad-peg(?:-beta|(?![\\w-]))', 'i'],

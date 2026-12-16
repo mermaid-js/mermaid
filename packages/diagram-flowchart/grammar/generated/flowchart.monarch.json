@@ -138,7 +138,7 @@
         }
       ],
       [
-        "swimlane(?=[\\s;]|$)",
+        "swimlane(?=[\\s;<>^]|$)",
         {
           "token": "variable"
         }
@@ -555,7 +555,7 @@
         }
       ],
       [
-        "swimlane(?=[\\s;]|$)",
+        "swimlane(?=[\\s;<>^]|$)",
         {
           "token": "keyword",
           "next": "@dir"

@@ -5,14 +5,14 @@ import { parseWardley } from './parser.ts';
 
 /**
  * One-line probes of the wardley parser's surface (#489, D946): detection as
- * `/^\s*wardley(?:-beta)?(?![\w-])/i` and what the parse returns. The multi-line behaviour (model,
+ * `/^\s*wardley(?:-beta|(?![\w-]))/i` and what the parse returns. The multi-line behaviour (model,
  * AST, symbols, messages, recovery, the probe) is checked on corpus files in
  * `packages/conformance/src/wardley/` (`parser.spec.ts`, `recovery.spec.ts`, `parity.spec.ts`).
  */
 const errors = (src: string) => parseWardley(src).diagnostics.filter((d) => d.severity === 'error');
 
 describe('wardley detection', () => {
-  it('detects bare `wardley` and `wardley-beta` case-insensitively with word boundaries (D946)', () => {
+  it('detects bare `wardley` with a word/hyphen boundary and `wardley-beta` as in v12, case-insensitively (D946)', () => {
     expect(detectWardley('wardley')).toBe(true);
     expect(detectWardley('  Wardley')).toBe(true);
     expect(detectWardley('wardley-beta')).toBe(true);
@@ -34,10 +34,21 @@ describe('wardley detection', () => {
   });
 
   it('parses bare `wardley` identically to `wardley-beta` and keeps `wardley` valid as a name (D946)', () => {
-    const bare = parseWardley('wardley\ncomponent wardley [0.5, 0.5]\n');
-    const beta = parseWardley('wardley-beta\ncomponent wardley [0.5, 0.5]\n');
+    const body = [
+      'component wardley [0.5, 0.5]',
+      'component wardley map [0.6, 0.4]',
+      'component wardley&Co [0.7, 0.3]',
+      'component wardley(v2) [0.8, 0.2]',
+      'component Tea [0.4, 0.6]',
+      'wardley map -> Tea',
+      '',
+    ].join('\n');
+    const bare = parseWardley(`wardley\n${body}`);
+    const beta = parseWardley(`wardley-beta\n${body}`);
     expect(bare.diagnostics).toEqual([]);
     expect(bare.model).toEqual(beta.model);
+    expect(errors('wardley\nwardley-beta\n')).toHaveLength(1);
+    expect(errors('wardley-beta\nwardley-beta\n')).toHaveLength(1);
   });
 });
 

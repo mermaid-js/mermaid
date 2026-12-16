@@ -26,5 +26,8 @@ export function detectCynefin(src: string, pre: PreprocessResult = preprocess(sr
   if (header === undefined) return false;
   const c = text.charAt(header.length);
   if (c === '' || c === ':' || /\s/.test(c)) return true;
-  return text.startsWith('%%', header.length) && src.includes('\n', at);
+  return (
+    text.startsWith('%%', header.length) &&
+    (text.includes('\n', header.length) || src.includes('\n', at))
+  );
 }

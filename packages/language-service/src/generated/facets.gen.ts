@@ -249,8 +249,8 @@ export const firstPartyFacets: readonly FacetEntry[] = [
     type: 'railroad',
     id: 'railroad',
     section: 'railroad',
-    pattern: /^\s*railroad(?:-beta|(?![\w-]))/i,
-    detector: (text) => /^\s*railroad(?:-beta|(?![\w-]))/i.test(text),
+    pattern: /^\s*railroad(?:-beta|(?![\w-]|%%\{))/i,
+    detector: (text) => /^\s*railroad(?:-beta|(?![\w-]|%%\{))/i.test(text),
     load: () => import('@mermaid-js/diagram-railroad/language').then((m) => m.language),
   },
   {
