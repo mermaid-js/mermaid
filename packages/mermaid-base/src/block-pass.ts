@@ -67,7 +67,7 @@ export type Pos = (o: number) => number;
 /** Shifts `r` from a block's parsed body into the whole text through `pos`. */
 const shiftRange = (r: Range, pos: Pos): Range => ({ start: pos(r.start), end: pos(r.end) });
 
-/** Shifts a warning's source ranges into the whole text; positionless warnings pass unchanged. */
+/** Shifts a warning's source ranges into the whole text; warnings without a position pass unchanged. */
 function shiftWarning(w: Warning, pos: Pos): Warning {
   if (w.range === undefined && w.related === undefined) return w;
   return {

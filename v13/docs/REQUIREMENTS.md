@@ -213,11 +213,11 @@ A requirement that holds at milestone *n* keeps holding afterwards. Diagram-spec
 
 | ID | Requirement | Pri | MS | Src | Acceptance |
 | --- | --- | --- | --- | --- | --- |
-| R-ERR-1 | Failures reject or throw a typed `MermaidError { code, message, line, column, offset, length, expected? }`, with positions pointing into the original source. | Must | M1 | D30 | Specs |
+| R-ERR-1 | Failures reject or throw a typed `MermaidError { code, message, shortMessage, line, column, offset, length, expected?, diagnostics }`, with positions pointing into the original source (EOF ranges clamped to the last content line, D945). `message` is the multi-line formatted code frame; `shortMessage` is a single-line summary. | Must | M1 | D30, D945 | Specs |
 | R-ERR-2 | Diagnostic messages include a snippet with a caret, at most 5 grouped expectations, and, for unclosed constructs (`[`, `subgraph`, `"`), the position of the opener. | Must | M1 | D38 | Snapshot tests over the error set |
 | R-ERR-3 | Error behaviour matches v12. A diagram that fails is replaced by an error image, and run() continues rendering the remaining diagrams in the same call. suppressErrorRendering turns the error image off, and render() still rejects with a MermaidError (R-ERR-1). | Must | M1 | D30, D49 | Browser test: a broken diagram between two valid ones shows the error image, and both valid diagrams render |
-| R-ERR-4 | Warnings are returned in `RenderResult.warnings`. Nothing is written to the console. | Must | M1 | D30 | Lint ban on `console` in core and diagram packages |
-| R-ERR-5 | Error messages are human-readable. They name the construct in Mermaid terms ("unclosed node label started at line 3"), never internal token or rule names, and say what would fix it where that is clear. They must be clearly better than v12's messages. | Must | M1 | D50 | Error set snapshots shown side by side with v12's messages and reviewed; test fails if a message contains a token or rule name |
+| R-ERR-4 | Warnings are returned in `RenderResult.warnings` (and `ParseResult.warnings`), preserving optional UTF-16 `range` and `related` from preprocessing and parsing (D945). Nothing is written to the console. | Must | M1 | D30, D945 | Lint ban on `console` in core and diagram packages; warning position parity specs |
+| R-ERR-5 | Error messages are human-readable and location-free (D945). They name the construct in Mermaid terms ("Unclosed node label: the `[` has no closing `]`."), never internal token or rule names and never diagram-relative line numbers (secondary locations go in `related`), and say what would fix it where that is clear. They must be clearly better than v12's messages. | Must | M1 | D50, D945 | Error set snapshots shown side by side with v12's messages and reviewed; tests fail if a message contains a token/rule name or an embedded line number |
 
 ## 16. Public API (R-API)
 

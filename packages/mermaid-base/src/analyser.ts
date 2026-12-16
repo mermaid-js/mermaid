@@ -4,13 +4,14 @@
  * place it is cleared from.
  */
 import {
+  clampDiagnosticEof,
   errorFromDiagnostics,
   UnsupportedFormatError,
   type DiagramParseContext,
   type Warning,
 } from '@mermaid-js/core';
 import { resolveText, type ResolvedConfig } from '@mermaid-js/core/config';
-import { clampDiagnosticEof, type Diagnostic } from '@mermaid-js/core/parser-kit';
+import type { Diagnostic } from '@mermaid-js/core/parser-kit';
 import { checkSource } from '@mermaid-js/core/limits';
 import { preprocess, type PreprocessResult } from '@mermaid-js/core/preprocess';
 import { stageEnd, stageStart } from '@mermaid-js/core/timing';
