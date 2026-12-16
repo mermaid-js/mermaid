@@ -18,6 +18,7 @@
     "typecheck": "tsx tools/workspace/typecheck-cli.ts",
     "check:deps": "tsx tools/check-deps/cli.ts",
     "check:licenses": "tsx tools/release/src/licenses-cli.ts",
+    "release:check-pack": "tsx tools/release/src/pack-check-cli.ts",
     "release:preview": "tsx tools/release/src/preview-cli.ts",
     "release:rehearse": "tsx tools/release/src/rehearse-cli.ts",
     "release:sync-version": "tsx tools/release/src/version-file-cli.ts",

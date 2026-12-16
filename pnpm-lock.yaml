@@ -208,6 +208,8 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+pnpmfileChecksum: sha256-Eaz0f0Hk+H66tiokIazrjfFv/Mrmf9s0Aji2P+aVWMo=
+
 patchedDependencies:
   '@changesets/get-github-info@0.7.0': 453438afd8d7394b51b592c2e9cfdfc76e15f0a269b97bc01bbb3e8ebef3bd8f
 

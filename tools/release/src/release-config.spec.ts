@@ -1,8 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { preState } from './changesets.ts';
+import type { PackedManifest } from './manifest.ts';
+import { publishManifest } from './manifest.ts';
 
 const root = join(import.meta.dirname, '..', '..', '..');
 const json = (path: string) =>
@@ -66,6 +69,43 @@ describe('changesets (R-REL-1, R-REL-2)', () => {
 
   it('does not version or tag private workspace packages', () => {
     expect(json('.changeset/config.json').privatePackages).toEqual({ version: false, tag: false });
+  });
+});
+
+describe('the published manifest (D944)', () => {
+  const scripts = json('package.json').scripts as Record<string, string>;
+
+  it('has a script that packs every package and runs the gates', () => {
+    expect(scripts['release:check-pack']).toBe('tsx tools/release/src/pack-check-cli.ts');
+  });
+
+  it('rewrites every packed manifest in the beforePacking hook, with publishManifest', async () => {
+    const require = createRequire(import.meta.url);
+    const { hooks } = require(join(root, '.pnpmfile.cjs')) as {
+      hooks: { beforePacking: (m: PackedManifest) => Promise<PackedManifest> };
+    };
+    const manifest: PackedManifest = {
+      name: '@mermaid-js/diagram-pie',
+      version: '13.0.0',
+      exports: {
+        '.': { 'mermaid-source': './src/index.ts', default: './dist/index.js' },
+        './testing': { 'mermaid-source': './src/testing.ts' },
+      },
+      peerDependencies: { '@mermaid-js/core': '13.0.0' },
+      devDependencies: { '@mermaid-js/core': '^13.0.0' },
+    };
+    const packed = await hooks.beforePacking(structuredClone(manifest));
+    expect(packed).toEqual(publishManifest(manifest));
+    expect(packed).toEqual({
+      name: '@mermaid-js/diagram-pie',
+      version: '13.0.0',
+      exports: { '.': { default: './dist/index.js' } },
+      peerDependencies: { '@mermaid-js/core': '13.0.0' },
+    });
+  });
+
+  it('pins the hook file in the lockfile, so a frozen install sees an edit to it', () => {
+    expect(readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8')).toMatch(/^pnpmfileChecksum: /m);
   });
 });
 

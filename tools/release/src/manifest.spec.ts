@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  assertPrereleaseVersion,
+  assertReleaseVersion,
   danglingExports,
   inexactWorkspaceRanges,
   publishManifest,
@@ -36,11 +36,9 @@ const flowchart = (): PackedManifest => ({
   peerDependencies: { '@mermaid-js/core': '^0.0.1-alpha.2' },
 });
 
-const WORKSPACE = ['mermaid', '@mermaid-js/core', '@mermaid-js/diagram-flowchart'];
-
 describe('published manifests', () => {
-  it('public: keeps names, drops the source export condition and devDependencies', () => {
-    expect(publishManifest(mermaid(), { target: 'public', workspace: WORKSPACE })).toEqual({
+  it('keeps names, drops the source export condition and devDependencies', () => {
+    expect(publishManifest(mermaid())).toEqual({
       name: 'mermaid',
       version: '13.0.0-alpha.3',
       license: 'MIT',
@@ -50,25 +48,6 @@ describe('published manifests', () => {
         '@mermaid-js/core': '^0.0.1-alpha.2',
         '@mermaid-js/diagram-flowchart': '^0.0.1-alpha.2',
       },
-    });
-  });
-
-  it('private: renames into @mermaid-chart and aliases workspace dependencies, so imports keep working', () => {
-    const out = publishManifest(mermaid(), { target: 'private', workspace: WORKSPACE });
-    expect(out.name).toBe('@mermaid-chart/mermaid');
-    expect(out.dependencies).toEqual({
-      '@mermaid-js/core': 'npm:@mermaid-chart/core@^0.0.1-alpha.2',
-      '@mermaid-js/diagram-flowchart': 'npm:@mermaid-chart/diagram-flowchart@^0.0.1-alpha.2',
-    });
-    expect(out.repository).toEqual({
-      type: 'git',
-      url: 'https://github.com/Mermaid-Chart/mermaid-v13',
-    });
-
-    const peer = publishManifest(flowchart(), { target: 'private', workspace: WORKSPACE });
-    expect(peer.name).toBe('@mermaid-chart/diagram-flowchart');
-    expect(peer.peerDependencies).toEqual({
-      '@mermaid-js/core': 'npm:@mermaid-chart/core@^0.0.1-alpha.2',
     });
   });
 
@@ -109,55 +88,44 @@ describe('published manifests', () => {
   });
 
   it('finds exports that point only at src/ and would publish with no target (#174)', () => {
-    const manifest = publishManifest(
-      {
-        name: '@mermaid-js/language-service-monaco',
-        version: '13.0.0-alpha.0',
-        exports: {
-          '.': { 'mermaid-source': './src/index.ts', default: './dist/index.js' },
-          './monarch.json': { 'mermaid-source': './grammar/generated/monarch.json' },
-          './source-only': './src/index.ts',
-        },
+    const manifest = publishManifest({
+      name: '@mermaid-js/language-service-monaco',
+      version: '13.0.0-alpha.0',
+      exports: {
+        '.': { 'mermaid-source': './src/index.ts', default: './dist/index.js' },
+        './monarch.json': { 'mermaid-source': './grammar/generated/monarch.json' },
+        './source-only': './src/index.ts',
       },
-      { target: 'public', workspace: [] }
-    );
+    });
     expect(danglingExports(manifest)).toEqual(['./monarch.json', './source-only']);
-    expect(
-      danglingExports(publishManifest(mermaid(), { target: 'public', workspace: [] }))
-    ).toEqual([]);
+    expect(danglingExports(publishManifest(mermaid()))).toEqual([]);
   });
 
   it('drops the workspace-only test subpaths (`./testing`, `./testing/…`) that point only at src/ (#816)', () => {
-    const manifest = publishManifest(
-      {
-        name: '@mermaid-js/diagram-pie',
-        version: '13.0.0-alpha.3',
-        exports: {
-          '.': { 'mermaid-source': './src/index.ts', default: './dist/index.js' },
-          './testing': { 'mermaid-source': './src/testing.ts' },
-          './testing/layout-invariants': {
-            'mermaid-source': './src/testing/layout-invariants.ts',
-          },
+    const manifest = publishManifest({
+      name: '@mermaid-js/diagram-pie',
+      version: '13.0.0-alpha.3',
+      exports: {
+        '.': { 'mermaid-source': './src/index.ts', default: './dist/index.js' },
+        './testing': { 'mermaid-source': './src/testing.ts' },
+        './testing/layout-invariants': {
+          'mermaid-source': './src/testing/layout-invariants.ts',
         },
       },
-      { target: 'public', workspace: [] }
-    );
+    });
     expect(manifest.exports).toEqual({ '.': { default: './dist/index.js' } });
     expect(danglingExports(manifest)).toEqual([]);
   });
 
   it('keeps a test subpath that has a published target, so dropping one is never silent', () => {
-    const manifest = publishManifest(
-      {
-        name: '@mermaid-js/core',
-        version: '13.0.0-alpha.3',
-        exports: {
-          './svg/testing': { 'mermaid-source': './src/svg/testing.ts', default: './dist/x.js' },
-          './testing-ish': { 'mermaid-source': './src/testing.ts' },
-        },
+    const manifest = publishManifest({
+      name: '@mermaid-js/core',
+      version: '13.0.0-alpha.3',
+      exports: {
+        './svg/testing': { 'mermaid-source': './src/svg/testing.ts', default: './dist/x.js' },
+        './testing-ish': { 'mermaid-source': './src/testing.ts' },
       },
-      { target: 'public', workspace: [] }
-    );
+    });
     expect(manifest.exports).toEqual({
       './svg/testing': { default: './dist/x.js' },
       './testing-ish': {},
@@ -168,36 +136,27 @@ describe('published manifests', () => {
   it('keeps a source-only ./testing outside the diagram packages and shared, so it still dangles', () => {
     // language-service publishes `./testing` on purpose (tsconfig.testing.json builds it): a
     // broken one must fail the pack, not vanish.
-    const manifest = publishManifest(
-      {
-        name: '@mermaid-js/language-service',
-        version: '13.0.0-alpha.3',
-        exports: { './testing': { 'mermaid-source': './src/testing/index.ts' } },
-      },
-      { target: 'public', workspace: [] }
-    );
+    const manifest = publishManifest({
+      name: '@mermaid-js/language-service',
+      version: '13.0.0-alpha.3',
+      exports: { './testing': { 'mermaid-source': './src/testing/index.ts' } },
+    });
     expect(danglingExports(manifest)).toEqual(['./testing']);
-    const shared = publishManifest(
-      {
-        name: '@mermaid-js/shared',
-        version: '13.0.0-alpha.1',
-        exports: { './testing/x': { 'mermaid-source': './src/testing/x.ts' } },
-      },
-      { target: 'private', workspace: [] }
-    );
+    const shared = publishManifest({
+      name: '@mermaid-js/shared',
+      version: '13.0.0-alpha.1',
+      exports: { './testing/x': { 'mermaid-source': './src/testing/x.ts' } },
+    });
     expect(shared.exports).toEqual({});
     for (const name of ['@mermaid-js/plugin-hand-drawn', '@mermaid-js/layout-elk']) {
-      const m = publishManifest(
-        {
-          name,
-          version: '13.0.0-beta.5',
-          exports: {
-            '.': { 'mermaid-source': './src/index.ts', default: './dist/index.js' },
-            './testing': { 'mermaid-source': './src/testing.ts' },
-          },
+      const m = publishManifest({
+        name,
+        version: '13.0.0-beta.5',
+        exports: {
+          '.': { 'mermaid-source': './src/index.ts', default: './dist/index.js' },
+          './testing': { 'mermaid-source': './src/testing.ts' },
         },
-        { target: 'public', workspace: [] }
-      );
+      });
       expect(m.exports, name).toEqual({ '.': { default: './dist/index.js' } });
       expect(danglingExports(m), name).toEqual([]);
     }
@@ -297,13 +256,12 @@ describe('published manifests', () => {
     ).toEqual([]);
   });
 
-  it('publishes only beta prereleases, so the tag never moves latest or a release line (D886)', () => {
-    expect(() =>
-      assertPrereleaseVersion({ name: 'mermaid', version: '13.0.0-beta.5' })
-    ).not.toThrow();
-    for (const version of ['13.0.0', '13.0.0-alpha.4', '13.0.0-rc.1', '11.16.0-b.4', '0.0.0'])
-      expect(() => assertPrereleaseVersion({ name: 'mermaid', version }), version).toThrow(
-        /not a beta prerelease/
+  it('publishes only release versions, so a prerelease is never tagged latest (D944)', () => {
+    expect(() => assertReleaseVersion({ name: 'mermaid', version: '13.0.0' })).not.toThrow();
+    expect(() => assertReleaseVersion({ name: 'mermaid', version: '13.2.10' })).not.toThrow();
+    for (const version of ['13.0.0-beta.5', '13.0.0-alpha.4', '13.0.0-rc.1', '11.16.0-b.4', '13.0'])
+      expect(() => assertReleaseVersion({ name: 'mermaid', version }), version).toThrow(
+        /not a release version/
       );
   });
 });

@@ -2,7 +2,7 @@
   "name": "@mermaid-js/release",
   "version": "0.0.0",
   "private": true,
-  "description": "Release tooling: public-alpha gate (R-REL-3), license check (R-REL-4), pack and publish (R-REL-2).",
+  "description": "Release tooling: license check (R-REL-4), pack checks and the release rehearsal (R-REL-2).",
   "type": "module",
   "license": "MIT",
   "scripts": {
