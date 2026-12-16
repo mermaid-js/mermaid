@@ -183,22 +183,19 @@
   },
   "packages/core/src/layout/layered/layered.ts": {
     "@typescript-eslint/no-shadow": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     },
     "complexity": {
-      "count": 7
+      "count": 5
     },
     "max-depth": {
-      "count": 14
+      "count": 6
     },
     "max-lines": {
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 4
+      "count": 2
     },
     "max-params": {
       "count": 3
@@ -207,7 +204,7 @@
       "count": 8
     },
     "unicorn/prefer-spread": {
-      "count": 9
+      "count": 3
     }
   },
   "packages/core/src/parser-kit/diagnostics.spec.ts": {
