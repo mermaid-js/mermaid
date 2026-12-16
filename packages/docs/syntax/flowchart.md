@@ -201,6 +201,13 @@ flowchart TD
     id1(((This is the text in the circle)))
 ```
 
+#### Ellipse
+
+```mermaid-example
+flowchart TD
+    id1(-This is the text in the ellipse-)
+```
+
 ### Named shapes {#expanded-node-shapes-in-mermaid-flowcharts-v11-3-0}
 
 Since v11.3.0, you can set a node's shape by name. For example, `A@{ shape: rect }` draws the same rectangle as `A["A"]` or `A`.
