@@ -102,7 +102,7 @@
       "name": "keyword.operator.mermaid-railroad-ebnf"
     },
     "rule-19": {
-      "match": "title(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)",
+      "match": "title(?![\\w-])(?![\\t ]*(?:=|::=))(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)",
       "name": "keyword.control.mermaid-railroad-ebnf"
     },
     "rule-20": {

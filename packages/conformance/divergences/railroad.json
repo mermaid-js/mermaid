@@ -158,5 +158,85 @@
     "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
     "owner": "D561",
     "since": "2026-11-13"
+  },
+  {
+    "id": "railroad-cases/title-prefix-ebnf",
+    "inputHash": "sha256:04dc41a6acea265a",
+    "kind": "model",
+    "reason": "#9324: in EBNF, a name that starts with `title` is a non-terminal inside a rule and a rule name before `=`/`::=`; v12's lexer split it into a `title` line and the rest (D513), so it rejected the reference and read the definitions as a title or a shorter rule name. A leading `title` line is still the diagram title.",
+    "owner": "#9324",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "railroad-cases/title-as-name-ebnf",
+    "inputHash": "sha256:17cd8b1db33697d1",
+    "kind": "model",
+    "reason": "#9324: in EBNF, a name that starts with `title` is a non-terminal inside a rule and a rule name before `=`/`::=`; v12's lexer split it into a `title` line and the rest (D513), so it rejected the reference and read the definitions as a title or a shorter rule name. A leading `title` line is still the diagram title.",
+    "owner": "#9324",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "railroad-cases/title-dash-ebnf",
+    "inputHash": "sha256:2712cda99dd08321",
+    "kind": "accept",
+    "reason": "#9324: in EBNF, a name that starts with `title` is a non-terminal inside a rule and a rule name before `=`/`::=`; v12's lexer split it into a `title` line and the rest (D513), so it rejected the reference and read the definitions as a title or a shorter rule name. A leading `title` line is still the diagram title.",
+    "owner": "#9324",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "railroad-cases/title-reference-ebnf",
+    "inputHash": "sha256:a3268dad74d3db21",
+    "kind": "accept",
+    "reason": "#9324: in EBNF, a name that starts with `title` is a non-terminal inside a rule and a rule name before `=`/`::=`; v12's lexer split it into a `title` line and the rest (D513), so it rejected the reference and read the definitions as a title or a shorter rule name. A leading `title` line is still the diagram title.",
+    "owner": "#9324",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "railroad-cases/title-prefix-ebnf (CRLF)",
+    "inputHash": "sha256:4b49ba5c6d16ed6c",
+    "kind": "model",
+    "reason": "#9324: in EBNF, a name that starts with `title` is a non-terminal inside a rule and a rule name before `=`/`::=`; v12's lexer split it into a `title` line and the rest (D513), so it rejected the reference and read the definitions as a title or a shorter rule name. A leading `title` line is still the diagram title.",
+    "owner": "#9324",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "railroad-cases/title-as-name-ebnf (CRLF)",
+    "inputHash": "sha256:f072ff74dcd9d876",
+    "kind": "model",
+    "reason": "#9324: in EBNF, a name that starts with `title` is a non-terminal inside a rule and a rule name before `=`/`::=`; v12's lexer split it into a `title` line and the rest (D513), so it rejected the reference and read the definitions as a title or a shorter rule name. A leading `title` line is still the diagram title.",
+    "owner": "#9324",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "railroad-cases/title-dash-ebnf (CRLF)",
+    "inputHash": "sha256:36a1de44129b6b74",
+    "kind": "accept",
+    "reason": "#9324: in EBNF, a name that starts with `title` is a non-terminal inside a rule and a rule name before `=`/`::=`; v12's lexer split it into a `title` line and the rest (D513), so it rejected the reference and read the definitions as a title or a shorter rule name. A leading `title` line is still the diagram title.",
+    "owner": "#9324",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "railroad-cases/title-reference-ebnf (CRLF)",
+    "inputHash": "sha256:f27ac686b4ea5525",
+    "kind": "accept",
+    "reason": "#9324: in EBNF, a name that starts with `title` is a non-terminal inside a rule and a rule name before `=`/`::=`; v12's lexer split it into a `title` line and the rest (D513), so it rejected the reference and read the definitions as a title or a shorter rule name. A leading `title` line is still the diagram title.",
+    "owner": "#9324",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "railroad-cases/title-prefix-ebnf (commented)",
+    "inputHash": "sha256:3ca6a10954f9eb89",
+    "kind": "model",
+    "reason": "#9324: in EBNF, a name that starts with `title` is a non-terminal inside a rule and a rule name before `=`/`::=`; v12's lexer split it into a `title` line and the rest (D513), so it rejected the reference and read the definitions as a title or a shorter rule name. A leading `title` line is still the diagram title.",
+    "owner": "#9324",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "railroad-cases/title-reference-ebnf (commented)",
+    "inputHash": "sha256:b5a7dc188e60c848",
+    "kind": "accept",
+    "reason": "#9324: in EBNF, a name that starts with `title` is a non-terminal inside a rule and a rule name before `=`/`::=`; v12's lexer split it into a `title` line and the rest (D513), so it rejected the reference and read the definitions as a title or a shorter rule name. A leading `title` line is still the diagram title.",
+    "owner": "#9324",
+    "since": "2026-12-16"
   }
 ]

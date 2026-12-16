@@ -12,6 +12,11 @@
  * a special sequence and `---` … `---` a YAML block, each only where it is longer than the one
  * character; their own token types come too late in the order to match anywhere else. See
  * `../lexer.ts` for the rest.
+ *
+ * One deliberate difference from v12 (#9324): a name that starts with `title` (`title`, `titles`,
+ * `titleCase`) is an EBNF_ID inside a rule definition, and where it is followed by `=` or `::=`
+ * (a rule of that name), instead of splitting into TITLE and the rest. A `title` line before the
+ * rules is still TITLE.
  */
 import {
   COLON,
@@ -33,7 +38,7 @@ import {
   STAR,
 } from '@mermaid-js/core/parser-kit';
 import type { SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
-import { isIdStart, RailroadLexer } from '../lexer.ts';
+import { isIdStart, isWhite, RailroadLexer } from '../lexer.ts';
 import { T } from '../tokens.ts';
 
 /** One-character keywords after `::=`, in the grammar's order, but for the three below. */
@@ -57,12 +62,18 @@ export function lexEbnf(src: string, from: number, view: SourceView): TokenStrea
 }
 
 class EbnfLexer extends RailroadLexer {
+  /** Between a rule's `=`/`::=` and its `;`, where a `title`-prefixed name is a non-terminal. */
+  private inDefinition = false;
+
   protected scan(p: number, c = this.text.charCodeAt(p)): number {
     if (isIdStart(c)) {
       const e = this.header('railroad-ebnf-beta', p);
       if (e >= 0) return e;
     }
-    if (c === COLON && this.text.startsWith('::=', p)) return this.match(T.Define, p + 3);
+    if (c === COLON && this.text.startsWith('::=', p)) {
+      this.inDefinition = true;
+      return this.match(T.Define, p + 3);
+    }
     if (c === LPAREN) {
       const e = this.comment(p, LPAREN, T.IsoComment);
       return e >= 0 ? e : this.match(T.LParen, p + 1);
@@ -76,8 +87,13 @@ class EbnfLexer extends RailroadLexer {
       return e >= 0 ? e : this.match(T.Minus, p + 1);
     }
     const kind = PUNCTUATION[c];
-    if (kind !== undefined) return this.match(kind, p + 1);
+    if (kind !== undefined) {
+      if (kind === T.Equals) this.inDefinition = true;
+      else if (kind === T.Semi) this.inDefinition = false;
+      return this.match(kind, p + 1);
+    }
     if (isIdStart(c)) {
+      if (this.titleName(p)) return this.match(T.Id, this.idEnd(p));
       const e = this.accessibility(p);
       if (e >= 0) return e;
       return this.match(T.Id, this.idEnd(p));
@@ -89,6 +105,19 @@ class EbnfLexer extends RailroadLexer {
     const e = this.hidden(p, c, false);
     if (e >= 0) return e;
     return this.comment(p, SLASH, T.BlockComment);
+  }
+
+  /**
+   * Whether the name at `p` starts with `title` and stands where a name belongs (#9324): inside
+   * a rule definition, or before the `=`/`::=` that defines a rule of that name. Elsewhere a
+   * leading `title` is the diagram title, as before.
+   */
+  private titleName(p: number): boolean {
+    if (!this.text.startsWith('title', p)) return false;
+    if (this.inDefinition) return true;
+    let j = this.idEnd(p);
+    while (j < this.n && isWhite(this.text.charCodeAt(j))) j++;
+    return this.text.charCodeAt(j) === EQUALS || this.text.startsWith('::=', j);
   }
 
   /**

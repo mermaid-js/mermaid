@@ -18,8 +18,8 @@ opaque text; and a line break appended. Keywords are case-sensitive.
 Three punctuation characters give way to a longer token that starts with them, as in
 mermaid@12: `(` and `*` open a comment, `? … ?` (no `;` or `?` inside, and something other than
 blanks) is a special sequence, and a `---` line block is skipped. Elsewhere `?` is the
-optional postfix and `-` the exception. A name that starts with `title` reads as a `title`
-line. Line breaks are blanks: a rule may span lines, and ends at its `;`. *)
+optional postfix and `-` the exception. A name that starts with `title` is a name inside a rule and before `=`/`::=` (#9324);
+a `title` line before the rules is the diagram title. Line breaks are blanks: a rule may span lines, and ends at its `;`. *)
 
 @lexer
 
@@ -64,8 +64,10 @@ YAML                      /---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S))/ 
 (** `a - b`: `a` except `b`, drawn as `a`, a `-` box and `b`. *)
 MINUS                     /-/                              :operator ;
 (** `title …`: the diagram's title, the rest of the line (quotes around it are dropped). It is
-not drawn. *)
-TITLE                     /title(?:[\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|)/ :keyword ;
+not drawn. A `title`-prefixed name (`titles`, `titleCase`) and `title` before `=`/`::=` are
+names, not a title line (#9324); inside a rule the hand-written lexer reads `title` itself as a
+name too, which this context-free token cannot say. *)
+TITLE                     /title(?![\w-])(?![\t ]*(?:=|::=))(?:[\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|)/ :keyword ;
 (** `accTitle: …`: the accessible title of the diagram, the rest of the line. *)
 ACC_TITLE                 /accTitle[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/ :keyword ;
 (** `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible

@@ -30,6 +30,13 @@ const FRESH = 'renamedZq7';
  */
 const KNOWN =
   /^railroad-cases\/(style|classdef)-semicolon-\w+( \(\w+\))? (style|classDef)@\d+: (model|diagnostics)$/;
+/**
+ * Renames in the EBNF `title` cases (#9324): renaming a `title`-prefixed name (or a reference to
+ * one) to a fresh name changes whether the text holds a `title` line, so the model or the
+ * diagnostics change with it. That is the rename the author asked for.
+ */
+const KNOWN_TITLE =
+  /^railroad-cases\/title-[\w-]+-ebnf( \(\w+\))? [\w-]+@\d+: (model|diagnostics)$/;
 const TYPES = ['railroad', 'railroadEbnf', 'railroadAbnf', 'railroadPeg'];
 const service = createLanguageService();
 await service.preload({ types: TYPES });
@@ -154,6 +161,6 @@ describe('railroad: rename, re-parse, same model modulo the name', () => {
       }
     }
     expect(renamed).toBeGreaterThan(1000);
-    expect(problems.filter((p) => !KNOWN.test(p))).toEqual([]);
+    expect(problems.filter((p) => !KNOWN.test(p) && !KNOWN_TITLE.test(p))).toEqual([]);
   }, 300_000);
 });

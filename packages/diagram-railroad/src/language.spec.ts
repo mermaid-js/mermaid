@@ -59,27 +59,41 @@ describe('the railroad facet', () => {
 });
 
 describe('D513 hints (info, no change to the model)', () => {
-  it.each(NOTATIONS)('%s: a name that starts with `title` splits', (n) => {
-    const text = `${HEADERS[n]}\ntitleCase ${RULES[n].slice(2)}\n`;
-    const r = parse(text);
-    const hint = r.diagnostics.find((d) => d.code === 'RAILROAD_TITLE_PREFIX');
-    expect(hint?.severity).toBe('info');
-    expect(at(text, hint!)).toBe('titleCase');
-    expect(hint?.message).toContain('`Case`');
-    expect(r.model).toEqual(parseRailroad(text).model);
+  // EBNF reads `title`-prefixed names as names (#9324); the other notations keep v12's split.
+  it.each(NOTATIONS.filter((n) => n !== 'railroadEbnf'))(
+    '%s: a name that starts with `title` splits',
+    (n) => {
+      const text = `${HEADERS[n]}\ntitleCase ${RULES[n].slice(2)}\n`;
+      const r = parse(text);
+      const hint = r.diagnostics.find((d) => d.code === 'RAILROAD_TITLE_PREFIX');
+      expect(hint?.severity).toBe('info');
+      expect(at(text, hint!)).toBe('titleCase');
+      expect(hint?.message).toContain('`Case`');
+      expect(r.model).toEqual(parseRailroad(text).model);
+    }
+  );
+
+  it('railroadEbnf: a name that starts with `title` is a name, with no hint (#9324)', () => {
+    const r = parse(
+      'railroad-ebnf-beta\ntitleCase = "x" ;\ntitle = "y" ;\na = titleCase title ;\n'
+    );
+    expect(r.diagnostics).toEqual([]);
+    expect(r.model.rules.map((x) => x.name)).toEqual(['titleCase', 'title', 'a']);
   });
 
-  it.each(NOTATIONS)('%s: `title` before the notation’s `=` is a title line', (n) => {
-    const text = `${HEADERS[n]}\ntitle ${RULES[n].slice(2)}\n`;
-    const r = parse(text);
-    expect(codes(r.diagnostics)).toEqual(['info RAILROAD_TITLE_RULE']);
-    expect(r.model.title).toBe(RULES[n].slice(2));
-    expect(r.model.rules).toEqual([]);
-  });
+  it.each(NOTATIONS.filter((n) => n !== 'railroadEbnf'))(
+    '%s: `title` before the notation’s `=` is a title line',
+    (n) => {
+      const text = `${HEADERS[n]}\ntitle ${RULES[n].slice(2)}\n`;
+      const r = parse(text);
+      expect(codes(r.diagnostics)).toEqual(['info RAILROAD_TITLE_RULE']);
+      expect(r.model.title).toBe(RULES[n].slice(2));
+      expect(r.model.rules).toEqual([]);
+    }
+  );
 
   it.each([
     ['railroad', 'title_x = terminal("x") ;', 'title_x'],
-    ['railroadEbnf', 'title_x = "x" ;', 'title_x'],
     ['railroadPeg', 'title_x <- "x" ;', 'title_x'],
     ['railroadAbnf', 'titlex = "x" ;', 'titlex'],
   ] as const)(
@@ -104,7 +118,6 @@ describe('D513 hints (info, no change to the model)', () => {
 
   it.each([
     ['railroad', 'title=terminal("x") ;'],
-    ['railroadEbnf', 'title::="x" ;'],
     ['railroadAbnf', 'title="x" ;'],
     ['railroadPeg', 'title<-"x" ;'],
   ] as const)('%s: `title` glued to the notation’s `=` (v12 rejects it)', (n, rule) => {
@@ -208,14 +221,12 @@ describe('names', () => {
     ['', 'cannot be empty'],
     ['2x', 'is not a rule name'],
     ['a b', 'is not a rule name'],
-    ['titled', 'starts with `title`'],
-    ['title', 'starts with `title`'],
   ])('refuses %j', (name, reason) => {
     expect(nameReason(name)).toContain(reason);
     expect(language.isValidId(name, 'rule')).toContain(reason);
   });
 
-  it.each(['a', '_a', 'a-b', 'my_rule', 'choice', 'Ti'])('takes %j', (name) => {
+  it.each(['a', '_a', 'a-b', 'my_rule', 'choice', 'Ti', 'title', 'titled'])('takes %j', (name) => {
     expect(language.isValidId(name, 'rule')).toBeUndefined();
   });
 });
