@@ -258,6 +258,7 @@ Communication tools and platforms
   - [bisheng-plugin-mermaid](https://github.com/yct21/bisheng-plugin-mermaid)
 - [Blazorade Mermaid: Render Mermaid diagrams in Blazor applications](https://github.com/Blazorade/Blazorade-Mermaid/wiki)
 - [Codemia: A tool to practice system design problems](https://codemia.io) ✅
+- [DiagramPreview](https://diagrampreview.com/en/mermaid-to-drawio) - Convert Mermaid flowcharts to editable draw.io diagrams.
 - [ExDoc](https://github.com/elixir-lang/ex_doc)
   - [Rendering Mermaid graphs](https://github.com/elixir-lang/ex_doc#rendering-mermaid-graphs)
 - [MarkChart: Preview Mermaid diagrams on macOS](https://markchart.app/)
