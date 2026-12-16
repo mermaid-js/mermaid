@@ -1978,6 +1978,8 @@ function nearCurves(
     }
   };
   const reaches = (pts: Float64Array, line: Float64Array): boolean => {
+    // Allow rounding error in the cheap distance check before calling Math.hypot.
+    const bound = limit * limit * (1 + 1e-9);
     for (let i = 0; i <= SAMPLES; i++) {
       const px = pts[2 * i]!;
       const py = pts[2 * i + 1]!;
@@ -1990,7 +1992,9 @@ function nearCurves(
           0,
           Math.min(1, ((px - lx) * dx + (py - ly) * dy) / (dx * dx + dy * dy || 1))
         );
-        if (Math.hypot(px - lx - t * dx, py - ly - t * dy) < limit) return true;
+        const ex = px - lx - t * dx;
+        const ey = py - ly - t * dy;
+        if (ex * ex + ey * ey < bound && Math.hypot(ex, ey) < limit) return true;
       }
     }
     return false;

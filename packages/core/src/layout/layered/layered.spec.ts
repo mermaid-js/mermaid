@@ -751,4 +751,35 @@ describe('layered: evaluation-order, validation, port-budget and pool regression
       vi.unstubAllGlobals();
     }
   });
+
+  it('rejects distant curve samples with squared distance before calling Math.hypot', () => {
+    // Two wide edges whose horizontal spans overlap on the same rank while staying well apart
+    // (> levelClear) — squared-distance pre-check must reject all 544 sample pairs without
+    // calling `Math.hypot`.
+    const nodes = Array.from({ length: 8 }, (_, i) => {
+      const nd = lnode(31, 20);
+      nd.span = 31;
+      nd.pin = (i % 4) - 1.5;
+      return nd;
+    });
+    nodes[1]!.w = 44;
+    nodes[1]!.span = 44;
+    const hypot = vi.spyOn(Math, 'hypot');
+    try {
+      layeredInternal(
+        nodes,
+        [ledge(0, 4), ledge(1, 5), ledge(2, 6), ledge(3, 7), ledge(0, 7), ledge(1, 6)],
+        {
+          nodeSep: 15,
+          edgeSep: 10,
+          rankSep: 24,
+          portSep: 10,
+          metrics: { ...pxProfile.engine, levelClear: 0.05, levelTouch: 0 },
+        }
+      );
+      expect(hypot).not.toHaveBeenCalled();
+    } finally {
+      hypot.mockRestore();
+    }
+  });
 });
