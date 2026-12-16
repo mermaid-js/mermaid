@@ -189,7 +189,7 @@
       "count": 5
     },
     "max-depth": {
-      "count": 6
+      "count": 3
     },
     "max-lines": {
       "count": 1
@@ -201,7 +201,7 @@
       "count": 3
     },
     "no-param-reassign": {
-      "count": 8
+      "count": 2
     },
     "unicorn/prefer-spread": {
       "count": 3

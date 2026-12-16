@@ -173,6 +173,7 @@ function chooseOrder(c: Compound, style: Style): number {
 // Refines port order using routes outside each group, and lays out again if that is better. Skip
 // this if independent ordering won; it rarely helps enough to justify another layout.
 function refinePortOrder(c: Compound, style: Style, crossings: number): void {
+  if (crossings === 0) return;
   const { nodes, edges, M } = c;
   if (!hintPorts(c)) return;
   const before = crossings >= 0 ? crossings : routeCrossings(nodes, edges, style, M.fan);
@@ -222,7 +223,7 @@ export function compoundLayout(
     ownGapY: 0,
     local: new Int32Array(nodes.length),
     ordered: false,
-    key: new Float64Array(nodes.length).fill(NaN),
+    key: new Float64Array(0),
     keyed: false,
     flat: false,
     flatCrossings: 0,
@@ -230,12 +231,18 @@ export function compoundLayout(
     laid: new Map(),
     total: { width: 0, height: 0 },
   };
-  c.ports = budgetPorts(c);
+  const multi = order.length > 1;
+  if (multi) c.ports = budgetPorts(c);
   assignEdges(c);
-  setUpOwnEdges(c);
-  c.ordered = isOrdered(c);
-  c.flat = order.length > 1 && c.ordered && order.every((level) => level.dir === rootDir);
-  orderByFlatLayout(c);
+  if (c.stray.length > 0) setUpOwnEdges(c);
+  if (multi) {
+    c.ordered = isOrdered(c);
+    c.flat = c.ordered && order.every((level) => level.dir === rootDir);
+    if (c.flat) {
+      c.key = new Float64Array(nodes.length).fill(NaN);
+      orderByFlatLayout(c);
+    }
+  }
   const style = styleOf(opt);
   const crossings = chooseOrder(c, style);
   if (c.keyed === c.flat && c.ordered) refinePortOrder(c, style, crossings);

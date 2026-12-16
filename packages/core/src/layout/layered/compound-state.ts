@@ -8,7 +8,16 @@ import type { GridHooks } from './grid.ts';
 import type { LEdge, LNode, LayeredOptions, LayeredResult } from './layered.ts';
 import type { OwnEdge } from './compound-own.ts';
 
-export const Side = { Top: 0, Right: 1, Bottom: 2, Left: 3 } as const;
+const SIDE_TOP = 0;
+const SIDE_RIGHT = 1;
+const SIDE_BOTTOM = 2;
+const SIDE_LEFT = 3;
+export const Side = {
+  Top: SIDE_TOP,
+  Right: SIDE_RIGHT,
+  Bottom: SIDE_BOTTOM,
+  Left: SIDE_LEFT,
+} as const;
 export type Side = (typeof Side)[keyof typeof Side];
 
 export interface PortEdge {
@@ -130,19 +139,19 @@ export function addPort(
   a: number,
   b: number
 ): void {
-  let side: Side = Side.Top;
+  let side: Side = SIDE_TOP;
   if (a === b) side = out ? opposite(startSide(level.dir)) : startSide(level.dir);
-  const below = +(a === b && level.id === a && side === Side.Top);
+  const below = +(a === b && level.id === a && side === SIDE_TOP);
   const port: PortEdge = { e, inner, out, side, below, hint: NaN, px: 0, py: 0, route: [] };
   level.ports.push(port);
   level.portOf.set(e * 2 + (out ? 0 : 1), port);
 }
 
 const START_SIDE: Readonly<Record<Dir, Side>> = {
-  TB: Side.Top,
-  BT: Side.Bottom,
-  LR: Side.Left,
-  RL: Side.Right,
+  TB: SIDE_TOP,
+  BT: SIDE_BOTTOM,
+  LR: SIDE_LEFT,
+  RL: SIDE_RIGHT,
 };
 
 export function startSide(dir: Dir): Side {

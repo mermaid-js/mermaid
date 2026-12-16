@@ -21,16 +21,17 @@ import {
   appendPoint,
   appendRoute,
   opposite,
-  Side,
   startSide,
   type Compound,
   type Frame,
   type Level,
   type PortEdge,
+  type Side,
 } from './compound-state.ts';
 import { IN_LINE } from './crossings.ts';
 import type { GridHooks } from './grid.ts';
 import { orient, type LNode } from './layered.ts';
+import { scratch } from './scratch.ts';
 
 const isVertical = (level: Level): boolean => level.dir === 'TB' || level.dir === 'BT';
 
@@ -52,12 +53,14 @@ function rankParents(c: Compound): void {
     let needed = false;
     for (const le of level.edges) {
       const e = edges[le.e]!;
-      if ((nodes[le.a]!.isGroup && e.src !== le.a) || (nodes[le.b]!.isGroup && e.dst !== le.b))
+      if ((nodes[le.a]!.isGroup && e.src !== le.a) || (nodes[le.b]!.isGroup && e.dst !== le.b)) {
         needed = true;
+        break;
+      }
     }
     if (!needed) continue;
     const { lnodes, ledges } = buildLayer(c, level, false);
-    orient(lnodes, ledges);
+    scratch(() => orient(lnodes, ledges));
     const start = startSide(level.dir);
     level.edges.forEach((le, i) => {
       const e = edges[le.e]!;
@@ -168,12 +171,12 @@ function dummyPortRoute(c: Compound, f: Fit, port: PortEdge, points: number[]): 
   const at = port.out ? route.length - 3 : 0;
   let bx = route[at]!;
   let by = route[at + 1]!;
-  if (port.side === Side.Top) {
+  if (port.side === 0) {
     const blocked =
       port.below && f.group && underTopTitle(f.group, f.boxW, bx - f.boxW / 2, c.M.endLabelAcross);
     by = blocked ? f.padTop : 0;
-  } else if (port.side === Side.Bottom) by = f.boxH;
-  else if (port.side === Side.Left) bx = 0;
+  } else if (port.side === 2) by = f.boxH;
+  else if (port.side === 3) bx = 0;
   else bx = f.boxW;
   if (port.out) route.push(bx, by, f.vertical ? 0 : 1);
   else route.unshift(bx, by, f.vertical ? 0 : 1);
@@ -186,9 +189,9 @@ type Point = readonly [number, number];
 
 // Where a straight port leaves its item: the item's own side.
 function sideEnd(item: CNode, side: Side): Point {
-  if (side === Side.Top) return [item.x, item.y - item.h / 2];
-  if (side === Side.Bottom) return [item.x, item.y + item.h / 2];
-  if (side === Side.Left) return [item.x - item.w / 2, item.y];
+  if (side === 0) return [item.x, item.y - item.h / 2];
+  if (side === 2) return [item.x, item.y + item.h / 2];
+  if (side === 3) return [item.x - item.w / 2, item.y];
   return [item.x + item.w / 2, item.y];
 }
 
@@ -200,15 +203,15 @@ function belowEnd(c: Compound, port: PortEdge, item: CNode): Point {
 
 // On the grid, a line runs through the middle of a cell (D78).
 function cellMiddle(hooks: GridHooks, side: Side, [ix, iy]: Point): Point {
-  if (side === Side.Top || side === Side.Bottom) return [hooks.mid(ix), iy];
+  if (side === 0 || side === 2) return [hooks.mid(ix), iy];
   return [ix, hooks.mid(iy)];
 }
 
 // The point of the box's border on the port's side, in line with `(ix, iy)`.
 function borderPoint(f: Fit, side: Side, [ix, iy]: Point): Point {
-  if (side === Side.Top) return [ix, 0];
-  if (side === Side.Bottom) return [ix, f.boxH];
-  if (side === Side.Left) return [0, iy];
+  if (side === 0) return [ix, 0];
+  if (side === 2) return [ix, f.boxH];
+  if (side === 3) return [0, iy];
   return [f.boxW, iy];
 }
 
@@ -216,7 +219,7 @@ function borderPoint(f: Fit, side: Side, [ix, iy]: Point): Point {
 function setStraightRoute(f: Fit, port: PortEdge, item: Point): void {
   const [ix, iy] = item;
   const [bx, by] = borderPoint(f, port.side, item);
-  const a = port.side === Side.Top || port.side === Side.Bottom ? 0 : 1;
+  const a = port.side === 0 || port.side === 2 ? 0 : 1;
   port.px = bx;
   port.py = by;
   port.route = port.out ? [ix, iy, a, bx, by, a] : [bx, by, a, ix, iy, a];
@@ -336,9 +339,9 @@ function routeInPlane(c: Compound, level: Level, ei: number, points?: number[]):
 // member runs only through its ports: from the group's border inwards, level by level (outermost
 // first in `order`), or outwards to it (#415).
 export function place(c: Compound): void {
-  rankParents(c);
+  if (c.order.length > 1) rankParents(c);
   fitLevels(c);
-  offsetLevels(c);
+  if (c.order.length > 1) offsetLevels(c);
   for (const level of c.order) {
     const { ledges } = level.fit!;
     level.edges.forEach((le, i) => routeInPlane(c, level, le.e, ledges[i]!.points));

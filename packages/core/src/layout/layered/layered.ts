@@ -37,7 +37,18 @@ import { pxProfile, type LayoutMetrics } from '../units.ts';
 import { copy, f64, i32, scratch, u8 } from './scratch.ts';
 import type { GridHooks } from './grid.ts';
 
-export const Kind = { Node: 0, Dummy: 1, Label: 2, StartPort: 3, EndPort: 4 } as const;
+const KIND_NODE = 0;
+const KIND_DUMMY = 1;
+const KIND_LABEL = 2;
+const KIND_START = 3;
+const KIND_END = 4;
+export const Kind = {
+  Node: KIND_NODE,
+  Dummy: KIND_DUMMY,
+  Label: KIND_LABEL,
+  StartPort: KIND_START,
+  EndPort: KIND_END,
+} as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
 
 export interface LNode {
@@ -256,36 +267,19 @@ const SAMPLES = 16;
 const LINE_A = new Float64Array(2 * SAMPLES + 2);
 const LINE_B = new Float64Array(2 * SAMPLES + 2);
 
-const End = { Held: 0, Leaves: 1, Arrives: 2 } as const;
-type End = (typeof End)[keyof typeof End];
+const END_HELD = 0;
+const END_LEAVES = 1;
+const END_ARRIVES = 2;
 
 function isDummy(kind: number): boolean {
-  return kind === Kind.Dummy || kind === Kind.Label;
+  return kind === KIND_DUMMY || kind === KIND_LABEL;
 }
 
 // The room a label or bend keeps from its neighbour: a full gap from a node or between two of a
 // kind, half of one otherwise.
 function gapBetween(other: number, self: number, nodeSep: number, sep: number): number {
-  if (other === Kind.Node) return nodeSep / 2 + sep / 2;
+  if (other === KIND_NODE) return nodeSep / 2 + sep / 2;
   return other === self ? sep : sep / 2;
-}
-
-function sortRange(
-  list: Int32Array,
-  from: number,
-  to: number,
-  key: Int32Array | Float64Array
-): void {
-  for (let i = from + 1; i < to; i++) {
-    const item = list[i]!;
-    const k = key[item]!;
-    let j = i - 1;
-    while (j >= from && (key[list[j]!]! > k || (key[list[j]!]! === k && list[j]! > item))) {
-      list[j + 1] = list[j]!;
-      j--;
-    }
-    list[j + 1] = item;
-  }
 }
 
 // Avoid the comparator overhead of built-in sort.
@@ -365,19 +359,15 @@ export function sortLayer(
   }
   if (!sorted) {
     if (len <= 16) {
-      const ks = f64(len);
-      for (let i = 0; i < len; i++) ks[i] = key(order[s + i]!);
-      for (let i = 1; i < len; i++) {
-        const kv = ks[i]!;
-        const ov = order[s + i]!;
+      for (let i = s + 1; i < e; i++) {
+        const ov = order[i]!;
+        const kv = key(ov);
         let j = i - 1;
-        while (j >= 0 && ks[j]! > kv) {
-          ks[j + 1] = ks[j]!;
-          order[s + j + 1] = order[s + j]!;
+        while (j >= s && key(order[j]!) > kv) {
+          order[j + 1] = order[j]!;
           j--;
         }
-        ks[j + 1] = kv;
-        order[s + j + 1] = ov;
+        order[j + 1] = ov;
       }
     } else {
       order.set(
@@ -389,280 +379,70 @@ export function sortLayer(
   return true;
 }
 
-function detectStep(edges: readonly LEdge[], real: number): number {
-  const m = edges.length;
-  for (let i = 0; i < m; i++) if (edges[i]!.labelW > 0) return 2;
-  if (m < 2) return 1;
-  const seen = new Set<number>();
-  for (let i = 0; i < m; i++) {
-    const e = edges[i]!;
-    const key = Math.min(e.tail, e.head) * real + Math.max(e.tail, e.head);
-    if (seen.has(key)) return 2;
-    seen.add(key);
-  }
-  return 1;
-}
-
-function groupDepth(parent: Int32Array, gr: number): number {
-  let d = 0;
-  for (; gr >= 0; gr = parent[gr]!) d++;
-  return d;
-}
-
-function groupLca(parent: Int32Array, x: number, y: number): number {
-  let dx = groupDepth(parent, x);
-  let dy = groupDepth(parent, y);
-  for (; dx > dy; dx--) x = parent[x]!;
-  for (; dy > dx; dy--) y = parent[y]!;
-  while (x !== y) {
-    x = parent[x]!;
-    y = parent[y]!;
-  }
-  return x;
-}
-
-function setPositions(
-  maxRank: number,
-  layerStart: Int32Array,
-  order: Int32Array,
-  pos: Int32Array
-): void {
+function setPositions({ maxRank, layerStart, order, pos }: Graph): void {
   for (let r = 0; r <= maxRank; r++) {
     const s = layerStart[r]!;
     for (let i = s, e = layerStart[r + 1]!; i < e; i++) pos[order[i]!] = i - s;
   }
 }
 
-function isPortOnly(
-  layerStart: Int32Array,
-  order: Int32Array,
-  KIND: Uint8Array,
-  r: number,
-  kind: Kind
-): boolean {
+// Its scratch arrays live until it returns (see scratch.ts); none is kept in what it gives back.
+export function layered(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredResult {
+  if (nodes.length === 0) return { width: 0, height: 0 };
+  return scratch(() => layOut(nodes, edges, opt));
+}
+
+function orderInitial(
+  { maxRank, real, KIND, layerStart, order, fixed }: Graph,
+  nodes: LNode[],
+  KEY: Float64Array | undefined,
+  pinned: boolean,
+  hasPorts: boolean
+): void {
+  if (KEY)
+    for (let r = 0; r <= maxRank; r++)
+      sortLayer(order, layerStart[r]!, layerStart[r + 1]!, (v) => KEY[v]!);
+  if (pinned)
+    for (let r = 0; r <= maxRank; r++)
+      sortLayer(order, layerStart[r]!, layerStart[r + 1]!, (v) => (v < real ? nodes[v]!.pin : 0));
+  if (hasPorts) {
+    const hintOf = (v: number): number =>
+      v < real && (KIND[v]! === KIND_START || KIND[v]! === KIND_END) ? nodes[v]!.hint : NaN;
+    if (sortLayer(order, layerStart[0]!, layerStart[1]!, hintOf)) fixed[0] = 1;
+    if (maxRank > 0 && sortLayer(order, layerStart[maxRank]!, layerStart[maxRank + 1]!, hintOf))
+      fixed[maxRank] = 1;
+  }
+}
+
+function portOnly({ layerStart, KIND, order }: Graph, r: number, kind: Kind): boolean {
   let found = false;
   for (let i = layerStart[r]!; i < layerStart[r + 1]!; i++) {
     const k = KIND[order[i]!]!;
     if (k === kind) found = true;
-    else if (k !== Kind.Dummy) return false;
+    else if (k !== KIND_DUMMY) return false;
   }
   return found;
 }
 
-type TrackGeom = readonly [
+function makeTrackY(
   bandTop: Float64Array,
   bandBottom: Float64Array,
-  below: Int32Array | undefined,
+  below: Int32Array,
   marked: Uint8Array | undefined,
-  margin: number,
-  mostPitch: number,
-  headRoom: number,
-];
-
-function trackAtPos(tg: TrackGeom, r: number, count: number, onTrack: number): number {
-  const [bandTop, bandBottom, below, marked, margin, mostPitch, headRoom] = tg;
-  const top = bandBottom[r]!;
-  const bottom = bandTop[below![r]!]!;
-  const ends = marked ? marked[r]! : 0;
-  const min = top + margin + (ends & 1) * headRoom;
-  const max = bottom - margin - (ends >> 1) * headRoom;
-  const pitch = count > 1 ? Math.min(mostPitch, Math.max(0, max - min) / (count - 1)) : 0;
-  if (!ends) return (top + bottom) / 2 + (onTrack - (count - 1) / 2) * pitch;
-  const trackWidth = (count - 1) * pitch;
-  const first = Math.max(min, Math.min(max - trackWidth, (top + bottom - trackWidth) / 2));
-  return first + onTrack * pitch;
-}
-
-type EdgeArrays = readonly [
-  direct: Uint8Array,
-  firstDummy: Int32Array,
-  span: Int32Array,
-  firstSeg: Int32Array,
-  lastSeg: Int32Array,
-  labelNode: Int32Array,
-];
-
-function buildPieces(
-  g: Graph,
-  edges: readonly LEdge[],
-  ea: EdgeArrays,
-  xs: Float64Array,
-  flags: readonly [empty: Uint8Array | undefined, onLine: Uint8Array, tracks: boolean | undefined],
-  pieceStart: Int32Array
-): Pieces {
-  const { EF, ET, EFD, ETD, RANK } = g;
-  const [direct, firstDummy, span, firstSeg, lastSeg] = ea;
-  const [empty, onLine, tracks] = flags;
-  const segments = EF.length;
-  const m = edges.length;
-  const pieces: Pieces = {
-    from: f64(segments),
-    to: f64(segments),
-    rank: i32(segments),
-    lower: i32(segments),
-    track: i32(segments),
-    levels: i32(segments),
-    wide: u8(segments),
-    port: u8(segments),
-    count: 0,
+  dims: readonly [number, number, number]
+): (r: number, count: number, onTrack: number) => number {
+  const [margin, mostPitch, headRoom] = dims;
+  return (r, count, onTrack) => {
+    const top = bandBottom[r]!;
+    const bottom = bandTop[below[r]!]!;
+    const ends = marked ? marked[r]! : 0;
+    const min = top + margin + (ends & 1) * headRoom;
+    const max = bottom - margin - (ends >> 1) * headRoom;
+    const pitch = count > 1 ? Math.min(mostPitch, Math.max(0, max - min) / (count - 1)) : 0;
+    if (!ends) return (top + bottom) / 2 + (onTrack - (count - 1) / 2) * pitch;
+    const width = (count - 1) * pitch;
+    return Math.max(min, Math.min(max - width, (top + bottom - width) / 2)) + onTrack * pitch;
   };
-  let pc = 0;
-  for (let ei = 0; ei < m; ei++) {
-    pieceStart[ei] = pc;
-    if (direct[ei]!) continue;
-    const d0 = firstDummy[ei]!;
-    const dEnd = d0 < 0 ? d0 : d0 + span[ei]! - 1;
-    let twin = false;
-    if (!tracks && d0 >= 0) {
-      for (let d = d0; d < dEnd; d++) {
-        const bare = empty !== undefined && empty[RANK[d]!]! === 1;
-        if (bare !== (onLine[d]! === 1)) {
-          twin = true;
-          break;
-        }
-      }
-    }
-    if (twin) continue;
-    const port = +edges[ei]!.port;
-    const fs = firstSeg[ei]!;
-    let x = xs[EF[fs]!]! + EFD[fs]!;
-    let r0 = RANK[EF[fs]!]!;
-    for (let d = d0; d < dEnd; d++) {
-      if (empty?.[RANK[d]!]) continue;
-      pieces.from[pc] = x;
-      pieces.to[pc] = xs[d]!;
-      pieces.rank[pc] = r0;
-      pieces.lower[pc] = d;
-      pieces.port[pc] = port;
-      pc++;
-      x = xs[d]!;
-      r0 = RANK[d]!;
-    }
-    const ls = lastSeg[ei]!;
-    pieces.from[pc] = x;
-    pieces.to[pc] = xs[ET[ls]!]! + ETD[ls]!;
-    pieces.rank[pc] = r0;
-    pieces.lower[pc] = -1;
-    pieces.port[pc] = port;
-    pc++;
-  }
-  pieces.count = pc;
-  pieceStart[m] = pc;
-  return pieces;
-}
-
-type RouteEmit = readonly [
-  xs: Float64Array,
-  labelAt: Float64Array | undefined,
-  minX: number,
-  onLine: Uint8Array,
-  between: Uint8Array,
-  pieces: Pieces | undefined,
-  pieceStart: Int32Array | undefined,
-  trackCount: Int32Array | undefined,
-  tracks: boolean | undefined,
-  hooks: GridHooks | undefined,
-  gridRow: ((r: number, count: number, onTrack: number) => number) | undefined,
-];
-
-function emitRoutes(
-  g: Graph,
-  nodes: LNode[],
-  edges: LEdge[],
-  ea: EdgeArrays,
-  tg: TrackGeom,
-  re: RouteEmit
-): void {
-  const { RANK, KIND } = g;
-  const [, firstDummy, span, , , labelNode] = ea;
-  const [bandTop, bandBottom] = tg;
-  const [
-    xs,
-    labelAt,
-    minX,
-    onLine,
-    between,
-    pieces,
-    pieceStart,
-    trackCount,
-    tracks,
-    hooks,
-    gridRow,
-  ] = re;
-  const pushDummy = (pts: number[], d: number): void => {
-    const rd = RANK[d]!;
-    const top = bandTop[rd]!;
-    const bottom = bandBottom[rd]!;
-    const ins = KIND[d]! === Kind.Dummy && between[rd]! && !tracks ? (bottom - top) / 4 : 0;
-    const x = xs[d]! - minX;
-    pts.push(x, top + ins);
-    if (bottom > top) pts.push(x, bottom - ins);
-  };
-  const yAt = (k: number, onTrack: number): number => {
-    const r = pieces!.rank[k]!;
-    const cnt = tracks ? trackCount![r]! : pieces!.levels[k]!;
-    return gridRow ? gridRow(r, cnt, onTrack) : trackAtPos(tg, r, cnt, onTrack);
-  };
-  for (let ei = 0; ei < edges.length; ei++) {
-    const e = edges[ei]!;
-    const rev = e.reversed;
-    const first = nodes[rev ? e.head : e.tail]!;
-    const last = nodes[rev ? e.tail : e.head]!;
-    const pts: number[] = [first.x + (rev ? e.headDx : e.tailDx), first.y + first.h / 2];
-    const d0 = firstDummy[ei]!;
-    if (pieces && pieceStart![ei + 1]! > pieceStart![ei]!) {
-      for (let k = pieceStart![ei]!, kEnd = pieceStart![ei + 1]!; k < kEnd; k++) {
-        const tk = pieces.track[k]!;
-        if (tk >= 0 && (tracks || pieces.wide[k]! === 1)) {
-          const across = yAt(k, tk);
-          pts.push(pieces.from[k]! - minX, across, pieces.to[k]! - minX, across);
-        } else if (tk > 0) {
-          pts.push(pieces.from[k]! - minX, yAt(k, tk - 1));
-        }
-        const d = pieces.lower[k]!;
-        if (d >= 0) pushDummy(pts, d);
-      }
-    } else if (d0 >= 0) {
-      for (let d = d0, end = d0 + span[ei]! - 1; d < end; d++) if (!onLine[d]!) pushDummy(pts, d);
-    }
-    pts.push(last.x + (rev ? e.tailDx : e.headDx), last.y - last.h / 2);
-    if (rev) {
-      for (let i = 0, j = pts.length - 2; i < j; i += 2, j -= 2) {
-        const tx = pts[i]!;
-        const ty = pts[i + 1]!;
-        pts[i] = pts[j]!;
-        pts[i + 1] = pts[j + 1]!;
-        pts[j] = tx;
-        pts[j + 1] = ty;
-      }
-    }
-    e.points = pts;
-    const ln = labelNode[ei]!;
-    if (ln >= 0) {
-      const rl = RANK[ln]!;
-      e.labelX = (labelAt ? labelAt[ln]! : xs[ln]!) - minX;
-      e.labelY = hooks
-        ? bandTop[rl]! + hooks.floor((bandBottom[rl]! - bandTop[rl]! - e.labelH) / 2) + e.labelH / 2
-        : (bandTop[rl]! + bandBottom[rl]!) / 2;
-    } else if (e.labelW > 0) {
-      e.labelX = (pts[0]! + pts[pts.length - 2]!) / 2;
-      e.labelY = (pts[1]! + pts[pts.length - 1]!) / 2;
-    }
-  }
-}
-
-// Its scratch arrays live until it returns (see scratch.ts); none is kept in what it gives back.
-export function layered(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredResult {
-  const real = nodes.length;
-  if (real === 0) return { width: 0, height: 0 };
-  if (real === 1 && edges.length === 0 && nodes[0]!.kind === Kind.Node) {
-    const node = nodes[0]!;
-    node.rank = 0;
-    node.x = node.w / 2 - node.bias;
-    node.y = node.h / 2;
-    return { width: node.w, height: node.h };
-  }
-  return scratch(() => layOut(nodes, edges, opt));
 }
 
 function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredResult {
@@ -671,7 +451,27 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
   const m = edges.length;
 
   // Every edge gets a middle rank of its own when labels or parallel edges need the room.
-  const step = m > 0 ? detectStep(edges, real) : 1;
+  let step = 1;
+  let anyFixed = false;
+  let hasEndLabels = false;
+  for (let i = 0; i < m; i++) {
+    const e = edges[i]!;
+    if (e.labelW > 0) step = 2;
+    if (e.tailFixed || e.headFixed) anyFixed = true;
+    if (e.tailEnd > 0 || e.headEnd > 0) hasEndLabels = true;
+  }
+  if (step === 1 && m > 1) {
+    const seen = new Set<number>();
+    for (let i = 0; i < m; i++) {
+      const e = edges[i]!;
+      const key = Math.min(e.tail, e.head) * real + Math.max(e.tail, e.head);
+      if (seen.has(key)) {
+        step = 2;
+        break;
+      }
+      seen.add(key);
+    }
+  }
 
   orient(nodes, edges);
   rank(nodes, edges, step);
@@ -684,8 +484,9 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
     span[ei] = sp;
     if (sp > 1) dummies += sp - 1;
   }
-  const direct = u8(m);
+  let direct: Uint8Array | undefined;
   if (dummies > MAX_DUMMIES) {
+    direct = u8(m);
     const longest: number[] = [];
     for (let ei = 0; ei < m; ei++) if (span[ei]! > 1) longest.push(ei);
     longest.sort((a, b) => span[b]! - span[a]! || a - b);
@@ -714,9 +515,9 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
     KIND[i] = k;
     RANK[i] = node.rank;
     if (node.rank > maxRank) maxRank = node.rank;
-    if (k === Kind.Node) {
+    if (k === KIND_NODE) {
       if (node.span > 0) spans = true;
-    } else if (k === Kind.StartPort || k === Kind.EndPort) {
+    } else if (k === KIND_START || k === KIND_END) {
       hasPorts = true;
     }
     if (node.pin !== 0) pinned = true;
@@ -725,35 +526,36 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
 
   // The graph that gets ordered and positioned: every edge cut into rank-to-rank segments.
   let segments = 0;
-  for (let ei = 0; ei < m; ei++) if (!direct[ei]!) segments += span[ei]!;
+  for (let ei = 0; ei < m; ei++) if (!direct?.[ei]) segments += span[ei]!;
   const EF = i32(segments);
   const ET = i32(segments);
   const EFD = f64(segments);
   const ETD = f64(segments);
-  const firstDummy = i32(m).fill(-1);
+  const orderOnly = Boolean(opt.orderOnly);
+  const hasDummies = dummies > 0;
+  const firstDummy = hasDummies ? i32(m).fill(-1) : undefined;
   // Which way the edges with a label in each rank head: 1 down, 2 up, 3 both.
-  const heads = u8(maxRank + 1);
-  const labelNode = i32(m).fill(-1);
+  const heads = !orderOnly && hasDummies ? u8(maxRank + 1) : undefined;
+  const labelNode = !orderOnly && hasDummies ? i32(m).fill(-1) : undefined;
   // What each segment's end is to the node it meets, for the ends that may move along the node's side.
-  const EFK = spans ? u8(segments) : undefined;
-  const ETK = spans ? u8(segments) : undefined;
-  const firstSeg = i32(m).fill(-1);
-  const lastSeg = i32(m).fill(-1);
+  const EFK = !orderOnly && spans && segments > 0 ? u8(segments) : undefined;
+  const ETK = !orderOnly && spans && segments > 0 ? u8(segments) : undefined;
+  const firstSeg = orderOnly ? undefined : i32(m);
+  const lastSeg = orderOnly ? undefined : i32(m);
   // Segment ends held where their offset puts them (grid mode moves only the others).
-  const EFH = u8(segments);
-  const ETH = u8(segments);
+  const needHeld = !orderOnly && (anyFixed || Boolean(opt.grid));
+  const EFH = needHeld ? u8(segments) : undefined;
+  const ETH = needHeld ? u8(segments) : undefined;
   const KEY = hasKey ? f64(n).fill(NaN) : undefined;
   if (KEY) for (let i = 0; i < real; i++) KEY[i] = nodes[i]!.key;
   let offsets = false;
   let hasHeld = false;
-  let hasEndLabels = false;
   {
     let next = real;
     let ce = 0;
     for (let ei = 0; ei < m; ei++) {
-      if (direct[ei]!) continue;
+      if (direct?.[ei]) continue;
       const e = edges[ei]!;
-      if (e.tailEnd > 0 || e.headEnd > 0) hasEndLabels = true;
       const rev = e.reversed;
       const a = rev ? e.head : e.tail;
       const b = rev ? e.tail : e.head;
@@ -762,64 +564,66 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
       if (aDx !== 0 || bDx !== 0) offsets = true;
       const ra = RANK[a]!;
       const rb = RANK[b]!;
-      let labelRank = -1;
-      if (e.labelW > 0) {
-        // The label goes halfway along. An edge that passes ranks of nodes on its way has its
-        // label in one of those, beside the nodes, where it takes no height of its own: the one
-        // halfway, or of the two either side of halfway, the one nearer the node the edge starts
-        // from, which is the lower when the edge runs against the flow. An edge between two
-        // neighbouring ranks has its label in the rank between them.
-        labelRank = ra + ((rb - ra) >> 1);
-        if (step === 2 && rb - ra >= 4) {
-          if ((labelRank & 1) === 1) labelRank += rev ? 1 : -1;
-        } else if (step === 2 && (labelRank & 1) === 0) labelRank += rev ? 1 : -1;
+      if (firstSeg) firstSeg[ei] = ce;
+      if (!orderOnly) {
+        const aFixed = rev ? e.headFixed : e.tailFixed;
+        if (aFixed) {
+          EFH![ce] = 1;
+          hasHeld = true;
+        } else if (EFK) {
+          EFK[ce] = rev ? END_ARRIVES : END_LEAVES;
+        }
       }
       let prev = a;
-      if (rb - ra > 1) firstDummy[ei] = next;
-      firstSeg[ei] = ce;
-      const aFixed = rev ? e.headFixed : e.tailFixed;
-      if (aFixed) {
-        EFH[ce] = 1;
-        hasHeld = true;
-      } else if (EFK) {
-        EFK[ce] = rev ? End.Arrives : End.Leaves;
-      }
-      const keyA = KEY ? KEY[a]! : 0;
-      const keyDiff = KEY ? KEY[b]! - keyA : 0;
-      const rSpan = rb - ra;
-      for (let r = ra + 1; r < rb; r++) {
-        const d = next++;
-        RANK[d] = r;
-        if (KEY) KEY[d] = keyA + (keyDiff * (r - ra)) / rSpan;
-        if (r === labelRank) {
-          W[d] = e.labelW;
-          H[d] = e.labelH;
-          KIND[d] = Kind.Label;
-          labelNode[ei] = d;
-          // 1 where the label moves up the ranks, 2 down, 3 where it stays midway.
-          if (e.heads === 1 || e.heads === 2) heads[r]! |= (e.heads === 2) !== rev ? 2 : 1;
-          else heads[r]! |= 3;
-        } else {
-          KIND[d] = Kind.Dummy;
+      if (rb - ra > 1) {
+        firstDummy![ei] = next;
+        let labelRank = -1;
+        if (e.labelW > 0) {
+          labelRank = ra + ((rb - ra) >> 1);
+          if (step === 2 && rb - ra >= 4) {
+            if ((labelRank & 1) === 1) labelRank += rev ? 1 : -1;
+          } else if (step === 2 && (labelRank & 1) === 0) labelRank += rev ? 1 : -1;
         }
-        EF[ce] = prev;
-        ET[ce] = d;
-        EFD[ce] = prev === a ? aDx : 0;
-        ce++;
-        prev = d;
+        const keyA = KEY ? KEY[a]! : 0;
+        const keyDiff = KEY ? KEY[b]! - keyA : 0;
+        const rSpan = rb - ra;
+        for (let r = ra + 1; r < rb; r++) {
+          const d = next++;
+          RANK[d] = r;
+          if (KEY) KEY[d] = keyA + (keyDiff * (r - ra)) / rSpan;
+          if (r === labelRank) {
+            W[d] = e.labelW;
+            H[d] = e.labelH;
+            KIND[d] = KIND_LABEL;
+            if (labelNode) {
+              labelNode[ei] = d;
+              if (e.heads === 1 || e.heads === 2) heads![r]! |= (e.heads === 2) !== rev ? 2 : 1;
+              else heads![r]! |= 3;
+            }
+          } else {
+            KIND[d] = KIND_DUMMY;
+          }
+          EF[ce] = prev;
+          ET[ce] = d;
+          EFD[ce] = prev === a ? aDx : 0;
+          ce++;
+          prev = d;
+        }
       }
       EF[ce] = prev;
       ET[ce] = b;
       EFD[ce] = prev === a ? aDx : 0;
       ETD[ce] = bDx;
-      const bFixed = rev ? e.tailFixed : e.headFixed;
-      if (bFixed) {
-        ETH[ce] = 1;
-        hasHeld = true;
-      } else if (ETK) {
-        ETK[ce] = rev ? End.Leaves : End.Arrives;
+      if (!orderOnly) {
+        const bFixed = rev ? e.tailFixed : e.headFixed;
+        if (bFixed) {
+          ETH![ce] = 1;
+          hasHeld = true;
+        } else if (ETK) {
+          ETK[ce] = rev ? END_LEAVES : END_ARRIVES;
+        }
+        lastSeg![ei] = ce;
       }
-      lastSeg[ei] = ce;
       ce++;
     }
   }
@@ -830,12 +634,25 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
     const { of, parent } = opt.groups;
     GRP = i32(n);
     for (let i = 0; i < real; i++) GRP[i] = of[i]!;
-    for (let ei = 0; ei < m; ei++) {
-      const d0 = firstDummy[ei]!;
-      if (d0 < 0) continue;
-      const e = edges[ei]!;
-      const gr = groupLca(parent, of[e.tail]!, of[e.head]!);
-      for (let d = d0, end = d0 + span[ei]! - 1; d < end; d++) GRP[d] = gr;
+    if (firstDummy) {
+      for (let ei = 0; ei < m; ei++) {
+        const d0 = firstDummy[ei]!;
+        if (d0 < 0) continue;
+        const e = edges[ei]!;
+        let x = of[e.tail]!;
+        let y = of[e.head]!;
+        let dx = 0;
+        for (let p = x; p >= 0; p = parent[p]!) dx++;
+        let dy = 0;
+        for (let p = y; p >= 0; p = parent[p]!) dy++;
+        for (; dx > dy; dx--) x = parent[x]!;
+        for (; dy > dx; dy--) y = parent[y]!;
+        while (x !== y) {
+          x = parent[x]!;
+          y = parent[y]!;
+        }
+        for (let d = d0, end = d0 + span[ei]! - 1; d < end; d++) GRP[d] = x;
+      }
     }
   }
 
@@ -845,20 +662,22 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
     succStart[EF[e]! + 1]!++;
     predStart[ET[e]! + 1]!++;
   }
-  const sf = i32(n);
-  const pf = i32(n);
   for (let i = 0; i < n; i++) {
-    sf[i] = succStart[i]!;
-    pf[i] = predStart[i]!;
     succStart[i + 1]! += succStart[i]!;
     predStart[i + 1]! += predStart[i]!;
   }
   const succE = i32(segments);
   const predE = i32(segments);
   for (let e = 0; e < segments; e++) {
-    succE[sf[EF[e]!]!++] = e;
-    predE[pf[ET[e]!]!++] = e;
+    succE[succStart[EF[e]!]!++] = e;
+    predE[predStart[ET[e]!]!++] = e;
   }
+  for (let i = n - 1; i > 0; i--) {
+    succStart[i] = succStart[i - 1]!;
+    predStart[i] = predStart[i - 1]!;
+  }
+  succStart[0] = 0;
+  predStart[0] = 0;
 
   const layerStart = i32(maxRank + 2);
   for (let i = 0; i < n; i++) layerStart[RANK[i]! + 1]!++;
@@ -891,27 +710,16 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
     }
   }
 
-  if (KEY) {
-    const keyOf = (v: number): number => KEY[v]!;
-    for (let r = 0; r <= maxRank; r++) sortLayer(order, layerStart[r]!, layerStart[r + 1]!, keyOf);
-  }
-
-  if (pinned) {
-    const pinOf = (v: number): number => (v < real ? nodes[v]!.pin : 0);
-    for (let r = 0; r <= maxRank; r++) sortLayer(order, layerStart[r]!, layerStart[r + 1]!, pinOf);
-  }
   // Preserve port order to avoid crossings outside the group.
   const fixed = u8(maxRank + 1);
-  if (hasPorts) {
-    const hintOf = (v: number): number =>
-      v < real && (KIND[v]! === Kind.StartPort || KIND[v]! === Kind.EndPort) ? nodes[v]!.hint : NaN;
-    if (sortLayer(order, layerStart[0]!, layerStart[1]!, hintOf)) fixed[0] = 1;
-    if (maxRank > 0 && sortLayer(order, layerStart[maxRank]!, layerStart[maxRank + 1]!, hintOf))
-      fixed[maxRank] = 1;
+  const LEFT = f64(n);
+  const RIGHT = f64(n);
+  for (let i = 0; i < n; i++) {
+    const half = W[i]! / 2;
+    const bias = i < real ? nodes[i]!.bias : 0;
+    LEFT[i] = half - bias;
+    RIGHT[i] = half + bias;
   }
-  setPositions(maxRank, layerStart, order, pos);
-
-  const [LEFT, RIGHT] = reachOf(nodes, W, real, n);
   const g: Graph = {
     n,
     real,
@@ -938,16 +746,15 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
     groupParent: opt.groups?.parent,
     M,
   };
+  if (KEY || pinned || hasPorts) orderInitial(g, nodes, KEY, pinned, hasPorts);
+  setPositions(g);
 
   let crossings = 0;
   let declared = 0;
-  if (segments > 0 && maxRank > 0) {
-    [crossings, declared] = reduceCrossings(g, nodes);
-    setPositions(maxRank, layerStart, order, pos);
-  }
+  if (segments > 0 && maxRank > 0) [crossings, declared] = reduceCrossings(g, nodes);
   // The order is final: from here on the neighbour lists are read left to right.
-  sortNeighbours(g);
-  if (opt.orderOnly) {
+  if (segments > 0) sortNeighbours(g);
+  if (orderOnly) {
     // Points are (rank, cross-flow position) pairs.
     const at = position(g, opt);
     for (let i = 0; i < real; i++) nodes[i]!.x = at[i]!;
@@ -956,7 +763,7 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
       const a = e.reversed ? e.head : e.tail;
       const b = e.reversed ? e.tail : e.head;
       const pts = [RANK[a]!, at[a]!];
-      if (!direct[ei]! && firstDummy[ei]! >= 0)
+      if (!direct?.[ei] && firstDummy && firstDummy[ei]! >= 0)
         for (let d = firstDummy[ei]!, end = d + span[ei]! - 1; d < end; d++)
           pts.push(RANK[d]!, at[d]!);
       pts.push(RANK[b]!, at[b]!);
@@ -965,102 +772,161 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
     return { width: 0, height: 0, crossings, declared };
   }
 
+  const hooks = opt.grid;
+  const tracks = Boolean(opt.tracks);
   const sides = EFK && ETK ? spread(g, nodes, EFK, ETK) : undefined;
 
   const xs = position(g, opt);
-  if (!opt.grid && hasHeld) pullToHeld(g, opt, xs, EFH, ETH);
+  if (!hooks && hasHeld) pullToHeld(g, opt, xs, EFH!, ETH!);
 
-  const empty = emptyRanks(g);
+  let empty: Uint8Array | undefined;
+  if (hasDummies) {
+    const eRanks = u8(maxRank + 1);
+    for (let r = 1; r < maxRank; r++) {
+      let only = layerStart[r + 1]! > layerStart[r]!;
+      for (let i = layerStart[r]!; only && i < layerStart[r + 1]!; i++)
+        if (KIND[order[i]!]! !== KIND_DUMMY) only = false;
+      if (only) {
+        eRanks[r] = 1;
+        empty = eRanks;
+      }
+    }
+  }
   if (EFK && ETK) {
-    const free = freeEnds(g, EFK, ETK);
-    alignLabels(g, nodes, xs, free, opt, empty);
+    const free: [Int32Array, Int32Array] = [i32(n), i32(n)];
+    for (let e = 0; e < segments; e++) {
+      if (ETK[e]! !== END_HELD) free[0][ET[e]!]!++;
+      if (EFK[e]! !== END_HELD) free[1][EF[e]!]!++;
+    }
+    if (hasDummies) alignLabels(g, nodes, xs, free, opt, empty);
     settle(g, nodes, xs, EFK, ETK, free, empty, sides!);
     snap(g, xs, empty, opt);
-    writeBackEnds(edges, direct, firstSeg, lastSeg, g);
+    writeBackEnds(edges, direct, firstSeg!, lastSeg!, g);
   }
 
   if (hasPorts) alignPorts(g, xs, empty);
-  const hooks = opt.grid;
   // In grid mode a label's line runs through the middle of a cell inside the label's box, and the
   // box itself sits on the grid: `labelAt` holds the box's middle.
-  const labelAt = hooks?.cross(g, nodes, xs, EFH, ETH);
-  if (labelAt) writeBackEnds(edges, direct, firstSeg, lastSeg, g);
+  const labelAt = hooks?.cross(g, nodes, xs, EFH!, ETH!);
+  if (labelAt) writeBackEnds(edges, direct, firstSeg!, lastSeg!, g);
 
   // A rank that holds nothing but the bends of edges is only there because some other edge has a
   // label or a twin. Its bends move onto the straight line between the ends of their edges, and
   // one that gets there is left out of the route, so that the edge is drawn as a single curve.
-  const onLine = u8(n);
-  if (empty && !opt.tracks)
-    straighten(g, xs, empty, firstDummy, span, opt.apart ? 0 : opt.edgeSep, onLine);
-  if (!opt.tracks && n > real) pastLabels(g, xs, firstDummy, span, opt.edgeSep, onLine);
+  const onLine = hasDummies ? u8(n) : undefined;
+  if (empty && !tracks)
+    straighten(g, xs, empty, firstDummy!, span, opt.apart ? 0 : opt.edgeSep, onLine!);
+  if (!tracks && hasDummies) pastLabels(g, xs, firstDummy!, span, opt.edgeSep, onLine!);
   // An edge is cut where it passes a rank that holds something, and each piece crosses one gap.
-  // With `tracks`, every piece that does not run straight gets a track to run across on at
-  // right angles. Otherwise, where edges spread along their nodes, a piece gets one only if it
-  // needs a level to turn onto. `pieceStart` gives every edge's run of pieces.
-  const usePieces = Boolean(opt.tracks) || (EFK !== undefined && !opt.straight);
-  const ea: EdgeArrays = [direct, firstDummy, span, firstSeg, lastSeg, labelNode];
-  const pieceStart = usePieces ? i32(m + 1) : undefined;
-  const pieces = usePieces
-    ? buildPieces(g, edges, ea, xs, [empty, onLine, opt.tracks], pieceStart!)
-    : undefined;
-  const trackCount = usePieces ? i32(maxRank + 1) : undefined;
+  const usePieces = segments > 0 && (tracks || (EFK !== undefined && !opt.straight));
+  let pieceStart: Int32Array | undefined;
+  let pieces: Pieces | undefined;
+  let trackCount: Int32Array | undefined;
+  if (usePieces) {
+    pieceStart = i32(m + 1);
+    pieces = {
+      from: f64(segments),
+      to: f64(segments),
+      rank: i32(segments),
+      lower: i32(segments),
+      track: i32(segments),
+      levels: i32(segments),
+      wide: u8(segments),
+      port: u8(segments),
+      count: 0,
+    };
+    let pc = 0;
+    for (let ei = 0; ei < m; ei++) {
+      pieceStart[ei] = pc;
+      if (direct?.[ei]) continue;
+      const d0 = firstDummy ? firstDummy[ei]! : -1;
+      const dEnd = d0 < 0 ? d0 : d0 + span[ei]! - 1;
+      let twin = false;
+      if (!tracks && d0 >= 0) {
+        for (let d = d0; d < dEnd; d++) {
+          const bare = empty !== undefined && empty[RANK[d]!]! === 1;
+          if (bare !== (onLine![d]! === 1)) {
+            twin = true;
+            break;
+          }
+        }
+      }
+      if (twin) continue;
+      const port = +edges[ei]!.port;
+      const fs = firstSeg![ei]!;
+      let x = xs[EF[fs]!]! + EFD[fs]!;
+      let r0 = RANK[EF[fs]!]!;
+      for (let d = d0; d < dEnd; d++) {
+        if (empty?.[RANK[d]!]) continue;
+        pieces.from[pc] = x;
+        pieces.to[pc] = xs[d]!;
+        pieces.rank[pc] = r0;
+        pieces.lower[pc] = d;
+        pieces.port[pc] = port;
+        pc++;
+        x = xs[d]!;
+        r0 = RANK[d]!;
+      }
+      const ls = lastSeg![ei]!;
+      pieces.from[pc] = x;
+      pieces.to[pc] = xs[ET[ls]!]! + ETD[ls]!;
+      pieces.rank[pc] = r0;
+      pieces.lower[pc] = -1;
+      pieces.port[pc] = port;
+      pc++;
+    }
+    pieces.count = pc;
+    pieceStart[m] = pc;
+    trackCount = i32(maxRank + 1);
+  }
 
   // Ranks that hold only border ports or their pass-through dummies need little room of their own.
-  const startRanks = hasPorts && isPortOnly(layerStart, order, KIND, 0, Kind.StartPort) ? step : 0;
-  const endRanks =
-    hasPorts && isPortOnly(layerStart, order, KIND, maxRank, Kind.EndPort) ? step : 0;
+  const startRanks = hasPorts && portOnly(g, 0, KIND_START) ? step : 0;
+  const endRanks = hasPorts && portOnly(g, maxRank, KIND_END) ? step : 0;
   const bandTop = f64(maxRank + 1);
   const bandBottom = f64(maxRank + 1);
   // The room under each rank. Edges that are not cut into pieces need more where they run far across.
   const gapUnder = f64(maxRank + 1);
+  const portGap = opt.portSep / step;
+  const rankGap = opt.rankSep / step;
+  const endStart = maxRank - endRanks;
   if (pieces) {
-    const portGap = opt.portSep / step;
-    const rankGap = opt.rankSep / step;
-    const endStart = maxRank - endRanks;
-    for (let r = 0; r < maxRank; r++) {
+    for (let r = 0; r < maxRank; r++)
       gapUnder[r] = r < startRanks || r >= endStart ? portGap : rankGap;
-    }
   } else {
-    // The longest way across that any edge travels in the gap below each rank.
     const run = f64(maxRank + 1);
     for (let e = 0; e < segments; e++) {
       const across = Math.abs(xs[EF[e]!]! + EFD[e]! - xs[ET[e]!]! - ETD[e]!);
       const rf = RANK[EF[e]!]!;
       if (across > run[rf]!) run[rf] = across;
     }
-    const portGap = opt.portSep / step;
-    const rankGap = opt.rankSep / step;
     const maxGap = (MAX_GAP * opt.rankSep) / step;
-    const endStart = maxRank - endRanks;
     for (let r = 0; r < maxRank; r++) {
       const u = r < startRanks || r >= endStart ? portGap : rankGap;
       gapUnder[r] = Math.max(u, Math.min(maxGap, run[r]! * MIN_SLOPE));
     }
   }
   // A rank between two ranks of nodes, which holds labels and bends only.
-  const between = u8(maxRank + 1).fill(1);
-  for (let i = 0; i < real; i++) between[RANK[i]!] = 0;
-  if (!hooks) {
-    const halfHead = (opt.headRoom ?? 0) / 2;
-    for (let r = 1; r < maxRank; r++) {
-      const hr = heads[r]!;
-      if (!between[r]! || (hr !== 1 && hr !== 2)) continue;
-      const shift = Math.min(halfHead, gapUnder[hr === 1 ? r - 1 : r]! / 2);
-      gapUnder[r - 1]! += hr === 1 ? -shift : shift;
-      gapUnder[r]! += hr === 1 ? shift : -shift;
+  const headRoom = opt.headRoom ?? 0;
+  const between = hasDummies ? u8(maxRank + 1).fill(1) : undefined;
+  if (between) {
+    for (let i = 0; i < real; i++) between[RANK[i]!] = 0;
+    if (!hooks) {
+      const halfHead = headRoom / 2;
+      for (let r = 1; r < maxRank; r++) {
+        const hr = heads![r]!;
+        if (!between[r]! || (hr !== 1 && hr !== 2)) continue;
+        const shift = Math.min(halfHead, gapUnder[hr === 1 ? r - 1 : r]! / 2);
+        gapUnder[r - 1]! += hr === 1 ? -shift : shift;
+        gapUnder[r]! += hr === 1 ? shift : -shift;
+      }
     }
   }
-  // The rank that the pieces leaving each rank arrive at, past any that hold only bends, and
-  // the room between the two, which grows to hold the gap's tracks or levels: these keep
-  // `margin` from the ranks, and between `leastPitch` and `mostPitch` from each other.
-  const margin = opt.tracks ? M.trackMargin : M.levelMargin;
-  const leastPitch = opt.tracks ? M.trackPitch : M.levelPitch;
-  const mostPitch = opt.tracks ? M.trackSpread : M.levelPitch;
+  const margin = tracks ? M.trackMargin : M.levelMargin;
+  const leastPitch = tracks ? M.trackPitch : M.levelPitch;
+  const mostPitch = tracks ? M.trackSpread : M.levelPitch;
   let below: Int32Array | undefined;
-  // Only an outer track next to a marked endpoint needs extra room. Reserve
-  // the graph's theme-independent headRoom (D154) on that side of the gap.
-  const marked = opt.tracks && !hooks && opt.headRoom ? u8(maxRank + 1) : undefined;
-  const headRoom = opt.headRoom ?? 0;
+  const marked = tracks && !hooks && headRoom ? u8(maxRank + 1) : undefined;
   if (pieces) {
     below = i32(maxRank + 1);
     const room = f64(maxRank + 1);
@@ -1077,8 +943,29 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
         Math.abs(pieces.from[k]! - pieces.to[k]!) > LEVEL_WIDE * room[pieces.rank[k]!]! ? 1 : 0;
     }
     const tall = f64(maxRank + 1);
-    assignTracks(pieces, trackCount!, !opt.tracks, room, tall, M);
-    if (marked) markOuterHeads(marked, pieces, pieceStart!, edges, trackCount!);
+    assignTracks(pieces, trackCount!, !tracks, room, tall, M);
+    if (marked) {
+      for (let i = 0; i < m; i++) {
+        const first = pieceStart![i]!;
+        const last = pieceStart![i + 1]! - 1;
+        if (first > last) continue;
+        const edge = edges[i]!;
+        const top = pieces.rank[first]!;
+        const bottom = pieces.rank[last]!;
+        if (
+          trackCount![top]! > 1 &&
+          pieces.track[first] === 0 &&
+          edge.heads & (edge.reversed ? 1 : 2)
+        )
+          marked[top]! |= 1;
+        if (
+          trackCount![bottom]! > 1 &&
+          pieces.track[last] === trackCount![bottom]! - 1 &&
+          edge.heads & (edge.reversed ? 2 : 1)
+        )
+          marked[bottom]! |= 2;
+      }
+    }
     for (let r = 0; r < maxRank; r++) {
       const tc = trackCount![r]!;
       if (tc > 0) {
@@ -1101,13 +988,10 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
     y += h + gapUnder[r]!;
   }
   const height = y;
-  const tg: TrackGeom = [bandTop, bandBottom, below, marked, margin, mostPitch, headRoom];
-  const gridRow =
-    hooks && below
-      ? hooks.tracks(bandTop, bandBottom, below, (r, count, onTrack) =>
-          trackAtPos(tg, r, count, onTrack)
-        )
-      : undefined;
+  const rawTrackY = below
+    ? makeTrackY(bandTop, bandBottom, below, marked, [margin, mostPitch, headRoom])
+    : undefined;
+  const rowY = hooks && below ? hooks.tracks(bandTop, bandBottom, below, rawTrackY!) : rawTrackY;
 
   let minX = Infinity;
   let maxX = -Infinity;
@@ -1119,54 +1003,107 @@ function layOut(nodes: LNode[], edges: LEdge[], opt: LayeredOptions): LayeredRes
     minX = hooks.floor(minX);
     maxX = hooks.ceil(maxX);
   }
-  const arrives = EFK ? u8(maxRank + 1) : undefined;
-  const leaves = EFK ? u8(maxRank + 1) : undefined;
-  if (arrives && leaves) {
+  const endMask = EFK ? u8(maxRank + 1) : undefined;
+  if (endMask) {
     for (let i = 0; i < real; i++) {
-      if (KIND[i]! !== Kind.Node) continue;
-      if (predStart[i + 1]! > predStart[i]!) arrives[RANK[i]!] = 1;
-      if (succStart[i + 1]! > succStart[i]!) leaves[RANK[i]!] = 1;
+      if (KIND[i]! !== KIND_NODE) continue;
+      if (predStart[i + 1]! > predStart[i]!) endMask[RANK[i]!]! |= 1;
+      if (succStart[i + 1]! > succStart[i]!) endMask[RANK[i]!]! |= 2;
     }
   }
   for (let i = 0; i < real; i++) {
     const node = nodes[i]!;
     const r = node.rank;
+    const top = bandTop[r]!;
+    const bot = bandBottom[r]!;
+    const mask = endMask && KIND[i]! === KIND_NODE ? endMask[r]! : 0;
     node.x = xs[i]! - minX;
-    if (arrives && leaves && KIND[i]! === Kind.Node && leaves[r]! && !arrives[r]!)
-      node.y = bandBottom[r]! - node.h / 2;
-    else if (arrives && leaves && KIND[i]! === Kind.Node && arrives[r]! && !leaves[r]!)
-      node.y = bandTop[r]! + node.h / 2;
-    else if (hooks)
-      node.y = bandTop[r]! + hooks.floor((bandBottom[r]! - bandTop[r]! - node.h) / 2) + node.h / 2;
-    else node.y = (bandTop[r]! + bandBottom[r]!) / 2;
+    if (mask === 2) node.y = bot - node.h / 2;
+    else if (mask === 1) node.y = top + node.h / 2;
+    else if (hooks) node.y = top + hooks.floor((bot - top - node.h) / 2) + node.h / 2;
+    else node.y = (top + bot) / 2;
   }
-  emitRoutes(g, nodes, edges, ea, tg, [
-    xs,
-    labelAt,
-    minX,
-    onLine,
-    between,
-    pieces,
-    pieceStart,
-    trackCount,
-    opt.tracks,
-    hooks,
-    gridRow,
-  ]);
+  const dummyBands = [bandTop, bandBottom, minX, between, tracks] as const;
+  for (let ei = 0; ei < m; ei++) {
+    const e = edges[ei]!;
+    const rev = e.reversed;
+    const first = nodes[rev ? e.head : e.tail]!;
+    const last = nodes[rev ? e.tail : e.head]!;
+    const pts: number[] = [first.x + (rev ? e.headDx : e.tailDx), first.y + first.h / 2];
+    const d0 = firstDummy ? firstDummy[ei]! : -1;
+    if (pieces && pieceStart![ei + 1]! > pieceStart![ei]!) {
+      for (let k = pieceStart![ei]!, kEnd = pieceStart![ei + 1]!; k < kEnd; k++) {
+        const tk = pieces.track[k]!;
+        const wide = tracks || pieces.wide[k]! === 1;
+        if (tk >= 0 && (wide || tk > 0)) {
+          const r = pieces.rank[k]!;
+          const across = rowY!(r, tracks ? trackCount![r]! : pieces.levels[k]!, wide ? tk : tk - 1);
+          pts.push(pieces.from[k]! - minX, across);
+          if (wide) pts.push(pieces.to[k]! - minX, across);
+        }
+        const d = pieces.lower[k]!;
+        if (d >= 0) pushDummy(pts, d, g, xs, dummyBands);
+      }
+    } else if (d0 >= 0) {
+      for (let d = d0, end = d0 + span[ei]! - 1; d < end; d++) {
+        if (!onLine![d]!) pushDummy(pts, d, g, xs, dummyBands);
+      }
+    }
+    pts.push(last.x + (rev ? e.tailDx : e.headDx), last.y - last.h / 2);
+    if (rev) {
+      for (let i = 0, j = pts.length - 2; i < j; i += 2, j -= 2) {
+        const tx = pts[i]!;
+        const ty = pts[i + 1]!;
+        pts[i] = pts[j]!;
+        pts[i + 1] = pts[j + 1]!;
+        pts[j] = tx;
+        pts[j + 1] = ty;
+      }
+    }
+    e.points = pts;
+    const ln = labelNode ? labelNode[ei]! : -1;
+    if (ln >= 0) {
+      const rl = RANK[ln]!;
+      e.labelX = (labelAt ? labelAt[ln]! : xs[ln]!) - minX;
+      e.labelY = hooks
+        ? bandTop[rl]! + hooks.floor((bandBottom[rl]! - bandTop[rl]! - e.labelH) / 2) + e.labelH / 2
+        : (bandTop[rl]! + bandBottom[rl]!) / 2;
+    } else if (e.labelW > 0) {
+      e.labelX = (pts[0]! + pts[pts.length - 2]!) / 2;
+      e.labelY = (pts[1]! + pts[pts.length - 1]!) / 2;
+    }
+  }
 
   return { width: maxX - minX, height };
+}
+
+function pushDummy(
+  pts: number[],
+  d: number,
+  g: Graph,
+  xs: Float64Array,
+  bands: readonly [Float64Array, Float64Array, number, Uint8Array | undefined, boolean]
+): void {
+  const rd = g.RANK[d]!;
+  const [bandTop, bandBottom, minX, between, tracks] = bands;
+  const top = bandTop[rd]!;
+  const bottom = bandBottom[rd]!;
+  const ins = g.KIND[d]! === KIND_DUMMY && between?.[rd] && !tracks ? (bottom - top) / 4 : 0;
+  const x = xs[d]! - minX;
+  pts.push(x, top + ins);
+  if (bottom > top) pts.push(x, bottom - ins);
 }
 
 // Writes the offsets the ends settled on back to the edges that run through segments.
 function writeBackEnds(
   edges: readonly LEdge[],
-  direct: Uint8Array,
+  direct: Uint8Array | undefined,
   firstSeg: Int32Array,
   lastSeg: Int32Array,
   { EFD, ETD }: Graph
 ): void {
   for (let ei = 0; ei < edges.length; ei++) {
-    if (direct[ei]!) continue;
+    if (direct?.[ei]) continue;
     const e = edges[ei]!;
     const aDx = EFD[firstSeg[ei]!]!;
     const bDx = ETD[lastSeg[ei]!]!;
@@ -1181,38 +1118,31 @@ function writeBackEnds(
 function roomForEnds(
   edges: readonly LEdge[],
   RANK: Int32Array,
-  direct: Uint8Array,
+  direct: Uint8Array | undefined,
   empty: Uint8Array | undefined,
   gapUnder: Float64Array
 ): void {
-  const room = (lo: number, hi: number): number => {
+  const grow = (lo: number, hi: number, need: number, at: number): void => {
     let sum = 0;
     for (let r = lo; r < hi; r++) sum += gapUnder[r]!;
-    return sum;
+    if (need > sum) gapUnder[at]! += need - sum;
   };
-  const grow = (lo: number, hi: number, need: number, at: number): void => {
-    const short = need - room(lo, hi);
-    if (short > 0) gapUnder[at]! += short;
-  };
-  // The labels at the ends below and above each node may have to stand one past the other (the
-  // placement moves a label out past one in its way), so each end makes room for all of them.
   const below = new Map<number, number>();
   const above = new Map<number, number>();
   const add = (m: Map<number, number>, node: number, v: number): void => {
     if (v > 0) m.set(node, (m.get(node) ?? 0) + v);
   };
   edges.forEach((e, ei) => {
-    if (direct[ei]!) return;
+    if (direct?.[ei]) return;
     add(below, e.reversed ? e.head : e.tail, e.reversed ? e.headEnd : e.tailEnd);
     add(above, e.reversed ? e.tail : e.head, e.reversed ? e.tailEnd : e.headEnd);
   });
   edges.forEach((e, ei) => {
-    if (direct[ei]! || (e.tailEnd <= 0 && e.headEnd <= 0)) return;
+    if (direct?.[ei] || (e.tailEnd <= 0 && e.headEnd <= 0)) return;
     const a = e.reversed ? e.head : e.tail;
     const b = e.reversed ? e.tail : e.head;
     const ra = RANK[a]!;
     const rb = RANK[b]!;
-    // Every edge runs from a lower rank to a higher one once `orient` has run.
     if (rb <= ra) return;
     const upper = below.get(a) ?? 0;
     const lower = above.get(b) ?? 0;
@@ -1245,33 +1175,6 @@ interface Pieces {
   // 1 for a piece of an edge with a port (D794), which keeps half a pitch from other pieces.
   port: Uint8Array;
   count: number;
-}
-
-// A gap can contain pieces of long edges. Count a marker only at the piece
-// touching its node, and only if its track is the one nearest that node.
-function markOuterHeads(
-  marked: Uint8Array,
-  pieces: Pieces,
-  starts: Int32Array,
-  edges: LEdge[],
-  counts: Int32Array
-): void {
-  for (let i = 0; i < edges.length; i++) {
-    const first = starts[i]!;
-    const last = starts[i + 1]! - 1;
-    if (first > last) continue;
-    const edge = edges[i]!;
-    const top = pieces.rank[first]!;
-    const bottom = pieces.rank[last]!;
-    if (counts[top]! > 1 && pieces.track[first] === 0 && edge.heads & (edge.reversed ? 1 : 2))
-      marked[top]! |= 1;
-    if (
-      counts[bottom]! > 1 &&
-      pieces.track[last] === counts[bottom]! - 1 &&
-      edge.heads & (edge.reversed ? 2 : 1)
-    )
-      marked[bottom]! |= 2;
-  }
 }
 
 // Exported for tests.
@@ -1320,22 +1223,22 @@ export function orient(nodes: LNode[], edges: LEdge[]): void {
   const fed = u8(n);
   for (let i = 0; i < m; i++) {
     const e = edges[i]!;
-    e.reversed = nodes[e.head]!.kind === Kind.StartPort || nodes[e.tail]!.kind === Kind.EndPort;
+    e.reversed = nodes[e.head]!.kind === KIND_START || nodes[e.tail]!.kind === KIND_END;
     if (!e.reversed) {
       start[e.tail + 1]!++;
       fed[e.head] = 1;
     }
   }
-  const fill = i32(n);
   const cursor = i32(n);
   for (let i = 0; i < n; i++) {
     const s = start[i]!;
-    fill[i] = s;
     cursor[i] = s;
     start[i + 1]! += s;
   }
   const out = i32(start[n]!);
-  for (let i = 0; i < m; i++) if (!edges[i]!.reversed) out[fill[edges[i]!.tail]!++] = i;
+  for (let i = 0; i < m; i++) if (!edges[i]!.reversed) out[start[edges[i]!.tail]!++] = i;
+  for (let i = n - 1; i > 0; i--) start[i] = start[i - 1]!;
+  start[0] = 0;
   const state = u8(n);
   const stack = i32(n);
   // The sources first, in the order of their first edge, then every node not yet reached.
@@ -1384,31 +1287,31 @@ export function rank(nodes: LNode[], edges: LEdge[], step: number): void {
     outStart[a + 1]!++;
     inStart[b + 1]!++;
   }
-  const of = i32(n);
-  const inf = i32(n);
   const indeg = i32(n);
   const r = i32(n);
   const topo = i32(n);
   let count = 0;
   for (let i = 0; i < n; i++) {
-    const os = outStart[i]!;
-    const is = inStart[i]!;
     const degIn = inStart[i + 1]!;
-    of[i] = os;
-    inf[i] = is;
-    outStart[i + 1]! += os;
-    inStart[i + 1]! += is;
+    outStart[i + 1]! += outStart[i]!;
+    inStart[i + 1]! += inStart[i]!;
     // Start ports go above every node later, so they don't push their targets down a rank.
-    if (nodes[i]!.kind === Kind.StartPort) r[i] = -step;
+    if (nodes[i]!.kind === KIND_START) r[i] = -step;
     indeg[i] = degIn;
     if (degIn === 0) topo[count++] = i;
   }
   const outE = i32(m);
   const inE = i32(m);
   for (let i = 0; i < m; i++) {
-    outE[of[from[i]!]!++] = i;
-    inE[inf[to[i]!]!++] = i;
+    outE[outStart[from[i]!]!++] = i;
+    inE[inStart[to[i]!]!++] = i;
   }
+  for (let i = n - 1; i > 0; i--) {
+    outStart[i] = outStart[i - 1]!;
+    inStart[i] = inStart[i - 1]!;
+  }
+  outStart[0] = 0;
+  inStart[0] = 0;
 
   for (let q = 0; q < count; q++) {
     const v = topo[q]!;
@@ -1447,27 +1350,29 @@ export function rank(nodes: LNode[], edges: LEdge[], step: number): void {
     if (!changed) break;
   }
 
+  normalizeRanks(nodes, r, step);
+}
+
+function normalizeRanks(nodes: LNode[], r: Int32Array, step: number): void {
+  const n = nodes.length;
   let min = Infinity;
   let max = -Infinity;
   let startPorts = false;
   for (let i = 0; i < n; i++) {
-    const kind = nodes[i]!.kind;
-    if (kind === Kind.StartPort) startPorts = true;
-    if (kind === Kind.StartPort || kind === Kind.EndPort) continue;
-    const ri = r[i]!;
-    if (ri < min) min = ri;
-    if (ri > max) max = ri;
+    const k = nodes[i]!.kind;
+    if (k === KIND_START) startPorts = true;
+    else if (k !== KIND_END) {
+      min = Math.min(min, r[i]!);
+      max = Math.max(max, r[i]!);
+    }
   }
-  if (min === Infinity) {
-    min = 0;
-    max = 0;
-  }
+  if (min === Infinity) min = max = 0;
   const base = startPorts ? min - step : min;
   for (let i = 0; i < n; i++) {
-    const kind = nodes[i]!.kind;
+    const k = nodes[i]!.kind;
     let ri = r[i]!;
-    if (kind === Kind.StartPort) ri = min - step;
-    else if (kind === Kind.EndPort) ri = max + step;
+    if (k === KIND_START) ri = min - step;
+    if (k === KIND_END) ri = max + step;
     nodes[i]!.rank = ri - base;
   }
 }
@@ -1492,25 +1397,34 @@ function sideEnds(
   const start = side === 0 ? g.predStart : g.succStart;
   const list = side === 0 ? g.predE : g.succE;
   // Left to right, ties by segment: the lists are in that order (`sortNeighbours`).
-  for (let k = start[v]!; k < start[v + 1]!; k++)
-    if (kinds[list[k]!]! !== End.Held) ids.push(list[k]!);
-  if (ids.length < 2) return 0;
-  const fill = (share: (leaves: boolean, same: boolean) => number): number => {
-    let total = 0;
-    room[0] = 0;
-    for (let k = 1; k < ids.length; k++) {
-      const same = kinds[ids[k]!]! === kinds[ids[k - 1]!]!;
-      room[k] = share(same && kinds[ids[k]!]! === End.Leaves, same);
-      total += room[k]!;
-    }
-    return total;
-  };
-  let total = fill(() => 1);
-  if (span / total < M.minPitch) total = fill((leaves) => (leaves ? 0.5 : 1));
-  if (span / total < M.minPitch) total = fill((_leaves, same) => (same ? 0 : 1));
-  if (total === 0) return 0;
+  for (let k = start[v]!, kEnd = start[v + 1]!; k < kEnd; k++)
+    if (kinds[list[k]!]! !== END_HELD) ids.push(list[k]!);
+  const len = ids.length;
+  if (len < 2) return 0;
+  let total = len - 1;
+  room[0] = 0;
+  for (let k = 1; k < len; k++) room[k] = 1;
+  if (span / total < M.minPitch) {
+    const fill = (onlyLeaves: boolean): number => {
+      let sum = 0;
+      for (let k = 1; k < len; k++) {
+        const same = kinds[ids[k]!]! === kinds[ids[k - 1]!]!;
+        let r = 1;
+        if (same) {
+          if (!onlyLeaves) r = 0;
+          else if (kinds[ids[k]!]! === END_LEAVES) r = 0.5;
+        }
+        room[k] = r;
+        sum += room[k]!;
+      }
+      return sum;
+    };
+    total = fill(true);
+    if (span / total < M.minPitch) total = fill(false);
+    if (total === 0) return 0;
+  }
   const pitch = Math.min(M.portPitch, span / total);
-  for (let k = 1; k < ids.length; k++) room[k]! *= pitch;
+  for (let k = 1; k < len; k++) room[k]! *= pitch;
   return total * pitch;
 }
 
@@ -1532,13 +1446,18 @@ function spread(g: Graph, nodes: LNode[], EFK: Uint8Array, ETK: Uint8Array): Sid
   const sides: Side[] = [];
   for (let v = 0; v < real; v++) {
     const span = Math.min(nodes[v]!.span, W[v]!);
-    if (span <= 0 || nodes[v]!.kind !== Kind.Node) continue;
+    if (span <= 0 || nodes[v]!.kind !== KIND_NODE) continue;
     for (let side = 0; side < 2; side++) {
+      const start = side === 0 ? predStart : succStart;
+      const s0 = start[v]!;
+      const s1 = start[v + 1]!;
+      if (s0 === s1) continue;
       const ids: number[] = [];
       const room: number[] = [];
       const total = sideEnds(g, v, side, span, side === 0 ? ETK : EFK, ids, room);
       if (ids.length === 0) continue;
       if (total !== 0) {
+        g.offsets = true;
         const dx = side === 0 ? ETD : EFD;
         let at = -total / 2;
         for (let k = 0; k < ids.length; k++) {
@@ -1547,11 +1466,12 @@ function spread(g: Graph, nodes: LNode[], EFK: Uint8Array, ETK: Uint8Array): Sid
         }
       }
       if (ids.length === 1) room[0] = 0;
-      const start = side === 0 ? predStart : succStart;
-      const list = side === 0 ? predE : succE;
-      // Left to right, as `ids` is (`sortNeighbours`).
-      const all: number[] = [];
-      for (let k = start[v]!; k < start[v + 1]!; k++) all.push(list[k]!);
+      let all = ids;
+      if (ids.length !== s1 - s0) {
+        const list = side === 0 ? predE : succE;
+        all = [];
+        for (let k = s0; k < s1; k++) all.push(list[k]!);
+      }
       sides.push({ v, side, span, ids, room, all });
     }
   }
@@ -1565,7 +1485,7 @@ function follow(g: Graph, empty: Uint8Array | undefined, e: number, side: number
   const { KIND, RANK, EF, ET, succStart, succE, predStart, predE } = g;
   for (let hops = 0; hops < 100000; hops++) {
     const u = side === 0 ? EF[e]! : ET[e]!;
-    if (KIND[u]! !== Kind.Dummy || !empty[RANK[u]!]!) break;
+    if (KIND[u]! !== KIND_DUMMY || !empty[RANK[u]!]!) break;
     e = side === 0 ? predE[predStart[u]!]! : succE[succStart[u]!]!;
   }
   return e;
@@ -1578,27 +1498,19 @@ function follow(g: Graph, empty: Uint8Array | undefined, e: number, side: number
 function alignPorts(g: Graph, xs: Float64Array, empty: Uint8Array | undefined): void {
   const { maxRank, KIND, EF, ET, EFD, ETD, succStart, succE, predStart, predE, layerStart, order } =
     g;
-  for (const [r, kind] of [
-    [0, Kind.StartPort],
-    [maxRank, Kind.EndPort],
-  ] as const) {
+  for (let side = 0; side < 2; side++) {
+    const start = side === 0;
+    const r = start ? 0 : maxRank;
+    const kind = start ? KIND_START : KIND_END;
+    const starts = start ? succStart : predStart;
+    const list = start ? succE : predE;
     const s = layerStart[r]!;
     const end = layerStart[r + 1]!;
     const to: number[] = [];
     for (let i = s; i < end; i++) {
       const v = order[i]!;
-      const start = kind === Kind.StartPort;
-      if (
-        KIND[v]! !== kind ||
-        (start ? succStart[v + 1]! - succStart[v]! : predStart[v + 1]! - predStart[v]!) !== 1
-      )
-        break;
-      const e = follow(
-        g,
-        empty,
-        start ? succE[succStart[v]!]! : predE[predStart[v]!]!,
-        start ? 1 : 0
-      );
+      if (KIND[v]! !== kind || starts[v + 1]! - starts[v]! !== 1) break;
+      const e = follow(g, empty, list[starts[v]!]!, 1 - side);
       const at = start ? xs[ET[e]!]! + ETD[e]! : xs[EF[e]!]! + EFD[e]!;
       if (to.length > 0 && at < to[to.length - 1]! + TWIN) break;
       to.push(at);
@@ -1606,18 +1518,6 @@ function alignPorts(g: Graph, xs: Float64Array, empty: Uint8Array | undefined): 
     if (to.length === 0 || to.length !== end - s) continue;
     for (let i = s; i < end; i++) xs[order[i]!] = to[i - s]!;
   }
-}
-
-// How many ends that may move along it each node has on the side its edges arrive at, and on
-// the other. An end that has a side to itself keeps to the middle; ends that share one cannot
-// all be there, so those may move.
-function freeEnds(g: Graph, EFK: Uint8Array, ETK: Uint8Array): [Int32Array, Int32Array] {
-  const free: [Int32Array, Int32Array] = [i32(g.n), i32(g.n)];
-  for (let e = 0; e < g.EF.length; e++) {
-    if (ETK[e]! !== End.Held) free[0][g.ET[e]!]!++;
-    if (EFK[e]! !== End.Held) free[1][g.EF[e]!]!++;
-  }
-  return free;
 }
 
 // How far along the flow the handles of a plain S reach, as a share of the way it travels along
@@ -1635,6 +1535,10 @@ export function ease(across: number, along: number): number {
 // along its node to meet the line. Bends in ranks that hold nothing else are left to `straighten`.
 // An edge with no one line that all of its labels and bends have room on has each brought into
 // line with the nearest point above or below that is held in place.
+function endFree(nodes: LNode[], free: [Int32Array, Int32Array], u: number, side: number): number {
+  return u < nodes.length && nodes[u]!.kind === KIND_NODE ? free[side]![u]! : 0;
+}
+
 function alignLabels(
   g: Graph,
   nodes: LNode[],
@@ -1643,160 +1547,130 @@ function alignLabels(
   opt: LayeredOptions,
   empty: Uint8Array | undefined
 ): void {
-  const { n, real, maxRank, layerStart, order } = g;
+  const {
+    n,
+    real,
+    maxRank,
+    W,
+    LEFT,
+    RIGHT,
+    KIND,
+    RANK,
+    EF,
+    ET,
+    EFD,
+    ETD,
+    succStart,
+    succE,
+    predStart,
+    predE,
+    layerStart,
+    order,
+    pos,
+  } = g;
   if (n === real) return;
-  const a: Align = { g, nodes, xs, free, opt, empty, done: u8(n), chain: [] };
+  const done = u8(n);
+  const chain: number[] = [];
+  const inPlace = (v: number): boolean =>
+    KIND[v]! === KIND_LABEL || (KIND[v]! === KIND_DUMMY && !empty?.[RANK[v]!]);
+  const choose = (x: number, upE: number, downE: number, lo: number, hi: number): number => {
+    const u0 = EF[upE]!;
+    const u1 = ET[downE]!;
+    const upX = xs[u0]! + EFD[upE]!;
+    const downX = xs[u1]! + ETD[downE]!;
+    const upC = endFree(nodes, free, u0, 1);
+    const downC = endFree(nodes, free, u1, 0);
+    const upFirst = upC !== downC ? upC < downC : Math.abs(upX - x) <= Math.abs(downX - x);
+    const first = upFirst ? upX : downX;
+    const second = upFirst ? downX : upX;
+    if (first >= lo && first <= hi) return first;
+    if (second >= lo && second <= hi) return second;
+    return Math.max(lo, Math.min(hi, first));
+  };
+  const bound = (v: number, dir: number): number => {
+    const r = RANK[v]!;
+    const s = layerStart[r]!;
+    const i = s + pos[v]!;
+    const left = dir < 0;
+    if (left ? i <= s : i + 1 >= layerStart[r + 1]!) return left ? -Infinity : Infinity;
+    const o = order[i + dir]!;
+    return (
+      xs[o]! -
+      dir *
+        ((left ? RIGHT[o]! : LEFT[o]!) +
+          W[v]! / 2 +
+          gapBetween(KIND[o]!, KIND[v]!, opt.nodeSep, opt.edgeSep))
+    );
+  };
+  const alignEdge = (v: number): void => {
+    let top = v;
+    for (;;) {
+      const u = EF[predE[predStart[top]!]!]!;
+      if (!isDummy(KIND[u]!)) break;
+      top = u;
+    }
+    let bottom = top;
+    let lo = -Infinity;
+    let hi = Infinity;
+    chain.length = 0;
+    for (let d = top; isDummy(KIND[d]!); d = ET[succE[succStart[d]!]!]!) {
+      bottom = d;
+      if (!inPlace(d)) continue;
+      done[d] = 1;
+      chain.push(d);
+      lo = Math.max(lo, bound(d, -1));
+      hi = Math.min(hi, bound(d, 1));
+    }
+    if (lo <= hi) {
+      const x = choose(xs[chain[0]!]!, predE[predStart[top]!]!, succE[succStart[bottom]!]!, lo, hi);
+      for (const d of chain) xs[d] = x;
+      return;
+    }
+    for (const d of chain) {
+      const least = bound(d, -1);
+      const most = bound(d, 1);
+      if (least <= most)
+        xs[d] = choose(
+          xs[d]!,
+          follow(g, empty, predE[predStart[d]!]!, 0),
+          follow(g, empty, succE[succStart[d]!]!, 1),
+          least,
+          most
+        );
+    }
+  };
   for (let r = 1; r < maxRank; r++) {
     for (let i = layerStart[r]!, iEnd = layerStart[r + 1]!; i < iEnd; i++) {
       const v = order[i]!;
-      if (a.done[v]! || !inPlace(a, v)) continue;
-      alignEdge(a, v);
+      if (!done[v]! && inPlace(v)) alignEdge(v);
     }
   }
 }
 
-// What `alignLabels` works on: the labels and bends already lined up (`done`), and those of the
-// edge at hand (`chain`).
-interface Align {
-  g: Graph;
-  nodes: LNode[];
-  xs: Float64Array;
-  free: [Int32Array, Int32Array];
-  opt: LayeredOptions;
-  empty: Uint8Array | undefined;
-  done: Uint8Array;
-  chain: number[];
-}
-
-// Whether `v` is a label, or a bend in a rank that holds something besides bends.
-function inPlace({ g, empty }: Align, v: number): boolean {
-  const k = g.KIND[v]!;
-  return (
-    k === Kind.Label || (k === Kind.Dummy && !(empty !== undefined && empty[g.RANK[v]!]! === 1))
-  );
-}
-
-function endCount(a: Align, e: number, side: number): number {
-  const { g, nodes, free } = a;
-  const u = side === 0 ? g.EF[e]! : g.ET[e]!;
-  return u < g.real && nodes[u]!.kind === Kind.Node ? free[1 - side]![u]! : 0;
-}
-
-function endX(a: Align, e: number, side: number): number {
-  const { g, xs } = a;
-  return side === 0 ? xs[g.EF[e]!]! + g.EFD[e]! : xs[g.ET[e]!]! + g.ETD[e]!;
-}
-
-// The place between `lo` and `hi` that is in line with one of two ends, or else nearest the first choice.
-function choose(a: Align, x: number, upE: number, downE: number, lo: number, hi: number): number {
-  const upX = endX(a, upE, 0);
-  const upC = endCount(a, upE, 0);
-  const downX = endX(a, downE, 1);
-  const downC = endCount(a, downE, 1);
-  const upFirst = upC !== downC ? upC < downC : Math.abs(upX - x) <= Math.abs(downX - x);
-  const first = upFirst ? upX : downX;
-  const second = upFirst ? downX : upX;
-  if (first >= lo && first <= hi) return first;
-  if (second >= lo && second <= hi) return second;
-  return Math.max(lo, Math.min(hi, first));
-}
-
-function roomBound({ g, xs, opt }: Align, v: number, dir: number): number {
-  const r = g.RANK[v]!;
-  const s = g.layerStart[r]!;
-  const i = s + g.pos[v]!;
-  if (dir < 0 ? i <= s : i + 1 >= g.layerStart[r + 1]!) return dir < 0 ? -Infinity : Infinity;
-  const o = g.order[i + dir]!;
-  const clear =
-    (dir < 0 ? g.RIGHT[o]! : g.LEFT[o]!) +
-    g.W[v]! / 2 +
-    gapBetween(g.KIND[o]!, g.KIND[v]!, opt.nodeSep, opt.edgeSep);
-  return xs[o]! - dir * clear;
-}
-
-// Lines up the labels and bends of the edge through `v`: all on one line where they share room
-// for one, else each with the nearest point above or below that is held in place.
-function alignEdge(a: Align, v: number): void {
-  const { g, xs, chain } = a;
-  const { KIND, ET, succE, succStart, predE, predStart } = g;
-  const top = topOf(g, v);
-  let bottom = top;
-  let lo = -Infinity;
-  let hi = Infinity;
-  chain.length = 0;
-  for (let d = top; isDummy(KIND[d]!); d = ET[succE[succStart[d]!]!]!) {
-    bottom = d;
-    if (!inPlace(a, d)) continue;
-    a.done[d] = 1;
-    chain.push(d);
-    lo = Math.max(lo, roomBound(a, d, -1));
-    hi = Math.min(hi, roomBound(a, d, 1));
-  }
-  if (!(lo <= hi)) {
-    alignEach(a);
-    return;
-  }
-  const x = choose(a, xs[chain[0]!]!, predE[predStart[top]!]!, succE[succStart[bottom]!]!, lo, hi);
-  for (const d of chain) xs[d] = x;
-}
-
-// The first bend or label of the edge through `v`, going up.
-function topOf(g: Graph, v: number): number {
-  const { KIND, EF, predE, predStart } = g;
-  let top = v;
-  for (;;) {
-    const u = EF[predE[predStart[top]!]!]!;
-    if (!isDummy(KIND[u]!)) return top;
-    top = u;
-  }
-}
-
-// Brings each label and bend of the chain into line with the nearest point above or below that
-// is held in place, within its own room.
-function alignEach(a: Align): void {
-  const { g, xs, empty, chain } = a;
-  const { succE, succStart, predE, predStart } = g;
-  for (const d of chain) {
-    const least = roomBound(a, d, -1);
-    const most = roomBound(a, d, 1);
-    if (least > most) continue;
-    xs[d] = choose(
-      a,
-      xs[d]!,
-      follow(g, empty, predE[predStart[d]!]!, 0),
-      follow(g, empty, succE[succStart[d]!]!, 1),
-      least,
-      most
-    );
-  }
-}
-
+// Once the nodes have their places, moves an end along its side when that lets its edge run
+// straight: when the point the edge runs to, or some part of the side it runs to, is in line
+// with the end's own side. Any other end leans towards the point its edge runs to, where its
+// side is long enough, and an end with a side to itself stays in the middle. On a group, the
+// ends keep clear of the points where other edges pass through its border.
 type SettleCtx = [
-  g: Graph,
-  nodes: LNode[],
-  xs: Float64Array,
-  EFK: Uint8Array,
-  ETK: Uint8Array,
-  free: [Int32Array, Int32Array],
-  empty: Uint8Array | undefined,
-  sum: Float64Array,
-  count: Int32Array,
-  lo: number,
-  hi: number,
+  Graph,
+  LNode[],
+  Float64Array,
+  Uint8Array,
+  Uint8Array,
+  [Int32Array, Int32Array],
+  Uint8Array | undefined,
+  Float64Array,
+  Int32Array,
+  boolean,
 ];
 
-function wantedOffset(
-  sc: SettleCtx,
-  e: number,
-  side: number,
-  v: number,
-  span: number,
-  again: boolean
-): number {
-  const [g, nodes, xs, EFK, ETK, free, empty] = sc;
+function wantedOffset(ctx: SettleCtx, e0: number, s: Side): number {
+  const [g, nodes, xs, EFK, ETK, free, empty, , , again] = ctx;
+  const { side, v, span } = s;
   if (free[side]![v]! < 2) return 0;
-  e = follow(g, empty, e, side);
   const { real, W, EF, ET, EFD, ETD, M } = g;
+  const e = empty ? follow(g, empty, e0, side) : e0;
   const u = side === 0 ? EF[e]! : ET[e]!;
   const point = side === 0 ? xs[u]! + EFD[e]! : xs[u]! + ETD[e]!;
   const xv = xs[v]!;
@@ -1807,8 +1681,8 @@ function wantedOffset(
   let width = 0;
   if (
     u < real &&
-    nodes[u]!.kind === Kind.Node &&
-    (side === 0 ? EFK : ETK)[e]! !== End.Held &&
+    nodes[u]!.kind === KIND_NODE &&
+    (side === 0 ? EFK : ETK)[e]! !== END_HELD &&
     free[1 - side]![u]! >= 2
   ) {
     width = Math.max(0, Math.min(nodes[u]!.span, W[u]!));
@@ -1825,20 +1699,21 @@ function wantedOffset(
 }
 
 function fitIsotonicRun(
-  sc: SettleCtx,
+  ctx: SettleCtx,
   s: Side,
-  dx: Float64Array,
   k: number,
   size: number,
-  again: boolean
+  lo: number,
+  hi: number
 ): boolean {
-  const [, , , , , , , sum, count, lo, hi] = sc;
-  const { v, side, span, ids, room } = s;
+  const [g, , , , , , , sum, count] = ctx;
+  const { side, ids, room } = s;
+  const dx = side === 0 ? g.ETD : g.EFD;
   let len = 0;
   let before = 0;
   for (let j = 0; j < size; j++) {
     if (j > 0) before += room[k + j]!;
-    sum[len] = wantedOffset(sc, ids[k + j]!, side, v, span, again) - before;
+    sum[len] = wantedOffset(ctx, ids[k + j]!, s) - before;
     count[len] = 1;
     len++;
     let together = j > 0 && room[k + j]! === 0;
@@ -1871,33 +1746,6 @@ function fitIsotonicRun(
   return moved;
 }
 
-function settleHeldSide(sc: SettleCtx, s: Side, dx: Float64Array, again: boolean): boolean {
-  const [g, , , EFK, ETK] = sc;
-  const { side, span, all } = s;
-  const kinds = side === 0 ? ETK : EFK;
-  let k = 0;
-  sc[9] = -span / 2;
-  let moved = false;
-  for (let i = 0; i <= all.length; i++) {
-    const held = i < all.length && kinds[all[i]!]! === End.Held;
-    if (i < all.length && !held) continue;
-    let size = 0;
-    for (let j = i - 1; j >= 0 && kinds[all[j]!]! !== End.Held; j--) size++;
-    sc[10] = held ? dx[all[i]!]! - g.M.portPitch : span / 2;
-    if (size > 0) {
-      if (fitIsotonicRun(sc, s, dx, k, size, again)) moved = true;
-      k += size;
-    }
-    if (held) sc[9] = dx[all[i]!]! + g.M.portPitch;
-  }
-  return moved;
-}
-
-// Once the nodes have their places, moves an end along its side when that lets its edge run
-// straight: when the point the edge runs to, or some part of the side it runs to, is in line
-// with the end's own side. Any other end leans towards the point its edge runs to, where its
-// side is long enough, and an end with a side to itself stays in the middle. On a group, the
-// ends keep clear of the points where other edges pass through its border.
 function settle(
   g: Graph,
   nodes: LNode[],
@@ -1909,24 +1757,34 @@ function settle(
   sides: Side[]
 ): void {
   if (sides.length === 0) return;
+  const { EFD, ETD, M } = g;
   let maxIds = 1;
-  for (const s of sides) maxIds = Math.max(maxIds, s.ids.length);
-  const sc: SettleCtx = [g, nodes, xs, EFK, ETK, free, empty, f64(maxIds), i32(maxIds), 0, 0];
+  for (const s of sides) if (s.ids.length > maxIds) maxIds = s.ids.length;
+  const ctx: SettleCtx = [g, nodes, xs, EFK, ETK, free, empty, f64(maxIds), i32(maxIds), false];
+
   for (let pass = 0, moved = true; moved && pass < 6; pass++) {
     moved = false;
-    const again = pass > 0;
+    ctx[9] = pass > 0;
     for (const s of sides) {
-      const dx = s.side === 0 ? g.ETD : g.EFD;
-      if (s.all.length !== s.ids.length) {
-        if (settleHeldSide(sc, s, dx, again)) moved = true;
-      } else if (s.ids.length === 1) {
-        const id = s.ids[0]!;
-        if (Math.abs(dx[id]!) > 0.01) moved = true;
-        dx[id] = 0;
-      } else {
-        sc[9] = -s.span / 2;
-        sc[10] = s.span / 2;
-        if (fitIsotonicRun(sc, s, dx, 0, s.ids.length, again)) moved = true;
+      const { side, span, ids, all } = s;
+      const half = span / 2;
+      if (all === ids) {
+        if (fitIsotonicRun(ctx, s, 0, ids.length, -half, half)) moved = true;
+        continue;
+      }
+      const dx = side === 0 ? ETD : EFD;
+      const kinds = side === 0 ? ETK : EFK;
+      let k = 0;
+      let lo = -half;
+      for (let i = 0; i <= all.length; i++) {
+        const held = i < all.length && kinds[all[i]!]! === END_HELD;
+        if (i < all.length && !held) continue;
+        let size = 0;
+        for (let j = i - 1; j >= 0 && kinds[all[j]!]! !== END_HELD; j--) size++;
+        const hi = held ? dx[all[i]!]! - M.portPitch : half;
+        if (size > 0 && fitIsotonicRun(ctx, s, k, size, lo, hi)) moved = true;
+        k += size;
+        if (held) lo = dx[all[i]!]! + M.portPitch;
       }
     }
   }
@@ -1941,267 +1799,196 @@ function snap(
   empty: Uint8Array | undefined,
   opt: LayeredOptions
 ): void {
-  const { KIND, RANK, EF, ET, EFD, ETD, M } = g;
+  const { n, KIND, RANK, EF, ET, EFD, ETD, layerStart, order, pos, M } = g;
   const segs = EF.length;
   if (segs === 0) return;
-  const a = i32(segs);
-  const b = i32(segs);
-  const da = f64(segs);
-  const db = f64(segs);
-  let ec = 0;
+  let a = EF;
+  let b = ET;
+  let da = EFD;
+  let db = ETD;
+  let ec = segs;
+  if (empty) {
+    a = i32(segs);
+    b = i32(segs);
+    da = f64(segs);
+    db = f64(segs);
+    ec = 0;
+    for (let e = 0; e < segs; e++) {
+      const u = EF[e]!;
+      if (KIND[u]! === KIND_DUMMY && empty[RANK[u]!]! === 1) continue;
+      const f = follow(g, empty, e, 1);
+      a[ec] = u;
+      b[ec] = ET[f]!;
+      da[ec] = EFD[e]!;
+      db[ec] = ETD[f]!;
+      ec++;
+    }
+  }
   let hasNear = false;
-  for (let e = 0; e < segs; e++) {
-    const u = EF[e]!;
-    if (empty !== undefined && KIND[u]! === Kind.Dummy && empty[RANK[u]!]! === 1) continue;
-    const f = follow(g, empty, e, 1);
-    const v = ET[f]!;
-    const aDx = EFD[e]!;
-    const bDx = ETD[f]!;
-    a[ec] = u;
-    b[ec] = v;
-    da[ec] = aDx;
-    db[ec] = bDx;
-    const d = Math.abs(xs[v]! + bDx - xs[u]! - aDx);
-    if (d >= 0.01 && d <= M.bendSnap) hasNear = true;
-    ec++;
+  for (let k = 0; k < ec; k++) {
+    const d = Math.abs(xs[b[k]!]! + db[k]! - xs[a[k]!]! - da[k]!);
+    if (d >= 0.01 && d <= M.bendSnap) {
+      hasNear = true;
+      break;
+    }
   }
   if (!hasNear) return;
-  const block = i32(g.n);
-  const members: number[][] = new Array<number[]>(g.n);
-  for (let i = 0; i < g.n; i++) {
+  const off = (k: number): number => xs[b[k]!]! + db[k]! - xs[a[k]!]! - da[k]!;
+  const block = i32(n);
+  const members: number[][] = new Array<number[]>(n);
+  for (let i = 0; i < n; i++) {
     block[i] = i;
     members[i] = [i];
   }
-  const s: Snap = { g, xs, opt, a, b, da, db, count: ec, block, members };
-  for (const k of nearEnds(s)) snapOne(s, k);
-}
-
-// What `snap` works on: each edge from one point that is held in place to the next (`a` to `b`,
-// with the offsets of its ends), and the blocks of nodes that are in line and move as one.
-interface Snap {
-  g: Graph;
-  xs: Float64Array;
-  opt: LayeredOptions;
-  a: Int32Array;
-  b: Int32Array;
-  da: Float64Array;
-  db: Float64Array;
-  count: number;
-  block: Int32Array;
-  members: number[][];
-}
-
-// How far edge `k` is from straight.
-function offAt(s: Snap, k: number): number {
-  return s.xs[s.b[k]!]! + s.db[k]! - s.xs[s.a[k]!]! - s.da[k]!;
-}
-
-// Puts the blocks of `x` and `y` together, the smaller into the larger.
-function join(s: Snap, x: number, y: number): void {
-  const { block, members } = s;
-  let keep = block[x]!;
-  let drop = block[y]!;
-  if (keep === drop) return;
-  if (members[keep]!.length < members[drop]!.length) {
-    const t = keep;
-    keep = drop;
-    drop = t;
-  }
-  const keepList = members[keep]!;
-  for (const v of members[drop]!) {
-    block[v] = keep;
-    keepList.push(v);
-  }
-  members[drop] = [];
-}
-
-// Joins the ends of each straight edge, and gives the edges near enough to straight to snap,
-// nearest first.
-function nearEnds(s: Snap): number[] {
-  const { M } = s.g;
+  const join = (x: number, y: number): void => {
+    let keep = block[x]!;
+    let drop = block[y]!;
+    if (keep === drop) return;
+    if (members[keep]!.length < members[drop]!.length) {
+      const t = keep;
+      keep = drop;
+      drop = t;
+    }
+    const list = members[keep]!;
+    for (const v of members[drop]!) {
+      block[v] = keep;
+      list.push(v);
+    }
+    members[drop] = [];
+  };
+  const roomTo = (id: number, v: number, w: number, side: number, shift: number): boolean =>
+    block[w]! === id ||
+    !(
+      side * (xs[w]! - xs[v]! - shift) <
+      halfRoom(g, opt, v, side) + halfRoom(g, opt, w, -side) - 0.01
+    );
+  const shiftBlock = (id: number, shift: number, d: number): boolean => {
+    const list = members[id]!;
+    if (Math.abs(d) > M.snap && list.some((v) => KIND[v]! !== KIND_DUMMY)) return false;
+    for (const v of list) {
+      const start = layerStart[RANK[v]!]!;
+      const end = layerStart[RANK[v]! + 1]!;
+      const i = start + pos[v]!;
+      if (
+        (i > start && !roomTo(id, v, order[i - 1]!, -1, shift)) ||
+        (i + 1 < end && !roomTo(id, v, order[i + 1]!, 1, shift))
+      )
+        return false;
+    }
+    for (const v of list) xs[v]! += shift;
+    return true;
+  };
   const near: number[] = [];
-  for (let k = 0; k < s.count; k++) {
-    const d = Math.abs(offAt(s, k));
-    if (d < 0.01) join(s, s.a[k]!, s.b[k]!);
+  for (let k = 0; k < ec; k++) {
+    const d = Math.abs(off(k));
+    if (d < 0.01) join(a[k]!, b[k]!);
     else if (d <= M.bendSnap) near.push(k);
   }
-  return near.sort((x, y) => Math.abs(offAt(s, x)) - Math.abs(offAt(s, y)) || x - y);
-}
-
-// Snaps edge `k` straight if it is still near: the smaller of the two blocks moves, if it can;
-// else the other.
-function snapOne(s: Snap, k: number): void {
-  const { block, members } = s;
-  const d = offAt(s, k);
-  if (Math.abs(d) < 0.01) {
-    join(s, s.a[k]!, s.b[k]!);
-    return;
-  }
-  if (Math.abs(d) > s.g.M.bendSnap || block[s.a[k]!]! === block[s.b[k]!]!) return;
-  const upper = block[s.a[k]!]!;
-  const lower = block[s.b[k]!]!;
-  const first = members[upper]!.length <= members[lower]!.length ? upper : lower;
-  const second = first === upper ? lower : upper;
-  if (shiftBlock(s, first, first === upper ? d : -d, d)) {
-    join(s, s.a[k]!, s.b[k]!);
-    return;
-  }
-  if (shiftBlock(s, second, second === upper ? d : -d, d)) {
-    join(s, s.a[k]!, s.b[k]!);
-  }
-}
-
-// Moves block `id` by `shift`, if it may: a block with a node in it only by `snap`'s small
-// distance, and only where those beside it keep their room. `d` is the edge's offset.
-function shiftBlock(s: Snap, id: number, shift: number, d: number): boolean {
-  const { KIND, M } = s.g;
-  const members = s.members[id]!;
-  if (Math.abs(d) > M.snap) {
-    for (const v of members) if (KIND[v]! !== Kind.Dummy) return false;
-  }
-  for (const v of members) if (!roomBeside(s, id, v, shift)) return false;
-  for (const v of members) s.xs[v]! += shift;
-  return true;
-}
-
-// Whether node `v` of block `id` can move by `shift` and keep its room from those beside it.
-function roomBeside(s: Snap, id: number, v: number, shift: number): boolean {
-  const { RANK, layerStart, order, pos } = s.g;
-  const start = layerStart[RANK[v]!]!;
-  const end = layerStart[RANK[v]! + 1]!;
-  const i = start + pos[v]!;
-  return (
-    (i === start || roomTo(s, id, v, order[i - 1]!, -1, shift)) &&
-    (i + 1 === end || roomTo(s, id, v, order[i + 1]!, 1, shift))
-  );
-}
-
-// Whether node `v` keeps its room from its neighbour `w` on `side` (-1 left, 1 right) once it has
-// moved by `shift`; a neighbour in its own block moves with it.
-function roomTo(s: Snap, id: number, v: number, w: number, side: number, shift: number): boolean {
-  if (s.block[w]! === id) return true;
-  const gap = halfRoom(s.g, s.opt, v, side) + halfRoom(s.g, s.opt, w, -side);
-  return !(side * (s.xs[w]! - s.xs[v]! - shift) < gap - 0.01);
-}
-
-// Marks the ranks that hold nothing but the bends of edges, if there are any.
-function emptyRanks(g: Graph): Uint8Array | undefined {
-  const { maxRank, KIND, layerStart, order } = g;
-  const empty = u8(maxRank + 1);
-  let any = false;
-  for (let r = 1; r < maxRank; r++) {
-    let only = layerStart[r + 1]! > layerStart[r]!;
-    for (let i = layerStart[r]!; only && i < layerStart[r + 1]!; i++)
-      if (KIND[order[i]!]! !== Kind.Dummy) only = false;
-    if (only) {
-      empty[r] = 1;
-      any = true;
+  near.sort((x, y) => Math.abs(off(x)) - Math.abs(off(y)) || x - y);
+  for (const k of near) {
+    const d = off(k);
+    if (Math.abs(d) < 0.01) {
+      join(a[k]!, b[k]!);
+      continue;
     }
+    const upper = block[a[k]!]!;
+    const lower = block[b[k]!]!;
+    if (Math.abs(d) > M.bendSnap || upper === lower) continue;
+    const first = members[upper]!.length <= members[lower]!.length ? upper : lower;
+    const second = first === upper ? lower : upper;
+    if (
+      shiftBlock(first, first === upper ? d : -d, d) ||
+      shiftBlock(second, second === upper ? d : -d, d)
+    )
+      join(a[k]!, b[k]!);
   }
-  return any ? empty : undefined;
 }
 
-function sampleCurve(
+function nearCurves(
   from: Float64Array,
   to: Float64Array,
-  k: number,
+  a: number,
+  b: number,
   h: number,
-  out: Float64Array
-): void {
-  const fk = from[k]!;
-  const dx = to[k]! - fk;
-  const c = ease(dx, h);
-  for (let i = 0; i <= SAMPLES; i++) {
-    const t = i / SAMPLES;
-    const u = 1 - t;
-    out[2 * i] = fk + dx * t * t * (3 - 2 * t);
-    out[2 * i + 1] = h * (3 * c * t * u * u + 3 * (1 - c) * t * t * u + t * t * t);
-  }
-}
-
-function reachesCurve(points: Float64Array, line: Float64Array, limit: number): boolean {
-  // Allow rounding error in the cheap distance check before calling Math.hypot.
-  const bound = limit * limit * (1 + 1e-9);
-  for (let i = 0; i <= SAMPLES; i++) {
-    const px = points[2 * i]!;
-    const py = points[2 * i + 1]!;
-    for (let j = 0; j < SAMPLES; j++) {
-      const lx = line[2 * j]!;
-      const ly = line[2 * j + 1]!;
-      const dx = line[2 * j + 2]! - lx;
-      const dy = line[2 * j + 3]! - ly;
-      const t = Math.max(
-        0,
-        Math.min(1, ((px - lx) * dx + (py - ly) * dy) / (dx * dx + dy * dy || 1))
-      );
-      const ex = px - lx - t * dx;
-      const ey = py - ly - t * dy;
-      if (ex * ex + ey * ey < bound && Math.hypot(ex, ey) < limit) return true;
+  limit: number
+): boolean {
+  const sample = (k: number, out: Float64Array): void => {
+    const fk = from[k]!;
+    const dx = to[k]! - fk;
+    const c = ease(dx, h);
+    for (let i = 0; i <= SAMPLES; i++) {
+      const t = i / SAMPLES;
+      const u = 1 - t;
+      out[2 * i] = fk + dx * t * t * (3 - 2 * t);
+      out[2 * i + 1] = h * (3 * t * u * (c * u + (1 - c) * t) + t * t * t);
     }
-  }
-  return false;
-}
-
-function nearCurves(c: TrackCtx, a: number, b: number, height: number, limit: number): boolean {
-  const [from, to, , , , , , , , , , M] = c;
-  const h = Math.max(height / 2, height - 2 * M.levelLead);
-  sampleCurve(from, to, a, h, LINE_A);
-  sampleCurve(from, to, b, h, LINE_B);
-  return reachesCurve(LINE_A, LINE_B, limit) || reachesCurve(LINE_B, LINE_A, limit);
-}
-
-function sortByLo(list: number[], LO: Float64Array): Int32Array {
-  const len = list.length;
-  const byLo = i32(len);
-  for (let i = 0; i < len; i++) byLo[i] = i;
-  if (len <= 24) {
-    for (let i = 1; i < len; i++) {
-      const idx = byLo[i]!;
-      const lo = LO[list[idx]!]!;
-      let j = i - 1;
-      while (j >= 0 && LO[list[byLo[j]!]!]! > lo) {
-        byLo[j + 1] = byLo[j]!;
-        j--;
+  };
+  const reaches = (pts: Float64Array, line: Float64Array): boolean => {
+    for (let i = 0; i <= SAMPLES; i++) {
+      const px = pts[2 * i]!;
+      const py = pts[2 * i + 1]!;
+      for (let j = 0; j < SAMPLES; j++) {
+        const lx = line[2 * j]!;
+        const ly = line[2 * j + 1]!;
+        const dx = line[2 * j + 2]! - lx;
+        const dy = line[2 * j + 3]! - ly;
+        const t = Math.max(
+          0,
+          Math.min(1, ((px - lx) * dx + (py - ly) * dy) / (dx * dx + dy * dy || 1))
+        );
+        if (Math.hypot(px - lx - t * dx, py - ly - t * dy) < limit) return true;
       }
-      byLo[j + 1] = idx;
     }
-  } else {
-    byLo.sort((a, b) => LO[list[a]!]! - LO[list[b]!]!);
-  }
-  return byLo;
+    return false;
+  };
+  sample(a, LINE_A);
+  sample(b, LINE_B);
+  return reaches(LINE_A, LINE_B) || reaches(LINE_B, LINE_A);
 }
 
-type TrackCtx = readonly [
-  from: Float64Array,
-  to: Float64Array,
-  track: Int32Array,
-  levels: Int32Array,
-  wide: Uint8Array,
-  port: Uint8Array,
-  LO: Float64Array,
-  HI: Float64Array,
-  half: number,
-  reachPad: number,
-  curved: boolean,
-  M: LayoutMetrics,
-  trackCount: Int32Array,
-  tall: Float64Array,
-  inLevel?: Uint8Array,
-  inBeside?: Uint8Array,
+type TrackBufs = [
+  group: Int32Array,
+  seq: Int32Array,
+  waiting: Int32Array,
+  placed: Uint8Array,
+  byLo: Int32Array,
+  stamp: Int32Array,
+  stampId: number,
+  pairs: number[],
 ];
 
-function pieceWithin(c: TrackCtx, x: number, k: number, o: number): number {
-  const d = c[5][k]! || c[5][o]! ? c[8] : IN_LINE;
-  return x >= c[6][k]! - d && x <= c[7][k]! + d ? 1 : 0;
-}
-
-function pieceOverlap(c: TrackCtx, a: number, b: number): boolean {
-  const d = c[5][a]! || c[5][b]! ? c[8] : -IN_LINE;
-  return c[6][a]! < c[7][b]! + d && c[6][b]! < c[7][a]! + d;
-}
-
-function pieceMates(c: TrackCtx, a: number, b: number): boolean {
-  return Math.abs(c[0][a]! - c[0][b]!) < IN_LINE || Math.abs(c[1][a]! - c[1][b]!) < IN_LINE;
+function nearPairs(
+  list: number[],
+  loHi: readonly [Float64Array, Float64Array],
+  byLo: Int32Array,
+  pad: number,
+  pairs: number[]
+): number[] {
+  const [LO, HI] = loHi;
+  const len = list.length;
+  for (let i = 0; i < len; i++) byLo[i] = i;
+  for (let i = 1; i < len; i++) {
+    const idx = byLo[i]!;
+    const lv = LO[list[idx]!]!;
+    let j = i - 1;
+    while (j >= 0 && LO[list[byLo[j]!]!]! > lv) {
+      byLo[j + 1] = byLo[j]!;
+      j--;
+    }
+    byLo[j + 1] = idx;
+  }
+  pairs.length = 0;
+  for (let x = 0; x < len; x++) {
+    const ix = byLo[x]!;
+    const reach = HI[list[ix]!]! + pad;
+    for (let y = x + 1; y < len; y++) {
+      const iy = byLo[y]!;
+      if (LO[list[iy]!]! > reach) break;
+      const a = Math.min(ix, iy);
+      pairs.push(a, ix + iy - a);
+    }
+  }
+  return pairs;
 }
 
 function ufFind(group: Int32Array, i: number): number {
@@ -2209,54 +1996,74 @@ function ufFind(group: Int32Array, i: number): number {
   return i;
 }
 
+function trackOverlap(
+  p: Pieces,
+  loHi: readonly [Float64Array, Float64Array],
+  half: number,
+  a: number,
+  b: number
+): boolean {
+  const d = p.port[a]! || p.port[b]! ? half : -IN_LINE;
+  return loHi[0][a]! < loHi[1][b]! + d && loHi[0][b]! < loHi[1][a]! + d;
+}
+
+function trackMates(p: Pieces, a: number, b: number): boolean {
+  return Math.abs(p.from[a]! - p.from[b]!) < IN_LINE || Math.abs(p.to[a]! - p.to[b]!) < IN_LINE;
+}
+
+function trackCross(
+  p: Pieces,
+  loHi: readonly [Float64Array, Float64Array],
+  half: number,
+  a: number,
+  b: number
+): number {
+  const d = p.port[a]! || p.port[b]! ? half : IN_LINE;
+  const x0 = p.to[a]!;
+  const x1 = p.from[b]!;
+  return (
+    (x0 >= loHi[0][b]! - d && x0 <= loHi[1][b]! + d ? 1 : 0) +
+    (x1 >= loHi[0][a]! - d && x1 <= loHi[1][a]! + d ? 1 : 0)
+  );
+}
+
 function weighPairs(
-  c: TrackCtx,
+  p: Pieces,
+  loHi: readonly [Float64Array, Float64Array],
+  opts: readonly [number, number, boolean],
   list: number[],
-  group: Int32Array,
-  clashes: number[][],
-  above: number[][],
-  sequence: Int32Array
-): void {
-  const [from, to, , , , , LO, HI, , reachPad] = c;
+  bufs: TrackBufs
+): [(number[] | undefined)[], (number[] | undefined)[]] {
   const count = list.length;
-  const after: number[][] = new Array<number[]>(count);
-  for (let i = 0; i < count; i++) {
-    clashes[i] = [];
-    above[i] = [];
-    after[i] = [];
-  }
-  const waiting = i32(count);
-  const byLo = sortByLo(list, LO);
-  for (let x = 0; x < count; x++) {
-    const ix = byLo[x]!;
-    const ax = list[ix]!;
-    const reach = HI[ax]! + reachPad;
-    for (let y = x + 1; y < count; y++) {
-      const iy = byLo[y]!;
-      const ay = list[iy]!;
-      if (LO[ay]! > reach) break;
-      const i = ix < iy ? ix : iy;
-      const j = ix < iy ? iy : ix;
-      const a = ix < iy ? ax : ay;
-      const b = ix < iy ? ay : ax;
-      const ov = pieceOverlap(c, a, b);
-      if (ov && !pieceMates(c, a, b)) {
-        clashes[i]!.push(j);
-        clashes[j]!.push(i);
-      }
-      const ab = pieceWithin(c, to[a]!, b, a) + pieceWithin(c, from[b]!, a, b);
-      const ba = pieceWithin(c, to[b]!, a, b) + pieceWithin(c, from[a]!, b, a);
-      if (!ov && ab + ba === 0) continue;
-      group[ufFind(group, i)] = ufFind(group, j);
-      if (ab === ba) continue;
-      const first = ab < ba ? i : j;
-      const second = ab < ba ? j : i;
-      above[second]!.push(first);
-      after[first]!.push(second);
-      waiting[second]!++;
+  const [half, pad] = opts;
+  const [group, seq, waiting, placed, byLo] = bufs;
+  const clashes = new Array<number[] | undefined>(count);
+  const above = new Array<number[] | undefined>(count);
+  const after = new Array<number[] | undefined>(count);
+  waiting.fill(0, 0, count);
+  placed.fill(0, 0, count);
+  const pairs = nearPairs(list, loHi, byLo, pad, bufs[7]);
+  for (let pi = 0; pi < pairs.length; pi += 2) {
+    const i = pairs[pi]!;
+    const j = pairs[pi + 1]!;
+    const a = list[i]!;
+    const b = list[j]!;
+    const ov = trackOverlap(p, loHi, half, a, b);
+    if (ov && !trackMates(p, a, b)) {
+      (clashes[i] ??= []).push(j);
+      (clashes[j] ??= []).push(i);
     }
+    const ab = trackCross(p, loHi, half, a, b);
+    const ba = trackCross(p, loHi, half, b, a);
+    if (!ov && ab + ba === 0) continue;
+    group[ufFind(group, i)] = ufFind(group, j);
+    if (ab === ba) continue;
+    const f = ab < ba ? i : j;
+    const sc = ab < ba ? j : i;
+    (above[sc] ??= []).push(f);
+    (after[f] ??= []).push(sc);
+    waiting[sc]!++;
   }
-  const placed = u8(count);
   for (let done = 0; done < count; done++) {
     let pick = -1;
     for (let i = 0; i < count; i++) {
@@ -2265,137 +2072,120 @@ function weighPairs(
       if (waiting[i]! === 0) break;
     }
     placed[pick] = 1;
-    sequence[done] = pick;
-    for (const next of after[pick]!) waiting[next]!--;
+    seq[done] = pick;
+    const nexts = after[pick];
+    if (nexts) for (const next of nexts) waiting[next]!--;
   }
+  return [clashes, above];
 }
 
 // Gives the pieces of one gap in `list` their tracks, and each the number of tracks that the
 // pieces it has to do with take between them, counting its own from the first of those.
-// Returns the number of tracks. The pieces come without tracks.
-function layTracks(c: TrackCtx, list: number[]): number {
-  const [, , track, levels, , , LO, HI, , , curved] = c;
+function layTracks(
+  p: Pieces,
+  loHi: readonly [Float64Array, Float64Array],
+  opts: readonly [number, number, boolean],
+  list: number[],
+  bufs: TrackBufs
+): number {
   const count = list.length;
+  const { track, levels } = p;
   if (count === 0) return 0;
   if (count === 1) {
-    const k0 = list[0]!;
-    track[k0] = 0;
-    levels[k0] = 1;
+    track[list[0]!] = 0;
+    levels[list[0]!] = 1;
     return 1;
   }
+  const [LO, HI] = loHi;
+  const [half, , curved] = opts;
+  const [group, seq, waiting, , , stamp] = bufs;
+
   list.sort((a, b) => HI[b]! - LO[b]! - (HI[a]! - LO[a]!) || LO[a]! - LO[b]! || a - b);
-  const group = i32(count);
   for (let i = 0; i < count; i++) group[i] = i;
   const weighed = count <= MAX_WEIGHED;
-  const sequence = i32(count);
-  const clashes: number[][] | undefined = weighed ? new Array<number[]>(count) : undefined;
-  const above: number[][] | undefined = weighed ? new Array<number[]>(count) : undefined;
-  if (weighed) weighPairs(c, list, group, clashes!, above!, sequence);
-  else for (let i = 0; i < count; i++) sequence[i] = i;
-  const takenStamp = weighed ? i32(count + 1) : undefined;
-  const onTrack: number[][] = [];
+  let clashes: (number[] | undefined)[] | undefined;
+  let above: (number[] | undefined)[] | undefined;
+  if (weighed) [clashes, above] = weighPairs(p, loHi, opts, list, bufs);
+  else for (let i = 0; i < count; i++) seq[i] = i;
+  const onTrack: number[][] | undefined = weighed ? undefined : [];
   let rows = 0;
   for (let s = 0; s < count; s++) {
-    const at = sequence[s]!;
+    const at = seq[s]!;
     const k = list[at]!;
     let t = 0;
-    if (above) {
-      for (const prev of above[at]!) {
+    const aboveAt = above?.[at];
+    if (aboveAt) {
+      for (const prev of aboveAt) {
         const ti = track[list[prev]!]!;
         if (ti >= t) t = ti + 1;
       }
     }
-    if (weighed) {
-      const stamp = s + 1;
-      for (const other of clashes![at]!) {
+    const clashAt = weighed ? clashes![at] : undefined;
+    if (clashAt) {
+      const sid = ++bufs[6];
+      for (const other of clashAt) {
         const ti = track[list[other]!]!;
-        if (ti >= 0) takenStamp![ti] = stamp;
+        if (ti >= 0) stamp[ti] = sid;
       }
-      while (takenStamp![t]! === stamp) t++;
-    } else {
-      while (onTrack[t]?.some((other) => pieceOverlap(c, k, other) && !pieceMates(c, k, other)))
+      while (stamp[t]! === sid) t++;
+    } else if (onTrack) {
+      while (
+        onTrack[t]?.some(
+          (other) => trackOverlap(p, loHi, half, k, other) && !trackMates(p, k, other)
+        )
+      )
         t++;
       (onTrack[t] ??= []).push(k);
     }
     track[k] = t;
     if (t >= rows) rows = t + 1;
   }
-  const first = i32(count).fill(rows);
-  const last = i32(count).fill(-1);
+  waiting.fill(rows, 0, count);
+  seq.fill(-1, 0, count);
   for (let i = 0; i < count; i++) {
     const root = ufFind(group, i);
     const ti = track[list[i]!]!;
-    first[root] = Math.min(first[root]!, ti);
-    last[root] = Math.max(last[root]!, ti);
+    if (ti < waiting[root]!) waiting[root] = ti;
+    if (ti > seq[root]!) seq[root] = ti;
   }
   for (let i = 0; i < count; i++) {
     const root = ufFind(group, i);
     const li = list[i]!;
-    levels[li] = last[root]! - first[root]! + 1;
-    if (curved) track[li]! -= first[root]!;
+    levels[li] = seq[root]! - waiting[root]! + 1;
+    if (curved) track[li]! -= waiting[root]!;
   }
   return rows;
 }
 
-function markNearLevels(c: TrackCtx, all: number[], byLo: Int32Array, rm: number): number {
-  const [from, to, , , wide, , LO, HI, , reachPad, , M, , , inLevelArg] = c;
-  const inLevel = inLevelArg!;
-  const len = all.length;
-  let added = 0;
-  for (let x = 0; x < len; x++) {
-    const a = all[byLo[x]!]!;
-    const reach = HI[a]! + reachPad;
-    const aDir = from[a]! < to[a]!;
-    const aWide = wide[a]! === 1;
-    for (let y = x + 1; y < len; y++) {
-      const b = all[byLo[y]!]!;
-      if (LO[b]! > reach) break;
-      if (
-        (inLevel[a]! && inLevel[b]!) ||
-        !pieceOverlap(c, a, b) ||
-        pieceMates(c, a, b) ||
-        aDir !== from[b]! < to[b]!
-      )
-        continue;
-      const lim = aWide || wide[b]! === 1 ? M.levelClear : M.levelTouch;
-      if (nearCurves(c, a, b, rm, lim)) {
-        added += 1 - inLevel[a]! + (1 - inLevel[b]!);
-        inLevel[a] = 1;
-        inLevel[b] = 1;
-      }
-    }
-  }
-  return added;
-}
+type CurvedState = readonly [
+  Int32Array,
+  Float64Array,
+  Float64Array,
+  Uint8Array,
+  Uint8Array,
+  number[],
+  LayoutMetrics,
+];
 
-function assignCurvedRank(c: TrackCtx, r: number, all: number[], rm: number): void {
-  const [
-    from,
-    to,
-    track,
-    levels,
-    wide,
-    ,
-    LO,
-    HI,
-    ,
-    reachPad,
-    ,
-    ,
-    trackCount,
-    tall,
-    inLevelArg,
-    inBesideArg,
-  ] = c;
-  const inLevel = inLevelArg!;
-  const inBeside = inBesideArg!;
+function assignCurvedRank(
+  pieces: Pieces,
+  loHi: readonly [Float64Array, Float64Array],
+  opts: readonly [number, number, boolean],
+  rankAll: readonly [number, number[]],
+  bufs: TrackBufs,
+  st: CurvedState
+): void {
+  const [r, all] = rankAll;
+  const { from, to, track, levels, wide } = pieces;
+  const [LO, HI] = loHi;
+  const [half, pad] = opts;
+  const [trackCount, room, tall, inLevel, inBeside, rankPairs, M] = st;
   const len = all.length;
   if (len < 2 || len > MAX_WEIGHED) return;
-  const far: number[] = [];
-  for (let i = 0; i < len; i++) if (wide[all[i]!]! === 1) far.push(all[i]!);
+  const far = all.filter((k) => wide[k]! === 1);
   let levelCount = 0;
   if (far.length >= 2) {
-    layTracks(c, far);
+    layTracks(pieces, loHi, opts, far, bufs);
     for (const k of far) {
       if (levels[k]! > 1) {
         inLevel[k] = 1;
@@ -2405,36 +2195,52 @@ function assignCurvedRank(c: TrackCtx, r: number, all: number[], rm: number): vo
       levels[k] = 0;
     }
   }
-  const byLo = sortByLo(all, LO);
-  levelCount += markNearLevels(c, all, byLo, rm);
+  const pairs = nearPairs(all, loHi, bufs[4], pad, rankPairs);
+  const curveH = Math.max(room[r]! / 2, room[r]! - 2 * M.levelLead);
+  for (let pi = 0; pi < pairs.length; pi += 2) {
+    const a = all[pairs[pi]!]!;
+    const b = all[pairs[pi + 1]!]!;
+    if (
+      (inLevel[a]! && inLevel[b]!) ||
+      !trackOverlap(pieces, loHi, half, a, b) ||
+      trackMates(pieces, a, b) ||
+      from[a]! < to[a]! !== from[b]! < to[b]!
+    )
+      continue;
+    if (
+      nearCurves(
+        from,
+        to,
+        a,
+        b,
+        curveH,
+        wide[a]! === 1 || wide[b]! === 1 ? M.levelClear : M.levelTouch
+      )
+    ) {
+      levelCount += 1 - inLevel[a]! + (1 - inLevel[b]!);
+      inLevel[a] = 1;
+      inLevel[b] = 1;
+    }
+  }
   if (levelCount === 0) return;
   let crossing = 0;
   let alongside = 0;
-  for (let x = 0; x < len; x++) {
-    const a = all[byLo[x]!]!;
-    const reach = HI[a]! + reachPad;
+  for (let pi = 0; pi < pairs.length; pi += 2) {
+    const a = all[pairs[pi]!]!;
+    const b = all[pairs[pi + 1]!]!;
     const aLvl = inLevel[a]! === 1;
-    const aDir = from[a]! < to[a]!;
-    for (let y = x + 1; y < len; y++) {
-      const b = all[byLo[y]!]!;
-      if (LO[b]! > reach) break;
-      const bLvl = inLevel[b]! === 1;
-      if (aLvl && bLvl) {
-        if (!pieceOverlap(c, a, b)) continue;
-        if (aDir !== from[b]! < to[b]!) crossing++;
-        else if (!pieceMates(c, a, b)) alongside++;
-      } else if (
-        (aLvl || bLvl) &&
-        (pieceOverlap(c, a, b) ||
-          pieceWithin(c, to[a]!, b, a) +
-            pieceWithin(c, from[b]!, a, b) +
-            pieceWithin(c, to[b]!, a, b) +
-            pieceWithin(c, from[a]!, b, a) >
-            0)
-      ) {
-        inBeside[a] = 1;
-        inBeside[b] = 1;
-      }
+    const bLvl = inLevel[b]! === 1;
+    if (aLvl && bLvl) {
+      if (!trackOverlap(pieces, loHi, half, a, b)) continue;
+      if (from[a]! < to[a]! !== from[b]! < to[b]!) crossing++;
+      else if (!trackMates(pieces, a, b)) alongside++;
+    } else if (
+      (aLvl || bLvl) &&
+      (trackOverlap(pieces, loHi, half, a, b) ||
+        trackCross(pieces, loHi, half, a, b) + trackCross(pieces, loHi, half, b, a) > 0)
+    ) {
+      inBeside[a] = 1;
+      inBeside[b] = 1;
     }
   }
   if (crossing > alongside) {
@@ -2443,25 +2249,15 @@ function assignCurvedRank(c: TrackCtx, r: number, all: number[], rm: number): vo
     tall[r] = tr;
     return;
   }
-  const members: number[] = [];
-  for (let i = 0; i < len; i++) {
-    const k = all[i]!;
-    if (inLevel[k]! || (wide[k]! !== 1 && inBeside[k]!)) members.push(k);
-  }
-  layTracks(c, members);
+  const members = all.filter((k) => inLevel[k]! || (wide[k]! !== 1 && inBeside[k]!));
+  layTracks(pieces, loHi, opts, members, bufs);
   let most = 0;
-  for (const k of members) most = Math.max(most, levels[k]!);
+  for (const k of members) if (levels[k]! > most) most = levels[k]!;
   trackCount[r] = most;
 }
 
 // Gives every piece that does not run straight down a track across its gap, and counts the
-// tracks of each gap. Two pieces in one gap share a track only where they cannot be mistaken
-// for each other: where they do not overlap, or where they leave from or arrive at the same
-// point, as the branches of a tree do. Which of two goes above the other is whichever makes
-// them cross less. With `curved`, the tracks are levels for curves to turn onto, and only the
-// pieces that would run along or too near another get one: each group of those counts its
-// tracks from its own first. `room` is the height of the gap under each rank, and `tall`
-// receives the height that a gap whose curves mostly cross each other should have instead of levels.
+// tracks of each gap.
 function assignTracks(
   pieces: Pieces,
   trackCount: Int32Array,
@@ -2470,53 +2266,49 @@ function assignTracks(
   tall: Float64Array,
   M: LayoutMetrics
 ): void {
-  const { from, to, rank, track, levels, wide, port, count: total } = pieces;
+  const { from, to, rank, track, port, count: total } = pieces;
   if (total === 0) return;
   track.fill(-1, 0, total);
   const half = M.trackPitch / 2;
+  const pad = Math.max(4 * IN_LINE, half);
   const rankCount = trackCount.length;
   const byRank: (number[] | undefined)[] = new Array<number[] | undefined>(rankCount);
-  let activeRanks = 0;
+  let maxLen = 0;
   for (let k = 0; k < total; k++) {
     if (Math.abs(from[k]! - to[k]!) < (port[k]! ? 1e-9 : IN_LINE)) continue;
     const rk = rank[k]!;
     let list = byRank[rk];
-    if (!list) {
-      byRank[rk] = list = [];
-      activeRanks++;
-    }
+    if (!list) byRank[rk] = list = [];
     list.push(k);
+    if (list.length > maxLen) maxLen = list.length;
   }
-  if (activeRanks === 0) return;
+  if (maxLen < (curved ? 2 : 1)) return;
   const LO = f64(total);
   const HI = f64(total);
   for (let k = 0; k < total; k++) {
     LO[k] = Math.min(from[k]!, to[k]!);
     HI[k] = Math.max(from[k]!, to[k]!);
   }
-  const c: TrackCtx = [
-    from,
-    to,
-    track,
-    levels,
-    wide,
-    port,
-    LO,
-    HI,
-    half,
-    Math.max(4 * IN_LINE, half),
-    curved,
-    M,
-    trackCount,
-    tall,
-    curved ? u8(total) : undefined,
-    curved ? u8(total) : undefined,
+  const loHi = [LO, HI] as const;
+  const opts = [half, pad, curved] as const;
+  const bufs: TrackBufs = [
+    i32(maxLen),
+    i32(maxLen),
+    i32(maxLen),
+    u8(maxLen),
+    i32(maxLen),
+    i32(maxLen + 1),
+    0,
+    [],
   ];
+  const st: CurvedState | undefined = curved
+    ? [trackCount, room, tall, u8(total), u8(total), [], M]
+    : undefined;
   for (let r = 0; r < rankCount; r++) {
     const all = byRank[r];
     if (!all) continue;
-    if (!curved) trackCount[r] = layTracks(c, all);
-    else assignCurvedRank(c, r, all, room[r]!);
+    if (st) assignCurvedRank(pieces, loHi, opts, [r, all], bufs, st);
+    else trackCount[r] = layTracks(pieces, loHi, opts, all, bufs);
   }
 }
 
@@ -2576,12 +2368,13 @@ function straighten(
     );
     for (let i = 0; i < row.length; ) {
       twins.length = 0;
+      const ri = row[i]!;
       let j = i;
       for (
         ;
         j < row.length &&
-        Math.abs(from[row[j]!]! - from[row[i]!]!) < TWIN &&
-        Math.abs(to[row[j]!]! - to[row[i]!]!) < TWIN;
+        Math.abs(from[row[j]!]! - from[ri]!) < TWIN &&
+        Math.abs(to[row[j]!]! - to[ri]!) < TWIN;
         j++
       )
         twins.push(row[j]!);
@@ -2627,14 +2420,7 @@ function pastLabels(
   const labelled = u8(maxRank + 1);
   let any = false;
   for (let r = 1; r < maxRank; r++) {
-    let labels = false;
-    let others = false;
-    for (let i = layerStart[r]!; i < layerStart[r + 1]!; i++) {
-      const kind = KIND[order[i]!]!;
-      if (kind === Kind.Label) labels = true;
-      else if (kind !== Kind.Dummy) others = true;
-    }
-    if (labels && !others) {
+    if (portOnly(g, r, KIND_LABEL)) {
       labelled[r] = 1;
       any = true;
     }
@@ -2644,7 +2430,7 @@ function pastLabels(
     const d0 = firstDummy[ei]!;
     if (d0 < 0) continue;
     for (let d = d0, end = d0 + span[ei]! - 1; d < end; d++) {
-      if (KIND[d]! !== Kind.Dummy || !labelled[RANK[d]!]!) continue;
+      if (KIND[d]! !== KIND_DUMMY || !labelled[RANK[d]!]!) continue;
       // The points on either side that the edge is held at, past any bends already left out.
       let first = d;
       let last = d;
@@ -2661,7 +2447,7 @@ function pastLabels(
       for (let i = layerStart[r]!; free && i < layerStart[r + 1]!; i++) {
         const label = order[i]!;
         if (
-          KIND[label]! === Kind.Label &&
+          KIND[label]! === KIND_LABEL &&
           xs[label]! + W[label]! / 2 > lo &&
           xs[label]! - W[label]! / 2 < hi
         )
@@ -2684,8 +2470,8 @@ export function groupArranger(
   pos: Int32Array,
   GRP: Int32Array | undefined,
   groupParent: Int32Array | undefined
-): (r: number, key: Float64Array) => void {
-  if (!GRP) return () => undefined;
+): (r: number, key: Float64Array) => boolean {
+  if (!GRP) return () => false;
   const groups = groupParent ? groupParent.length : 0;
   const depth = i32(groups);
   for (let gr = 0; gr < groups; gr++) for (let p = gr; p >= 0; p = groupParent![p]!) depth[gr]!++;
@@ -2694,7 +2480,6 @@ export function groupArranger(
   const groupCount = i32(groups);
   const groupFirst = i32(groups);
   const touched = i32(groups);
-  let touchedCount = 0;
   let curKey: Float64Array;
   let curS = 0;
   // Compare siblings in their nearest common group; group items use n + group ID.
@@ -2726,58 +2511,68 @@ export function groupArranger(
         (ib >= n ? groupFirst[ib - n]! : curS + pos[ib]!)
     );
   };
-  return (r: number, key: Float64Array): void => {
+  return (r: number, key: Float64Array): boolean => {
     const s = layerStart[r]!;
     const e = layerStart[r + 1]!;
     const len = e - s;
     if (len < 2) {
       if (len === 1) pos[order[s]!] = 0;
-      return;
+      return false;
     }
-    for (let t = 0; t < touchedCount; t++) {
-      const gr = touched[t]!;
-      groupSum[gr] = 0;
-      groupCount[gr] = 0;
-    }
-    touchedCount = 0;
+    const g0 = GRP[order[s]!]!;
+    let same = true;
     let odd = false;
     for (let i = s; i < e; i++) {
       const v = order[i]!;
-      const kv = key[v]!;
-      if (kv - kv !== 0 || pos[v]! !== i - s) odd = true;
-      for (let gr = GRP[v]!; gr >= 0; gr = groupParent![gr]!) {
-        if (groupCount[gr]! === 0) {
-          groupFirst[gr] = i;
-          touched[touchedCount++] = gr;
-        }
-        groupSum[gr]! += kv;
-        groupCount[gr]!++;
-      }
+      if (GRP[v]! !== g0) same = false;
+      if (key[v]! - key[v]! !== 0 || pos[v]! !== i - s) odd = true;
     }
-    for (let t = 0; t < touchedCount; t++) {
-      const gr = touched[t]!;
-      const m = groupSum[gr]! / groupCount[gr]!;
-      groupMean[gr] = m;
-      if (m - m !== 0) odd = true;
+    if (!same) {
+      let tc = 0;
+      for (let i = s; i < e; i++) {
+        const v = order[i]!;
+        const kv = key[v]!;
+        for (let gr = GRP[v]!; gr >= 0; gr = groupParent![gr]!) {
+          if (groupCount[gr]! === 0) {
+            groupFirst[gr] = i;
+            groupSum[gr] = 0;
+            touched[tc++] = gr;
+          }
+          groupSum[gr]! += kv;
+          groupCount[gr]!++;
+        }
+      }
+      for (let t = 0; t < tc; t++) {
+        const gr = touched[t]!;
+        const m = groupSum[gr]! / groupCount[gr]!;
+        groupMean[gr] = m;
+        groupCount[gr] = 0;
+        if (m - m !== 0) odd = true;
+      }
     }
     curKey = key;
     curS = s;
-    let k = s + 1;
-    if (!odd) while (k < e && compare(order[k - 1]!, order[k]!) < 0) k++;
-    if (odd || (k < e && len > 24)) {
-      order.set(Array.from(order.subarray(s, e)).sort(compare), s);
-    } else if (k < e) {
+    if (!odd && len <= 24) {
+      let moved = false;
       for (let i = s + 1; i < e; i++) {
         const item = order[i]!;
         let j = i - 1;
         while (j >= s && compare(item, order[j]!) < 0) {
           order[j + 1] = order[j]!;
           j--;
+          moved = true;
         }
         order[j + 1] = item;
       }
+      if (!moved) return false;
+    } else {
+      let k = s + 1;
+      if (!odd) while (k < e && compare(order[k - 1]!, order[k]!) < 0) k++;
+      if (!odd && k === e) return false;
+      order.set(Array.from(order.subarray(s, e)).sort(compare), s);
     }
     for (let i = s; i < e; i++) pos[order[i]!] = i - s;
+    return true;
   };
 }
 
@@ -2831,239 +2626,15 @@ function sortTargetRange(targets: Int32Array, t0: number, t: number): void {
   }
 }
 
-function countPlainCrossings(
-  g: Graph,
-  succTarget: Int32Array,
-  targets: Int32Array,
-  tree: Int32Array
-): number {
-  const { maxRank, layerStart, order, pos, succStart } = g;
-  let total = 0;
-  for (let r = 0; r < maxRank; r++) {
-    const southLen = layerStart[r + 2]! - layerStart[r + 1]!;
-    if (southLen < 2) continue;
-    let t = 0;
-    const rEnd = layerStart[r + 1]!;
-    for (let i = layerStart[r]!; i < rEnd; i++) {
-      const v = order[i]!;
-      const from = succStart[v]!;
-      const to = succStart[v + 1]!;
-      if (to === from) continue;
-      if (to - from === 1) {
-        targets[t++] = pos[succTarget[from]!]!;
-      } else {
-        const t0 = t;
-        for (let k = from; k < to; k++) targets[t++] = pos[succTarget[k]!]!;
-        sortTargetRange(targets, t0, t);
-      }
-    }
-    if (t > 1) total += crossed(targets, t, southLen, tree);
-  }
-  return total;
-}
-
-type OffsetPlaces = readonly [
-  place: Int32Array,
-  placeIn: Int32Array,
-  places: Int32Array,
-  leaving: Int32Array,
-  mixed: Uint8Array,
-];
-
-type CrossCtx = readonly [
-  g: Graph,
-  nodes: LNode[],
-  pinned: boolean,
-  predSource: Int32Array,
-  succTarget: Int32Array,
-  predOff: Float64Array | undefined,
-  succOff: Float64Array | undefined,
-  bary: Float64Array,
-  moving: Int32Array,
-  spare: Int32Array,
-  arrange: (r: number, key: Float64Array) => void,
-];
-
-function countOffsetCrossings(
-  g: Graph,
-  op: OffsetPlaces,
-  targets: Int32Array,
-  tree: Int32Array
-): number {
-  const { maxRank, EFD, succStart, predStart, predE, layerStart, order } = g;
-  const [place, placeIn, places, leaving, mixed] = op;
-  let total = 0;
-  for (let r = 0; r < maxRank; r++) {
-    let next = 0;
-    for (let i = layerStart[r + 1]!, iEnd = layerStart[r + 2]!; i < iEnd; i++) {
-      const v = order[i]!;
-      for (let k = predStart[v]!, kEnd = predStart[v + 1]!; k < kEnd; k++) {
-        const pe = predE[k]!;
-        place[pe] = next + placeIn[pe]!;
-      }
-      next += places[v]!;
-    }
-    if (next < 2) continue;
-    let t = 0;
-    for (let i = layerStart[r]!; i < layerStart[r + 1]!; i++) {
-      const v = order[i]!;
-      const from = succStart[v]!;
-      const to = succStart[v + 1]!;
-      const t0 = t;
-      for (let k = from; k < to; k++) targets[t++] = place[leaving[k]!]!;
-      if (t - t0 < 2) continue;
-      if (mixed[v]!) {
-        for (let a = t0 + 1; a < t; a++) {
-          const item = targets[a]!;
-          const dx = EFD[leaving[from + a - t0]!]!;
-          let b = a - 1;
-          while (b >= t0 && EFD[leaving[from + b - t0]!]! === dx && targets[b]! > item) {
-            targets[b + 1] = targets[b]!;
-            b--;
-          }
-          targets[b + 1] = item;
-        }
-      } else {
-        sortTargetRange(targets, t0, t);
-      }
-    }
-    if (t > 1) total += crossed(targets, t, next, tree);
-  }
-  return total;
-}
-
-function savedSide(
-  starts: Int32Array,
-  adj: Int32Array,
-  off: Float64Array | undefined,
-  pos: Int32Array,
-  a: number,
-  b: number
-): number {
-  let c = 0;
-  const b0 = starts[b]!;
-  const b1 = starts[b + 1]!;
-  for (let k = starts[a]!, a1 = starts[a + 1]!; k < a1; k++) {
-    const x = off ? pos[adj[k]!]! + off[k]! : pos[adj[k]!]!;
-    for (let j = b0; j < b1; j++) {
-      const y = off ? pos[adj[j]!]! + off[j]! : pos[adj[j]!]!;
-      if (x > y) c++;
-      else if (y > x) c--;
-    }
-  }
-  return c;
-}
-
-function countOutOfOrder(
-  maxRank: number,
-  real: number,
-  layerStart: Int32Array,
-  order: Int32Array
-): number {
-  let total = 0;
-  for (let r = 0; r <= maxRank; r++) {
-    const end = layerStart[r + 1]!;
-    for (let i = layerStart[r]!; i < end; i++) {
-      const oi = order[i]!;
-      if (oi >= real) continue;
-      for (let j = i + 1; j < end; j++) if (order[j]! < oi) total++;
-    }
-  }
-  return total;
-}
-
-function transposePass(cx: CrossCtx): void {
-  const [g, nodes, pinned, predSource, succTarget, predOff, succOff] = cx;
-  const { real, maxRank, predStart, succStart, layerStart, order, pos, fixed, GRP } = g;
-  for (let pass = 0; pass < 8; pass++) {
-    let improved = false;
-    for (let r = 0; r <= maxRank; r++) {
-      if (fixed[r]!) continue;
-      const s = layerStart[r]!;
-      for (let i = s, last = layerStart[r + 1]! - 1; i < last; i++) {
-        const a = order[i]!;
-        const b = order[i + 1]!;
-        if (pinned && (a < real ? nodes[a]!.pin : 0) !== (b < real ? nodes[b]!.pin : 0)) continue;
-        if (GRP && GRP[a]! !== GRP[b]!) continue;
-        const delta =
-          savedSide(predStart, predSource, predOff, pos, a, b) +
-          savedSide(succStart, succTarget, succOff, pos, a, b);
-        if (delta <= 0) continue;
-        order[i] = b;
-        order[i + 1] = a;
-        pos[b] = i - s;
-        pos[a] = i + 1 - s;
-        improved = true;
-      }
-    }
-    if (!improved) break;
-  }
-}
-
-function sweepPass(cx: CrossCtx, down: boolean, biasRight: boolean): void {
-  const [g, nodes, pinned, predSource, succTarget, predOff, succOff, bary, moving, spare, arrange] =
-    cx;
-  const { real, maxRank, predStart, succStart, layerStart, order, pos, fixed, GRP } = g;
-  const starts = down ? predStart : succStart;
-  const adj = down ? predSource : succTarget;
-  const adjOff = down ? predOff : succOff;
-  for (let step = 1; step <= maxRank; step++) {
-    const r = down ? step : maxRank - step;
-    if (fixed[r]!) continue;
-    const s = layerStart[r]!;
-    const e = layerStart[r + 1]!;
-    let movable = 0;
-    for (let i = s; i < e; i++) {
-      const v = order[i]!;
-      const pin = pinned && v < real ? nodes[v]!.pin : 0;
-      if (pin !== 0) {
-        bary[v] = pin * 1e9;
-        moving[movable++] = v;
-        continue;
-      }
-      const from = starts[v]!;
-      const to = starts[v + 1]!;
-      if (from === to) {
-        bary[v] = GRP
-          ? ((i - s) * (down ? s - layerStart[r - 1]! : layerStart[r + 2]! - e)) / (e - s)
-          : -1;
-        continue;
-      }
-      let sum = 0;
-      for (let k = from; k < to; k++) {
-        sum += pos[adj[k]!]!;
-        if (adjOff) sum += adjOff[k]!;
-      }
-      bary[v] = sum / (to - from);
-      moving[movable++] = v;
-    }
-    if (GRP) {
-      arrange(r, bary);
-      continue;
-    }
-    if (movable < 2) continue;
-    sortByBary(moving, movable, bary, pos, biasRight, spare);
-    if (movable === e - s) {
-      for (let j = 0; j < movable; j++) {
-        const v = moving[j]!;
-        order[s + j] = v;
-        pos[v] = j;
-      }
-    } else {
-      let k = 0;
-      for (let i = s; i < e; i++) {
-        const v = bary[order[i]!]! !== -1 ? moving[k++]! : order[i]!;
-        order[i] = v;
-        pos[v] = i - s;
-      }
-    }
-  }
-}
-
-function initOffsetPlaces(g: Graph, op: OffsetPlaces): void {
-  const { n, EFD, ETD, succStart, predStart, predE } = g;
-  const [, placeIn, places, leaving, mixed] = op;
-  const arriving = copy(predE, predE.length);
+function offsetCounter(g: Graph, targets: Int32Array, tree: Int32Array): () => number {
+  const { n, maxRank, EF, EFD, ETD, succStart, succE, predStart, predE, layerStart, order } = g;
+  const segs = EF.length;
+  const place = i32(segs);
+  const placeIn = i32(segs);
+  const places = i32(n);
+  const leaving = copy(succE, segs);
+  const mixed = u8(n);
+  const arriving = copy(predE, segs);
   const byOffset = (list: Int32Array, from: number, to: number, dx: Float64Array): boolean => {
     for (let k = from + 1; k < to; k++) {
       if (dx[list[k]!]! === dx[list[from]!]!) continue;
@@ -3082,54 +2653,227 @@ function initOffsetPlaces(g: Graph, op: OffsetPlaces): void {
     }
     if (byOffset(leaving, succStart[v]!, succStart[v + 1]!, EFD)) mixed[v] = 1;
   }
+  return function countOffsetCrossings(): number {
+    let total = 0;
+    for (let r = 0; r < maxRank; r++) {
+      const rStart = layerStart[r]!;
+      const rEnd = layerStart[r + 1]!;
+      let next = 0;
+      for (let i = rEnd, iEnd = layerStart[r + 2]!; i < iEnd; i++) {
+        const v = order[i]!;
+        for (let k = predStart[v]!, kEnd = predStart[v + 1]!; k < kEnd; k++)
+          place[predE[k]!] = next + placeIn[predE[k]!]!;
+        next += places[v]!;
+      }
+      if (next < 2) continue;
+      let t = 0;
+      for (let i = rStart; i < rEnd; i++) {
+        const v = order[i]!;
+        const from = succStart[v]!;
+        const to = succStart[v + 1]!;
+        const t0 = t;
+        for (let k = from; k < to; k++) targets[t++] = place[leaving[k]!]!;
+        if (t - t0 < 2) continue;
+        const mv = mixed[v]!;
+        if (!mv && t - t0 > 12) {
+          targets.subarray(t0, t).sort();
+          continue;
+        }
+        for (let a = t0 + 1; a < t; a++) {
+          const item = targets[a]!;
+          const dx = mv ? EFD[leaving[from + a - t0]!]! : 0;
+          let b = a - 1;
+          while (b >= t0 && (!mv || EFD[leaving[from + b - t0]!]! === dx) && targets[b]! > item) {
+            targets[b + 1] = targets[b]!;
+            b--;
+          }
+          targets[b + 1] = item;
+        }
+      }
+      if (t > 1) total += crossed(targets, t, next, tree);
+    }
+    return total;
+  };
+}
+
+function countPlainCrossings(g: Graph, targets: Int32Array, tree: Int32Array): number {
+  const { maxRank, ET, succStart, succE, layerStart, order, pos } = g;
+  let total = 0;
+  for (let r = 0; r < maxRank; r++) {
+    const rStart = layerStart[r]!;
+    const rEnd = layerStart[r + 1]!;
+    const southLen = layerStart[r + 2]! - rEnd;
+    if (southLen < 2) continue;
+    let t = 0;
+    let max = -1;
+    let inv = false;
+    for (let i = rStart; i < rEnd; i++) {
+      const v = order[i]!;
+      const from = succStart[v]!;
+      const to = succStart[v + 1]!;
+      const t0 = t;
+      for (let k = from; k < to; k++) targets[t++] = pos[ET[succE[k]!]!]!;
+      if (t - t0 > 1) sortTargetRange(targets, t0, t);
+      if (t > t0) {
+        if (targets[t0]! < max) inv = true;
+        max = Math.max(max, targets[t - 1]!);
+      }
+    }
+    if (inv) total += crossed(targets, t, southLen, tree);
+  }
+  return total;
+}
+
+type CrossAdj = readonly [
+  Int32Array,
+  Int32Array,
+  Float64Array | undefined,
+  Float64Array | undefined,
+];
+
+function transposePass(cx: SweepCtx): void {
+  const [g, nodes, adj, , , , pinned] = cx;
+  const { real, maxRank, predStart, succStart, layerStart, order, pos, fixed, GRP } = g;
+  const saved = (side: 0 | 1, a: number, b: number): number => {
+    const starts = side ? succStart : predStart;
+    const list = adj[side];
+    const off = adj[side + 2];
+    let c = 0;
+    for (let k = starts[a]!, a1 = starts[a + 1]!; k < a1; k++) {
+      const x = pos[list[k]!]! + (off ? off[k]! : 0);
+      for (let j = starts[b]!, b1 = starts[b + 1]!; j < b1; j++) {
+        const y = pos[list[j]!]! + (off ? off[j]! : 0);
+        if (x > y) c++;
+        else if (y > x) c--;
+      }
+    }
+    return c;
+  };
+  setPositions(g);
+  for (let pass = 0; pass < 8; pass++) {
+    let improved = false;
+    for (let r = 0; r <= maxRank; r++) {
+      if (fixed[r]!) continue;
+      const s = layerStart[r]!;
+      for (let i = s, last = layerStart[r + 1]! - 1; i < last; i++) {
+        const a = order[i]!;
+        const b = order[i + 1]!;
+        if (pinned && (a < real ? nodes[a]!.pin : 0) !== (b < real ? nodes[b]!.pin : 0)) continue;
+        if (GRP && GRP[a]! !== GRP[b]!) continue;
+        if (saved(0, a, b) + saved(1, a, b) <= 0) continue;
+        order[i] = b;
+        order[i + 1] = a;
+        pos[b] = i - s;
+        pos[a] = i + 1 - s;
+        improved = true;
+      }
+    }
+    if (!improved) break;
+  }
+}
+
+type SweepCtx = readonly [
+  Graph,
+  LNode[],
+  CrossAdj,
+  Float64Array,
+  Int32Array,
+  Int32Array,
+  boolean,
+  ((r: number, key: Float64Array) => boolean) | undefined,
+];
+
+function sweepPass(cx: SweepCtx, down: boolean, biasRight: boolean): boolean {
+  const [g, nodes, adj, bary, moving, spare, pinned, arrange] = cx;
+  const { real, maxRank, predStart, succStart, layerStart, order, pos, fixed, GRP } = g;
+  const starts = down ? predStart : succStart;
+  const list = down ? adj[0] : adj[1];
+  const off = down ? adj[2] : adj[3];
+  let changed = false;
+  for (let step = 1; step <= maxRank; step++) {
+    const r = down ? step : maxRank - step;
+    const s = layerStart[r]!;
+    const e = layerStart[r + 1]!;
+    if (fixed[r]! || e - s < 2) continue;
+    const adjLen = down ? s - layerStart[r - 1]! : layerStart[r + 2]! - e;
+    let movable = 0;
+    let prevB = -Infinity;
+    let sorted = true;
+    for (let i = s; i < e; i++) {
+      const v = order[i]!;
+      const from = starts[v]!;
+      const to = starts[v + 1]!;
+      const pin = pinned && v < real ? nodes[v]!.pin : 0;
+      let bv: number;
+      if (pin !== 0) {
+        bv = pin * 1e9;
+      } else if (to === from) {
+        bary[v] = GRP ? ((i - s) * adjLen) / (e - s) : -1;
+        continue;
+      } else if (off) {
+        let sum = 0;
+        for (let k = from; k < to; k++) sum += pos[list[k]!]! + off[k]!;
+        bv = sum / (to - from);
+      } else {
+        let sum = 0;
+        for (let k = from; k < to; k++) sum += pos[list[k]!]!;
+        bv = sum / (to - from);
+      }
+      bary[v] = bv;
+      if (biasRight ? bv <= prevB : bv < prevB) sorted = false;
+      prevB = bv;
+      moving[movable++] = v;
+    }
+    if (arrange) {
+      if (arrange(r, bary)) changed = true;
+      continue;
+    }
+    if (sorted) continue;
+    sortByBary(moving, movable, bary, pos, biasRight, spare);
+    for (let i = s, k = 0; i < e; i++) {
+      if (bary[order[i]!]! === -1) continue;
+      const v = moving[k++]!;
+      order[i] = v;
+      pos[v] = i - s;
+    }
+    changed = true;
+  }
+  return changed;
+}
+
+function countOutOfOrder({ maxRank, real, layerStart, order }: Graph): [number, number] {
+  let total = 0;
+  let realPairs = 0;
+  for (let r = 0; r <= maxRank; r++) {
+    const end = layerStart[r + 1]!;
+    let rc = 0;
+    for (let i = layerStart[r]!; i < end; i++) {
+      const oi = order[i]!;
+      if (oi >= real) continue;
+      rc++;
+      for (let j = i + 1; j < end; j++) if (order[j]! < oi) total++;
+    }
+    realPairs += (rc * (rc - 1)) >> 1;
+  }
+  return [total, realPairs];
 }
 
 function tryMirrorOrder(
   g: Graph,
-  bestOrder: Int32Array,
+  chosen: Int32Array,
   best: number,
-  chosenOut: number,
-  count: () => number
+  offCount: (() => number) | undefined
 ): void {
-  const { maxRank, real, layerStart, order, pos } = g;
-  for (let r = 0; r <= maxRank; r++) {
-    for (let i = layerStart[r]!, j = layerStart[r + 1]! - 1; i < j; i++, j--) {
-      const t = order[i]!;
-      order[i] = order[j]!;
-      order[j] = t;
-    }
+  const { maxRank, layerStart, order } = g;
+  for (let r = 0; r <= maxRank; r++) order.subarray(layerStart[r], layerStart[r + 1]).reverse();
+  setPositions(g);
+  if (offCount && offCount() > best) {
+    order.set(chosen);
+    setPositions(g);
   }
-  setPositions(maxRank, layerStart, order, pos);
-  if (count() > best || countOutOfOrder(maxRank, real, layerStart, order) >= chosenOut)
-    order.set(bestOrder);
 }
 
-// Returns [final crossings, crossings before grouping or reordering]. Exported for tests.
-export function reduceCrossings(g: Graph, nodes: LNode[]): [number, number] {
-  const {
-    n,
-    real,
-    maxRank,
-    W,
-    EF,
-    ET,
-    EFD,
-    ETD,
-    succE,
-    predE,
-    layerStart,
-    order,
-    pos,
-    offsets,
-    fixed,
-    GRP,
-    groupParent,
-  } = g;
-  let widest = 0;
-  for (let r = 0; r <= maxRank; r++) widest = Math.max(widest, layerStart[r + 1]! - layerStart[r]!);
-  if (widest < 2) return [0, 0];
-  let pinned = false;
-  for (let i = 0; !pinned && i < real; i++) if (nodes[i]!.pin !== 0) pinned = true;
+function buildSweepAdj({ W, EF, ET, EFD, ETD, succE, predE, offsets }: Graph): CrossAdj {
   const segs = EF.length;
   const succTarget = i32(segs);
   const predSource = i32(segs);
@@ -3145,119 +2889,118 @@ export function reduceCrossings(g: Graph, nodes: LNode[]): [number, number] {
     predSource[k] = ps;
     if (predOff && W[ps]! > 0) predOff[k] = EFD[pe]! / W[ps]!;
   }
-  const op: OffsetPlaces | undefined = offsets
-    ? [i32(segs), i32(segs), i32(n), copy(succE, segs), u8(n)]
-    : undefined;
-  if (op) initOffsetPlaces(g, op);
-  const tree = i32((op ? widest + segs : widest) + 1);
+  return [predSource, succTarget, predOff, succOff];
+}
+
+function runSweeps(
+  cx: SweepCtx,
+  foundOrder: Int32Array,
+  start: number,
+  attempt: number,
+  offCount: (() => number) | undefined,
+  scratchBufs: readonly [Int32Array, Int32Array]
+): number {
+  const [g] = cx;
+  const { order } = g;
+  const [targets, tree] = scratchBufs;
+  let found = start;
+  for (let i = 0, stale = 0; stale < 4 && i < MAX_SWEEPS; i++, stale++) {
+    if (!sweepPass(cx, (i + attempt) % 2 === 0, i % 4 >= 2)) continue;
+    const c = offCount ? offCount() : countPlainCrossings(g, targets, tree);
+    if (c < found) {
+      found = c;
+      foundOrder.set(order);
+      stale = 0;
+      if (c === 0) break;
+    }
+  }
+  order.set(foundOrder);
+  if (g.n <= 600 && found > 0) {
+    setPositions(g);
+    transposePass(cx);
+    const c = offCount ? offCount() : countPlainCrossings(g, targets, tree);
+    if (c < found) {
+      found = c;
+      foundOrder.set(order);
+    } else order.set(foundOrder);
+  }
+  return found;
+}
+
+// Returns [final crossings, crossings before grouping or reordering]. Exported for tests.
+export function reduceCrossings(g: Graph, nodes: LNode[]): [number, number] {
+  const { n, real, maxRank, EF, layerStart, order, pos, offsets, fixed, GRP, groupParent } = g;
+  let widest = 0;
+  for (let r = 0; r <= maxRank; r++) widest = Math.max(widest, layerStart[r + 1]! - layerStart[r]!);
+  if (widest < 2) return [0, 0];
+  const segs = EF.length;
+  const tree = i32((offsets ? widest + segs : widest) + 1);
   const targets = i32(segs);
-
-  const count = (): number =>
-    op
-      ? countOffsetCrossings(g, op, targets, tree)
-      : countPlainCrossings(g, succTarget, targets, tree);
-
-  const declared = count();
-  const arrange = groupArranger(n, layerStart, order, pos, GRP, groupParent);
-  if (GRP) {
+  const offCount = offsets ? offsetCounter(g, targets, tree) : undefined;
+  const declared = offCount ? offCount() : countPlainCrossings(g, targets, tree);
+  const arrange = GRP ? groupArranger(n, layerStart, order, pos, GRP, groupParent) : undefined;
+  let best = declared;
+  if (arrange) {
     const at = f64(n);
     for (let r = 0; r <= maxRank; r++) {
       for (let i = layerStart[r]!, iEnd = layerStart[r + 1]!; i < iEnd; i++)
         at[order[i]!] = i - layerStart[r]!;
       arrange(r, at);
     }
+    best = offCount ? offCount() : countPlainCrossings(g, targets, tree);
   }
-  let best = GRP ? count() : declared;
   if (best === 0) return [0, declared];
-  const cx: CrossCtx = [
+  let pinned = false;
+  for (let i = 0; !pinned && i < real; i++) if (nodes[i]!.pin !== 0) pinned = true;
+  const cx: SweepCtx = [
     g,
     nodes,
-    pinned,
-    predSource,
-    succTarget,
-    predOff,
-    succOff,
+    buildSweepAdj(g),
     f64(n),
     i32(widest),
     i32(widest),
+    pinned,
     arrange,
   ];
-  const bestOrder = copy(order, n);
   const start = Math.min(best, declared);
   const initial = copy(order, n);
   const small = n <= 600;
-  let chosen = bestOrder;
+  let chosen = initial;
   let chosenOut = Infinity;
-  const foundBufs = [i32(n), small ? i32(n) : bestOrder] as const;
+  let realPairs = 0;
+  const buf0 = i32(n);
+  const buf1 = small ? i32(n) : buf0;
+  const scratchBufs = [targets, tree] as const;
   for (let attempt = 0; attempt < (small ? 2 : 1); attempt++) {
     if (attempt > 0) {
       order.set(initial);
-      setPositions(maxRank, layerStart, order, pos);
+      setPositions(g);
     }
-    let found = start;
-    const foundOrder = foundBufs[attempt]!;
+    const foundOrder = attempt === 0 ? buf0 : buf1;
     foundOrder.set(initial);
-    for (let i = 0, stale = 0; stale < 4 && i < MAX_SWEEPS; i++, stale++) {
-      sweepPass(cx, (i + attempt) % 2 === 0, i % 4 >= 2);
-      const c = count();
-      if (c < found) {
-        found = c;
-        foundOrder.set(order);
-        stale = 0;
-        if (c === 0) break;
-      }
-    }
-    order.set(foundOrder);
-    if (small && found > 0) {
-      setPositions(maxRank, layerStart, order, pos);
-      transposePass(cx);
-      const c = count();
-      if (c < found) {
-        found = c;
-        foundOrder.set(order);
-      }
-    }
-    const out = small ? countOutOfOrder(maxRank, real, layerStart, order) : 0;
+    const found = runSweeps(cx, foundOrder, start, attempt, offCount, scratchBufs);
+    let out = 0;
+    if (small) [out, realPairs] = countOutOfOrder(g);
     if (attempt === 0 || found < best || (found === best && out < chosenOut)) {
       best = found;
       chosen = foundOrder;
       chosenOut = out;
     }
+    if (best === 0 && chosenOut === 0) break;
   }
   order.set(chosen);
-  setPositions(maxRank, layerStart, order, pos);
-  bestOrder.set(chosen);
-  if (GRP) best = count();
-
-  if (small && !pinned && chosenOut > 0 && !fixed[0]! && !fixed[maxRank]!)
-    tryMirrorOrder(g, bestOrder, best, chosenOut, count);
+  setPositions(g);
+  if (arrange) best = offCount ? offCount() : countPlainCrossings(g, targets, tree);
+  if (small && !pinned && chosenOut * 2 > realPairs && !fixed[0]! && !fixed[maxRank]!)
+    tryMirrorOrder(g, chosen, best, offCount);
   return [best, declared];
-}
-
-// How far each node's room reaches left and right of its middle (`Graph.LEFT`, `RIGHT`), from
-// its width `W` and, for the first `real`, its bias.
-function reachOf(
-  nodes: LNode[],
-  W: Float64Array,
-  real: number,
-  n: number
-): [Float64Array, Float64Array] {
-  const left = f64(n);
-  const right = f64(n);
-  for (let i = 0; i < n; i++) {
-    const half = W[i]! / 2;
-    const bias = i < real ? nodes[i]!.bias : 0;
-    left[i] = half - bias;
-    right[i] = half + bias;
-  }
-  return [left, right];
 }
 
 // The room a node, bend or port takes across the flow from its middle towards `side` (-1 left, 1
 // right), with its share of the gap beside it. A port on a group's border is a point that an
 // edge passes through, and needs no more than a bend.
 function halfRoom(g: Graph, opt: LayeredOptions, v: number, side: number): number {
-  const sep = g.KIND[v]! === Kind.Node ? opt.nodeSep : opt.edgeSep;
+  const sep = g.KIND[v]! === KIND_NODE ? opt.nodeSep : opt.edgeSep;
   return (side < 0 ? g.LEFT[v]! : g.RIGHT[v]!) + sep / 2;
 }
 
@@ -3270,6 +3013,61 @@ function halfRoom(g: Graph, opt: LayeredOptions, v: number, side: number): numbe
 // of place is then placed again, in order and no closer than `position` keeps it: each node goes
 // as far towards its place as it can pushed from the left, and from the right, and takes the
 // middle of the two.
+function sweep(
+  g: Graph,
+  opt: LayeredOptions,
+  xs: Float64Array,
+  held: Uint8Array,
+  pulled: Uint8Array,
+  bit: number
+): void {
+  const { maxRank, KIND, EF, ET, EFD, ETD, succStart, succE, predStart, predE, layerStart, order } =
+    g;
+  const down = bit > 1;
+  // The side the pull comes from, and the one a node must have no edges on to be pulled.
+  const from = down ? predStart : succStart;
+  const list = down ? predE : succE;
+  const other = down ? EF : ET;
+  const away = down ? succStart : predStart;
+  for (let step = 1; step <= maxRank; step++) {
+    const r = down ? step : maxRank - step;
+    const s = layerStart[r]!;
+    const end = layerStart[r + 1]!;
+    const lo: number[] = [];
+    let any = false;
+    for (let i = s; i < end; i++) {
+      const v = order[i]!;
+      lo.push(xs[v]!);
+      if (pulled[v] || KIND[v]! > KIND_LABEL || (!KIND[v] && away[v + 1]! > away[v]!)) continue;
+      const ends: number[] = [];
+      let pull = false;
+      for (let k = from[v]!; k < from[v + 1]!; k++) {
+        const e = list[k]!;
+        const w = other[e]!;
+        if (held[e] || pulled[w] === bit) pull = true;
+        ends.push(xs[w]! + (down ? EFD[e]! - ETD[e]! : ETD[e]! - EFD[e]!));
+      }
+      if (!pull) continue;
+      ends.sort((a, b) => a - b);
+      const m = (ends[(ends.length - 1) >> 1]! + ends[ends.length >> 1]!) / 2;
+      lo[i - s] = m;
+      pulled[v] = bit;
+      if (Math.abs(m - xs[v]!) > IN_LINE) any = true;
+    }
+    if (!any) continue;
+    const hi = [...lo];
+    for (let i = s + 1; i < end; i++) {
+      const gap = halfRoom(g, opt, order[i - 1]!, 1) + halfRoom(g, opt, order[i]!, -1);
+      lo[i - s] = Math.max(lo[i - s]!, lo[i - s - 1]! + gap);
+    }
+    for (let i = end - 1; i > s; i--) {
+      const gap = halfRoom(g, opt, order[i - 1]!, 1) + halfRoom(g, opt, order[i]!, -1);
+      hi[i - s - 1] = Math.min(hi[i - s - 1]!, hi[i - s]! - gap);
+    }
+    for (let i = s; i < end; i++) xs[order[i]!] = (lo[i - s]! + hi[i - s]!) / 2;
+  }
+}
+
 function pullToHeld(
   g: Graph,
   opt: LayeredOptions,
@@ -3277,51 +3075,9 @@ function pullToHeld(
   EFH: Uint8Array,
   ETH: Uint8Array
 ): void {
-  if (!EFH.includes(1) && !ETH.includes(1)) return;
-  const { maxRank, KIND, EF, ET, EFD, ETD, succStart, succE, predStart, predE } = g;
-  const { layerStart, order } = g;
   const pulled = u8(g.n);
-  const gap = (i: number): number =>
-    halfRoom(g, opt, order[i - 1]!, 1) + halfRoom(g, opt, order[i]!, -1);
-  const sweep = (bit: number): void => {
-    const down = bit > 1;
-    // The side the pull comes from, and the one a node must have no edges on to be pulled.
-    const [from, list, other, held, away] = down
-      ? [predStart, predE, EF, EFH, succStart]
-      : [succStart, succE, ET, ETH, predStart];
-    for (let step = 1; step <= maxRank; step++) {
-      const s = layerStart[down ? step : maxRank - step]!;
-      const end = layerStart[(down ? step : maxRank - step) + 1]!;
-      const lo: number[] = [];
-      let any = false;
-      for (let i = s; i < end; i++) {
-        const v = order[i]!;
-        lo.push(xs[v]!);
-        if (pulled[v] || KIND[v]! > Kind.Label || (!KIND[v] && away[v + 1]! > away[v]!)) continue;
-        const ends: number[] = [];
-        let pull = false;
-        for (let k = from[v]!; k < from[v + 1]!; k++) {
-          const e = list[k]!;
-          const w = other[e]!;
-          if (held[e] || pulled[w] === bit) pull = true;
-          ends.push(xs[w]! + (down ? EFD[e]! - ETD[e]! : ETD[e]! - EFD[e]!));
-        }
-        if (!pull) continue;
-        ends.sort((a, b) => a - b);
-        lo[i - s] = (ends[(ends.length - 1) >> 1]! + ends[ends.length >> 1]!) / 2;
-        pulled[v] = bit;
-        if (Math.abs(lo[i - s]! - xs[v]!) > IN_LINE) any = true;
-      }
-      if (!any) continue;
-      const hi = [...lo];
-      for (let i = s + 1; i < end; i++) lo[i - s] = Math.max(lo[i - s]!, lo[i - s - 1]! + gap(i));
-      for (let i = end - 1; i > s; i--)
-        hi[i - s - 1] = Math.min(hi[i - s - 1]!, hi[i - s]! - gap(i));
-      for (let i = s; i < end; i++) xs[order[i]!] = (lo[i - s]! + hi[i - s]!) / 2;
-    }
-  };
-  sweep(1);
-  sweep(2);
+  sweep(g, opt, xs, ETH, pulled, 1);
+  sweep(g, opt, xs, EFH, pulled, 2);
 }
 
 // The order of the neighbour lists, once the order of the nodes is final. Each node's segments
@@ -3330,108 +3086,85 @@ function pullToHeld(
 // what reads them takes that order as given: `position` reads the medians off directly, and
 // `spread` (through `sideEnds`) takes the ends on a side left to right, and `settle` keeps its order.
 // Called once in `layOut`, between `reduceCrossings` and the first of those.
-function sortNeighbours({ n, EF, ET, succStart, succE, predStart, predE, pos }: Graph): void {
-  const segments = EF.length;
-  const key = i32(segments);
-  for (let e = 0; e < segments; e++) key[e] = pos[ET[e]!]!;
-  for (let v = 0; v < n; v++)
-    if (succStart[v + 1]! - succStart[v]! > 1)
-      sortRange(succE, succStart[v]!, succStart[v + 1]!, key);
-  for (let e = 0; e < segments; e++) key[e] = pos[EF[e]!]!;
-  for (let v = 0; v < n; v++)
-    if (predStart[v + 1]! - predStart[v]! > 1)
-      sortRange(predE, predStart[v]!, predStart[v + 1]!, key);
+function sortRange(
+  list: Int32Array,
+  from: number,
+  to: number,
+  end: Int32Array,
+  pos: Int32Array
+): void {
+  for (let i = from + 1; i < to; i++) {
+    const item = list[i]!;
+    const k = pos[end[item]!]!;
+    let j = i - 1;
+    while (j >= from) {
+      const lj = list[j]!;
+      const kj = pos[end[lj]!]!;
+      if (kj > k || (kj === k && lj > item)) {
+        list[j + 1] = lj;
+        j--;
+      } else break;
+    }
+    list[j + 1] = item;
+  }
 }
 
-type PosCtx = readonly [
+function sortNeighbours({ n, EF, ET, succStart, succE, predStart, predE, pos }: Graph): void {
+  for (let side = 0; side < 2; side++) {
+    const starts = side ? predStart : succStart;
+    const list = side ? predE : succE;
+    const end = side ? EF : ET;
+    for (let v = 0; v < n; v++) {
+      if (starts[v + 1]! - starts[v]! > 1) sortRange(list, starts[v]!, starts[v + 1]!, end, pos);
+    }
+  }
+}
+
+function flagSpan(
   g: Graph,
   conflict: Uint8Array,
-  gapL: Float64Array,
-  gapR: Float64Array,
-  root: Int32Array,
-  align: Int32Array,
-  shift: Float64Array | undefined,
-  eFrom: Int32Array,
-  eTo: Int32Array,
-  eW: Float64Array,
-  indeg: Int32Array,
-  outStart: Int32Array,
-];
-
-function alignVariant(pc: PosCtx, up: boolean, right: boolean): void {
-  const [g, conflict, , , root, align, shift] = pc;
-  const { maxRank, EF, ET, EFD, ETD, succStart, succE, predStart, predE, layerStart, order, pos } =
-    g;
-  const start = up ? predStart : succStart;
-  const list = up ? predE : succE;
-  const other = up ? EF : ET;
-  const ownDx = up ? ETD : EFD;
-  const otherDx = up ? EFD : ETD;
-  const stepDir = right ? -1 : 1;
-  for (let step = 0; step <= maxRank; step++) {
-    const r = up ? step : maxRank - step;
-    const s = layerStart[r]!;
-    const end = layerStart[r + 1]!;
-    const adj = up ? r - 1 : r + 1;
-    const adjLast = adj >= 0 && adj <= maxRank ? layerStart[adj + 1]! - layerStart[adj]! - 1 : 0;
-    let prevIdx = -1;
-    const iStart = right ? end - 1 : s;
-    const iStop = right ? s - 1 : end;
-    for (let i = iStart; i !== iStop; i += stepDir) {
-      const v = order[i]!;
-      const from = start[v]!;
-      const d = start[v + 1]! - from;
-      if (d === 0) continue;
-      const lo = from + ((d - 1) >> 1);
-      const hi = from + (d >> 1);
-      for (let pass = 0; pass < 2; pass++) {
-        if (pass === 1 && lo === hi) break;
-        const e = list[(pass === 0) !== right ? lo : hi]!;
-        const w = other[e]!;
-        const idx = right ? adjLast - pos[w]! : pos[w]!;
-        if (align[v]! === v && prevIdx < idx && conflict[e]! === 0) {
-          align[w] = v;
-          align[v] = root[v] = root[w]!;
-          if (shift) shift[v] = shift[w]! + otherDx[e]! - ownDx[e]!;
-          prevIdx = idx;
-          break;
-        }
-      }
+  scan: number,
+  i: number,
+  k0: number,
+  k1: number
+): void {
+  const { KIND, EF, predStart, predE, order, pos } = g;
+  for (let j = scan; j <= i; j++) {
+    const w = order[j]!;
+    const wDummy = isDummy(KIND[w]!);
+    for (let k = predStart[w]!, kEnd = predStart[w + 1]!; k < kEnd; k++) {
+      const e = predE[k]!;
+      const u = EF[e]!;
+      const up = pos[u]!;
+      if ((up < k0 || k1 < up) && !(wDummy && isDummy(KIND[u]!))) conflict[e] = 1;
     }
   }
 }
 
-function buildBlockEdges(pc: PosCtx, right: boolean): number {
-  const [g, , gapL, gapR, root, , shift, eFrom, eTo, eW, indeg, outStart] = pc;
-  const { maxRank, layerStart, order } = g;
-  let blockEdges = 0;
-  for (let r = 0; r <= maxRank; r++) {
+function markConflicts(g: Graph): Uint8Array {
+  const { maxRank, KIND, EF, predStart, predE, layerStart, order, pos } = g;
+  const conflict = u8(EF.length);
+  for (let r = 1; r <= maxRank; r++) {
+    const prevLen = layerStart[r]! - layerStart[r - 1]!;
     const s = layerStart[r]!;
     const end = layerStart[r + 1]!;
-    if (end - s < 2) continue;
-    let prev = order[s]!;
-    let prevRoot = root[prev]!;
-    for (let i = s + 1; i < end; i++) {
-      const cur = order[i]!;
-      const curRoot = root[cur]!;
-      const sep = gapR[prev]! + gapL[cur]!;
-      const fa = right ? curRoot : prevRoot;
-      const tb = right ? prevRoot : curRoot;
-      eFrom[blockEdges] = fa;
-      eTo[blockEdges] = tb;
-      if (!shift) eW[blockEdges] = sep;
-      else
-        eW[blockEdges] = right
-          ? sep - shift[cur]! + shift[prev]!
-          : sep + shift[prev]! - shift[cur]!;
-      indeg[tb]!++;
-      outStart[fa + 1]!++;
-      blockEdges++;
-      prev = cur;
-      prevRoot = curRoot;
+    let k0 = 0;
+    let scan = s;
+    for (let i = s; i < end; i++) {
+      const v = order[i]!;
+      let inner = -1;
+      if (isDummy(KIND[v]!)) {
+        const u = EF[predE[predStart[v]!]!]!;
+        if (isDummy(KIND[u]!)) inner = u;
+      }
+      const k1 = inner >= 0 ? pos[inner]! : prevLen;
+      if (inner < 0 && i !== end - 1) continue;
+      flagSpan(g, conflict, scan, i, k0, k1);
+      scan = i + 1;
+      k0 = k1;
     }
   }
-  return blockEdges;
+  return conflict;
 }
 
 // Brandes-Köpf horizontal coordinate assignment: four aligned layouts, balanced.
@@ -3444,62 +3177,39 @@ function position(g: Graph, opt: LayeredOptions): Float64Array {
     RIGHT,
     KIND,
     EF,
+    ET,
     EFD,
     ETD,
+    succStart,
+    succE,
     predStart,
     predE,
     layerStart,
     order,
     pos,
+    offsets: hasDx,
   } = g;
-  const segments = EF.length;
+  if (!hasDx) {
+    let widest = 0;
+    for (let r = 0; r <= maxRank; r++) {
+      const len = layerStart[r + 1]! - layerStart[r]!;
+      if (len > widest) widest = len;
+    }
+    if (widest <= 1) return f64(n);
+  }
+
   const gapL = f64(n);
   const gapR = f64(n);
   const halfNode = opt.nodeSep / 2;
   const halfEdge = opt.edgeSep / 2;
   for (let i = 0; i < n; i++) {
-    const half = KIND[i]! === Kind.Node ? halfNode : halfEdge;
+    const half = KIND[i]! === KIND_NODE ? halfNode : halfEdge;
     gapL[i] = LEFT[i]! + half;
     gapR[i] = RIGHT[i]! + half;
   }
 
-  let hasDx = g.offsets;
-  for (let e = 0; !hasDx && e < segments; e++) if (EFD[e]! !== 0 || ETD[e]! !== 0) hasDx = true;
-
   // An edge between two real nodes may not cross a dummy-to-dummy segment; mark those that would.
-  const conflict = u8(segments);
-  if (n > real) {
-    for (let r = 1; r <= maxRank; r++) {
-      const prevLen = layerStart[r]! - layerStart[r - 1]!;
-      const s = layerStart[r]!;
-      const end = layerStart[r + 1]!;
-      let k0 = 0;
-      let scan = s;
-      for (let i = s; i < end; i++) {
-        const v = order[i]!;
-        let inner = -1;
-        if (isDummy(KIND[v]!)) {
-          const u = EF[predE[predStart[v]!]!]!;
-          if (isDummy(KIND[u]!)) inner = u;
-        }
-        const k1 = inner >= 0 ? pos[inner]! : prevLen;
-        if (inner >= 0 || i === end - 1) {
-          for (let j = scan; j <= i; j++) {
-            const w = order[j]!;
-            const wDummy = isDummy(KIND[w]!);
-            for (let k = predStart[w]!, kEnd = predStart[w + 1]!; k < kEnd; k++) {
-              const e = predE[k]!;
-              const u = EF[e]!;
-              const up = pos[u]!;
-              if ((up < k0 || k1 < up) && !(wDummy && isDummy(KIND[u]!))) conflict[e] = 1;
-            }
-          }
-          scan = i + 1;
-          k0 = k1;
-        }
-      }
-    }
-  }
+  const conflict = n > real ? markConflicts(g) : undefined;
 
   const r0 = f64(n);
   const r1 = f64(n);
@@ -3509,18 +3219,14 @@ function position(g: Graph, opt: LayeredOptions): Float64Array {
   const mins = [0, 0, 0, 0];
   const maxs = [0, 0, 0, 0];
   const root = i32(n);
-  const align = i32(n);
   const shift = hasDx ? f64(n) : undefined;
-  const eFrom = i32(n);
+  const head = i32(n);
+  const next = i32(n);
   const eTo = i32(n);
   const eW = f64(n);
   const indeg = i32(n);
-  const outStart = i32(n + 1);
-  const outE = i32(n);
-  const fill = i32(n);
   const topo = i32(n);
   const x = f64(n);
-  const pc: PosCtx = [g, conflict, gapL, gapR, root, align, shift, eFrom, eTo, eW, indeg, outStart];
   let narrowest = 0;
   let bestWidth = Infinity;
 
@@ -3529,56 +3235,118 @@ function position(g: Graph, opt: LayeredOptions): Float64Array {
     const right = (variant & 1) === 1;
     for (let i = 0; i < n; i++) {
       root[i] = i;
-      align[i] = i;
+      head[i] = -1;
       if (variant > 0) {
         if (shift) shift[i] = 0;
         indeg[i] = 0;
-        outStart[i + 1] = 0;
         x[i] = 0;
       }
     }
 
-    alignVariant(pc, up, right);
-    const blockEdges = buildBlockEdges(pc, right);
-    let acc = 0;
-    for (let i = 0; i < n; i++) {
-      fill[i] = acc;
-      acc += outStart[i + 1]!;
-      outStart[i + 1] = acc;
+    const start = up ? predStart : succStart;
+    const list = up ? predE : succE;
+    const other = up ? EF : ET;
+    const ownDx = up ? ETD : EFD;
+    const otherDx = up ? EFD : ETD;
+    const stepDir = right ? -1 : 1;
+    for (let step = 1; step <= maxRank; step++) {
+      const r = up ? step : maxRank - step;
+      const s = layerStart[r]!;
+      const end = layerStart[r + 1]!;
+      const adj = up ? r - 1 : r + 1;
+      const adjLast = layerStart[adj + 1]! - layerStart[adj]! - 1;
+      let prevIdx = -1;
+      for (let i = right ? end - 1 : s, iStop = right ? s - 1 : end; i !== iStop; i += stepDir) {
+        const v = order[i]!;
+        const from = start[v]!;
+        const d = start[v + 1]! - from;
+        if (d === 0) continue;
+        if (d === 1) {
+          const e = list[from]!;
+          const w = other[e]!;
+          const idx = right ? adjLast - pos[w]! : pos[w]!;
+          if (prevIdx >= idx || (conflict && conflict[e]! !== 0)) continue;
+          root[v] = root[w]!;
+          if (shift) shift[v] = shift[w]! + otherDx[e]! - ownDx[e]!;
+          prevIdx = idx;
+          continue;
+        }
+        const lo = from + ((d - 1) >> 1);
+        const hi = from + (d >> 1);
+        const e0 = list[right ? hi : lo]!;
+        let chosen = -1;
+        let idx = right ? adjLast - pos[other[e0]!]! : pos[other[e0]!]!;
+        if (prevIdx < idx && (!conflict || conflict[e0]! === 0)) chosen = e0;
+        else if (lo !== hi) {
+          const e1 = list[right ? lo : hi]!;
+          idx = right ? adjLast - pos[other[e1]!]! : pos[other[e1]!]!;
+          if (prevIdx < idx && (!conflict || conflict[e1]! === 0)) chosen = e1;
+        }
+        if (chosen >= 0) {
+          const w = other[chosen]!;
+          root[v] = root[w]!;
+          if (shift) shift[v] = shift[w]! + otherDx[chosen]! - ownDx[chosen]!;
+          prevIdx = idx;
+        }
+      }
     }
-    for (let e = 0; e < blockEdges; e++) outE[fill[eFrom[e]!]!++] = e;
 
+    let blockEdges = 0;
+    for (let r = 0; r <= maxRank; r++) {
+      const s = layerStart[r]!;
+      const end = layerStart[r + 1]!;
+      if (end - s < 2) continue;
+      let prev = order[s]!;
+      let prevRoot = root[prev]!;
+      for (let i = s + 1; i < end; i++) {
+        const cur = order[i]!;
+        const curRoot = root[cur]!;
+        const sep = gapR[prev]! + gapL[cur]!;
+        const fa = right ? curRoot : prevRoot;
+        const tb = right ? prevRoot : curRoot;
+        eTo[blockEdges] = tb;
+        let w = sep;
+        if (shift) w = right ? sep - shift[cur]! + shift[prev]! : sep + shift[prev]! - shift[cur]!;
+        eW[blockEdges] = w;
+        next[blockEdges] = head[fa]!;
+        head[fa] = blockEdges;
+        indeg[tb]!++;
+        blockEdges++;
+        prev = cur;
+        prevRoot = curRoot;
+      }
+    }
     let count = 0;
-    for (let i = 0; i < n; i++) if (root[i]! === i && indeg[i]! === 0) topo[count++] = i;
+    if (blockEdges > 0)
+      for (let i = 0; i < n; i++) if (head[i]! >= 0 && indeg[i]! === 0) topo[count++] = i;
     for (let q = 0; q < count; q++) {
       const v = topo[q]!;
       const xv = x[v]!;
-      for (let k = outStart[v]!, kEnd = outStart[v + 1]!; k < kEnd; k++) {
-        const e = outE[k]!;
+      for (let e = head[v]!; e >= 0; e = next[e]!) {
         const w = eTo[e]!;
         const cand = xv + eW[e]!;
         if (cand > x[w]!) x[w] = cand;
-        if (--indeg[w]! === 0) topo[count++] = w;
+        if (--indeg[w]! === 0 && head[w]! >= 0) topo[count++] = w;
       }
     }
     for (let q = count - 1; q >= 0; q--) {
       const v = topo[q]!;
       let min = Infinity;
-      for (let k = outStart[v]!, kEnd = outStart[v + 1]!; k < kEnd; k++) {
-        const e = outE[k]!;
-        min = Math.min(min, x[eTo[e]!]! - eW[e]!);
+      for (let e = head[v]!; e >= 0; e = next[e]!) {
+        const c = x[eTo[e]!]! - eW[e]!;
+        if (c < min) min = c;
       }
-      if (min !== Infinity && min > x[v]!) x[v] = min;
+      if (min > x[v]!) x[v] = min;
     }
     const xs = results[variant]!;
     let lo = Infinity;
     let hi = -Infinity;
     for (let i = 0; i < n; i++) {
-      const base = right ? -x[root[i]!]! : x[root[i]!]!;
-      const v = shift ? base + shift[i]! : base + 0;
+      const base = right ? 0 - x[root[i]!]! : x[root[i]!]!;
+      const v = shift ? base + shift[i]! : base;
       xs[i] = v;
-      lo = Math.min(lo, v - LEFT[i]!);
-      hi = Math.max(hi, v + RIGHT[i]!);
+      if (v - LEFT[i]! < lo) lo = v - LEFT[i]!;
+      if (v + RIGHT[i]! > hi) hi = v + RIGHT[i]!;
     }
     mins[variant] = lo;
     maxs[variant] = hi;
@@ -3608,17 +3376,8 @@ function position(g: Graph, opt: LayeredOptions): Float64Array {
       c = d;
       d = t;
     }
-    if (a > c) {
-      t = a;
-      a = c;
-      c = t;
-    }
+    if (a > c) c = a;
     if (b > d) b = d;
-    if (b > c) {
-      t = b;
-      b = c;
-      c = t;
-    }
     r0[i] = (b + c) / 2;
   }
   return r0;

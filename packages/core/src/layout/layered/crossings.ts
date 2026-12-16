@@ -30,7 +30,7 @@ export function routeCrossings(
   // Crossings within this distance of a shared node are not counted (`LayoutMetrics.fan`).
   fan = pxProfile.engine.fan
 ): number {
-  return scratch(() => crossingsOf(nodes, edges, style, fan));
+  return edges.length < 2 ? 0 : scratch(() => crossingsOf(nodes, edges, style, fan));
 }
 
 // The straight pieces of every route, as parallel arrays that live in the scratch frame.
@@ -149,13 +149,15 @@ function cornerPieces(s: Segs, r: number[], k: number, part: number, style: Styl
   const y0 = s.atY;
   const x1 = r[k]!;
   const y1 = r[k + 1]!;
+  const l0 = legLength(r, k);
+  const l1 = legLength(r, k + 3);
   // Adjacent corners share a leg, so each gets half.
-  const before = turns(r, k - 3, style) ? legLength(r, k) / 2 : legLength(r, k);
-  const after = turns(r, k + 3, style) ? legLength(r, k + 3) / 2 : legLength(r, k + 3);
-  const ux = (x1 - r[k - 3]!) / legLength(r, k);
-  const uy = (y1 - r[k - 2]!) / legLength(r, k);
-  const vx = (r[k + 3]! - x1) / legLength(r, k + 3);
-  const vy = (r[k + 4]! - y1) / legLength(r, k + 3);
+  const before = turns(r, k - 3, style) ? l0 / 2 : l0;
+  const after = turns(r, k + 3, style) ? l1 / 2 : l1;
+  const ux = (x1 - r[k - 3]!) / l0;
+  const uy = (y1 - r[k - 2]!) / l0;
+  const vx = (r[k + 3]! - x1) / l1;
+  const vy = (r[k + 4]! - y1) / l1;
   const sx = x1 - ux * before;
   const sy = y1 - uy * before;
   addSeg(s, part, x0, y0, sx, sy);
@@ -183,10 +185,10 @@ function cornerPieces(s: Segs, r: number[], k: number, part: number, style: Styl
 
 // An S-curve from (`x0`, `y0`) to (`x1`, `y1`), approximated with straight pieces.
 function curvePieces(s: Segs, part: number, r: number[], k: number, x0: number, y0: number): void {
-  const x1 = r[k]!;
-  const y1 = r[k + 1]!;
+  const dx = r[k]! - x0;
+  const dy = r[k + 1]! - y0;
   const down = r[k + 2]! === 0;
-  const c = down ? ease(x1 - x0, y1 - y0) : ease(y1 - y0, x1 - x0);
+  const c = down ? ease(dx, dy) : ease(dy, dx);
   let px = x0;
   let py = y0;
   for (let i = 1; i <= CURVE_PIECES; i++) {
@@ -194,8 +196,8 @@ function curvePieces(s: Segs, part: number, r: number[], k: number, x0: number, 
     const u = 1 - t;
     const across = t * t * (3 - 2 * t);
     const along = 3 * c * t * u * u + 3 * (1 - c) * t * t * u + t * t * t;
-    const x = x0 + (x1 - x0) * (down ? across : along);
-    const y = y0 + (y1 - y0) * (down ? along : across);
+    const x = x0 + dx * (down ? across : along);
+    const y = y0 + dy * (down ? along : across);
     addSeg(s, part, px, py, x, y);
     px = x;
     py = y;
@@ -209,13 +211,14 @@ function cutLeg(s: Segs, r: number[], k: number, style: Style): void {
   const y0 = s.atY;
   const x1 = r[k]!;
   const y1 = r[k + 1]!;
-  if ((aligned(r, k) || style === Style.Linear) && turns(r, k, style)) {
+  const al = aligned(r, k);
+  if (al && turns(r, k, style)) {
     cornerPieces(s, r, k, part, style);
     return;
   }
   s.atX = x1;
   s.atY = y1;
-  if (aligned(r, k) || style === Style.Linear) {
+  if (al || style === Style.Linear) {
     addSeg(s, part, x0, y0, x1, y1);
     return;
   }
@@ -231,8 +234,7 @@ function cutLeg(s: Segs, r: number[], k: number, style: Style): void {
   curvePieces(s, part, r, k, x0, y0);
 }
 
-// The pieces in bands of y: `first[p]` is the first band piece `p` is in, `inBand` lists the
-// pieces of band `b` from `bandStart[b]` on.
+// The pieces in bands of y.
 interface Bands {
   count: number;
   first: Int32Array;
@@ -284,7 +286,8 @@ function endRuns(edges: CEdge[]): Float64Array {
   return runs;
 }
 
-function onRun(runs: Float64Array, ei: number, end: number, x: number, y: number): boolean {
+function onRun(c: Counting, ei: number, end: number, x: number, y: number): boolean {
+  const runs = (c.runs ??= endRuns(c.edges));
   const o = ei * 8 + (end === 1 ? 0 : 4);
   const x0 = runs[o]!;
   const y0 = runs[o + 1]!;
@@ -304,8 +307,9 @@ function sortBand(s: Segs, inBand: Int32Array, from: number, to: number): void {
   }
   for (let i = from + 1; i < to; i++) {
     const p = inBand[i]!;
+    const axp = ax[p]!;
     let j = i;
-    for (; j > from && ax[inBand[j - 1]!]! > ax[p]!; j--) inBand[j] = inBand[j - 1]!;
+    for (; j > from && ax[inBand[j - 1]!]! > axp; j--) inBand[j] = inBand[j - 1]!;
     inBand[j] = p;
   }
 }
@@ -330,7 +334,7 @@ function crossAt(s: Segs, p: number, q: number): number {
 interface Counting {
   s: Segs;
   bands: Bands;
-  runs: Float64Array;
+  runs: Float64Array | undefined;
   nodes: CNode[];
   edges: CEdge[];
   fan: number;
@@ -338,14 +342,14 @@ interface Counting {
 
 // Whether the crossing at (`x`, `y`) of pieces `p` and `q` is fan-in or fan-out at a shared node.
 function fannedAt(c: Counting, p: number, q: number, x: number, y: number): boolean {
-  const { s, runs, nodes, edges, fan } = c;
+  const { s, nodes, edges, fan } = c;
   const ep = edges[s.owner[p]!]!;
   const eq = edges[s.owner[q]!]!;
   const fanned = (v: number, pe: number, qe: number): boolean =>
     ((s.ends[p]! & pe) !== 0 && (s.ends[q]! & qe) !== 0) ||
     (Math.abs(x - nodes[v]!.x) < nodes[v]!.w / 2 + fan &&
       Math.abs(y - nodes[v]!.y) < nodes[v]!.h / 2 + fan) ||
-    (onRun(runs, s.owner[p]!, pe, x, y) && onRun(runs, s.owner[q]!, qe, x, y));
+    (onRun(c, s.owner[p]!, pe, x, y) && onRun(c, s.owner[q]!, qe, x, y));
   if (ep.src === eq.src && fanned(ep.src, 1, 1)) return true;
   if (ep.src === eq.dst && fanned(ep.src, 1, 2)) return true;
   if (ep.dst === eq.src && fanned(ep.dst, 2, 1)) return true;
@@ -373,9 +377,16 @@ function countBand(c: Counting, band: number): number {
         continue;
       const at = crossAt(s, p, q);
       if (Number.isNaN(at)) continue;
-      const x = s.ax[p]! + at * (s.bx[p]! - s.ax[p]!);
-      const y = s.ay[p]! + at * (s.by[p]! - s.ay[p]!);
-      if (!fannedAt(c, p, q, x, y)) total++;
+      if (
+        !fannedAt(
+          c,
+          p,
+          q,
+          s.ax[p]! + at * (s.bx[p]! - s.ax[p]!),
+          s.ay[p]! + at * (s.by[p]! - s.ay[p]!)
+        )
+      )
+        total++;
     }
   }
   return total;
@@ -388,13 +399,15 @@ function crossingsOf(nodes: CNode[], edges: CEdge[], style: Style, fan: number):
     const e = edges[ei]!;
     if (e.src === e.dst) continue;
     const r = e.route;
+    if (r.length <= 3) continue;
     s.edge = ei;
     s.atX = r[0]!;
     s.atY = r[1]!;
     for (let k = 3; k < r.length; k += 3) cutLeg(s, r, k, style);
   }
+  if (s.count < 2) return 0;
   const bands = bandsOf(s);
-  const c: Counting = { s, bands, runs: endRuns(edges), nodes, edges, fan };
+  const c: Counting = { s, bands, runs: undefined, nodes, edges, fan };
   let total = 0;
   for (let band = 0; band < bands.count; band++) total += countBand(c, band);
   return total;

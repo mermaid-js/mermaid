@@ -5,7 +5,7 @@
 // cspell:ignore lnode lnodes cnode
 //
 import type { CEdge, CNode } from './compound.ts';
-import { Side, type Compound, type Level } from './compound-state.ts';
+import type { Compound, Level } from './compound-state.ts';
 import type { GridHooks } from './grid.ts';
 import type { LNode } from './layered.ts';
 
@@ -131,7 +131,7 @@ export function topBorderCrossings(
 ): number[] {
   const crossing: number[] = [];
   level.ports.forEach((port, i) => {
-    if (port.side !== Side.Top) return;
+    if (port.side !== 0) return;
     const d = dummies[i]!;
     if (d >= 0) {
       crossing.push(boxX(lnodes[d]!));

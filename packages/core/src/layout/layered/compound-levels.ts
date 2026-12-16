@@ -79,31 +79,38 @@ export function levelsOf(
 ): { levelOf: Map<number, Level>; order: Level[]; depth: Int32Array } {
   const n = nodes.length;
   const levelOf = new Map<number, Level>();
-  const order: Level[] = [];
   const root = makeLevel(levelOf, -1, rootDir);
-  const children: number[][] = [];
-  for (let i = 0; i < n; i++) children.push([]);
-  const rootItems: number[] = [];
-  for (let i = 0; i < n; i++) {
-    const p = nodes[i]!.parent;
-    if (p >= 0 && p < n && p !== i && nodes[p]!.isGroup) children[p]!.push(i);
-    else {
-      nodes[i]!.parent = -1;
-      rootItems.push(i);
+  const order: Level[] = [root];
+  let depth = new Int32Array(0);
+  if (nodes.some((c) => c.isGroup)) {
+    const children: number[][] = [];
+    for (let i = 0; i < n; i++) children.push([]);
+    for (let i = 0; i < n; i++) {
+      const p = nodes[i]!.parent;
+      if (p >= 0 && p < n && p !== i && nodes[p]!.isGroup) children[p]!.push(i);
+      else {
+        nodes[i]!.parent = -1;
+        root.items.push(i);
+      }
     }
-  }
-  root.items = rootItems;
-  order.push(root);
-  const depth = new Int32Array(n);
-  const t: Tree = { nodes, rootDir, children, placed: new Uint8Array(n), depth, levelOf, order };
-  descend(t, 0);
-  liftOut(t, root);
-
-  for (let q = order.length - 1; q > 0; q--) {
-    const level = order[q]!;
-    let seq = Infinity;
-    for (const item of level.items) if (nodes[item]!.seq < seq) seq = nodes[item]!.seq;
-    if (seq !== Infinity) nodes[level.id]!.seq = seq;
+    depth = new Int32Array(n);
+    const t: Tree = { nodes, rootDir, children, placed: new Uint8Array(n), depth, levelOf, order };
+    descend(t, 0);
+    liftOut(t, root);
+    for (let q = order.length - 1; q > 0; q--) {
+      const level = order[q]!;
+      let seq = Infinity;
+      for (const item of level.items) if (nodes[item]!.seq < seq) seq = nodes[item]!.seq;
+      if (seq !== Infinity) nodes[level.id]!.seq = seq;
+    }
+  } else {
+    let sorted = true;
+    for (let i = 0; i < n; i++) {
+      nodes[i]!.parent = -1;
+      root.items.push(i);
+      if (i > 0 && nodes[i]!.seq < nodes[i - 1]!.seq) sorted = false;
+    }
+    if (sorted) return { levelOf, order, depth };
   }
   for (const level of order) level.items.sort((a, b) => nodes[a]!.seq - nodes[b]!.seq || a - b);
   return { levelOf, order, depth };
@@ -139,12 +146,17 @@ function assignEdge(c: Compound, ei: number): void {
   const { nodes, edges, depth, levelOf, hooks } = c;
   const e = edges[ei]!;
   e.route = [];
-  if (e.src === e.dst) {
+  let a = e.src;
+  let b = e.dst;
+  if (a === b) {
     c.loops.push(ei);
     return;
   }
-  let a = e.src;
-  let b = e.dst;
+  const pa = nodes[a]!.parent;
+  if (pa === nodes[b]!.parent) {
+    levelOf.get(pa)!.edges.push({ e: ei, a, b });
+    return;
+  }
   const aPath: number[] = [];
   const bPath: number[] = [];
   while (depth[a]! > depth[b]!) {
@@ -171,12 +183,8 @@ function assignEdge(c: Compound, ei: number): void {
     }
     levelOf.get(nodes[a]!.parent)!.edges.push({ e: ei, a, b });
   }
-  for (const [path, out] of [
-    [aPath, true],
-    [bPath, false],
-  ] as const) {
-    for (const inner of path) addPort(levelOf.get(nodes[inner]!.parent)!, ei, inner, out, a, b);
-  }
+  for (const inner of aPath) addPort(levelOf.get(nodes[inner]!.parent)!, ei, inner, true, a, b);
+  for (const inner of bPath) addPort(levelOf.get(nodes[inner]!.parent)!, ei, inner, false, a, b);
 }
 
 // Sorts every edge into its level, with the ports it needs.
