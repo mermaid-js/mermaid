@@ -333,7 +333,7 @@ async function typesSource(root: RootSchema): Promise<string> {
     bannerComment: BANNER,
     format: false,
   });
-  return ts;
+  return ts.replace(/^( \*)[ \t]+$/gm, '$1');
 }
 
 // ---------------------------------------------------------------------------- docs

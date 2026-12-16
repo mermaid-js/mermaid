@@ -5,6 +5,7 @@
 export const betaSyntaxPages = new Set([
   'architecture',
   'cynefin',
+  'orgchart',
   'radar',
   'railroad',
   'swimlanes',

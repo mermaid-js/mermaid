@@ -1062,6 +1062,13 @@ Keys not listed here produce an "unknown key" warning and are dropped from diagr
 | `zenuml.showSequenceNumbers` | boolean | `false` | honoured (13.0.0) | When `true`, draws sequential message numbers beside each message arrow. | Whether to number messages sequentially along the diagram. |
 | `zenuml.markdownAlwaysOn` | boolean |  | honoured (13.0.0) | Reads every ZenUML label as markdown, overriding the top-level setting within a config layer. | Reads every label of the diagram as markdown, as a markdown string (`"`…`"`) is read, whether it is written as one or not: `**bold**`, `_italic_`, code spans and lists are drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram type within a config layer. Names and literal text that are no labels are not changed. |
 
+## `orgchart`
+
+| Key | Type | Default | Status | Notes | Description |
+| --- | --- | --- | --- | --- | --- |
+| `orgchart` | object |  | honoured (13.0.0) |  | Configuration for organization chart diagrams. |
+| `orgchart.useMaxWidth` | boolean | `true` | honoured (13.0.0) |  | When this flag is set to `true`, the height and width is set to 100% and is then scaled with the available space. If set to `false`, the absolute space required is used. |
+
 ## `elk` (plugin `@mermaid-js/layout-elk`)
 
 Known only while `@mermaid-js/layout-elk` is registered.

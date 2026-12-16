@@ -44,7 +44,8 @@ export const DETECTORS: readonly FirstPartyEntry[] = [
   { type: 'json', pattern: /^\s*json(?:-beta)?(?![\w-])/, id: 'json', formats: ['svg', 'ascii'] },
   { type: 'yaml', pattern: /^\s*yaml(?:-beta)?(?![\w-])/, id: 'json', formats: ['svg', 'ascii'] },
   { type: 'zenuml', pattern: /^\s*zenuml(?![\w-])/, id: 'zenuml', formats: ['svg', 'ascii'] },
+  { type: 'orgchart', pattern: /^\s*orgchart-beta(?=\s|%%|$)/, id: 'orgchart', formats: ['svg', 'ascii'] },
 ];
 
 /** The ids of the first-party diagram plugins (for lazy first-party loaders in `registerPlugins`, D925). */
-export type FirstPartyDiagramId = 'flowchart' | 'mindmap' | 'architecture' | 'agentflow' | 'c4' | 'kanban' | 'class' | 'er' | 'gantt' | 'info' | 'pie' | 'requirement' | 'sequence' | 'timeline' | 'gitGraph' | 'state' | 'journey' | 'quadrantChart' | 'sankey' | 'packet' | 'xychart' | 'block' | 'eventmodeling' | 'treeView' | 'radar' | 'ishikawa' | 'treemap' | 'railroad' | 'venn' | 'wardley' | 'cynefin' | 'usecase' | 'json' | 'zenuml';
+export type FirstPartyDiagramId = 'flowchart' | 'mindmap' | 'architecture' | 'agentflow' | 'c4' | 'kanban' | 'class' | 'er' | 'gantt' | 'info' | 'pie' | 'requirement' | 'sequence' | 'timeline' | 'gitGraph' | 'state' | 'journey' | 'quadrantChart' | 'sankey' | 'packet' | 'xychart' | 'block' | 'eventmodeling' | 'treeView' | 'radar' | 'ishikawa' | 'treemap' | 'railroad' | 'venn' | 'wardley' | 'cynefin' | 'usecase' | 'json' | 'zenuml' | 'orgchart';
