@@ -193,7 +193,7 @@ describe('timeline config (#315, spec #291 "Config")', () => {
     expect(svg).toContain('#123456');
   });
 
-  // D948: explicit cScale and cScaleLabel overrides apply in every theme, and cScaleInv on every
+  // D949: explicit cScale and cScaleLabel overrides apply in every theme, and cScaleInv on every
   // theme that draws bottom rules (classic, neo).
   const SCALES = {
     cScale: Array(12).fill('#123456'),
@@ -202,7 +202,7 @@ describe('timeline config (#315, spec #291 "Config")', () => {
   };
 
   it.each(['default', 'dark', 'auto', 'redux-color', 'redux', 'redux-dark', 'redux-dark-color'])(
-    'recolours fills and labels in %s with whole-list cScale and cScaleLabel overrides (D948)',
+    'recolours fills and labels in %s with whole-list cScale and cScaleLabel overrides (D949)',
     async (theme) => {
       const set = await withInit({ theme, themeVariables: SCALES });
       expect(set.warnings).toEqual([]);
@@ -212,7 +212,7 @@ describe('timeline config (#315, spec #291 "Config")', () => {
   );
 
   it.each(['default', undefined, 'dark', 'auto'] as const)(
-    'honours numbered cScale and cScaleLabel overrides when theme is %s (D948, #9377)',
+    'honours numbered cScale and cScaleLabel overrides when theme is %s (D949, #9377)',
     async (theme) => {
       const source = [
         'timeline',
@@ -262,7 +262,7 @@ describe('timeline config (#315, spec #291 "Config")', () => {
   );
 
   it.each(['classic', 'neo', 'neo-dark'])(
-    'recolours fills, text and bottom rules in %s with cScale, cScaleLabel and cScaleInv (D948)',
+    'recolours fills, text and bottom rules in %s with cScale, cScaleLabel and cScaleInv (D949)',
     async (theme) => {
       const { svg, warnings } = await withInit({ theme, themeVariables: SCALES });
       expect(warnings).toEqual([]);

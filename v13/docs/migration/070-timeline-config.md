@@ -20,7 +20,7 @@
 - **Removed**, with a `CONFIG_REMOVED_KEY` warning: `sectionFills` (D708). v12's timeline never
   read it either. Box fills come from the `cScale<n>` theme variables in the classic themes,
   otherwise from `mainBkg` or the `borderColorArray` palette (D227, D257).
-- **`cScale<n>`, `cScaleLabel<n>` and `cScaleInv<n>` overrides** (D948, amends D766 and D909).
+- **`cScale<n>`, `cScaleLabel<n>` and `cScaleInv<n>` overrides** (D949, amends D766 and D909).
   Explicit author `cScale<n>` / `cScale` and `cScaleLabel<n>` / `cScaleLabel` overrides apply
   consistently across every theme (`default`, `dark`, `auto`, `classic`, `classic-dark`, `base`,
   `forest`, `neutral`, `redux`, `redux-dark`, `redux-color`, `redux-dark-color`, `neo`, and
@@ -30,4 +30,4 @@
   `cScaleInv<n>` / `cScaleInv` overrides the bottom rule on themes that draw one
   (`timelineScaleColors: true`, including `neo` and `neo-dark`). On themes without bottom rules
   (`default`, `dark`, `auto`, and the redux themes), numbered `cScaleInv<n>` overrides raise one
-  `TIMELINE_PALETTE_IGNORED` warning per render suggesting `theme: 'classic'` (D766, D948).
+  `TIMELINE_PALETTE_IGNORED` warning per render suggesting `theme: 'classic'` (D766, D949).

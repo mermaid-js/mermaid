@@ -4,7 +4,7 @@
  * compact tree used when a `postRender` hook is registered.
  */
 import { BLANK_REL, GRADIENT_FIXED, PLAIN_ATTRS, TEXT_HOLDERS } from './allowlist.ts';
-import { checkName, checkTag, formatChecked, recordOf } from './encode.ts';
+import { checkName, checkTag, formatChecked, formatDuration, recordOf } from './encode.ts';
 import { esc, escAttr, num } from './escape.ts';
 import { isBuilt, pathBuilder, transforms, translate, type PathBuilder } from './path.ts';
 import { checkColor, hash36, rootStyleAttr, styleScope } from './style.ts';
@@ -683,7 +683,8 @@ class Stream implements StreamSvgWriter {
     const known = PLAIN[name];
     if (known === undefined) checkName(tag, name);
     const prefix = known?.p ?? ` ${name}="`;
-    if (typeof raw === 'number') return prefix + num(raw) + '"';
+    if (typeof raw === 'number')
+      return prefix + (name === 'dur' ? formatDuration(raw) : num(raw)) + '"';
     if (typeof raw === 'string') return prefix + this.stringAttr(known, raw) + '"';
     return prefix + formatChecked(name, raw) + '"';
   }

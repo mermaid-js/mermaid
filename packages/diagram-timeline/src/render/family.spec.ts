@@ -208,7 +208,7 @@ describe('indigo themes (D909: redux geometry, tint and outline)', () => {
   });
 
   it.each(['default', 'dark'])(
-    '%s: honours cScale<n> and cScaleLabel<n> overrides, keeping tints on other slots (D948, #9377)',
+    '%s: honours cScale<n> and cScaleLabel<n> overrides, keeping tints on other slots (D949, #9377)',
     async (theme) => {
       const d = await draw(
         fx.sections,
@@ -229,7 +229,7 @@ describe('indigo themes (D909: redux geometry, tint and outline)', () => {
     }
   );
 
-  it('selects cScale<n> and cScaleLabel<n> independently of a short borderColorArray (D948)', async () => {
+  it('selects cScale<n> and cScaleLabel<n> independently of a short borderColorArray (D949)', async () => {
     const many = fx.timeline([['2000'], ['2001'], ['2002']]);
     const d = await draw(
       many,
@@ -253,7 +253,7 @@ describe('indigo themes (D909: redux geometry, tint and outline)', () => {
   });
 
   it.each(['redux', 'redux-dark', 'redux-color', 'redux-dark-color'])(
-    '%s: honours author cScale<n> and cScaleLabel<n> overrides (D948)',
+    '%s: honours author cScale<n> and cScaleLabel<n> overrides (D949)',
     async (theme) => {
       const base = await draw(fx.sections, { theme }, false);
       const d = await draw(
@@ -273,7 +273,7 @@ describe('indigo themes (D909: redux geometry, tint and outline)', () => {
   );
 
   it.each(['neo', 'neo-dark'])(
-    '%s: honours author cScale<n>, cScaleLabel<n> and cScaleInv<n> under gradient (D948)',
+    '%s: honours author cScale<n>, cScaleLabel<n> and cScaleInv<n> under gradient (D949)',
     async (theme) => {
       const base = await draw(fx.sections, { theme });
       const d = await draw(fx.sections, {
@@ -294,7 +294,7 @@ describe('indigo themes (D909: redux geometry, tint and outline)', () => {
   it.each([
     ['useGradient: true', { useGradient: true }],
     ['empty borderColorArray', { borderColorArray: [] }],
-  ])('default with %s still honours cScale<n> and cScaleLabel<n> (D948)', async (_, extra) => {
+  ])('default with %s still honours cScale<n> and cScaleLabel<n> (D949)', async (_, extra) => {
     const d = await draw(
       fx.sections,
       {
@@ -307,7 +307,7 @@ describe('indigo themes (D909: redux geometry, tint and outline)', () => {
     expect(d.part('sec:1', 'text')!.attrs.fill).toBe('#ffffff');
   });
 
-  it('honours whole-list cScale / cScaleLabel overrides (array and comma string) and ignores invalid lists (D948)', async () => {
+  it('honours whole-list cScale / cScaleLabel overrides (array and comma string) and ignores invalid lists (D949)', async () => {
     const csv = await draw(
       fx.sections,
       {

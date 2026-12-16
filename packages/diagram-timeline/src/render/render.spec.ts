@@ -137,7 +137,7 @@ describe('timeline render cost', () => {
   }, 60_000);
 });
 
-describe('cScale overrides and TIMELINE_PALETTE_IGNORED (D766, D948, #1326, #9377)', () => {
+describe('cScale overrides and TIMELINE_PALETTE_IGNORED (D766, D949, #1326, #9377)', () => {
   // The #1326 / #9377 repro: `2002 : LinkedIn`, with numbered overrides.
   const repro = fx.timeline([['2002', 'LinkedIn']]);
   const render = (config: Record<string, unknown>) => renderForTest(repro, { config });
@@ -155,7 +155,7 @@ describe('cScale overrides and TIMELINE_PALETTE_IGNORED (D766, D948, #1326, #937
     'redux-dark-color',
     'neo',
     'neo-dark',
-  ])('never warns for cScale or cScaleLabel under %s and applies both (D948)', async (theme) => {
+  ])('never warns for cScale or cScaleLabel under %s and applies both (D949)', async (theme) => {
     const set = await render({
       theme,
       themeVariables: { cScale0: '#ff0000', cScaleLabel0: '#ffffff' },
@@ -168,7 +168,7 @@ describe('cScale overrides and TIMELINE_PALETTE_IGNORED (D766, D948, #1326, #937
   });
 
   it.each(['default', 'dark', 'auto', 'redux', 'redux-color', 'redux-dark', 'redux-dark-color'])(
-    'warns for cScaleInv under %s, whose timeline draws no bottom rule (D766, D948)',
+    'warns for cScaleInv under %s, whose timeline draws no bottom rule (D766, D949)',
     async (theme) => {
       const plain = await render({ theme });
       const r = await render({ theme, themeVariables: { cScaleInv3: '#00ff00' } });
@@ -179,7 +179,7 @@ describe('cScale overrides and TIMELINE_PALETTE_IGNORED (D766, D948, #1326, #937
   );
 
   it.each(['classic', 'neo', 'neo-dark'])(
-    'does not warn for cScaleInv under %s, which draws bottom rules (D948)',
+    'does not warn for cScaleInv under %s, which draws bottom rules (D949)',
     async (theme) => {
       const r = await render({
         theme,

@@ -8,7 +8,7 @@
  * corner, the label offsets, the line widths and the shadow by their own variables. The neo
  * themes carry the classic values (D227) and turn the gradient on: boxes then take `mainBkg`
  * with gradient outlines, and the rule under each box, a line of zero height that a gradient
- * can't paint, is drawn plain (D182, D185). Under D948, explicit author `cScale<n>` / `cScale`
+ * can't paint, is drawn plain (D182, D185). Under D949, explicit author `cScale<n>` / `cScale`
  * and `cScaleLabel<n>` / `cScaleLabel` overrides apply consistently in every theme, and
  * `cScaleInv<n>` / `cScaleInv` applies on every theme that draws a bottom rule.
  */
@@ -107,7 +107,7 @@ function weightOf(value: string): number {
 const RE_SCALE_SLOT = /^(cScale(?:Inv|Label)?)(0|[1-9]\d?)$/;
 
 /**
- * The `cScale` palettes the paint below does not read (D766, D948): author `cScale` and
+ * The `cScale` palettes the paint below does not read (D766, D949): author `cScale` and
  * `cScaleLabel` overrides apply in every theme, and `cScaleInv` applies on every theme that draws
  * a bottom rule (`timelineScaleColors: true`). Only `cScaleInv` is unread where no bottom rule is
  * drawn.
@@ -118,7 +118,7 @@ function unreadPalettes(theme: Theme): readonly PaletteName[] {
 
 /**
  * One `TIMELINE_PALETTE_IGNORED` warning per render naming any author `cScaleInv<n>` on a theme
- * whose timeline draws no bottom rule (D766, D948). A slot past the palette or a value the theme
+ * whose timeline draws no bottom rule (D766, D949). A slot past the palette or a value the theme
  * dropped is not counted.
  */
 export function warnUnreadPalettes(ctx: Pick<RenderContext, 'theme' | 'config' | 'warn'>): void {
@@ -139,7 +139,7 @@ export function warnUnreadPalettes(ctx: Pick<RenderContext, 'theme' | 'config' |
 }
 
 /**
- * Author-set `cScale`, `cScaleInv` and `cScaleLabel` overrides for one render (D948). Whole-list
+ * Author-set `cScale`, `cScaleInv` and `cScaleLabel` overrides for one render (D949). Whole-list
  * overrides come from `theme.authorColor(name)`; numbered entries (`cScale0`–`cScale11`, etc.)
  * come from `authoredColours(ctx.config)`. Slot selection wraps at `PALETTE_SLOTS` (12),
  * independently of `borderColorArray.length`.
@@ -307,7 +307,7 @@ export function paints(
     };
   } else if (tinted(theme)) {
     // D909, tint and outline: an event is painted as its period, and nothing is brightened.
-    // D948: author cScale / cScaleLabel overrides apply by 12-slot index, independent of
+    // D949: author cScale / cScaleLabel overrides apply by 12-slot index, independent of
     // borderColorArray length.
     const count = theme.palette('borderColorArray').length;
     line = named('lineColor', false);
@@ -337,7 +337,7 @@ export function paints(
     for (const slot of slots) paintOf(slot, false);
   } else {
     // D257: the border palette slot fills where the theme carries a fill palette too.
-    // D948: author cScale / cScaleLabel overrides apply in redux themes and fallback paths too.
+    // D949: author cScale / cScaleLabel overrides apply in redux themes and fallback paths too.
     const border = theme.palette('borderColorArray');
     const solid = theme.palette('bkgColorArray').length > 0;
     line = named('nodeBorder', false);

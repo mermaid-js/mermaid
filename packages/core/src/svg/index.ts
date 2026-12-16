@@ -59,6 +59,7 @@ export {
   checkFilter,
   checkLength,
   px,
+  reducedMotionStyle,
   styleScope,
   styleText,
   themeRef,
