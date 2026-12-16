@@ -387,6 +387,26 @@ describe('flowchart parse', () => {
     expect(limited.diagnostics.map((d) => d.code)).toEqual(['EDGE_LIMIT']);
   });
 
+  it('caps one-to-one links as it caps fanned ones, for any numeric cap', () => {
+    // The edge count a cap lets through: edges while count + 1 <= cap, as `A & B --> C` checks.
+    const kept = (src: string, maxEdges: number) => {
+      const r = parse(src, { maxEdges });
+      return [r.model.edges.length, r.diagnostics.map((d) => d.code)];
+    };
+    const one = 'flowchart TD\nA --> B\n';
+    const three = 'flowchart TD\nA --> B\nB --> C\nC --> D\n';
+    expect(kept(one, 0.5)).toEqual([0, ['EDGE_LIMIT']]);
+    expect(kept(one, 0)).toEqual([0, ['EDGE_LIMIT']]);
+    expect(kept(one, 1)).toEqual([1, []]);
+    expect(kept(three, 2.5)).toEqual([2, ['EDGE_LIMIT']]);
+    expect(kept(three, 2)).toEqual([2, ['EDGE_LIMIT']]);
+    expect(kept(three, 3)).toEqual([3, []]);
+    expect(kept(three, Infinity)).toEqual([3, []]);
+    expect(kept(three, NaN)).toEqual([3, []]);
+    expect(kept('flowchart TD\nA & B --> C\n', 1.5)).toEqual([0, ['EDGE_LIMIT']]);
+    expect(kept('flowchart TD\nA & B --> C\n', NaN)).toEqual([2, []]);
+  });
+
   it('gives identical results for interleaved parses (no shared state)', () => {
     const src = 'flowchart TD\n  A --> B\n  click A cb\n';
     const a1 = parse(src);

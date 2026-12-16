@@ -251,7 +251,7 @@ export abstract class FlowBuilderBase<
     if (this.#edgeLimitHit) return true;
     const max = this.options.maxEdges;
     const wanted = this.edges.length + adding;
-    if (wanted <= max) return false;
+    if (!(wanted > max)) return false;
     this.#edgeLimitHit = true;
     this.options.error(
       LIMIT_CODES.maxEdges,
@@ -301,7 +301,10 @@ export abstract class FlowBuilderBase<
 
   /** Fast path for a single 1-to-1 link (avoids array and wrapper allocations). */
   addEdge(start: string, end: string, info: L, ids: AstIds, at: Range): void {
-    if ((this.#edgeLimitHit || this.edges.length >= this.options.maxEdges) && this.#edgeCap(1, at))
+    if (
+      (this.#edgeLimitHit || this.edges.length + 1 > this.options.maxEdges) &&
+      this.#edgeCap(1, at)
+    )
       return;
     this.#addSingleLink(start, end, info, info.id?.replace('@', ''), ids);
   }
