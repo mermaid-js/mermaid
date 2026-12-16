@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   astFamily,
+  astIdAtCursor,
   astIdsAt,
   astRangeOf,
   astRows,
   drawnIds,
   snippet,
+  visibleRows,
   type AstTree,
 } from './astDemo.js';
 
@@ -56,6 +58,29 @@ describe('AST demo helpers', () => {
     expect(astIdsAt(TREE, SOURCE.indexOf('ship'))).toEqual(['e:A>B', 'chain:1']);
     expect(astIdsAt(TREE, SOURCE.lastIndexOf('A -->'))).toEqual(['n:A@2', 'e:A>C', 'chain:2']);
     expect(astIdsAt(TREE, 13)).toEqual([]);
+  });
+
+  it('folds whole branches and keeps the next sibling visible', () => {
+    const rows = astRows(TREE, SOURCE);
+    expect(rows.filter((row) => row.branch).map((row) => row.id)).toEqual(['chain:1', 'chain:2']);
+    const folded = visibleRows(rows, new Set(['chain:1']));
+    expect(folded.map((row) => row.id)).toEqual([
+      'header:1',
+      'chain:1',
+      'chain:2',
+      'n:A@2',
+      'n:C',
+      'e:A>C',
+    ]);
+    expect(visibleRows(rows, new Set())).toEqual(rows);
+  });
+
+  it('follows the nearest drawn element while preserving the source mention', () => {
+    const drawn = new Set(['n:A', 'e:A>B']);
+    expect(astIdAtCursor(TREE, SOURCE.indexOf('Readers'), drawn)).toBe('e:A>B');
+    expect(astIdAtCursor(TREE, SOURCE.lastIndexOf('A -->'), drawn)).toBe('n:A@2');
+    expect(astIdAtCursor(TREE, 0, drawn)).toBe('header:1');
+    expect(astIdAtCursor(TREE, 13, drawn)).toBeNull();
   });
 
   it('finds the range of an id', () => {
