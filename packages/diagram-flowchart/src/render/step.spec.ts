@@ -214,4 +214,14 @@ describe('flowchart step-by-step edge animation (D947, #9384)', () => {
     expect(dropped).toBeDefined();
     expect(dropped?.astIds?.length).toBeGreaterThan(0);
   });
+
+  it('accepts large safe-integer step values and ignores non-safe integers without breaking assertInert', async () => {
+    const big = await renderStep(`flowchart LR\n  A e1@--> B\n  e1@{ step: 99999999999 }`);
+    assertInert(big.svg);
+    expect(big.svg).toContain('data-step="99999999999"');
+
+    const unsafe = await renderStep(`flowchart LR\n  A e1@--> B\n  e1@{ step: 1e25 }`);
+    assertInert(unsafe.svg);
+    expect(unsafe.svg).not.toContain('data-step=');
+  });
 });

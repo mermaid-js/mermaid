@@ -53,6 +53,7 @@ import {
   placeStepBadges,
   stepCountOf,
   stepDurationOf,
+  type StepEdgeGeometry,
 } from './step.ts';
 import { prepare, type EdgeView, type NodeView, type Prepared } from './prepare.ts';
 import {
@@ -349,7 +350,7 @@ export interface Scene {
   /** Seconds per step when `stepCount > 0`. */
   readonly stepDuration: number;
   /** Precomputed edge paths when `stepNumbers` needs them before `<svg>` opens. */
-  readonly edgePaths?: ReadonlyMap<string, EdgePath>;
+  readonly edgePaths?: ReadonlyMap<string, StepEdgeGeometry>;
 }
 
 type Ink = ReturnType<ThemeOf['ink']>;
@@ -566,13 +567,7 @@ function edgeLine(edge: EdgeView['edge'], d: Attrs['d'], style: Attrs, animated:
   };
 }
 
-function computeEdgePath(
-  w: SvgWriter,
-  layout: FlowLayout,
-  flow: Prepared,
-  heads: Arrowheads,
-  e: EdgeView
-): EdgePath | undefined {
+function insetRoutePoints(layout: FlowLayout, flow: Prepared, e: EdgeView) {
   const route = layout.edges.get(e.id);
   if (!route || route.points.length <= 1 || e.edge.stroke === 'invisible') return undefined;
   const points = route.points.slice();
@@ -580,7 +575,20 @@ function computeEdgePath(
   const { views, pads } = flow;
   points[0] = inset(points[0]!, views.get(e.source), layout.nodes.get(e.source), pads);
   points[last] = inset(points[last]!, views.get(e.target), layout.nodes.get(e.target), pads);
-  return drawEdgeRoute(w, route, e, markerTrim(e.start, heads), markerTrim(e.end, heads), points);
+  return { route, points };
+}
+
+function computeEdgePath(
+  w: SvgWriter,
+  layout: FlowLayout,
+  flow: Prepared,
+  heads: Arrowheads,
+  e: EdgeView
+): EdgePath | undefined {
+  const r = insetRoutePoints(layout, flow, e);
+  return r
+    ? drawEdgeRoute(w, r.route, e, markerTrim(e.start, heads), markerTrim(e.end, heads), r.points)
+    : undefined;
 }
 
 function precomputeEdgePaths(
@@ -588,11 +596,20 @@ function precomputeEdgePaths(
   layout: FlowLayout,
   flow: Prepared,
   heads: Arrowheads
-): Map<string, EdgePath> {
-  const out = new Map<string, EdgePath>();
+): Map<string, StepEdgeGeometry> {
+  const out = new Map<string, StepEdgeGeometry>();
   for (const e of flow.edges) {
-    const p = computeEdgePath(w, layout, flow, heads, e);
-    if (p) out.set(e.id, p);
+    const r = insetRoutePoints(layout, flow, e);
+    if (!r) continue;
+    const path = drawEdgeRoute(
+      w,
+      r.route,
+      e,
+      markerTrim(e.start, heads),
+      markerTrim(e.end, heads),
+      [...r.points]
+    );
+    out.set(e.id, { path, points: r.points });
   }
   return out;
 }
@@ -602,7 +619,9 @@ function drawEdge(
   e: EdgeView
 ): void {
   const edge = e.edge;
-  const path = edgePaths ? edgePaths.get(e.id) : computeEdgePath(w, layout, flow, paint.heads, e);
+  const path = edgePaths
+    ? edgePaths.get(e.id)?.path
+    : computeEdgePath(w, layout, flow, paint.heads, e);
   w.open('g', { class: edgeClass(edge), 'data-id': edge.id, 'data-ast': edge.ast });
   if (path) {
     const style = e.style.shape;

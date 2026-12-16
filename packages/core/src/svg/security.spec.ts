@@ -427,11 +427,19 @@ describe('step-animation elements and reduced-motion style (D947)', () => {
     '<g><circle r="4" data-step="-1"/></g>',
     '<g><circle r="4" data-step="1.5"/></g>',
     '<g><circle r="4" data-step="1;alert(1)"/></g>',
+    '<g><circle r="4" data-step="1e25"/></g>',
   ]) {
     it(`refuses ${markup}`, () => {
       expect(inertProblem(markup)).toBeTypeOf('string');
     });
   }
+
+  it('accepts large safe-integer data-step values up to 16 digits', () => {
+    expect(inertProblem('<g><circle r="4" data-step="99999999999"/></g>')).toBeUndefined();
+    expect(
+      inertProblem(`<g><circle r="4" data-step="${Number.MAX_SAFE_INTEGER}"/></g>`)
+    ).toBeUndefined();
+  });
 
   it('accepts the exact scoped reduced-motion <style> alone or appended to themeStyleSheet', () => {
     const standalone = reducedMotionStyle('m0');

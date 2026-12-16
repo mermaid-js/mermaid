@@ -2,6 +2,7 @@
 '@mermaid-js/core': patch
 '@mermaid-js/shared': patch
 '@mermaid-js/diagram-flowchart': patch
+'@mermaid-js/language-service': patch
 ---
 
-feat(flowchart): render step-by-step edge animation, reduced-motion hiding, and `stepNumbers` badges (D947)
+Flowcharts now animate step-by-step edges (`step` metadata, `flowchart.stepDuration`) in SVG, respect `prefers-reduced-motion`, and draw step number badges when `flowchart.stepNumbers` is enabled.

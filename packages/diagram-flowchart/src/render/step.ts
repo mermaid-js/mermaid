@@ -2,16 +2,9 @@
  * Step-by-step flow animation (v12.3.0, D947): travelling dot, active highlight, and optional
  * `flowchart.stepNumbers` badges placed purely from layout geometry (no DOM measurement).
  */
-import type { LayoutModel } from '@mermaid-js/core/layout';
-import {
-  checkColor,
-  translate,
-  type OutlinePaint,
-  type PathData,
-  type SvgWriter,
-} from '@mermaid-js/core/svg';
-import { sampleArc } from '@mermaid-js/core/svg/arc';
-import { contrastRatio, parseColor, type Theme } from '@mermaid-js/core/theme';
+import type { LayoutModel, RoutePoint } from '@mermaid-js/core/layout';
+import { translate, type OutlinePaint, type PathData, type SvgWriter } from '@mermaid-js/core/svg';
+import type { Theme } from '@mermaid-js/core/theme';
 import type { Bounds } from '@mermaid-js/shared/svg/document';
 import type { EdgePath } from '@mermaid-js/shared/svg/route';
 import type { FlowModel } from '../parser/index.ts';
@@ -28,8 +21,6 @@ const STEP_BADGE_OFFSET = 14;
 const STEP_ARROWHEAD_LENGTH = 12;
 const STEP_ARROWHEAD_HALF_WIDTH = 6;
 const STEP_TANGENT_STEP = 0.01;
-const MIN_TEXT_CONTRAST = 4.5;
-const CURVE_SAMPLES = 8;
 
 const STEP_BADGE_FRACTIONS = [0.25, 0.35, 0.15, 0.65, 0.75, 0.5, 0.85, 0.1, 0.9] as const;
 // cspell:disable-next-line
@@ -48,6 +39,12 @@ interface Obstacle {
   readonly halfHeight: number;
 }
 
+/** A precomputed edge route with its inset polyline points (for badge placement). */
+export interface StepEdgeGeometry {
+  readonly path: EdgePath;
+  readonly points: readonly RoutePoint[];
+}
+
 /** One placed step badge ready to draw above nodes. */
 export interface StepBadge {
   readonly step: number;
@@ -57,11 +54,11 @@ export interface StepBadge {
   readonly textColor: OutlinePaint;
 }
 
-/** Highest positive integer `step` across all raw model edges (preserving gaps), or 0. */
+/** Highest positive safe-integer `step` across all raw model edges (preserving gaps), or 0. */
 export function stepCountOf(model: FlowModel): number {
   let max = 0;
   for (const e of model.edges) {
-    if (typeof e.step === 'number' && Number.isInteger(e.step) && e.step > max) max = e.step;
+    if (typeof e.step === 'number' && Number.isSafeInteger(e.step) && e.step > max) max = e.step;
   }
   return max;
 }
@@ -106,28 +103,20 @@ function stepTiming(step: number, count: number, stepDuration: number): StepTimi
   };
 }
 
-interface PathSegment {
-  readonly cmd: string;
-  readonly coords: readonly number[];
-}
-
-function parseSegments(d: PathData): PathSegment[] {
-  const out: PathSegment[] = [];
-  for (const raw of d.match(RE_SEG) ?? []) {
-    const coords = (raw.slice(1).match(RE_NUM) ?? []).map(Number);
-    out.push({ cmd: raw[0]!, coords });
-  }
-  return out;
-}
-
 /** Translates `d` so it starts at `(0, 0)`, letting `<circle cx={x0} cy={y0}>` sit inside viewBox. */
 function relativePath(w: SvgWriter, d: PathData): { x0: number; y0: number; path: PathData } {
-  const segments = parseSegments(d);
-  const first = segments[0];
-  const x0 = first && first.coords.length >= 2 ? first.coords[0]! : 0;
-  const y0 = first && first.coords.length >= 2 ? first.coords[1]! : 0;
+  const raw = d.match(RE_SEG) ?? [];
+  let x0 = 0;
+  let y0 = 0;
   const p = w.path();
-  for (const { cmd, coords: n } of segments) {
+  for (let i = 0; i < raw.length; i++) {
+    const seg = raw[i]!;
+    const cmd = seg[0]!;
+    const n = (seg.slice(1).match(RE_NUM) ?? []).map(Number);
+    if (i === 0 && n.length >= 2) {
+      x0 = n[0]!;
+      y0 = n[1]!;
+    }
     if (cmd === 'M') p.moveTo(n[0]! - x0, n[1]! - y0);
     else if (cmd === 'L') p.lineTo(n[0]! - x0, n[1]! - y0);
     else if (cmd === 'C')
@@ -151,6 +140,16 @@ export function drawStepMarks(
 ): void {
   const rel = relativePath(w, d);
   const timing = stepTiming(step, count, stepDuration);
+  const opAnim = timing.opacity
+    ? {
+        attributeName: 'opacity' as const,
+        values: timing.opacity.values,
+        keyTimes: timing.opacity.keyTimes,
+        calcMode: 'discrete' as const,
+        dur: timing.dur,
+        repeatCount: 'indefinite' as const,
+      }
+    : undefined;
   const highlightAttrs = {
     class: 'edge-step-highlight',
     'aria-hidden': 'true' as const,
@@ -160,20 +159,13 @@ export function drawStepMarks(
     'stroke-width': STEP_HIGHLIGHT_WIDTH,
     'stroke-linecap': 'round' as const,
     'stroke-opacity': STEP_HIGHLIGHT_OPACITY,
-    opacity: timing.opacity ? 0 : undefined,
+    opacity: opAnim ? 0 : undefined,
     'pointer-events': 'none' as const,
     'data-step': step,
   };
-  if (timing.opacity) {
+  if (opAnim) {
     w.open('path', highlightAttrs);
-    w.leaf('animate', {
-      attributeName: 'opacity',
-      values: timing.opacity.values,
-      keyTimes: timing.opacity.keyTimes,
-      calcMode: 'discrete',
-      dur: timing.dur,
-      repeatCount: 'indefinite',
-    });
+    w.leaf('animate', opAnim);
     w.close();
   } else {
     w.leaf('path', highlightAttrs);
@@ -186,91 +178,17 @@ export function drawStepMarks(
     r: STEP_DOT_RADIUS,
     fill: color,
     stroke: 'none',
-    opacity: timing.opacity ? 0 : undefined,
+    opacity: opAnim ? 0 : undefined,
     'data-step': step,
   });
   w.leaf('animateMotion', {
     path: rel.path,
-    ...(timing.motion
-      ? {
-          keyPoints: timing.motion.keyPoints,
-          keyTimes: timing.motion.keyTimes,
-          calcMode: 'linear' as const,
-        }
-      : {}),
+    ...(timing.motion ? { ...timing.motion, calcMode: 'linear' as const } : {}),
     dur: timing.dur,
     repeatCount: 'indefinite',
   });
-  if (timing.opacity) {
-    w.leaf('animate', {
-      attributeName: 'opacity',
-      values: timing.opacity.values,
-      keyTimes: timing.opacity.keyTimes,
-      calcMode: 'discrete',
-      dur: timing.dur,
-      repeatCount: 'indefinite',
-    });
-  }
+  if (opAnim) w.leaf('animate', opAnim);
   w.close();
-}
-
-function sampleCubic(out: Pt[], p0: Pt, n: readonly number[]): Pt {
-  const [x1, y1, x2, y2, x3, y3] = n as [number, number, number, number, number, number];
-  for (let i = 1; i <= CURVE_SAMPLES; i++) {
-    const t = i / CURVE_SAMPLES;
-    const u = 1 - t;
-    out.push({
-      x: u * u * u * p0.x + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3,
-      y: u * u * u * p0.y + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3,
-    });
-  }
-  return { x: x3, y: y3 };
-}
-
-function sampleQuad(out: Pt[], p0: Pt, n: readonly number[]): Pt {
-  const [x1, y1, x2, y2] = n as [number, number, number, number];
-  for (let i = 1; i <= CURVE_SAMPLES; i++) {
-    const t = i / CURVE_SAMPLES;
-    const u = 1 - t;
-    out.push({
-      x: u * u * p0.x + 2 * u * t * x1 + t * t * x2,
-      y: u * u * p0.y + 2 * u * t * y1 + t * t * y2,
-    });
-  }
-  return { x: x2, y: y2 };
-}
-
-function flattenPath(d: PathData): Pt[] {
-  const out: Pt[] = [];
-  let cur: Pt = { x: 0, y: 0 };
-  for (const { cmd, coords: n } of parseSegments(d)) {
-    if (cmd === 'M' || cmd === 'L') {
-      cur = { x: n[0]!, y: n[1]! };
-      out.push(cur);
-    } else if (cmd === 'C') {
-      cur = sampleCubic(out, cur, n);
-    } else if (cmd === 'Q') {
-      cur = sampleQuad(out, cur, n);
-    } else if (cmd === 'A') {
-      const to = { x: n[5]!, y: n[6]! };
-      const pts = sampleArc(
-        cur,
-        {
-          rx: n[0]!,
-          ry: n[1]!,
-          rotation: n[2]!,
-          large: n[3]! !== 0,
-          sweep: n[4]! !== 0,
-          x: n[5]!,
-          y: n[6]!,
-        },
-        CURVE_SAMPLES
-      );
-      for (const pt of pts) out.push(pt);
-      cur = to;
-    }
-  }
-  return out;
 }
 
 function pointAlong(pts: readonly Pt[], fraction: number): Pt | undefined {
@@ -355,7 +273,7 @@ function headObstacle(tipX: number, tipY: number, dirX: number, dirY: number): O
 function collectObstacles(
   layout: LayoutModel,
   flow: Prepared,
-  paths: ReadonlyMap<string, EdgePath>,
+  routes: ReadonlyMap<string, StepEdgeGeometry>,
   labelPatch: { readonly x: number; readonly y: number }
 ): Obstacle[] {
   const out: Obstacle[] = [];
@@ -373,7 +291,7 @@ function collectObstacles(
         halfHeight: (e.label.height + labelPatch.y) / 2,
       });
     }
-    const p = paths.get(e.id);
+    const p = routes.get(e.id)?.path;
     if (!p) continue;
     if (e.start !== 'none') out.push(headObstacle(p.sx, p.sy, p.sdx, p.sdy));
     if (e.end !== 'none') out.push(headObstacle(p.ex, p.ey, p.edx, p.edy));
@@ -381,61 +299,31 @@ function collectObstacles(
   return out;
 }
 
-function pickBadgeTextColor(fillCss: string, usesThemeLine: boolean, theme: Theme): OutlinePaint {
-  const bg = parseColor(fillCss);
-  const bgVal = theme.value('background');
-  const candidates = [bgVal, theme.value('primaryTextColor'), '#ffffff', '#000000'];
-  let bestColor = '#ffffff';
-  let bestRatio = -1;
-  if (bg) {
-    for (const c of candidates) {
-      const parsed = parseColor(c);
-      if (!parsed) continue;
-      const ratio = contrastRatio(bg, parsed);
-      if (ratio >= MIN_TEXT_CONTRAST) {
-        bestColor = c;
-        break;
-      }
-      if (ratio > bestRatio) {
-        bestRatio = ratio;
-        bestColor = c;
-      }
-    }
-  }
-  if (usesThemeLine && bestColor === bgVal) return theme.color('background');
-  return checkColor(bestColor) ?? checkColor('#ffffff')!;
-}
-
 /** Computes badge positions and colours for every drawn step edge when `stepNumbers` is enabled. */
 export function placeStepBadges(
   layout: LayoutModel,
   flow: Prepared,
-  paths: ReadonlyMap<string, EdgePath>,
+  routes: ReadonlyMap<string, StepEdgeGeometry>,
   defaultLine: OutlinePaint,
   theme: Theme,
   labelPatch: { readonly x: number; readonly y: number }
 ): StepBadge[] {
-  const obstacles = collectObstacles(layout, flow, paths, labelPatch);
+  const obstacles = collectObstacles(layout, flow, routes, labelPatch);
   const badges: StepBadge[] = [];
-  const defaultLineCss = theme.value('lineColor');
   for (const e of flow.edges) {
     const step = e.edge.step;
     if (step === undefined || step <= 0) continue;
-    const p = paths.get(e.id);
-    if (!p) continue;
-    const pos = chooseBadgePosition(flattenPath(p.d), obstacles);
+    const geom = routes.get(e.id);
+    if (!geom) continue;
+    const pos = chooseBadgePosition(geom.points, obstacles);
     if (!pos) continue;
     const ownStroke = e.style.shape.stroke;
     const fill: OutlinePaint = ownStroke ?? defaultLine;
-    const usesThemeLine = ownStroke === undefined;
-    const fillCss = typeof ownStroke === 'string' ? ownStroke : defaultLineCss;
-    badges.push({
-      step,
-      x: pos.x,
-      y: pos.y,
-      fill,
-      textColor: pickBadgeTextColor(fillCss, usesThemeLine, theme),
-    });
+    const textColor: OutlinePaint =
+      ownStroke === undefined
+        ? theme.color('background')
+        : (theme.ink(String(ownStroke)) ?? theme.color('primaryTextColor'));
+    badges.push({ step, x: pos.x, y: pos.y, fill, textColor });
     obstacles.push({
       x: pos.x,
       y: pos.y,
@@ -500,5 +388,5 @@ export function hasEdgeStep(
   e: EdgeView
 ): e is EdgeView & { readonly edge: { readonly step: number } } {
   const s = e.edge.step;
-  return typeof s === 'number' && Number.isInteger(s) && s > 0;
+  return typeof s === 'number' && Number.isSafeInteger(s) && s > 0;
 }

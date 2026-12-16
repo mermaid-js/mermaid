@@ -207,7 +207,7 @@ const RE_PATH = /^[MLHVCSQTAZmlhvcsqtaz\d\s,.eE+-]*$/;
 const RE_ALIAS_REF = /^var\(--_[A-Za-z0-9_-]{1,64}\)$/;
 // A palette slot as `AllowedAttr['data-color-id']` types it, `color-<n>`.
 const RE_COLOR_ID = /^color-\d{1,3}$/;
-const RE_POS_INT = /^[1-9]\d{0,9}$/;
+const RE_POS_INT = /^[1-9]\d{0,15}$/;
 const ANIM_TAGS: ReadonlySet<string> = new Set(['animate', 'animateMotion']);
 const RE_TRANSFORM_CHARS = /^[a-zA-Z(),.\d\s+-]*$/;
 const TRANSFORMS: ReadonlySet<string> = new Set(
