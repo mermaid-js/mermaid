@@ -3,6 +3,6 @@
  * character-cell grid layout modules (`grid*.ts`, `cellProfile`).
  */
 export type { LayoutEngine, LayoutGraph, LayoutModel } from './types.ts';
-export { isLayered, layeredPx } from './layered/engine.ts';
+export { isLayered, layeredPx, withMetrics } from './layered/engine.ts';
 export { layoutTitles } from './title-ladder.ts';
 export { fromPx, pxProfile, type BuilderMetrics, type UnitProfile } from './units.ts';

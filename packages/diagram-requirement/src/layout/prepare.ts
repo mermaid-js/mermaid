@@ -11,6 +11,7 @@ import {
   pxProfile,
   type UnitProfile,
 } from '@mermaid-js/core/layout';
+import { withMetrics } from '@mermaid-js/core/internal/layout-runtime';
 import { checkStyle, type CheckedStyle } from '@mermaid-js/core/svg';
 import {
   curveKind,
@@ -389,13 +390,13 @@ function cellGraph(
     diagramPadding: b.diagramPadding,
     routing: 'stepped',
     headRoom: b.headRoom,
-    metrics: {
-      ...m,
+    // Copied with the cell profile's grid factory, which a spread drops (D912).
+    metrics: withMetrics(m, {
       // A self-loop leaves its side straight for the `contains` mark along it before it turns.
       loop: Math.max(m.loop, C.containsWidth + m.loopGap),
       // Lines leave the top and bottom sides only when the ranks run down.
       ...(across ? {} : { portPitch: Math.max(m.portPitch, C.containsWidth + m.minPitch) }),
-    },
+    }),
     grid: units.grid,
   };
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { cellMeasurer } from '@mermaid-js/core/ascii';
 import { CORE_DEFAULTS, resolveConfig, type MermaidConfig } from '@mermaid-js/core/config';
 import { cellProfile, layered, type LayoutGraph } from '@mermaid-js/core/layout';
@@ -330,6 +330,31 @@ describe('the graph', () => {
     });
     expect(asciiLaid.nodes.size).toBe(2);
     expect(asciiLaid.edges.size).toBe(1);
+  });
+
+  // A second copy of core (or a process where `cellProfile()` never ran) has no grid factory
+  // registered: the cell metrics the graph carries must still bring theirs (D912).
+  it('lays out a cell graph with an engine copy that has no grid hooks registered (D912)', async () => {
+    const model = modelOf(FULL);
+    const ctx = {
+      config: resolveConfig(CORE_DEFAULTS),
+      measurer: cellMeasurer,
+      theme,
+      warn: () => {},
+      units: cellProfile(),
+    };
+    let graph: LayoutGraph | undefined;
+    layoutRequirement(model, {
+      ...ctx,
+      layout: (g) => {
+        graph = g;
+        return layered(g);
+      },
+    });
+    vi.resetModules();
+    const fresh = await import('@mermaid-js/core/internal/layout-runtime');
+    expect(fresh.layeredPx).not.toBe(layered);
+    expect(fresh.layeredPx(graph!)).toEqual(layered(graph!));
   });
 });
 

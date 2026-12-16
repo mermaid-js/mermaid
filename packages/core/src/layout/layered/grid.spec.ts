@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LayoutGraph, LayoutModel } from '../types.ts';
 import { validateGrid } from '../validate-grid.ts';
-import { isLayered, layeredPx, registerGridHooks } from './engine.ts';
+import { isLayered, layeredPx, registerGridHooks, withMetrics } from './engine.ts';
 import { gridHooks } from './grid.ts';
 import { cellFixtures, randomCellFixtures, randomGroupFixtures } from './grid.fixtures.ts';
 import { layered } from './index.ts';
@@ -228,6 +228,13 @@ describe('layered: grid (cells)', () => {
     // Without registered grid hooks or cellProfile() metrics, a bare grid: 1 graph requires the grid engine.
     registerGridHooks(undefined);
     try {
+      // Metrics copied with withMetrics keep cellProfile()'s factory, so no registration is needed.
+      const kept: LayoutGraph = {
+        ...f.graph,
+        metrics: withMetrics(f.graph.metrics!, { portPitch: 4 }),
+      };
+      expect(kept.metrics).toEqual(spread.metrics);
+      expect(layeredPx(kept)).toEqual(layered(spread));
       expect(() => layeredPx({ ...f.graph, metrics: undefined })).toThrow(
         /grid-enabled layered engine/
       );

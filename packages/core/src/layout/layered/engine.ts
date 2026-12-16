@@ -48,10 +48,22 @@ export type GridFactory = (grid: number | undefined) => GridHooks | undefined;
 export const GRID_HOOKS_KEY = '@mermaid-js/core/layered-grid';
 const LAYERED_ENGINE_KEY = '@mermaid-js/core/layered-engine';
 let defaultGrid: GridFactory | undefined;
+type GridKeyed = LayoutMetrics & { [GRID_HOOKS_KEY]?: GridFactory };
 
 /** Registers the character-cell grid factory once `cellProfile()` is loaded (R-ASCII-9). */
 export function registerGridHooks(factory: GridFactory | undefined): void {
   defaultGrid = factory;
+}
+
+/**
+ * `base` with `patch` over it, keeping the grid factory a `cellProfile()` engine carries: a
+ * spread drops it, and an engine in another copy of core has none registered (D912).
+ */
+export function withMetrics(base: LayoutMetrics, patch: Partial<LayoutMetrics>): LayoutMetrics {
+  const out = { ...base, ...patch };
+  const grid = (base as GridKeyed)[GRID_HOOKS_KEY];
+  if (grid) Object.defineProperty(out, GRID_HOOKS_KEY, { value: grid });
+  return out;
 }
 
 const EMPTY_BORDERS: GridBorders = { rows: [], columns: [] };
@@ -219,11 +231,7 @@ function grown(
   let hooks: GridHooks | undefined;
   if (graph.grid !== undefined) {
     const factory =
-      makeGrid ??
-      (graph.metrics as (LayoutMetrics & { [GRID_HOOKS_KEY]?: GridFactory }) | undefined)?.[
-        GRID_HOOKS_KEY
-      ] ??
-      defaultGrid;
+      makeGrid ?? (graph.metrics as GridKeyed | undefined)?.[GRID_HOOKS_KEY] ?? defaultGrid;
     if (!factory) throw new Error('layout: grid mode requires the grid-enabled layered engine');
     hooks = factory(graph.grid);
   }
