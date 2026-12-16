@@ -65,6 +65,19 @@ Person(Person, "Person", "Person")`);
     expect(yy.getTitle()).toBe('');
   });
 
+  it('should not keep the accessible title or description of the diagram before', function () {
+    c4.parser.parse(`C4Context
+accTitle: an accessible title
+accDescr: an accessible description
+Person(a, "A")`);
+    c4.parser.yy.clear();
+    c4.parser.parse(`C4Context
+Person(b, "B")`);
+
+    expect(c4.parser.yy.getAccTitle()).toBe('');
+    expect(c4.parser.yy.getAccDescription()).toBe('');
+  });
+
   it('should allow default in the parameters', function () {
     c4.parser.parse(`C4Context
 Person(default, "default", "default")`);
