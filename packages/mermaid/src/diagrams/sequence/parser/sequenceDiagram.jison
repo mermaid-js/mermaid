@@ -24,7 +24,7 @@
 %%
 
 [\n]+                                                           return 'NEWLINE';
-\s+                                                             /* skip all whitespace */
+[^\S\n]+                                                        /* skip whitespace, but never a newline: trailing spaces must not swallow the NEWLINE that ends a statement (e.g. `autonumber `) */
 <ID,ALIAS,LINE>((?!\n)\s)+                                      /* skip same-line whitespace */
 <INITIAL,ID,ALIAS,LINE>\#[^\n]*   															/* skip comments */
 \%%(?!\{)[^\n]*                                                 /* skip comments */
