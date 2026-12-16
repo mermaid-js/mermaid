@@ -797,10 +797,6 @@ When setting the `stroke-dasharray` property, remember to escape commas as `\,` 
 
 #### Step-by-step flow animation (v12.3.0+)
 
-```warning
-Step animation is not yet in Mermaid v13. v13 accepts `step`, `flowchart.stepDuration` and `flowchart.stepNumbers` without an error but ignores them, so the examples in this section draw static edges. The feature from v12.3.0 is still to be ported.
-```
-
 Edges can also play in order, which is handy for showing how a request moves through a system. Give an edge a `step` number and a dot travels along it when that step comes up. The dot visits step 1, then step 2, and so on, and starts again after the last step. Edges that share a step number play at the same time.
 
 ```mermaid-example
