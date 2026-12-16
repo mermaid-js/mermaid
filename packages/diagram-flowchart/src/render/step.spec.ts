@@ -21,6 +21,7 @@ interface RenderOpts {
   readonly idPrefix?: string;
   readonly lineHops?: HopStyle;
   readonly curve?: 'linear';
+  readonly rankSpacing?: number;
 }
 
 async function renderStep(src: string, opts: RenderOpts = {}) {
@@ -31,6 +32,7 @@ async function renderStep(src: string, opts: RenderOpts = {}) {
       ...(opts.stepDuration !== undefined ? { stepDuration: opts.stepDuration } : {}),
       ...(opts.stepNumbers !== undefined ? { stepNumbers: opts.stepNumbers } : {}),
       ...(opts.curve !== undefined ? { curve: opts.curve } : {}),
+      ...(opts.rankSpacing !== undefined ? { rankSpacing: opts.rankSpacing } : {}),
     },
   };
   const resolved = resolveConfig(CORE_DEFAULTS, site, undefined, [], {
@@ -241,10 +243,64 @@ describe('flowchart step-by-step edge animation (D948, #9384)', () => {
     assertInert(wide.svg);
     expect(wide.svg).toContain('keyTimes="0;0.0000003333333333;1"');
     expect(wide.svg).toContain('keyTimes="0;0.9999996666666666;1"');
+    expect(wide.svg).toContain('keyTimes="0;0.9999996666666666"');
+    expect(wide.svg).not.toContain('keyTimes="0;1"');
 
     const unsafe = await renderStep(`flowchart LR\n  A e1@--> B\n  e1@{ step: 1e25 }`);
     assertInert(unsafe.svg);
     expect(unsafe.svg).not.toContain('data-step=');
+  });
+
+  it('preserves author opacity and stroke-opacity on step marks without affecting the base edge twice', async () => {
+    const hidden = await renderStep(`flowchart LR
+  A e1@--> B
+  e1@{ step: 1 }
+  linkStyle 0 opacity:0`);
+    assertInert(hidden.svg);
+    expect(hidden.svg).toContain('<g opacity="0"><path class="edge-step-highlight"');
+
+    const faded = await renderStep(`flowchart LR
+  A e1@--> B
+  B e2@--> C
+  e1@{ step: 1 }
+  e2@{ step: 2 }
+  linkStyle 0 opacity:0.5,stroke-opacity:0.4`);
+    assertInert(faded.svg);
+    expect(faded.svg).toContain('<g opacity="0.2"><path class="edge-step-highlight"');
+  });
+
+  it('expands wide step numbers into a pill badge and keeps tight-gap badges clear of nodes', async () => {
+    const wide = await renderStep(`flowchart LR\n  A e1@--> B\n  e1@{ step: 1000 }`, {
+      stepNumbers: true,
+    });
+    assertInert(wide.svg);
+    const pill = /class="edge-step-badge"[^>]*><rect [^>]*width="(\d+)"[^>]*\/>/.exec(wide.svg);
+    expect(pill).not.toBeNull();
+    expect(Number(pill![1])).toBeGreaterThanOrEqual(28);
+
+    const tight = await renderStep(`flowchart LR\n  A e1@--> B\n  e1@{ step: 1 }`, {
+      stepNumbers: true,
+      rankSpacing: 10,
+    });
+    assertInert(tight.svg);
+    const badgePos = /class="edge-step-badge" transform="translate\(([^,]+),([^)]+)\)"/.exec(
+      tight.svg
+    );
+    expect(badgePos).not.toBeNull();
+    const bx = Number(badgePos![1]);
+    const by = Number(badgePos![2]);
+    // Verify badge clears every laid-out node box (no negative clearance overlap).
+    const nodes = [
+      ...tight.svg.matchAll(
+        /<g class="node [^"]*"[^>]*transform="translate\(([^,]+),([^)]+)\)"[^>]*><rect[^>]*width="([^"]+)" height="([^"]+)"/g
+      ),
+    ];
+    expect(nodes.length).toBe(2);
+    for (const n of nodes) {
+      const dx = Math.abs(bx - Number(n[1])) - Number(n[3]) / 2 - 9;
+      const dy = Math.abs(by - Number(n[2])) - Number(n[4]) / 2 - 9;
+      expect(Math.max(dx, dy)).toBeGreaterThanOrEqual(0);
+    }
   });
 
   it('falls back to nodeTextColor (matching theme.ink) for contrasting custom-coloured step badges', async () => {

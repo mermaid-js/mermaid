@@ -480,13 +480,24 @@ describe('step-animation elements and reduced-motion style (D948)', () => {
         dur: 3_000_000,
         repeatCount: 'indefinite',
       });
+      w.leaf('animate', {
+        attributeName: 'opacity',
+        values: [0, 1e30],
+        keyTimes: [0, 2_999_999 / 3_000_000],
+        calcMode: 'discrete',
+        dur: 3_000_000,
+        repeatCount: 'indefinite',
+      });
       w.close();
       w.close();
       const out = w.finish();
       expect(out).not.toContain('keyTimes="0;0;1"');
       expect(out).not.toContain('keyTimes="0;0"');
+      expect(out).not.toContain('keyTimes="0;1"');
+      expect(out).toContain('values="0;1e+30"');
       expect(out).toContain('keyTimes="0;0.0000003333333333;1"');
       expect(out).toContain('keyTimes="0;0.0000003333333333"');
+      expect(out).toContain('keyTimes="0;0.9999996666666666"');
       expect(inertProblem(out)).toBeUndefined();
     }
   });

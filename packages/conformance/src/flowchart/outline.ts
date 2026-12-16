@@ -12,6 +12,6 @@ export const outline: OutlineCase = {
   plain: [
     /<path class="edge-step-highlight"[^>]*>/g,
     /<circle class="edge-step-dot"[^>]*>/g,
-    /<g class="edge-step-badge"[^>]*><circle [^>]*\/>/g,
+    /<g class="edge-step-badge"[^>]*><(?:circle|rect) [^>]*\/>/g,
   ],
 };

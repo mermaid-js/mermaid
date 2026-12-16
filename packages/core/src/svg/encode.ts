@@ -54,6 +54,7 @@ function formatFixed(value: number, digits: number): string {
   if (!Number.isFinite(value)) throw new RangeError(`Cannot write the number ${value} into SVG`);
   if (value === 0) return '0';
   const raw = value.toFixed(digits);
+  if (raw.includes('e')) return raw;
   let end = raw.length;
   while (end > 0 && raw[end - 1] === '0') end--;
   if (end > 0 && raw[end - 1] === '.') end--;
@@ -63,14 +64,19 @@ function formatFixed(value: number, digits: number): string {
 
 /**
  * Formats a semicolon-separated timing/value list: 6 decimals by default, falling back to 16
- * decimals whenever rounding would collapse two distinct consecutive numbers (e.g. step 1 of
- * 3,000,000), keeping pure decimal SVG animation syntax without scientific notation.
+ * decimals whenever rounding would collapse two distinct consecutive numbers or push an interior
+ * `(0, 1)` boundary onto `0` or `1` (e.g. step 1 or step 3,000,000 of 3,000,000), keeping pure
+ * decimal SVG animation syntax without scientific notation.
  */
 function formatKeyList(numbers: readonly number[]): string {
   const short = numbers.map((n) => formatFixed(n, 6));
-  for (let i = 1; i < numbers.length; i++) {
-    if (numbers[i] !== numbers[i - 1] && short[i] === short[i - 1]) {
-      return numbers.map((n) => formatFixed(n, 16)).join(';');
+  for (let i = 0; i < numbers.length; i++) {
+    const n = numbers[i]!;
+    const s = short[i]!;
+    const boundaryCollapsed = (n !== 0 && s === '0') || (n !== 1 && s === '1');
+    const pairCollapsed = i > 0 && n !== numbers[i - 1] && s === short[i - 1];
+    if (boundaryCollapsed || pairCollapsed) {
+      return numbers.map((v) => formatFixed(v, 16)).join(';');
     }
   }
   return short.join(';');

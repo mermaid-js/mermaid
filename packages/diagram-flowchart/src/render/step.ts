@@ -4,10 +4,10 @@
  */
 import type { LayoutModel, RoutePoint } from '@mermaid-js/core/layout';
 import { translate, type OutlinePaint, type PathData, type SvgWriter } from '@mermaid-js/core/svg';
-import type { Theme } from '@mermaid-js/core/theme';
 import type { Bounds } from '@mermaid-js/shared/svg/document';
 import type { EdgePath } from '@mermaid-js/shared/svg/route';
 import type { FlowModel } from '../parser/index.ts';
+import type { FlowRenderContext } from './context.ts';
 import type { EdgeView, Prepared } from './prepare.ts';
 
 const STEP_DURATION_DEFAULT = 1;
@@ -16,8 +16,10 @@ const STEP_HIGHLIGHT_OPACITY = 0.6;
 const STEP_DOT_RADIUS = 4;
 const STEP_BADGE_RADIUS = 9;
 const STEP_BADGE_FONT_SIZE = 11;
+const STEP_BADGE_TEXT_PAD = 2.5;
+const STEP_BADGE_PILL_PAD = 4;
 const STEP_BADGE_GAP = 2;
-const STEP_BADGE_OFFSET = 14;
+const STEP_BADGE_OFFSETS = [14, 24, 34, 44] as const;
 const STEP_ARROWHEAD_LENGTH = 12;
 const STEP_ARROWHEAD_HALF_WIDTH = 6;
 const STEP_TANGENT_STEP = 0.01;
@@ -50,6 +52,7 @@ export interface StepBadge {
   readonly step: number;
   readonly x: number;
   readonly y: number;
+  readonly halfWidth: number;
   readonly fill: OutlinePaint;
   readonly textColor: OutlinePaint;
 }
@@ -138,15 +141,30 @@ export interface StepMarksOptions {
   readonly d: PathData;
   readonly color: OutlinePaint;
   readonly scope: string;
+  readonly opacity?: unknown;
+  readonly strokeOpacity?: unknown;
+}
+
+function parseOpacity(value: unknown): number | undefined {
+  if (typeof value === 'number')
+    return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : undefined;
+  if (typeof value !== 'string') return undefined;
+  const s = value.trim();
+  const n = s.endsWith('%') ? Number(s.slice(0, -1)) / 100 : Number(s);
+  return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : undefined;
 }
 
 /** Writes the highlight stroke and travelling dot for a step edge inside its `<g>`. */
 export function drawStepMarks(
   w: SvgWriter,
-  { step, count, stepDuration, d, color, scope }: StepMarksOptions
+  { step, count, stepDuration, d, color, scope, opacity, strokeOpacity }: StepMarksOptions
 ): void {
   const rel = relativePath(w, d);
   const timing = stepTiming(step, count, stepDuration);
+  const op = parseOpacity(opacity);
+  const sop = parseOpacity(strokeOpacity);
+  const groupOpacity = op === undefined && sop === undefined ? undefined : (op ?? 1) * (sop ?? 1);
+  if (groupOpacity !== undefined) w.open('g', { opacity: groupOpacity });
   const opAnim = timing.opacity
     ? {
         attributeName: 'opacity' as const,
@@ -198,6 +216,7 @@ export function drawStepMarks(
   });
   if (opAnim) w.leaf('animate', opAnim);
   w.close();
+  if (groupOpacity !== undefined) w.close();
 }
 
 function pointAlong(pts: readonly Pt[], fraction: number): Pt | undefined {
@@ -224,18 +243,18 @@ function pointAlong(pts: readonly Pt[], fraction: number): Pt | undefined {
   return pts[pts.length - 1];
 }
 
-function roomAround(point: Pt, obstacles: readonly Obstacle[]): number {
+function roomAround(point: Pt, halfWidth: number, obstacles: readonly Obstacle[]): number {
   let best = Number.POSITIVE_INFINITY;
   for (const o of obstacles) {
-    const dx = Math.max(Math.abs(point.x - o.x) - o.halfWidth, 0);
-    const dy = Math.max(Math.abs(point.y - o.y) - o.halfHeight, 0);
-    const dist = Math.hypot(dx, dy) - STEP_BADGE_RADIUS;
+    const dx = Math.abs(point.x - o.x) - o.halfWidth - halfWidth;
+    const dy = Math.abs(point.y - o.y) - o.halfHeight - STEP_BADGE_RADIUS;
+    const dist = dx > 0 && dy > 0 ? Math.hypot(dx, dy) : Math.max(dx, dy);
     if (dist < best) best = dist;
   }
   return best;
 }
 
-function besidePath(pts: readonly Pt[], fraction: number): Pt[] {
+function besidePath(pts: readonly Pt[], fraction: number, offset: number): Pt[] {
   const pt = pointAlong(pts, fraction);
   const before = pointAlong(pts, Math.max(fraction - STEP_TANGENT_STEP, 0));
   const after = pointAlong(pts, Math.min(fraction + STEP_TANGENT_STEP, 1));
@@ -245,28 +264,34 @@ function besidePath(pts: readonly Pt[], fraction: number): Pt[] {
   const nx = -(after.y - before.y) / len;
   const ny = (after.x - before.x) / len;
   return [
-    { x: pt.x + nx * STEP_BADGE_OFFSET, y: pt.y + ny * STEP_BADGE_OFFSET },
-    { x: pt.x - nx * STEP_BADGE_OFFSET, y: pt.y - ny * STEP_BADGE_OFFSET },
+    { x: pt.x + nx * offset, y: pt.y + ny * offset },
+    { x: pt.x - nx * offset, y: pt.y - ny * offset },
   ];
 }
 
-function chooseBadgePosition(pts: readonly Pt[], obstacles: readonly Obstacle[]): Pt | undefined {
+function chooseBadgePosition(
+  pts: readonly Pt[],
+  halfWidth: number,
+  obstacles: readonly Obstacle[]
+): Pt | undefined {
   const candidates: (Pt | undefined)[] = [
     ...STEP_BADGE_FRACTIONS.map((f) => pointAlong(pts, f)),
-    ...STEP_BADGE_FRACTIONS.flatMap((f) => besidePath(pts, f)),
+    ...STEP_BADGE_OFFSETS.flatMap((off) =>
+      STEP_BADGE_FRACTIONS.flatMap((f) => besidePath(pts, f, off))
+    ),
   ];
   let best: Pt | undefined;
   let bestRoom = Number.NEGATIVE_INFINITY;
   for (const pt of candidates) {
     if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) continue;
-    const room = roomAround(pt, obstacles);
+    const room = roomAround(pt, halfWidth, obstacles);
     if (room >= STEP_BADGE_GAP) return pt;
     if (room > bestRoom) {
       best = pt;
       bestRoom = room;
     }
   }
-  return best;
+  return bestRoom >= 0 ? best : undefined;
 }
 
 function headObstacle(tipX: number, tipY: number, dirX: number, dirY: number): Obstacle {
@@ -308,15 +333,24 @@ function collectObstacles(
   return out;
 }
 
+function badgeHalfWidth(step: number, ctx: FlowRenderContext): number {
+  const font = { family: ctx.theme.value('fontFamily'), size: STEP_BADGE_FONT_SIZE, weight: 400 };
+  const textWidth = ctx.measurer.width(String(step), font, 0);
+  return textWidth + 2 * STEP_BADGE_TEXT_PAD <= STEP_BADGE_RADIUS * 2
+    ? STEP_BADGE_RADIUS
+    : Math.ceil(textWidth / 2 + STEP_BADGE_PILL_PAD);
+}
+
 /** Computes badge positions and colours for every drawn step edge when `stepNumbers` is enabled. */
 export function placeStepBadges(
   layout: LayoutModel,
   flow: Prepared,
   routes: ReadonlyMap<string, StepEdgeGeometry>,
   defaultLine: OutlinePaint,
-  theme: Theme,
+  ctx: FlowRenderContext,
   labelPatch: { readonly x: number; readonly y: number }
 ): StepBadge[] {
+  const { theme } = ctx;
   const obstacles = collectObstacles(layout, flow, routes, labelPatch);
   const badges: StepBadge[] = [];
   for (const e of flow.edges) {
@@ -324,7 +358,8 @@ export function placeStepBadges(
     if (step === undefined || step <= 0) continue;
     const geom = routes.get(e.id);
     if (!geom) continue;
-    const pos = chooseBadgePosition(geom.points, obstacles);
+    const halfWidth = badgeHalfWidth(step, ctx);
+    const pos = chooseBadgePosition(geom.points, halfWidth, obstacles);
     if (!pos) continue;
     const ownStroke = e.style.shape.stroke;
     const fill: OutlinePaint = ownStroke ?? defaultLine;
@@ -332,18 +367,18 @@ export function placeStepBadges(
       ownStroke === undefined
         ? theme.color('background')
         : (theme.ink(String(ownStroke)) ?? theme.color('nodeTextColor'));
-    badges.push({ step, x: pos.x, y: pos.y, fill, textColor });
+    badges.push({ step, x: pos.x, y: pos.y, halfWidth, fill, textColor });
     obstacles.push({
       x: pos.x,
       y: pos.y,
-      halfWidth: STEP_BADGE_RADIUS,
+      halfWidth,
       halfHeight: STEP_BADGE_RADIUS,
     });
   }
   return badges;
 }
 
-/** Expands `viewBox` if any badge circle extends past its bounds. */
+/** Expands `viewBox` if any badge extends past its bounds. */
 export function expandViewBoxForBadges(
   viewBox: Bounds | readonly [number, number, number, number],
   badges: readonly StepBadge[]
@@ -359,9 +394,9 @@ export function expandViewBoxForBadges(
   let x1 = x0 + vw;
   let y1 = y0 + vh;
   for (const b of badges) {
-    if (b.x - STEP_BADGE_RADIUS < x0) x0 = Math.floor(b.x - STEP_BADGE_RADIUS);
+    if (b.x - b.halfWidth < x0) x0 = Math.floor(b.x - b.halfWidth);
     if (b.y - STEP_BADGE_RADIUS < y0) y0 = Math.floor(b.y - STEP_BADGE_RADIUS);
-    if (b.x + STEP_BADGE_RADIUS > x1) x1 = Math.ceil(b.x + STEP_BADGE_RADIUS);
+    if (b.x + b.halfWidth > x1) x1 = Math.ceil(b.x + b.halfWidth);
     if (b.y + STEP_BADGE_RADIUS > y1) y1 = Math.ceil(b.y + STEP_BADGE_RADIUS);
   }
   return [x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)] as const;
@@ -378,7 +413,18 @@ export function drawStepBadges(w: SvgWriter, badges: readonly StepBadge[]): void
       'pointer-events': 'none',
       'data-step': b.step,
     });
-    w.leaf('circle', { r: STEP_BADGE_RADIUS, fill: b.fill });
+    if (b.halfWidth <= STEP_BADGE_RADIUS) {
+      w.leaf('circle', { r: STEP_BADGE_RADIUS, fill: b.fill });
+    } else {
+      w.leaf('rect', {
+        x: -b.halfWidth,
+        y: -STEP_BADGE_RADIUS,
+        width: b.halfWidth * 2,
+        height: STEP_BADGE_RADIUS * 2,
+        rx: STEP_BADGE_RADIUS,
+        fill: b.fill,
+      });
+    }
     w.open('text', {
       'text-anchor': 'middle',
       'dominant-baseline': 'central',

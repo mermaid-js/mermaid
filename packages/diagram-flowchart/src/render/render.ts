@@ -390,7 +390,7 @@ function prepareSteps(
         flow,
         edgePaths,
         paint.node.line,
-        ctx.theme,
+        ctx,
         (ctx.units ?? pxProfile).builder.labelPatch
       )
     : [];
@@ -664,6 +664,8 @@ function drawEdge(
         d: path.d,
         color: style.stroke ?? paint.node.line,
         scope: stepScope,
+        opacity: style.opacity,
+        strokeOpacity: style['stroke-opacity'],
       });
     }
   }
