@@ -68,6 +68,8 @@ export function reportDir(
 export const SOURCE_TO_PACKAGE: Readonly<Record<string, string>> = {
   'packages/mermaid/src/index.ts': 'mermaid',
   'packages/layout-elk/src/index.ts': '@mermaid-js/layout-elk',
+  'packages/layout-grid/src/index.ts': '@mermaid-js/layout-grid',
+  'packages/layout-tidy-tree/src/index.ts': '@mermaid-js/layout-tidy-tree',
   'packages/plugin-hand-drawn/src/index.ts': '@mermaid-js/plugin-hand-drawn',
   'packages/plugin-html-labels/src/index.ts': '@mermaid-js/plugin-html-labels',
   'packages/plugin-icons/src/index.ts': '@mermaid-js/plugin-icons',
