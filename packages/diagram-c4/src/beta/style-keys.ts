@@ -3,12 +3,11 @@ import type { C4BetaModel, C4BetaStyle } from './model.ts';
 /** The keys of a style that colour or dash what it targets. */
 export type PaintKey = 'fill' | 'stroke' | 'color' | 'line';
 
-/** A key's value, with where it was written (for `C4_COLOR_INVALID`) and its AST id. */
+/** A key's value, with its target (for `C4_COLOR_INVALID`) and AST id. */
 export interface Said {
   readonly key: PaintKey;
   readonly value: string;
   readonly target: string;
-  readonly line: number;
   readonly ast: string;
 }
 
@@ -38,7 +37,7 @@ export function keysOf(
     for (const style of styles.get(target) ?? [])
       for (const { key, value } of style.entries)
         if (PAINT_KEYS.has(key)) {
-          const said = { key: key as PaintKey, value, target, line: style.line, ast: style.ast };
+          const said = { key: key as PaintKey, value, target, ast: style.ast };
           keys[key as PaintKey] = said;
         }
   return keys;

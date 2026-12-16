@@ -35,7 +35,7 @@ export function lexIr(src: string, from: number, view: SourceView): TokenStream 
 class IrLexer extends RailroadLexer {
   protected scan(p: number, c = this.text.charCodeAt(p)): number {
     if (isIdStart(c)) {
-      const e = this.header('railroad-beta', p);
+      const e = this.header('railroad', p);
       if (e >= 0) return e;
       for (const [word, kind] of KEYWORDS) {
         if (!this.text.startsWith(word, p)) continue;

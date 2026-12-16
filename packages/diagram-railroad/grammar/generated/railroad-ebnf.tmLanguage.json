@@ -29,115 +29,119 @@
       "name": "keyword.control.mermaid-railroad-ebnf"
     },
     "rule-1": {
+      "match": "railroad-ebnf(?:(?=%%)|(?!\\S))",
+      "name": "keyword.control.mermaid-railroad-ebnf"
+    },
+    "rule-2": {
       "match": "::=",
       "name": "keyword.operator.mermaid-railroad-ebnf"
     },
-    "rule-2": {
+    "rule-3": {
       "match": "=",
       "name": "keyword.operator.mermaid-railroad-ebnf"
     },
-    "rule-3": {
+    "rule-4": {
       "match": ";",
       "name": "punctuation.definition.mermaid-railroad-ebnf"
     },
-    "rule-4": {
+    "rule-5": {
       "match": "\\|",
       "name": "keyword.operator.mermaid-railroad-ebnf"
     },
-    "rule-5": {
+    "rule-6": {
       "match": ",",
       "name": "punctuation.definition.mermaid-railroad-ebnf"
     },
-    "rule-6": {
+    "rule-7": {
       "begin": "\\(\\*",
       "end": "\\*\\)",
       "name": "comment.line.mermaid-railroad-ebnf"
     },
-    "rule-7": {
+    "rule-8": {
       "match": "\\(",
       "name": "punctuation.definition.mermaid-railroad-ebnf"
     },
-    "rule-8": {
+    "rule-9": {
       "match": "\\)",
       "name": "punctuation.definition.mermaid-railroad-ebnf"
     },
-    "rule-9": {
+    "rule-10": {
       "match": "\\[",
       "name": "punctuation.definition.mermaid-railroad-ebnf"
     },
-    "rule-10": {
+    "rule-11": {
       "match": "\\]",
       "name": "punctuation.definition.mermaid-railroad-ebnf"
     },
-    "rule-11": {
+    "rule-12": {
       "match": "\\{",
       "name": "punctuation.definition.mermaid-railroad-ebnf"
     },
-    "rule-12": {
+    "rule-13": {
       "match": "\\}",
       "name": "punctuation.definition.mermaid-railroad-ebnf"
     },
-    "rule-13": {
+    "rule-14": {
       "match": "\\?\\s*[^?\\s;][^?;]*\\?",
       "name": "string.quoted.mermaid-railroad-ebnf"
     },
-    "rule-14": {
+    "rule-15": {
       "match": "\\?",
       "name": "keyword.operator.mermaid-railroad-ebnf"
     },
-    "rule-15": {
+    "rule-16": {
       "match": "\\*",
       "name": "keyword.operator.mermaid-railroad-ebnf"
     },
-    "rule-16": {
+    "rule-17": {
       "match": "\\+",
       "name": "keyword.operator.mermaid-railroad-ebnf"
     },
-    "rule-17": {
+    "rule-18": {
       "match": "---[\\t ]*\\r?\\n(?:[\\S\\s]*?\\r?\\n)?---(?:\\r?\\n|(?!\\S))",
       "name": "meta.embedded.mermaid-railroad-ebnf"
     },
-    "rule-18": {
+    "rule-19": {
       "match": "-",
       "name": "keyword.operator.mermaid-railroad-ebnf"
     },
-    "rule-19": {
+    "rule-20": {
       "match": "title(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)",
       "name": "keyword.control.mermaid-railroad-ebnf"
     },
-    "rule-20": {
+    "rule-21": {
       "match": "accTitle[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
       "name": "keyword.control.mermaid-railroad-ebnf"
     },
-    "rule-21": {
+    "rule-22": {
       "match": "accDescr[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
       "name": "keyword.control.mermaid-railroad-ebnf"
     },
-    "rule-22": {
+    "rule-23": {
       "begin": "accDescr\\s*\\{",
       "end": "\\}",
       "name": "keyword.control.mermaid-railroad-ebnf"
     },
-    "rule-23": {
+    "rule-24": {
       "match": "[A-Z_a-z][\\w-]*",
       "name": "variable.other.mermaid-railroad-ebnf"
     },
-    "rule-24": {
+    "rule-25": {
       "match": "\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'",
       "name": "string.quoted.mermaid-railroad-ebnf"
     },
-    "rule-25": {
+    "rule-26": {
       "match": "[\\t \\r\\n]+"
     },
-    "rule-26": {
+    "rule-27": {
       "match": "%%\\{[\\S\\s]*?\\}%%(?:\\r?\\n|(?!\\S))",
       "name": "meta.embedded.mermaid-railroad-ebnf"
     },
-    "rule-27": {
+    "rule-28": {
       "match": "%%[^\\n\\r]*",
       "name": "comment.line.mermaid-railroad-ebnf"
     },
-    "rule-28": {
+    "rule-29": {
       "begin": "\\/\\*",
       "end": "\\*\\/",
       "name": "comment.line.mermaid-railroad-ebnf"
@@ -236,6 +240,9 @@
         },
         {
           "include": "#rule-28"
+        },
+        {
+          "include": "#rule-29"
         }
       ]
     },

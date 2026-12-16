@@ -14,7 +14,6 @@ import {
   ExpectedTable,
   Kind,
   kindSet,
-  LineIndex,
   nodeId,
   ParseState,
   ProbeCursor,
@@ -22,7 +21,7 @@ import {
   TokenCursor,
   TRIVIA,
 } from '@mermaid-js/core/parser-kit';
-import { STOP } from '@mermaid-js/shared/parser/support';
+import { eofNote, eofRelated, STOP } from '@mermaid-js/shared/parser/support';
 import { finishDocument, parseWarnings } from '@mermaid-js/shared/parser/document';
 import type {
   ParseOptions,
@@ -226,7 +225,6 @@ class ErParser {
   private readonly c: TokenCursor;
   private readonly probe: Probe | undefined;
   private readonly maxDepth: number;
-  private lines: LineIndex | undefined;
   /** The statements of the innermost open subgraph (or the document). */
   private body: ErStatementNode[];
   private readonly children: ErStatementNode[] = [];
@@ -337,10 +335,6 @@ class ErParser {
     return this.trimmed;
   }
 
-  private lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
-  }
-
   /** How an error message names the current token. */
   private found(): string {
     const k = this.c.kind;
@@ -359,9 +353,9 @@ class ErParser {
     if (this.block && (k === Kind.EOF || k === T.Eof)) {
       st.diagnostics.error(
         'UNCLOSED_BLOCK',
-        `Unclosed attribute block: the \`{\` at line ${this.lineOf(this.block.start)} has no closing \`}\`. Add \`}\` after the last attribute.`,
+        'Unclosed attribute block: the `{` has no closing `}`. Add `}` after the last attribute.',
         this.block,
-        { expected: names, related: [{ message: 'The text ends here.', range: where }] }
+        { expected: names, related: [eofRelated(this.src, where)] }
       );
       throw STOP;
     }
@@ -466,9 +460,9 @@ class ErParser {
       if (f.name !== undefined)
         this.st.diagnostics.error(
           'UNCLOSED_SUBGRAPH',
-          `Unclosed subgraph: the subgraph opened at line ${this.lineOf(f.node.range.start)} has no \`end\`. Add \`end\` after its last statement.`,
+          'Unclosed subgraph: this subgraph has no `end`. Add `end` after its last statement.',
           f.node.nameRange,
-          { expected: EXPECTED.names([T.End]) }
+          { expected: EXPECTED.names([T.End]), related: [eofRelated(this.src)] }
         );
       this.st.endStatement(f.span, this.src.length);
       f.node.range.end = this.src.length;
@@ -495,8 +489,9 @@ class ErParser {
         const r = this.multilineRange(range);
         this.st.diagnostics.error(
           'UNCLOSED_DESCRIPTION',
-          `Unclosed description: the \`accDescr {\` at line ${this.lineOf(r.start)} has no closing \`}\`. Add \`}\` after the description.`,
-          { start: r.start, end: Math.min(r.end, r.start + 10) }
+          'Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.',
+          { start: r.start, end: Math.min(r.end, r.start + 10) },
+          eofNote(this.src)
         );
         throw STOP;
       }

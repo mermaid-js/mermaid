@@ -133,7 +133,7 @@ const keyword = (word: string) => `\`${word}\``;
 
 /** Human names of what a rule expects (R-ERR-2); never a token kind or rule name (R-ERR-5). */
 export const EXPECTED = new ExpectedTable([
-  ['`usecase-beta`', [T.Usecase]],
+  ['`usecase` (or `usecase-beta`)', [T.Usecase]],
   [
     'a statement such as `actor User` or `User --> Login`',
     [T.Actor, T.SystemBoundary, T.Note, T.JsonDeclarationStart, T.ClassDef, T.Class, T.Style],

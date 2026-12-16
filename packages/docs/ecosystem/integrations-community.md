@@ -49,6 +49,7 @@ A ✅ indicates native platform support. See [Building an Integration](#building
 - <span id="platform-jetbrains"></span>[JetBrains IDEs](https://www.jetbrains.com)
   - [Mermaid Plugin](https://plugins.jetbrains.com/plugin/20146-mermaid)
   - [Mermaid Studio](https://plugins.jetbrains.com/plugin/29870-mermaid-studio)
+- [markdownview](https://markdownview.net/) - Online Markdown viewer that renders Mermaid code blocks in the browser, with Mermaid to SVG and PNG export. ✅
 - [MonsterWriter](https://www.monsterwriter.com/) ✅
 - [Joplin](https://joplinapp.org) ✅
 - <span id="platform-linear"></span>[Linear](https://linear.app/docs) ✅
@@ -282,4 +283,4 @@ Communication tools and platforms
 - **MIME type:** `text/vnd.mermaid`
 - **List your integration:** Open a pull request on [`mermaid-js/mermaid`](https://github.com/mermaid-js/mermaid) or share in `#showcase` on [Discord](https://discord.gg/sKeNQX4Wtj).
 
-<!--- cspell:ignore Blazorade Visimer --->
+<!--- cspell:ignore Blazorade markdownview Visimer --->

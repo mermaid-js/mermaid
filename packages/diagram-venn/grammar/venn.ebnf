@@ -1,4 +1,4 @@
-(** Venn diagram syntax (R-PARSE-9, D54): the normative grammar of `venn-beta` diagrams.
+(** Venn diagram syntax (R-PARSE-9, D54, D946): the normative grammar of `venn` (alias `venn-beta`) diagrams.
 
 The hand-written parser in `src/parser/` implements it; `tools/gen-grammar` builds a reference
 parser, a sentence generator, highlighters and the syntax reference page from it. mermaid@12
@@ -54,8 +54,10 @@ NEWLINE                      /[\n\r]+/                     push(bol) ;
 (** `title <text>`: the diagram title, the rest of the line (no `#` or `;`); a bare `title`
 takes the next line. One pair of surrounding quotes is removed. *)
 <INITIAL,on> TITLE           /title\s[^#\n;]+/             :keyword ;
-(** `venn-beta`: starts a venn diagram. *)
+(** `venn` (or its alias `venn-beta`): starts a venn diagram. *)
 <INITIAL,on> VENN            /venn-beta\b/                 :keyword ;
+(** `venn`: starts a venn diagram. After the start, bare `venn` is an identifier (D946). *)
+<INITIAL,on> VENN_BARE       /venn(?![\w-])/               :keyword ;
 (** `set <id>`: a set, with an optional `[label]` and `: size` (10 by default). *)
 SET                          /set\b/                       push(on) :keyword ;
 <on> SET                     /set\b/                       :keyword ;
@@ -100,9 +102,9 @@ DIRECTIVE                    /[^\S\n]*%%\{[\s\S]*?\}%%/    :meta ;
 
 @grammar
 
-(** A venn diagram is `venn-beta`, then its statements and line breaks. Line breaks may come
-before `venn-beta`. *)
-diagram = { NEWLINE } VENN { NEWLINE | statement } EOF ;
+(** A venn diagram is `venn` (or `venn-beta`), then its statements and line breaks. Line breaks may come
+before the header. *)
+diagram = { NEWLINE } ( VENN | VENN_BARE ) { NEWLINE | statement } EOF ;
 
 statement = Title | Set | Union | Text | IndentedText | Style ;
 
@@ -125,9 +127,9 @@ textId = NUMERIC | id [ BRACKET_LABEL ] ;
 (** `style <ids> key: value, …`: the `fill`, `fill-opacity`, `stroke`, `stroke-width` and
 `color` of a set, an overlap or a text node, as in `style A,B fill: #f00`. *)
 Style @Style = STYLE ids field { COMMA field } ;
-field = IDENTIFIER COLON value ;
+field = ( IDENTIFIER | VENN_BARE ) COLON value ;
 (** A quoted value, or words, numbers and colours (joined with one blank). *)
 value = STRING | valueToken { valueToken } ;
-valueToken = IDENTIFIER | NUMERIC | HEXCOLOR | RGBCOLOR | RGBACOLOR ;
+valueToken = IDENTIFIER | VENN_BARE | NUMERIC | HEXCOLOR | RGBCOLOR | RGBACOLOR ;
 ids = id { COMMA id } ;
-id = IDENTIFIER | STRING ;
+id = IDENTIFIER | STRING | VENN_BARE ;

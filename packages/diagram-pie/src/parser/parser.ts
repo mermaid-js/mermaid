@@ -151,8 +151,7 @@ class PieParser extends RuleParser<PreprocessResult> {
     this.unclosedString(where);
     const { st } = this;
     const text = this.raw();
-    const line = this.lineOf(where.start);
-    if (unreadAccessibility(st.diagnostics, text, line, where)) throw STOP;
+    if (unreadAccessibility(st.diagnostics, text, where)) throw STOP;
     let why = '';
     if (text === ';') why = `; \`;\` does not end a statement in a pie chart: ${ONE_PER_LINE}`;
     else if (/^[0-9]/.test(text)) {

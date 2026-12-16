@@ -6,9 +6,17 @@
  * holds no HTML, and what is mounted has been through the sanitizer.
  */
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { hostileLabelSources } from '../../packages/core/src/svg/testing/index.ts';
+
+const devRequire = createRequire(join(import.meta.dirname, '../../packages/dev/package.json'));
+const RECURSIVE_WOFF2 = join(
+  dirname(devRequire.resolve('@fontsource-variable/recursive/package.json')),
+  'files',
+  'recursive-latin-wght-normal.woff2'
+);
 
 const FLOW = 'flowchart LR\n  A["Alpha <b>one</b>"] -->|goes| B("`**Beta** two`")';
 
@@ -680,4 +688,184 @@ test('text shaped like an allowed tag that draws nothing warns HTML_LABEL_EMPTIE
     expect.stringContaining('"<table data>" was read as <table>'),
     expect.stringContaining('"rows, then <table data> again" was read as <table>'),
   ]);
+});
+
+test('preserves base bold and italic styles in requirement and state diagrams (#9369)', async ({
+  page,
+}) => {
+  const styles = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#d g.mermaid-html-label foreignObject')].map((holder) => {
+        const wrapper = holder.firstElementChild as HTMLElement;
+        const cs = getComputedStyle(wrapper);
+        return {
+          text: wrapper.textContent.trim(),
+          fontWeight: Number(cs.fontWeight),
+          fontStyle: cs.fontStyle,
+        };
+      })
+    );
+
+  await open(page);
+  await run(
+    page,
+    [
+      'requirementDiagram',
+      'requirement test_req:::important {',
+      '  id: 1',
+      '  text: the test text.',
+      '}',
+      'element test_entity {',
+      '  type: simulation',
+      '}',
+      'classDef important font-weight:bold',
+    ].join('\n')
+  );
+  const req = await styles();
+  const reqBy = (t: string) => req.find((r) => r.text === t);
+  expect(reqBy('test_req')?.fontWeight).toBeGreaterThanOrEqual(700);
+  expect(reqBy('test_entity')?.fontWeight).toBeGreaterThanOrEqual(700);
+  expect(reqBy('ID: 1')?.fontWeight).toBeGreaterThanOrEqual(700);
+  expect(reqBy('Type: simulation')?.fontWeight).toBe(400);
+
+  await page.evaluate(() => document.querySelector('#d')!.remove());
+  await run(
+    page,
+    [
+      'stateDiagram-v2',
+      'classDef movement font-style:italic',
+      'classDef badBadEvent fill:#f00,color:white,font-weight:bold',
+      '[*] --> Still',
+      'Still --> Moving:::movement',
+      'Moving --> Crash:::movement',
+      'Crash:::badBadEvent --> [*]',
+    ].join('\n')
+  );
+  const state = await styles();
+  const stateBy = (t: string) => state.find((r) => r.text === t);
+  expect(stateBy('Still')).toMatchObject({ fontWeight: 400, fontStyle: 'normal' });
+  expect(stateBy('Moving')).toMatchObject({ fontWeight: 400, fontStyle: 'italic' });
+  expect(stateBy('Crash')?.fontWeight).toBeGreaterThanOrEqual(700);
+  expect(stateBy('Crash')?.fontStyle).toBe('italic');
+});
+
+const REDUX_USECASE = `---
+config:
+  theme: redux-color
+---
+usecase-beta
+direction LR
+actor Customer
+systemBoundary Catalogue
+  Browse("Browse catalogue")
+end
+systemBoundary Payment
+  Checkout("Checkout")
+end
+Customer --> Browse
+Browse --> Checkout
+Checkout ..> : include Browse`;
+
+const REDUX_USECASE_ROTATE = `---
+config:
+  theme: redux-color
+  usecase:
+    colorScheme: rotate
+---
+usecase-beta
+direction LR
+actor Customer
+actor Auditor
+Browse("Browse catalogue")
+Checkout("Checkout")
+Customer --> Browse
+Browse --> Checkout
+Auditor --> Checkout`;
+
+const RECURSIVE_FONT_STYLE = `@font-face {
+  font-family: 'Recursive Variable';
+  font-style: normal;
+  font-weight: 300 1000;
+  src: url(/recursive-latin.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF;
+}`;
+
+test('usecase labels under theme: redux-color wait for Recursive Variable and do not clip (#9379)', async ({
+  page,
+}) => {
+  const fontBytes = readFileSync(RECURSIVE_WOFF2);
+  await page.route('**/recursive-latin.woff2', async (route) => {
+    // Hold the webfont briefly so measuring before it loads would capture narrower Arial widths.
+    await new Promise((r) => setTimeout(r, 80));
+    await route.fulfill({ body: fontBytes, contentType: 'font/woff2' });
+  });
+  await open(page);
+  await page.addStyleTag({ content: RECURSIVE_FONT_STYLE });
+
+  // 1) render() + bindFunctions() (as used by the docs site and SPAs) on a cold page where
+  //    Recursive Variable has not been downloaded yet.
+  const first = await page.evaluate(async (src) => {
+    const before = document.fonts.check('400 14px "Recursive Variable"', 'Customer');
+    await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
+    const host = document.createElement('div');
+    host.id = 'd-redux-render';
+    document.body.appendChild(host);
+    const result = await window.mermaid.render('redux-usecase-render', src);
+    host.innerHTML = result.svg;
+    result.bindFunctions?.(host);
+    const after = document.fonts.check('400 14px "Recursive Variable"', 'Customer');
+    const items = [...host.querySelectorAll('g.mermaid-html-label')].map((g) => {
+      const fo = g.querySelector('foreignObject')!;
+      const wrapper = fo.firstElementChild as HTMLElement;
+      const range = document.createRange();
+      range.selectNodeContents(wrapper);
+      return {
+        text: wrapper.textContent.trim(),
+        width: Number(fo.getAttribute('width')),
+        textWidth: range.getBoundingClientRect().width,
+        scrollWidth: wrapper.scrollWidth,
+      };
+    });
+    return { before, after, items };
+  }, REDUX_USECASE);
+
+  expect(first.before).toBe(false);
+  expect(first.after).toBe(true);
+  expect(first.items.map((i) => i.text)).toEqual(
+    expect.arrayContaining(['Customer', 'Catalogue', 'Payment', '«include»'])
+  );
+  for (const item of first.items) {
+    expect(item.textWidth, `${item.text} text width`).toBeLessThanOrEqual(item.width);
+    expect(item.scrollWidth, `${item.text} scroll width`).toBeLessThanOrEqual(item.width);
+  }
+
+  // 2) Reload onto a cold page so run() also starts with Recursive Variable unloaded.
+  await open(page);
+  await page.addStyleTag({ content: RECURSIVE_FONT_STYLE });
+  const beforeRun = await page.evaluate(() =>
+    document.fonts.check('400 14px "Recursive Variable"', 'Auditor')
+  );
+  expect(beforeRun).toBe(false);
+  await run(page, REDUX_USECASE_ROTATE);
+  const second = await page.evaluate(() => ({
+    after: document.fonts.check('400 14px "Recursive Variable"', 'Auditor'),
+    items: [...document.querySelectorAll('#d g.mermaid-html-label')].map((g) => {
+      const fo = g.querySelector('foreignObject')!;
+      const wrapper = fo.firstElementChild as HTMLElement;
+      const range = document.createRange();
+      range.selectNodeContents(wrapper);
+      return {
+        text: wrapper.textContent.trim(),
+        width: Number(fo.getAttribute('width')),
+        textWidth: range.getBoundingClientRect().width,
+        scrollWidth: wrapper.scrollWidth,
+      };
+    }),
+  }));
+  expect(second.after).toBe(true);
+  expect(second.items.map((i) => i.text)).toEqual(expect.arrayContaining(['Customer', 'Auditor']));
+  for (const item of second.items) {
+    expect(item.textWidth, `${item.text} text width`).toBeLessThanOrEqual(item.width);
+    expect(item.scrollWidth, `${item.text} scroll width`).toBeLessThanOrEqual(item.width);
+  }
 });

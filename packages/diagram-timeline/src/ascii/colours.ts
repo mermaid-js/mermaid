@@ -3,7 +3,15 @@ import type { Theme } from '@mermaid-js/core/theme';
 import { TextColours } from '@mermaid-js/shared/ascii/labels';
 import { scaleColors } from '../layout/env.ts';
 import type { TimelineBox, TimelineLayout } from '../layout/types.ts';
-import { paints, PALETTE_SLOTS, tinted, warnUnreadPalettes, type Paints } from '../render/paint.ts';
+import {
+  paints,
+  PALETTE_SLOTS,
+  scaleOverrides,
+  tinted,
+  warnUnreadPalettes,
+  type Paints,
+  type ScaleOverrides,
+} from '../render/paint.ts';
 
 export type Ink = NonNullable<StyledTextRun['style']>;
 
@@ -19,40 +27,65 @@ function slotName(theme: Theme, list: string, slot: number, fallback: string): s
   return n ? list + ((slot % PALETTE_SLOTS) % n) : fallback;
 }
 
-function fields(theme: Theme, slot: number) {
-  if (scaleColors(theme)) {
-    const gradient = theme.gradient() !== undefined;
-    return {
-      fill: gradient ? 'mainBkg' : slotName(theme, 'cScale', slot, 'mainBkg'),
-      text: slotName(theme, 'cScaleLabel', slot, 'nodeBorder'),
-      rule: gradient ? 'nodeBorder' : slotName(theme, 'cScaleInv', slot, 'nodeBorder'),
-      connector: slotName(theme, 'cScaleLabel', PALETTE_SLOTS - 1, 'nodeBorder'),
-    };
-  }
+function scaleSlot(
+  theme: Theme,
+  overrides: ScaleOverrides,
+  list: 'cScale' | 'cScaleInv' | 'cScaleLabel',
+  slot: number,
+  fallback: string
+): string | undefined {
+  return overrides.has(list, slot) ? slotName(theme, list, slot, fallback) : undefined;
+}
+
+function scaleFields(theme: Theme, overrides: ScaleOverrides, slot: number) {
+  const gradient = theme.gradient() !== undefined;
+  return {
+    fill: gradient
+      ? (scaleSlot(theme, overrides, 'cScale', slot, 'mainBkg') ?? 'mainBkg')
+      : slotName(theme, 'cScale', slot, 'mainBkg'),
+    text: slotName(theme, 'cScaleLabel', slot, 'nodeBorder'),
+    rule: gradient
+      ? (scaleSlot(theme, overrides, 'cScaleInv', slot, 'nodeBorder') ?? 'nodeBorder')
+      : slotName(theme, 'cScaleInv', slot, 'nodeBorder'),
+    connector: slotName(theme, 'cScaleLabel', PALETTE_SLOTS - 1, 'nodeBorder'),
+  };
+}
+
+function tintedFields(
+  theme: Theme,
+  slot: number,
+  customFill: string | undefined,
+  text = 'textColor'
+) {
+  const n = (slot % PALETTE_SLOTS) % theme.palette('borderColorArray').length;
+  return {
+    fill: customFill ?? 'timelineSlotFill' + n,
+    text,
+    rule: customFill ?? 'timelineSlotBorder' + n,
+    connector: 'lineColor',
+  };
+}
+
+function fields(theme: Theme, overrides: ScaleOverrides, slot: number) {
+  if (scaleColors(theme)) return scaleFields(theme, overrides, slot);
+  const customFill = scaleSlot(theme, overrides, 'cScale', slot, 'mainBkg');
+  const customLabel = scaleSlot(theme, overrides, 'cScaleLabel', slot, 'nodeBorder');
+  if (tinted(theme)) return tintedFields(theme, slot, customFill, customLabel);
   const border = slotName(theme, 'borderColorArray', slot, 'nodeBorder');
-  if (tinted(theme)) {
-    const n = (slot % PALETTE_SLOTS) % theme.palette('borderColorArray').length;
-    return {
-      fill: 'timelineSlotFill' + n,
-      text: 'textColor',
-      rule: 'timelineSlotBorder' + n,
-      connector: 'lineColor',
-    };
-  }
   const solid = theme.palette('bkgColorArray').length && theme.palette('borderColorArray').length;
   return {
-    fill: solid ? border : 'mainBkg',
-    text: 'nodeBorder',
-    rule: border,
+    fill: customFill ?? (solid ? border : 'mainBkg'),
+    text: customLabel ?? 'nodeBorder',
+    rule: customFill ?? border,
     connector: 'nodeBorder',
   };
 }
 
-function capture(theme: Theme, colours: TextColours, paint: Paints) {
+function capture(theme: Theme, overrides: ScaleOverrides, colours: TextColours, paint: Paints) {
   const labels = new Map<TimelineBox, Ink>();
   const branches = new Map<number, Ink>();
   const entry = (box: TimelineBox, event: boolean) => {
-    const source = fields(theme, box.slot);
+    const source = fields(theme, overrides, box.slot);
     const c = event ? paint.event(box.slot) : paint.box(box.slot);
     const background = colours.variable(source.fill, c.fill);
     const foreground = colours.variable(source.text, c.text);
@@ -77,7 +110,7 @@ export function timelineColours(ctx: TextRenderContext, layout: TimelineLayout):
     Boolean(layout.title),
     layout.periods.map((p) => p.slot)
   );
-  const { labels, branches, entry } = capture(ctx.theme, colours, paint);
+  const { labels, branches, entry } = capture(ctx.theme, scaleOverrides(ctx), colours, paint);
   for (const section of layout.sections) entry(section, false);
   for (const period of layout.periods) {
     entry(period, false);

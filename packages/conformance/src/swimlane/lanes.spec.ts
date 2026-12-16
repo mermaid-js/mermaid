@@ -226,6 +226,43 @@ describe('nested groups', () => {
     expect(tree.children(g1).map((k) => tree.tag(k))).toEqual(['rect', 'text']);
     expect(lanesOf(tree).map((l) => l.id)).toEqual(['L1', 'L2']);
   });
+
+  // mermaid-js/mermaid#9277: the title was under the arrowhead of the edge into the subgraph.
+  const titled = (title = 'Review', style = '') => `swimlane-beta TB
+  subgraph Sales
+    a[Quote]
+    subgraph Review[${title}]
+      b[Check]
+    end
+  end
+  a --> b
+  ${style}`;
+
+  it.each<[string, InitializeConfig]>([
+    ['the default theme', {}],
+    ['the classic theme', { theme: 'classic' }],
+  ])('keeps the title beside the arrowhead of an edge into it, in %s', async (_name, config) => {
+    const { tree } = await draw(titled(), config);
+    const texts = tree.find((n, t) => t.getAttr(n, 'class') === 'cluster-label');
+    expect(texts).toHaveLength(1);
+    const group = tree.find((n, t) => t.getAttr(n, 'data-id') === 'Review')[0]!;
+    const { x: left } = rectOf(tree, tree.children(group)[0]!);
+    const centre = Number(tree.getAttr(texts[0]!, 'x'));
+    const heads = tree.find((n, t) => classesOf(t, n).includes('marker'));
+    expect(heads).toHaveLength(1);
+    const xs = [...tree.getAttr(heads[0]!, 'd')!.matchAll(/([\d.]+),[\d.]+/g)].map((m) => +m[1]!);
+    // The title is centred on `centre` inside the box, so it ends before this mirrored border.
+    expect(2 * centre - left).toBeLessThan(Math.min(...xs));
+  });
+
+  it('draws nothing but the box for a blank title, and nothing opaque for a transparent one', async () => {
+    const blank = await draw(titled('" "'));
+    const group = blank.tree.find((n, t) => t.getAttr(n, 'data-id') === 'Review')[0]!;
+    expect(blank.tree.children(group).map((k) => blank.tree.tag(k))).toEqual(['rect']);
+    const clear = await draw(titled('Review', 'style Review fill:#ff0000,opacity:0'));
+    const red = clear.tree.find((n, t) => t.getAttr(n, 'fill') === '#ff0000');
+    expect(red.map((n) => clear.tree.getAttr(n, 'opacity'))).toEqual(['0']);
+  });
 });
 
 describe('lanes follow the engine that laid out, not the layout name', () => {

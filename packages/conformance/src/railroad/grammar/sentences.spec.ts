@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { grammarV12 } from '../../grammar-capture.ts';
+import { grammarV12, sentenceItem } from '../../grammar-capture.ts';
 import { checkSentences, v12Differs } from '../../grammar-sentences.ts';
 import { grammarCapture } from './capture.ts';
 import { NOTATIONS } from './railroad-grammar.ts';
@@ -19,9 +19,11 @@ describe.each(NOTATIONS)('railroad grammar differential, generated sentences (%s
   it('agrees on generated sentences', async () => {
     const run = (await runs).find((r) => r.name === `railroad ${notation}`);
     expect(run).toBeDefined();
+    const v12 = grammarV12('railroad', grammarCapture.v12);
+    const verdict = (text: string) => v12.verdict(sentenceItem(text), 'v12Header');
     await checkSentences({
       ...run!,
-      v12: v12Differs(grammarV12('railroad').sentence, v12Syntax),
+      v12: v12Differs(verdict, v12Syntax),
     });
   }, 600_000);
 });

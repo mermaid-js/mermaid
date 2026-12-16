@@ -117,8 +117,14 @@ describe('ishikawa language facet', () => {
       ['info', 'ISHIKAWA_INDENT_CLAMPED', 'C'],
     ]);
     expect(facet[0]!.message).toBe(
-      'Indented less than the first cause (`A` at line 3), so read as a top-level cause. Indent it at least as deep as the first cause to nest it.'
+      'Indented less than the first cause (`A`), so read as a top-level cause. Indent it at least as deep as the first cause to nest it.'
     );
+    expect(facet[0]!.related).toEqual([
+      {
+        message: 'First cause (`A`) sets the baseline indentation.',
+        range: { start: text.indexOf('A'), end: text.indexOf('A') + 1 },
+      },
+    ]);
     const render = parseIshikawa(text).diagnostics;
     expect(render.map((d) => [d.severity, d.code])).toEqual([
       ['warning', 'ISHIKAWA_INDENT_CLAMPED'],

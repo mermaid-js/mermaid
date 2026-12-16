@@ -215,7 +215,7 @@ flowchart LR
   }
 });
 
-test('cdnBase in front matter or %%{init}%% warns as a secure key and leads to no request', async ({
+test('cdnBase in front matter or %%{init}%% warns as an unknown key and leads to no request', async ({
   page,
 }) => {
   const fromCdn = recordScripts(page, s.cdn.origin);
@@ -234,8 +234,8 @@ test('cdnBase in front matter or %%{init}%% warns as a secure key and leads to n
     return [...front.warnings, ...init.warnings].map((w) => [w.code, w.path]);
   }, elsewhere);
   expect(warnings).toEqual([
-    ['CONFIG_SECURE_KEY', 'cdnBase'],
-    ['CONFIG_SECURE_KEY', 'cdnBase'],
+    ['CONFIG_UNKNOWN_KEY', 'cdnBase'],
+    ['CONFIG_UNKNOWN_KEY', 'cdnBase'],
   ]);
   await page.waitForLoadState('networkidle');
   expect(s.other.requests).toEqual([]);
@@ -247,32 +247,26 @@ test('cdnBase in front matter or %%{init}%% warns as a secure key and leads to n
   );
 });
 
-test('initialize({ cdnBase }) moves the first-party chunk loads to that base, with a warning', async ({
+test('initialize({ cdnBase }) is ignored: chunks still load from the entry directory (D945)', async ({
   page,
 }) => {
-  const warnings: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'warning') warnings.push(m.text());
-  });
   const fromCdn = recordScripts(page, s.cdn.origin);
-  const fromOther = recordScripts(page, s.other.origin);
   await page.goto(s.pages.url('/api.html'));
-  const svg = await page.evaluate(async (base) => {
+  const result = await page.evaluate(async (base) => {
     const m = (globalThis as unknown as PageGlobals).mermaid;
     m.initialize({ startOnLoad: false, cdnBase: base, theme: 'forest' });
-    return (await m.render('s', 'stateDiagram-v2\n  [*] --> Still')).svg;
+    const r = await m.render('s', 'stateDiagram-v2\n  [*] --> Still');
+    return { svg: r.svg, warnings: r.warnings.map((w) => [w.code, w.path]) };
   }, s.other.url('/mermaid/dist?v=1#base'));
-  expect(svg).toContain('<svg');
-  expect(fromOther.all).toEqual(
+  expect(result.svg).toContain('<svg');
+  expect(result.warnings).toEqual([['CONFIG_UNKNOWN_KEY', 'cdnBase']]);
+  expect(fromCdn.all).toEqual(
     expect.arrayContaining([
       '/mermaid/dist/chunks/diagram-state.mjs',
       '/mermaid/dist/chunks/core-theme-specs-forest.mjs',
     ])
   );
-  expect(fromCdn.all.filter((p) => p.includes('diagram-state') || p.includes('forest'))).toEqual(
-    []
-  ); // Not the entry's own directory: core's shared chunks load a second copy from there.
-  expect(warnings).toEqual([expect.stringMatching(/second copy/)]);
+  expect(s.other.requests).toEqual([]);
 });
 
 test('plugin scripts placed before and after classic mermaid.min.js both register, and later pushes too', async ({
