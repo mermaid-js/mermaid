@@ -52,6 +52,27 @@ it.each([
   if (gate) expect(rows[axis - 1]!.indexOf('2024-01-04')).toBe(gate.indexOf('│'));
 });
 
+it.each([
+  [
+    'the 5-years interval fixture',
+    readFileSync(
+      new URL(
+        '../../../../e2e/diagrams/gantt/pr-check/should-render-a-gantt-diagram-with-very-large-intervals-skipping-excludes-if-interval-5-years.mmd',
+        import.meta.url
+      ),
+      'utf8'
+    ),
+  ],
+  [
+    'monthly ticks under %d',
+    'gantt\n  dateFormat YYYY-MM-DD\n  axisFormat %d\n  Long : 2024-01-01, 2025-01-01',
+  ],
+])('keeps a repeated axis label that is on another date, in %s (#9360)', async (_, fixture) => {
+  const { text } = await createMermaid().render('chart', fixture, { format: 'ascii', now });
+  const axis = text.split('\n').find((row) => row.includes('┴'))!;
+  expect(axis.split('┴').length - 1).toBeGreaterThan(1);
+});
+
 it.each(['ascii', 'unicode'] as const)(
   'pins sectioned milestones and vertical markers in %s',
   async (charset) => {

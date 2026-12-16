@@ -111,17 +111,23 @@ function axis(canvas: Canvas, laid: GanttLayout, scale: Scale, y: number, ctx: C
 }
 
 /**
- * The ticks the text axis labels. A tick whose label repeats the previous tick's (a
- * 12:00 tick under a date-only format) marks no new date, so a label stays at the
- * first tick that has it. When every label does not fit, every second, third, ...
- * one is kept, so the labels stay evenly spaced. A label's own leading blank may
- * serve as the gap before it.
+ * The ticks the text axis labels. A tick on the same date as the labelled tick before
+ * it, with the same label (a 12:00 tick under a date-only format), marks no new date,
+ * so a label stays at the first tick that has it. A repeated label on another date
+ * (monthly ticks under `%d`) is kept. When every label does not fit, every second,
+ * third, ... one is kept, so the labels stay evenly spaced. A label's own leading
+ * blank may serve as the gap before it.
  */
 function axisLabels<T extends { time: number; label: string }>(
   ticks: readonly T[],
   scale: Scale
 ): T[] {
-  const labelled = ticks.filter((tick, i) => i === 0 || tick.label !== ticks[i - 1]?.label);
+  const labelled: T[] = [];
+  for (const tick of ticks) {
+    const last = labelled.at(-1);
+    if (last?.label === tick.label && localDate(last.time) === localDate(tick.time)) continue;
+    labelled.push(tick);
+  }
   const every = (stride: number) => labelled.filter((_, i) => i % stride === 0);
   const fits = (stride: number) => {
     let next = scale.left;
@@ -137,6 +143,11 @@ function axisLabels<T extends { time: number; label: string }>(
     if (fits(stride)) return every(stride);
   }
   return labelled.slice(0, 1);
+}
+
+/** The host-local midnight of a time, which identifies its calendar date (D270). */
+function localDate(time: number): number {
+  return new Date(time).setHours(0, 0, 0, 0);
 }
 
 /** Local schedule times, including sub-day precision only where it was used. */
