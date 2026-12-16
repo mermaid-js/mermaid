@@ -7,7 +7,7 @@
  * reported as a secure-key attempt rather than an unknown key.
  */
 export const INTEGRATOR_ONLY_KEYS: readonly string[] = Object.freeze(
-  'secure securityLevel startOnLoad maxTextSize maxEdges suppressErrorRendering limits measurer deterministic idPrefix output linkSchemes cdnBase imageLabels'.split(
+  'secure securityLevel startOnLoad maxTextSize maxEdges suppressErrorRendering limits measurer deterministic idPrefix output linkSchemes imageLabels'.split(
     ' '
   )
 );

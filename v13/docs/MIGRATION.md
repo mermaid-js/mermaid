@@ -135,10 +135,11 @@ ships its own self-contained lazy ES module folder (D910, D911). All CDN builds 
   up front and fetches each diagram type, theme and text-output entry from `chunks/` (or
   `chunks/esm/` for the non-minified file) on first use. Requires ES2022 module support (R-ARCH-8).
   When self-hosting, copy the whole `dist/` folder (`mermaid.esm.min.mjs` and `chunks/`).
-- **Chunks from somewhere else (D163).** With the ES module build, `initialize({ cdnBase })`
-  sets the base URL for lazy chunks; a base other than the ESM file's own directory works but
-  warns, because shared core chunks then load twice. `cdnBase` is integrator-only: front matter
-  and `%%{init}%%` cannot set it, and no URL in diagram text ever leads to a load (R-PLUG-7).
+- **Chunks always load from the entry's own directory (D945, replacing D163).** Earlier v13
+  betas took `initialize({ cdnBase })` to load lazy chunks from another base. That option is
+  disabled: `cdnBase` is an unknown key, with a `CONFIG_UNKNOWN_KEY` warning. To serve
+  the build from a mirror, load `mermaid.esm.min.mjs` itself from there. No URL in diagram text
+  ever leads to a chunk load (R-PLUG-7).
 - **Max CDN build (`@mermaid-js/mermaid-max`).** `dist/mermaid-max.esm.min.mjs` (and non-minified
   `dist/mermaid-max.esm.mjs`) with its own self-contained `chunks/` folder holding all 34
   diagrams plus lazy chunks for all eight browser plugins and layout engines (D910, D911, D912).
@@ -152,8 +153,8 @@ ships its own self-contained lazy ES module folder (D910, D911). All CDN builds 
 - **Bundler compatibility (`mermaid.core.mjs`).** Kept as a thin ESM re-export of `dist/index.js`
   for tools that import the v12 filename directly (D912).
 - **Coming from an earlier v13 beta:** the 1 KB classic loader (`cdn-loader.ts`) and its
-  `data-cdn-base` script attribute are removed (D912). Use `mermaid.esm.min.mjs` with
-  `initialize({ cdnBase })` for lazy loading, or `mermaid.min.js` for standalone classic scripts.
+  `data-cdn-base` script attribute are removed (D912). Use `mermaid.esm.min.mjs` for lazy
+  loading, or `mermaid.min.js` for standalone classic scripts.
 
 ### Plugins (R-PLUG-5)
 
