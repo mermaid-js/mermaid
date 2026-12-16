@@ -125,7 +125,7 @@ describe('loadWebFonts (#9379)', () => {
       themeVariables: { fontFamily: '"Brand Sans", sans-serif' },
       usecase: { actorFontFamily: 'Actor Font', actorFontWeight: 500 },
     } as unknown as ResolvedConfig;
-    await loadWebFonts(config, 'actor Customer', 'usecase');
+    await loadWebFonts(config, 'actor Customer', { section: 'usecase' });
 
     // `default` inherits `redux-color`'s token fontWeight: 600 (D909), plus 400, 700, and 500.
     expect(loadedCalls.map((c) => c.font)).toEqual([
@@ -203,17 +203,53 @@ describe('loadWebFonts (#9379)', () => {
     ]);
   });
 
-  it('loads themeVariables.zenumlFontFamily while retaining base theme fonts', async () => {
+  it('accepts CSS Fonts 4 integer weights 1..1000 (including 1..99) and rejects out-of-range values', async () => {
+    await loadTheme('classic');
+    const { loadedCalls } = stubDocumentFonts([{ family: 'Brand Sans', status: 'unloaded' }]);
+
+    await loadWebFonts(
+      {
+        theme: 'classic',
+        themeVariables: { fontFamily: 'Brand Sans', fontWeight: '50' },
+        usecase: {
+          actorFontWeight: 1,
+          useCaseFontWeight: '1000',
+          boundaryFontWeight: 0,
+          noteFontWeight: 1001,
+          titleFontWeight: -10,
+          edgeFontWeight: 1.5,
+          emptyFontWeight: '',
+          badFontWeight: 'bold',
+        },
+      } as unknown as ResolvedConfig,
+      'actor Customer',
+      { section: 'usecase' }
+    );
+
+    expect(loadedCalls.map((c) => c.font)).toEqual([
+      '400 16px "Brand Sans"',
+      '700 16px "Brand Sans"',
+      '50 16px "Brand Sans"',
+      '1 16px "Brand Sans"',
+      '1000 16px "Brand Sans"',
+    ]);
+  });
+
+  it('loads allowlisted themeVariables.zenumlFontFamily and ignores arbitrary unknown *FontFamily keys', async () => {
     await loadTheme('redux-color');
     const { loadedCalls } = stubDocumentFonts([
       { family: 'Zen Font', status: 'unloaded' },
+      { family: 'Evil Font', status: 'unloaded' },
       { family: 'Recursive Variable', status: 'unloaded' },
     ]);
 
     await loadWebFonts(
       {
         theme: 'redux-color',
-        themeVariables: { zenumlFontFamily: '"Zen Font", sans-serif' },
+        themeVariables: {
+          zenumlFontFamily: '"Zen Font", sans-serif',
+          evilFontFamily: '"Evil Font", sans-serif',
+        },
       } as unknown as ResolvedConfig,
       'A->B: hi'
     );
@@ -228,6 +264,38 @@ describe('loadWebFonts (#9379)', () => {
     ]);
   });
 
+  it('includes plugin-generated label characters (such as «») so split unicode-range subsets load', async () => {
+    await loadTheme('classic');
+    const loadedTexts: string[] = [];
+    const { load } = stubDocumentFonts(
+      [
+        // ASCII subset is already loaded, while the latin-ext/punctuation subset holding «» is still unloaded.
+        { family: 'Split Font', status: 'loaded' },
+        { family: 'Split Font', status: 'unloaded' },
+      ],
+      {
+        check: (_font, text = '') => !text.includes('«') && !text.includes('»'),
+        load: async (_font, text = '') => {
+          loadedTexts.push(text);
+          return [];
+        },
+      }
+    );
+
+    await loadWebFonts(
+      {
+        theme: 'classic',
+        themeVariables: { fontFamily: '"Split Font", sans-serif' },
+      } as unknown as ResolvedConfig,
+      'Checkout ..> : include Browse',
+      { labels: ['Checkout', 'Browse', '«include»'] }
+    );
+
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(loadedTexts[0]).toContain('«');
+    expect(loadedTexts[0]).toContain('»');
+  });
+
   it('bounds the wait when a font download stalls so rendering falls back instead of hanging', async () => {
     await loadTheme('redux-color');
     vi.useFakeTimers();
@@ -237,12 +305,9 @@ describe('loadWebFonts (#9379)', () => {
         load: () => never,
       });
       let done = false;
-      const waiting = loadWebFonts(
-        { theme: 'redux-color' } as ResolvedConfig,
-        'actor Customer',
-        undefined,
-        50
-      ).then(() => {
+      const waiting = loadWebFonts({ theme: 'redux-color' } as ResolvedConfig, 'actor Customer', {
+        timeoutMs: 50,
+      }).then(() => {
         done = true;
       });
       await vi.advanceTimersByTimeAsync(49);
@@ -256,7 +321,19 @@ describe('loadWebFonts (#9379)', () => {
   });
 });
 
-function stubDiagram(id = 'fake', embedText?: string): DiagramPlugin<{ text: string }, undefined> {
+function stubDiagram(
+  id = 'fake',
+  embedTexts?: string | readonly string[],
+  generatedLabels?: readonly string[]
+): DiagramPlugin<{ text: string }, undefined> {
+  const embeds =
+    embedTexts === undefined
+      ? undefined
+      : (typeof embedTexts === 'string' ? [embedTexts] : embedTexts).map((text, index) => ({
+          id: index === 0 ? 'child' : `child${index + 1}`,
+          text,
+          offset: 0,
+        }));
   return {
     id,
     layoutKind: 'custom',
@@ -268,20 +345,13 @@ function stubDiagram(id = 'fake', embedText?: string): DiagramPlugin<{ text: str
       diagnostics: [],
       symbols: [],
       statements: [],
-      ...(embedText
-        ? {
-            embeds: [
-              {
-                id: 'child',
-                text: embedText,
-                offset: 0,
-              },
-            ],
-          }
-        : {}),
+      ...(embeds ? { embeds } : {}),
     }),
+    ...(generatedLabels ? { labels: () => generatedLabels } : {}),
     render: (model, _layout, ctx, writer: SvgWriter) => {
-      if (embedText) ctx.embed?.('child');
+      if (embeds) {
+        for (const embed of embeds) ctx.embed?.(embed.id);
+      }
       writer.open('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: [0, 0, 100, 20] });
       writer.open('text');
       writer.text(model.text);
@@ -374,5 +444,76 @@ describe('createMermaid web-font loading integration (#9379)', () => {
     await mounted.ready;
     mounted.destroy();
     expect(load).not.toHaveBeenCalled();
+  });
+
+  it('passes plugin.labels() into web-font sampling during render()', async () => {
+    const m = createMermaid();
+    await m.registerPlugins([stubDiagram('fake', undefined, ['«include»', '«extend»'])], {
+      replace: true,
+    });
+    const { loadedCalls } = stubDocumentFonts(
+      [
+        { family: 'Recursive Variable', status: 'loaded' },
+        { family: 'Recursive Variable', status: 'unloaded' },
+      ],
+      { check: (_font, text = '') => !text.includes('«') }
+    );
+
+    await m.render('lbl1', SOURCE);
+    expect(loadedCalls.length).toBeGreaterThan(0);
+    expect(loadedCalls[0]!.text).toContain('«');
+    expect(loadedCalls[0]!.text).toContain('»');
+  });
+
+  it('shares one font-wait deadline across multiple embedded blocks and root, and retries on the next render', async () => {
+    const m = createMermaid();
+    const children = [
+      'sequenceDiagram\n  Alice->>Bob: 1',
+      'sequenceDiagram\n  Alice->>Bob: 2',
+      'sequenceDiagram\n  Alice->>Bob: 3',
+    ];
+    const hostSource =
+      '---\nconfig:\n  theme: redux-color\n  sequence:\n    actorFontFamily: Stalled Font\n---\nflowchart Host';
+    await m.registerPlugins([stubDiagram('flowchart', children), stubDiagram('sequence')], {
+      replace: true,
+    });
+
+    vi.useFakeTimers();
+    try {
+      const never = new Promise<never>(() => undefined);
+      let stall = true;
+      const { load } = stubDocumentFonts(
+        [
+          { family: 'Stalled Font', status: 'unloaded' },
+          { family: 'Recursive Variable', status: 'unloaded' },
+        ],
+        {
+          load: () => (stall ? never : Promise.resolve([])),
+        }
+      );
+
+      let firstDone = false;
+      const first = m.render('deadline1', hostSource).then(() => {
+        firstDone = true;
+      });
+      // Advance just short of the single 3000ms operation deadline: still waiting.
+      await vi.advanceTimersByTimeAsync(2999);
+      expect(firstDone).toBe(false);
+      // Crossing 3000ms once finishes ALL 3 embedded blocks + root without multiplying the timeout.
+      await vi.advanceTimersByTimeAsync(1);
+      await first;
+      expect(firstDone).toBe(true);
+      // Only the first block triggered loads before the shared deadline expired.
+      const callsOnFirst = load.mock.calls.length;
+      expect(callsOnFirst).toBeGreaterThan(0);
+
+      // A subsequent independent render() gets a fresh deadline and retries successfully.
+      stall = false;
+      load.mockClear();
+      await m.render('deadline2', hostSource);
+      expect(load.mock.calls.length).toBeGreaterThan(callsOnFirst);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

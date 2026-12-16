@@ -12,6 +12,7 @@ import { loadFontTables, loadFor } from './draw-context.ts';
 import { outsideBlocks } from './embeds.ts';
 import { cloneWarning, toMermaidError } from './errors.ts';
 import { rebuildHooks, type Session } from './session.ts';
+import type { FontBudget } from './web-fonts.ts';
 
 /** Loads the lazy-extension helper chunk once if any registered extension is lazy (D911). */
 export async function loadLazy(k: Session): Promise<void> {
@@ -65,19 +66,21 @@ export async function prepareWith(
     parsed = analyser.analysisOf(text, s, f, plugin, full || ascii);
   }
   const { analysis } = parsed;
-  if (ascii) await loadText(k, analysis);
-  await (
-    await k.blocks.load(analysis)
-  )?.prepare({ root: text, at: 0, a: analysis, s }, ascii ? 'ascii' : 'svg', skipFonts);
-  await Promise.all([loadFor(k, analysis, ascii, s), ascii || loadFontTables(k, s)]);
-  if (
+  const fontBudget: FontBudget | undefined =
     !ascii &&
     !skipFonts &&
     !s.options.deterministic &&
     (globalThis as { document?: { fonts?: { size?: number } } }).document?.fonts?.size
-  )
+      ? {}
+      : undefined;
+  if (ascii) await loadText(k, analysis);
+  await (
+    await k.blocks.load(analysis)
+  )?.prepare({ root: text, at: 0, a: analysis, s }, ascii ? 'ascii' : 'svg', fontBudget);
+  await Promise.all([loadFor(k, analysis, ascii, s), ascii || loadFontTables(k, s)]);
+  if (fontBudget)
     await import('./web-fonts.ts').then(
-      (m) => m.default(analysis),
+      (m) => m.default(analysis, fontBudget),
       () => undefined
     );
   return parsed;

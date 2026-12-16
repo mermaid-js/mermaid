@@ -19,7 +19,22 @@ interface BrowserFontSet extends Iterable<BrowserFontFace> {
   load?(font: string, text?: string): Promise<unknown>;
 }
 
+/** Shared deadline box across one `prepareWith()` operation (root + embedded blocks). */
+export interface FontBudget {
+  deadline?: number;
+}
+
+export interface LoadWebFontsOptions {
+  readonly section?: string | readonly string[];
+  readonly timeoutMs?: number;
+  readonly budget?: FontBudget;
+  readonly labels?: readonly string[];
+}
+
 const DEFAULT_WEIGHTS: readonly number[] = [400, 700];
+
+/** Known themeVariables font-family keys from core and diagram theme vocabularies. */
+const THEME_FONT_KEYS = ['fontFamily', 'zenumlFontFamily'] as const;
 
 /** Upper bound on waiting for stalled font downloads before falling back to system metrics. */
 const FONT_LOAD_TIMEOUT_MS = 3000;
@@ -51,11 +66,12 @@ const nonEmptyString = (value: unknown): string | undefined =>
 
 function addWeight(value: unknown, weights: Set<number>): void {
   if (typeof value !== 'number' && typeof value !== 'string') return;
+  if (typeof value === 'string' && value.trim() === '') return;
   const n = typeof value === 'number' ? value : Number(value);
-  if (Number.isInteger(n) && n >= 100 && n <= 1000) weights.add(n);
+  if (Number.isInteger(n) && n >= 1 && n <= 1000) weights.add(n);
 }
 
-/** Collects `*FontFamily` stacks and `*FontWeight` values from one config or themeVariables object. */
+/** Collects `*FontFamily` stacks and `*FontWeight` values from one validated diagram config section. */
 function collectObjectFonts(
   sec: Record<string, unknown>,
   stacks: string[],
@@ -88,13 +104,19 @@ function collectSectionFonts(
   }
 }
 
-/** Collects the resolved theme's primary (and optional dark) font stacks, theme variables and weights. */
+/** Collects the resolved theme's primary (and optional dark) font stacks, allowlisted theme variables and weights. */
 function collectThemeFonts(config: ResolvedConfig, stacks: string[], weights: Set<number>): void {
   const vars = config.themeVariables as Record<string, unknown> | undefined;
   const choice = resolveThemeName(config.theme);
   const primary = loadedTheme(choice.name) ?? loadedTheme(DEFAULT_THEME);
   const dark = choice.dark ? loadedTheme(choice.dark) : undefined;
-  if (vars) collectObjectFonts(vars, stacks, weights);
+  if (vars) {
+    for (const key of THEME_FONT_KEYS) {
+      const stack = nonEmptyString(vars[key]);
+      if (stack) stacks.push(stack);
+    }
+    addWeight(vars.fontWeight, weights);
+  }
   if (!nonEmptyString(vars?.fontFamily)) {
     if (primary?.base.fontFamily) stacks.push(primary.base.fontFamily);
     if (dark?.base.fontFamily && dark.base.fontFamily !== primary?.base.fontFamily) {
@@ -123,11 +145,18 @@ function diagramFonts(
   return { families, weights };
 }
 
-/** Unique non-whitespace characters from `source` (plus `'a'`) for `unicode-range` matching. */
-function sampleText(source: string): string {
-  const chars = new Set<string>(['a']);
-  for (const ch of source) {
+function addNonWhitespace(text: string, chars: Set<string>): void {
+  for (const ch of text) {
     if (ch > ' ') chars.add(ch);
+  }
+}
+
+/** Unique non-whitespace characters from `source` and any plugin-generated labels (plus `'a'`). */
+function sampleText(source: string, labels?: readonly string[]): string {
+  const chars = new Set<string>(['a']);
+  addNonWhitespace(source, chars);
+  if (labels) {
+    for (const label of labels) addNonWhitespace(label, chars);
   }
   return [...chars].join('');
 }
@@ -224,15 +253,24 @@ function queueFontLoads(
   return loads;
 }
 
-/** Awaits `promise`, releasing after `timeoutMs` so stalled font requests fall back cleanly. */
-async function waitBounded(promise: Promise<unknown>, timeoutMs: number): Promise<void> {
-  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+/** Computes remaining milliseconds for `budget` (initialising its deadline on first use). */
+function remainingMs(timeoutMs: number, budget?: FontBudget): number | undefined {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return undefined;
+  if (!budget) return timeoutMs;
+  budget.deadline ??= Date.now() + timeoutMs;
+  return Math.max(0, budget.deadline - Date.now());
+}
+
+/** Awaits `promise`, releasing once `waitMs` elapses so stalled font requests fall back cleanly. */
+async function waitBounded(promise: Promise<unknown>, waitMs: number | undefined): Promise<void> {
+  if (waitMs === undefined) {
     await promise;
     return;
   }
+  if (waitMs <= 0) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, timeoutMs);
+    timer = setTimeout(resolve, waitMs);
   });
   try {
     await Promise.race([promise, timeout]);
@@ -243,27 +281,32 @@ async function waitBounded(promise: Promise<unknown>, timeoutMs: number): Promis
 
 /**
  * Triggers and awaits browser `@font-face` downloads for any unloaded or loading web font in the
- * diagram's resolved font stack whose `unicode-range` overlaps `source`. No-op in Node, when no
- * `@font-face` matches, or once the needed subsets are already loaded. Load failures and stalled
- * downloads (beyond `timeoutMs`) fall through cleanly to the fallback stack.
+ * diagram's resolved font stack whose `unicode-range` overlaps `source` or its plugin-generated
+ * labels. No-op in Node, when no `@font-face` matches, once the needed subsets are already loaded,
+ * or once a shared `budget` deadline has expired.
  */
 export async function loadWebFonts(
   config: ResolvedConfig,
   source: string,
-  section?: string | readonly string[],
-  timeoutMs = FONT_LOAD_TIMEOUT_MS
+  options: LoadWebFontsOptions = {}
 ): Promise<void> {
+  const { section, timeoutMs = FONT_LOAD_TIMEOUT_MS, budget, labels } = options;
+  if (budget?.deadline !== undefined && Date.now() >= budget.deadline) return;
   const fonts = browserFonts();
   if (!fonts) return;
   const { families, weights } = diagramFonts(config, section);
   if (families.size === 0) return;
   const pending = pendingFamilies(fonts, families);
   if (pending.length === 0) return;
-  const loads = queueFontLoads(fonts, pending, weights, sampleText(source));
-  if (loads.length > 0) await waitBounded(Promise.all(loads), timeoutMs);
+  const loads = queueFontLoads(fonts, pending, weights, sampleText(source, labels));
+  if (loads.length > 0) await waitBounded(Promise.all(loads), remainingMs(timeoutMs, budget));
 }
 
 /** Default entry for `prepareWith()`'s and `block-pass`'s dynamic imports. */
-export default function (a: Analysis): Promise<void> {
-  return loadWebFonts(a.prepared.config, a.source, sectionOf(a.detected, a.plugin));
+export default function (a: Analysis, budget?: FontBudget): Promise<void> {
+  return loadWebFonts(a.prepared.config, a.source, {
+    section: sectionOf(a.detected, a.plugin),
+    budget,
+    labels: a.plugin.labels?.(a.prepared.parse.model),
+  });
 }
