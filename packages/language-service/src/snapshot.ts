@@ -168,7 +168,9 @@ export interface DocumentSnapshot {
   rangeOf(id: AstId): Range | undefined;
   /**
    * The range of the label an AST id draws, as the user would retype it (D944): no brackets,
-   * quotes or separator. `undefined` when the element has no label of its own.
+   * quotes or separator. For the id of a first mention (`n:A`, the id the drawing carries), the
+   * last label any mention gives the element (`A --> B` then `B[Label]`). `undefined` when the
+   * element has no label of its own.
    */
   labelRangeOf(id: AstId): Range | undefined;
 }

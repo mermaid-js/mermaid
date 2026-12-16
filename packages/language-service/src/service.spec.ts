@@ -347,6 +347,19 @@ describe('labelRangeOf (D944)', () => {
     expect(label('n:nope')).toBeUndefined();
     expect(Object.isFrozen(doc.labelRangeOf('n:A'))).toBe(true);
   });
+
+  it('gives a first mention the label a later mention writes, the last one drawn', async () => {
+    const src = 'flowchart TD\n  A --> B\n  B[First]\n  B[Second] --> C\n';
+    const doc = await open(src);
+    const label = (id: string) => {
+      const r = doc.labelRangeOf(id);
+      return r && src.slice(r.start, r.end);
+    };
+    expect(label('n:B')).toBe('Second');
+    expect(label('n:B@2')).toBe('First');
+    expect(label('n:B@3')).toBe('Second');
+    expect(label('n:A')).toBeUndefined();
+  });
 });
 
 describe('folding ranges: where a fold ends (every diagram type)', () => {

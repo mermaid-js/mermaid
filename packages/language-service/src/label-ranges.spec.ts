@@ -2,7 +2,8 @@
  * Label ranges over the corpus (D944): every `e2e/diagrams/**\/*.mmd` is parsed, and every AST
  * node's `labelRange` is a span the user can retype in place. It lies inside the node's own
  * range, has no blanks at either end, and is not wrapped in a pair of double quotes or
- * backticks. `labelRangeOf` gives the same range for the node's id.
+ * backticks. `labelRangeOf` gives the same range for a later mention's id (`n:A@2`), and a
+ * label for a first mention's (`n:A`), which takes the last mention's label.
  *
  * Every type with a corpus also has at least one label in it, unless {@link NO_LABELS} lists it
  * with the reason: a type whose parser sets no `labelRange` anywhere would fail here.
@@ -49,7 +50,9 @@ function check(text: string, root: AstNode | undefined, rangeOf: (id: string) =>
         problems.push(`${where}: outside its node`);
       if (written !== written.trim()) problems.push(`${where}: blanks at an end`);
       if (/^(".*"|`.*`)$/su.test(written)) problems.push(`${where}: quoted`);
-      expect(rangeOf(node.id), where).toEqual(label);
+      // A first mention gets the last mention's label: check those ids give one at all.
+      if (/@\d+$/u.test(node.id)) expect(rangeOf(node.id), where).toEqual(label);
+      else expect(rangeOf(node.id), where).toBeDefined();
     }
     for (const c of node.children ?? []) walk(c);
   };

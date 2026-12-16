@@ -23,18 +23,33 @@ export function astAt(root: AstNode | undefined, offset: number): AstId[] {
   return hits.sort((a, b) => b.depth - a.depth || a.size - b.size).map((h) => h.id);
 }
 
-/** Every AST id → its source range, and the ids with a label → the label's (D944). */
+/** `n:A` for `n:A@2`: the id of an element's first mention, which its drawing carries. */
+const MENTION = /@\d+$/u;
+
+/**
+ * Every AST id → its source range, and the ids with a label → the label's (D944). An id
+ * without a mention suffix (`n:A`) is also given the label of its last mention that has one
+ * (`n:A@3`): the element is drawn with the first mention's id and the last label written.
+ */
 export function astRanges(root: AstNode | undefined): {
   ranges: Map<AstId, Range>;
   labels: Map<AstId, Range>;
 } {
   const ranges = new Map<AstId, Range>();
   const labels = new Map<AstId, Range>();
+  const drawn = new Map<AstId, Range>();
   const walk = (node: AstNode) => {
     ranges.set(node.id, node.range);
-    if (node.labelRange) labels.set(node.id, node.labelRange);
+    const label = node.labelRange;
+    if (label) {
+      labels.set(node.id, label);
+      const first = node.id.replace(MENTION, '');
+      const seen = drawn.get(first);
+      if (!seen || seen.start < label.start) drawn.set(first, label);
+    }
     for (const c of node.children ?? []) walk(c);
   };
   if (root) walk(root);
+  for (const [id, label] of drawn) labels.set(id, label);
   return { ranges, labels };
 }
