@@ -142,6 +142,27 @@ it('resolves a whole author palette at its actual length and keeps the selected 
   });
   expect(tinted.label).toMatchObject({ background: '#123456', foreground: '#222211' });
   expect(tinted.connectors[0]?.style?.foreground).toBe('#ee11aa');
+  for (const theme of ['default', 'redux', 'neo'] as const) {
+    const scaled = await section({
+      theme,
+      themeVariables: { cScale0: '#ff0000', cScaleLabel0: '#ffffff' },
+    });
+    expect(scaled.label, theme).toMatchObject({ background: '#ff0000', foreground: '#ffffff' });
+  }
+  const shortBorder = await (async () => {
+    const m = createMermaid();
+    m.initialize({
+      theme: 'default',
+      themeVariables: {
+        borderColorArray: ['#aa0000'],
+        cScale1: '#123456',
+        cScaleLabel1: '#abcdef',
+      },
+    });
+    const r = await m.render('time', source, { format: 'ascii', styled: true });
+    return r.styledRows.flat().find((run) => run.text.includes('Winter'))?.style;
+  })();
+  expect(shortBorder).toMatchObject({ background: '#123456', foreground: '#abcdef' });
 });
 
 it('stacks TD events one cell below their exact inline width', async () => {

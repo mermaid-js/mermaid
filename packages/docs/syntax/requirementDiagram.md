@@ -25,78 +25,13 @@ Rendering requirements is straightforward.
     test_entity - satisfies -> test_req
 ```
 
-## Default theme and layout (v12.0.0+)
-
-Requirement diagrams draw in the `default` theme and are laid out by the built-in `layered` engine, the default for the graph diagram types (mindmap, architecture and swimlane diagrams have their own layouts, and charts place their own parts) — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
-
-For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
-
-The same diagram, drawn both ways:
-
-### With the defaults
-
-```mermaid-example
-requirementDiagram
-  requirement checkout_req {
-    id: 1
-    text: Orders must be payable online.
-    risk: high
-    verifymethod: test
-  }
-  functionalRequirement payment_req {
-    id: 1.1
-    text: Card payments must be authorised.
-    risk: high
-    verifymethod: test
-  }
-  element checkout_service {
-    type: service
-  }
-  checkout_req - contains -> payment_req
-  checkout_service - satisfies -> payment_req
-```
-
-### The previous appearance
-
-Both are only defaults, so anything you set yourself wins. Naming the previous theme
-in a diagram's front matter draws it the way Mermaid did before:
-
-```mermaid-example
----
-config:
-  theme: classic
----
-requirementDiagram
-  requirement checkout_req {
-    id: 1
-    text: Orders must be payable online.
-    risk: high
-    verifymethod: test
-  }
-  functionalRequirement payment_req {
-    id: 1.1
-    text: Card payments must be authorised.
-    risk: high
-    verifymethod: test
-  }
-  element checkout_service {
-    type: service
-  }
-  checkout_req - contains -> payment_req
-  checkout_service - satisfies -> payment_req
-```
-
-Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
-and scoping it to one diagram type — `mermaid.initialize({ requirement: { theme: 'classic' } })` —
-does it for that type alone.
-
 ## Syntax
 
 There are three types of components to a requirement diagram: requirement, element, and relationship.
 
-The grammar for defining each is defined below. Words denoted in angle brackets, such as `<word>`, are enumerated keywords that have options elaborated in a table. `user_defined_...` is use in any place where user input is expected.
+The grammar for defining each is defined below. Words denoted in angle brackets, such as `<word>`, are enumerated keywords that have options elaborated in a table. `user_defined_...` is used in any place where user input is expected.
 
-An important note on user text: all input can be surrounded in quotes or not. For example, both `id: "here is an example"` and `id: here is an example` are both valid. However, users must be careful with unquoted input. The parser will fail if another keyword is detected.
+An important note on user text: all input can be surrounded in quotes or not. For example, both `id: "here is an example"` and `id: here is an example` are valid. However, users must be careful with unquoted input. The parser will fail if another keyword is detected.
 
 ### Requirement
 

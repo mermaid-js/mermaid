@@ -100,8 +100,7 @@ class InfoParser extends RuleParser<PreprocessResult> {
   protected override unmatched(where: Range): never {
     const { st } = this;
     const text = this.raw();
-    const line = this.lineOf(where.start);
-    if (unreadAccessibility(st.diagnostics, text, line, where)) throw STOP;
+    if (unreadAccessibility(st.diagnostics, text, where)) throw STOP;
     const shown = text.length > 24 ? `${text.slice(0, 24)}…` : text;
     st.diagnostics.error('UNEXPECTED_CHARACTER', `Unexpected text \`${shown}\`; ${ONLY}.`, where);
     throw STOP;

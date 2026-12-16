@@ -150,14 +150,14 @@ export const openShape = (open: string): Unclosed => ({
   close: CLOSERS[open] ?? ']',
 });
 
-export const unclosedMessage = ({ what, open, close }: Unclosed, line: number): string =>
-  `Unclosed ${what}: the \`${open}\` at line ${line} has no closing \`${close}\`. Add \`${close}\` after its text.`;
+export const unclosedMessage = ({ what, open, close }: Unclosed): string =>
+  `Unclosed ${what}: the \`${open}\` has no closing \`${close}\`. Add \`${close}\` after its text.`;
 
-export const unfinishedEdgeMessage = (link: string, line: number): string =>
-  `Unfinished edge: the \`${link}\` at line ${line} takes a quoted label and a closing link, as in \`a -- "text" --> b\`.`;
+export const unfinishedEdgeMessage = (link: string): string =>
+  `Unfinished edge: the \`${link}\` takes a quoted label and a closing link, as in \`a -- "text" --> b\`.`;
 
-export const unclosedBlockMessage = (line: number): string =>
-  `Unclosed composite: the \`block\` at line ${line} has no \`end\`. Add \`end\` after its last statement.`;
+export const UNCLOSED_BLOCK_MESSAGE =
+  'Unclosed composite: the `block` has no `end`. Add `end` after its last statement.';
 
 /** The breached depth limit (R-SEC-5); the node and edge caps are core's `checkLimit`. */
 export const depthLimitMessage = (max: number): string =>

@@ -193,40 +193,84 @@ describe('timeline config (#315, spec #291 "Config")', () => {
     expect(svg).toContain('#123456');
   });
 
-  // v12's redux timeline paint ignores the palettes (D227, D257); v12's default theme was
-  // `default`, v13's is `redux-color`.
+  // D949: explicit cScale and cScaleLabel overrides apply in every theme, and cScaleInv on every
+  // theme that draws bottom rules (classic, neo).
   const SCALES = {
     cScale: Array(12).fill('#123456'),
     cScaleLabel: Array(12).fill('#234567'),
     cScaleInv: Array(12).fill('#345678'),
   };
 
-  it.each(['redux-color', 'redux', 'redux-dark', 'redux-dark-color', 'auto'])(
-    'changes nothing in %s with cScale, cScaleLabel and cScaleInv overrides',
+  it.each(['default', 'dark', 'auto', 'redux-color', 'redux', 'redux-dark', 'redux-dark-color'])(
+    'recolours fills and labels in %s with whole-list cScale and cScaleLabel overrides (D949)',
     async (theme) => {
-      const base = await withInit({ theme });
       const set = await withInit({ theme, themeVariables: SCALES });
-      expect(set.svg).toBe(base.svg);
       expect(set.warnings).toEqual([]);
-      expect((await withInit({})).svg).toBe((await withInit({ themeVariables: SCALES })).svg);
+      expect(set.svg).toMatch(/class="node-bkg"[^>]*fill="#123456"/);
+      expect(set.svg).toMatch(/<text [^>]*fill="#234567"/);
     }
   );
 
-  it('recolours fills, text and rules in default with the same overrides', async () => {
-    const { svg } = await withInit({ theme: 'classic', themeVariables: SCALES });
-    expect(svg).toMatch(/class="node-bkg"[^>]*fill="#123456"/);
-    expect(svg).toMatch(/<text [^>]*fill="#234567"/);
-    expect(svg).toMatch(/class="node-line-[-\d]+"[^>]*stroke="#345678"/);
-  });
+  it.each(['default', undefined, 'dark', 'auto'] as const)(
+    'honours numbered cScale and cScaleLabel overrides when theme is %s (D949, #9377)',
+    async (theme) => {
+      const source = [
+        'timeline',
+        '  title History of Social Media Platform',
+        '    2002 : LinkedIn',
+        '    2004 : Facebook : Google',
+        '    2005 : YouTube',
+        '    2006 : Twitter',
+        '',
+      ].join('\n');
+      const config = {
+        ...(theme === undefined ? {} : { theme }),
+        themeVariables: {
+          cScale0: '#ff0000',
+          cScaleLabel0: '#ffffff',
+          cScale1: '#00ff00',
+          cScale2: '#0000ff',
+          cScaleLabel2: '#ffffff',
+        },
+      };
+      const { svg, warnings } = await withInit(config, source);
+      expect(warnings).toEqual([]);
+      const boxes = boxColours(svg, 'light');
+      const ink = theme === 'dark' ? '#e8e9f7' : '#1f2240';
+      // 2002 + LinkedIn (slot 0), 2004 + Facebook + Google (slot 1), 2005 + YouTube (slot 2),
+      // 2006 + Twitter (slot 3, untouched default tint).
+      expect(boxes.slice(0, 7)).toEqual([
+        ['#ff0000', '#ffffff'],
+        ['#ff0000', '#ffffff'],
+        ['#00ff00', ink],
+        ['#00ff00', ink],
+        ['#00ff00', ink],
+        ['#0000ff', '#ffffff'],
+        ['#0000ff', '#ffffff'],
+      ]);
+      expect(boxes[7]![0]).not.toBe('#ff0000');
+      expect(boxes[7]![1]).toBe(ink);
+      if (theme === 'auto') {
+        const darkBoxes = boxColours(svg, 'dark');
+        expect(darkBoxes[0]).toEqual(['#ff0000', '#ffffff']);
+        // Literal cScale1 fill keeps light textColor so fill/ink never flip separately (D151).
+        expect(darkBoxes[2]).toEqual(['#00ff00', '#1f2240']);
+        expect(darkBoxes[5]).toEqual(['#0000ff', '#ffffff']);
+        expect(darkBoxes[7]![1]).toBe('#e8e9f7');
+      }
+    }
+  );
 
-  it.each(['neo', 'neo-dark'])('takes only cScaleLabel in %s (gradient boxes)', async (theme) => {
-    const base = await withInit({ theme });
-    const label = await withInit({ theme, themeVariables: { cScaleLabel: SCALES.cScaleLabel } });
-    expect(label.svg).not.toBe(base.svg);
-    expect(label.svg).toMatch(/<text [^>]*fill="#234567"/);
-    const rest = { cScale: SCALES.cScale, cScaleInv: SCALES.cScaleInv };
-    expect((await withInit({ theme, themeVariables: rest })).svg).toBe(base.svg);
-  });
+  it.each(['classic', 'neo', 'neo-dark'])(
+    'recolours fills, text and bottom rules in %s with cScale, cScaleLabel and cScaleInv (D949)',
+    async (theme) => {
+      const { svg, warnings } = await withInit({ theme, themeVariables: SCALES });
+      expect(warnings).toEqual([]);
+      expect(svg).toMatch(/class="node-bkg"[^>]*fill="#123456"/);
+      expect(svg).toMatch(/<text [^>]*fill="#234567"/);
+      expect(svg).toMatch(/class="node-line-[-\d]+"[^>]*stroke="#345678"/);
+    }
+  );
 });
 
 /** `[fill, text]` of each box, with every CSS variable resolved for one colour scheme. */

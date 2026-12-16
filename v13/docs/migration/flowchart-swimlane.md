@@ -4,9 +4,11 @@
 (D534). It is flowchart's syntax, parser, AST and language support with another layout; each
 top-level subgraph is a lane, and nodes outside every subgraph go to one default lane.
 
-- **Detection and type.** v12's detector, `swimlane-beta` at a word boundary, in v12's place
-  (after `sequenceDiagram`, before `graph`/`flowchart`). `detectType` and `diagramType` report
-  `swimlane`, as in v12. `@mermaid-js/diagram-flowchart` draws it; nothing else needs installing.
+- **Detection and type.** Both `swimlane` (at a word/hyphen boundary) and its alias `swimlane-beta`
+  (keeping v12's `\b` word boundary, D946) are detected in v12's place (after `sequenceDiagram`,
+  before `graph`/`flowchart`), producing the same model and byte-identical SVG (`swimlane` stays an
+  ordinary node id after the header). `detectType` and `diagramType` report `swimlane`, as in v12.
+  `@mermaid-js/diagram-flowchart` draws it; nothing else needs installing.
 - **Layout.** The default layout is `swimlane`, a default below every config layer: `layout:
   dagre` (or `layered`) at the top level, in `swimlane.layout`, in front matter or in a
   directive moves a swimlane diagram onto layered, as v12's `swimlanesDiagram.spec.ts` asserts.
@@ -98,6 +100,13 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
     between the two sides, so nested boxes are a little larger.
   - Lanes grow so that routes and edge labels stay 10px inside them; with flowchart's 20px
     subgraph padding, v12's outer routes ran along the lane border.
+  - **Fixed:** a subgraph inside a lane keeps room for its title: its title height and 8px
+    more above its nodes, in every direction; in `TB` and `BT` the rank gap on that side opens
+    by as much. v12 kept none, so the title sat over the subgraph's first node and over the
+    arrowhead of an edge coming in from above (#9277). The title starts above the left side of the
+    nodes, not centred, or further right where an edge runs through that place. Where no place is
+    free, the subgraph gets wider or its nodes move down. An edge can still cross a title where
+    other nodes leave no room for that on either side.
   - `LR` and `RL` route on the drawn (turned) sizes; v12 routed `RL` with `TB` widths, so its
     detours could miss boxes or cut through them.
   - In `LR` (and `RL`), the flow axis is stretched by `flowAxisStretch` (average node width

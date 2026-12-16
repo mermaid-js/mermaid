@@ -1,4 +1,4 @@
-(** TreeView syntax (R-PARSE-9, D54): the normative grammar of `treeView-beta` diagrams.
+(** TreeView syntax (R-PARSE-9, D54, D946): the normative grammar of `treeView` (alias `treeView-beta`) diagrams.
 
 The hand-written parser in `src/parser/` implements it; `tools/gen-grammar` builds a reference
 parser, a sentence generator, highlighters and the syntax reference page from it. mermaid@12
@@ -23,8 +23,10 @@ that `treeView-beta` gives way to a longer name. *)
 
 @lexer
 
-(** `treeView-beta`: starts a tree view. Nothing may follow it on its line. *)
+(** `treeView` (or its alias `treeView-beta`): starts a tree view. Nothing may follow it on its line. *)
 TREEVIEW_BETA             /treeView-beta(?=[\n\r]|$|[\t ]+(?::::[\t ]*[A-Z_a-z]|icon\(|##))/ :keyword ;
+(** `treeView`: starts a tree view. After the start it is a node name (D946). *)
+TREEVIEW                  /treeView(?=[\n\r]|$|[\t ]+(?::::[\t ]*[A-Z_a-z]|icon\(|##))/ :keyword ;
 (** `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible
 description of the diagram, before the first node. mermaid@12's one rule, as two tried in
 order; the block's `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read
@@ -75,13 +77,13 @@ DIRECTIVE                 /[^\S\n]*%%\{[\s\S]*?\}%%/        :meta ;
 (* A tree view is `treeView-beta`, then the title and accessibility statements, then the nodes.
 The `COMMENT` tokens of the lexer are skipped before parsing. *)
 treeView = Header { text } { Node } EOF ;
-(** `treeView-beta`: starts a tree view. *)
-Header @Header = TREEVIEW_BETA ;
+(** `treeView` (or `treeView-beta`): starts a tree view. *)
+Header @Header = TREEVIEW | TREEVIEW_BETA ;
 text = Title | AccTitle | AccDescr ;
 
 (** A node: its indent, its name, then its annotations in any order. Nodes nest by indent: a
 node goes under the nearest node before it with a smaller indent, or at the top. *)
-Node @Node = [ INDENTATION ] ( QUOTED_NAME | BARE_NAME )
+Node @Node = [ INDENTATION ] ( QUOTED_NAME | BARE_NAME | TREEVIEW )
              { CLASS_ANNOTATION | ICON_ANNOTATION | DESC_ANNOTATION } ;
 (** `title Files`: the title of the diagram (the last one wins). *)
 Title @Title = TITLE ;

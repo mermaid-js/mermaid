@@ -224,20 +224,25 @@ describe('completion', () => {
   const labels = (items: CompletionItem[]) => items.map((i) => i.label);
 
   it('offers the four headers at the start', () => {
+    expect(labels(complete('railroad|'))).toEqual([
+      'railroad',
+      'railroad-ebnf',
+      'railroad-abnf',
+      'railroad-peg',
+    ]);
     expect(labels(complete('railroad-|beta'))).toEqual([
-      'railroad-beta',
-      'railroad-ebnf-beta',
-      'railroad-abnf-beta',
-      'railroad-peg-beta',
+      'railroad-ebnf',
+      'railroad-abnf',
+      'railroad-peg',
     ]);
   });
 
   it('offers only the headers where the header goes, in an empty text too', () => {
     expect(labels(complete('|'))).toEqual([
-      'railroad-beta',
-      'railroad-ebnf-beta',
-      'railroad-abnf-beta',
-      'railroad-peg-beta',
+      'railroad',
+      'railroad-ebnf',
+      'railroad-abnf',
+      'railroad-peg',
     ]);
   });
 
@@ -327,5 +332,13 @@ describe('hover', () => {
     expect(hover('railroad-beta\na = |choice(terminal("1")) ;')).toContain(
       'one of the expressions'
     );
+  });
+
+  it('describes duplicate rule definitions without diagram-relative line numbers', () => {
+    const shown = hover('railroad-ebnf-beta\n|a = "1" ;\na = "2" ;\n');
+    expect(shown).toContain(
+      'Defined 2 times: v12 draws each rule, and the name refers to the first.'
+    );
+    expect(shown).not.toMatch(/\blines?\s+\d+/i);
   });
 });

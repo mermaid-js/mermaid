@@ -17,7 +17,7 @@ const words = (s: string): readonly string[] => s.split(' ');
 /** Every element the writer may emit. */
 export const ALLOWED_TAGS: ReadonlySet<string> = new Set(
   words(
-    'svg g path rect circle ellipse polygon polyline line text tspan a title desc image animate defs linearGradient stop'
+    'svg g path rect circle ellipse polygon polyline line text tspan a title desc image animate animateMotion defs linearGradient stop'
   )
 );
 /** Every attribute the writer may emit. */
@@ -25,14 +25,14 @@ export const ALLOWED_ATTRS: ReadonlySet<string> = new Set(
   words(
     'xmlns viewBox width height preserveAspectRatio class id role ' +
       'aria-roledescription aria-labelledby aria-describedby aria-label aria-hidden ' +
-      'data-id data-ast data-mermaid-version data-p data-color-id data-venn-sets ' +
+      'data-id data-ast data-mermaid-version data-p data-color-id data-venn-sets data-step ' +
       'style transform pointer-events cursor ' +
       'x y x1 y1 x2 y2 cx cy r rx ry dx dy d points ' +
       'fill fill-opacity fill-rule clip-rule ' +
       'stroke stroke-width stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit stroke-opacity ' +
       'opacity filter color font-family font-size font-weight font-style ' +
       'text-anchor dominant-baseline text-decoration letter-spacing xml:space ' +
-      'href target rel attributeName from to dur repeatCount offset stop-color stop-opacity gradientUnits'
+      'href target rel attributeName from to values keyTimes keyPoints calcMode path dur repeatCount offset stop-color stop-opacity gradientUnits'
   )
 );
 /** The gradients' elements: only the writer itself emits them (D182, D391). */
@@ -117,7 +117,8 @@ const KEYWORDS: { readonly [K in AllowedAttr]?: readonly Extract<AttrTypes[K], s
   'xml:space': ['preserve'],
   target: TARGET_KEYWORDS,
   rel: [BLANK_REL],
-  attributeName: ['stroke-dashoffset'],
+  attributeName: ['stroke-dashoffset', 'opacity'],
+  calcMode: ['linear', 'discrete'],
   repeatCount: ['indefinite'],
 };
 

@@ -301,30 +301,58 @@ describe('event modeling AST, symbols and spans (D528)', () => {
 });
 
 describe('event modeling diagnostics', () => {
-  it("rejects a repeated frame id with v12's message, lines counted from the source's start", () => {
+  it('rejects a repeated frame id with a location-free message and related first declaration', () => {
     for (const id of [
       'parser-duplicate-id',
       'parser-duplicate-reset',
       'parser-duplicate-after-comment',
     ]) {
-      const errors = parse(emCase(id)).diagnostics.filter((d) => d.severity === 'error');
+      const src = emCase(id);
+      const errors = parse(src).diagnostics.filter((d) => d.severity === 'error');
       expect(
         errors.map((d) => [d.code, d.message]),
         id
       ).toEqual([
-        [EVENTMODELING_DUPLICATE_FRAME, 'Duplicate event modeling frame ID "01" on line 4'],
+        [
+          EVENTMODELING_DUPLICATE_FRAME,
+          'Duplicate event modeling frame ID "01". Give each frame its own id.',
+        ],
+      ]);
+      expect(new LineIndex(src).position(errors[0]?.range.start ?? 0).line + 1, id).toBe(4);
+      expect(errors[0]?.related, id).toEqual([
+        {
+          message: 'First declared here.',
+          range: { start: src.indexOf('01'), end: src.indexOf('01') + 2 },
+        },
       ]);
     }
     const src = emCase('parser-duplicate-after-front-matter');
     const [error] = parse(src).diagnostics;
-    expect(error?.message).toBe('Duplicate event modeling frame ID "01" on line 6');
+    expect(error?.message).toBe(
+      'Duplicate event modeling frame ID "01". Give each frame its own id.'
+    );
     expect(new LineIndex(src).position(error?.range.start ?? 0).line + 1).toBe(6);
     expect(at(src, error?.range ?? { start: 0, end: 0 })).toBe('01');
+    expect(error?.related).toEqual([
+      {
+        message: 'First declared here.',
+        range: { start: src.indexOf('01'), end: src.indexOf('01') + 2 },
+      },
+    ]);
     // Each repeat is its own error.
     expect(codes(emCase('parser-duplicate-three'))).toEqual([
       ['error', EVENTMODELING_DUPLICATE_FRAME],
       ['error', EVENTMODELING_DUPLICATE_FRAME],
     ]);
+
+    const unclosedQuote = parse('eventmodeling\ntf 01 ui Screen "oops\n').diagnostics[0];
+    expect(unclosedQuote?.message).toBe(
+      'Unclosed quote: the `"` has no closing `"` on its line. Inline data in quotes ends on the line it starts.'
+    );
+    const unclosedData = parse('eventmodeling\ntf 01 ui Screen { oops\n').diagnostics[0];
+    expect(unclosedData?.message).toBe(
+      'Unclosed data: the `{` is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.'
+    );
   });
 
   it('keeps relation ids unique and on their own `->>` when a recovered parse repeats a frame id', () => {

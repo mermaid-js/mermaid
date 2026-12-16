@@ -39,8 +39,15 @@ describe('radar charts through the public API (#449)', () => {
     assertInert(result.svg);
   });
 
-  it("detects v12's pattern only: `radar` alone is not a radar chart", async () => {
-    const e = await rejection(createMermaid().render('r', 'radar\n  axis A\n'));
+  it('renders bare `radar` and `radar:` byte-identically to `radar-beta` and rejects `radarx` (D946)', async () => {
+    const m = createMermaid();
+    const beta = await m.render('r', TEXT);
+    const bare = await m.render('r', TEXT.replace('radar-beta', 'radar'));
+    const colon = await m.render('r', TEXT.replace('radar-beta', 'radar:'));
+    expect(bare.diagramType).toBe('radar');
+    expect(bare.svg).toBe(beta.svg);
+    expect(colon.svg).toBe(beta.svg);
+    const e = await rejection(m.render('r', 'radarx\n  axis A\n'));
     expect((e as MermaidError).code).toBe('UNSUPPORTED_DIAGRAM');
   });
 

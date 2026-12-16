@@ -339,6 +339,59 @@ describe('layoutEventModel', () => {
     expect(toE?.points[0]?.x).toBeGreaterThan(a.x + 30);
   });
 
+  it('routes the outer event to CartUI without crossing the inner arrows (#9358)', () => {
+    const l = lay(
+      model(
+        frame('evt', 'CartCreated', { reset: true }),
+        frame('evt', 'ItemAdded', { reset: true }),
+        frame('evt', 'ItemRemoved', { reset: true }),
+        frame('evt', 'CartCleared', { reset: true }),
+        frame('rmo', 'CartUI', { sources: ['01', '02', '03', '04'] })
+      )
+    );
+    const [outer, ...inner] = l.relations;
+    expect(outer?.points).toHaveLength(3);
+    const [start, bend, tip] = outer!.points;
+    expect(bend?.x).toBe(start?.x);
+    // The bend steps up toward the read model, short of it.
+    expect(bend!.y).toBeLessThan(start!.y);
+    expect(bend!.y).toBeGreaterThan(tip!.y);
+    for (const line of inner) {
+      expect(line.points).toHaveLength(2);
+      expect(line.points[1]).toEqual(tip);
+      expect(line.points[0]?.x).toBeGreaterThan(bend!.x);
+    }
+  });
+
+  it('keeps the longer detour when a diagonal would graze another read model', () => {
+    const events = Array.from({ length: 10 }, () => frame('evt', 'Event', { reset: true }));
+    const l = lay(
+      model(
+        ...events,
+        frame('rmo', 'Other', { reset: true }),
+        frame('rmo', 'View', { sources: ['01', '10'] })
+      )
+    );
+    expect(l.relations[0]?.points).toHaveLength(4);
+    expect(l.relations[1]?.points).toHaveLength(2);
+  });
+
+  it('keeps a fan diagonal off one that runs along the same line (#9373, D659)', () => {
+    // Boxes 1 and 9 detour around the taller box 17 to a wide command. Their bends, 16 lower
+    // each, lie on one line to the shared tip, so the second takes the ordinary detour.
+    const data = (n: number) => ({
+      data: { text: Array.from({ length: n }, () => 'x').join('\n') },
+    });
+    const taller: Record<number, number> = { 0: 3, 8: 4, 16: 5 };
+    const events = Array.from({ length: 31 }, (_, i) =>
+      frame('ui', 'U', { reset: true, ...(taller[i] ? data(taller[i]) : {}) })
+    );
+    const l = lay(model(...events, frame('cmd', 'C'.repeat(50), { sources: ['01', '09'] })));
+    const [first, second] = l.relations;
+    expect(first?.points).toHaveLength(3);
+    expect(second?.points).not.toHaveLength(3);
+  });
+
   it('keeps every detour run inside the gap between its lanes (D743)', () => {
     // Fan-out (#1234): several detours share the gaps above the events lane.
     const l = lay(
