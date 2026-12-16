@@ -44,3 +44,7 @@ export const supportsAscii = (api: FormatApi, text: string): boolean | undefined
  */
 export const coreSizeLabel = (table: SizeTable): string =>
   `${Math.round(pageBytes(table, []) / 1000)} kB`;
+
+/** The site theme the homepage playground renders with unless the diagram sets its own. */
+export const playgroundTheme = (dark: boolean): 'dark' | 'default' =>
+  dark ? 'dark' : 'default';

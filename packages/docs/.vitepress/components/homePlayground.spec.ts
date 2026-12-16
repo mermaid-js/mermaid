@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import siteData from '../../public/v13-demo/site-data.json' with { type: 'json' };
-import { coreSizeLabel, firstError, supportsAscii } from './homePlayground.js';
+import { coreSizeLabel, firstError, playgroundTheme, supportsAscii } from './homePlayground.js';
 
 describe('firstError', () => {
   it('does not report a note or a warning as an error', () => {
@@ -53,5 +53,12 @@ describe('coreSizeLabel', () => {
   it('is nowhere near 1 kB for the measured v13 build', () => {
     const kilobytes = Number.parseInt(coreSizeLabel(siteData.size.v13), 10);
     expect(kilobytes).toBeGreaterThan(50);
+  });
+});
+
+describe('playgroundTheme', () => {
+  it('switches between default and dark themes with the site colour scheme', () => {
+    expect(playgroundTheme(false)).toBe('default');
+    expect(playgroundTheme(true)).toBe('dark');
   });
 });

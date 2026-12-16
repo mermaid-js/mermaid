@@ -36,7 +36,7 @@ Object.assign(samples, {
   sequence: 'sequenceDiagram\n    Client->>API: Request\n    API-->>Client: Response',
   gantt: 'gantt\n    dateFormat YYYY-MM-DD\n    Design :a, 2026-01-01, 3d\n    Build :after a, 5d',
   pie: 'pie\n    "Ready" : 72\n    "In progress" : 28',
-  state: 'stateDiagram-v2\n    [*] --> Draft\n    Draft --> Published',
+  state: 'stateDiagram\n    [*] --> Draft\n    Draft --> Published',
   class: 'classDiagram\n    Document <|-- Article\n    Document : +String title',
   agentflow: 'agentflow TB\n  flow review["Review"]\n    work["Read draft"]@{ shape: task }\n  end',
   zenuml: 'zenuml\n    Alice->Bob: Hello',
