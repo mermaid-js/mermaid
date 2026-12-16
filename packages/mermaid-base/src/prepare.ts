@@ -50,7 +50,8 @@ export async function prepareWith(
   text: string,
   s: Snapshot,
   format?: string,
-  full = false
+  full = false,
+  skipFonts?: boolean
 ): Promise<Parsed> {
   const { analyser, registry } = k;
   if (k.discovery.pending) await k.discovery.settle();
@@ -69,6 +70,15 @@ export async function prepareWith(
     await k.blocks.load(analysis)
   )?.prepare({ root: text, at: 0, a: analysis, s }, ascii ? 'ascii' : 'svg');
   await Promise.all([loadFor(k, analysis, ascii, s), ascii || loadFontTables(k, s)]);
+  if (
+    !ascii &&
+    !skipFonts &&
+    !s.options.deterministic &&
+    (globalThis as { document?: { fonts?: { size?: number } } }).document?.fonts?.size
+  )
+    await (
+      await import('./web-fonts.ts')
+    ).default(analysis, sectionOf(analysis.detected, analysis.plugin));
   return parsed;
 }
 

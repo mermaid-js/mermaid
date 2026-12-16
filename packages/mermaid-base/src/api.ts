@@ -233,16 +233,22 @@ function registerLayouts(k: Session, loaders: readonly LayoutLoader[]): void {
   if (k.registry.fragments() !== before || hooked) k.analyser.invalidate();
 }
 
-function renderMethods(k: Session): Pick<Mermaid, 'prepare' | 'render' | 'renderSync'> {
+function renderMethods(k: Session): Pick<Mermaid, 'render' | 'renderSync'> & {
+  prepare: (text: string, options?: RenderOptions, skipFonts?: boolean) => Promise<Prepared>;
+} {
   function snapshotFor(options?: RenderOptions): Snapshot {
     const extra = options?.config;
     return isPlain(extra) ? k.overlays.get(k.site, extra) : k.site;
   }
 
-  async function prepare(text: string, options?: RenderOptions): Promise<Prepared> {
+  async function prepare(
+    text: string,
+    options?: RenderOptions,
+    skipFonts?: boolean
+  ): Promise<Prepared> {
     try {
       const s = snapshotFor(options);
-      const { analysis, full } = await prepareWith(k, text, s, options?.format, true);
+      const { analysis, full } = await prepareWith(k, text, s, options?.format, true, skipFonts);
       return { ...analysis.prepared, parse: full ?? analysis.full() };
     } catch (e) {
       throw toMermaidError(e);
