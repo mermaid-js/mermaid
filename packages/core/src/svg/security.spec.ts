@@ -378,7 +378,7 @@ describe('animate element (D606)', () => {
   }
 });
 
-describe('step-animation elements and reduced-motion style (D947)', () => {
+describe('step-animation elements and reduced-motion style (D948)', () => {
   it('accepts <animateMotion> with a checked path and numeric keyPoints/keyTimes', () => {
     const path = pathBuilder().moveTo(0, 0).lineTo(100, 0).done();
     const expected =

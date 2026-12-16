@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
+import { Style } from '@mermaid-js/core/text';
 import { createMermaid, type ExtensionPlugin } from 'mermaid';
 import {
   CLIP_CLASS,
@@ -95,6 +96,65 @@ describe('the HTML labels extension', () => {
     const { env, calls } = standIn();
     await (await api(extensionWith(env))).render('x', 'flowchart LR\n  A["Same"] --> B(("Same"))');
     expect(calls.measured.map((m) => m.minWidth).sort()).toEqual([120, undefined]);
+  });
+
+  it('forwards base StyleBits (bold/italic) for requirement node names and classDef styles (#9369)', async () => {
+    const { env, calls } = standIn();
+    const m = await api(extensionWith(env));
+
+    await m.render(
+      'req',
+      [
+        'requirementDiagram',
+        'requirement test_req:::important {',
+        '  id: 1',
+        '  text: the test text.',
+        '}',
+        'element test_entity {',
+        '  type: simulation',
+        '}',
+        'classDef important font-weight:bold',
+      ].join('\n')
+    );
+    const byHtml = (html: string) => calls.measured.find((c) => c.html === html);
+    expect(byHtml('test_req')?.style).toBe(Style.Bold);
+    expect(byHtml('test_entity')?.style).toBe(Style.Bold);
+    expect(byHtml('ID: 1')?.style).toBe(Style.Bold);
+    expect(byHtml('Type: simulation')?.style).toBeUndefined();
+
+    calls.measured.length = 0;
+    await m.render(
+      'state',
+      [
+        'stateDiagram-v2',
+        'classDef movement font-style:italic',
+        'classDef bad fill:#f00,font-weight:bold',
+        '[*] --> Moving:::movement',
+        'Moving --> Crash:::movement',
+        'Crash:::bad --> [*]',
+      ].join('\n')
+    );
+    expect(byHtml('Moving')?.style).toBe(Style.Italic);
+    expect(byHtml('Crash')?.style).toBe(Style.Bold | Style.Italic);
+  });
+
+  it('measures the same text separately when base StyleBits differ', async () => {
+    const { env, calls } = standIn();
+    const m = await api(extensionWith(env));
+    await m.render(
+      'dup',
+      [
+        'stateDiagram-v2',
+        'classDef bold font-weight:bold',
+        'A: Same',
+        'B: Same',
+        'A --> B:::bold',
+      ].join('\n')
+    );
+    expect(calls.measured.filter((c) => c.html === 'Same').map((c) => c.style)).toEqual([
+      undefined,
+      Style.Bold,
+    ]);
   });
 
   it("gives a node's and a group's label v12's nodeLabel class, an edge's edgeLabel (D699)", async () => {

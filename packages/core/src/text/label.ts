@@ -159,9 +159,9 @@ const boxesOf = (
   maxWidth: number,
   measurer: Measurer,
   markup: LabelMarkup,
-  { inline: spans, role, minWidth }: LabelOptions
+  { inline: spans, role, minWidth, style }: LabelOptions
 ): LabelBoxes | undefined =>
-  spans?.label?.(raw, font, measurer, { maxWidth, markup, role, minWidth }) ??
+  spans?.label?.(raw, font, measurer, { maxWidth, markup, role, minWidth, style }) ??
   spans?.extract(raw, font, measurer);
 
 const { Bold, Italic, Mono, Sub, Sup, Underline, Strike } = Style;

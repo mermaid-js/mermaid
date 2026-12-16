@@ -385,7 +385,7 @@ const ATTR_RULES: Readonly<Record<string, AttrRule>> = {
   'data-color-id': matching(RE_COLOR_ID),
   'data-step': matching(RE_POS_INT),
   cursor: keywordRule('cursor'),
-  // Animated edges (D606, D947): dash offset, opacity, or path motion only; never `href` or events.
+  // Animated edges (D606, D948): dash offset, opacity, or path motion only; never `href` or events.
   attributeName: keywordRule('attributeName'),
   values: numListRule(false, false, ANIMATE_ONLY),
   keyTimes: numListRule(true, true, ANIM_TAGS),
@@ -481,7 +481,7 @@ function textProblem(s: Scan): string | undefined {
   return undefined;
 }
 
-/** A `<style>` under the root: `theme: 'auto'` custom properties and/or reduced-motion (D947). */
+/** A `<style>` under the root: `theme: 'auto'` custom properties and/or reduced-motion (D948). */
 function styleProblem(s: Scan): string | undefined {
   const { svg, stack, f } = s;
   const allowTheme = Boolean(s.options.themeStyle);

@@ -2,7 +2,7 @@
  * The mermaid config the docs site renders its examples with.
  *
  * Extracted from `Mermaid.vue` so it can be tested: the swimlane branch here was dead for
- * as long as it existed, matching on `swimlanes` where the keyword is `swimlane-beta`, and
+ * as long as it existed, matching on `swimlanes` instead of `swimlane` / `swimlane-beta`, and
  * nothing noticed because the config was built inside the component.
  */
 
@@ -44,7 +44,8 @@ export const buildExampleConfig = (
 
   // Layout options the swimlanes syntax page should not have to repeat on every example.
   // Theme and look are left to the defaults.
-  if (getDiagramType(source) === 'swimlane-beta') {
+  const diagramType = getDiagramType(source);
+  if (diagramType === 'swimlane' || diagramType === 'swimlane-beta') {
     // Both merge rather than replace: dark mode may already have put a theme on either key,
     // and swimlanes read the shared flowchart section for `useMaxWidth` and friends.
     config.flowchart = {

@@ -67,7 +67,7 @@ describe('four-way highlighting agreement (radar)', () => {
     const result = agreement(
       { kinds: T, categories: radarCategories, tokens: radarTokens },
       await highlighters('radar'),
-      [...cases(), ...sources]
+      [['radar-bare-header', 'radar\n  axis a, b\n  curve c{1, 2}\n'], ...cases(), ...sources]
     );
     expect(result.disagreements).toEqual(LINE_BASED);
     expect(result.missing, 'kinds with no sample').toEqual([]);

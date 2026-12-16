@@ -92,7 +92,7 @@ Wind,Electricity grid,289.366
 
 ## Syntax
 
-The idea behind syntax is that a user types `sankey` keyword first, then pastes raw CSV below and get the result.
+The idea behind syntax is that a user types `sankey` keyword first, then pastes raw CSV below and gets the result.
 
 It implements CSV standard as [described here](https://www.ietf.org/rfc/rfc4180.txt) with subtle **differences**:
 
@@ -139,7 +139,7 @@ Pumped heat,"Heating and cooling, commercial",70.672
 
 ### Double Quotes
 
-If you need to have double quote, put a pair of them inside quoted string:
+If you need to have a double quote, put a pair of them inside quoted string:
 
 ```mermaid-example
 sankey
@@ -170,11 +170,11 @@ You can customize link colors, node alignments and diagram dimensions.
 
 ### Links Coloring
 
-You can adjust links' color by setting `linkColor` to one of those:
+You can adjust links' color by setting `linkColor` to one of these:
 
 - `source` - link will be of a source node color
 - `target` - link will be of a target node color
-- `gradient` - link color will be smoothly transient between source and target node colors
+- `gradient` - link color will smoothly transition between source and target node colors
 - hex code of color, like `#a1a1a1`
 
 ### Node Alignment

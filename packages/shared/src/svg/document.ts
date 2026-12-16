@@ -68,7 +68,7 @@ export interface RootOptions {
   readonly desc?: string | undefined;
   /** Attributes the drawing inherits (font, fill…), written after `style`. */
   readonly attrs?: Attrs;
-  /** Emits the scoped reduced-motion `<style>` rule for step-animated edges (D947). */
+  /** Emits the scoped reduced-motion `<style>` rule for step-animated edges (D948). */
   readonly reducedMotion?: boolean;
 }
 

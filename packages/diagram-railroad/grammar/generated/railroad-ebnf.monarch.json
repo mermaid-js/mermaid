@@ -19,7 +19,7 @@
         }
       ]
     ],
-    "spanRule6": [
+    "spanRule7": [
       [
         "\\*\\)",
         {
@@ -34,7 +34,7 @@
         }
       ]
     ],
-    "spanRule22": [
+    "spanRule23": [
       [
         "\\}",
         {
@@ -49,7 +49,7 @@
         }
       ]
     ],
-    "spanRule28": [
+    "spanRule29": [
       [
         "\\*\\/",
         {
@@ -80,6 +80,12 @@
       ],
       [
         "railroad-ebnf-beta(?:(?=%%)|(?!\\S))",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "railroad-ebnf(?:(?=%%)|(?!\\S))",
         {
           "token": "keyword"
         }
@@ -118,7 +124,7 @@
         "\\(\\*",
         {
           "token": "comment",
-          "next": "@spanRule6"
+          "next": "@spanRule7"
         }
       ],
       [
@@ -215,7 +221,7 @@
         "accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule22"
+          "next": "@spanRule23"
         }
       ],
       [
@@ -252,7 +258,7 @@
         "\\/\\*",
         {
           "token": "comment",
-          "next": "@spanRule28"
+          "next": "@spanRule29"
         }
       ]
     ],

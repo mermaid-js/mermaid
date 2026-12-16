@@ -90,7 +90,7 @@ describe('flowchart: edge animation (#918, D606)', () => {
   });
 });
 
-describe('flowchart: step-by-step edge animation (#9384, D947)', () => {
+describe('flowchart: step-by-step edge animation (#9384, D948)', () => {
   const STEP_FIXTURE = 'nightly-check/step-animation-badges';
 
   it('draws step dots, highlights, reduced-motion style, and badges through createMermaid()', async () => {

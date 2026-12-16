@@ -1,5 +1,5 @@
 /**
- * Step-by-step flow animation (v12.3.0, D947): travelling dot, active highlight, and optional
+ * Step-by-step flow animation (v12.3.0, D948): travelling dot, active highlight, and optional
  * `flowchart.stepNumbers` badges placed purely from layout geometry (no DOM measurement).
  */
 import type { LayoutModel, RoutePoint } from '@mermaid-js/core/layout';

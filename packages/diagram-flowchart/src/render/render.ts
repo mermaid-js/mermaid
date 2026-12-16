@@ -346,7 +346,7 @@ export interface Scene {
    * dies with the scene, so nothing in it outlives the render or meets another theme.
    */
   readonly inks: Map<string, ReturnType<FlowRenderContext['theme']['ink']>>;
-  /** Highest positive step across the model, 0 when no step animation is active (D947). */
+  /** Highest positive step across the model, 0 when no step animation is active (D948). */
   readonly stepCount: number;
   /** Seconds per step when `stepCount > 0`. */
   readonly stepDuration: number;

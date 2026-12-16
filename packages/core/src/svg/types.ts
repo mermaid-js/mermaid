@@ -81,7 +81,7 @@ export interface AttrTypes {
   'data-color-id': `color-${number}`;
   /** A venn area's member ids joined with `_` (v12 venn.js's `data-venn-sets`). */
   'data-venn-sets': string;
-  /** The 1-based step number on a flowchart step-animation element (D947). */
+  /** The 1-based step number on a flowchart step-animation element (D948). */
   'data-step': number;
   style: StyleText;
   transform: Transform;
@@ -141,19 +141,19 @@ export interface AttrTypes {
   href: SafeUrl;
   target: LinkTarget;
   rel: 'noopener noreferrer';
-  // animated edges: `<animate>` (D606) and step-by-step `<animateMotion>` (D947)
+  // animated edges: `<animate>` (D606) and step-by-step `<animateMotion>` (D948)
   /** `stroke-dashoffset` or `opacity`: the only properties a diagram may animate. */
   attributeName: 'stroke-dashoffset' | 'opacity';
   from: number;
   to: number;
-  /** Semicolon-separated finite numbers for `<animate>` (D947). */
+  /** Semicolon-separated finite numbers for `<animate>` (D948). */
   values: readonly number[];
-  /** Semicolon-separated `[0, 1]` fractions for `<animate>` / `<animateMotion>` (D947). */
+  /** Semicolon-separated `[0, 1]` fractions for `<animate>` / `<animateMotion>` (D948). */
   keyTimes: readonly number[];
-  /** Semicolon-separated `[0, 1]` path fractions for `<animateMotion>` (D947). */
+  /** Semicolon-separated `[0, 1]` path fractions for `<animateMotion>` (D948). */
   keyPoints: readonly number[];
   calcMode: 'linear' | 'discrete';
-  /** Checked path data for `<animateMotion>` (D947). */
+  /** Checked path data for `<animateMotion>` (D948). */
   path: PathData;
   /** Seconds. */
   dur: number;

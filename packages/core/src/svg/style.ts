@@ -426,7 +426,7 @@ function safeSheetValue(value: string): boolean {
 }
 
 /**
- * The fixed reduced-motion `<style>` rule for diagrams with step-by-step edge animation (D947):
+ * The fixed reduced-motion `<style>` rule for diagrams with step-by-step edge animation (D948):
  * hides travelling dots and active highlights under `prefers-reduced-motion: reduce`, scoped to
  * `svg[data-p=<scope>]`.
  */
@@ -436,7 +436,7 @@ export function reducedMotionStyle(scope: string): ThemeStyleSheet {
 }
 
 /**
- * The `<style>` content the writer emits (R-THEME-8, DESIGN §8.1 item 6, D947): custom
+ * The `<style>` content the writer emits (R-THEME-8, DESIGN §8.1 item 6, D948): custom
  * property declarations scoped to `svg[data-p=<scope>]`, once for light and once under
  * `prefers-color-scheme: dark`, optionally followed by the fixed reduced-motion rule.
  */

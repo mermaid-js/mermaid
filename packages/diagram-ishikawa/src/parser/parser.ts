@@ -35,7 +35,7 @@
  * conditions, so the probe's mode is `INITIAL` in code.
  */
 import { checkDepth, checkLimit } from '@mermaid-js/core/limits';
-import { Kind, kindSet, LineIndex, ParseState, syncTo } from '@mermaid-js/core/parser-kit';
+import { Kind, kindSet, ParseState, syncTo } from '@mermaid-js/core/parser-kit';
 import { bodySourceView, parsePreamble, tokenCursor } from '@mermaid-js/shared/parser/preamble';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import { finishDocument, parseWarnings, tokenRange } from '@mermaid-js/shared/parser/document';
@@ -173,7 +173,6 @@ class IshikawaParser {
   private readonly depths: { depth: number; range: Range }[] = [];
   /** The end of the last line of text read, where the open causes' spans end. */
   private lastEnd = 0;
-  private lines: LineIndex | undefined;
 
   constructor(
     private readonly src: string,
@@ -229,10 +228,6 @@ class IshikawaParser {
     while (start < end && /\s/.test(src.charAt(start))) start++;
     while (end > start && /\s/.test(src.charAt(end - 1))) end--;
     return { start, end };
-  }
-
-  private lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
   }
 
   // ---- errors and recovery ------------------------------------------------------------
@@ -444,7 +439,11 @@ class IshikawaParser {
     const first = clamped[0];
     const baseline = this.causes[0];
     if (!first || !baseline) return;
-    const shown = (c: OpenCause) => `${quote(c.text)} at line ${this.lineOf(c.range.start)}`;
+    const shown = (c: OpenCause) => quote(c.text);
+    const baselineRelated: RelatedInfo = {
+      message: `First cause (${shown(baseline)}) sets the baseline indentation.`,
+      range: baseline.range,
+    };
     if (this.options.clampPerCause) {
       // The editor's: the indent's meaning at each line it changes.
       for (const c of clamped) {
@@ -452,12 +451,13 @@ class IshikawaParser {
           'info',
           ISHIKAWA_INDENT_CLAMPED,
           `Indented less than the first cause (${shown(baseline)}), so read as a top-level cause. Indent it at least as deep as the first cause to nest it.`,
-          c.range
+          c.range,
+          { related: [baselineRelated] }
         );
       }
       return;
     }
-    // Every clamped cause by name, up to a cap (the public warning has no `related`).
+    // Every clamped cause by name, up to a cap; `related` carries all clamped causes and the first cause.
     const named = clamped.slice(0, CLAMP_NAMED).map(shown);
     const more = clamped.length - named.length;
     const list = named.join(', ') + (more > 0 ? `, and ${more} more` : '');
@@ -465,10 +465,13 @@ class IshikawaParser {
       clamped.length === 1
         ? `A cause is indented less than the first cause (${shown(baseline)}), so it is read as a top-level cause: ${list}. Indent it at least as deep as the first cause to nest it.`
         : `${clamped.length} causes are indented less than the first cause (${shown(baseline)}), so they are read as top-level causes: ${list}. Indent them at least as deep as the first cause to nest them.`;
-    const related: RelatedInfo[] = clamped.map((c) => ({
-      message: `${shown(c)} is indented less than the first cause, so it is a top-level cause.`,
-      range: c.range,
-    }));
+    const related: RelatedInfo[] = [
+      ...clamped.map((c) => ({
+        message: `${shown(c)} is indented less than the first cause, so it is a top-level cause.`,
+        range: c.range,
+      })),
+      baselineRelated,
+    ];
     d.warning(ISHIKAWA_INDENT_CLAMPED, message, first.range, { related });
   }
 }

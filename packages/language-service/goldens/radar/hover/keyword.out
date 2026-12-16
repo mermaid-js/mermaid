@@ -2,7 +2,7 @@
   1:1-1:11 "radar-beta"
   | **`radar-beta`**
   |
-  | `radar-beta`: starts a radar chart. `radar-beta:` and `radar-beta :` do too.
+  | `radar-beta`: starts a radar chart (alias of `radar`). `radar-beta:` and `radar-beta :` do too.
 @ 2:5  ti|tle Skills
   2:3-2:8 "title"
   | **`title`**

@@ -62,7 +62,7 @@ async function renderStep(src: string, opts: RenderOpts = {}) {
   return { svg, warnings, auto: opts.theme === 'auto' };
 }
 
-describe('flowchart step-by-step edge animation (D947, #9384)', () => {
+describe('flowchart step-by-step edge animation (D948, #9384)', () => {
   it('draws travelling dots, highlights, timing, and reduced-motion style for ordered steps', async () => {
     const src = `flowchart LR
   Client e1@--> API

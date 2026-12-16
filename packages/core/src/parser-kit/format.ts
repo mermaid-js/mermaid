@@ -2,6 +2,7 @@
  * Plain-text rendering of a diagnostic with a source snippet and a caret (R-ERR-2): the form
  * error messages and the error image show. Positions are 1-based for people.
  */
+import { clampDiagnosticEof } from './diagnostics.ts';
 import type { Diagnostic, Severity } from './diagnostics.ts';
 import { LineIndex } from './positions.ts';
 import type { Range } from './positions.ts';
@@ -31,15 +32,16 @@ const SEVERITY_LABEL = {
 } as const satisfies Record<Severity, string>;
 
 export function formatDiagnostic(src: string, d: Diagnostic, lines = new LineIndex(src)): string {
-  const at = lines.position(d.range.start);
-  const related = d.related ?? [];
+  const clamped = clampDiagnosticEof(src, d);
+  const at = lines.position(clamped.range.start);
+  const related = clamped.related ?? [];
   const gutter = String(
     Math.max(at.line, ...related.map((r) => lines.position(r.range.start).line)) + 1
   ).length;
-  const kind = SEVERITY_LABEL[d.severity];
-  const out = [`${kind} at line ${at.line + 1}, column ${at.column + 1}: ${d.message}`];
-  out.push(...snippet(src, lines, d.range, gutter));
-  if (d.expected?.length) out.push(`Expected: ${d.expected.join(', ')}`);
+  const kind = SEVERITY_LABEL[clamped.severity];
+  const out = [`${kind} at line ${at.line + 1}, column ${at.column + 1}: ${clamped.message}`];
+  out.push(...snippet(src, lines, clamped.range, gutter));
+  if (clamped.expected?.length) out.push(`Expected: ${clamped.expected.join(', ')}`);
   for (const r of related) {
     const p = lines.position(r.range.start);
     out.push(`Note at line ${p.line + 1}, column ${p.column + 1}: ${r.message}`);
