@@ -70,6 +70,17 @@ const RE_ANCHOR_ONLY = /^&[^ \t\n\r]+$/;
 const NO_ANCHORS = 'tags, anchors and aliases (`!`, `&`, `*`) are not supported';
 
 /** One read of one YAML range. Lines keep their offsets into the original source. */
+/** Binary search: the last of the line starts `raw[lo…]` at or before `offset`. */
+function lineIndex(raw: readonly number[], offset: number, lo: number): number {
+  let hi = raw.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if ((raw[mid] ?? 0) <= offset) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
 export class YamlReader {
   /** Line text, with the fence indent removed. */
   readonly lines: string[] = [];
@@ -120,8 +131,12 @@ export class YamlReader {
 
   /** Tree mode: the node of the value just read (an empty `null` at `at` if there is none). */
   take(at: number): YamlNode {
-    if (!this.node) this.leaf(null, at, at, 'plain');
-    const node = this.node!;
+    const node = this.node ?? {
+      kind: 'scalar',
+      value: null,
+      style: 'plain',
+      range: { start: at, end: at },
+    };
     this.node = undefined;
     return node;
   }
@@ -191,7 +206,8 @@ export class YamlReader {
 
   /** Tree mode: report `err` unless its line already has an error. Returns its line. */
   report(err: YamlError): number {
-    const lo = this.lineOf(err.start, 0);
+    // Not `lineOf`, which a subclass may override. Errors can come in any order.
+    const lo = lineIndex(this.raw, err.start, 0);
     if (!this.errorLines.has(lo)) {
       this.errorLines.add(lo);
       this.diagnostics.error(err.code, `Invalid YAML: ${err.message}.`, {
@@ -220,14 +236,7 @@ export class YamlReader {
 
   /** Index of the line that contains `offset`. */
   lineOf(offset: number, from: number): number {
-    let lo = from;
-    let hi = this.raw.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if ((this.raw[mid] ?? 0) <= offset) lo = mid;
-      else hi = mid - 1;
-    }
-    return lo;
+    return lineIndex(this.raw, offset, from);
   }
 
   /**
@@ -277,9 +286,9 @@ export class YamlReader {
   /** A plain scalar starting at `at`. */
   scalar(raw: string, at: number): YamlValue {
     const s = trimBlanks(raw);
-    if (/^(?:~|null|Null|NULL)?$/.test(s)) return null;
-    if (/^(?:true|True|TRUE)$/.test(s)) return true;
-    if (/^(?:false|False|FALSE)$/.test(s)) return false;
+    if (s === '' || s === '~' || s === 'null' || s === 'Null' || s === 'NULL') return null;
+    if (s === 'true' || s === 'True' || s === 'TRUE') return true;
+    if (s === 'false' || s === 'False' || s === 'FALSE') return false;
     const c = s[0] ?? '';
     if (c === '!' || c === '&' || c === '*') this.onTag(at);
     if (c === '@' || c === '`')

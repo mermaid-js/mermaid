@@ -4,7 +4,8 @@
  * Expected ranges are written as the source text they cover.
  */
 import { describe, expect, it } from 'vitest';
-import { parseYaml } from './index.ts';
+import { Diagnostics } from '../parser-kit/diagnostics.ts';
+import { parseYaml, YamlReader } from './index.ts';
 import type { YamlNode } from './index.ts';
 
 /** `path → source text` for every key (`path#key`) and value (`path`) in the tree. */
@@ -433,5 +434,24 @@ describe('parseYaml tree mode: root flow documents (#169)', () => {
       ['a', false],
       ['b', true],
     ]);
+  });
+});
+
+describe('YamlReader subclasses', () => {
+  it('see leaf() and lineOf() only where the reader reads a scalar or a line', () => {
+    const calls: string[] = [];
+    class Spy extends YamlReader {
+      override leaf(...args: Parameters<YamlReader['leaf']>): void {
+        calls.push('leaf');
+        super.leaf(...args);
+      }
+      override lineOf(offset: number, from: number): number {
+        calls.push('lineOf');
+        return super.lineOf(offset, from);
+      }
+    }
+    const src = 'a:\nb: [1, 2\n';
+    new Spy(src, 0, src.length, '', new Diagnostics(), true).run();
+    expect(calls).toEqual(['lineOf', 'leaf', 'leaf', 'leaf', 'leaf']);
   });
 });
