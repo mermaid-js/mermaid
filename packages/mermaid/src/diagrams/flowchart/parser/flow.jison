@@ -271,6 +271,18 @@ that id.
 [\uFFD2-\uFFD7\uFFDA-\uFFDC]
                       return 'UNICODE_TEXT';
 
+/* General punctuation through misc symbols (U+2000–U+2BFF: e.g. ™ ‼ ⁉
+   ★ → ✅ ⚠ © ®), variation selectors, zero-width joiners, the
+      combining keycap (U+20E3, e.g. 1️⃣) and astral-plane characters
+      (e.g. 🔴 🚀, matched as a surrogate pair): without these, an emoji or
+      symbol in an unquoted subgraph title or a node id is a lexical error
+      (issue #8752). The range holds no syntax delimiters — flowchart
+   syntax is ASCII — so these characters only ever appear as text.
+   Inside labels they already work, because the `text` state accepts
+      any character. */
+[\u2000-\u2BFF]|[\u00A9\u00AE]|[\uFE00-\uFE0F]|\u200D|\u20E3|[\uD800-\uDBFF][\uDC00-\uDFFF]
+                      return 'UNICODE_TEXT';
+
 <text>"|"             { this.popState(); return 'PIPE'; }
 <*>"|"                { this.pushState("text"); return 'PIPE'; }
 
