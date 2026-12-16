@@ -253,9 +253,8 @@ class CynefinParser extends RuleParser<PreprocessResult> {
     const state = this.st;
     const where = this.range(j);
     const text = this.raw(j);
-    const line = this.lineOf(where.start);
-    if (unclosedLabel(state.diagnostics, text, line, where)) return;
-    if (unreadAccessibility(state.diagnostics, text, line, where)) return;
+    if (unclosedLabel(state.diagnostics, text, where)) return;
+    if (unreadAccessibility(state.diagnostics, text, where)) return;
     const shown = text.length > 24 ? `${text.slice(0, 24)}…` : text;
     const why = hint ?? this.explainCharacters(text, j);
     state.diagnostics.error(

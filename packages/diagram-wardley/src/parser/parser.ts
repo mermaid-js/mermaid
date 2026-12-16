@@ -300,7 +300,7 @@ class WardleyParser extends RuleParser<PreprocessResult> {
     const where = this.range(this.stmt);
     const block = word === 'accDescr' && this.kind(this.stmt + 1) === T.LBrace;
     if (block) this.description = true;
-    accessibilityAsName(this.st.diagnostics, word, block, this.lineOf(where.start), where);
+    accessibilityAsName(this.st.diagnostics, word, block, where);
     throw STOP;
   }
 

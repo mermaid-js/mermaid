@@ -107,7 +107,7 @@ describe('markers', () => {
     const [marker] = fake.markers.get('file:///open.mmd')!;
     expect(marker).toMatchObject({ startLineNumber: 2, startColumn: 4, endColumn: 5 });
     expect(marker!.message).toMatch(
-      /^Unclosed node label: the `\[` at line 2 .*\nExpected: label text, `]`$/
+      /^Unclosed node label: the `\[` has no closing `]`\. Add `]` to close it\.\nExpected: label text, `]`$/
     );
     expect(marker!.relatedInformation).toEqual([
       expect.objectContaining({

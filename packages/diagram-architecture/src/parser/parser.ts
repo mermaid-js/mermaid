@@ -341,7 +341,7 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
     const word = this.raw();
     if (word !== 'accDescr' && word !== 'accTitle') return;
     const block = word === 'accDescr' && /^\s*\{/.test(this.src.slice(where.end));
-    accessibilityAsName(this.st.diagnostics, word, block, this.lineOf(where.start), where);
+    accessibilityAsName(this.st.diagnostics, word, block, where);
     throw STOP;
   }
 
