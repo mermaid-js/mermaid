@@ -77,7 +77,8 @@ function nestedSideInset(group: Node): number {
 function insetToLane(
   group: Node,
   byId: ReadonlyMap<string, Node>,
-  isLane: (id: string) => boolean
+  isLane: (id: string) => boolean,
+  insetOf: (group: Node) => number
 ): number | undefined {
   const seen = new Set<string>();
   let inset = 0;
@@ -89,7 +90,7 @@ function insetToLane(
       return undefined;
     }
     seen.add(current.id);
-    inset += nestedSideInset(current);
+    inset += insetOf(current);
     current = current.parentId === undefined ? undefined : byId.get(current.parentId);
   }
   return undefined;
@@ -99,11 +100,15 @@ function insetToLane(
  * How far the deepest group nested in any lane reaches past the nodes it holds, summed over the
  * groups between it and its lane. A group that never reaches a lane counts for nothing.
  */
-function deepestNestedInset(nodes: readonly Node[], isLane: (id: string) => boolean): number {
+function deepestNestedInset(
+  nodes: readonly Node[],
+  isLane: (id: string) => boolean,
+  insetOf: (group: Node) => number
+): number {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const insets = nodes
     .filter((node) => node.isGroup && !isLane(node.id))
-    .map((group) => insetToLane(group, byId, isLane) ?? 0);
+    .map((group) => insetToLane(group, byId, isLane, insetOf) ?? 0);
   return Math.max(0, ...insets);
 }
 
@@ -118,8 +123,19 @@ export function topLaneGap(nodes: readonly Node[], nodeSpacing: number): number 
   const paddings = nodes
     .filter((node) => node.isGroup && model.isLane(node.id))
     .map(topLaneHorizontalPadding);
-  const reach = Math.max(0, ...paddings) + deepestNestedInset(nodes, model.isLane);
+  const reach = Math.max(0, ...paddings) + deepestNestedInset(nodes, model.isLane, nestedSideInset);
   return Math.max(2 * nodeSpacing, 2 * reach);
+}
+
+/**
+ * The gap between the nodes of neighbouring lanes in LR and RL: twice the node spacing, but at
+ * least the reach of nested groups past their nodes, up (with their titles) and down.
+ */
+export function sideLaneGap(nodes: readonly Node[], nodeSpacing: number): number {
+  const { isLane } = buildLaneModel([...nodes]);
+  const up = deepestNestedInset(nodes, isLane, nestedTitleBand);
+  const down = deepestNestedInset(nodes, isLane, (g) => g.paddingBox?.bottom ?? 0);
+  return Math.max(2 * nodeSpacing, up + down);
 }
 
 function assignTopLaneTitleRect(lane: Node): void {
@@ -263,7 +279,7 @@ const NESTED_TITLE_GAP = 8;
 
 /** The room a nested group keeps beside its members for its title, gap included. */
 export function nestedTitleRoom(group: Node): number {
-  return group.titleSize ? group.titleSize.height + NESTED_TITLE_GAP : 0;
+  return group.titleSize?.height ? group.titleSize.height + NESTED_TITLE_GAP : 0;
 }
 
 /** The height of a nested group's title band: its top padding and its title room. */

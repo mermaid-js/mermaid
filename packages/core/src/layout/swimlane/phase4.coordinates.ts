@@ -17,6 +17,13 @@ export interface CoordOptions {
   laneOrder?: string[];
 }
 
+/** The room one rank gap keeps for nested group titles. */
+interface TitleGap {
+  room: number;
+  /** The groups whose titles stand in the gap. */
+  groups: Set<NodeId>;
+}
+
 /**
  * The room each rank gap needs for nested group titles, keyed by the gap after rank `i`. A
  * title sits before its group's first rank, or past its last in BT, which is mirrored later.
@@ -26,9 +33,14 @@ function nestedTitleGaps(
   nodes: readonly Node[],
   rankOf: ReadonlyMap<NodeId, number>,
   bt: boolean
-): Map<number, number> {
+): Map<number, TitleGap> {
   const kids = new Map<NodeId, Node[]>();
-  for (const n of nodes) if (n.parentId) kids.set(n.parentId, [...(kids.get(n.parentId) ?? []), n]);
+  for (const n of nodes) {
+    if (!n.parentId) continue;
+    const list = kids.get(n.parentId);
+    if (list) list.push(n);
+    else kids.set(n.parentId, [n]);
+  }
   const ranksIn = (id: NodeId): number[] =>
     (kids.get(id) ?? []).flatMap((n) => (n.isGroup ? ranksIn(n.id) : (rankOf.get(n.id) ?? [])));
   const gapOf = (group: Node): number | undefined => {
@@ -44,13 +56,52 @@ function nestedTitleGaps(
         .filter((c) => c.isGroup && gapOf(c) === gap)
         .map((c) => roomAt(c, gap))
     );
-  const gaps = new Map<number, number>();
+  const gaps = new Map<number, TitleGap>();
   for (const group of nodes) {
     if (!group.isGroup || !group.parentId) continue;
     const gap = gapOf(group);
-    if (gap !== undefined) gaps.set(gap, Math.max(gaps.get(gap) ?? 0, roomAt(group, gap)));
+    if (gap === undefined) continue;
+    const at = gaps.get(gap) ?? { room: 0, groups: new Set() };
+    at.room = Math.max(at.room, roomAt(group, gap));
+    at.groups.add(group.id);
+    gaps.set(gap, at);
   }
   return gaps;
+}
+
+/**
+ * How far a label in a gap with titles stands off the gap's middle, to leave their room free: it
+ * lies inside the titled group, next to its members, or outside it, next to the other rank.
+ */
+function labelOffTitles(
+  titles: TitleGap | undefined,
+  getNode: (id: NodeId) => Node | undefined,
+  labelId: NodeId,
+  bt: boolean
+): number {
+  if (!titles) return 0;
+  const around = new Set<NodeId>();
+  for (let g = getNode(labelId)?.parentId; g && !around.has(g); g = getNode(g)?.parentId)
+    around.add(g);
+  const inside = [...titles.groups].some((id) => around.has(id));
+  return (inside === bt ? -titles.room : titles.room) / 2;
+}
+
+/**
+ * For LR and RL, where a row is turned upright: the title room between `ids[i]` and the node below
+ * it, for the groups that open between the two.
+ */
+function titleRoomBetween(g: Graph, ids: readonly NodeId[], i: number): number {
+  const groupsOf = (id: NodeId): Node[] => {
+    const out: Node[] = [];
+    let n = g.nodeById.get(g.nodeById.get(id)?.parentId ?? '');
+    for (; n?.parentId && !out.includes(n); n = g.nodeById.get(n.parentId)) out.push(n);
+    return out;
+  };
+  const above = groupsOf(ids[i]!);
+  return groupsOf(ids[i + 1]!)
+    .filter((n) => !above.includes(n))
+    .reduce((sum, n) => sum + nestedTitleRoom(n), 0);
 }
 
 /** A labelled edge within one rank: its label sits in the target's row. */
@@ -268,9 +319,10 @@ export function assignCoordinates(
     }
   }
   const gapFor = (ids: readonly NodeId[]) => (i: number) =>
-    loopRoom.size === 0
+    (loopRoom.size === 0
       ? nodeGap
-      : rowSiblingGap(ids, i, nodeGap, loopRoom, crossBefore, crossAfter);
+      : rowSiblingGap(ids, i, nodeGap, loopRoom, crossBefore, crossAfter)) +
+    (isHorizontal ? titleRoomBetween(gWithDummies, ids, i) : 0);
 
   const laneWidth = Object.create(null) as Record<string, number>;
   for (const L of lanesUsed) {
@@ -358,13 +410,12 @@ export function assignCoordinates(
 
   const gapCenterY: number[] = [];
   // A nested group's title sits above its members: open the rank gap on that side for it.
-  if (!isHorizontal) {
-    const titleGaps = nestedTitleGaps(gWithDummies.layout.nodes, rankOf, direction === 'BT');
-    for (const [gap, room] of titleGaps) {
-      if (gap >= 0 && gap + 1 < layers.length) {
-        extraLayerGaps[gap] = Math.max(extraLayerGaps[gap]!, room);
-      }
-    }
+  const titleGaps = isHorizontal
+    ? new Map<number, TitleGap>()
+    : nestedTitleGaps(gWithDummies.layout.nodes, rankOf, direction === 'BT');
+  for (const [gap, { room }] of titleGaps) {
+    // On top of a label's room: the label of an edge into the group lies inside it.
+    if (gap >= 0 && gap + 1 < layers.length) extraLayerGaps[gap]! += room;
   }
   let yOffset = 0;
   for (const [li, layer] of layers.entries()) {
@@ -448,7 +499,8 @@ export function assignCoordinates(
     const shift = mean(wanted) - mean(placed);
     for (const [i, { labelId, gap }] of group.entries()) {
       x[labelId] = placed[i]! + shift;
-      y[labelId] = gapCenterY[gap]!;
+      y[labelId] =
+        gapCenterY[gap]! + labelOffTitles(titleGaps.get(gap), getNode, labelId, direction === 'BT');
     }
   }
 
