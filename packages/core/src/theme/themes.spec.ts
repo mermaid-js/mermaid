@@ -167,6 +167,28 @@ describe('theme names', () => {
     expect(resolveThemeName(chosen.theme)).toEqual({ name: 'forest' });
   });
 
+  it('returns a fresh choice on every call, so a caller changing one changes no other', () => {
+    const inputs: unknown[] = [undefined, null, '', 'auto', 'dark', 'default', 'null', 'nope', 7];
+    const first = inputs.map((t) => resolveThemeName(t));
+    const second = inputs.map((t) => resolveThemeName(t));
+    for (const [i, choice] of first.entries()) {
+      expect(choice, String(inputs[i])).not.toBe(second[i]);
+      (choice as { name: string }).name = 'forest';
+    }
+    expect(inputs.map((t) => resolveThemeName(t))).toEqual(second);
+    expect(second.map((c) => Object.keys(c))).toEqual([
+      ['name'],
+      ['name'],
+      ['name'],
+      ['name', 'dark'],
+      ['name'],
+      ['name'],
+      ['name'],
+      ['name'],
+      ['name'],
+    ]);
+  });
+
   it('resolves the redux family to their own specs, with no warning (D151)', () => {
     const warnings: ThemeWarning[] = [];
     const warn = (w: ThemeWarning) => warnings.push(w);

@@ -67,14 +67,10 @@ const loaded = new Map<ThemeName, ThemeSpec>([
   ['redux', redux],
 ]);
 
-const DEFAULT_CHOICE: ThemeChoice = { name: DEFAULT_THEME };
-const AUTO_CHOICE: ThemeChoice = { name: DEFAULT_THEME, dark: AUTO_DARK_THEME };
+// Copied for each caller, as a caller may change what it gets.
 const THEME_CHOICES = new Map<string, ThemeChoice>([
-  ['auto', AUTO_CHOICE],
-  ...THEME_NAMES.map((name): [string, ThemeChoice] => [
-    name,
-    name === DEFAULT_THEME ? DEFAULT_CHOICE : { name },
-  ]),
+  ['auto', { name: DEFAULT_THEME, dark: AUTO_DARK_THEME }],
+  ...THEME_NAMES.map((name): [string, ThemeChoice] => [name, { name }]),
 ]);
 
 export function isThemeName(name: unknown): name is ThemeName {
@@ -93,10 +89,10 @@ export interface ThemeChoice {
  * a warning (v12 passed over unknown theme names too).
  */
 export function resolveThemeName(theme: unknown, warn?: (w: ThemeWarning) => void): ThemeChoice {
-  if (theme === undefined || theme === null || theme === '') return DEFAULT_CHOICE;
+  if (theme === undefined || theme === null || theme === '') return { name: DEFAULT_THEME };
   if (typeof theme === 'string') {
     const hit = THEME_CHOICES.get(theme);
-    if (hit) return hit;
+    if (hit) return { ...hit };
   }
   const key = String(theme);
   const name = (Object.hasOwn(STAND_INS, key) ? STAND_INS[key] : undefined) ?? DEFAULT_THEME;
@@ -104,7 +100,7 @@ export function resolveThemeName(theme: unknown, warn?: (w: ThemeWarning) => voi
     code: 'THEME_UNAVAILABLE',
     message: `Theme ${JSON.stringify(key.slice(0, 40))} is not available; using ${name}.`,
   });
-  return THEME_CHOICES.get(name) ?? DEFAULT_CHOICE;
+  return { name };
 }
 
 /** Loads a built-in theme spec. */
