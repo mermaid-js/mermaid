@@ -72,6 +72,61 @@ describe('changesets (R-REL-1, R-REL-2)', () => {
   });
 });
 
+describe('release workflow (v13/docs/RELEASING.md §5, D944)', () => {
+  const release = parse(readFileSync(join(root, '.github/workflows/release.yml'), 'utf8')) as {
+    on: Record<string, { branches?: string[] } | undefined>;
+    jobs: Record<string, Job>;
+  };
+  const r = release.jobs.release!;
+  const scripts = json('package.json').scripts as Record<string, string>;
+  const action = r.steps.find((s) => (s.uses ?? '').startsWith('changesets/action@'))!;
+
+  it('is the only release workflow', () => {
+    const releases = readdirSync(join(root, '.github/workflows')).filter((f) =>
+      f.startsWith('release')
+    );
+    expect(releases).toEqual(['release.yml']);
+  });
+
+  it('runs on a push to master only, in mermaid-js/mermaid', () => {
+    expect(Object.keys(release.on)).toEqual(['push']);
+    expect(release.on.push?.branches).toEqual(['master']);
+    expect(r.if).toBe("github.repository == 'mermaid-js/mermaid'");
+  });
+
+  it('hands changesets/action the two scripts, pinned by commit, without the husky hooks', () => {
+    expect(action.uses).toMatch(/@[0-9a-f]{40}$/);
+    expect(action.with).toEqual({
+      version: 'pnpm changeset:version',
+      publish: 'pnpm changeset:publish',
+    });
+    expect(action.env?.HUSKY).toBe('0');
+  });
+
+  it('publishes by npm trusted publishing with provenance, and holds no npm token', () => {
+    expect(r.permissions?.['id-token']).toBe('write');
+    expect(r.environment).toBeUndefined();
+    const text = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8');
+    expect(text).not.toMatch(/NPM_TOKEN|NODE_AUTH_TOKEN/);
+    expect(scripts['changeset:publish']).not.toContain('--no-provenance');
+  });
+
+  it('versions with the version files in step, and formats what the commit holds', () => {
+    const order = ['changeset version', 'pnpm release:sync-version', 'prettier --write'].map((s) =>
+      scripts['changeset:version']!.indexOf(s)
+    );
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it('builds, checks the packed set, then publishes with changeset publish', () => {
+    // Every step is joined with `&&`: a set that fails a gate publishes nothing.
+    expect(scripts['changeset:publish']).toBe(
+      'pnpm build && pnpm release:check-pack && changeset publish'
+    );
+  });
+});
+
 describe('the published manifest (D944)', () => {
   const scripts = json('package.json').scripts as Record<string, string>;
 
