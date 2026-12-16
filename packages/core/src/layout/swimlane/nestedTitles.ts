@@ -269,10 +269,15 @@ function openBeside(
   band: Span
 ) {
   const last = Math.max(room.lo, ...spans.map((s) => s.hi));
-  const near = room.lo + w - Math.min(...spans.map((s) => s.lo));
+  const first = Math.min(...spans.map((s) => s.lo));
+  const blocked = room.lo + w > first;
+  const farNeed = (blocked ? last : room.lo) + w - room.hi;
+  const nearNeed = spans.length === 0 || blocked ? room.lo + w - Math.min(first, room.hi) : 0;
   // Where the title ends before the first span, only the far border is in its way.
-  const sides = [sideRoom(ctx, group, (near > 0 ? last : room.lo) + w - room.hi, true, band)];
-  if (near > 0) sides.push(sideRoom(ctx, group, near, false, band));
+  const sides = [
+    sideRoom(ctx, group, farNeed, true, band),
+    sideRoom(ctx, group, nearNeed, false, band),
+  ];
   const side = sides
     .filter((s) => s !== undefined)
     .reduce<Side | undefined>((a, b) => (a && a.by <= b.by ? a : b), undefined);

@@ -307,4 +307,40 @@ describe('sideRoom guards and border tracking', () => {
 
     expect(group.groupTitleRect!.top).toBeGreaterThanOrEqual(115 + 4);
   });
+
+  it('expands on the near side when there are no blockers and the far side is blocked', () => {
+    const lane: Node = { ...boxNode('L', 0, 700, 0, 350), isGroup: true };
+    const wide: Node = { ...boxNode('u', 50, 650, 50, 90), parentId: 'L' };
+    const leftGroup: Node = {
+      ...boxNode('GL', 300, 356, 150, 250),
+      isGroup: true,
+      parentId: 'L',
+      paddingBox: pad8,
+      titleSize: { width: 200, height: 21 },
+    };
+    const rightGroup: Node = {
+      ...boxNode('GR', 396, 452, 150, 250),
+      isGroup: true,
+      parentId: 'L',
+      paddingBox: pad8,
+      titleSize: { width: 40, height: 21 },
+    };
+    const leftMember: Node = { ...node('bl', 328, 210, 40, 40), parentId: 'GL' };
+    const rightMember: Node = { ...node('br', 424, 210, 40, 40), parentId: 'GR' };
+    const data = {
+      direction: 'TB',
+      nodes: [lane, wide, leftGroup, rightGroup, leftMember, rightMember],
+      edges: [] as Edge[],
+    } as LayoutData;
+
+    placeNestedTitles(data);
+
+    const glSpan = spanOf(leftGroup, 'x');
+    const grSpan = spanOf(rightGroup, 'x');
+    const glTitle = leftGroup.groupTitleRect!;
+    expect(glTitle.left).toBeGreaterThanOrEqual(glSpan.lo);
+    expect(glTitle.right).toBeLessThanOrEqual(glSpan.hi);
+    expect(glSpan.hi).toBeLessThanOrEqual(grSpan.lo);
+    expect(glTitle.right).toBeLessThanOrEqual(rightGroup.groupTitleRect!.left);
+  });
 });
