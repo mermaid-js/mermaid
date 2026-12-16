@@ -220,6 +220,13 @@ describe('SourceOffsets', () => {
     const at = new SourceOffsets(runs, 4);
     expect([4, 5, 0, 2, 6].map((i) => at.source(i))).toEqual([14, 15, 0, 7, 21]);
   });
+
+  it('reads a missing run entry as 0', () => {
+    expect(new SourceOffsets(new Uint32Array(0)).source(5)).toBe(5);
+    expect(new SourceOffsets(Uint32Array.of(0, 0, 5)).source(7)).toBe(7);
+    const view: SourceView = { ...sourceView('ab', 0, []), runs: new Uint32Array(0) };
+    expect(localOffset(view, 1)).toBe(1);
+  });
 });
 
 describe('per-diagram options', () => {

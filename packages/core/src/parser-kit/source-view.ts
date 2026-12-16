@@ -160,34 +160,30 @@ export function cut(src: string, removed: readonly Hole[]): Pick<SourceView, 'te
  * either direction costs O(runs passed). `near` (a text offset) starts it at that run, found by
  * binary search, so a lookup in the middle of a long text does not walk every run before it.
  */
-function findRun(runs: Uint32Array, at: number, col: 0 | 1): number {
-  let lo = 0;
-  let hi = (runs.length >> 1) - 1;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (runs[2 * mid + col]! <= at) lo = mid;
-    else hi = mid - 1;
-  }
-  return lo;
-}
-
 export class SourceOffsets {
-  #k: number;
+  #k = 0;
+  readonly #last: number;
   readonly #runs: Uint32Array;
 
   constructor(runs: Uint32Array, near = 0) {
     this.#runs = runs;
-    this.#k = findRun(runs, near, 0) * 2;
+    this.#last = (runs.length >> 1) - 1;
+    let hi = this.#last;
+    while (this.#k < hi) {
+      const mid = (this.#k + hi + 1) >> 1;
+      if ((runs[2 * mid] ?? 0) <= near) this.#k = mid;
+      else hi = mid - 1;
+    }
   }
 
   /** The source offset of `text[i]`. */
   source(i: number): number {
     const r = this.#runs;
     let k = this.#k;
-    while (k + 2 < r.length && r[k + 2]! <= i) k += 2;
-    while (k > 0 && r[k]! > i) k -= 2;
+    while (k < this.#last && (r[2 * k + 2] ?? 0) <= i) k++;
+    while (k > 0 && (r[2 * k] ?? 0) > i) k--;
     this.#k = k;
-    return r[k + 1]! + i - r[k]!;
+    return (r[2 * k + 1] ?? 0) + i - (r[2 * k] ?? 0);
   }
 }
 
@@ -516,11 +512,17 @@ export function localOffset(view: SourceView, at: number): number {
   const r = view.runs;
   if (!r) return at;
   // The last run that starts at or before `at`.
-  const lo = findRun(r, at, 1);
-  const t = r[2 * lo]!;
-  const s = r[2 * lo + 1]!;
+  let lo = 0;
+  let hi = (r.length >> 1) - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if ((r[2 * mid + 1] ?? 0) <= at) lo = mid;
+    else hi = mid - 1;
+  }
+  const t = r[2 * lo] ?? 0;
+  const s = r[2 * lo + 1] ?? 0;
   if (at < s) return t;
-  const end = 2 * lo + 2 < r.length ? r[2 * lo + 2]! : view.text.length;
+  const end = 2 * lo + 2 < r.length ? (r[2 * lo + 2] ?? 0) : view.text.length;
   return Math.min(t + at - s, end);
 }
 
