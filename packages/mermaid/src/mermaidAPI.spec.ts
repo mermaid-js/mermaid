@@ -1235,7 +1235,8 @@ treeView-beta
 
     jsdomIt('renders a flowchart in a container from a same-origin document', async () => {
       const iframe = document.body.appendChild(document.createElement('iframe'));
-      Object.defineProperties(iframe.contentWindow!.Element.prototype, {
+      const iframeWindow = iframe.contentWindow as Window & typeof globalThis;
+      Object.defineProperties(iframeWindow.Element.prototype, {
         getBBox: { value: () => MOCKED_BBOX },
         getComputedTextLength: { value: () => 200 },
       });
