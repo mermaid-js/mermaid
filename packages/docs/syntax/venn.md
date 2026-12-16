@@ -54,7 +54,7 @@ does it for that type alone.
 
 ## Syntax
 
-- Start with `venn` (`venn-beta` still works as an alias).
+- Start with `venn` (available from v13; earlier versions require `venn-beta`, which still works as an alias).
 - Use `set` for a single set name.
 - Use `union` for an overlap of two or more set names.
 - Identifiers in `union` must be defined by earlier `set` lines.

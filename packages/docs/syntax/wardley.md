@@ -49,7 +49,7 @@ note "Standardising power allows Kettles to evolve faster" [0.30, 0.49]
 
 ### Diagram Declaration
 
-Every Wardley diagram starts with the `wardley` keyword (`wardley-beta` still works as an alias):
+Every Wardley diagram starts with the `wardley` keyword (available from v13; earlier versions require `wardley-beta`, which still works as an alias):
 
 ```mermaid
 wardley
@@ -57,7 +57,7 @@ title Your Map Title
 size [1100, 600]
 ```
 
-- `wardley` - Required diagram type identifier (`wardley-beta` still works as an alias)
+- `wardley` - Required diagram type identifier (earlier versions require `wardley-beta`, which still works as an alias)
 - `title` - Optional title displayed at top
 - `size` - Optional canvas dimensions in pixels (default: `[1100, 600]`)
 

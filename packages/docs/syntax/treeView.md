@@ -10,7 +10,7 @@ A TreeView diagram is used to represent hierarchical data in the form of a direc
 
 ## Syntax
 
-Diagrams start with the `treeView` keyword (`treeView-beta` still works as an alias). The structure of the tree depends only on indentation. Labels can be **bare** (unquoted) or **quoted** (for names containing spaces).
+Diagrams start with the `treeView` keyword (available from v13; earlier versions require `treeView-beta`, which still works as an alias). The structure of the tree depends only on indentation. Labels can be **bare** (unquoted) or **quoted** (for names containing spaces).
 
 - Directories are indicated by a trailing `/` on the label — they render in bold text.
 - Icons are hidden by default — enable the built-in file/folder icons with the `showIcons` config option, or set one per node with `icon()`.

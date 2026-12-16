@@ -22,7 +22,7 @@ The signature visual feature is the wavy, organic boundary between the ordered (
 
 ## Syntax
 
-A Cynefin diagram is declared with `cynefin` (`cynefin-beta` still works as an alias) followed by domain blocks and optional transitions.
+A Cynefin diagram is declared with `cynefin` (available from v13; earlier versions require `cynefin-beta`, which still works as an alias) followed by domain blocks and optional transitions.
 
 ```md
 cynefin

@@ -98,7 +98,7 @@ swimlane LR
 
 ## Syntax
 
-A swimlane diagram starts with the `swimlane` keyword (`swimlane-beta` still works as an alias). You can optionally add a direction after the keyword.
+A swimlane diagram starts with the `swimlane` keyword (available from v13; earlier versions require `swimlane-beta`, which still works as an alias). You can optionally add a direction after the keyword.
 
 ```
 swimlane

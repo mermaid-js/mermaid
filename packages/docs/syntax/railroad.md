@@ -17,7 +17,7 @@ Mermaid can render railroad diagrams from several grammar notations. Pick the ke
 | PEG             | `railroad-peg`  | Parsing Expression Grammar                                                       |
 | IR (primitives) | `railroad`      | Mermaid's railroad intermediate representation, written as explicit constructors |
 
-The `-beta` variants (`railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta`, and `railroad-beta`) still work as aliases.
+The bare keywords are available from v13. Earlier versions require the `-beta` variants (`railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta`, and `railroad-beta`), which still work as aliases.
 
 ```mermaid-example
 railroad-ebnf

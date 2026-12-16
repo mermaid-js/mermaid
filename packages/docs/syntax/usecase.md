@@ -4,7 +4,7 @@ description: 'Describe system behavior with UML actors, use cases, system bounda
 
 # Use case diagrams (12.0.0+)
 
-Use case diagrams show how actors interact with a system and its use cases. Start a diagram with the `usecase` keyword (`usecase-beta` still works as an alias). Put each statement on its own physical line.
+Use case diagrams show how actors interact with a system and its use cases. Start a diagram with the `usecase` keyword (available from v13; earlier versions require `usecase-beta`, which still works as an alias). Put each statement on its own physical line.
 
 In UML prose, **use case** is two words. Mermaid's exact syntax keyword is the single token `usecase`; this page uses the two-word form everywhere else.
 

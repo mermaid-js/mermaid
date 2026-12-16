@@ -18,7 +18,7 @@ It is commonly used to graphically summarize and compare the performance of mult
 
 ## Syntax
 
-Diagrams start with the `radar` keyword (`radar-beta` still works as an alias).
+Diagrams start with the `radar` keyword (available from v13; earlier versions require `radar-beta`, which still works as an alias).
 
 ```md
 radar

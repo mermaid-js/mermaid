@@ -11,10 +11,12 @@ const syntaxDir = [
   resolve(process.cwd(), 'src/docs/syntax'),
 ].find((candidate) => existsSync(candidate))!;
 
-const firstDiagramType = (page: string) => {
+const diagramTypes = (page: string): string[] => {
   const markdown = readFileSync(join(syntaxDir, `${page}.md`), 'utf8');
-  const code = /```(?:mermaid-example|mermaid|mermaid-nocode)\n([\S\s]*?)```/.exec(markdown)?.[1];
-  return code === undefined ? undefined : getDiagramType(code);
+  return Array.from(
+    markdown.matchAll(/```(?:mermaid-example|mermaid|mermaid-nocode)\n([\S\s]*?)```/g),
+    (match) => getDiagramType(match[1] ?? '')
+  );
 };
 
 const pages = readdirSync(syntaxDir)
@@ -28,8 +30,9 @@ describe('betaSyntaxPages', () => {
     }
   });
 
-  it.each(pages)('uses a non-beta primary keyword in %s', (page) => {
-    expect(firstDiagramType(page)?.endsWith('-beta') ?? false).toBe(false);
+  it.each(pages)('uses no -beta diagram keywords in %s', (page) => {
+    const betaTypes = diagramTypes(page).filter((type) => type.endsWith('-beta'));
+    expect(betaTypes).toEqual([]);
   });
 });
 
