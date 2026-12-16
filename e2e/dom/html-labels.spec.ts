@@ -5,10 +5,18 @@
  * site and, for a stored svg string, through `mountHtmlLabels(el)`. What `render()` returns
  * holds no HTML, and what is mounted has been through the sanitizer.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { hostileLabelSources } from '../../packages/core/src/svg/testing/index.ts';
 
 const FLOW = 'flowchart LR\n  A["Alpha <b>one</b>"] -->|goes| B("`**Beta** two`")';
+
+/** A wardley map: its component, axis and note labels are smaller than a page's usual text. */
+const TEA_SHOP = readFileSync(
+  join(import.meta.dirname, '../diagrams/wardley/pr-check/1-should-render-tea-shop.mmd'),
+  'utf8'
+);
 
 declare global {
   interface Window {
@@ -80,6 +88,42 @@ test('run() mounts each label as HTML of the size it was measured at', async ({ 
     expect(label.color).toBe(label.fill);
   }
   await expect(page.locator('#d text')).toHaveCount(0);
+});
+
+test('a label stays at the top of its foreignObject on a page whose text is larger than the label (mermaid-js/mermaid#9341)', async ({
+  page,
+}) => {
+  await open(page);
+  // Most pages set 16 px text with a 1.5 line height. A wardley map's labels are 10 to 12.6 px,
+  // and their <foreignObject> inherits the page's text: an inline-block label aligned to the
+  // baseline of that taller line dropped, and the <foreignObject> clipped its bottom. `#d` is a
+  // <pre>, which the browser gives smaller monospace text, so the page's style is set on it.
+  await page.addStyleTag({
+    content: '#d { font-family: sans-serif; font-size: 16px; line-height: 1.5; }',
+  });
+  await run(page, TEA_SHOP);
+  const mounted = await page.evaluate(() =>
+    [...document.querySelectorAll('#d g.mermaid-html-label foreignObject')].map((holder) => {
+      const wrapper = holder.firstElementChild as HTMLElement;
+      const box = holder.getBoundingClientRect();
+      const content = wrapper.getBoundingClientRect();
+      const ctm = (holder as SVGGraphicsElement).getScreenCTM();
+      return {
+        text: wrapper.textContent.trim(),
+        // A rotated label's screen box is not its own: the axis title "Visibility".
+        rotated: !ctm || Math.abs(ctm.b) > 1e-6,
+        fontSize: parseFloat(getComputedStyle(wrapper).fontSize),
+        top: content.top - box.top,
+        bottom: box.bottom - content.bottom,
+      };
+    })
+  );
+  // The map has labels smaller than the page's text, the case that dropped.
+  expect(mounted.filter((label) => label.fontSize < 16).length).toBeGreaterThan(10);
+  for (const label of mounted.filter((l) => !l.rotated)) {
+    expect(Math.abs(label.top), label.text).toBeLessThan(0.5);
+    expect(label.bottom, label.text).toBeGreaterThan(-0.5);
+  }
 });
 
 test("a node's label and an edge's carry v12's classes (D699)", async ({ page }) => {

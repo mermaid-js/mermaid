@@ -784,6 +784,7 @@ describe('treemap performance, sanitizer caching and host reuse (#8990)', () => 
     expect(holder.tag).toBe('foreignObject');
     expect(holder.attrs).toEqual({ width: widthAttr, height: heightAttr });
     expect(holder.children[0].firstElementChild.style).toEqual({
+      verticalAlign: 'top',
       color: 'rgb(10, 20, 30)',
       maxWidth: '100%',
       whiteSpace: 'nowrap',
