@@ -780,7 +780,7 @@ class SequenceParser extends TokenRules {
     const frame = this.frames.pop() as Frame;
     this.st.diagnostics.error(
       'UNCLOSED_BLOCK',
-      `Unclosed \`box\`: the \`box\` at line ${this.lineOf(frame.opener.start)} holds participant lines only, and this line comes before its \`end\`. Add \`end\` after its participants.`,
+      'Unclosed `box`: this `box` holds participant lines only, and this line comes before its `end`. Add `end` after its participants.',
       frame.opener,
       { related: [{ message: 'This line is not a participant line.', range: this.range(from) }] }
     );
@@ -845,7 +845,7 @@ class SequenceParser extends TokenRules {
       const { word } = frame;
       st.diagnostics.error(
         'UNCLOSED_BLOCK',
-        `Unclosed \`${word}\`: the \`${word}\` at line ${this.lineOf(frame.opener.start)} has no \`end\`. Add \`end\` to close it.`,
+        `Unclosed \`${word}\`: this \`${word}\` has no \`end\`. Add \`end\` to close it.`,
         frame.opener,
         {
           related: [

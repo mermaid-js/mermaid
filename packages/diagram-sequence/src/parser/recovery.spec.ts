@@ -84,6 +84,19 @@ describe('sequence recovery', () => {
     const src = 'sequenceDiagram\nA->>B: x\nloop every minute\nA->>B: y';
     const [d] = errors(src);
     expect(d && src.slice(d.range.start, d.range.end)).toBe('loop every minute');
+    expect(d?.message).toBe('Unclosed `loop`: this `loop` has no `end`. Add `end` to close it.');
     expect(d?.related?.[0]?.range).toEqual({ start: src.length, end: src.length });
+
+    const boxSrc = 'sequenceDiagram\nbox G\nA->>B: x\nend';
+    const [dBox] = errors(boxSrc);
+    expect(dBox?.message).toBe(
+      'Unclosed `box`: this `box` holds participant lines only, and this line comes before its `end`. Add `end` after its participants.'
+    );
+    expect(dBox?.related).toEqual([
+      {
+        message: 'This line is not a participant line.',
+        range: { start: boxSrc.indexOf('A->>B'), end: boxSrc.indexOf('A->>B') + 1 },
+      },
+    ]);
   });
 });

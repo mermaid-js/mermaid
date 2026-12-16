@@ -67,7 +67,6 @@ describe('c4-beta model', () => {
           { key: 'shape', value: 'cylinder' },
           { key: 'fill', value: '#1f2937' },
         ],
-        line: 15,
         ast: 'style:1',
       },
     ]);
@@ -148,15 +147,27 @@ describe('c4-beta model', () => {
     expect(model.relations.map((r) => r.step)).toEqual([4, undefined]);
   });
 
-  it('names every place of a dropped field in one warning', () => {
-    const { diagnostics } = parse(
-      'person p "P" "d" "tech"\nsoftwareSystem s "S" "d" "tech"\ncontainer c "C" "" "JS" instances "3"'
-    );
+  it('names every place of a dropped field in one warning with secondary locations in related', () => {
+    const body =
+      'person p "P" "d" "tech"\nsoftwareSystem s "S" "d" "tech"\ncontainer c "C" "" "JS" instances "3"';
+    const src = `c4-beta context\n${body}`;
+    const { diagnostics } = parse(body);
     expect(diagnostics.map((d) => d.code)).toEqual([
       'C4BETA_TECHNOLOGY_DROPPED',
       'C4BETA_INSTANCES_DROPPED',
     ]);
-    expect(diagnostics[0]?.message).toMatch(/`p` at line 2, `s` at line 3/);
+    expect(diagnostics[0]?.message).toBe(
+      'A person and a software system have no technology; it is not drawn: `p`, `s`.'
+    );
+    expect(diagnostics[0]?.related).toEqual([
+      {
+        message: 'Also here: `s`.',
+        range: {
+          start: src.indexOf('softwareSystem s'),
+          end: src.indexOf('\ncontainer c'),
+        },
+      },
+    ]);
   });
 
   it('keeps instances on a deployment node, and makes it a boundary', () => {
@@ -211,11 +222,20 @@ describe('c4-beta model', () => {
   });
 
   it('keeps the first of a duplicate id and moves its children to it', () => {
-    const { model, diagnostics } = parse(
-      'softwareSystem s "First"\nsoftwareSystem s "Second" {\n  container c "C"\n}'
-    );
+    const body = 'softwareSystem s "First"\nsoftwareSystem s "Second" {\n  container c "C"\n}';
+    const src = `c4-beta context\n${body}`;
+    const { model, diagnostics } = parse(body);
     expect(diagnostics.map((d) => d.code)).toEqual(['C4BETA_DUPLICATE_ID']);
-    expect(diagnostics[0]?.message).toMatch(/line 2 and at line 3/);
+    expect(diagnostics[0]?.message).toBe(
+      'The id `s` is already declared. Every element needs its own id.'
+    );
+    const firstId = src.indexOf(' s "First"') + 1;
+    expect(diagnostics[0]?.related).toEqual([
+      {
+        message: 'First declared here.',
+        range: { start: firstId, end: firstId + 1 },
+      },
+    ]);
     expect(model.elements.map((e) => [e.id, e.name, e.parent])).toEqual([
       ['s', 'First', undefined],
       ['c', 'C', 's'],

@@ -344,7 +344,7 @@ class ClassParser extends ParserBase {
         const r = this.range(open);
         this.st.diagnostics.error(
           'UNCLOSED_BODY',
-          `Unclosed class body: the \`{\` of class \`${name.id}\` at line ${this.lineOf(r.start)} has no closing \`}\`. Add \`}\` to close it.`,
+          `Unclosed class body: the \`{\` of class \`${name.id}\` has no closing \`}\`. Add \`}\` to close it.`,
           r,
           {
             related: [
@@ -383,7 +383,7 @@ class ClassParser extends ParserBase {
     const at = trimmed(this.src, this.range(j));
     this.st.diagnostics.error(
       'UNCLOSED_BODY',
-      `Unclosed class body: the \`{\` of class \`${name.id}\` at line ${this.lineOf(r.start)} has no closing \`}\`. Add \`}\` before line ${this.lineOf(at.start)}.`,
+      `Unclosed class body: the \`{\` of class \`${name.id}\` has no closing \`}\`. Add \`}\` before the next statement.`,
       r,
       { related: [{ message: 'The body runs on to here.', range: at }] }
     );
@@ -782,7 +782,7 @@ class ClassParser extends ParserBase {
     if (frame) {
       this.st.diagnostics.error(
         'UNCLOSED_NAMESPACE',
-        `Unclosed namespace: the \`{\` of namespace \`${frame.id}\` at line ${this.lineOf(frame.opener.start)} has no closing \`}\`. Add \`}\` to close it.`,
+        `Unclosed namespace: the \`{\` of namespace \`${frame.id}\` has no closing \`}\`. Add \`}\` to close it.`,
         frame.opener,
         {
           related: [

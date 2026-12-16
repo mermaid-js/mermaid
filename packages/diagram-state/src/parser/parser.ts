@@ -639,7 +639,7 @@ class StateParser extends StateCursor {
       const opener = this.own(open);
       this.st.diagnostics.error(
         'UNCLOSED_COMPOSITE',
-        `Unclosed composite state: the \`{\` of \`${name}\` at line ${this.lineOf(opener.start)} has no closing \`}\`. Add \`}\` after its last statement.`,
+        `Unclosed composite state: the \`{\` of \`${name}\` has no closing \`}\`. Add \`}\` after its last statement.`,
         opener,
         {
           expected: EXPECTED.names(STRUCT_STOP),
@@ -723,7 +723,7 @@ class StateParser extends StateCursor {
       const r = this.own(from);
       this.st.diagnostics.error(
         'UNCLOSED_NOTE',
-        `Unclosed note: the note on \`${target}\` at line ${this.lineOf(r.start)} has no text. Write it after \`:\` on the same line, or on the lines after it and end it with \`end note\`.`,
+        `Unclosed note: the note on \`${target}\` has no text. Write it after \`:\` on the same line, or on the lines after it and end it with \`end note\`.`,
         r,
         { related: [{ message: 'The text ends here.', range: this.where() }] }
       );
@@ -780,7 +780,7 @@ class StateParser extends StateCursor {
       const opener = { start: this.range(from).start, end: this.own(open).end };
       this.st.diagnostics.error(
         'UNCLOSED',
-        `Unclosed block: the \`mermaid ${name}\` block at line ${this.lineOf(opener.start)} has no closing \`}\`. Add \`}\` on its own line to close it.`,
+        `Unclosed block: the \`mermaid ${name}\` block has no closing \`}\`. Add \`}\` on its own line to close it.`,
         opener,
         {
           expected: EXPECTED.names(EMBED_END),
