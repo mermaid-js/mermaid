@@ -485,7 +485,6 @@ export function renderFlowchart(
   w.close();
 }
 
-
 function drawClusters(scene: Scene): void {
   const { w, layout, flow, ctx, paint } = scene;
   const cluster = paint.cluster!;
