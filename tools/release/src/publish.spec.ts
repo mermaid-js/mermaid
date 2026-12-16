@@ -1,5 +1,5 @@
-import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -356,77 +356,5 @@ describe('publishAll', () => {
         server.close((err) => (err ? reject(err) : resolve()))
       );
     }
-  });
-});
-
-describe('release:publish CLI', () => {
-  const cli = join(import.meta.dirname, 'publish-cli.ts');
-  const runCli = (args: string[]) =>
-    spawnSync(process.execPath, ['--import', 'tsx', cli, ...args], {
-      encoding: 'utf8',
-      env: { ...process.env, GITHUB_STEP_SUMMARY: '' },
-    });
-
-  it('refuses a public publish without a bench report', () => {
-    const out = runCli(['--target', 'public', '--dry-run']);
-    expect(out.status).toBe(1);
-    expect(out.stderr).toContain('Public publish refused');
-  });
-
-  it('publishes without the gate only when the release master says why', () => {
-    const out = runCli([
-      '--target',
-      'public',
-      '--skip-gate',
-      'manual beta, bench run nightly',
-      '--no-bench-report',
-      '--no-provenance',
-      '--dry-run',
-      '--out',
-      mkdtempSync(join(tmpdir(), 'release-cli-')),
-    ]);
-    expect(out.stdout).toContain('SKIPPED by the release master: manual beta, bench run nightly');
-    expect(out.stdout).toContain('No bench report found');
-    // From the switch to beta (D886) until the first beta is versioned, the workspace holds
-    // alpha versions, which the version check refuses once the gate has been printed.
-    const { version } = JSON.parse(
-      readFileSync(join(root, 'packages', 'mermaid', 'package.json'), 'utf8')
-    ) as { version: string };
-    if (/-beta\.\d+$/.test(version)) {
-      expect(out.stdout).toContain('would publish: mermaid@');
-      expect(out.status).toBe(0);
-    } else {
-      expect(out.stderr).toMatch(/@13\.0\.0-alpha\.\d+ is not a beta prerelease/);
-      expect(out.status).toBe(1);
-    }
-  }, 60_000);
-
-  it('refuses a public publish while a R-PERF gate fails, before packing anything', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'release-cli-'));
-    const report = join(dir, 'latest.json');
-    writeFileSync(
-      report,
-      JSON.stringify({
-        schema: 1,
-        createdAt: '2026-11-02T00:00:00Z',
-        runner: 'test',
-        options: {},
-        pipeline: { present: true, reason: 'ok' },
-        renderers: [],
-      })
-    );
-    const out = runCli([
-      '--target',
-      'public',
-      '--gate',
-      report,
-      '--out',
-      join(dir, 'out'),
-      '--dry-run',
-    ]);
-    expect(out.status).toBe(1);
-    expect(out.stdout).toContain('Public beta publish refused');
-    expect(out.stdout).not.toContain('packed');
-    expect(existsSync(join(dir, 'out'))).toBe(false);
   });
 });

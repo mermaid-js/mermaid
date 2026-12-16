@@ -19,8 +19,6 @@
     "check:deps": "tsx tools/check-deps/cli.ts",
     "check:licenses": "tsx tools/release/src/licenses-cli.ts",
     "release:preview": "tsx tools/release/src/preview-cli.ts",
-    "release:public-gate": "tsx tools/release/src/public-gate-cli.ts",
-    "release:publish": "tsx tools/release/src/publish-cli.ts",
     "release:rehearse": "tsx tools/release/src/rehearse-cli.ts",
     "release:sync-version": "tsx tools/release/src/version-file-cli.ts",
     "regen": "tsx tools/workspace/sync-cli.ts && pnpm install && pnpm gen:registry && pnpm gen:config && pnpm gen:theme && pnpm gen:grammar && pnpm gen:fonts && pnpm -r --filter \"./packages/language-service-*\" run gen && vitest run packages/language-service/src/goldens.spec.ts -t no-diagram -u",
