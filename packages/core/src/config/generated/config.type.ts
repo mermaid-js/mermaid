@@ -227,16 +227,6 @@ securityLevel?: ("strict" | "loose" | "stricter" | "antiscript" | "sandbox")
  */
 startOnLoad?: boolean
 /**
- * CDN build only (D163): the URL first-party chunks (diagrams, their text entries, themes)
- * load from. Default: the directory `mermaid.esm.min.mjs` was loaded from. A relative URL
- * resolves against `document.baseURI`; query and hash are dropped. A base other than that
- * directory loads a second copy of the shared core chunks and warns: to move the whole
- * build, load `mermaid.esm.min.mjs` itself from that mirror instead. Integrator-only: diagram
- * text cannot set it, so no URL in a diagram ever leads to a load (R-PLUG-7).
- * 
- */
-cdnBase?: string
-/**
  * Controls whether or arrow markers in html code are absolute paths or anchors.
  * This matters if you are using base tag settings.
  * 

@@ -5,7 +5,6 @@
  * mermaid copies on a page keep their own bases.
  */
 import type { InitializeConfig } from './api.ts';
-import { isPlain } from './config-snapshot.ts';
 
 let fallback: URL | undefined;
 let chosen: URL | undefined;
@@ -59,22 +58,13 @@ export function cdnUrl(path: string): string {
 }
 
 /**
- * Wraps `initialize()` so it also accepts `cdnBase` (D163). Unlike the other keys, the base
- * changes only when `cdnBase` is present: `{ cdnBase: undefined }` returns to the default, and
- * a value that is not a URL string is ignored with a console warning. A missing or non-object
- * config initializes with the defaults, as v12 did.
+ * Used to wrap `initialize()` so it also accepted `cdnBase`. The option is disabled (D945,
+ * replacing D163): `initialize()` is returned as it is, so the base is always the default, and
+ * `cdnBase` is an unknown config key like any other. Kept, with `setCdnBase`, until the
+ * feature is deleted.
  */
 export function withCdnBase<C extends InitializeConfig = InitializeConfig>(
   init: (config?: C) => void
 ): (config?: C) => void {
-  return (config?: C): void => {
-    if (isPlain(config) && 'cdnBase' in config) {
-      try {
-        setCdnBase(config.cdnBase);
-      } catch (e) {
-        console.warn(`mermaid: cdnBase ignored: ${e instanceof Error ? e.message : String(e)}`);
-      }
-    }
-    init(config);
-  };
+  return init;
 }

@@ -40,7 +40,7 @@ Diagram text (frontmatter and `%%{init}%%` directives) **cannot** modify securit
 
 - `securityLevel`, `secure`, `linkSchemes`
 - `limits` (`maxSourceLength`, `maxEdges`, `maxNodes`, `maxDepth`, `maxOutputLength`, `maxLayoutWork`)
-- `cdnBase`, `startOnLoad`, `suppressErrorRendering`
+- `startOnLoad`, `suppressErrorRendering`
 - `deterministic`, `measurer`, `idPrefix`, `output`, `imageLabels`
 - v12's top-level `maxTextSize` and `maxEdges`
 

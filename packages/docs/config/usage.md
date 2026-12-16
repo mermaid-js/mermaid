@@ -32,16 +32,7 @@ Or the classic single-file script, for pages that cannot load ES modules:
 
 `mermaid` keeps v12's CDN file names: `dist/mermaid.esm.min.mjs` loads diagram chunks lazily, while `dist/mermaid.min.js` is an all-in-one classic (IIFE) bundle with no lazy loading. Both render on page load; call `mermaid.initialize({ startOnLoad: false })` to turn that off.
 
-When self-hosting, copy the whole `dist/` folder and load `mermaid.esm.min.mjs` from it, so the entry and `chunks/` stay together. If the chunks must come from another location, name it in `initialize()`:
-
-```html
-<script type="module">
-  import mermaid from '/vendor/mermaid/mermaid.esm.min.mjs';
-  mermaid.initialize({ cdnBase: 'https://cdn.example.com/mermaid/dist/' });
-</script>
-```
-
-`cdnBase` is read by the ES module builds only, and only `initialize()` can set it: diagram text cannot. A base other than the folder the entry was loaded from makes the browser fetch the shared core chunks a second time, so prefer loading the entry itself from the mirror.
+When self-hosting, copy the whole `dist/` folder and load `mermaid.esm.min.mjs` from it, so the entry and `chunks/` stay together. Chunks always load from the folder the entry was loaded from.
 
 For batteries-included plugins and layouts, use `@mermaid-js/mermaid-max` (`dist/mermaid-max.esm.min.mjs`); for minimal installs, use `@mermaid-js/mermaid-base` (see **[Packages & Bundles](./packages.md)**).
 
