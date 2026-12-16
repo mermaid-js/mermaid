@@ -95,7 +95,8 @@ describe('the venn language facet', () => {
   });
 
   it('indexes sets by name and collects significant tokens on a line', () => {
-    const src = 'venn\n  title Demo\n  set A\n  set B["Beta"]\n  set A : 5\n  %% note\n  union A, B\n';
+    const src =
+      'venn\n  title Demo\n  set A\n  set B["Beta"]\n  set A : 5\n  %% note\n  union A, B\n';
     const parsed = vennLanguage.parse(src, { keepTokens: true });
     const all = setsByName(parsed.ast);
     expect(all.get('A')).toHaveLength(2);

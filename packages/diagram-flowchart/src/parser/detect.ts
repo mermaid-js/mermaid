@@ -11,8 +11,7 @@ import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 export type FlowchartType = 'flowchart-v2' | 'flowchart-elk' | 'swimlane';
 
 // `swimlane-beta` keeps v12's `\b` boundary; bare `swimlane` also rejects `-` (D946).
-const WORD = /\w/;
-const WORD_OR_DASH = /[\w-]/;
+const SWIMLANE = /^swimlane(?:-beta\b|(?![\w-]))/;
 
 export function detectFlowchart(
   src: string,
@@ -20,12 +19,7 @@ export function detectFlowchart(
 ): FlowchartType | undefined {
   const start = diagramStart(src, pre);
   if (src.startsWith('flowchart-elk', start)) return 'flowchart-elk';
-  if (
-    (src.startsWith('swimlane-beta', start) && !WORD.test(src.charAt(start + 13))) ||
-    (src.startsWith('swimlane', start) && !WORD_OR_DASH.test(src.charAt(start + 8)))
-  ) {
-    return 'swimlane';
-  }
+  if (SWIMLANE.test(src.slice(start))) return 'swimlane';
   if (src.startsWith('graph', start) || src.startsWith('flowchart', start)) return 'flowchart-v2';
   return undefined;
 }
