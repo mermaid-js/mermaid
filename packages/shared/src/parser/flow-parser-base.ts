@@ -620,7 +620,7 @@ export abstract class FlowParserBase<
     this.i++;
   }
 
-  protected run(table: KindSet, want: readonly number[]): [string, Range] {
+  private run(table: KindSet, want: readonly number[]): [string, Range] {
     this.tested(want);
     if (!inKindSet(table, this.kind())) this.fail(want);
     const from = this.i++;
