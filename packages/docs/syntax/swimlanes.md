@@ -224,6 +224,8 @@ Common edge forms:
 | `A -.-> B`         | Dotted arrow           |
 | `A ==> B`          | Thick arrow            |
 
+When several labelled edges run from the same node to the same destination, Mermaid can spread them out to keep each label on its own line. This needs two aligned rectangular nodes in the same lane and clear space on either side of them.
+
 For the full edge syntax, including multi-directional arrows and minimum link length, see [Flowchart syntax](./flowchart.md#links-between-nodes).
 
 ### Accessibility

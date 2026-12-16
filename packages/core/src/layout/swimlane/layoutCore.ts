@@ -14,6 +14,7 @@ import { routeForDirection } from './turnedRouting.ts';
 import { routeSelfLoops } from './selfLoops.ts';
 import { fitLanesToRoutes, fitLanesToTitles, isPlaced } from './laneFit.ts';
 import { reattachTerminals } from './terminalReattach.ts';
+import { spreadParallelLabels } from './parallelLabels.ts';
 
 export type SwimlaneDirection = 'TB' | 'LR' | 'BT' | 'RL';
 
@@ -65,6 +66,8 @@ export function runSwimlaneLayoutCore(data4Layout: LayoutData): SwimlaneDirectio
   postProcessSwimlaneLayout(data4Layout, direction);
   // v13: ends v12 leaves off their (turned) boxes go back on them (`terminalReattach.ts`).
   reattachTerminals(data4Layout);
+  // Where no anchor fitted on a bundle of parallel routes, give each label its own track.
+  spreadParallelLabels(data4Layout);
   // v13: lanes hold every route, now that flowchart's groups have 20 padding (`laneFit.ts`).
   fitLanesToRoutes(data4Layout);
   // v12's router skips self-loops; v13's model routes every edge, widening lanes as needed.

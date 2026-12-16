@@ -54,7 +54,8 @@ const BOX_SHAPES = new Set<string>([
 ]);
 
 /** Whether a route cut where it meets the node's box ends on what the node draws. */
-const drawsItsBox = (node: Node): boolean => node.shape === undefined || BOX_SHAPES.has(node.shape);
+export const drawsItsBox = (node: Node): boolean =>
+  node.shape === undefined || BOX_SHAPES.has(node.shape);
 
 /** Below this a segment counts as running along a row or column. */
 const SQUARE_EPS = 1e-6;
@@ -175,7 +176,7 @@ const againstCorner = (p: Point, r: RectBounds): boolean => {
   );
 };
 
-const runsThrough = (points: Point[], rect: RectBounds): boolean =>
+export const runsThrough = (points: Point[], rect: RectBounds): boolean =>
   points.some((p, i) => i > 0 && segmentBoundsOverlapRect(points[i - 1]!, p, rect));
 
 /** Whether either end of `points` lies against a corner of the box of the node it is at. */
