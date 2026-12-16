@@ -172,6 +172,62 @@ describe('loadWebFonts (#9379)', () => {
     ]);
   });
 
+  it('handles CSS Fonts Level 4 angled oblique and angle-range descriptors', async () => {
+    await loadTheme('classic');
+    const { loadedCalls } = stubDocumentFonts([
+      { family: 'Obl14', style: 'oblique 14deg', status: 'unloaded' },
+      { family: 'OblRangeZero', style: 'oblique -10deg 20deg', status: 'unloaded' },
+      { family: 'OblRangeSlanted', style: 'oblique 10deg 20deg', status: 'unloaded' },
+      { family: 'OblZero', style: 'oblique 0deg', status: 'unloaded' },
+    ]);
+
+    await loadWebFonts(
+      {
+        theme: 'classic',
+        themeVariables: { fontFamily: 'Obl14, OblRangeZero, OblRangeSlanted, OblZero, sans-serif' },
+      } as unknown as ResolvedConfig,
+      'A --> B'
+    );
+
+    expect(loadedCalls.map((c) => c.font)).toEqual([
+      'italic 400 16px "Obl14"',
+      'italic 700 16px "Obl14"',
+      '400 16px "OblRangeZero"',
+      '700 16px "OblRangeZero"',
+      'italic 400 16px "OblRangeZero"',
+      'italic 700 16px "OblRangeZero"',
+      'italic 400 16px "OblRangeSlanted"',
+      'italic 700 16px "OblRangeSlanted"',
+      '400 16px "OblZero"',
+      '700 16px "OblZero"',
+    ]);
+  });
+
+  it('loads themeVariables.zenumlFontFamily while retaining base theme fonts', async () => {
+    await loadTheme('redux-color');
+    const { loadedCalls } = stubDocumentFonts([
+      { family: 'Zen Font', status: 'unloaded' },
+      { family: 'Recursive Variable', status: 'unloaded' },
+    ]);
+
+    await loadWebFonts(
+      {
+        theme: 'redux-color',
+        themeVariables: { zenumlFontFamily: '"Zen Font", sans-serif' },
+      } as unknown as ResolvedConfig,
+      'A->B: hi'
+    );
+
+    expect(loadedCalls.map((c) => c.font)).toEqual([
+      '400 16px "Zen Font"',
+      '700 16px "Zen Font"',
+      '600 16px "Zen Font"',
+      '400 16px "Recursive Variable"',
+      '700 16px "Recursive Variable"',
+      '600 16px "Recursive Variable"',
+    ]);
+  });
+
   it('bounds the wait when a font download stalls so rendering falls back instead of hanging', async () => {
     await loadTheme('redux-color');
     vi.useFakeTimers();
@@ -200,20 +256,32 @@ describe('loadWebFonts (#9379)', () => {
   });
 });
 
-function stubDiagram(): DiagramPlugin<{ text: string }, undefined> {
+function stubDiagram(id = 'fake', embedText?: string): DiagramPlugin<{ text: string }, undefined> {
   return {
-    id: 'fake',
+    id,
     layoutKind: 'custom',
     formats: ['svg', 'ascii'],
-    detector: () => true,
+    detector: (text) => text.trimStart().startsWith(id),
     parse: (text) => ({
       model: { text },
-      ast: { id: 'fake', type: 'Fake', range: { start: 0, end: text.length } },
+      ast: { id, type: 'Fake', range: { start: 0, end: text.length } },
       diagnostics: [],
       symbols: [],
       statements: [],
+      ...(embedText
+        ? {
+            embeds: [
+              {
+                id: 'child',
+                text: embedText,
+                offset: 0,
+              },
+            ],
+          }
+        : {}),
     }),
-    render: (model, _layout, _ctx, writer: SvgWriter) => {
+    render: (model, _layout, ctx, writer: SvgWriter) => {
+      if (embedText) ctx.embed?.('child');
       writer.open('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: [0, 0, 100, 20] });
       writer.open('text');
       writer.text(model.text);
@@ -271,5 +339,40 @@ describe('createMermaid web-font loading integration (#9379)', () => {
     mounted.destroy();
     expect(load).not.toHaveBeenCalled();
     expect(el.innerHTML).toContain('<svg');
+  });
+
+  it('loads section *FontFamily for embedded child diagrams and preserves deterministic/ascii/mount exclusions', async () => {
+    const m = createMermaid();
+    const childSource = 'sequenceDiagram\n  Alice->>Bob: hi';
+    const hostSource =
+      '---\nconfig:\n  sequence:\n    actorFontFamily: Actor Brand\n---\nflowchart Host';
+    await m.registerPlugins([stubDiagram('flowchart', childSource), stubDiagram('sequence')], {
+      replace: true,
+    });
+    const { loadedCalls, load } = stubDocumentFonts([
+      { family: 'Actor Brand', status: 'unloaded' },
+    ]);
+
+    await m.render('emb1', hostSource);
+    expect(loadedCalls.map((c) => c.font)).toEqual([
+      '400 16px "Actor Brand"',
+      '700 16px "Actor Brand"',
+      '600 16px "Actor Brand"',
+    ]);
+
+    load.mockClear();
+    m.initialize({ deterministic: true });
+    await m.render('emb2', hostSource);
+    expect(load).not.toHaveBeenCalled();
+
+    m.initialize({ deterministic: false });
+    await m.render('emb3', hostSource, { format: 'ascii' });
+    expect(load).not.toHaveBeenCalled();
+
+    const el = { innerHTML: '' } as unknown as HTMLElement;
+    const mounted = m.mount(el, hostSource);
+    await mounted.ready;
+    mounted.destroy();
+    expect(load).not.toHaveBeenCalled();
   });
 });

@@ -68,7 +68,7 @@ export async function prepareWith(
   if (ascii) await loadText(k, analysis);
   await (
     await k.blocks.load(analysis)
-  )?.prepare({ root: text, at: 0, a: analysis, s }, ascii ? 'ascii' : 'svg');
+  )?.prepare({ root: text, at: 0, a: analysis, s }, ascii ? 'ascii' : 'svg', skipFonts);
   await Promise.all([loadFor(k, analysis, ascii, s), ascii || loadFontTables(k, s)]);
   if (
     !ascii &&
@@ -76,9 +76,10 @@ export async function prepareWith(
     !s.options.deterministic &&
     (globalThis as { document?: { fonts?: { size?: number } } }).document?.fonts?.size
   )
-    await (
-      await import('./web-fonts.ts')
-    ).default(analysis, sectionOf(analysis.detected, analysis.plugin));
+    await import('./web-fonts.ts').then(
+      (m) => m.default(analysis),
+      () => undefined
+    );
   return parsed;
 }
 

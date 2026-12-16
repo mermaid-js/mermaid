@@ -5,7 +5,7 @@
  */
 import type { ResolvedConfig } from '@mermaid-js/core/config';
 import { DEFAULT_THEME, loadedTheme, resolveThemeName } from '@mermaid-js/core/theme';
-import type { Analysis } from './analysis-cache.ts';
+import { sectionOf, type Analysis } from './analysis-cache.ts';
 
 interface BrowserFontFace {
   readonly family: string;
@@ -23,6 +23,10 @@ const DEFAULT_WEIGHTS: readonly number[] = [400, 700];
 
 /** Upper bound on waiting for stalled font downloads before falling back to system metrics. */
 const FONT_LOAD_TIMEOUT_MS = 3000;
+
+/** CSS Fonts Level 4 angle or angle-range descriptor after `oblique` (e.g. `14deg`, `-10deg 20deg`). */
+const OBLIQUE_ANGLES =
+  /^([+-]?(?:\d+\.?\d*|\.\d+))(?:deg|grad|rad|turn)?(?:\s+([+-]?(?:\d+\.?\d*|\.\d+))(?:deg|grad|rad|turn)?)?$/i;
 
 const stripQuotes = (name: string): string =>
   name
@@ -51,7 +55,7 @@ function addWeight(value: unknown, weights: Set<number>): void {
   if (Number.isInteger(n) && n >= 100 && n <= 1000) weights.add(n);
 }
 
-/** Collects `*FontFamily` stacks and `*FontWeight` values from one config section object. */
+/** Collects `*FontFamily` stacks and `*FontWeight` values from one config or themeVariables object. */
 function collectObjectFonts(
   sec: Record<string, unknown>,
   stacks: string[],
@@ -84,22 +88,19 @@ function collectSectionFonts(
   }
 }
 
-/** Collects the resolved theme's primary (and optional dark) font stacks and weight tokens. */
+/** Collects the resolved theme's primary (and optional dark) font stacks, theme variables and weights. */
 function collectThemeFonts(config: ResolvedConfig, stacks: string[], weights: Set<number>): void {
   const vars = config.themeVariables as Record<string, unknown> | undefined;
-  const varFont = nonEmptyString(vars?.fontFamily);
   const choice = resolveThemeName(config.theme);
   const primary = loadedTheme(choice.name) ?? loadedTheme(DEFAULT_THEME);
   const dark = choice.dark ? loadedTheme(choice.dark) : undefined;
-  if (varFont) {
-    stacks.push(varFont);
-  } else {
+  if (vars) collectObjectFonts(vars, stacks, weights);
+  if (!nonEmptyString(vars?.fontFamily)) {
     if (primary?.base.fontFamily) stacks.push(primary.base.fontFamily);
     if (dark?.base.fontFamily && dark.base.fontFamily !== primary?.base.fontFamily) {
       stacks.push(dark.base.fontFamily);
     }
   }
-  addWeight(vars?.fontWeight, weights);
   addWeight(primary?.tokens.fontWeight, weights);
   addWeight(dark?.tokens.fontWeight, weights);
 }
@@ -150,8 +151,27 @@ interface PendingFamily {
   readonly styles: Set<string>;
 }
 
-const faceStyle = (style: string | undefined): string =>
-  style === 'italic' || style === 'oblique' ? 'italic' : 'normal';
+/** Maps a CSS Fonts Level 4 `oblique [angle [angle]]` descriptor to the styles it covers. */
+function obliqueStyles(rest: string): readonly string[] {
+  if (rest === '') return ['italic'];
+  const m = OBLIQUE_ANGLES.exec(rest);
+  if (!m) return ['italic'];
+  const first = Number(m[1]);
+  if (m[2] === undefined) return first === 0 ? ['normal'] : ['italic'];
+  const second = Number(m[2]);
+  const min = Math.min(first, second);
+  const max = Math.max(first, second);
+  if (min === 0 && max === 0) return ['normal'];
+  return min <= 0 && max >= 0 ? ['normal', 'italic'] : ['italic'];
+}
+
+/** Maps a `FontFace.style` descriptor (`normal`, `italic`, `oblique`, `oblique 14deg`, ranges) to load styles. */
+function faceStyles(style: string | undefined): readonly string[] {
+  const s = style?.trim().toLowerCase() ?? 'normal';
+  if (s === 'italic') return ['italic'];
+  if (s === 'oblique' || s.startsWith('oblique ')) return obliqueStyles(s.slice(7).trim());
+  return ['normal'];
+}
 
 /** Unquoted names and declared styles of pending `@font-face` rules matching `families`. */
 function pendingFamilies(fonts: BrowserFontSet, families: ReadonlySet<string>): PendingFamily[] {
@@ -163,7 +183,7 @@ function pendingFamilies(fonts: BrowserFontSet, families: ReadonlySet<string>): 
     if (!families.has(norm)) continue;
     let entry = pending.get(norm);
     if (!entry) pending.set(norm, (entry = { raw, styles: new Set() }));
-    entry.styles.add(faceStyle(face.style));
+    for (const st of faceStyles(face.style)) entry.styles.add(st);
   }
   return [...pending.values()];
 }
@@ -243,7 +263,7 @@ export async function loadWebFonts(
   if (loads.length > 0) await waitBounded(Promise.all(loads), timeoutMs);
 }
 
-/** Default entry for `prepareWith()`'s dynamic import. */
-export default function (a: Analysis, section?: string | readonly string[]): Promise<void> {
-  return loadWebFonts(a.prepared.config, a.source, section);
+/** Default entry for `prepareWith()`'s and `block-pass`'s dynamic imports. */
+export default function (a: Analysis): Promise<void> {
+  return loadWebFonts(a.prepared.config, a.source, sectionOf(a.detected, a.plugin));
 }

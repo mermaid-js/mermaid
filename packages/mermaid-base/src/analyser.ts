@@ -20,6 +20,7 @@ import {
   dataAstOf,
   fullParse,
   parseStep,
+  sectionOf,
   type Analysis,
   type Detection,
   type Parsed,
@@ -43,10 +44,7 @@ export interface Found {
 }
 
 /** A type may read its own section on top of its plugin's (`swimlane` over `flowchart`, D534). */
-export function sectionOf(detected: Detected, plugin?: AnyPlugin): string | string[] | undefined {
-  const own = plugin?.configSection ?? plugin?.id ?? detected.id;
-  return detected.section && detected.section !== own ? [detected.section, own!] : own;
-}
+export { sectionOf };
 
 /** Whether `diagnostics` hold an error: only then does `errorFromDiagnostics` make one. */
 function hasError(diagnostics: readonly Diagnostic[]): boolean {

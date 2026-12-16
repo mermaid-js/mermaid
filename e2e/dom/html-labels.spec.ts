@@ -782,6 +782,14 @@ Customer --> Browse
 Browse --> Checkout
 Auditor --> Checkout`;
 
+const RECURSIVE_FONT_STYLE = `@font-face {
+  font-family: 'Recursive Variable';
+  font-style: normal;
+  font-weight: 300 1000;
+  src: url(/recursive-latin.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF;
+}`;
+
 test('usecase labels under theme: redux-color wait for Recursive Variable and do not clip (#9379)', async ({
   page,
 }) => {
@@ -792,19 +800,12 @@ test('usecase labels under theme: redux-color wait for Recursive Variable and do
     await route.fulfill({ body: fontBytes, contentType: 'font/woff2' });
   });
   await open(page);
-  await page.addStyleTag({
-    content: `@font-face {
-      font-family: 'Recursive Variable';
-      font-style: normal;
-      font-weight: 300 1000;
-      src: url(/recursive-latin.woff2) format('woff2-variations');
-      unicode-range: U+0000-00FF;
-    }`,
-  });
+  await page.addStyleTag({ content: RECURSIVE_FONT_STYLE });
 
   // 1) render() + bindFunctions() (as used by the docs site and SPAs) on a cold page where
   //    Recursive Variable has not been downloaded yet.
   const first = await page.evaluate(async (src) => {
+    const before = document.fonts.check('400 14px "Recursive Variable"', 'Customer');
     await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
     const host = document.createElement('div');
     host.id = 'd-redux-render';
@@ -812,7 +813,7 @@ test('usecase labels under theme: redux-color wait for Recursive Variable and do
     const result = await window.mermaid.render('redux-usecase-render', src);
     host.innerHTML = result.svg;
     result.bindFunctions?.(host);
-    const loaded = document.fonts.check('400 14px "Recursive Variable"', 'Customer');
+    const after = document.fonts.check('400 14px "Recursive Variable"', 'Customer');
     const items = [...host.querySelectorAll('g.mermaid-html-label')].map((g) => {
       const fo = g.querySelector('foreignObject')!;
       const wrapper = fo.firstElementChild as HTMLElement;
@@ -825,10 +826,11 @@ test('usecase labels under theme: redux-color wait for Recursive Variable and do
         scrollWidth: wrapper.scrollWidth,
       };
     });
-    return { loaded, items };
+    return { before, after, items };
   }, REDUX_USECASE);
 
-  expect(first.loaded).toBe(true);
+  expect(first.before).toBe(false);
+  expect(first.after).toBe(true);
   expect(first.items.map((i) => i.text)).toEqual(
     expect.arrayContaining(['Customer', 'Catalogue', 'Payment', '«include»'])
   );
@@ -837,10 +839,17 @@ test('usecase labels under theme: redux-color wait for Recursive Variable and do
     expect(item.scrollWidth, `${item.text} scroll width`).toBeLessThanOrEqual(item.width);
   }
 
-  // 2) run() with Auditor and Customer (second redux-color diagram from usecase docs).
+  // 2) Reload onto a cold page so run() also starts with Recursive Variable unloaded.
+  await open(page);
+  await page.addStyleTag({ content: RECURSIVE_FONT_STYLE });
+  const beforeRun = await page.evaluate(() =>
+    document.fonts.check('400 14px "Recursive Variable"', 'Auditor')
+  );
+  expect(beforeRun).toBe(false);
   await run(page, REDUX_USECASE_ROTATE);
-  const second = await page.evaluate(() =>
-    [...document.querySelectorAll('#d g.mermaid-html-label')].map((g) => {
+  const second = await page.evaluate(() => ({
+    after: document.fonts.check('400 14px "Recursive Variable"', 'Auditor'),
+    items: [...document.querySelectorAll('#d g.mermaid-html-label')].map((g) => {
       const fo = g.querySelector('foreignObject')!;
       const wrapper = fo.firstElementChild as HTMLElement;
       const range = document.createRange();
@@ -851,10 +860,11 @@ test('usecase labels under theme: redux-color wait for Recursive Variable and do
         textWidth: range.getBoundingClientRect().width,
         scrollWidth: wrapper.scrollWidth,
       };
-    })
-  );
-  expect(second.map((i) => i.text)).toEqual(expect.arrayContaining(['Customer', 'Auditor']));
-  for (const item of second) {
+    }),
+  }));
+  expect(second.after).toBe(true);
+  expect(second.items.map((i) => i.text)).toEqual(expect.arrayContaining(['Customer', 'Auditor']));
+  for (const item of second.items) {
     expect(item.textWidth, `${item.text} text width`).toBeLessThanOrEqual(item.width);
     expect(item.scrollWidth, `${item.text} scroll width`).toBeLessThanOrEqual(item.width);
   }
