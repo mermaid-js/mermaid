@@ -711,4 +711,20 @@ describe('treemap render: accessibility, ids, security and formats', () => {
     // The class's safe style still applies.
     expect(attr(result.tree, byClass(result.tree, 'treemapLabel')[0], 'fill')).toBe('#f00');
   });
+
+  it('shrinks long Georgian leaf labels to fit their cell under the table measurer (#9234)', () => {
+    const georgian = cases.find(
+      (c) => c.theme === 'default' && c.id.endsWith('georgian-labels.mmd')
+    );
+    expect(georgian).toBeDefined();
+    const g = groupOf(georgian!.tree, 'გრძელი ქართული წარწერა');
+    const [, , cellWidth] = box(georgian!.tree, rectOf(georgian!.tree, g));
+    const label = georgian!.tree
+      .children(g)
+      .find((n) => classOf(georgian!.tree, n) === 'treemapLabel');
+    const fontSize = Number(attr(georgian!.tree, label, 'font-size'));
+    expect(cellWidth).toBeGreaterThan(0);
+    // At the default 38px leaf font size this label overflows its 431px cell in Georgian fonts.
+    expect(fontSize).toBeLessThanOrEqual(30);
+  });
 });
