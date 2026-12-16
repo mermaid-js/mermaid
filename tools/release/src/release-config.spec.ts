@@ -1,8 +1,11 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { pendingChangesets } from './changesets.ts';
+import { preState } from './changesets.ts';
+import type { PackedManifest } from './manifest.ts';
+import { publishManifest } from './manifest.ts';
 
 const root = join(import.meta.dirname, '..', '..', '..');
 const json = (path: string) =>
@@ -27,24 +30,23 @@ interface Job {
   container?: { image: string };
   steps: Step[];
 }
-const stepIndex = (j: Job, pattern: RegExp) => j.steps.findIndex((s) => pattern.test(s.run ?? ''));
 
 describe('changesets (R-REL-1, R-REL-2)', () => {
-  it('versions from develop, where the betas are released (D886), not master', () => {
+  it('compares with develop, where pull requests add their changesets', () => {
     expect(json('.changeset/config.json').baseBranch).toBe('develop');
   });
 
-  it('is in pre mode with tag beta (D886)', () => {
-    const pre = json('.changeset/pre.json');
-    expect(pre.mode).toBe('pre');
-    expect(pre.tag).toBe('beta');
+  it('is not in pre mode: only release versions are published', () => {
+    // `changeset pre exit` left pre.json in mode `exit`; the first `changeset version` deletes it.
+    const pre = preState(root);
+    if (pre !== undefined) expect(pre.mode).toBe('exit');
   });
 
   it('versions each package on its own; a change re-releases its dependents (v13/docs/RELEASING.md)', () => {
     expect(json('.changeset/config.json').fixed).toEqual([]);
     expect(json('.changeset/config.json').linked).toEqual([]);
     // Exact workspace ranges: Changesets bumps every dependent, so `mermaid` always ships the
-    // newest set, and a pinned `mermaid` never floats onto another beta of its packages.
+    // newest set, and a pinned `mermaid` never floats onto another release of its packages.
     for (const dir of [
       'mermaid',
       'mermaid-base',
@@ -68,121 +70,100 @@ describe('changesets (R-REL-1, R-REL-2)', () => {
   it('does not version or tag private workspace packages', () => {
     expect(json('.changeset/config.json').privatePackages).toEqual({ version: false, tag: false });
   });
-
-  it('gives every public package that has not been released a pending feat: changeset', () => {
-    const released = Object.keys(json('.changeset/pre.json').initialVersions as object);
-    const pending = pendingChangesets(root).map((id) =>
-      readFileSync(join(root, '.changeset', `${id}.md`), 'utf8')
-    );
-    const unreleased = readdirSync(join(root, 'packages'))
-      .filter((dir) => existsSync(join(root, 'packages', dir, 'package.json')))
-      .map((dir) => json(`packages/${dir}/package.json`) as { name: string; private?: boolean })
-      .filter((pkg) => pkg.private !== true && !released.includes(pkg.name))
-      .map((pkg) => pkg.name);
-    // Empty right after a release, when `changeset version` has added every package to pre.json.
-    for (const name of unreleased) {
-      const first = pending.filter(
-        (md) => md.includes(`'${name}': `) && md.includes(`feat: first release of \`${name}\``)
-      );
-      expect(first.length, name).toBeGreaterThan(0);
-    }
-  });
 });
 
-describe('manual release workflow (v13/docs/RELEASING.md §5)', () => {
-  const manual = parse(readFileSync(join(root, '.github/workflows/release-beta.yml'), 'utf8')) as {
-    on: Record<string, { inputs?: Record<string, { default?: unknown }> } | undefined>;
-    concurrency: { group: string };
+describe('release workflow (v13/docs/RELEASING.md §5)', () => {
+  const release = parse(readFileSync(join(root, '.github/workflows/release.yml'), 'utf8')) as {
+    on: Record<string, { branches?: string[] } | undefined>;
     jobs: Record<string, Job>;
   };
-  const r = manual.jobs.release!;
-  const at = (pattern: RegExp) => stepIndex(r, pattern);
+  const r = release.jobs.release!;
+  const scripts = json('package.json').scripts as Record<string, string>;
+  const action = r.steps.find((s) => (s.uses ?? '').startsWith('changesets/action@'))!;
 
-  it('is the only release workflow (D886)', () => {
+  it('is the only release workflow', () => {
     const releases = readdirSync(join(root, '.github/workflows')).filter((f) =>
       f.startsWith('release')
     );
-    expect(releases).toEqual(['release-beta.yml']);
+    expect(releases).toEqual(['release.yml']);
   });
 
-  it('runs only when dispatched, as a dry run unless asked otherwise, one release at a time', () => {
-    expect(Object.keys(manual.on)).toEqual(['workflow_dispatch']);
-    expect(manual.on.workflow_dispatch?.inputs?.dry_run?.default).toBe(true);
-    expect(manual.concurrency.group).toBe('release-v13');
-    expect(r.environment).toBe('npm-alpha');
+  it('runs on a push to master only, in mermaid-js/mermaid', () => {
+    expect(Object.keys(release.on)).toEqual(['push']);
+    expect(release.on.push?.branches).toEqual(['master']);
+    expect(r.if).toBe("github.repository == 'mermaid-js/mermaid'");
   });
 
-  it('checks, versions, builds and rehearses before it pushes, publishes and tags', () => {
-    expect(r.needs).toEqual(['lint', 'typecheck', 'tests']);
-    const lintRuns = manual.jobs.lint!.steps.map((s) => s.run ?? '').join('\n');
-    expect(lintRuns).toContain('pnpm lint');
-    expect(lintRuns).toContain('check-generated-cli.ts');
-    expect(lintRuns).toContain('pnpm lint:knip');
-    expect(lintRuns).toContain('pnpm check:deps');
-    expect(lintRuns).toContain('pnpm check:licenses');
-    expect(manual.jobs.typecheck!.steps.some((s) => (s.run ?? '').includes('pnpm typecheck'))).toBe(
-      true
-    );
-    expect(manual.jobs.tests!.steps.some((s) => (s.run ?? '').includes('pnpm test --shard='))).toBe(
-      true
-    );
-    expect(Array.isArray(manual.jobs.tests!.strategy?.matrix?.shard)).toBe(true);
-    // Only `release` needs secrets/environment approval, so required reviewers are prompted once.
-    for (const id of ['lint', 'typecheck', 'tests']) {
-      expect(manual.jobs[id]!.environment, id).toBeUndefined();
-    }
+  it('hands changesets/action the two scripts, pinned by commit, without the husky hooks', () => {
+    expect(action.uses).toMatch(/@[0-9a-f]{40}$/);
+    expect(action.with).toEqual({
+      version: 'pnpm changeset:version',
+      publish: 'pnpm changeset:publish',
+    });
+    expect(action.env?.HUSKY).toBe('0');
+  });
 
-    const order = [
-      /pnpm release:preflight/,
-      /pnpm changeset version/,
-      /pnpm release:sync-version/,
-      /pnpm build/,
-      /pnpm release:rehearse/,
-      /git push origin HEAD:"\$GITHUB_REF_NAME"/,
-      /pnpm release:publish --target public/,
-      /pnpm changeset tag/,
-    ].map(at);
+  it('publishes by npm trusted publishing with provenance, and holds no npm token', () => {
+    expect(r.permissions?.['id-token']).toBe('write');
+    expect(r.environment).toBeUndefined();
+    const text = readFileSync(join(root, '.github/workflows/release.yml'), 'utf8');
+    expect(text).not.toMatch(/NPM_TOKEN|NODE_AUTH_TOKEN/);
+    expect(scripts['changeset:publish']).not.toContain('--no-provenance');
+  });
+
+  it('versions with the version files in step, and formats what the commit holds', () => {
+    const order = ['changeset version', 'pnpm release:sync-version', 'prettier --write'].map((s) =>
+      scripts['changeset:version']!.indexOf(s)
+    );
     expect(order.every((i) => i >= 0)).toBe(true);
-    for (let i = 1; i < order.length; i++) expect(order[i]).toBeGreaterThanOrEqual(order[i - 1]!);
-    expect(r.steps[at(/git push origin HEAD/)]!.env?.HUSKY).toBe('0');
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it('sets a git identity before versioning and tagging, and checks the tags reached origin', () => {
-    const identity = at(/git config user\.email/);
-    expect(identity).toBeGreaterThanOrEqual(0);
-    expect(identity).toBeLessThan(at(/pnpm changeset version/));
-    const tag = r.steps[at(/pnpm changeset tag/)]!;
-    expect(tag.run).toMatch(/git rev-parse -q --verify "refs\/tags\/\$t"/);
-    expect(tag.run).toMatch(/git ls-remote --exit-code --tags origin/);
-  });
-
-  it('fails the publish step when release:publish fails, so nothing is tagged (pipefail)', () => {
-    const publish = r.steps[at(/pnpm release:publish/)]!.run!;
-    expect(publish).toMatch(/^set -o pipefail$/m);
-    expect(publish).toMatch(/\| tee "\$RUNNER_TEMP\/publish\.log" \|\| status=\$\?/);
-    expect(publish.trim().split('\n').at(-1)).toBe('exit "$status"');
-  });
-
-  it('pushes and tags only outside a dry run, and the publish honours it', () => {
-    expect(r.steps[at(/git push origin HEAD/)]!.if).toContain('!inputs.dry_run');
-    expect(r.steps[at(/pnpm changeset tag/)]!.if).toContain('!inputs.dry_run');
-    const publish = r.steps[at(/pnpm release:publish/)]!;
-    expect(publish.run).toContain('$DRY_RUN');
-    expect(publish.env?.DRY_RUN).toContain('--dry-run');
-  });
-
-  it('publishes with the npm token, without provenance (private repository), gate reason given', () => {
-    const publish = r.steps[at(/pnpm release:publish/)]!.run!;
-    expect(publish).toContain('--no-provenance');
-    expect(publish).toContain('--skip-gate "$GATE_REASON"');
-    expect((r as Job & { env?: Record<string, string> }).env?.NODE_AUTH_TOKEN).toBe(
-      '${{ secrets.NPM_TOKEN }}'
+  it('builds, checks the packed set, publishes and creates any missing tags', () => {
+    const checkout = r.steps.find((s) => (s.uses ?? '').startsWith('actions/checkout@'));
+    expect(checkout?.with?.['fetch-tags']).toBe(true);
+    // Every step is joined with `&&`: a set that fails a gate publishes nothing. `changeset tag`
+    // after `changeset publish` tags versions already published in an earlier partial run.
+    expect(scripts['changeset:publish']).toBe(
+      'pnpm build && pnpm release:check-pack && changeset publish && changeset tag'
     );
-    expect(r.permissions?.['id-token']).toBeUndefined();
-    for (const s of r.steps) {
-      expect(s.run ?? '').not.toMatch(/\bnpm publish\b|\bpnpm publish\b|changeset publish/);
-      expect(s.run ?? '').not.toMatch(/--tag latest|dist-tag/);
-    }
+  });
+});
+
+describe('the published manifest', () => {
+  const scripts = json('package.json').scripts as Record<string, string>;
+
+  it('has a script that packs every package and runs the gates', () => {
+    expect(scripts['release:check-pack']).toBe('tsx tools/release/src/pack-check-cli.ts');
+  });
+
+  it('rewrites every packed manifest in the beforePacking hook, with publishManifest', async () => {
+    const require = createRequire(import.meta.url);
+    const { hooks } = require(join(root, '.pnpmfile.cjs')) as {
+      hooks: { beforePacking: (m: PackedManifest) => Promise<PackedManifest> };
+    };
+    const manifest: PackedManifest = {
+      name: '@mermaid-js/diagram-pie',
+      version: '13.0.0',
+      exports: {
+        '.': { 'mermaid-source': './src/index.ts', default: './dist/index.js' },
+        './testing': { 'mermaid-source': './src/testing.ts' },
+      },
+      peerDependencies: { '@mermaid-js/core': '13.0.0' },
+      devDependencies: { '@mermaid-js/core': '^13.0.0' },
+    };
+    const packed = await hooks.beforePacking(structuredClone(manifest));
+    expect(packed).toEqual(publishManifest(manifest));
+    expect(packed).toEqual({
+      name: '@mermaid-js/diagram-pie',
+      version: '13.0.0',
+      exports: { '.': { default: './dist/index.js' } },
+      peerDependencies: { '@mermaid-js/core': '13.0.0' },
+    });
+  });
+
+  it('pins the hook file in the lockfile, so a frozen install sees an edit to it', () => {
+    expect(readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8')).toMatch(/^pnpmfileChecksum: /m);
   });
 });
 
@@ -226,7 +207,7 @@ describe('workflow branches (R-REL-1)', () => {
     expect(argosUpload('ci.yml')?.env?.ARGOS_MODE).toBeUndefined();
   });
 
-  it('photographs a PR by scope: a subset build for what changed, a skip for nothing (D632, D944)', () => {
+  it('photographs a PR by scope: a subset build for what changed, a skip for nothing', () => {
     const steps = wf('ci.yml').jobs.visual!.steps;
     const checkout = steps.find((s) => (s.uses ?? '').startsWith('actions/checkout@'));
     expect(checkout?.with?.['fetch-depth']).toBe("${{ github.event_name == 'push' && 35 || 2 }}");
