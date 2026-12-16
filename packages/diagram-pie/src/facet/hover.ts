@@ -51,7 +51,7 @@ export function pieHover(at: HoverTarget, doc: DocumentView<PieDocument>): Hover
     for (const node of result.ast.children) {
       if (node.type !== 'Slice') continue;
       let range: Range | undefined;
-      if (inside(at.offset, node.labelRange)) range = at.symbol?.range ?? node.labelRange;
+      if (inside(at.offset, node.stringRange)) range = at.symbol?.range ?? node.stringRange;
       else if (inside(at.offset, node.valueRange)) range = node.valueRange;
       if (range) return { range, contents: sliceHover(node, model) };
     }

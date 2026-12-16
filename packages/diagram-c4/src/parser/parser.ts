@@ -66,11 +66,13 @@ import { isMarkdownString } from '../model.ts';
 import type {
   C4BoundaryNode,
   C4Document,
+  C4ElementNode,
   C4RelationNode,
   C4StatementNode,
   C4StyleNode,
 } from './ast.ts';
 import { C4Builder } from './build.ts';
+import { labelRangeOf } from './label.ts';
 import type { Arg, BoundaryMacro } from './build.ts';
 import { lex } from './lexer.ts';
 import { SLOT_TABLES } from './slots.ts';
@@ -710,7 +712,17 @@ class C4Parser {
       case 'element': {
         const { kind, table } = macro;
         const { ast, alias } = b.element({ kind, table, args, parent: this.current() });
-        this.place({ id: ast, type: 'Element', range: at, macro: name, alias, args: written });
+        const node: C4ElementNode = {
+          id: ast,
+          type: 'Element',
+          range: at,
+          macro: name,
+          alias,
+          args: written,
+        };
+        const label = labelRangeOf(this.src, written, 1);
+        if (label) node.labelRange = label;
+        this.place(node);
         this.st.statement('element', at);
         return DIAGRAM_STATEMENT;
       }
@@ -864,6 +876,8 @@ class C4Parser {
       args: [...args],
       children: [],
     };
+    const label = labelRangeOf(this.src, args, 1);
+    if (label) node.labelRange = label;
     this.place(node);
     if (c.kind === T.LBrace) {
       const brace = c.range;
@@ -927,6 +941,8 @@ class C4Parser {
       to: added.to,
       args: [...args],
     };
+    const label = labelRangeOf(this.src, args, parts.index ? 3 : 2);
+    if (label) node.labelRange = label;
     this.place(node);
   }
 

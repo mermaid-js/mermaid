@@ -33,6 +33,8 @@ export interface CynefinItemNode extends AstNode<'Item'> {
   label: string;
   /** Set when the label is a markdown string (see `CynefinItem.markdown`). */
   markdown?: true;
+  /** The label inside the quotes (D944): an item is drawn and nothing refers to it. */
+  labelRange: Range;
 }
 
 /** `complex` and the items after it. Its range runs to the last item. */
@@ -53,7 +55,7 @@ export interface CynefinTransitionNode extends AstNode<'Transition'> {
   label?: string;
   /** As for `CynefinItemNode.markdown`. */
   markdown?: true;
-  /** The quoted label, quotes included. */
+  /** The label inside the quotes (D944); absent without `:`. */
   labelRange?: Range;
 }
 

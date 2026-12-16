@@ -35,7 +35,14 @@
  * conditions, so the probe's mode is `INITIAL` in code.
  */
 import { checkDepth, checkLimit } from '@mermaid-js/core/limits';
-import { Kind, kindSet, LineIndex, ParseState, syncTo } from '@mermaid-js/core/parser-kit';
+import {
+  Kind,
+  kindSet,
+  labelRangeIn,
+  LineIndex,
+  ParseState,
+  syncTo,
+} from '@mermaid-js/core/parser-kit';
 import { bodySourceView, parsePreamble, tokenCursor } from '@mermaid-js/shared/parser/preamble';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import { finishDocument, parseWarnings, tokenRange } from '@mermaid-js/shared/parser/document';
@@ -388,12 +395,14 @@ class IshikawaParser {
     const j = this.c.next();
     const text = this.raw(j).trim();
     const range = this.trimmed(j);
+    // The line is drawn and nothing refers to it: it is the label (D944).
+    const labelRange = labelRangeIn(this.src, range);
     /** Where the causes popped below end: the last line of text before this one. */
     const before = this.lastEnd;
     this.lastEnd = range.end;
     if (!this.effect) {
       this.effect = { ast: EFFECT_ID, text, range };
-      this.children.push({ id: EFFECT_ID, type: 'Effect', range, text, indent });
+      this.children.push({ id: EFFECT_ID, type: 'Effect', range, labelRange, text, indent });
       this.st.statement('effect', range);
       this.stack.push({ level: 0, causes: this.causes, ast: EFFECT_ID, span: undefined });
       return;
@@ -411,7 +420,7 @@ class IshikawaParser {
     const cause: OpenCause = { ast, text, level, range, causes: [] };
     parent.causes.push(cause);
     if (indent < this.baseline) this.clamped.push(cause);
-    this.children.push({ id: ast, type: 'Cause', range, text, indent, level });
+    this.children.push({ id: ast, type: 'Cause', range, labelRange, text, indent, level });
     // The tree depth, not `level`: the effect and the open causes above this one.
     this.depths.push({ depth: stack.length, range });
     checkLimit(

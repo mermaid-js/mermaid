@@ -19,7 +19,7 @@ import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import type { RailroadParseOptions } from '../parser.ts';
 import { stringValue } from '../convert.ts';
 import { T } from '../tokens.ts';
-import { choice, leaf, optional, repetition, sequence } from '../tree.ts';
+import { choice, labelled, leaf, optional, repetition, sequence } from '../tree.ts';
 import type { Draft } from '../tree.ts';
 
 const LISTS = [T.KwSequence, T.KwChoice];
@@ -86,8 +86,10 @@ export class IrParser extends RailroadParser {
       // terminal's or nonterminal's is as written.
       const value = (c: string) => stringValue('railroad', c);
       const text = type === 'special' ? value(this.raw(s)) : this.written(s, value);
-      if (type === 'nonterminal') this.reference(text, inside(this.range(s)));
-      return leaf(type, text, this.span(kw, close));
+      const d = leaf(type, text, this.span(kw, close));
+      if (type !== 'nonterminal') return labelled(d, this.src, this.range(s));
+      this.reference(text, inside(this.range(s)));
+      return d;
     }
     if (WRAPS.includes(k)) {
       const inner = this.nested(at, () => this.expression());

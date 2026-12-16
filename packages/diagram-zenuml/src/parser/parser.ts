@@ -3,7 +3,7 @@
  * ({@link ZenumlDocument}), symbol occurrences, statement spans and diagnostics with
  * statement-level error recovery.
  */
-import { Kind, STOP } from '@mermaid-js/core/parser-kit';
+import { Kind, labelRangeIn, STOP } from '@mermaid-js/core/parser-kit';
 import type { ParseResult, Range } from '@mermaid-js/core/parser-kit';
 import { ZENUML_UNCLOSED_BLOCK, ZENUML_UNEXPECTED_CLOSER } from '../codes.ts';
 import type {
@@ -30,7 +30,7 @@ import {
   parseTryFragment,
 } from './fragments.ts';
 import type { FragmentContext, FragmentHost } from './fragments.ts';
-import { STMT_END, STMT_START, ZenumlParserBase } from './parser-base.ts';
+import { labelProp, STMT_END, STMT_START, ZenumlParserBase } from './parser-base.ts';
 import type { ParsedBlock, ZenumlParseOptions } from './parser-base.ts';
 import { T } from './tokens.ts';
 
@@ -60,6 +60,8 @@ interface CallFinishSpec {
   readonly args?: string;
   readonly assign: AssignmentInfo;
   readonly comment?: string;
+  /** The span of `method(args)`, the label a sync message draws (D944). */
+  readonly labelRange?: Range;
   readonly start: number;
   readonly initialEnd: number;
   readonly depth: number;
@@ -74,6 +76,7 @@ interface ReturnEmit {
   readonly explicitArrow?: boolean;
   readonly comment?: string;
   readonly range: Range;
+  readonly labelRange?: Range;
 }
 
 function callOptionals(
@@ -342,13 +345,19 @@ class ZenumlParser extends ZenumlParserBase {
     sender: string,
     start: number,
     targetWhat: string
-  ): { readonly to: string; readonly label: string; readonly range: Range; readonly ast: string } {
+  ): {
+    readonly to: string;
+    readonly label: string;
+    readonly range: Range;
+    readonly ast: string;
+    readonly labelRange?: Range;
+  } {
     const target = this.readName(targetWhat);
     this.builder.refParticipant(target.name, target.range);
-    const { label, end: labelEnd } = this.readAsyncLabel();
+    const { text: label, end: labelEnd, labelRange } = this.readAsyncLabel();
     const range = { start, end: Math.max(target.range.end, labelEnd) };
     const ast = this.builder.messageAstId(sender, target.name, range);
-    return { to: target.name, label, range, ast };
+    return { to: target.name, label, range, ast, ...labelProp(labelRange) };
   }
 
   private finishExplicitReturn(
@@ -407,6 +416,7 @@ class ZenumlParser extends ZenumlParserBase {
       to: msg.to,
       label: msg.label,
       ...commentProp,
+      ...labelProp(msg.labelRange),
     };
     outAst.push(node);
     this.st.statement('async', msg.range);
@@ -475,7 +485,14 @@ class ZenumlParser extends ZenumlParserBase {
     const to = parentCaller ?? from;
     const range = { start, end };
     const ast = this.builder.messageAstId(from, to, range);
-    this.emitReturn({ ast, from, to, label, comment, range }, outStmts, outAst);
+    const labelRange = label
+      ? labelRangeIn(this.src, { start: exprStart, end: exprEnd })
+      : undefined;
+    this.emitReturn(
+      { ast, from, to, label, comment, range, ...labelProp(labelRange) },
+      outStmts,
+      outAst
+    );
   }
 
   private emitReturn(
@@ -504,6 +521,7 @@ class ZenumlParser extends ZenumlParserBase {
       to: info.to,
       label: info.label,
       ...optionals,
+      ...labelProp(info.label ? info.labelRange : undefined),
     };
     outAst.push(node);
     this.st.statement('return', info.range);
@@ -573,6 +591,7 @@ class ZenumlParser extends ZenumlParserBase {
         range,
         ...base,
         method,
+        ...labelProp(spec.labelRange),
         children: block.children,
       };
       outAst.push(node);
@@ -602,6 +621,7 @@ class ZenumlParser extends ZenumlParserBase {
     this.builder.refParticipant(target.name, target.range);
     const start = callCtx.assign.start ?? target.range.start;
     if (!c.eat(T.Dot)) this.fail(`Expected \`.\` before method name, got ${this.found()}.`);
+    const methodStart = c.start;
     const method = this.readMethodName();
     const methodEnd = c.tokens.end[Math.max(0, c.pos - 1)] ?? target.range.end;
     const { args, end } = this.readOptionalParenArgs('method arguments', methodEnd);
@@ -615,6 +635,7 @@ class ZenumlParser extends ZenumlParserBase {
         args,
         assign: callCtx.assign,
         comment,
+        labelRange: labelRangeIn(this.src, { start: methodStart, end }),
         start,
         initialEnd: end,
         depth: callCtx.depth,
@@ -626,7 +647,8 @@ class ZenumlParser extends ZenumlParserBase {
 
   private parseSelfSyncCall(callCtx: CallContext): void {
     const comment = this.takeComment();
-    const start = callCtx.assign.start ?? this.c.start;
+    const methodStart = this.c.start;
+    const start = callCtx.assign.start ?? methodStart;
     const method = this.readMethodName();
     const paren = this.readParenText('method arguments');
     const active = callCtx.caller ?? this.builder.topLevelCaller();
@@ -639,6 +661,7 @@ class ZenumlParser extends ZenumlParserBase {
         args: paren.text,
         assign: callCtx.assign,
         comment,
+        labelRange: labelRangeIn(this.src, { start: methodStart, end: paren.end }),
         start,
         initialEnd: paren.end,
         depth: callCtx.depth,

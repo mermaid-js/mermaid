@@ -5,7 +5,7 @@
  * v12's `usecase.parser.ts` has them. Where Chevrotain chose with more than one token (the
  * separators of a multi-line `@{ … }`, a `--` label), the decision is v12's.
  */
-import { DASH, Kind } from '@mermaid-js/core/parser-kit';
+import { DASH, Kind, labelRangeIn } from '@mermaid-js/core/parser-kit';
 import type { Range } from '@mermaid-js/core/parser-kit';
 import type { UsecaseArrowType, UsecaseRelationshipType, UsecaseShape } from '../model.ts';
 import type { LabelDraft, MetadataDraft, PropertyDraft } from './drafts.ts';
@@ -42,7 +42,7 @@ export interface NameRead {
   /** The name as written: the id, or the text with its quotes (the symbol's range, D191). */
   written: Range;
   generated: boolean;
-  /** A `(…)` / `[…]` label. */
+  /** A `(…)` / `[…]` label, as its element's `labelRange` (D944). */
   labelRange?: Range;
 }
 
@@ -62,6 +62,7 @@ export interface ArrowRead {
   type: UsecaseRelationshipType;
   arrowType: UsecaseArrowType;
   label?: LabelDraft;
+  /** The label's `labelRange` (D944); for `include` / `extend`, the keyword. */
   labelRange?: Range;
   minlen: number;
   range: Range;
@@ -150,15 +151,15 @@ export abstract class ItemReader extends UsecaseReader {
 
   /**
    * `nodeLabel: STR | MD | LABEL_TEXT+` before `close`. An unquoted label is the text from its
-   * first token to its last, blanks between them included.
+   * first token to its last, blanks between them included. `range` is its `labelRange` (D944):
+   * without quotes, Markdown backticks and the blanks inside them.
    */
   protected nodeLabel(close: number): { label: LabelDraft; range: Range } {
     this.tested(P_LABEL);
     const k = this.kind();
     if (k === T.PlainString || k === T.MarkdownString) {
-      const read = this.quotedLabel(this.i);
-      this.i++;
-      return read;
+      const { label } = this.quotedLabel(this.i);
+      return { label, range: labelRangeIn(this.src, this.range(this.i++)) };
     }
     if (LABEL_TEXT[k] !== 1) this.fail([...NAMES, T.Number, close]);
     const first = this.i;
@@ -169,7 +170,7 @@ export abstract class ItemReader extends UsecaseReader {
     const last = this.i - 1;
     return {
       label: { raw: this.rawSpan(first, last), type: 'text' },
-      range: { start: this.range(first).start, end: this.range(last).end },
+      range: labelRangeIn(this.src, { start: this.range(first).start, end: this.range(last).end }),
     };
   }
 

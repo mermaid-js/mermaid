@@ -25,6 +25,7 @@ import {
   nodeId,
   ParseState,
   Probe,
+  setLabelRange,
   ProbeCursor,
   sourceView,
   syncTo,
@@ -343,6 +344,10 @@ class JourneyParser extends OffsetTokenParser {
       range: this.span(j),
       name,
     };
+    setLabelRange(node, this.src, {
+      start: Math.min(this.start(j) + 8, this.end(j)),
+      end: this.end(j),
+    });
     this.add(node, 'section');
     this.counted(node.range);
   }
@@ -367,6 +372,7 @@ class JourneyParser extends OffsetTokenParser {
       people,
       children: this.actors(j, people),
     };
+    setLabelRange(node, this.src, { start: this.start(first), end: this.end(first) });
     this.add(node, 'task');
     this.counted(node.range);
   }

@@ -2,6 +2,7 @@ import type { ParseState } from '@mermaid-js/core/parser-kit';
 import { JSON_DUPLICATE_KEY } from '../codes.ts';
 import type { JsonMember, JsonObject, JsonScalar, JsonValue } from '../model.ts';
 import type { JsonArrayNode, JsonMemberNode, JsonObjectNode, JsonValueNode } from './ast.ts';
+import { scalarLabel } from './label.ts';
 import { indexPath, keyPath } from './path.ts';
 import type {
   YamlAliasNode,
@@ -24,19 +25,22 @@ export interface Built<M extends JsonValue = JsonValue, A extends JsonValueNode 
 function buildScalar(node: YamlScalarNode, src: string, { path, ast }: Place): Built {
   const { range, value } = node;
   if (value === null) {
-    return { value: { type: 'null', path, ast, range }, node: { id: ast, type: 'Null', range } };
+    return {
+      value: { type: 'null', path, ast, range },
+      node: { id: ast, type: 'Null', range, ...scalarLabel(src, range) },
+    };
   }
   if (typeof value === 'boolean') {
     return {
       value: { type: 'boolean', value, path, ast, range },
-      node: { id: ast, type: 'Boolean', range },
+      node: { id: ast, type: 'Boolean', range, ...scalarLabel(src, range) },
     };
   }
   if (typeof value === 'number') {
     const text = src.slice(range.start, range.end).trim() || String(value);
     return {
       value: { type: 'number', text, path, ast, range },
-      node: { id: ast, type: 'Number', range },
+      node: { id: ast, type: 'Number', range, ...scalarLabel(src, range) },
     };
   }
   return {
@@ -48,7 +52,7 @@ function buildScalar(node: YamlScalarNode, src: string, { path, ast }: Place): B
       ast,
       range,
     },
-    node: { id: ast, type: 'String', range },
+    node: { id: ast, type: 'String', range, ...scalarLabel(src, range) },
   };
 }
 

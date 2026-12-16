@@ -31,7 +31,17 @@
  * Unlike jison the parser does not stop at the first error: it reports it, skips to the next
  * line and carries on.
  */
-import { cook, CR, isSpace, Kind, kindSet, LF, SPACE, TAB } from '@mermaid-js/core/parser-kit';
+import {
+  cook,
+  CR,
+  isSpace,
+  Kind,
+  kindSet,
+  labelRangeIn,
+  LF,
+  SPACE,
+  TAB,
+} from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import type {
   ParseOptions,
@@ -272,6 +282,8 @@ class MindmapParser extends TreeParser<Lexed, PreprocessResult> {
       indent,
       range: this.range(first),
     };
+    // A shapeless node draws its id, which nothing refers to: that is its label (D944).
+    if (nodeId !== undefined) parts.labelRange = labelRangeIn(this.src, parts.range);
     // A node that fails inside its shape is still added, with the text read so far, so that
     // the decorations, children and roots after it see it: one error, one diagnostic.
     let failed = false;
@@ -293,6 +305,7 @@ class MindmapParser extends TreeParser<Lexed, PreprocessResult> {
     parts.shape = shapeOf(this.raw(), '');
     const { opener, text } = this.shapeOpen(parts);
     parts.label = this.raw(text);
+    parts.labelRange = labelRangeIn(this.src, this.range(text));
     if (this.c.tokens.kind[text - 1] === T.MdStringStart) parts.markdown = true;
     const close = this.shapeClose(parts, opener, text);
     parts.shape = shapeOf(opener, this.raw(close));
@@ -300,7 +313,7 @@ class MindmapParser extends TreeParser<Lexed, PreprocessResult> {
 
   /** v12 `addNode`: the node's place in the tree, or the second-root error. */
   private addNode(parts: NodeParts): void {
-    const { nodeId, label, shape, indent, range, markdown } = parts;
+    const { nodeId, label, shape, indent, range, markdown, labelRange } = parts;
     const id = nodeId ?? label;
     const node: MindmapNodeNode = {
       id: this.st.ids.node(id.trim()),
@@ -312,6 +325,7 @@ class MindmapParser extends TreeParser<Lexed, PreprocessResult> {
       decorations: [],
     };
     if (nodeId !== undefined) node.nodeId = nodeId;
+    if (labelRange) node.labelRange = labelRange;
     this.children.push(node);
     this.lastAst = node;
     const first = this.nodes.length === 0;
@@ -464,6 +478,8 @@ interface NodeParts {
   range: Range;
   /** The label is a markdown string. */
   markdown?: true;
+  /** The drawn text as the user would retype it (D944): the shape's text, else the id. */
+  labelRange?: Range;
 }
 
 /** v12 `getType`: the shape from the opener, `(` by its closer too. */

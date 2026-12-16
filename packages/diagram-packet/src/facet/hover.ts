@@ -41,7 +41,7 @@ export function packetHover(at: HoverTarget, doc: DocumentView<PacketDocument>):
     if (node.type !== 'Field' || !inside(at.offset, node.range)) continue;
     let range = node.range;
     if (inside(at.offset, node.bitsRange)) range = node.bitsRange;
-    else if (inside(at.offset, node.labelRange)) range = at.symbol?.range ?? node.labelRange;
+    else if (inside(at.offset, node.stringRange)) range = at.symbol?.range ?? node.stringRange;
     return { range, contents: fieldHover(node) };
   }
   const t = at.token;

@@ -14,6 +14,7 @@ import {
   ExpectedTable,
   Kind,
   kindSet,
+  labelRangeIn,
   LineIndex,
   nodeId,
   ParseState,
@@ -613,6 +614,8 @@ class ErParser {
       this.take([T.Sqe]);
       node.alias = alias.name;
       node.aliasRange = alias.range;
+      // The entity draws its first alias, which nothing refers to: the label (D944).
+      if (!this.db.aliasOf(node.name)) node.labelRange = labelRangeIn(this.src, alias.range);
       node.range.end = c.tokens.end[c.pos - 1] ?? node.range.end;
       this.reach(node);
       let classes: string[] | undefined;
@@ -706,7 +709,7 @@ class ErParser {
       to: b.name,
       relRange,
       label,
-      labelRange: role.range,
+      labelRange: labelRangeIn(this.src, role.range),
       children: [a, b],
     };
     this.body.push(node);
@@ -765,6 +768,8 @@ class ErParser {
         range: { start, end: last.end },
         name: name.name,
         nameRange: name.range,
+        // Nothing refers to an attribute by name: its name is the row's label (D944).
+        labelRange: name.range,
       });
     }
     const close = this.take([T.BlockStop]);
@@ -886,6 +891,8 @@ class ErParser {
         while (this.in(ENTITY_NAME)) parts.push(this.entityName());
         this.take([T.Sqe]);
         title = parts.map((p) => p.name).join(' ');
+        const last = parts[parts.length - 1]!.range;
+        node.labelRange = labelRangeIn(this.src, { start: parts[0]!.range.start, end: last.end });
         // A title of several names is a markdown string only when it is one.
         titleMarkdown = parts.length === 1 && parts[0]!.markdown === true;
         node.title = title;

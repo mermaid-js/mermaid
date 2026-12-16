@@ -5,6 +5,7 @@ import {
   inKindSet,
   isLineEnd,
   isSpace,
+  labelRangeIn,
   nodeId,
   significantTokens,
   skipTo,
@@ -17,6 +18,7 @@ import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import type {
   ClassInterfaceRefNode,
+  ClassMemberNode,
   ClassRefNode,
   ClassSimpleStmt,
   ClassStatementNode,
@@ -223,6 +225,22 @@ export abstract class ParserBase extends TokenParser {
   protected span(from: number): Range {
     const start = this.tokStart(from);
     return { start, end: this.i > from ? this.tokEnd(this.i - 1) : start };
+  }
+
+  /**
+   * The label of the text at `range` less `skipStart` and `skipEnd` characters (the `:` of a
+   * `Label` token, the brackets of `["text"]`), as {@link labelRangeIn} trims it (D944).
+   */
+  protected labelIn(range: Range, skipStart = 0, skipEnd = 0): Range {
+    return labelRangeIn(this.src, { start: range.start + skipStart, end: range.end - skipEnd });
+  }
+
+  /**
+   * An attribute or method. The renderer writes its id on the row that draws it, and nothing
+   * refers to a member by its text, so the line as written is its label (D944).
+   */
+  protected memberNode(id: string, range: Range, text: string): ClassMemberNode {
+    return { id, type: 'Member', range, labelRange: this.labelIn(range), text };
   }
 
   /** The text of a token with its range (quotes included). */

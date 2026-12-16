@@ -201,7 +201,8 @@ describe('pie parser', () => {
       ['slice:x', 'Slice', '"x": 2'],
     ]);
     const slice = ast.children[5] as PieSliceNode;
-    expect(src.slice(slice.labelRange.start, slice.labelRange.end)).toBe('"a@b#c%>"');
+    expect(src.slice(slice.stringRange.start, slice.stringRange.end)).toBe('"a@b#c%>"');
+    expect(src.slice(slice.labelRange.start, slice.labelRange.end)).toBe('a@b#c%>');
     expect(src.slice(slice.valueRange.start, slice.valueRange.end)).toBe('1');
     expect([slice.label, slice.value]).toEqual(['a@b#c%>', 1]);
     expect((ast.children[1] as PieTextNode).text).toBe('T');

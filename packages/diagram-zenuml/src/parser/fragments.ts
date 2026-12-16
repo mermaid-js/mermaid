@@ -2,7 +2,7 @@
  * Fragment (`if`/`else`, loops, `opt`, `par`, `try`/`catch`/`finally`, `critical`, `section`)
  * and `ref` statement parsers for ZenUML.
  */
-import { Kind } from '@mermaid-js/core/parser-kit';
+import { Kind, labelRangeIn } from '@mermaid-js/core/parser-kit';
 import type { ParseState, Range, TokenCursor } from '@mermaid-js/core/parser-kit';
 import type {
   ZenumlFragment,
@@ -18,8 +18,8 @@ import type {
   ZenumlStatementNode,
 } from './ast.ts';
 import type { ZenumlBuilder } from './builder.ts';
-import { STMT_END } from './parser-base.ts';
-import type { NameRead, ParsedBlock } from './parser-base.ts';
+import { labelProp, STMT_END } from './parser-base.ts';
+import type { LabelRead, NameRead, ParsedBlock } from './parser-base.ts';
 import { T } from './tokens.ts';
 
 export interface FragmentHost {
@@ -33,7 +33,7 @@ export interface FragmentHost {
   skipNewlines(): void;
   readName(what: string): NameRead;
   readStringToken(): NameRead;
-  readParenText(what: string): { readonly text: string; readonly end: number };
+  readParenText(what: string): LabelRead;
   parseBlock(
     blockCaller: string | undefined,
     blockParent: string | undefined,
@@ -54,6 +54,7 @@ export interface FragmentContext {
 interface FragmentEmit {
   readonly fragment: ZenumlFragmentKind;
   readonly label?: string;
+  readonly labelRange?: Range;
   readonly comment?: string;
   readonly sections: readonly ZenumlFragmentSection[];
   readonly children: ZenumlFragmentSectionNode[];
@@ -73,10 +74,19 @@ function fragmentKindOf(tokenKind: number): ZenumlFragmentKind {
   }
 }
 
-function readOptionalFragmentLabel(host: FragmentHost, kw: string): string | undefined {
+/** A fragment's label: `(text)`, a string or words, with its label range (D944). */
+interface FragmentLabel {
+  readonly text?: string;
+  readonly labelRange?: Range;
+}
+
+function readOptionalFragmentLabel(host: FragmentHost, kw: string): FragmentLabel {
   const { c } = host;
-  if (c.at(T.LParen)) return host.readParenText(`\`${kw}\` label`).text;
-  if (c.at(T.String)) return host.readStringToken().name;
+  if (c.at(T.LParen)) return host.readParenText(`\`${kw}\` label`);
+  if (c.at(T.String)) {
+    const s = host.readStringToken();
+    return { text: s.name, labelRange: labelRangeIn(host.src, s.range) };
+  }
   if (c.at(T.Ident)) {
     const start = c.start;
     let end = c.end;
@@ -85,9 +95,14 @@ function readOptionalFragmentLabel(host: FragmentHost, kw: string): string | und
       end = c.end;
       c.next();
     }
-    return host.src.slice(start, end).trim();
+    return { text: host.src.slice(start, end).trim(), labelRange: { start, end } };
   }
-  return undefined;
+  return {};
+}
+
+/** A paren label (`if (…)`, `catch (…)`) when one follows, else none. */
+function readOptionalParen(host: FragmentHost, what: string, when = true): FragmentLabel {
+  return when && host.c.at(T.LParen) ? host.readParenText(what) : {};
 }
 
 function appendSection(
@@ -96,20 +111,22 @@ function appendSection(
   nodes: ZenumlFragmentSectionNode[],
   info: {
     readonly kind: string;
-    readonly label?: string;
+    readonly label?: FragmentLabel;
     readonly start: number;
     readonly block: ParsedBlock;
   }
 ): number {
   const ast = host.builder.stmtAstId();
-  const labelProp = info.label !== undefined ? { label: info.label } : {};
-  sections.push({ kind: info.kind, ...labelProp, statements: info.block.statements, ast });
+  const text = info.label?.text;
+  const textProp = text !== undefined ? { label: text } : {};
+  sections.push({ kind: info.kind, ...textProp, statements: info.block.statements, ast });
   nodes.push({
     id: ast,
     type: 'ZenumlFragmentSection',
     range: { start: info.start, end: info.block.end },
     kind: info.kind,
-    ...labelProp,
+    ...textProp,
+    ...labelProp(text ? info.label.labelRange : undefined),
     children: info.block.children,
   });
   return info.block.end;
@@ -135,6 +152,7 @@ function emitFragment(host: FragmentHost, ctx: FragmentContext, info: FragmentEm
     range: info.range,
     fragment: info.fragment,
     ...optionals,
+    ...labelProp(info.label ? info.labelRange : undefined),
     children: info.children,
   };
   ctx.outAst.push(node);
@@ -151,8 +169,7 @@ function parseElseBranch(
   c.next();
   const isElseIf = c.eat(T.If);
   const kind = isElseIf ? 'else if' : 'else';
-  const label =
-    isElseIf && c.at(T.LParen) ? host.readParenText('`else if` condition').text : undefined;
+  const label = readOptionalParen(host, '`else if` condition', isElseIf);
   host.skipNewlines();
   const block = host.parseBlock(ctx.caller, ctx.parentCaller, ctx.depth, kind, secStart);
   const end = appendSection(host, sections, nodes, { kind, label, start: secStart, block });
@@ -164,7 +181,7 @@ export function parseIfFragment(host: FragmentHost, ctx: FragmentContext): void 
   const { c } = host;
   const start = c.start;
   c.next();
-  const cond = c.at(T.LParen) ? host.readParenText('`if` condition').text : undefined;
+  const cond = readOptionalParen(host, '`if` condition');
   host.skipNewlines();
   const firstBlock = host.parseBlock(ctx.caller, ctx.parentCaller, ctx.depth, 'if', start);
   const sections: ZenumlFragmentSection[] = [];
@@ -186,7 +203,8 @@ export function parseIfFragment(host: FragmentHost, ctx: FragmentContext): void 
 
   emitFragment(host, ctx, {
     fragment: 'alt',
-    label: cond,
+    ...(cond.text !== undefined ? { label: cond.text } : {}),
+    ...labelProp(cond.labelRange),
     comment,
     sections,
     children: sectionNodes,
@@ -213,7 +231,8 @@ export function parseSingleSectionFragment(
   const end = appendSection(host, sections, children, { kind: kw, label, start, block });
   emitFragment(host, ctx, {
     fragment: kind,
-    label,
+    ...(label.text !== undefined ? { label: label.text } : {}),
+    ...labelProp(label.labelRange),
     comment,
     sections,
     children,
@@ -237,7 +256,7 @@ export function parseTryFragment(host: FragmentHost, ctx: FragmentContext): void
     if (!c.at(T.Catch)) break;
     const secStart = c.start;
     c.next();
-    const label = c.at(T.LParen) ? host.readParenText('`catch` parameter').text : undefined;
+    const label = readOptionalParen(host, '`catch` parameter');
     host.skipNewlines();
     const block = host.parseBlock(ctx.caller, ctx.parentCaller, ctx.depth, 'catch', secStart);
     end = appendSection(host, sections, sectionNodes, {
@@ -295,11 +314,11 @@ function readRefParticipants(
 function readRefLabel(
   host: FragmentHost,
   initialEnd: number
-): { readonly label: string; readonly end: number } {
+): { readonly label: string; readonly end: number; readonly labelRange?: Range } {
   const { c } = host;
   if (c.at(T.String)) {
     const s = host.readStringToken();
-    return { label: s.name, end: s.range.end };
+    return { label: s.name, end: s.range.end, labelRange: labelRangeIn(host.src, s.range) };
   }
   if (STMT_END[c.kind] === 1) return { label: '', end: initialEnd };
   const labelStart = c.start;
@@ -310,7 +329,8 @@ function readRefLabel(
     end = c.end;
     c.next();
   }
-  return { label: host.src.slice(labelStart, labelEnd).trim(), end };
+  const labelRange = labelRangeIn(host.src, { start: labelStart, end: labelEnd });
+  return { label: host.src.slice(labelStart, labelEnd).trim(), end, labelRange };
 }
 
 export function parseRefStatement(
@@ -343,6 +363,7 @@ export function parseRefStatement(
     participants: partRead.participants,
     label: labelRead.label,
     ...commentProp,
+    ...labelProp(labelRead.label ? labelRead.labelRange : undefined),
   };
   outAst.push(node);
   host.st.statement('ref', range);

@@ -50,6 +50,7 @@ import type {
   JsonObjectNode,
   JsonValueNode,
 } from './ast.ts';
+import { scalarLabel } from './label.ts';
 import { lex } from './lexer.ts';
 import { indexPath, keyPath, ROOT_PATH } from './path.ts';
 import { LINE_END, STATEMENT_START, StatementParser } from './statements.ts';
@@ -216,7 +217,7 @@ class JsonParser {
         const value = this.string();
         return {
           value: { type: 'string', value, path, ast, range },
-          node: { id: ast, type: 'String', range },
+          node: { id: ast, type: 'String', range, ...scalarLabel(this.src, range) },
         };
       }
       case T.Number: {
@@ -226,7 +227,7 @@ class JsonParser {
         c.next();
         return {
           value: { type: 'number', text, path, ast, range },
-          node: { id: ast, type: 'Number', range },
+          node: { id: ast, type: 'Number', range, ...scalarLabel(this.src, range) },
         };
       }
       case T.True:
@@ -235,14 +236,14 @@ class JsonParser {
         c.next();
         return {
           value: { type: 'boolean', value, path, ast, range },
-          node: { id: ast, type: 'Boolean', range },
+          node: { id: ast, type: 'Boolean', range, ...scalarLabel(this.src, range) },
         };
       }
       case T.Null:
         c.next();
         return {
           value: { type: 'null', path, ast, range },
-          node: { id: ast, type: 'Null', range },
+          node: { id: ast, type: 'Null', range, ...scalarLabel(this.src, range) },
         };
       default:
         return stmt.expected(A_VALUE);

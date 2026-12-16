@@ -19,7 +19,7 @@
  * Fields are split into rows as v12 split them, up to its 10,000-row cap (D342).
  */
 import { checkLimit } from '@mermaid-js/core/limits';
-import { ExpectedTable, Kind, kindSet } from '@mermaid-js/core/parser-kit';
+import { ExpectedTable, Kind, kindSet, labelRangeIn } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import {
   isMarkdownString,
@@ -310,10 +310,10 @@ class PacketParser extends RuleParser<PreprocessResult> {
     const { start, end, error } = this.resolve(written, restart);
     this.expect(T.Colon, FIELD_FORM);
     const s = this.expect(T.String);
-    const labelRange = this.range(s);
+    const stringRange = this.range(s);
     const image = this.raw(s);
     const label = labelValue(image);
-    const range = { start: written.range.start, end: labelRange.end };
+    const range = { start: written.range.start, end: stringRange.end };
     const astId = this.id(`field:${start}-${end}`);
     const field: PacketField = {
       start,
@@ -332,7 +332,8 @@ class PacketParser extends RuleParser<PreprocessResult> {
       start,
       end,
       label,
-      labelRange,
+      stringRange,
+      labelRange: labelRangeIn(this.src, stringRange),
       bitsRange: written.range,
       ...(dropped ? { dropped } : {}),
     });
@@ -346,7 +347,7 @@ class PacketParser extends RuleParser<PreprocessResult> {
       range
     );
     // D346: each label is a `field` symbol of its own; repeated labels are separate fields.
-    this.st.symbol(label, 'field', labelRange, 'def');
+    this.st.symbol(label, 'field', stringRange, 'def');
     this.lineEnd();
   }
 

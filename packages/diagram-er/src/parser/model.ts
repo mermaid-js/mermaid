@@ -193,6 +193,11 @@ export class ErBuilder {
     this.entities.get(entity)?.attributes.push(...attributes);
   }
 
+  /** The alias entity `name` draws so far, or `''`. */
+  aliasOf(name: string): string {
+    return this.entities.get(name)?.alias ?? '';
+  }
+
   /** Whether `name` is a closed subgraph's id now (v12 resolves ends at read time). */
   isSubgraph(name: string): boolean {
     return this.subgraphById.has(name);

@@ -32,7 +32,7 @@
  * (`null`), or names a `shape` that is not a lower-case string. Unlike jison the parser does
  * not stop at the first error: it reports it, skips to the next line and carries on.
  */
-import { inKindSet, Kind, kindSet } from '@mermaid-js/core/parser-kit';
+import { inKindSet, Kind, kindSet, labelRangeIn } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import type { ParseOptions, ParseResult, Range, StatementSpan } from '@mermaid-js/core/parser-kit';
 import { holesIn, treeGrammar, TreeParser } from '@mermaid-js/shared/parser/tree';
@@ -180,6 +180,13 @@ interface ItemParts {
   data?: KanbanData;
   /** The data's mapping, when it was read and is one. */
   value?: ItemData;
+  /**
+   * The drawn text as the user would retype it (D944): a data `label`, else the shape's text,
+   * else the id; null when the data `label` that is drawn is not where the source has it.
+   */
+  labelRange?: Range | null;
+  /** {@link labelRange} is the id's: a column's id is a name other statements refer to. */
+  labelIsId?: true;
 }
 
 /**
@@ -198,6 +205,8 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
   private readonly columns: { item: number; cards: number[] }[] = [];
   /** Index into {@link columns} of each column id seen so far (D855). */
   private readonly columnsById = new Map<string, number>();
+  /** The AST node of each column's first definition, by index into {@link columns}. */
+  private readonly columnAst: KanbanItemNode[] = [];
   /** Index into {@link columns} of the column currently open for cards (D855). */
   private activeColumn = -1;
   /** Total item statements parsed (columns, merged redefinitions and cards) for `maxNodes`. */
@@ -375,6 +384,10 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
       indent,
       range: this.range(first),
     };
+    if (nodeId !== undefined) {
+      parts.labelRange = labelRangeIn(this.src, parts.range);
+      parts.labelIsId = true;
+    }
     // An item that fails inside its shape is still added, with the text read so far, so that
     // the decorations and cards after it see it: one error, one diagnostic.
     let failed = false;
@@ -397,6 +410,8 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     const { opener, text } = this.shapeOpen(parts);
     parts.hasShape = true;
     parts.text = this.raw(text);
+    parts.labelRange = labelRangeIn(this.src, this.range(text));
+    delete parts.labelIsId;
     if (this.c.tokens.kind[text - 1] === T.MdStringStart) parts.markdown = true;
     this.shapeClose(parts, opener, text);
   }
@@ -469,6 +484,25 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
       this.fail(['`}`']);
     }
     parts.value = this.readData(text, range);
+    if (parts.value && truthy(parts.value.value.label)) {
+      parts.labelRange = this.dataLabelRange(parts.value);
+      delete parts.labelIsId;
+    }
+  }
+
+  /**
+   * The `label` value of read data as the source has it (D944): a scalar without its quotes;
+   * null when it is not a scalar or cannot be mapped to the source.
+   */
+  private dataLabelRange({ root, read }: ItemData): Range | null {
+    const pair = root?.kind === 'map' ? root.pairs.find((p) => p.key === 'label') : undefined;
+    const value = pair?.value;
+    if (value?.kind !== 'scalar' || value.style === 'literal' || value.style === 'folded')
+      return null;
+    const r = this.sourceRangeOf(read, value.range);
+    if (!r) return null;
+    const single = value.style === 'single';
+    return labelRangeIn(this.src, single ? { start: r.start + 1, end: r.end - 1 } : r);
   }
 
   /** v12 `addNode`'s YAML read of `text`, the data at `range`: the mapping, or undefined. */
@@ -574,6 +608,7 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     };
     if (nodeId !== undefined) node.nodeId = nodeId;
     if (data) node.data = data;
+    const { labelRange, labelIsId } = parts;
     this.children.push(node);
     this.lastAst = node;
     const first = this.nodeCount === 0;
@@ -591,6 +626,7 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     const isColumn = first || indent === this.base;
     const existing = isColumn ? this.columnsById.get(id) : undefined;
     this.emitIdSymbol(isColumn, existing !== undefined);
+    if (labelRange && !(isColumn && labelIsId)) node.labelRange = labelRange;
     if (existing !== undefined) {
       this.mergeColumn(existing, parts);
       return;
@@ -614,6 +650,7 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     if (isColumn) {
       this.columnsById.set(id, colIndex);
       this.columns.push({ item: index, cards: [] });
+      this.columnAst.push(node);
       this.openColumn(colIndex, range);
       return;
     }
@@ -645,6 +682,9 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
       if (parts.markdown) existing.markdown = true;
       else delete existing.markdown;
     }
+    // The column draws with its first definition's id and this label now (D855, D944).
+    if (!parts.labelIsId && parts.labelRange !== undefined)
+      delete this.columnAst[colIndex]?.labelRange;
     this.applyItemData(existing, parts.value, parts.data);
     this.last = existing;
     this.openColumn(colIndex, parts.range);

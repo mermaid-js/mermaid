@@ -22,6 +22,7 @@
 import {
   inKindSet,
   isSpace,
+  labelRangeIn,
   LBRACE,
   localOffset,
   SourceOffsets,
@@ -220,8 +221,14 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
     // The element keeps no data.
     if (failed(result)) return { value: null, range: whole };
     const value = result.value;
+    // A block read without its trailing commas has no ranges into the source.
+    const labelRange = ranged ? this.dataLabelRange(block, block.opener.end - 1) : undefined;
     // v12 read an empty document as `{}`.
-    return { value: isYamlMap(value) ? value : {}, range: whole };
+    return {
+      value: isYamlMap(value) ? value : {},
+      range: whole,
+      ...(labelRange && { labelRange }),
+    };
   }
 
   // ---- vertices -----------------------------------------------------------------------
@@ -296,7 +303,11 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
     const r = this.span(from);
     st.statement('connector', r);
     const node: AgentflowConnectorStmt = { id: ast, type: 'Connector', range: r, name, nameRange };
-    if (title) node.title = title;
+    if (title) {
+      node.title = title;
+      // `connector id` draws its id; `@{ label }` on a connector is metadata, not drawn.
+      if (title.text.trim() !== '') node.labelRange = labelRangeIn(this.src, title.range);
+    }
     if (data) node.dataRange = data.range;
     out.push(node);
     this.separator();
@@ -471,7 +482,11 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
       openerRange: frame.opener,
       children: frame.children,
     };
-    if (frame.title) node.title = frame.title;
+    if (frame.title) {
+      node.title = frame.title;
+      // `flow id` draws no title; `@{ label }` on a flow is metadata, not drawn (D944).
+      node.labelRange = labelRangeIn(this.src, frame.title.range);
+    }
     if (frame.data) node.dataRange = frame.data.range;
     frame.outer.push(node);
     return fid;

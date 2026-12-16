@@ -33,7 +33,7 @@ export interface UsecaseElementNode extends AstNode<'Element'> {
   kind: UsecaseElementKind;
   /** It declares the element (`actor A`, `A(label)`, `A@{…}`, `A <<s>>`, a boundary member). */
   declares: boolean;
-  /** `(…)` / `[…]` after the name, without them. */
+  /** `(…)` / `[…]` after the name, without them, quotes or blanks (D944). */
   labelRange?: Range;
 }
 
@@ -46,6 +46,7 @@ export interface UsecaseRelationNode extends AstNode<'Relation'> {
   edgeIdRange?: Range;
   /** The arrow, a label between its parts included. */
   arrowRange: Range;
+  /** An association's label (`-- label -->`), without quotes or blanks (D944). */
   labelRange?: Range;
   children: [UsecaseElementNode, UsecaseElementNode];
 }

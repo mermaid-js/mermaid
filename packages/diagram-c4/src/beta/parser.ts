@@ -30,6 +30,7 @@ import {
   significantTokens,
   skipTo,
   kindSet,
+  labelRangeIn,
 } from '@mermaid-js/core/parser-kit';
 import { foundText, Stop, STOP } from '@mermaid-js/shared/parser/support';
 import { probeTested, tokenRange, OffsetTokenParser } from '@mermaid-js/shared/parser/document';
@@ -382,6 +383,13 @@ class C4BetaParser extends OffsetTokenParser {
     return this.unquote(this.expect(BETA.String, hint));
   }
 
+  /** The label range of the string token at `j` (D944): its text without quotes or backticks. */
+  private labelAt(j: number): Range {
+    const r = this.range(j);
+    if (this.src.charCodeAt(r.start) === DQUOTE) return labelRangeIn(this.src, r);
+    return labelRangeIn(this.src, { start: r.start + 1, end: r.end - 1 });
+  }
+
   private place(node: C4BetaStatementNode): void {
     const frame = this.open[this.open.length - 1];
     (frame ? frame.list : this.children).push(node);
@@ -489,7 +497,11 @@ class C4BetaParser extends OffsetTokenParser {
     const first = this.range(this.i++);
     const idAt = this.idToken();
     const name = this.raw(idAt);
-    const label = this.quoted(`an element has a name in quotes, as in \`${kind} ${name} "Name"\``);
+    const labelAt = this.expect(
+      BETA.String,
+      `an element has a name in quotes, as in \`${kind} ${name} "Name"\``
+    );
+    const label = this.unquote(labelAt);
     const node: C4BetaElementNode = {
       id: this.ids.next(`element:${name}`),
       type: 'Element',
@@ -498,6 +510,7 @@ class C4BetaParser extends OffsetTokenParser {
       name,
       idRange: this.range(idAt),
       label,
+      labelRange: this.labelAt(labelAt),
       tags: [],
       children: [],
     };
@@ -616,11 +629,9 @@ class C4BetaParser extends OffsetTokenParser {
   private labels(node: C4BetaRelationNode): void {
     if (this.kind() === BETA.Colon) {
       this.i++;
-      node.description = marked(
-        node,
-        'description',
-        this.quoted('a relation label is quoted, as in `a --> b : "Uses"`')
-      );
+      const j = this.expect(BETA.String, 'a relation label is quoted, as in `a --> b : "Uses"`');
+      node.description = marked(node, 'description', this.unquote(j));
+      node.labelRange = this.labelAt(j);
       this.tested(lists.AFTER_LABEL_LIST);
       if (this.kind() === BETA.String) {
         node.technology = marked(node, 'technology', this.unquote(this.i++));

@@ -503,6 +503,8 @@ class EventModelParser extends RuleParser<PreprocessResult> {
       id: '',
       type: 'Frame',
       range: { start: keyword.range.start, end: 0 },
+      // The box draws the name, and frames are referred to by their id, never by it (D944).
+      labelRange: { ...name.range },
       keyword,
       reset: k === T.Rf || k === T.Resetframe,
       frame,

@@ -50,6 +50,7 @@ import {
   DQUOTE,
   Kind,
   kindSet,
+  labelRangeIn,
   LBRACKET,
   LineIndex,
   ParseState,
@@ -195,6 +196,8 @@ const LAST_ASCII = 0x7f;
 /** The optional `[label]` and `: size` after the ids of a `set` or `union`, and where they end. */
 interface Tail {
   label?: string;
+  /** The label's text inside its brackets and quotes (D944). */
+  labelRange?: Range;
   /** Set when the label is a markdown string (`["`…`"]`, #1368). */
   markdown?: true;
   size?: number;
@@ -569,15 +572,18 @@ class VennParser {
   }
 
   /** `[ label ]`: the label as v12's DB kept it (an empty one is none), and where it ends. */
-  private label(end: number): { label?: string; markdown?: true; end: number } {
+  private label(end: number): Omit<Tail, 'size'> {
     this.tested(P_LABEL);
     if (!this.is(LABEL_KINDS)) return { end };
     const raw = this.raw();
     const range = this.range(this.i++);
     // `["`…`"]`: a markdown string (#1368), its quotes inside the brackets.
-    const quoted = this.src.slice(range.start + 1, range.end - 1);
+    const inner = { start: range.start + 1, end: range.end - 1 };
+    const quoted = this.src.slice(inner.start, inner.end);
     const mark = isMarkdownString(quoted) ? { markdown: true as const } : {};
-    return raw ? { label: normalizeText(raw), ...mark, end: range.end } : { end: range.end };
+    if (!raw) return { end: range.end };
+    const labelRange = labelRangeIn(this.src, inner);
+    return { label: normalizeText(raw), labelRange, ...mark, end: range.end };
   }
 
   /** `[ label ] [ ":" NUMERIC ]` after the ids ending at `end`; the size as v12's `parseFloat`. */
@@ -700,7 +706,8 @@ class VennParser {
     if (!number && !this.is(ID_KINDS)) this.fail(TEXT_ID, indented ? undefined : TEXT_HINT);
     const name = this.name(this.i++);
     // A number id takes no label (v12's grammar).
-    const { label, end, markdown } = number ? { end: name.range.end } : this.label(name.range.end);
+    const tail: Omit<Tail, 'size'> = number ? { end: name.range.end } : this.label(name.range.end);
+    const { label, labelRange, end, markdown } = tail;
     const drawn = label === undefined ? !number && this.markdownId(name) : markdown === true;
     const range = { start, end };
     const node: VennTextStatementNode = {
@@ -711,6 +718,7 @@ class VennParser {
       members,
       name,
       ...(label !== undefined ? { label } : {}),
+      ...(labelRange ? { labelRange } : {}),
     };
     this.children.push(node);
     this.symbol('text', name);
@@ -863,9 +871,10 @@ function titleOf(
 }
 
 /** The label and size of a tail, as AST fields (absent when not written). */
-function optional(tail: Tail): { label?: string; size?: number } {
+function optional(tail: Tail): { label?: string; labelRange?: Range; size?: number } {
   return {
     ...(tail.label !== undefined ? { label: tail.label } : {}),
+    ...(tail.labelRange ? { labelRange: tail.labelRange } : {}),
     ...(tail.size !== undefined ? { size: tail.size } : {}),
   };
 }

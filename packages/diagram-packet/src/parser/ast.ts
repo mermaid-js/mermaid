@@ -32,7 +32,9 @@ export interface PacketFieldNode extends AstNode<'Field'> {
   end: number;
   /** The label as v12's DB kept it (see `PacketField.label`). */
   label: string;
-  /** The quoted string, quotes included. */
+  /** The quoted string, quotes included: what hover and the `field` symbol span. */
+  stringRange: Range;
+  /** The label inside the quotes (D944): a field's label is drawn and nothing refers to it. */
   labelRange: Range;
   /** `0-15`, `16` or `+8`: the bits as written, before the `:`. */
   bitsRange: Range;

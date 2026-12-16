@@ -23,6 +23,7 @@ import {
   Kind,
   kindSet,
   LF,
+  labelRangeIn,
   LineIndex,
   ParseState,
   Probe,
@@ -214,6 +215,14 @@ class TimelineParser {
   private range(j: number): Range {
     const t = this.c.tokens;
     return { start: t.start[j] ?? 0, end: t.end[j] ?? 0 };
+  }
+
+  /** The label of a token at `range` after its `skip`-long keyword or `:` (D944). */
+  private labelAfter(range: Range, skip: number): Range {
+    return labelRangeIn(this.src, {
+      start: Math.min(range.start + skip, range.end),
+      end: range.end,
+    });
   }
 
   private add(node: TimelineStatementNode, kind: string): void {
@@ -409,7 +418,8 @@ class TimelineParser {
     this.periods.push(period);
     const range = this.range(j);
     this.checkNodes(range);
-    this.add({ id: period.ast, type: 'Period', range, text }, 'period');
+    const labelRange = labelRangeIn(this.src, range);
+    this.add({ id: period.ast, type: 'Period', range, labelRange, text }, 'period');
   }
 
   /** `event`: v12 `addEvent($1.substr(2))`, to the last period. */
@@ -419,7 +429,8 @@ class TimelineParser {
     const range = this.range(j);
     const p = this.periods.length - 1;
     const period = this.periods[p];
-    const node: TimelineEventNode = { id: '', type: 'Event', range, text };
+    const labelRange = this.labelAfter(range, ':'.length);
+    const node: TimelineEventNode = { id: '', type: 'Event', range, labelRange, text };
     if (period) {
       node.id = `ev:${p + 1}.${period.events.length + 1}`;
       node.period = p;
@@ -453,7 +464,8 @@ class TimelineParser {
     this.closeSection(range.start, true);
     this.sections.push({ ast: `sec:${n}`, text });
     this.checkNodes(range);
-    this.children.push({ id: `sec:${n}`, type: 'Section', range, text });
+    const labelRange = this.labelAfter(range, 'section'.length);
+    this.children.push({ id: `sec:${n}`, type: 'Section', range, labelRange, text });
     this.openSection = this.st.beginStatement('section', range.start);
     this.openSection.range.end = range.end;
   }
@@ -475,10 +487,12 @@ class TimelineParser {
   /** `title`: v12 `setDiagramTitle($1.substr(6))`; the last one wins. */
   private titleStatement(): void {
     const j = this.c.next();
+    const range = this.range(j);
     const node: TimelineTextStatementNode = {
       id: this.statementId(),
       type: 'Title',
-      range: this.range(j),
+      range,
+      labelRange: this.labelAfter(range, 'title'.length),
       text: this.raw(j).slice(TITLE_PREFIX),
     };
     this.title = node.text;

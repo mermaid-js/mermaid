@@ -100,7 +100,9 @@ export class AbnfParser extends NotationParser {
       (k, j, range) => {
         if (k !== T.NumVal) return undefined;
         this.i++;
-        return leaf('terminal', this.written(j), range);
+        const d = leaf('terminal', this.written(j), range);
+        d.labelRange = { ...range };
+        return d;
       }
     );
   }

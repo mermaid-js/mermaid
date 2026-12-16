@@ -150,10 +150,7 @@ class ClassParser extends ParserBase {
         type: 'MemberStatement',
         range: r,
         children: member
-          ? [
-              owner,
-              { id: member.ast, type: 'Member', range: trimmed(this.src, textRange, 1), text },
-            ]
+          ? [owner, this.memberNode(member.ast, trimmed(this.src, textRange, 1), text)]
           : [owner],
       });
       return;
@@ -232,7 +229,11 @@ class ClassParser extends ParserBase {
     };
     if (startLabel) node.startLabel = startLabel;
     if (endLabel) node.endLabel = endLabel;
-    if (label) node.label = label;
+    if (label) {
+      node.label = label;
+      // The `Label` token is `: text`: the label is the text (D944).
+      node.labelRange = this.labelIn(label.range, 1);
+    }
     st.statement('relation', r);
     out.push(node);
   }
@@ -284,6 +285,7 @@ class ClassParser extends ParserBase {
       if (label) {
         db.setClassLabel(name.raw, label.text);
         node.label = label;
+        node.labelRange = this.labelIn(label.range, 1, 1);
       }
       this.tested(label ? AFTER_LABEL : AFTER_CLASS);
       const k = this.kind();
@@ -403,14 +405,8 @@ class ClassParser extends ParserBase {
       const text = this.val(j);
       const r = this.range(j);
       const member = this.db.addMember(name.raw, text, trimmed(this.src, r), nodeId(name.id));
-      if (member) {
-        node.children.push({
-          id: member.ast,
-          type: 'Member',
-          range: trimmed(this.src, r),
-          text: text.trim(),
-        });
-      }
+      if (member)
+        node.children.push(this.memberNode(member.ast, trimmed(this.src, r), text.trim()));
     }
   }
 
@@ -454,6 +450,7 @@ class ClassParser extends ParserBase {
       id: ast,
       type: 'Note',
       range: r,
+      labelRange: this.labelIn(text.range),
       text,
       noteId,
       children: ref ? [ref] : [],
@@ -663,7 +660,10 @@ class ClassParser extends ParserBase {
         name: qualified,
         children: [],
       };
-      if (label) node.label = label;
+      if (label) {
+        node.label = label;
+        node.labelRange = this.labelIn(label.range, 1, 1);
+      }
       this.openFrame(node, opener, from, true);
     }
     // After a header error the body is still read (its diagnostic is recorded).

@@ -57,6 +57,7 @@ import type {
 } from './ast.ts';
 import { displayText, linkLabelValue, quotedLabel, stringValue } from './convert.ts';
 import { astName, childId, linkName } from './ids.ts';
+import { arrowLabel, linkLabel, stringLabel, titleLabel } from './labels.ts';
 import { lex } from './lexer.ts';
 import {
   characterHint,
@@ -609,7 +610,13 @@ class WardleyParser extends RuleParser<PreprocessResult> {
     const label =
       fromArrow ??
       (node.linkLabel === undefined ? undefined : linkLabelValue(this.cooked(this.i - 1)));
-    if (label !== undefined) node.drawnLabel = { text: label };
+    if (label === undefined) return;
+    node.drawnLabel = { text: label };
+    const at =
+      arrow !== undefined && fromArrow !== undefined
+        ? arrowLabel(this.src, this.range(arrow))
+        : linkLabel(this.src, this.range(this.i - 1));
+    if (at.labelRange) node.labelRange = at.labelRange;
   }
 
   /** `Evolve: "evolve" Name WARDLEY_NUMBER EOL` */
@@ -806,12 +813,14 @@ class WardleyParser extends RuleParser<PreprocessResult> {
     if (this.kind() !== T.String) {
       this.fail([T.String], undefined, ['a text in quotes, such as `"Note"`']);
     }
+    const label = stringLabel(this.src, this.range(this.i));
     const drawn = this.quoted(this.i);
     const text = stringValue(this.displayed(this.i++));
     const at = this.coordinates();
     const range = { start, end: this.end() };
     this.eol();
-    this.done({ id: `note:${++this.notes}`, type: 'Note', range, text, drawn, ...at }, 'note');
+    const id = `note:${++this.notes}`;
+    this.done({ id, type: 'Note', range, ...label, text, drawn, ...at }, 'note');
   }
 
   /** `Annotations: "annotations" "[" C "," C "]" EOL` */
@@ -847,13 +856,15 @@ class WardleyParser extends RuleParser<PreprocessResult> {
     if (this.kind() !== T.String) {
       this.fail([T.String], undefined, ['a text in quotes, such as `"Annotation"`']);
     }
+    // The text is drawn in the annotations box, by its number: the annotation's label (D944).
+    const label = stringLabel(this.src, this.range(this.i));
     const drawn = this.quoted(this.i);
     const text = stringValue(this.displayed(this.i++));
     const range = { start, end: this.end() };
     this.eol();
     const id = this.id(astName('annotation', String(number.value)));
     this.done(
-      { id, type: 'Annotation', range, number, visibility, evolution, text, drawn },
+      { id, type: 'Annotation', range, ...label, number, visibility, evolution, text, drawn },
       'annotation'
     );
   }
@@ -884,7 +895,9 @@ class WardleyParser extends RuleParser<PreprocessResult> {
       this.drawnTitle = { text: textValue(type, this.cooked(j)) };
     }
     this.eol(LINE_END, '`title`, `accTitle` and `accDescr` end their line');
-    this.done({ id, type, range, text }, word);
+    // Only the title is drawn (D944).
+    const label = type === 'Title' ? titleLabel(this.src, range) : {};
+    this.done({ id, type, range, ...label, text }, word);
   }
 
   /** D427, after the parse: a node declared after a link still resolves it (`symbols.ts`). */

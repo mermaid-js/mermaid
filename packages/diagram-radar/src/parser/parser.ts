@@ -31,6 +31,7 @@ import {
   formatExpected,
   Kind,
   kindSet,
+  labelRangeIn,
 } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import {
@@ -362,15 +363,17 @@ class RadarParser extends RuleParser<PreprocessResult> {
   }
 
   /** `("[" STRING "]")?`: the label and its markdown-string mark, or nothing. */
-  private label(): Pick<RadarAxisNode, 'label' | 'markdown'> {
+  private label(): Pick<RadarAxisNode, 'label' | 'markdown' | 'labelRange'> {
     this.tested([T.LBracket]);
     if (this.kind() !== T.LBracket) return {};
     this.i++;
-    const raw = this.raw(this.expect(T.String));
+    const s = this.expect(T.String);
+    const raw = this.raw(s);
+    const labelRange = labelRangeIn(this.src, this.range(s));
     this.expect(T.RBracket);
     return isMarkdownString(raw)
-      ? { label: labelValue(raw), markdown: true }
-      : { label: labelValue(raw) };
+      ? { label: labelValue(raw), markdown: true, labelRange }
+      : { label: labelValue(raw), labelRange };
   }
 
   /** One more axis or curve, against the node cap. */
@@ -409,7 +412,8 @@ class RadarParser extends RuleParser<PreprocessResult> {
     const n = this.expect(T.Id);
     const nameRange = this.range(n);
     const name = this.raw(n);
-    const label = this.label();
+    // A curve drawn with its name: nothing refers to a curve, so the name is its label (D944).
+    const label = { labelRange: nameRange, ...this.label() };
     this.expect(T.LBrace);
     this.inBraces = true;
     const id = this.id(`curve:${name}`);
@@ -517,8 +521,12 @@ class RadarParser extends RuleParser<PreprocessResult> {
     const range = withoutIndent(this.src, this.range(j));
     const text = (this.texts[kind] = textValue(type, this.raw(j)));
     const id = this.id(kind);
-    if (type === 'Title') this.titleAstId = id;
-    this.children.push({ id, type, range, text });
+    if (type === 'Title') {
+      this.titleAstId = id;
+      // The text after `title`, drawn with the title's `data-ast` (D944).
+      const labelRange = labelRangeIn(this.src, { start: range.start + 5, end: range.end });
+      this.children.push({ id, type, range, text, labelRange });
+    } else this.children.push({ id, type, range, text });
     this.st.statement(kind, range);
     this.eol();
   }

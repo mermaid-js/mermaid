@@ -7,7 +7,7 @@ import type { Range } from '@mermaid-js/core/parser-kit';
 import { stringValue } from './convert.ts';
 import { RailroadParser } from './parser.ts';
 import { T } from './tokens.ts';
-import { leaf, optional, repetition } from './tree.ts';
+import { labelled, leaf, optional, repetition } from './tree.ts';
 import type { Draft } from './tree.ts';
 
 const GROUP_CLOSER: Readonly<Record<number, number>> = {
@@ -32,11 +32,8 @@ export abstract class NotationParser extends RailroadParser {
     const range = this.range();
     if (k === T.String) {
       this.i++;
-      return leaf(
-        'terminal',
-        this.written(j, (s) => stringValue(this.notation, s)),
-        range
-      );
+      const text = this.written(j, (s) => stringValue(this.notation, s));
+      return labelled(leaf('terminal', text, range), this.src, range);
     }
     if (k === T.Id) {
       this.i++;

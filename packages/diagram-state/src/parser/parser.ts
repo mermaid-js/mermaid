@@ -13,7 +13,7 @@
  * `<<fork>>`-style markers, `end note`, …) only widen the ranges of the terminals around them.
  */
 // cspell:words LALR
-import { Kind, Probe, skipTo } from '@mermaid-js/core/parser-kit';
+import { COLON, Kind, Probe, labelRangeIn, skipTo } from '@mermaid-js/core/parser-kit';
 import type {
   EmbeddedBlock,
   ParseOptions,
@@ -527,6 +527,7 @@ class StateParser extends StateCursor {
       const d = this.i++;
       item.description = trimColon(this.text(d));
       node.description = item.description;
+      node.labelRange = this.textLabel(d);
       node.range = this.span(from);
       doc.items.push(item);
       doc.nodes.push(node);
@@ -557,6 +558,7 @@ class StateParser extends StateCursor {
       const label = trimColon(this.text(this.i++));
       rel.description = label;
       edge.label = label;
+      edge.labelRange = this.textLabel(this.i - 1);
       edge.range = this.span(from);
     }
     doc.items.push(rel);
@@ -586,6 +588,7 @@ class StateParser extends StateCursor {
     const nameRange = { start: own.start, end: own.start + name.length };
     const node = this.stateNode(from, name, nameRange, scope);
     node.description = Array.isArray(description) ? description.join(':') : description;
+    node.labelRange = this.textLabel(from);
     doc.nodes.push(node);
     this.st.statement('state', node.range);
     const item: StateItem = {
@@ -623,7 +626,11 @@ class StateParser extends StateCursor {
       nameRange,
       children: [],
     };
-    if (descr !== undefined) node.description = descr;
+    if (descr !== undefined) {
+      node.description = descr;
+      // `state "…" as X {`: the title is the description; `state X {` draws its name (D944).
+      node.labelRange = this.textLabel(from);
+    }
     const span = this.st.beginStatement('composite', node.range.start);
     const body: Doc = { items: [], nodes: [] };
     if (depth > this.maxDepth) {
@@ -738,6 +745,7 @@ class StateParser extends StateCursor {
       id: noteId,
       type: 'Note',
       range: this.span(from),
+      labelRange: this.textLabel(t),
       target,
       side: position === 'left of' ? 'left' : 'right',
       text,
@@ -765,8 +773,11 @@ class StateParser extends StateCursor {
     const name = this.text(j).trim();
     const nameRange = this.own(j);
     let title: string | undefined;
+    let titleRange: Range | undefined;
     this.tested(EMBED_AFTER_ID);
     if (this.kind() === T.EmbedTitle) {
+      const own = this.own(this.i);
+      titleRange = labelRangeIn(this.src, { start: own.start + 1, end: own.end - 1 });
       title = this.text(this.i++)
         .slice(1, -1)
         .trim()
@@ -805,7 +816,10 @@ class StateParser extends StateCursor {
       nameRange,
       bodyRange,
     };
-    if (title) node.title = title;
+    if (title) {
+      node.title = title;
+      node.labelRange = titleRange;
+    }
     doc.nodes.push(node);
     this.st.statement('embed', range);
     doc.items.push({
@@ -838,6 +852,16 @@ class StateParser extends StateCursor {
     if (foldData(this.text(k), this.own(k), this.report))
       this.folds.push({ id: this.text(from).trim(), range: at });
     this.st.statement('fold', this.span(from));
+  }
+
+  /**
+   * The label of a description, transition label or note text at token `j`, as the user would
+   * retype it (D944): without the `:` before it, its quotes or its blanks.
+   */
+  private textLabel(j: number): Range {
+    const { start, end } = this.own(j);
+    const colon = this.src.charCodeAt(start) === COLON ? 1 : 0;
+    return labelRangeIn(this.src, { start: start + colon, end });
   }
 
   private readonly report = (code: string, message: string, range: Range): void =>

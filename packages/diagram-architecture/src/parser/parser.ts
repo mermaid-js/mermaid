@@ -28,6 +28,7 @@ import {
   formatExpected,
   Kind,
   kindSet,
+  labelRangeIn,
   LBRACKET,
 } from '@mermaid-js/core/parser-kit';
 import type { AstId, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
@@ -552,6 +553,22 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
     return text;
   }
 
+  /**
+   * A `[…]` label on its node, with its `labelRange` (D944): inside the brackets, without the
+   * blanks and the pair of double or single quotes {@link labelValue} takes off.
+   */
+  private labelled(
+    node: ArchitectureGroupNode | ArchitectureServiceNode | ArchitectureEdgeNode,
+    label: ArchitectureText
+  ): void {
+    const { src } = this;
+    node.label = label;
+    let r = labelRangeIn(src, { start: label.range.start + 1, end: label.range.end - 1 });
+    if (r.end - r.start >= 2 && src[r.start] === "'" && src[r.end - 1] === "'")
+      r = labelRangeIn(src, { start: r.start + 1, end: r.end - 1 });
+    node.labelRange = r;
+  }
+
   /** `("in" ID)?` */
   private parent(want: readonly number[]): ArchitectureName | undefined {
     if (this.accept(T.In, want) === undefined) return undefined;
@@ -580,7 +597,7 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
     const id = this.id(`group:${name.value}`);
     const node: ArchitectureGroupNode = { id, type: 'Group', range, name };
     if (icon) node.icon = icon;
-    if (label) node.label = label;
+    if (label) this.labelled(node, label);
     if (parent) node.parent = parent;
     this.declare(node, 'group');
     this.groups.push(node);
@@ -604,7 +621,7 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
     const node: ArchitectureServiceNode = { id, type: 'Service', range, name };
     if (iconText) node.iconText = iconText;
     if (icon) node.icon = icon;
-    if (label) node.label = label;
+    if (label) this.labelled(node, label);
     if (parent) node.parent = parent;
     this.declare(node, 'service');
     this.services.push(node);
@@ -682,7 +699,7 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
       lhs: end(lhsName, lhsSide, lhsInto, lhsGroup),
       rhs: end(rhsName, rhsSide, rhsInto, rhsGroup),
     };
-    if (label) node.label = label;
+    if (label) this.labelled(node, label);
     this.ids.push({ name: lhsName }, { name: rhsName });
     this.children.push(node);
     this.edges.push(node);

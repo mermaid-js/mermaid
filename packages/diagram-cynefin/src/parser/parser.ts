@@ -36,6 +36,7 @@ import {
   formatExpected,
   formatList,
   kindSet,
+  labelRangeIn,
   type ParseOptions,
   type ParseResult,
   type Range,
@@ -407,7 +408,8 @@ class CynefinParser extends RuleParser<PreprocessResult> {
       const label = labelValue(raw);
       const id = this.id(`i:${node.name}/${esc(label)}`);
       const mark = isMarkdownString(raw) ? { markdown: true as const } : {};
-      node.children.push({ id, type: 'Item', range, label, ...mark });
+      const labelRange = labelRangeIn(this.src, range);
+      node.children.push({ id, type: 'Item', range, label, ...mark, labelRange });
       checkLimit(
         this.st.diagnostics,
         'maxNodes',
@@ -438,11 +440,12 @@ class CynefinParser extends RuleParser<PreprocessResult> {
     if (this.kind() === T.Colon) {
       this.i++;
       const labelToken = this.expect(T.String, QUOTE_LABEL);
-      labelRange = this.range(labelToken);
+      const stringRange = this.range(labelToken);
+      labelRange = labelRangeIn(this.src, stringRange);
       const raw = this.raw(labelToken);
       label = labelValue(raw);
       if (isMarkdownString(raw)) mark = { markdown: true };
-      range.end = labelRange.end;
+      range.end = stringRange.end;
     }
     const node: CynefinTransitionNode = {
       id: this.edgeId(from, to),

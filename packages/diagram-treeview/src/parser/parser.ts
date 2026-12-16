@@ -29,6 +29,7 @@ import {
   isSpace,
   Kind,
   kindSet,
+  labelRangeIn,
   ParseState,
   PERCENT,
   Probe,
@@ -529,6 +530,8 @@ class TreeViewParser extends TokenParser<LineTokenView> {
       ...(quoted && markdownName(name) ? { markdown: true as const } : {}),
       level,
       depth: 0,
+      // D487: a name is drawn and nothing refers to it, so it is the label (D944).
+      labelRange: nameLabel(this.src, nameRange, quoted, directory),
     };
     for (;;) {
       this.tested(ANNOTATION);
@@ -717,4 +720,14 @@ class TreeViewParser extends TokenParser<LineTokenView> {
     const warnings = diagnostics.list.filter((d) => d.severity === 'warning').sort(bySource);
     return Object.freeze({ ...resolved, warnings: Object.freeze(warnings) });
   }
+}
+
+/**
+ * A node's label (D944): its name as written without the quotes, a directory's trailing `/`
+ * (not drawn), blanks and a markdown string's backticks.
+ */
+function nameLabel(src: string, nameRange: Range, quoted: boolean, directory: boolean): Range {
+  const start = nameRange.start + (quoted ? 1 : 0);
+  const end = nameRange.end - (quoted ? 1 : 0) - (directory ? 1 : 0);
+  return labelRangeIn(src, { start, end: Math.max(start, end) });
 }

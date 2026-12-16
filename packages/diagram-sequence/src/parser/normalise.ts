@@ -5,7 +5,15 @@
  * v12's `sanitizeText` runs when SVG is written, not here.
  */
 // cspell:words currentcolor accentcolor accentcolortext activetext buttonborder canvastext linktext marktext selecteditem selecteditemtext visitedtext threeddarkshadow threedface threedhighlight threedlightshadow threedshadow
-import { isLineEnd, isSpace, isWord, LPAREN } from '@mermaid-js/core/parser-kit';
+import {
+  COLON,
+  isLineEnd,
+  isSpace,
+  isWord,
+  labelRangeIn,
+  LPAREN,
+} from '@mermaid-js/core/parser-kit';
+import type { Range } from '@mermaid-js/core/parser-kit';
 import { decodePlaceholders } from '@mermaid-js/core/parser-kit/support';
 import { isYamlMap, parseYaml } from '@mermaid-js/core/preprocess';
 import { isNamedColor } from './colors.ts';
@@ -24,6 +32,19 @@ export function parseMessage(str: string): Wrapped {
   if (t.startsWith('wrap:', colon)) return { text: t.slice(colon + 5).trim(), wrap: true };
   if (t.startsWith('nowrap:', colon)) return { text: t.slice(colon + 7).trim(), wrap: false };
   return { text: t };
+}
+
+/**
+ * The label range (D944) of the text {@link parseMessage} reads from `src` in `[start, end)`:
+ * without the blanks, the `wrap:`/`nowrap:` prefix and one pair of double quotes around it.
+ */
+export function wrappedLabelRange(src: string, start: number, end: number): Range {
+  let s = start;
+  while (s < end && isSpace(src.charCodeAt(s))) s++;
+  const colon = src.charCodeAt(s) === COLON ? 1 : 0;
+  if (src.startsWith('wrap:', s + colon)) s += colon + 5;
+  else if (src.startsWith('nowrap:', s + colon)) s += colon + 7;
+  return labelRangeIn(src, { start: Math.min(s, end), end });
 }
 
 /** A message or note text: the `:` token's text (`text2`: trim, drop the `:`, parse). */
@@ -96,6 +117,8 @@ export interface BoxData {
   /** `transparent` when none or no valid colour was given. */
   color: string;
   wrap?: boolean;
+  /** Where the title starts in the text: after the colour, or 0 when the colour is not valid. */
+  titleAt?: number;
 }
 
 /**
@@ -106,6 +129,7 @@ export interface BoxData {
 export function parseBoxData(str: string): BoxData {
   let color = 'transparent';
   let title: string | undefined;
+  let titleAt = 0;
   let line = true;
   for (let i = 0; i < str.length; i++) if (isLineEnd(str.charCodeAt(i))) line = false;
   if (line) {
@@ -125,15 +149,20 @@ export function parseBoxData(str: string): BoxData {
     const tail = str.slice(split);
     if (head) color = head.trim();
     if (tail) title = tail.trim();
+    titleAt = split;
   }
   if (!isCssColor(color)) {
     color = 'transparent';
     title = str.trim();
+    titleAt = 0;
   }
   if (title === undefined) return { color };
   const { text, wrap } = parseMessage(title);
   const out: BoxData = { color };
-  if (text) out.text = text;
+  if (text) {
+    out.text = text;
+    out.titleAt = titleAt;
+  }
   if (wrap !== undefined) out.wrap = wrap;
   return out;
 }
@@ -226,4 +255,29 @@ export function participantData(text: string): ParticipantData {
   }
   if (typeof alias === 'string' && alias !== '') out.alias = alias;
   return out;
+}
+
+/**
+ * The label range (D944) of the `alias` in a participant's `@{ … }` data at `range` (from `@{`
+ * to `}`), read where it stands in `src`: a second read, in the YAML reader's tree mode, made
+ * only for a block with an `alias` key. Undefined when the alias is not a non-empty string.
+ */
+export function dataAliasRange(src: string, range: Range): Range | undefined {
+  const inner = { start: range.start + 2, end: range.end - 1 };
+  if (!/\balias\b/.test(src.slice(inner.start, inner.end))) return undefined;
+  const multiline = src.slice(inner.start, inner.end).includes('\n');
+  const { root } = parseYaml(src, {
+    ...(multiline ? inner : { start: range.start + 1, end: range.end }),
+    tree: true,
+  });
+  if (root?.kind !== 'map') return undefined;
+  const value = root.pairs.find((p) => p.key === 'alias')?.value;
+  if (value?.kind !== 'scalar' || typeof value.value !== 'string' || value.value === '') {
+    return undefined;
+  }
+  const { start, end } = value.range;
+  if (value.style === 'single') return labelRangeIn(src, { start: start + 1, end: end - 1 });
+  return value.style === 'plain' || value.style === 'double'
+    ? labelRangeIn(src, value.range)
+    : undefined;
 }

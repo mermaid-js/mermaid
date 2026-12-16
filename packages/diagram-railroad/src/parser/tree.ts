@@ -6,6 +6,7 @@
  * The constructors apply v12's mappings: a one-element sequence or choice is its element
  * (`transformSequence`/`transformChoice` and their IR, ABNF and PEG twins).
  */
+import { setLabelRange } from '@mermaid-js/core/parser-kit';
 import type { AstId, Range } from '@mermaid-js/core/parser-kit';
 import type { RailroadNode, RailroadNodeKind } from '../model.ts';
 import type { RailroadExpressionNode } from './ast.ts';
@@ -23,11 +24,22 @@ export interface Draft {
   height: number;
   /** A special made from tokens (PEG's predicates and `.`), drawn as written (D710). */
   literal?: true;
+  /** The text the user wrote for a terminal or special, as its AST node's `labelRange` (D944). */
+  labelRange?: Range;
 }
 
 /** A special made from tokens, which draws as written (D710): PEG's `&X`, `!X` and `.`. */
 export function literalSpecial(text: string, range: Range): Draft {
   return { ...leaf('special', text, range), literal: true };
+}
+
+/**
+ * `d` with its label: the text between the quotes (or `?`s) of the token over `token`, blanks
+ * and Markdown backticks off (D944). A nonterminal has none: its text names a rule.
+ */
+export function labelled(d: Draft, src: string, token: Range): Draft {
+  setLabelRange(d, src, { start: token.start + 1, end: token.end - 1 });
+  return d;
 }
 
 /** A terminal, nonterminal or special. */
@@ -95,6 +107,7 @@ export function repetition(item: Draft, min: number, max: number, range: Range):
 export function build(d: Draft, id: AstId): [RailroadNode, RailroadExpressionNode] {
   const kids = d.children.map((c, k) => build(c, `${id}/${k}`));
   const ast: RailroadExpressionNode = { id, type: d.type, range: d.range };
+  if (d.labelRange) ast.labelRange = d.labelRange;
   if (kids.length > 0) ast.children = kids.map((k) => k[1]);
   const nodes = kids.map((k) => k[0]);
   const first = nodes[0] as RailroadNode;

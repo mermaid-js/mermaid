@@ -4,7 +4,7 @@
  */
 import { DEFAULT_LIMITS, LIMIT_CODES } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
-import { Kind, kindSet, ParseState, STOP } from '@mermaid-js/core/parser-kit';
+import { Kind, kindSet, labelRangeIn, ParseState, STOP } from '@mermaid-js/core/parser-kit';
 import type { ParseOptions, Probe, Range, TokenCursor } from '@mermaid-js/core/parser-kit';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { accDescrValue, accTitleValue } from '@mermaid-js/shared/parser/common-values';
@@ -36,6 +36,17 @@ export interface NameRead {
   readonly name: string;
   readonly range: Range;
 }
+
+/** Text read up to `end`, and the range of its label (D944), if it has one. */
+export interface LabelRead {
+  readonly text: string;
+  readonly end: number;
+  readonly labelRange?: Range;
+}
+
+/** The `labelRange` property of an AST node, or none. */
+export const labelProp = (labelRange: Range | undefined): { labelRange?: Range } =>
+  labelRange ? { labelRange } : {};
 
 export interface ParsedBlock {
   readonly statements: ZenumlStatement[];
@@ -291,7 +302,8 @@ export abstract class ZenumlParserBase {
     return name;
   }
 
-  protected readParenText(what: string): { readonly text: string; readonly end: number } {
+  /** The text between `(` and its `)`; its label range is that text without its blanks. */
+  protected readParenText(what: string): LabelRead {
     const { c } = this;
     if (!c.at(T.LParen)) this.fail(`Expected \`(\` for ${what}, got ${this.found()}.`);
     const openEnd = c.end;
@@ -307,7 +319,8 @@ export abstract class ZenumlParserBase {
           const closeStart = c.start;
           const closeEnd = c.end;
           c.next();
-          return { text: this.src.slice(openEnd, closeStart).trim(), end: closeEnd };
+          const labelRange = labelRangeIn(this.src, { start: openEnd, end: closeStart });
+          return { text: this.src.slice(openEnd, closeStart).trim(), end: closeEnd, labelRange };
         }
       } else if (c.at(T.String)) {
         const decoded = decodeString(c.text);
@@ -319,19 +332,20 @@ export abstract class ZenumlParserBase {
     return { text: this.src.slice(openEnd, c.start).trim(), end: c.start };
   }
 
-  protected readAsyncLabel(): { readonly label: string; readonly end: number } {
+  protected readAsyncLabel(): LabelRead {
     const { c } = this;
     let end = c.start;
-    if (!c.at(T.Colon)) return { label: '', end };
+    if (!c.at(T.Colon)) return { text: '', end };
     end = c.end;
     c.next();
     if (c.at(T.AsyncText)) {
-      const label = c.text.trim();
+      const text = c.text.trim();
+      const labelRange = labelRangeIn(this.src, c.range);
       end = c.end;
       c.next();
-      return { label, end };
+      return { text, end, labelRange };
     }
-    return { label: '', end };
+    return { text: '', end };
   }
 
   protected assertStmtEnd(what: string): void {
@@ -447,6 +461,7 @@ export abstract class ZenumlParserBase {
     const label = decodeDivider(this.c.text);
     this.c.next();
     const ast = this.builder.dividerAstId();
+    const labelRange = this.dividerLabel(range);
     const stmt: ZenumlDivider = {
       kind: 'divider',
       ast,
@@ -460,9 +475,18 @@ export abstract class ZenumlParserBase {
       range,
       label,
       ...(comment !== undefined ? { comment } : {}),
+      ...labelProp(label === '' ? undefined : labelRange),
     };
     outAst.push(node);
     this.st.statement('divider', range);
+  }
+
+  /** The label range of a divider token: {@link decodeDivider}'s text, where it stands. */
+  private dividerLabel(token: Range): Range {
+    let { start, end } = labelRangeIn(this.src, token);
+    if (this.src.startsWith('==', start)) start += 2;
+    if (end - start >= 2 && this.src.startsWith('==', end - 2)) end -= 2;
+    return labelRangeIn(this.src, { start, end });
   }
 
   protected parseStarterCall(outAst: ZenumlStatementNode[]): void {
@@ -564,17 +588,18 @@ export abstract class ZenumlParserBase {
       nameRange: nameRead.range,
       label: decl.label,
       ...attrs,
+      ...labelProp(aliasRead?.labelRange),
     };
     outAst.push(node);
     this.st.statement('participant', range);
     return nameRead.name;
   }
 
-  private readAlias(): { readonly text: string; readonly end: number } {
+  private readAlias(): LabelRead {
     const { c } = this;
     if (c.at(T.String)) {
       const s = this.readStringToken();
-      return { text: s.name, end: s.range.end };
+      return { text: s.name, end: s.range.end, labelRange: labelRangeIn(this.src, s.range) };
     }
     if (!c.at(T.Ident)) {
       this.fail(`Expected a participant alias after \`as\`, got ${this.found()}.`);
@@ -586,22 +611,37 @@ export abstract class ZenumlParserBase {
       end = c.end;
       c.next();
     }
-    return { text: this.src.slice(start, end).trim(), end };
+    return { text: this.src.slice(start, end).trim(), end, labelRange: { start, end } };
   }
 
-  private readGroupHeader(): { readonly label?: string; readonly color?: string } {
-    const { c } = this;
+  /**
+   * `group` and its name words and colour. The name's label range spans its words: one word, or
+   * plain words with only blanks between them (not quotes or a colour).
+   */
+  private readGroupHeader(): {
+    readonly header: { readonly label?: string; readonly color?: string };
+    readonly labelRange?: Range;
+  } {
+    const { c, src } = this;
     const header: { label?: string; color?: string } = {};
+    let words: Range | undefined;
+    let plain = true;
+    let count = 0;
     while (c.at(T.Ident) || c.at(T.String) || c.at(T.Color)) {
       if (c.at(T.Color)) {
         header.color = c.text;
         c.next();
-      } else {
-        const read = this.readName('a group name');
-        header.label = header.label === undefined ? read.name : `${header.label} ${read.name}`;
+        continue;
       }
+      const ident = c.at(T.Ident);
+      const read = this.readName('a group name');
+      header.label = header.label === undefined ? read.name : `${header.label} ${read.name}`;
+      plain &&= ident && (!words || /^\s*$/.test(src.slice(words.end, read.range.start)));
+      words = { start: words?.start ?? read.range.start, end: read.range.end };
+      count++;
     }
-    return header;
+    if (!words || (count > 1 && !plain)) return { header };
+    return { header, labelRange: labelRangeIn(src, words) };
   }
 
   private parseGroupBody(
@@ -639,7 +679,7 @@ export abstract class ZenumlParserBase {
     const { c } = this;
     const start = c.start;
     c.next(); // group
-    const header = this.readGroupHeader();
+    const { header, labelRange } = this.readGroupHeader();
     this.skipNewlines();
     if (!c.at(T.LBrace)) {
       this.fail(`Expected \`{\` to open \`group\`, got ${this.found()}.`);
@@ -661,6 +701,7 @@ export abstract class ZenumlParserBase {
       type: 'ZenumlGroup',
       range: { start, end },
       ...header,
+      ...labelProp(labelRange),
       children,
     };
     outAst.push(node);

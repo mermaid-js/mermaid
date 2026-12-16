@@ -28,6 +28,7 @@ import {
   LineIndex,
   ParseState,
   Probe,
+  setLabelRange,
   significantTokens,
   skipTo,
   sourceView,
@@ -677,7 +678,10 @@ class GanttParser {
     const ast = this.st.ids.subgraph(text.trim());
     this.sections.push({ ast, text });
     checkNodes(this.st, this.sections.length + this.tasks.length, this.options.maxNodes, range);
-    this.children.push({ id: ast, type: 'Section', range, text });
+    const label = { start: Math.min(range.start + SECTION_PREFIX, range.end), end: range.end };
+    const section: GanttStatementNode = { id: ast, type: 'Section', range, text };
+    setLabelRange(section, this.src, label);
+    this.children.push(section);
     this.openSection = this.st.beginStatement('section', range.start);
     this.openSection.range.end = range.end;
   }
@@ -714,6 +718,7 @@ class GanttParser {
     const data = this.raw(dataAt);
     const range = this.span(textAt, dataAt);
     const node: GanttTaskNode = { id: '', type: 'Task', range, text, data };
+    setLabelRange(node, this.src, this.range(textAt));
     const parsed = splitData(data);
     if (!parsed) {
       // v12's `addTask` threw a TypeError here; the statement still stands in the AST.

@@ -73,6 +73,15 @@ export function labelRangeIn(src: string, range: Range): Range {
 }
 
 /**
+ * Set `node.labelRange` to the {@link labelRangeIn} of `range`, unless it is empty: a blank
+ * label after a keyword (`section` and nothing) has no text of its own to retype.
+ */
+export function setLabelRange(node: { labelRange?: Range }, src: string, range: Range): void {
+  const label = labelRangeIn(src, range);
+  if (label.end > label.start) node.labelRange = label;
+}
+
+/**
  * A `click … callback` / `call` statement as an AST node carries it (R-SVG-5, DESIGN §12.3):
  * the AST node of the statement has a `callback` field of this shape. Diagram-agnostic, so
  * an extension (the interactions plugin) can find callbacks in any diagram's AST.

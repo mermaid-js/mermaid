@@ -20,7 +20,12 @@ const REPO = join(import.meta.dirname, '..', '..', '..');
 const CORPUS = join(REPO, 'e2e', 'diagrams');
 
 /** Corpus folders whose diagrams draw no label the user writes, and why. */
-const NO_LABELS: Record<string, string> = {};
+const NO_LABELS: Record<string, string> = {
+  git: 'commit ids and branch names are names that cherry-pick, parent, checkout and merge refer to; tags have no AST id of their own',
+  info: 'draws only the Mermaid version',
+  sankey: 'a node draws its name, and every row that names it refers to it; links draw no text',
+  zenuml: 'no language facet yet, so the service builds no AST for it',
+};
 
 const corpus = (readdirSync(CORPUS, { recursive: true }) as string[])
   .filter((f) => f.endsWith('.mmd'))

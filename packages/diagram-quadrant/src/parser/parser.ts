@@ -15,7 +15,7 @@
  */
 import { checkLimit } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
-import { Kind, kindSet } from '@mermaid-js/core/parser-kit';
+import { Kind, kindSet, labelRangeIn } from '@mermaid-js/core/parser-kit';
 import type {
   ParseOptions,
   ParseResult,
@@ -348,8 +348,11 @@ class QuadrantParser extends TableParser<QuadrantStatementNode, QuadrantLex> {
     const first = this.c.pos;
     this.take();
     // The value always follows: its rule matches the empty rest of a line too.
+    const value = this.c.pos;
     const text = this.take().trim();
     const node: QuadrantTextStatementNode = { id: '', type, range: this.span(first), text };
+    // Only the title is drawn; the accessible title and description are not (D944).
+    if (type === 'Title' && text) node.labelRange = labelRangeIn(this.src, this.span(value));
     this.eol();
     this.add(node, kind);
   }
@@ -391,7 +394,13 @@ class QuadrantParser extends TableParser<QuadrantStatementNode, QuadrantLex> {
       this.take();
       if (this.in(LABEL_START)) {
         const endLabel = this.text();
-        end = { id: '', type: 'AxisEnd', range: endLabel.range, label: endLabel };
+        end = {
+          id: '',
+          type: 'AxisEnd',
+          range: endLabel.range,
+          labelRange: this.labelOf(endLabel),
+          label: endLabel,
+        };
       }
       this.eol(end ? [] : LABEL);
     } else this.eol(['`-->` and an end label']);
@@ -400,6 +409,7 @@ class QuadrantParser extends TableParser<QuadrantStatementNode, QuadrantLex> {
       type: 'Axis',
       range: this.span(first),
       axis: k === T.XAxis ? 'x' : 'y',
+      labelRange: this.labelOf(label),
       label,
       arrow,
     };
@@ -420,6 +430,7 @@ class QuadrantParser extends TableParser<QuadrantStatementNode, QuadrantLex> {
       type: 'Quadrant',
       range: this.span(first),
       quadrant,
+      labelRange: this.labelOf(label),
       label,
     };
     this.add(node, 'quadrant');
@@ -448,6 +459,8 @@ class QuadrantParser extends TableParser<QuadrantStatementNode, QuadrantLex> {
       type: 'Point',
       range: this.span(first),
       name: label.text.trim(),
+      // Nothing refers to a point by its name, so the name is its label (D944).
+      labelRange: this.labelOf(label),
       label,
       x,
       y,
@@ -534,6 +547,11 @@ class QuadrantParser extends TableParser<QuadrantStatementNode, QuadrantLex> {
       markdown: k === T.MdStr,
       range: this.span(first),
     };
+  }
+
+  /** The label as the user would retype it: no quotes, backticks or blanks (D944). */
+  private labelOf(t: QuadrantTextNode): Range {
+    return labelRangeIn(this.src, t.range);
   }
 
   /** Consume the current token; its text as v12's lexer read it, placeholders kept. */

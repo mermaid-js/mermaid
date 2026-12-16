@@ -34,7 +34,7 @@
  * decision point (`expected.ts`); its mode is the lexer's start condition. Recovery stops it.
  */
 import { LIMIT_CODES } from '@mermaid-js/core/limits';
-import { Kind, NO_AST_ID } from '@mermaid-js/core/parser-kit';
+import { Kind, labelRangeIn, NO_AST_ID } from '@mermaid-js/core/parser-kit';
 import type { Range, StatementSpan } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import { finishDocument, parseWarnings } from '@mermaid-js/shared/parser/document';
@@ -134,6 +134,8 @@ interface NodeParts extends BlockInput {
   end: number;
   typeStr: string | undefined;
   label: string | undefined;
+  /** The label's token, -1 without one. */
+  labelAt: number;
   markdown: true | undefined;
   directions: string[] | undefined;
 }
@@ -142,6 +144,8 @@ interface NodeParts extends BlockInput {
 interface LinkParts extends EdgeLinkInput {
   link: string;
   label: string | undefined;
+  /** The label's token, -1 without one. */
+  labelAt: number;
   markdown: true | undefined;
   start: number;
   end: number;
@@ -411,6 +415,7 @@ class BlockParser extends BlockParserBase {
       end: this.ends[j] ?? 0,
       typeStr: undefined,
       label: undefined,
+      labelAt: -1,
       markdown: undefined,
       directions: undefined,
     };
@@ -444,6 +449,7 @@ class BlockParser extends BlockParserBase {
     const close = this.next();
     if (this.kinds[labelTok] === T.MdStr) node.markdown = true;
     node.label = this.raw(labelTok);
+    node.labelAt = labelTok;
     node.typeStr = open + this.raw(close);
     node.end = this.ends[close] ?? 0;
   }
@@ -464,6 +470,7 @@ class BlockParser extends BlockParserBase {
     const close = this.next();
     if (this.kinds[labelTok] === T.MdStr) node.markdown = true;
     node.label = this.raw(labelTok);
+    node.labelAt = labelTok;
     node.typeStr = '<[]>';
     node.directions = directions;
     node.end = this.lean ? (this.ends[close] ?? 0) : this.tightEnd(close);
@@ -480,6 +487,7 @@ class BlockParser extends BlockParserBase {
       return {
         link: this.raw(j),
         label: undefined,
+        labelAt: -1,
         markdown: undefined,
         start,
         end: this.lean ? (this.ends[j] ?? 0) : this.tightEnd(j),
@@ -493,13 +501,15 @@ class BlockParser extends BlockParserBase {
       this.tested(T.Str);
       if (this.curKind !== T.Str) this.fail(EDGE_LABEL);
     }
-    const label = this.raw(this.next());
+    const labelAt = this.next();
+    const label = this.raw(labelAt);
     this.tested(T.Link);
     if (this.curKind !== T.Link) this.fail(EDGE_END);
     const close = this.next();
     return {
       link: this.raw(close),
       label,
+      labelAt,
       markdown,
       start,
       end: this.lean ? (this.ends[close] ?? 0) : this.tightEnd(close),
@@ -528,6 +538,14 @@ class BlockParser extends BlockParserBase {
       this.mention(next, frame, undefined, undefined);
       prev = next;
     }
+  }
+
+  /**
+   * The label in string token `j` (inside its quotes; a markdown string's backticks too) as its
+   * AST node's `labelRange` (D944): a block's id is a name, its quoted label is not.
+   */
+  private labelRange(j: number): Range {
+    return labelRangeIn(this.src, this.range(j));
   }
 
   /** Record a block symbol and return its full-parse AST id and name range. */
@@ -570,6 +588,7 @@ class BlockParser extends BlockParserBase {
     };
     if (parts.typeStr !== undefined) node.shape = parts.typeStr;
     if (parts.label !== undefined) node.label = parts.label;
+    if (parts.labelAt >= 0) node.labelRange = this.labelRange(parts.labelAt);
     if (written !== undefined) node.span = written;
     if (parts.directions) node.directions = parts.directions;
     frame.ast.push(node);
@@ -597,6 +616,7 @@ class BlockParser extends BlockParserBase {
         link: link.link.trim(),
       };
       if (link.label !== undefined) node.label = link.label;
+      if (link.labelAt >= 0) node.labelRange = this.labelRange(link.labelAt);
       frame.ast.push(node);
     }
     this.builder.edge(ast, n, start, end, link);
@@ -707,6 +727,7 @@ class BlockParser extends BlockParserBase {
     };
     if (first.typeStr !== undefined) node.shape = first.typeStr;
     if (first.label !== undefined) node.label = first.label;
+    if (first.labelAt >= 0) node.labelRange = this.labelRange(first.labelAt);
     if (parts.spanValue !== undefined) node.span = parts.spanValue;
     return node;
   }

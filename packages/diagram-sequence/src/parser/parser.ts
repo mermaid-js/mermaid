@@ -93,12 +93,14 @@ import { SequenceBuilder } from './builder.ts';
 import type { DeclareParts } from './builder.ts';
 import { lex } from './lexer.ts';
 import {
+  dataAliasRange,
   KINDS,
   menuData,
   messageText,
   parseBoxData,
   parseMessage,
   participantData,
+  wrappedLabelRange,
 } from './normalise.ts';
 import type { Wrapped } from './normalise.ts';
 import { T } from './tokens.ts';
@@ -284,6 +286,8 @@ class SequenceParser extends TokenRules {
     if (create) node.create = true;
     if (alias) node.alias = alias;
     if (data) node.dataRange = data[1];
+    const labelRange = this.participantLabel(name, alias, data);
+    if (labelRange) node.labelRange = labelRange;
     st.symbol(name, 'participant', nameRange, first ? 'def' : 'ref');
     st.statement(create ? 'create' : keyword, range);
     if (kw === T.Destroy && !create) {
@@ -299,6 +303,27 @@ class SequenceParser extends TokenRules {
     if (create) db.create(parts);
     else db.declare(parts);
     return node;
+  }
+
+  /**
+   * The label range of a participant (D944): its `as …` text, else the `@{ alias }` that the
+   * builder takes in its place. A participant without either draws its id, a name: none.
+   */
+  private participantLabel(
+    name: string,
+    alias: { text: string; range: Range } | undefined,
+    data: [string, Range] | undefined
+  ): Range | undefined {
+    const { src } = this;
+    const own = alias && wrappedLabelRange(src, alias.range.start, alias.range.end);
+    if (own && (!data || parseMessage(alias.text).text !== name)) return own;
+    if (!data) return undefined;
+    return dataAliasRange(src, data[1]) ?? own;
+  }
+
+  /** The label range of a message or note text: the `:` token (`txt`) without its `:`. */
+  private textLabel(txt: number): Range {
+    return wrappedLabelRange(this.src, this.start(txt) + 1, this.end(txt));
   }
 
   /** The `@{ … }` data's `type` and `alias` (YAML errors are errors, unknown types warnings). */
@@ -388,6 +413,7 @@ class SequenceParser extends TokenRules {
       arrow,
       text: text.text,
       arrowRange,
+      labelRange: this.textLabel(txt),
       children: refs,
     });
   }
@@ -425,7 +451,15 @@ class SequenceParser extends TokenRules {
     if (text.wrap !== undefined) note.wrap = text.wrap;
     db.statement(note);
     st.statement('note', range);
-    this.body.push({ id: ast, type: 'Note', range, placement, text: text.text, children: refs });
+    this.body.push({
+      id: ast,
+      type: 'Note',
+      range,
+      placement,
+      text: text.text,
+      labelRange: this.textLabel(txt),
+      children: refs,
+    });
   }
 
   /** `links A: …`, `link A: …`, `properties A: …`, `details A: …` (D105). */
@@ -663,6 +697,8 @@ class SequenceParser extends TokenRules {
       this.fragmentCount.set(fragment, n);
       const label: Wrapped = parseMessage(text);
       node = { ...base, id: `f:${fragment}#${n}`, type: 'Fragment', fragment, label: label.text };
+      if (label.text)
+        node.labelRange = wrappedLabelRange(this.src, this.start(rest), this.end(rest));
       opened = db.openFragment(node.id, fragment, label);
       kind = fragment;
     } else if (k === T.Rect) {
@@ -674,6 +710,10 @@ class SequenceParser extends TokenRules {
       const data = parseBoxData(text);
       node = { ...base, id: this.ids.statement('box'), type: 'Box', label: data.text ?? '' };
       if (data.color !== 'transparent') node.color = data.color;
+      if (data.titleAt !== undefined) {
+        const at = Math.min(this.start(rest) + data.titleAt, this.end(rest));
+        node.labelRange = wrappedLabelRange(this.src, at, this.end(rest));
+      }
       db.openBox(node.id, data);
       kind = 'box';
     }
@@ -723,6 +763,7 @@ class SequenceParser extends TokenRules {
       label: label.text,
       children: [],
     };
+    if (label.text) node.labelRange = wrappedLabelRange(this.src, this.start(rest), this.end(rest));
     const span = st.beginStatement(SECTION_NAMES[k] ?? 'section', range.start);
     if (frame.section) frame.section.node.range.end = this.end(from - 1);
     (frame.node.children as SequenceStatementNode[]).push(node);

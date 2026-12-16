@@ -29,6 +29,7 @@ import {
   isSpace,
   Kind,
   kindSet,
+  labelRangeIn,
   localOffset,
   PERCENT,
   SEMI,
@@ -65,6 +66,7 @@ import type {
   TreemapRowNode,
   TreemapSectionNode,
   TreemapStatementNode,
+  TreemapTextNode,
 } from './ast.ts';
 import {
   classDefParts,
@@ -447,7 +449,10 @@ class TreemapParser extends RuleParser<PreprocessResult> {
     if (type === 'Title') this.titleAstId = id;
     if (!this.lean) {
       const range = withoutIndent(this.src, this.range(j));
-      this.children.push({ id, type, range, text });
+      const node: TreemapTextNode = { id, type, range, text };
+      // The drawn title (D944): the text after the keyword.
+      if (type === 'Title' && text !== '') node.labelRange = titleLabel(this.src, range);
+      this.children.push(node);
       this.st.statement(word, range);
     }
     this.afterRow = false;
@@ -612,6 +617,8 @@ class TreemapParser extends RuleParser<PreprocessResult> {
       node.range
     );
     if (this.lean) return;
+    // D408: a name is drawn and nothing refers to it, so it is the label (D944).
+    node.labelRange = quotedLabel(this.src, nameRange);
     this.children.push(node);
     this.rowSpans.push(this.st.statement(leaf ? 'leaf' : 'section', { ...node.range }));
     // D408: every name is a `node` symbol of its own.
@@ -730,4 +737,16 @@ class TreemapParser extends RuleParser<PreprocessResult> {
       ? Object.freeze({ ...resolved, warnings: Object.freeze(warnings) })
       : { ...resolved, warnings };
   }
+}
+
+/** A name's label (D944): inside its quotes (`'…'` here, `"…"` and backticks in `labelRangeIn`). */
+function quotedLabel(src: string, r: Range): Range {
+  const single = r.end - r.start >= 2 && src[r.start] === "'" && src[r.end - 1] === "'";
+  return labelRangeIn(src, single ? { start: r.start + 1, end: r.end - 1 } : r);
+}
+
+/** A `title …` statement's label (D944): the text after the keyword, `range` starting at it. */
+function titleLabel(src: string, range: Range): Range {
+  const after = src.startsWith('title', range.start) ? range.start + 'title'.length : range.start;
+  return labelRangeIn(src, { start: after, end: range.end });
 }

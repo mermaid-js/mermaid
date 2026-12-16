@@ -20,7 +20,7 @@ import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import type { RailroadParseOptions } from '../parser.ts';
 import { specialValue } from '../convert.ts';
 import { T } from '../tokens.ts';
-import { choice, leaf, sequence } from '../tree.ts';
+import { choice, labelled, leaf, sequence } from '../tree.ts';
 import type { Draft } from '../tree.ts';
 
 const OPENERS = [T.LParen, T.LBracket, T.LBrace];
@@ -111,7 +111,7 @@ export class EbnfParser extends NotationParser {
       (k, j, range) => {
         if (k !== T.Special) return undefined;
         this.i++;
-        return leaf('special', specialValue(this.raw(j)), range);
+        return labelled(leaf('special', specialValue(this.raw(j)), range), this.src, range);
       }
     );
   }

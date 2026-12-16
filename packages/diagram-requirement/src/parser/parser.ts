@@ -59,7 +59,7 @@ import type {
 import { RequirementBuilder } from './builder.ts';
 import type { ElementFields, Ref, RequirementFields } from './builder.ts';
 import { NameIds } from './ids.ts';
-import { markdownOf, markdownString } from './markdown.ts';
+import { labelBox, markdownOf, markdownString } from './markdown.ts';
 import { symbolsOf } from './symbols.ts';
 import type { Occurrence } from './symbols.ts';
 import { lex, requirementView } from './lexer.ts';
@@ -582,6 +582,7 @@ class RequirementParser {
         }
         this.classes(node);
       }
+      labelBox(this.src, node);
       st.statement(kind, node.range);
       this.children.push(node);
     }
@@ -768,7 +769,8 @@ class RequirementParser {
     this.recordNames('name', [a, b]);
     this.db.addRelationship(kind, src.text, dst.text, { ast: id, range });
     this.st.statement('relation', range);
-    this.children.push({ id, type: 'Relation', range, kind, src, dst });
+    // The kind is the relation's drawn label (`<<traces>>`), retyped to change it (D944).
+    this.children.push({ id, type: 'Relation', range, kind, src, dst, labelRange: rel.range });
   }
 
   // ---- accessibility and direction ----------------------------------------------------

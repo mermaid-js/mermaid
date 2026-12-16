@@ -18,7 +18,7 @@
  */
 import { checkLimit } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
-import { ExpectedTable, Kind, kindSet } from '@mermaid-js/core/parser-kit';
+import { ExpectedTable, Kind, kindSet, labelRangeIn } from '@mermaid-js/core/parser-kit';
 import { ID_CONTROL, ID_RESERVED, idEscaper, STOP } from '@mermaid-js/shared/parser/support';
 import {
   RuleParser,
@@ -203,16 +203,26 @@ class PieParser extends RuleParser<PreprocessResult> {
     const s = this.i++;
     this.expect(T.Colon, 'write a section as `"label" : value`, e.g. `"Dogs" : 42`');
     const v = this.expect(T.Number);
-    const labelRange = this.range(s);
+    const stringRange = this.range(s);
+    const labelRange = labelRangeIn(this.src, stringRange);
     const valueRange = this.range(v);
     const raw = this.raw(s);
     const label = labelValue(raw);
     const mark = isMarkdownString(raw) ? { markdown: true as const } : {};
     const value = Number(this.raw(v));
-    const range = { start: labelRange.start, end: valueRange.end };
+    const range = { start: stringRange.start, end: valueRange.end };
     const base = `slice:${esc(label)}`;
     const id = this.id(base);
-    const node: PieSliceNode = { id, type: 'Slice', range, label, labelRange, value, valueRange };
+    const node: PieSliceNode = {
+      id,
+      type: 'Slice',
+      range,
+      label,
+      stringRange,
+      labelRange,
+      value,
+      valueRange,
+    };
     this.children.push(node);
     this.st.statement('slice', range);
     checkLimit(
@@ -224,7 +234,7 @@ class PieParser extends RuleParser<PreprocessResult> {
       range
     );
     // D229: each label is a `slice` symbol; a repeat refers to the first.
-    this.st.symbol(label, 'slice', labelRange, this.repeated(base) ? 'ref' : 'def');
+    this.st.symbol(label, 'slice', stringRange, this.repeated(base) ? 'ref' : 'def');
     const { diagnostics } = this.st;
     if (value < 0) {
       // v12's message (pieDb `addSection`); the section is left out.

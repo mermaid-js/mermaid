@@ -27,7 +27,9 @@ export interface PieHeaderNode extends AstNode<'Header'> {
 export interface PieSliceNode extends AstNode<'Slice'> {
   /** The label as v12's DB kept it (see `PieSection.label`). */
   label: string;
-  /** The quoted string, quotes included. */
+  /** The quoted string, quotes included: what hover and the `slice` symbol span. */
+  stringRange: Range;
+  /** The label inside the quotes (D944): a slice's label is drawn and nothing refers to it. */
   labelRange: Range;
   value: number;
   valueRange: Range;

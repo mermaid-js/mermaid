@@ -16,9 +16,9 @@
  */
 import { checkLimit } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
-import { Kind, kindSet, PERCENT } from '@mermaid-js/core/parser-kit';
+import { Kind, kindSet, PERCENT, setLabelRange } from '@mermaid-js/core/parser-kit';
 import { finishDocument } from '@mermaid-js/shared/parser/document';
-import type { ParseOptions, ParseResult, ParseState } from '@mermaid-js/core/parser-kit';
+import type { ParseOptions, ParseResult, ParseState, Range } from '@mermaid-js/core/parser-kit';
 import { outerRanges } from '@mermaid-js/shared/parser/table';
 import { tokenValue } from '@mermaid-js/shared/parser/v12-text';
 import { TableParser } from '@mermaid-js/shared/parser/preamble';
@@ -311,6 +311,7 @@ class XyChartParser extends TableParser<XyChartStatementNode, XyChartLex> {
       range: this.span(first),
       text: text.text.trim(),
     };
+    this.label(node, text);
     this.end();
     this.add(node, 'title');
   }
@@ -369,7 +370,10 @@ class XyChartParser extends TableParser<XyChartStatementNode, XyChartLex> {
       axis: x ? 'x' : 'y',
     };
     const data = x ? [CATEGORIES, RANGE] : [RANGE];
-    if (this.in(TEXT_START)) node.title = this.text([]);
+    if (this.in(TEXT_START)) {
+      node.title = this.text([]);
+      this.label(node, node.title);
+    }
     if (x && this.in([T.SquareBracesStart])) this.band(node);
     else if (this.in([T.NumberWithDecimal])) {
       if (node.title && !node.title.quoted) this.hint = DIGITS_HINT;
@@ -433,6 +437,8 @@ class XyChartParser extends TableParser<XyChartStatementNode, XyChartLex> {
     };
     if (name) {
       node.name = name;
+      // Nothing refers to a plot by its name, so the name is its label (D944).
+      this.label(node, name);
       this.st.symbol(name.text.trim(), 'plot', name.range, 'def');
     }
     this.end();
@@ -452,6 +458,11 @@ class XyChartParser extends TableParser<XyChartStatementNode, XyChartLex> {
     const cap = this.options.maxNodes;
     checkLimit(this.st.diagnostics, 'maxNodes', ++this.points, cap, 'data points', point.range);
     return point;
+  }
+
+  /** Give `node` the label `text` as the user would retype it, unless it is empty (D944). */
+  private label(node: { labelRange?: Range }, text: XyChartTextNode): void {
+    setLabelRange(node, this.src, text.range);
   }
 
   /**
