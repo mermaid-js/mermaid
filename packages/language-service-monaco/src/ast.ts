@@ -1,7 +1,8 @@
 /**
  * Cursor ↔ AST ids (R-LANG-6), for a live preview: `trackAst` reports the ids around the
  * cursor as it moves or the text changes (highlight the preview's `[data-ast]` elements);
- * `revealAst` moves the cursor to an id's source (a click on the preview).
+ * `revealAst` moves the cursor to an id's source (a click on the preview); `selectLabel`
+ * selects the label an id draws, so typing replaces it (a double click on the preview).
  */
 import type { AstId, LanguageService } from '@mermaid-js/language-service';
 import type * as Monaco from 'monaco-editor';
@@ -15,7 +16,9 @@ type Editor = Pick<
   | 'onDidChangeCursorPosition'
   | 'onDidChangeModelContent'
   | 'setPosition'
+  | 'setSelection'
   | 'revealPositionInCenterIfOutsideViewport'
+  | 'revealRangeInCenterIfOutsideViewport'
   | 'focus'
 >;
 
@@ -97,6 +100,28 @@ export function revealAst(editor: Editor, service: LanguageService, id: AstId): 
   const position = model.getPositionAt(range.start);
   editor.setPosition(position);
   editor.revealPositionInCenterIfOutsideViewport(position);
+  editor.focus();
+  return true;
+}
+
+/**
+ * Select the label `id` draws (D944) and focus the editor, so typing replaces it; false if the
+ * id has no label of its own.
+ */
+export function selectLabel(editor: Editor, service: LanguageService, id: AstId): boolean {
+  const model = editor.getModel();
+  const label = model && snapshotOf(service, model).labelRangeOf(id);
+  if (!model || !label) return false;
+  const start = model.getPositionAt(label.start);
+  const end = model.getPositionAt(label.end);
+  const range = {
+    startLineNumber: start.lineNumber,
+    startColumn: start.column,
+    endLineNumber: end.lineNumber,
+    endColumn: end.column,
+  };
+  editor.setSelection(range);
+  editor.revealRangeInCenterIfOutsideViewport(range);
   editor.focus();
   return true;
 }

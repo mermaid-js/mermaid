@@ -407,3 +407,16 @@ export function selectAst(view: EditorView, id: AstId): boolean {
   view.focus();
   return true;
 }
+
+/**
+ * Select the label AST node `id` draws (D944), so typing replaces it (e.g. a double-clicked
+ * `[data-ast]` element); false if it has no label of its own.
+ */
+export function selectLabel(view: EditorView, id: AstId): boolean {
+  const range = mermaidSnapshot(view.state)?.labelRangeOf(id);
+  if (!range) return false;
+  const selection = { anchor: clamp(view.state, range.start), head: clamp(view.state, range.end) };
+  view.dispatch({ selection, scrollIntoView: true });
+  view.focus();
+  return true;
+}

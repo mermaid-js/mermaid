@@ -18,6 +18,7 @@ import {
   inKindSet,
   isSpace,
   Kind,
+  labelRangeIn,
   LBRACE,
   LineIndex,
   ParseState,
@@ -175,9 +176,14 @@ export interface FlowOpener {
 }
 
 /** A parsed `@{ … }` block. */
+/** A `label` key, as a block with one has it somewhere. */
+const LABEL_KEY = /\blabel\s*:/;
+
 export interface FlowShapeData {
   value: YamlMap | null;
   range: Range;
+  /** The `label` value's {@link FlowParserBase.dataLabelRange}, in a full parse. */
+  labelRange?: Range;
 }
 
 /** The text of a `@{ … }` block (of blocks back to back), before it is read as YAML. */
@@ -722,6 +728,26 @@ export abstract class FlowParserBase<
     return inPlace
       ? parseYaml(this.src, multiline ? inner : { start: braceAt, end: whole.end })
       : parseYaml(multiline ? built + '\n' : `{\n${built}\n}`);
+  }
+
+  /**
+   * The `label` value of a block read where it stands, as its element's `labelRange` (D944): a
+   * plain or quoted scalar without its quotes. A block with a `label` key is read a second
+   * time, in the YAML reader's tree mode, which keeps ranges; that read reports nothing.
+   */
+  protected dataLabelRange(block: FlowDataBlock, braceAt: number): Range | undefined {
+    const { built, inPlace, inner, multiline, whole } = block;
+    if (this.st.lean || !inPlace || !LABEL_KEY.test(built)) return undefined;
+    const range = multiline ? inner : { start: braceAt, end: whole.end };
+    const { root } = parseYaml(this.src, { ...range, tree: true });
+    if (root?.kind !== 'map') return undefined;
+    const value = root.pairs.find((p) => p.key === 'label')?.value;
+    if (value?.kind !== 'scalar' || value.value === null) return undefined;
+    const { start, end } = value.range;
+    if (value.style === 'single') return labelRangeIn(this.src, { start: start + 1, end: end - 1 });
+    return value.style === 'plain' || value.style === 'double'
+      ? labelRangeIn(this.src, value.range)
+      : undefined;
   }
 
   /**

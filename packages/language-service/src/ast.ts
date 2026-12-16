@@ -23,13 +23,18 @@ export function astAt(root: AstNode | undefined, offset: number): AstId[] {
   return hits.sort((a, b) => b.depth - a.depth || a.size - b.size).map((h) => h.id);
 }
 
-/** Every AST id → its source range. */
-export function astRanges(root: AstNode | undefined): Map<AstId, Range> {
-  const out = new Map<AstId, Range>();
+/** Every AST id → its source range, and the ids with a label → the label's (D944). */
+export function astRanges(root: AstNode | undefined): {
+  ranges: Map<AstId, Range>;
+  labels: Map<AstId, Range>;
+} {
+  const ranges = new Map<AstId, Range>();
+  const labels = new Map<AstId, Range>();
   const walk = (node: AstNode) => {
-    out.set(node.id, node.range);
+    ranges.set(node.id, node.range);
+    if (node.labelRange) labels.set(node.id, node.labelRange);
     for (const c of node.children ?? []) walk(c);
   };
   if (root) walk(root);
-  return out;
+  return { ranges, labels };
 }

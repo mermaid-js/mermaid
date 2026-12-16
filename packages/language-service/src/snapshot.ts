@@ -166,6 +166,11 @@ export interface DocumentSnapshot {
   astAt(offset: number): readonly AstId[];
   /** The source range of an AST id. */
   rangeOf(id: AstId): Range | undefined;
+  /**
+   * The range of the label an AST id draws, as the user would retype it (D944): no brackets,
+   * quotes or separator. `undefined` when the element has no label of its own.
+   */
+  labelRangeOf(id: AstId): Range | undefined;
 }
 
 /**
@@ -400,10 +405,22 @@ class Snapshot implements DocumentSnapshot {
 
   /** The source range of an AST id. */
   rangeOf(id: AstId): Range | undefined {
-    const r = this.#memo('astRanges', () => astRanges(this.#context.result?.ast)).get(id);
-    return r && Object.freeze({ start: r.start, end: r.end });
+    return copy(this.#astRanges().ranges.get(id));
+  }
+
+  /** The range of the label an AST id draws (D944); `undefined` without one. */
+  labelRangeOf(id: AstId): Range | undefined {
+    return copy(this.#astRanges().labels.get(id));
+  }
+
+  #astRanges(): ReturnType<typeof astRanges> {
+    return this.#memo('astRanges', () => astRanges(this.#context.result?.ast));
   }
 }
+
+/** A frozen copy of `r`, which shares nothing with the AST. */
+const copy = (r: Range | undefined): Range | undefined =>
+  r && Object.freeze({ start: r.start, end: r.end });
 
 /** A new snapshot of `context` (the service's `update`). */
 export function createSnapshot(context: DocumentContext, version: number): DocumentSnapshot {

@@ -8,7 +8,7 @@
  * (`src/diagrams/flowchart/parser.ts` at 3a2f075). Changes from the reference implementation are
  * listed in `flow-parser-base.ts`.
  */
-import { inKindSet, Kind, nodeId } from '@mermaid-js/core/parser-kit';
+import { inKindSet, Kind, labelRangeIn, nodeId } from '@mermaid-js/core/parser-kit';
 import { STOP } from './support.ts';
 import type {
   AstCallback,
@@ -187,7 +187,10 @@ export abstract class FlowParser<
       this.mentionParts(node, parts, shapeFrom)
     );
     if (parts.type !== undefined) node.shape = parts.type;
-    if (parts.label) node.label = parts.label;
+    if (parts.label) {
+      node.label = parts.label;
+      node.labelRange = labelRangeIn(this.src, parts.label.range);
+    }
     node.range = this.span(startTok);
     return node;
   }
@@ -282,6 +285,7 @@ export abstract class FlowParser<
       this.mentionParts(node, { data: data.value })
     );
     node.dataRange = data.range;
+    if (data.labelRange) node.labelRange = data.labelRange;
     node.range = { start: node.range.start, end: data.range.end };
   }
 
@@ -455,7 +459,10 @@ export abstract class FlowParser<
         edgeId: edge.id,
         linkRange,
       };
-      if (label) ast.label = label;
+      if (label) {
+        ast.label = label;
+        ast.labelRange = labelRangeIn(this.src, label.range);
+      }
       chain.push(ast);
     }
   }

@@ -16,7 +16,7 @@
  * `%`, `>`, `@` and `#` inside names are percent-encoded (`%25`, `%3E`, `%40`, `%23`).
  * Renderers write the id as `data-ast`.
  */
-import { AT, GT, HASH, PERCENT } from './char-codes.ts';
+import { AT, BACKTICK, CR, DQUOTE, GT, HASH, LF, PERCENT, SPACE, TAB } from './char-codes.ts';
 import type { Range } from './positions.ts';
 
 /** Semantic AST id, e.g. `n:A`, `e:A>B#2`, `st:3`. */
@@ -37,7 +37,39 @@ export interface AstNode<T extends string = string> {
   type: T;
   /** Source span in the original text. */
   range: Range;
+  /**
+   * The span of the text the element draws as its label, as the user would retype it: no
+   * brackets, pipes, `:` separator, quotes, Markdown backticks or surrounding blanks (D944).
+   * Left out when the element has no label of its own, such as a node drawn with its id: that
+   * text is a name other statements refer to, and retyping it would rename the element.
+   */
+  labelRange?: Range;
   children?: AstNode[];
+}
+
+const blank = (c: number) => c === SPACE || c === TAB || c === LF || c === CR;
+
+/**
+ * `range` of `src` without its surrounding blanks, then one pair of double quotes around it,
+ * then the blanks and one pair of backticks inside those (a quoted Markdown label): the
+ * {@link AstNode.labelRange} of a label whose tokens span `range`.
+ */
+export function labelRangeIn(src: string, range: Range): Range {
+  let { start, end } = range;
+  const trim = () => {
+    while (start < end && blank(src.charCodeAt(start))) start++;
+    while (end > start && blank(src.charCodeAt(end - 1))) end--;
+  };
+  const unwrap = (c: number) => {
+    if (end - start < 2 || src.charCodeAt(start) !== c || src.charCodeAt(end - 1) !== c) return;
+    start++;
+    end--;
+    trim();
+  };
+  trim();
+  unwrap(DQUOTE);
+  unwrap(BACKTICK);
+  return { start, end };
 }
 
 /**

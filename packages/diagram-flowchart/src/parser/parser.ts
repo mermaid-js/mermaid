@@ -14,7 +14,7 @@
  * how it reads `@{ … }`, and the parse.
  */
 // cspell:words LALR
-import { Kind } from '@mermaid-js/core/parser-kit';
+import { Kind, labelRangeIn } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import type {
   AstId,
@@ -166,7 +166,9 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
     if (result.diagnostics.some((d) => d.severity === 'error'))
       return { value: null, range: whole };
     const value = result.value;
-    return { value: isYamlMap(value) ? value : null, range: whole };
+    if (!isYamlMap(value)) return { value: null, range: whole };
+    const labelRange = this.dataLabelRange(block, block.opener.start + 1);
+    return { value, range: whole, ...(labelRange ? { labelRange } : {}) };
   }
 
   // ---- embedded blocks ----------------------------------------------------------------
@@ -236,7 +238,10 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
       nameRange,
       bodyRange,
     };
-    if (title) stmt.title = title;
+    if (title) {
+      stmt.title = title;
+      stmt.labelRange = labelRangeIn(this.src, title.range);
+    }
     out.push(stmt);
     this.separator();
     return [name];
@@ -338,7 +343,12 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
       name: sgId,
       children: frame.children,
     };
-    if (frame.title) node.title = frame.title;
+    if (frame.title) {
+      node.title = frame.title;
+      // `subgraph one` draws its id: retyping that would rename it (D944).
+      const ownTitle = frame.title !== frame.id || sgId !== frame.id.text.trim();
+      if (ownTitle) node.labelRange = labelRangeIn(this.src, frame.title.range);
+    }
     frame.outer.push(node);
     this.body = frame.outer;
     this.list = frame.list;
