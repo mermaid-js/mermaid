@@ -207,7 +207,7 @@ describe('ER recovery set', () => {
     expect(parseEr(src).diagnostics).toEqual([]);
   });
 
-  it('emits location-free unclosed diagnostics with related locations (D945)', () => {
+  it('emits location-free unclosed diagnostics with related locations (D947)', () => {
     const block = 'erDiagram\n  CUSTOMER {\n    string id';
     const [dBlock] = parseEr(block).diagnostics;
     expect(dBlock).toMatchObject({

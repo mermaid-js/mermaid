@@ -28,6 +28,7 @@ import type {
   TokenStream,
 } from '@mermaid-js/core/parser-kit';
 import { DEFAULT_LIMITS, LIMIT_CODES } from '@mermaid-js/core/limits';
+import { eofNote } from '@mermaid-js/shared/parser/support';
 import type { Limits } from '@mermaid-js/core/limits';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
@@ -780,7 +781,7 @@ class SequenceParser extends TokenRules {
     const frame = this.frames.pop() as Frame;
     this.st.diagnostics.error(
       'UNCLOSED_BLOCK',
-      'Unclosed `box`: this `box` holds participant lines only, and this line comes before its `end`. Add `end` after its participants.',
+      'Unclosed `box`: this `box` holds participant lines only, and a line that is not a participant line comes before its `end`. Add `end` after its participants.',
       frame.opener,
       { related: [{ message: 'This line is not a participant line.', range: this.range(from) }] }
     );
@@ -847,11 +848,7 @@ class SequenceParser extends TokenRules {
         'UNCLOSED_BLOCK',
         `Unclosed \`${word}\`: this \`${word}\` has no \`end\`. Add \`end\` to close it.`,
         frame.opener,
-        {
-          related: [
-            { message: 'The text ends here.', range: { start: src.length, end: src.length } },
-          ],
-        }
+        eofNote(src)
       );
       this.closeFrame(frame, src.length);
       if (frame.keyword === T.Box) this.db.closeBox();

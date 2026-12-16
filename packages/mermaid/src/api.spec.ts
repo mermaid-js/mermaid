@@ -1085,7 +1085,7 @@ describe('determinism key (R-ARCH-6, D77)', () => {
   });
 });
 
-describe('MermaidError.shortMessage through the public API (D945, #9346)', () => {
+describe('MermaidError.shortMessage through the public API (D947, #9346)', () => {
   it('returns diagnostics[0].message for syntax, semantic and parser-limit errors while preserving multi-line message', async () => {
     const syntax = await rejection(render('x', 'flowchart TD\n  A --> B\n  C[one\n'));
     expect(syntax.code).toBe('SYNTAX');

@@ -90,7 +90,7 @@ describe('sequence recovery', () => {
     const boxSrc = 'sequenceDiagram\nbox G\nA->>B: x\nend';
     const [dBox] = errors(boxSrc);
     expect(dBox?.message).toBe(
-      'Unclosed `box`: this `box` holds participant lines only, and this line comes before its `end`. Add `end` after its participants.'
+      'Unclosed `box`: this `box` holds participant lines only, and a line that is not a participant line comes before its `end`. Add `end` after its participants.'
     );
     expect(dBox?.related).toEqual([
       {

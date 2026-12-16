@@ -21,7 +21,7 @@ import {
   TokenCursor,
   TRIVIA,
 } from '@mermaid-js/core/parser-kit';
-import { STOP } from '@mermaid-js/shared/parser/support';
+import { eofNote, eofRelated, STOP } from '@mermaid-js/shared/parser/support';
 import { finishDocument, parseWarnings } from '@mermaid-js/shared/parser/document';
 import type {
   ParseOptions,
@@ -335,11 +335,6 @@ class ErParser {
     return this.trimmed;
   }
 
-  private eofNote() {
-    const range = { start: this.src.length, end: this.src.length };
-    return [{ message: 'The text ends here.', range }];
-  }
-
   /** How an error message names the current token. */
   private found(): string {
     const k = this.c.kind;
@@ -360,7 +355,7 @@ class ErParser {
         'UNCLOSED_BLOCK',
         'Unclosed attribute block: the `{` has no closing `}`. Add `}` after the last attribute.',
         this.block,
-        { expected: names, related: [{ message: 'The text ends here.', range: where }] }
+        { expected: names, related: [eofRelated(this.src, where)] }
       );
       throw STOP;
     }
@@ -467,7 +462,7 @@ class ErParser {
           'UNCLOSED_SUBGRAPH',
           'Unclosed subgraph: this subgraph has no `end`. Add `end` after its last statement.',
           f.node.nameRange,
-          { expected: EXPECTED.names([T.End]), related: this.eofNote() }
+          { expected: EXPECTED.names([T.End]), related: [eofRelated(this.src)] }
         );
       this.st.endStatement(f.span, this.src.length);
       f.node.range.end = this.src.length;
@@ -496,7 +491,7 @@ class ErParser {
           'UNCLOSED_DESCRIPTION',
           'Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.',
           { start: r.start, end: Math.min(r.end, r.start + 10) },
-          { related: this.eofNote() }
+          eofNote(this.src)
         );
         throw STOP;
       }

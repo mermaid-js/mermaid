@@ -278,7 +278,7 @@ describe('xychart parser: model', () => {
     ]);
   });
 
-  it('reports unclosed descriptions and strings without diagram-relative line numbers (D945)', () => {
+  it('reports unclosed descriptions and strings without diagram-relative line numbers (D947)', () => {
     const desc = parseXyChart('xychart\nbar [1]\naccDescr {\n  still open').diagnostics;
     expect(desc.map((d) => [d.code, d.message])).toEqual([
       [

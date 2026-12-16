@@ -115,12 +115,12 @@ describe('event modeling oracle parity with mermaid@12', () => {
       const v12 = capture.get(item, 'parse');
       if (v12.accepted || NOT_THROWN.test(v12.error)) continue;
       thrown++;
-      // v12 counted lines after the front matter, v13 from the source's first line (#527, D945).
+      // v12 counted lines after the front matter, v13 from the source's first line (#527, D947).
       const pre = preprocess(item.source);
       const index = new LineIndex(item.source);
       const lines = index.position(pre.bodyStart).line;
       const match = /^(.*) on line (\d+)$/.exec(v12.error);
-      const expectedMessage = match ? match[1] : v12.error;
+      const expectedMessage = match ? `${match[1]}. Give each frame its own id.` : v12.error;
       const expectedLine = match ? Number(match[2]) + lines : undefined;
       const errors = parseEventModel(item.source).diagnostics.filter((d) => d.severity === 'error');
       const matched = errors.some(

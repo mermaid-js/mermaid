@@ -281,7 +281,7 @@ describe('class recovery', () => {
     expect(CASES.length).toBeGreaterThanOrEqual(20);
   });
 
-  it('emits location-free unclosed diagnostics with related locations (D945)', () => {
+  it('emits location-free unclosed diagnostics with related locations (D947)', () => {
     const bodyEof = 'classDiagram\n  class Animal {\n    +int age';
     const [dBodyEof] = parseClass(bodyEof).diagnostics;
     expect(dBodyEof).toMatchObject({

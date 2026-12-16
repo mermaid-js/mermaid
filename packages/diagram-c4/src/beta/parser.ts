@@ -31,7 +31,7 @@ import {
   skipTo,
   kindSet,
 } from '@mermaid-js/core/parser-kit';
-import { foundText, Stop, STOP } from '@mermaid-js/shared/parser/support';
+import { eofNote, foundText, Stop, STOP } from '@mermaid-js/shared/parser/support';
 import { probeTested, tokenRange, OffsetTokenParser } from '@mermaid-js/shared/parser/document';
 import type { ParseResult, Range, TokenStream, TokenView } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
@@ -478,14 +478,7 @@ class C4BetaParser extends OffsetTokenParser {
         'UNCLOSED_BLOCK',
         `Unclosed body: the \`{\` of \`${node.name}\` has no closing \`}\`.`,
         node.idRange,
-        {
-          related: [
-            {
-              message: 'The text ends here.',
-              range: { start: this.src.length, end: this.src.length },
-            },
-          ],
-        }
+        eofNote(this.src)
       );
     }
   }

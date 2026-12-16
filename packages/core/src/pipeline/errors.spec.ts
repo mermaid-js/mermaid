@@ -14,7 +14,7 @@ function diag(
   return { severity: 'error', ...overrides };
 }
 
-describe('MermaidError.shortMessage (D945, #9346)', () => {
+describe('MermaidError.shortMessage (D947, #9346)', () => {
   it('equals diagnostics[0].message for syntax, semantic and parser-limit errors while keeping message multi-line', () => {
     const src = 'flowchart TD\n  A[one\n  B --> C\n';
     const syntax = errorFromDiagnostics(src, [

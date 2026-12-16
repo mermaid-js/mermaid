@@ -38,7 +38,7 @@ import {
   TokenCursor,
   type TokenStream,
 } from '@mermaid-js/core/parser-kit';
-import { STOP } from './support.ts';
+import { eofNote, STOP } from './support.ts';
 import type { TreeKinds } from './tree-lexer.ts';
 
 /** What {@link TreeParser} reads of a preprocess result (core's `PreprocessResult` fits). */
@@ -540,7 +540,7 @@ export abstract class TreeParser<
       code,
       `Unclosed ${what}: the \`${open}\` has no closing \`${close}\`. Add \`${close}\` after its text.`,
       at,
-      { related: [{ message: 'The text ends here.', range: this.c.range }] }
+      eofNote(this.src, this.c.range)
     );
     throw STOP;
   }

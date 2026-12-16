@@ -35,7 +35,7 @@ describe('wardley parse', () => {
     expect(parseWardley('wardley-beta').tokens).toBeUndefined();
   });
 
-  it('reports unclosed quotes and pipelines without line numbers and links where the pipeline stops (D945)', () => {
+  it('reports unclosed quotes and pipelines without line numbers and links where the pipeline stops (D947)', () => {
     const quote = errors('wardley-beta\ncomponent "Open [0.5, 0.5]')[0];
     expect(quote?.code).toBe('UNCLOSED_STRING');
     expect(quote?.message).toBe(

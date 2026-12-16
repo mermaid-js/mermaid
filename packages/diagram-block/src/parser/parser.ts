@@ -36,7 +36,7 @@
 import { LIMIT_CODES } from '@mermaid-js/core/limits';
 import { Kind, NO_AST_ID } from '@mermaid-js/core/parser-kit';
 import type { Range, StatementSpan } from '@mermaid-js/core/parser-kit';
-import { STOP } from '@mermaid-js/shared/parser/support';
+import { eofNote, STOP } from '@mermaid-js/shared/parser/support';
 import { finishDocument, parseWarnings } from '@mermaid-js/shared/parser/document';
 import type {
   BlockCompositeNode,
@@ -277,9 +277,7 @@ class BlockParser extends BlockParserBase {
   private closeUnclosed(f: Frame, curStart: number): void {
     const opener =
       f.openerStart >= 0 ? { start: f.openerStart, end: f.openerEnd } : this.curRange();
-    this.st.diagnostics.error('UNCLOSED_BLOCK', UNCLOSED_BLOCK_MESSAGE, opener, {
-      related: this.eofNote(),
-    });
+    this.st.diagnostics.error('UNCLOSED_BLOCK', UNCLOSED_BLOCK_MESSAGE, opener, eofNote(this.src));
     if (this.lean) return;
     if (f.span) this.st.endStatement(f.span, curStart);
     if (f.node) f.node.range = { start: f.node.range.start, end: curStart };

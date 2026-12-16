@@ -214,7 +214,7 @@ describe('parseUsecase diagnostics (D473)', () => {
 
     const boundary = parseUsecase('usecase-beta\nsystemBoundary S\n  Login\n');
     expect(boundary.diagnostics[0]?.message).toBe(
-      'Unclosed `systemBoundary`: this block has no `end`. Add a line with `end` after its elements.'
+      'Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.'
     );
     expect(boundary.diagnostics[0]?.related).toHaveLength(1);
 

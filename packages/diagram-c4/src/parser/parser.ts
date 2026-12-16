@@ -40,7 +40,7 @@ import {
   sourceView,
   TokenCursor,
 } from '@mermaid-js/core/parser-kit';
-import { STOP } from '@mermaid-js/shared/parser/support';
+import { eofNote, STOP } from '@mermaid-js/shared/parser/support';
 import type {
   ParseOptions,
   ParseResult,
@@ -934,14 +934,7 @@ class C4Parser {
         'UNCLOSED_BLOCK',
         'Unclosed boundary: the `{` has no closing `}`. Add `}` on a line after its statements.',
         frame.open,
-        {
-          related: [
-            {
-              message: 'The text ends here.',
-              range: { start: this.src.length, end: this.src.length },
-            },
-          ],
-        }
+        eofNote(this.src)
       );
     }
     while (this.frames.length > 0)

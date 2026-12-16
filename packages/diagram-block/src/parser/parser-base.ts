@@ -7,7 +7,7 @@ import { DEFAULT_LIMITS } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
 import { cook, firstHole, isSpace, Kind, kindSet, ParseState } from '@mermaid-js/core/parser-kit';
 import { bodySourceView, parsePreamble } from '@mermaid-js/shared/parser/preamble';
-import { STOP } from '@mermaid-js/shared/parser/support';
+import { eofNote, STOP } from '@mermaid-js/shared/parser/support';
 import type {
   Hole,
   LeanParseOptions,
@@ -16,7 +16,6 @@ import type {
   ParseResult,
   Probe,
   Range,
-  RelatedInfo,
   SourceView,
   TokenStream,
 } from '@mermaid-js/core/parser-kit';
@@ -429,7 +428,7 @@ export class BlockParserBase {
     if (k === T.StartLink) {
       const at = { start: tokens.start[j] ?? 0, end: tokens.end[j] ?? 0 };
       const message = unfinishedEdgeMessage(this.tokenText(tokens, j).trim());
-      this.st.diagnostics.error('UNCLOSED_LABEL', message, at, { related: this.eofNote() });
+      this.st.diagnostics.error('UNCLOSED_LABEL', message, at, eofNote(this.src));
       throw STOP;
     }
   }
@@ -485,16 +484,9 @@ export class BlockParserBase {
         );
   }
 
-  /** Related location marking the end of the source text for unclosed constructs. */
-  protected eofNote(): RelatedInfo[] {
-    return [
-      { message: 'The text ends here.', range: { start: this.src.length, end: this.src.length } },
-    ];
-  }
-
   private unclosed(tokens: TokenStream, what: Unclosed, j: number): never {
     const at = { start: tokens.start[j] ?? 0, end: tokens.end[j] ?? 0 };
-    this.st.diagnostics.error(what.code, unclosedMessage(what), at, { related: this.eofNote() });
+    this.st.diagnostics.error(what.code, unclosedMessage(what), at, eofNote(this.src));
     throw STOP;
   }
 

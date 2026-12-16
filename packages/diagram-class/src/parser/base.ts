@@ -11,6 +11,7 @@ import {
 } from '@mermaid-js/core/parser-kit';
 
 import { quoteFound, TokenParser } from '@mermaid-js/shared/parser/document';
+import { eofNote } from '@mermaid-js/shared/parser/support';
 import type { AstId, Range, TokenView } from '@mermaid-js/core/parser-kit';
 import { DEFAULT_LIMITS, checkLimit } from '@mermaid-js/core/limits';
 import { preprocess } from '@mermaid-js/core/preprocess';
@@ -285,11 +286,7 @@ export abstract class ParserBase extends TokenParser {
         code,
         `Unclosed ${what}: the ${written ? `\`${written}\`` : 'text'} has no closing ${closer}. Add ${closer} to close it.`,
         opener.end > opener.start ? opener : { start: s, end: Math.min(s + 1, src.length) },
-        {
-          related: [
-            { message: 'The text ends here.', range: { start: src.length, end: src.length } },
-          ],
-        }
+        eofNote(src)
       );
       this.restartAt(this.lineBreakAfter(s));
       return true;
@@ -447,14 +444,7 @@ export abstract class ParserBase extends TokenParser {
       'UNCLOSED_NAME',
       'Unclosed name: this backtick has no closing backtick, so the name runs to the end of the text. Add a backtick to close it.',
       { start: r.start, end: Math.min(r.start + 1, this.src.length) },
-      {
-        related: [
-          {
-            message: 'The text ends here.',
-            range: { start: this.src.length, end: this.src.length },
-          },
-        ],
-      }
+      eofNote(this.src)
     );
     return this.val(j) + v12.text.slice(Math.max(v12.length, textStart[k] ?? 0), e);
   }

@@ -63,7 +63,7 @@ describe('box-drawing source ranges', () => {
 });
 
 describe('box-drawing errors', () => {
-  it('reports a location-free message alongside the line number (D945)', () => {
+  it('reports a location-free message alongside the line number (D947)', () => {
     const src = '%% c\ntreeView-beta\n├── a\n  b';
     const { box } = treeViewLex(src);
     expect(box.kind).toBe('error');

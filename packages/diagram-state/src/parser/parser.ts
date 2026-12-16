@@ -14,6 +14,7 @@
  */
 // cspell:words LALR
 import { Kind, Probe, skipTo } from '@mermaid-js/core/parser-kit';
+import { eofNote, eofRelated } from '@mermaid-js/shared/parser/support';
 import type {
   EmbeddedBlock,
   ParseOptions,
@@ -643,12 +644,7 @@ class StateParser extends StateCursor {
         opener,
         {
           expected: EXPECTED.names(STRUCT_STOP),
-          related: [
-            {
-              message: 'The text ends here.',
-              range: { start: this.src.length, end: this.src.length },
-            },
-          ],
+          related: [eofRelated(this.src)],
         }
       );
     }
@@ -725,7 +721,7 @@ class StateParser extends StateCursor {
         'UNCLOSED_NOTE',
         `Unclosed note: the note on \`${target}\` has no text. Write it after \`:\` on the same line, or on the lines after it and end it with \`end note\`.`,
         r,
-        { related: [{ message: 'The text ends here.', range: this.where() }] }
+        eofNote(this.src, this.where())
       );
       throw STOP;
     }
@@ -784,12 +780,7 @@ class StateParser extends StateCursor {
         opener,
         {
           expected: EXPECTED.names(EMBED_END),
-          related: [
-            {
-              message: 'The text ends here.',
-              range: { start: this.src.length, end: this.src.length },
-            },
-          ],
+          related: [eofRelated(this.src)],
         }
       );
       throw STOP;

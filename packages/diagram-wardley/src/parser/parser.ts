@@ -31,7 +31,7 @@
     Name: STRING | ID | NAME_WITH_SPACES     WN: WARDLEY_NUMBER     C: WN | INT
 */
 import { formatExpected, Kind } from '@mermaid-js/core/parser-kit';
-import { foundText, STOP } from '@mermaid-js/shared/parser/support';
+import { eofRelated, foundText, STOP } from '@mermaid-js/shared/parser/support';
 import {
   accessibilityAsName,
   RuleParser,
@@ -798,10 +798,9 @@ class WardleyParser extends RuleParser<PreprocessResult> {
       {
         expected: ['`}`'],
         related: [
-          {
-            message: atEnd ? 'The text ends here.' : 'The next statement starts here.',
-            range: this.range(),
-          },
+          atEnd
+            ? eofRelated(this.src, this.range())
+            : { message: 'The next statement starts here.', range: this.range() },
         ],
       }
     );

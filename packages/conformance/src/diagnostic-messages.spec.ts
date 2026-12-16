@@ -1,5 +1,5 @@
 /**
- * Guardrail for D945 (#9344): diagnostic messages and hover descriptions must never embed
+ * Guardrail for D947 (#9344): diagnostic messages and hover descriptions must never embed
  * diagram-relative line numbers (such as "at line 3", "on line 2", "before line 4", "(line 2)",
  * or "Line 3:"). Secondary locations belong in `Diagnostic.related`, not in message prose.
  */
@@ -236,7 +236,7 @@ const NON_FACET_WARNING_SAMPLES: readonly {
   },
 ];
 
-describe('diagnostic and hover messages are location-free (D945, #9344)', () => {
+describe('diagnostic and hover messages are location-free (D947, #9344)', () => {
   const service = createLanguageService();
 
   beforeAll(() => service.preload(), 60_000);

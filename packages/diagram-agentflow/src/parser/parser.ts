@@ -26,7 +26,7 @@ import {
   localOffset,
   SourceOffsets,
 } from '@mermaid-js/core/parser-kit';
-import { STOP } from '@mermaid-js/shared/parser/support';
+import { eofNote, STOP } from '@mermaid-js/shared/parser/support';
 import type { AstId, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
 import { LIMIT_CODES } from '@mermaid-js/core/limits';
 import { isYamlMap, parseYaml } from '@mermaid-js/core/preprocess';
@@ -486,11 +486,7 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
           'UNCLOSED_BLOCK',
           `Unclosed ${frame.kind}: this \`${frame.kind}\` has no \`end\`. Add \`end\` to close it.`,
           frame.opener,
-          {
-            related: [
-              { message: 'The text ends here.', range: { start: src.length, end: src.length } },
-            ],
-          }
+          eofNote(src)
         );
       frames.pop();
       this.closeFrame(frame, src.length);

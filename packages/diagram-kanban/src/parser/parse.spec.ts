@@ -404,7 +404,7 @@ describe('kanban parser: syntax v12 rejects', () => {
     expect(closed.model.items.map((i) => i.id)).toEqual(['a', 'f']);
   });
 
-  it('reports an unclosed accDescr block without a diagram-relative line number (D945)', () => {
+  it('reports an unclosed accDescr block without a diagram-relative line number (D947)', () => {
     const [d] = parseKanban('kanban\n  a\naccDescr {\n  still open').diagnostics;
     expect(d?.code).toBe('UNCLOSED_DESCRIPTION');
     expect(d?.message).toBe(

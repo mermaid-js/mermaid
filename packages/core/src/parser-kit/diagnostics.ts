@@ -95,7 +95,7 @@ export function formatList(names: readonly string[]): string {
 /**
  * Normalise a zero-width EOF range (`start === src.length && end === src.length`) so an
  * end-of-text diagnostic lands at the end of the last line containing non-whitespace content
- * (immediately before its line break) instead of phantom line `N + 1`, column `1` (D945).
+ * (immediately before its line break) instead of phantom line `N + 1`, column `1` (D947).
  * Empty or whitespace-only inputs clamp to `{ start: 0, end: 0 }`. Inputs without a trailing
  * line break are already on the last content line and stay unchanged.
  */
@@ -128,7 +128,7 @@ function clampRelated(
 }
 
 /**
- * Clamp any zero-width EOF range on `d.range` and `d.related` against `src` (D945).
+ * Clamp any zero-width EOF range on `d.range` and `d.related` against `src` (D947).
  * Returns `d` unchanged when no range needed clamping.
  */
 export function clampDiagnosticEof(src: string, d: Diagnostic): Diagnostic {

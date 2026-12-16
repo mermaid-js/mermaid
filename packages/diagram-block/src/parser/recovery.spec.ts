@@ -260,7 +260,7 @@ describe('block recovery', () => {
     for (const k of keeps ?? []) expect(all).toContain(k);
   });
 
-  it('emits location-free unclosed diagnostics with related locations (D945)', () => {
+  it('emits location-free unclosed diagnostics with related locations (D947)', () => {
     const shape = 'block\n  a["label"';
     const [dShape] = parseBlock(shape).diagnostics;
     expect(dShape).toMatchObject({

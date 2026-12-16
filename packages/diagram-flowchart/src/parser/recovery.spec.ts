@@ -278,7 +278,7 @@ describe('flowchart recovery (R-PARSE-4)', () => {
     for (const id of keeps ?? []) expect(ids).toContain(id);
   });
 
-  it('emits location-free unclosed diagnostics with fix hints and related locations (D945)', () => {
+  it('emits location-free unclosed diagnostics with fix hints and related locations (D947)', () => {
     const atEof = 'flowchart TD\nA[one\nB --> C';
     const [dEof] = parseFlowchart(atEof).diagnostics;
     expect(dEof).toMatchObject({

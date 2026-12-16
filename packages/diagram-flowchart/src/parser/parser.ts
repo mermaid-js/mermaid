@@ -15,7 +15,7 @@
  */
 // cspell:words LALR
 import { Kind } from '@mermaid-js/core/parser-kit';
-import { STOP } from '@mermaid-js/shared/parser/support';
+import { eofNote, STOP } from '@mermaid-js/shared/parser/support';
 import type {
   AstId,
   ParseOptions,
@@ -206,14 +206,7 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
         'UNCLOSED',
         `Unclosed block: the \`mermaid ${name}\` block has no closing \`}\`. Add \`}\` on its own line to close it.`,
         opener,
-        {
-          related: [
-            {
-              message: 'The text ends here.',
-              range: { start: this.src.length, end: this.src.length },
-            },
-          ],
-        }
+        eofNote(this.src)
       );
       throw STOP;
     }
@@ -362,11 +355,7 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
         'UNCLOSED_SUBGRAPH',
         'Unclosed subgraph: this subgraph has no `end`. Add `end` to close it.',
         frame.opener,
-        {
-          related: [
-            { message: 'The text ends here.', range: { start: src.length, end: src.length } },
-          ],
-        }
+        eofNote(src)
       );
       frames.pop();
       this.closeSubgraph(frame, src.length);

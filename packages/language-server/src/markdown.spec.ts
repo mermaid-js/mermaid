@@ -142,7 +142,7 @@ describe('Mermaid fences in a Markdown document (mermaid.markdown)', () => {
   );
 
   it(
-    'clamps EOF diagnostics and related notes inside a Markdown fence to its last content line, never the closing fence (D945)',
+    'clamps EOF diagnostics and related notes inside a Markdown fence to its last content line, never the closing fence (D947)',
     async () => {
       const eofUri = 'file:///w/eof.md';
       const md = [

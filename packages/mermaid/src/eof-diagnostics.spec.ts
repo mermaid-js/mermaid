@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LineIndex } from '@mermaid-js/core/parser-kit';
 import { createMermaid, MermaidError } from './index.ts';
 
 async function reject(fn: () => Promise<unknown>): Promise<MermaidError> {
@@ -11,7 +12,7 @@ async function reject(fn: () => Promise<unknown>): Promise<MermaidError> {
   throw new Error('expected rejection');
 }
 
-describe('EOF diagnostic range clamping (D945)', () => {
+describe('EOF diagnostic range clamping (D947)', () => {
   const m = createMermaid();
 
   it('points a trailing-newline EOF syntax error at the end of the last content line', async () => {
@@ -106,5 +107,59 @@ describe('EOF diagnostic range clamping (D945)', () => {
     expect(err.line).toBe(4);
     expect(err.column).toBe(12);
     expect(err.message).toContain('4 |       A -->\n  |            ^');
+  });
+
+  it('clamps EOF warning ranges and EOF related ranges in warnOf during parse()', async () => {
+    const custom = createMermaid();
+    await custom.registerPlugins([
+      {
+        id: 'eof-warn',
+        detector: (text: string) => text.trimStart().startsWith('eofWarn'),
+        loader: async () => ({
+          id: 'eof-warn',
+          layoutKind: 'custom' as const,
+          detector: () => true,
+          parse: (text: string) => {
+            const eof = { start: text.length, end: text.length };
+            return {
+              model: text,
+              ast: { id: 'eof-warn', type: 'EofWarn', range: { start: 0, end: text.length } },
+              diagnostics: [
+                {
+                  severity: 'warning' as const,
+                  code: 'EOF_WARN',
+                  message: 'Trailing construct warning.',
+                  range: eof,
+                },
+                {
+                  severity: 'warning' as const,
+                  code: 'UNCLOSED_WARN',
+                  message: 'Unclosed construct warning.',
+                  range: { start: 8, end: 13 },
+                  related: [{ message: 'The text ends here.', range: eof }],
+                },
+              ],
+              symbols: [],
+              statements: [],
+            };
+          },
+          render: () => {},
+        }),
+      },
+    ]);
+
+    const src = 'eofWarn\n  item\n\n';
+    const expectedEnd = 'eofWarn\n  item'.length;
+    const out = await custom.parse(src);
+    expect(out.warnings).toHaveLength(2);
+    expect(out.warnings[0]?.range).toEqual({ start: expectedEnd, end: expectedEnd });
+    expect(new LineIndex(src).position(out.warnings[0]!.range!.start)).toEqual({
+      line: 1,
+      column: 6,
+    });
+    expect(out.warnings[1]?.range).toEqual({ start: 8, end: 13 });
+    expect(out.warnings[1]?.related).toEqual([
+      { message: 'The text ends here.', range: { start: expectedEnd, end: expectedEnd } },
+    ]);
   });
 });

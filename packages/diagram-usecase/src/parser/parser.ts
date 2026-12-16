@@ -518,7 +518,7 @@ class UsecaseParser extends ItemReader {
   private unclosedBoundary(keyword: Range): void {
     this.st.diagnostics.error(
       USECASE_UNCLOSED_BOUNDARY,
-      'Unclosed `systemBoundary`: this block has no `end`. Add a line with `end` after its elements.',
+      'Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.',
       this.range(),
       { expected: ['`end`'], related: [{ message: 'the `systemBoundary`', range: keyword }] }
     );

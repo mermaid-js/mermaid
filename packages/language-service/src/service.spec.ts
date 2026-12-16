@@ -134,7 +134,7 @@ describe('snapshots', () => {
 });
 
 describe('diagnostics (D91)', () => {
-  it('passes preprocess and parse diagnostics through, clamping EOF ranges to the last content line (D945)', async () => {
+  it('passes preprocess and parse diagnostics through, clamping EOF ranges to the last content line (D947)', async () => {
     const doc = await open('---\ntitle: [\n---\nflowchart TD\n  A --> \n');
     const diags = doc.diagnostics();
     expect(diags.length).toBeGreaterThanOrEqual(2);

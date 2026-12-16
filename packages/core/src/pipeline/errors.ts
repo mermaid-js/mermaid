@@ -66,6 +66,15 @@ function resolvePosition(
   return { offset, line: at.line + 1, column: at.column + 1 };
 }
 
+function resolveDiagnostics(
+  source: string | undefined,
+  diagnostics: readonly Diagnostic[] | undefined
+): readonly Diagnostic[] {
+  if (!diagnostics) return [];
+  if (source === undefined) return diagnostics;
+  return diagnostics.map((d) => clampDiagnosticEof(source, d));
+}
+
 function resolveLimit(
   init: MermaidErrorInit,
   diagnostics: readonly Diagnostic[]
@@ -80,8 +89,8 @@ function resolveLimit(
  *
  * - `message` is the full formatted error text: a multi-line code frame with source snippet and
  *   caret for diagnostic errors (matching v12 and `renderErrorSvg`; `DESIGN §11`, `R-ERR-2`,
- *   `D85`, `D945`), or the full error message (which may include a hint line) otherwise.
- * - `shortMessage` is always a single-line summary (`D945`): `diagnostics[0].message` when
+ *   `D85`, `D947`), or the full error message (which may include a hint line) otherwise.
+ * - `shortMessage` is always a single-line summary (`D947`): `diagnostics[0].message` when
  *   `diagnostics` is non-empty, otherwise the first line of `message` (before any `\r` or `\n`).
  * - `diagnostics[0].message` holds the primary diagnostic's message when `diagnostics` is
  *   non-empty (syntax, semantic, and parser-limit errors); `diagnostics` is empty for errors
@@ -90,7 +99,7 @@ function resolveLimit(
 export class MermaidError extends Error {
   readonly code: MermaidErrorCode;
   /**
-   * Single-line summary of the error (`D945`): `diagnostics[0].message` when `diagnostics` is
+   * Single-line summary of the error (`D947`): `diagnostics[0].message` when `diagnostics` is
    * non-empty, otherwise the first line of `message` (before any `\r` or `\n`).
    */
   readonly shortMessage: string;
@@ -116,7 +125,7 @@ export class MermaidError extends Error {
     this.line = pos.line;
     this.column = pos.column;
     if (init.expected) this.expected = init.expected;
-    this.diagnostics = init.diagnostics ?? [];
+    this.diagnostics = resolveDiagnostics(init.source, init.diagnostics);
     this.shortMessage = this.diagnostics[0]?.message ?? firstLine(message);
     if (code === 'LIMIT') {
       const limit = resolveLimit(init, this.diagnostics);

@@ -68,4 +68,30 @@ describe('EOF diagnostic range clamping in errorFromDiagnostics and MermaidError
     expect(e2.line).toBe(1);
     expect(e2.column).toBe(11);
   });
+
+  it('clamps diagnostics and EOF related ranges when constructing MermaidError directly', () => {
+    const src = 'pie\n  "a": \n';
+    const err = new MermaidError('SYNTAX', 'msg', {
+      source: src,
+      offset: src.length,
+      diagnostics: [
+        {
+          severity: 'error',
+          code: 'UNEXPECTED_TOKEN',
+          message: 'Expected a number, got the end of the text.',
+          range: { start: src.length, end: src.length },
+          related: [
+            { message: 'The text ends here.', range: { start: src.length, end: src.length } },
+          ],
+        },
+      ],
+    });
+    expect(err.offset).toBe(11);
+    expect(err.line).toBe(2);
+    expect(err.column).toBe(8);
+    expect(err.diagnostics[0]!.range).toEqual({ start: 11, end: 11 });
+    expect(err.diagnostics[0]!.related).toEqual([
+      { message: 'The text ends here.', range: { start: 11, end: 11 } },
+    ]);
+  });
 });

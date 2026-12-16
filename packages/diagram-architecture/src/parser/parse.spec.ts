@@ -373,7 +373,7 @@ describe('parseArchitecture: errors', () => {
     expect(errors(src('architecture:R'))[0]).not.toMatch(/a diagram has one/);
   });
 
-  it('reports unclosed text icons and labels without diagram-relative line numbers (D945)', () => {
+  it('reports unclosed text icons and labels without diagram-relative line numbers (D947)', () => {
     expect(errors(src('service a "db'))).toEqual([
       'Unclosed text icon: the `"` has no closing `"`. Add `"` after the text.',
     ]);

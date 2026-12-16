@@ -24,9 +24,9 @@ import type { IconPacks } from './icon-packs.ts';
 export interface Warning {
   readonly code: string;
   readonly message: string;
-  /** UTF-16 offset range in the source text, when produced by preprocessing or parsing (D945). */
+  /** UTF-16 offset range in the source text, when produced by preprocessing or parsing (D947). */
   readonly range?: Range;
-  /** Secondary source locations (e.g. an earlier duplicate declaration), when present (D945). */
+  /** Secondary source locations (e.g. an earlier duplicate declaration), when present (D947). */
   readonly related?: readonly RelatedInfo[];
   /** Config key path, for config warnings. */
   readonly path?: string;

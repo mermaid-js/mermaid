@@ -142,7 +142,7 @@ describe('ishikawa diagrams through the public API (#585)', () => {
       'ishikawa-beta\n  Power outage\n    Grid\n      Storm damage\n  Generator\n    Fuel empty\n'
     );
     expect(clamped.warnings.map((w) => w.code)).toEqual(['ISHIKAWA_INDENT_CLAMPED']);
-    // The warning message is location-free (D945); individual sites are carried in `related`.
+    // The warning message is location-free (D947); individual sites are carried in `related`.
     const five = await m.render('i7', 'ishikawa-beta\nP\n    A\n  B\n  C\n  D\n  E\n  F\n');
     const [clampWarning] = five.warnings;
     expect(clampWarning?.message).toContain(': `B`, `C`, `D`, `E`, `F`. Indent them');

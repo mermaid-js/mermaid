@@ -234,7 +234,7 @@ describe('state recovery set', () => {
     for (const k of keeps ?? []) expect(ids, k).toContain(k);
   });
 
-  it('emits location-free unclosed diagnostics with related locations (D945)', () => {
+  it('emits location-free unclosed diagnostics with related locations (D947)', () => {
     const composite = 'stateDiagram-v2\n  state Outer {\n    A --> B';
     const [dComposite] = parseState(composite).diagnostics;
     expect(dComposite).toMatchObject({

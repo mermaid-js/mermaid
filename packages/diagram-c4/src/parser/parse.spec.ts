@@ -748,7 +748,7 @@ describe('#681: quotes that do not close', () => {
     expect(lineOf('C4Context\nPerson(a, "A")', codes.C4_QUOTE_IN_ARGUMENT)).toBe(0);
   });
 
-  it('reports an unclosed boundary with a location-free message and EOF related range (D945)', () => {
+  it('reports an unclosed boundary with a location-free message and EOF related range (D947)', () => {
     const src = 'C4Context\nBoundary(b, "B") {\n  Person(a, "A")';
     const [d] = parse(src).diagnostics;
     expect(d).toMatchObject({

@@ -562,7 +562,7 @@ class EventModelParser extends RuleParser<PreprocessResult> {
     if (!first) return;
     this.st.diagnostics.error(
       EVENTMODELING_DUPLICATE_FRAME,
-      `Duplicate event modeling frame ID "${frame.value}"`,
+      `Duplicate event modeling frame ID "${frame.value}". Give each frame its own id.`,
       frame.range,
       { related: [{ message: 'First declared here.', range: first }] }
     );

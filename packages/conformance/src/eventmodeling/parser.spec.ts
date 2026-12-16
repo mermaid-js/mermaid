@@ -312,7 +312,12 @@ describe('event modeling diagnostics', () => {
       expect(
         errors.map((d) => [d.code, d.message]),
         id
-      ).toEqual([[EVENTMODELING_DUPLICATE_FRAME, 'Duplicate event modeling frame ID "01"']]);
+      ).toEqual([
+        [
+          EVENTMODELING_DUPLICATE_FRAME,
+          'Duplicate event modeling frame ID "01". Give each frame its own id.',
+        ],
+      ]);
       expect(new LineIndex(src).position(errors[0]?.range.start ?? 0).line + 1, id).toBe(4);
       expect(errors[0]?.related, id).toEqual([
         {
@@ -323,7 +328,9 @@ describe('event modeling diagnostics', () => {
     }
     const src = emCase('parser-duplicate-after-front-matter');
     const [error] = parse(src).diagnostics;
-    expect(error?.message).toBe('Duplicate event modeling frame ID "01"');
+    expect(error?.message).toBe(
+      'Duplicate event modeling frame ID "01". Give each frame its own id.'
+    );
     expect(new LineIndex(src).position(error?.range.start ?? 0).line + 1).toBe(6);
     expect(at(src, error?.range ?? { start: 0, end: 0 })).toBe('01');
     expect(error?.related).toEqual([

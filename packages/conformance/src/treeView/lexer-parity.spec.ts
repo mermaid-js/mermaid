@@ -305,7 +305,7 @@ describe('treeView lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () 
       if (trace.parsed === undefined) continue;
       const { box } = treeViewLex(item.source);
       const v12Error = trace.lexed === undefined && BOX_MESSAGE.test(trace.error ?? '');
-      // D945: BoxError.message is location-free; reconstruct v12's `Line N: ` prefix to check both line and text.
+      // D947: BoxError.message is location-free; reconstruct v12's `Line N: ` prefix to check both line and text.
       const v13Error =
         box.kind === 'error' ? `Line ${box.errors[0].line}: ${box.errors[0].message}` : undefined;
       if (v12Error || v13Error !== undefined) {

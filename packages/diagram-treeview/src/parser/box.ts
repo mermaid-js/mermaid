@@ -50,7 +50,7 @@ export interface BoxError {
    * or `indent` (leading blanks and no box glyph).
    */
   code: 'empty-node' | 'indent';
-  /** Location-free message (without v12's `Line N: ` prefix; D945). */
+  /** Location-free message (without v12's `Line N: ` prefix; D947). */
   message: string;
   /** 1-based line number (line 1 is the header line). */
   line: number;

@@ -32,7 +32,8 @@ function modelOf(text: string): EventModel {
   if (error) {
     if (error.code === EVENTMODELING_DUPLICATE_FRAME) {
       const line = new LineIndex(text).position(error.range.start).line + 1;
-      throw new Error(`${error.message} on line ${line}`);
+      const base = error.message.replace(/\. Give each frame its own id\.$/, '');
+      throw new Error(`${base} on line ${line}`);
     }
     throw new Error(error.message);
   }
