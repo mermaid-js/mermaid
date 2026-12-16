@@ -832,36 +832,35 @@ export abstract class FlowLexer extends StateLexer {
     return q;
   }
 
-  private ellipseText(c: number): boolean {
-    const { T } = this;
-    const p = this.p;
-    const d = this.text.charCodeAt(p + 1);
-    if (c === DQUOTE && this.isQuote(p)) {
+  private shapeLead(c: number): boolean | undefined {
+    if (c === DQUOTE && this.isQuote(this.p)) {
       this.quote();
       return true;
     }
-    const own = this.labelToken(c);
-    if (own !== undefined) return own;
+    return this.labelToken(c);
+  }
+
+  private ellipseText(c: number): boolean {
+    const lead = this.shapeLead(c);
+    if (lead !== undefined) return lead;
+    const p = this.p;
+    const d = this.text.charCodeAt(p + 1);
     if ((c === DASH || c === SLASH || c === RPAREN) && d === RPAREN) {
       this.popState();
-      return this.token(T.EllipseEnd, 2);
+      return this.token(this.T.EllipseEnd, 2);
     }
     if (c === LPAREN || c === LBRACKET || c === LBRACE) return this.opener(c);
     if (c === RPAREN || c === RBRACKET || c === RBRACE) return false;
-    this.emit(T.Text, p, this.ellipseRun(p + 1));
+    this.emit(this.T.Text, p, this.ellipseRun(p + 1));
     return true;
   }
 
   private trapText(c: number): boolean {
+    const lead = this.shapeLead(c);
+    if (lead !== undefined) return lead;
     const { T } = this;
     const p = this.p;
     const d = this.text.charCodeAt(p + 1);
-    if (c === DQUOTE && this.isQuote(p)) {
-      this.quote();
-      return true;
-    }
-    const own = this.labelToken(c);
-    if (own !== undefined) return own;
     if (d === RBRACKET) {
       if (c === SLASH) {
         this.popState();

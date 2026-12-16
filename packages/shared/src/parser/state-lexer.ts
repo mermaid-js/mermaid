@@ -188,17 +188,23 @@ export abstract class StateLexer {
    * before it, a closer's in the one it leaves. Two loops, so a plain lex does no probe work.
    */
   protected loop(probe: Probe | undefined, names: readonly string[]): void {
-    const { text, n } = this;
-    if (probe === undefined) while (this.p < n) this.step(text.charCodeAt(this.p));
-    else {
-      while (this.p < n) {
-        const before = this.source(this.p);
-        const state = this.state;
-        this.step(text.charCodeAt(this.p));
-        probe.lexed(before, this.source(this.p), names[state] ?? '');
-      }
-      probe.lexed(this.src.length, this.src.length, names[this.state] ?? '');
+    if (probe !== undefined) {
+      this.loopProbed(probe, names);
+      return;
     }
+    const { text, n } = this;
+    while (this.p < n) this.step(text.charCodeAt(this.p));
+  }
+
+  private loopProbed(probe: Probe, names: readonly string[]): void {
+    const { text, n } = this;
+    while (this.p < n) {
+      const before = this.source(this.p);
+      const state = this.state;
+      this.step(text.charCodeAt(this.p));
+      probe.lexed(before, this.source(this.p), names[state] ?? '');
+    }
+    probe.lexed(this.src.length, this.src.length, names[this.state] ?? '');
   }
 
   /** One rule match at `p` (`c`, its character) in the current start condition. */

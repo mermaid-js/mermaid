@@ -112,6 +112,27 @@ function checkOpacity(v: string): string | undefined {
   return RE_SIZE.test(v) && +v <= 1 ? v : undefined;
 }
 
+const VALUE_CHECKS: Readonly<
+  Record<Exclude<ThemeVarKind, 'palette'>, (v: string) => string | undefined>
+> = {
+  color: checkCssColor,
+  length: (v) => (RE_SIZE.test(v) ? v : undefined),
+  padding: (v) => (RE_SIZE.test(v) || RE_PADDING.test(v) ? v : undefined),
+  weight: (v) => {
+    const lo = v.toLowerCase();
+    return WEIGHTS.has(lo) ? lo : undefined;
+  },
+  font: checkFontFamily,
+  filter: checkFilter,
+  flag: (v) => {
+    const f = v.toLowerCase();
+    return f === 'true' || f === 'false' ? f : undefined;
+  },
+  opacity: checkOpacity,
+};
+
+const NUMERIC_KINDS = new Set<ThemeVarKind>(['length', 'padding', 'weight', 'opacity']);
+
 /** A value of every kind but `palette`, a list that `paletteSource` checks. */
 export function checkValue(
   kind: Exclude<ThemeVarKind, 'palette'>,
@@ -119,31 +140,9 @@ export function checkValue(
 ): string | undefined {
   if (typeof raw === 'boolean') return kind === 'flag' ? String(raw) : undefined;
   if (typeof raw === 'number')
-    return kind === 'length' || kind === 'padding' || kind === 'weight' || kind === 'opacity'
-      ? checkValue(kind, String(raw))
-      : undefined;
+    return NUMERIC_KINDS.has(kind) ? VALUE_CHECKS[kind](String(raw)) : undefined;
   if (typeof raw !== 'string') return undefined;
-  const v = raw.trim();
-  switch (kind) {
-    case 'color':
-      return checkCssColor(v);
-    case 'length':
-      return RE_SIZE.test(v) ? v : undefined;
-    case 'padding':
-      return RE_SIZE.test(v) || RE_PADDING.test(v) ? v : undefined;
-    case 'weight':
-      return WEIGHTS.has(v.toLowerCase()) ? v.toLowerCase() : undefined;
-    case 'font':
-      return checkFontFamily(v);
-    case 'filter':
-      return checkFilter(v);
-    case 'flag': {
-      const f = v.toLowerCase();
-      return f === 'true' || f === 'false' ? f : undefined;
-    }
-    case 'opacity':
-      return checkOpacity(v);
-  }
+  return VALUE_CHECKS[kind](raw.trim());
 }
 
 /** Literal values and tokens from a diagram table's family entries. */
@@ -225,6 +224,40 @@ export function makeLayer(
   };
 }
 
+function addFragmentRules<V>(
+  rules: ThemeRuleTable,
+  table: DiagramThemeTable | undefined,
+  defs: Record<string, ThemeVarEntry>,
+  byName: Map<string, V>,
+  fragment: Record<string, string>,
+  makeInfo: (v: ThemeVarEntry) => V
+): void {
+  for (const [name, r] of Object.entries(rules)) {
+    if (table && own(table.vars, name) && !own(THEME_VARIABLE_TABLE, name)) continue;
+    fragment[name] = r;
+    if (!own(defs, name)) {
+      const entry: ThemeVarEntry = { alias: name, kind: 'color' };
+      defs[name] = entry;
+      byName.set(name, makeInfo(entry));
+    }
+  }
+}
+
+function addTableVars<V>(
+  table: DiagramThemeTable,
+  defs: Record<string, ThemeVarEntry>,
+  byName: Map<string, V>,
+  tablePalettes: string[],
+  makeInfo: (v: ThemeVarEntry) => V
+): void {
+  for (const [name, v] of Object.entries(table.vars)) {
+    if (own(THEME_VARIABLE_TABLE, name)) continue;
+    defs[name] = v;
+    byName.set(name, makeInfo(v));
+    if (v.kind === 'palette') tablePalettes.push(name);
+  }
+}
+
 export function mergeBaseEntries<V>(
   table: DiagramThemeTable | undefined,
   rules: ThemeRuleTable | undefined,
@@ -251,24 +284,7 @@ export function mergeBaseEntries<V>(
   const byName = new Map(coreByName);
   const tablePalettes: string[] = [...corePalettes];
   const fragment: Record<string, string> = {};
-  if (rules) {
-    for (const [name, r] of Object.entries(rules)) {
-      if (table && own(table.vars, name) && !own(THEME_VARIABLE_TABLE, name)) continue;
-      fragment[name] = r;
-      if (!own(defs, name)) {
-        const entry: ThemeVarEntry = { alias: name, kind: 'color' };
-        defs[name] = entry;
-        byName.set(name, makeInfo(entry));
-      }
-    }
-  }
-  if (table) {
-    for (const [name, v] of Object.entries(table.vars)) {
-      if (own(THEME_VARIABLE_TABLE, name)) continue;
-      defs[name] = v;
-      byName.set(name, makeInfo(v));
-      if (v.kind === 'palette') tablePalettes.push(name);
-    }
-  }
+  if (rules) addFragmentRules(rules, table, defs, byName, fragment, makeInfo);
+  if (table) addTableVars(table, defs, byName, tablePalettes, makeInfo);
   return { defs, byName, tablePalettes, fragment, table };
 }
