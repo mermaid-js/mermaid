@@ -89,7 +89,7 @@
       "name": "keyword.control.mermaid-wardley"
     },
     "rule-16": {
-      "match": "wardley-beta",
+      "match": "wardley-beta|wardley(?![\\w-])",
       "name": "keyword.control.mermaid-wardley"
     },
     "rule-17": {

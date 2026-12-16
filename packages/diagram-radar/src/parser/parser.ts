@@ -72,7 +72,7 @@ const OPTIONS = [T.ShowLegend, T.Ticks, T.Max, T.Min, T.Graticule];
 /** What starts a statement after the header. */
 const STARTS = [...TEXT, T.Axis, T.Curve, ...OPTIONS];
 const DOC = [...STARTS, Kind.Newline, Kind.EOF];
-const HEAD = [T.RadarBeta, T.RadarBetaColon, Kind.Newline];
+const HEAD = [T.Radar, T.RadarBeta, T.RadarBetaColon, Kind.Newline];
 const LINE_END = [Kind.Newline, Kind.EOF];
 const STARTS_SET = kindSet(...STARTS);
 /** What line breaks may be followed by, inside a curve's `{ }` and elsewhere (probe lists). */
@@ -113,7 +113,7 @@ const OPTION_OF: Readonly<Record<number, { readonly name: OptionName; readonly v
 
 /** Human names for what the parser expects (R-ERR-2, R-ERR-5). */
 const EXPECTED = new ExpectedTable([
-  ['`radar-beta`', [T.RadarBeta, T.RadarBetaColon]],
+  ['`radar` (or `radar-beta`)', [T.Radar, T.RadarBeta, T.RadarBetaColon]],
   ['a statement such as `axis A, B` or `curve c{1, 2}`', [T.Axis, T.Curve]],
   ['an option such as `ticks 5` or `showLegend false`', OPTIONS],
   ['`title`, `accTitle:` or `accDescr`', TEXT],
@@ -236,10 +236,20 @@ class RadarParser extends RuleParser<PreprocessResult> {
       return 'a value is a number such as `42` or `3.5`, with digits on both sides of a `.`';
     }
     if (this.inBraces) return this.explainEntries(want);
-    if (k === T.RadarBeta || k === T.RadarBetaColon) {
-      return 'a chart has one `radar-beta`, at its start';
+    if (this.isHeaderToken(k)) {
+      return 'a chart has one `radar` (or `radar-beta`), at its start';
     }
     return undefined;
+  }
+
+  /** Whether the current token is a repeated `radar` or `radar-beta` header keyword. */
+  private isHeaderToken(k: number): boolean {
+    return (
+      k === T.Radar ||
+      k === T.RadarBeta ||
+      k === T.RadarBetaColon ||
+      (k === T.Id && this.raw() === 'radar')
+    );
   }
 
   /** {@link explain} inside a curve's `{ … }`. */
@@ -309,15 +319,15 @@ class RadarParser extends RuleParser<PreprocessResult> {
 
   // ---- rules --------------------------------------------------------------------------
 
-  /** `NEWLINE* ("radar-beta" | "radar-beta:" | "radar-beta" ":")` */
+  /** `NEWLINE* ("radar" | "radar" ":" | "radar-beta" | "radar-beta:" | "radar-beta" ":")` */
   private header(): void {
     this.skipNewlines(HEAD);
     const k = this.kind();
-    if (k !== T.RadarBeta && k !== T.RadarBetaColon) {
-      this.fail([T.RadarBeta], 'a radar chart starts with `radar-beta`');
+    if (k !== T.Radar && k !== T.RadarBeta && k !== T.RadarBetaColon) {
+      this.fail([T.Radar], 'a radar chart starts with `radar` or `radar-beta`');
     }
     const range = this.range(this.i++);
-    if (k === T.RadarBeta) {
+    if (k === T.Radar || k === T.RadarBeta) {
       this.tested([T.Colon]);
       if (this.kind() === T.Colon) range.end = this.range(this.i++).end;
     }

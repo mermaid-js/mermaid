@@ -96,7 +96,7 @@
       }
     },
     "rule-7": {
-      "match": "usecase-beta(?!\\w)",
+      "match": "usecase-beta(?!\\w)|usecase(?![\\w-])",
       "name": "keyword.control.mermaid-usecase"
     },
     "rule-8": {

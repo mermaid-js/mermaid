@@ -49,7 +49,7 @@
         }
       ],
       [
-        "railroad-abnf-beta(?:(?=%%)|(?!\\S))",
+        "railroad-abnf(?:-beta)?(?:(?=%%)|(?!\\S))",
         {
           "token": "keyword"
         }

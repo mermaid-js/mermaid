@@ -147,7 +147,7 @@ export default {
         }
       ],
       [
-        "wardley-beta",
+        "wardley-beta|wardley(?![\\w-])",
         {
           "token": "keyword"
         }

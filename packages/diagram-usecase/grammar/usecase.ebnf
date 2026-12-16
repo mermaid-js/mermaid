@@ -1,4 +1,4 @@
-(** Use case diagram syntax (R-PARSE-9, D54): the normative grammar of `usecase-beta` diagrams.
+(** Use case diagram syntax (R-PARSE-9, D54, D946): the normative grammar of `usecase` (alias `usecase-beta`) diagrams.
 
 The hand-written parser in `src/parser/` implements it; `tools/gen-grammar` builds a reference
 parser, a sentence generator, highlighters and the syntax reference page from it. mermaid@12
@@ -58,8 +58,8 @@ NEWLINE                   /\n/ ;
 (** `json Id@{ … }`: a JSON object drawn as a table of its keys and values, read with
 `JSON.parse` (a repeated key keeps its last value and its first place). *)
 JSON_DECLARATION_START    /json[\t ]+\w+[\t ]*@[\t ]*(?=\{)/ push(jsonBody) :keyword ;
-(** `usecase-beta`: starts a use case diagram. *)
-USECASE                   /usecase-beta(?!\w)/             :keyword ;
+(** `usecase` (or its alias `usecase-beta`): starts a use case diagram. *)
+USECASE                   /usecase-beta(?!\w)|usecase(?![\w-])/ :keyword ;
 (** `actor User`, `actor A, B`, `actor User --> Login`: actors, or one actor and a relation. *)
 ACTOR                     /actor(?!\w)/                    :keyword ;
 (** `systemBoundary Shop … end`: a frame around the actors and use cases declared in it, one
@@ -200,7 +200,7 @@ DIRECTIVE                 /[^\S\n]*%%\{[\s\S]*?\}%%/        :meta ;
 
 @grammar
 
-(** A diagram is `usecase-beta` on its own line, then statements, each on a line of its own,
+(** A diagram is `usecase` (or `usecase-beta`) on its own line, then statements, each on a line of its own,
 blank lines and whole-line `%%` comments. *)
 usecase = Header NEWLINE { line } EOF ;
 Header @Header = USECASE ;

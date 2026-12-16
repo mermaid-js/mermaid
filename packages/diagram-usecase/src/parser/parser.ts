@@ -167,7 +167,7 @@ class UsecaseParser extends ItemReader {
     this.expect(T.Usecase);
     const range = this.range(this.i - 1);
     this.st.statement('header', range);
-    this.lineEnd([], 'a diagram starts with `usecase-beta` on a line of its own');
+    this.lineEnd([], 'a diagram starts with `usecase` (or `usecase-beta`) on a line of its own');
     return { id: 'usecase', type: 'Header', range };
   }
 

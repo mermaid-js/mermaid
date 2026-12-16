@@ -53,13 +53,18 @@ describe('tree views through the public API (#577)', () => {
     assertInert(result.svg);
   });
 
-  it('keeps v12’s detector pattern and place, after eventmodeling and before radar', () => {
+  it('detects bare `treeView` and `treeView-beta`, in order after eventmodeling and before radar (D946)', async () => {
     const types = DETECTORS.map((d) => d.type);
     expect(types.indexOf('treeView')).toBe(types.indexOf('eventmodeling') + 1);
     expect(types.indexOf('radar')).toBe(types.indexOf('treeView') + 1);
     const m = createMermaid();
     expect(m.detectType('  treeView-beta\na')).toBe('treeView');
-    expect(() => m.detectType('treeView\na')).toThrow(MermaidError);
+    expect(m.detectType('  treeView\na')).toBe('treeView');
+    expect(() => m.detectType('treeViews\na')).toThrow(MermaidError);
+    const beta = await m.render('t', TEXT);
+    const bare = await m.render('t', TEXT.replace('treeView-beta', 'treeView'));
+    expect(bare.diagramType).toBe('treeView');
+    expect(bare.svg).toBe(beta.svg);
   });
 
   it('rejects text v12 rejects with SYNTAX, at the line', async () => {

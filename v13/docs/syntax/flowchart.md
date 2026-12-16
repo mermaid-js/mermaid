@@ -339,7 +339,8 @@ Modes: `INITIAL`, `string`, `md_string`, `acc_title`, `acc_descr`, `acc_descr_mu
 | INITIAL | — | `click\s+` | push(click) | `click <id>`: the id is the next run of non-blanks. |
 | click | — | `\s` | pop |  |
 | click | CLICK | `\S*` |  |  |
-| INITIAL | GRAPH | `(?:flowchart-elk\|swimlane-beta\|graph\|flowchart)\b` | push-once(dir) | The header keyword; only the first one opens the direction mode. |
+| INITIAL | GRAPH | `(?:flowchart-elk\|swimlane-beta\|graph\|flowchart)\b` | push-once(dir) | The header keyword; only the first one opens the direction mode. `swimlane-beta` is the alias kept from the beta; bare `swimlane` is the header only once and an ordinary word after (D946). |
+| INITIAL | GRAPH | `swimlane(?=[\s;]\|$)` | push-once(dir) later-as(NODE_STRING) |  |
 | INITIAL | subgraph | `subgraph\b` |  |  |
 | INITIAL | end | `end\b\s*` |  |  |
 | INITIAL | LINK_TARGET | `(?:_self\|_blank\|_parent\|_top)\b` |  |  |

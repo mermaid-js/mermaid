@@ -25,7 +25,7 @@
       "name": "meta.embedded.mermaid-railroad"
     },
     "rule-0": {
-      "match": "railroad-beta(?:(?=%%)|(?!\\S))",
+      "match": "railroad(?:-beta)?(?:(?=%%)|(?!\\S))",
       "name": "keyword.control.mermaid-railroad"
     },
     "rule-1": {

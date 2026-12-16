@@ -79,7 +79,7 @@
         }
       ],
       [
-        "railroad-ebnf-beta(?:(?=%%)|(?!\\S))",
+        "railroad-ebnf(?:-beta)?(?:(?=%%)|(?!\\S))",
         {
           "token": "keyword"
         }

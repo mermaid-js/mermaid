@@ -180,6 +180,17 @@ describe('cynefin parser: warnings', () => {
   it('gives no warning for a plain diagram', () => {
     expect(parse(H + 'complex "a"\nclear "b"\ncomplex --> clear\n').diagnostics).toEqual([]);
   });
+
+  it('accepts bare `cynefin` and `cynefin:` identically to `cynefin-beta` (D946)', () => {
+    const body = 'complex "a"\nclear "b"\ncomplex --> clear : "move"\n';
+    const beta = parse(`cynefin-beta\n${body}`);
+    const bare = parse(`cynefin\n${body}`);
+    const colon = parse(`cynefin:\n${body}`);
+    expect(bare.diagnostics).toEqual([]);
+    expect(colon.diagnostics).toEqual([]);
+    expect(bare.model).toEqual(beta.model);
+    expect(colon.model).toEqual(beta.model);
+  });
 });
 
 /** Probe mode (R-LANG-7, D95, #470): what the parser would accept at one offset. */

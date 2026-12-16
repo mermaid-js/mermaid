@@ -23,7 +23,7 @@
  */
 import { isSpace, lineEnd, newlineAt, SPACE, TAB } from '@mermaid-js/core/parser-kit';
 import { entityAt, grow, numericEntity } from './text.ts';
-import { HEADER } from './tokens.ts';
+import { isHeaderLine } from './tokens.ts';
 
 /** Columns a tab counts, and the spaces v12 wrote for it. */
 const TAB_WIDTH = 4;
@@ -114,7 +114,7 @@ export function boxDrawing(text: string, from: number): BoxPass {
   if (glyph >= text.length) return NONE;
   const lines = splitLines(text, from);
   const at = (l: Line) => text.slice(l.start, l.end);
-  const header = lines.findIndex((l) => at(l).trim() === HEADER);
+  const header = lines.findIndex((l) => isHeaderLine(at(l).trim()));
   if (header < 0) return NONE;
   const width = segmentWidth(lines.slice(header + 1).map(at));
   if (width === 0) return NONE;

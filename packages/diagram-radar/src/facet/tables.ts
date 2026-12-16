@@ -16,7 +16,7 @@ export interface KeywordItem extends TypedKeywordItem {
 
 /** Everything completion offers but axis names, in the order it is offered. */
 export const ITEMS: readonly KeywordItem[] = [
-  { kind: T.RadarBeta, label: 'radar-beta', item: 'keyword' },
+  { kind: T.Radar, label: 'radar', item: 'keyword' },
   statementKeyword(T.Axis, 'axis'),
   statementKeyword(T.Curve, 'curve'),
   statementKeyword(T.Title, 'title'),

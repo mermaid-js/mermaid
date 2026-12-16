@@ -73,7 +73,7 @@ import {
 import { lex } from './lexer.ts';
 import type { TreeViewLex } from './lexer.ts';
 import { normalise } from './normalise.ts';
-import { HEADER, T } from './tokens.ts';
+import { HEADERS, T } from './tokens.ts';
 
 export interface TreeViewParseOptions extends ParseOptions {
   /** The integrator's cap on nodes (core `DEFAULT_LIMITS.maxNodes` when absent, R-SEC-5). */
@@ -150,7 +150,7 @@ const probeMode = /* @__PURE__ */ textProbeMode({
 
 /** Human names for what the parser expects (R-ERR-2, R-ERR-5). */
 const EXPECTED = new ExpectedTable([
-  ['`treeView-beta`', [T.TreeViewBeta]],
+  ['`treeView` (or `treeView-beta`)', [T.TreeViewBeta]],
   ['a name (`index.js`, `src/` or `"my file"`)', NAME],
   ['`title`, `accTitle:` or `accDescr`', TEXT],
   ['the end of the text', [Kind.EOF]],
@@ -424,16 +424,17 @@ class TreeViewParser extends TokenParser<LineTokenView> {
 
   // ---- rules --------------------------------------------------------------------------
 
-  /** `"treeView-beta"` */
+  /** `"treeView"` or `"treeView-beta"` */
   private header(): void {
     this.tested([T.TreeViewBeta]);
     if (this.kind() !== T.TreeViewBeta) {
       const text = this.text();
-      let hint = 'a treeView starts with `treeView-beta`, alone on its line';
-      if (this.kind() === T.BareName && text.startsWith(HEADER)) {
-        hint = /^[\s%]/.test(text.slice(HEADER.length))
-          ? 'nothing may follow `treeView-beta` on its line, not even blanks or a `%%` comment'
-          : `\`${excerpt(text.trim())}\` is not a diagram type: write \`treeView-beta\``;
+      let hint = 'a treeView starts with `treeView` (or `treeView-beta`), alone on its line';
+      const matched = HEADERS.find((h) => text.startsWith(h));
+      if (this.kind() === T.BareName && matched !== undefined) {
+        hint = /^[\s%]/.test(text.slice(matched.length))
+          ? `nothing may follow \`${matched}\` on its line, not even blanks or a \`%%\` comment`
+          : `\`${excerpt(text.trim())}\` is not a diagram type: write \`treeView\` or \`treeView-beta\``;
       }
       this.fail([T.TreeViewBeta], hint);
     }

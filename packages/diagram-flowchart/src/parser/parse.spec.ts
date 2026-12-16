@@ -125,14 +125,22 @@ describe('flowchart parse', () => {
     expect(flowchart.detector('sequenceDiagram\nA->>B: hi')).toBe(false);
   });
 
-  it('claims swimlane-beta as the swimlane type, as v12 detected it (D534)', () => {
+  it('claims swimlane and swimlane-beta as the swimlane type (D534, D946)', () => {
+    expect(detectFlowchart('swimlane LR\nA-->B')).toBe('swimlane');
+    expect(detectFlowchart('swimlane\nA-->B')).toBe('swimlane');
     expect(detectFlowchart('swimlane-beta LR\nA-->B')).toBe('swimlane');
     expect(detectFlowchart('---\ntitle: t\n---\n%% c\n  swimlane-beta')).toBe('swimlane');
     expect(detectFlowchart('flowchart-elk TD\nA')).toBe('flowchart-elk');
     expect(detectFlowchart('graph TD\nA')).toBe('flowchart-v2');
-    // v12's pattern ends at a word boundary.
+    // Word/hyphen boundary keeps longer prefixes from matching.
     expect(detectFlowchart('swimlane-betas\nA')).toBeUndefined();
-    expect(detectFlowchart('swimlane LR\nA')).toBeUndefined();
+    expect(detectFlowchart('swimlanes LR\nA')).toBeUndefined();
+    expect(detectFlowchart('swimlane-foo LR\nA')).toBeUndefined();
+    // Bare `swimlane` parses identically to `swimlane-beta` and stays a valid node id after the header.
+    const bare = parse('swimlane LR\n  subgraph L1\n    swimlane --> B\n  end');
+    const beta = parse('swimlane-beta LR\n  subgraph L1\n    swimlane --> B\n  end');
+    expect(bare.diagnostics).toEqual([]);
+    expect(bare.model).toEqual(beta.model);
   });
 
   it('keeps every range in the original source: front matter, CRLF, comments, directives', () => {

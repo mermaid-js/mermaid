@@ -1,5 +1,5 @@
-(** Railroad diagram syntax, IR notation (R-PARSE-9, D54, D512): the normative grammar of
-`railroad-beta` diagrams.
+(** Railroad diagram syntax, IR notation (R-PARSE-9, D54, D512, D946): the normative grammar of
+`railroad` (alias `railroad-beta`) diagrams.
 
 The hand-written parser in `src/parser/ir/` implements it; `tools/gen-grammar` builds a
 reference parser, a sentence generator, highlighters and the syntax reference page from it.
@@ -21,9 +21,9 @@ as a `title` line. Line breaks are blanks: a rule may span lines, and ends at it
 
 @lexer
 
-(** `railroad-beta`: starts a railroad diagram in the IR notation, followed by a blank, a line
-break or `%%`. *)
-HEADER                    /railroad-beta(?:(?=%%)|(?!\S))/ :keyword ;
+(** `railroad` (or its alias `railroad-beta`): starts a railroad diagram in the IR notation,
+followed by a blank, a line break or `%%`. *)
+HEADER                    /railroad(?:-beta)?(?:(?=%%)|(?!\S))/ :keyword ;
 (** `nonterminal("name")`: a reference to the rule `name`, drawn in a square box. *)
 KW_NONTERMINAL            /nonterminal(?![\w-])/          :keyword ;
 (** `zeroOrMore(e)`: `e` any number of times, or not at all: a loop below and a bypass
@@ -85,7 +85,7 @@ DIRECTIVE                 /[^\S\n]*%%\{[\s\S]*?\}%%/        :meta ;
 
 @grammar
 
-(** A diagram is `railroad-beta`, then `title`, `accTitle` and `accDescr` lines, then rules.
+(** A diagram is `railroad` (or `railroad-beta`), then `title`, `accTitle` and `accDescr` lines, then rules.
 The `YAML`, `DIRECTIVE`, `COMMENT` and `BLOCK_COMMENT` tokens of the lexer are skipped before
 parsing. *)
 railroad = Header { text } { Rule } EOF ;

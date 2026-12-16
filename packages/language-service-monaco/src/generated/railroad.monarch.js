@@ -66,7 +66,7 @@ export default {
         }
       ],
       [
-        "railroad-beta(?:(?=%%)|(?!\\S))",
+        "railroad(?:-beta)?(?:(?=%%)|(?!\\S))",
         {
           "token": "keyword"
         }

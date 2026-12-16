@@ -2,6 +2,7 @@
  * What the radar grammar specs compare with v12, for the capture (`grammar-capture.ts`): the
  * sentences `sentences.spec.ts` generates.
  */
+import { diagramStart, preprocess } from '@mermaid-js/core/preprocess';
 import type { GrammarCapture } from '../../grammar-capture.ts';
 import { radarGateCorpus } from '../corpus.ts';
 import {
@@ -10,6 +11,13 @@ import {
   referenceParser,
   referenceVerdict,
 } from './reference.ts';
+
+/** Rewrite a leading bare `radar` header to `radar-beta` so v12 checks the syntax (D946). */
+function asV12Header(source: string): string {
+  const at = diagramStart(source, preprocess(source));
+  if (!/^radar(?![\w-])/.test(source.slice(at))) return source;
+  return `${source.slice(0, at)}radar-beta${source.slice(at + 5)}`;
+}
 
 export const grammarCapture = {
   async sentences() {
@@ -32,4 +40,5 @@ export const grammarCapture = {
       },
     ];
   },
+  v12: { v12Header: { text: asV12Header } },
 } satisfies GrammarCapture;

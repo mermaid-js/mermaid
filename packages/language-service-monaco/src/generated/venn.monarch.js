@@ -74,7 +74,7 @@ export default {
         }
       ],
       [
-        "venn-beta\\b",
+        "venn-beta\\b|venn(?![\\w-])",
         {
           "token": "keyword"
         }
@@ -272,7 +272,7 @@ export default {
         }
       ],
       [
-        "venn-beta\\b",
+        "venn-beta\\b|venn(?![\\w-])",
         {
           "token": "keyword"
         }

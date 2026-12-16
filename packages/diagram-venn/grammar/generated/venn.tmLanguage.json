@@ -53,7 +53,7 @@
       "name": "keyword.control.mermaid-venn"
     },
     "rule-15": {
-      "match": "(?i)venn-beta\\b",
+      "match": "(?i)venn-beta\\b|venn(?![\\w-])",
       "name": "keyword.control.mermaid-venn"
     },
     "rule-16": {

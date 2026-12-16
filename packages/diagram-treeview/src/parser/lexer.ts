@@ -55,7 +55,7 @@ import { ampEntities } from '@mermaid-js/core/parser-kit/support';
 import { boxDrawing } from './box.ts';
 import type { BoxPass, BoxRewrite } from './box.ts';
 import { grow } from './text.ts';
-import { HEADER, T } from './tokens.ts';
+import { HEADER, HEADER_BETA, T, TREEVIEW_TRIVIA } from './tokens.ts';
 
 const ICON = 'icon(';
 
@@ -64,6 +64,7 @@ const OPTIONS: RuleLexerOptions = {
   accDescr: T.AccDescr,
   accTitle: T.AccTitle,
   title: T.Title,
+  trivia: TREEVIEW_TRIVIA,
   charsPerToken: 4,
   trim: false,
 };
@@ -167,15 +168,8 @@ class TreeViewLexer extends RuleLexer {
   protected scan(p: number): number {
     const { text } = this;
     const c = text.charCodeAt(p);
-    if (text.startsWith(HEADER, p)) {
-      // `treeView-beta(?:(?=%%)|(?!\S))`, giving way to a longer bare name.
-      const e = p + HEADER.length;
-      const d = text.charCodeAt(e);
-      if (e >= this.n || isSpace(d) || (d === PERCENT && text.charCodeAt(e + 1) === PERCENT)) {
-        const bare = this.bareName(p);
-        return bare > e ? this.match(T.BareName, bare) : this.match(T.TreeViewBeta, e);
-      }
-    }
+    const header = this.matchHeader(p);
+    if (header >= 0) return header;
     const blank = isBlank(c);
     const q = blank ? this.blanks(p) : p;
     let e = this.accessibilityAt(q);
@@ -191,6 +185,25 @@ class TreeViewLexer extends RuleLexer {
       if (bare > p) e = this.match(T.BareName, bare);
     }
     return e;
+  }
+
+  /**
+   * `treeView-beta(?:(?=%%)|(?!\S))` anywhere, or bare `treeView(?:(?=%%)|(?!\S))` at the
+   * diagram start only (D946), each giving way to a longer bare name.
+   */
+  private matchHeader(p: number): number {
+    const { text } = this;
+    let word: string | undefined;
+    if (text.startsWith(HEADER_BETA, p)) word = HEADER_BETA;
+    else if (!this.seenToken && text.startsWith(HEADER, p)) word = HEADER;
+    if (word === undefined) return -1;
+    const e = p + word.length;
+    const d = text.charCodeAt(e);
+    if (e >= this.n || isSpace(d) || (d === PERCENT && text.charCodeAt(e + 1) === PERCENT)) {
+      const bare = this.bareName(p);
+      return bare > e ? this.match(T.BareName, bare) : this.match(T.TreeViewBeta, e);
+    }
+    return -1;
   }
 
   // --- Rules --------------------------------------------------------------------------------

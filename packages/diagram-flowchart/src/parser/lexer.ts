@@ -120,12 +120,25 @@ class FlowchartLexer extends FlowLexer {
     this.from = this.p;
   }
 
+  /**
+   * The bare header `swimlane`, when a blank, `;` or the end follows it (`swimlane-beta` is a
+   * keyword of the table, tried by the family's rules). Only the first is the header: once a
+   * header has opened the direction state, `swimlane` is node text (D946).
+   */
+  private bareSwimlane(): boolean {
+    const e = this.p + 8;
+    if (!this.text.startsWith('swimlane', this.p)) return false;
+    const c = this.text.charCodeAt(e);
+    return (e >= this.n || isSpace(c) || c === SEMI) && this.graph(8);
+  }
+
   /** The family's rules, after the embedded block's: its `{` and body, and its `mermaid`. */
   protected override initial(c: number): boolean {
     if (this.embedBrace >= 0 && this.p >= this.embedBrace) {
       if (this.p === this.embedBrace) return this.embedBody();
       this.embedBrace = -1;
     }
+    if (this.firstGraph && this.bareSwimlane()) return true;
     if (c === LOWER_M && this.embedOpener()) return true;
     return super.initial(c);
   }

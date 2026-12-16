@@ -49,7 +49,7 @@
         }
       ],
       [
-        "railroad-peg-beta(?:(?=%%)|(?!\\S))",
+        "railroad-peg(?:-beta)?(?:(?=%%)|(?!\\S))",
         {
           "token": "keyword"
         }

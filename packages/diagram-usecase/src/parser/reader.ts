@@ -325,7 +325,7 @@ export abstract class UsecaseReader {
       return 'a comment `%%` goes on a line of its own';
     }
     if (k === T.End) return 'this `end` closes no `systemBoundary`';
-    if (k === T.Usecase) return 'a diagram has one `usecase-beta`, at its start';
+    if (k === T.Usecase) return 'a diagram has one `usecase` (or `usecase-beta`), at its start';
     if (k === T.CssIdentifier && wantsId) {
       return 'an id is letters, digits and `_`; write `my_node`, or a label in quotes';
     }

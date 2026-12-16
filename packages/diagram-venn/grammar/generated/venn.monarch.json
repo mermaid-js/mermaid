@@ -72,7 +72,7 @@
         }
       ],
       [
-        "venn-beta\\b",
+        "venn-beta\\b|venn(?![\\w-])",
         {
           "token": "keyword"
         }
@@ -270,7 +270,7 @@
         }
       ],
       [
-        "venn-beta\\b",
+        "venn-beta\\b|venn(?![\\w-])",
         {
           "token": "keyword"
         }
