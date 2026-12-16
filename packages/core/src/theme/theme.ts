@@ -607,16 +607,17 @@ function makeParts(
     if (d[1] !== kind) throw new TypeError(`${name} is not a ${as}`);
     return d;
   };
-  const resolveGradient = (vars: boolean, idPrefix?: () => string): ThemeGradient | null => {
+  // `opts.idPrefix` itself is read only when the gradient is on.
+  const resolveGradient = (vars: boolean, opts: ThemeOptions): ThemeGradient | null => {
     hasGradient ??= getMain('useGradient')[1] === 'true';
-    return hasGradient ? gradientOf(getMain, vars, idPrefix) : null;
+    return hasGradient ? gradientOf(getMain, vars, opts.idPrefix) : null;
   };
   const create = (s: ThemeSpec, opts: ThemeOptions): ResolvedTheme => {
     const vars = opts.cssVariables !== false;
     const u = new Set<string>();
     let g: ThemeGradient | null | undefined;
     const gradient = (): ThemeGradient | undefined =>
-      (g = g !== undefined ? g : resolveGradient(vars, opts.idPrefix)) ?? undefined;
+      (g = g !== undefined ? g : resolveGradient(vars, opts)) ?? undefined;
     const ref = (name: string, kind: ThemeVarKind, as?: string): ThemeRef | undefined => {
       const d = reqVar(name, kind, as);
       if (!vars) return undefined;
