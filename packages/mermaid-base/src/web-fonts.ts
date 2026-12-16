@@ -4,6 +4,7 @@
  * the loaded glyphs rather than a narrower fallback (#9379).
  */
 import type { ResolvedConfig } from '@mermaid-js/core/config';
+import { decodeEntities } from '@mermaid-js/core/text';
 import { DEFAULT_THEME, loadedTheme, resolveThemeName } from '@mermaid-js/core/theme';
 import { sectionOf, type Analysis } from './analysis-cache.ts';
 
@@ -156,7 +157,10 @@ function sampleText(source: string, labels?: readonly string[]): string {
   const chars = new Set<string>(['a']);
   addNonWhitespace(source, chars);
   if (labels) {
-    for (const label of labels) addNonWhitespace(label, chars);
+    for (const label of labels) {
+      addNonWhitespace(label, chars);
+      if (label.includes('&')) addNonWhitespace(decodeEntities(label), chars);
+    }
   }
   return [...chars].join('');
 }

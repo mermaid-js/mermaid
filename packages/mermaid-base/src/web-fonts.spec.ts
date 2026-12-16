@@ -296,6 +296,39 @@ describe('loadWebFonts (#9379)', () => {
     expect(loadedTexts[0]).toContain('»');
   });
 
+  it('decodes label character references (such as &#9829;) so decoded glyph subsets load', async () => {
+    await loadTheme('classic');
+    const loadedTexts: string[] = [];
+    const { load } = stubDocumentFonts(
+      [
+        // ASCII subset is already loaded, while the symbol subset holding ♥ is still unloaded.
+        { family: 'Split Font', status: 'loaded' },
+        { family: 'Split Font', status: 'unloaded' },
+      ],
+      {
+        check: (_font, text = '') => !text.includes('♥'),
+        load: async (_font, text = '') => {
+          loadedTexts.push(text);
+          return [];
+        },
+      }
+    );
+
+    await loadWebFonts(
+      {
+        theme: 'classic',
+        themeVariables: { fontFamily: '"Split Font", sans-serif' },
+      } as unknown as ResolvedConfig,
+      'flowchart LR\n  A["#9829;"]',
+      { labels: ['&#9829;'] }
+    );
+
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(loadedTexts[0]).toContain('♥');
+    expect(loadedTexts[0]).toContain('&');
+    expect(loadedTexts[0]).toContain('#');
+  });
+
   it('bounds the wait when a font download stalls so rendering falls back instead of hanging', async () => {
     await loadTheme('redux-color');
     vi.useFakeTimers();
