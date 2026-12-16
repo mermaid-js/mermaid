@@ -281,7 +281,15 @@ export function flowTables(T: FlowKinds, dialect: FlowTablesDialect): FlowTables
   const STATEMENT_START = [...(dialect.starts ?? []), ...STMT_KW, T.NodeString];
   const STATEMENT_KINDS = [...STATEMENT_START, ...DIRS];
   const STMTS = [...STMT_KW, ...DIRS];
-  const DOC_KINDS = [...STATEMENT_KINDS, ...LINE_END, T.Space, Kind.EOF];
+  const DOC_KINDS = [
+    ...STATEMENT_KINDS,
+    T.Semi,
+    Kind.Newline,
+    T.Space,
+    T.Eof,
+    ...separators,
+    Kind.EOF,
+  ];
   const BLANKS = [T.Space, Kind.Newline];
   const SHAPE_KINDS = [
     T.SQS,

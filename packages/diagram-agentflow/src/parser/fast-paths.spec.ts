@@ -85,3 +85,23 @@ describe('agentflow token text without cooking', () => {
     }
   });
 });
+
+describe('agentflow mention AST ids after connector replacement', () => {
+  it('assigns sequential mention ids rather than stacking `@2@3`', () => {
+    const r = parseAgentflow('agentflow-beta\nA --> B\nconnector A\nA --> C\n');
+    const aIds: string[] = [];
+    for (const stmt of r.ast.children) {
+      if (stmt.type === 'Connector' && stmt.name === 'A') aIds.push(stmt.id);
+      else if (stmt.type === 'Chain') {
+        for (const c of stmt.children) if (c.type === 'Node' && c.name === 'A') aIds.push(c.id);
+      }
+    }
+    expect(aIds).toEqual(['n:A', 'n:A@2', 'n:A@3']);
+
+    const w = parseAgentflow('agentflow-beta\nA --> B\nconnector A\nA(((x))) --> C\n');
+    const shapeWarn = w.diagnostics.find((d) => d.code === 'SHAPE_REMOVED') as
+      | { astIds?: readonly string[] }
+      | undefined;
+    expect(shapeWarn?.astIds).toEqual(['n:A@3']);
+  });
+});

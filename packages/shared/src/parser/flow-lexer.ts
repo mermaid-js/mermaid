@@ -107,17 +107,17 @@ const LINK_TARGETS = ['_self', '_blank', '_parent', '_top'] as const;
 export abstract class FlowLexer extends StateLexer {
   protected readonly T: FlowKinds;
   protected readonly chars: Uint8Array;
-  private readonly keywords: FlowKeywords;
-  private readonly trimmed: boolean;
+  readonly #keywords: FlowKeywords;
+  readonly #trimmed: boolean;
   protected readonly mask: Uint8Array | undefined;
   protected firstGraph: boolean;
   // Memos that keep the scans below linear.
   protected dirNext: number;
-  private atNext: number;
-  private lineEndAt = -1;
-  private dirFailed = 0;
-  private runEnd = 0;
-  private runAt = -1;
+  #atNext: number;
+  #lineEndAt = -1;
+  #dirFailed = 0;
+  #runEnd = 0;
+  #runAt = -1;
   protected wsFrom = -1;
   protected wsTo = -1;
 
@@ -136,12 +136,12 @@ export abstract class FlowLexer extends StateLexer {
     });
     this.T = dialect.kinds;
     this.chars = dialect.chars;
-    this.keywords = dialect.keywords;
-    this.trimmed = dialect.trim;
+    this.#keywords = dialect.keywords;
+    this.#trimmed = dialect.trim;
     this.mask = view.hasQuotes === false ? undefined : view.mask;
     this.firstGraph = graphKeyword;
     this.dirNext = this.text.indexOf('direction', this.p);
-    this.atNext = this.text.indexOf('@', this.p);
+    this.#atNext = this.text.indexOf('@', this.p);
   }
 
   /**
@@ -150,7 +150,7 @@ export abstract class FlowLexer extends StateLexer {
    */
   run(probe?: Probe, trim = true): TokenStream {
     const { T } = this;
-    if (this.trimmed && this.firstGraph) this.trim();
+    if (this.#trimmed && this.firstGraph) this.trim();
     // Two loops, so a plain lex does no probe work per step.
     if (probe === undefined) this.steps();
     else this.probedSteps(probe);
@@ -447,10 +447,10 @@ export abstract class FlowLexer extends StateLexer {
   protected initial(c: number): boolean {
     if (c === LF || (c === 32 && this.dirNext < 0)) return this.blankRule(c);
     const r = c <= ASCII_MAX ? (this.chars[c] as number) : 0;
-    if (r === NODE && this.dirNext < 0 && this.atNext < 0) return this.nodeString();
+    if (r === NODE && this.dirNext < 0 && this.#atNext < 0) return this.word(c);
     if ((r & KEYWORD_START) !== 0 && this.keyword(c)) return true;
-    if (this.dirNext >= 0 && this.p >= this.dirFailed && this.direction()) return true;
-    if (this.atNext >= 0 && this.linkId(c)) return true;
+    if (this.dirNext >= 0 && this.p >= this.#dirFailed && this.direction()) return true;
+    if (this.#atNext >= 0 && this.linkId(c)) return true;
     if ((r & PUNCTUATION_START) !== 0 && this.punctuation(c)) return true;
     return this.initialRest(c);
   }
@@ -552,7 +552,7 @@ export abstract class FlowLexer extends StateLexer {
 
   /** The dialect's keywords that start with `c`. */
   private ownKeyword(c: number): boolean {
-    const words = c <= ASCII_MAX ? this.keywords[c] : undefined;
+    const words = c <= ASCII_MAX ? this.#keywords[c] : undefined;
     if (words === undefined) return false;
     for (const row of words) {
       const word = row[0];
@@ -571,16 +571,16 @@ export abstract class FlowLexer extends StateLexer {
   /** `.*direction\s+XX[^\n]*`, tried only on lines that hold `direction`. */
   private direction(): boolean {
     const p = this.p;
-    if (this.dirNext === -1 || p < this.dirFailed) return false;
+    if (this.dirNext === -1 || p < this.#dirFailed) return false;
     if (this.dirNext < p) this.dirNext = this.text.indexOf('direction', p);
     if (this.dirNext === -1) return false;
-    if (this.lineEndAt < p) {
-      this.lineEndAt = p;
+    if (this.#lineEndAt < p) {
+      this.#lineEndAt = p;
       // Where `.*direction` stops.
-      while (this.lineEndAt < this.n && !isLineEnd(this.text.charCodeAt(this.lineEndAt)))
-        this.lineEndAt++;
+      while (this.#lineEndAt < this.n && !isLineEnd(this.text.charCodeAt(this.#lineEndAt)))
+        this.#lineEndAt++;
     }
-    if (this.dirNext >= this.lineEndAt) return false;
+    if (this.dirNext >= this.#lineEndAt) return false;
     for (let i = 0; i < RE_DIRECTION.length; i++) {
       const re = RE_DIRECTION[i];
       const e = re ? this.reAt(re, p) : -1;
@@ -590,32 +590,32 @@ export abstract class FlowLexer extends StateLexer {
       }
     }
     // No direction statement starts anywhere in the rest of this line either.
-    this.dirFailed = this.lineEndAt;
+    this.#dirFailed = this.#lineEndAt;
     return false;
   }
 
   /** A link id: a run of id characters up to its last `@` not followed by `{` or `"`. */
   private linkId(c: number): boolean {
     const p = this.p;
-    if (this.atNext === -1 || this.isRunBreak(c, p)) return false;
-    if (p >= this.runEnd) this.scanRun(p);
-    if (this.runAt <= p) return false;
-    this.emit(this.T.LinkId, p, this.runAt + 1);
+    if (this.#atNext === -1 || this.isRunBreak(c, p)) return false;
+    if (p >= this.#runEnd) this.scanRun(p);
+    if (this.#runAt <= p) return false;
+    this.emit(this.T.LinkId, p, this.#runAt + 1);
     return true;
   }
 
   /** Memoise the run of id characters at `p`: its end, and the `@` that ends its link id. */
   private scanRun(p: number): void {
-    if (this.atNext < p) this.atNext = this.text.indexOf('@', p);
+    if (this.#atNext < p) this.#atNext = this.text.indexOf('@', p);
     let q = p;
     while (q < this.n && !this.isRunBreak(this.text.charCodeAt(q), q)) q++;
-    this.runEnd = q;
-    this.runAt = this.atNext !== -1 && this.atNext < q ? this.lastLinkAt(q) : -1;
+    this.#runEnd = q;
+    this.#runAt = this.#atNext !== -1 && this.#atNext < q ? this.lastLinkAt(q) : -1;
   }
 
   /** The last `@` of the run ending at `q` that `{` or `"` does not follow, or -1. */
   private lastLinkAt(q: number): number {
-    for (let k = Math.min(q, this.n - 1) - 1; k >= this.atNext; k--) {
+    for (let k = Math.min(q, this.n - 1) - 1; k >= this.#atNext; k--) {
       if (this.text.charCodeAt(k) !== AT) continue;
       const after = this.text.charCodeAt(k + 1);
       if (after !== LBRACE && !(after === DQUOTE && this.isQuote(k + 1))) return k;

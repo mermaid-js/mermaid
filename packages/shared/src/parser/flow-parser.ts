@@ -132,9 +132,9 @@ export abstract class FlowParser<
    * Vertices a `style` line made, by name, with that line's AST id, until a node mention names
    * them. One that no mention names takes the line's id, so its `data-ast` is in the AST (#987).
    */
-  private readonly styledOnly = new Map<string, AstId>();
-  private readonly ownParts = this.mentionParts !== FlowParser.prototype.mentionParts;
-  private chainCount = 0;
+  readonly #styledOnly = new Map<string, AstId>();
+  readonly #ownParts = this.mentionParts !== FlowParser.prototype.mentionParts;
+  #chainCount = 0;
 
   /** A vertex's AST id is its first mention's: `n:<name>`. */
   protected nodeAst(name: string): AstId {
@@ -143,7 +143,7 @@ export abstract class FlowParser<
 
   /** The AST id of a node mention of `name` (`n:<name>`, `n:<name>@2`, …). */
   protected nodeMention(name: string, base?: AstId): AstId {
-    if (this.styledOnly.size > 0) this.styledOnly.delete(name);
+    if (this.#styledOnly.size > 0) this.#styledOnly.delete(name);
     return this.ids.node(name, base);
   }
 
@@ -178,7 +178,8 @@ export abstract class FlowParser<
     const [name, nameRange] = this.idString();
     const existing = db.vertices.get(name);
     this.nodeSymbol(name, nameRange, existing !== undefined);
-    const id = this.nodeMention(name, existing?.ast);
+    const base = existing && !existing.ast.includes('@') ? existing.ast : undefined;
+    const id = this.nodeMention(name, base);
     const node: FlowNodeStmt = {
       id,
       type: 'Node',
@@ -188,12 +189,12 @@ export abstract class FlowParser<
     };
     const shapeFrom = this.i;
     const parts = this.shape();
-    if (!parts && existing !== undefined && !this.ownParts) return node;
+    if (!parts && existing !== undefined && !this.#ownParts) return node;
     db.addVertex(
       name,
-      existing?.ast ?? (id.includes('@') ? nodeId(name) : id),
+      base ?? (id.includes('@') ? nodeId(name) : id),
       nameRange,
-      this.ownParts ? this.mentionParts(node, parts ?? {}, shapeFrom) : parts
+      this.#ownParts ? this.mentionParts(node, parts ?? {}, shapeFrom) : parts
     );
     if (parts) {
       if (parts.type !== undefined) node.shape = parts.type;
@@ -576,13 +577,14 @@ export abstract class FlowParser<
     if (this.kind() === T.Space) {
       this.i++;
       this.tested2(T.LinkTarget, T.Str);
-      if (this.kind() === T.LinkTarget) target = this.raw(this.i++);
-      else {
-        tooltip = this.expectStr(T.LinkTarget);
-        if (this.kind() === T.Space) {
-          this.i++;
-          target = this.raw(this.expect(T.LinkTarget));
-        }
+      if (this.kind() === T.LinkTarget) {
+        db.setLink(id, url, this.span(at), this.raw(this.i++));
+        return;
+      }
+      tooltip = this.expectStr(T.LinkTarget);
+      if (this.kind() === T.Space) {
+        this.i++;
+        target = this.raw(this.expect(T.LinkTarget));
       }
     }
     db.setLink(id, url, this.span(at), target);
@@ -631,7 +633,7 @@ export abstract class FlowParser<
         const known = db.vertices.has(id);
         db.addVertex(id, this.nodeAst(id), r, { styles });
         stmt = this.simple('Style', from, refList);
-        if (!known && db.vertices.has(id)) this.styledOnly.set(id, stmt.id);
+        if (!known && db.vertices.has(id)) this.#styledOnly.set(id, stmt.id);
         break;
       }
       case T.LinkStyle:
@@ -718,7 +720,7 @@ export abstract class FlowParser<
     const nodes = this.vertexStatement(collect, children);
     const r = this.span(from);
     this.st.statement('chain', r);
-    out.push({ id: `chain:${++this.chainCount}`, type: 'Chain', range: r, children });
+    out.push({ id: `chain:${++this.#chainCount}`, type: 'Chain', range: r, children });
     this.separator();
     return nodes;
   }
@@ -747,7 +749,7 @@ export abstract class FlowParser<
       }
     }
     this.closeOpenBlocks();
-    for (const [name, ast] of this.styledOnly) {
+    for (const [name, ast] of this.#styledOnly) {
       const vertex = this.db.vertices.get(name);
       if (vertex) vertex.ast = ast;
     }

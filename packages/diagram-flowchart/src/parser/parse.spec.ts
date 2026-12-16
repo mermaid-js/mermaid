@@ -62,6 +62,14 @@ describe('flowchart parse', () => {
     ]);
   });
 
+  it('keeps link range before target on `click A href "u" _blank`', () => {
+    const r = parse('flowchart TD\nA\nclick A href "u" _blank');
+    expect(r.diagnostics).toEqual([]);
+    expect(r.model.links).toEqual([
+      { id: 'A', url: 'u', target: '_blank', range: { start: 15, end: 32 } },
+    ]);
+  });
+
   it('builds the model in insertion order', () => {
     const r = parse(
       [

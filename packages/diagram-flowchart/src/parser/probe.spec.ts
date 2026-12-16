@@ -67,6 +67,12 @@ describe('flowchart probe', () => {
     );
   });
 
+  it('preserves expected kind order at a statement start', () => {
+    const src = 'flowchart TD\n';
+    const r = flowchartLanguage.parse(src, { keepTokens: true, probe: src.length });
+    expect(r.probe?.expected.slice(-5)).toEqual([T.Semi, Kind.Newline, T.Space, T.Eof, Kind.EOF]);
+  });
+
   it('after a node: links, shapes, `:::`, `&` and the line end', () => {
     const p = probeAt('flowchart TD\nA|');
     expect(p.prefix).toBe('A');

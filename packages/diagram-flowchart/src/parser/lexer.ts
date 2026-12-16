@@ -121,20 +121,20 @@ function braceCollapse(text: string, p: number, n: number): number {
 
 /** One lex: flowchart's own rules. */
 class FlowchartLexer extends FlowLexer {
-  private readonly from: number;
+  readonly #from: number;
   /** The `{` ending an embedded block's opening line (ADR-15) while the opener is lexed. */
-  private embedBrace = -1;
+  #embedBrace = -1;
 
   constructor(src: string, from: number, view: SourceView, graphKeyword: boolean) {
     super(src, from, view, graphKeyword, DIALECT);
-    this.from = this.p;
+    this.#from = this.p;
   }
 
   /** The family's rules, after the embedded block's: its `{` and body, and its `mermaid`. */
   protected override initial(c: number): boolean {
-    if (this.embedBrace >= 0 && this.p >= this.embedBrace) {
-      if (this.p === this.embedBrace) return this.embedBody();
-      this.embedBrace = -1;
+    if (this.#embedBrace >= 0 && this.p >= this.#embedBrace) {
+      if (this.p === this.#embedBrace) return this.embedBody();
+      this.#embedBrace = -1;
     }
     if (c === LOWER_M && this.text.startsWith('mermaid', this.p) && this.embedOpener()) return true;
     return super.initial(c);
@@ -150,13 +150,13 @@ class FlowchartLexer extends FlowLexer {
     const p = this.p;
     const { text } = this;
     let b = p - 1;
-    while (b >= this.from && isBlank(text.charCodeAt(b))) b--;
-    if (b >= this.from && !isNl(text.charCodeAt(b)) && text.charCodeAt(b) !== SEMI) return false;
+    while (b >= this.#from && isBlank(text.charCodeAt(b))) b--;
+    if (b >= this.#from && !isNl(text.charCodeAt(b)) && text.charCodeAt(b) !== SEMI) return false;
     let e = p;
     while (e < this.n && !isNl(text.charCodeAt(e))) e++;
     const brace = openerBrace(text, p, e);
     if (brace < 0) return false;
-    this.embedBrace = brace;
+    this.#embedBrace = brace;
     return this.token(T.Embed, 7);
   }
 
@@ -168,7 +168,7 @@ class FlowchartLexer extends FlowLexer {
   private embedBody(): true {
     const { text } = this;
     const p = this.p;
-    this.embedBrace = -1;
+    this.#embedBrace = -1;
     this.emit(T.EmbedOpen, p, p + 1);
     let s = p + 1;
     while (s < this.len && !isNl(text.charCodeAt(s))) s++;
@@ -269,7 +269,7 @@ class FlowchartLexer extends FlowLexer {
     if (!isSpace(c)) return false;
     const { text, n } = this;
     let p = this.p;
-    if (p > this.from && text.charCodeAt(p - 1) === RBRACE) {
+    if (p > this.#from && text.charCodeAt(p - 1) === RBRACE) {
       const nl = braceCollapse(text, p, n);
       if (nl > p) {
         this.p = p = nl;
@@ -277,18 +277,14 @@ class FlowchartLexer extends FlowLexer {
         c = text.charCodeAt(nl);
       }
     }
-    const k = this.spaces(p + 1);
+    const k = this.skipWs(p);
     const ch = text.charCodeAt(k);
     if (ch === DASH && text.charCodeAt(k + 1) === DASH && text.charCodeAt(k + 2) === GT) {
       this.emit(T.Link, p, this.spaces(k + 3));
       return true;
     }
     // Bit 128 (`PUNCTUATION_START` in flow-dialect) covers every link starter (`-=. ~xo<`).
-    if (hasClass(this.chars, ch, 128)) {
-      this.wsFrom = p;
-      this.wsTo = k;
-      if (this.link(c)) return true;
-    }
+    if (hasClass(this.chars, ch, 128) && this.link(c)) return true;
     return this.emitBlanks(p, k, c);
   }
 
