@@ -492,9 +492,12 @@ describe('streamWriter rootSize capture (review C5)', () => {
   });
 
   it('ignores inherited enumerable attributes in plain single-line and multi-line label fast paths', () => {
-    const inherited = Object.assign(Object.create({ class: 'inherited' }) as Record<string, unknown>, {
-      fill: '#111',
-    }) as Attrs;
+    const inherited = Object.assign(
+      Object.create({ class: 'inherited' }) as Record<string, unknown>,
+      {
+        fill: '#111',
+      }
+    ) as Attrs;
     const [singleStream, singleTree] = both((w) =>
       w.label(label([[{ text: 'hello' }]]), 50, 25, inherited)
     );
