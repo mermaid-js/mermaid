@@ -5550,7 +5550,7 @@ $defs:
         type: number
         exclusiveMinimum: 0
         default: 1
-        x-mermaid: { status: pending }
+        x-mermaid: { status: honoured, since: 13.0.0 }
 
       stepNumbers:
         description: |
@@ -5559,7 +5559,7 @@ $defs:
           watching the animation.
         type: boolean
         default: false
-        x-mermaid: { status: pending }
+        x-mermaid: { status: honoured, since: 13.0.0 }
 
       inheritDir:
         type: boolean

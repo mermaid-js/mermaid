@@ -6599,7 +6599,8 @@ export const configSchema: ConfigSchema = {
           "exclusiveMinimum": 0,
           "default": 1,
           "x-mermaid": {
-            "status": "pending"
+            "status": "honoured",
+            "since": "13.0.0"
           }
         },
         "stepNumbers": {
@@ -6607,7 +6608,8 @@ export const configSchema: ConfigSchema = {
           "type": "boolean",
           "default": false,
           "x-mermaid": {
-            "status": "pending"
+            "status": "honoured",
+            "since": "13.0.0"
           }
         },
         "inheritDir": {

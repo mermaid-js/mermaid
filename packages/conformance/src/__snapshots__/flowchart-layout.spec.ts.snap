@@ -417,6 +417,7 @@ exports[`layered over parser-produced flowchart graphs > lays out every corpus g
   "flowchart/nightly-check/shape-themes/38-connect-all-shapes-with-each-other.mmd": 1,
   "flowchart/nightly-check/shape-themes/39-connect-all-shapes-with-each-other.mmd": 1,
   "flowchart/nightly-check/shape-themes/40-connect-all-shapes-with-each-other.mmd": 1,
+  "flowchart/nightly-check/step-animation-badges.mmd": 0,
   "flowchart/nightly-check/style-comma-values.mmd": 0,
   "flowchart/nightly-check/subgraph-containment-cycle.mmd": 0,
   "flowchart/nightly-check/title-position-auto.mmd": 0,
