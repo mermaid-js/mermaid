@@ -51,6 +51,7 @@ A ✅ indicates native platform support. See [Building an Integration](#building
   - [Mermaid Studio](https://plugins.jetbrains.com/plugin/29870-mermaid-studio)
 - [MonsterWriter](https://www.monsterwriter.com/) ✅
 - [Joplin](https://joplinapp.org) ✅
+- [Knovum](https://github.com/madebyzan/knovum) - A local-first AI knowledge workspace with Mermaid diagrams rendered natively in its notes and documents. ✅
 - <span id="platform-linear"></span>[Linear](https://linear.app/docs) ✅
 - [LiveBook](https://livebook.dev) ✅
 - [Slidev](https://sli.dev) ✅
