@@ -32,57 +32,6 @@ a _transition._ The example diagram above shows three states: **Still**, **Movin
 **Still** state. From **Still** you can change to the **Moving** state. From **Moving** you can change either back to the **Still** state or to
 the **Crash** state. There is no transition from **Still** to **Crash**. (You can't crash if you're still.)
 
-## Default theme and layout (v12.0.0+)
-
-State diagrams draw in the `default` theme and are laid out by the built-in `layered` engine, the default for the graph diagram types (mindmap, architecture and swimlane diagrams have their own layouts, and charts place their own parts) — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
-
-For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
-
-The same diagram, drawn both ways:
-
-### With the defaults
-
-```mermaid-example
-stateDiagram
-  [*] --> Draft
-  Draft --> Submitted : submit
-  state Review {
-    [*] --> Screening
-    Screening --> Decision
-  }
-  Submitted --> Review
-  Review --> Published : approved
-  Review --> Draft : rejected
-  Published --> [*]
-```
-
-### The previous appearance
-
-Both are only defaults, so anything you set yourself wins. Naming the previous theme
-in a diagram's front matter draws it the way Mermaid did before:
-
-```mermaid-example
----
-config:
-  theme: classic
----
-stateDiagram
-  [*] --> Draft
-  Draft --> Submitted : submit
-  state Review {
-    [*] --> Screening
-    Screening --> Decision
-  }
-  Submitted --> Review
-  Review --> Published : approved
-  Review --> Draft : rejected
-  Published --> [*]
-```
-
-Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
-and scoping it to one diagram type — `mermaid.initialize({ state: { theme: 'classic' } })` —
-does it for that type alone.
-
 ## States
 
 A state can be declared in multiple ways. The simplest way is to define a state with just an id:
@@ -182,7 +131,7 @@ stateDiagram
     }
 ```
 
-You can also define transitions also between composite states:
+You can also define transitions between composite states:
 
 ```mermaid-example
 stateDiagram
@@ -299,7 +248,7 @@ stateDiagram
 
 Comments can be entered within a state diagram chart, which will be ignored by the parser. Comments must be prefaced with `%%` (double percent signs) and any text after their start to the next newline will be treated as a comment, including any diagram syntax. They can be on their own line or at the end of a statement.
 
-```mermaid
+```mermaid-example
 stateDiagram
     [*] --> Still
     Still --> [*]
@@ -341,7 +290,7 @@ where
 
 If you want to have more than one _property-value pair_ then you put a comma (`,`) between each _property-value pair._
 
-Here is an example with three property-value pairs:
+Here is an example with five property-value pairs:
 
 ```txt
 classDef badBadEvent fill:#f00,color:white,font-weight:bold,stroke-width:2px,stroke:yellow
@@ -366,7 +315,7 @@ There are two ways to apply a `classDef` style to a state:
 
 #### 1. `class` statement
 
-A `class` statement tells Mermaid to apply the named classDef to one or more classes. The form is:
+A `class` statement tells Mermaid to apply the named classDef to one or more states. The form is:
 
 ```txt
 class [one or more state names, separated by commas] [name of a style defined with classDef]
@@ -408,7 +357,6 @@ and `badBadEvent`
    class Still notMoving
    class Moving, Crash movement
    class Crash badBadEvent
-   class end badBadEvent
 ```
 
 #### 2. `:::` operator to apply a style to a state
@@ -419,7 +367,7 @@ You can apply a classDef style to a state using the `:::` (three colons) operato
 [state]:::[style name]
 ```
 
-You can use this in a diagram within a statement using a class. This includes the start and end states. For example:
+You can use this in a diagram within a statement using a class. For example:
 
 ```mermaid-example
 stateDiagram

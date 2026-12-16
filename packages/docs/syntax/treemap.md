@@ -204,7 +204,7 @@ Example with percentage formatting:
 ---
 config:
   treemap:
-    valueFormat: '$.1%'
+    valueFormat: '.1%'
 ---
 treemap
 "Market Share"
