@@ -440,6 +440,13 @@ class BlockParser extends BlockParserBase {
     return this.next();
   }
 
+  /** The label token `labelTok` as `node`'s label. */
+  private takeLabel(node: NodeParts, labelTok: number): void {
+    if (this.kinds[labelTok] === T.MdStr) node.markdown = true;
+    node.label = this.raw(labelTok);
+    node.labelAt = labelTok;
+  }
+
   /** `NODE_DSTART (STR | MD_STR) NODE_DEND`. */
   private readShape(node: NodeParts): void {
     const open = this.raw(this.next());
@@ -447,9 +454,7 @@ class BlockParser extends BlockParserBase {
     this.tested(T.NodeDEnd);
     if (this.curKind !== T.NodeDEnd) this.fail(closerFor(open));
     const close = this.next();
-    if (this.kinds[labelTok] === T.MdStr) node.markdown = true;
-    node.label = this.raw(labelTok);
-    node.labelAt = labelTok;
+    this.takeLabel(node, labelTok);
     node.typeStr = open + this.raw(close);
     node.end = this.ends[close] ?? 0;
   }
@@ -468,9 +473,7 @@ class BlockParser extends BlockParserBase {
     }
     if (this.curKind !== T.BlockArrowEnd) this.fail(DIRECTION_OR_CLOSE);
     const close = this.next();
-    if (this.kinds[labelTok] === T.MdStr) node.markdown = true;
-    node.label = this.raw(labelTok);
-    node.labelAt = labelTok;
+    this.takeLabel(node, labelTok);
     node.typeStr = '<[]>';
     node.directions = directions;
     node.end = this.lean ? (this.ends[close] ?? 0) : this.tightEnd(close);

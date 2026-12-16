@@ -806,16 +806,19 @@ class WardleyParser extends RuleParser<PreprocessResult> {
     );
   }
 
+  /** The quoted text at the cursor, read; `example` shows one where it is missing. */
+  private quotedText(example: string) {
+    this.tested([T.String]);
+    if (this.kind() !== T.String) this.fail([T.String], undefined, [example]);
+    const label = stringLabel(this.src, this.range(this.i));
+    const drawn = this.quoted(this.i);
+    return { label, drawn, text: stringValue(this.displayed(this.i++)) };
+  }
+
   /** `Note: "note" STRING "[" WN "," WN "]" EOL` */
   private note(): void {
     const start = this.range(this.i++).start;
-    this.tested([T.String]);
-    if (this.kind() !== T.String) {
-      this.fail([T.String], undefined, ['a text in quotes, such as `"Note"`']);
-    }
-    const label = stringLabel(this.src, this.range(this.i));
-    const drawn = this.quoted(this.i);
-    const text = stringValue(this.displayed(this.i++));
+    const { label, drawn, text } = this.quotedText('a text in quotes, such as `"Note"`');
     const at = this.coordinates();
     const range = { start, end: this.end() };
     this.eol();
@@ -823,14 +826,20 @@ class WardleyParser extends RuleParser<PreprocessResult> {
     this.done({ id, type: 'Note', range, ...label, text, drawn, ...at }, 'note');
   }
 
-  /** `Annotations: "annotations" "[" C "," C "]" EOL` */
-  private annotations(): void {
-    const start = this.range(this.i++).start;
+  /** `"[" C "," C "]"`: where the annotations box or an annotation stands. */
+  private place(): { visibility: WardleyNumber; evolution: WardleyNumber } {
     this.expect(T.LBracket);
     const visibility = this.coordinate();
     this.expect(T.Comma);
     const evolution = this.coordinate();
     this.expect(T.RBracket);
+    return { visibility, evolution };
+  }
+
+  /** `Annotations: "annotations" "[" C "," C "]" EOL` */
+  private annotations(): void {
+    const start = this.range(this.i++).start;
+    const { visibility, evolution } = this.place();
     const range = { start, end: this.end() };
     this.eol();
     this.done(
@@ -847,19 +856,9 @@ class WardleyParser extends RuleParser<PreprocessResult> {
       'an annotation has a whole number, such as `annotation 1, [0.5, 0.5] "Text"`'
     );
     this.expect(T.Comma);
-    this.expect(T.LBracket);
-    const visibility = this.coordinate();
-    this.expect(T.Comma);
-    const evolution = this.coordinate();
-    this.expect(T.RBracket);
-    this.tested([T.String]);
-    if (this.kind() !== T.String) {
-      this.fail([T.String], undefined, ['a text in quotes, such as `"Annotation"`']);
-    }
+    const { visibility, evolution } = this.place();
     // The text is drawn in the annotations box, by its number: the annotation's label (D944).
-    const label = stringLabel(this.src, this.range(this.i));
-    const drawn = this.quoted(this.i);
-    const text = stringValue(this.displayed(this.i++));
+    const { label, drawn, text } = this.quotedText('a text in quotes, such as `"Annotation"`');
     const range = { start, end: this.end() };
     this.eol();
     const id = this.id(astName('annotation', String(number.value)));

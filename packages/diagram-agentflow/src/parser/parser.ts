@@ -25,6 +25,7 @@ import {
   labelRangeIn,
   LBRACE,
   localOffset,
+  setLabelRange,
   SourceOffsets,
 } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
@@ -306,7 +307,7 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
     if (title) {
       node.title = title;
       // `connector id` draws its id; `@{ label }` on a connector is metadata, not drawn.
-      if (title.text.trim() !== '') node.labelRange = labelRangeIn(this.src, title.range);
+      setLabelRange(node, this.src, title.range);
     }
     if (data) node.dataRange = data.range;
     out.push(node);
