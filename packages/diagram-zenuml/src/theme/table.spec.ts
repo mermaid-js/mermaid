@@ -1,5 +1,5 @@
 /**
- * ZenUML's theme table (D331, D152): every variable resolves to a valid literal across all eleven
+ * ZenUML's theme table (D331, D152): every variable resolves to a valid literal across the
  * built-in themes and synthetic light/dark themes, and text/fill pairs meet WCAG AA contrast.
  */
 import {
@@ -28,11 +28,12 @@ const LENGTH_VARS = Object.entries(VOCABULARY)
   .map(([name]) => name);
 
 const TEXT_ON_FILL: readonly [text: string, fill: string][] = [
-  ['zenumlActorTextColor', 'actorBkg'],
-  ['zenumlMessageTextColor', 'background'],
+  ['zenumlActorTextColor', 'zenumlActorBkg'],
+  ['zenumlMessageTextColor', 'zenumlFrameBkg'],
   ['zenumlFragmentTextColor', 'zenumlFragmentBkg'],
-  ['zenumlFragmentTextColor', 'background'],
-  ['zenumlFragmentTextColor', 'zenumlDividerBkg'],
+  ['zenumlCommentColor', 'zenumlFrameBkg'],
+  ['zenumlSequenceColor', 'zenumlFrameBkg'],
+  ['zenumlDividerTextColor', 'zenumlDividerBkg'],
 ];
 
 const specs = await Promise.all(THEME_NAMES.map((name) => loadTheme(name)));
@@ -56,7 +57,7 @@ const twelfth = (family: ThemeFamily, dark: boolean): ThemeSpec => ({
   tokens: base.tokens,
 });
 
-const SYNTHETIC = (['classic', 'redux', 'neo'] as const).flatMap((family) =>
+const SYNTHETIC = (['classic', 'redux', 'indigo', 'neo'] as const).flatMap((family) =>
   [false, true].map((dark) => twelfth(family, dark))
 );
 
@@ -69,6 +70,19 @@ describe('the zenuml theme table', () => {
     for (const name of Object.keys(VOCABULARY)) {
       expect(THEME_VARIABLES[name], name).toBeUndefined();
     }
+  });
+
+  it('inherits the Core palette and geometry from redux in the indigo family', () => {
+    expect(table.families?.indigo?.fallback).toBe('redux');
+  });
+
+  it('uses the theme actor background and contrasting ink for dark tabs', async () => {
+    const dark = createTheme(await loadTheme('dark'), { diagram: table, cssVariables: false });
+    const fill = dark.value('zenumlFragmentBkg');
+    expect(fill).toBe(dark.value('actorBkg'));
+    expect(
+      contrastRatio(parseColor(dark.value('zenumlFragmentTextColor'))!, parseColor(fill)!)
+    ).toBeGreaterThan(4.5);
   });
 
   it.each(specs.map((spec) => [spec.name, spec] as const))(
@@ -137,21 +151,21 @@ describe('the zenuml theme table', () => {
     expect([
       classicLight.number('zenumlActorRadius'),
       classicLight.number('zenumlGlyphBand'),
-    ]).toEqual([3, 0]);
+    ]).toEqual([3.5, 24]);
 
     const classicDark = at(twelfth('classic', true));
-    expect(classicDark.value('zenumlActivationBkg')).not.toBe(classicDark.value('mutedBkg'));
+    expect(classicDark.value('zenumlFontFamily')).toBe(classicDark.value('fontFamily'));
 
     const reduxDark = at(twelfth('redux', true));
     expect([reduxDark.number('zenumlActorRadius'), reduxDark.number('zenumlGlyphBand')]).toEqual([
-      6, 44,
+      3.5, 24,
     ]);
-    expect(reduxDark.value('zenumlMessageColor')).toBe('#ffffff');
+    expect(reduxDark.value('zenumlMessageColor')).toBe(reduxDark.value('zenumlMessageTextColor'));
 
     const neoDark = at(twelfth('neo', true));
     expect([neoDark.number('zenumlActorRadius'), neoDark.number('zenumlGlyphBand')]).toEqual([
-      6, 44,
+      3.5, 24,
     ]);
-    expect(neoDark.value('zenumlMessageColor')).toBe(neoDark.value('textColor'));
+    expect(neoDark.value('zenumlMessageColor')).toBe(neoDark.value('zenumlMessageTextColor'));
   });
 });

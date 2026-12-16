@@ -375,6 +375,9 @@ export function mountLabels(root: Element, sanitize: Sanitize): number {
     const wrapper = content.firstElementChild as HTMLElement | null;
     const color = textColor(view, g);
     if (wrapper) {
+      // The <foreignObject> inherits the page's font and line height. An inline-block on the
+      // baseline of a line taller than the label's would drop, and its bottom be clipped (#9341).
+      wrapper.style.verticalAlign = 'top';
       if (color !== undefined) wrapper.style.color = color;
       if (g.classList.contains(CLIP_CLASS)) clipWrapper(wrapper);
     }

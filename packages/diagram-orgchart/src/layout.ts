@@ -17,11 +17,12 @@ export interface PositionedNode {
   readonly height: number;
 }
 
-type Segment = [number, number, number, number];
-
 export interface OrgChartLayout {
   readonly nodes: PositionedNode[];
-  readonly connectors: { kind: 'staff' | 'reporting'; segments: Segment[] }[];
+  readonly connectors: {
+    kind: 'staff' | 'reporting';
+    segments: [number, number, number, number][];
+  }[];
   readonly width: number;
   readonly height: number;
 }
@@ -36,6 +37,12 @@ interface LevelNode {
   readonly node: OrgChartNode;
   readonly depth: number;
 }
+
+interface Place extends LevelNode {
+  readonly centre: number;
+}
+
+type Connector = OrgChartLayout['connectors'][number];
 
 function subtrees(
   nodes: readonly LevelNode[],
@@ -66,7 +73,7 @@ function subtrees(
   return result;
 }
 
-export function layoutOrgChart(root: OrgChartNode, o: OrgChartLayoutOptions): OrgChartLayout {
+function collectLevels(root: OrgChartNode, o: OrgChartLayoutOptions) {
   const ordered: LevelNode[] = [];
   const pending: LevelNode[] = [{ node: root, depth: 0 }];
   const staffRows: number[] = [];
@@ -86,64 +93,90 @@ export function layoutOrgChart(root: OrgChartNode, o: OrgChartLayoutOptions): Or
     const staffHeight = rows ? o.levelGap + rows * o.nodeHeight + (rows - 1) * o.staffRowGap : 0;
     levels.push(levels[levels.length - 1]! + o.nodeHeight + staffHeight + o.levelGap);
   }
+  return { ordered, levels };
+}
+
+function placeStaff(
+  node: OrgChartNode,
+  centre: number,
+  y: number,
+  o: OrgChartLayoutOptions,
+  nodes: PositionedNode[],
+  connectors: Connector[]
+): number {
+  let height = y + o.nodeHeight;
+  for (const [index, person] of node.staff.entries()) {
+    const staffY =
+      y + o.nodeHeight + o.levelGap + Math.floor(index / 2) * (o.nodeHeight + o.staffRowGap);
+    const left = index % 2 === 0;
+    const x = centre + (left ? -o.staffGap - o.nodeWidth : o.staffGap);
+    nodes.push({ node: person, x, y: staffY, width: o.nodeWidth, height: o.nodeHeight });
+    height = Math.max(height, staffY + o.nodeHeight);
+    connectors.push({
+      kind: 'staff',
+      segments: [
+        [centre, staffY + o.nodeHeight / 2, left ? x + o.nodeWidth : x, staffY + o.nodeHeight / 2],
+      ],
+    });
+  }
+  return height;
+}
+
+function placeReports(
+  place: Place,
+  levels: number[],
+  bounds: Map<OrgChartNode, Subtree>,
+  o: OrgChartLayoutOptions,
+  places: Place[],
+  connectors: Connector[]
+): void {
+  const { node, depth, centre } = place;
+  const y = levels[depth]!;
+  const childOffsets = bounds.get(node)!.children;
+  if (node.children.length) {
+    const childY = levels[depth + 1]!;
+    const busY = childY - o.levelGap / 2;
+    const segments: Connector['segments'] = [[centre, y + o.nodeHeight, centre, busY]];
+    if (childOffsets.length > 1) {
+      segments.push([
+        centre + childOffsets[0]!,
+        busY,
+        centre + childOffsets[childOffsets.length - 1]!,
+        busY,
+      ]);
+    }
+    for (let i = node.children.length - 1; i >= 0; i--) {
+      const x = centre + childOffsets[i]!;
+      segments.push([x, busY, x, childY]);
+      places.push({ node: node.children[i]!, depth: depth + 1, centre: x });
+    }
+    connectors.push({ kind: 'reporting', segments });
+  } else if (node.staff.length) {
+    const lastY =
+      y +
+      o.nodeHeight +
+      o.levelGap +
+      Math.floor((node.staff.length - 1) / 2) * (o.nodeHeight + o.staffRowGap) +
+      o.nodeHeight / 2;
+    connectors.push({ kind: 'reporting', segments: [[centre, y + o.nodeHeight, centre, lastY]] });
+  }
+}
+
+export function layoutOrgChart(root: OrgChartNode, o: OrgChartLayoutOptions): OrgChartLayout {
+  const { ordered, levels } = collectLevels(root, o);
   const bounds = subtrees(ordered, o);
   const rootBounds = bounds.get(root)!;
   const nodes: PositionedNode[] = [];
   const connectors: OrgChartLayout['connectors'] = [];
-  const places = [{ node: root, depth: 0, centre: rootBounds.left }];
+  const places: Place[] = [{ node: root, depth: 0, centre: rootBounds.left }];
   let height = 0;
   while (places.length) {
-    const { node, depth, centre } = places.pop()!;
+    const place = places.pop()!;
+    const { node, depth, centre } = place;
     const y = levels[depth]!;
     nodes.push({ node, x: centre - o.nodeWidth / 2, y, width: o.nodeWidth, height: o.nodeHeight });
-    height = Math.max(height, y + o.nodeHeight);
-    for (const [index, person] of node.staff.entries()) {
-      const staffY =
-        y + o.nodeHeight + o.levelGap + Math.floor(index / 2) * (o.nodeHeight + o.staffRowGap);
-      const left = index % 2 === 0;
-      const x = centre + (left ? -o.staffGap - o.nodeWidth : o.staffGap);
-      nodes.push({ node: person, x, y: staffY, width: o.nodeWidth, height: o.nodeHeight });
-      height = Math.max(height, staffY + o.nodeHeight);
-      connectors.push({
-        kind: 'staff',
-        segments: [
-          [
-            centre,
-            staffY + o.nodeHeight / 2,
-            left ? x + o.nodeWidth : x,
-            staffY + o.nodeHeight / 2,
-          ],
-        ],
-      });
-    }
-    const childOffsets = bounds.get(node)!.children;
-    if (node.children.length) {
-      const childY = levels[depth + 1]!;
-      const busY = childY - o.levelGap / 2;
-      const segments: Segment[] = [[centre, y + o.nodeHeight, centre, busY]];
-      if (childOffsets.length > 1) {
-        segments.push([
-          centre + childOffsets[0]!,
-          busY,
-          centre + childOffsets[childOffsets.length - 1]!,
-          busY,
-        ]);
-      }
-      for (let i = node.children.length - 1; i >= 0; i--) {
-        const x = centre + childOffsets[i]!;
-        segments.push([x, busY, x, childY]);
-        places.push({ node: node.children[i]!, depth: depth + 1, centre: x });
-      }
-      connectors.push({ kind: 'reporting', segments });
-    } else if (node.staff.length) {
-      const lastY =
-        y +
-        o.nodeHeight +
-        o.levelGap +
-        Math.floor((node.staff.length - 1) / 2) * (o.nodeHeight + o.staffRowGap) +
-        o.nodeHeight / 2;
-      connectors.push({ kind: 'reporting', segments: [[centre, y + o.nodeHeight, centre, lastY]] });
-    }
+    height = Math.max(height, placeStaff(node, centre, y, o, nodes, connectors));
+    placeReports(place, levels, bounds, o, places, connectors);
   }
   return { nodes, connectors, width: rootBounds.left + rootBounds.right, height };
 }

@@ -3343,7 +3343,7 @@ mirrorActors?: boolean
  */
 actorMargin?: number
 /**
- * Whether to number messages sequentially along the diagram.
+ * Whether to display hierarchical message sequence references.
  *
  */
 showSequenceNumbers?: boolean

@@ -8,10 +8,61 @@ import {
   drawText,
   unicode,
 } from '@mermaid-js/core/ascii';
+import type { GlyphSet } from '@mermaid-js/core/ascii';
 import { cellsOf, dirOf, drawLineCells } from '@mermaid-js/shared/ascii';
 import { decodeEntities } from '@mermaid-js/core/text';
 import { layoutOrgChart } from './layout.ts';
+import type { OrgChartLayout } from './layout.ts';
 import type { OrgChartModel } from './model.ts';
+
+function drawConnectors(
+  canvas: Canvas,
+  glyphs: GlyphSet,
+  chart: OrgChartLayout,
+  chartX: number,
+  titleRows: number
+): void {
+  for (const connector of chart.connectors) {
+    for (const [x1, y1, x2, y2] of connector.segments) {
+      const start = { x: Math.round(x1) + chartX, y: Math.round(y1) + titleRows };
+      const end = { x: Math.round(x2) + chartX, y: Math.round(y2) + titleRows };
+      if (start.x === end.x && start.y === end.y) continue;
+      drawLineCells(canvas, glyphs, cellsOf([start, end]), dirOf(start, end), dirOf(end, start));
+    }
+  }
+}
+
+function drawNodes(
+  canvas: Canvas,
+  glyphs: GlyphSet,
+  chart: OrgChartLayout,
+  chartX: number,
+  titleRows: number,
+  size: { width: number; height: number }
+): void {
+  const { width: nodeWidth, height: nodeHeight } = size;
+  for (const { node, x, y } of chart.nodes) {
+    const box = {
+      x: Math.round(x) + chartX,
+      y: y + titleRows,
+      width: nodeWidth + 1,
+      height: nodeHeight + 1,
+    };
+    drawBox(canvas, glyphs, box);
+    const label = decodeEntities(node.label);
+    const labelY = box.y + Math.floor(nodeHeight / 2) - (node.secondaryLabel ? 1 : 0);
+    drawText(canvas, box.x + Math.floor((nodeWidth + 1 - cellWidth(label)) / 2), labelY, label);
+    if (node.secondaryLabel) {
+      const secondary = decodeEntities(node.secondaryLabel);
+      drawText(
+        canvas,
+        box.x + Math.floor((nodeWidth + 1 - cellWidth(secondary)) / 2),
+        labelY + 1,
+        secondary
+      );
+    }
+  }
+}
 
 export function ascii(model: OrgChartModel, _layout: unknown, ctx: TextRenderContext): string {
   if (!model.root) throw new Error('Cannot draw an orgchart without a root node.');
@@ -49,35 +100,8 @@ export function ascii(model: OrgChartModel, _layout: unknown, ctx: TextRenderCon
     ctx.limits.maxLayoutWork
   );
   if (title) drawText(canvas, Math.floor((width - cellWidth(title)) / 2), 0, title);
-  for (const connector of chart.connectors) {
-    for (const [x1, y1, x2, y2] of connector.segments) {
-      const start = { x: Math.round(x1) + chartX, y: Math.round(y1) + titleRows };
-      const end = { x: Math.round(x2) + chartX, y: Math.round(y2) + titleRows };
-      if (start.x === end.x && start.y === end.y) continue;
-      drawLineCells(canvas, glyphs, cellsOf([start, end]), dirOf(start, end), dirOf(end, start));
-    }
-  }
-  for (const { node, x, y } of chart.nodes) {
-    const box = {
-      x: Math.round(x) + chartX,
-      y: y + titleRows,
-      width: nodeWidth + 1,
-      height: nodeHeight + 1,
-    };
-    drawBox(canvas, glyphs, box);
-    const label = decodeEntities(node.label);
-    const labelY = box.y + Math.floor(nodeHeight / 2) - (node.secondaryLabel ? 1 : 0);
-    drawText(canvas, box.x + Math.floor((nodeWidth + 1 - cellWidth(label)) / 2), labelY, label);
-    if (node.secondaryLabel) {
-      const secondary = decodeEntities(node.secondaryLabel);
-      drawText(
-        canvas,
-        box.x + Math.floor((nodeWidth + 1 - cellWidth(secondary)) / 2),
-        labelY + 1,
-        secondary
-      );
-    }
-  }
+  drawConnectors(canvas, glyphs, chart, chartX, titleRows);
+  drawNodes(canvas, glyphs, chart, chartX, titleRows, { width: nodeWidth, height: nodeHeight });
   canvas.ownership?.finish(0, 0, []);
   return canvas.toString();
 }

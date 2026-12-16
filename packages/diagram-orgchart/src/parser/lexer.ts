@@ -1,5 +1,5 @@
 import { Kind, lineEnd, newlineAt, TokenWriter } from '@mermaid-js/core/parser-kit';
-import type { TokenStream } from '@mermaid-js/core/parser-kit';
+import type { Range, TokenStream } from '@mermaid-js/core/parser-kit';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { T } from './tokens.ts';
 
@@ -36,6 +36,39 @@ function writeLine(out: TokenWriter, src: string, start: number, end: number, ki
   if (labelStart < end) out.push(T.Node, labelStart, end);
 }
 
+function writeContent(out: TokenWriter, src: string, start: number, end: number): number {
+  if (src.startsWith('%%', start)) {
+    out.push(Kind.Comment, start, end);
+    return end;
+  }
+  const line = src.slice(start, end);
+  if (/^accDescr[\t ]*\{/.test(line)) {
+    const close = src.indexOf('}', start);
+    const blockEnd = close < 0 ? src.length : close + 1;
+    out.push(T.AccDescr, start, blockEnd);
+    return blockEnd;
+  }
+  const comment = commentStart(src, start, end);
+  const content = src.slice(start, comment).trimEnd();
+  writeLine(out, src, start, start + content.length, lineKind(content));
+  if (comment < end) out.push(Kind.Comment, comment, end);
+  return end;
+}
+
+function writeIndentedLine(
+  out: TokenWriter,
+  src: string,
+  start: number,
+  directive: Range | undefined
+): number {
+  const end = lineEnd(src, start);
+  let p = start;
+  while (p < end && (src[p] === ' ' || src[p] === '\t')) p++;
+  if (p > start) out.push(Kind.Space, start, p);
+  if (p === end || (directive && p >= directive.start && p < directive.end)) return p;
+  return writeContent(out, src, p, end);
+}
+
 export function lexOrgChart(src: string, pre: PreprocessResult): TokenStream {
   const out = new TokenWriter();
   let p = pre.bodyStart;
@@ -57,32 +90,7 @@ export function lexOrgChart(src: string, pre: PreprocessResult): TokenStream {
       p += newline;
       continue;
     }
-    const start = p;
-    const end = lineEnd(src, p);
-    while (p < end && (src[p] === ' ' || src[p] === '\t')) p++;
-    if (p > start) out.push(Kind.Space, start, p);
-    if (p === end) continue;
-    if (range && p >= range.start && p < range.end) continue;
-    if (src.startsWith('%%', p)) {
-      out.push(Kind.Comment, p, end);
-      p = end;
-      continue;
-    }
-    const line = src.slice(p, end);
-    if (/^accDescr[\t ]*\{/.test(line)) {
-      const close = src.indexOf('}', p);
-      const blockEnd = close < 0 ? src.length : close + 1;
-      out.push(T.AccDescr, p, blockEnd);
-      p = blockEnd;
-      continue;
-    }
-    const comment = commentStart(src, p, end);
-    const content = src.slice(p, comment).trimEnd();
-    const tokenEnd = p + content.length;
-    const kind = lineKind(content);
-    writeLine(out, src, p, tokenEnd, kind);
-    if (comment < end) out.push(Kind.Comment, comment, end);
-    p = end;
+    p = writeIndentedLine(out, src, p, range);
   }
   return out.finish(src);
 }

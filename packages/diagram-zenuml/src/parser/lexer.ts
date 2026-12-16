@@ -45,6 +45,27 @@ import type { Probe, Range, TokenStream } from '@mermaid-js/core/parser-kit';
 import { T } from './tokens.ts';
 
 const DOLLAR = 0x24;
+const LBRACKET = 0x5b;
+const RBRACKET = 0x5d;
+
+/**
+ * End of a `[name]` shortcode on one line that a name follows (`[rocket]Prod`, `[x] q`), or -1:
+ * ZenUML reads brackets only there, so any other `[` stays an error.
+ */
+function emojiEnd(src: string, pos: number): number {
+  let i = pos + 1;
+  for (; i < src.length; i++) {
+    const c = src.charCodeAt(i);
+    if (c === RBRACKET) break;
+    if (c === LBRACKET || c === LF || c === CR) return -1;
+  }
+  if (i >= src.length || i === pos + 1) return -1;
+  const end = i + 1;
+  let next = end;
+  while (src.charCodeAt(next) === SPACE || src.charCodeAt(next) === TAB) next++;
+  const c = src.charCodeAt(next);
+  return isIdentStart(c) || c === DQUOTE ? end : -1;
+}
 
 const KEYWORDS: Readonly<Record<string, number>> = {
   zenuml: T.Header,
@@ -86,8 +107,6 @@ const WRAPPERS: ReadonlySet<string> = new Set([
 ]);
 
 type LineMode = 'titleText' | 'asyncMsg';
-
-const isParenSpace = (c: number): boolean => c === SPACE || c === TAB || c === LF || c === CR;
 
 const isIdentStart = (c: number): boolean =>
   isLetter(c) || c === UNDERSCORE || c === DOLLAR || isUnicodeLetter(c);
@@ -135,18 +154,6 @@ function blockCommentEnd(src: string, i: number): number {
   return close < 0 ? src.length : close + 2;
 }
 
-function stereotypeEnd(src: string, i: number): number {
-  const stop = lineEnd(src, i);
-  let j = i + 2;
-  while (j < stop) {
-    if (src.charCodeAt(j) === GT && src.charCodeAt(j + 1) === GT) {
-      return j > i + 2 ? j + 2 : -1;
-    }
-    j++;
-  }
-  return -1;
-}
-
 function identEnd(src: string, i: number): number {
   let j = i;
   while (j < src.length) {
@@ -186,14 +193,18 @@ function numberOrDigitIdent(src: string, i: number): { kind: number; end: number
   return { kind: T.Number, end: digitsEnd };
 }
 
-const NON_TITLE_NEXT: ReadonlySet<number> = new Set([LF, CR, EQUALS, DOT, LPAREN, COLON]);
+const NON_TITLE_NEXT: ReadonlySet<number> = new Set([EQUALS, DOT, LPAREN, COLON]);
 
-/** Whether `title` ending at `end` starts a diagram title line (`title Demo`). */
+/**
+ * Whether `title` ending at `end` starts a diagram title line (`title Demo`). A bare `title`
+ * line is an empty title, as in ZenUML.
+ */
 function isTitleLine(src: string, end: number): boolean {
-  if (!isBlank(src.charCodeAt(end))) return false;
   const next = scanWhile(src, end, isBlank);
-  if (next >= src.length) return false;
+  if (next >= src.length) return true;
   const c = src.charCodeAt(next);
+  if (c === LF || c === CR) return true;
+  if (next === end) return false;
   if (NON_TITLE_NEXT.has(c)) return false;
   if (c !== DASH) return true;
   const afterDash = src.charCodeAt(next + 1);
@@ -297,9 +308,6 @@ class ZenumlLexer {
   }
 
   private stepWhitespace(pos: number, ch: number): number {
-    if (this.parenDepth > 0) {
-      return isParenSpace(ch) ? this.emit(pos, scanWhile(this.src, pos, isParenSpace)) : -1;
-    }
     if (isBlank(ch)) return this.emit(pos, scanWhile(this.src, pos, isBlank));
     const nl = newlineAt(this.src, pos);
     if (nl === 0) return -1;
@@ -365,6 +373,7 @@ class ZenumlLexer {
     if (ch === LT) return this.scanStereotype(pos);
     if (ch === AT) return this.scanAnnotator(pos);
     if (ch === HASH) return this.scanColor(pos);
+    if (ch === LBRACKET) return this.scanEmoji(pos);
     return undefined;
   }
 
@@ -375,10 +384,30 @@ class ZenumlLexer {
     return this.emit(pos, lineEnd(this.src, pos), T.Divider);
   }
 
+  private stereotypeLineEnd = -1;
+  private stereotypeClose = -1;
   private scanStereotype(pos: number): number | undefined {
     if (this.src.charCodeAt(pos + 1) !== LT) return undefined;
-    const end = stereotypeEnd(this.src, pos);
-    return end > 0 ? this.emit(pos, end, T.Stereotype) : undefined;
+    // A run of '<' without a matching delimiter must scan the line only once.
+    const open = pos + 2;
+    if (pos >= this.stereotypeLineEnd) {
+      this.stereotypeLineEnd = lineEnd(this.src, pos);
+      this.stereotypeClose = pos;
+    }
+    if (this.stereotypeClose < open) {
+      let at = open;
+      while (
+        at < this.stereotypeLineEnd &&
+        !(this.src.charCodeAt(at) === GT && this.src.charCodeAt(at + 1) === GT)
+      )
+        at++;
+      this.stereotypeClose = at;
+    }
+    if (this.stereotypeClose < this.stereotypeLineEnd && this.stereotypeClose > open)
+      return this.emit(pos, this.stereotypeClose + 2, T.Stereotype);
+    let next = open;
+    while (next < this.stereotypeLineEnd && /\s/.test(this.src.charAt(next))) next++;
+    return next === this.stereotypeLineEnd ? this.emit(pos, open, T.Stereotype) : undefined;
   }
 
   private scanAnnotator(pos: number): number | undefined {
@@ -387,6 +416,11 @@ class ZenumlLexer {
     const end = scanWhile(this.src, pos + 1, isAnnotatorPart);
     const word = this.src.slice(pos, end).toLowerCase();
     return this.emit(pos, end, WRAPPERS.has(word) ? T.Wrapper : T.Annotator);
+  }
+
+  private scanEmoji(pos: number): number | undefined {
+    const end = emojiEnd(this.src, pos);
+    return end > 0 ? this.emit(pos, end, T.Emoji) : undefined;
   }
 
   private scanColor(pos: number): number | undefined {

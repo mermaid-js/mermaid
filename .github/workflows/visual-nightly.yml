@@ -35,18 +35,30 @@ jobs:
       MERMAID_PORT: '9000'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          # Scheduled runs walk recent first-parent commits to find the last completed nightly
+          # build and skip when HEAD is unchanged or only non-rendering files changed (D944).
+          fetch-depth: ${{ github.event_name == 'schedule' && 35 || 1 }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
         with:
           cache: pnpm
           node-version-file: '.node-version'
       - run: pnpm install --frozen-lockfile
+      # Outputs `mode` (`full` or `skip`, never `subset`): manual dispatches always run `full`,
+      # and any error falls back to `full`.
+      - name: Decide whether to photograph
+        id: scope
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: pnpm --silent --filter @mermaid-js/dev visual:nightly-scope
       # Only the fixture snapshots: the other specs run on every PR (ci.yml's `e2e` job). The
       # file comes before `--project`, which would otherwise take it as a project name.
       - name: Playwright (fixture snapshots, every tier)
+        if: ${{ steps.scope.outputs.mode != 'skip' }}
         run: pnpm exec playwright test rendering/mmd-snapshots.spec.ts --project chromium
       - name: Upload screenshots to Argos
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.scope.outputs.mode != 'skip' }}
         env:
           ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN_V13 }}
           ARGOS_REFERENCE_BRANCH: develop

@@ -31,11 +31,16 @@ interface Declaration {
   readonly kind: 'regular' | 'staff';
 }
 
-function declaration(text: string): Declaration | string {
-  let rest = text.trim();
-  const isStaff = /^staff(?:[\t ]|$)/.test(rest);
-  if (isStaff) rest = rest.slice(5).trimStart();
-  if (!rest) return 'A node needs a label; quote "staff" to use it as a label.';
+function secondaryLabel(tail: string): { value?: string } | string {
+  if (!tail) return {};
+  if (!tail.startsWith('"')) return 'Expected a quoted secondary label.';
+  const close = tail.indexOf('"', 1);
+  if (close < 0) return 'Unterminated quoted secondary label.';
+  if (tail.slice(close + 1).trim()) return 'Unexpected text after the secondary label.';
+  return { value: tail.slice(1, close).trim() || undefined };
+}
+
+function labels(rest: string): { primary: string; secondaryLabel?: string } | string {
   let primary: string;
   let tail: string;
   if (rest.startsWith('"')) {
@@ -48,16 +53,20 @@ function declaration(text: string): Declaration | string {
     primary = (quote < 0 ? rest : rest.slice(0, quote)).trim();
     tail = quote < 0 ? '' : rest.slice(quote).trim();
   }
-  let secondaryLabel: string | undefined;
-  if (tail) {
-    if (!tail.startsWith('"')) return 'Expected a quoted secondary label.';
-    const close = tail.indexOf('"', 1);
-    if (close < 0) return 'Unterminated quoted secondary label.';
-    if (tail.slice(close + 1).trim()) return 'Unexpected text after the secondary label.';
-    secondaryLabel = tail.slice(1, close).trim() || undefined;
-  }
+  const secondary = secondaryLabel(tail);
+  if (typeof secondary === 'string') return secondary;
+  return { primary, secondaryLabel: secondary.value };
+}
+
+function declaration(text: string): Declaration | string {
+  let rest = text.trim();
+  const isStaff = /^staff(?:[\t ]|$)/.test(rest);
+  if (isStaff) rest = rest.slice(5).trimStart();
+  if (!rest) return 'A node needs a label; quote "staff" to use it as a label.';
+  const parsed = labels(rest);
+  if (typeof parsed === 'string') return parsed;
   let id: string | undefined;
-  let label = primary.trim();
+  let label = parsed.primary.trim();
   if (!rest.startsWith('"') && (label.includes('[') || label.includes(']'))) {
     const match = /^([^\s"[\]]+)\[([^\]\r\n]*)\]$/.exec(label);
     if (!match) return 'Malformed explicit id; expected id[Label].';
@@ -65,7 +74,7 @@ function declaration(text: string): Declaration | string {
     label = match[2]!.trim();
   }
   if (!label) return 'A node needs a non-empty label.';
-  return { id, label, secondaryLabel, kind: isStaff ? 'staff' : 'regular' };
+  return { id, label, secondaryLabel: parsed.secondaryLabel, kind: isStaff ? 'staff' : 'regular' };
 }
 
 function indentAt(src: string, offset: number): number {
@@ -144,6 +153,37 @@ function readMetadata(ctx: ParseContext, kind: number, text: string, range: Rang
   return true;
 }
 
+function validNode(
+  ctx: ParseContext,
+  parsed: Declaration,
+  parent: ParseContext['stack'][number] | undefined,
+  range: Range,
+  id: string
+): boolean {
+  const { state } = ctx;
+  if (ctx.root && !parent) {
+    state.diagnostics.error('ORGCHART_ROOT', 'An orgchart must have exactly one root.', range);
+    return false;
+  }
+  if (!ctx.root && parsed.kind === 'staff') {
+    state.diagnostics.error('ORGCHART_ROOT', 'The root node cannot be a staff node.', range);
+    return false;
+  }
+  if (parent?.node.kind === 'staff') {
+    state.diagnostics.error(
+      'ORGCHART_STAFF',
+      `Staff node "${parent.node.label}" cannot have reports or staff.`,
+      range
+    );
+    return false;
+  }
+  if (ctx.ids.has(id)) {
+    state.diagnostics.error('ORGCHART_DUPLICATE_ID', `Duplicate node id "${id}".`, range);
+    return false;
+  }
+  return true;
+}
+
 function readNode(ctx: ParseContext, src: string, text: string, range: Range): void {
   const { state, nodes, stack, ids, depthRows, statements, options } = ctx;
   const parsed = declaration(text);
@@ -154,27 +194,8 @@ function readNode(ctx: ParseContext, src: string, text: string, range: Range): v
   const indent = indentAt(src, range.start);
   while (stack.length && stack[stack.length - 1]!.indent >= indent) stack.pop();
   const parent = stack[stack.length - 1];
-  if (ctx.root && !parent) {
-    state.diagnostics.error('ORGCHART_ROOT', 'An orgchart must have exactly one root.', range);
-    return;
-  }
-  if (!ctx.root && parsed.kind === 'staff') {
-    state.diagnostics.error('ORGCHART_ROOT', 'The root node cannot be a staff node.', range);
-    return;
-  }
-  if (parent?.node.kind === 'staff') {
-    state.diagnostics.error(
-      'ORGCHART_STAFF',
-      `Staff node "${parent.node.label}" cannot have reports or staff.`,
-      range
-    );
-    return;
-  }
   const id = parsed.id ?? `orgchart-node-${nodes.length}`;
-  if (ids.has(id)) {
-    state.diagnostics.error('ORGCHART_DUPLICATE_ID', `Duplicate node id "${id}".`, range);
-    return;
-  }
+  if (!validNode(ctx, parsed, parent, range, id)) return;
   const ast = state.ids.node(id);
   const node: MutableNode = { ...parsed, id, ast, children: [], staff: [] };
   const depth = parent ? parent.depth + 1 : 0;
@@ -193,6 +214,68 @@ function readNode(ctx: ParseContext, src: string, text: string, range: Range): v
   }
   statements.push({ id: ast, type: 'Node', range, name: id });
   state.statement('node', range);
+}
+
+function readBodyStatement(
+  ctx: ParseContext,
+  src: string,
+  kind: number,
+  text: string,
+  range: Range
+): void {
+  if (kind === T.AccDescr && /^accDescr[\t ]*\{/.test(text) && text.endsWith('}')) {
+    const end = lineEnd(src, range.end);
+    const remainder = src.slice(range.end, end).trimStart();
+    if (remainder && !remainder.startsWith('%%'))
+      ctx.state.diagnostics.error(
+        'ORGCHART_STATEMENT',
+        'Each statement must start on its own line.',
+        { start: end - remainder.length, end }
+      );
+  }
+  if (readMetadata(ctx, kind, text, range)) return;
+  if (kind === T.Header)
+    ctx.state.diagnostics.error('ORGCHART_HEADER', 'The header may appear only once.', range);
+  else readNode(ctx, src, text, range);
+}
+
+function staffStatementEnd(tokens: TokenStream, index: number, range: { end: number }): number {
+  let next = index + 1;
+  if (tokens.kind[next] === Kind.Space) next++;
+  if (tokens.kind[next] !== T.Node) return index;
+  range.end = tokens.end[next]!;
+  return next;
+}
+
+function readStatements(ctx: ParseContext, src: string, tokens: TokenStream): boolean {
+  const { state, statements } = ctx;
+  let header = false;
+  for (let i = 0; i < tokens.length; i++) {
+    const kind = tokens.kind[i];
+    if (
+      kind === Kind.EOF ||
+      kind === Kind.Newline ||
+      kind === Kind.Space ||
+      kind === Kind.Comment ||
+      kind === Kind.Directive
+    )
+      continue;
+    const range = { start: tokens.start[i]!, end: tokens.end[i]! };
+    if (kind === T.Staff) i = staffStatementEnd(tokens, i, range);
+    const text = src.slice(range.start, range.end);
+    if (!header) {
+      if (kind === T.Header) {
+        header = true;
+        statements.push({ id: 'orgchart', type: 'Header', range });
+        state.statement('header', range);
+      } else {
+        state.diagnostics.error('ORGCHART_HEADER', 'Expected the orgchart-beta header.', range);
+      }
+      continue;
+    }
+    readBodyStatement(ctx, src, kind!, text, range);
+  }
+  return header;
 }
 
 export function parseOrgChart(
@@ -216,53 +299,7 @@ export function parseOrgChart(
     accTitle: '',
     accDescr: '',
   };
-  let header = false;
-  for (let i = 0; i < tokens.length; i++) {
-    const kind = tokens.kind[i];
-    if (
-      kind === Kind.EOF ||
-      kind === Kind.Newline ||
-      kind === Kind.Space ||
-      kind === Kind.Comment ||
-      kind === Kind.Directive
-    )
-      continue;
-    const range = { start: tokens.start[i]!, end: tokens.end[i]! };
-    if (kind === T.Staff) {
-      let next = i + 1;
-      if (tokens.kind[next] === Kind.Space) next++;
-      if (tokens.kind[next] === T.Node) {
-        range.end = tokens.end[next]!;
-        i = next;
-      }
-    }
-    const text = src.slice(range.start, range.end);
-    if (!header) {
-      if (kind === T.Header) {
-        header = true;
-        statements.push({ id: 'orgchart', type: 'Header', range });
-        state.statement('header', range);
-      } else {
-        state.diagnostics.error('ORGCHART_HEADER', 'Expected the orgchart-beta header.', range);
-      }
-      continue;
-    }
-    if (kind === T.AccDescr && /^accDescr[\t ]*\{/.test(text) && text.endsWith('}')) {
-      const end = lineEnd(src, range.end);
-      const remainder = src.slice(range.end, end).trimStart();
-      if (remainder && !remainder.startsWith('%%'))
-        state.diagnostics.error(
-          'ORGCHART_STATEMENT',
-          'Each statement must start on its own line.',
-          { start: end - remainder.length, end }
-        );
-    }
-    if (readMetadata(ctx, kind!, text, range)) continue;
-    if (kind === T.Header)
-      state.diagnostics.error('ORGCHART_HEADER', 'The header may appear only once.', range);
-    else readNode(ctx, src, text, range);
-  }
-  if (!header)
+  if (!readStatements(ctx, src, tokens))
     state.diagnostics.error('ORGCHART_HEADER', 'Expected the orgchart-beta header.', {
       start: src.length,
       end: src.length,
