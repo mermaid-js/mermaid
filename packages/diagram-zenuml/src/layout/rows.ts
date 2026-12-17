@@ -282,9 +282,31 @@ class RowWalker extends MessageRows {
     };
   }
 
+  private preserveBareCatch(
+    stmt: ZenumlFragment,
+    section: ZenumlFragment['sections'][number]
+  ): boolean {
+    return (
+      !this.m.cells &&
+      stmt.sections.length === 2 &&
+      section.kind === 'catch' &&
+      section.label === undefined
+    );
+  }
+
+  private walkFragmentSection(
+    section: ZenumlFragment['sections'][number],
+    offset: number,
+    parallel: boolean
+  ): void {
+    if (!this.m.cells && section.statements.length > 0) this.y += CORE_STATEMENT_MARGIN;
+    this.walk(section.statements, offset, parallel);
+  }
+
   private walkFragmentSections(stmt: ZenumlFragment, topY: number): FragmentSectionLayout[] {
     const sections: FragmentSectionLayout[] = [];
     let offset = 0;
+    const parallel = !this.m.cells && stmt.fragment === 'par';
     for (let i = 0; i < stmt.sections.length; i++) {
       const sec = stmt.sections[i]!;
       if (i > 0) {
@@ -293,15 +315,11 @@ class RowWalker extends MessageRows {
             sec,
             stmt.fragment,
             sections.at(-1)?.y ?? topY,
-            !this.m.cells &&
-              stmt.sections.length === 2 &&
-              sec.kind === 'catch' &&
-              sec.label === undefined
+            this.preserveBareCatch(stmt, sec)
           )
         );
       }
-      if (!this.m.cells && sec.statements.length > 0) this.y += CORE_STATEMENT_MARGIN;
-      this.walk(sec.statements, offset, !this.m.cells && stmt.fragment === 'par');
+      this.walkFragmentSection(sec, offset, parallel);
       offset += sec.statements.length;
     }
     return sections;
@@ -373,77 +391,92 @@ class RowWalker extends MessageRows {
     };
   }
 
+  private fragmentHeaderHeight(
+    stmt: ZenumlFragment,
+    heading: ReturnType<RowWalker['fragmentHeading']>,
+    commentHeight: number
+  ): number {
+    if (this.m.cells) return Math.max(heading.tabH, heading.guardH) + this.m.fragmentPadTop;
+    const primaryGuard = stmt.fragment === 'alt' || Boolean(heading.guardLabel);
+    return CORE_FRAGMENT_HEADER + commentHeight + (primaryGuard ? CORE_FRAGMENT_GUARD : 0);
+  }
+
+  private fragmentBottom(topY: number, heading: ReturnType<RowWalker['fragmentHeading']>): number {
+    if (!this.m.cells) return this.coreFragmentBottom();
+    const min =
+      topY +
+      Math.max(heading.tabH, heading.guardH) +
+      this.m.fragmentPadTop +
+      this.m.fragmentPadBottom;
+    return snap(Math.max(this.y + this.m.fragmentPadBottom, min), true);
+  }
+
+  private coreFragmentBottom(): number {
+    const row = this.row;
+    if (!row) return this.y + CORE_FRAGMENT_BOTTOM;
+    return this.rowTop(row) + row.height + (this.debt.get('inner:' + row.key) ?? 0);
+  }
+
+  private fitFragment(
+    stmt: ZenumlFragment,
+    frame: OpenFrame,
+    heading: ReturnType<RowWalker['fragmentHeading']>,
+    sections: FragmentSectionLayout[],
+    commentHeight: number
+  ): [number, number] {
+    const [left, right] = this.fragmentHorizontalSpan(
+      frame,
+      frame.depth,
+      heading.tabW,
+      heading.guardBox?.width ?? 0,
+      sections
+    );
+    const core = this.coreFrames?.frames.get(stmt.ast);
+    if (!core)
+      return [
+        left,
+        Math.max(right, frame.contentRight, this.fragmentCommentRight(stmt, left, commentHeight)),
+      ];
+    if (sections.length === 0)
+      this.addCoreParallelSeparators(stmt, sections, core.contentInsetLeft);
+    const x2 = Math.max(
+      core.x2,
+      frame.contentRight,
+      this.fragmentCommentRight(stmt, core.x1, commentHeight)
+    );
+    if (x2 > core.x2) this.reserveFrameRight(x2 + this.m.fragmentNestStepX);
+    return [core.x1, x2];
+  }
+
+  private fragmentCommentRight(stmt: ZenumlFragment, x: number, height: number): number {
+    if (!stmt.comment || !height) return -Infinity;
+    return x + 5 + measureCoreComment(stmt.comment, this.fonts.bold, this.ctx).width;
+  }
+
   protected placeFragment(stmt: ZenumlFragment): void {
     const depth = this.openFrames.length;
     const topY = snap(this.y, this.m.cells);
     const commentHeight = this.row?.commentHeight ?? 0;
-    const { title, tabBox, tabW, tabH, guardLabel, guardBox, guardH, guard } =
-      this.fragmentHeading(stmt);
-
-    const coreFrame = this.coreFrames?.frames.get(stmt.ast);
+    const heading = this.fragmentHeading(stmt);
     const frame: OpenFrame = {
       depth,
       minX: Infinity,
       maxX: -Infinity,
       hasContent: false,
-      coreLeft: coreFrame?.x1,
+      coreLeft: this.coreFrames?.frames.get(stmt.ast)?.x1,
       contentRight: -Infinity,
     };
     this.openFrames.push(frame);
-    const headerH = Math.max(tabH, guardH);
-    const primaryGuard = stmt.fragment === 'alt' || Boolean(guardLabel);
-    this.y =
-      topY +
-      (this.m.cells
-        ? headerH + this.m.fragmentPadTop
-        : CORE_FRAGMENT_HEADER + commentHeight + (primaryGuard ? CORE_FRAGMENT_GUARD : 0));
+    this.y = topY + this.fragmentHeaderHeight(stmt, heading, commentHeight);
     const sections = this.walkFragmentSections(stmt, topY);
     this.openFrames.pop();
-
-    const [fallbackX1, fallbackX2] = this.fragmentHorizontalSpan(
-      frame,
-      depth,
-      tabW,
-      guardBox?.width ?? 0,
-      sections
-    );
-    if (sections.length === 0 && coreFrame) {
-      this.addCoreParallelSeparators(stmt, sections, coreFrame.contentInsetLeft);
-    }
-    const x1 = coreFrame?.x1 ?? fallbackX1;
-    const commentRight =
-      stmt.comment && commentHeight
-        ? x1 + 5 + measureCoreComment(stmt.comment, this.fonts.bold, this.ctx).width
-        : -Infinity;
-    const x2 = Math.max(coreFrame?.x2 ?? fallbackX2, frame.contentRight, commentRight);
-    if (coreFrame && x2 > coreFrame.x2) this.reserveFrameRight(x2 + this.m.fragmentNestStepX);
-    const minBottomY = topY + headerH + this.m.fragmentPadTop + this.m.fragmentPadBottom;
-    const coreBottomY = this.row
-      ? this.rowTop(this.row) + this.row.height + (this.debt.get('inner:' + this.row.key) ?? 0)
-      : this.y + CORE_FRAGMENT_BOTTOM;
-    const bottomY = this.m.cells
-      ? snap(Math.max(this.y + this.m.fragmentPadBottom, minBottomY), true)
-      : coreBottomY;
+    const [x1, x2] = this.fitFragment(stmt, frame, heading, sections, commentHeight);
+    const bottomY = this.fragmentBottom(topY, heading);
     const rect: Rect = { x: x1, y: topY, width: x2 - x1, height: bottomY - topY };
-    const tabRect: Rect = { x: x1, y: topY, width: tabW, height: tabH };
-
+    const tabRect: Rect = { x: x1, y: topY, width: heading.tabW, height: heading.tabH };
     this.placeCoreFragmentComment(stmt, x1, topY, commentHeight);
-
-    this.recordFragment(stmt, {
-      depth,
-      rect,
-      tabRect,
-      topY,
-      commentHeight,
-      title,
-      tabBox,
-      guardLabel,
-      guardBox,
-      guard,
-      sections,
-    });
-
-    this.expandFrames(rect.x, rect.x + rect.width);
+    this.recordFragment(stmt, { ...heading, depth, rect, tabRect, topY, commentHeight, sections });
+    this.expandFrames(x1, x2);
     this.y = bottomY + (this.m.cells ? this.m.fragmentAfterGap : CORE_STATEMENT_MARGIN);
   }
 

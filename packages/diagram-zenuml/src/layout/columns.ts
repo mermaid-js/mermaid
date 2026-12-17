@@ -396,6 +396,24 @@ function selfCallReach(
   return depth * 7 + Math.max(30, 6 + labelWidth + assignment) + 8;
 }
 
+function signalDemand(
+  stmt: Extract<ZenumlStatement, { kind: 'async' | 'return' }>,
+  depth: number,
+  fonts: ZenumlFonts,
+  ctx: ZenumlLayoutContext
+): SpanDemand {
+  const demand = {
+    from: stmt.from,
+    to: stmt.to,
+    labelWidth: messageDemandWidth(stmt.label, fonts, ctx),
+  };
+  if (stmt.kind !== 'async' || stmt.from !== stmt.to) return demand;
+  return {
+    ...demand,
+    selfReach: selfCallReach(stmt.label, undefined, undefined, depth, fonts, ctx),
+  };
+}
+
 function collectStatementDemands(
   stmt: ZenumlStatement,
   fonts: ZenumlFonts,
@@ -419,23 +437,7 @@ function collectStatementDemands(
     return;
   }
   if (stmt.kind === 'async' || stmt.kind === 'return') {
-    out.push({
-      from: stmt.from,
-      to: stmt.to,
-      labelWidth: messageDemandWidth(stmt.label, fonts, ctx),
-      ...(stmt.kind === 'async' && stmt.from === stmt.to
-        ? {
-            selfReach: selfCallReach(
-              stmt.label,
-              undefined,
-              undefined,
-              active.get(stmt.from) ?? 0,
-              fonts,
-              ctx
-            ),
-          }
-        : {}),
-    });
+    out.push(signalDemand(stmt, active.get(stmt.from) ?? 0, fonts, ctx));
     return;
   }
   if (stmt.kind === 'fragment') {
@@ -520,16 +522,14 @@ function expandGapsForMessages(
   }
 }
 
-function placeSpanPositions(
+function groupTitleSpans(
+  groups: readonly MeasuredGroup[],
   columns: readonly MeasuredColumn[],
   indexOf: ReadonlyMap<string, number>,
-  demands: readonly SpanDemand[],
-  groups: readonly MeasuredGroup[],
-  m: ZenumlMetrics,
-  spend: ZenumlLayoutContext['spend']
-): void {
-  const slots = columns.map((column) => column.slotWidth ?? column.width + m.actorMargin);
-  const groupSpans = [];
+  slots: number[],
+  actorMargin: number
+): SpanConstraint[] {
+  const groupSpans: SpanConstraint[] = [];
   for (const group of groups) {
     if (!group.labelBox) continue;
     const indices = group.participants.flatMap((id) => {
@@ -540,7 +540,7 @@ function placeSpanPositions(
     const from = Math.min(...indices);
     const to = Math.max(...indices);
     const minimum = group.labelBox.width + 8;
-    if (from === to) slots[from] = Math.max(slots[from]!, minimum + m.actorMargin);
+    if (from === to) slots[from] = Math.max(slots[from]!, minimum + actorMargin);
     else
       groupSpans.push({
         from,
@@ -548,18 +548,22 @@ function placeSpanPositions(
         length: minimum - (columns[from]!.width + columns[to]!.width) / 2,
       });
   }
-  const constraints: SpanConstraint[] = slots.slice(1).map((slot, i) => ({
-    from: i,
-    to: i + 1,
-    length: (slots[i]! + slot) / 2,
-  }));
-  constraints.push(...groupSpans);
+  return groupSpans;
+}
+
+function addMessageSpans(
+  demands: readonly SpanDemand[],
+  indexOf: ReadonlyMap<string, number>,
+  slots: readonly number[],
+  labelPad: number,
+  constraints: SpanConstraint[]
+): void {
   for (const demand of demands) {
     const from = indexOf.get(demand.from);
     const to = indexOf.get(demand.to);
     if (from === undefined || to === undefined) continue;
     if (from === to) {
-      if (demand.selfReach && from + 1 < columns.length)
+      if (demand.selfReach && from + 1 < slots.length)
         constraints.push({ from, to: from + 1, length: demand.selfReach });
       continue;
     }
@@ -569,9 +573,28 @@ function placeSpanPositions(
     constraints.push({
       from: lo,
       to: hi,
-      length: demand.labelWidth + creationWidth + m.messageLabelPadX,
+      length: demand.labelWidth + creationWidth + labelPad,
     });
   }
+}
+
+function placeSpanPositions(
+  columns: readonly MeasuredColumn[],
+  indexOf: ReadonlyMap<string, number>,
+  demands: readonly SpanDemand[],
+  groups: readonly MeasuredGroup[],
+  m: ZenumlMetrics,
+  spend: ZenumlLayoutContext['spend']
+): void {
+  const slots = columns.map((column) => column.slotWidth ?? column.width + m.actorMargin);
+  const groupSpans = groupTitleSpans(groups, columns, indexOf, slots, m.actorMargin);
+  const constraints: SpanConstraint[] = slots.slice(1).map((slot, i) => ({
+    from: i,
+    to: i + 1,
+    length: (slots[i]! + slot) / 2,
+  }));
+  constraints.push(...groupSpans);
+  addMessageSpans(demands, indexOf, slots, m.messageLabelPadX, constraints);
   const positions = solveSpanPositions(columns.length, constraints, spend);
   // Core starts at the slot's left edge, independently of the visible box width.
   // Keeping that origin also avoids a fractional frame transform on SVG text.
