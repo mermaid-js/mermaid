@@ -447,6 +447,9 @@ describe('paints as v12.2.0 drew them (pitfall 17)', () => {
 
     const styled = await draw({ theme: 'redux' }, `${NESTED}  style outer fill:none\n`);
     expect(styled.fills).toEqual(['none', TINT]);
+    // `flowContainerBkg` does not reach a palette's fill; an author's style does.
+    const unfilled = `${NESTED}  style outer fill:none\n  style inner fill:none\n`;
+    expect((await draw({ theme: 'default' }, unfilled)).fills).toEqual(['none', 'none']);
   });
 
   it('strokes outlines, frames and the card with the gradient under neo; the refdoc rule plain (D182, D185)', async () => {
