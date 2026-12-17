@@ -320,10 +320,9 @@ class JourneyParser extends OffsetTokenParser {
     const opener = open >= 0 && this.tokens.kind[open] === T.AccDescrMultiline ? open : j;
     const close = this.neighbour(j, 1);
     if (close < 0 || this.tokens.kind[close] !== T.AccDescrMultilineEnd) {
-      const at = this.start(opener);
       this.st.diagnostics.error(
         'UNCLOSED_DESCRIPTION',
-        `Unclosed description: the \`accDescr {\` at line ${this.lineOf(at)} has no closing \`}\`. Add \`}\` after the description.`,
+        'Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.',
         this.span(opener)
       );
       throw STOP;

@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Mermaid v13 pane</title>
+    <!--
+      One pane of the v12 to v13 demo (/v13/). It loads exactly one Mermaid
+      major version from the CDN and does what the parent page asks. The parent
+      runs it in a sandboxed iframe, so this page has an opaque origin: it
+      fetches nothing from the docs site, and messages are checked by
+      `event.source`, not by origin.
+
+      Any site can frame this file, so it does nothing unless its own origin
+      is opaque, and it takes only the theme and the theme variables from the
+      `config` of a request (#9309).
+
+      v12.html and v13.html are the same file apart from the title, MAJOR, and
+      the guard for text output in v13.html's error handling.
+
+      Protocol (postMessage, parent <-> pane). Every request carries a
+      requestId, and its reply repeats it:
+        pane   -> parent  { type: 'ready' }
+        parent -> pane    { type: 'load', version }
+        pane   -> parent  { type: 'loaded', version }
+        parent -> pane    { type: 'render', source, dark, background, config?, format?, vars? }
+        pane   -> parent  { type: 'rendered', height, renders, text? }
+        parent -> pane    { type: 'parse', source }
+        pane   -> parent  { type: 'parsed' }
+        parent -> pane    { type: 'ast', source }                 v13 only
+        pane   -> parent  { type: 'ast', ast, drawn }
+        parent -> pane    { type: 'highlight', ids, all? }   the first drawn id, or all
+        pane   -> parent  { type: 'highlighted', id }
+        pane   -> parent  { type: 'picked', id, clicked }   hover or click after an 'ast'
+        parent -> pane    { type: 'vars', vars, background }      v13 only: no render
+        pane   -> parent  { type: 'applied', renders }
+        parent -> pane    { type: 'race', source, reps, dark, background }
+        pane   -> parent  { type: 'progress', done, total }
+        pane   -> parent  { type: 'raced', times, height }
+        pane   -> parent  { type: 'error', message, code?, line?, column? }
+                          requestId null = the version could not be loaded
+    -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+      body {
+        padding: 12px;
+        box-sizing: border-box;
+      }
+      #out > svg {
+        display: block;
+        margin: 0 auto;
+        max-width: 100%;
+        height: auto;
+      }
+      /* The hero uses #out to keep the two previews aligned as the window resizes. */
+      #out:target:not(:empty) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        place-items: center;
+        height: calc(100vh - 24px);
+      }
+      #out:target > svg {
+        max-height: calc(100vh - 24px);
+      }
+      #out:not(:empty)::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        background: radial-gradient(#8883 1px, transparent 1px) center / 16px 16px;
+      }
+      .ast-mode #out [data-ast] {
+        cursor: pointer;
+      }
+      #out .ast-hl {
+        filter: drop-shadow(0 0 3px #e0095f88);
+      }
+      #out .ast-hl > :is(rect, polygon, ellipse, path, line) {
+        stroke: #e0095f;
+        stroke-width: 2.5px;
+      }
+      #msg {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.4;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        color: #6b7280;
+      }
+      #msg.error {
+        color: #b3261e;
+      }
+      #msg:empty {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <p id="msg">Loading…</p>
+    <div id="out"></div>
+
+    <script type="module">
+      const MAJOR = 13;
+      const CDN = 'https://cdn.jsdelivr.net/npm';
+
+      const msgEl = document.getElementById('msg');
+      const outEl = document.getElementById('out');
+
+      let loading;
+      let idCount = 0;
+      let renders = 0;
+      let vars = {};
+      // Requests run one at a time: Mermaid's render state is global.
+      let chain = Promise.resolve();
+
+      const post = (message) => window.parent.postMessage(message, '*');
+
+      const showMessage = (text, isError = false) => {
+        msgEl.textContent = text;
+        msgEl.className = isError ? 'error' : '';
+      };
+
+      const errorMessage = (e) => {
+        if (e instanceof Error) {
+          return e.message || String(e);
+        }
+        if (e && typeof e === 'object') {
+          return e.str || e.message || JSON.stringify(e);
+        }
+        return String(e);
+      };
+
+      // v13 errors carry a code, a line and a column. v12 errors have the message only.
+      const errorDetails = (e) => {
+        const details = { message: errorMessage(e) };
+        if (e && typeof e === 'object') {
+          for (const key of ['code', 'line', 'column']) {
+            if (typeof e[key] === 'string' || typeof e[key] === 'number') {
+              details[key] = e[key];
+            }
+          }
+        }
+        return details;
+      };
+
+      const load = async (version) => {
+        if (!new RegExp(`^${MAJOR}\\.\\d+\\.\\d+(-[0-9A-Za-z.]+)?$`).test(version)) {
+          throw new Error(`Not a Mermaid ${MAJOR} version: ${version}`);
+        }
+        const mod = await import(`${CDN}/mermaid@${version}/dist/mermaid.esm.min.mjs`);
+        return mod.default;
+      };
+
+      const nextId = () => `v${MAJOR}-demo-${++idCount}`;
+
+      // v12 leaves its scratch element behind when a render fails.
+      const cleanup = (id) => {
+        document.querySelectorAll(`#d${id}, body > #${id}`).forEach((el) => el.remove());
+      };
+
+      // Light mode shows each version's own default look: `redux-color` in v13 and, in v12,
+      // `redux-color` for flowcharts and `default` for the other types. Dark mode uses the
+      // dark theme of the same family.
+      const darkTheme = (mermaid, source) => {
+        if (MAJOR >= 13) {
+          return 'redux-dark-color';
+        }
+        try {
+          return mermaid.detectType(source).startsWith('flowchart') ? 'redux-dark-color' : 'dark';
+        } catch {
+          return 'dark';
+        }
+      };
+
+      // A copy of an object's own strings, numbers and booleans. Nested values and the keys
+      // that reach an object's prototype are left out: v12 merges theme variables deeply.
+      const UNSAFE_KEYS = ['__proto__', 'constructor', 'prototype'];
+      const plainValues = (value) => {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+          return undefined;
+        }
+        const copy = {};
+        for (const [key, entry] of Object.entries(value)) {
+          if (!UNSAFE_KEYS.includes(key) && ['string', 'number', 'boolean'].includes(typeof entry)) {
+            copy[key] = entry;
+          }
+        }
+        return copy;
+      };
+
+      // The framing page chooses the theme and nothing else. `securityLevel`, `cdnBase` and
+      // the other options that decide which code runs are not its to set.
+      const themeOptions = (config) => {
+        const options = {};
+        if (!config || typeof config !== 'object') {
+          return options;
+        }
+        if (typeof config.theme === 'string') {
+          options.theme = config.theme;
+        }
+        const variables = plainValues(config.themeVariables);
+        if (variables) {
+          options.themeVariables = variables;
+        }
+        return options;
+      };
+
+      const configure = (mermaid, { dark, config, source }) => {
+        mermaid.initialize({
+          startOnLoad: false,
+          // `undefined` puts the version's default theme back after a dark render.
+          theme: dark ? darkTheme(mermaid, source) : undefined,
+          ...themeOptions(config),
+          securityLevel: 'strict',
+        });
+      };
+
+      const setBackground = ({ background }) => {
+        document.body.style.background = background || 'transparent';
+      };
+
+      const applyVars = (next) => {
+        for (const name of Object.keys(vars)) {
+          outEl.style.removeProperty(name);
+        }
+        vars = {};
+        for (const [name, value] of Object.entries(next && typeof next === 'object' ? next : {})) {
+          if (/^--mermaid-[0-9A-Za-z]+$/.test(name) && typeof value === 'string') {
+            vars[name] = value;
+            outEl.style.setProperty(name, value);
+          }
+        }
+      };
+
+      const show = (svg) => {
+        outEl.innerHTML = svg;
+        showMessage('');
+        // The body's own height: the document's is never less than the iframe's.
+        return Math.ceil(document.body.getBoundingClientRect().height);
+      };
+
+      // The AST as plain data: each node's id, type, range and children, nothing else.
+      const plainAst = (node) => ({
+        id: String(node.id),
+        type: String(node.type),
+        range: { start: Number(node.range.start), end: Number(node.range.end) },
+        children: (node.children ?? []).map(plainAst),
+      });
+
+      // Requests that report a failure to the framing page without showing it in the pane.
+      const QUIET = ['parse', 'ast', 'highlight'];
+
+      const handlers = {
+        async render(mermaid, msg) {
+          setBackground(msg);
+          configure(mermaid, msg);
+          if (msg.vars !== undefined) {
+            applyVars(msg.vars);
+          }
+          const id = nextId();
+          try {
+            if (msg.format && msg.format !== 'svg') {
+              const { text } = await mermaid.render(id, msg.source, { format: msg.format });
+              return { type: 'rendered', text, renders: ++renders };
+            }
+            const { svg } = await mermaid.render(id, msg.source);
+            return { type: 'rendered', height: show(svg), renders: ++renders };
+          } finally {
+            cleanup(id);
+          }
+        },
+
+        async parse(mermaid, msg) {
+          await mermaid.parse(msg.source);
+          return { type: 'parsed' };
+        },
+
+        // v13 only: v12 has no `prepare`, so the request fails there.
+        async ast(mermaid, msg) {
+          const { parse } = await mermaid.prepare(msg.source);
+          document.body.classList.add('ast-mode');
+          const drawn = [...outEl.querySelectorAll('[data-ast]')].map((el) =>
+            el.getAttribute('data-ast')
+          );
+          return { type: 'ast', ast: plainAst(parse.ast), drawn };
+        },
+
+        // Marks the first of `ids` that is drawn, and says which one it was.
+        highlight(mermaid, msg) {
+          const ids = Array.isArray(msg.ids) ? msg.ids.filter((id) => typeof id === 'string') : [];
+          const drawn = [...outEl.querySelectorAll('[data-ast]')];
+          const shown = new Set(drawn.map((el) => el.getAttribute('data-ast')));
+          const found = ids.filter((want) => shown.has(want));
+          const marked = new Set(msg.all === true ? found : found.slice(0, 1));
+          for (const el of drawn) {
+            el.classList.toggle('ast-hl', marked.has(el.getAttribute('data-ast')));
+          }
+          if (msg.all || pickedEl?.getAttribute('data-ast') !== found[0]) pickedEl = null;
+          return { type: 'highlighted', id: found[0] ?? null };
+        },
+
+        vars(mermaid, msg) {
+          setBackground(msg);
+          applyVars(msg.vars);
+          return { type: 'applied', renders };
+        },
+
+        // One untimed warm-up, then `reps` timed renders. Only `render()` is timed: showing
+        // the result is not.
+        async race(mermaid, msg) {
+          setBackground(msg);
+          configure(mermaid, msg);
+          const reps = Math.min(30, Math.max(1, Number(msg.reps) || 1));
+          const once = async () => {
+            const id = nextId();
+            try {
+              const start = performance.now();
+              const { svg } = await mermaid.render(id, msg.source);
+              return { time: performance.now() - start, svg };
+            } finally {
+              cleanup(id);
+            }
+          };
+          // The version is loaded: from here on the time is rendering time.
+          post({ type: 'progress', done: 0, total: reps, requestId: msg.requestId });
+          await new Promise((resolve) => setTimeout(resolve));
+          let last = await once();
+          const times = [];
+          for (let done = 1; done <= reps; done++) {
+            last = await once();
+            times.push(last.time);
+            post({ type: 'progress', done, total: reps, requestId: msg.requestId });
+            // Let the page paint the progress before the next render blocks the thread.
+            await new Promise((resolve) => setTimeout(resolve));
+          }
+          return { type: 'raced', times, height: show(last.svg) };
+        },
+      };
+
+      const handle = async (msg) => {
+        const { requestId } = msg;
+        let mermaid;
+        try {
+          mermaid = await loading;
+        } catch (e) {
+          post({ type: 'error', message: errorMessage(e), requestId });
+          return;
+        }
+        try {
+          post({ ...(await handlers[msg.type](mermaid, msg)), requestId });
+        } catch (e) {
+          const details = errorDetails(e);
+          const textOnly = msg.format && msg.format !== 'svg';
+          // The AST inspector reports errors alongside the last successful preview.
+          if (msg.type === 'render' && document.body.classList.contains('ast-mode')) {
+            outEl.querySelectorAll('.ast-hl').forEach((el) => el.classList.remove('ast-hl'));
+          } else if (!QUIET.includes(msg.type) && !textOnly) {
+            outEl.innerHTML = '';
+            showMessage(details.message, true);
+          }
+          post({ type: 'error', ...details, requestId });
+        }
+      };
+
+      // With an opaque origin, nothing a framing page asks for runs in the origin of the site
+      // that serves this file. The demo's sandboxed iframe gives it one, and so does the
+      // `Content-Security-Policy: sandbox` header where the host sends it.
+      const sandboxed = window.origin === 'null' && window.parent !== window;
+
+      window.addEventListener('message', (event) => {
+        if (!sandboxed || event.source !== window.parent) {
+          return;
+        }
+        const msg = event.data;
+        if (!msg || typeof msg !== 'object') {
+          return;
+        }
+        if (msg.type === 'load' && !loading) {
+          showMessage(`Loading Mermaid ${msg.version}…`);
+          loading = load(String(msg.version));
+          loading.then(
+            () => {
+              showMessage('');
+              post({ type: 'loaded', version: msg.version });
+            },
+            (e) => {
+              const message = `Could not load Mermaid ${msg.version}: ${errorMessage(e)}`;
+              showMessage(message, true);
+              post({ type: 'error', message, requestId: null });
+            }
+          );
+        } else if (Object.hasOwn(handlers, msg.type)) {
+          chain = chain.then(() => handle(msg));
+        }
+      });
+
+      // A pointer can re-enter this iframe over the same element without a new mouseover.
+      let pickedEl = null;
+      const pick = (event) => {
+        if (!sandboxed || !document.body.classList.contains('ast-mode')) {
+          return;
+        }
+        const el = event.target.closest?.('[data-ast]');
+        const clicked = event.type === 'click';
+        if (!clicked && el === pickedEl) return;
+        pickedEl = el;
+        if (!el) return;
+        post({ type: 'picked', id: el.getAttribute('data-ast'), clicked });
+      };
+      outEl.addEventListener('mousemove', pick);
+      outEl.addEventListener('click', pick);
+      outEl.addEventListener('mouseleave', () => {
+        pickedEl = null;
+      });
+
+      if (sandboxed) {
+        post({ type: 'ready' });
+      } else {
+        showMessage('This page only runs inside the v12 to v13 demo.', true);
+      }
+    </script>
+  </body>
+</html>

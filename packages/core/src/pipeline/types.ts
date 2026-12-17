@@ -6,11 +6,13 @@ import type { LayoutGraph, LayoutModel } from '../layout/types.ts';
 import type { UnitProfile } from '../layout/units.ts';
 import type { Limits } from '../limits/index.ts';
 import type { AstNode } from '../parser-kit/ast.ts';
+import type { RelatedInfo } from '../parser-kit/diagnostics.ts';
+import type { Range } from '../parser-kit/positions.ts';
 import type { LeanParseResult, ParseOutput, ParseResult } from '../parser-kit/result.ts';
 import type { PreprocessResult } from '../preprocess/preprocess.ts';
 import type { EmbeddedSvg, OutlinePaint } from '../svg/types.ts';
 import type { SvgFragment, SvgWriter } from '../svg/writer.ts';
-import type { SecurityLevel } from '../svg/url.ts';
+import type { SecurityLevel } from '../svg/url-policy.ts';
 import type { InlineSpans } from '../text/inline.ts';
 import type { Measurer } from '../text/measurer.ts';
 import type { DiagramThemeTable } from '../theme/diagram.ts';
@@ -22,6 +24,10 @@ import type { IconPacks } from './icon-packs.ts';
 export interface Warning {
   readonly code: string;
   readonly message: string;
+  /** UTF-16 offset range in the source text, when produced by preprocessing or parsing (D947). */
+  readonly range?: Range;
+  /** Secondary source locations (e.g. an earlier duplicate declaration), when present (D947). */
+  readonly related?: readonly RelatedInfo[];
   /** Config key path, for config warnings. */
   readonly path?: string;
   /** Where a config value came from (`initialize`, `frontMatter`, `directive`). */
@@ -162,6 +168,7 @@ export interface EmbeddedDiagram {
  * (`[classDiagram]`), and `mermaid` warns for it.
  */
 export interface EmbeddedText {
+  readonly styledRows?: readonly (readonly StyledTextRun[])[];
   readonly text: string;
   readonly columns: number;
   readonly rows: number;
@@ -199,11 +206,36 @@ export interface GlyphOptions extends IconOptions {
  */
 export type DiagramIcon = string | ({ readonly name: string } & IconOptions);
 
+/** Semantic ownership of a terminal cell (D931). */
+export type TextRole = 'label' | 'border' | 'connector' | 'axis' | 'series' | 'fill';
+
+export interface StyledTextRun {
+  readonly text: string;
+  readonly role?: TextRole;
+  readonly series?: number;
+  readonly style?: {
+    readonly foreground?: string;
+    readonly background?: string;
+    readonly bold?: boolean;
+    readonly italic?: boolean;
+  };
+}
+
 /**
  * What a diagram's `ascii` hook gets (DESIGN §6.3, D82): the render context, laid out in
  * cells (`units.id === 'cell'`, the cell measurer), plus the front-matter title and the AST.
  */
 export interface TextRenderContext extends RenderContext {
+  /**
+   * Marks a horizontal span in the final drawing. Later marks replace earlier ownership.
+   * To style a U+200B at a cell boundary, mark width zero there, in text order.
+   */
+  readonly styleCells?: (
+    x: number,
+    y: number,
+    width: number,
+    owner: Omit<StyledTextRun, 'text'>
+  ) => void;
   /** The front-matter `title`; a hook prints it centred on the first line (D82). */
   readonly title?: string;
   /** The parse's AST, for the AST ids of drop warnings. */
@@ -214,6 +246,13 @@ export interface TextRenderContext extends RenderContext {
    */
   readonly embedText?: (id: string) => EmbeddedText | undefined;
 }
+
+/** A diagram's `ascii` hook: `(model, layout, ctx) → text` (D76). */
+export type AsciiHook<M = unknown, L = unknown> = (
+  model: M,
+  layout: L,
+  ctx: TextRenderContext
+) => string;
 
 /** A diagram plugin (DESIGN §12.1). `M` is its model, `L` its layout. */
 export interface DiagramPlugin<M = unknown, L = unknown> {
@@ -295,5 +334,5 @@ export interface DiagramPlugin<M = unknown, L = unknown> {
    * Text output (D76): the drawing as text, `\n` line ends, no trailing spaces. First-party
    * plugins ship it as a separate lazily loaded entry (manifest key `ascii`) instead.
    */
-  ascii?(model: M, layout: L, ctx: TextRenderContext): string;
+  ascii?: AsciiHook<M, L>;
 }

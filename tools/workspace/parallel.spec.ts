@@ -170,7 +170,7 @@ describe('pnpm check', () => {
     expect(scripts.test).toBe('vitest run');
   });
 
-  // release-beta.yml runs `pnpm check` on a 4-vCPU runner; the generated-files check runs a
+  // CI runs `pnpm check` on a 4-vCPU runner; the generated-files check runs a
   // vitest spec with a 10 s hook timeout, which must not share it with ESLint and tsc.
   it('runs the static steps one at a time under CI', () => {
     for (const CI of ['true', '1']) expect(stepLanes(6, { CI })).toBe(1);

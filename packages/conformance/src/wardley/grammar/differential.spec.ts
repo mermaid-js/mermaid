@@ -40,4 +40,28 @@ describe('wardley grammar differential', () => {
     expect(compared).toBeGreaterThan(700);
     expect(diffs.slice(0, 20)).toEqual([]);
   }, 300_000);
+
+  it('keeps multi-word and punctuation body names starting with `wardley` valid in the reference grammar (D946)', () => {
+    const body = [
+      'component wardley [0.5, 0.5]',
+      'component wardley map [0.6, 0.4]',
+      'component wardley&Co [0.7, 0.3]',
+      'component wardley(v2) [0.8, 0.2]',
+      'component Tea [0.4, 0.6]',
+      'wardley map -> Tea',
+      '',
+    ].join('\n');
+    for (const header of ['wardley', 'wardley-beta']) {
+      const src = `${header}\n${body}`;
+      const ref = referenceVerdict(src);
+      const hand = handWrittenVerdict(src);
+      expect(ref.accepted, header).toBe(true);
+      expect(hand.accepted, header).toBe(true);
+      expect(ref.ast, header).toEqual(hand.ast);
+    }
+    for (const dup of ['wardley\nwardley-beta\n', 'wardley-beta\nwardley-beta\n']) {
+      expect(referenceVerdict(dup).accepted, dup).toBe(false);
+      expect(handWrittenVerdict(dup).accepted, dup).toBe(false);
+    }
+  });
 });

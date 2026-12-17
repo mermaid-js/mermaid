@@ -1,11 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { ExtensionPlugin } from '@mermaid-js/core';
 import { assertInert } from '@mermaid-js/core/svg';
 import { parseColor } from '@mermaid-js/core/theme';
 import { detectTreemap } from '@mermaid-js/diagram-treemap/testing';
 import type { TreemapModel, TreemapNode } from '@mermaid-js/diagram-treemap/testing';
 import {
+  createMermaid,
   MermaidError,
-  UnsupportedFormatError,
   type Mermaid,
   type MermaidConfig,
   type Prepared,
@@ -572,6 +573,62 @@ describe('treemap render: paints (D215, D227, D404, D406, D407)', () => {
     }
   });
 
+  it('renders Leaf 2.3 value in both SVG and HTML-boxed label modes (#9378)', async () => {
+    const docSource = cases.find((c) =>
+      c.id.endsWith('10-should-render-the-example-from-documentation.mmd')
+    )!.source;
+
+    for (const theme of ['default', 'dark'] as const) {
+      const { tree } = await render(docSource, literal(theme));
+      const leaf23Value = tree
+        .children(groupOf(tree, 'Leaf 2.3'))
+        .find((n) => attr(tree, n, 'class') === 'treemapValue');
+      expect(leaf23Value, `${theme} Leaf 2.3 value`).toBeDefined();
+      expect(textOf(tree, leaf23Value!)).toBe('12');
+    }
+
+    // With an HTML-label extension (1.5x line-height boxes, matching @mermaid-js/plugin-html-labels
+    // in the browser), Leaf 2.3 still renders its value 12 through createMermaid().render().
+    const htmlBoxExt: ExtensionPlugin = {
+      kind: 'extension',
+      id: 'test-html-box-9378',
+      label: {
+        box(raw, req) {
+          const width = Math.ceil(raw.length * req.font.size * 0.55);
+          const height = Math.ceil(req.font.size * 1.5);
+          return {
+            width,
+            height,
+            baseline: Math.ceil(height * 0.8),
+            monotone: true,
+            node: {
+              tag: 'g',
+              attrs: { class: 'mermaid-html-label' },
+              children: [
+                { tag: 'rect', attrs: { width, height, fill: 'none' } },
+                { tag: 'desc', children: [`<div>${raw}</div>`] },
+              ],
+            },
+          };
+        },
+      },
+    };
+    const htmlApi = createMermaid();
+    await htmlApi.registerPlugins([htmlBoxExt]);
+    const htmlRendered = await htmlApi.render('mermaid-html-9378', docSource);
+    expect(htmlRendered.svg).toContain('mermaid-html-label');
+    const htmlTree = parseSvg(htmlRendered.svg);
+    const htmlLeaf23 = htmlTree
+      .find({ tag: 'g' })
+      .find((n) => attr(htmlTree, n, 'data-id') === 'node:Section 2/Leaf 2.3');
+    expect(htmlLeaf23).toBeDefined();
+    const htmlLeaf23Value = htmlTree
+      .children(htmlLeaf23!)
+      .find((n) => attr(htmlTree, n, 'class') === 'treemapValue');
+    expect(htmlLeaf23Value).toBeDefined();
+    expect(textOf(htmlTree, htmlLeaf23Value!)).toBe('12');
+  });
+
   it('falls back to the theme slot past a short or empty cScale list (#9156)', async () => {
     const slotPaints = (tree: SvgView) => {
       const secRects = byClass(tree, 'treemapSection').filter((n) => tree.tag(n) === 'rect');
@@ -711,11 +768,5 @@ describe('treemap render: accessibility, ids, security and formats', () => {
     expect(codes).toContain('STYLE_PROPERTY_DROPPED');
     // The class's safe style still applies.
     expect(attr(result.tree, byClass(result.tree, 'treemapLabel')[0], 'fill')).toBe('#f00');
-  });
-
-  it('draws SVG only: ascii throws UnsupportedFormatError (D320)', async () => {
-    await expect(
-      api.render('x', CASES.get('treemap-cases/header-plain')!, { format: 'ascii' })
-    ).rejects.toBeInstanceOf(UnsupportedFormatError);
   });
 });

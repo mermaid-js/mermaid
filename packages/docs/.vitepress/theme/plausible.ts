@@ -1,7 +1,8 @@
 import type {
   PlausibleConfig,
   PlausibleEventOptions,
-} from '@plausible-analytics/tracker/plausible.js';
+} from '@plausible-analytics/tracker';
+import { withoutLinkPayload } from '../plausibleSettings.js';
 import type { PlausibleSettings } from '../plausibleSettings.js';
 
 interface PlausibleTracker {
@@ -19,7 +20,10 @@ const plausibleConfig = {
   bindToWindow: true,
   autoCapturePageviews: true,
   outboundLinks: true,
-  captureOnLocalhost: true,
+  // Outbound link clicks are counted by destination, without what the link carries.
+  transformRequest: withoutLinkPayload,
+  // A local dev session is not a visit to the site.
+  captureOnLocalhost: false,
 } satisfies PlausibleConfig;
 
 let trackerPromise: Promise<PlausibleTracker | null> | undefined;
@@ -29,7 +33,7 @@ const loadTracker = async () => {
   if (typeof window === 'undefined') {
     return null;
   }
-  trackerPromise ??= import('@plausible-analytics/tracker/plausible.js');
+  trackerPromise ??= import('@plausible-analytics/tracker');
   return trackerPromise;
 };
 

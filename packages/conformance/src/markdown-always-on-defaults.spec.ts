@@ -1,12 +1,15 @@
 /**
- * D927 (#9275): per-diagram `markdownAlwaysOn` defaults across all 7 default-on types
- * (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `class`, `state`), opt-out
- * precedence (`initialize`, front matter, section-scoped), realistic edge cases, and
- * confirmation that non-default types stay `markdownAlwaysOn: false`.
+ * D927 (#9275), amended by D938 (#9303): per-diagram `markdownAlwaysOn` defaults across the 6
+ * default-on types (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `state`), opt-out
+ * precedence (`initialize`, front matter, section-scoped), realistic edge cases, and confirmation
+ * that non-default types (including `class`) stay `markdownAlwaysOn: false`.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createMermaid, type InitializeConfig } from 'mermaid';
 import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
+import { REPO_ROOT } from './index.ts';
 import { parseSvg, type SvgElement } from './svg-tree.ts';
 
 interface DefaultOnCase {
@@ -74,19 +77,6 @@ const DEFAULT_ON_CASES: readonly DefaultOnCase[] = [
     expectedPlainText: '**Root** _topic_',
   },
   {
-    type: 'class',
-    section: 'class',
-    source: [
-      'classDiagram',
-      '  class A["**Bold** _Class_"] {',
-      '    +get `id`()',
-      '    -int count',
-      '  }',
-      '  note for A "See [spec](https://example.com)"',
-    ].join('\n'),
-    expectedPlainText: '**Bold** _Class_',
-  },
-  {
     type: 'state',
     section: 'state',
     source: [
@@ -101,6 +91,7 @@ const DEFAULT_ON_CASES: readonly DefaultOnCase[] = [
 ];
 
 const DEFAULT_OFF_SAMPLES: readonly { readonly name: string; readonly source: string }[] = [
+  { name: 'class', source: 'classDiagram\n  class A["**plain** _text_"]' },
   { name: 'flowchart', source: 'flowchart LR\n  A[**plain** _text_]' },
   { name: 'agentflow', source: 'agentflow LR\n  A[**plain** _text_]' },
   {
@@ -207,15 +198,23 @@ describe('per-diagram markdownAlwaysOn defaults (D927)', () => {
       expect(arch.svg).toContain('my_service');
     });
 
-    it('class keeps -int count literal while class.markdownAlwaysOn: false keeps - private_field literal', async () => {
-      const src = 'classDiagram\n  class Foo {\n    -int count\n    - private_field\n  }\n';
-      const on = await render(src);
-      expect(on.svg).toContain('>-int count<');
-      expect(on.svg).toContain('• private_field');
+    it('class keeps -String sku and - String id literal by default (D938, #9303)', async () => {
+      const src = readFileSync(
+        join(
+          REPO_ROOT,
+          'e2e/diagrams/class-diagram/nightly-check/9303-private-visibility-space.mmd'
+        ),
+        'utf8'
+      );
+      const plain = await render(src);
+      expect(notReadCodes(plain.warnings)).toEqual([]);
+      expect(plain.svg).toContain('>-String sku<');
+      expect(plain.svg).toContain('>- String id<');
+      expect(plain.svg).not.toContain('• String id');
 
-      const off = await render(src, { class: { markdownAlwaysOn: false } });
-      expect(off.svg).toContain('>- private_field<');
-      expect(off.svg).not.toContain('• private_field');
+      const on = await render(src, { class: { markdownAlwaysOn: true } });
+      expect(on.svg).toContain('>-String sku<');
+      expect(on.svg).toContain('• String id');
     });
 
     it('state formats single-line, multi-line described, and composite states consistently', async () => {

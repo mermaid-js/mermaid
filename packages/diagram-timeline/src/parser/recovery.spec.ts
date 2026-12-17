@@ -121,7 +121,10 @@ describe('timeline recovery set', () => {
       .filter((d) => d.severity === 'error')
       .map((d): [string, number] => [d.code, index.position(d.range.start).line + 1]);
     expect(got).toEqual(errors);
-    for (const d of diagnostics) expect(d.message).not.toMatch(BANNED);
+    for (const d of diagnostics) {
+      expect(d.message).not.toMatch(BANNED);
+      expect(d.message).not.toMatch(/\b(?:at|on|before)\s+line\s+\d+\b/i);
+    }
     const texts = [
       ...model.sections.map((s) => s.text.trim()),
       ...model.periods.flatMap((p) => [p.text.trim(), ...p.events.map((e) => e.text.trim())]),

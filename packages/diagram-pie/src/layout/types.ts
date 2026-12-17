@@ -1,6 +1,6 @@
 /**
  * PieLayout: the plain-data result of the pie custom layout (`layoutKind: 'custom'`, spec #288
- * §Layout). Every length is in px (pie draws SVG only, D216), in the diagram's coordinates:
+ * §Layout). Lengths are in layout units, in the diagram's coordinates:
  * the renderer draws them as they are, with no group transform of its own. Rectangles have
  * their top-left corner at `x`, `y`. Angles are radians clockwise from 12 o'clock, as d3's.
  */

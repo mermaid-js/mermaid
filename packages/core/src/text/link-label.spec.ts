@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert, streamWriter, treeWriter } from '../svg/index.ts';
-import type { SecurityLevel } from '../svg/url.ts';
+import type { SecurityLevel } from '../svg/index.ts';
 import { inlineSpans } from './inline.ts';
 import { layoutLabel, type LabelOptions } from './label.ts';
 import { tableMeasurer, type FontKey } from './index.ts';

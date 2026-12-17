@@ -7,6 +7,7 @@ import type {
   MermaidError,
   MountContext,
   PluginFormat,
+  StyledTextRun,
   Warning,
 } from '@mermaid-js/core';
 import type { MermaidConfig, ResolvedConfig } from '@mermaid-js/core/config';
@@ -52,6 +53,8 @@ export interface SvgRenderOptions extends RenderOptions {
 
 /** Options of a text render (R-ASCII-4, D80). */
 export interface TextRenderOptions extends RenderOptions {
+  /** Include semantic runs for each output row (D931). */
+  styled?: boolean;
   format: 'ascii';
   /**
    * Explicit text options for this call (the CLI's `--charset` and `--width`). Each key set here
@@ -72,6 +75,10 @@ export interface TextRenderResult {
   rows: number;
   diagramType: string;
   warnings: Warning[];
+}
+
+export interface StyledTextRenderResult extends TextRenderResult {
+  readonly styledRows: readonly (readonly StyledTextRun[])[];
 }
 
 export interface RenderResult {

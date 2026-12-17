@@ -10,6 +10,8 @@ import { parseArgs } from 'node:util';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { FONT_TABLE_OPTIONS, RENDER_OPTIONS, run, type CliIo } from './cli-run.ts';
+import { ansiRows } from './cli-color.ts';
+import type { TextRole } from './index.ts';
 import { VERSION } from './version.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
@@ -26,6 +28,22 @@ const DRAWN = [
 const FONTS = join(import.meta.dirname, 'font-table', '__fixtures__');
 const TTF = join(FONTS, 'fixture-sans.ttf');
 const HINT = "Run 'mermaid --help' for usage.";
+
+it('uses only row boundaries to insert newlines into terminal output', () => {
+  expect(ansiRows([[{ text: 'a\nb' }], [{ text: 'c' }]])).toBe('a�b\nc');
+});
+
+it('uses only declared terminal roles and nonnegative integer series indices', () => {
+  const role = 'toString' as TextRole;
+  expect(
+    ansiRows([
+      [
+        { text: 'a', role },
+        { text: 'b', role: 'axis', series: -1 },
+      ],
+    ])
+  ).toBe('a\u001b[90mb\u001b[0m');
+});
 
 interface Outcome {
   code: number;
@@ -90,6 +108,34 @@ describe('run: font-table help', () => {
 });
 
 describe('run: render', () => {
+  it('selects terminal styling by color mode, TTY and NO_COLOR (D931)', async () => {
+    const args = ['render', FILE, '--format', 'ascii'];
+    expect(await cli(args, { isTTY: true })).toMatchObject({ code: 0, stdout: DRAWN, stderr: '' });
+    for (const [mode, isTTY, noColor, enabled] of [
+      ['never', true, '', false],
+      ['auto', false, '', false],
+      ['auto', true, '', true],
+      ['auto', true, '0', false],
+      ['always', false, '1', true],
+    ] as const) {
+      const r = await cli([...args, '--color', mode], { isTTY, noColor });
+      expect(r.stderr).toBe('');
+      expect(r.stdout.includes(String.fromCharCode(27))).toBe(enabled);
+      expect(
+        r.stdout.replaceAll(new RegExp(String.fromCharCode(27) + '\\[[0-9;]*m', 'g'), '')
+      ).toBe(DRAWN);
+    }
+  });
+
+  it('uses the literal author color and replaces terminal controls from labels', async () => {
+    const args = ['render', '--format', 'ascii', '--color', 'always'];
+    const r = await cli(args, { stdin: 'flowchart LR\n A["Hello\u0007"]\n style A color:#123456' });
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain(String.fromCharCode(27) + '[38;2;18;52;86m');
+    expect(r.stdout).not.toContain(String.fromCharCode(7));
+    expect(r.stdout).toContain('Hello');
+  });
+
   it('draws a file, stdin and - as text, and svg', async () => {
     expect(await cli(['render', FILE, '--format', 'ascii'])).toMatchObject({
       code: 0,
@@ -117,15 +163,7 @@ describe('run: render', () => {
     expect((await cli(['render', FILE, '--format', 'ascii', '--width', '5'])).stderr).toBe('');
   });
 
-  it('exits 2 for a type with no text form and 1 for a diagram error', async () => {
-    const state = await cli(['render', '--format', 'ascii'], {
-      stdin: 'stateDiagram-v2\n  [*] --> A\n',
-    });
-    expect(state).toMatchObject({
-      code: 2,
-      stdout: '',
-      stderr: '<stdin>: Diagram type "stateDiagram" cannot be rendered as ascii.\n',
-    });
+  it('exits 1 for a diagram error', async () => {
     const bad = await cli(['render', '--format', 'svg'], { stdin: 'flowchart LR\n  A -->\n' });
     expect(bad.code).toBe(1);
     expect(bad.stderr).toMatch(/^<stdin>: /);
@@ -157,6 +195,10 @@ describe('run: render', () => {
     [['render', FILE, '--format', 'ascii', '--width', 'wide'], '--width must be'],
     [['render', FILE, '--format', 'ascii', '--width', '0'], '--width must be'],
     [['render', FILE, '--format', 'ascii', '--charset', 'ebcdic'], '--charset must be'],
+    [
+      ['render', FILE, '--format', 'ascii', '--color', 'bogus'],
+      '--color must be never, auto or always',
+    ],
     [['render', FILE, '--format', 'ascii', '--colour'], "Unknown option '--colour'"],
     [['render', FILE, '--format', 'png'], '--format must be ascii or svg, got "png"'],
   ])('exits 1 with the usage hint: %j', async (argv, message) => {
@@ -216,6 +258,15 @@ describe('run: render --plugin and --autoload (D589)', () => {
     });
     expect(r).toMatchObject({ code: 0, stderr: '' });
     expect(r.stdout).toContain('box: hi');
+    const unsupported = await cli(['render', '--format', 'ascii', '--plugin', 'mermaid-box'], {
+      cwd,
+      stdin: 'box hi',
+    });
+    expect(unsupported).toMatchObject({
+      code: 2,
+      stdout: '',
+      stderr: '<stdin>: Diagram type "box" cannot be rendered as ascii.\n',
+    });
     const missing = await cli(['render', '--format', 'svg', '--plugin', 'nope'], {
       cwd,
       stdin: 'box hi',

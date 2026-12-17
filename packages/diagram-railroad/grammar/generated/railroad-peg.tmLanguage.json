@@ -29,90 +29,94 @@
       "name": "keyword.control.mermaid-railroad-peg"
     },
     "rule-1": {
+      "match": "railroad-peg(?:(?=%%)|(?!\\S))",
+      "name": "keyword.control.mermaid-railroad-peg"
+    },
+    "rule-2": {
       "match": "<-",
       "name": "keyword.operator.mermaid-railroad-peg"
     },
-    "rule-2": {
+    "rule-3": {
       "match": ";",
       "name": "punctuation.definition.mermaid-railroad-peg"
     },
-    "rule-3": {
+    "rule-4": {
       "match": "\\/",
       "name": "keyword.operator.mermaid-railroad-peg"
     },
-    "rule-4": {
+    "rule-5": {
       "match": "&",
       "name": "keyword.operator.mermaid-railroad-peg"
     },
-    "rule-5": {
+    "rule-6": {
       "match": "!",
       "name": "keyword.operator.mermaid-railroad-peg"
     },
-    "rule-6": {
+    "rule-7": {
       "match": "\\?",
       "name": "keyword.operator.mermaid-railroad-peg"
     },
-    "rule-7": {
+    "rule-8": {
       "match": "\\*",
       "name": "keyword.operator.mermaid-railroad-peg"
     },
-    "rule-8": {
+    "rule-9": {
       "match": "\\+",
       "name": "keyword.operator.mermaid-railroad-peg"
     },
-    "rule-9": {
+    "rule-10": {
       "match": "\\(",
       "name": "punctuation.definition.mermaid-railroad-peg"
     },
-    "rule-10": {
+    "rule-11": {
       "match": "\\)",
       "name": "punctuation.definition.mermaid-railroad-peg"
     },
-    "rule-11": {
+    "rule-12": {
       "match": "\\.",
       "name": "keyword.operator.mermaid-railroad-peg"
     },
-    "rule-12": {
+    "rule-13": {
       "match": "title(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)",
       "name": "keyword.control.mermaid-railroad-peg"
     },
-    "rule-13": {
+    "rule-14": {
       "match": "accTitle[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
       "name": "keyword.control.mermaid-railroad-peg"
     },
-    "rule-14": {
+    "rule-15": {
       "match": "accDescr[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
       "name": "keyword.control.mermaid-railroad-peg"
     },
-    "rule-15": {
+    "rule-16": {
       "begin": "accDescr\\s*\\{",
       "end": "\\}",
       "name": "keyword.control.mermaid-railroad-peg"
     },
-    "rule-16": {
+    "rule-17": {
       "match": "[A-Z_a-z][\\w-]*",
       "name": "variable.other.mermaid-railroad-peg"
     },
-    "rule-17": {
+    "rule-18": {
       "match": "\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'",
       "name": "string.quoted.mermaid-railroad-peg"
     },
-    "rule-18": {
+    "rule-19": {
       "match": "[\\t \\r\\n]+"
     },
-    "rule-19": {
+    "rule-20": {
       "match": "---[\\t ]*\\r?\\n(?:[\\S\\s]*?\\r?\\n)?---(?:\\r?\\n|(?!\\S))",
       "name": "meta.embedded.mermaid-railroad-peg"
     },
-    "rule-20": {
+    "rule-21": {
       "match": "%%\\{[\\S\\s]*?\\}%%(?:\\r?\\n|(?!\\S))",
       "name": "meta.embedded.mermaid-railroad-peg"
     },
-    "rule-21": {
+    "rule-22": {
       "match": "%%[^\\n\\r]*",
       "name": "comment.line.mermaid-railroad-peg"
     },
-    "rule-22": {
+    "rule-23": {
       "match": "#[^\\n\\r]*",
       "name": "comment.line.mermaid-railroad-peg"
     },
@@ -192,6 +196,9 @@
         },
         {
           "include": "#rule-22"
+        },
+        {
+          "include": "#rule-23"
         }
       ]
     },
@@ -220,7 +227,7 @@
       ]
     },
     "front-matter-yaml": {
-      "begin": "\\G(?<!\\n)(?:([^\\S\\n]*---[^\\S\\n]*$)\\n?)?",
+      "begin": "^(?:([^\\S\\n]*---[^\\S\\n]*$)\\n?|(?=[ \\t\\r]*[^ \\t\\r\\n]))",
       "beginCaptures": {
         "1": {
           "name": "meta.embedded.mermaid-railroad-peg"

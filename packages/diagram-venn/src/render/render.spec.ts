@@ -5,7 +5,8 @@
 // `vennPalette.spec.ts`, ported. The corpus properties are `conformance/src/venn/render.spec.ts`
 // and the colours against v12 in every theme `conformance/src/venn/theme.spec.ts`.
 import { describe, expect, it } from 'vitest';
-import type { Attrs, OutlineDraw, OutlineRole, OutlineTag } from '@mermaid-js/core/svg';
+import type { Attrs, OutlineDraw, OutlineRole, OutlineTag, SvgTree } from '@mermaid-js/core/svg';
+import { svgTextContent } from '@mermaid-js/core/svg/testing';
 import { formatColor, parseColor } from '@mermaid-js/core/theme';
 import { MARKDOWN_NOT_READ } from '@mermaid-js/core/text/markdown-warning';
 import { fixture, fixtureSource } from '../layout/mmd.fixtures.ts';
@@ -29,16 +30,14 @@ const byClass = (svg: string, tag: string, cls: string) =>
   elements(svg, tag).filter((e) => hasClass(e, cls));
 
 /** Each `<text>` with its class, data-id, fill and its character data. */
-function texts(svg: string): { cls: string; id?: string; fill?: string; text: string }[] {
-  return [...svg.matchAll(/<text\b([^>]*)>(.*?)<\/text>/g)].map((m) => {
-    const attr = (k: string) => new RegExp(`\\s${k}="([^"]*)"`).exec(m[1]!)?.[1];
-    return {
-      cls: attr('class') ?? '',
-      id: attr('data-id'),
-      fill: attr('fill'),
-      text: m[2]!.replace(/<[^>]+>/g, ''),
-    };
-  });
+function texts(tree: SvgTree) {
+  return tree.find({ tag: 'text' }).map((node) => ({
+    node,
+    cls: tree.getAttr(node, 'class'),
+    id: tree.getAttr(node, 'data-id'),
+    fill: tree.getAttr(node, 'fill'),
+    text: svgTextContent(tree, node),
+  }));
 }
 
 /** Each `g.venn-area` and the path inside it, by `data-venn-sets`. */
@@ -54,17 +53,21 @@ function areas(
   return out;
 }
 
-const render = (path: string, options?: RenderVennOptions) =>
-  renderVennForTest(fixtureSource(path), options);
+const render = async (path: string, options?: RenderVennOptions) => {
+  const result = await renderVennForTest(fixtureSource(path), { ...options, tree: true });
+  return { ...result, tree: result.tree! };
+};
 const literal = { config: { theme: 'classic', themeVariables: {} } };
 const hex = (c: string | undefined) => (c ? formatColor(parseColor(c)!) : undefined);
 
 describe('structure (spec #429 Renderer)', () => {
   it('draws text.venn-title, then the areas and text nodes in one group moved down by the title', async () => {
-    const { svg, layout } = await render('pr-check/3-should-render-a-venn-diagram-with-a-title');
+    const { tree, svg, layout } = await render(
+      'pr-check/3-should-render-a-venn-diagram-with-a-title'
+    );
     expect(svg).toMatch(/^<svg [^>]*class="mermaid mermaid-venn"[^>]*aria-roledescription="venn"/);
     // vennRenderer.spec.ts "renders a title when provided": the title is the root's first text.
-    const title = texts(svg)[0]!;
+    const title = texts(tree)[0]!;
     expect(title).toMatchObject({ cls: 'venn-title', id: 'title', text: 'Skills Overlap' });
     expect(svg).toContain('<title id="mermaid-0-title">Skills Overlap</title>');
     expect(svg).toMatch(/aria-labelledby="mermaid-0-title"/);
@@ -106,9 +109,11 @@ describe('structure (spec #429 Renderer)', () => {
   });
 
   it('draws text nodes as g.venn-text-nodes > g.venn-text-area > text.venn-text-node (D414)', async () => {
-    const { svg, layout } = await render('pr-check/6-should-render-a-venn-diagram-with-text-nodes');
+    const { tree, svg, layout } = await render(
+      'pr-check/6-should-render-a-venn-diagram-with-text-nodes'
+    );
     expect(svg).toMatch(/<g class="venn-text-nodes"><g class="venn-text-area" font-size="20">/);
-    const nodes = texts(svg).filter((t) => t.cls === 'venn-text-node');
+    const nodes = texts(tree).filter((t) => t.cls === 'venn-text-node');
     expect(nodes.map((n) => n.id)).toEqual(
       layout.textAreas.flatMap((t) => t.nodes.map((n) => n.id))
     );
@@ -138,29 +143,46 @@ describe('structure (spec #429 Renderer)', () => {
 });
 
 describe('label markup (D710, spec #1333 T5)', () => {
-  /** The whole `<text>` element whose characters hold `word`. */
-  const textWith = (svg: string, word: string): string =>
-    [...svg.matchAll(/<text\b[^>]*>.*?<\/text>/g)]
-      .map((m) => m[0])
-      .find((t) => t.replace(/<[^>]+>/g, '').includes(word)) ?? '';
+  function runs(tree: SvgTree, word: string) {
+    const label = texts(tree).find((entry) => entry.text.includes(word))!;
+    return tree
+      .children(label.node)
+      .filter((child) => tree.tag(child) === 'tspan')
+      .map((child) => ({
+        text: svgTextContent(tree, child),
+        weight: tree.getAttr(child, 'font-weight'),
+        style: tree.getAttr(child, 'font-style'),
+        y: tree.getAttr(child, 'y'),
+      }));
+  }
 
   it('lays a set, union or text-node label in backticks out as markdown, without them', async () => {
-    const { svg } = await render('nightly-check/markdown-labels');
-    expect(textWith(svg, 'bold')).toMatch(/font-weight="bold">bold<\/tspan><tspan[^>]*> set</);
-    expect(textWith(svg, 'both')).toMatch(/font-weight="bold">both</);
-    expect(textWith(svg, 'italic')).toMatch(
-      /font-style="italic">italic<\/tspan><tspan[^>]*> node</
-    );
-    // The characters drawn; a text node's `data-id` keeps its text as written.
+    const { tree } = await render('nightly-check/markdown-labels');
+    expect(runs(tree, 'bold')).toMatchObject([
+      { text: 'bold', weight: 'bold' },
+      { text: ' set', weight: undefined },
+    ]);
+    expect(runs(tree, 'both')).toMatchObject([{ text: 'both', weight: 'bold' }]);
+    expect(runs(tree, 'italic')).toMatchObject([
+      { text: 'italic', style: 'italic' },
+      { text: ' node', style: undefined },
+    ]);
     for (const word of ['bold', 'both', 'italic'])
-      expect(textWith(svg, word).replace(/<[^>]+>/g, '')).not.toMatch(/`|\*/);
+      expect(texts(tree).find((entry) => entry.text.includes(word))!.text).not.toMatch(/`|\*/);
   });
 
   it('keeps markdown syntax literal in any other label, and draws its tags and breaks', async () => {
-    const { svg, warnings } = await render('nightly-check/markdown-labels');
-    expect(textWith(svg, 'literal')).toContain('**literal**');
-    expect(textWith(svg, 'literal')).not.toContain('font-weight');
-    expect(textWith(svg, 'Plain')).toMatch(/font-weight="bold">tag<\/tspan><tspan[^>]*>two lines</);
+    const { tree, warnings } = await render('nightly-check/markdown-labels');
+    const literalLabel = texts(tree).find((entry) => entry.text === '**literal**')!;
+    expect(tree.getAttr(literalLabel.node, 'font-weight')).toBeUndefined();
+    expect(runs(tree, 'literal').every((run) => run.weight === undefined)).toBe(true);
+    const plain = runs(tree, 'Plain');
+    expect(plain).toMatchObject([
+      { text: 'Plain ' },
+      { text: 'tag', weight: 'bold' },
+      { text: 'two lines' },
+    ]);
+    expect(plain[2]!.y).toBeDefined();
     // The plain `**literal**` is markdown drawn as written: one warning (#1368).
     expect(warnings.map((w) => w.code)).toEqual([MARKDOWN_NOT_READ.code]);
   });
@@ -187,10 +209,10 @@ describe('colours (spec #429 Renderer, D415)', () => {
 
   // vennRenderer.spec.ts "user override colors take priority over theme via style data".
   it('fills a styled overlap at opacity 1 and colours its label; an unstyled one is transparent', async () => {
-    const { svg } = await render('nightly-check/stroke-styles', literal);
+    const { tree, svg } = await render('nightly-check/stroke-styles', literal);
     const ab = areas(svg).get('A_B')!;
     expect(ab.path).toMatchObject({ fill: '#ffbf00', 'fill-opacity': '1' });
-    expect(texts(svg).find((t) => t.text === 'Both')!.fill).toBe('#333333');
+    expect(texts(tree).find((t) => t.text === 'Both')!.fill).toBe('#333333');
     const plain = await render('pr-check/1-should-render-a-simple-two-set-venn-diagram', literal);
     expect(areas(plain.svg).get('A_B')!.path).toMatchObject({
       fill: 'transparent',
@@ -217,22 +239,22 @@ describe('colours (spec #429 Renderer, D415)', () => {
     expect(areas(filled.svg).get('A')!.path).toMatchObject({ fill: '#ff6b6b', stroke: '#ff6b6b' });
     // v12 darkens the base by 30 for the label on a light background (khroma's
     // darken('#ff6b6b', 30) is hsl(0, 100%, 40.98%)).
-    expect(texts(filled.svg).find((t) => t.text === 'A')!.fill).toBe('#d10000');
+    expect(texts(filled.tree).find((t) => t.text === 'A')!.fill).toBe('#d10000');
   });
 
   // vennRenderer.spec.ts "renders text nodes with custom color via style data".
   it('colours a text node by its own style, else vennSetTextColor', async () => {
-    const { svg } = await render(
+    const { tree } = await render(
       'pr-check/11-should-render-a-venn-diagram-with-custom-text-colors-via-style'
     );
-    const nodes = texts(svg).filter((t) => t.cls === 'venn-text-node');
+    const nodes = texts(tree).filter((t) => t.cls === 'venn-text-node');
     expect(nodes.map((n) => [n.text, n.fill])).toEqual([
       ['Red Text', '#ff0000'],
       ['Blue Text', '#0000ff'],
       ['Green Text', '#00ff00'],
     ]);
     const plain = await render('pr-check/6-should-render-a-venn-diagram-with-text-nodes');
-    for (const n of texts(plain.svg).filter((t) => t.cls === 'venn-text-node'))
+    for (const n of texts(plain.tree).filter((t) => t.cls === 'venn-text-node'))
       expect(n.fill).toBe('var(--_vns)');
   });
 
@@ -374,8 +396,8 @@ describe('hand-drawn (D319)', () => {
 });
 
 describe('the plugin (DESIGN §12.1)', () => {
-  it('is SVG only, lays itself out and carries its theme table (D320, D331)', () => {
-    expect(venn).toMatchObject({ id: 'venn', formats: ['svg'], layoutKind: 'custom' });
+  it('keeps its text hook lazy, lays itself out and carries its theme table (D931, D331)', () => {
+    expect(venn).toMatchObject({ id: 'venn', formats: ['svg', 'ascii'], layoutKind: 'custom' });
     expect('ascii' in venn).toBe(false);
     expect(Object.keys(venn.theme.vars)).toEqual([
       ...Array.from({ length: 8 }, (_, i) => `venn${i + 1}`),

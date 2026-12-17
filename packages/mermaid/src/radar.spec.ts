@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { radar } from '@mermaid-js/diagram-radar';
-import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
+import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 
 // Radar charts are a first-party type (#449): `radar-beta` goes to `@mermaid-js/diagram-radar`
@@ -39,8 +39,15 @@ describe('radar charts through the public API (#449)', () => {
     assertInert(result.svg);
   });
 
-  it("detects v12's pattern only: `radar` alone is not a radar chart", async () => {
-    const e = await rejection(createMermaid().render('r', 'radar\n  axis A\n'));
+  it('renders bare `radar` and `radar:` byte-identically to `radar-beta` and rejects `radarx` (D946)', async () => {
+    const m = createMermaid();
+    const beta = await m.render('r', TEXT);
+    const bare = await m.render('r', TEXT.replace('radar-beta', 'radar'));
+    const colon = await m.render('r', TEXT.replace('radar-beta', 'radar:'));
+    expect(bare.diagramType).toBe('radar');
+    expect(bare.svg).toBe(beta.svg);
+    expect(colon.svg).toBe(beta.svg);
+    const e = await rejection(m.render('r', 'radarx\n  axis A\n'));
     expect((e as MermaidError).code).toBe('UNSUPPORTED_DIAGRAM');
   });
 
@@ -66,13 +73,10 @@ describe('radar charts through the public API (#449)', () => {
     expect((e as MermaidError).line).toBeGreaterThan(1);
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D320)', async () => {
+  it('supports SVG and text (D931)', () => {
     const m = createMermaid();
     expect(m.supportsFormat('radar', 'svg')).toBe(true);
-    expect(m.supportsFormat('radar', 'ascii')).toBe(false);
-    const e = await rejection(m.render('r', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('radar');
+    expect(m.supportsFormat('radar', 'ascii')).toBe(true);
   });
 
   it('reads the radar config section (useMaxWidth, the canvas and the curve keys)', async () => {

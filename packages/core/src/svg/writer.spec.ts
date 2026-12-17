@@ -322,16 +322,17 @@ describe('SvgWriter inline label links', () => {
         '<a href="https://example.com" target="_blank" text-decoration="underline" cursor="pointer" rel="noopener noreferrer">' +
         '<title>Logo</title>' +
         '<tspan x="15" y="24">pre </tspan>' +
-        '</a>' +
-        '<a href="https://example.com" target="_blank" text-decoration="underline" cursor="pointer" rel="noopener noreferrer">' +
-        '<title>Logo</title>' +
-        '<tspan x="55" y="24"> post</tspan><tspan>!</tspan>' +
         '</a></text>' +
         '<g data-id="task7" cursor="pointer" transform="translate(35,12)">' +
         '<a href="https://example.com" target="_blank" cursor="pointer" rel="noopener noreferrer">' +
         '<title>Logo</title>' +
         '<rect width="20" height="16"/>' +
-        '</a></g>'
+        '</a></g>' +
+        '<text data-id="task7" cursor="pointer" text-anchor="start" xml:space="preserve">' +
+        '<a href="https://example.com" target="_blank" text-decoration="underline" cursor="pointer" rel="noopener noreferrer">' +
+        '<title>Logo</title>' +
+        '<tspan x="55" y="24"> post</tspan><tspan>!</tspan>' +
+        '</a></text>'
     );
   });
 
@@ -643,4 +644,104 @@ describe('SvgWriter inline label links', () => {
       );
     }
   );
+});
+
+describe('SvgWriter inline box reading order (#9293)', () => {
+  const mathBox: LabelBoxSpan = {
+    kind: 'box',
+    text: '$$\\sqrt{n}$$',
+    width: 24,
+    height: 16,
+    baseline: 12,
+    node: {
+      tag: 'g',
+      attrs: { role: 'math', 'aria-label': '\\sqrt{n}' },
+      children: [{ tag: 'rect', attrs: { width: 24, height: 16 } }],
+    },
+  };
+
+  it.each([
+    ['stream', () => streamWriter()],
+    ['tree', () => treeWriter()],
+  ] as const)(
+    'interleaves text runs and inline boxes in DOM reading order (%s)',
+    (_name, makeWriter) => {
+      const w: SvgWriter & { finish(): string } = makeWriter();
+      w.label(
+        {
+          lines: [[{ text: 'Text and ', width: 40 }, mathBox, { text: ' math', width: 26 }]],
+          lineHeight: 20,
+          height: 20,
+          baseline: 14,
+        },
+        50,
+        20,
+        { class: 'lbl', 'data-id': 'A' }
+      );
+      expect(w.finish()).toBe(
+        '<text class="lbl" data-id="A" text-anchor="start" xml:space="preserve">' +
+          '<tspan x="5" y="24">Text and </tspan>' +
+          '</text>' +
+          '<g class="lbl" data-id="A" transform="translate(45,12)">' +
+          '<g role="math" aria-label="\\sqrt{n}"><rect width="24" height="16"/></g>' +
+          '</g>' +
+          '<text class="lbl" data-id="A" text-anchor="start" xml:space="preserve">' +
+          '<tspan x="69" y="24"> math</tspan>' +
+          '</text>'
+      );
+    }
+  );
+
+  it('emits leading box before trailing text and groups consecutive text lines without boxes', () => {
+    const w = streamWriter();
+    w.label(
+      {
+        lines: [[mathBox, { text: ' one', width: 20 }], [{ text: 'two', width: 20 }]],
+        lineHeight: 20,
+        height: 40,
+        baseline: 14,
+      },
+      50,
+      20,
+      { class: 'node-icon-text' }
+    );
+    expect(w.finish()).toBe(
+      '<g class="node-icon-text" transform="translate(28,2)">' +
+        '<g role="math" aria-label="\\sqrt{n}"><rect width="24" height="16"/></g>' +
+        '</g>' +
+        '<text class="node-icon-text" text-anchor="start" xml:space="preserve">' +
+        '<tspan x="52" y="14"> one</tspan>' +
+        '<tspan x="40" y="34">two</tspan>' +
+        '</text>'
+    );
+  });
+
+  it('emits unique id and data-ast attributes only on the first text run', () => {
+    const w = streamWriter();
+    w.label(
+      {
+        lines: [[{ text: 'A ', width: 10 }, mathBox, { text: ' B', width: 10 }]],
+        lineHeight: 20,
+        height: 20,
+        baseline: 14,
+      },
+      50,
+      20,
+      { id: 'lbl-1', 'data-ast': 'title', class: 'radarTitle', 'data-id': 'title' }
+    );
+    const out = w.finish();
+    expect(out.match(/id="lbl-1"/g)).toHaveLength(1);
+    expect(out.match(/data-ast="title"/g)).toHaveLength(1);
+    expect(out).toBe(
+      '<text id="lbl-1" data-ast="title" class="radarTitle" data-id="title" text-anchor="start" xml:space="preserve">' +
+        '<tspan x="28" y="24">A </tspan>' +
+        '</text>' +
+        '<g class="radarTitle" data-id="title" transform="translate(38,12)">' +
+        '<g role="math" aria-label="\\sqrt{n}"><rect width="24" height="16"/></g>' +
+        '</g>' +
+        '<text class="radarTitle" data-id="title" text-anchor="start" xml:space="preserve">' +
+        '<tspan x="62" y="24"> B</tspan>' +
+        '</text>'
+    );
+  });
 });

@@ -1,0 +1,23 @@
+---
+description: An edge end that the router ran into its box is cut at the border, so the arrowhead shows.
+config:
+  flowchart:
+    htmlLabels: false
+---
+swimlane-beta TB
+  %% "n7 --> n8" ends inside n8 and its arrowhead is painted over; the end is cut where the
+  %% route first meets the box of n8, so the arrowhead shows
+  subgraph L0[Lane 0]
+    n4[n4]
+    n6[n6]
+    n8[n8]
+  end
+  subgraph L1[Lane 1]
+    n1[n1]
+    n7[n7]
+    n9[n9]
+  end
+  n8 -->|yes| n9
+  n7 --> n8
+  n9 --> n4
+  n7 --> n6

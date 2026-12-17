@@ -7,7 +7,7 @@ import { PegKind } from '../parser/tokens.ts';
  * docs: the text the syntax reference page shows. Hover reads it.
  */
 export const railroadPegDocs: Readonly<Partial<Record<number, string>>> = {
-  [PegKind.Header]: "A diagram is `railroad-peg-beta`, then `title`, `accTitle` and `accDescr` lines, then rules. The `YAML`, `DIRECTIVE`, `COMMENT` and `HASH_COMMENT` tokens of the lexer are skipped before parsing.",
+  [PegKind.Header]: "A diagram is `railroad-peg` (or `railroad-peg-beta`), then `title`, `accTitle` and `accDescr` lines, then rules. The `YAML`, `DIRECTIVE`, `COMMENT` and `HASH_COMMENT` tokens of the lexer are skipped before parsing.",
   [PegKind.Arrow]: "`<-` between a rule's name and its definition.",
   [PegKind.Slash]: "`a / b`: the first alternative that matches.",
   [PegKind.Amp]: "`&e`: `e` must follow, and is not read; drawn as a special labelled `&e`.",

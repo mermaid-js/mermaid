@@ -5,10 +5,26 @@
  * site and, for a stored svg string, through `mountHtmlLabels(el)`. What `render()` returns
  * holds no HTML, and what is mounted has been through the sanitizer.
  */
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { hostileLabelSources } from '../../packages/core/src/svg/testing/index.ts';
 
+const devRequire = createRequire(join(import.meta.dirname, '../../packages/dev/package.json'));
+const RECURSIVE_WOFF2 = join(
+  dirname(devRequire.resolve('@fontsource-variable/recursive/package.json')),
+  'files',
+  'recursive-latin-wght-normal.woff2'
+);
+
 const FLOW = 'flowchart LR\n  A["Alpha <b>one</b>"] -->|goes| B("`**Beta** two`")';
+
+/** A wardley map: its component, axis and note labels are smaller than a page's usual text. */
+const TEA_SHOP = readFileSync(
+  join(import.meta.dirname, '../diagrams/wardley/pr-check/1-should-render-tea-shop.mmd'),
+  'utf8'
+);
 
 declare global {
   interface Window {
@@ -80,6 +96,42 @@ test('run() mounts each label as HTML of the size it was measured at', async ({ 
     expect(label.color).toBe(label.fill);
   }
   await expect(page.locator('#d text')).toHaveCount(0);
+});
+
+test('a label stays at the top of its foreignObject on a page whose text is larger than the label (mermaid-js/mermaid#9341)', async ({
+  page,
+}) => {
+  await open(page);
+  // Most pages set 16 px text with a 1.5 line height. A wardley map's labels are 10 to 12.6 px,
+  // and their <foreignObject> inherits the page's text: an inline-block label aligned to the
+  // baseline of that taller line dropped, and the <foreignObject> clipped its bottom. `#d` is a
+  // <pre>, which the browser gives smaller monospace text, so the page's style is set on it.
+  await page.addStyleTag({
+    content: '#d { font-family: sans-serif; font-size: 16px; line-height: 1.5; }',
+  });
+  await run(page, TEA_SHOP);
+  const mounted = await page.evaluate(() =>
+    [...document.querySelectorAll('#d g.mermaid-html-label foreignObject')].map((holder) => {
+      const wrapper = holder.firstElementChild as HTMLElement;
+      const box = holder.getBoundingClientRect();
+      const content = wrapper.getBoundingClientRect();
+      const ctm = (holder as SVGGraphicsElement).getScreenCTM();
+      return {
+        text: wrapper.textContent.trim(),
+        // A rotated label's screen box is not its own: the axis title "Visibility".
+        rotated: !ctm || Math.abs(ctm.b) > 1e-6,
+        fontSize: parseFloat(getComputedStyle(wrapper).fontSize),
+        top: content.top - box.top,
+        bottom: box.bottom - content.bottom,
+      };
+    })
+  );
+  // The map has labels smaller than the page's text, the case that dropped.
+  expect(mounted.filter((label) => label.fontSize < 16).length).toBeGreaterThan(10);
+  for (const label of mounted.filter((l) => !l.rotated)) {
+    expect(Math.abs(label.top), label.text).toBeLessThan(0.5);
+    expect(label.bottom, label.text).toBeGreaterThan(-0.5);
+  }
 });
 
 test("a node's label and an edge's carry v12's classes (D699)", async ({ page }) => {
@@ -202,6 +254,47 @@ test('what is mounted has been sanitized', async ({ page }) => {
   expect(seen.text).not.toContain('window.pwned=3');
 });
 
+test('ruby, bidi and sectioning elements are mounted, and the label is sized for them', async ({
+  page,
+}) => {
+  await open(page);
+  const ruby = '<ruby>漢字<rp>(</rp><rt>かんじ</rt><rp>)</rp></ruby>';
+  const source = [
+    'flowchart TB',
+    `  A["${ruby}"]`,
+    '  P["漢字"]',
+    '  B["<ruby>東京<rt lang=ja>とうきょう</rt></ruby>"]',
+    '  C["<bdo dir=rtl>abc</bdo> <bdi>x</bdi> long<wbr>word <time datetime=2026-12-14>today</time>"]',
+    '  D["<section><address>Addr</address></section>"]',
+    '  E["<details><summary>more</summary>hidden</details> <button>go</button> <dialog open>d</dialog>"]',
+  ].join('\n');
+  await run(page, source);
+  const [a, plain, b, c, d, e] = await labels(page);
+  expect(a!.html).toBe(ruby);
+  expect(b!.html).toBe('<ruby>東京<rt lang="ja">とうきょう</rt></ruby>');
+  expect(c!.html).toBe(
+    '<bdo dir="rtl">abc</bdo> <bdi>x</bdi> long<wbr>word <time datetime="2026-12-14">today</time>'
+  );
+  expect(d!.html).toBe('<section><address>Addr</address></section>');
+  // What the plugin leaves out of DOMPurify's list is shown as written, as any unknown tag is.
+  expect(e!.html).toBe(
+    '&lt;details&gt;&lt;summary&gt;more&lt;/summary&gt;hidden&lt;/details&gt; ' +
+      '&lt;button&gt;go&lt;/button&gt; &lt;dialog open&gt;d&lt;/dialog&gt;'
+  );
+  // The annotation is drawn above its base, and the label was measured with it.
+  const seen = await page.evaluate(() => {
+    const box = (sel: string) => document.querySelector(`#d ${sel}`)!.getBoundingClientRect();
+    return { rt: box('rt'), ruby: box('ruby'), rp: box('rp').width };
+  });
+  expect(seen.rp).toBe(0);
+  expect(seen.rt.bottom).toBeLessThanOrEqual(seen.ruby.top + seen.ruby.height / 2);
+  expect(a!.height).toBeGreaterThan(plain!.height);
+  for (const label of [a!, b!, c!, d!]) {
+    expect(label.contentWidth!).toBeLessThanOrEqual(label.width);
+    expect(label.contentHeight!).toBeLessThanOrEqual(label.height);
+  }
+});
+
 test('hostile labels run nothing once mounted', async ({ page }) => {
   await open(page);
   // v12's XSS sources as written, and every hostile text (v12's and core's payloads) as a node
@@ -258,7 +351,7 @@ test('linkSchemes decide which links a label keeps', async ({ page }) => {
   expect(hrefs).toEqual(['tel:123', null]);
 });
 
-test('stricter keeps raster data: images, drops external img src, and refuses svg data: images at every level (D849)', async ({
+test('keeps raster data: and external images, and refuses svg data: images (D854)', async ({
   page,
 }) => {
   await open(page);
@@ -266,13 +359,19 @@ test('stricter keeps raster data: images, drops external img src, and refuses sv
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
   const svgData =
     'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=';
+  // The label's external image is preloaded before `render()` settles: keep it off the network.
+  await page.route('https://example.test/pic.png', (route) =>
+    route.fulfill({
+      contentType: 'image/png',
+      body: Buffer.from(png.slice(png.indexOf(',') + 1), 'base64'),
+    })
+  );
   const source = [
     'flowchart LR',
-    `  A["<img src='${png}'> <img src='https://example.com/pic.png'> <img src='${svgData}'>"]`,
+    `  A["<img src='${png}'> <img src='https://example.test/pic.png'> <img src='${svgData}'>"]`,
   ].join('\n');
   const out = await page.evaluate(
     async ([src]) => {
-      window.mermaid.initialize({ securityLevel: 'stricter' });
       await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
       const result = await window.mermaid.render('d-img', src);
       const el = document.createElement('div');
@@ -287,8 +386,46 @@ test('stricter keeps raster data: images, drops external img src, and refuses sv
     },
     [source] as const
   );
-  expect(out.srcs).toEqual([png, null, null]);
-  expect(out.warnings).toEqual(['URL_REFUSED', 'URL_REFUSED']);
+  expect(out.srcs).toEqual([png, 'https://example.test/pic.png', null]);
+  expect(out.warnings).toEqual(['URL_REFUSED']);
+});
+
+test('stricter draws SVG labels and fetches nothing a label names', async ({ page }) => {
+  await open(page);
+  const requested: string[] = [];
+  await page.route('http://probe.test/**', (route) => {
+    requested.push(route.request().url());
+    return route.fulfill({ status: 404 });
+  });
+  const source = [
+    'flowchart LR',
+    `  A["<img src='http://probe.test/img.png'> <b>bold</b>"]`,
+    `  B["<span style='background:var(--x, url(http://probe.test/css.png))'>styled</span>"]`,
+  ].join('\n');
+  const out = await page.evaluate(
+    async ([src]) => {
+      window.mermaid.initialize({ securityLevel: 'stricter' });
+      await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
+      const result = await window.mermaid.render('d-stricter', src);
+      const el = document.createElement('div');
+      el.id = 'd';
+      el.innerHTML = result.svg;
+      document.body.appendChild(el);
+      result.bindFunctions?.(el);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      return {
+        foreignObjects: el.querySelectorAll('foreignObject').length,
+        texts: el.querySelectorAll('g.node text').length,
+        warnings: result.warnings.map((w) => w.code),
+      };
+    },
+    [source] as const
+  );
+  expect(out.foreignObjects).toBe(0);
+  expect(out.texts).toBe(2);
+  // Core warns too, for the tags an SVG label cannot draw.
+  expect(out.warnings.filter((w) => w === 'HTML_LABELS_STRICTER')).toHaveLength(1);
+  expect(requested).toEqual([]);
 });
 
 test('htmlLabels: false draws SVG labels, as without the plugin', async ({ page }) => {
@@ -426,6 +563,108 @@ test('labels with no-store intrinsic <img>, explicit width, and broken <img> siz
   expect(maxWidthOnly.contentHeight!).toBeLessThanOrEqual(maxWidthOnly.height);
 });
 
+test("an image fills a node's label widened to minNodeWidth, and a narrower one is centred, as in v12 (mermaid-js/mermaid#9229)", async ({
+  page,
+}) => {
+  await page.route('**/test-img/fixed-64.svg', (route) =>
+    route.fulfill({ status: 200, contentType: 'image/svg+xml', body: INTRINSIC_SVG })
+  );
+  await open(page);
+  const source = [
+    'flowchart LR',
+    "  A[<img src='/test-img/fixed-64.svg'> pic]",
+    "  B[<img src='/test-img/fixed-64.svg' width='40'> a caption that wraps the label]",
+    "  C((<img src='/test-img/fixed-64.svg'> pic))",
+  ].join('\n');
+  await run(page, source);
+  const shown = await page.evaluate(() =>
+    [...document.querySelectorAll('#d g.mermaid-html-label foreignObject')].map((holder) => {
+      const wrapper = holder.firstElementChild as HTMLElement;
+      const box = wrapper.getBoundingClientRect();
+      const img = wrapper.querySelector('img')!.getBoundingClientRect();
+      return {
+        node: holder.closest('g.node')?.getAttribute('data-id'),
+        width: Number(holder.getAttribute('width')),
+        imageWidth: img.width,
+        // How far the image's centre is from the label's.
+        offCentre: Math.abs(img.left + img.width / 2 - (box.left + box.width / 2)),
+      };
+    })
+  );
+  const [short, sized, round] = ['A', 'B', 'C'].map((id) => shown.find((l) => l.node === id));
+  // A rectangle's label is at least minNodeWidth (120 px), and an image beside text fills it.
+  expect(short!.width).toBeGreaterThanOrEqual(120);
+  expect(short!.imageWidth).toBeGreaterThanOrEqual(119);
+  // An image with its own width stays that wide, centred as the text is.
+  expect(sized!.imageWidth).toBeCloseTo(40, 0);
+  expect(sized!.offCentre).toBeLessThan(1);
+  // v12 did not widen a circle's label.
+  expect(round!.width).toBeLessThan(120);
+});
+
+test("a state's label is widened to minNodeWidth too, and wrappingWidth still caps a widened label, as in v12 (D930)", async ({
+  page,
+}) => {
+  await page.route('**/test-img/fixed-64.svg', (route) =>
+    route.fulfill({ status: 200, contentType: 'image/svg+xml', body: INTRINSIC_SVG })
+  );
+  await open(page);
+  /** The width of each mounted label in `#d`, and of the image in it. */
+  const shown = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#d g.mermaid-html-label foreignObject')].map((holder) => ({
+        width: Number(holder.getAttribute('width')),
+        imageWidth: holder.querySelector('img')!.getBoundingClientRect().width,
+      }))
+    );
+  await run(page, 'stateDiagram-v2\n  state "<img src=\'/test-img/fixed-64.svg\'> pic" as s1');
+  const [state] = await shown();
+  expect(state!.width).toBeGreaterThanOrEqual(120);
+  expect(state!.imageWidth).toBeGreaterThanOrEqual(119);
+
+  // `minNodeWidth` (120) over `wrappingWidth` (80): the label is no wider than it wraps at, as
+  // v12 set its width under a max-width.
+  await page.evaluate(() => document.querySelector('#d')!.remove());
+  await run(page, "flowchart LR\n  A[<img src='/test-img/fixed-64.svg'> pic]", {
+    flowchart: { wrappingWidth: 80 },
+  });
+  const [capped] = await shown();
+  expect(capped!.width).toBeLessThanOrEqual(81);
+  expect(capped!.imageWidth).toBeLessThanOrEqual(81);
+});
+
+test('text before and after a failed image fits its HTML label (#9223)', async ({ page }) => {
+  await page.route('**/test-img/missing.png', (route) => route.fulfill({ status: 404, body: '' }));
+  await open(page);
+  await run(
+    page,
+    [
+      'flowchart TD',
+      "  A[\"<img src='/test-img/missing.png' style='height: auto'> Text after image\"]",
+      '  B["Text before image <img src=\'/test-img/missing.png\'>"]',
+      "  C[\"<img src='/test-img/missing.png' alt='Logo'> With alt text\"]",
+    ].join('\n')
+  );
+
+  // Wait for the mounted images to fail too, so the browser has laid out the icon or alt text.
+  const images = page.locator('#d foreignObject img');
+  await expect(images).toHaveCount(3);
+  await expect
+    .poll(() =>
+      images.evaluateAll((imgs) =>
+        imgs.every(
+          (img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth === 0
+        )
+      )
+    )
+    .toBe(true);
+  const mounted = await labels(page);
+  expect(mounted).toHaveLength(3);
+  for (const label of mounted) {
+    expect(label.contentHeight!).toBeLessThanOrEqual(label.height);
+  }
+});
+
 test('text shaped like an allowed tag that draws nothing warns HTML_LABEL_EMPTIED (#8989)', async ({
   page,
 }) => {
@@ -449,4 +688,184 @@ test('text shaped like an allowed tag that draws nothing warns HTML_LABEL_EMPTIE
     expect.stringContaining('"<table data>" was read as <table>'),
     expect.stringContaining('"rows, then <table data> again" was read as <table>'),
   ]);
+});
+
+test('preserves base bold and italic styles in requirement and state diagrams (#9369)', async ({
+  page,
+}) => {
+  const styles = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#d g.mermaid-html-label foreignObject')].map((holder) => {
+        const wrapper = holder.firstElementChild as HTMLElement;
+        const cs = getComputedStyle(wrapper);
+        return {
+          text: wrapper.textContent.trim(),
+          fontWeight: Number(cs.fontWeight),
+          fontStyle: cs.fontStyle,
+        };
+      })
+    );
+
+  await open(page);
+  await run(
+    page,
+    [
+      'requirementDiagram',
+      'requirement test_req:::important {',
+      '  id: 1',
+      '  text: the test text.',
+      '}',
+      'element test_entity {',
+      '  type: simulation',
+      '}',
+      'classDef important font-weight:bold',
+    ].join('\n')
+  );
+  const req = await styles();
+  const reqBy = (t: string) => req.find((r) => r.text === t);
+  expect(reqBy('test_req')?.fontWeight).toBeGreaterThanOrEqual(700);
+  expect(reqBy('test_entity')?.fontWeight).toBeGreaterThanOrEqual(700);
+  expect(reqBy('ID: 1')?.fontWeight).toBeGreaterThanOrEqual(700);
+  expect(reqBy('Type: simulation')?.fontWeight).toBe(400);
+
+  await page.evaluate(() => document.querySelector('#d')!.remove());
+  await run(
+    page,
+    [
+      'stateDiagram-v2',
+      'classDef movement font-style:italic',
+      'classDef badBadEvent fill:#f00,color:white,font-weight:bold',
+      '[*] --> Still',
+      'Still --> Moving:::movement',
+      'Moving --> Crash:::movement',
+      'Crash:::badBadEvent --> [*]',
+    ].join('\n')
+  );
+  const state = await styles();
+  const stateBy = (t: string) => state.find((r) => r.text === t);
+  expect(stateBy('Still')).toMatchObject({ fontWeight: 400, fontStyle: 'normal' });
+  expect(stateBy('Moving')).toMatchObject({ fontWeight: 400, fontStyle: 'italic' });
+  expect(stateBy('Crash')?.fontWeight).toBeGreaterThanOrEqual(700);
+  expect(stateBy('Crash')?.fontStyle).toBe('italic');
+});
+
+const REDUX_USECASE = `---
+config:
+  theme: redux-color
+---
+usecase-beta
+direction LR
+actor Customer
+systemBoundary Catalogue
+  Browse("Browse catalogue")
+end
+systemBoundary Payment
+  Checkout("Checkout")
+end
+Customer --> Browse
+Browse --> Checkout
+Checkout ..> : include Browse`;
+
+const REDUX_USECASE_ROTATE = `---
+config:
+  theme: redux-color
+  usecase:
+    colorScheme: rotate
+---
+usecase-beta
+direction LR
+actor Customer
+actor Auditor
+Browse("Browse catalogue")
+Checkout("Checkout")
+Customer --> Browse
+Browse --> Checkout
+Auditor --> Checkout`;
+
+const RECURSIVE_FONT_STYLE = `@font-face {
+  font-family: 'Recursive Variable';
+  font-style: normal;
+  font-weight: 300 1000;
+  src: url(/recursive-latin.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF;
+}`;
+
+test('usecase labels under theme: redux-color wait for Recursive Variable and do not clip (#9379)', async ({
+  page,
+}) => {
+  const fontBytes = readFileSync(RECURSIVE_WOFF2);
+  await page.route('**/recursive-latin.woff2', async (route) => {
+    // Hold the webfont briefly so measuring before it loads would capture narrower Arial widths.
+    await new Promise((r) => setTimeout(r, 80));
+    await route.fulfill({ body: fontBytes, contentType: 'font/woff2' });
+  });
+  await open(page);
+  await page.addStyleTag({ content: RECURSIVE_FONT_STYLE });
+
+  // 1) render() + bindFunctions() (as used by the docs site and SPAs) on a cold page where
+  //    Recursive Variable has not been downloaded yet.
+  const first = await page.evaluate(async (src) => {
+    const before = document.fonts.check('400 14px "Recursive Variable"', 'Customer');
+    await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
+    const host = document.createElement('div');
+    host.id = 'd-redux-render';
+    document.body.appendChild(host);
+    const result = await window.mermaid.render('redux-usecase-render', src);
+    host.innerHTML = result.svg;
+    result.bindFunctions?.(host);
+    const after = document.fonts.check('400 14px "Recursive Variable"', 'Customer');
+    const items = [...host.querySelectorAll('g.mermaid-html-label')].map((g) => {
+      const fo = g.querySelector('foreignObject')!;
+      const wrapper = fo.firstElementChild as HTMLElement;
+      const range = document.createRange();
+      range.selectNodeContents(wrapper);
+      return {
+        text: wrapper.textContent.trim(),
+        width: Number(fo.getAttribute('width')),
+        textWidth: range.getBoundingClientRect().width,
+        scrollWidth: wrapper.scrollWidth,
+      };
+    });
+    return { before, after, items };
+  }, REDUX_USECASE);
+
+  expect(first.before).toBe(false);
+  expect(first.after).toBe(true);
+  expect(first.items.map((i) => i.text)).toEqual(
+    expect.arrayContaining(['Customer', 'Catalogue', 'Payment', '«include»'])
+  );
+  for (const item of first.items) {
+    expect(item.textWidth, `${item.text} text width`).toBeLessThanOrEqual(item.width);
+    expect(item.scrollWidth, `${item.text} scroll width`).toBeLessThanOrEqual(item.width);
+  }
+
+  // 2) Reload onto a cold page so run() also starts with Recursive Variable unloaded.
+  await open(page);
+  await page.addStyleTag({ content: RECURSIVE_FONT_STYLE });
+  const beforeRun = await page.evaluate(() =>
+    document.fonts.check('400 14px "Recursive Variable"', 'Auditor')
+  );
+  expect(beforeRun).toBe(false);
+  await run(page, REDUX_USECASE_ROTATE);
+  const second = await page.evaluate(() => ({
+    after: document.fonts.check('400 14px "Recursive Variable"', 'Auditor'),
+    items: [...document.querySelectorAll('#d g.mermaid-html-label')].map((g) => {
+      const fo = g.querySelector('foreignObject')!;
+      const wrapper = fo.firstElementChild as HTMLElement;
+      const range = document.createRange();
+      range.selectNodeContents(wrapper);
+      return {
+        text: wrapper.textContent.trim(),
+        width: Number(fo.getAttribute('width')),
+        textWidth: range.getBoundingClientRect().width,
+        scrollWidth: wrapper.scrollWidth,
+      };
+    }),
+  }));
+  expect(second.after).toBe(true);
+  expect(second.items.map((i) => i.text)).toEqual(expect.arrayContaining(['Customer', 'Auditor']));
+  for (const item of second.items) {
+    expect(item.textWidth, `${item.text} text width`).toBeLessThanOrEqual(item.width);
+    expect(item.scrollWidth, `${item.text} scroll width`).toBeLessThanOrEqual(item.width);
+  }
 });

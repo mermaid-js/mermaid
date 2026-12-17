@@ -8,11 +8,14 @@
  * corner, the label offsets, the line widths and the shadow by their own variables. The neo
  * themes carry the classic values (D227) and turn the gradient on: boxes then take `mainBkg`
  * with gradient outlines, and the rule under each box, a line of zero height that a gradient
- * can't paint, is drawn plain (D182, D185).
+ * can't paint, is drawn plain (D182, D185). Under D949, explicit author `cScale<n>` / `cScale`
+ * and `cScaleLabel<n>` / `cScaleLabel` overrides apply consistently in every theme, and
+ * `cScaleInv<n>` / `cScaleInv` applies on every theme that draws a bottom rule.
  */
 import type { RenderContext } from '@mermaid-js/core';
 import {
   checkColor,
+  checkCssColor,
   type Attrs,
   type OutlinePaint,
   type Paint,
@@ -22,10 +25,11 @@ import { authoredColours } from '@mermaid-js/shared/config/authored';
 import { TIMELINE_PALETTE_IGNORED } from '../codes.ts';
 import { boxStrokes, scaleColors } from '../layout/env.ts';
 
-type Theme = RenderContext['theme'];
+export type Theme = RenderContext['theme'];
 type Length = ReturnType<Theme['length']>;
 type Shadow = ReturnType<Theme['filter']>;
 type Rgba = NonNullable<ReturnType<Theme['rgba']>>;
+export type ScalePalette = 'cScale' | 'cScaleInv' | 'cScaleLabel';
 type PaletteName = Parameters<Theme['palette']>[0];
 
 /**
@@ -99,26 +103,23 @@ function weightOf(value: string): number {
   return Number.isFinite(n) && n > 0 ? n : NORMAL_WEIGHT;
 }
 
-/** An author's numbered `cScale` entry (`cScaleLabel3`), as core reads one: no leading zero. */
+/** An author's numbered `cScale` entry (`cScaleInv3`), as core reads one: no leading zero. */
 const RE_SCALE_SLOT = /^(cScale(?:Inv|Label)?)(0|[1-9]\d?)$/;
-const SCALE_PALETTES: readonly PaletteName[] = ['cScale', 'cScaleInv', 'cScaleLabel'];
 
 /**
- * The `cScale` palettes the paint below does not read, from the same theme variables that pick
- * its branch: none in the classic themes, `cScale` and `cScaleInv` under a gradient (neo), all
- * three where boxes take `mainBkg` / `nodeBorder` (redux).
+ * The `cScale` palettes the paint below does not read (D766, D949): author `cScale` and
+ * `cScaleLabel` overrides apply in every theme, and `cScaleInv` applies on every theme that draws
+ * a bottom rule (`timelineScaleColors: true`). Only `cScaleInv` is unread where no bottom rule is
+ * drawn.
  */
 function unreadPalettes(theme: Theme): readonly PaletteName[] {
-  if (!scaleColors(theme)) return SCALE_PALETTES;
-  return theme.gradient() === undefined ? [] : ['cScale', 'cScaleInv'];
+  return scaleColors(theme) ? [] : ['cScaleInv'];
 }
 
 /**
- * One `TIMELINE_PALETTE_IGNORED` warning per render naming the author's `cScale<n>`,
- * `cScaleInv<n>` and `cScaleLabel<n>` that the paint does not read (D766). `Theme` resolves an
- * author's value but does not say whose a value is, so this reads the author's colours
- * (`authoredColours`, as venn does). A slot past the palette or a value the theme dropped is
- * not counted.
+ * One `TIMELINE_PALETTE_IGNORED` warning per render naming any author `cScaleInv<n>` on a theme
+ * whose timeline draws no bottom rule (D766, D949). A slot past the palette or a value the theme
+ * dropped is not counted.
  */
 export function warnUnreadPalettes(ctx: Pick<RenderContext, 'theme' | 'config' | 'warn'>): void {
   const unread = unreadPalettes(ctx.theme);
@@ -132,31 +133,111 @@ export function warnUnreadPalettes(ctx: Pick<RenderContext, 'theme' | 'config' |
   ctx.warn({
     code: TIMELINE_PALETTE_IGNORED,
     message:
-      `The active theme's timeline does not read ${keys.join(', ')}, so the timeline ignores ` +
-      `${them}. Set theme: classic to use ${them}.`,
+      `The active theme's timeline draws no bottom rule, so it ignores ${keys.join(', ')}. ` +
+      `Set theme: classic to use ${them}.`,
   });
+}
+
+/**
+ * Author-set `cScale`, `cScaleInv` and `cScaleLabel` overrides for one render (D949). Whole-list
+ * overrides come from `theme.authorColor(name)`; numbered entries (`cScale0`–`cScale11`, etc.)
+ * come from `authoredColours(ctx.config)`. Slot selection wraps at `PALETTE_SLOTS` (12),
+ * independently of `borderColorArray.length`.
+ */
+export interface ScaleOverrides {
+  /** Whether the author explicitly overrode `name` for `slot`. */
+  has(name: ScalePalette, slot: number): boolean;
+  /** The authored colour for `(name, slot)`, brightened if requested; undefined when unset. */
+  color(name: ScalePalette, slot: number, bright: boolean): Paint | undefined;
+}
+
+const MAX_PALETTE = 64;
+
+/**
+ * Splits on top-level commas (outside parentheses), trims parts and drops empty ones, returning
+ * undefined on unbalanced parentheses — matching core's `splitTopLevel(raw, 'comma')`.
+ */
+function splitPalette(raw: string): string[] | undefined {
+  const out: string[] = [];
+  let depth = 0;
+  let start = 0;
+  const push = (end: number) => {
+    const item = raw.slice(start, end).trim();
+    if (item !== '') out.push(item);
+    start = end + 1;
+  };
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (ch === '(') depth++;
+    else if (ch === ')' && --depth < 0) return undefined;
+    else if (ch === ',' && depth === 0) push(i);
+  }
+  if (depth !== 0) return undefined;
+  push(raw.length);
+  return out;
+}
+
+/** Whether `config.themeVariables[name]` is a non-empty valid whole-list palette override. */
+function hasAuthoredList(config: RenderContext['config'], name: ScalePalette): boolean {
+  const vars: unknown = config.themeVariables;
+  if (typeof vars !== 'object' || vars === null || !Object.hasOwn(vars, name)) return false;
+  const raw = (vars as Record<string, unknown>)[name];
+  let items: unknown[] | undefined;
+  if (Array.isArray(raw)) items = raw;
+  else if (typeof raw === 'string') items = splitPalette(raw);
+  return (
+    items !== undefined &&
+    items.length > 0 &&
+    items.length <= MAX_PALETTE &&
+    items.every((item) => typeof item === 'string' && checkCssColor(item) !== undefined)
+  );
+}
+
+export function scaleOverrides(ctx: Pick<RenderContext, 'theme' | 'config'>): ScaleOverrides {
+  const { theme, config } = ctx;
+  const authored = authoredColours(config);
+  const lists = new Map<ScalePalette, boolean>();
+  const hasList = (name: ScalePalette): boolean => {
+    let hit = lists.get(name);
+    if (hit === undefined) {
+      hit = hasAuthoredList(config, name);
+      lists.set(name, hit);
+    }
+    return hit;
+  };
+  const has = (name: ScalePalette, slot: number): boolean =>
+    theme.palette(name).length > 0 &&
+    (hasList(name) || authored.has(`${name}${slot % PALETTE_SLOTS}`));
+  const color = (name: ScalePalette, slot: number, bright: boolean): Paint | undefined => {
+    if (!has(name, slot)) return undefined;
+    const list = theme.palette(name);
+    const i = (slot % PALETTE_SLOTS) % list.length;
+    return bright ? brighter(list[i]!, theme.paletteRgba(name)[i]) : list[i];
+  };
+  return { has, color };
 }
 
 /**
  * Whether boxes are "tint and outline" (`timelineTintedBoxes`, D909): only where they do not
  * take the `cScale` palettes, the theme colours per item and no gradient outlines them.
  */
-const tinted = (theme: Theme): boolean =>
+export const tinted = (theme: Theme): boolean =>
   theme.value('timelineTintedBoxes') === 'true' &&
   theme.gradient() === undefined &&
   theme.palette('borderColorArray').length > 0;
 
 /**
  * The paints of one render. `slots` lists the palette slot of every box drawn: tinted boxes
- * (D909) read one pair of variables per slot, and only the slots in use are read, so the root
- * declares no alias that nothing draws with.
+ * (D909) read one pair of variables per slot (`timelineSlotFill<n>` / `timelineSlotBorder<n>`),
+ * and only the slots in use are read, so the root declares no alias that nothing draws with.
  */
 export function paints(
-  ctx: Pick<RenderContext, 'theme'>,
+  ctx: Pick<RenderContext, 'theme' | 'config'>,
   titled: boolean,
   slots: Iterable<number> = []
 ): Paints {
   const { theme } = ctx;
+  const overrides = scaleOverrides(ctx);
   // Under `theme: 'auto'` a colour switches with the page, so events keep the theme's
   // variable rather than a computed light colour.
   const live = theme.autoDeclarations() !== undefined;
@@ -207,7 +288,9 @@ export function paints(
     if (gradient || inv.length === 0 || text.length === 0) named('nodeBorder', false);
     const outline = gradient ? theme.outline('nodeBorder') : undefined;
     paintOf = (slot, bright) => {
-      const tint = gradient ? undefined : slotted('cScale', slot, bright);
+      const tint = gradient
+        ? overrides.color('cScale', slot, bright)
+        : slotted('cScale', slot, bright);
       const lit = tint !== undefined;
       return {
         fill: tint ?? named('mainBkg', bright),
@@ -216,7 +299,7 @@ export function paints(
         text: slotted('cScaleLabel', slot, bright) ?? on(lit, 'nodeBorder', bright),
         rule: {
           stroke: gradient
-            ? named('nodeBorder', bright)
+            ? (overrides.color('cScaleInv', slot, bright) ?? named('nodeBorder', bright))
             : (slotted('cScaleInv', slot, bright) ?? on(lit, 'nodeBorder', bright)),
           width: widths.rule,
         },
@@ -224,6 +307,8 @@ export function paints(
     };
   } else if (tinted(theme)) {
     // D909, tint and outline: an event is painted as its period, and nothing is brightened.
+    // D949: author cScale / cScaleLabel overrides apply by 12-slot index, independent of
+    // borderColorArray length.
     const count = theme.palette('borderColorArray').length;
     line = named('lineColor', false);
     shadow = theme.value('dropShadow') === 'none' ? undefined : theme.filter('dropShadow');
@@ -231,17 +316,20 @@ export function paints(
     const text = named('textColor', false);
     const tints = new Map<number, BoxPaint>();
     paintOf = (slot) => {
-      const n = at(slot, count);
-      let p = tints.get(n);
+      const k = slot % PALETTE_SLOTS;
+      let p = tints.get(k);
       if (p === undefined) {
+        const b = k % count;
+        const customFill = overrides.color('cScale', slot, false);
+        const customLabel = overrides.color('cScaleLabel', slot, false);
         p = {
-          fill: named(`timelineSlotFill${n}`, false),
-          stroke: named(`timelineSlotBorder${n}`, false),
+          fill: customFill ?? named(`timelineSlotFill${b}`, false),
+          stroke: customFill ?? named(`timelineSlotBorder${b}`, false),
           strokeWidth,
-          text,
-          colorId: `color-${n}`,
+          text: customLabel ?? (customFill !== undefined ? on(true, 'textColor', false) : text),
+          colorId: `color-${b}`,
         };
-        tints.set(n, p);
+        tints.set(k, p);
       }
       return p;
     };
@@ -249,6 +337,7 @@ export function paints(
     for (const slot of slots) paintOf(slot, false);
   } else {
     // D257: the border palette slot fills where the theme carries a fill palette too.
+    // D949: author cScale / cScaleLabel overrides apply in redux themes and fallback paths too.
     const border = theme.palette('borderColorArray');
     const solid = theme.palette('bkgColorArray').length > 0;
     line = named('nodeBorder', false);
@@ -256,16 +345,21 @@ export function paints(
     const outline = theme.outline('nodeBorder');
     const strokeWidth = theme.length('strokeWidth');
     if (!solid || border.length === 0) named('mainBkg', false);
+    const fallbackStroke = (bright: boolean): OutlinePaint =>
+      gradient ? outline : named('nodeBorder', bright);
     paintOf = (slot, bright) => {
-      const tint = slotted('borderColorArray', slot, bright);
-      const lit = solid && tint !== undefined;
+      const custom = overrides.color('cScale', slot, bright);
+      const tint = custom ?? slotted('borderColorArray', slot, bright);
+      const solidFill = custom ?? (solid ? tint : undefined);
       return {
-        fill: (solid ? tint : undefined) ?? named('mainBkg', bright),
+        fill: solidFill ?? named('mainBkg', bright),
         // The palette slot wins over the gradient (theming.md); an event's plain outline is
         // brightened with the rest of its group, a gradient one is not.
-        stroke: tint ?? (gradient ? outline : named('nodeBorder', bright)),
+        stroke: tint ?? fallbackStroke(bright),
         strokeWidth,
-        text: on(lit, 'nodeBorder', bright),
+        text:
+          overrides.color('cScaleLabel', slot, bright) ??
+          on(solidFill !== undefined, 'nodeBorder', bright),
         colorId: border.length > 0 ? `color-${at(slot, border.length)}` : undefined,
       };
     };

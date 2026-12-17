@@ -3,7 +3,7 @@
  * lengths at the reference width, multiplied by `scale = width / referenceWidth`, and the text
  * grid's factors. No other file in `layout/` writes a length literal
  * (`packages/conformance/src/venn-layout-literals.spec.ts`); the canvas comes from the `venn`
- * config. Venn draws SVG only (D320), so there is no cell set.
+ * config.
  */
 
 /** The venn layout's fixed lengths (px at `referenceWidth`) and factors. */

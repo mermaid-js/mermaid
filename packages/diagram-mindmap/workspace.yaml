@@ -79,8 +79,9 @@ languageBundle:
     - plugin.ts
     - index.ts
     - icons.ts
+    - ascii.ts
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The mindmap plugin (SVG; `mindmap`).'
+  summary: 'The mindmap plugin (SVG, and text output from `/ascii`; `mindmap`).'
   install: 'with `mermaid/slim`'

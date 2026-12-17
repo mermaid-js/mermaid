@@ -80,6 +80,12 @@ export default {
         }
       ],
       [
+        "venn(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
         "set\\b",
         {
           "token": "keyword",
@@ -273,6 +279,12 @@ export default {
       ],
       [
         "venn-beta\\b",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "venn(?![\\w-])",
         {
           "token": "keyword"
         }
@@ -539,6 +551,12 @@ export default {
         {
           "token": "annotation",
           "switchTo": "@frontMatter"
+        }
+      ],
+      [
+        "[ \\t\\r]*(?:\\n|$)",
+        {
+          "token": ""
         }
       ],
       [

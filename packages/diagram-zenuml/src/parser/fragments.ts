@@ -2,7 +2,6 @@
  * Fragment (`if`/`else`, loops, `opt`, `par`, `try`/`catch`/`finally`, `critical`, `section`)
  * and `ref` statement parsers for ZenUML.
  */
-import { Kind } from '@mermaid-js/core/parser-kit';
 import type { ParseState, Range, TokenCursor } from '@mermaid-js/core/parser-kit';
 import type {
   ZenumlFragment,
@@ -29,11 +28,17 @@ export interface FragmentHost {
   readonly builder: ZenumlBuilder;
   found(): string;
   error(message: string, range?: Range, code?: string): void;
+  fail(message: string): never;
   takeComment(): string | undefined;
   skipNewlines(): void;
-  readName(what: string): NameRead;
+  readName(what: string, participant?: boolean): NameRead;
+  emojiBefore(): string | undefined;
+  leadingLabelEmoji(): string;
   readStringToken(): NameRead;
-  readParenText(what: string): { readonly text: string; readonly end: number };
+  readParenText(
+    what: string,
+    rejectOpenAtEof?: boolean
+  ): { readonly text: string; readonly end: number };
   parseBlock(
     blockCaller: string | undefined,
     blockParent: string | undefined,
@@ -76,8 +81,10 @@ function fragmentKindOf(tokenKind: number): ZenumlFragmentKind {
 function readOptionalFragmentLabel(host: FragmentHost, kw: string): string | undefined {
   const { c } = host;
   if (c.at(T.LParen)) return host.readParenText(`\`${kw}\` label`).text;
-  if (c.at(T.String)) return host.readStringToken().name;
+  if (c.at(T.String))
+    return [host.leadingLabelEmoji(), host.readStringToken().name].filter(Boolean).join(' ');
   if (c.at(T.Ident)) {
+    const prefix = host.leadingLabelEmoji();
     const start = c.start;
     let end = c.end;
     c.next();
@@ -85,7 +92,8 @@ function readOptionalFragmentLabel(host: FragmentHost, kw: string): string | und
       end = c.end;
       c.next();
     }
-    return host.src.slice(start, end).trim();
+    const label = host.src.slice(start, end).trim();
+    return prefix ? `${prefix} ${label}` : label;
   }
   return undefined;
 }
@@ -164,7 +172,13 @@ export function parseIfFragment(host: FragmentHost, ctx: FragmentContext): void 
   const { c } = host;
   const start = c.start;
   c.next();
-  const cond = c.at(T.LParen) ? host.readParenText('`if` condition').text : undefined;
+  const cond = c.at(T.LParen)
+    ? host.readParenText('`if` condition', ctx.depth > 0).text
+    : undefined;
+  // ZenUML needs `(` after `if`; only `if()` and `if(x)` may have their body still to come.
+  if (cond === undefined && !c.at(T.LBrace)) {
+    host.error(`Expected \`(\` after \`if\`, got ${host.found()}.`);
+  }
   host.skipNewlines();
   const firstBlock = host.parseBlock(ctx.caller, ctx.parentCaller, ctx.depth, 'if', start);
   const sections: ZenumlFragmentSection[] = [];
@@ -203,9 +217,10 @@ export function parseSingleSectionFragment(
   const { c } = host;
   const start = c.start;
   const kind: ZenumlFragmentKind = isLoop ? 'loop' : fragmentKindOf(c.kind);
-  const kw = c.text;
-  c.next();
-  const label = readOptionalFragmentLabel(host, kw);
+  const anonymous = c.at(T.LBrace);
+  const kw = anonymous ? 'section' : c.text;
+  if (!anonymous) c.next();
+  const label = anonymous ? undefined : readOptionalFragmentLabel(host, kw);
   host.skipNewlines();
   const block = host.parseBlock(ctx.caller, ctx.parentCaller, ctx.depth, kind, start);
   const sections: ZenumlFragmentSection[] = [];
@@ -270,47 +285,32 @@ export function parseTryFragment(host: FragmentHost, ctx: FragmentContext): void
   });
 }
 
-function readRefParticipants(
-  host: FragmentHost,
-  initialEnd: number
-): { readonly participants: string[]; readonly end: number } {
-  const { c } = host;
-  const participants: string[] = [];
-  if (!c.eat(T.LParen)) return { participants, end: initialEnd };
-  while (!c.at(T.RParen) && !c.at(Kind.EOF)) {
-    const read = host.readName('a participant name in `ref(...)`');
-    host.builder.refParticipant(read.name, read.range);
-    participants.push(read.name);
-    if (!c.eat(T.Comma)) break;
-  }
-  if (c.at(T.RParen)) {
-    const end = c.end;
-    c.next();
-    return { participants, end };
-  }
-  host.error(`Expected \`)\` after \`ref\` participants, got ${host.found()}.`);
-  return { participants, end: initialEnd };
+function readRefArgument(host: FragmentHost, what: string): NameRead {
+  const emoji = host.emojiBefore();
+  if (emoji !== undefined) host.fail(`Expected ${what} in \`ref(...)\`, got \`${emoji}\`.`);
+  return host.readName(`${what} in \`ref(...)\``, false);
 }
 
-function readRefLabel(
-  host: FragmentHost,
-  initialEnd: number
-): { readonly label: string; readonly end: number } {
+function rejectRefTail(host: FragmentHost): void {
   const { c } = host;
-  if (c.at(T.String)) {
-    const s = host.readStringToken();
-    return { label: s.name, end: s.range.end };
-  }
-  if (STMT_END[c.kind] === 1) return { label: '', end: initialEnd };
-  const labelStart = c.start;
-  let end = initialEnd;
-  let labelEnd = labelStart;
-  while (STMT_END[c.kind] !== 1) {
-    labelEnd = c.end;
-    end = c.end;
-    c.next();
-  }
-  return { label: host.src.slice(labelStart, labelEnd).trim(), end };
+  if (STMT_END[c.kind] === 1 || (!c.at(T.String) && host.emojiBefore() === undefined)) return;
+
+  // A caption is ambiguous with a bare self call only when it has no statement syntax.
+  const next = c.peek();
+  if (
+    next === T.Dot ||
+    next === T.LParen ||
+    next === T.LBrace ||
+    next === T.Arrow ||
+    next === T.ReturnArrow ||
+    next === T.Colon ||
+    next === T.Equals ||
+    next === T.As ||
+    next === T.Color ||
+    next === T.Number
+  )
+    return;
+  host.fail('Write the reference title as the first argument of `ref(...)`.');
 }
 
 export function parseRefStatement(
@@ -321,18 +321,31 @@ export function parseRefStatement(
   const comment = host.takeComment();
   const { c } = host;
   const start = c.start;
-  const initEnd = c.end;
   c.next();
-  const partRead = readRefParticipants(host, initEnd);
-  const labelRead = readRefLabel(host, partRead.end);
-  const range = { start, end: labelRead.end };
+  if (!c.eat(T.LParen)) host.fail(`Expected \`(\` after \`ref\`, got ${host.found()}.`);
+  host.skipNewlines();
+  const label = readRefArgument(host, 'a title').name;
+  const covered: NameRead[] = [];
+  host.skipNewlines();
+  while (c.eat(T.Comma)) {
+    host.skipNewlines();
+    if (c.at(T.RParen)) break;
+    covered.push(readRefArgument(host, 'a participant name'));
+    host.skipNewlines();
+  }
+  if (!c.at(T.RParen)) host.fail(`Expected \`)\` after \`ref\` arguments, got ${host.found()}.`);
+  const range = { start, end: c.end };
+  c.next();
+
+  for (const read of covered) host.builder.refParticipant(read.name, read.range);
+  const participants = covered.map((read) => read.name);
   const ast = host.builder.refAstId();
   const commentProp = comment !== undefined ? { comment } : {};
   const stmt: ZenumlRef = {
     kind: 'ref',
     ast,
-    participants: partRead.participants,
-    label: labelRead.label,
+    participants,
+    label,
     ...commentProp,
   };
   outStmts.push(stmt);
@@ -340,10 +353,11 @@ export function parseRefStatement(
     id: ast,
     type: 'ZenumlRef',
     range,
-    participants: partRead.participants,
-    label: labelRead.label,
+    participants,
+    label,
     ...commentProp,
   };
   outAst.push(node);
   host.st.statement('ref', range);
+  rejectRefTail(host);
 }

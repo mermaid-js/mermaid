@@ -18,7 +18,7 @@ Three other documents go with it:
 - **A new feature, new syntax or a new diagram type** starts as an issue. Agree the syntax and the behaviour with the maintainers before you write code. The issue templates for a [diagram proposal](https://github.com/mermaid-js/mermaid/issues/new?template=diagram_proposal.yml) and a [syntax proposal](https://github.com/mermaid-js/mermaid/issues/new?template=syntax_proposal.yml) ask the questions that matter.
 - **Not sure where to begin?** Ask in [Discord](https://discord.gg/sKeNQX4Wtj) or in [GitHub Discussions](https://github.com/mermaid-js/mermaid/discussions).
 
-## Set up
+## Set up {#initial-setup}
 
 You need [Node.js](https://nodejs.org) 22.12 or newer and [pnpm](https://pnpm.io). The file `.node-version` names the Node version that CI uses. The `packageManager` field in `package.json` names the pnpm version; `corepack enable` makes that version available.
 
@@ -43,7 +43,7 @@ You need [Node.js](https://nodejs.org) 22.12 or newer and [pnpm](https://pnpm.io
 
 No build step is needed for any of this. The packages run from their TypeScript sources.
 
-## Create a branch
+## Create a branch {#contributing-code}
 
 Base your branch on `develop`. Name it after the kind of change and the issue:
 
@@ -193,13 +193,22 @@ A maintainer reviews the pull request and may ask for changes. Push further comm
 
 The maintainers merge the pull request. Your change is then part of the next release.
 
-## Contributing documentation
+## Contributing documentation {#contributing-documentation}
 
 The user documentation is Markdown in [`packages/docs`](../). Edit the file and send a pull request as for code. A documentation change needs no changeset.
 
-The documentation site is not built from this folder at the moment, so there is no local preview. GitHub renders the Markdown, including the Mermaid diagrams in it, which is enough to check most changes.
+The site itself is a VitePress project in the same folder. It is its own pnpm workspace, outside the repository's, and it reads Mermaid from the packages beside it, so install both:
+
+```bash
+pnpm install                    # the repository, once
+pnpm -C packages/docs install   # the docs site
+pnpm -C packages/docs prefetch  # the contributors list and avatars the site imports
+pnpm -C packages/docs dev       # the site, with live reload
+pnpm -C packages/docs test      # its unit tests
+pnpm -C packages/docs typecheck
+```
 
 ## Questions and security
 
-- For questions and suggestions, see [Questions and suggestions](./questions-and-suggestions.md).
+- Search or ask in [GitHub Discussions](https://github.com/orgs/mermaid-js/discussions), or file a bug/proposal via the [issue templates](https://github.com/mermaid-js/mermaid/issues/new/choose).
 - To report a vulnerability, see [Security](./security.md). Do not open a public issue for it.

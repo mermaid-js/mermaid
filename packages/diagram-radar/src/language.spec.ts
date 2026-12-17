@@ -125,10 +125,10 @@ describe('radar isValidId (D357)', () => {
 });
 
 describe('radar completions (D95)', () => {
-  it('offers `radar-beta` in an empty text', () => {
-    expect(complete('¦')).toEqual(['radar-beta']);
-    expect(complete('rad¦')).toEqual(['radar-beta']);
-    expect(complete('%% c\n\n¦')).toEqual(['radar-beta']);
+  it('offers `radar` in an empty text', () => {
+    expect(complete('¦')).toEqual(['radar']);
+    expect(complete('rad¦')).toEqual(['radar']);
+    expect(complete('%% c\n\n¦')).toEqual(['radar']);
   });
 
   it('offers the statements at the start of a line', () => {
@@ -233,7 +233,7 @@ describe('radar hover (D93)', () => {
 
   it('says a repeated axis is drawn again, and an entry naming no axis is ignored', () => {
     expect(hover('radar-beta\n  axis A["One"]\n  axis A¦["Two"]')).toBe(
-      '**axis** `A`\n\nLabel: `One`\n\nRepeated: this refers to the first `axis A`, at line 2. v12 still draws a second spoke, labelled `Two`, and entries `A: …` give both the same value.'
+      '**axis** `A`\n\nLabel: `One`\n\nRepeated: this refers to the first `axis A`. v12 still draws a second spoke, labelled `Two`, and entries `A: …` give both the same value.'
     );
     expect(hover('radar-beta\n  axis A\n  curve c{A: 1, X¦: 2}')).toBe(
       '**axis** `X`\n\nNo axis is named `X`, so this value is ignored.'

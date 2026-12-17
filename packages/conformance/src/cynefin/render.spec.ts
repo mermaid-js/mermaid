@@ -5,7 +5,6 @@ import { detectCynefin } from '@mermaid-js/diagram-cynefin/testing';
 import type { CynefinModel } from '@mermaid-js/diagram-cynefin/testing';
 import {
   MermaidError,
-  UnsupportedFormatError,
   type Mermaid,
   type MermaidConfig,
   type Prepared,
@@ -237,8 +236,9 @@ describe('cynefin render properties over the corpus', () => {
         parse.diagnostics.some(
           (d) =>
             d.code === code &&
-            (d.message.includes(`line ${lineOf(c.source, node.range.start)}`) ||
-              (d.range.start >= node.range.start && d.range.end <= node.range.end))
+            [d.range, ...(d.related ?? []).map((r) => r.range)].some(
+              (r) => r.start >= node.range.start && r.end <= node.range.end
+            )
         );
       const confusion = model.domains.find((d) => d.name === 'confusion');
       for (const { node, parent } of all) {
@@ -268,11 +268,6 @@ describe('cynefin render properties over the corpus', () => {
     expect(excluded.overflow).toBeGreaterThan(0);
   });
 });
-
-/** The 1-based line of `offset`. */
-function lineOf(source: string, offset: number): number {
-  return source.slice(0, offset).split(/\r\n|\r|\n/).length;
-}
 
 const ALL = [
   'cynefin-beta',
@@ -668,11 +663,5 @@ describe('cynefin render: accessibility, ids, security and formats', () => {
       expect(wellFormed(svg), source).toBeUndefined();
       expect(svg, source).not.toMatch(/<script|<img|<svg [^>]*onload|="[^"]*(javascript:|url\()/);
     }
-  });
-
-  it('draws SVG only: ascii throws UnsupportedFormatError (D320)', async () => {
-    await expect(
-      api.render('x', 'cynefin-beta\ncomplex', { format: 'ascii' })
-    ).rejects.toBeInstanceOf(UnsupportedFormatError);
   });
 });

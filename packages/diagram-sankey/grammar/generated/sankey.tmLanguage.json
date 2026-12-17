@@ -26,7 +26,7 @@
     },
     "rule-0": {
       "begin": "(?i)sankey-beta\\b",
-      "end": "$",
+      "end": "(?!)",
       "patterns": [
         {
           "include": "#mode-csv"
@@ -40,7 +40,7 @@
     },
     "rule-1": {
       "begin": "(?i)sankey\\b",
-      "end": "$",
+      "end": "(?!)",
       "patterns": [
         {
           "include": "#mode-csv"
@@ -174,7 +174,7 @@
       ]
     },
     "front-matter-yaml": {
-      "begin": "\\G(?<!\\n)(?:([^\\S\\n]*---[^\\S\\n]*$)\\n?)?",
+      "begin": "^(?:([^\\S\\n]*---[^\\S\\n]*$)\\n?|(?=[ \\t\\r]*[^ \\t\\r\\n]))",
       "beginCaptures": {
         "1": {
           "name": "meta.embedded.mermaid-sankey"

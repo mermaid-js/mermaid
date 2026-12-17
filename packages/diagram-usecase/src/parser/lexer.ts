@@ -296,6 +296,11 @@ class UsecaseLexer {
   private mode = MODE_DEFAULT;
   /** The kind of the last match of {@link scan}. */
   private kind = SKIP;
+  /**
+   * Whether anything but blanks, comments and line breaks was scanned: only before that is bare
+   * `usecase` lexed as {@link T.Usecase} (D946); after it, `usecase` is an ordinary `Identifier`.
+   */
+  private started = false;
 
   // Memos that keep failed or repeated scans linear.
   /** A `"` string starting before this fails: its line has no closing quote. */
@@ -326,19 +331,19 @@ class UsecaseLexer {
     let error = -1;
     while (p < n) {
       const end = this.scan(p);
-      if (end < 0) {
-        // No rule matches: skip to the next offset where one does, as Chevrotain does.
-        if (error < 0) error = p;
-        p++;
+      if (end >= 0) {
+        if (error >= 0) {
+          this.emit(Kind.Error, error, p);
+          error = -1;
+        }
+        this.recordMatch(p, end);
+        p = end;
         continue;
       }
-      if (error >= 0) {
-        this.emit(Kind.Error, error, p);
-        error = -1;
-      }
-      if (this.kind !== SKIP) this.emit(this.kind, p, end);
-      this.enter(this.kind);
-      p = end;
+      // No rule matches: skip to the next offset where one does, as Chevrotain does.
+      this.started = true;
+      if (error < 0) error = p;
+      p++;
     }
     if (error >= 0) this.emit(Kind.Error, error, n);
     this.trivia(this.src.length + 1);
@@ -352,6 +357,16 @@ class UsecaseLexer {
       at: Int32Array.from(this.at),
       to: Int32Array.from(this.to),
     };
+  }
+
+  /** Emit the matched token, mark non-trivia as started, and transition lexer mode. */
+  private recordMatch(p: number, end: number): void {
+    const k = this.kind;
+    if (k !== SKIP) {
+      this.emit(k, p, end);
+      if (k !== Kind.Comment && k !== Kind.Newline) this.started = true;
+    }
+    this.enter(k);
   }
 
   /** The mode after a token of `kind` (Chevrotain's `push_mode` / `pop_mode`). */
@@ -418,6 +433,8 @@ class UsecaseLexer {
       const e = this.jsonStart(p + 4);
       if (e >= 0) return this.match(T.JsonDeclarationStart, e);
     }
+    const head = this.bareHeader(p);
+    if (head >= 0) return head;
     for (const [word, kind] of KEYWORDS) {
       if (!this.startsWord(p, word, ANY_CASE.has(kind))) continue;
       const id = this.word(p);
@@ -426,6 +443,16 @@ class UsecaseLexer {
         : this.match(kind, p + word.length);
     }
     return -1;
+  }
+
+  /** Bare `usecase` before any non-trivia token, yielding to `usecase-beta` and longer words (D946). */
+  private bareHeader(p: number): number {
+    const { text } = this;
+    if (this.started || !text.startsWith('usecase', p) || text.startsWith('usecase-beta', p)) {
+      return -1;
+    }
+    const id = this.word(p);
+    return id === p + 7 && text.charCodeAt(id) !== DASH ? this.match(T.Usecase, id) : -1;
   }
 
   /** Whether `word` starts at `p` (ASCII case-insensitive when `anyCase`). */

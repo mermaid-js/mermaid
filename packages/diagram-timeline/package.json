@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/diagram-timeline",
-  "version": "13.0.0-beta.6",
+  "version": "13.0.0",
   "description": "Timeline diagram plugin for Mermaid: parser, model, layout, SVG renderer and language facet.",
   "type": "module",
   "license": "MIT",
@@ -26,12 +26,20 @@
     "./testing": {
       "mermaid-source": "./src/testing.ts"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./ascii": {
+      "mermaid-source": "./src/ascii.ts",
+      "types": "./dist/ascii.d.ts",
+      "default": "./dist/ascii.js"
+    }
   },
   "typesVersions": {
     "*": {
       "language": [
         "./dist/language.d.ts"
+      ],
+      "ascii": [
+        "./dist/ascii.d.ts"
       ]
     }
   },
@@ -61,9 +69,11 @@
       "timeline"
     ],
     "formats": [
-      "svg"
+      "svg",
+      "ascii"
     ],
     "export": "timeline",
-    "language": "./dist/language.js"
+    "language": "./dist/language.js",
+    "ascii": "./dist/ascii.js"
   }
 }

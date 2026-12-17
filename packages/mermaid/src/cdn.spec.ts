@@ -1,6 +1,6 @@
 /**
- * The CDN build's API side (spec #218 T6; R-PLUG-7, D162, D163, D167): `cdnBase` is set only by
- * the integrator, and `globalThis.mermaidPlugins` feeds the discovered-list seam.
+ * The CDN build's API side (spec #218 T6; R-PLUG-7, D162, D167, D945): `cdnBase` is disabled,
+ * and `globalThis.mermaidPlugins` feeds the discovered-list seam.
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { SvgWriter } from '@mermaid-js/core/svg';
@@ -10,35 +10,29 @@ import type { ExtensionPlugin, LazyDiagram } from '@mermaid-js/mermaid-base';
 
 const FLOW = 'flowchart LR\n  A --> B';
 
-describe('cdnBase (D163)', () => {
-  it('is a secure key: front matter cannot set it', async () => {
+describe('cdnBase (disabled, D945)', () => {
+  const unknown = { code: 'CONFIG_UNKNOWN_KEY', path: 'cdnBase' };
+
+  it('is an unknown key in front matter', async () => {
     const { warnings } = await createMermaid().render(
       'x',
       `---\nconfig:\n  cdnBase: https://evil.example/\n---\n${FLOW}`
     );
-    expect(warnings).toEqual([
-      expect.objectContaining({
-        code: 'CONFIG_SECURE_KEY',
-        path: 'cdnBase',
-        source: 'frontMatter',
-      }),
-    ]);
+    expect(warnings).toMatchObject([unknown]);
   });
 
-  it('is a secure key: an init directive cannot set it', async () => {
+  it('is an unknown key in an init directive', async () => {
     const { warnings } = await createMermaid().render(
       'x',
       `%%{init: {"cdnBase": "https://evil.example/"}}%%\n${FLOW}`
     );
-    expect(warnings).toEqual([
-      expect.objectContaining({ code: 'CONFIG_SECURE_KEY', path: 'cdnBase' }),
-    ]);
+    expect(warnings).toMatchObject([unknown]);
   });
 
-  it('is an integrator option: initialize() takes it without a warning', async () => {
+  it('is an unknown key in initialize()', async () => {
     const api = createMermaid();
-    api.initialize({ cdnBase: 'https://cdn.example/mermaid/' });
-    expect((await api.render('x', FLOW)).warnings).toEqual([]);
+    api.initialize({ cdnBase: 'https://cdn.example/mermaid/' } as never);
+    expect((await api.render('x', FLOW)).warnings).toMatchObject([unknown]);
   });
 });
 
@@ -350,8 +344,8 @@ describe('the plugin queue under bad plugins (D167)', () => {
   });
 });
 
-describe('the CDN entry (D163, D167)', () => {
-  it('gives createMermaid() instances the plugin queue and cdnBase', async () => {
+describe('the CDN entry (D167, D945)', () => {
+  it('gives createMermaid() instances the plugin queue', async () => {
     const cdn = await import('./cdn.ts');
     const g = globalThis as { mermaidPlugins?: unknown[] };
     g.mermaidPlugins!.push({ ...textDiagram('cdnearly', 'cdnearly'), package: 'cdn-early' });
@@ -359,14 +353,6 @@ describe('the CDN entry (D163, D167)', () => {
     g.mermaidPlugins!.push({ ...textDiagram('cdnlate', 'cdnlate'), package: 'cdn-late' });
     expect((await api.render('e', 'cdnearly x')).svg).toContain('cdnearly: x');
     expect((await api.render('l', 'cdnlate y')).svg).toContain('cdnlate: y');
-    try {
-      api.initialize({ cdnBase: 'https://cdn.example/m/' });
-      expect((await import('@mermaid-js/mermaid-base/internal')).cdnUrl('chunks/x.mjs')).toBe(
-        'https://cdn.example/m/chunks/x.mjs'
-      );
-    } finally {
-      api.initialize({ cdnBase: undefined });
-    }
   });
 
   const here = new URL('./', import.meta.url).href;
@@ -382,61 +368,21 @@ describe('the CDN entry (D163, D167)', () => {
     expect(await chunk()).toBe(`${here}chunks/x.mjs`);
   });
 
-  it('takes cdnBase from initialize(), dropping its query and hash', async () => {
-    const cdn = await import('./cdn.ts');
-    cdn.default.initialize({ cdnBase: 'https://cdn.example/npm/mermaid@13/dist?v=1#top' });
-    expect(await chunk()).toBe('https://cdn.example/npm/mermaid@13/dist/chunks/x.mjs');
-    // Only a present cdnBase key changes it.
-    cdn.initialize({ theme: 'classic-dark' });
-    expect(await chunk()).toBe('https://cdn.example/npm/mermaid@13/dist/chunks/x.mjs');
-    cdn.initialize({ cdnBase: undefined });
-    expect(await chunk()).toBe(`${here}chunks/x.mjs`);
-  });
-
-  it('resolves a relative cdnBase against document.baseURI', async () => {
+  it('ignores cdnBase from initialize(): chunks keep loading from the entry directory', async () => {
     const cdn = await import('./cdn.ts');
     const g = globalThis as { document?: unknown };
     g.document = { baseURI: 'https://page.example/app/index.html' };
     try {
-      cdn.initialize({ cdnBase: '../cdn/mermaid' });
-      expect(await chunk()).toBe('https://page.example/cdn/mermaid/chunks/x.mjs');
-    } finally {
-      delete g.document;
-      cdn.initialize({ cdnBase: undefined });
-    }
-  });
-
-  it('ignores a cdnBase that is not a URL string, and takes a missing config', async () => {
-    const cdn = await import('./cdn.ts');
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    try {
-      expect(() => cdn.initialize({ cdnBase: 42 as never })).not.toThrow();
-      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/cdnBase ignored/));
-      expect(await chunk()).toBe(`${here}chunks/x.mjs`);
+      for (const cdnBase of ['https://cdn.example/npm/mermaid@13/dist', '../cdn/mermaid', 42]) {
+        expect(() => cdn.default.initialize({ cdnBase } as never)).not.toThrow();
+        expect(await chunk()).toBe(`${here}chunks/x.mjs`);
+        expect(() => cdn.createMermaid().initialize({ cdnBase } as never)).not.toThrow();
+        expect(await chunk()).toBe(`${here}chunks/x.mjs`);
+      }
       expect(() => cdn.initialize()).not.toThrow();
       expect(() => cdn.initialize(null as never)).not.toThrow();
     } finally {
-      warn.mockRestore();
-    }
-  });
-
-  it('warns once when cdnBase is not the directory mermaid was loaded from', async () => {
-    // A fresh build copy: the warning is once per copy, and earlier tests used a mirror.
-    vi.resetModules();
-    const cdn = await import('./cdn.ts');
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    try {
-      cdn.initialize({ cdnBase: here });
-      expect(warn).not.toHaveBeenCalled();
-      cdn.initialize({ cdnBase: 'https://mirror.example/mermaid/dist/' });
-      cdn.initialize({ cdnBase: 'https://mirror2.example/mermaid/dist/' });
-      expect(warn).toHaveBeenCalledTimes(1);
-      expect(warn.mock.calls[0]![0]).toMatch(/second copy.*Load mermaid itself from/s);
-      // It still applies.
-      expect(await chunk()).toBe('https://mirror2.example/mermaid/dist/chunks/x.mjs');
-    } finally {
-      warn.mockRestore();
-      cdn.initialize({ cdnBase: undefined });
+      delete g.document;
     }
   });
 

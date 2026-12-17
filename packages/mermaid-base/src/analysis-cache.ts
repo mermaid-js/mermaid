@@ -19,6 +19,8 @@ export interface Analysis {
   readonly title: string | undefined;
   /** The author's config layers (`initialize`, front matter, directives), for line hops (D537). */
   readonly sources: readonly (Readonly<Record<string, unknown>> | undefined)[];
+  /** Keys only the integrator may set, including registered config fragments. */
+  readonly secure: ReadonlySet<string>;
   /** Whether its SVG draws write `data-ast` (`RenderContext.dataAst`). */
   readonly dataAst: boolean;
   /**
@@ -85,6 +87,12 @@ export function fullParse(
 export interface Detection {
   readonly detected: Detected;
   readonly pre: PreprocessResult;
+}
+
+/** Config section name(s) for a detected diagram and its plugin. */
+export function sectionOf(detected: Detected, plugin?: AnyPlugin): string | string[] | undefined {
+  const own = plugin?.configSection ?? plugin?.id ?? detected.id;
+  return detected.section && detected.section !== own ? [detected.section, own!] : own;
 }
 
 interface CacheEntry<A> {

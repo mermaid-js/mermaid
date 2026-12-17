@@ -259,4 +259,40 @@ describe('block recovery', () => {
     const all = ids(r.model.blocks);
     for (const k of keeps ?? []) expect(all).toContain(k);
   });
+
+  it('emits location-free unclosed diagnostics with related locations (D947)', () => {
+    const shape = 'block\n  a["label"';
+    const [dShape] = parseBlock(shape).diagnostics;
+    expect(dShape).toMatchObject({
+      code: 'UNCLOSED_SHAPE',
+      message: 'Unclosed shape: the `[` has no closing `]`. Add `]` after its text.',
+      related: [
+        { message: 'The text ends here.', range: { start: shape.length, end: shape.length } },
+      ],
+    });
+
+    const edge = 'block\n  a\n  b -- c';
+    const [dEdge] = parseBlock(edge).diagnostics;
+    expect(dEdge).toMatchObject({
+      code: 'UNCLOSED_LABEL',
+      message:
+        'Unfinished edge: the `--` takes a quoted label and a closing link, as in `a -- "text" --> b`.',
+      related: [
+        { message: 'The text ends here.', range: { start: edge.length, end: edge.length } },
+      ],
+    });
+
+    const composite = 'block\n  block:g\n    a';
+    const [dBlock] = parseBlock(composite).diagnostics;
+    expect(dBlock).toMatchObject({
+      code: 'UNCLOSED_BLOCK',
+      message: 'Unclosed composite: the `block` has no `end`. Add `end` after its last statement.',
+      related: [
+        {
+          message: 'The text ends here.',
+          range: { start: composite.length, end: composite.length },
+        },
+      ],
+    });
+  });
 });

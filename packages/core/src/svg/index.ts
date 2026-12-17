@@ -51,28 +51,20 @@ export {
   type WriterOptions,
   writeFragment,
 } from './writer.ts';
-export {
-  checkImageUrl,
-  checkLinkTarget,
-  checkUrl,
-  isImageDataUrl,
-  resolveSecurityLevel,
-  type SecurityLevel,
-  type UrlOptions,
-} from './url.ts';
+export { checkImageUrl, checkLinkTarget, checkUrl, type UrlOptions } from './url.ts';
+export { isImageDataUrl, resolveSecurityLevel, type SecurityLevel } from './url-policy.ts';
 export {
   checkColor,
   checkCssColor,
   checkFilter,
   checkLength,
-  checkStyle,
-  joinStyle,
   px,
+  reducedMotionStyle,
   styleScope,
   styleText,
   themeRef,
   themeStyleSheet,
   STYLE_PROPERTIES,
-  type CheckedStyle,
 } from './style.ts';
+export { checkStyle, joinStyle, type CheckedStyle } from './declarations.ts';
 export { assertInert, embeddedSvg, inertProblem, type InertOptions } from './inert.ts';

@@ -84,7 +84,7 @@
   and label shows, as v12 drew them side by side. Before, they were drawn over one another. A
   single self-loop is unchanged.
 - **Text output** (`format: 'ascii'`) is new (#588, D320, D438): see
-  [ASCII output](./ascii.md#requirement-diagrams).
+  [ASCII output](../ascii.md#requirement-diagrams).
 - **Hand-drawn:** the diagram is sketched under `look: handDrawn`: the box outline, the divider
   and the relation lines (markers are never sketched, D301).
 - **Limits** (R-SEC-5, D608): a diagram may have up to `limits.maxNodes` requirements and

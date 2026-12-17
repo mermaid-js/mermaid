@@ -54,6 +54,28 @@ export function segmentEnters(p: Point, q: Point, r: Rect, inset: number, min = 
   return part !== undefined && part[1] - part[0] > min;
 }
 
+/** A straight piece of a relation's line, from its first point to its second. */
+export type Segment = readonly [Point, Point];
+
+/**
+ * Two segments on one line that overlap for more than a point: the other's ends lie within `tol`
+ * of this one's line and their spans along it overlap by more than `tol`.
+ */
+export function shareRun([a, b]: Segment, [c, d]: Segment, tol: number): boolean {
+  const ux = b.x - a.x;
+  const uy = b.y - a.y;
+  const length = Math.hypot(ux, uy);
+  if (length <= tol) return false;
+  // Both of the other segment's ends on this one's line …
+  const off = (p: Point): number => Math.abs(ux * (p.y - a.y) - uy * (p.x - a.x)) / length;
+  if (off(c) > tol || off(d) > tol) return false;
+  // … and their spans along it overlapping.
+  const along = (p: Point): number => (ux * (p.x - a.x) + uy * (p.y - a.y)) / length;
+  const lo = Math.max(0, Math.min(along(c), along(d)));
+  const hi = Math.min(length, Math.max(along(c), along(d)));
+  return hi - lo > tol;
+}
+
 /** A run across the gap below lane `gap`, `level` steps off the gap's middle. */
 interface Run {
   readonly gap: number;
@@ -75,6 +97,11 @@ interface Taken {
   readonly columns: Map<number, Column[]>;
   /** By box and side (`2 × box`, plus 1 for the bottom), the x of every relation end there. */
   readonly ends: Map<number, number[]>;
+  /**
+   * By target side (as `ends`), the last segment of each up or down relation that enters it:
+   * its first route's until it is placed, then its own. A fan's diagonals keep off these.
+   */
+  readonly arrivals: Map<number, Map<FirstRoute, Segment>>;
 }
 
 interface Scene {
@@ -114,18 +141,68 @@ export function detourRoutes(
   }
   const loops = new Map<number, Rect>();
   for (const r of routes) if (r.route === 'self') loops.set(r.source, loopBox(r.points));
-  const taken: Taken = { runs: new Map(), columns: new Map(), ends: new Map() };
+  const taken: Taken = {
+    runs: new Map(),
+    columns: new Map(),
+    ends: new Map(),
+    arrivals: new Map(),
+  };
   const scene: Scene = { boxes, lanes, rows, bands, loops, taken };
   for (const r of routes) {
     addEnd(scene, r.source, r.points[0]);
     addEnd(scene, r.target, r.points[r.points.length - 1]);
   }
-  return routes.map((r) => {
-    if ((r.route !== 'up' && r.route !== 'down') || !meetsAnother(scene, r))
-      return { points: [...r.points] };
-    const points = detour(scene, r);
-    return points ? { points } : { points: [...r.points], noDetour: true };
-  });
+  // Only arrows entering the same side of a target can form a fan.
+  for (const r of routes) if (r.route === 'up' || r.route === 'down') arrive(scene, r, r.points);
+  return routes.map((r) =>
+    (r.route === 'up' || r.route === 'down') && meetsAnother(scene, r)
+      ? reroute(scene, r)
+      : { points: [...r.points] }
+  );
+}
+
+/** `r`, which meets another box, redrawn: a fan's diagonal where one fits, else a detour. */
+function reroute(scene: Scene, r: FirstRoute): DetourLine {
+  const fan = (scene.taken.arrivals.get(arrivalSide(r))?.size ?? 0) > 1;
+  const points = (fan ? fanDetour(scene, r) : undefined) ?? detour(scene, r);
+  if (!points) return { points: [...r.points], noDetour: true };
+  arrive(scene, r, points);
+  return { points };
+}
+
+/** The target side an up or down relation enters: `2 × target`, plus 1 for the bottom. */
+const arrivalSide = (r: FirstRoute): number => 2 * r.target + (r.route === 'up' ? 1 : 0);
+
+/** Record `points`' last segment as the one `r` enters its target on. */
+function arrive(scene: Scene, r: FirstRoute, points: readonly Point[]): void {
+  const key = arrivalSide(r);
+  const list = scene.taken.arrivals.get(key) ?? new Map<FirstRoute, Segment>();
+  list.set(r, [points[points.length - 2], points[points.length - 1]] as Segment);
+  scene.taken.arrivals.set(key, list);
+}
+
+/**
+ * A horizontal run across a fan cuts through its inner arrows (#9358). Step away from
+ * the source row, then go directly to the shared tip. Keep the ordinary detour when
+ * the diagonal would graze a box, run along another arrow into the same side, or there
+ * is another lane to cross (D743).
+ */
+function fanDetour(scene: Scene, r: FirstRoute): Point[] | undefined {
+  const s = scene.boxes[r.source] as EventModelBoxLayout;
+  const t = scene.boxes[r.target] as EventModelBoxLayout;
+  if (Math.abs(s.lane - t.lane) !== 1) return undefined;
+  const [from, to] = r.points as [Point, Point];
+  const step = Math.sign(to.y - from.y) * M.detourClearance;
+  if (Math.abs(to.y - from.y) <= M.detourClearance) return undefined;
+  const bend = { x: from.x, y: from.y + step };
+  const points = [from, bend, to];
+  if (!verticalsFree(scene, points, [from.x]) || meetsAnother(scene, { ...r, points: [bend, to] }))
+    return undefined;
+  // Diagonals from stepped sources can line up on the tip; one would hide the other (D659).
+  for (const [other, seg] of scene.taken.arrivals.get(arrivalSide(r)) ?? [])
+    if (other !== r && shareRun([bend, to], seg, M.relationGap)) return undefined;
+  take(scene, r, [], points);
+  return points;
 }
 
 /** 0 for an end on a box's top edge, 1 on its bottom; `undefined` for any other. */

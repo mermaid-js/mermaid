@@ -1,0 +1,28 @@
+---
+config:
+  flowchart:
+    htmlLabels: false
+---
+swimlane-beta BT
+  %% the label "yes" sat on the 20 px stub over the first bend of "n7 --> n3"; it keeps clear of
+  %% the bends and goes on the long leg
+  subgraph L0[Lane 0]
+    n0[n0]
+    n2[n2]
+    n4[n4]
+    n6[n6]
+  end
+  subgraph L1[Lane 1]
+    n1[n1]
+    n3[A rather long process name n3]
+    n5[n5]
+    n7[n7]
+  end
+  n3 --> n6
+  n7 -->|yes| n3
+  n7 --> n2
+  n1 --> n7
+  n2 --> n0
+  n4 --> n3
+  n6 --> n2
+  n2 --> n7

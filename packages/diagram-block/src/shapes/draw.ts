@@ -14,6 +14,7 @@ import type { Attrs, SvgWriter } from '@mermaid-js/core/svg';
 import {
   cylinderPath,
   cylinderRim,
+  drawPoly,
   frameLines,
   ring,
   type Barrel,
@@ -53,6 +54,22 @@ function barrelOf(o: Extract<Outline, { kind: 'cylinder' }>): Barrel {
   return { left: -rx, right: rx, top: -o.height / 2 + ry, bottom: o.height / 2 - ry, rx, ry };
 }
 
+function emitPolygon(
+  w: SvgWriter,
+  o: Extract<Outline, { kind: 'polygon' }>,
+  cls: string,
+  outline: Attrs,
+  sketched: boolean
+): void {
+  if (sketched && o.r && o.r > 0) {
+    drawPoly(w, 'node', flat(o.points), o.r, { class: cls, ...outline });
+    return;
+  }
+  const attrs: Attrs = { class: cls, points: flat(o.points), ...outline };
+  if (sketched) w.outline('node', 'polygon', attrs);
+  else w.leaf('polygon', attrs);
+}
+
 /** Emits an outline directly as its SVG element, either sketched (`w.outline`) or plain (`w.leaf`). */
 function emitOutline(
   w: SvgWriter,
@@ -76,12 +93,9 @@ function emitOutline(
       else w.leaf('rect', attrs);
       return;
     }
-    case 'polygon': {
-      const attrs: Attrs = { class: cls, points: flat(o.points), ...outline };
-      if (sketched) w.outline('node', 'polygon', attrs);
-      else w.leaf('polygon', attrs);
+    case 'polygon':
+      emitPolygon(w, o, cls, outline, sketched);
       return;
-    }
     case 'ellipse': {
       const attrs: Attrs = { class: cls, r: o.rx, ...outline };
       if (sketched) w.outline('node', 'circle', attrs);

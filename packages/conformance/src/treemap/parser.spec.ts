@@ -145,7 +145,8 @@ describe('treemap parser on the fixtures', () => {
       ['warning', TREEMAP_CLASSDEF_NEXT_LINE, 'classDef ab\n"h": 4'],
     ]);
     const [blank, oneLine, values, classDef] = diagnostics;
-    expect(blank?.message).toContain('the blank at the end of line 9');
+    expect(blank?.message).toContain('the blank at the end of the line');
+    expect(blank?.message).not.toMatch(/\bline\s+\d+\b/i);
     expect(blank?.related?.map((r) => at(r.range))).toEqual(['"a"']);
     expect(oneLine?.related?.map((r) => at(r.range))).toEqual(['"c"']);
     expect(values?.message).toContain(
@@ -260,10 +261,11 @@ describe('treemap parser on the cases', () => {
   it('names the stray blank as the cause (D401)', () => {
     const [d] = parse('trailing-blank-before-indented').diagnostics;
     expect(d?.code).toBe('STRAY_BLANK');
-    expect(d?.message).toContain('a blank at the end of line 2');
-    expect(message('inline-comment-before-indented')).toContain(
-      'a blank before the `%%` comment on line 2'
-    );
+    expect(d?.message).toContain('a blank at the end of the line');
+    expect(d?.message).not.toMatch(/\bline\s+\d+\b/i);
+    expect(d?.related).toHaveLength(1);
+    expect(message('inline-comment-before-indented')).toContain('a blank before the `%%` comment');
+    expect(message('inline-comment-before-indented')).not.toMatch(/\bline\s+\d+\b/i);
     expect(message('trailing-blank-end')).toContain('no row follows it');
   });
 
@@ -287,7 +289,9 @@ describe('treemap parser on the cases', () => {
     expect(message('number-exponent')).toContain('no exponent');
     expect(errors('number-minus')).toEqual(['UNEXPECTED_CHARACTER']);
     expect(errors('string-unterminated')).toEqual(['UNCLOSED_STRING']);
+    expect(message('string-unterminated')).not.toMatch(/\bline\s+\d+\b/i);
     expect(errors('acc-descr-block-unclosed')).toEqual(['UNCLOSED_ACC_DESCR']);
+    expect(message('acc-descr-block-unclosed')).not.toMatch(/\bline\s+\d+\b/i);
     expect(errors('acc-title-no-colon')).toEqual(['UNEXPECTED']);
   });
 

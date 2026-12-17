@@ -1,5 +1,5 @@
-(** Railroad diagram syntax, PEG notation (R-PARSE-9, D54, D512): the normative grammar of
-`railroad-peg-beta` diagrams.
+(** Railroad diagram syntax, PEG notation (R-PARSE-9, D54, D512, D946): the normative grammar of
+`railroad-peg` (alias `railroad-peg-beta`) diagrams.
 
 The hand-written parser in `src/parser/peg/` implements it; `tools/gen-grammar` builds a
 reference parser, a sentence generator, highlighters and the syntax reference page from it.
@@ -21,9 +21,11 @@ breaks are blanks: a rule may span lines, and ends at its `;`. *)
 
 @lexer
 
-(** `railroad-peg-beta`: starts a railroad diagram in the PEG notation, followed by a blank,
-a line break or `%%`. *)
+(** `railroad-peg` (or its alias `railroad-peg-beta`): starts a railroad diagram in the PEG
+notation, followed by a blank, a line break or `%%`. *)
 HEADER                    /railroad-peg-beta(?:(?=%%)|(?!\S))/ :keyword ;
+(** `railroad-peg`: starts a railroad diagram in the PEG notation. After the start it is a rule name (D946). *)
+HEADER_BARE               /railroad-peg(?:(?=%%)|(?!\S))/  :keyword ;
 (** `<-` between a rule's name and its definition. *)
 ARROW                     /<-/                             :operator ;
 (** `;` at the end of a rule. *)
@@ -83,16 +85,16 @@ DIRECTIVE                 /[^\S\n]*%%\{[\s\S]*?\}%%/        :meta ;
 
 @grammar
 
-(** A diagram is `railroad-peg-beta`, then `title`, `accTitle` and `accDescr` lines, then rules.
+(** A diagram is `railroad-peg` (or `railroad-peg-beta`), then `title`, `accTitle` and `accDescr` lines, then rules.
 The `YAML`, `DIRECTIVE`, `COMMENT` and `HASH_COMMENT` tokens of the lexer are skipped before
 parsing. *)
 peg = Header { text } { Rule } EOF ;
-Header @Header = HEADER ;
+Header @Header = HEADER | HEADER_BARE ;
 text = Title | AccTitle | AccDescr ;
 
 (** `Name <- … ;`: a rule, drawn as a track from its name. A name defined twice is drawn
 twice. *)
-Rule @Rule = ID ARROW orderedChoice SEMI ;
+Rule @Rule = ( ID | HEADER_BARE ) ARROW orderedChoice SEMI ;
 
 (** Alternatives, tried in order; one alternative is itself. *)
 orderedChoice = sequence { SLASH sequence } ;
@@ -100,7 +102,7 @@ orderedChoice = sequence { SLASH sequence } ;
 sequence = prefix { prefix } ;
 prefix = [ AMP | BANG ] suffix ;
 suffix = primary [ QUESTION | STAR | PLUS ] ;
-primary = STRING | ID | DOT | LPAREN orderedChoice RPAREN ;
+primary = STRING | ID | HEADER_BARE | DOT | LPAREN orderedChoice RPAREN ;
 
 (** `title Grammar`: the title (the last one wins). *)
 Title @Title = TITLE ;

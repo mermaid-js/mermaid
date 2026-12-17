@@ -2,18 +2,14 @@
 description: 'Describe system behavior with UML actors, use cases, system boundaries, and include/extend relationships.'
 ---
 
-# Use case diagrams (12.0.0+)
+# Use case diagrams (v12.0.0+)
 
-```warning
-Use case diagrams are in beta. Diagrams start with the `usecase-beta` keyword, and the syntax may still change in a backwards-incompatible way before it is declared stable.
-```
+Use case diagrams show how actors interact with a system and its use cases. Start a diagram with the `usecase` keyword (available from v13; earlier versions require `usecase-beta`, which still works as an alias). Put each statement on its own physical line.
 
-Use case diagrams show how actors interact with a system and its use cases. Start a diagram with the `usecase-beta` keyword. Put each statement on its own physical line.
-
-In UML prose, **use case** is two words. Mermaid's exact syntax keyword is the single token `usecase-beta`; this page uses the two-word form everywhere else.
+In UML prose, **use case** is two words. Mermaid's exact syntax keyword is the single token `usecase`; this page uses the two-word form everywhere else.
 
 ```mermaid-example
-usecase-beta
+usecase
 direction LR
 actor Customer("Customer")
 systemBoundary "Order system"
@@ -24,71 +20,6 @@ Customer --> Checkout
 
 Use `direction` with `TD`, `TB`, `BT`, `LR`, or `RL` to choose the layout direction.
 
-## Default theme, look and layout (v12.0.0+)
-
-Use case diagrams use the `default` theme and the `neo` look by default, and are laid out by [ELK](https://www.eclipse.org/elk/) rather than Dagre. Every diagram type
-draws in the `default` theme — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for
-the order in which Mermaid decides.
-
-For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
-
-The same diagram, drawn both ways:
-
-### With the defaults
-
-```mermaid-example
-usecase-beta
-direction LR
-actor Customer
-actor Support
-systemBoundary Storefront
-  Browse("Browse catalogue")
-  Checkout("Checkout")
-end
-systemBoundary Fulfilment
-  Track("Track delivery")
-end
-Customer --> Browse
-Customer --> Checkout
-Customer --> Track
-Support --> Track
-Checkout ..> : include Browse
-```
-
-### The previous appearance
-
-Both are only defaults, so anything you set yourself wins. Naming the previous theme and look
-in a diagram's front matter draws it the way Mermaid did before:
-
-```mermaid-example
----
-config:
-  theme: classic
-  look: classic
-  layout: dagre
----
-usecase-beta
-direction LR
-actor Customer
-actor Support
-systemBoundary Storefront
-  Browse("Browse catalogue")
-  Checkout("Checkout")
-end
-systemBoundary Fulfilment
-  Track("Track delivery")
-end
-Customer --> Browse
-Customer --> Checkout
-Customer --> Track
-Support --> Track
-Checkout ..> : include Browse
-```
-
-Passing the same three keys to `mermaid.initialize()` —
-`mermaid.initialize({ layout: 'dagre', theme: 'classic', look: 'classic' })` — does it for
-every diagram on the page.
-
 ## Actors and use cases
 
 Actor and use case identifiers match `[A-Za-z0-9_]+`, so they may start with a digit — `1`, `1mg`, and `3rd` are all valid. Identifiers are diagram-wide and are shared by actors, use cases, boundaries, JSON nodes, and explicit edges.
@@ -96,7 +27,7 @@ Actor and use case identifiers match `[A-Za-z0-9_]+`, so they may start with a d
 A bare actor uses its identifier as its label. An actor can also have an explicit identifier and display label. Use cases use parentheses for an ellipse and square brackets for a rectangle.
 
 ```mermaid-example
-usecase-beta
+usecase
 Customer --> Login
 actor Customer
 actor Admin("Main administrator")
@@ -115,7 +46,7 @@ A relationship endpoint can appear before its declaration. Final declaration ord
 Actors support four variants. The normal stick actor is the default. Set `type` to `hollow` or `awesome` for the other built-in variants. Set `icon` to an icon name for an icon actor.
 
 ```mermaid-example
-usecase-beta
+usecase
 actor Normal("Normal actor")
 actor Hollow("Hollow actor")@{ type: hollow }
 actor Awesome("Awesome actor")@{ type: awesome }
@@ -128,7 +59,7 @@ Icon --> Manage
 Fallback --> Manage
 ```
 
-Icon actors use Mermaid's icon registry. [Register the required icon pack](../config/icons.md) before using an icon name from that pack. If an icon is not available, Mermaid renders the standard unknown-icon fallback instead of failing the diagram.
+Icon actors use Mermaid's icon registry. [Register the required icon pack](../config/plugins.md#icons) before using an icon name from that pack. If an icon is not available, Mermaid renders the standard unknown-icon fallback instead of failing the diagram.
 
 Actor metadata accepts only `type`, `icon`, and `business`. An icon cannot be combined with a non-normal `type` or with `business: true`.
 
@@ -139,7 +70,7 @@ Set `business: true` to add the conventional business slash to a normal or hollo
 An actor or use case can have one visible stereotype. Put `<<...>>` after metadata and before a `:::` class suffix. The stereotype keeps its case and appears above the main label.
 
 ```mermaid-example
-usecase-beta
+usecase
 actor SalesAgent("Sales agent")@{ business: true } <<Employee>>
 actor Broker@{ type: hollow, business: true }
 Quote("Prepare quote")@{ business: true } <<Core>>
@@ -158,7 +89,7 @@ Labels can be unquoted text inside parentheses or brackets, a single-line plain 
 An unquoted label is taken literally from the source, so it can hold digits, Markdown markers, punctuation, and non-ASCII characters. It has to stay on one physical line, and leading and trailing spaces are dropped. Only what the syntax already reserves stays out: the delimiters `(`, `)`, `[`, `]`, `{`, and `}`, the quote characters `"` and `'`, and the sequences `--`, `-->`, `<--`, `--o`, `--x`, `--|>`, `..>`, `:::`, `@{`, and `<<`. A lone `-`, `.`, `:`, `@`, `<`, or `>` is ordinary text. Quote the label when a reserved character has to appear in it.
 
 ```mermaid-example
-usecase-beta
+usecase
 actor Analyst(*Analyst*)
 Literal(**Literal markers**)
 Priced[Costs 19.95 EUR — VAT included!]
@@ -169,7 +100,7 @@ Analyst --> Priced
 Plain strings remain plain text. Markdown markers in a plain string are displayed literally. Mermaid Markdown strings use an outer pair of double quotes and an inner pair of backticks. Markdown strings can contain physical newlines.
 
 ```mermaid-example
-usecase-beta
+usecase
 actor Reviewer("`*Reviewer*`")
 Literal("**Literal markers**")
 Formatted("`**Formatted label**
@@ -189,7 +120,7 @@ Each statement occupies one physical line unless it contains a Markdown string, 
 After optional indentation, `%%` starts a whole-line comment. Blank lines and comments retain their source order in the public AST.
 
 ```mermaid-example
-usecase-beta
+usecase
 %% Actors are declared explicitly.
 actor User
 
@@ -205,7 +136,7 @@ Login --> Dashboard
 A `systemBoundary` block groups actor and use case declarations. Give the boundary a short identifier followed by an optional display title, then optional metadata and classes. The suffixes are ordered `systemBoundary <id><title>@{ … }:::<classes>`, the same order actors and use cases use.
 
 ```mermaid-example
-usecase-beta
+usecase
 systemBoundary sb1["Payment service"]@{ type: package }:::system
   actor Clerk("Payment clerk")
   Authorize("Authorize payment")
@@ -221,7 +152,7 @@ Titles accept the same label forms as use cases — unquoted text, a plain strin
 A boundary declared with a quoted title and no identifier gets a deterministic one instead. Below, the title `Payment service` produces the identifier `Payment_service`, which the separate metadata statement then targets.
 
 ```mermaid-example
-usecase-beta
+usecase
 systemBoundary "Payment service"
   actor Clerk("Payment clerk")
   Authorize("Authorize payment")
@@ -241,7 +172,7 @@ Boundaries are one level deep. Their contents can contain only actor and use cas
 Seven solid association operators are supported. The marker direction and type are preserved.
 
 ```mermaid-example
-usecase-beta
+usecase
 actor User
 actor Support
 Start
@@ -258,7 +189,7 @@ Finish x-- Support
 Solid associations can have a label. A label containing `include` or `extend` is still an ordinary association.
 
 ```mermaid-example
-usecase-beta
+usecase
 actor User
 Login
 User -- "include account details" --> Login
@@ -271,7 +202,7 @@ JSON nodes can use only point, reversed-point, or markerless solid associations.
 Use explicit operators for UML relationship semantics.
 
 ```mermaid-example
-usecase-beta
+usecase
 actor Admin
 actor Person
 Checkout
@@ -292,7 +223,7 @@ For include, the source use case includes the target use case. For extend, the s
 Place an explicit edge ID followed by `@` immediately before an operator. Explicit edge IDs share the diagram-wide ID namespace and can be targeted by `class`, `style`, and metadata statements.
 
 ```mermaid-example
-usecase-beta
+usecase
 actor Customer
 Checkout
 Payment
@@ -316,7 +247,7 @@ A note attaches to one actor or use case. The target can be declared after the n
 A note is an ordinary node in the graph. The layout algorithm places it together with the actors and use cases, so a note has no fixed side relative to its target: its position follows the diagram direction and the rest of the layout, and adding a note can move the other elements.
 
 ```mermaid-example
-usecase-beta
+usecase
 note for Login "`Requires an **active session**`"
 note for User "Starts the workflow"
 actor User
@@ -331,7 +262,7 @@ Notes cannot target JSON nodes, boundaries, edges, or other notes. Notes do not 
 A top-level JSON declaration creates a table whose title is its identifier. Its body must be a strict JSON object.
 
 ```mermaid-example
-usecase-beta
+usecase
 Inspect("Inspect payload")
 json Payload@{
   "2": "second in source",
@@ -359,7 +290,7 @@ JSON declarations must stay at the top level. Arrays and scalar values are not v
 Actors, use cases, boundaries, JSON nodes, and explicit edges support Mermaid classes and direct styles. Use `classDef` to define one or more classes, `class` to assign them, `style` for direct declarations, or `:::` on an actor, use case, boundary, or JSON declaration.
 
 ```mermaid-example
-usecase-beta
+usecase
 actor Customer:::external
 Checkout("Checkout"):::critical
 systemBoundary Account
@@ -385,8 +316,8 @@ Actor metadata is typed and is not a style map. `fillColor`, `strokeColor`, `str
 
 ## Colors
 
-Colour is keyed to the kind of element, not to the order elements are declared. Actors take
-one colour, use cases another, and system boundaries a third, so the colour of an element
+Color is keyed to the kind of element, not to the order elements are declared. Actors take
+one color, use cases another, and system boundaries a third, so the color of an element
 says what it is and does not change when you edit the diagram around it. Adding a use case
 in the middle of a document leaves every other element exactly as it was, which keeps
 diffs, documentation screenshots, and visual baselines stable.
@@ -406,10 +337,10 @@ always did, and you can override any of them through `themeVariables`.
 | `usecaseExtendLine`     | `extend` relationship stroke              |
 
 `include` and `extend` are both dashed, which is hard to tell apart at small sizes, so the
-colour themes give them separate hues as well.
+color themes give them separate hues as well.
 
 System boundaries are the exception to the rule above: they are numbered rather than given
-one shared colour. The first boundary in the document takes the first colour of the theme's
+one shared color. The first boundary in the document takes the first color of the theme's
 palette, the second takes the second, and so on, exactly as flowchart subgraphs are
 numbered. For a container the number means something — it says which group an element
 belongs to — and it stays put as long as the order of the boundaries does, so adding an
@@ -421,7 +352,7 @@ actor or a use case anywhere leaves it alone. `usecaseBoundaryBkg` and
 config:
   theme: redux-color
 ---
-usecase-beta
+usecase
 direction LR
 actor Customer
 systemBoundary Catalogue
@@ -435,17 +366,17 @@ Browse --> Checkout
 Checkout ..> : include Browse
 ```
 
-### Per-element colour rotation
+### Per-element color rotation
 
 Set `colorScheme: rotate` to extend the numbering from the boundaries to the actors and use
 cases as well, so every element takes its own slot from the theme's categorical palette, the
-way entity relationship and class diagrams are coloured. Actors and use cases share one
+way entity relationship and class diagrams are colored. Actors and use cases share one
 cycle, with the actors numbered first and the use cases after them, each in declaration
 order. An `actor A`, `usecase U`, `actor B` written in that order is therefore numbered A,
 B, U rather than A, U, B. This buys per-element variety at the cost of the stability
-described above: inserting an element shifts the colour of every later element of its own
+described above: inserting an element shifts the color of every later element of its own
 kind, and inserting an actor shifts the use cases too. Boundaries keep their own numbering
-either way. Only the colour themes (`default`, `dark`, `redux-color` and `redux-dark-color`) carry a palette,
+either way. Only the color themes (`default`, `dark`, `redux-color` and `redux-dark-color`) carry a palette,
 so on any other theme the two settings render identically.
 
 ```mermaid-example
@@ -455,7 +386,7 @@ config:
   usecase:
     colorScheme: rotate
 ---
-usecase-beta
+usecase
 direction LR
 actor Customer
 actor Auditor
@@ -466,7 +397,7 @@ Browse --> Checkout
 Auditor --> Checkout
 ```
 
-`classDef` and `style` override both schemes, so per-element semantic colour stays
+`classDef` and `style` override both schemes, so per-element semantic color stays
 available whichever one is active. See [Styling](#styling).
 
 ## Configuration
@@ -484,7 +415,7 @@ Use case diagrams accept these diagram configuration keys:
 | `nodeSpacing`       | `50`                      | Spacing between nodes on the same level       |
 | `rankSpacing`       | `50`                      | Spacing between layout ranks                  |
 | `diagramPadding`    | `20`                      | Padding around the diagram                    |
-| `colorScheme`       | `role`                    | How the diagram takes colour from the theme   |
+| `colorScheme`       | `role`                    | How the diagram takes color from the theme    |
 | `useMaxWidth`       | `true`                    | Whether the SVG scales to the available width |
 
 ```mermaid-example
@@ -503,7 +434,7 @@ config:
     colorScheme: role
     useMaxWidth: false
 ---
-usecase-beta
+usecase
 direction LR
 actor Customer
 Browse("Browse catalog")
@@ -517,7 +448,7 @@ Classes and direct styles override theme and diagram font configuration for the 
 Use `accTitle` and `accDescr` to give the diagram an accessible title and description. `accDescr` accepts a single-line value after `:` or a multiline block.
 
 ```mermaid-example
-usecase-beta
+usecase
 accTitle: Account access use cases
 accDescr {
   A customer signs in and can reset a password.
@@ -530,14 +461,14 @@ Customer --> SignIn
 Customer --> Reset
 ```
 
-Rendered actors, use cases, boundaries, notes, JSON tables, and relationships include semantic accessible names. Actor variants, business roles, stereotypes, and relationship types are included in those names. See [Accessibility](../config/accessibility.md) for the diagram title and description syntax.
+Rendered actors, use cases, boundaries, notes, JSON tables, and relationships include semantic accessible names. Actor variants, business roles, stereotypes, and relationship types are included in those names. See [Accessibility](../intro/syntax-reference.md#accessibility) for the diagram title and description syntax.
 
 ## Complete example
 
 Features can be combined in one diagram. This example uses accessibility metadata, actor variants, a package boundary, stereotypes, classes, a JSON table, a note, a labelled long association, an include relationship, an animated edge, and a directly styled edge.
 
 ```mermaid-example
-usecase-beta
+usecase
 direction LR
 accTitle: Online ordering use cases
 accDescr {
@@ -589,7 +520,7 @@ Unsupported syntax raises a parse error, with two exceptions. These parse withou
 - `A("Paren \( x")` keeps the backslash as literal text, because a backslash never escapes the character after it. Write the character directly inside a quoted or Markdown string, or use an entity code such as `#40;` and `#41;`.
 
 ```mermaid-example
-usecase-beta
+usecase
 actor Customer
 Reset("`Reset
 password`")
