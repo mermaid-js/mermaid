@@ -179,6 +179,15 @@ describe('the layout work limit (R-SEC-5, D542)', () => {
     expect(error.limit).toBe('maxLayoutWork');
   });
 
+  it('honours the host swimlane budget for event models with fixed layers', async () => {
+    const text = 'eventmodeling\ntf 01 ui CartScreen\ntf 02 cmd AddItem ->> 01\n';
+    const error = await limit(text, { layout: 'swimlane', limits: { maxLayoutWork: 0 } });
+    expect(error.limit).toBe('maxLayoutWork');
+    expect(
+      await outcome(text, { layout: 'swimlane', limits: { maxLayoutWork: Infinity } })
+    ).toContain('<svg');
+  });
+
   const gantt = 'gantt\ndateFormat YYYY-MM-DD\nexcludes 1999-01-01\na :a, 2000-01-01, 100y\n';
 
   it('refuses gantt scheduling past maxLayoutWork, naming the steps', async () => {

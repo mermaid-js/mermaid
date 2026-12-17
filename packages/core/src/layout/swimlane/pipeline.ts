@@ -65,8 +65,13 @@ function assignLayers(gAcyclic: Graph, opts?: LayoutOptions): Layering {
  * as a deterministic estimate, independent of geometry and machine speed.
  */
 function checkWork(g: Graph, max: number, layering?: Layering): void {
-  const edges = g.edges.length;
-  let work = edges * (g.nodes.length + edges - 1);
+  // Ranking omits loops and label nodes. Routing sees both, but never the virtual
+  // edges to and from a label. Count the original routes on the complete layout.
+  let edges = 0;
+  for (const edge of g.layout.edges) {
+    if (!edge.isLayoutOnly) edges++;
+  }
+  let work = edges * (g.layout.nodes.length + edges - 1);
   if (layering) {
     const { rankOf } = layering;
     for (const { src, dst } of g.edges) {

@@ -1,6 +1,7 @@
 ---
 "@mermaid-js/core": patch
 "@mermaid-js/mermaid-base": patch
+"@mermaid-js/diagram-eventmodeling": patch
 "mermaid": patch
 ---
 

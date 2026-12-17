@@ -54,6 +54,24 @@ describe('swimlaneInLayers', () => {
 describe('swimlane work accounting (D542)', () => {
   const graph = layoutGraph({ lanes: { L: ['a', 'b', 'c'] }, edges: [['a', 'c']] });
   const ranks = { a: 0, b: 1, c: 2 };
+  it('charges self-loops even though they take no part in ranking', () => {
+    const loop = layoutGraph({ lanes: { L: ['a'] }, edges: [['a', 'a']] });
+    expect(() => swimlane(loop, { maxLayoutWork: 0 })).toThrow(
+      expect.objectContaining({ limit: 'maxLayoutWork', found: 2 })
+    );
+  });
+
+  it('counts the label node but excludes its two virtual edges', () => {
+    const labelled = layoutGraph({
+      lanes: { L: ['a', 'b'] },
+      edges: [['a', 'b', { width: 20, height: 10 }]],
+    });
+    expect(() => swimlane(labelled, { maxLayoutWork: 3 })).toThrow(
+      expect.objectContaining({ limit: 'maxLayoutWork', found: 4 })
+    );
+    expect(() => swimlane(labelled, { maxLayoutWork: 4 })).not.toThrow();
+  });
+
   it('charges one dummy for each of six sweeps before expansion', () => {
     expect(() => swimlaneInLayers(graph, ranks, { maxLayoutWork: 9 })).toThrow(
       expect.objectContaining({ limit: 'maxLayoutWork', max: 9, found: 10 })
