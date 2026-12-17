@@ -275,7 +275,7 @@ export class FlowBuilder extends FlowBuilderBase<
     if (doc?.view === 'collapsed') this.#foldIds.add(id);
     const vertex = this.#vertexOf(id, ast, at, parts);
     if (vertex === undefined) return;
-    if (parts) this.#applyParts(vertex, at, parts);
+    if (parts) this.applyParts(vertex, at, parts);
 
     if (doc === undefined) return;
     vertex.metadata = { ...vertex.metadata, ...doc };
@@ -325,7 +325,7 @@ export class FlowBuilder extends FlowBuilderBase<
   }
 
   /** The label, type, styles and props of an `addVertex` call. */
-  #applyParts(vertex: FlowVertex, at: Range, parts: VertexParts): void {
+  private applyParts(vertex: FlowVertex, at: Range, parts: VertexParts): void {
     const { label, type, styles, props } = parts;
     if (
       (label !== undefined || type !== undefined) &&

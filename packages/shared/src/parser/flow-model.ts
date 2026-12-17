@@ -261,7 +261,13 @@ export abstract class FlowBuilderBase<
     return true;
   }
 
-  #addSingleLink(start: string, end: string, info: L, id: string | undefined, ids: AstIds): void {
+  private addSingleLink(
+    start: string,
+    end: string,
+    info: L,
+    id: string | undefined,
+    ids: AstIds
+  ): void {
     const base = ids.edge(start, end, 1);
     const seen = this.#seenPairs;
     const sz = seen.size;
@@ -306,7 +312,7 @@ export abstract class FlowBuilderBase<
       this.#edgeCap(1, at)
     )
       return;
-    this.#addSingleLink(start, end, info, info.id?.replace('@', ''), ids);
+    this.addSingleLink(start, end, info, info.id?.replace('@', ''), ids);
   }
 
   /** v12 `addLink`: every start to every end; the user id goes to the last-start/first-end pair. */
@@ -319,7 +325,7 @@ export abstract class FlowBuilderBase<
     for (const start of starts) {
       for (const end of ends) {
         const own = start === lastStart && end === firstEnd ? id : undefined;
-        this.#addSingleLink(start, end, info, own, ids);
+        this.addSingleLink(start, end, info, own, ids);
       }
     }
   }

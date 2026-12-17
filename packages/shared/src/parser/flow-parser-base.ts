@@ -480,7 +480,7 @@ export abstract class FlowParserBase<
       tb.EXPECTED.names(want),
       this.found(),
       undefined,
-      hint ?? this.#explain(want, n > 0)
+      hint ?? this.explain(want, n > 0)
     );
     throw STOP;
   }
@@ -559,7 +559,7 @@ export abstract class FlowParserBase<
   }
 
   /** A fix for an unexpected token, from what it is and where. */
-  #explain(want: readonly number[], inLabel: boolean): string | undefined {
+  private explain(want: readonly number[], inLabel: boolean): string | undefined {
     const { T, tb } = this;
     const k = this.kind();
     const text = this.raw();

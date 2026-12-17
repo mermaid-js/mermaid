@@ -169,14 +169,14 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
   // ---- embedded blocks ----------------------------------------------------------------
 
   protected override ownStatement(t: number, out: FlowStatementNode[]): FlowDocItem | undefined {
-    return t === T.Embed ? this.#embedStatement(out) : undefined;
+    return t === T.Embed ? this.embedStatement(out) : undefined;
   }
 
   /**
    * `mermaid id["Title"] {` body `}` (ADR-15): a vertex with the block's id, and the block in
    * the parse result. The body is one token; the host never reads it.
    */
-  #embedStatement(out: FlowStatementNode[]): FlowDocItem {
+  private embedStatement(out: FlowStatementNode[]): FlowDocItem {
     const { db, st } = this;
     const from = this.i;
     this.hint = 'write it as `mermaid <id>["Title"] {`, then the diagram, then `}` on its own line';
@@ -245,11 +245,11 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
   protected block(t: number): boolean {
     if (t !== T.Subgraph) return false;
     this.hint = 'write a subgraph as `subgraph id`, or `subgraph id [title]`, on its own line';
-    this.#subgraphHeader();
+    this.subgraphHeader();
     return true;
   }
 
-  #subgraphHeader(): void {
+  private subgraphHeader(): void {
     const from = this.i;
     const opener = this.range(from);
     this.i++;
@@ -309,7 +309,7 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
     if (failed) throw STOP;
   }
 
-  #closeSubgraph(frame: Frame, end: number): void {
+  private closeSubgraph(frame: Frame, end: number): void {
     const { db, st, ids } = this;
     const [id, title, list, collect, start, , span, children, outer] = frame;
     // Each opening gets its own AST id (`s:A`, then `s:A@2`); the model keeps the first.
@@ -352,7 +352,7 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
         eofNote(src)
       );
       frames.pop();
-      this.#closeSubgraph(frame, src.length);
+      this.closeSubgraph(frame, src.length);
     }
   }
 
@@ -361,7 +361,7 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
     const frame = this.frames.pop();
     if (frame !== undefined) {
       this.i++;
-      this.#closeSubgraph(frame, this.tokEnd(this.i - 1));
+      this.closeSubgraph(frame, this.tokEnd(this.i - 1));
       return;
     }
     const at = this.start(this.i);

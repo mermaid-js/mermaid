@@ -80,7 +80,7 @@ export class Probe {
   }
 
   /** Whether a token is the probed token or after it, before words are joined. */
-  #covers(start: number, end: number, kind: TokenKind): boolean {
+  private covers(start: number, end: number, kind: TokenKind): boolean {
     const o = this.offset;
     if (end < o || start === end) return end >= o;
     const follows = this.#follows(kind);
@@ -117,7 +117,7 @@ export class Probe {
     let t = 0;
     while (
       t < view.length &&
-      (trivia[kind[t]!] === 1 || !this.#covers(start[t]!, end[t]!, kind[t]!))
+      (trivia[kind[t]!] === 1 || !this.covers(start[t]!, end[t]!, kind[t]!))
     ) {
       t++;
     }

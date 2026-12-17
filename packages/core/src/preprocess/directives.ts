@@ -185,7 +185,7 @@ class JsonReader {
 
   parse(a: number): unknown {
     this.#at = a;
-    const value = this.#value(1);
+    const value = this.value(1);
     this.#skip();
     if (this.#at < this.#end) this.#fail('unexpected text after the value');
     for (const [key, at] of this.#unsafe) {
@@ -215,7 +215,7 @@ class JsonReader {
     return this.#at < this.#end && (c === DQUOTE || c === APOSTROPHE);
   }
 
-  #value(depth: number): unknown {
+  private value(depth: number): unknown {
     this.#skip();
     const s = this.#src;
     const at = this.#at;
@@ -241,7 +241,7 @@ class JsonReader {
         return value;
       }
     }
-    if (c === '-' || (c !== undefined && c >= '0' && c <= '9')) return this.#number();
+    if (c === '-' || (c !== undefined && c >= '0' && c <= '9')) return this.number();
     return this.#fail(`expected a value, got ${this.#got()}`);
   }
 
@@ -273,7 +273,7 @@ class JsonReader {
       if (this.#at >= this.#end || this.#src[this.#at] !== ':')
         this.#fail(`expected \`:\`, got ${this.#got()}`);
       this.#at++;
-      const value = this.#value(depth + 1);
+      const value = this.value(depth + 1);
       if (UNSAFE_KEYS.has(key)) this.#unsafe.push([key, keyAt]);
       else out[key] = value;
     } while (this.#step('}'));
@@ -288,7 +288,7 @@ class JsonReader {
       return out;
     }
     do {
-      out.push(this.#value(depth + 1));
+      out.push(this.value(depth + 1));
     } while (this.#step(']'));
     return out;
   }
@@ -345,7 +345,7 @@ class JsonReader {
     if (this.#at === start) this.#fail('expected a digit');
   }
 
-  #number(): number {
+  private number(): number {
     const s = this.#src;
     const start = this.#at;
     if (s[this.#at] === '-') this.#at++;
