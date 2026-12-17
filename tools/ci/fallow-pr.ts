@@ -16,6 +16,7 @@ export interface HealthFinding {
   readonly line_count: number;
   readonly crap?: number;
   readonly coverage_pct?: number;
+  readonly coverage_tier?: string;
   readonly coverage_source?: string;
   readonly exceeded?: string;
   readonly severity?: string;
@@ -63,6 +64,7 @@ export interface FallowPrReport {
   readonly baseline?: BaselineStalenessReport;
   readonly crapFindings: readonly HealthFinding[];
   readonly crapSkipped: boolean;
+  readonly crapUnchecked?: readonly string[];
   readonly crapNote?: string;
   readonly crapError?: string;
   readonly elapsedSeconds: number;
@@ -108,7 +110,7 @@ function matchConformanceDir(
   return conformanceDirs.find((dir) => dir.toLowerCase() === needle);
 }
 
-interface SingleTarget {
+export interface SingleTarget {
   readonly targets: readonly string[];
   readonly projects: readonly string[];
   readonly canWiden: boolean;
@@ -123,7 +125,11 @@ function targetForDiagram(pkg: string, conformanceDirs: readonly string[]): Sing
   return { targets, projects, canWiden: false };
 }
 
-const SLOW_COVERAGE_SPEC = /(?:^|\/)(?:property|[^/]+\.ddlt)\.spec\.ts$/;
+// Excludes fuzzing, DDLT, timing/stress, language-budget, and heavy TALA benchmark specs that
+// blow the V8 coverage budget without adding unit branch coverage (matches `fallow-nightly.yml`
+// excluding the `timing` and `language-budget` projects).
+const SLOW_COVERAGE_SPEC =
+  /(?:^|\/)(?:property|[^/]+\.ddlt|[^/]*stress[^/]*|[^/]+-linear|layout-tala|optimizer-quiet|language-budget[^/]*)\.spec\.ts$/;
 
 /** True when `file` is a unit spec fast enough for the PR CRAP coverage budget. */
 export function isFastCoverageSpec(file: string): boolean {
@@ -168,7 +174,7 @@ function targetForPackage(
   return { targets: [`packages/${pkg}`], projects, canWiden: false };
 }
 
-function targetForFile(
+export function targetForFile(
   file: string,
   conformanceDirs: readonly string[],
   mode: 'narrow' | 'wide'
@@ -269,6 +275,43 @@ export function filterCrapFindings(
   changed: ReadonlySet<string>
 ): HealthFinding[] {
   return findings.filter((f) => changed.has(f.path) && isBlockingHealthFinding(f));
+}
+
+/**
+ * Keeps ES `#private` methods with static CRAP at least 30 in the changed files. V8 emits
+ * `#private` methods as `(anonymous_N)` in `coverage-final.json`, so nightly always scores them
+ * with fallow's static estimate; checking them without Vitest catches regressions even on timeout.
+ */
+export function filterStaticPrivateCrapFindings(
+  findings: readonly HealthFinding[],
+  changed: ReadonlySet<string>
+): HealthFinding[] {
+  return findings.filter(
+    (f) => changed.has(f.path) && f.name.startsWith('#') && (f.crap ?? 0) >= CRAP_THRESHOLD
+  );
+}
+
+// Conformance parity adapters are dynamically imported via `suite.ts` by `parity.spec.ts`, so
+// fallow's static import graph cannot see their test coverage even though Vitest runs them.
+const DYNAMIC_CONFORMANCE_ADAPTER = /^packages\/conformance\/src\/[^/]+\/v13\.ts$/;
+
+/**
+ * Finds non-test source files whose static fallow health reports `coverage_tier: "none"` and
+ * CRAP at least 30 (e.g., an unchanged file whose only referencing spec was deleted in a PR).
+ */
+export function orphanStaticCrapPaths(findings: readonly HealthFinding[]): string[] {
+  const paths = new Set<string>();
+  for (const f of findings) {
+    if (
+      f.coverage_tier === 'none' &&
+      (f.crap ?? 0) >= CRAP_THRESHOLD &&
+      isCrapCandidatePath(f.path) &&
+      !DYNAMIC_CONFORMANCE_ADAPTER.test(f.path)
+    ) {
+      paths.add(f.path);
+    }
+  }
+  return [...paths].sort();
 }
 
 function findingKey(f: HealthFinding): string {
@@ -429,6 +472,14 @@ export function formatAnnotations(report: FallowPrReport): string[] {
   }
   appendBaselineAnnotations(out, report.baseline);
   for (const f of report.crapFindings) out.push(formatHealthAnnotation(f));
+  if (report.crapUnchecked && report.crapUnchecked.length > 0) {
+    const sample = report.crapUnchecked.slice(0, 8).join(', ');
+    const more =
+      report.crapUnchecked.length > 8 ? ` (+${report.crapUnchecked.length - 8} more)` : '';
+    out.push(
+      `::warning::Fallow PR CRAP coverage timed out before checking ${report.crapUnchecked.length} file(s): ${sample}${more}`
+    );
+  }
   return out;
 }
 
