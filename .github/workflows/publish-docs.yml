@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - master
+  # Run by hand after an older major gets a patch release, to refresh its /v<major>/ docs.
+  workflow_dispatch:
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
@@ -18,6 +20,125 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The older majors listed in legacyVersions.json, each served under /v<major>/.
+  legacy-versions:
+    if: github.repository == 'mermaid-js/mermaid'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      versions: ${{ steps.versions.outputs.versions }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          sparse-checkout: packages/docs/.vitepress/legacyVersions.json
+          sparse-checkout-cone-mode: false
+
+      - name: Read legacy versions
+        id: versions
+        run: echo "versions=$(jq -c . packages/docs/.vitepress/legacyVersions.json)" >> "$GITHUB_OUTPUT"
+
+  # Builds each older major's docs from its latest release tag, with that tag's own toolchain.
+  build-legacy-docs:
+    needs: legacy-versions
+    if: needs.legacy-versions.outputs.versions != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        version: ${{ fromJSON(needs.legacy-versions.outputs.versions) }}
+    env:
+      MAJOR: ${{ matrix.version.major }}
+      TAG_PREFIX: ${{ matrix.version.tagPrefix || 'mermaid@' }}
+      VERSION_JSON: ${{ toJSON(matrix.version) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Find the latest v${{ matrix.version.major }} release
+        id: release
+        run: |
+          tag=$(git ls-remote --tags --refs origin "refs/tags/${TAG_PREFIX}${MAJOR}.*" \
+            | sed 's|.*refs/tags/||' | grep -vF -e '-' | sort -V | tail -1)
+          if [ -z "$tag" ]; then
+            echo "::error::No ${TAG_PREFIX}${MAJOR}.x release tag found"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Building /v${MAJOR}/ from $tag"
+
+      - name: Restore built docs
+        id: cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: legacy-dist
+          key: legacy-docs-${{ steps.release.outputs.tag }}-${{ hashFiles('packages/docs/.vitepress/legacyVersions.json', 'packages/docs/.vitepress/scripts/prepareLegacyDocs.ts') }}
+
+      - name: Checkout ${{ steps.release.outputs.tag }}
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
+          path: legacy
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          package_json_file: legacy/package.json
+
+      - name: Setup Node.js
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          cache: pnpm
+          cache-dependency-path: legacy/pnpm-lock.yaml
+          node-version-file: legacy/.node-version
+
+      - name: Install packages
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: legacy
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare docs
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: legacy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PREPARE: ${{ matrix.version.prepare }}
+        run: bash -e -c "$PREPARE"
+
+      - name: Build docs under /v${{ matrix.version.major }}/
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: legacy/${{ matrix.version.vitepressDir }}
+        run: pnpm exec vitepress build --base "/v${MAJOR}/" --outDir "$GITHUB_WORKSPACE/legacy-dist"
+
+      - name: Copy extra folders
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          jq -r '.copy // {} | to_entries[] | "\(.key)\t\(.value)"' <<< "$VERSION_JSON" \
+            | while IFS=$'\t' read -r from to; do
+                cp -R "legacy/$from" "legacy-dist/$to"
+              done
+
+      # Older tags pin a Node that cannot run TypeScript directly.
+      - name: Setup Node.js for the banner script
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version-file: '.node-version'
+
+      - name: Add the older-version banner
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: node --experimental-strip-types packages/docs/.vitepress/scripts/prepareLegacyDocs.ts legacy-dist "$MAJOR" /
+
+      - name: Upload built docs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: docs-v${{ matrix.version.major }}
+          path: legacy-dist
+          retention-days: 1
+
   # Build job
   build-docs:
     if: github.repository == 'mermaid-js/mermaid'
@@ -46,18 +167,59 @@ jobs:
       - name: Install docs packages
         run: pnpm -C packages/docs install --frozen-lockfile
 
-      - name: Setup Pages
-        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
-
       - name: Build docs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm -C packages/docs run build
 
+      - name: Upload built docs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: docs-latest
+          path: packages/docs/.vitepress/dist
+          include-hidden-files: true
+          retention-days: 1
+
+  # Puts the latest docs at the root and each older major under /v<major>/.
+  assemble-docs:
+    needs: [build-docs, build-legacy-docs]
+    if: ${{ !cancelled() && needs.build-docs.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.build-legacy-docs.result) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download latest docs
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: docs-latest
+          path: dist
+
+      - name: Download older versions
+        if: needs.build-legacy-docs.result == 'success'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: docs-v*
+          path: legacy
+
+      - name: Place older versions
+        if: needs.build-legacy-docs.result == 'success'
+        run: |
+          for dir in legacy/docs-v*; do
+            target="dist/${dir#legacy/docs-}"
+            if [ -e "$target" ]; then
+              echo "::error::The latest docs already have $target"
+              exit 1
+            fi
+            mv "$dir" "$target"
+          done
+          ls -d dist/v*
+
+      - name: Setup Pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
-          path: packages/docs/.vitepress/dist
+          path: dist
 
   # Deployment job
   deploy-docs:
@@ -66,7 +228,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: build-docs
+    needs: assemble-docs
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
