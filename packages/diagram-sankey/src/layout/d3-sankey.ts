@@ -26,6 +26,7 @@
  * d3 threw `circular link` on a cycle; so does this. A render never gets here with one: the
  * parser rejects cycles (D393).
  */
+import { FIXED_SCALE_TOLERANCE } from './metrics.ts';
 import type { SankeyAlignment } from './types.ts';
 
 /** A node of the layout graph, as d3 builds it on its input objects. */
@@ -67,6 +68,7 @@ export interface D3LinkInput {
 export interface D3SankeyOptions {
   readonly nodeWidth: number;
   readonly nodePadding: number;
+  readonly flowScale?: number;
   readonly align: SankeyAlignment;
   /** `[[x0, y0], [x1, y1]]`. */
   readonly x0: number;
@@ -254,10 +256,21 @@ interface Breadths {
 }
 
 /** initializeNodeBreadths (L211-231). */
-function initializeNodeBreadths(columns: readonly D3Node[][], b: Breadths): void {
+function initializeNodeBreadths(columns: readonly D3Node[][], b: Breadths, fixed?: number): void {
   const { py, y0, y1 } = b;
   const least = min(columns, (c) => (y1 - y0 - (c.length - 1) * py) / sum(c, value));
-  const ky = least !== undefined && least < Infinity ? least : 0;
+  const ky = fixed ?? (least !== undefined && least < Infinity ? least : 0);
+  if (fixed !== undefined) {
+    if (!Number.isFinite(ky) || ky <= 0) throw new RangeError('Invalid sankey flowScale');
+    for (const column of columns) {
+      const required = sum(column, value) * ky + Math.max(0, column.length - 1) * py;
+      if (
+        !Number.isFinite(required) ||
+        required > y1 - y0 + FIXED_SCALE_TOLERANCE * Math.max(1, y1 - y0)
+      )
+        throw new RangeError('Sankey flowScale exceeds the layout height');
+    }
+  }
   for (const column of columns) {
     let y = y0;
     for (const node of column) {
@@ -449,7 +462,12 @@ export function d3Sankey(
   const { y0, y1, nodePadding: dy, iterations } = options;
   const py = Math.min(dy, (y1 - y0) / (max(columns, (c) => c.length)! - 1));
   const b: Breadths = { py: Number.isNaN(py) ? dy : py, y0, y1, collision: options.collision };
-  initializeNodeBreadths(columns, b);
+  // Values are multiplied by scale during normalization; undo that in the coefficient.
+  initializeNodeBreadths(
+    columns,
+    b,
+    options.flowScale === undefined ? undefined : options.flowScale / scale
+  );
   for (let i = 0; i < iterations; ++i) {
     const alpha = Math.pow(options.decay, i);
     const beta = Math.max(1 - alpha, (i + 1) / iterations);

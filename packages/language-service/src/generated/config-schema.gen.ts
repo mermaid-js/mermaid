@@ -6875,6 +6875,16 @@ export const configSchema: ConfigSchema = {
             "reason": "A number of 0 or more, or a numeric string as its number; anything else (negative, not a number) lays out with the default and warns `SANKEY_CONFIG_INVALID`, where v12 passed it to d3-sankey as it was."
           }
         },
+        "flowScale": {
+          "description": "Fixed layout units per unit of flow. Omit for automatic scaling.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "A finite positive number fixes node heights and link widths; invalid values warn and use automatic scaling. A layout that cannot fit throws an error."
+          }
+        },
         "labelStyle": {
           "description": "The style of labels in the sankey diagram. 'outlined' provides better readability with a white stroke behind the text.\n",
           "$ref": "#/$defs/SankeyLabelStyle",

@@ -17,6 +17,56 @@ Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/m
 > APIs can change between builds. Pin an exact version.
 
 
+## Fixed flow scale
+
+By default, each sankey diagram scales its flows to fit the available layout height.
+Set `sankey.flowScale` to a finite positive number to specify a fixed number of layout
+units per unit of flow. This allows quantitative comparisons across diagrams, including
+different datasets or successive stages of a process.
+
+For example, these two diagrams use the same fixed flow scale:
+
+```mermaid
+---
+config:
+  sankey:
+    width: 400
+    height: 200
+    flowScale: 1
+    useMaxWidth: false
+---
+sankey
+Input,Output,20
+```
+
+```mermaid
+---
+config:
+  sankey:
+    width: 400
+    height: 200
+    flowScale: 1
+    useMaxWidth: false
+---
+sankey
+Input,Output,80
+```
+
+The link width and node heights in the second diagram are four times those in the
+first, at the same display scale.
+
+The configured height must accommodate the scaled nodes and their padding.
+If the layout cannot fit, rendering throws an error instead of reducing the scale.
+Invalid scale values warn and fall back to automatic scaling.
+
+In fixed-scale mode, zero-valued links have zero width, and positive links are not
+subject to the default minimum stroke width.
+
+Use `useMaxWidth: false` and consistent SVG display scaling when comparing diagrams.
+The surrounding document may still resize the SVG.
+
+Omit `flowScale` to retain the default automatic scaling.
+
 ## Text output
 
 Pass `{ format: 'ascii' }` to render a network with one vertical rail per node. Each horizontal row starts at its source rail and ends with an arrow at its destination. Read the quantity printed on the row, including the configured prefix and suffix. A crossing (`╪` or `x`) lets the flow pass another rail. Node headings include totals when `sankey.showValues` is enabled. Narrow widths can move labels and quantities into a numbered key.

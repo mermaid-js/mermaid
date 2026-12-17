@@ -75,6 +75,23 @@ describe('sankey layout: d3-sankey as v12 configures it', () => {
     expect(l.links[1]!.width).toBeCloseTo(5 * ky, 9);
   });
 
+  it('keeps absolute widths across independently normalized graphs', () => {
+    const config = { flowScale: 0.12, height: 340, width: 650 };
+    const a = lay('sankey\na,b,100\na,c,0', config);
+    const b = lay('sankey\na,b,100\na,c,1900', config);
+    expect(a.links[0]!.width).toBeCloseTo(12, 12);
+    expect(b.links[0]!.width).toBeCloseTo(12, 12);
+    expect(b.links[1]!.width).toBeCloseTo(228, 12);
+    expect(a.links[1]!.strokeWidth).toBe(0);
+    expect(lay('sankey\na,b,1', config).links[0]!.strokeWidth).toBeCloseTo(0.12, 12);
+    expect(a.bounds).toEqual({ x: 0, y: 0, width: 650, height: 340 });
+    expect(b.bounds).toEqual(a.bounds);
+  });
+
+  it('rejects a fixed scale that cannot fit', () => {
+    expect(() => lay(FORK, { flowScale: 100 })).toThrow('Sankey flowScale exceeds');
+  });
+
   it('takes each align from nodeAlignment, justify by default', () => {
     // a → b → c and x → c: x is a source one layer before c.
     const src = 'sankey\na,b,1\nb,c,1\nx,c,1\nb,d,1';

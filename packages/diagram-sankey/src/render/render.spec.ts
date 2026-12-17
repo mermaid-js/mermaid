@@ -107,6 +107,14 @@ describe('structure (spec #427 Renderer)', () => {
   });
 });
 
+describe('fixed flow scale', () => {
+  it('renders exact subpixel strokes and retains the layout extent', async () => {
+    const { svg } = await chain({ flowScale: 0.05, useMaxWidth: false });
+    expect(elements(svg, 'path').map((p) => p['stroke-width'])).toEqual(['0.5', '0.5']);
+    expect(elements(svg, 'svg')[0]!.viewBox).toBe('0 0 600 400');
+  });
+});
+
 describe('labels (D395, both label styles)', () => {
   it('legacy: one text per node in textColor at 14 px, v12 anchors, the value on the same line', async () => {
     const { svg } = await chain({}, 'classic');

@@ -129,6 +129,7 @@ export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): Sank
   const graph = d3Sankey(model.nodes.length, links, {
     nodeWidth: config.nodeWidth,
     nodePadding: padding,
+    ...(config.flowScale === undefined ? {} : { flowScale: config.flowScale }),
     align: config.nodeAlignment,
     x0: 0,
     y0: 0,
@@ -204,7 +205,8 @@ export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): Sank
       target: l.target,
       flow: l.flow,
       width: link.width,
-      strokeWidth: Math.max(m.minLinkWidth, link.width),
+      strokeWidth:
+        config.flowScale === undefined ? Math.max(m.minLinkWidth, link.width) : link.width,
       y0: link.y0,
       y1: link.y1,
       path: {
@@ -222,7 +224,10 @@ export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): Sank
   // is horizontal at both ends and its centre line runs monotonically from y0 to y1, so it
   // spans x0…x1 and reaches half its width past the higher and the lower end.
   const halo = config.labelStyle === 'outlined' ? m.outlineWidth / 2 : 0;
-  const boxes: Rect[] = [];
+  const boxes: Rect[] =
+    config.flowScale === undefined
+      ? []
+      : [{ x: 0, y: 0, width: config.width, height: config.height }];
   for (const n of nodes) {
     boxes.push({ x: n.x0, y: n.y0, width: n.x1 - n.x0, height: n.y1 - n.y0 });
     const b = n.label.box;

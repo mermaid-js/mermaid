@@ -114,7 +114,7 @@ function columns({ layout, config, tol, out }: Check): void {
  * a node sum to its height (the larger side does): values worked here from the flows, divided
  * by the largest so that no sum overflows.
  */
-function proportions({ model, layout, tol, out }: Check): void {
+function proportions({ model, layout, config, tol, out }: Check): void {
   const { nodes, links } = layout;
   let top = 0;
   for (const l of model.links) top = Math.max(top, l.flow);
@@ -150,7 +150,12 @@ function proportions({ model, layout, tol, out }: Check): void {
   links.forEach((l, i) => {
     if (Math.abs(l.width - unit(model.links[i]?.flow ?? 0) * k) > tol)
       out.push(`link ${i} is ${l.width} wide`);
-    if (l.strokeWidth !== Math.max(SANKEY_METRICS.minLinkWidth, l.width))
+    if (config.flowScale !== undefined && Math.abs(l.width - l.flow * config.flowScale) > tol)
+      out.push(`link ${i} does not match flowScale`);
+    if (
+      l.strokeWidth !==
+      (config.flowScale === undefined ? Math.max(SANKEY_METRICS.minLinkWidth, l.width) : l.width)
+    )
       out.push(`link ${i} is stroked ${l.strokeWidth} wide`);
   });
 }

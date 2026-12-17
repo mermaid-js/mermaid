@@ -163,6 +163,14 @@ describe('sankey diagrams through the public API (#503)', () => {
     for (const r of [off, sized, shown, coloured]) expect(r.warnings).toEqual([]);
   });
 
+  it('honours fixed flowScale through the public API', async () => {
+    const result = await createMermaid().render('fixed', withInit({ flowScale: 0.12 }));
+    expect(
+      [...result.svg.matchAll(/<path [^>]*stroke-width="([^"]+)"/g)].map((m) => Number(m[1]))
+    ).toEqual([4.8, 7.2, 12]);
+    expect(result.warnings).toEqual([]);
+  });
+
   it('ignores sankey.useWidth, which v12’s sankey never read', async () => {
     const base = await createMermaid().render('s10', TEXT);
     const set = await createMermaid().render('s10', withInit({ useWidth: 99 }));
