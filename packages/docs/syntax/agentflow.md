@@ -280,7 +280,11 @@ agentflow TB
 ### Theme variables
 
 Containers are themed with `flowContainerStroke`, defined by every theme mermaid
-registers; it falls back to `secondaryBorderColor` when unset. Everything else on an
+registers; it falls back to `secondaryBorderColor` when unset. An expanded container is filled
+with `flowContainerBkg`, a translucent tint of `titleColor` by default, so each nested container
+stands out from the one around it. Themes with a fill palette, such as `default` and
+`redux-color`, fill each container with its own palette color instead. To draw containers without
+a fill, set `flowContainerBkg` to `transparent`. Everything else on an
 agentflow diagram uses the standard node, edge, and cluster theme variables.
 
 ### Layout

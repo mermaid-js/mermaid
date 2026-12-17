@@ -334,7 +334,7 @@ describe('palette slots (v12 colorSlots.ts, D152)', () => {
     expect(ids).toEqual({ outer: 'color-7', inner: 'color-8', sibling: 'color-9' });
   });
 
-  it('strokes without filling under redux-dark-color, and is off without a palette', async () => {
+  it('takes only the stroke from a palette without fills (redux-dark-color), and is off without a palette', async () => {
     const dark = (await renderAgentflowForTest(EVERY, { config: { theme: 'redux-dark-color' } }))
       .svg;
     expect(elements(group(dark, 't1'), 'rect')[0]).toMatchObject({
@@ -343,7 +343,7 @@ describe('palette slots (v12 colorSlots.ts, D152)', () => {
     });
     expect(elements(group(dark, 'outer'), 'rect')[0]).toMatchObject({
       stroke: '#facc15',
-      fill: 'none',
+      fill: 'var(--_afb)',
     });
     for (const theme of ['redux', 'classic', 'neo', 'classic-dark']) {
       const { svg } = await renderAgentflowForTest(EVERY, { config: { theme } });
@@ -406,14 +406,14 @@ describe('palette slots (v12 colorSlots.ts, D152)', () => {
 });
 
 describe('paints as v12.2.0 drew them (pitfall 17)', () => {
-  it('frames: nodeBorder, 0.75 px, unfilled, rx 10, with the shadow where the theme has one', async () => {
+  it('frames: nodeBorder, 0.75 px, flowContainerBkg (D953), rx 10, with the shadow where the theme has one', async () => {
     const redux = elements(
       group((await renderAgentflowForTest(EVERY, { config: { theme: 'redux' } })).svg, 'outer'),
       'rect'
     )[0]!;
     expect(redux).toMatchObject({
       rx: '10',
-      fill: 'none',
+      fill: 'var(--_afb)',
       stroke: 'var(--_nb)',
       'stroke-width': '0.75',
       filter: 'var(--_ds)',
@@ -424,6 +424,29 @@ describe('paints as v12.2.0 drew them (pitfall 17)', () => {
     )[0]!;
     expect(classic.stroke).toBe('var(--_nb)');
     expect(classic.filter).toBeUndefined();
+  });
+
+  it('fills nested frames with flowContainerBkg, under a palette fill and an author style (#9363, D953)', async () => {
+    const NESTED = 'agentflow TB\n  flow outer\n    flow inner\n      a --> b\n    end\n  end\n';
+    const draw = async (config: Record<string, unknown>, source = NESTED) => {
+      const { svg } = await renderAgentflowForTest(source, { config });
+      const fills = ['outer', 'inner'].map((id) => elements(group(svg, id), 'rect')[0]!.fill);
+      return { svg, fills };
+    };
+    const TINT = 'var(--_afb)';
+    // No palette (redux), and palettes that only stroke (dark, redux-dark-color).
+    for (const theme of ['redux', 'dark', 'redux-dark-color'])
+      expect((await draw({ theme })).fills, theme).toEqual([TINT, TINT]);
+
+    const own = await draw({ theme: 'redux', themeVariables: { flowContainerBkg: '#abcdef' } });
+    expect(own.svg).toMatch(/--_afb:var\(--mermaid-flowContainerBkg,#abcdef\)/);
+
+    const palette = await draw({ theme: 'redux-color' });
+    expect(palette.fills).not.toContain(TINT);
+    expect(palette.svg).not.toContain('--_afb');
+
+    const styled = await draw({ theme: 'redux' }, `${NESTED}  style outer fill:none\n`);
+    expect(styled.fills).toEqual(['none', TINT]);
   });
 
   it('strokes outlines, frames and the card with the gradient under neo; the refdoc rule plain (D182, D185)', async () => {

@@ -211,7 +211,14 @@ const BORDER_RULE =
  */
 const HAND_DRAWN_PAINT =
   'D152, D301, D302: v12 sketched frames and cards as paths its stylesheet missed (flowContainerStroke, unfilled, no shadow); v13 hands w.outline the paint it draws without the plugin';
+/** Every v12 theme but redux-color, whose palette fills the frames as v12's did. */
+const FRAME_FILL =
+  'D953: v12 left a flow frame unfilled where no palette filled it; v13 fills it flowContainerBkg';
 const DIFFERENCES: Readonly<Record<string, string>> = Object.fromEntries<string>([
+  ...V12_THEME_NAMES.filter((t) => t !== 'redux-color').map((t): [string, string] => [
+    `${t}.frameFill`,
+    FRAME_FILL,
+  ]),
   ...V12_THEME_NAMES.map((t): [string, string] => [`${t}.handDrawn`, HAND_DRAWN_PAINT]),
   ...CLASSIC.map((t): [string, string] => [`${t}.shadow`, NEO_DEFAULT]),
   ...['classic-dark', 'forest', 'neutral', 'base'].flatMap((t): [string, string][] => [
