@@ -9,6 +9,7 @@ import {
   decidePushFromHashes,
   decidePushWithoutHashes,
   decideWithoutHashes,
+  directFixturesOf,
   fullAfterFailure,
   removedFixtures,
   replayPaths,
@@ -261,6 +262,23 @@ describe('changedFixtures and removedFixtures', () => {
   });
 });
 
+describe('directFixturesOf', () => {
+  it('extracts .mmd paths under e2e/diagrams/ and ignores everything else (D952)', () => {
+    expect([
+      ...directFixturesOf([
+        'e2e/diagrams/flowchart/nightly-check/step-animation-badges.mmd',
+        'e2e/diagrams/pie/visual-check/nested/case.MMD',
+        'e2e/diagrams/flowchart/nightly-check/README.md',
+        'packages/diagram-flowchart/src/render/step.ts',
+        'dev-diagrams/sample.mmd',
+      ]),
+    ]).toEqual([
+      'flowchart/nightly-check/step-animation-badges.mmd',
+      'pie/visual-check/nested/case.MMD',
+    ]);
+  });
+});
+
 describe('decideFromHashes', () => {
   const tiers = ['pr-check', 'baseline'];
 
@@ -279,6 +297,39 @@ describe('decideFromHashes', () => {
     const decision = decideFromHashes(['pie/visual-check/a.mmd'], tiers);
     expect(decision.mode).toBe('skip');
     expect(decision.nightly).toEqual(['pie/visual-check/a.mmd']);
+  });
+
+  it('photographs directly added or edited nightly-tier fixtures on a PR without photographing untouched ones (D952)', () => {
+    const direct = new Set(['flowchart/nightly-check/step-animation-badges.mmd']);
+    const onlyNew = decideFromHashes(
+      ['flowchart/nightly-check/step-animation-badges.mmd'],
+      tiers,
+      direct
+    );
+    expect(onlyNew.mode).toBe('subset');
+    expect(onlyNew.reason).toBe('1 fixture renders differently');
+    expect(onlyNew.photograph).toEqual(['flowchart/nightly-check/step-animation-badges.mmd']);
+    expect(onlyNew.nightly).toEqual([]);
+
+    const mixed = decideFromHashes(
+      [
+        'flowchart/nightly-check/step-animation-badges.mmd',
+        'flowchart/nightly-check/existing-untouched.mmd',
+        'flowchart/pr-check/basic.mmd',
+      ],
+      tiers,
+      direct
+    );
+    expect(mixed.mode).toBe('subset');
+    expect(mixed.reason).toBe('2 fixtures render differently');
+    expect(mixed.photograph).toEqual([
+      'flowchart/nightly-check/step-animation-badges.mmd',
+      'flowchart/pr-check/basic.mmd',
+    ]);
+    expect(mixed.nightly).toEqual(['flowchart/nightly-check/existing-untouched.mmd']);
+
+    // A metadata-only edit to a nightly-check fixture whose SVG did not change still skips.
+    expect(decideFromHashes([], tiers, direct).mode).toBe('skip');
   });
 });
 
