@@ -524,7 +524,12 @@ export function assembleMigration(
         `${MIGRATION_DOC}: fragment ${fragments[i]!.name}'s "${h}" is also above them`
       );
   // One blank line between sections, one newline at the end, as prettier writes them.
-  return head + fragments.map((f) => `${f.text.trimEnd()}\n`).join('\n');
+  return (
+    head +
+    fragments
+      .map((f) => `${f.text.trimEnd().replaceAll('](../ascii.md#', '](./ascii.md#')}\n`)
+      .join('\n')
+  );
 }
 
 /** Puts the generated section into MIGRATION.md, keeping everything around the markers. */
