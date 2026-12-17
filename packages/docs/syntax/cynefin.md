@@ -4,10 +4,6 @@ description: 'Guide decision-making by placing items in the clear, complicated, 
 
 # Cynefin Framework Diagram (v11.16.0+)
 
-```warning
-Cynefin diagrams are in beta. Diagrams start with the `cynefin-beta` keyword, and the syntax may still change in a backwards-incompatible way before it is declared stable.
-```
-
 > The Cynefin framework is a sense-making framework created by [Dave Snowden](https://en.wikipedia.org/wiki/Dave_Snowden) that categorizes problems into five complexity domains. It helps teams match their response to the nature of the situation they are facing. The name is Welsh for "place" or "habitat".
 
 You can read more at [The Cynefin Co](https://thecynefin.co/about-us/about-cynefin-framework).
@@ -26,10 +22,10 @@ The signature visual feature is the wavy, organic boundary between the ordered (
 
 ## Syntax
 
-A Cynefin diagram is declared with `cynefin-beta` followed by domain blocks and optional transitions.
+A Cynefin diagram is declared with `cynefin` (available from v13; earlier versions require `cynefin-beta`, which still works as an alias) followed by domain blocks and optional transitions.
 
 ```md
-cynefin-beta
+cynefin
 title Optional Diagram Title
 
 complex
@@ -54,9 +50,9 @@ clear --> chaotic : "Complacency"
 
 ### Keywords
 
-| Keyword        | Meaning                                                                |
-| -------------- | ---------------------------------------------------------------------- |
-| `cynefin-beta` | Diagram type declaration (required, first line after any front matter) |
+| Keyword       | Meaning                                                                |
+| ------------- | ---------------------------------------------------------------------- |
+| `cynefin`     | Diagram type declaration (required, first line after any front matter) |
 | `title`        | Optional diagram title                                                 |
 | `complex`      | Opens the Complex domain block                                         |
 | `complicated`  | Opens the Complicated domain block                                     |
@@ -99,7 +95,7 @@ Common transitions:
 ### Basic example
 
 ```mermaid-example
-cynefin-beta
+cynefin
   title Incident Response
 
   complex
@@ -124,7 +120,7 @@ cynefin-beta
 ### With transitions
 
 ```mermaid-example
-cynefin-beta
+cynefin
   title Strategy Categorization
 
   complex
@@ -150,7 +146,7 @@ cynefin-beta
 The domains themselves render even with no items, useful as a teaching or worksheet template.
 
 ```mermaid-example
-cynefin-beta
+cynefin
   title Cynefin Framework
 
   complex
@@ -181,7 +177,7 @@ config:
     width: 1000
     showDomainDescriptions: false
 ---
-cynefin-beta
+cynefin
   complex
     "Adaptive work"
 ```
@@ -222,7 +218,7 @@ Cynefin diagrams use the following theme variables, which can be overridden via 
 Cynefin diagrams support the standard mermaid accessibility directives:
 
 ```
-cynefin-beta
+cynefin
   accTitle: Cynefin framework for software delivery decisions
   accDescr: A Cynefin map categorizing software tasks by complexity domain
 

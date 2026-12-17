@@ -55,6 +55,31 @@ export function runProcess(
   });
 }
 
+export interface SplitFinished {
+  readonly code: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+/** Runs one command asynchronously and keeps stdout and stderr separate (e.g. for JSON CLIs). */
+export function runProcessSplit(
+  command: string,
+  args: readonly string[],
+  cwd: string
+): Promise<SplitFinished> {
+  return new Promise((resolve) => {
+    const child = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    const out: string[] = [];
+    const err: string[] = [];
+    child.stdout.setEncoding('utf8').on('data', (chunk: string) => out.push(chunk));
+    child.stderr.setEncoding('utf8').on('data', (chunk: string) => err.push(chunk));
+    child.on('close', (code) =>
+      resolve({ code: code ?? 1, stdout: out.join(''), stderr: err.join('') })
+    );
+    child.on('error', (e) => resolve({ code: 1, stdout: out.join(''), stderr: e.message }));
+  });
+}
+
 /** Runs `task` over `items`, at most `limit` at a time; the results keep the items' order. */
 export async function pool<T, R>(
   items: readonly T[],
@@ -146,7 +171,7 @@ export function staticSteps(script: string): string[] {
 
 /**
  * How many steps `parallel-cli.ts` runs at once: all of them, but one at a time under CI,
- * where `pnpm check` runs on small runners (release-beta.yml: 4 vCPUs) and the generated-files
+ * where `pnpm check` runs on small runners (4 vCPUs) and the generated-files
  * check runs a vitest spec with a 10 s hook timeout.
  */
 export function stepLanes(

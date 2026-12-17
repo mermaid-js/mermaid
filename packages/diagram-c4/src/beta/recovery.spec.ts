@@ -67,8 +67,13 @@ describe('c4-beta recovery (R-PARSE-4)', () => {
   });
 
   it('reports each unclosed body at its opener, and a stray `}` once', () => {
-    const open = parse('softwareSystem a "A" {\n  softwareSystem b "B" {\n    container c "C"');
+    const src = 'c4-beta\nsoftwareSystem a "A" {\n  softwareSystem b "B" {\n    container c "C"';
+    const open = parseC4Beta(src).diagnostics;
     expect(open.map((x) => x.code)).toEqual(['UNCLOSED_BLOCK', 'UNCLOSED_BLOCK']);
+    expect(open[0]?.message).toBe('Unclosed body: the `{` of `a` has no closing `}`.');
+    expect(open[0]?.related).toEqual([
+      { message: 'The text ends here.', range: { start: src.length, end: src.length } },
+    ]);
     expect(parse('}\nperson p "P"').map((x) => x.code)).toEqual(['UNEXPECTED']);
   });
 
@@ -77,10 +82,10 @@ describe('c4-beta recovery (R-PARSE-4)', () => {
     expect(codes).toEqual(['UNEXPECTED_CHARACTER', 'UNEXPECTED_CHARACTER', 'UNEXPECTED_CHARACTER']);
   });
 
-  it('names the opening quote of an unclosed text', () => {
+  it('names the opening quote of an unclosed text without a line number', () => {
     const [d] = parse('person a "A\nperson b "B"');
     expect(d?.code).toBe('UNCLOSED_STRING');
-    expect(d?.message).toMatch(/line 2/);
+    expect(d?.message).toBe('Unclosed text: the `"` has no closing `"`. Add `"` after the text.');
   });
 
   it('reports a missing header, and parses on', () => {

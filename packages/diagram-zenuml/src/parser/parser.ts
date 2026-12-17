@@ -5,7 +5,7 @@
  */
 import { Kind, STOP } from '@mermaid-js/core/parser-kit';
 import type { ParseResult, Range } from '@mermaid-js/core/parser-kit';
-import { ZENUML_UNCLOSED_BLOCK, ZENUML_UNEXPECTED_CLOSER } from '../codes.ts';
+import { ZENUML_INCOMPLETE, ZENUML_UNCLOSED_BLOCK, ZENUML_UNEXPECTED_CLOSER } from '../codes.ts';
 import type {
   ZenumlAsyncMessage,
   ZenumlCreateMessage,
@@ -32,7 +32,7 @@ import {
 import type { FragmentContext, FragmentHost } from './fragments.ts';
 import { STMT_END, STMT_START, ZenumlParserBase } from './parser-base.ts';
 import type { ParsedBlock, ZenumlParseOptions } from './parser-base.ts';
-import { T } from './tokens.ts';
+import { T, unmatchedClosingBraces } from './tokens.ts';
 
 export type { ZenumlParseOptions } from './parser-base.ts';
 
@@ -53,6 +53,7 @@ interface CallContext {
 }
 
 interface CallFinishSpec {
+  readonly targetsVirtualStarter?: boolean;
   readonly kind: 'sync' | 'create';
   readonly from: string;
   readonly to: string;
@@ -64,6 +65,7 @@ interface CallFinishSpec {
   readonly initialEnd: number;
   readonly depth: number;
   readonly markCreated?: boolean;
+  readonly coreCreationLabel?: string;
 }
 
 interface ReturnEmit {
@@ -116,6 +118,7 @@ class ZenumlParser extends ZenumlParserBase {
     [T.Opt]: (p, ctx) => parseSingleSectionFragment(p.fragmentHost, ctx, false),
     [T.Par]: (p, ctx) => parseSingleSectionFragment(p.fragmentHost, ctx, false),
     [T.Critical]: (p, ctx) => parseSingleSectionFragment(p.fragmentHost, ctx, false),
+    [T.LBrace]: (p, ctx) => parseSingleSectionFragment(p.fragmentHost, ctx, false),
     [T.Section]: (p, ctx) => parseSingleSectionFragment(p.fragmentHost, ctx, false),
     [T.Try]: (p, ctx) => parseTryFragment(p.fragmentHost, ctx),
     [T.Ref]: (p, ctx) => parseRefStatement(p.fragmentHost, ctx.outStmts, ctx.outAst),
@@ -131,6 +134,7 @@ class ZenumlParser extends ZenumlParserBase {
   };
 
   private readonly fragmentHost: FragmentHost;
+  private explicitStarterEndsHead = false;
 
   constructor(src: string, options: ZenumlParseOptions) {
     super(src, options);
@@ -141,11 +145,14 @@ class ZenumlParser extends ZenumlParserBase {
       builder: this.builder,
       found: () => this.found(),
       error: (msg, range, code) => this.error(msg, range, code),
+      fail: (msg) => this.fail(msg),
       takeComment: () => this.takeComment(),
       skipNewlines: () => this.skipNewlines(),
-      readName: (what) => this.readName(what),
+      readName: (what, participant) => this.readName(what, participant),
+      emojiBefore: () => this.emojiBefore(),
       readStringToken: () => this.readStringToken(),
-      readParenText: (what) => this.readParenText(what),
+      leadingLabelEmoji: () => this.leadingLabelEmoji(),
+      readParenText: (what, rejectOpenAtEof) => this.readParenText(what, rejectOpenAtEof),
       parseBlock: (bc, bp, d, sk, ss) => this.parseBlock(bc, bp, d, sk, ss),
     };
   }
@@ -163,6 +170,19 @@ class ZenumlParser extends ZenumlParserBase {
     const out = this.st.result(model, doc, this.c.tokens, this.options, this.probe);
     out.edgeCount = this.builder.edgeCount;
     return out;
+  }
+
+  private rootClosers: number[] | undefined;
+  private nextRootCloser = 0;
+
+  /** A surviving, unpaired closer is evidence of a deleted opening brace. */
+  private canRecoverRootBlock(): boolean {
+    const closers = (this.rootClosers ??= unmatchedClosingBraces(this.c.tokens, this.c.pos));
+    while (this.nextRootCloser < closers.length && closers[this.nextRootCloser]! < this.c.pos) {
+      this.nextRootCloser++;
+    }
+    const next = closers[this.nextRootCloser];
+    return next !== undefined && this.c.tokens.kind[next] === T.RBrace;
   }
 
   private parseStatements(
@@ -204,6 +224,9 @@ class ZenumlParser extends ZenumlParserBase {
     handler(this, ctx);
   }
 
+  /** Sections ZenUML rejects without a `{ … }` body, unlike `if(x)` or `par`. */
+  private static readonly BODY_REQUIRED: ReadonlySet<string> = new Set(['try', 'catch', 'finally']);
+
   private parseBlock(
     blockCaller: string | undefined,
     blockParent: string | undefined,
@@ -212,12 +235,17 @@ class ZenumlParser extends ZenumlParserBase {
     spanStart?: number
   ): ParsedBlock {
     const { c } = this;
-    if (!c.at(T.LBrace)) {
-      this.fail(`Expected \`{\` to open a block, got ${this.found()}.`);
+    const hasOpener = c.at(T.LBrace);
+    if (
+      !hasOpener &&
+      !(depth === 0 && ZenumlParser.BODY_REQUIRED.has(spanKind) && this.canRecoverRootBlock())
+    ) {
+      return this.missingBlock(spanKind, spanStart);
     }
     const openRange = c.range;
     const span = this.st.beginStatement(spanKind, spanStart ?? openRange.start);
-    c.next();
+    if (hasOpener) c.next();
+    else this.reportMissingOpener();
     if (depth + 1 > this.maxDepth) {
       this.reportDepthLimit(depth + 1, openRange);
       const end = this.skipBalancedBlock();
@@ -228,15 +256,46 @@ class ZenumlParser extends ZenumlParserBase {
     const children: ZenumlStatementNode[] = [];
     this.parseStatements(blockCaller, blockParent, depth + 1, statements, children, true);
     if (c.at(T.RBrace)) {
+      if (!hasOpener) {
+        this.st.diagnostics.warning(
+          ZENUML_UNEXPECTED_CLOSER,
+          'Recovered `}` after a missing block opener.',
+          c.range
+        );
+      }
       const end = c.end;
       c.next();
       this.st.endStatement(span, end);
       return { statements, children, end };
     }
-    this.error('Unclosed `{` block; expected `}`.', openRange, ZENUML_UNCLOSED_BLOCK);
+    this.st.diagnostics.warning(
+      ZENUML_UNCLOSED_BLOCK,
+      'Unclosed `{` block; expected `}`.',
+      openRange
+    );
     const end = c.start;
     this.st.endStatement(span, end);
     return { statements, children, end };
+  }
+
+  private reportMissingOpener(): void {
+    this.error(`Expected \`{\` to open a block, got ${this.found()}.`);
+  }
+
+  private missingBlock(spanKind: string, spanStart: number | undefined): ParsedBlock {
+    const end = this.c.start;
+    const range = { start: spanStart ?? end, end };
+    if (ZenumlParser.BODY_REQUIRED.has(spanKind)) {
+      this.reportMissingOpener();
+    } else {
+      this.st.diagnostics.warning(
+        ZENUML_INCOMPLETE,
+        `\`${spanKind}\` has no \`{ … }\` body yet; it is drawn empty.`,
+        range
+      );
+    }
+    this.st.statement(spanKind, range);
+    return { statements: [], children: [], end };
   }
 
   private parseAnnotatorStatement(
@@ -248,6 +307,7 @@ class ZenumlParser extends ZenumlParserBase {
       return this.parseAnnotatedReturn(outStmts, outAst);
     }
     if (isStarterAnnotator(c.text) && this.peekKind(1) === T.LParen) {
+      this.explicitStarterEndsHead = true;
       return this.parseStarterCall(outAst);
     }
     this.parseParticipantDecl(undefined, outAst);
@@ -284,10 +344,49 @@ class ZenumlParser extends ZenumlParserBase {
     const k1 = this.peekKind(1);
     if (k1 === T.Arrow) return this.parseArrowStatement(ctx.depth, ctx.outStmts, ctx.outAst);
     if (k1 === T.ReturnArrow) return this.parseReturnArrow(ctx.outStmts, ctx.outAst);
+    if (k1 === T.Colon) return this.parseImpliedAsync(ctx);
     if (k1 === T.Dot) return this.parseSyncCall({ ...ctx, assign: {} });
     if (k1 === T.LParen) return this.parseSelfSyncCall({ ...ctx, assign: {} });
     if (this.tryParseAssignment(ctx, k1)) return;
-    this.parseParticipantDecl(undefined, ctx.outAst);
+    if (this.startsParticipantDecl(k1, ctx.depth)) {
+      this.parseParticipantDecl(undefined, ctx.outAst, ctx.depth === 0);
+    } else {
+      this.parseBareSelfCall({ ...ctx, assign: {} });
+    }
+  }
+
+  private startsParticipantDecl(next: number, depth: number): boolean {
+    // Alias and styling syntax make the declaration explicit even after a message.
+    return (
+      next === T.As ||
+      next === T.Color ||
+      next === T.Number ||
+      (depth === 0 && !this.explicitStarterEndsHead && this.topStmts.length === 0)
+    );
+  }
+
+  /** `doWork` or `doWork { … }`: a self call written without parentheses. */
+  private parseBareSelfCall(callCtx: CallContext): void {
+    const comment = this.takeComment();
+    const emoji = this.emojiBefore() ?? '';
+    const name = this.readName('a method name', false);
+    const active = callCtx.caller ?? this.builder.topLevelCaller();
+    this.finishCall(
+      {
+        kind: 'sync',
+        from: active,
+        to: active,
+        targetsVirtualStarter: callCtx.depth === 0 && this.explicitStarterEndsHead,
+        method: emoji + name.name,
+        assign: callCtx.assign,
+        comment,
+        start: name.range.start,
+        initialEnd: name.range.end,
+        depth: callCtx.depth,
+      },
+      callCtx.outStmts,
+      callCtx.outAst
+    );
   }
 
   private tryParseAssignment(ctx: FragmentContext, k1: number): boolean {
@@ -321,6 +420,7 @@ class ZenumlParser extends ZenumlParserBase {
       if (k1 === T.Arrow) return this.parseArrowCallRhs(callCtx);
       if (k1 === T.Dot) return this.parseSyncCall(callCtx);
       if (k1 === T.LParen) return this.parseSelfSyncCall(callCtx);
+      if (STMT_END[k1] === 1) return this.parseBareSelfCall(callCtx);
     }
     this.fail(`Expected a method call or \`new\` expression, got ${this.found()}.`);
   }
@@ -379,36 +479,54 @@ class ZenumlParser extends ZenumlParserBase {
       outStmts,
       outAst,
     };
+    if (c.at(Kind.Newline)) {
+      this.error('Expected a target participant after `->`, got a line break.', c.range);
+      return;
+    }
     if (c.at(T.New)) return this.parseCreate(callCtx);
     if ((c.at(T.Ident) || c.at(T.String)) && this.peekKind(1) === T.Dot) {
       return this.parseSyncCall(callCtx);
     }
+    this.finishAsync(sender.name, sender.range.start, 'a target participant after `->`', {
+      outStmts,
+      outAst,
+    });
+  }
+
+  /** `C: text`: an async message from the active participant (ZenUML's implied sender). */
+  private parseImpliedAsync(ctx: FragmentContext): void {
+    const sender = ctx.caller ?? this.builder.topLevelCaller();
+    this.finishAsync(sender, this.c.start, 'a target participant', ctx);
+  }
+
+  private finishAsync(
+    sender: string,
+    start: number,
+    targetWhat: string,
+    out: Pick<FragmentContext, 'outStmts' | 'outAst'>
+  ): void {
     const comment = this.takeComment();
-    const msg = this.readArrowTarget(
-      sender.name,
-      sender.range.start,
-      'a target participant after `->`'
-    );
+    const msg = this.readArrowTarget(sender, start, targetWhat);
     const commentProp = comment !== undefined ? { comment } : {};
     const stmt: ZenumlAsyncMessage = {
       kind: 'async',
       ast: msg.ast,
-      from: sender.name,
+      from: sender,
       to: msg.to,
       label: msg.label,
       ...commentProp,
     };
-    outStmts.push(stmt);
+    out.outStmts.push(stmt);
     const node: ZenumlAsyncNode = {
       id: msg.ast,
       type: 'ZenumlAsync',
       range: msg.range,
-      from: sender.name,
+      from: sender,
       to: msg.to,
       label: msg.label,
       ...commentProp,
     };
-    outAst.push(node);
+    out.outAst.push(node);
     this.st.statement('async', msg.range);
   }
 
@@ -433,10 +551,16 @@ class ZenumlParser extends ZenumlParserBase {
     c.next();
     this.skipSeparators(true);
     const comment = this.takeComment();
+    if (c.at(Kind.EOF)) {
+      // ZenUML rejects a bare `@return` too, so this one stays an error.
+      this.error(`Expected a sender participant after \`@return\`, got ${this.found()}.`);
+      throw STOP;
+    }
     const sender = this.readName('a sender participant after `@return`');
     this.builder.refParticipant(sender.name, sender.range);
     if (!c.eat(T.Arrow) && !c.eat(T.ReturnArrow)) {
-      this.fail(`Expected \`->\` or \`-->\` in \`@return\` message, got ${this.found()}.`);
+      this.error(`Expected \`->\` or \`-->\` in \`@return\` message, got ${this.found()}.`);
+      throw STOP;
     }
     this.finishExplicitReturn(
       sender.name,
@@ -459,6 +583,7 @@ class ZenumlParser extends ZenumlParserBase {
     const start = c.start;
     let end = c.end;
     c.next();
+    const prefix = this.leadingLabelEmoji();
     const exprStart = c.start;
     let exprEnd = exprStart;
     while (STMT_END[c.kind] !== 1) {
@@ -470,12 +595,20 @@ class ZenumlParser extends ZenumlParserBase {
       end = c.end;
       c.next();
     }
-    const label = exprEnd > exprStart ? this.src.slice(exprStart, exprEnd).trim() : '';
+    const value = this.returnLabel(exprStart, exprEnd);
+    const label = prefix && value ? `${prefix} ${value}` : prefix || value;
     const from = caller ?? this.builder.topLevelCaller();
     const to = parentCaller ?? from;
     const range = { start, end };
     const ast = this.builder.messageAstId(from, to, range);
     this.emitReturn({ ast, from, to, label, comment, range }, outStmts, outAst);
+  }
+
+  /** The text of a return value; a value that is one quoted string is drawn without its quotes. */
+  private returnLabel(start: number, end: number): string {
+    const text = end > start ? this.src.slice(start, end).trim() : '';
+    if (!/^"(?:[^"\\]|\\.|"")*"$/.test(text)) return text;
+    return decodeString(text).value;
   }
 
   private emitReturn(
@@ -543,6 +676,10 @@ class ZenumlParser extends ZenumlParserBase {
       end: spec.initialEnd,
     });
     if (spec.markCreated) this.builder.markCreated(spec.to, ast);
+    const hasBlock = this.c.at(T.LBrace);
+    if (spec.coreCreationLabel !== undefined && !hasBlock) {
+      this.builder.creationLabels.set(ast, spec.coreCreationLabel);
+    }
     const block = this.parseOptionalCallBlock(
       spec.to,
       spec.from,
@@ -564,6 +701,8 @@ class ZenumlParser extends ZenumlParserBase {
         ast,
         ...base,
         method,
+        ...(spec.targetsVirtualStarter ? { targetsVirtualStarter: true } : {}),
+        ...(hasBlock ? { hasBlock: true } : {}),
         statements: block.statements,
       };
       outStmts.push(stmt);
@@ -582,6 +721,7 @@ class ZenumlParser extends ZenumlParserBase {
       kind: 'create',
       ast,
       ...base,
+      ...(hasBlock ? { hasBlock: true } : {}),
       statements: block.statements,
     };
     outStmts.push(stmt);
@@ -602,9 +742,7 @@ class ZenumlParser extends ZenumlParserBase {
     this.builder.refParticipant(target.name, target.range);
     const start = callCtx.assign.start ?? target.range.start;
     if (!c.eat(T.Dot)) this.fail(`Expected \`.\` before method name, got ${this.found()}.`);
-    const method = this.readMethodName();
-    const methodEnd = c.tokens.end[Math.max(0, c.pos - 1)] ?? target.range.end;
-    const { args, end } = this.readOptionalParenArgs('method arguments', methodEnd);
+    const { method, args, end } = this.readCallChain(target.range.end);
     const from = callCtx.caller ?? this.builder.topLevelCaller();
     this.finishCall(
       {
@@ -624,6 +762,35 @@ class ZenumlParser extends ZenumlParserBase {
     );
   }
 
+  /**
+   * `m`, `m(args)` or a chain such as `m1().m2(x)`: ZenUML draws a chain as one call labelled
+   * with the whole chain, so the text before the last call joins the method name.
+   */
+  private readCallChain(fallbackEnd: number): {
+    readonly method: string;
+    readonly args?: string;
+    readonly end: number;
+  } {
+    const { c } = this;
+    if (this.atEditableEnd()) {
+      this.st.diagnostics.warning(ZENUML_INCOMPLETE, 'Expected a method name after `.`.', c.range);
+      return { method: '', end: this.lastEnd(fallbackEnd) };
+    }
+    let method = this.readMethodName();
+    let call = this.readOptionalParenArgs('method arguments', this.lastEnd(fallbackEnd));
+    while (c.at(T.Dot)) {
+      c.next();
+      const head = call.args === undefined ? method : `${method}(${call.args})`;
+      method = `${head}.${this.readMethodName()}`;
+      call = this.readOptionalParenArgs('method arguments', this.lastEnd(fallbackEnd));
+    }
+    return { method, ...call };
+  }
+
+  private lastEnd(fallback: number): number {
+    return this.c.tokens.end[Math.max(0, this.c.pos - 1)] ?? fallback;
+  }
+
   private parseSelfSyncCall(callCtx: CallContext): void {
     const comment = this.takeComment();
     const start = callCtx.assign.start ?? this.c.start;
@@ -635,6 +802,7 @@ class ZenumlParser extends ZenumlParserBase {
         kind: 'sync',
         from: active,
         to: active,
+        targetsVirtualStarter: callCtx.depth === 0 && this.explicitStarterEndsHead,
         method,
         args: paren.text,
         assign: callCtx.assign,
@@ -652,15 +820,20 @@ class ZenumlParser extends ZenumlParserBase {
     const comment = this.takeComment();
     const start = callCtx.assign.start ?? this.c.start;
     this.c.next();
-    const target = this.readName('a participant name after `new`');
-    this.builder.refParticipant(target.name, target.range);
+    const emoji = this.emojiBefore();
+    const target = this.readName('a participant name after `new`', false);
+    // ZenUML names an assigned creation `name:Type`, so two objects of one type get two lifelines.
+    const { assignee } = callCtx.assign;
+    const to = assignee === undefined ? target.name : `${assignee}:${target.name}`;
+    if (emoji !== undefined) this.builder.noteEmoji(to, emoji.slice(1, -1).trim());
+    this.builder.refParticipant(to, target.range);
     const { args, end } = this.readOptionalParenArgs('constructor arguments', target.range.end);
     const from = callCtx.caller ?? this.builder.topLevelCaller();
     this.finishCall(
       {
         kind: 'create',
         from,
-        to: target.name,
+        to,
         args,
         assign: callCtx.assign,
         comment,
@@ -668,6 +841,7 @@ class ZenumlParser extends ZenumlParserBase {
         initialEnd: end,
         depth: callCtx.depth,
         markCreated: true,
+        ...(emoji !== undefined ? { coreCreationLabel: `${emoji} ${target.name}` } : {}),
       },
       callCtx.outStmts,
       callCtx.outAst

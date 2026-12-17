@@ -10,9 +10,6 @@ await mermaid.registerPlugins([handDrawn]); // installing the package alone does
 mermaid.initialize({ handDrawn: true }); // v12's `look: handDrawn` also works
 ```
 
-Coming from v12: [the migration guide](https://github.com/mermaid-js/mermaid-v13/blob/mermaid-v13/v13/docs/MIGRATION.md#hand-drawn-look).
+Coming from v12: [the migration guide](https://github.com/mermaid-js/mermaid/blob/develop/v13/docs/MIGRATION.md#hand-drawn-look).
 
-Install `@mermaid-js/plugin-hand-drawn@v13-beta` together with the newest `mermaid@v13-beta`.
-
-> [!WARNING]
-> APIs can change between builds. Pin an exact version.
+Install with `npm install @mermaid-js/plugin-hand-drawn`.

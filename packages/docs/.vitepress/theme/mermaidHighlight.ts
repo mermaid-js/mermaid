@@ -1,25 +1,23 @@
-import { createLanguageService } from '@mermaid-js/language-service';
 import type { LanguageService } from '@mermaid-js/language-service';
+import { lazyOnce } from './lazyOnce.js';
 
-let servicePromise: Promise<LanguageService> | null = null;
 let readyService: LanguageService | null = null;
 let docCounter = 0;
 
 /**
  * Shared singleton Mermaid LanguageService preloaded once for both static
  * semantic-token highlighting and live CodeMirror 6 editor instances.
+ *
+ * The language service is imported on the first call: this module is part of the theme
+ * chunk that every page loads. A failed load is tried again on the next call (#9309).
  */
-export function getLanguageService(): Promise<LanguageService> {
-  if (!servicePromise) {
-    servicePromise = (async () => {
-      const service = createLanguageService();
-      await service.preload();
-      readyService = service;
-      return service;
-    })();
-  }
-  return servicePromise;
-}
+export const getLanguageService: () => Promise<LanguageService> = lazyOnce(async () => {
+  const { createLanguageService } = await import('@mermaid-js/language-service');
+  const service = createLanguageService();
+  await service.preload();
+  readyService = service;
+  return service;
+});
 
 export function escapeHtml(text: string): string {
   return text

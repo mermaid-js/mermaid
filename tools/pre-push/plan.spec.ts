@@ -64,7 +64,7 @@ describe('isDocsPath', () => {
       'packages/docs/syntax/flowchart.md',
       'packages/docs/img/logo.svg',
       'packages/diagram-pie/README.md',
-      '.claude/skills/release-beta/SKILL.md',
+      '.claude/skills/review-pr/SKILL.md',
     ])
       expect(isDocsPath(path), path).toBe(true);
   });

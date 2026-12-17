@@ -139,7 +139,7 @@ Expecting 'SQE', 'DOUBLECIRCLEEND', 'PE', '-)', 'STADIUMEND', 'SUBROUTINEEND', '
 v13:
 
 ```text
-Error at line 2, column 4: Unclosed node label: the `[` at line 2 has no closing `]`. Add `]` to close it.
+Error at line 2, column 4: Unclosed node label: the `[` has no closing `]`. Add `]` to close it.
 2 |   A[Start
   |    ^
 Expected: label text, `]`
@@ -167,7 +167,7 @@ Expecting 'SQE', 'DOUBLECIRCLEEND', 'PE', '-)', 'STADIUMEND', 'SUBROUTINEEND', '
 v13:
 
 ```text
-Error at line 2, column 4: Unclosed node label: the `(` at line 2 has no closing `)`. Add `)` to close it.
+Error at line 2, column 4: Unclosed node label: the `(` has no closing `)`. Add `)` to close it.
 2 |   A(Start --> B
   |    ^
 Expected: label text, `)`
@@ -196,7 +196,7 @@ Expecting 'SQE', 'DOUBLECIRCLEEND', 'PE', '-)', 'STADIUMEND', 'SUBROUTINEEND', '
 v13:
 
 ```text
-Error at line 2, column 4: Unclosed node label: the `{` at line 2 has no closing `}`. Add `}` to close it.
+Error at line 2, column 4: Unclosed node label: the `{` has no closing `}`. Add `}` to close it.
 2 |   A{Decide
   |    ^
 Expected: label text, `}`
@@ -225,7 +225,7 @@ Expecting 'SQE', 'DOUBLECIRCLEEND', 'PE', '-)', 'STADIUMEND', 'SUBROUTINEEND', '
 v13:
 
 ```text
-Error at line 2, column 8: Unclosed edge label: the `|` at line 2 has no closing `|`. Add `|` to close it.
+Error at line 2, column 8: Unclosed edge label: the `|` has no closing `|`. Add `|` to close it.
 2 |   A -->|yes B
   |        ^
 Expected: label text, `|`
@@ -253,7 +253,7 @@ Expecting 'SQE', 'DOUBLECIRCLEEND', 'PE', '-)', 'STADIUMEND', 'SUBROUTINEEND', '
 v13:
 
 ```text
-Error at line 2, column 5: Unclosed string: the string opened at line 2 has no closing quote.
+Error at line 2, column 5: Unclosed string: this string has no closing quote. Add `"` to close it.
 2 |   A["Start] --> B
   |     ^
 Note at line 2, column 18: The text ends here.
@@ -280,7 +280,7 @@ Expecting 'SQE', 'DOUBLECIRCLEEND', 'PE', '-)', 'STADIUMEND', 'SUBROUTINEEND', '
 v13:
 
 ```text
-Error at line 2, column 5: Unclosed markdown string: the string opened at line 2 has no closing backtick and quote.
+Error at line 2, column 5: Unclosed markdown string: this string has no closing backtick and quote. Add a closing backtick and quote.
 2 |   A["`Start] --> B
   |     ^^
 Note at line 2, column 19: The text ends here.
@@ -308,7 +308,7 @@ Expecting 'SEMI', 'NEWLINE', 'SPACE', 'EOF', 'SHAPE_DATA', 'START_LINK', 'LINK',
 v13:
 
 ```text
-Error at line 2, column 4: Unclosed shape data: the `@{` at line 2 has no closing `}`. Add `}` to close it.
+Error at line 2, column 4: Unclosed shape data: the `@{` has no closing `}`. Add `}` to close it.
 2 |   A@{ shape: rect
   |    ^^
 Expected: `}`
@@ -412,7 +412,7 @@ Expecting 'SEMI', 'NEWLINE', 'SPACE', 'EOF', 'subgraph', 'end', 'acc_title', 'ac
 v13:
 
 ```text
-Error at line 2, column 3: Unclosed subgraph: the subgraph opened at line 2 has no `end`. Add `end` to close it.
+Error at line 2, column 3: Unclosed subgraph: this subgraph has no `end`. Add `end` to close it.
 2 |   subgraph one
   |   ^^^^^^^^
 Note at line 3, column 12: The text ends here.
@@ -792,7 +792,7 @@ Error at line 2, column 5: Expected a line break or `;` or the end of the text, 
   |     ^
 Expected: a line break or `;`, the end of the text
 
-Error at line 3, column 4: Unclosed node label: the `[` at line 3 has no closing `]`. Add `]` to close it.
+Error at line 3, column 4: Unclosed node label: the `[` has no closing `]`. Add `]` to close it.
 3 |   C[open
   |    ^
 Expected: label text, `]`

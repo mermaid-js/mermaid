@@ -46,6 +46,10 @@ stats/
 
 **/user-avatars/*
 **/contributor-names.json
+# Written by the docs site's dev server and build (unplugin-vue-components, Vite)
+packages/docs/.vitepress/components.d.ts
+packages/docs/.vitepress/cache/
+packages/docs/.vitepress/dist/
 .pnpm-store
 .nyc_output
 
@@ -96,7 +100,7 @@ generated/
 /.scratch/
 # Local output of the mermaid-docs skills (architecture docs, health reports)
 /.mermaid/
-# Project skills are shared (v13/docs/RELEASING.md uses release-beta); the rest of .claude stays
+# Project skills are shared (AGENTS.md lists them); the rest of .claude stays
 # local. `!/.claude/` first, so a global `.claude` ignore can't hide the skills.
 !/.claude/
 /.claude/*

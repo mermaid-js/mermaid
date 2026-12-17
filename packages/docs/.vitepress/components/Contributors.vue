@@ -1,18 +1,34 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onMounted, ref, useTemplateRef } from 'vue';
 import { contributorHeart } from '../contributorHeart.js';
 import { contributors } from '../contributors.js';
 import { withSiteBase } from '../theme/siteBase.js';
 
 const { rows, columns } = contributorHeart(contributors);
 const enlarged = ref(false);
+
+// A failed avatar becomes a transparent pixel over its placeholder disc, so the browser
+// draws neither its broken-image icon nor its alt text.
+const blank = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const hide = (img: HTMLImageElement) => {
+  img.src = blank;
+};
+// An avatar can fail before hydration attaches the handler.
+const heart = useTemplateRef<HTMLElement>('heart');
+onMounted(() => {
+  for (const img of heart.value?.querySelectorAll('img') ?? []) {
+    if (img.complete && !img.naturalWidth) {
+      hide(img);
+    }
+  }
+});
 </script>
 
 <template>
   <button type="button" :aria-pressed="enlarged" @click="enlarged = !enlarged">
     Larger avatars
   </button>
-  <div class="contributors" :class="{ enlarged }" :style="{ '--columns': columns }">
+  <div ref="heart" class="contributors" :class="{ enlarged }" :style="{ '--columns': columns }">
     <div
       v-for="{ members, gap } in rows"
       :key="members[0]?.username"
@@ -28,7 +44,14 @@ const enlarged = ref(false);
         :aria-label="`${username} on GitHub`"
         :title="`@${username}`"
       >
-        <img loading="lazy" :src="withSiteBase(avatar)" width="40" height="40" :alt="`@${username}`" />
+        <img
+          loading="lazy"
+          :src="withSiteBase(avatar)"
+          width="40"
+          height="40"
+          :alt="`@${username}`"
+          @error="hide($event.target as HTMLImageElement)"
+        />
       </a>
     </div>
   </div>
@@ -59,12 +82,16 @@ a {
   margin-left: calc(var(--gap) * var(--cell));
 }
 
+/* The image's size never depends on what it shows, so a missing avatar keeps its cell. */
 img {
   width: 88%;
-  height: auto;
-  aspect-ratio: 1;
+  height: 88%;
   object-fit: cover;
   border-radius: 50%;
+  overflow: hidden;
+  font-size: 0;
+  color: transparent;
+  background: var(--vp-c-default-soft);
 }
 
 a:is(:hover, :focus-visible) {

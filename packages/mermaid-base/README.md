@@ -1,14 +1,11 @@
 # @mermaid-js/mermaid-base
 
-> [!NOTE]
-> Mermaid v13 is published under the npm tag `v13-beta`.
-
 The Mermaid v13 public API (`mermaid`, `createMermaid`, `render`, `prepare`, `renderSync`, `preload`, `parse`, `run`, `mount`, `registerPlugins`), registry, first-party detectors and DOM adapter, with no diagram packages bundled. Shares the exact same public API as `mermaid` and `@mermaid-js/mermaid-max`.
 
 Install only the diagram packages you need:
 
 ```bash
-npm install @mermaid-js/mermaid-base@v13-beta @mermaid-js/diagram-flowchart@v13-beta --save-exact
+npm install @mermaid-js/mermaid-base @mermaid-js/diagram-flowchart
 ```
 
 Register diagrams eagerly via `registerPlugins()`:

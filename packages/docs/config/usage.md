@@ -32,16 +32,7 @@ Or the classic single-file script, for pages that cannot load ES modules:
 
 `mermaid` keeps v12's CDN file names: `dist/mermaid.esm.min.mjs` loads diagram chunks lazily, while `dist/mermaid.min.js` is an all-in-one classic (IIFE) bundle with no lazy loading. Both render on page load; call `mermaid.initialize({ startOnLoad: false })` to turn that off.
 
-When self-hosting, copy the whole `dist/` folder and load `mermaid.esm.min.mjs` from it, so the entry and `chunks/` stay together. If the chunks must come from another location, name it in `initialize()`:
-
-```html
-<script type="module">
-  import mermaid from '/vendor/mermaid/mermaid.esm.min.mjs';
-  mermaid.initialize({ cdnBase: 'https://cdn.example.com/mermaid/dist/' });
-</script>
-```
-
-`cdnBase` is read by the ES module builds only, and only `initialize()` can set it: diagram text cannot. A base other than the folder the entry was loaded from makes the browser fetch the shared core chunks a second time, so prefer loading the entry itself from the mirror.
+When self-hosting, copy the whole `dist/` folder and load `mermaid.esm.min.mjs` from it, so the entry and `chunks/` stay together. Chunks always load from the folder the entry was loaded from.
 
 For batteries-included plugins and layouts, use `@mermaid-js/mermaid-max` (`dist/mermaid-max.esm.min.mjs`); for minimal installs, use `@mermaid-js/mermaid-base` (see **[Packages & Bundles](./packages.md)**).
 
@@ -202,7 +193,7 @@ const { text, columns, rows } = await mermaid.render('txt', 'flowchart LR\n  A -
 const result = await mermaid.parse(code, { suppressErrors: true }); // ParseResult | false
 ```
 
-Failed `parse()` / `render()` calls throw `MermaidError { code, message, line, column }` (`'SYNTAX'`, `'SEMANTIC'`, `'LIMIT'`, `'UNSUPPORTED_DIAGRAM'`, `'UNSUPPORTED_FORMAT'`, `'NOT_LOADED'`, `'INTERNAL'`). `NotLoadedError` and `UnsupportedFormatError` are exported subclasses for the last two cases. Non-fatal diagnostics return in `result.warnings`, each a `{ code, message }` object.
+Failed `parse()` / `render()` calls throw `MermaidError { code, message, shortMessage, line, column, diagnostics }` (`'SYNTAX'`, `'SEMANTIC'`, `'LIMIT'`, `'UNSUPPORTED_DIAGRAM'`, `'UNSUPPORTED_FORMAT'`, `'NOT_LOADED'`, `'INTERNAL'`). `error.message` is the multi-line formatted code frame (suitable for logs, terminals, or `<pre>` blocks); use `error.shortMessage` for a uniform single-line summary (`error.diagnostics[0].message` when diagnostics exist, or the first line of `error.message` otherwise). `NotLoadedError` and `UnsupportedFormatError` are exported subclasses for the `'NOT_LOADED'` and `'UNSUPPORTED_FORMAT'` cases. Non-fatal diagnostics return in `result.warnings`, each a `{ code, message, range?, related? }` object whose optional UTF-16 `range` and `related` spans match `@mermaid-js/language-service` whenever preprocessing or parsing produced them.
 
 | `securityLevel` | Behavior |
 | :--- | :--- |

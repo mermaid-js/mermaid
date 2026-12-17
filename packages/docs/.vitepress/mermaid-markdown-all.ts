@@ -31,7 +31,8 @@ const MermaidExample = (md: MarkdownRenderer) => {
   }
 
   md.renderer.rules.fence = (tokens, index, options, env, slf) => {
-    const token = tokens[index];
+    // markdown-it calls a rule with the index of a token that exists.
+    const token = tokens[index]!;
     const language = token.info.trim();
     if (language.startsWith('mermaid')) {
       const key = index;

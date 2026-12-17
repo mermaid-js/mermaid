@@ -96,7 +96,6 @@
     "private-type-leak:packages/core/src/layout/swimlane/direction/materializedGeometry.ts:swapDestinationTerminalTailsToReduceCrossings:MaterializedEdge",
     "private-type-leak:packages/core/src/layout/swimlane/direction/materializedGeometry.ts:swapDestinationTerminalTailsToReduceCrossings:MaterializedNode",
     "private-type-leak:packages/core/src/layout/swimlane/helpers.ts:applyNestedGroupBounds:Bounds",
-    "private-type-leak:packages/core/src/layout/swimlane/laneFit.ts:shiftBeyond:Axis",
     "private-type-leak:packages/core/src/svg/folded.ts:drawFolded:Measured",
     "private-type-leak:packages/core/src/svg/folded.ts:foldedCells:Measured",
     "private-type-leak:packages/core/src/svg/folded.ts:foldedSize:Measured",
@@ -270,7 +269,6 @@
     "private-type-leak:packages/plugin-interactions/src/menus.ts:menus:MenuState",
     "private-type-leak:tools/gen-config/src/registry.ts:ManifestSource:Exports",
     "private-type-leak:tools/release/src/licenses.ts:UPSTREAMS:Upstream",
-    "private-type-leak:tools/release/src/preflight.ts:withDependents:DependentManifest",
     "private-type-leak:tools/release/src/publish.ts:publishedPackages:WorkspacePackage",
     "private-type-leak:tools/workspace/sync.ts:DEPENDENCY_RULES:DependencyRule"
   ],

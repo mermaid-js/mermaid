@@ -80,3 +80,17 @@ What a diagram package exports from its `./language` subpath so the language ser
 
 **Probe**:
 A parse run with `probe: offset`, which records the token kinds the parser would accept at that offset, the lexer mode and the typed prefix; it drives completion (R-LANG-7).
+
+## Diagnostics
+
+**Diagnostic** (`Diagnostic`):
+A structured error, warning or info report from preprocessing or parsing (`{ severity, code, message, range, expected?, related? }`). Its `message` is location-free (never embeds diagram-relative line numbers); secondary sites go in `related` (D947).
+
+**Warning** (`Warning`):
+A non-fatal problem returned in `parse()`, `render()` and `renderSync()` `warnings`. Carries optional UTF-16 `range` and `related` when produced by preprocessing or parsing (shifted to outer coordinates for embedded blocks), and omits them for config, layout and render warnings (D947).
+
+**Range** (`Range`):
+A half-open `{ start, end }` span of 0-based UTF-16 code-unit offsets into the source text (`start <= end`). Zero-width EOF diagnostic ranges are clamped to the end of the last non-whitespace content line (D947).
+
+**Related info** (`RelatedInfo`):
+A secondary source location attached to a `Diagnostic` or `Warning` (`{ message, range }`), such as the earlier declaration of a duplicate id or where an unclosed construct runs to (D947).

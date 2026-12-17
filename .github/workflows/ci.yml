@@ -552,8 +552,10 @@ jobs:
     # types have a v13 package (e2e/helpers/mmd-snapshots.ts), in the Playwright image so fonts
     # and rendering are fixed. Every tier runs each night (visual-nightly.yml). This job only
     # takes screenshots; the specs that assert behaviour are the `e2e` job below.
-    # A push photographs every fixture of the two tiers: that build is the baseline. A PR
-    # photographs only the fixtures it renders differently (packages/dev's visual-scope: every
+    # A push to develop compares against the newest ancestor with a completed `argos/mermaid`
+    # reference build and refreshes the full two-tier baseline only when a PR-tier fixture or
+    # browser-side code changed (D944); otherwise it skips and Argos reuses the prior baseline.
+    # A PR photographs only the fixtures it renders differently (packages/dev's visual-scope: every
     # fixture is rendered to SVG in Node on the PR and on its base, and the hashes compared) and
     # uploads them as an Argos subset build, which is never a baseline; with none, it tells
     # Argos to skip. The label `visual: full` on the PR photographs everything.
@@ -580,9 +582,9 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          # HEAD^1 is the base the scope step compares with: the base branch on a PR (HEAD is
-          # the merge commit).
-          fetch-depth: 2
+          # HEAD^1 is the base on a PR (HEAD is the merge commit). A push to develop walks recent
+          # first-parent commits to find the last completed `argos/mermaid` reference build (D944).
+          fetch-depth: ${{ github.event_name == 'push' && 35 || 2 }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
         with:

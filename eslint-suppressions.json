@@ -623,15 +623,5 @@
     "tsdoc/syntax": {
       "count": 1
     }
-  },
-  "tools/release/src/public-gate.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    }
-  },
-  "tools/release/src/publish.ts": {
-    "tsdoc/syntax": {
-      "count": 2
-    }
   }
 }

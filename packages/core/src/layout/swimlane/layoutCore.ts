@@ -6,13 +6,14 @@
 // (`__tests__/ddlt.spec.ts`), not here.
 import type { LayoutData } from './layoutData.ts';
 import { postProcessSwimlaneLayout } from './postProcessing.ts';
-import { toGraphView, topLaneGap, writeBackToLayoutData } from './helpers.ts';
+import { sideLaneGap, toGraphView, topLaneGap, writeBackToLayoutData } from './helpers.ts';
 import { sugiyamaLayout } from './pipeline.ts';
 import { buildTopLaneOrder, resolveTopLaneOrder } from './phase2.options.ts';
 import { withEmptyLanesBesideDeclaredNeighbours } from './laneOrdering.ts';
 import { routeForDirection } from './turnedRouting.ts';
 import { routeSelfLoops } from './selfLoops.ts';
 import { fitLanesToRoutes, fitLanesToTitles, isPlaced } from './laneFit.ts';
+import { placeNestedTitles } from './nestedTitles.ts';
 import { reattachTerminals } from './terminalReattach.ts';
 
 export type SwimlaneDirection = 'TB' | 'LR' | 'BT' | 'RL';
@@ -38,7 +39,7 @@ export function runSwimlaneLayoutCore(
   const { ordered, coordinates, laneOrder } = sugiyamaLayout(g, {
     maxLayoutWork,
     nodeGap,
-    laneGap: columnsAcross ? topLaneGap(data4Layout.nodes, nodeGap) : undefined,
+    laneGap: (columnsAcross ? topLaneGap : sideLaneGap)(data4Layout.nodes, nodeGap),
     layerGap,
     ignoreCrossLaneEdges,
     optimizeRanksByCrossings,
@@ -77,6 +78,8 @@ export function runSwimlaneLayoutCore(
   fitLanesToRoutes(data4Layout);
   // v13: a lane is at least as wide across the flow as its title (`laneFit.ts`).
   fitLanesToTitles(data4Layout);
+  // v13: a nested group's title goes where no route runs through it (`nestedTitles.ts`).
+  placeNestedTitles(data4Layout);
 
   return direction;
 }

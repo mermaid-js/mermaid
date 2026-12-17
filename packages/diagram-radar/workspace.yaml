@@ -27,5 +27,5 @@ languageBundle:
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The radar chart plugin (SVG, and text output from `/ascii`; `radar-beta`).'
+  summary: 'The radar chart plugin (SVG, and text output from `/ascii`; `radar`, alias `radar-beta`).'
   install: 'with `mermaid/slim`'

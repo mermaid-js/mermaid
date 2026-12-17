@@ -222,6 +222,8 @@ rf 05 evt CartCleared
 tf 01 rmo CartUI ->> 02 ->> 03 ->> 04 ->> 05
 ```
 
+In this example, all four arrows point to `CartUI`. The outer arrow bends away from the events before joining the others at the read model.
+
 ## Event Modeling patterns
 
 This chapter briefly summarizes each Event Modeling pattern.
@@ -338,3 +340,31 @@ Supported types are:
 - `md`
 - `html`
 - `text`
+
+## Swimlane Layout
+
+By default, Event Modeling diagrams use their built-in horizontal timeline layout. You can also render any Event Modeling diagram with Mermaid's `swimlane` layout engine by setting `layout: swimlane` in YAML frontmatter, which packs frames into columns with vertical lane headers and routes edges orthogonally between lanes.
+
+### Default layout
+
+```mermaid-example
+eventmodeling
+
+tf 01 ui CartUI
+tf 02 cmd AddItem { description: string }
+tf 03 evt ItemAdded { description: string }
+```
+
+### With `layout: swimlane`
+
+```mermaid-example
+---
+config:
+  layout: swimlane
+---
+eventmodeling
+
+tf 01 ui CartUI
+tf 02 cmd AddItem { description: string }
+tf 03 evt ItemAdded { description: string }
+```

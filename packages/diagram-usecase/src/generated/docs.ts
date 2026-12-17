@@ -11,7 +11,7 @@ export const usecaseDocs: Readonly<Partial<Record<number, string>>> = {
   [T.AccTitleLine]: "`accTitle: …`, the accessible title (the last one wins).",
   [T.AccDescrLine]: "`accDescr: …` or `accDescr { … }`, the accessible description (the last one wins).",
   [T.JsonDeclarationStart]: "`json Id@{ … }`: a JSON object drawn as a table of its keys and values, read with `JSON.parse` (a repeated key keeps its last value and its first place).",
-  [T.Usecase]: "A diagram is `usecase-beta` on its own line, then statements, each on a line of its own, blank lines and whole-line `%%` comments.",
+  [T.Usecase]: "A diagram is `usecase` (or `usecase-beta`) on its own line, then statements, each on a line of its own, blank lines and whole-line `%%` comments.",
   [T.Actor]: "`actor A`, `actor A, B`, `actor A --> B`.",
   [T.SystemBoundary]: "`systemBoundary Id(title)` or `systemBoundary \"title\"`, then `@{ … }` and `:::` classes, then one actor list or use case per line, and `end`.",
   [T.End]: "`end`: closes a `systemBoundary`.",

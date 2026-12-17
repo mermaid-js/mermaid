@@ -4,7 +4,7 @@
   |
   | The tag `team`: 2 elements, 1 relation.
   |
-  | Styled by `style team` at line 6, line 9.
+  | Styled by 2 `style team` statements.
 @ 6:26  style team fill:#fff, sha|pe:cylinder
   6:23-6:28 "shape"
   | **`shape`**
@@ -16,7 +16,7 @@
   |
   | Every `container`: 2 elements.
   |
-  | Styled by `style container` at line 7.
+  | Styled by 1 `style container` statement.
 @ 7:21  style container stro|ke:red
   7:17-7:23 "stroke"
   | **`stroke`**
@@ -28,7 +28,7 @@
   |
   | The tag `missing`: 0 elements, 0 relations.
   |
-  | Styled by `style missing` at line 8.
+  | Styled by 1 `style missing` statement.
 @ 9:14  style team fi|ll:#000, color:#fff, line:dashed
   9:12-9:16 "fill"
   | **`fill`**

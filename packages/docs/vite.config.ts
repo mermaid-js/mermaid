@@ -8,6 +8,7 @@ import Unocss from 'unocss/vite';
 import { presetAttributify, presetIcons, presetUno } from 'unocss';
 import fg from 'fast-glob';
 import { getPlausibleSettings } from './.vitepress/plausibleSettings.js';
+import { getDocsHostname } from './.vitepress/siteUrl.js';
 
 const virtualModuleId = 'virtual:mermaid-config';
 const resolvedVirtualModuleId = '\0' + virtualModuleId;
@@ -45,11 +46,11 @@ function workspacePackagePlugin(): Plugin {
 
 export default defineConfig({
   define: {
-    __DOCS_HOSTNAME__: JSON.stringify(process.env.DOCS_HOSTNAME ?? 'mermaid.js.org'),
+    __DOCS_HOSTNAME__: JSON.stringify(getDocsHostname()),
     __DOCS_PLAUSIBLE__: JSON.stringify(getPlausibleSettings()),
   },
   build: {
-    target: 'modules',
+    target: 'baseline-widely-available',
   },
   optimizeDeps: {
     exclude: ['vitepress'],
@@ -136,9 +137,6 @@ export default defineConfig({
     } as PluginOption,
   ],
   server: {
-    cors: {
-      origin: '*',
-    },
     fs: {
       allow: [searchForWorkspaceRoot(process.cwd()), path.resolve(__dirname, '../..')],
     },

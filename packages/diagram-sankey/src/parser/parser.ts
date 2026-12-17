@@ -27,7 +27,7 @@
  * the next line and carries on (R-PARSE-4). A row with an error adds nothing to the model.
  */
 import { checkLimit } from '@mermaid-js/core/limits';
-import { Kind, kindSet, LineIndex, ParseState } from '@mermaid-js/core/parser-kit';
+import { Kind, kindSet, ParseState } from '@mermaid-js/core/parser-kit';
 import { bodySourceView, parsePreamble, tokenCursor } from '@mermaid-js/shared/parser/preamble';
 import { foundText, STOP } from '@mermaid-js/shared/parser/support';
 import { finishDocument, parseWarnings, tokenRange } from '@mermaid-js/shared/parser/document';
@@ -165,7 +165,6 @@ class SankeyParser {
   private readonly children: SankeyLinkNode[] = [];
   /** `sankey` was read; a missing one was reported once, so a later one is the header. */
   private headerSeen = false;
-  private lines: LineIndex | undefined;
 
   constructor(
     private readonly src: string,
@@ -233,10 +232,6 @@ class SankeyParser {
     const r = this.range(j);
     if (this.src.slice(r.start, r.end) !== text) return r;
     return { start: r.start + from, end: r.start + to };
-  }
-
-  private lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
   }
 
   /** Whether the row ends at the cursor: a line break or the end of the text. */
@@ -310,7 +305,7 @@ class SankeyParser {
     const at = this.range(open);
     this.st.diagnostics.error(
       'UNCLOSED_STRING',
-      `Unclosed quote: the \`"\` at line ${this.lineOf(at.start)} has no closing \`"\`. Add \`"\` after the field's text.`,
+      'Unclosed quote: the `"` has no closing `"`. Add `"` after the field\'s text.',
       at
     );
     throw STOP;

@@ -80,6 +80,12 @@ export default {
         }
       ],
       [
+        "venn(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
         "set\\b",
         {
           "token": "keyword",
@@ -273,6 +279,12 @@ export default {
       ],
       [
         "venn-beta\\b",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "venn(?![\\w-])",
         {
           "token": "keyword"
         }

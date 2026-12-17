@@ -54,8 +54,8 @@ npm install mermaid
 ```js
 import mermaid from 'mermaid';
 
-const { svg } = await mermaid.render('flow', 'flowchart LR\n  A --> B');
-const { text } = await mermaid.render('flow-txt', 'flowchart LR\n  A --> B', {
+const { svg } = await mermaid.render('id-flow', 'flowchart LR\n  A --> B');
+const { text } = await mermaid.render('id-flow-text', 'flowchart LR\n  A --> B', {
   format: 'ascii',
 });
 ```
@@ -68,3 +68,5 @@ npx mermaid render diagram.mmd --format svg > diagram.svg
 ```
 
 For optional plugins, React/Vue `mount()`, SSR, or minimal-install `@mermaid-js/mermaid-base`, see **[Install & JS API](../config/usage.md)**.
+
+Mermaid ships in three tiers: `mermaid` (Standard), `@mermaid-js/mermaid-base` (Custom, you register the diagram types you use) and `@mermaid-js/mermaid-max` (every browser-compatible first-party plugin and layout registered, on a CDN as `dist/mermaid-max.esm.min.mjs`). **[Packages & Bundles](../config/packages.md)** compares them.

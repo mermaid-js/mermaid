@@ -344,7 +344,7 @@ export function textMate(g: Grammar, names: HighlightNames): object {
       if (s) endCaptures[String(group)] = { name: s };
       end.push(`${guard}(${tm(e.pattern)})`);
     }
-    return { end: end.join('|') || '$', endCaptures, switches };
+    return { end: end.join('|') || '(?!)', endCaptures, switches };
   };
   /** A scope that opens at `r` and holds `mode` up to one of its ends. */
   const scoped = (r: LexRule, mode: string) => {

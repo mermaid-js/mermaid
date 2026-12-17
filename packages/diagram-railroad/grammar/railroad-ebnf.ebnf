@@ -1,5 +1,5 @@
-(** Railroad diagram syntax, EBNF notation (R-PARSE-9, D54, D512): the normative grammar of
-`railroad-ebnf-beta` diagrams.
+(** Railroad diagram syntax, EBNF notation (R-PARSE-9, D54, D512, D946): the normative grammar of
+`railroad-ebnf` (alias `railroad-ebnf-beta`) diagrams.
 
 The hand-written parser in `src/parser/ebnf/` implements it; `tools/gen-grammar` builds a
 reference parser, a sentence generator, highlighters and the syntax reference page from it.
@@ -23,9 +23,11 @@ line. Line breaks are blanks: a rule may span lines, and ends at its `;`. *)
 
 @lexer
 
-(** `railroad-ebnf-beta`: starts a railroad diagram in the EBNF notation, followed by a blank,
-a line break or `%%`. *)
+(** `railroad-ebnf` (or its alias `railroad-ebnf-beta`): starts a railroad diagram in the EBNF
+notation, followed by a blank, a line break or `%%`. *)
 HEADER                    /railroad-ebnf-beta(?:(?=%%)|(?!\S))/ :keyword ;
+(** `railroad-ebnf`: starts a railroad diagram in the EBNF notation. After the start it is a rule name (D946). *)
+HEADER_BARE               /railroad-ebnf(?:(?=%%)|(?!\S))/ :keyword ;
 (** `::=` between a rule's name and its definition, as `=`. *)
 DEFINE                    /::=/                            :operator ;
 (** `=` between a rule's name and its definition. *)
@@ -99,16 +101,16 @@ DIRECTIVE                 /[^\S\n]*%%\{[\s\S]*?\}%%/        :meta ;
 
 @grammar
 
-(** A diagram is `railroad-ebnf-beta`, then `title`, `accTitle` and `accDescr` lines, then rules.
+(** A diagram is `railroad-ebnf` (or `railroad-ebnf-beta`), then `title`, `accTitle` and `accDescr` lines, then rules.
 The `YAML`, `DIRECTIVE`, `COMMENT`, `BLOCK_COMMENT` and `ISO_COMMENT` tokens of the lexer are
 skipped before parsing. *)
 ebnf = Header { text } { Rule } EOF ;
-Header @Header = HEADER ;
+Header @Header = HEADER | HEADER_BARE ;
 text = Title | AccTitle | AccDescr ;
 
 (** `name = … ;` or `name ::= … ;`: a rule, drawn as a track from its name. A name defined twice
 is drawn twice. *)
-Rule @Rule = ID ( EQUALS | DEFINE ) choice SEMI ;
+Rule @Rule = ( ID | HEADER_BARE ) ( EQUALS | DEFINE ) choice SEMI ;
 
 (** Alternatives, one of which is taken; one alternative is itself. *)
 choice = sequence { PIPE sequence } ;
@@ -117,7 +119,7 @@ sequence = term { [ COMMA ] term } ;
 (** A primary and its postfixes, each applying to what is before it. *)
 term = primary { postfix } ;
 postfix = QUESTION | STAR | PLUS | MINUS primary ;
-primary = STRING | ID | SPECIAL
+primary = STRING | ID | HEADER_BARE | SPECIAL
         | LPAREN choice RPAREN
         | LBRACKET choice RBRACKET
         | LBRACE choice RBRACE ;

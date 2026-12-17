@@ -15,14 +15,18 @@ import {
 import { imgSnapshotTest } from '../helpers/util.ts';
 
 // Every tier of every fixture folder whose diagram types have a v13 package, as v12
-// develop collects them; the rest join when their package lands (see the helper). CI may
-// set MERMAID_E2E_FIXTURE_TIER to a comma-separated tier list (e.g. 'pr-check') to narrow it.
-const discovered = await discoverMmdFixtures({ tiers: process.env.MERMAID_E2E_FIXTURE_TIER });
-// On a PR, CI narrows the run to the fixtures whose SVG the change alters: a file of fixture
-// paths, one a line (MERMAID_E2E_FIXTURE_LIST, written by packages/dev's visual-scope; D631).
-const fixtures = listedFixtures(discovered, process.env.MERMAID_E2E_FIXTURE_LIST);
+// develop collects them; the rest join when their package lands (see the helper).
+// On a PR subset run, CI passes MERMAID_E2E_FIXTURE_LIST (written by packages/dev's visual-scope;
+// D631, D952), which can include directly added or edited fixtures from `nightly-check` or
+// `visual-check`, so every tier is discovered and narrowed by the list. Without a list (full PR
+// runs and `develop` baselines), MERMAID_E2E_FIXTURE_TIER narrows the run (e.g. `pr-check,baseline`).
+const fixtureList = process.env.MERMAID_E2E_FIXTURE_LIST?.trim() || undefined;
+const discovered = await discoverMmdFixtures({
+  tiers: fixtureList ? undefined : process.env.MERMAID_E2E_FIXTURE_TIER,
+});
+const fixtures = listedFixtures(discovered, fixtureList);
 // Fail fast if two fixtures would share a screenshot baseline (see helper).
-assertUniqueSnapshotNames(fixtures);
+assertUniqueSnapshotNames(discovered);
 const fixtureTree = buildFixtureTree(fixtures);
 
 const registerFixtureNode = (node: FixtureTree): void => {

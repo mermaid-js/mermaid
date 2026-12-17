@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
+import { Style } from '@mermaid-js/core/text';
 import { createMermaid, type ExtensionPlugin } from 'mermaid';
 import {
   CLIP_CLASS,
@@ -95,6 +96,65 @@ describe('the HTML labels extension', () => {
     const { env, calls } = standIn();
     await (await api(extensionWith(env))).render('x', 'flowchart LR\n  A["Same"] --> B(("Same"))');
     expect(calls.measured.map((m) => m.minWidth).sort()).toEqual([120, undefined]);
+  });
+
+  it('forwards base StyleBits (bold/italic) for requirement node names and classDef styles (#9369)', async () => {
+    const { env, calls } = standIn();
+    const m = await api(extensionWith(env));
+
+    await m.render(
+      'req',
+      [
+        'requirementDiagram',
+        'requirement test_req:::important {',
+        '  id: 1',
+        '  text: the test text.',
+        '}',
+        'element test_entity {',
+        '  type: simulation',
+        '}',
+        'classDef important font-weight:bold',
+      ].join('\n')
+    );
+    const byHtml = (html: string) => calls.measured.find((c) => c.html === html);
+    expect(byHtml('test_req')?.style).toBe(Style.Bold);
+    expect(byHtml('test_entity')?.style).toBe(Style.Bold);
+    expect(byHtml('ID: 1')?.style).toBe(Style.Bold);
+    expect(byHtml('Type: simulation')?.style).toBeUndefined();
+
+    calls.measured.length = 0;
+    await m.render(
+      'state',
+      [
+        'stateDiagram-v2',
+        'classDef movement font-style:italic',
+        'classDef bad fill:#f00,font-weight:bold',
+        '[*] --> Moving:::movement',
+        'Moving --> Crash:::movement',
+        'Crash:::bad --> [*]',
+      ].join('\n')
+    );
+    expect(byHtml('Moving')?.style).toBe(Style.Italic);
+    expect(byHtml('Crash')?.style).toBe(Style.Bold | Style.Italic);
+  });
+
+  it('measures the same text separately when base StyleBits differ', async () => {
+    const { env, calls } = standIn();
+    const m = await api(extensionWith(env));
+    await m.render(
+      'dup',
+      [
+        'stateDiagram-v2',
+        'classDef bold font-weight:bold',
+        'A: Same',
+        'B: Same',
+        'A --> B:::bold',
+      ].join('\n')
+    );
+    expect(calls.measured.filter((c) => c.html === 'Same').map((c) => c.style)).toEqual([
+      undefined,
+      Style.Bold,
+    ]);
   });
 
   it("gives a node's and a group's label v12's nodeLabel class, an edge's edgeLabel (D699)", async () => {
@@ -210,6 +270,70 @@ describe('the HTML labels extension declines (D697)', () => {
       expect(
         r.warnings.map((w) => w.code),
         key
+      ).toEqual(['CONFIG_SECURE_KEY']);
+    }
+  });
+
+  it('blocks diagram text from re-enabling HTML labels or preloading images when `htmlLabels` or `flowchart` is in `secure`', async () => {
+    const imgFlow = 'flowchart LR\n  A["<img src=\'https://attacker.test/pixel.png\'>"] --> B';
+    const cases: [Record<string, unknown>, string][] = [
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `---\nconfig:\n  htmlLabels: true\n---\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `---\nconfig:\n  flowchart:\n    htmlLabels: true\n---\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `---\nconfig:\n  class:\n    htmlLabels: true\n---\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `---\nconfig:\n  html:\n    labels: true\n---\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `%%{init: {"htmlLabels": true}}%%\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['htmlLabels'] },
+        `%%{init: {"config": {"htmlLabels": true}}}%%\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['flowchart'] },
+        `---\nconfig:\n  flowchart:\n    htmlLabels: true\n---\n${imgFlow}`,
+      ],
+      [
+        { htmlLabels: false, secure: ['flowchart'] },
+        `%%{init: {"config": {"htmlLabels": true}}}%%\n${imgFlow}`,
+      ],
+      [
+        { flowchart: { htmlLabels: false }, secure: ['flowchart'] },
+        `---\nconfig:\n  htmlLabels: true\n---\n${imgFlow}`,
+      ],
+    ];
+    for (const [init, text] of cases) {
+      const loadedUrls: string[] = [];
+      const { env, calls } = standIn();
+      const m = await api(
+        extensionWith({
+          ...env,
+          loadImage: async (_doc, url) => {
+            loadedUrls.push(url);
+            return { loaded: true, naturalWidth: 10, naturalHeight: 10 };
+          },
+        }),
+        init
+      );
+      const r = await m.render('x', text);
+      expect(r.svg, JSON.stringify({ init, text })).not.toContain('mermaid-html-label');
+      expect(calls.measured, JSON.stringify({ init, text })).toEqual([]);
+      expect(loadedUrls, JSON.stringify({ init, text })).toEqual([]);
+      expect(
+        r.warnings.map((w) => w.code),
+        JSON.stringify({ init, text })
       ).toEqual(['CONFIG_SECURE_KEY']);
     }
   });
@@ -784,6 +908,7 @@ describe('treemap performance, sanitizer caching and host reuse (#8990)', () => 
     expect(holder.tag).toBe('foreignObject');
     expect(holder.attrs).toEqual({ width: widthAttr, height: heightAttr });
     expect(holder.children[0].firstElementChild.style).toEqual({
+      verticalAlign: 'top',
       color: 'rgb(10, 20, 30)',
       maxWidth: '100%',
       whiteSpace: 'nowrap',

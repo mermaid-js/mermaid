@@ -8,7 +8,7 @@
   |
   | `complex "Probe" "Sense"`: a domain (`complex`, `complicated`, `clear`, `chaotic` or `confusion`) and its items, which may each be on a line of their own. Only the last block of a domain is drawn, at the place of its first.
   |
-  | Replaced: only the last `complex` block (line 8) is drawn.
+  | Replaced: only the last `complex` block is drawn.
 @ 3:14  complicated| "Analyse"
   3:3-3:14 "complicated"
   | **`complicated`** domain

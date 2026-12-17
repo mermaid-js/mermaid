@@ -6,6 +6,7 @@ import IconMdiCodeTags from '~icons/mdi/code-tags';
 import IconMdiLockOutline from '~icons/mdi/lock-outline';
 import IconMdiRestore from '~icons/mdi/restore';
 import type { Side, SiteData } from '../v13Demo.js';
+import { latestOnly } from './latestOnly.js';
 import V13Pane from './V13Pane.vue';
 import V13Source from './V13Source.vue';
 
@@ -32,6 +33,7 @@ const SAMPLES: { label: string; source: string }[] = [
   },
   {
     label: 'Architecture',
+    // Uses `architecture-beta` because this sample renders side-by-side in v12, which requires the `-beta` keyword.
     source: `architecture-beta
     group api(cloud)[API]
 
@@ -103,15 +105,23 @@ const failed = ref<Record<Side, boolean>>({ v12: false, v13: false });
 const panes = ref<Partial<Record<Side, InstanceType<typeof V13Pane>>>>({});
 const stacked = ref(false);
 
+// A reply to an older text must not change the state shown for the newest one.
+const renders = latestOnly();
+
 const render = () => {
+  const isCurrent = renders.begin();
   for (const side of SIDES) {
     // A failed render shows its error, unedited, inside the pane.
     panes.value[side]?.request('render', { source: source.value }).then(
       () => {
-        failed.value[side] = false;
+        if (isCurrent()) {
+          failed.value[side] = false;
+        }
       },
       () => {
-        failed.value[side] = !panes.value[side]?.loadFailed;
+        if (isCurrent()) {
+          failed.value[side] = !panes.value[side]?.loadFailed;
+        }
       }
     );
   }

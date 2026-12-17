@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Style } from '@mermaid-js/core/text';
 import {
   applyCachedIntrinsicSize,
   CLIP_CLASS,
@@ -75,7 +76,7 @@ function mounted(g: ReturnType<typeof placeholder>) {
 }
 
 describe('mountLabels', () => {
-  it('swaps each placeholder for a foreignObject of its size holding the sanitized HTML', () => {
+  it('swaps each placeholder for a foreignObject of its size holding the sanitized HTML, aligned to its top (#9341)', () => {
     const g = placeholder({ rect: { width: '40', height: '20' }, desc: '<b>x</b>' });
     expect(mountLabels(rootOf([g]), sanitize)).toBe(1);
     const holder = mounted(g);
@@ -84,7 +85,7 @@ describe('mountLabels', () => {
     expect(holder.attrs).toEqual({ width: '40', height: '20' });
     expect(holder.children[0].firstElementChild).toEqual({
       html: '<b>x</b>',
-      style: { color: 'rgb(1, 2, 3)' },
+      style: { verticalAlign: 'top', color: 'rgb(1, 2, 3)' },
     });
   });
 
@@ -92,7 +93,10 @@ describe('mountLabels', () => {
     for (const fill of ['none', 'url(#gradient)', '']) {
       const g = placeholder({ fill });
       mountLabels(rootOf([g]), sanitize);
-      expect(mounted(g).children[0].firstElementChild).toEqual({ html: '<b>x</b>', style: {} });
+      expect(mounted(g).children[0].firstElementChild).toEqual({
+        html: '<b>x</b>',
+        style: { verticalAlign: 'top' },
+      });
     }
   });
 
@@ -141,7 +145,11 @@ describe('mountLabels', () => {
     const mountedWrapper = mounted(g).children[0].firstElementChild as {
       style: Record<string, string>;
     };
-    expect(mountedWrapper.style).toEqual({ color: 'rgb(1, 2, 3)', ...expectedEllipsis });
+    expect(mountedWrapper.style).toEqual({
+      verticalAlign: 'top',
+      color: 'rgb(1, 2, 3)',
+      ...expectedEllipsis,
+    });
     expect(nestedDiv.style).toEqual(expectedEllipsis);
   });
 });
@@ -241,6 +249,26 @@ describe('measure (#8990, D930)', () => {
     measure(document, sanitize, label);
     expect(getBodyAppends()).toBe(2);
     expect(bodyChildren.size).toBe(0);
+  });
+
+  it('applies base StyleBits (bold, italic, underline, strike, mono) to the measured wrapper', () => {
+    const { document, created } = fakeMeasureDocument();
+    const font = { family: 'arial', size: 12, weight: 400 };
+    measure(document, sanitize, {
+      html: 'ok',
+      font,
+      maxWidth: Infinity,
+      className: 'html-label',
+      style: Style.Bold | Style.Italic | Style.Underline | Style.Strike | Style.Mono,
+    });
+    const wrapper = created.find((n) => n.className === 'html-label')!;
+    expect(wrapper.style).toMatchObject({
+      fontFamily: 'monospace',
+      fontSize: '12px',
+      fontWeight: 'bold',
+      fontStyle: 'italic',
+      textDecoration: 'underline line-through',
+    });
   });
 });
 

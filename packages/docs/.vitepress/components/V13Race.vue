@@ -15,6 +15,7 @@ import {
   type Side,
   type SiteData,
 } from '../v13Demo.js';
+import { barShare, measuredSpeedup } from './raceMath.js';
 import V13Pane from './V13Pane.vue';
 
 /**
@@ -78,7 +79,8 @@ const repsOf = (item: RaceEntry) => (isLarge(item) ? TIMED_RENDERS_LARGE : TIMED
 
 const ratio = computed(() => {
   const { v12, v13 } = results.value;
-  return v12 && v13 ? formatRatio(v12.median / v13.median) : undefined;
+  const measured = v12 && v13 ? measuredSpeedup(v12.median, v13.median) : undefined;
+  return measured === undefined ? undefined : formatRatio(measured);
 });
 
 const percent = (share: number) => `${Math.max(0.5, share * 100)}%`;
@@ -87,7 +89,7 @@ const percent = (share: number) => `${Math.max(0.5, share * 100)}%`;
 const barWidth = (side: Side) => {
   const { v12, v13 } = results.value;
   if (v12 && v13) {
-    return percent(results.value[side]!.median / Math.max(v12.median, v13.median));
+    return percent(barShare(results.value[side]!.median, v12.median, v13.median));
   }
   if (!running.value) {
     return '0%';
@@ -104,7 +106,7 @@ const barWidth = (side: Side) => {
   const slowStart = started.value.v12;
   const slow = Math.max(fast, slowStart === undefined ? 0 : now.value - slowStart);
   const scale = Math.max(fast * expected, slow);
-  return percent((side === 'v13' ? fast : slow) / scale);
+  return percent(scale > 0 ? (side === 'v13' ? fast : slow) / scale : 0);
 };
 
 const range = (side: Side) => {

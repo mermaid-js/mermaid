@@ -19,7 +19,7 @@
         }
       ]
     ],
-    "spanRule2": [
+    "spanRule3": [
       [
         "\\}",
         {
@@ -55,6 +55,12 @@
         }
       ],
       [
+        "treeView(?=[\\n\\r]|$|[\\t ]+(?::::[\\t ]*[A-Z_a-z]|icon\\(|##))",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
         "[\\t ]*accDescr[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
         {
           "token": "keyword"
@@ -64,7 +70,7 @@
         "[\\t ]*accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule2"
+          "next": "@spanRule3"
         }
       ],
       [

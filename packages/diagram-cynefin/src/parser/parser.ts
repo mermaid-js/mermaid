@@ -39,6 +39,7 @@ import {
   type ParseOptions,
   type ParseResult,
   type Range,
+  type RelatedInfo,
   skipTo,
 } from '@mermaid-js/core/parser-kit';
 import { ID_CONTROL, ID_RESERVED, idEscaper, STOP } from '@mermaid-js/shared/parser/support';
@@ -107,7 +108,7 @@ const DOMAIN_LIST = formatExpected(CYNEFIN_DOMAIN_NAMES.map((n) => `\`${n}\``));
 
 /** Human names for what the parser expects (R-ERR-2, R-ERR-5). */
 const EXPECTED = new ExpectedTable([
-  ['`cynefin-beta`', HEADER],
+  ['`cynefin` (or `cynefin-beta`)', HEADER],
   [`a domain (${DOMAIN_LIST})`, [T.DomainName]],
   ['an item such as `"Probe"`', [T.String]],
   ['`title`, `accTitle:` or `accDescr`', TEXT],
@@ -253,9 +254,8 @@ class CynefinParser extends RuleParser<PreprocessResult> {
     const state = this.st;
     const where = this.range(j);
     const text = this.raw(j);
-    const line = this.lineOf(where.start);
-    if (unclosedLabel(state.diagnostics, text, line, where)) return;
-    if (unreadAccessibility(state.diagnostics, text, line, where)) return;
+    if (unclosedLabel(state.diagnostics, text, where)) return;
+    if (unreadAccessibility(state.diagnostics, text, where)) return;
     const shown = text.length > 24 ? `${text.slice(0, 24)}…` : text;
     const why = hint ?? this.explainCharacters(text, j);
     state.diagnostics.error(
@@ -287,7 +287,7 @@ class CynefinParser extends RuleParser<PreprocessResult> {
 
   private explain(): string | undefined {
     const k = this.kind();
-    if (HEADER.includes(k)) return 'a diagram has one `cynefin-beta`, at its start';
+    if (HEADER.includes(k)) return 'a diagram has one `cynefin` (or `cynefin-beta`), at its start';
     if (k === T.Arrow) return 'a transition starts with its domain, as in `complex --> clear`';
     if (k === T.Colon)
       return 'only a transition takes `:` and a label, as in `complex --> clear : "Pattern found"`';
@@ -498,18 +498,37 @@ class CynefinParser extends RuleParser<PreprocessResult> {
   /** D364: one warning naming every block a later block of its domain replaced. */
   private warnDuplicates(): void {
     const replaced: CynefinDomainNode[] = [];
-    for (const nodes of this.blocks.values()) replaced.push(...nodes.slice(0, -1));
+    const kept: CynefinDomainNode[] = [];
+    for (const nodes of this.blocks.values()) {
+      if (nodes.length < 2) continue;
+      replaced.push(...nodes.slice(0, -1));
+      const last = nodes[nodes.length - 1];
+      if (last) kept.push(last);
+    }
     replaced.sort((a, b) => a.range.start - b.range.start);
+    kept.sort((a, b) => a.range.start - b.range.start);
     const first = replaced[0];
     if (!first) return;
-    const named = replaced.map(
-      (n) => `the \`${n.name}\` block at line ${this.lineOf(n.range.start)}`
-    );
-    const verb = replaced.length === 1 ? 'is' : 'are';
+    const domains = [...new Set(replaced.map((n) => n.name))];
+    const subject =
+      replaced.length === 1
+        ? `the \`${first.name}\` block is`
+        : `${replaced.length} blocks (${formatList(domains.map((name) => `\`${name}\``))}) are`;
+    const related: RelatedInfo[] = [
+      ...replaced.slice(1).map((n) => ({
+        message: `Replaced \`${n.name}\` block.`,
+        range: n.nameRange,
+      })),
+      ...kept.map((n) => ({
+        message: `Kept: this later \`${n.name}\` block is drawn.`,
+        range: n.nameRange,
+      })),
+    ];
     this.st.diagnostics.warning(
       'CYNEFIN_DUPLICATE_DOMAIN',
-      `Only the last block of a domain is drawn: ${formatList(named)} ${verb} replaced by a later block, and ${replaced.length === 1 ? 'its' : 'their'} items are not drawn. Put all the items of a domain in one block.`,
-      first.nameRange
+      `Only the last block of a domain is drawn: ${subject} replaced by a later block, and ${replaced.length === 1 ? 'its' : 'their'} items are not drawn. Put all the items of a domain in one block.`,
+      first.nameRange,
+      related.length > 0 ? { related } : undefined
     );
   }
 
@@ -517,13 +536,16 @@ class CynefinParser extends RuleParser<PreprocessResult> {
   private warnSelfLoops(): void {
     const first = this.selfLoops[0];
     if (!first) return;
-    const named = this.selfLoops.map(
-      (n) => `\`${n.from} --> ${n.to}\` at line ${this.lineOf(n.range.start)}`
-    );
+    const named = [...new Set(this.selfLoops.map((n) => `\`${n.from} --> ${n.to}\``))];
+    const related: RelatedInfo[] = this.selfLoops.slice(1).map((n) => ({
+      message: `Also not drawn: \`${n.from} --> ${n.to}\`.`,
+      range: n.range,
+    }));
     this.st.diagnostics.warning(
       'CYNEFIN_SELF_LOOP',
       `A transition from a domain to itself is not drawn: ${formatList(named)}. A transition goes from one domain to another.`,
-      first.range
+      first.range,
+      related.length > 0 ? { related } : undefined
     );
   }
 }
