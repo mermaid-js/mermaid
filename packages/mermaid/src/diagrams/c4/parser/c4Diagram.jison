@@ -78,14 +78,14 @@
 
 %%
 
-.*direction\s+TB[^\n]*                    return 'direction_tb';
-.*direction\s+BT[^\n]*                    return 'direction_bt';
-.*direction\s+RL[^\n]*                    return 'direction_rl';
-.*direction\s+LR[^\n]*                    return 'direction_lr';
+direction[ \t]+TB\b                       return 'direction_tb';
+direction[ \t]+BT\b                       return 'direction_bt';
+direction[ \t]+RL\b                       return 'direction_rl';
+direction[ \t]+LR\b                       return 'direction_lr';
 
 
-"title"\s[^#\n;]+                         return 'title';
-"accDescription"\s[^#\n;]+                return 'accDescription';
+"title"\s[^\n;]+                          return 'title';
+"accDescription"\s[^\n;]+                 return 'accDescription';
 accTitle\s*":"\s*                         { this.begin("acc_title");return 'acc_title'; }
 <acc_title>(?!\n|;|#)*[^\n]*              { this.popState(); return "acc_title_value"; }
 accDescr\s*":"\s*                         { this.begin("acc_descr");return 'acc_descr'; }
@@ -239,7 +239,7 @@ otherStatements
 otherStatement
     : title {yy.setTitle($1.substring(6));$$=$1.substring(6);}
     | accDescription {yy.setAccDescription($1.substring(15));$$=$1.substring(15);}
-    | acc_title acc_title_value  { $$=$2.trim();yy.setTitle($$); }
+    | acc_title acc_title_value  { $$=$2.trim();yy.setAccTitle($$); }
     | acc_descr acc_descr_value  { $$=$2.trim();yy.setAccDescription($$); }
     | acc_descr_multiline_value  { $$=$1.trim();yy.setAccDescription($$); }
     ;

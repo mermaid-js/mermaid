@@ -2,6 +2,7 @@ import { getConfig } from '../../diagram-api/diagramAPI.js';
 import { getRequiredConfig } from '../../diagram-api/requiredConfig.js';
 import { sanitizeText } from '../common/common.js';
 import {
+  clear as commonClear,
   setAccTitle,
   getAccTitle,
   getAccDescription,
@@ -732,6 +733,7 @@ export const autoWrap = function () {
 };
 
 export const clear = function () {
+  commonClear();
   c4ShapeArray = [];
   boundaries = [createGlobalBoundary()];
   parentBoundaryParse = '';
