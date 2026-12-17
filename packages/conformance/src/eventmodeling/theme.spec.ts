@@ -1,23 +1,22 @@
 /**
- * #611: the colours an event model draws with, against v12 12.2.0 in all eleven themes (D151:
- * v12 is the oracle) and base with `darkMode`, per D527 and D333(b).
+ * #611: the colours an event model draws with, against their expected values in the eleven
+ * themes v12 has too and base with `darkMode`, per D527 and D333(b). The values are the expected
+ * values (D658): what v12 12.2.0's renderer drew, as printed from v12, with v13's value where a
+ * decision made v13 differ:
+ * - D527, the `dark` trait: `neo-dark`, `redux-dark` and `redux-dark-color` are dark themes
+ *   that take `dark`'s values and `lineColor`, where v12, which set them no `em*`, drew them
+ *   with the renderer's light fallbacks and `#000` relations.
  *
- * v12's paint of each of its 14 `em*` variables is what its renderer drew: the theme's resolved
- * `getThemeVariables()` value (only `default`, `dark`, `forest`, `neutral` and `base` set them,
- * `theme-*.js`), else the renderer's own fallback (`db.ts:290-326` for the kinds,
- * `renderer.ts:86,108-109,142` for the lanes, relations and heads; a relation's `visual.stroke` is
- * `#000`, `db.ts:623`). v13 reads event modeling's table (`theme/table.ts`) through core's
- * resolver. `emTextColor` is new in v13 (v12 left box and lane text to the page): it is checked
- * to be core's `textColor` instead.
+ * v12's paint of each of its 14 `em*` variables is the theme's resolved `getThemeVariables()`
+ * value (only `default`, `dark`, `forest`, `neutral` and `base` set them, `theme-*.js`), else
+ * the renderer's own fallback (`db.ts:290-326` for the kinds, `renderer.ts:86,108-109,142` for
+ * the lanes, relations and heads; a relation's `visual.stroke` is `#000`, `db.ts:623`). v13
+ * reads event modeling's table (`theme/table.ts`) through core's resolver. `emTextColor` is new
+ * in v13 (v12 left box and lane text to the page): it is checked to be core's `textColor`
+ * instead.
  *
- * Colours compare per channel within 1.5 (v12 kept HSL fractions, v13 rounds to bytes). Every
- * value that differs is in `DIFFERENCES` with its decision, and the list has to match the
- * differences found exactly, so none is unlisted and none is stale:
- * - D527, the `dark` trait: `neo-dark`, `redux-dark` and `redux-dark-color` are dark themes that
- *   set no `em*`, so v12 drew them with the renderer's light fallbacks and `#000` relations; v13
- *   gives them `dark`'s values and `lineColor`.
- *
- * An author's flat `em*` variable is drawn as given in every theme, in both.
+ * Colours compare per channel within 1.5 (v12 kept HSL fractions, v13 rounds to bytes). An
+ * author's flat `em*` variable is drawn as given in every theme.
  */
 import { createTheme, loadTheme, parseColor } from '@mermaid-js/core/theme';
 import type { Rgba, Theme, ThemeName } from '@mermaid-js/core/theme';
@@ -26,9 +25,10 @@ import { describe, expect, it } from 'vitest';
 import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
- * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
- * theme, each value with no override and the overrides that change it (D654’s form); printed once
- * from v12 (#1613, D863).
+ * The expected values of the theme variables this spec reads (D658), per theme, each value with
+ * no override and the overrides that change it (D654’s form): v12 12.2.0's resolved theme
+ * variables (`getConfig().themeVariables`) as printed from v12 (#1613, D863), with v13's value
+ * where D527 made v13 differ.
  */
 const V12_VARS: V12Table = {
   overrides: [
@@ -182,144 +182,144 @@ const V12_VARS: V12Table = {
     },
     'redux-dark': {
       emUiFill: varies({
-        none: undefined,
+        none: '#2d2d2d',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#102030',
       }),
       emUiStroke: varies({
-        none: undefined,
+        none: '#555555',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#112131',
       }),
       emProcessorFill: varies({
-        none: undefined,
+        none: '#78517b',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#122232',
       }),
       emProcessorStroke: varies({
-        none: undefined,
+        none: '#8a6d8c',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#132333',
       }),
       emReadModelFill: varies({
-        none: undefined,
+        none: '#547c3e',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#142434',
       }),
       emReadModelStroke: varies({
-        none: undefined,
+        none: '#6d8c5c',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#152535',
       }),
       emCommandFill: varies({
-        none: undefined,
+        none: '#3e547c',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#162636',
       }),
       emCommandStroke: varies({
-        none: undefined,
+        none: '#5c6d8c',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#172737',
       }),
       emEventFill: varies({
-        none: undefined,
+        none: '#7c5f3e',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#182838',
       }),
       emEventStroke: varies({
-        none: undefined,
+        none: '#8c755c',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#192939',
       }),
       emSwimlaneBackgroundOdd: varies({
-        none: undefined,
+        none: '#404040',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#1a2a3a',
       }),
       emSwimlaneBackgroundStroke: varies({
-        none: undefined,
+        none: '#525252',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#1b2b3b',
       }),
       emRelationStroke: varies({
-        none: undefined,
+        none: '#cccccc',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#1c2c3c',
       }),
       emArrowhead: varies({
-        none: undefined,
+        none: '#cccccc',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#1d2d3d',
       }),
     },
     'redux-dark-color': {
       emUiFill: varies({
-        none: undefined,
+        none: '#2d2d2d',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#102030',
       }),
       emUiStroke: varies({
-        none: undefined,
+        none: '#555555',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#112131',
       }),
       emProcessorFill: varies({
-        none: undefined,
+        none: '#78517b',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#122232',
       }),
       emProcessorStroke: varies({
-        none: undefined,
+        none: '#8a6d8c',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#132333',
       }),
       emReadModelFill: varies({
-        none: undefined,
+        none: '#547c3e',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#142434',
       }),
       emReadModelStroke: varies({
-        none: undefined,
+        none: '#6d8c5c',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#152535',
       }),
       emCommandFill: varies({
-        none: undefined,
+        none: '#3e547c',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#162636',
       }),
       emCommandStroke: varies({
-        none: undefined,
+        none: '#5c6d8c',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#172737',
       }),
       emEventFill: varies({
-        none: undefined,
+        none: '#7c5f3e',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#182838',
       }),
       emEventStroke: varies({
-        none: undefined,
+        none: '#8c755c',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#192939',
       }),
       emSwimlaneBackgroundOdd: varies({
-        none: undefined,
+        none: '#404040',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#1a2a3a',
       }),
       emSwimlaneBackgroundStroke: varies({
-        none: undefined,
+        none: '#525252',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#1b2b3b',
       }),
       emRelationStroke: varies({
-        none: undefined,
+        none: '#cccccc',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#1c2c3c',
       }),
       emArrowhead: varies({
-        none: undefined,
+        none: '#cccccc',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#1d2d3d',
       }),
@@ -758,72 +758,72 @@ const V12_VARS: V12Table = {
     },
     'neo-dark': {
       emUiFill: varies({
-        none: undefined,
+        none: '#2d2d2d',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#102030',
       }),
       emUiStroke: varies({
-        none: undefined,
+        none: '#555555',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#112131',
       }),
       emProcessorFill: varies({
-        none: undefined,
+        none: '#78517b',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#122232',
       }),
       emProcessorStroke: varies({
-        none: undefined,
+        none: '#8a6d8c',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#132333',
       }),
       emReadModelFill: varies({
-        none: undefined,
+        none: '#547c3e',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#142434',
       }),
       emReadModelStroke: varies({
-        none: undefined,
+        none: '#6d8c5c',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#152535',
       }),
       emCommandFill: varies({
-        none: undefined,
+        none: '#3e547c',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#162636',
       }),
       emCommandStroke: varies({
-        none: undefined,
+        none: '#5c6d8c',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#172737',
       }),
       emEventFill: varies({
-        none: undefined,
+        none: '#7c5f3e',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#182838',
       }),
       emEventStroke: varies({
-        none: undefined,
+        none: '#8c755c',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#192939',
       }),
       emSwimlaneBackgroundOdd: varies({
-        none: undefined,
+        none: '#404040',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#1a2a3a',
       }),
       emSwimlaneBackgroundStroke: varies({
-        none: undefined,
+        none: '#525252',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#1b2b3b',
       }),
       emRelationStroke: varies({
-        none: undefined,
+        none: '#cccccc',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#1c2c3c',
       }),
       emArrowhead: varies({
-        none: undefined,
+        none: '#cccccc',
         '{"emUiFill":"#102030","emUiStroke":"#112131","emProcessorFill":"#122232","emProcessorStroke":"#132333","emReadModelFill":"#142434","emReadModelStroke":"#152535","emCommandFill":"#162636","emCommandStroke":"#172737","emEventFill":"#182838","emEventStroke":"#192939","emSwimlaneBackgroundOdd":"#1a2a3a","emSwimlaneBackgroundStroke":"#1b2b3b","emRelationStroke":"#1c2c3c","emArrowhead":"#1d2d3d"}':
           '#1d2d3d',
       }),
@@ -883,7 +883,7 @@ async function v13Theme(
 const near = (a: Rgba | undefined, b: Rgba | undefined): boolean =>
   a !== undefined && b !== undefined && [0, 1, 2].every((i) => Math.abs(a[i]! - b[i]!) <= 1.5);
 
-/** The variables of one theme whose v13 paint is not v12's. */
+/** The variables of one theme whose v13 paint is not the expected one. */
 async function differing(c: Case, extra?: Readonly<Record<string, unknown>>): Promise<string[]> {
   const given = c.vars || extra ? { ...c.vars, ...extra } : undefined;
   const vars = v12Vars(c.theme, given);
@@ -891,15 +891,8 @@ async function differing(c: Case, extra?: Readonly<Record<string, unknown>>): Pr
   return V12_NAMES.filter((n) => !near(theme.rgba(n), v12Paint(vars, n)));
 }
 
-const D527_DARK =
-  'D527: a dark theme that sets no em*, which v12 drew with its light fallbacks and #000 relations; v13 takes v12 dark’s values and lineColor';
-/** The dark themes v12 gave no `em*` variables. */
+/** The dark themes v12 gave no `em*` variables: they take `dark`'s values (D527). */
 const DARK_UNSET = ['neo-dark', 'redux-dark', 'redux-dark-color'];
-
-/** `theme/variable` → the decision that makes v13 draw it differently from v12. */
-const DIFFERENCES: Readonly<Record<string, string>> = Object.fromEntries(
-  DARK_UNSET.flatMap((t) => V12_NAMES.map((n) => [`${t}/${n}`, D527_DARK]))
-);
 
 /**
  * New in v13 (D909): what v12's renderer wrote as literals (`rx 3`, lines 1 wide, bold names and
@@ -919,7 +912,7 @@ const V12_LITERALS = ['3', '3', '1', '1', 'bold', 'bold', '0'];
 /** New in v13 (D909): a lane label's ink and size, and what v12 drew it in. */
 const V13_LANE_LABEL = { emSwimlaneLabelColor: 'emTextColor', emSwimlaneLabelFontSize: 'fontSize' };
 
-describe('event modeling colours against v12 12.2.0 (#611, D527, D333)', () => {
+describe('event modeling colours against their expected values (#611, D527, D333)', () => {
   it('compares v12’s 14 variables, and the table has them plus v13’s own', () => {
     expect(V12_NAMES).toHaveLength(14);
     expect(Object.keys(eventmodeling.theme.vars).sort()).toEqual(
@@ -929,14 +922,14 @@ describe('event modeling colours against v12 12.2.0 (#611, D527, D333)', () => {
     expect(eventmodeling.theme.section).toBeUndefined();
   });
 
-  it('differs from v12 only where a decision says so, in all eleven themes and base+darkMode', async () => {
+  it('draws the expected colours in all eleven themes and base+darkMode', async () => {
     const found: string[] = [];
     for (const c of CASES) for (const n of await differing(c)) found.push(`${c.label}/${n}`);
-    expect(found.sort()).toEqual(Object.keys(DIFFERENCES).sort());
+    expect(found).toEqual([]);
   });
 
   it.each(DARK_UNSET.map((n) => [n]))(
-    '%s: v13 draws v12 dark’s values, so the listed difference is D527’s (not another)',
+    '%s: the kinds are v12 dark’s values, and the relations lineColor (D527)',
     async (name) => {
       const dark = v12Vars('classic-dark');
       const theme = await v13Theme(name as ThemeName);

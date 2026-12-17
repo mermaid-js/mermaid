@@ -1,17 +1,16 @@
 /**
- * #577: the seven style options a tree view draws with, against v12 12.2.0 in all eleven themes
- * (D151: v12 is the oracle) and base with `darkMode`: treeView's own variables (`theme/table.ts`,
- * D483) against the CSS v12's own treeView `styles()` writes for the theme's resolved variables
- * (`styles.ts`: `.treeView-node-label`, `-line`, `-icon`, `-description`, `.treeView-highlight-bg`),
- * read back from it.
+ * #577: the seven style options a tree view draws with, in all eleven themes and base with
+ * `darkMode`: treeView's own variables (`theme/table.ts`, D483) against the expected values
+ * (D658). Those are the CSS v12 12.2.0's own treeView `styles()` writes for the theme's resolved
+ * variables (`styles.ts`: `.treeView-node-label`, `-line`, `-icon`, `-description`,
+ * `.treeView-highlight-bg`), as printed from v12, with v13's value where a decision made v13
+ * differ:
+ * - D483: the dark entry, in each theme with the `dark` trait: label ink `textColor`, connectors
+ *   `lineColor` and icons `#90a4ae`, where v12 writes its seven light literals in every theme
+ *   (its `styles()` reads only `themeVariables.treeView`, merged over its defaults).
  *
- * v12 drew its seven literals in every theme (its `styles()` reads only `themeVariables.treeView`,
- * merged over its defaults). Colours compare per channel within 1.5 and alpha within 0.01. Every
- * value that differs is in `DIFFERENCES` with its decision, and the list has to match the
- * differences found exactly, so none is unlisted and none is stale: D483's dark entry, in each
- * theme with the `dark` trait (v12's black label ink and connectors did not read on a dark
- * background, nor its `#546e7a` icons). Base with `darkMode` keeps the light entry, as v12 did
- * (#575: the entry is keyed by the trait, not the author's `darkMode`).
+ * Colours compare per channel within 1.5 and alpha within 0.01. Base with `darkMode` keeps the
+ * light entry (#575: the entry is keyed by the trait, not the author's `darkMode`).
  *
  * Nested `themeVariables.treeView.*` set the flat variables key by key, as v12's styles read them
  * (D335, D540), in every theme; the flat name wins over the nested key.
@@ -29,8 +28,10 @@ import { describe, expect, it } from 'vitest';
 import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
- * What v12 12.2.0's treeView `styles()` writes for each variable, per theme, each value with no
- * override and the overrides that change it (D654’s form); printed once from v12 (#1613, D863).
+ * The expected value of each variable (D658), per theme, each value with no override and the
+ * overrides that change it (D654’s form): what v12 12.2.0's treeView `styles()` writes for it,
+ * printed once from v12 (#1613, D863), with v13's value in the dark themes' label, line and icon
+ * colours (D483).
  */
 const V12_STYLES: V12Table<Record<string, string>> = {
   overrides: [
@@ -119,17 +120,17 @@ const V12_STYLES: V12Table<Record<string, string>> = {
           '20px',
       }),
       treeViewLabelColor: varies({
-        none: 'black',
+        none: '#cccccc',
         '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
           '#102030',
       }),
       treeViewLineColor: varies({
-        none: 'black',
+        none: '#cccccc',
         '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
           '#203040',
       }),
       treeViewIconColor: varies({
-        none: '#546e7a',
+        none: '#90a4ae',
         '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
           '#304050',
       }),
@@ -156,17 +157,17 @@ const V12_STYLES: V12Table<Record<string, string>> = {
           '20px',
       }),
       treeViewLabelColor: varies({
-        none: 'black',
+        none: '#cccccc',
         '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
           '#102030',
       }),
       treeViewLineColor: varies({
-        none: 'black',
+        none: '#cccccc',
         '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
           '#203040',
       }),
       treeViewIconColor: varies({
-        none: '#546e7a',
+        none: '#90a4ae',
         '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
           '#304050',
       }),
@@ -230,17 +231,17 @@ const V12_STYLES: V12Table<Record<string, string>> = {
           '20px',
       }),
       treeViewLabelColor: varies({
-        none: 'black',
+        none: '#cccccc',
         '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
           '#102030',
       }),
       treeViewLineColor: varies({
-        none: 'black',
+        none: '#d3d3d3',
         '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
           '#203040',
       }),
       treeViewIconColor: varies({
-        none: '#546e7a',
+        none: '#90a4ae',
         '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
           '#304050',
       }),
@@ -415,17 +416,17 @@ const V12_STYLES: V12Table<Record<string, string>> = {
           '20px',
       }),
       treeViewLabelColor: varies({
-        none: 'black',
+        none: '#cccccc',
         '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
           '#102030',
       }),
       treeViewLineColor: varies({
-        none: 'black',
+        none: '#cccccc',
         '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
           '#203040',
       }),
       treeViewIconColor: varies({
-        none: '#546e7a',
+        none: '#90a4ae',
         '{"treeView":{"labelFontSize":"20px","labelColor":"#102030","lineColor":"#203040","iconColor":"#304050","descriptionColor":"#405060","highlightBg":"rgba(16, 32, 48, 0.5)","highlightStroke":"#506070"}}':
           '#304050',
       }),
@@ -491,13 +492,13 @@ const near = (a: Rgba | undefined, b: Rgba | undefined): boolean =>
   [0, 1, 2].every((i) => Math.abs(a[i]! - b[i]!) <= 1.5) &&
   Math.abs(a[3] - b[3]) <= 0.01;
 
-/** v13's value of `name` equals v12's `css` value. */
+/** v13's value of `name` equals the expected `css` value. */
 function same(theme: Theme, name: string, css: string): boolean {
   if (name === 'treeViewLabelFontSize') return `${theme.number(name)}px` === css;
   return near(theme.rgba(name), parseColor(css));
 }
 
-/** The variables of one theme whose v13 value is not v12's. */
+/** The variables of one theme whose v13 value is not the expected one. */
 async function differing(c: Case, author?: Readonly<Record<string, unknown>>): Promise<string[]> {
   const vars = { ...c.vars, ...author };
   const old = v12Styles(c.theme, vars);
@@ -507,15 +508,6 @@ async function differing(c: Case, author?: Readonly<Record<string, unknown>>): P
 
 /** The four dark themes: of the eleven, those with the `dark` trait (D483's dark entry). */
 const DARK_THEMES = ['classic-dark', 'redux-dark', 'redux-dark-color', 'neo-dark'];
-/** What D483's dark entry writes: the label ink and connectors, and the icons. */
-const DARK_ENTRY = ['treeViewLabelColor', 'treeViewLineColor', 'treeViewIconColor'];
-const D483 =
-  'D483: the dark entry (label ink textColor, connectors lineColor, icons #90a4ae); v12 drew its light literals in every theme';
-
-/** `theme/variable` → the decision that makes v13 draw it differently from v12. */
-const DIFFERENCES: Readonly<Record<string, string>> = Object.fromEntries(
-  DARK_THEMES.flatMap((t) => DARK_ENTRY.map((n) => [`${t}/${n}`, D483] as const))
-);
 
 /** An author value for each nested key, and the flat one beside it. */
 const NESTED = {
@@ -535,7 +527,7 @@ const flatOf = (key: string): string => `treeView${key[0]!.toUpperCase()}${key.s
  */
 const DIR_LABEL = 'treeViewDirLabelColor';
 
-describe('treeView theme variables against v12 12.2.0 (#577, D483)', () => {
+describe('treeView theme variables against the expected values (#577, D483, D658)', () => {
   it('compares each of the seven, in section treeView', () => {
     expect(Object.keys(treeView.theme.vars).sort()).toEqual([...NAMES, DIR_LABEL].sort());
     expect(Object.keys(NESTED).map(flatOf).sort()).toEqual([...NAMES].sort());
@@ -548,10 +540,10 @@ describe('treeView theme variables against v12 12.2.0 (#577, D483)', () => {
     expect(dark.sort()).toEqual([...DARK_THEMES].sort());
   });
 
-  it('differs from v12 only where a decision says so, in all eleven themes and base+darkMode', async () => {
+  it('has the expected values in all eleven themes and base+darkMode', async () => {
     const found: string[] = [];
     for (const c of CASES) for (const n of await differing(c)) found.push(`${c.label}/${n}`);
-    expect(found.sort()).toEqual(Object.keys(DIFFERENCES).sort());
+    expect(found).toEqual([]);
   });
 
   it.each(DARK_THEMES.map((n) => [n]))(

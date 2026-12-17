@@ -1,11 +1,12 @@
 /**
- * #615: how the `railroad` section's lengths and font size are read, against what 12.2.0 drew
- * (D151: v12 is the oracle). v12 read each through `sanitizeNumberValue` (`styles.ts`): a number
- * as it is, a string through `parseFloat` (`"12px"` is 12), kept when finite and 0 or more. Its
- * style sheet (`getStyles`) shows the values it drew with; {@link V12_DRAWN} holds them, printed
- * once from 12.2.0 under the default theme (D863, #1614). v13 keeps that reading, and adds the
- * cap every ported type has (D515, changeset `config-lengths-checked`): 10000 or more is not
- * drawn (v12 wrote `1e308` into the SVG and lost the drawing).
+ * #615: how the `railroad` section's lengths and font size are read, against what 12.2.0 drew.
+ * v12 read each through `sanitizeNumberValue` (`styles.ts`): a number as it is, a string through
+ * `parseFloat` (`"12px"` is 12), kept when finite and 0 or more. Its style sheet (`getStyles`)
+ * shows the values it drew with; {@link V12_DRAWN} holds the expected values (D658): those,
+ * printed once from 12.2.0 under the default theme (D863, #1614), with v13's where the cap makes
+ * it differ. v13 keeps v12's reading, and adds the cap every ported type has (D515, changeset
+ * `config-lengths-checked`): 10000 or more is not drawn (v12 wrote `1e308` into the SVG and lost
+ * the drawing).
  */
 import { railroadConfig, railroadConfigWarning } from '@mermaid-js/diagram-railroad/testing';
 import { describe, expect, it } from 'vitest';
@@ -15,7 +16,8 @@ type Section = Readonly<Record<string, unknown>>;
 
 /**
  * What 12.2.0's style sheet drew for a `railroad` section: `[section, font-size, stroke-width]`.
- * Every `font-size` and every `stroke-width` rule in the sheet had the one value given.
+ * Every `font-size` and every `stroke-width` rule in the sheet had the one value given. The
+ * `1e308` row holds the stroke width v13 draws, the default (D515).
  */
 const V12_DRAWN: readonly (readonly [Section, string, string])[] = [
   [{ fontSize: '12px', strokeWidth: '12px' }, '12px', '12px'],
@@ -24,10 +26,10 @@ const V12_DRAWN: readonly (readonly [Section, string, string])[] = [
   [{ fontSize: 0, strokeWidth: 0 }, '0px', '0px'],
   [{ strokeWidth: 'big' }, '16px', '2px'],
   [{ strokeWidth: -1 }, '16px', '2px'],
-  [{ strokeWidth: 1e308 }, '16px', '1e+308px'],
+  [{ strokeWidth: 1e308 }, '16px', '2px'],
 ];
 
-/** v12's drawn `font-size` and `stroke-width` for `section`; a section without a literal fails. */
+/** The drawn `font-size` and `stroke-width` for `section`; a section without a literal fails. */
 function v12Drawn(section: Section): { fontSize: string; strokeWidth: string } {
   const key = JSON.stringify(section);
   const row = V12_DRAWN.find(([s]) => JSON.stringify(s) === key);
@@ -60,7 +62,7 @@ describe('railroad lengths and font size are read as 12.2.0 read them (#615)', (
   });
 
   it('caps what v12 drew without a bound: 1e308 is not drawn (D515)', () => {
-    expect(v12Drawn({ strokeWidth: 1e308 }).strokeWidth).toBe('1e+308px');
+    expect(v12Drawn({ strokeWidth: 1e308 }).strokeWidth).toBe('2px');
     const config = railroadConfig({ strokeWidth: 1e308, fontSize: 1e4, padding: 9999 });
     expect(config.lengths.strokeWidth).toBe(2);
     expect(config.font.size).toBeUndefined();

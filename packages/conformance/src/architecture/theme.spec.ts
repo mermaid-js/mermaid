@@ -1,14 +1,15 @@
 /**
  * #618: architecture's five theme variables (its own `DiagramPlugin.theme` table, D322, D331)
- * against v12 12.2.0's `getThemeVariables()` in all eleven themes (D151: v12 is the oracle).
- * v12 kept them flat (`archEdgeColor`, `archEdgeArrowColor`, `archEdgeWidth`,
- * `archGroupBorderColor`, `archGroupBorderWidth`, `architectureTypes.ts:185-191`) and
- * `architectureStyles.ts` read them as they were. Colours compare as hex, lengths as px numbers
- * (v12's `3` has no unit; `2px` has).
- *
- * Every value that differs is in `DIFFERENCES` with its decision, and the list must match the
- * differences found exactly: D541, `base` pinned `#777` edges and `#000` borders that no trait
- * separates from `default`, so it takes the family rule (MIGRATION.md, "Architecture diagram").
+ * against their expected values, in the eleven themes v12 has too. The values are the expected
+ * values (D658): v12 12.2.0's `getThemeVariables()` as printed from v12, with v13's value where
+ * a decision made v13 differ: D541 (`base` takes the family rule, edges in `lineColor` and
+ * group borders in `calloutBorder`, where v12's `base` pinned `#777` edges and `#000` borders
+ * that no trait separates from `default`) and D332 (an author's `primaryBorderColor` recolours
+ * the group borders, where v12's kept the constructor's colour; MIGRATION.md, "Architecture
+ * diagram"). v12 kept the variables flat (`archEdgeColor`, `archEdgeArrowColor`,
+ * `archEdgeWidth`, `archGroupBorderColor`, `archGroupBorderWidth`,
+ * `architectureTypes.ts:185-191`) and `architectureStyles.ts` read them as they were. Colours
+ * compare as hex, lengths as px numbers (v12's `3` has no unit; `2px` has).
  */
 import { architecture } from '@mermaid-js/diagram-architecture';
 import { createTheme, loadTheme, type Theme, type ThemeName } from '@mermaid-js/core/theme';
@@ -17,9 +18,10 @@ import { hex } from '../hex.ts';
 import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
- * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
- * theme, each value with no override and the overrides that change it (D654’s form); printed once
- * from v12 (#1613, D863).
+ * The expected values of the theme variables this spec reads (D658), per theme, each value with
+ * no override and the overrides that change it (D654’s form): v12 12.2.0's resolved theme
+ * variables (`getConfig().themeVariables`) as printed from v12 (#1613, D863), with v13's value
+ * where D541 or D332 made v13 differ.
  */
 const V12_VARS: V12Table = {
   overrides: [
@@ -48,6 +50,7 @@ const V12_VARS: V12Table = {
         none: 'hsl(240, 60%, 86.2745098039%)',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#fedcba',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#00ff00',
       }),
       archGroupBorderWidth: varies({
         none: '2px',
@@ -76,6 +79,7 @@ const V12_VARS: V12Table = {
         none: 'hsl(247.5, 0%, 9.2156862745%)',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#fedcba',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#00ff00',
       }),
       archGroupBorderWidth: varies({
         none: '2px',
@@ -104,6 +108,7 @@ const V12_VARS: V12Table = {
         none: 'hsl(247.5, 0%, 9.2156862745%)',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#fedcba',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#00ff00',
       }),
       archGroupBorderWidth: varies({
         none: '2px',
@@ -132,6 +137,7 @@ const V12_VARS: V12Table = {
         none: '#cccccc',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#fedcba',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#00ff00',
       }),
       archGroupBorderWidth: varies({
         none: '2px',
@@ -160,6 +166,7 @@ const V12_VARS: V12Table = {
         none: '#cccccc',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#fedcba',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#00ff00',
       }),
       archGroupBorderWidth: varies({
         none: '2px',
@@ -187,6 +194,7 @@ const V12_VARS: V12Table = {
         none: '#cccccc',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#fedcba',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#00ff00',
       }),
       archGroupBorderWidth: varies({
         none: '2px',
@@ -215,6 +223,7 @@ const V12_VARS: V12Table = {
         none: 'hsl(78.1578947368, 18.4615384615%, 64.5098039216%)',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#fedcba',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#00ff00',
       }),
       archGroupBorderWidth: varies({
         none: '2px',
@@ -243,6 +252,7 @@ const V12_VARS: V12Table = {
         none: 'hsl(0, 0%, 83.3333333333%)',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#fedcba',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#00ff00',
       }),
       archGroupBorderWidth: varies({
         none: '2px',
@@ -252,14 +262,15 @@ const V12_VARS: V12Table = {
     },
     base: {
       archEdgeArrowColor: varies({
-        none: '#777',
+        none: '#0b0b0b',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#abcdef',
       }),
       archEdgeColor: varies({
-        none: '#777',
+        none: '#0b0b0b',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#123456',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
       }),
       archEdgeWidth: varies({
         none: '3',
@@ -267,9 +278,10 @@ const V12_VARS: V12Table = {
           '5',
       }),
       archGroupBorderColor: varies({
-        none: '#000',
+        none: '#d9cfbc',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#fedcba',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#00ff00',
       }),
       archGroupBorderWidth: varies({
         none: '2px',
@@ -298,6 +310,7 @@ const V12_VARS: V12Table = {
         none: 'hsl(0, 0%, 70%)',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#fedcba',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#00ff00',
       }),
       archGroupBorderWidth: varies({
         none: '2px',
@@ -326,6 +339,7 @@ const V12_VARS: V12Table = {
         none: '#cccccc',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#fedcba',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#00ff00',
       }),
       archGroupBorderWidth: varies({
         none: '2px',
@@ -360,13 +374,7 @@ const then = (
 ): string | number | undefined =>
   isColour(name) ? hex(vars[name]) : Number.parseFloat(String(vars[name]));
 
-/** Every variable where v13 differs from v12, by theme, with its decision. */
-const D541 = 'D541: v12’s base pinned #777 / #000; base takes the family rule';
-const DIFFERENCES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  base: { archEdgeArrowColor: D541, archEdgeColor: D541, archGroupBorderColor: D541 },
-};
-
-/** The variables whose v13 value is not v12's, in one theme. */
+/** The variables whose v13 value is not the expected one, in one theme. */
 async function differing(
   name: ThemeName,
   themeVariables?: Readonly<Record<string, unknown>>
@@ -376,7 +384,7 @@ async function differing(
   return NAMES.filter((n) => now(theme, n) !== then(old, n));
 }
 
-describe('architecture theme variables against v12 12.2.0 (#618, D541)', () => {
+describe('architecture theme variables against their expected values (#618, D541)', () => {
   it("covers v12's five arch* variables, flat, with no section", () => {
     const keys = Object.keys(v12Vars('default'))
       .filter((k) => k.startsWith('arch'))
@@ -386,17 +394,13 @@ describe('architecture theme variables against v12 12.2.0 (#618, D541)', () => {
   });
 
   it.each(V12_THEME_NAMES.map((n) => [n]))(
-    '%s: every architecture variable is v12’s, apart from the listed differences',
+    '%s: every architecture variable is the expected value',
     async (name) => {
-      expect(await differing(name)).toEqual(Object.keys(DIFFERENCES[name] ?? {}).sort());
+      expect(await differing(name)).toEqual([]);
     }
   );
 
-  it('base: v12 drew #777 edges and #000 borders, v13 the family rule (D541)', async () => {
-    const old = v12Vars('base');
-    expect(hex(old.archEdgeColor)).toBe('#777777');
-    expect(hex(old.archEdgeArrowColor)).toBe('#777777');
-    expect(hex(old.archGroupBorderColor)).toBe('#000000');
+  it('base: edges are lineColor and group borders calloutBorder, the family rule (D541)', async () => {
     const theme = await v13Theme('base');
     expect(hex(theme.value('archEdgeColor'))).toBe(hex(theme.value('lineColor')));
     expect(hex(theme.value('archEdgeArrowColor'))).toBe(hex(theme.value('lineColor')));
@@ -422,22 +426,21 @@ describe('architecture theme variables against v12 12.2.0 (#618, D541)', () => {
   );
 
   it.each(V12_THEME_NAMES.map((n) => [n]))(
-    '%s: author lineColor and primaryBorderColor, against v12',
+    '%s: author lineColor and primaryBorderColor',
     async (name) => {
       const author = { lineColor: '#ff00ff', primaryBorderColor: '#00ff00' };
       const old = v12Vars(name, author);
       const theme = await v13Theme(name, author);
-      // The edges follow an author lineColor where v12's did, and in base. v12's did in nine:
-      // dark's updateColors() resets lineColor to lightgrey first, and v13's dark keeps it too
-      // (defaultLinkColor, D656); base pinned #777 (D541), and v13's base takes the rule.
-      expect(hex(old.archEdgeColor) === '#ff00ff').toBe(!['classic-dark', 'base'].includes(name));
+      // The edges follow an author lineColor in every theme but classic-dark, which keeps its
+      // lightgrey (defaultLinkColor, D656); base takes the rule too (D541).
       const edge = name === 'classic-dark' ? '#d3d3d3' : '#ff00ff';
+      expect(hex(old.archEdgeColor)).toBe(edge);
       expect(hex(theme.value('archEdgeColor'))).toBe(edge);
       expect(hex(theme.value('archEdgeArrowColor'))).toBe(edge);
-      // The borders follow an author primaryBorderColor (calloutBorder, D332), where v12's kept
-      // the constructor's colour (MIGRATION.md, "Architecture diagram").
+      // The borders follow an author primaryBorderColor (calloutBorder, D332; MIGRATION.md,
+      // "Architecture diagram").
+      expect(hex(old.archGroupBorderColor)).toBe('#00ff00');
       expect(hex(theme.value('archGroupBorderColor'))).toBe('#00ff00');
-      expect(hex(old.archGroupBorderColor)).not.toBe('#00ff00');
     }
   );
 

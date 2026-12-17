@@ -62,14 +62,14 @@ The DSL forms a table uses most (D332):
 
 Any value that departs from v12 (as circle padding and the hexagon axes do in D151) is a decision: escalate it and record a D-id.
 
-## v12's values in the theme specs
+## Expected values in the theme specs
 
-The theme and config specs never call v12 (D863). They hold v12 12.2.0's values as literals, printed once:
+The theme and config specs hold their expected values as literals (D654, D863). Since 13.0 the expected values are v13's own (D658):
 
 - **Override tables** (D654): `src/cli/capture-theme-overrides.ts <type>` in `packages/conformance` prints the reference table of the type's theme table, ready to paste into `src/<type>/theme-overrides.spec.ts`. `--check` compares every pasted table with a fresh print. The command is in `src/override-matrix.ts`.
-- **Other theme values and config defaults:** write them with `v12Table` (a function of a theme and an override, in D654's form) or `v12Calls` (any other v12 function, by its arguments), both in `src/v12-calls.ts`. Print the values from a throwaway script that loads v12 with `loadOracle()` (`src/oracle.ts`), and commit only the literals. A call the literals lack throws, so the spec cannot read a value nobody printed.
+- **Other theme values and config defaults:** they are written with `v12Table` (a function of a theme and an override, in D654's form) or `v12Calls` (any other function, by its arguments), both in `src/v12-calls.ts`. The names are from the time v12 was the oracle. A value is v12 12.2.0's where v13 matches v12, and v13's where a decision made v13 differ; no spec keeps a list of differences. For a new variable, print v13's value from a throwaway script and commit only the literal. A call the literals lack throws, so the spec cannot read a value nobody printed.
 
-At 13.0 the literals take v13's values where a spec lists a difference (D658).
+A change to an expected value is reviewed like any other change to output, and needs a decision when it is on purpose (D658).
 
 ## Decisions
 

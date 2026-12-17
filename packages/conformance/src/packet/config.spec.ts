@@ -1,15 +1,16 @@
 /**
  * #462: the `packet` config section against v12 12.2.0's `packetDb.getConfig()`
  * (`cleanAndMerge({...DEFAULT_PACKET_CONFIG, ...getConfig().packet})`): the plugin's generated
- * defaults, and the section a render hands the layout, equal what v12's DB returns for the same
- * site config. v12's side is that `getConfig()`, printed once from 12.2.0 (D863, #1614); it has
- * no `useWidth` key (only v12's gantt read one). v12's `getConfig()` adds the bit numbers' room
- * to `paddingY` when `showBits` is on (`db.ts:49-51`); v13's config keeps the author's value and
- * the layout adds `PACKET_METRICS.bitsPadding` (`PacketLayout.paddingY`), so the v12 side takes
- * it off again. Out-of-range values are D342's and are gated by the parser and layout specs.
+ * defaults, and the section a render hands the layout, equal the expected values (D658): what
+ * v12's DB returns for the same site config, printed once from 12.2.0 (D863, #1614), with v13's
+ * `paddingY` where `showBits` is on. v12's `getConfig()` has no `useWidth` key (only v12's gantt
+ * read one). It adds the bit numbers' room to `paddingY` when `showBits` is on (`db.ts:49-51`);
+ * v13's config keeps the author's value and the layout adds `PACKET_METRICS.bitsPadding`
+ * (`PacketLayout.paddingY`). Out-of-range values are D342's and are gated by the parser and
+ * layout specs.
  */
 import { packet } from '@mermaid-js/diagram-packet';
-import { PACKET_CONFIG_DEFAULTS, PACKET_METRICS } from '@mermaid-js/diagram-packet/testing';
+import { PACKET_CONFIG_DEFAULTS } from '@mermaid-js/diagram-packet/testing';
 import { createMermaid } from 'mermaid';
 import { describe, expect, it } from 'vitest';
 
@@ -17,7 +18,10 @@ const BODY = 'packet\n  0-15: "a"\n';
 
 type Config = Record<string, unknown>;
 
-/** v12 12.2.0's `packetDb.getConfig()` for `BODY` with no config. */
+/**
+ * v12 12.2.0's `packetDb.getConfig()` for `BODY` with no config, with the `paddingY` v13's config
+ * holds: without the bit numbers' room.
+ */
 const V12_DEFAULTS: Config = {
   useMaxWidth: true,
   rowHeight: 32,
@@ -26,15 +30,8 @@ const V12_DEFAULTS: Config = {
   showBits: true,
   bitOrder: 'ascending',
   paddingX: 5,
-  paddingY: 15,
+  paddingY: 5,
 };
-
-/** v12's DB config without the bit numbers' room in `paddingY`, as v13's config holds it. */
-function asV13(v12: Config): Config {
-  return v12.showBits
-    ? { ...v12, paddingY: Number(v12.paddingY) - PACKET_METRICS.bitsPadding }
-    : v12;
-}
 
 /** The `packet` section v13's layout is handed under `site` config. */
 async function v13Config(site: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
@@ -59,7 +56,7 @@ const keysOf = (old: object, now: Record<string, unknown>): object =>
 
 describe('packet config against v12 12.2.0 (#462)', () => {
   it('the plugin’s generated defaults are v12’s', () => {
-    expect(packet.configDefaults).toEqual(asV13(V12_DEFAULTS));
+    expect(packet.configDefaults).toEqual(V12_DEFAULTS);
   });
 
   it('the parser and layout fall back to the same defaults (D342)', () => {
@@ -71,7 +68,7 @@ describe('packet config against v12 12.2.0 (#462)', () => {
     const site = {
       packet: { rowHeight: 20, bitWidth: 16, bitsPerRow: 16, showBits: false, paddingX: 2 },
     };
-    const old = asV13({
+    const old = {
       useMaxWidth: true,
       rowHeight: 20,
       bitWidth: 16,
@@ -80,13 +77,13 @@ describe('packet config against v12 12.2.0 (#462)', () => {
       bitOrder: 'ascending',
       paddingX: 2,
       paddingY: 5,
-    });
+    };
     expect(keysOf(old, await v13Config(site))).toEqual(old);
   });
 
   it('bitOrder descending reaches the layout', async () => {
     const site = { packet: { bitOrder: 'descending', useMaxWidth: false } };
-    const old = asV13({
+    const old = {
       useMaxWidth: false,
       rowHeight: 32,
       bitWidth: 32,
@@ -94,8 +91,8 @@ describe('packet config against v12 12.2.0 (#462)', () => {
       showBits: true,
       bitOrder: 'descending',
       paddingX: 5,
-      paddingY: 15,
-    });
+      paddingY: 5,
+    };
     expect(keysOf(old, await v13Config(site))).toEqual(old);
   });
 });

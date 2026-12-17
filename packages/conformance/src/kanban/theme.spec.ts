@@ -1,14 +1,16 @@
 /**
- * Kanban's column colours against what v12 12.2.0 computes, in all eleven themes (D151: v12 is
- * the oracle; D374, D741). v12 colours a column with its diagram style sheet
- * (`kanban/styles.ts`): `genSections` fills `.section-<n-1>` with `adjuster(cScale<n>, 10)`,
- * khroma's `lighten`, or its `darken` when the options say `darkMode`. `V12_COLUMNS` holds each
- * slot's fill as that very function, `diagram.styles` of 12.2.0's kanban chunk, wrote it with the
- * options v12's `mermaidAPI` gives it (printed once from v12, D863). v13 resolves `kanbanColumn<n>` through the plugin's table
- * (`theme/table.ts`). Colours compare as hex.
+ * Kanban's column colours against their expected values, in the eleven themes v12 has too
+ * (D374, D741). The values are the expected values (D658): what v12 12.2.0 computes, as printed
+ * from v12, with v13's value where a decision made v13 differ: D374 (`neo-dark`, `redux-dark`
+ * and `redux-dark-color` darken their columns under the dark trait, where v12 lightens them)
+ * and D741 (`classic-dark` lightens under an author's `darkMode` too, where v12 darkens).
  *
- * Every value that differs is in `DIFFERENCES` with the decision that makes it, and the list
- * has to match the differences found exactly: none unlisted, none stale.
+ * v12 colours a column with its diagram style sheet (`kanban/styles.ts`): `genSections` fills
+ * `.section-<n-1>` with `adjuster(cScale<n>, 10)`, khroma's `lighten`, or its `darken` when the
+ * options say `darkMode`. `V12_COLUMNS` holds each slot's fill as that very function,
+ * `diagram.styles` of 12.2.0's kanban chunk, wrote it with the options v12's `mermaidAPI` gives
+ * it (D863). v13 resolves `kanbanColumn<n>` through the plugin's table (`theme/table.ts`).
+ * Colours compare as hex.
  */
 import { describe, expect, it } from 'vitest';
 import { PALETTE_LIMIT, createTheme, loadTheme } from '@mermaid-js/core/theme';
@@ -18,8 +20,9 @@ import { hex } from '../hex.ts';
 import { v12Calls, type V12Calls, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
- * v12 12.2.0's column fill of each `cScale` slot, read from its kanban `styles()`
- * (`.section-<n-1> rect`), by call; printed once from v12 (#1613, D863).
+ * The expected column fill of each `cScale` slot (D658), by call: v12 12.2.0's, read from its
+ * kanban `styles()` (`.section-<n-1> rect`) and printed from v12 (#1613, D863), with v13's value
+ * where D374 or D741 made v13 differ.
  */
 const V12_COLUMNS: V12Calls<(string | undefined)[]> = {
   'redux-color': [
@@ -51,32 +54,32 @@ const V12_COLUMNS: V12Calls<(string | undefined)[]> = {
     '#d9d9d9',
   ],
   'redux-dark': [
-    '#191a1a',
-    '#222323',
-    '#1a1919',
-    '#191a1a',
-    '#19191a',
-    '#1a191a',
-    '#1a191a',
-    '#1a191a',
-    '#d9d9d8',
-    '#1a1a19',
-    '#191a19',
-    '#191a1a',
+    '#000000',
+    '#000000',
+    '#000000',
+    '#000000',
+    '#000000',
+    '#000000',
+    '#000000',
+    '#000000',
+    '#a7a6a4',
+    '#000000',
+    '#000000',
+    '#000000',
   ],
   'redux-dark-color': [
-    '#fadbff',
-    '#74f1e0',
-    '#ffd09d',
-    '#f3e5ff',
-    '#a9f6c6',
-    '#ece7ff',
-    '#ffd5d5',
-    '#ffe653',
-    '#d6ddff',
-    '#cef781',
-    '#a7e4ff',
-    '#ffd4d9',
+    '#ee75ff',
+    '#18e7cb',
+    '#ffa037',
+    '#c17fff',
+    '#4dec8a',
+    '#9c81ff',
+    '#ff6f6f',
+    '#ecca00',
+    '#7089ff',
+    '#a8f121',
+    '#41c4ff',
+    '#ff6e81',
   ],
   default: [
     '#b9b9ff',
@@ -163,18 +166,18 @@ const V12_COLUMNS: V12Calls<(string | undefined)[]> = {
     '#a3cffa',
   ],
   'neo-dark': [
-    '#191a1a',
-    '#222323',
-    '#1a1919',
-    '#191a1a',
-    '#19191a',
-    '#1a191a',
-    '#1a191a',
-    '#1a191a',
-    '#d9d9d8',
-    '#1a1a19',
-    '#191a19',
-    '#191a1a',
+    '#000000',
+    '#000000',
+    '#000000',
+    '#000000',
+    '#000000',
+    '#000000',
+    '#000000',
+    '#000000',
+    '#a7a6a4',
+    '#000000',
+    '#000000',
+    '#000000',
   ],
   '["default",{"darkMode":true}]': [
     '#5353ff',
@@ -191,18 +194,18 @@ const V12_COLUMNS: V12Calls<(string | undefined)[]> = {
     '#53a9ff',
   ],
   '["dark",{"darkMode":true}]': [
-    '#060606',
-    '#000000',
-    '#230719',
-    '#2a363a',
-    '#29180e',
-    '#3f0606',
-    '#110015',
-    '#663c01',
-    '#071802',
-    '#020203',
-    '#00163c',
-    '#014269',
+    '#383a3a',
+    '#3e0000',
+    '#771955',
+    '#546e76',
+    '#754628',
+    '#9d0e0e',
+    '#65007b',
+    '#cc7801',
+    '#23760a',
+    '#2a2c41',
+    '#003ca2',
+    '#0182cf',
   ],
 };
 
@@ -254,25 +257,13 @@ function channelGap(a: string | undefined, b: string | undefined): number {
   return Math.max(...x.map((v, i) => Math.abs(v - y[i]!)));
 }
 
-const D374_DARK =
-  'D374: columns darken under the dark trait; v12 never set darkMode in this theme and lightened';
-
-/** Theme → the decision that makes v13 colour its columns differently from v12. */
-const DIFFERENCES: Readonly<Record<string, string>> = {
-  'neo-dark': D374_DARK,
-  'redux-dark': D374_DARK,
-  'redux-dark-color': D374_DARK,
-};
-
-describe('kanban column colours against v12 12.2.0 (D374, D741)', () => {
-  it('differs from what v12 computes only where DIFFERENCES says so, in all eleven themes', async () => {
-    const found: string[] = [];
+describe('kanban column colours against their expected values (D374, D741, D658)', () => {
+  it('every column is the expected value, in all eleven themes', async () => {
     for (const name of V12_THEME_NAMES) {
       const old = v12Columns(name);
       expect(old.every(Boolean), name).toBe(true);
-      if (JSON.stringify(await v13Columns(name)) !== JSON.stringify(old)) found.push(name);
+      expect(await v13Columns(name), name).toEqual(old);
     }
-    expect(found.sort()).toEqual(Object.keys(DIFFERENCES).sort());
   });
 
   it('lightens every column under theme: classic-dark, as v12 does (D741)', async () => {
@@ -288,10 +279,10 @@ describe('kanban column colours against v12 12.2.0 (D374, D741)', () => {
     for (const n of SLOTS) expect(channelGap(now[n], old[n]), `slot ${n}`).toBeLessThanOrEqual(1);
   });
 
-  it('lightens under theme: classic-dark with darkMode, where v12 darkens (D741, a listed divergence)', async () => {
+  it('lightens under theme: classic-dark with darkMode too (D741)', async () => {
     const author = { darkMode: true };
     expect(await v13Columns('classic-dark', author)).toEqual(await v13Columns('classic-dark'));
-    expect(await v13Columns('classic-dark', author)).not.toEqual(v12Columns('dark', author));
+    expect(await v13Columns('classic-dark', author)).toEqual(v12Columns('dark', author));
   });
 });
 

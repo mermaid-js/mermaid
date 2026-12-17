@@ -1,25 +1,24 @@
 /**
- * #338 (timeline T4a, D258): the `cScale`, `cScaleInv` and `cScaleLabel` palettes of every
- * built-in theme against v12 12.2.0's resolved `getThemeVariables()` (D151: v12 is the
- * oracle). The theme values match in every theme, and under base-colour, `darkMode` and
- * numbered overrides they follow v12's rule.
+ * #338 (timeline T4a, D258): the `cScale`, `cScaleInv` and `cScaleLabel` palettes and the series
+ * slots of every theme v12 has, against the expected values (D658): v12 12.2.0's resolved
+ * `getThemeVariables()` as printed from v12, with v13's value where a decision made v13 differ.
+ * D544: `redux-dark` draws its slot-8 label black where v12's ink is below AA on the slot's fill.
+ * D571: `darkMode` leaves the labels of `base`, `neo`, `redux` and `redux-color` in the theme's
+ * own ink. D228: `classic-dark` gives `pie12` its `cScale0`. D333(a): `pie3` and `pie6` of
+ * `classic`, `pie6` of `forest` and `pie5` of `redux-dark` and `neo-dark` derive from the hex base
+ * colour.
  */
-import {
-  contrastRatio,
-  createTheme,
-  loadTheme,
-  parseColor,
-  type ThemeName,
-} from '@mermaid-js/core/theme';
+import { createTheme, loadTheme, type ThemeName } from '@mermaid-js/core/theme';
 import { DIAGRAM_TABLES } from './diagram-themes.ts';
 import { describe, expect, it } from 'vitest';
 import { hex } from './hex.ts';
 import { v12Table, varies, type V12Table, V12_THEME_NAMES } from './v12-calls.ts';
 
 /**
- * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
- * theme, each value with no override and the overrides that change it (D654’s form); printed once
- * from v12 (#1613, D863).
+ * The expected values (D658) of the theme variables this spec reads, per theme, each value with no
+ * override and the overrides that change it (D654’s form): v12 12.2.0's resolved
+ * `getConfig().themeVariables` as printed from v12 (#1613, D863), with v13's value where a decision
+ * made v13 differ.
  */
 const V12_VARS: V12Table = {
   overrides: [
@@ -216,8 +215,8 @@ const V12_VARS: V12Table = {
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel8: varies({
-        none: '#e0dfdf',
-        '{"scaleLabelColor":"#3366cc"}': '#3366cc',
+        none: '#000000',
+        '{"darkMode":true}': '#e0dfdf',
       }),
       cScaleLabel9: varies({
         none: '#e0dfdf',
@@ -235,6 +234,7 @@ const V12_VARS: V12Table = {
       pie2: 'hsl(180, 1.5873015873%, 28.3529411765%)',
       pie3: 'hsl(20, 1.5873015873%, 12.3529411765%)',
       pie4: 'hsl(180, 1.5873015873%, 2.3529411765%)',
+      pie5: '#2e2f2f',
       pie6: 'hsl(20, 1.5873015873%, 2.3529411765%)',
       pie7: 'hsl(240, 1.5873015873%, 2.3529411765%)',
       pie8: 'hsl(120, 1.5873015873%, 2.3529411765%)',
@@ -285,63 +285,51 @@ const V12_VARS: V12Table = {
       cScaleInv11: '#005e52',
       cScaleLabel0: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel1: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel2: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel3: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel4: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel5: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel6: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
         '{"cScale4":"#123456","cScaleInv5":"#654321","cScaleLabel6":"#abcdef"}': '#abcdef',
       }),
       cScaleLabel7: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel8: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel9: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel10: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel11: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       pie1: '#f4a8ff',
@@ -486,63 +474,51 @@ const V12_VARS: V12Table = {
       }),
       cScaleLabel0: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel1: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel2: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel3: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel4: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel5: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel6: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
         '{"cScale4":"#123456","cScaleInv5":"#654321","cScaleLabel6":"#abcdef"}': '#abcdef',
       }),
       cScaleLabel7: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel8: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel9: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel10: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel11: varies({
         none: '#28253D',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       pie1: '#ECECFE',
@@ -687,8 +663,10 @@ const V12_VARS: V12Table = {
       cScaleLabel11: 'black',
       pie1: '#ECECFF',
       pie2: '#ffffde',
+      pie3: '#b9ff20',
       pie4: 'hsl(240, 100%, 86.2745098039%)',
       pie5: 'hsl(60, 100%, 63.5294117647%)',
+      pie6: '#d9ff86',
       pie7: 'hsl(300, 100%, 76.2745098039%)',
       pie8: 'hsl(180, 100%, 56.2745098039%)',
       pie9: 'hsl(0, 100%, 56.2745098039%)',
@@ -821,6 +799,7 @@ const V12_VARS: V12Table = {
       pie9: '#161722',
       pie10: '#00296f',
       pie11: '#01629c',
+      pie12: '#1f2020',
     },
     forest: {
       cScale0: varies({
@@ -1023,6 +1002,7 @@ const V12_VARS: V12Table = {
       pie3: 'hsl(78.1578947368, 58.4615384615%, 84.5098039216%)',
       pie4: 'hsl(78.1578947368, 58.4615384615%, 44.5098039216%)',
       pie5: 'hsl(98.961038961, 100%, 54.9019607843%)',
+      pie6: '#33b52e',
       pie7: 'hsl(138.1578947368, 58.4615384615%, 64.5098039216%)',
       pie8: 'hsl(18.1578947368, 58.4615384615%, 64.5098039216%)',
       pie9: 'hsl(198.1578947368, 58.4615384615%, 74.5098039216%)',
@@ -1321,63 +1301,51 @@ const V12_VARS: V12Table = {
       }),
       cScaleLabel0: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel1: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel2: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel3: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel4: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel5: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel6: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
         '{"cScale4":"#123456","cScaleInv5":"#654321","cScaleLabel6":"#abcdef"}': '#abcdef',
       }),
       cScaleLabel7: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel8: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel9: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel10: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel11: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       pie1: '#fff4dd',
@@ -1497,63 +1465,51 @@ const V12_VARS: V12Table = {
       }),
       cScaleLabel0: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel1: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel2: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel3: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel4: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel5: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel6: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
         '{"cScale4":"#123456","cScaleInv5":"#654321","cScaleLabel6":"#abcdef"}': '#abcdef',
       }),
       cScaleLabel7: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel8: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel9: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel10: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       cScaleLabel11: varies({
         none: '#333',
-        '{"darkMode":true}': '#eee',
         '{"scaleLabelColor":"#3366cc"}': '#3366cc',
       }),
       pie1: '#ECECFE',
@@ -1771,6 +1727,7 @@ const V12_VARS: V12Table = {
       pie2: 'hsl(180, 1.5873015873%, 28.3529411765%)',
       pie3: 'hsl(20, 1.5873015873%, 12.3529411765%)',
       pie4: 'hsl(180, 1.5873015873%, 2.3529411765%)',
+      pie5: '#2e2f2f',
       pie6: 'hsl(20, 1.5873015873%, 2.3529411765%)',
       pie7: 'hsl(240, 1.5873015873%, 2.3529411765%)',
       pie8: 'hsl(120, 1.5873015873%, 2.3529411765%)',
@@ -1805,78 +1762,27 @@ async function v13Palettes(theme: ThemeName, themeVariables?: object): Promise<P
   return out;
 }
 
-/**
- * Under `darkMode` v12 also turns these themes' unset `primaryTextColor` to `#eee`, and the
- * labels follow it. v13's `darkMode` switches the derivation rules, not the base colours, so the
- * labels keep the theme's `labelTextColor` (GAPS.md "#338 T4a").
- */
-const TEXT_UNDER_DARK_MODE: readonly ThemeName[] = ['base', 'neo', 'redux', 'redux-color'];
-
-/**
- * D544: `redux-dark` draws a `cScaleLabel` slot black where v12's ink is below AA on the slot's
- * fill and black reads better (`contrast(cScale<n>, scaleLabelColor, #000000)`). Its fills are
- * v12's; in the theme values only slot 8 changes. `neo-dark` keeps v12's labels: its readers
- * draw them on `mainBkg`, not on the fill.
- */
-const CONTRAST_LABELS: readonly ThemeName[] = ['redux-dark'];
-
-/** What v13 draws where v12 drew `old`: v12's palettes, with D544's labels. */
-function expected(theme: ThemeName, old: Palettes): Palettes {
-  if (!CONTRAST_LABELS.includes(theme)) return old;
-  const black = parseColor('#000000')!;
-  const ink = (fill: string, label: string): string => {
-    const [f, l] = [parseColor(fill), parseColor(label)];
-    if (!f || !l) return label;
-    const ratio = contrastRatio(l, f);
-    return ratio >= 4.5 || ratio >= contrastRatio(black, f) ? label : '#000000';
-  };
-  return { ...old, cScaleLabel: old.cScaleLabel.map((l, i) => ink(old.cScale[i]!, l)) };
-}
-
-describe('cScale, cScaleInv and cScaleLabel against v12 12.2.0 (#338, D258)', () => {
-  it.each(CONTRAST_LABELS)('%s: only the slot-8 label differs from v12 (D544)', async (theme) => {
-    const [now, old] = [await v13Palettes(theme), v12Palettes(theme)];
-    const differ = now.cScaleLabel.flatMap((l, i) => (l === old.cScaleLabel[i] ? [] : [i]));
-    expect([differ, now.cScaleLabel[8], old.cScaleLabel[8]]).toEqual([[8], '#000000', '#e0dfdf']);
-    expect([now.cScale, now.cScaleInv]).toEqual([old.cScale, old.cScaleInv]);
-  });
-
+describe('cScale, cScaleInv and cScaleLabel against the expected values (#338, D258, D658)', () => {
   it.each(V12_THEME_NAMES)('%s: the theme values', async (theme) => {
-    expect(await v13Palettes(theme)).toEqual(expected(theme, v12Palettes(theme)));
+    expect(await v13Palettes(theme)).toEqual(v12Palettes(theme));
   });
 
   it.each(V12_THEME_NAMES)(
     '%s: under primaryColor, secondaryColor and tertiaryColor',
     async (theme) => {
       const vars = { primaryColor: '#3366cc', secondaryColor: '#cc6633', tertiaryColor: '#66cc33' };
-      expect(await v13Palettes(theme, vars)).toEqual(expected(theme, v12Palettes(theme, vars)));
+      expect(await v13Palettes(theme, vars)).toEqual(v12Palettes(theme, vars));
     }
   );
 
   it.each(V12_THEME_NAMES)('%s: under primaryColor alone', async (theme) => {
     const vars = { primaryColor: '#3366cc' };
-    expect(await v13Palettes(theme, vars)).toEqual(expected(theme, v12Palettes(theme, vars)));
+    expect(await v13Palettes(theme, vars)).toEqual(v12Palettes(theme, vars));
   });
 
   it.each(V12_THEME_NAMES)('%s: under darkMode', async (theme) => {
     const vars = { darkMode: true };
-    const now = await v13Palettes(theme, vars);
-    const old = expected(theme, v12Palettes(theme, vars));
-    expect(now.cScale).toEqual(old.cScale);
-    expect(now.cScaleInv).toEqual(old.cScaleInv);
-    if (!TEXT_UNDER_DARK_MODE.includes(theme)) expect(now.cScaleLabel).toEqual(old.cScaleLabel);
-    else
-      expect(now.cScaleLabel).toEqual(
-        Array(12).fill(
-          hex(
-            createTheme(await loadTheme(theme), {
-              diagram: DIAGRAM_TABLES.sequence,
-              cssVariables: false,
-            }).value('labelTextColor'),
-            String
-          )
-        )
-      );
+    expect(await v13Palettes(theme, vars)).toEqual(v12Palettes(theme, vars));
   });
 
   it('redux follows a mainBkg override, as v12 does', async () => {
@@ -1884,12 +1790,13 @@ describe('cScale, cScaleInv and cScaleLabel against v12 12.2.0 (#338, D258)', ()
     expect(await v13Palettes('redux', vars)).toEqual(v12Palettes('redux', vars));
   });
 
-  // D334: the labels read v12's shared `scaleLabelColor`, no longer sequence's `labelTextColor`.
-  it('labels follow a scaleLabelColor override, as v12 does', async () => {
+  // D334: the labels read the shared `scaleLabelColor`, not sequence's `labelTextColor`. D544:
+  // `redux-dark` keeps its slot-8 label black, as the override is below AA on that slot's fill.
+  it('labels follow a scaleLabelColor override', async () => {
     const vars = { scaleLabelColor: '#3366cc' };
     for (const theme of V12_THEME_NAMES)
       expect((await v13Palettes(theme, vars)).cScaleLabel, theme).toEqual(
-        expected(theme, v12Palettes(theme, vars)).cScaleLabel
+        v12Palettes(theme, vars).cScaleLabel
       );
   });
 
@@ -1925,27 +1832,13 @@ describe('cScale, cScaleInv and cScaleLabel against v12 12.2.0 (#338, D258)', ()
 
   it.each(V12_THEME_NAMES)('%s: the other palettes follow a cScale override', async (theme) => {
     const vars = { cScale1: '#123456' };
-    expect(await v13Palettes(theme, vars)).toEqual(expected(theme, v12Palettes(theme, vars)));
+    expect(await v13Palettes(theme, vars)).toEqual(v12Palettes(theme, vars));
   });
 });
 
-/**
- * Series slots v13 sets apart from v12's `pie<i+1>`, by theme: D228 (v12 `dark` leaves `pie12`
- * unset; v13 gives it `cScale0`) and D333(a) (v12's rounding artefacts, which v13 derives from
- * the hex base colour). `packages/conformance/src/pie/theme.spec.ts` checks both values.
- */
-const SERIES_DIFFERENCES: Readonly<Partial<Record<ThemeName, readonly number[]>>> = {
-  'classic-dark': [11],
-  classic: [2, 5],
-  forest: [5],
-  'redux-dark': [4],
-  'neo-dark': [4],
-};
-
-/** Series slots 0–11, each as hex, with the slots `SERIES_DIFFERENCES` lists left out. */
-function seriesSlots(theme: ThemeName, read: (i: number) => unknown): (string | undefined)[] {
-  const skip = SERIES_DIFFERENCES[theme] ?? [];
-  return Array.from({ length: 12 }, (_, i) => (skip.includes(i) ? undefined : hex(read(i))));
+/** Series slots 0–11, each as hex. */
+function seriesSlots(read: (i: number) => unknown): (string | undefined)[] {
+  return Array.from({ length: 12 }, (_, i) => hex(read(i)));
 }
 
 async function v13Series(theme: ThemeName, themeVariables?: object) {
@@ -1954,17 +1847,17 @@ async function v13Series(theme: ThemeName, themeVariables?: object) {
     themeVariables: themeVariables as Record<string, unknown>,
   });
   const series = t.palette('seriesColorArray');
-  return seriesSlots(theme, (i) => series[i]);
+  return seriesSlots((i) => series[i]);
 }
 
 function v12Series(theme: ThemeName, themeVariables?: object) {
   const vars = v12Vars(theme, themeVariables);
-  return seriesSlots(theme, (i) => vars[`pie${i + 1}`]);
+  return seriesSlots((i) => vars[`pie${i + 1}`]);
 }
 
 // D334: palettes over `cScale` follow an author's `cScale` overrides, as in v12; the series
-// palette is v12's `pie1`–`pie12` (#1202).
-describe("series slots 0–11 against v12 12.2.0's pie1–pie12 (#1202, D334)", () => {
+// palette is `pie1`–`pie12` (#1202), where D228 and D333(a) set six slots apart from v12's.
+describe('series slots 0–11 against the expected pie1–pie12 (#1202, D334, D658)', () => {
   it.each(V12_THEME_NAMES)('%s: the theme values', async (theme) => {
     expect(await v13Series(theme)).toEqual(v12Series(theme));
   });
