@@ -50,12 +50,17 @@ describe('checkPasted: a spec against a fresh capture', () => {
 
   it('passes a spec that holds the printed table byte for byte', () => {
     expect(checkPasted('pie', one('#111111'), spec)).toBeUndefined();
-    expect(checkPasted('kanban', none, undefined)).toBeUndefined();
   });
 
-  it('names a type whose pasted table differs, has no spec, or should have none', () => {
+  it('passes a spec that holds the empty table of a type with no colour to compare', () => {
+    const empty = `head\n${formatReference(REFERENCE_NAME, none)}tail\n`;
+    expect(checkPasted('kanban', none, empty)).toBeUndefined();
+  });
+
+  it('names a type whose pasted table differs or that has no spec, with colours or without', () => {
     expect(checkPasted('pie', one('#222222'), spec)).toMatch(/^pie: .*differs/);
     expect(checkPasted('pie', one('#111111'), undefined)).toMatch(/^pie: no spec/);
-    expect(checkPasted('kanban', none, spec)).toMatch(/^kanban: .*no colour/);
+    expect(checkPasted('kanban', none, spec)).toMatch(/^kanban: .*differs/);
+    expect(checkPasted('kanban', none, undefined)).toMatch(/^kanban: no spec/);
   });
 });

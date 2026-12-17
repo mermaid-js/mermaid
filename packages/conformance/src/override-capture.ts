@@ -59,15 +59,14 @@ export async function captureTable(
 
 /**
  * One type's spec against a fresh capture: a problem, or undefined when the spec holds the table
- * byte for byte, or when there is no colour to compare and no spec.
+ * byte for byte. Every table has a spec (`override-matrix.spec.ts` requires one too), also a
+ * table that resolves no colour: its spec holds the empty table the tool prints.
  */
 export function checkPasted(
   type: string,
   table: ReferenceTable,
   spec: string | undefined
 ): string | undefined {
-  const empty = THEMES.every((t) => Object.keys(table[t]).length === 0);
-  if (empty) return spec === undefined ? undefined : `${type}: no colour to compare, but a spec`;
   if (spec === undefined) return `${type}: no spec`;
   return spec.includes(formatReference(REFERENCE_NAME, table))
     ? undefined

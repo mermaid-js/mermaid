@@ -19,8 +19,8 @@
  * `treeView`), or `shared` for core's shared variables. The tables are found from
  * `packages/diagram-<type>/src/theme/table.ts`. With no argument the tool lists every table and
  * how many of its theme / variable pairs resolve to a colour. `--check` compares every pasted
- * table with a fresh capture and fails on any byte that differs, on a type that needs a spec and
- * has none, and on a spec for a table that resolves no colour.
+ * table with a fresh capture and fails on any byte that differs and on a table
+ * with no spec. A table that resolves no colour has a spec too, which holds the empty table.
  *
  * The comparison: every variable has the reference's value under every override, and the
  * reference holds every colour variable that resolves. There is no list of differences: a value
