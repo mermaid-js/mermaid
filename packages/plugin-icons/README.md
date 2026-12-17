@@ -22,7 +22,4 @@ A pack's loader runs only for a diagram that names it. Setup, loading for `rende
 and what an icon may contain: [docs/icons.md](https://github.com/mermaid-js/mermaid/blob/develop/v13/docs/icons.md).
 Coming from v12: [the migration guide](https://github.com/mermaid-js/mermaid/blob/develop/v13/docs/MIGRATION.md#icons).
 
-Install `@mermaid-js/plugin-icons@v13-beta` together with the newest `mermaid@v13-beta`.
-
-> [!WARNING]
-> APIs can change between builds. Pin an exact version.
+Install with `npm install @mermaid-js/plugin-icons`.
