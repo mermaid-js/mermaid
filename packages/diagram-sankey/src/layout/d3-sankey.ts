@@ -255,22 +255,32 @@ interface Breadths {
   readonly collision: number;
 }
 
+/**
+ * A fixed coefficient must be positive, finite and fit every column
+ * within the available layout height, including node padding.
+ */
+function validateFixedScale(
+  columns: readonly D3Node[][],
+  { py, y0, y1 }: Breadths,
+  ky: number
+): void {
+  if (!Number.isFinite(ky) || ky <= 0) throw new RangeError('Invalid sankey flowScale');
+  for (const column of columns) {
+    const required = sum(column, value) * ky + Math.max(0, column.length - 1) * py;
+    if (
+      !Number.isFinite(required) ||
+      required > y1 - y0 + FIXED_SCALE_TOLERANCE * Math.max(1, y1 - y0)
+    )
+      throw new RangeError('Sankey flowScale exceeds the layout height');
+  }
+}
+
 /** initializeNodeBreadths (L211-231). */
 function initializeNodeBreadths(columns: readonly D3Node[][], b: Breadths, fixed?: number): void {
   const { py, y0, y1 } = b;
   const least = min(columns, (c) => (y1 - y0 - (c.length - 1) * py) / sum(c, value));
   const ky = fixed ?? (least !== undefined && least < Infinity ? least : 0);
-  if (fixed !== undefined) {
-    if (!Number.isFinite(ky) || ky <= 0) throw new RangeError('Invalid sankey flowScale');
-    for (const column of columns) {
-      const required = sum(column, value) * ky + Math.max(0, column.length - 1) * py;
-      if (
-        !Number.isFinite(required) ||
-        required > y1 - y0 + FIXED_SCALE_TOLERANCE * Math.max(1, y1 - y0)
-      )
-        throw new RangeError('Sankey flowScale exceeds the layout height');
-    }
-  }
+  if (fixed !== undefined) validateFixedScale(columns, b, fixed);
   for (const column of columns) {
     let y = y0;
     for (const node of column) {
