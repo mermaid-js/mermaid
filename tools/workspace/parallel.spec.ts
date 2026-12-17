@@ -8,6 +8,7 @@ import {
   pool,
   printResult,
   runAll,
+  runProcessSplit,
   staticSteps,
   stepLanes,
   type Task,
@@ -110,6 +111,18 @@ describe('runAll', { timeout: 60_000 }, () => {
     );
     expect(result!.ok).toBe(true);
     expect(result!.output).toBe(`hello|${join(ROOT, 'tools')}`);
+  });
+
+  it('captures stdout and stderr separately with runProcessSplit', async () => {
+    const ok = await runProcessSplit(
+      process.execPath,
+      ['-e', 'process.stdout.write("{\\"ok\\":true}"); process.stderr.write("warn\\n")'],
+      ROOT
+    );
+    expect(ok).toEqual({ code: 0, stdout: '{"ok":true}', stderr: 'warn\n' });
+    const missing = await runProcessSplit('no-such-command-anywhere', [], ROOT);
+    expect(missing.code).toBe(1);
+    expect(missing.stderr).not.toBe('');
   });
 });
 

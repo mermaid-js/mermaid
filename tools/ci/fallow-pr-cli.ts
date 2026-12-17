@@ -4,8 +4,10 @@
  * Runs the PR fallow gate (D896):
  * 1. `fallow audit -c .fallowrc.pr.json --base <ref>` (dead code, cycles, boundaries, complexity)
  * 2. `fallow dupes --baseline .fallow-baseline/dupes.json --fail-on-issues` (new clones & stale dupes)
- * 3. Bounded, package-scoped Vitest coverage + `fallow health --baseline .fallow-baseline/health.json`
- *    for exact CRAP on changed files containing functions with cyclomatic at least 5.
+ * 3. Whole-tree dead-code baseline + deleted health-baseline paths + unconditional static
+ *    complexity & ES `#private` CRAP + orphaned `coverage_tier: "none"` candidate discovery
+ * 4. Fastest-first chunked Vitest coverage + `fallow health --baseline .fallow-baseline/health.json`
+ *    for exact CRAP on changed (and newly orphaned) files containing functions with cyclomatic at least 5.
  */
 import { spawnSync } from 'node:child_process';
 import {
@@ -23,6 +25,7 @@ import {
   complexCandidatePaths,
   coveragePlan,
   filterCrapFindings,
+  filterStaticPrivateCrapFindings,
   findMissingHealthBaselinePaths,
   formatAnnotations,
   formatConsoleLine,
@@ -30,21 +33,31 @@ import {
   isCrapCandidatePath,
   isFastCoverageSpec,
   mergeHealthFindings,
+  orphanStaticCrapPaths,
   parseCliArgs,
   parseDeadCodeStaleness,
   parseDupesReport,
   parseHealthFindings,
   type BaselineStalenessReport,
-  type CoveragePlan,
   type DupesReport,
   type FallowPrReport,
   type HealthFinding,
   type HealthParseResult,
 } from './fallow-pr.ts';
+import {
+  buildChunkedCrapResult,
+  formatTimeoutNote,
+  planCoverageChunks,
+  shouldWidenChunk,
+  type ChunkedCrapResult,
+  type CoverageChunk,
+} from './fallow-pr-plan.ts';
 import { git, lines, ROOT } from './scope-git.ts';
+import { runProcessSplit } from '../workspace/parallel.ts';
 
-const COVERAGE_BUDGET_MS = 150_000;
-const WIDEN_CUTOFF_MS = 60_000;
+const COVERAGE_BUDGET_MS = 210_000;
+const MIN_CHUNK_BUDGET_MS = 15_000;
+const WIDEN_CUTOFF_MS = 90_000;
 const MAX_BUFFER = 64 * 1024 * 1024;
 
 interface ExecResult {
@@ -73,8 +86,15 @@ function runPnpm(args: readonly string[], timeout?: number): ExecResult {
   };
 }
 
-function runAudit(base: string): { passed: boolean; summary: string } {
-  const ann = runPnpm([
+async function runPnpmAsync(args: readonly string[]): Promise<ExecResult> {
+  const res = await runProcessSplit('pnpm', args, ROOT);
+  return { status: res.code, stdout: res.stdout, stderr: res.stderr, timedOut: false };
+}
+
+async function runAudit(
+  base: string
+): Promise<{ passed: boolean; summary: string; annotations: string }> {
+  const ann = await runPnpmAsync([
     'exec',
     'fallow',
     'audit',
@@ -86,9 +106,8 @@ function runAudit(base: string): { passed: boolean; summary: string } {
     '--format',
     'github-annotations',
   ]);
-  if (ann.stdout) process.stdout.write(ann.stdout);
-  if (ann.status === 0) return { passed: true, summary: '' };
-  const md = runPnpm([
+  if (ann.status === 0) return { passed: true, summary: '', annotations: ann.stdout };
+  const md = await runPnpmAsync([
     'exec',
     'fallow',
     'audit',
@@ -100,11 +119,11 @@ function runAudit(base: string): { passed: boolean; summary: string } {
     '--format',
     'github-summary',
   ]);
-  return { passed: false, summary: md.stdout || ann.stderr };
+  return { passed: false, summary: md.stdout || ann.stderr, annotations: ann.stdout };
 }
 
-function runDupes(): DupesReport {
-  const res = runPnpm([
+async function runDupes(): Promise<DupesReport> {
+  const res = await runPnpmAsync([
     'exec',
     'fallow',
     'dupes',
@@ -139,8 +158,8 @@ function isBaselineClean(stale: number, issues: number, missing: number, error?:
   return stale === 0 && issues === 0 && missing === 0 && error === undefined;
 }
 
-function runBaselineCheck(): BaselineStalenessReport {
-  const res = runPnpm([
+async function runBaselineCheck(): Promise<BaselineStalenessReport> {
+  const res = await runPnpmAsync([
     'exec',
     'fallow',
     'dead-code',
@@ -169,23 +188,19 @@ function runBaselineCheck(): BaselineStalenessReport {
   };
 }
 
-/**
- * Whole-tree pure complexity check (`--complexity --max-crap 999999`, ~0.7 s, no Vitest): catches
- * cyclomatic/cognitive/file-lines findings not in `.fallow-baseline/health.json` (including
- * `worsened` and moved/renamed `inherited` functions) unconditionally, even when scoped Vitest
- * coverage times out or `--skip-crap` is set.
- */
-function runStaticComplexityCheck(): HealthParseResult {
-  const res = runPnpm([
+function appendDetail(message: string, stderr: string): string {
+  const tail = stderr.trim().slice(-1000);
+  return tail ? `${message}\n\n\`\`\`\n${tail}\n\`\`\`` : message;
+}
+
+async function runHealthJsonAsync(extraArgs: readonly string[]): Promise<HealthParseResult> {
+  const res = await runPnpmAsync([
     'exec',
     'fallow',
     'health',
     '--quiet',
     '--complexity',
-    '--max-crap',
-    '999999',
-    '--baseline',
-    '.fallow-baseline/health.json',
+    ...extraArgs,
     '--format',
     'json',
   ]);
@@ -194,9 +209,26 @@ function runStaticComplexityCheck(): HealthParseResult {
   return parsed;
 }
 
-function appendDetail(message: string, stderr: string): string {
-  const tail = stderr.trim().slice(-1000);
-  return tail ? `${message}\n\n\`\`\`\n${tail}\n\`\`\`` : message;
+/**
+ * Whole-tree pure complexity check (`--max-crap 999999`, ~0.7 s, no Vitest): catches
+ * cyclomatic/cognitive/file-lines findings not in `.fallow-baseline/health.json` unconditionally.
+ */
+function runStaticComplexityCheck(): Promise<HealthParseResult> {
+  return runHealthJsonAsync(['--max-crap', '999999', '--baseline', '.fallow-baseline/health.json']);
+}
+
+/**
+ * Whole-tree static health pass (~0.7 s, run in parallel): supplies deterministic `#private` CRAP
+ * findings (V8 never names `#private` methods) and unchanged files dropped to `coverage_tier: none`.
+ */
+function runStaticHealthCheck(): Promise<HealthParseResult> {
+  return runHealthJsonAsync(['--baseline', '.fallow-baseline/health.json']);
+}
+
+function changedCrapPaths(base: string): Set<string> {
+  const diff = git(['diff', '--name-only', '--diff-filter=d', base, 'HEAD']);
+  if (diff.status !== 0) return new Set();
+  return new Set(lines(diff.stdout).filter(isCrapCandidatePath));
 }
 
 interface CandidateDiscovery {
@@ -204,34 +236,30 @@ interface CandidateDiscovery {
   readonly error?: string;
 }
 
-function crapCandidates(base: string): CandidateDiscovery {
-  const diff = git(['diff', '--name-only', '--diff-filter=d', base, 'HEAD']);
-  if (diff.status !== 0) return { candidates: [] };
-  const changed = new Set(lines(diff.stdout).filter(isCrapCandidatePath));
-  if (changed.size === 0) return { candidates: [] };
-  const health = runPnpm([
-    'exec',
-    'fallow',
-    'health',
-    '--complexity',
-    '--changed-since',
-    base,
-    '--max-crap',
-    '1',
-    '--quiet',
-    '--format',
-    'json',
-  ]);
-  const parsed = parseHealthFindings(health.stdout, health.status);
-  if (parsed.error) {
-    return { candidates: [], error: appendDetail(parsed.error, health.stderr) };
-  }
+async function discoverChangedCandidates(
+  base: string,
+  changed: ReadonlySet<string>,
+  skipCrap: boolean
+): Promise<CandidateDiscovery> {
+  if (skipCrap || changed.size === 0) return { candidates: [] };
+  const parsed = await runHealthJsonAsync(['--changed-since', base, '--max-crap', '1']);
+  if (parsed.error) return { candidates: [], error: parsed.error };
   return { candidates: complexCandidatePaths(parsed.findings, changed) };
 }
 
 function listConformanceDirs(): string[] {
   const dir = join(ROOT, 'packages', 'conformance', 'src');
   return existsSync(dir) ? readdirSync(dir) : [];
+}
+
+function loadSpecDurations(): Readonly<Record<string, number>> {
+  const file = join(ROOT, 'tools', 'ci', 'test-durations.json');
+  if (!existsSync(file)) return {};
+  try {
+    return JSON.parse(readFileSync(file, 'utf8')) as Record<string, number>;
+  } catch {
+    return {};
+  }
 }
 
 interface MeasureResult {
@@ -278,9 +306,10 @@ function expandTarget(target: string): string[] {
   return specs.length > 0 ? specs : [target];
 }
 
-function measureCrap(
+function measureSpecs(
   candidates: readonly string[],
-  plan: CoveragePlan,
+  projects: readonly string[],
+  specs: readonly string[],
   timeoutMs: number
 ): MeasureResult {
   const covDir = mkdtempSync(join(tmpdir(), 'fallow-pr-cov-'));
@@ -297,8 +326,8 @@ function measureCrap(
       '--passWithNoTests',
       '--reporter=dot',
       ...candidates.map((file) => `--coverage.include=${file}`),
-      ...plan.projects.flatMap((p) => ['--project', p]),
-      ...plan.targets.flatMap(expandTarget),
+      ...projects.flatMap((p) => ['--project', p]),
+      ...specs,
     ];
     const covRun = runPnpm(vitestArgs, timeoutMs);
     const covFile = join(covDir, 'coverage-final.json');
@@ -312,97 +341,141 @@ function measureCrap(
   }
 }
 
-interface CrapCheckResult {
-  readonly findings: readonly HealthFinding[];
-  readonly skipped: boolean;
-  readonly note?: string;
-  readonly error?: string;
-}
-
-function shouldWiden(
-  findings: readonly HealthFinding[],
-  canWiden: boolean,
-  elapsedMs: number
-): boolean {
-  return findings.length > 0 && canWiden && elapsedMs < WIDEN_CUTOFF_MS;
-}
-
-function widenCrap(
+function widenChunkFindings(
   narrowFindings: readonly HealthFinding[],
   confDirs: readonly string[],
   remainingMs: number
-): CrapCheckResult {
+): {
+  readonly findings: readonly HealthFinding[];
+  readonly note?: string;
+  readonly error?: string;
+} {
   const remaining = [...new Set(narrowFindings.map((f) => f.path))];
   const wide = coveragePlan(remaining, confDirs, 'wide');
-  const second = measureCrap(remaining, wide, remainingMs);
+  const second = measureSpecs(
+    remaining,
+    wide.projects,
+    wide.targets.flatMap(expandTarget),
+    remainingMs
+  );
   if (second.timedOut) {
     return {
       findings: narrowFindings,
-      skipped: false,
       note: 'Widened package coverage timed out; showing narrow-scope CRAP results.',
     };
   }
-  if (second.error) {
-    return { findings: narrowFindings, skipped: false, error: second.error };
-  }
-  return { findings: second.findings, skipped: false };
+  if (second.error) return { findings: narrowFindings, error: second.error };
+  return { findings: second.findings };
 }
 
-function finishNarrowMeasurement(
-  candidates: readonly string[],
-  narrow: CoveragePlan,
-  confDirs: readonly string[]
-): CrapCheckResult {
-  const started = performance.now();
-  const first = measureCrap(candidates, narrow, COVERAGE_BUDGET_MS);
-  if (first.timedOut) {
-    return {
-      findings: [],
-      skipped: true,
-      note: 'Scoped coverage exceeded 150 s PR budget; exact CRAP will be checked nightly.',
-    };
-  }
-  if (first.error) return { findings: [], skipped: false, error: first.error };
+function remainingCandidates(chunks: readonly CoverageChunk[], fromIndex: number): string[] {
+  const out: string[] = [];
+  for (let i = fromIndex; i < chunks.length; i++) out.push(...chunks[i]!.candidates);
+  return out;
+}
+
+function evaluateChunk(
+  chunk: CoverageChunk,
+  confDirs: readonly string[],
+  started: number
+): {
+  readonly findings: readonly HealthFinding[];
+  readonly timedOut: boolean;
+  readonly note?: string;
+  readonly error?: string;
+} {
+  const remainingMs = COVERAGE_BUDGET_MS - Math.round(performance.now() - started);
+  if (remainingMs < MIN_CHUNK_BUDGET_MS) return { findings: [], timedOut: true };
+  const first = measureSpecs(chunk.candidates, chunk.projects, chunk.specs, remainingMs);
   const elapsed = performance.now() - started;
-  if (!shouldWiden(first.findings, narrow.canWiden, elapsed)) {
-    return { findings: first.findings, skipped: false };
-  }
-  return widenCrap(first.findings, confDirs, COVERAGE_BUDGET_MS - Math.round(elapsed));
+  if (!shouldWidenChunk(first, chunk.canWiden, elapsed, WIDEN_CUTOFF_MS)) return first;
+  const widened = widenChunkFindings(
+    first.findings,
+    confDirs,
+    COVERAGE_BUDGET_MS - Math.round(elapsed)
+  );
+  return { ...widened, timedOut: false };
 }
 
-function evaluateUnmappedCandidates(candidates: readonly string[]): CrapCheckResult {
+function evaluateUnmappedCandidates(candidates: readonly string[]): {
+  readonly findings: readonly HealthFinding[];
+  readonly note?: string;
+  readonly error?: string;
+} {
+  if (candidates.length === 0) return { findings: [] };
   const res = readHealthFindings(candidates);
-  if (res.error) return { findings: [], skipped: false, error: res.error };
+  if (res.error) return { findings: [], error: res.error };
   return {
     findings: res.findings,
-    skipped: false,
     note: 'No package test target mapped for changed file(s); evaluated against static 0%-coverage health baseline.',
   };
 }
 
-function evaluateCandidates(candidates: readonly string[]): CrapCheckResult {
+function evaluateCandidates(candidates: readonly string[]): ChunkedCrapResult {
   const confDirs = listConformanceDirs();
-  const narrow = coveragePlan(candidates, confDirs, 'narrow');
-  if (narrow.targets.length === 0) return evaluateUnmappedCandidates(candidates);
-  return finishNarrowMeasurement(candidates, narrow, confDirs);
+  const plan = planCoverageChunks(candidates, confDirs, expandTarget, loadSpecDurations());
+  const unmapped = evaluateUnmappedCandidates(plan.unmapped);
+  const findings: HealthFinding[] = [...unmapped.findings];
+  const notes: (string | undefined)[] = [unmapped.note];
+  let error = unmapped.error;
+  let checkedCount = plan.unmapped.length;
+  let unchecked: string[] = [];
+  const started = performance.now();
+
+  for (let i = 0; i < plan.chunks.length; i++) {
+    const chunk = plan.chunks[i]!;
+    const res = evaluateChunk(chunk, confDirs, started);
+    if (res.timedOut) {
+      unchecked = remainingCandidates(plan.chunks, i);
+      notes.push(
+        formatTimeoutNote(
+          checkedCount,
+          candidates.length,
+          unchecked,
+          Math.round(COVERAGE_BUDGET_MS / 1000)
+        )
+      );
+      break;
+    }
+    findings.push(...res.findings);
+    notes.push(res.note);
+    checkedCount += chunk.candidates.length;
+    if (res.error) {
+      error = combineParseErrors(error, res.error);
+      break;
+    }
+  }
+
+  return buildChunkedCrapResult({ findings, checkedCount, unchecked, notes, error });
 }
 
-function runScopedCrap(base: string, skipCrap: boolean): CrapCheckResult {
+function runScopedCrap(
+  skipCrap: boolean,
+  discovered: CandidateDiscovery,
+  orphanPaths: readonly string[]
+): ChunkedCrapResult {
   if (skipCrap) return { findings: [], skipped: true, note: 'CRAP check skipped (`--skip-crap`).' };
-  const found = crapCandidates(base);
-  if (found.error) return { findings: [], skipped: false, error: found.error };
-  if (found.candidates.length === 0) return { findings: [], skipped: true };
-  return evaluateCandidates(found.candidates);
+  if (discovered.error) return { findings: [], skipped: false, error: discovered.error };
+  const candidates = [...new Set([...discovered.candidates, ...orphanPaths])].sort();
+  if (candidates.length === 0) return { findings: [], skipped: true };
+  return evaluateCandidates(candidates);
 }
 
-function runCrapCheck(base: string, skipCrap: boolean): CrapCheckResult {
-  const complexity = runStaticComplexityCheck();
-  const scoped = runScopedCrap(base, skipCrap);
-  const error = combineParseErrors(complexity.error, scoped.error);
+function combineCrapResults(
+  complexity: HealthParseResult,
+  staticHealth: HealthParseResult,
+  changed: ReadonlySet<string>,
+  scoped: ChunkedCrapResult
+): ChunkedCrapResult {
+  const privateCrap = filterStaticPrivateCrapFindings(staticHealth.findings, changed);
+  const staticFindings = mergeHealthFindings(complexity.findings, privateCrap);
+  const error = combineParseErrors(
+    combineParseErrors(complexity.error, staticHealth.error),
+    scoped.error
+  );
   return {
-    findings: mergeHealthFindings(complexity.findings, scoped.findings),
-    skipped: scoped.skipped,
-    ...(scoped.note === undefined ? {} : { note: scoped.note }),
+    ...scoped,
+    findings: mergeHealthFindings(staticFindings, scoped.findings),
     ...(error === undefined ? {} : { error }),
   };
 }
@@ -418,14 +491,17 @@ function emitReport(report: FallowPrReport, summaryFile?: string): void {
   }
 }
 
-function optionalCrapFields(crap: CrapCheckResult): Pick<FallowPrReport, 'crapNote' | 'crapError'> {
+function optionalCrapFields(
+  crap: ChunkedCrapResult
+): Pick<FallowPrReport, 'crapNote' | 'crapError' | 'crapUnchecked'> {
   return {
     ...(crap.note === undefined ? {} : { crapNote: crap.note }),
     ...(crap.error === undefined ? {} : { crapError: crap.error }),
+    ...(crap.unchecked === undefined ? {} : { crapUnchecked: crap.unchecked }),
   };
 }
 
-function isCleanCrap(crap: CrapCheckResult): boolean {
+function isCleanCrap(crap: ChunkedCrapResult): boolean {
   return crap.findings.length === 0 && crap.error === undefined;
 }
 
@@ -434,7 +510,7 @@ function assembleReport(
   audit: { readonly passed: boolean; readonly summary: string },
   dupes: DupesReport,
   baseline: BaselineStalenessReport,
-  crap: CrapCheckResult,
+  crap: ChunkedCrapResult,
   elapsedSeconds: number
 ): FallowPrReport {
   return {
@@ -451,13 +527,22 @@ function assembleReport(
   };
 }
 
-function main(): number {
+async function main(): Promise<number> {
   const args = parseCliArgs(process.argv.slice(2));
   const started = performance.now();
-  const audit = runAudit(args.base);
-  const dupes = runDupes();
-  const baseline = runBaselineCheck();
-  const crap = runCrapCheck(args.base, args.skipCrap);
+  const changed = changedCrapPaths(args.base);
+  const [audit, dupes, baseline, complexity, staticHealth, discovered] = await Promise.all([
+    runAudit(args.base),
+    runDupes(),
+    runBaselineCheck(),
+    runStaticComplexityCheck(),
+    runStaticHealthCheck(),
+    discoverChangedCandidates(args.base, changed, args.skipCrap),
+  ]);
+  if (audit.annotations) process.stdout.write(audit.annotations);
+  const orphanPaths = staticHealth.error ? [] : orphanStaticCrapPaths(staticHealth.findings);
+  const scoped = runScopedCrap(args.skipCrap, discovered, orphanPaths);
+  const crap = combineCrapResults(complexity, staticHealth, changed, scoped);
   const report = assembleReport(
     args.base,
     audit,
@@ -471,4 +556,4 @@ function main(): number {
   return report.passed ? 0 : 1;
 }
 
-process.exitCode = main();
+process.exitCode = await main();
