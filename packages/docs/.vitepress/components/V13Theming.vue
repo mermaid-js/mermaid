@@ -91,12 +91,11 @@ const renderV12 = async () => {
 
 // v13: one render, then CSS variables only.
 const updateV13 = async () => {
-  const { background } = colours.value;
   try {
     if (!v13First) {
       v13First = v13.value!.request('render', {
         source: SOURCE,
-        background,
+        background: colours.value.background,
         vars: cssVariables(),
         config: { theme: 'base' },
       });
@@ -108,7 +107,11 @@ const updateV13 = async () => {
       return;
     }
     await v13First;
-    const reply = await v13.value!.request('vars', { vars: cssVariables(), background });
+    // Read the colours after the wait: they may have changed while the first render ran.
+    const reply = await v13.value!.request('vars', {
+      vars: cssVariables(),
+      background: colours.value.background,
+    });
     renders.value.v13 = reply.renders ?? renders.value.v13;
   } catch {
     // The pane shows the error.

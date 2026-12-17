@@ -1,5 +1,5 @@
 /**
- * Local end-to-end rehearsal of the public beta, before anything goes to npm:
+ * Local end-to-end rehearsal of a release, before anything goes to npm:
  *
  *   pnpm release:rehearse [--nodes /path/to/node20,/path/to/node22] [--reuse-build] [--keep] [--port 4873]
  *
@@ -9,8 +9,8 @@
  *    with every publish gate except the bench (R-PERF needs CI's runner). With `--reuse-build`
  *    and no pending changesets, packs directly from the already-built working tree and prepares
  *    the isolated copy (with warm build cache) in parallel for the second-release check.
- * 2. Starts Verdaccio, proxying npmjs, and publishes the tarballs with `publishAll` and tag
- *    `v13-beta` (`DIST_TAG`), so `mermaid@latest` stays the real v12 and only `v13-beta` moves.
+ * 2. Starts Verdaccio, proxying npmjs, and publishes to it with `changeset publish`, as the
+ *    release does: every version not on the registry yet, under `latest` (`DIST_TAG`).
  * 3. Installs as a user would, from fixtures/rehearsal, in fresh directories (in parallel):
  *    - everything (`mermaid`), base tier (`@mermaid-js/mermaid-base` + flowchart),
  *      pick your diagrams (`mermaid/slim` + flowchart), layout-grid (`mermaid` + layout-grid),
@@ -37,8 +37,8 @@ import { pool } from '../../workspace/parallel.ts';
 import { ADAPTER_FIXTURES, ADAPTERS, adapterChecks, FACET_PEERS } from './adapters-check.ts';
 import { pendingChangesets } from './changesets.ts';
 import { DIST_TAG } from './manifest.ts';
-import { withDependents } from './preflight.ts';
-import { packAll, publishAll, publishedPackages, type PackedTarball } from './publish.ts';
+import { withDependents } from './dependents.ts';
+import { packAll, publishedPackages, type PackedTarball } from './publish.ts';
 import {
   allSettledOrThrow,
   assert,
@@ -60,7 +60,6 @@ import {
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const FIXTURES = join(import.meta.dirname, '..', 'fixtures', 'rehearsal');
-const VERDACCIO_PUBLISH_CONCURRENCY = 6;
 
 const args = parseArgs(process.argv.slice(2));
 const port = Number(args.get('port') ?? '4873');
@@ -151,7 +150,7 @@ async function prepareRepos(): Promise<{
 
 /** Pack for npm; the tarballs, after the checks on them. */
 async function packCopy(repo: string, version: string): Promise<PackedTarball[]> {
-  const tarballs = await packAll(repo, { target: 'public', outDir: join(work, 'tarballs') });
+  const tarballs = await packAll(repo, { outDir: join(work, 'tarballs') });
   for (const t of tarballs) log(`  packed ${t.name}@${t.version}`);
   await directRec.checkAsync('every tarball has README.md and LICENSE', async () => {
     await pool(tarballs, 8, async (t) => {
@@ -169,29 +168,49 @@ async function packCopy(repo: string, version: string): Promise<PackedTarball[]>
   return tarballs;
 }
 
-/** Finish starting Verdaccio and publish the tarballs to it in topological waves. */
-async function publishLocal(
-  tarballs: PackedTarball[],
-  tokenPromise: Promise<string>
-): Promise<LocalRegistry> {
+/**
+ * `changeset publish` in `repo`, as `pnpm changeset:publish` runs it after the build, against the
+ * rehearsal registry: no git tags (the copy is not a repository) and no provenance (no OIDC).
+ */
+async function changesetPublish(repo: string, npmEnv: Record<string, string>): Promise<void> {
+  // A rehearsal must never reach npm: ask pnpm where it would publish before anything is sent.
+  const probe = await runAsync(
+    'pnpm',
+    ['publish', '--dry-run', '--no-git-checks'],
+    join(repo, 'packages', 'core'),
+    npmEnv
+  );
+  assert(
+    probe.includes(`→ ${registry}`) && !probe.includes('registry.npmjs.org'),
+    `pnpm would not publish to ${registry}:\n${probe}`
+  );
+  const out = await runAsync('pnpm', ['exec', 'changeset', 'publish', '--no-git-tag'], repo, {
+    ...npmEnv,
+    // Changesets asks npm whether the account needs a one-time password unless it runs in CI.
+    CI: 'true',
+  });
+  const published = out.split('\n').filter((line) => /^🦋 {2}\S+@\d\S*$/.test(line));
+  log(`  changeset publish published ${published.length} package(s)`);
+}
+
+/** Finish starting Verdaccio and publish the copy's packages to it. */
+async function publishLocal(repo: string, tokenPromise: Promise<string>): Promise<LocalRegistry> {
   const token = await tokenPromise;
   const host = registry.replace(/^https?:/, '');
   const npmrc = `registry=${registry}\n${host}:_authToken=${token}\n`;
   const userconfig = join(work, 'npmrc');
   writeFileSync(userconfig, npmrc);
   // pnpm exports `npm_config_registry` (the repo's npmjs) to scripts, which beats any .npmrc.
+  // `pnpm publish` reads none of npm's variables: it takes the registry and the file with the
+  // token from `pnpm_config_registry` and `pnpm_config_userconfig`.
   const npmEnv = {
     NPM_CONFIG_USERCONFIG: userconfig,
     npm_config_registry: registry,
+    pnpm_config_registry: registry,
+    pnpm_config_userconfig: userconfig,
     npm_config_cache: join(work, 'npm-cache', 'publish'),
   };
-  const { published } = await publishAll(tarballs, {
-    registry: { target: 'public', url: registry },
-    provenance: false,
-    env: npmEnv,
-    concurrency: VERDACCIO_PUBLISH_CONCURRENCY,
-  });
-  for (const p of published) log(`  published ${p}`);
+  await changesetPublish(repo, npmEnv);
   return { npmrc, npmEnv };
 }
 
@@ -208,11 +227,6 @@ async function checkRegistry({ version, tarballs }: Packed): Promise<void> {
     const tags = unwrapTags(byName.get('mermaid')!);
     assert(tags[DIST_TAG] === version, `${DIST_TAG} → ${tags[DIST_TAG]}`);
     return `${DIST_TAG} → ${tags[DIST_TAG]}`;
-  });
-  directRec.check('mermaid@latest is untouched (still v12)', () => {
-    const tags = unwrapTags(byName.get('mermaid')!);
-    assert(tags.latest?.startsWith('12.'), `latest → ${tags.latest}`);
-    return `latest → ${tags.latest}`;
   });
   for (const t of tarballs.filter((p) => p.name !== 'mermaid'))
     directRec.check(`${t.name} tags`, () => {
@@ -242,7 +256,7 @@ async function assertNoThirdPartyDeps(dir: string, npmEnv: Record<string, string
   assert(other.length === 0, `also installed: ${other.join(', ')}`);
 }
 
-/** The "everything" scenario: `npm install mermaid@v13-beta`. */
+/** The "everything" scenario: `npm install mermaid@latest`. */
 async function scenarioEverything(
   { version, tarballs }: Packed,
   local: LocalRegistry,
@@ -431,7 +445,7 @@ function assertWorkspaceVersionsMatch(
   return found.map(([n, d]) => `${n}@${d.version}`).join(', ');
 }
 
-/** The "max tier" scenario: `npm install @mermaid-js/mermaid-max@v13-beta`. */
+/** The "max tier" scenario: `npm install @mermaid-js/mermaid-max@latest`. */
 async function scenarioMax(
   { tarballs }: Packed,
   local: LocalRegistry
@@ -588,32 +602,26 @@ async function secondRelease(
   await runAsync('pnpm', ['exec', 'changeset', 'version'], repo);
   await runAsync('pnpm', ['-s', 'release:sync-version'], repo);
   await runAsync('pnpm', ['build'], repo);
-  const second = await packAll(repo, { target: 'public', outDir: join(work, 'tarballs-2') });
-  const result = await publishAll(second, {
-    registry: { target: 'public', url: registry },
-    provenance: false,
-    env: npmEnv,
-    concurrency: VERDACCIO_PUBLISH_CONCURRENCY,
-  });
-  directRec.check('publishes only the bumped packages', () => {
-    const names = (specs: string[]) => specs.map((s) => s.slice(0, s.lastIndexOf('@'))).sort();
+  const second = await packAll(repo, { outDir: join(work, 'tarballs-2') });
+  await changesetPublish(repo, npmEnv);
+  const tags = await pool(second, 16, async (t) => ({
+    ...t,
+    latest: unwrapTags(await fetchDistTagsSafe(registry, t.name))[DIST_TAG],
+  }));
+  directRec.check('versions and publishes only the bumped packages', () => {
     const want = withDependents(
       publishedPackages(repo).map((p) => p.manifest),
       '@mermaid-js/diagram-flowchart'
     );
-    const kept = tarballs
-      .map((t) => t.name)
-      .filter((n) => !want.includes(n))
-      .sort();
+    const bumped = second.filter((t) => before.get(t.name) !== t.version).map((t) => t.name);
     assert(
-      JSON.stringify(names(result.published)) === JSON.stringify(want),
-      `published ${result.published.join(', ')}`
+      JSON.stringify([...bumped].sort((a, b) => a.localeCompare(b))) === JSON.stringify(want),
+      `bumped ${bumped.join(', ')}`
     );
-    assert(
-      JSON.stringify(names(result.skipped)) === JSON.stringify(kept),
-      `skipped ${result.skipped.join(', ')}`
-    );
-    return `published ${result.published.join(', ')}; skipped ${result.skipped.join(', ')}`;
+    for (const t of tags)
+      assert(t.latest === t.version, `${t.name}: ${DIST_TAG} → ${t.latest}, want ${t.version}`);
+    const kept = second.length - bumped.length;
+    return `published ${bumped.map((n) => `${n}@${second.find((t) => t.name === n)!.version}`).join(', ')}; ${kept} unchanged`;
   });
 
   const installed = (dir: string, name: string) =>
@@ -728,7 +736,7 @@ async function main(): Promise<void> {
   const { sourceRepo, secondRepoPromise, version } = await prepareRepos();
   bgWork = secondRepoPromise.catch(() => undefined);
 
-  step('Pack for npm (beta-version, exact-range and workspace-leak gates)');
+  step('Pack for npm (release-version, exact-range and workspace-leak gates)');
   const packed: Packed = {
     secondRepoPromise,
     version,
@@ -736,7 +744,7 @@ async function main(): Promise<void> {
   };
 
   step(`Publish to a local Verdaccio (${registry}), tag ${DIST_TAG}`);
-  const local = await publishLocal(packed.tarballs, started.ready);
+  const local = await publishLocal(sourceRepo, started.ready);
 
   step('Registry state');
   await checkRegistry(packed);

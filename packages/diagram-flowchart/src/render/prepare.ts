@@ -26,7 +26,7 @@ import { textStyle } from '@mermaid-js/shared/svg/graph';
 import {
   layoutLabel,
   type FontKey,
-  type LabelRole,
+  type LabelOptions,
   type MeasuredLabel,
 } from '@mermaid-js/core/text';
 import type { FlowModel, FlowModelEdge, FlowVertex } from '../parser/index.ts';
@@ -38,6 +38,7 @@ import { dirOf, nesting, type Nesting } from './nesting.ts';
 import { flowchartConfigDefaults } from '../generated/config-defaults.ts';
 import { assetSize } from './assets.ts';
 import { embedSize, embedSlot, embedTextSize, type EmbedSlot, type EmbedText } from './embed.ts';
+import { measureStepBadgeHalfWidth, STEP_BADGE_FONT_SIZE } from './step.ts';
 import {
   canonicalShape,
   shapeHasLabel,
@@ -111,6 +112,8 @@ export interface EdgeView {
   start: string;
   end: string;
   curve: CurveKind;
+  /** Pre-layout half-width of the step number badge when `stepNumbers` is enabled (R-ARCH-3). */
+  stepBadgeHalfWidth?: number;
 }
 
 export interface Prepared {
@@ -189,7 +192,7 @@ interface Measure {
     f: FontKey,
     max: number,
     bits?: number,
-    role?: LabelRole
+    how?: Pick<LabelOptions, 'role' | 'minWidth'>
   ) => MeasuredLabel;
   /**
    * The curve for the given names, strongest first, then the global `curve`, then `rounded`
@@ -229,7 +232,7 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
     // Read by core's label handler (#1368), which also warns of markdown outside a markdown
     // string. `markdownAutoWrap: false` breaks a markdown label only where its source does (v12).
     // v12's HTML labels kept a long word whole (D852, #1547); in cells it is split to fit its box.
-    label: (text, markdown, f, max, bits = 0, role = 'node') => {
+    label: (text, markdown, f, max, bits = 0, { role = 'node', minWidth } = {}) => {
       const source = readLabel(text, { markdown }, ctx);
       const unwrapped = source.markup === 'markdown' && ctx.config.markdownAutoWrap === false;
       return layoutLabel(source.text, f, unwrapped ? Infinity : max, measurer, {
@@ -237,6 +240,7 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
         style: bits,
         inline,
         role,
+        minWidth,
         keepWords: !cells,
       });
     },
@@ -341,7 +345,9 @@ function nodeViews(
   for (const view of groups) {
     const sg = subgraphs.get(view.id)!;
     const [f, bits] = textStyle(view.style, m.font);
-    view.label = m.label(sg.title, sg.labelType === 'markdown', f, Infinity, bits, 'group');
+    view.label = m.label(sg.title, sg.labelType === 'markdown', f, Infinity, bits, {
+      role: 'group',
+    });
   }
   groups.sort((g, h) => g.depth - h.depth);
   return { views, groups, nodes };
@@ -349,6 +355,21 @@ function nodeViews(
 
 /** A size's label shift sideways, none when it has no `dx`. */
 const labelDx = (s: { dx?: number }): number => s.dx ?? 0;
+
+/** v12 widens vertex labels to minNodeWidth; round shapes and collapsed subgraphs keep theirs. */
+const keepsWidth = (shape: string): boolean =>
+  shape === 'circle' || shape === 'dbl-circ' || shape === 'collapsedGroup';
+
+/**
+ * The width `measureNode` widens the node's shape to around its label, or `undefined` when it does
+ * not. A whole-label provider is told it, so content sized against the label (an HTML image at
+ * `width: 100%`) fills it, as in v12 (D930).
+ */
+function widenedTo(view: NodeView, m: Measure, v?: FlowVertex): number | undefined {
+  // A folded block (`view.fold`) is a `view.block` too.
+  if (m.cells || view.block || v?.img || v?.icon || m.minWidth <= 0) return undefined;
+  return shapeHasLabel(view.shape) && !keepsWidth(view.shape) ? m.minWidth : undefined;
+}
 
 /** A text-form box: the label, its padding and a border cell on each side. */
 function measureCells(view: NodeView, m: Measure, f: FontKey): void {
@@ -386,16 +407,15 @@ function measureNode(
   const title = fold && !text ? view.id : text;
   // A block's title stays on one line: the strip is as wide as the inner diagram allows.
   const wrap = block ? Infinity : m.wrap;
-  view.label = m.label(has || v?.img || v?.icon ? title : '', markdown, f, wrap, bits);
+  view.label = m.label(has || v?.img || v?.icon ? title : '', markdown, f, wrap, bits, {
+    minWidth: widenedTo(view, m, v),
+  });
   if (m.cells) {
     measureCells(view, m, f);
     return;
   }
   const lw = view.label.width;
   const lh = view.label.height;
-  // v12 widens vertex labels to minNodeWidth; round shapes and collapsed subgraphs keep theirs.
-  const keepWidth =
-    view.shape === 'circle' || view.shape === 'dbl-circ' || view.shape === 'collapsedGroup';
   let s: ShapeSize;
   if (fold) {
     fold.label = m.label(
@@ -411,7 +431,7 @@ function measureNode(
   else
     s = shapeSize(
       view.shape,
-      lw > 0 && has && !keepWidth ? Math.max(lw, m.minWidth) : lw,
+      lw > 0 && has && !keepsWidth(view.shape) ? Math.max(lw, m.minWidth) : lw,
       lh,
       m.pads
     );
@@ -428,6 +448,12 @@ function turnBar(view: NodeView, nest: Nesting, cells: boolean): void {
     [view.w, view.h] = [view.h, view.w];
 }
 
+function stepBadgeFont(m: Measure): FontKey | undefined {
+  return m.ctx.config.flowchart?.stepNumbers
+    ? { family: m.font.family, size: STEP_BADGE_FONT_SIZE, weight: 400 }
+    : undefined;
+}
+
 /** One view per drawn edge; edges into a collapsed subgraph end at it, and a loop it hides goes. */
 function edgeViews(
   model: FlowModel,
@@ -436,6 +462,7 @@ function edgeViews(
   m: Measure
 ): EdgeView[] {
   const edgeWrap = (m.ctx.units ?? pxProfile).builder.edgeWrap;
+  const badgeFont = stepBadgeFont(m);
   const edges: EdgeView[] = [];
   const ids = new Set<string>();
   for (const e of model.edges) {
@@ -460,13 +487,14 @@ function edgeViews(
       id,
       source,
       target,
-      label: m.label(e.text, e.labelType === 'markdown', f, edgeWrap, bits, 'edge'),
+      label: m.label(e.text, e.labelType === 'markdown', f, edgeWrap, bits, { role: 'edge' }),
       style,
       start,
       end,
       // The edge's own curve, then the diagram's: a swimlane-beta's `swimlane.curve`, then
       // `flowchart.curve` (D761), then the global `curve`.
       curve: m.curveOf(e.interpolate, model.defaultInterpolate, configCurve(model, m.ctx.config)),
+      stepBadgeHalfWidth: measureStepBadgeHalfWidth(e.step, badgeFont, m.ctx.measurer),
     });
   }
   return edges;

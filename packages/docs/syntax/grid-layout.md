@@ -46,7 +46,7 @@ The flowchart example above uses inline placement metadata. The following exampl
 config:
   layout: grid
 ---
-agentflow-beta
+agentflow
   request["Receive request"]@{ shape: input, row: 1, column: 1 }
   plan["Plan work"]@{ shape: task, row: 1, column: 2  }
   run["Run tool"]@{ shape: tool, row: 1, column: 3  }
@@ -68,7 +68,7 @@ config:
       Review: { row: 1, column: 2 }
       Published: { row: 2, column: 2 }
 ---
-stateDiagram-v2
+stateDiagram
 
   Draft --> Review
   Review --> Published
@@ -156,7 +156,7 @@ config:
       Checkout: {row: 2, column: 2}
       Track: {row: 3, column: 2}
 ---
-usecase-beta
+usecase
   actor Customer
   Browse("Browse products")
   Checkout("Complete checkout")

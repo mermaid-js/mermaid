@@ -281,6 +281,30 @@ const PEER_LAYOUTS: ReadonlySet<string> = new Set([
   'swimlane', // D535
 ]);
 
+/** Optional layout plugin names that report a package-specific missing-plugin state (D888, #1711). */
+const OPTIONAL_LAYOUT_STATES = new Map<string, LayoutFound['state']>([
+  ['tidy-tree', 'tidy-tree'],
+  ['grid', 'grid'],
+]);
+
+/**
+ * A lazy first-party engine that nobody replaced: only for a diagram that names it (D285),
+ * unless it is a peer of `layered` (D502, D535). A chunk that is no engine: never.
+ */
+function isGatedLayout(
+  name: string,
+  declares: boolean,
+  loader: LayoutLoader['loader'] | undefined
+): boolean {
+  return (
+    NOT_ENGINES.has(name) ||
+    (!declares &&
+      !PEER_LAYOUTS.has(name) &&
+      loader !== undefined &&
+      loader === LAZY_LAYOUTS.get(name))
+  );
+}
+
 /** The engine a render asks for: `layout`, through the diagram's aliases (D284). */
 export function layoutName(config: ResolvedConfig, plugin: AnyPlugin): string {
   const name = String(config.layout ?? 'layered');
@@ -1018,24 +1042,13 @@ export class Registry {
 
   #find(name: string, declares: boolean, layered: LayoutEngine): LayoutFound {
     const loader = this.#layoutLoader(name);
-    // A lazy first-party engine that nobody replaced: only for a diagram that names it (D285),
-    // unless it is a peer of `layered` (D502, D535). A chunk that is no engine: never.
-    if (
-      NOT_ENGINES.has(name) ||
-      (!declares &&
-        !PEER_LAYOUTS.has(name) &&
-        loader !== undefined &&
-        loader === LAZY_LAYOUTS.get(name))
-    )
-      return { engine: layered, state: 'unknown' };
+    if (isGatedLayout(name, declares, loader)) return { engine: layered, state: 'unknown' };
     const engine = this.#layouts.get(name);
     if (engine) return { engine, state: 'ready' };
     if (loader) return { engine: layered, state: 'missing', need: name };
     if (builtIn(name)) return { engine: layered, state: 'ready' };
     if (isElkName(name) && !this.#elkRegistered) return { engine: layered, state: 'elk' };
-    if (name === 'tidy-tree') return { engine: layered, state: 'tidy-tree' };
-    if (name === 'grid') return { engine: layered, state: 'grid' };
-    return { engine: layered, state: 'unknown' };
+    return { engine: layered, state: OPTIONAL_LAYOUT_STATES.get(name) ?? 'unknown' };
   }
 
   /**

@@ -10,7 +10,7 @@ import type { Edge, LayoutData, Node } from './layoutData.ts';
 import { topLaneHorizontalPadding } from './helpers.ts';
 import { buildLaneModel } from './lanes.ts';
 
-type Axis = 'x' | 'y';
+export type Axis = 'x' | 'y';
 
 interface Pt {
   x: number;
@@ -20,12 +20,12 @@ interface Pt {
 /** Room kept between a route and a lane's outer border: v12's least lane margin. */
 const MARGIN = 10;
 
-interface Span {
+export interface Span {
   lo: number;
   hi: number;
 }
 
-const spanOf = (n: Node, axis: Axis): Span => {
+export const spanOf = (n: Node, axis: Axis): Span => {
   const half = ((axis === 'x' ? n.width : n.height) ?? 0) / 2;
   return { lo: (n[axis] ?? 0) - half, hi: (n[axis] ?? 0) + half };
 };
@@ -93,7 +93,7 @@ function moveEnd(pts: Pt[], atStart: boolean, axis: Axis, at: number, to: number
 }
 
 /** Moves the ends of `edges` that lay on `lane`'s old side `at` along `axis` onto `to`. */
-function followBorder(edges: Edge[], lane: Node, axis: Axis, at: number, to: number): void {
+export function followBorder(edges: Edge[], lane: Node, axis: Axis, at: number, to: number): void {
   for (const e of edges) {
     const pts = e.points;
     if (!pts || pts.length < 2) continue;

@@ -131,6 +131,7 @@ interface Lost {
 interface Entry {
   at: At;
   message: string;
+  extra?: readonly RelatedInfo[];
 }
 
 /** The parts of one D433/D434 warning. */
@@ -294,10 +295,10 @@ export class RequirementBuilder {
   // ---- the model ----------------------------------------------------------------------
 
   /** The model, and the D433 and D434 warnings (in source order) for the parse. */
-  model(
-    title: string | undefined,
-    line: (offset: number) => number
-  ): { model: Omit<RequirementModel, 'warnings'>; warnings: RequirementWarning[] } {
+  model(title: string | undefined): {
+    model: Omit<RequirementModel, 'warnings'>;
+    warnings: RequirementWarning[];
+  } {
     const requirements = [...this.requirements.values()];
     const elements = [...this.elements.values()];
     requirements.forEach((r, k) => (r.slot = k));
@@ -326,9 +327,9 @@ export class RequirementBuilder {
       ...(this.overflow ? { styleCopies: this.overflow } : {}),
     };
     const warnings = [
-      this.styleWarning(line),
-      this.duplicateWarning(line),
-      this.sharedWarning(line),
+      this.styleWarning(),
+      this.duplicateWarning(),
+      this.sharedWarning(),
       this.unknownWarning(relations),
     ].filter((w): w is RequirementWarning => w !== undefined);
     return { model, warnings };
@@ -415,16 +416,16 @@ export class RequirementBuilder {
     } else this.lost.push({ at, what, names: [id.name], rest });
   }
 
-  private lostMessage(l: Lost, line: (offset: number) => number): string {
+  private lostEntry(l: Lost): Entry {
     // A Set, not an indexOf filter: `class n0,…,nN c` may lose any number of names (R-PARSE-7).
     const distinct = [...new Set(l.names)];
     const shown = distinct.slice(0, LOST_NAMES_SHOWN);
     const more = distinct.length - shown.length;
+    const extra: RelatedInfo[] = [];
     const why = shown.map((n) => {
       const box = this.firstOf.get(n);
-      return box
-        ? `"${n}" is defined only later, at line ${line(box.start)}`
-        : `no requirement or element is named "${n}"`;
+      if (box) extra.push({ message: `"${n}" is defined here.`, range: box });
+      return box ? `"${n}" is defined only later` : `no requirement or element is named "${n}"`;
     });
     const names =
       more > 0 ? `${shown.map((n) => `"${n}"`).join(', ')} and ${more} more` : quotedList(shown);
@@ -435,21 +436,20 @@ export class RequirementBuilder {
         : ` The ${l.rest === 1 ? 'name' : `${l.rest} names`} after it ${l.rest === 1 ? 'gets' : 'get'} no style either.`;
     const later = distinct.some((n) => this.firstOf.has(n));
     const fix = later ? ' Move the statement after the definition.' : '';
-    return `The ${l.what} for ${names} is lost: ${why.join('; ')}${rest}.${after}${fix}`;
+    const message = `The ${l.what} for ${names} is lost: ${why.join('; ')}${rest}.${after}${fix}`;
+    return extra.length > 0 ? { at: l.at, message, extra } : { at: l.at, message };
   }
 
-  private styleWarning(line: (offset: number) => number): RequirementWarning | undefined {
-    const entries: Entry[] = this.lost.map((l) => ({
-      at: l.at,
-      message: this.lostMessage(l, line),
-    }));
+  private styleWarning(): RequirementWarning | undefined {
+    const entries: Entry[] = this.lost.map((l) => this.lostEntry(l));
     for (const { at, boxes } of this.defaults) {
       const first = this.order[boxes];
       if (!first) continue;
       const more = this.order.length - boxes - 1;
       entries.push({
         at,
-        message: `The default class reaches only the boxes defined before it: "${first.name}" (line ${line(first.range.start)})${more > 0 ? ` and ${more} more get` : ' gets'} none of its styles. Move the \`classDef default\` after the last definition.`,
+        message: `The default class reaches only the boxes defined before it: "${first.name}"${more > 0 ? ` and ${more} more get` : ' gets'} none of its styles. Move the \`classDef default\` after the last definition.`,
+        extra: [{ message: `"${first.name}" is defined here.`, range: first.range }],
       });
     }
     entries.sort((a, b) => a.at.range.start - b.at.range.start);
@@ -458,33 +458,41 @@ export class RequirementBuilder {
     const message =
       entries.length === 1
         ? first.message
-        : `${entries.length} styling statements are lost to the order of the text (the first at line ${line(first.at.range.start)}): \`style\`, \`class\` and \`:::\` reach only the boxes defined before them.`;
+        : `${entries.length} styling statements are lost to the order of the text: \`style\`, \`class\` and \`:::\` reach only the boxes defined before them.`;
     return this.warning({ code: REQUIREMENT_STYLE_DROPPED, message, entries });
   }
 
-  private duplicateWarning(line: (offset: number) => number): RequirementWarning | undefined {
+  private duplicateWarning(): RequirementWarning | undefined {
     const first = this.duplicates[0];
     if (!first) return undefined;
     const describe = (d: Duplicate) =>
-      `The ${d.element ? 'element' : 'requirement'} "${d.name}" is defined again: the definition at line ${line(d.first.start)} is kept, and this one is left out.`;
+      `The ${d.element ? 'element' : 'requirement'} "${d.name}" is defined again: the earlier definition is kept, and this one is left out.`;
     const message =
       this.duplicates.length === 1
         ? describe(first)
         : `${this.duplicates.length} requirements or elements are defined again (the first: "${first.name}"); the first definition of each is kept, and the later ones are left out.`;
-    const entries = this.duplicates.map((d) => ({ at: d.at, message: describe(d) }));
+    const entries: Entry[] = this.duplicates.map((d) => ({
+      at: d.at,
+      message: describe(d),
+      extra: [{ message: `Earlier definition of "${d.name}".`, range: d.first }],
+    }));
     return this.warning({ code: REQUIREMENT_DUPLICATE, message, entries });
   }
 
-  private sharedWarning(line: (offset: number) => number): RequirementWarning | undefined {
+  private sharedWarning(): RequirementWarning | undefined {
     const first = this.shared[0];
     if (!first) return undefined;
     const describe = (s: Shared) =>
-      `A requirement and an element are both named "${s.name}" (the other at line ${line(s.other.start)}): both are drawn, and relations, \`style\` and \`class\` naming "${s.name}" reach the requirement.`;
+      `A requirement and an element are both named "${s.name}": both are drawn, and relations, \`style\` and \`class\` naming "${s.name}" reach the requirement.`;
     const message =
       this.shared.length === 1
         ? describe(first)
         : `${this.shared.length} names are each used by a requirement and an element (the first: "${first.name}"): both boxes are drawn, and relations, \`style\` and \`class\` reach the requirement.`;
-    const entries = this.shared.map((s) => ({ at: s.at, message: describe(s) }));
+    const entries: Entry[] = this.shared.map((s) => ({
+      at: s.at,
+      message: describe(s),
+      extra: [{ message: `Other definition of "${s.name}".`, range: s.other }],
+    }));
     return this.warning({ code: REQUIREMENT_SHARED_NAME, message, entries });
   }
 
@@ -510,13 +518,21 @@ export class RequirementBuilder {
   /** One warning at its first entry, listing every entry (`related`, `astIds`). */
   private warning({ code, message, entries }: WarningParts): RequirementWarning {
     const related: RelatedInfo[] = entries.map((e) => ({ message: e.message, range: e.at.range }));
+    const seen = new Set<string>();
+    for (const e of entries) {
+      for (const extra of e.extra ?? []) {
+        const key = `${extra.range.start}:${extra.range.end}:${extra.message}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        related.push(extra);
+      }
+    }
     return {
       severity: 'warning',
       code,
       message,
       range: entries[0]?.at.range ?? { start: 0, end: 0 },
       related,
-      // Core's render `Warning` keeps `astIds`, not `related` (as sankey's D394 warning).
       astIds: entries.map((e) => e.at.ast),
     };
   }

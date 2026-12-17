@@ -6,11 +6,15 @@ outline: 'deep'
 
 # JSON & YAML Diagrams
 
+```warning
+JSON and YAML diagrams are in beta. Diagrams start with the `json` or `yaml` keyword (`json-beta` and `yaml-beta` also work as aliases), and the syntax may still change in a backwards-incompatible way before it is declared stable.
+```
+
 ::: tip
 **New in Mermaid v13.** Both `json` and `yaml` diagrams are powered by `@mermaid-js/diagram-json` (included in `mermaid`) and support SVG as well as `{ format: 'ascii' }` plain-text rendering.
 :::
 
-Paste any valid JSON value or YAML document below a `json` or `yaml` header to render its structure as nested key-value cards and linked records.
+Paste any valid JSON value, or a YAML document without tags (`!!str`, `!custom`) or complex `?` keys, below a `json` or `yaml` header to render its structure as nested key-value cards and linked records.
 
 ---
 

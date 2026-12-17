@@ -57,14 +57,15 @@ const handleStartTrial = () => {
   close();
   window.open(
     'https://mermaid.ai/app/sign-up?utm_source=mermaid_js&utm_medium=2_editor_selection&utm_campaign=start_plus&redirect=%2Fapp%2Fuser%2Fbilling%2Fcheckout%3FisFromMermaid%3Dtrue%26tier%3Dplus',
-    '_blank'
+    '_blank',
+    'noopener,noreferrer'
   );
 };
 
 const handleStartFree = () => {
   void trackPlausibleEvent('editor-pick', { props: { choice: 'open-source' } });
   close();
-  window.open('https://mermaid.live/edit', '_blank');
+  window.open('https://mermaid.live/edit', '_blank', 'noopener,noreferrer');
 };
 
 const handleMouseDown = (e: MouseEvent) => {
@@ -188,6 +189,7 @@ onKeyStroke('Escape', () => {
         <a
           href="https://mermaid.ai/privacy-policy"
           target="_blank"
+          rel="noopener noreferrer"
           class="text-sm text-[#1E1A2E] underline hover:text-[#E0095F]"
         >
           mermaid.ai Privacy Policy

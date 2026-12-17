@@ -301,6 +301,8 @@ describe('radar render: what is drawn', () => {
         code: 'RADAR_CURVE_SKIPPED',
         message:
           'The curve `b` has 1 value for 2 axes: it is not drawn. Give it one value per axis.',
+        range: { start: 41, end: 45 },
+        related: [{ message: 'The first of the 2 axes.', range: { start: 16, end: 17 } }],
       },
     ]);
   });

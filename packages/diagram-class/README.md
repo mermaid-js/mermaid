@@ -2,7 +2,7 @@
 
 The class diagram plugin for Mermaid v13: parser, model, layout, SVG and text renderers for both `classDiagram` and `classDiagram-v2`, plus the language facet at `@mermaid-js/diagram-class/language`.
 
-`mermaid` already includes it. Install it yourself only when you use `@mermaid-js/mermaid-base` (or `mermaid/slim`). `@mermaid-js/diagram-class@v13-beta` is the version the newest `mermaid@v13-beta` depends on:
+`mermaid` already includes it. Install it yourself only when you use `@mermaid-js/mermaid-base` (or `mermaid/slim`):
 
 ```js
 import mermaid from '@mermaid-js/mermaid-base'; // or 'mermaid/slim'
@@ -12,9 +12,6 @@ await mermaid.registerPlugins([classDiagram]);
 ```
 
 Register diagrams on the same `mermaid` instance you render with (`@mermaid-js/mermaid-base` and `mermaid/slim` each have their own default instance).
-
-> [!WARNING]
-> APIs can change between builds. Pin an exact version.
 
 ## Text rendering
 

@@ -334,21 +334,21 @@ describe('pie layout: labels of several lines and markdown strings (D225)', () =
   });
 });
 
-describe('pie layout: a legend taller than the canvas breaks into columns (D616)', () => {
+describe('pie layout: a legend taller than the pie circle breaks into columns (D942)', () => {
   // `many` has 30 rows of 22 px, labels "Section 1" … "Section 30", the longest 100 px wide.
-  // A column holds 20 rows (440 px of the 450 px canvas); columns are a label and a row apart:
-  // 22 + 100 + 22 = 144 px.
+  // A column holds 16 rows (352 px of the 370 px pie circle height); columns are a label and a
+  // row apart: 22 + 100 + 22 = 144 px.
   const columnsOf = (l: PieLayout): number[] => [...new Set(l.legend.map((r) => r.swatch.x))];
 
-  it('right: 20 rows a column, centred on the canvas, the viewBox widened for the columns', () => {
+  it('right: 16 rows a column within the pie circle height, the viewBox widened for the columns', () => {
     const l = lay(FIXTURES.many!);
     expect(columnsOf(l)).toEqual([441, 441 + 144]);
-    expect(l.legend.slice(0, 20).every((r) => r.swatch.x === 441)).toBe(true);
-    // The tallest column (440 px) is centred on y = 225; the second starts at the same top.
-    expect(l.legend[0]!.swatch.y).toBe(5);
-    expect(l.legend[19]!.swatch.y).toBe(5 + 19 * 22);
-    expect(l.legend[20]!.swatch.y).toBe(5);
-    expect(l.legend[29]!.swatch.y).toBe(5 + 9 * 22);
+    expect(l.legend.slice(0, 16).every((r) => r.swatch.x === 441)).toBe(true);
+    // The tallest column (352 px) is centred on y = 225, inside [40, 410]; the second shares its top.
+    expect(l.legend[0]!.swatch.y).toBe(49);
+    expect(l.legend[15]!.swatch.y).toBe(49 + 15 * 22);
+    expect(l.legend[16]!.swatch.y).toBe(49);
+    expect(l.legend[29]!.swatch.y).toBe(49 + 13 * 22);
     expect(l.center).toEqual({ x: 225, y: 225 });
     // v12's canvas height; 450 + 40, a column of 144, then the last column's swatch and label.
     expect(l.bounds).toEqual({ x: 0, y: 0, width: 490 + 144 + 22 + 100, height: 450 });
@@ -363,30 +363,30 @@ describe('pie layout: a legend taller than the canvas breaks into columns (D616)
     expect(pieLayoutViolations(FIXTURES.many!, l)).toEqual([]);
   });
 
-  it('top: columns of 440 px from the pie top, the pie moved down by one column', () => {
+  it('top: columns of 352 px from the pie top, the pie moved down by one column', () => {
     const l = lay(FIXTURES.many!, { legendPosition: 'top' });
     expect(columnsOf(l)).toEqual([225 - (144 + 100) / 2 - 22, 225 - (144 + 100) / 2 - 22 + 144]);
     expect(l.legend[0]!.swatch.y).toBe(40);
-    expect(l.legend[20]!.swatch.y).toBe(40);
-    expect(l.center).toEqual({ x: 225, y: 225 + 440 + 22 });
-    expect(l.bounds.height).toBe(450 + 440);
+    expect(l.legend[16]!.swatch.y).toBe(40);
+    expect(l.center).toEqual({ x: 225, y: 225 + 352 + 22 });
+    expect(l.bounds.height).toBe(450 + 352);
   });
 
-  it('bottom: columns of 440 px a row under the pie', () => {
+  it('bottom: columns of 352 px a row under the pie', () => {
     const l = lay(FIXTURES.many!, { legendPosition: 'bottom' });
     expect(columnsOf(l)).toHaveLength(2);
     expect(l.legend[0]!.swatch.y).toBe(432);
-    expect(l.legend[20]!.swatch.y).toBe(432);
-    expect(l.bounds.height).toBe(450 + 440);
+    expect(l.legend[16]!.swatch.y).toBe(432);
+    expect(l.bounds.height).toBe(450 + 352);
   });
 
   it('the invariants accept a new column, and catch a row back over its column', () => {
     const l = lay(FIXTURES.many!);
     expect(pieLayoutViolations(FIXTURES.many!, l)).toEqual([]);
-    const row = l.legend[20]!;
+    const row = l.legend[16]!;
     const back = { ...row, swatch: { ...row.swatch, x: 441 } };
-    const broken: PieLayout = { ...l, legend: l.legend.map((r, i) => (i === 20 ? back : r)) };
-    expect(pieLayoutViolations(FIXTURES.many!, broken)).toContain('legend rows 19 and 20 overlap');
+    const broken: PieLayout = { ...l, legend: l.legend.map((r, i) => (i === 16 ? back : r)) };
+    expect(pieLayoutViolations(FIXTURES.many!, broken)).toContain('legend rows 15 and 16 overlap');
   });
 
   it('center: one column, as v12 drew it', () => {
@@ -398,26 +398,88 @@ describe('pie layout: a legend taller than the canvas breaks into columns (D616)
     expect(l.bounds.y + l.bounds.height).toBeCloseTo(533 + 0.4 + 20.4);
   });
 
-  it('keeps a legend that fits the canvas in one column: 20 rows of one line', () => {
-    const rows = model(Array.from({ length: 20 }, (_, i) => [`S${i}`, 1] as const));
+  it('keeps a legend that fits the pie circle in one column: 16 rows of one line', () => {
+    const rows = model(Array.from({ length: 16 }, (_, i) => [`S${i}`, 1] as const));
     for (const legendPosition of ['right', 'left', 'top', 'bottom'] as const) {
       const l = lay(rows, { legendPosition });
       expect(columnsOf(l)).toHaveLength(1);
     }
-    expect(lay(rows).legend[0]!.swatch.y).toBe(5);
+    expect(lay(rows).legend[0]!.swatch.y).toBe(49);
   });
 
   it('breaks on the rows’ height, not their count: rows of several lines fill a column sooner', () => {
-    // 15 rows of three lines (22 + 2 * 20.4 = 62.8 px): 7 fit in 450 px, the 8th starts a column.
+    // 15 rows of three lines (22 + 2 * 20.4 = 62.8 px): 5 fit in 370 px, the 6th starts a column.
     const tall = model(Array.from({ length: 15 }, (_, i) => [`A${i}<br>b<br>c`, 1] as const));
     const l = lay(tall);
     const xs = l.legend.map((r) => r.swatch.x);
-    expect(xs.slice(0, 7).every((x) => x === xs[0])).toBe(true);
-    expect(xs[7]).toBeGreaterThan(xs[0]!);
+    expect(xs.slice(0, 5).every((x) => x === xs[0])).toBe(true);
+    expect(xs[5]).toBeGreaterThan(xs[0]!);
     expect(columnsOf(l)).toHaveLength(3);
-    expect(l.legend[7]!.swatch.y).toBe(l.legend[0]!.swatch.y);
+    expect(l.legend[5]!.swatch.y).toBe(l.legend[0]!.swatch.y);
     for (const legendPosition of POSITIONS)
       expect(pieLayoutViolations(tall, lay(tall, { legendPosition }))).toEqual([]);
+  });
+
+  it('keeps wrapped legend columns within the pie circle height and clear of a long or multiline title (#9304)', () => {
+    const sections = Array.from({ length: 17 }, (_, i) => [`Area ${i + 1}`, 6] as const);
+    const titles = [
+      'Share of support tickets by product area in the last quarter',
+      'Share of support tickets by product area<br>in the last quarter<br>(FY26)',
+    ];
+    for (const title of titles) {
+      const m = model(sections, { title });
+      for (const legendPosition of ['right', 'left', 'top', 'bottom'] as const) {
+        for (const measurer of [tenPx, tableMeasurer]) {
+          const l = lay(m, { legendPosition }, measurer);
+          expect(columnsOf(l)).toHaveLength(2);
+          expect(pieLayoutViolations(m, l)).toEqual([]);
+          const titleBottom = l.title!.y + l.title!.height;
+          expect(l.legend[0]!.swatch.y).toBeGreaterThan(titleBottom);
+          expect(l.legend[16]!.swatch.y).toBeGreaterThan(titleBottom);
+          if (legendPosition === 'right' || legendPosition === 'left') {
+            const pieTop = l.center.y - l.radius;
+            const pieBottom = l.center.y + l.radius;
+            for (const r of l.legend) {
+              expect(r.swatch.y).toBeGreaterThanOrEqual(pieTop);
+              expect(r.swatch.y + r.swatch.height).toBeLessThanOrEqual(pieBottom);
+              expect(r.label.y + r.label.height).toBeLessThanOrEqual(pieBottom);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('aligns a single legend row taller than the pie circle to the pie top so it stays clear of the title', () => {
+    const tallRow = Array.from({ length: 20 }, (_, i) => `L${i + 1}`).join('<br>');
+    const m = model(
+      [
+        [tallRow, 50],
+        ['Other', 50],
+      ],
+      { title: 'A very wide title that reaches across the pie and into the legend columns' }
+    );
+    for (const legendPosition of ['right', 'left'] as const) {
+      const l = lay(m, { legendPosition }, tableMeasurer);
+      expect(l.legend[0]!.swatch.y).toBe(l.center.y - l.radius);
+      expect(pieLayoutViolations(m, l)).toEqual([]);
+    }
+  });
+
+  it('the invariants catch a title overlapping a legend swatch', () => {
+    const m = model(
+      [
+        ['A', 50],
+        ['B', 50],
+      ],
+      { title: 'Pets' }
+    );
+    const l = lay(m);
+    const broken: PieLayout = {
+      ...l,
+      title: { ...l.title!, x: l.legend[0]!.swatch.x, y: l.legend[0]!.swatch.y, width: 18 },
+    };
+    expect(pieLayoutViolations(m, broken)).toContain("the title overlaps legend row 0's swatch");
   });
 });
 

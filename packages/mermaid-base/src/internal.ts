@@ -4,7 +4,7 @@
  */
 export { Analyser } from './analyser.ts';
 export { createMermaid as createInstance } from './api.ts';
-export { cdnUrl, setCdnBase, setDefaultBase, withCdnBase } from './cdn-base.ts';
+export { cdnUrl, setDefaultBase, withCdnBase } from './cdn-base.ts';
 export {
   defaultIdPrefix,
   directiveConfig,

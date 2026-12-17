@@ -25,7 +25,7 @@ import type { RenderOptions } from './api-types.ts';
 import type { Analysis } from './analysis-cache.ts';
 import type { DrawBlocks, LazyBlocks } from './block-pass.ts';
 import { defaultIdPrefix, optionsKey, type Snapshot } from './config-snapshot.ts';
-import { toWarning, type DrawContext } from './errors.ts';
+import { cloneWarning, toWarning, type DrawContext } from './errors.ts';
 import { packsUnsupported } from './icon-packs.ts';
 import type { ResolvedLazy } from './lazy.ts';
 import { selectMeasurer } from './measurer.ts';
@@ -357,7 +357,7 @@ export function contextFor(
   const { config } = prepared;
   const now = instantOf(options);
   const textOutput = units.id === 'cell';
-  const warnings: Warning[] = [...k.skipped, ...prepared.warnings];
+  const warnings: Warning[] = [...k.skipped, ...prepared.warnings.map(cloneWarning)];
   const warn = (w: Warning): void => {
     const { code } = w;
     const claims = k.hooks.claims();

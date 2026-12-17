@@ -52,7 +52,10 @@ const render = () => {
   for (const side of props.sides) {
     // A failed render shows its error inside the pane.
     panes.value[side]?.request('render', { source: source.value }).catch(() => {
-      heights.value[side] = 0;
+      // A late failure of an older text must not collapse the pane of the newest one.
+      if (mine === run) {
+        heights.value[side] = 0;
+      }
     });
   }
   if (props.text) {

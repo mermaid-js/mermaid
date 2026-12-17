@@ -346,7 +346,7 @@ export class FlowBuilder extends FlowBuilderBase<
     if (doc) this.edgeData(edge, doc, at);
     if (doc?.step !== undefined) {
       const step = doc.step;
-      if (typeof step === 'number' && Number.isInteger(step) && step > 0) edge.step = step;
+      if (typeof step === 'number' && Number.isSafeInteger(step) && step > 0) edge.step = step;
     }
   }
 

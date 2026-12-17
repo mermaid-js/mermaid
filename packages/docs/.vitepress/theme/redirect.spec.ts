@@ -1,10 +1,16 @@
 // This file should be moved into .vitepress folder once https://github.com/vitest-dev/vitest/issues/2344 is resolved.
 // Update https://github.com/mermaid-js/mermaid/blob/18c27c6f1d0537a738cbd95898df301b83c38ffc/packages/mermaid/src/docs.mts#L246 once fixed
 
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { expect, test } from 'vitest';
-import { getRedirect, idRedirectMap, removedSchemaDocPages, urlRedirectMap } from './redirect.js';
+import {
+  anchorRedirectMap,
+  getRedirect,
+  idRedirectMap,
+  removedSchemaDocPages,
+  urlRedirectMap,
+} from './redirect.js';
 
 test.each([
   // Old docs, localhost
@@ -75,13 +81,63 @@ const generatedDocsDir = [
   resolve(process.cwd(), '../../docs'),
 ].find((candidate) => existsSync(join(candidate, 'syntax/flowchart.md')))!;
 
-test.each([...Object.values(idRedirectMap), ...Object.values(urlRedirectMap)])(
-  'redirect target %s should exist',
-  (target: string) => {
-    const page = target.split('#')[0].replace(/\.html$/, '');
-    expect(existsSync(join(generatedDocsDir, `${page}.md`))).toBe(true);
+/** The id VitePress gives a heading: its `{#id}`, or a slug of its text. */
+const headingId = (heading: string): string => {
+  const explicit = /\{#([^}]+)\}\s*$/.exec(heading)?.[1];
+  if (explicit) {
+    return explicit;
   }
-);
+  const slug = heading
+    .replace(/[\s~`!@#$%^&*()\-_+=[\]{}|\\;:"'<>,.?/]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase();
+  return /^\d/.test(slug) ? `_${slug}` : slug;
+};
+
+const pageAnchors = (page: string): Set<string> => {
+  const source = readFileSync(join(generatedDocsDir, `${page}.md`), 'utf8');
+  return new Set([...source.matchAll(/^#{1,6}\s+(.*)$/gm)].map(([, heading = '']) => headingId(heading)));
+};
+
+const anchorTargets = Object.values(anchorRedirectMap).flatMap((anchors) => Object.values(anchors));
+
+test.each([
+  ...Object.values(idRedirectMap),
+  ...Object.values(urlRedirectMap),
+  ...anchorTargets,
+])('redirect target %s should exist, with its section', (target: string) => {
+  const [path = '', fragment] = target.split('#');
+  const page = path.replace(/\.html$/, '');
+  expect(existsSync(join(generatedDocsDir, `${page}.md`))).toBe(true);
+  if (fragment !== undefined) {
+    expect([...pageAnchors(page)]).toContain(fragment);
+  }
+});
+
+test.each([
+  // A section of a removed page that moved to another page than the rest of it (#9309).
+  ['/intro/installation.html#three-ways-to-render', 'config/usage.html#browser-rendering'],
+  ['/intro/installation#three-ways-to-render', 'config/usage.html#browser-rendering'],
+  // The same link after the host has answered with an HTTP redirect: browsers keep the fragment.
+  ['/config/packages.html#three-ways-to-render', 'config/usage.html#browser-rendering'],
+  ['/config/packages#three-ways-to-render', 'config/usage.html#browser-rendering'],
+  ['/intro/installation.html#using-mermaid-from-a-cdn', 'config/packages.html#cdn-entry-points'],
+  // Sections the new page has stay where they are.
+  ['/intro/installation.html#using-mermaid-js-mermaid-max', 'config/packages.html#using-mermaid-js-mermaid-max'],
+  ['/config/packages.html#cdn-entry-points', undefined],
+  ['/config/packages.html', undefined],
+])('sends the moved section %s to %s', (path, expected) => {
+  expect(getRedirect(new URL(path, 'https://mermaid.js.org'))).toBe(expected);
+});
+
+test.each(
+  Object.entries(anchorRedirectMap).flatMap(([oldPage, anchors]) =>
+    Object.keys(anchors).map((anchor) => [oldPage, anchor])
+  )
+)('moved section %s#%s is not a section of the page that replaced it', (oldPage, anchor) => {
+  const replacement = (urlRedirectMap[`${oldPage}.html`] ?? '').replace(/(\.html)?(#.*)?$/, '');
+  expect([...pageAnchors(replacement)]).not.toContain(anchor);
+});
 
 test.each([
   ['https://mermaid.ai/open-source/misc/faq.html', 'intro/syntax-reference.html'],

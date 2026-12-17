@@ -12,7 +12,7 @@ import {
   type ImageLabelContext,
   type ImgTagResult,
 } from './image-label.ts';
-import { PLACEHOLDER, type InlineSpans, type LabelBoxes } from './inline.ts';
+import { PLACEHOLDER, type InlineSpans, type LabelBoxes, type LabelHow } from './inline.ts';
 import {
   RE_ESCAPABLE,
   linkContext,
@@ -78,9 +78,11 @@ export type LabelRole = 'node' | 'edge' | 'group';
 
 /**
  * How `layoutLabel` lays a label out. A label as written is read by the label handler
- * (`labelSource`, D797), whose result gives the text and the `markup`.
+ * (`labelSource`, D797), whose result gives the text and the `markup`. `minWidth` (D930) is the
+ * width the diagram widens the label's shape to when the label is narrower, in px: only a
+ * whole-label provider reads it (`LabelRequest.minWidth`), as core's label is as wide as its text.
  */
-export interface LabelOptions {
+export interface LabelOptions extends Pick<LabelHow, 'minWidth'> {
   /** The label's mode. Default `plain`. A markdown string (`"`…`"`) is `markdown`. */
   readonly markup?: LabelMarkup;
   /** Style bits every run starts from. Default 0. */
@@ -157,9 +159,9 @@ const boxesOf = (
   maxWidth: number,
   measurer: Measurer,
   markup: LabelMarkup,
-  { inline: spans, role }: LabelOptions
+  { inline: spans, role, minWidth, style }: LabelOptions
 ): LabelBoxes | undefined =>
-  spans?.label?.(raw, font, measurer, maxWidth, markup, role) ??
+  spans?.label?.(raw, font, measurer, { maxWidth, markup, role, minWidth, style }) ??
   spans?.extract(raw, font, measurer);
 
 const { Bold, Italic, Mono, Sub, Sup, Underline, Strike } = Style;

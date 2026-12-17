@@ -12,7 +12,12 @@
       fetches nothing from the docs site, and messages are checked by
       `event.source`, not by origin.
 
-      v12.html and v13.html are the same file apart from the title and MAJOR.
+      Any site can frame this file, so it does nothing unless its own origin
+      is opaque, and it takes only the theme and the theme variables from the
+      `config` of a request (#9309).
+
+      v12.html and v13.html are the same file apart from the title, MAJOR, and
+      the guard for text output in v13.html's error handling.
 
       Protocol (postMessage, parent <-> pane). Every request carries a
       requestId, and its reply repeats it:
@@ -23,6 +28,11 @@
         pane   -> parent  { type: 'rendered', height, renders, text? }
         parent -> pane    { type: 'parse', source }
         pane   -> parent  { type: 'parsed' }
+        parent -> pane    { type: 'ast', source }                 v13 only
+        pane   -> parent  { type: 'ast', ast, drawn }
+        parent -> pane    { type: 'highlight', ids, all? }   the first drawn id, or all
+        pane   -> parent  { type: 'highlighted', id }
+        pane   -> parent  { type: 'picked', id, clicked }   hover or click after an 'ast'
         parent -> pane    { type: 'vars', vars, background }      v13 only: no render
         pane   -> parent  { type: 'applied', renders }
         parent -> pane    { type: 'race', source, reps, dark, background }
@@ -67,6 +77,16 @@
         inset: 0;
         z-index: -1;
         background: radial-gradient(#8883 1px, transparent 1px) center / 16px 16px;
+      }
+      .ast-mode #out [data-ast] {
+        cursor: pointer;
+      }
+      #out .ast-hl {
+        filter: drop-shadow(0 0 3px #e0095f88);
+      }
+      #out .ast-hl > :is(rect, polygon, ellipse, path, line) {
+        stroke: #e0095f;
+        stroke-width: 2.5px;
       }
       #msg {
         margin: 0;
@@ -136,14 +156,7 @@
         if (!new RegExp(`^${MAJOR}\\.\\d+\\.\\d+(-[0-9A-Za-z.]+)?$`).test(version)) {
           throw new Error(`Not a Mermaid ${MAJOR} version: ${version}`);
         }
-        const mod = await import(`${CDN}/mermaid@${version}/dist/mermaid.esm.min.mjs`).catch(
-          (err) => {
-            if (MAJOR === 13 && location.hostname === 'localhost') {
-              return import(new URL('/@id/mermaid', location.href).href);
-            }
-            throw err;
-          }
-        );
+        const mod = await import(`${CDN}/mermaid@${version}/dist/mermaid.esm.min.mjs`);
         return mod.default;
       };
 
@@ -168,12 +181,46 @@
         }
       };
 
+      // A copy of an object's own strings, numbers and booleans. Nested values and the keys
+      // that reach an object's prototype are left out: v12 merges theme variables deeply.
+      const UNSAFE_KEYS = ['__proto__', 'constructor', 'prototype'];
+      const plainValues = (value) => {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+          return undefined;
+        }
+        const copy = {};
+        for (const [key, entry] of Object.entries(value)) {
+          if (!UNSAFE_KEYS.includes(key) && ['string', 'number', 'boolean'].includes(typeof entry)) {
+            copy[key] = entry;
+          }
+        }
+        return copy;
+      };
+
+      // The framing page chooses the theme and nothing else. `securityLevel`, `cdnBase` and
+      // the other options that decide which code runs are not its to set.
+      const themeOptions = (config) => {
+        const options = {};
+        if (!config || typeof config !== 'object') {
+          return options;
+        }
+        if (typeof config.theme === 'string') {
+          options.theme = config.theme;
+        }
+        const variables = plainValues(config.themeVariables);
+        if (variables) {
+          options.themeVariables = variables;
+        }
+        return options;
+      };
+
       const configure = (mermaid, { dark, config, source }) => {
         mermaid.initialize({
           startOnLoad: false,
           // `undefined` puts the version's default theme back after a dark render.
           theme: dark ? darkTheme(mermaid, source) : undefined,
-          ...(config && typeof config === 'object' ? config : {}),
+          ...themeOptions(config),
+          securityLevel: 'strict',
         });
       };
 
@@ -201,6 +248,17 @@
         return Math.ceil(document.body.getBoundingClientRect().height);
       };
 
+      // The AST as plain data: each node's id, type, range and children, nothing else.
+      const plainAst = (node) => ({
+        id: String(node.id),
+        type: String(node.type),
+        range: { start: Number(node.range.start), end: Number(node.range.end) },
+        children: (node.children ?? []).map(plainAst),
+      });
+
+      // Requests that report a failure to the framing page without showing it in the pane.
+      const QUIET = ['parse', 'ast', 'highlight'];
+
       const handlers = {
         async render(mermaid, msg) {
           setBackground(msg);
@@ -224,6 +282,30 @@
         async parse(mermaid, msg) {
           await mermaid.parse(msg.source);
           return { type: 'parsed' };
+        },
+
+        // v13 only: v12 has no `prepare`, so the request fails there.
+        async ast(mermaid, msg) {
+          const { parse } = await mermaid.prepare(msg.source);
+          document.body.classList.add('ast-mode');
+          const drawn = [...outEl.querySelectorAll('[data-ast]')].map((el) =>
+            el.getAttribute('data-ast')
+          );
+          return { type: 'ast', ast: plainAst(parse.ast), drawn };
+        },
+
+        // Marks the first of `ids` that is drawn, and says which one it was.
+        highlight(mermaid, msg) {
+          const ids = Array.isArray(msg.ids) ? msg.ids.filter((id) => typeof id === 'string') : [];
+          const drawn = [...outEl.querySelectorAll('[data-ast]')];
+          const shown = new Set(drawn.map((el) => el.getAttribute('data-ast')));
+          const found = ids.filter((want) => shown.has(want));
+          const marked = new Set(msg.all === true ? found : found.slice(0, 1));
+          for (const el of drawn) {
+            el.classList.toggle('ast-hl', marked.has(el.getAttribute('data-ast')));
+          }
+          if (msg.all || pickedEl?.getAttribute('data-ast') !== found[0]) pickedEl = null;
+          return { type: 'highlighted', id: found[0] ?? null };
         },
 
         vars(mermaid, msg) {
@@ -278,7 +360,10 @@
         } catch (e) {
           const details = errorDetails(e);
           const textOnly = msg.format && msg.format !== 'svg';
-          if (msg.type !== 'parse' && !textOnly) {
+          // The AST inspector reports errors alongside the last successful preview.
+          if (msg.type === 'render' && document.body.classList.contains('ast-mode')) {
+            outEl.querySelectorAll('.ast-hl').forEach((el) => el.classList.remove('ast-hl'));
+          } else if (!QUIET.includes(msg.type) && !textOnly) {
             outEl.innerHTML = '';
             showMessage(details.message, true);
           }
@@ -286,8 +371,13 @@
         }
       };
 
+      // With an opaque origin, nothing a framing page asks for runs in the origin of the site
+      // that serves this file. The demo's sandboxed iframe gives it one, and so does the
+      // `Content-Security-Policy: sandbox` header where the host sends it.
+      const sandboxed = window.origin === 'null' && window.parent !== window;
+
       window.addEventListener('message', (event) => {
-        if (event.source !== window.parent) {
+        if (!sandboxed || event.source !== window.parent) {
           return;
         }
         const msg = event.data;
@@ -313,7 +403,30 @@
         }
       });
 
-      post({ type: 'ready' });
+      // A pointer can re-enter this iframe over the same element without a new mouseover.
+      let pickedEl = null;
+      const pick = (event) => {
+        if (!sandboxed || !document.body.classList.contains('ast-mode')) {
+          return;
+        }
+        const el = event.target.closest?.('[data-ast]');
+        const clicked = event.type === 'click';
+        if (!clicked && el === pickedEl) return;
+        pickedEl = el;
+        if (!el) return;
+        post({ type: 'picked', id: el.getAttribute('data-ast'), clicked });
+      };
+      outEl.addEventListener('mousemove', pick);
+      outEl.addEventListener('click', pick);
+      outEl.addEventListener('mouseleave', () => {
+        pickedEl = null;
+      });
+
+      if (sandboxed) {
+        post({ type: 'ready' });
+      } else {
+        showMessage('This page only runs inside the v12 to v13 demo.', true);
+      }
     </script>
   </body>
 </html>

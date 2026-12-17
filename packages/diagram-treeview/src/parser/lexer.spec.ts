@@ -63,12 +63,12 @@ describe('box-drawing source ranges', () => {
 });
 
 describe('box-drawing errors', () => {
-  it("reports v12's message, its line, and the source line", () => {
+  it('reports a location-free message alongside the line number (D947)', () => {
     const src = '%% c\ntreeView-beta\n├── a\n  b';
     const { box } = treeViewLex(src);
     expect(box.kind).toBe('error');
     expect(box.kind === 'error' && box.errors[0].message).toBe(
-      'Line 3: Unexpected indentation without box-drawing characters. In box-drawing format, use ├── or └── prefixes for indented nodes.'
+      'Unexpected indentation without box-drawing characters. In box-drawing format, use ├── or └── prefixes for indented nodes.'
     );
     expect(box.kind === 'error' && box.errors[0].line).toBe(3);
   });
@@ -94,5 +94,18 @@ describe('no box drawing', () => {
   it('leaves box glyphs in names alone when no content line has one', () => {
     expect(treeViewLex('treeView-beta %% x\n├── a').box).toEqual({ kind: 'none' });
     expect(treeViewLex('treeView-beta\n%% ├── a\n  b').box).toEqual({ kind: 'none' });
+  });
+
+  it('supports bare `treeView` with box-drawing and keeps `treeView` valid as a node name (D946)', () => {
+    const src = 'treeView\nroot/\n├── treeView\n└── README.md';
+    const tokens = significant(src);
+    expect(tokens.map((t) => [t.kind, t.text])).toEqual([
+      [T.TreeViewBeta, 'treeView'],
+      [T.BareName, 'root/'],
+      [T.Indentation, '    '],
+      [T.BareName, 'treeView'],
+      [T.Indentation, '    '],
+      [T.BareName, 'README.md'],
+    ]);
   });
 });

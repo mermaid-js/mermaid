@@ -83,5 +83,7 @@ export const INTERNAL_NAMES = new RegExp(
 export const withoutQuotes = (message: string): string =>
   message
     .replace(/got `[\s\S]*?`/g, 'got `…`')
-    .replace(/`[^`]*` at line/g, '`…` at line')
+    .replace(/first cause \(`[^`]*`\)/gi, 'first cause (`…`)')
+    .replace(/top-level causes?: [\s\S]*?\./g, 'top-level causes: ….')
+    .replace(/^`[^`]*` is indented less/g, '`…` is indented less')
     .replace(/after `[^`]*`/g, 'after `…`');

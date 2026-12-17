@@ -26,7 +26,13 @@ export { closingLine, endsInBrace, openerBrace } from './embed-block.ts';
 export { MAX_BLOCK_DEPTH, openerRange, tooDeep } from './embed-depth.ts';
 export { LineIndex } from './positions.ts';
 export type { Position, Range } from './positions.ts';
-export { Diagnostics, formatExpected, formatList } from './diagnostics.ts';
+export {
+  clampDiagnosticEof,
+  clampEofRange,
+  Diagnostics,
+  formatExpected,
+  formatList,
+} from './diagnostics.ts';
 export { ExpectedTable, MAX_EXPECTED } from './expected.ts';
 export type { Diagnostic, DiagnosticExtra, RelatedInfo, Severity } from './diagnostics.ts';
 export { formatDiagnostic } from './format.ts';

@@ -31,6 +31,7 @@ const sections = {
     ['text-output', 'Output'],
     ['theming', 'Themes'],
     ['errors', 'Errors'],
+    ['ast', 'AST'],
     ['also-changed', 'Migration'],
   ],
   author: [

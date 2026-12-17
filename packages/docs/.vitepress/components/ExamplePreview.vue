@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useResizeObserver } from '@vueuse/core';
 import { useData } from 'vitepress';
-import { nextTick, ref, watch } from 'vue';
+import { nextTick, onMounted, ref, watch } from 'vue';
 import { buildExampleConfig } from '../theme/exampleConfig.js';
 import { render } from '../theme/mermaid.js';
 
@@ -17,33 +17,37 @@ const pannable = ref(false);
 let manual = false;
 let drag: { x: number; y: number } | undefined;
 
-watch(
-  [() => props.code, isDark],
-  ([code, dark], _, cleanup) => {
-    let stale = false;
-    const frame = requestAnimationFrame(async () => {
-      try {
-        const result = await render('gallery-preview', code, {
-          ...buildExampleConfig(code, dark),
-          securityLevel: 'strict',
-          htmlLabels: false,
-        });
-        if (stale) return;
-        svg.value = result.svg;
-        error.value = false;
-        await nextTick();
-        if (!stale) resize(manual ? scale.value : undefined);
-      } catch {
-        if (!stale) error.value = true;
-      }
-    });
-    cleanup(() => {
-      stale = true;
-      cancelAnimationFrame(frame);
-    });
-  },
-  { immediate: true }
-);
+// Started on mount: the first run is immediate, and there is no `requestAnimationFrame` when
+// the page is rendered on the server.
+onMounted(() => {
+  watch(
+    [() => props.code, isDark],
+    ([code, dark], _, cleanup) => {
+      let stale = false;
+      const frame = requestAnimationFrame(async () => {
+        try {
+          const result = await render('gallery-preview', code, {
+            ...buildExampleConfig(code, dark),
+            securityLevel: 'strict',
+            htmlLabels: false,
+          });
+          if (stale) return;
+          svg.value = result.svg;
+          error.value = false;
+          await nextTick();
+          if (!stale) resize(manual ? scale.value : undefined);
+        } catch {
+          if (!stale) error.value = true;
+        }
+      });
+      cleanup(() => {
+        stale = true;
+        cancelAnimationFrame(frame);
+      });
+    },
+    { immediate: true }
+  );
+});
 
 // Keep the diagram point under the pointer fixed while the scroll area changes size.
 function resize(requested?: number, wheel?: WheelEvent) {

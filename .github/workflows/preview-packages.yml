@@ -3,7 +3,7 @@ name: Preview packages
 # D886: every pull request into v13 gets installable preview builds of its packages from
 # pkg.pr.new (the pkg-pr-new GitHub App), which comments the install lines on the PR, as
 # develop's release-preview.yml did for v12. Nothing goes to npm. The packages are packed as
-# `release:publish` packs them (tools/release/src/preview.ts) and handed to pkg-pr-new as
+# `release:check-pack` packs them (tools/release/src/preview.ts) and handed to pkg-pr-new as
 # directories, so a preview `mermaid` depends on this PR's previews of its own packages.
 # A diagram package's peers (core, shared) keep their versions; see the publish step.
 on:

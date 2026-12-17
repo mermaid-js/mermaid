@@ -25,7 +25,7 @@ await mermaid.registerPlugins([math]);
 mermaid.initialize({ startOnLoad: false });
 ```
 
-*(If you are using `@mermaid-js/mermaid-base`, register `math` on the instance returned by `createMermaid(...)` the same way. If you are using `@mermaid-js/mermaid-max`, math is already registered.)*
+*(If you are using `@mermaid-js/mermaid-base`, register `math` the same way, on its default `mermaid` export or on an instance from `createMermaid()`. If you are using `@mermaid-js/mermaid-max`, math is already registered.)*
 
 ## Examples
 
@@ -68,7 +68,7 @@ sequenceDiagram
 ### State & Class Diagrams
 
 ```mermaid-example
-stateDiagram-v2
+stateDiagram
     [*] --> Idle
     Idle --> Charging: $$V_{\text{in}} > 5\text{ V}$$
     Charging --> Full: $$I < 0.05\,C$$

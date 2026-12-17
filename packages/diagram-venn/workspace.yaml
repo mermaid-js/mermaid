@@ -43,7 +43,7 @@ languageBundle:
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The Venn diagram plugin (SVG, and text output from `/ascii`; `venn-beta`).'
+  summary: 'The Venn diagram plugin (SVG, and text output from `/ascii`; `venn`, alias `venn-beta`).'
   install: 'with `mermaid/slim`'
 
 # credits: licence credits for pnpm check:licenses (tools/release/src/licenses.ts, R-REL-4):

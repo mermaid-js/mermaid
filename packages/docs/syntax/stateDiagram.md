@@ -15,19 +15,6 @@ it easier for users to share diagrams between mermaid and plantUml.
 ---
 title: Simple sample
 ---
-stateDiagram-v2
-    [*] --> Still
-    Still --> [*]
-
-    Still --> Moving
-    Moving --> Still
-    Moving --> Crash
-    Crash --> [*]
-```
-
-Older renderer:
-
-```mermaid-example
 stateDiagram
     [*] --> Still
     Still --> [*]
@@ -38,83 +25,33 @@ stateDiagram
     Crash --> [*]
 ```
 
+> **Note:** `stateDiagram-v2` is also accepted as a backwards-compatible alias for `stateDiagram`.
+
 In state diagrams systems are described in terms of _states_ and how one _state_ can change to another _state_ via
 a _transition._ The example diagram above shows three states: **Still**, **Moving** and **Crash**. You start in the
 **Still** state. From **Still** you can change to the **Moving** state. From **Moving** you can change either back to the **Still** state or to
 the **Crash** state. There is no transition from **Still** to **Crash**. (You can't crash if you're still.)
-
-## Default theme and layout (v12.0.0+)
-
-State diagrams draw in the `default` theme and are laid out by the built-in `layered` engine, as every diagram type
-does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
-
-For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
-
-The same diagram, drawn both ways:
-
-### With the defaults
-
-```mermaid-example
-stateDiagram-v2
-  [*] --> Draft
-  Draft --> Submitted : submit
-  state Review {
-    [*] --> Screening
-    Screening --> Decision
-  }
-  Submitted --> Review
-  Review --> Published : approved
-  Review --> Draft : rejected
-  Published --> [*]
-```
-
-### The previous appearance
-
-Both are only defaults, so anything you set yourself wins. Naming the previous theme
-in a diagram's front matter draws it the way Mermaid did before:
-
-```mermaid-example
----
-config:
-  theme: classic
----
-stateDiagram-v2
-  [*] --> Draft
-  Draft --> Submitted : submit
-  state Review {
-    [*] --> Screening
-    Screening --> Decision
-  }
-  Submitted --> Review
-  Review --> Published : approved
-  Review --> Draft : rejected
-  Published --> [*]
-```
-
-Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
-and scoping it to one diagram type — `mermaid.initialize({ state: { theme: 'classic' } })` —
-does it for that type alone.
 
 ## States
 
 A state can be declared in multiple ways. The simplest way is to define a state with just an id:
 
 ```mermaid-example
-stateDiagram-v2
+stateDiagram
     stateId
 ```
 
 Another way is by using the state keyword with a description as per below:
 
 ```mermaid-example
-stateDiagram-v2
+stateDiagram
     state "This is a state description" as s2
 ```
 
 Another way to define a state with a description is to define the state id followed by a colon and the description:
 
 ```mermaid-example
-stateDiagram-v2
+stateDiagram
     s2 : This is a state description
 ```
 
@@ -126,14 +63,14 @@ When you define a transition between two states and the states are not already d
 with the id from the transition. You can later add descriptions to states defined this way.
 
 ```mermaid-example
-stateDiagram-v2
+stateDiagram
     s1 --> s2
 ```
 
 It is possible to add text to a transition to describe what it represents:
 
 ```mermaid-example
-stateDiagram-v2
+stateDiagram
     s1 --> s2: A transition
 ```
 
@@ -143,7 +80,7 @@ There are two special states indicating the start and stop of the diagram. These
 the direction of the transition to it defines it either as a start or a stop state.
 
 ```mermaid-example
-stateDiagram-v2
+stateDiagram
     [*] --> s1
     s1 --> [*]
 ```
@@ -157,7 +94,7 @@ In order to define a composite state you need to use the state keyword followed 
 state between \{\}. You can name a composite state on a separate line just like a simple state. See the example below:
 
 ```mermaid-example
-stateDiagram-v2
+stateDiagram
     [*] --> First
     state First {
         [*] --> second
@@ -176,7 +113,7 @@ stateDiagram-v2
 You can do this in several layers:
 
 ```mermaid-example
-stateDiagram-v2
+stateDiagram
     [*] --> First
 
     state First {
@@ -194,10 +131,10 @@ stateDiagram-v2
     }
 ```
 
-You can also define transitions also between composite states:
+You can also define transitions between composite states:
 
 ```mermaid-example
-stateDiagram-v2
+stateDiagram
     [*] --> First
     First --> Second
     First --> Third
@@ -223,7 +160,7 @@ _You cannot define transitions between internal states belonging to different co
 Sometimes you need to model a choice between two or more paths, you can do so using &lt;&lt;choice&gt;&gt;.
 
 ```mermaid-example
-stateDiagram-v2
+stateDiagram
     state if_state <<choice>>
     [*] --> IsPositive
     IsPositive --> if_state
@@ -236,7 +173,7 @@ stateDiagram-v2
 It is possible to specify a fork in the diagram using &lt;&lt;fork&gt;&gt; &lt;&lt;join&gt;&gt;.
 
 ```mermaid-example
-   stateDiagram-v2
+   stateDiagram
     state fork_state <<fork>>
       [*] --> fork_state
       fork_state --> State2
@@ -256,7 +193,7 @@ Sometimes nothing says it better than a Post-it note. That is also the case in s
 Here you can choose to put the note to the _right of_ or to the _left of_ a node.
 
 ```mermaid-example
-    stateDiagram-v2
+    stateDiagram
         State1: The state with a note
         note right of State1
             Important information! You can write
@@ -271,7 +208,7 @@ Here you can choose to put the note to the _right of_ or to the _left of_ a node
 As in plantUml you can specify concurrency using the -- symbol.
 
 ```mermaid-example
-stateDiagram-v2
+stateDiagram
     [*] --> Active
 
     state Active {
@@ -311,8 +248,8 @@ stateDiagram
 
 Comments can be entered within a state diagram chart, which will be ignored by the parser. Comments must be prefaced with `%%` (double percent signs) and any text after their start to the next newline will be treated as a comment, including any diagram syntax. They can be on their own line or at the end of a statement.
 
-```mermaid
-stateDiagram-v2
+```mermaid-example
+stateDiagram
     [*] --> Still
     Still --> [*]
 %% this is a comment
@@ -353,7 +290,7 @@ where
 
 If you want to have more than one _property-value pair_ then you put a comma (`,`) between each _property-value pair._
 
-Here is an example with three property-value pairs:
+Here is an example with five property-value pairs:
 
 ```txt
 classDef badBadEvent fill:#f00,color:white,font-weight:bold,stroke-width:2px,stroke:yellow
@@ -378,7 +315,7 @@ There are two ways to apply a `classDef` style to a state:
 
 #### 1. `class` statement
 
-A `class` statement tells Mermaid to apply the named classDef to one or more classes. The form is:
+A `class` statement tells Mermaid to apply the named classDef to one or more states. The form is:
 
 ```txt
 class [one or more state names, separated by commas] [name of a style defined with classDef]
@@ -420,7 +357,6 @@ and `badBadEvent`
    class Still notMoving
    class Moving, Crash movement
    class Crash badBadEvent
-   class end badBadEvent
 ```
 
 #### 2. `:::` operator to apply a style to a state
@@ -431,7 +367,7 @@ You can apply a classDef style to a state using the `:::` (three colons) operato
 [state]:::[style name]
 ```
 
-You can use this in a diagram within a statement using a class. This includes the start and end states. For example:
+You can use this in a diagram within a statement using a class. For example:
 
 ```mermaid-example
 stateDiagram
