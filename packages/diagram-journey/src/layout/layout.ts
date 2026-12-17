@@ -262,7 +262,7 @@ function activityOf(
   return { y, x1: left, x2, strokeWidth: w, head };
 }
 
-/** The title, its last baseline at v12's 25: a title of several lines grows upward (D615). */
+/** Keep the last baseline at 25 (D615) unless the measured title would reach the bands. */
 function titleOf(model: JourneyModel, env: Env, left: number): PlacedLabel | undefined {
   if (model.title === undefined) return undefined;
   const text = env.measure(model.title, env.fonts.title, Infinity);
@@ -270,9 +270,10 @@ function titleOf(model: JourneyModel, env: Env, left: number): PlacedLabel | und
   if (last < 0) return undefined;
   const baseline = (i: number): number =>
     text.baselines?.[i] ?? i * text.lineHeight + text.baseline;
+  const y = env.m.titleBaseline - text.baseline - (baseline(last) - baseline(0));
   return {
     x: left,
-    y: env.m.titleBaseline - text.baseline - (baseline(last) - baseline(0)),
+    y: Math.min(y, env.m.bandTop - env.m.boxStroke / 2 - text.height),
     width: text.width,
     height: text.height,
     text,
