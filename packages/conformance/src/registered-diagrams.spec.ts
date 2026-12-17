@@ -1,22 +1,20 @@
 /**
- * #764, D643: v12's deprecated `getRegisteredDiagramsMetadata()` lists the detectors in v12's
- * order, `error` and `---` first. v13 lists the same ids in the same order, plus the types only
- * v13 has, in their detection slots.
+ * #764, D643: the deprecated `getRegisteredDiagramsMetadata()` lists the detectors in detection
+ * order, `error` and `---` first. The list is 13.0's (D658): v12's ids in v12's order, with the
+ * types only v13 has (`c4beta`, `json`, `yaml`, `zenuml`) in their detection slots.
  */
 import { createMermaid } from 'mermaid';
 import { describe, expect, it } from 'vitest';
 
-/**
- * The ids of mermaid 12.2.0's `getRegisteredDiagramsMetadata()`, in its order: a bounded value,
- * written here as a literal (D863, #1618).
- */
-const V12_IDS = [
+/** The ids, in detection order. */
+const IDS = [
   'error',
   '---',
   'flowchart-elk',
   'mindmap',
   'architecture',
   'agentflow',
+  'c4beta',
   'c4',
   'kanban',
   'classDiagram',
@@ -50,18 +48,16 @@ const V12_IDS = [
   'wardley',
   'cynefin',
   'usecase',
+  'json',
+  'yaml',
+  'zenuml',
 ];
 
-/** First-party types v12 12.2.0 does not have. */
-const V13_ONLY = ['c4beta', 'json', 'yaml', 'zenuml'];
-
-describe('getRegisteredDiagramsMetadata against mermaid@12 (#764, D643)', () => {
-  it("lists v12's detector ids in v12's order", () => {
-    const want = V12_IDS;
+describe('getRegisteredDiagramsMetadata (#764, D643)', () => {
+  it('lists the detector ids in detection order', () => {
     const got = createMermaid()
       .getRegisteredDiagramsMetadata()
       .map((d) => d.id);
-    expect(got.filter((id) => !V13_ONLY.includes(id))).toEqual(want);
-    expect(got.filter((id) => !want.includes(id))).toEqual(V13_ONLY);
+    expect(got).toEqual(IDS);
   });
 });
