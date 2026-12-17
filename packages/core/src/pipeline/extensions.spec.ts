@@ -63,4 +63,65 @@ describe('HookRunner.start', () => {
     hooks.start(ctx, 'd').afterMount({}, {});
     expect(reads).toBe(0);
   });
+
+  it('guards inline providers and checks returned inline boxes', () => {
+    const hooks = new HookRunner();
+    expect(() => hooks.register({ id: 'bad', inline: [{} as never] })).toThrow(
+      /needs open and close strings or a pattern/
+    );
+    expect(() =>
+      hooks.register({ id: 'bad2', inline: [{ open: '$', close: '', box: () => null } as never] })
+    ).toThrow(/needs open and close strings or a pattern/);
+
+    const okBox = {
+      width: 10,
+      height: 8,
+      baseline: -1,
+      node: { tag: 'g' as const, attrs: {}, children: ['x'] },
+    };
+    hooks.register({
+      id: 'good',
+      inline: [
+        {
+          open: '$$',
+          close: '$$',
+          box: (src) => {
+            if (src === 'undef') return undefined;
+            if (src === 'neg') return { ...okBox, width: -1 };
+            if (src === 'nan') return { ...okBox, baseline: Number.NaN };
+            if (src === 'badtag') return { ...okBox, node: { tag: 'script' as never } };
+            return okBox;
+          },
+        },
+        { pattern: /@x/g, box: () => okBox },
+      ],
+    });
+    const [pair, regex] = hooks.inline();
+    const req = {} as never;
+    expect(pair!.box('ok', req)).toEqual(okBox);
+    expect(pair!.box('undef', req)).toBeUndefined();
+    expect(regex!.box('@x', req)).toEqual(okBox);
+    expect(() => pair!.box('neg', req)).toThrow(/Extension "good" failed in inline/);
+    expect(() => pair!.box('nan', req)).toThrow(/Extension "good" failed in inline/);
+    expect(() => pair!.box('badtag', req)).toThrow(/Extension "good" failed in inline/);
+    expect(() => hooks.inline()[0]!.box('ok', req)).not.toThrow();
+  });
+
+  it('validates postLayout return values across kind, diagram, and units', () => {
+    const base = { kind: 'graph', diagram: 'flow', units: 'px', layout: {} as never } as const;
+    const okHooks = new HookRunner();
+    okHooks.register({ id: 'pl-ok', postLayout: (l) => ({ ...l }) });
+    expect(okHooks.start({} as RenderContext, 'flow').postLayout(base)).toEqual(base);
+
+    for (const [id, result, msg] of [
+      ['pl-null', null, /must return the kind/],
+      ['pl-kind', { ...base, kind: 'other' }, /must return the kind/],
+      ['pl-diag', { ...base, diagram: 'other' }, /must not change the diagram id/],
+      ['pl-units', { ...base, units: 'cells' }, /must not change the units/],
+    ] as const) {
+      const hooks = new HookRunner();
+      hooks.register({ id, postLayout: () => result as never });
+      expect(() => hooks.start({} as RenderContext, 'flow').postLayout(base)).toThrow(msg);
+    }
+  });
 });
