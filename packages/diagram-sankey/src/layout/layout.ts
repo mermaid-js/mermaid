@@ -252,6 +252,7 @@ export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): Sank
   return {
     width: config.width,
     height: config.height,
+    ...(config.flowScale === undefined ? {} : { flowScale: config.flowScale }),
     padding: graph.padding,
     nodes,
     links: out,

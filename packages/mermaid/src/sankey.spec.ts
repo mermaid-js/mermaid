@@ -171,6 +171,34 @@ describe('sankey diagrams through the public API (#503)', () => {
     expect(result.warnings).toEqual([]);
   });
 
+  it('reports fixed-scale overflow as an author-facing semantic error with a remedy', async () => {
+    const e = await rejection(
+      createMermaid().render(
+        'fixed-overflow',
+        withInit({ height: 200, flowScale: 1 }, 'sankey\nA,B,201')
+      )
+    );
+    expect(e).toBeInstanceOf(MermaidError);
+    expect((e as MermaidError).code).toBe('SEMANTIC');
+    expect((e as MermaidError).message).toBe(
+      'Sankey flowScale exceeds the layout height. Increase sankey.height or decrease sankey.flowScale.'
+    );
+  });
+
+  it('warns for an invalid flowScale and falls back to identical automatic rendering', async () => {
+    const m = createMermaid();
+    const automatic = await m.render('fixed-fallback', TEXT);
+    for (const value of [0, -1, 'invalid']) {
+      const result = await m.render('fixed-fallback', withInit({ flowScale: value }));
+      expect(result.warnings).toHaveLength(1);
+      const warning = result.warnings[0]!;
+      expect(warning.code).toBe(SANKEY_CONFIG_INVALID);
+      expect(warning.path).toBe('sankey.flowScale');
+      expect(warning.message).toContain('using automatic scaling');
+      expect(result.svg).toBe(automatic.svg);
+    }
+  });
+
   it('ignores sankey.useWidth, which v12’s sankey never read', async () => {
     const base = await createMermaid().render('s10', TEXT);
     const set = await createMermaid().render('s10', withInit({ useWidth: 99 }));

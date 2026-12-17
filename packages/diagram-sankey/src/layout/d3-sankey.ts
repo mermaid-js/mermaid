@@ -26,7 +26,7 @@
  * d3 threw `circular link` on a cycle; so does this. A render never gets here with one: the
  * parser rejects cycles (D393).
  */
-import { FIXED_SCALE_TOLERANCE } from './metrics.ts';
+import { MermaidError } from '@mermaid-js/core';
 import type { SankeyAlignment } from './types.ts';
 
 /** A node of the layout graph, as d3 builds it on its input objects. */
@@ -255,6 +255,37 @@ interface Breadths {
   readonly collision: number;
 }
 
+interface CompensatedSum {
+  readonly total: number;
+  readonly magnitude: number;
+  readonly terms: number;
+}
+
+/** Compensated summation for the fixed-scale fit check; automatic layout keeps d3's `sum`. */
+function compensatedSum<T>(values: Iterable<T>, valueof: (d: T) => number): CompensatedSum {
+  let total = 0;
+  let correction = 0;
+  let magnitude = 0;
+  let terms = 0;
+  for (const item of values) {
+    const nextValue = valueof(item);
+    if (!nextValue) continue;
+    const next = total + nextValue;
+    correction +=
+      Math.abs(total) >= Math.abs(nextValue) ? total - next + nextValue : nextValue - next + total;
+    total = next;
+    magnitude += Math.abs(nextValue);
+    terms++;
+  }
+  return { total: total + correction, magnitude, terms };
+}
+
+/** Higham's gamma bound, used conservatively for summation, scaling and padding arithmetic. */
+function roundingErrorBound(operations: number, magnitude: number): number {
+  const error = operations * Number.EPSILON;
+  return error < 1 ? (error / (1 - error)) * magnitude : Infinity;
+}
+
 /**
  * A fixed coefficient must be positive, finite and fit every column
  * within the available layout height, including node padding.
@@ -265,13 +296,28 @@ function validateFixedScale(
   ky: number
 ): void {
   if (!Number.isFinite(ky) || ky <= 0) throw new RangeError('Invalid sankey flowScale');
+  const available = y1 - y0;
   for (const column of columns) {
-    const required = sum(column, value) * ky + Math.max(0, column.length - 1) * py;
-    if (
-      !Number.isFinite(required) ||
-      required > y1 - y0 + FIXED_SCALE_TOLERANCE * Math.max(1, y1 - y0)
-    )
-      throw new RangeError('Sankey flowScale exceeds the layout height');
+    let operations = 2;
+    let magnitude = 0;
+    for (const node of column) {
+      const outgoing = compensatedSum(node.sourceLinks, value);
+      const incoming = compensatedSum(node.targetLinks, value);
+      node.value = Math.max(outgoing.total, incoming.total);
+      operations += outgoing.terms + incoming.terms;
+      magnitude += outgoing.magnitude + incoming.magnitude;
+    }
+    const columnSum = compensatedSum(column, value);
+    operations += columnSum.terms;
+    magnitude += columnSum.magnitude;
+    const padding = Math.max(0, column.length - 1) * py;
+    const required = columnSum.total * ky + padding;
+    const bound = roundingErrorBound(2 * operations, magnitude * ky + padding);
+    if (!Number.isFinite(required) || !Number.isFinite(bound) || required - bound > available)
+      throw new MermaidError(
+        'SEMANTIC',
+        'Sankey flowScale exceeds the layout height. Increase sankey.height or decrease sankey.flowScale.'
+      );
   }
 }
 

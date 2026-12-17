@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { MermaidError } from '@mermaid-js/core';
 import type { FontKey, Measurer } from '@mermaid-js/core/text';
 import type { Theme } from '@mermaid-js/core/theme';
 import { parseSankey } from '../parser/index.ts';
@@ -90,6 +91,35 @@ describe('sankey layout: d3-sankey as v12 configures it', () => {
 
   it('rejects a fixed scale that cannot fit', () => {
     expect(() => lay(FORK, { flowScale: 100 })).toThrow('Sankey flowScale exceeds');
+  });
+
+  it('accepts mathematically exact fits in different accumulation orders', () => {
+    const flows = [100, ...Array<number>(100).fill(0.01)];
+    const interleaved = [...flows.slice(1, 50), flows[0]!, ...flows.slice(50)];
+    for (const values of [flows, [...flows].reverse(), interleaved]) {
+      const rows = values.map((flow) => `a,b,${flow}`).join('\n');
+      const l = lay(`sankey\n${rows}`, { height: 101, flowScale: 1 });
+      expect(l.flowScale).toBe(1);
+      expect(l.links).toHaveLength(101);
+      expect(l.links[0]!.width).toBe(values[0]);
+      expect(node(l, 'a').y1 - node(l, 'a').y0).toBeCloseTo(101, 10);
+    }
+  });
+
+  it('rejects genuine overflow beyond the floating-point error bound', () => {
+    const flows = [100, ...Array<number>(99).fill(0.01), 0.02];
+    const rows = flows.map((flow) => `a,b,${flow}`).join('\n');
+    expect(() => lay(`sankey\n${rows}`, { height: 101, flowScale: 1 })).toThrow(MermaidError);
+    expect(() => lay(`sankey\n${rows}`, { height: 101, flowScale: 1 })).toThrow(
+      'Increase sankey.height or decrease sankey.flowScale'
+    );
+  });
+
+  it('keeps a small positive fixed-scale width exact in the layout model', () => {
+    const l = lay('sankey\na,b,1', { height: 200, flowScale: 0.001 });
+    expect(l.flowScale).toBe(0.001);
+    expect(l.links[0]!.width).toBe(0.001);
+    expect(l.links[0]!.strokeWidth).toBe(0.001);
   });
 
   it('takes each align from nodeAlignment, justify by default', () => {

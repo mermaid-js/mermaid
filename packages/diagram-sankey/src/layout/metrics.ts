@@ -52,12 +52,6 @@ export const D3_SANKEY = {
   collision: 1e-6,
 } as const;
 
-/**
- * Relative floating-point tolerance for checking whether
- * fixed-scale flows fit within the layout extent.
- */
-export const FIXED_SCALE_TOLERANCE = 8 * Number.EPSILON;
-
 /** The CSS weight sankey text is measured and drawn at: v12 sets none, so normal. */
 export const NORMAL_WEIGHT = 400;
 

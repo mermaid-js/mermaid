@@ -113,6 +113,29 @@ describe('fixed flow scale', () => {
     expect(elements(svg, 'path').map((p) => p['stroke-width'])).toEqual(['0.5', '0.5']);
     expect(elements(svg, 'svg')[0]!.viewBox).toBe('0 0 600 400');
   });
+
+  it('serializes a small positive fixed-scale width without changing its numeric layout', async () => {
+    const fixed = await renderSankeyForTest('sankey\na,b,1', {
+      config: { sankey: { flowScale: 0.001, height: 200 } },
+    });
+    expect(fixed.layout.flowScale).toBe(0.001);
+    expect(fixed.layout.links[0]!.strokeWidth).toBe(0.001);
+    expect(elements(fixed.svg, 'path')[0]!['stroke-width']).toBe('0.001');
+
+    const automatic = await renderSankeyForTest('sankey\na,b,1', {
+      config: { sankey: { height: 200 } },
+    });
+    expect(automatic.layout.flowScale).toBeUndefined();
+    expect(elements(automatic.svg, 'path')[0]!['stroke-width']).toBe('200');
+  });
+
+  it('diagnoses a fixed-scale width below the checked SVG precision', async () => {
+    const error: unknown = await renderSankeyForTest('sankey\na,b,1', {
+      config: { sankey: { flowScale: 1e-11, height: 200 } },
+    }).catch((e: unknown) => e);
+    expect(error).toMatchObject({ code: 'SEMANTIC' });
+    expect((error as Error).message).toContain('below SVG precision');
+  });
 });
 
 describe('labels (D395, both label styles)', () => {

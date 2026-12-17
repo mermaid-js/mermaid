@@ -6881,7 +6881,7 @@ export const configSchema: ConfigSchema = {
           "exclusiveMinimum": 0,
           "x-mermaid": {
             "status": "honoured",
-            "since": "13.0.0",
+            "since": "13.0.1",
             "reason": "A finite positive number fixes node heights and link widths; invalid values warn and use automatic scaling. A layout that cannot fit throws an error."
           }
         },

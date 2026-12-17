@@ -7,11 +7,13 @@
  * only. The only ids are `${idPrefix}-title` (D396) and the writer's user-space gradient ids
  * (D391). The viewBox is the layout's bounds, with no padding (D224).
  */
-import type { RenderContext } from '@mermaid-js/core';
+import { MermaidError, type RenderContext } from '@mermaid-js/core';
 import {
+  checkLength,
   styleText,
   translate,
   type Attrs,
+  type Length,
   type OutlinePaint,
   type SafeValue,
   type SvgWriter,
@@ -132,6 +134,22 @@ function drawLabel(w: SvgWriter, ast: string, label: SankeyLabel, attrs: Attrs):
   w.close();
 }
 
+/** Keep a positive fixed-scale width that the shared two-decimal formatter would erase. */
+function serializedStrokeWidth(layout: SankeyLayout, link: SankeyLinkLayout): Length {
+  const value = link.strokeWidth;
+  if (layout.flowScale === undefined || value === 0 || Math.round(value * 100) !== 0) return value;
+  const text = value.toFixed(10);
+  let end = text.length;
+  while (text[end - 1] === '0') end--;
+  if (text[end - 1] === '.') end--;
+  const checked = checkLength(text.slice(0, end));
+  if (checked !== undefined && Number(checked) !== 0) return checked;
+  throw new MermaidError(
+    'SEMANTIC',
+    'Sankey flowScale produces a link width below SVG precision. Increase sankey.flowScale or use automatic scaling.'
+  );
+}
+
 /** v12 L228–279: `g.links` holding one blended `g.link` per link, each with its path. */
 function drawLinks(scene: Scene): void {
   const { w, layout } = scene;
@@ -142,7 +160,7 @@ function drawLinks(scene: Scene): void {
     w.leaf('path', {
       d: w.path().moveTo(from.x, from.y).curveTo(c1.x, c1.y, c2.x, c2.y, to.x, to.y).done(),
       stroke: linkStroke(scene, link),
-      'stroke-width': link.strokeWidth,
+      'stroke-width': serializedStrokeWidth(layout, link),
     });
     w.close();
   }

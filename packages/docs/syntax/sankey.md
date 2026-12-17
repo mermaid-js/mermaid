@@ -250,7 +250,7 @@ Electricity grid,Industry,342.165
 Electricity grid,Losses,56.691
 ```
 
-### Fixed Flow Scaling (v13.0.0+)
+### Fixed Flow Scaling (v13.0.1+)
 
 By default, Sankey diagrams automatically scale their flows to fit the available layout height. When comparing diagrams with different total flows, this can make flows of different magnitudes appear equally large.
 
