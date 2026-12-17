@@ -65,6 +65,3 @@ A subpath is one file or one family that always loads together: a barrel over fi
 `@mermaid-js/core` and `mermaid` never import this package. It has no runtime dependencies; core is a peer.
 
 You don't use this package directly. Install [`mermaid`](https://www.npmjs.com/package/mermaid).
-
-> [!WARNING]
-> APIs can change between builds. Pin an exact version.
