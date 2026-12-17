@@ -2,9 +2,10 @@
  * `pnpm release:preview <outDir>`: writes one directory per published package under `outDir`,
  * packed as for npm, for pkg-pr-new to publish (`preview.ts`, D886). Run `pnpm build` first.
  */
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { previewDirectories } from './preview.ts';
-import { ROOT } from './public-gate-run.ts';
+
+const ROOT = join(import.meta.dirname, '..', '..', '..');
 
 const outDir = process.argv[2];
 if (outDir === undefined) {

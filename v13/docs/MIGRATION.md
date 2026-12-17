@@ -135,10 +135,11 @@ ships its own self-contained lazy ES module folder (D910, D911). All CDN builds 
   up front and fetches each diagram type, theme and text-output entry from `chunks/` (or
   `chunks/esm/` for the non-minified file) on first use. Requires ES2022 module support (R-ARCH-8).
   When self-hosting, copy the whole `dist/` folder (`mermaid.esm.min.mjs` and `chunks/`).
-- **Chunks from somewhere else (D163).** With the ES module build, `initialize({ cdnBase })`
-  sets the base URL for lazy chunks; a base other than the ESM file's own directory works but
-  warns, because shared core chunks then load twice. `cdnBase` is integrator-only: front matter
-  and `%%{init}%%` cannot set it, and no URL in diagram text ever leads to a load (R-PLUG-7).
+- **Chunks always load from the entry's own directory (D945, replacing D163).** Earlier v13
+  betas took `initialize({ cdnBase })` to load lazy chunks from another base. That option is
+  disabled: `cdnBase` is an unknown key, with a `CONFIG_UNKNOWN_KEY` warning. To serve
+  the build from a mirror, load `mermaid.esm.min.mjs` itself from there. No URL in diagram text
+  ever leads to a chunk load (R-PLUG-7).
 - **Max CDN build (`@mermaid-js/mermaid-max`).** `dist/mermaid-max.esm.min.mjs` (and non-minified
   `dist/mermaid-max.esm.mjs`) with its own self-contained `chunks/` folder holding all 34
   diagrams plus lazy chunks for all eight browser plugins and layout engines (D910, D911, D912).
@@ -152,8 +153,8 @@ ships its own self-contained lazy ES module folder (D910, D911). All CDN builds 
 - **Bundler compatibility (`mermaid.core.mjs`).** Kept as a thin ESM re-export of `dist/index.js`
   for tools that import the v12 filename directly (D912).
 - **Coming from an earlier v13 beta:** the 1 KB classic loader (`cdn-loader.ts`) and its
-  `data-cdn-base` script attribute are removed (D912). Use `mermaid.esm.min.mjs` with
-  `initialize({ cdnBase })` for lazy loading, or `mermaid.min.js` for standalone classic scripts.
+  `data-cdn-base` script attribute are removed (D912). Use `mermaid.esm.min.mjs` for lazy
+  loading, or `mermaid.min.js` for standalone classic scripts.
 
 ### Plugins (R-PLUG-5)
 
@@ -1794,15 +1795,17 @@ Legend entries carry `data-id="a:<name>"` only.
 - **Removed**, with a `CONFIG_REMOVED_KEY` warning: `sectionFills` (D708). v12's timeline never
   read it either. Box fills come from the `cScale<n>` theme variables in the classic themes,
   otherwise from `mainBkg` or the `borderColorArray` palette (D227, D257).
-- **`cScale<n>`, `cScaleLabel<n>` and `cScaleInv<n>` overrides** recolour a timeline only in the
-  classic themes (`classic`, `classic-dark`, `base`, `forest`, `neutral`). They change nothing
-  in `default` and `dark` (D909), in the redux themes, or under `theme: 'auto'` (which is
-  `default` and `dark`); in `neo` and `neo-dark` only `cScaleLabel` counts (box text, and
-  slot 11 for the axis and connectors). This follows v12's redux and neo timeline paint (D227,
-  D257), but v12's default theme was the one v13 names `classic`, so a v12 diagram that set them
-  without a `theme` needs `theme: 'classic'` to keep its colours. An override the active theme
-  does not read raises one `TIMELINE_PALETTE_IGNORED` warning per render, naming every such key
-  and suggesting `theme: 'classic'`; the drawing does not change (D766).
+- **`cScale<n>`, `cScaleLabel<n>` and `cScaleInv<n>` overrides** (D949, amends D766 and D909).
+  Explicit author `cScale<n>` / `cScale` and `cScaleLabel<n>` / `cScaleLabel` overrides apply
+  consistently across every theme (`default`, `dark`, `auto`, `classic`, `classic-dark`, `base`,
+  `forest`, `neutral`, `redux`, `redux-dark`, `redux-color`, `redux-dark-color`, `neo`, and
+  `neo-dark`), including under `useGradient: true` or a short/empty `borderColorArray`: `cScale`
+  overrides box fills (and box outlines in outlined families; `neo` keeps its gradient outline)
+  and `cScaleLabel` overrides box text, while untouched slots keep each theme's default paint.
+  `cScaleInv<n>` / `cScaleInv` overrides the bottom rule on themes that draw one
+  (`timelineScaleColors: true`, including `neo` and `neo-dark`). On themes without bottom rules
+  (`default`, `dark`, `auto`, and the redux themes), numbered `cScaleInv<n>` overrides raise one
+  `TIMELINE_PALETTE_IGNORED` warning per render suggesting `theme: 'classic'` (D766, D949).
 
 ## Mindmap
 
@@ -3497,7 +3500,7 @@ placement constants are kept (spec #527). What changes:
 | Box sizes from 16 px bold trebuchet markup strings, a box with data at a third of its width | Boxes sized from the name and data measured in the theme's font (each `clamp(text + 20, 80, 450) + 20` wide, `clamp(text + 20, 80, 750) + 20` high, v12's bounds), so boxes and every later x differ | D521 |
 | A box could overlap or touch (less than 10 px from) its lane's previous box | It moves right to 10 px past it; later boxes follow | D521 |
 | A relation within a lane ran from one box's middle through both boxes, and through every box between them; a frame named as its own source drew a line through its box | A relation to the next box of its lane runs from the source's right edge to the target's left edge. One that skips boxes of its lane runs under the row, from the source's bottom to the target's bottom, overlapping ones 10 px apart. A self relation loops under the box's bottom right corner. A lane that holds such a route or loop is taller, so the lanes below it move down; box tops in their lane stay | D521, D659 |
-| A relation between lanes ran in one segment from ⅔ of the source's width to ⅓ of the target's, through or along any box between, and every relation leaving one side of a box left from the same point | The relations leaving one side of a box leave from distinct points, the first at ⅔. A relation that would enter or pass within 5 px of another box goes around it: up or down 10 px clear of the boxes between, with a jog in the gap between two lanes where it cannot leave or enter its boxes there | D743 |
+| A relation between lanes ran in one segment from ⅔ of the source's width to ⅓ of the target's, through or along any box between, and every relation leaving one side of a box left from the same point | The relations leaving one side of a box leave from distinct points, the first at ⅔. A relation that would enter or pass within 5 px of another box goes around it: up or down 10 px clear of the boxes between, with a jog in the gap between two lanes where it cannot leave or enter its boxes there. In a fan of relations entering one side of a box from the next lane, the outer one steps 10 px away from its source and runs straight to the shared tip, so it crosses none of the others | D743, D950 |
 | Text past the greatest box height (750 px) was clipped by the `foreignObject`, mid-line | Lines past it are left out, data lines first, then name lines | Spec #527 T3 |
 | Lanes reached 15 px past the rightmost box, unless an earlier box ended right of the last one | Lanes reach 25 px past the rightmost box | Spec #527 T3 |
 | Notes, `gwt` blocks and entities were parsed and not drawn | The same: in the model and the language service, not drawn | D526 |

@@ -229,10 +229,12 @@ properties:
             `primaryColor`), `neutral`, `neo` and the colour themes (Tailwind-300 in `default`,
             `dark`, `redux-color` and `redux-dark-color`). Read as literal colours, not
             CSS variables. An unsafe colour drops that override with `THEME_VARIABLE_DROPPED`.
-            The timeline paints with it only where `timelineScaleColors` is true and the gradient
-            is off: an override changes nothing in `default` and `dark` (D909), the redux
-            themes, `theme: 'auto'`, `neo` or `neo-dark`, as v12's redux and neo timeline paint
-            ignored it (D227, D257); v12's default theme is v13's `classic`.
+            The timeline paints with it by default where `timelineScaleColors` is true and the
+            gradient is off (classic themes). Under D949, explicit author `cScale` / `cScale<n>`
+            overrides apply in every theme—overriding box fills (and box outlines in outlined
+            families; `neo` keeps its gradient outline), including under `useGradient: true` or
+            a short/empty `borderColorArray`—while untouched slots keep each theme's default
+            paint (D151, D227, D257, D909).
       cScaleInv:
         description: |
           The colour drawn against each `cScale` slot (the timeline's rule under a box), twelve
@@ -248,9 +250,11 @@ properties:
             v12's values in every theme (D258): the inverse of the slot (a half turn of hue in
             `forest`), fixed in `classic`. Where v12 inverts the slot before it applies an author's
             `cScale<n>`, so does v13. Read as literal colours, not CSS variables. The timeline
-            draws it only where `timelineScaleColors` is true and the gradient is off: an override
-            changes nothing in `default` and `dark` (D909), the redux themes,
-            `theme: 'auto'`, `neo` or `neo-dark` (v12's redux and neo paint, D227, D257).
+            draws it on themes that draw a bottom rule (`timelineScaleColors` is true, including
+            explicit author overrides in `neo` and `neo-dark` under a gradient, D949): on themes
+            without bottom rules (`default`, `dark`, `auto`, and the redux themes), numbered
+            `cScaleInv<n>` overrides have no bottom rule to paint and raise
+            `TIMELINE_PALETTE_IGNORED` (D766, D949).
       cScaleLabel:
         description: |
           Text colour on each `cScale` slot, twelve slots. A list of colours, or one
@@ -266,10 +270,13 @@ properties:
             3 inverted in `classic`, slots 0 and 2 `cScale1` in `neutral`, black under `darkMode`
             in `classic-dark` and `neutral`, and each slot darkened by 75 in `redux-dark-color`
             and `dark`. Read as
-            literal colours, not CSS variables. The timeline reads it only where
-            `timelineScaleColors` is true: an override changes nothing in `default` and `dark`
-            (D909), the redux themes or `theme: 'auto'`; in `neo` and `neo-dark` it is the
-            box text and (slot 11) the axis and connectors (v12's redux and neo paint, D227, D257).
+            literal colours, not CSS variables. The timeline reads it by default where
+            `timelineScaleColors` is true (classic themes, and in `neo` and `neo-dark` for box
+            text and slot 11 for the axis and connectors). Under D949, explicit author
+            `cScaleLabel` / `cScaleLabel<n>` overrides override box label text in every theme
+            (including `default`, `dark`, `auto`, and the redux themes, even under
+            `useGradient: true` or a short/empty `borderColorArray`), while untouched slots
+            keep each theme's default label ink.
       git:
         description: |
           gitGraph branch colours (commit bullets, branch lines, arrows, label backgrounds), eight
@@ -1133,19 +1140,6 @@ properties:
       status: honoured
       since: 13.0.0
       reason: 'The default changes from `true` to `false` in npm entries so importing `mermaid` registers no `load` listener; CDN builds keep `startOnLoad: true` by default (D913). Call `initialize({ startOnLoad: true })` or `run()` to opt in from npm.'
-  cdnBase:
-    description: |
-      CDN build only (D163): the URL first-party chunks (diagrams, their text entries, themes)
-      load from. Default: the directory `mermaid.esm.min.mjs` was loaded from. A relative URL
-      resolves against `document.baseURI`; query and hash are dropped. A base other than that
-      directory loads a second copy of the shared core chunks and warns: to move the whole
-      build, load `mermaid.esm.min.mjs` itself from that mirror instead. Integrator-only: diagram
-      text cannot set it, so no URL in a diagram ever leads to a load (R-PLUG-7).
-    type: string
-    x-mermaid:
-      status: honoured
-      since: 13.0.0
-      reason: 'New in v13. Integrator-only (`initialize()`); no default. Only a present key changes the base (`undefined` returns to the default); ignored outside the CDN build.'
   arrowMarkerAbsolute:
     # YAML anchor, can be used later with `*arrowMarkerAbsolute`
     &arrowMarkerAbsolute
