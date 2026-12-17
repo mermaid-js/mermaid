@@ -10,7 +10,7 @@
  *   takes effect), read back from its CSS.
  *
  * The expected values are v12's, as printed from v12, with v13's value where a decision made v13
- * differ. Colours compare per channel within 1.5 (v12 keeps HSL fractions, v13 rounds to bytes),
+ * differ. Colours compare exactly, each channel rounded to a byte (v12 keeps HSL fractions),
  * in every theme, and under an author `cScale4` and `cScalePeer3`. v13's values are:
  * - D406, D541: the peers of `classic` (v12's `default`) and `forest`, by the light rule
  *   `darkenHsl(cScale<i>, 10%)`, where v12 has `darken(cScale<i>, 25)` and slots 1 and 2 from
@@ -845,14 +845,17 @@ function v12Colour(c: Case, vars: Record<string, unknown>, name: string): Rgba |
   return typeof v === 'string' ? parseColor(v) : undefined;
 }
 
-const near = (a: Rgba | undefined, b: Rgba | undefined): boolean =>
-  a !== undefined && b !== undefined && [0, 1, 2].every((i) => Math.abs(a[i]! - b[i]!) <= 1.5);
+/** Two colours are the same when each channel rounds to the same byte. */
+const sameBytes = (a: Rgba | undefined, b: Rgba | undefined): boolean =>
+  a !== undefined &&
+  b !== undefined &&
+  [0, 1, 2].every((i) => Math.round(a[i]!) === Math.round(b[i]!));
 
 /** The colours of one theme whose v13 value is not the expected one. */
 async function differing(c: Case): Promise<string[]> {
   const vars = v12Vars(c.theme, c.vars);
   const theme = await v13Theme(c.theme, c.vars);
-  return COLOURS.filter((n) => !near(v13Colour(theme, n), v12Colour(c, vars, n)));
+  return COLOURS.filter((n) => !sameBytes(v13Colour(theme, n), v12Colour(c, vars, n)));
 }
 
 /** The author overrides the override tests set: a peer as given, and a slot whose peer moves. */
@@ -960,7 +963,7 @@ describe('treemap colours against the expected values (#514, D258, D406, D407, D
       expect(theme.value('cScalePeer3')).toBe('#123456');
       expect(String(v12Vars(name, OVERRIDE).cScalePeer3).toLowerCase()).toBe('#123456');
       const plain = await v13Theme(name);
-      expect(near(theme.rgba('cScalePeer4'), plain.rgba('cScalePeer4'))).toBe(false);
+      expect(sameBytes(theme.rgba('cScalePeer4'), plain.rgba('cScalePeer4'))).toBe(false);
     }
   );
 

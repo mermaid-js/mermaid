@@ -15,7 +15,7 @@
  * in v13 (v12 left box and lane text to the page): it is checked to be core's `textColor`
  * instead.
  *
- * Colours compare per channel within 1.5 (v12 kept HSL fractions, v13 rounds to bytes). An
+ * Colours compare exactly, each channel rounded to a byte (v12 kept HSL fractions). An
  * author's flat `em*` variable is drawn as given in every theme.
  */
 import { createTheme, loadTheme, parseColor } from '@mermaid-js/core/theme';
@@ -880,15 +880,18 @@ async function v13Theme(
   });
 }
 
-const near = (a: Rgba | undefined, b: Rgba | undefined): boolean =>
-  a !== undefined && b !== undefined && [0, 1, 2].every((i) => Math.abs(a[i]! - b[i]!) <= 1.5);
+/** Two colours are the same when each channel rounds to the same byte. */
+const sameBytes = (a: Rgba | undefined, b: Rgba | undefined): boolean =>
+  a !== undefined &&
+  b !== undefined &&
+  [0, 1, 2].every((i) => Math.round(a[i]!) === Math.round(b[i]!));
 
 /** The variables of one theme whose v13 paint is not the expected one. */
 async function differing(c: Case, extra?: Readonly<Record<string, unknown>>): Promise<string[]> {
   const given = c.vars || extra ? { ...c.vars, ...extra } : undefined;
   const vars = v12Vars(c.theme, given);
   const theme = await v13Theme(c.theme, given);
-  return V12_NAMES.filter((n) => !near(theme.rgba(n), v12Paint(vars, n)));
+  return V12_NAMES.filter((n) => !sameBytes(theme.rgba(n), v12Paint(vars, n)));
 }
 
 /** The dark themes v12 gave no `em*` variables: they take `dark`'s values (D527). */
@@ -936,7 +939,7 @@ describe('event modeling colours against their expected values (#611, D527, D333
       // The kinds and lanes are `dark`'s exactly (the lanes as lighten(background) of each
       // theme's own background, which is dark's in neo-dark only, so lanes are left out here).
       const kinds = V12_NAMES.filter((n) => !/Swimlane|Relation|Arrowhead/.test(n));
-      for (const n of kinds) expect(near(theme.rgba(n), v12Paint(dark, n)), n).toBe(true);
+      for (const n of kinds) expect(sameBytes(theme.rgba(n), v12Paint(dark, n)), n).toBe(true);
       for (const n of ['emRelationStroke', 'emArrowhead'])
         expect(theme.value(n)).toBe(theme.value('lineColor'));
     }

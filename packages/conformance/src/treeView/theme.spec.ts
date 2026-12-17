@@ -9,7 +9,7 @@
  *   `lineColor` and icons `#90a4ae`, where v12 writes its seven light literals in every theme
  *   (its `styles()` reads only `themeVariables.treeView`, merged over its defaults).
  *
- * Colours compare per channel within 1.5 and alpha within 0.01. Base with `darkMode` keeps the
+ * Colours compare exactly, each channel rounded to a byte, and alpha exactly. Base with `darkMode` keeps the
  * light entry (#575: the entry is keyed by the trait, not the author's `darkMode`).
  *
  * Nested `themeVariables.treeView.*` set the flat variables key by key, as v12's styles read them
@@ -486,16 +486,17 @@ async function v13Theme(
   });
 }
 
-const near = (a: Rgba | undefined, b: Rgba | undefined): boolean =>
+/** Two colours are the same when each channel rounds to the same byte. and the alpha is equal. */
+const sameBytes = (a: Rgba | undefined, b: Rgba | undefined): boolean =>
   a !== undefined &&
   b !== undefined &&
-  [0, 1, 2].every((i) => Math.abs(a[i]! - b[i]!) <= 1.5) &&
-  Math.abs(a[3] - b[3]) <= 0.01;
+  [0, 1, 2].every((i) => Math.round(a[i]!) === Math.round(b[i]!)) &&
+  a[3] === b[3];
 
 /** v13's value of `name` equals the expected `css` value. */
 function same(theme: Theme, name: string, css: string): boolean {
   if (name === 'treeViewLabelFontSize') return `${theme.number(name)}px` === css;
-  return near(theme.rgba(name), parseColor(css));
+  return sameBytes(theme.rgba(name), parseColor(css));
 }
 
 /** The variables of one theme whose v13 value is not the expected one. */
