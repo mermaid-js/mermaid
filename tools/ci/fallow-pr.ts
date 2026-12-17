@@ -585,6 +585,9 @@ function formatCrapStatus(report: FallowPrReport): string {
   if (report.crapFindings.length > 0) {
     return `❌ ${report.crapFindings.length} function(s) above health/CRAP threshold`;
   }
+  if (report.crapUnchecked && report.crapUnchecked.length > 0) {
+    return `⚠️ partial (${report.crapUnchecked.length} file(s) unchecked after timeout)`;
+  }
   return report.crapSkipped ? '⏭️ skipped (no changed functions with cyclomatic ≥ 5)' : '✅ pass';
 }
 
@@ -643,7 +646,9 @@ const okTag = (ok: boolean): string => (ok ? 'ok' : 'fail');
 function formatCrapTag(report: FallowPrReport): string {
   if (report.crapError) return 'error';
   if (report.crapFindings.length > 0) return String(report.crapFindings.length);
-  return report.crapSkipped && report.crapNote ? 'skipped' : '0';
+  if (report.crapSkipped && report.crapNote) return 'skipped';
+  if (report.crapUnchecked && report.crapUnchecked.length > 0) return 'partial';
+  return '0';
 }
 
 /** Formats the single-line console verdict (plus any skip/timeout note) emitted by `fallow-pr-cli.ts`. */

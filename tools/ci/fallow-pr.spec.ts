@@ -543,6 +543,25 @@ describe('formatAnnotations and formatPrComment', () => {
     ).toEqual([
       '::warning::Fallow PR CRAP coverage timed out before checking 10 file(s): packages/pkg/src/f0.ts, packages/pkg/src/f1.ts, packages/pkg/src/f2.ts, packages/pkg/src/f3.ts, packages/pkg/src/f4.ts, packages/pkg/src/f5.ts, packages/pkg/src/f6.ts, packages/pkg/src/f7.ts (+2 more)',
     ]);
+
+    expect(
+      formatConsoleLine({
+        ...passReport,
+        crapSkipped: false,
+        crapUnchecked: ['packages/pkg/src/late.ts'],
+        crapNote: 'Scoped coverage exceeded 210 s PR budget after checking 1/2 file(s).',
+      })
+    ).toBe(
+      'fallow-pr: passed in 4.2 s (audit=ok, dupes=ok, baseline=ok, crap=partial)\nfallow-pr: note: Scoped coverage exceeded 210 s PR budget after checking 1/2 file(s).\n'
+    );
+    expect(
+      formatPrComment({
+        ...failReport,
+        crapFindings: [],
+        crapSkipped: false,
+        crapUnchecked: ['packages/pkg/src/late.ts'],
+      })
+    ).toContain('⚠️ partial (1 file(s) unchecked after timeout)');
   });
 });
 
