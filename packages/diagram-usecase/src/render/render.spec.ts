@@ -649,6 +649,16 @@ describe('icon actors (D293)', () => {
     expect(byClass(svg, 'usecase-actor-icon-frame', 'rect')).toHaveLength(2);
     expect(warnings.filter((w) => w.code === 'ICON_NOT_RENDERED')).toHaveLength(1);
   });
+
+  it('leaves the frames empty without warning while icons load (D299)', async () => {
+    const icon = ((_name: string, _size: number, options?: { pending?: true }) =>
+      options?.pending ? 'pending' : undefined) as RenderUsecaseOptions['icon'];
+    const { svg, warnings } = await render('nightly-check/03-actor-variants', { icon });
+    expect(byClass(svg, 'usecase-actor-icon-frame', 'rect')).toHaveLength(2);
+    expect(byClass(svg, 'usecase-actor-icon-symbol', 'g')).toHaveLength(0);
+    expect(svg).not.toContain('>?</text>');
+    expect(warnings.map((w) => w.code)).not.toContain('ICON_NOT_RENDERED');
+  });
 });
 
 describe('hand-drawn (D302, spec #517)', () => {
