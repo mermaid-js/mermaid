@@ -29,6 +29,12 @@ import { THEME_VARIABLE_TABLE, type ThemeRuleTable } from '@mermaid-js/core/them
 import { unregisteredPluginHint, why } from './errors.ts';
 import type { FirstPartyDiagramId } from './generated/detectors.gen.ts';
 import { checkLayout, kindOf, needs, refuseNonDiagrams } from './plugin-kind.ts';
+import {
+  publishExternalDiagram,
+  publishReplacedDiagram,
+  type ExternalEntry,
+  type SequencedEntry,
+} from './registry-publish.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- D166: the registry holds plugins of every model and layout type
 export type AnyPlugin = DiagramPlugin<any, any> & CellLayoutSource<any, any> & GraphSource;
@@ -418,17 +424,65 @@ function layoutConflict(
   return undefined;
 }
 
+async function resolveManifestPlugin(manifestDef: ManifestPlugin): Promise<Resolved> {
+  const manifest = readManifest(manifestDef.manifest);
+  // Activation begins with registration. Diagram and layout entries stay lazy.
+  const activation =
+    manifest.plugin === 'extension' && manifestDef.detector === undefined
+      ? manifestDef.load()
+      : undefined;
+  const [module, { resolveManifest }] = await Promise.all([
+    activation,
+    import('./manifest-loaders.ts'),
+  ]);
+  return resolveManifest(manifest, manifestDef, module, { diagramEntry, checkExtension });
+}
+
+function shouldPreloadLayered(
+  diagram: Entry,
+  replace: boolean,
+  firstPartyNames: ReadonlySet<string>,
+  needsLayered: (plugin: AnyPlugin) => boolean
+): boolean {
+  return (
+    diagram.eager !== undefined &&
+    (replace || !firstPartyNames.has(diagram.id!)) &&
+    needsLayered(diagram.eager)
+  );
+}
+
+async function resolvePluginInput(
+  def: MermaidPlugin,
+  replace: boolean,
+  firstPartyNames: ReadonlySet<string>,
+  needsLayered: (plugin: AnyPlugin) => boolean,
+  loadLayered: () => Promise<void>
+): Promise<Resolved> {
+  const kind = kindOf(def);
+  if (kind === 'extension') return { extension: checkExtension(def) };
+  if (kind === 'layout') {
+    checkLayout(def as LayoutLoader);
+    return { layouts: [def as LayoutLoader] };
+  }
+  if (kind === 'manifest') return resolveManifestPlugin(def as ManifestPlugin);
+  const diagram = diagramEntry(def as AnyPlugin | LazyDiagram, kind === 'plugin');
+  // Resolve before publishing a detector or displacing a working diagram. Reserved names
+  // fail registration without fetching anything unless replacement was requested (D166).
+  if (shouldPreloadLayered(diagram, replace, firstPartyNames, needsLayered)) await loadLayered();
+  return { diagram };
+}
+
 export class Registry {
   /** @internal First-party rows, in v12 order (ADR-6); `slim.ts` fills unloaded slots (D925). */
   readonly entries: Entry[] = [];
   /** Every first-party id and v12 type, for the collision rules (D166). */
   readonly #firstPartyNames = new Set<string>();
   /** @internal Explicit `{ replace: true }` registrations, by the first-party id they take over; `slim.ts` checks it (D925). */
-  readonly replaced = new Map<string, Entry & { seq: number }>();
+  readonly replaced = new Map<string, SequencedEntry<Entry>>();
   /** Discovered diagrams, in the order handed over; the first one with an id wins it. */
   #discovered: Found<Entry>[] = [];
   /** Explicit diagrams keep their first position and the latest definition (D166, D588). */
-  readonly #external: (Entry & { seq: number; latest: number })[] = [];
+  readonly #external: ExternalEntry<Entry>[] = [];
   /** @internal Detection order, rebuilt after each registration; `slim.ts` clears it after linking replaced slots (D925). */
   order: Entry[] | undefined;
   /** Discovered extensions, in the order handed over. */
@@ -690,38 +744,14 @@ export class Registry {
   }
 
   /** Checks one `registerPlugins` input; loads an extension's entry (its activation). */
-  async #resolve(def: MermaidPlugin, replace = false): Promise<Resolved> {
-    const kind = kindOf(def);
-    if (kind === 'extension') return { extension: checkExtension(def) };
-    if (kind === 'layout') {
-      checkLayout(def as LayoutLoader);
-      return { layouts: [def as LayoutLoader] };
-    }
-    if (kind !== 'manifest') {
-      const diagram = diagramEntry(def as AnyPlugin | LazyDiagram, kind === 'plugin');
-      // Resolve before publishing a detector or displacing a working diagram. Reserved names
-      // fail registration without fetching anything unless replacement was requested (D166).
-      if (
-        diagram.eager &&
-        (replace || !this.#firstPartyNames.has(diagram.id!)) &&
-        this.#needsLayered(diagram.eager)
-      ) {
-        await this.#loadLayered();
-      }
-      return { diagram };
-    }
-    const manifestDef = def as ManifestPlugin;
-    const manifest = readManifest(manifestDef.manifest);
-    // Activation begins with registration. Diagram and layout entries stay lazy.
-    const activation =
-      manifest.plugin === 'extension' && manifestDef.detector === undefined
-        ? manifestDef.load()
-        : undefined;
-    const [module, { resolveManifest }] = await Promise.all([
-      activation,
-      import('./manifest-loaders.ts'),
-    ]);
-    return resolveManifest(manifest, manifestDef, module, { diagramEntry, checkExtension });
+  #resolve(def: MermaidPlugin, replace = false): Promise<Resolved> {
+    return resolvePluginInput(
+      def,
+      replace,
+      this.#firstPartyNames,
+      (p) => this.#needsLayered(p),
+      () => this.#loadLayered()
+    );
   }
 
   /** Synchronously registers one eager or lazy extension (and its config fragment) in explicit order. */
@@ -742,30 +772,11 @@ export class Registry {
 
   /** Publish only ready diagrams. Loads can finish in a different order from their calls. */
   #publishDiagram(entry: Entry, seq: number, replace: boolean): boolean {
-    const id = entry.id!;
-    if (this.#firstPartyNames.has(id)) {
-      if (!replace)
-        throw new TypeError(
-          `"${id}" is a first-party diagram id or type; pass { replace: true } to replace it`
-        );
-      if ((this.replaced.get(id)?.seq ?? -1) > seq) return false;
-      this.replaced.set(id, { ...entry, seq });
-      return true;
-    }
-    const at = this.#external.findIndex((e) => e.id === id);
-    const old = this.#external[at];
-    if (old && old.latest > seq) {
-      // An earlier success can move the detector forward without replacing the newer plugin.
-      old.seq = Math.min(old.seq, seq);
-      this.#external.sort(bySeq);
+    if (this.#firstPartyNames.has(entry.id!))
+      return publishReplacedDiagram(this.replaced, entry, seq, replace);
+    return publishExternalDiagram(this.#external, entry, seq, () => {
       this.order = undefined;
-      return false;
-    }
-    const next = { ...entry, seq: old?.seq ?? seq, latest: seq };
-    if (old) this.#external[at] = next;
-    else this.#external.push(next);
-    this.#external.sort(bySeq);
-    return true;
+    });
   }
 
   /**
