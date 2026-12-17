@@ -259,9 +259,6 @@
     },
     "@typescript-eslint/only-throw-error": {
       "count": 1
-    },
-    "complexity": {
-      "count": 3
     }
   },
   "packages/core/src/svg/inert.ts": {

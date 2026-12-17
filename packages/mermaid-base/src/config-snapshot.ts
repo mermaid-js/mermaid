@@ -267,6 +267,27 @@ export interface SiteConfig {
   readonly warnings: readonly Warning[];
 }
 
+function resolveSiteConfig(
+  snap: Snapshot,
+  plugin: AnyPlugin,
+  detected: Detected,
+  section: Sections,
+  fragments: readonly ConfigFragment[]
+): SiteConfig {
+  const defaults: Plain = {};
+  if (plugin.configDefaults) defaults[plugin.configSection ?? plugin.id] = plugin.configDefaults;
+  if (detected.section) defaults[detected.section] = (CORE_DEFAULTS as Plain)[detected.section];
+  if (plugin.layoutEngine) defaults.layout = plugin.layoutEngine.default;
+  if (detected.layout) defaults.layout = detected.layout;
+  const warnings: Warning[] = [];
+  const site = resolveSite(CORE_DEFAULTS, snap.config, defaults as MermaidConfig, {
+    warn: (w) => void warnings.push(w),
+    section,
+    ...(fragments.length > 0 ? { fragments } : {}),
+  });
+  return { site, warnings };
+}
+
 /**
  * Everything in a resolved config but the diagram text's own part depends only on the
  * snapshot, the plugin, the detected type and the registered config fragments: it is resolved
@@ -276,13 +297,11 @@ export class SiteConfigs {
   #bySnapshot = new WeakMap<Snapshot, WeakMap<AnyPlugin, Map<string, SiteConfig>>>();
   #fragments: readonly ConfigFragment[] = [];
 
-  get(
+  private bucket(
     snap: Snapshot,
     plugin: AnyPlugin,
-    detected: Detected,
-    section: Sections,
     fragments: readonly ConfigFragment[]
-  ): SiteConfig {
+  ): Map<string, SiteConfig> {
     if (fragments !== this.#fragments) {
       this.#fragments = fragments;
       this.#bySnapshot = new WeakMap();
@@ -292,23 +311,20 @@ export class SiteConfigs {
       this.#bySnapshot.set(snap, (byPlugin = new WeakMap<AnyPlugin, Map<string, SiteConfig>>()));
     let byKey = byPlugin.get(plugin);
     if (!byKey) byPlugin.set(plugin, (byKey = new Map<string, SiteConfig>()));
+    return byKey;
+  }
+
+  get(
+    snap: Snapshot,
+    plugin: AnyPlugin,
+    detected: Detected,
+    section: Sections,
+    fragments: readonly ConfigFragment[]
+  ): SiteConfig {
+    const byKey = this.bucket(snap, plugin, fragments);
     const key = `${detected.type}\0${String(section)}`;
     let hit = byKey.get(key);
-    if (!hit) {
-      const defaults: Plain = {};
-      if (plugin.configDefaults)
-        defaults[plugin.configSection ?? plugin.id] = plugin.configDefaults;
-      if (detected.section) defaults[detected.section] = (CORE_DEFAULTS as Plain)[detected.section];
-      if (plugin.layoutEngine) defaults.layout = plugin.layoutEngine.default;
-      if (detected.layout) defaults.layout = detected.layout;
-      const warnings: Warning[] = [];
-      const site = resolveSite(CORE_DEFAULTS, snap.config, defaults as MermaidConfig, {
-        warn: (w) => void warnings.push(w),
-        section,
-        ...(fragments.length > 0 ? { fragments } : {}),
-      });
-      byKey.set(key, (hit = { site, warnings }));
-    }
+    if (!hit) byKey.set(key, (hit = resolveSiteConfig(snap, plugin, detected, section, fragments)));
     return hit;
   }
 }
