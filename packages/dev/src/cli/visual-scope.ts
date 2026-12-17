@@ -21,6 +21,7 @@ import {
   decidePushFromHashes,
   decidePushWithoutHashes,
   decideWithoutHashes,
+  directFixturesOf,
   fullAfterFailure,
   type Decision,
   type Hashes,
@@ -114,15 +115,20 @@ async function decidePush(): Promise<Decision> {
 }
 
 async function decidePullRequest(): Promise<Decision> {
+  const files = changedFilesBetween(root, 'HEAD^1', 'HEAD');
   const early = decideWithoutHashes({
     event: 'pull_request',
     forceFull: await hasFullLabel(),
-    files: changedFilesBetween(root, 'HEAD^1', 'HEAD'),
+    files,
     inspect: contentChecksFor(root, 'HEAD^1'),
   });
   if (early) return early;
   const head = hashesOf(root, 'head.json');
-  return decideFromHashes(changedFixtures(baseHashes('HEAD^1'), head), tiers);
+  return decideFromHashes(
+    changedFixtures(baseHashes('HEAD^1'), head),
+    tiers,
+    directFixturesOf(files)
+  );
 }
 
 async function decide(): Promise<Decision> {
