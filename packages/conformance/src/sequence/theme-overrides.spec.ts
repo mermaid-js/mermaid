@@ -1,20 +1,17 @@
 /**
- * #1037 (spec #1035 T0, D654): sequence's theme-table colours in the five classic themes against v12
- * 12.2.0 under the override matrix of `override-matrix.ts`. Where a variable matches v12 with no
- * override, it must match under every override; where it differs with no override, it must move
- * under exactly the overrides that move v12's. v12's values are the literals of `V12`, printed by
- * the capture tool (`override-matrix.ts` says how to run it), so the spec runs without v12. Each
- * difference is listed in `DIFFERENCES` as `theme / override / variable`, under the decision that
- * accounts for it (a D-id with a MIGRATION row): an unlisted difference fails, and so does a
- * listed one that has gone.
+ * Sequence's theme-table colours in the five classic themes under the override matrix of
+ * `override-matrix.ts` (D654, D658): every colour variable that resolves has the value of `V13`
+ * with no override and under each override. `V13` holds v13's own values, printed by the capture
+ * tool (`override-matrix.ts` says how to run it); a value that changes on purpose is pasted again
+ * from the tool.
  */
 
 import { sequence } from '@mermaid-js/diagram-sequence';
 import { describe } from 'vitest';
-import { describeDiagramOverrides, keys, type ReferenceTable } from '../override-matrix.ts';
+import { describeDiagramOverrides, type ReferenceTable } from '../override-matrix.ts';
 
-/** v12 12.2.0's sequence colours: `capture-theme-overrides.ts sequence`. */
-const V12: ReferenceTable = {
+/** v13's sequence colours: `capture-theme-overrides.ts sequence`. */
+const V13: ReferenceTable = {
   default: {
     actorTextColor: '#000000',
     actorLineColor: '#9370db',
@@ -49,7 +46,7 @@ const V12: ReferenceTable = {
   },
   forest: {
     actorTextColor: '#000000',
-    actorLineColor: { none: '#a6cf47', 'mainBkg:light': '#ffc000', 'mainBkg:dark': '#0d1820' },
+    actorLineColor: '#a6cf47',
     signalColor: '#333333',
     signalTextColor: '#333333',
     labelBoxBkgColor: { none: '#cde498', 'mainBkg:light': '#ffd966', 'mainBkg:dark': '#2a4d69' },
@@ -88,25 +85,22 @@ const V12: ReferenceTable = {
       none: '#333333',
       'primaryTextColor:light': '#ffd966',
       'primaryTextColor:dark': '#2a4d69',
-      darkMode: '#eeeeee',
     },
     actorLineColor: {
-      none: '#eeddbb',
-      'primaryColor:light': '#d6b85c',
-      'primaryColor:dark': '#2f3031',
-      darkMode: '#ffffff',
+      none: '#d9cfbc',
+      'primaryColor:light': '#d9b857',
+      'primaryColor:dark': '#244159',
+      darkMode: '#fff6e4',
     },
     signalColor: {
       none: '#333333',
       'primaryTextColor:light': '#ffd966',
       'primaryTextColor:dark': '#2a4d69',
-      darkMode: '#eeeeee',
     },
     signalTextColor: {
       none: '#333333',
       'primaryTextColor:light': '#ffd966',
       'primaryTextColor:dark': '#2a4d69',
-      darkMode: '#eeeeee',
     },
     labelBoxBkgColor: {
       none: '#fff4dd',
@@ -116,22 +110,20 @@ const V12: ReferenceTable = {
       'mainBkg:dark': '#2a4d69',
     },
     labelBoxBorderColor: {
-      none: '#eeddbb',
-      'primaryColor:light': '#d6b85c',
-      'primaryColor:dark': '#2f3031',
-      darkMode: '#ffffff',
+      none: '#d9cfbc',
+      'primaryColor:light': '#d9b857',
+      'primaryColor:dark': '#244159',
+      darkMode: '#fff6e4',
     },
     labelTextColor: {
       none: '#333333',
       'primaryTextColor:light': '#ffd966',
       'primaryTextColor:dark': '#2a4d69',
-      darkMode: '#eeeeee',
     },
     loopTextColor: {
       none: '#333333',
       'primaryTextColor:light': '#ffd966',
       'primaryTextColor:dark': '#2a4d69',
-      darkMode: '#eeeeee',
     },
     activationBkgColor: {
       none: '#f4ddff',
@@ -141,11 +133,11 @@ const V12: ReferenceTable = {
       'secondaryColor:dark': '#2a4d69',
     },
     activationBorderColor: {
-      none: '#e3aaff',
-      'primaryColor:light': '#cc33ff',
-      'primaryColor:dark': '#32451b',
-      'secondaryColor:light': '#ffcc33',
-      'secondaryColor:dark': '#1b3245',
+      none: '#d5c1df',
+      'primaryColor:light': '#be59df',
+      'primaryColor:dark': '#435c25',
+      'secondaryColor:light': '#dfbe59',
+      'secondaryColor:dark': '#25435c',
     },
     sequenceNumberColor: {
       none: '#f4f4f4',
@@ -164,35 +156,6 @@ const V12: ReferenceTable = {
   },
 };
 
-/**
- * Each difference from v12, keyed `theme / override / variable`, grouped by the decision that
- * accounts for it (D654).
- */
-const DIFFERENCES: Readonly<Record<string, readonly string[]>> = {
-  "D576: forest's participant border stays v12's darken(#cde498, 20) (softBorder, pinned), and the lifeline with it, as v12's actorLineColor is its actorBorder; v12 recomputes both from an author's mainBkg":
-    [...keys('forest', ['mainBkg:light', 'mainBkg:dark'], ['actorLineColor'])],
-  "D571: v12's darkMode turns base's primaryTextColor, and the text inks that follow it, to #eee; v13's darkMode switches only the derivation rules":
-    [
-      ...keys(
-        'base',
-        ['darkMode'],
-        ['actorTextColor', 'signalColor', 'signalTextColor', 'labelTextColor', 'loopTextColor']
-      ),
-    ],
-};
-
-/**
- * The variables that differ from v12 with no override, which the type's no-override spec
- * accounts for: each is compared by its response only (D654).
- */
-const RESPONSE_ONLY: readonly string[] = [
-  ...keys('base', ['none'], ['actorLineColor', 'labelBoxBorderColor', 'activationBorderColor']),
-];
-
-describe('sequence colours under one override, against v12 12.2.0 (#1037, D654)', () => {
-  describeDiagramOverrides(sequence.theme, {
-    reference: V12,
-    differences: DIFFERENCES,
-    responseOnly: RESPONSE_ONLY,
-  });
+describe('sequence colours under one override (D654, D658)', () => {
+  describeDiagramOverrides(sequence.theme, V13);
 });

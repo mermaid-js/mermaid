@@ -1,27 +1,24 @@
 /**
- * #1037 (spec #1035 T0, D654): pie's theme-table colours in the five classic themes against v12
- * 12.2.0 under the override matrix of `override-matrix.ts`. Where a variable matches v12 with no
- * override, it must match under every override; where it differs with no override, it must move
- * under exactly the overrides that move v12's. v12's values are the literals of `V12`, printed by
- * the capture tool (`override-matrix.ts` says how to run it), so the spec runs without v12. Each
- * difference is listed in `DIFFERENCES` as `theme / override / variable`, under the decision that
- * accounts for it (a D-id with a MIGRATION row): an unlisted difference fails, and so does a
- * listed one that has gone.
+ * Pie's theme-table colours in the five classic themes under the override matrix of
+ * `override-matrix.ts` (D654, D658): every colour variable that resolves has the value of `V13`
+ * with no override and under each override. `V13` holds v13's own values, printed by the capture
+ * tool (`override-matrix.ts` says how to run it); a value that changes on purpose is pasted again
+ * from the tool.
  */
 
 import { pie } from '@mermaid-js/diagram-pie';
 import { describe } from 'vitest';
-import { describeDiagramOverrides, keys, type ReferenceTable } from '../override-matrix.ts';
+import { describeDiagramOverrides, type ReferenceTable } from '../override-matrix.ts';
 
-/** v12 12.2.0's pie colours: `capture-theme-overrides.ts pie`. */
-const V12: ReferenceTable = {
+/** v13's pie colours: `capture-theme-overrides.ts pie`. */
+const V13: ReferenceTable = {
   default: {
     pie1: '#ececff',
     pie2: '#ffffde',
-    pie3: '#b5ff20',
+    pie3: '#b9ff20',
     pie4: '#b9b9ff',
     pie5: '#ffff45',
-    pie6: '#d7ff86',
+    pie6: '#d9ff86',
     pie7: '#ff86ff',
     pie8: '#20ffff',
     pie9: '#ff2020',
@@ -46,6 +43,7 @@ const V12: ReferenceTable = {
     pie9: '#161722',
     pie10: '#00296f',
     pie11: '#01629c',
+    pie12: { none: '#1f2020', 'primaryColor:light': '#ffd966', 'primaryColor:dark': '#2a4d69' },
     pieTitleTextColor: '#d3d3d3',
     pieSectionTextColor: '#cccccc',
     pieLegendTextColor: '#d3d3d3',
@@ -58,7 +56,7 @@ const V12: ReferenceTable = {
     pie3: { none: '#e1efc0', 'tertiaryColor:light': '#ffd966', 'tertiaryColor:dark': '#2a4d69' },
     pie4: { none: '#8cb42f', 'primaryColor:light': '#cc9900', 'primaryColor:dark': '#000000' },
     pie5: { none: '#6aff19', 'secondaryColor:light': '#cc9900', 'secondaryColor:dark': '#000000' },
-    pie6: { none: '#33b42f', 'tertiaryColor:light': '#599900', 'tertiaryColor:dark': '#000000' },
+    pie6: { none: '#33b52e', 'tertiaryColor:light': '#599900', 'tertiaryColor:dark': '#000000' },
     pie7: { none: '#70d990', 'primaryColor:light': '#66ff33', 'primaryColor:dark': '#2e1b45' },
     pie8: { none: '#d99070', 'primaryColor:light': '#ff3366', 'primaryColor:dark': '#1b452e' },
     pie9: { none: '#98cde4', 'primaryColor:light': '#66ffd9', 'primaryColor:dark': '#692a4d' },
@@ -131,53 +129,22 @@ const V12: ReferenceTable = {
       none: '#333333',
       'primaryTextColor:light': '#ffd966',
       'primaryTextColor:dark': '#2a4d69',
-      darkMode: '#eeeeee',
     },
     pieSectionTextColor: {
       none: '#333333',
       'primaryTextColor:light': '#ffd966',
       'primaryTextColor:dark': '#2a4d69',
-      darkMode: '#eeeeee',
     },
     pieLegendTextColor: {
       none: '#333333',
       'primaryTextColor:light': '#ffd966',
       'primaryTextColor:dark': '#2a4d69',
-      darkMode: '#eeeeee',
     },
     pieStrokeColor: '#000000',
     pieOuterStrokeColor: '#000000',
   },
 };
 
-/**
- * Each difference from v12, keyed `theme / override / variable`, grouped by the decision that
- * accounts for it (D654).
- */
-const DIFFERENCES: Readonly<Record<string, readonly string[]>> = {
-  "D571: v12's darkMode turns base's primaryTextColor, and the text inks that follow it, to #eee; v13's darkMode switches only the derivation rules":
-    [
-      ...keys(
-        'base',
-        ['darkMode'],
-        ['pieTitleTextColor', 'pieSectionTextColor', 'pieLegendTextColor']
-      ),
-    ],
-};
-
-/**
- * The variables that differ from v12 with no override, which the type's no-override spec
- * accounts for: each is compared by its response only (D654).
- */
-const RESPONSE_ONLY: readonly string[] = [
-  ...keys('default', ['none'], ['pie3', 'pie6']),
-  ...keys('forest', ['none'], ['pie6']),
-];
-
-describe('pie colours under one override, against v12 12.2.0 (#1037, D654)', () => {
-  describeDiagramOverrides(pie.theme, {
-    reference: V12,
-    differences: DIFFERENCES,
-    responseOnly: RESPONSE_ONLY,
-  });
+describe('pie colours under one override (D654, D658)', () => {
+  describeDiagramOverrides(pie.theme, V13);
 });

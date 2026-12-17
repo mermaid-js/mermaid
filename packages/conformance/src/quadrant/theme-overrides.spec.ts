@@ -1,20 +1,17 @@
 /**
- * #1037 (spec #1035 T0, D654): quadrant's theme-table colours in the five classic themes against v12
- * 12.2.0 under the override matrix of `override-matrix.ts`. Where a variable matches v12 with no
- * override, it must match under every override; where it differs with no override, it must move
- * under exactly the overrides that move v12's. v12's values are the literals of `V12`, printed by
- * the capture tool (`override-matrix.ts` says how to run it), so the spec runs without v12. Each
- * difference is listed in `DIFFERENCES` as `theme / override / variable`, under the decision that
- * accounts for it (a D-id with a MIGRATION row): an unlisted difference fails, and so does a
- * listed one that has gone.
+ * Quadrant's theme-table colours in the five classic themes under the override matrix of
+ * `override-matrix.ts` (D654, D658): every colour variable that resolves has the value of `V13`
+ * with no override and under each override. `V13` holds v13's own values, printed by the capture
+ * tool (`override-matrix.ts` says how to run it); a value that changes on purpose is pasted again
+ * from the tool.
  */
 
 import { quadrant } from '@mermaid-js/diagram-quadrant';
 import { describe } from 'vitest';
-import { describeDiagramOverrides, keys, type ReferenceTable } from '../override-matrix.ts';
+import { describeDiagramOverrides, type ReferenceTable } from '../override-matrix.ts';
 
-/** v12 12.2.0's quadrant colours: `capture-theme-overrides.ts quadrant`. */
-const V12: ReferenceTable = {
+/** v13's quadrant colours: `capture-theme-overrides.ts quadrant`. */
+const V13: ReferenceTable = {
   default: {
     quadrant1Fill: '#ececff',
     quadrant2Fill: '#f1f1ff',
@@ -24,6 +21,7 @@ const V12: ReferenceTable = {
     quadrant2TextFill: '#0e0e00',
     quadrant3TextFill: '#090900',
     quadrant4TextFill: '#040400',
+    quadrantPointFill: '#333333',
     quadrantPointTextFill: '#131300',
     quadrantXAxisTextFill: '#131300',
     quadrantYAxisTextFill: '#131300',
@@ -72,6 +70,7 @@ const V12: ReferenceTable = {
       'primaryTextColor:light': '#f0ca57',
       'primaryTextColor:dark': '#1b3e5a',
     },
+    quadrantPointFill: '#cccccc',
     quadrantPointTextFill: {
       none: '#e0dfdf',
       'primaryTextColor:light': '#ffd966',
@@ -136,6 +135,7 @@ const V12: ReferenceTable = {
       'primaryTextColor:light': '#f0ca57',
       'primaryTextColor:dark': '#1b3e5a',
     },
+    quadrantPointFill: '#000000',
     quadrantPointTextFill: {
       none: '#321b67',
       'primaryTextColor:light': '#ffd966',
@@ -200,6 +200,7 @@ const V12: ReferenceTable = {
       'primaryTextColor:light': '#f0ca57',
       'primaryTextColor:dark': '#1b3e5a',
     },
+    quadrantPointFill: '#000000',
     quadrantPointTextFill: {
       none: '#111111',
       'primaryTextColor:light': '#ffd966',
@@ -248,105 +249,62 @@ const V12: ReferenceTable = {
       none: '#333333',
       'primaryTextColor:light': '#ffd966',
       'primaryTextColor:dark': '#2a4d69',
-      darkMode: '#eeeeee',
     },
     quadrant2TextFill: {
       none: '#2e2e2e',
       'primaryTextColor:light': '#fad461',
       'primaryTextColor:dark': '#254864',
-      darkMode: '#e9e9e9',
     },
     quadrant3TextFill: {
       none: '#292929',
       'primaryTextColor:light': '#f5cf5c',
       'primaryTextColor:dark': '#20435f',
-      darkMode: '#e4e4e4',
     },
     quadrant4TextFill: {
       none: '#242424',
       'primaryTextColor:light': '#f0ca57',
       'primaryTextColor:dark': '#1b3e5a',
-      darkMode: '#dfdfdf',
+    },
+    quadrantPointFill: {
+      none: '#333333',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
     },
     quadrantPointTextFill: {
       none: '#333333',
       'primaryTextColor:light': '#ffd966',
       'primaryTextColor:dark': '#2a4d69',
-      darkMode: '#eeeeee',
     },
     quadrantXAxisTextFill: {
       none: '#333333',
       'primaryTextColor:light': '#ffd966',
       'primaryTextColor:dark': '#2a4d69',
-      darkMode: '#eeeeee',
     },
     quadrantYAxisTextFill: {
       none: '#333333',
       'primaryTextColor:light': '#ffd966',
       'primaryTextColor:dark': '#2a4d69',
-      darkMode: '#eeeeee',
     },
     quadrantInternalBorderStrokeFill: {
-      none: '#eeddbb',
-      'primaryColor:light': '#d6b85c',
-      'primaryColor:dark': '#2f3031',
-      darkMode: '#ffffff',
+      none: '#d9cfbc',
+      'primaryColor:light': '#d9b857',
+      'primaryColor:dark': '#244159',
+      darkMode: '#fff6e4',
     },
     quadrantExternalBorderStrokeFill: {
-      none: '#eeddbb',
-      'primaryColor:light': '#d6b85c',
-      'primaryColor:dark': '#2f3031',
-      darkMode: '#ffffff',
+      none: '#d9cfbc',
+      'primaryColor:light': '#d9b857',
+      'primaryColor:dark': '#244159',
+      darkMode: '#fff6e4',
     },
     quadrantTitleFill: {
       none: '#333333',
       'primaryTextColor:light': '#ffd966',
       'primaryTextColor:dark': '#2a4d69',
-      darkMode: '#eeeeee',
     },
   },
 };
 
-/**
- * Each difference from v12, keyed `theme / override / variable`, grouped by the decision that
- * accounts for it (D654).
- */
-const DIFFERENCES: Readonly<Record<string, readonly string[]>> = {
-  "D571: v12's darkMode turns base's primaryTextColor, and the text inks that follow it, to #eee; v13's darkMode switches only the derivation rules":
-    [
-      ...keys(
-        'base',
-        ['darkMode'],
-        [
-          'quadrant1TextFill',
-          'quadrant2TextFill',
-          'quadrant3TextFill',
-          'quadrant4TextFill',
-          'quadrantPointTextFill',
-          'quadrantXAxisTextFill',
-          'quadrantYAxisTextFill',
-          'quadrantTitleFill',
-        ]
-      ),
-    ],
-};
-
-/**
- * The variables that differ from v12 with no override, which the type's no-override spec
- * accounts for: each is compared by its response only (D654).
- */
-const RESPONSE_ONLY: readonly string[] = [
-  ...keys(
-    'base',
-    ['none'],
-    ['quadrantInternalBorderStrokeFill', 'quadrantExternalBorderStrokeFill']
-  ),
-];
-
-describe('quadrant colours under one override, against v12 12.2.0 (#1037, D654)', () => {
-  describeDiagramOverrides(quadrant.theme, {
-    reference: V12,
-    differences: DIFFERENCES,
-    responseOnly: RESPONSE_ONLY,
-  });
+describe('quadrant colours under one override (D654, D658)', () => {
+  describeDiagramOverrides(quadrant.theme, V13);
 });

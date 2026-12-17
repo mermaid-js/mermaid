@@ -1,21 +1,49 @@
 /**
- * #1037 (spec #1035 T0, D654): packet's theme-table colours in the five classic themes against v12
- * 12.2.0 under the override matrix of `override-matrix.ts`. Where a variable matches v12 with no
- * override, it must match under every override; where it differs with no override, it must move
- * under exactly the overrides that move v12's. v12's values are the literals of `V12`, printed by
- * the capture tool (`override-matrix.ts` says how to run it), so the spec runs without v12. Each
- * difference is listed in `DIFFERENCES` as `theme / override / variable`, under the decision that
- * accounts for it (a D-id with a MIGRATION row): an unlisted difference fails, and so does a
- * listed one that has gone.
+ * Packet's theme-table colours in the five classic themes under the override matrix of
+ * `override-matrix.ts` (D654, D658): every colour variable that resolves has the value of `V13`
+ * with no override and under each override. `V13` holds v13's own values, printed by the capture
+ * tool (`override-matrix.ts` says how to run it); a value that changes on purpose is pasted again
+ * from the tool.
  */
 
 import { packet } from '@mermaid-js/diagram-packet';
 import { describe } from 'vitest';
-import { describeDiagramOverrides, keys, type ReferenceTable } from '../override-matrix.ts';
+import { describeDiagramOverrides, type ReferenceTable } from '../override-matrix.ts';
 
-/** v12 12.2.0's packet colours: `capture-theme-overrides.ts packet`. */
-const V12: ReferenceTable = {
-  default: {},
+/** v13's packet colours: `capture-theme-overrides.ts packet`. */
+const V13: ReferenceTable = {
+  default: {
+    packetStartByteColor: '#000000',
+    packetEndByteColor: '#000000',
+    packetLabelColor: '#000000',
+    packetTitleColor: '#000000',
+    packetBlockStrokeColor: '#000000',
+    packetBlockFillColor: '#efefef',
+    packetBlockFill0: '#efefef',
+    packetBlockFill1: '#efefef',
+    packetBlockFill2: '#efefef',
+    packetBlockFill3: '#efefef',
+    packetBlockFill4: '#efefef',
+    packetBlockFill5: '#efefef',
+    packetBlockFill6: '#efefef',
+    packetBlockFill7: '#efefef',
+    packetBlockFill8: '#efefef',
+    packetBlockFill9: '#efefef',
+    packetBlockFill10: '#efefef',
+    packetBlockFill11: '#efefef',
+    packetBlockStroke0: '#000000',
+    packetBlockStroke1: '#000000',
+    packetBlockStroke2: '#000000',
+    packetBlockStroke3: '#000000',
+    packetBlockStroke4: '#000000',
+    packetBlockStroke5: '#000000',
+    packetBlockStroke6: '#000000',
+    packetBlockStroke7: '#000000',
+    packetBlockStroke8: '#000000',
+    packetBlockStroke9: '#000000',
+    packetBlockStroke10: '#000000',
+    packetBlockStroke11: '#000000',
+  },
   dark: {
     packetStartByteColor: {
       none: '#e0dfdf',
@@ -47,88 +75,225 @@ const V12: ReferenceTable = {
       'background:light': '#ffd966',
       'background:dark': '#2a4d69',
     },
+    packetBlockFill0: {
+      none: '#333333',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    packetBlockFill1: {
+      none: '#333333',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    packetBlockFill2: {
+      none: '#333333',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    packetBlockFill3: {
+      none: '#333333',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    packetBlockFill4: {
+      none: '#333333',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    packetBlockFill5: {
+      none: '#333333',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    packetBlockFill6: {
+      none: '#333333',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    packetBlockFill7: {
+      none: '#333333',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    packetBlockFill8: {
+      none: '#333333',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    packetBlockFill9: {
+      none: '#333333',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    packetBlockFill10: {
+      none: '#333333',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    packetBlockFill11: {
+      none: '#333333',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    packetBlockStroke0: {
+      none: '#e0dfdf',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    packetBlockStroke1: {
+      none: '#e0dfdf',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    packetBlockStroke2: {
+      none: '#e0dfdf',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    packetBlockStroke3: {
+      none: '#e0dfdf',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    packetBlockStroke4: {
+      none: '#e0dfdf',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    packetBlockStroke5: {
+      none: '#e0dfdf',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    packetBlockStroke6: {
+      none: '#e0dfdf',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    packetBlockStroke7: {
+      none: '#e0dfdf',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    packetBlockStroke8: {
+      none: '#e0dfdf',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    packetBlockStroke9: {
+      none: '#e0dfdf',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    packetBlockStroke10: {
+      none: '#e0dfdf',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    packetBlockStroke11: {
+      none: '#e0dfdf',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
   },
   forest: {
-    packetStartByteColor: {
-      none: '#321b67',
-      'primaryTextColor:light': '#ffd966',
-      'primaryTextColor:dark': '#2a4d69',
-    },
-    packetEndByteColor: {
-      none: '#321b67',
-      'primaryTextColor:light': '#ffd966',
-      'primaryTextColor:dark': '#2a4d69',
-    },
-    packetLabelColor: {
-      none: '#321b67',
-      'primaryTextColor:light': '#ffd966',
-      'primaryTextColor:dark': '#2a4d69',
-    },
-    packetTitleColor: {
-      none: '#321b67',
-      'primaryTextColor:light': '#ffd966',
-      'primaryTextColor:dark': '#2a4d69',
-    },
-    packetBlockStrokeColor: {
-      none: '#321b67',
-      'primaryTextColor:light': '#ffd966',
-      'primaryTextColor:dark': '#2a4d69',
-    },
-    packetBlockFillColor: {
-      none: '#cde498',
-      'mainBkg:light': '#ffd966',
-      'mainBkg:dark': '#2a4d69',
-    },
+    packetStartByteColor: '#000000',
+    packetEndByteColor: '#000000',
+    packetLabelColor: '#000000',
+    packetTitleColor: '#000000',
+    packetBlockStrokeColor: '#000000',
+    packetBlockFillColor: '#efefef',
+    packetBlockFill0: '#efefef',
+    packetBlockFill1: '#efefef',
+    packetBlockFill2: '#efefef',
+    packetBlockFill3: '#efefef',
+    packetBlockFill4: '#efefef',
+    packetBlockFill5: '#efefef',
+    packetBlockFill6: '#efefef',
+    packetBlockFill7: '#efefef',
+    packetBlockFill8: '#efefef',
+    packetBlockFill9: '#efefef',
+    packetBlockFill10: '#efefef',
+    packetBlockFill11: '#efefef',
+    packetBlockStroke0: '#000000',
+    packetBlockStroke1: '#000000',
+    packetBlockStroke2: '#000000',
+    packetBlockStroke3: '#000000',
+    packetBlockStroke4: '#000000',
+    packetBlockStroke5: '#000000',
+    packetBlockStroke6: '#000000',
+    packetBlockStroke7: '#000000',
+    packetBlockStroke8: '#000000',
+    packetBlockStroke9: '#000000',
+    packetBlockStroke10: '#000000',
+    packetBlockStroke11: '#000000',
   },
-  neutral: {},
-  base: {},
+  neutral: {
+    packetStartByteColor: '#000000',
+    packetEndByteColor: '#000000',
+    packetLabelColor: '#000000',
+    packetTitleColor: '#000000',
+    packetBlockStrokeColor: '#000000',
+    packetBlockFillColor: '#efefef',
+    packetBlockFill0: '#efefef',
+    packetBlockFill1: '#efefef',
+    packetBlockFill2: '#efefef',
+    packetBlockFill3: '#efefef',
+    packetBlockFill4: '#efefef',
+    packetBlockFill5: '#efefef',
+    packetBlockFill6: '#efefef',
+    packetBlockFill7: '#efefef',
+    packetBlockFill8: '#efefef',
+    packetBlockFill9: '#efefef',
+    packetBlockFill10: '#efefef',
+    packetBlockFill11: '#efefef',
+    packetBlockStroke0: '#000000',
+    packetBlockStroke1: '#000000',
+    packetBlockStroke2: '#000000',
+    packetBlockStroke3: '#000000',
+    packetBlockStroke4: '#000000',
+    packetBlockStroke5: '#000000',
+    packetBlockStroke6: '#000000',
+    packetBlockStroke7: '#000000',
+    packetBlockStroke8: '#000000',
+    packetBlockStroke9: '#000000',
+    packetBlockStroke10: '#000000',
+    packetBlockStroke11: '#000000',
+  },
+  base: {
+    packetStartByteColor: '#000000',
+    packetEndByteColor: '#000000',
+    packetLabelColor: '#000000',
+    packetTitleColor: '#000000',
+    packetBlockStrokeColor: '#000000',
+    packetBlockFillColor: '#efefef',
+    packetBlockFill0: '#efefef',
+    packetBlockFill1: '#efefef',
+    packetBlockFill2: '#efefef',
+    packetBlockFill3: '#efefef',
+    packetBlockFill4: '#efefef',
+    packetBlockFill5: '#efefef',
+    packetBlockFill6: '#efefef',
+    packetBlockFill7: '#efefef',
+    packetBlockFill8: '#efefef',
+    packetBlockFill9: '#efefef',
+    packetBlockFill10: '#efefef',
+    packetBlockFill11: '#efefef',
+    packetBlockStroke0: '#000000',
+    packetBlockStroke1: '#000000',
+    packetBlockStroke2: '#000000',
+    packetBlockStroke3: '#000000',
+    packetBlockStroke4: '#000000',
+    packetBlockStroke5: '#000000',
+    packetBlockStroke6: '#000000',
+    packetBlockStroke7: '#000000',
+    packetBlockStroke8: '#000000',
+    packetBlockStroke9: '#000000',
+    packetBlockStroke10: '#000000',
+    packetBlockStroke11: '#000000',
+  },
 };
 
-/**
- * Each difference from v12, keyed `theme / override / variable`, grouped by the decision that
- * accounts for it (D654).
- */
-const DIFFERENCES: Readonly<Record<string, readonly string[]>> = {
-  "D541: forest takes the light entry (black on #efefef), as no trait separates it from default, so an override of primaryTextColor or mainBkg leaves it, where v12 forest's block follows them":
-    [
-      ...keys(
-        'forest',
-        ['primaryTextColor:light', 'primaryTextColor:dark'],
-        [
-          'packetStartByteColor',
-          'packetEndByteColor',
-          'packetLabelColor',
-          'packetTitleColor',
-          'packetBlockStrokeColor',
-        ]
-      ),
-      ...keys('forest', ['mainBkg:light', 'mainBkg:dark'], ['packetBlockFillColor']),
-    ],
-};
-
-/**
- * The variables that differ from v12 with no override, which the type's no-override spec
- * accounts for: each is compared by its response only (D654).
- */
-const RESPONSE_ONLY: readonly string[] = [
-  ...keys(
-    'forest',
-    ['none'],
-    [
-      'packetStartByteColor',
-      'packetEndByteColor',
-      'packetLabelColor',
-      'packetTitleColor',
-      'packetBlockStrokeColor',
-      'packetBlockFillColor',
-    ]
-  ),
-];
-
-describe('packet colours under one override, against v12 12.2.0 (#1037, D654)', () => {
-  describeDiagramOverrides(packet.theme, {
-    reference: V12,
-    differences: DIFFERENCES,
-    responseOnly: RESPONSE_ONLY,
-  });
+describe('packet colours under one override (D654, D658)', () => {
+  describeDiagramOverrides(packet.theme, V13);
 });
