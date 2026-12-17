@@ -181,3 +181,19 @@ it('reports author formatting independently of milestone and clickable task font
     ['t:m3'],
   ]);
 });
+
+it('applies todayMarker stroke colour in styled output and reports dropped todayMarker styles', async () => {
+  const styledToday = source.replace('gantt', 'gantt\n  todayMarker stroke-width:5px,stroke:#0f0');
+  const m = createMermaid();
+  const styled = await m.render('today', styledToday, { format: 'ascii', styled: true, now });
+  const todayRow = styled.styledRows.find((row) => row.some((run) => run.text === 'Today'))!;
+  expect(todayRow.find((run) => run.text === '│')?.style?.foreground).toBe('#0f0');
+  const styledDrop = styled.warnings.find(
+    (w) => w.code === 'ASCII_DROPPED' && w.feature === 'style'
+  );
+  expect(styledDrop?.astIds?.length).toBe(1);
+
+  const plain = await m.render('today', styledToday, { format: 'ascii', now });
+  const plainDrop = plain.warnings.find((w) => w.code === 'ASCII_DROPPED' && w.feature === 'style');
+  expect(plainDrop?.astIds).toEqual(styledDrop?.astIds);
+});
