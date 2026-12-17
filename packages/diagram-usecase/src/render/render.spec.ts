@@ -31,6 +31,7 @@ const render = (path: string, options?: RenderUsecaseOptions) =>
   renderUsecaseForTest(fixture(path), options);
 /** A theme with no palette, written as variables (`var(--_x)`). */
 const plain = { config: { theme: 'classic' } };
+const iconGlyph: SvgFragment = { tag: 'path', attrs: { class: 'glyph' } };
 
 /** Every `<tag>` start tag's attributes, in document order. */
 function elements(svg: string, tag = '[a-zA-Z]+'): (Record<string, string> & { tag: string })[] {
@@ -109,7 +110,10 @@ describe('structure (spec #517 Renderer)', () => {
   });
 
   it('puts data-ast on each element’s and relationship’s group only, data-id on its parts', async () => {
-    const { svg, model } = await render('pr-check/small-representative-visual-snapshot', plain);
+    const { svg, model } = await render('pr-check/small-representative-visual-snapshot', {
+      ...plain,
+      icon: () => iconGlyph,
+    });
     const marked = elements(svg).filter((e) => e['data-ast'] !== undefined);
     const expected = [
       ...model.actors,
@@ -615,13 +619,11 @@ describe('business marks (v12 shapes)', () => {
 });
 
 describe('icon actors (D293)', () => {
-  const glyph: SvgFragment = { tag: 'path', attrs: { class: 'glyph' } };
-
-  it('draws the extension’s glyph in the frame, painted in the actor’s text colour', async () => {
+  it('draws the extension’s glyph for a known icon and a question mark for a missing one', async () => {
     const asked: [string, number, unknown][] = [];
     const icon = ((name: string, size: number, options?: unknown) => {
       asked.push([name, size, options]);
-      return glyph;
+      return name === 'fa:user' ? iconGlyph : null;
     }) as RenderUsecaseOptions['icon'];
     const { svg, warnings } = await render('nightly-check/03-actor-variants', { ...plain, icon });
     expect(asked.map(([n, s]) => [n, s])).toEqual([
@@ -635,12 +637,15 @@ describe('icon actors (D293)', () => {
     });
     expect(byClass(svg, 'usecase-actor-icon-symbol', 'g')).toHaveLength(2);
     expect(byClass(svg, 'usecase-actor-icon-frame', 'rect')).toHaveLength(2);
+    expect(byClass(inside(svg, 'node', 'Icon'), 'glyph')).toHaveLength(1);
+    expect(inside(svg, 'node', 'Fallback')).toContain('>?</text>');
     expect(warnings.map((w) => w.code)).not.toContain('ICON_NOT_RENDERED');
   });
 
-  it('draws the frame alone, with one ICON_NOT_RENDERED, without an icons extension', async () => {
+  it('draws question marks and warns once without an icons extension', async () => {
     const { svg, warnings } = await render('nightly-check/03-actor-variants');
-    expect(byClass(svg, 'usecase-actor-icon-symbol', 'g')).toHaveLength(0);
+    expect(byClass(svg, 'usecase-actor-icon-fallback', 'g')).toHaveLength(2);
+    expect(texts(svg).filter((t) => t.text === '?')).toHaveLength(2);
     expect(byClass(svg, 'usecase-actor-icon-frame', 'rect')).toHaveLength(2);
     expect(warnings.filter((w) => w.code === 'ICON_NOT_RENDERED')).toHaveLength(1);
   });

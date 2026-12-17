@@ -6,11 +6,13 @@
 import { usecase } from '@mermaid-js/diagram-usecase';
 import type { OutlineCase } from '../outline-cases.ts';
 
-export const outline: OutlineCase = {
+export const outline = {
   plugin: usecase as unknown as OutlineCase['plugin'],
   dirs: ['usecase'],
   roles: ['edge', 'group', 'label', 'node', 'part'],
-  // v12 drew the business marks with `append('path')`, never through roughjs; arrowheads are the
-  // shared plain shapes.
-  plain: [/<path class="usecase-business-marker[^"]*"[^>]*\/>/g],
-};
+  // Business marks and icon glyphs stay plain. Only the icon frame is sketched.
+  plain: [
+    /<path class="usecase-business-marker[^"]*"[^>]*\/>/g,
+    /<g class="usecase-actor-icon-symbol usecase-actor-icon-fallback"[^>]*><g [^>]*><rect width="80" height="80" fill="#087ebf" stroke-width="0"\/><text [^>]*>\?<\/text><\/g><\/g>/g,
+  ],
+} satisfies OutlineCase;
