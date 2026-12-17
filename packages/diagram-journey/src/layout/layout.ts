@@ -52,12 +52,13 @@ function actorSlots(model: JourneyModel): Map<string, number> {
 
 function legendOf(
   env: Env,
-  slots: ReadonlyMap<string, number>
+  slots: ReadonlyMap<string, number>,
+  titleDrop: number
 ): { legend: LegendEntry[]; widest: number } {
   const { m } = env;
   const legend: LegendEntry[] = [];
   let widest = 0;
-  let y = m.legendTop;
+  let y = m.legendTop + titleDrop;
   for (const [actor, slot] of slots) {
     const text = env.measure(actor, env.fonts.legend, m.maxLabelWidth);
     legend.push({
@@ -147,9 +148,8 @@ const growth = (labels: Iterable<MeasuredLabel>, height: number): number => {
 };
 
 /**
- * How far the rows below the bands move down (D615): the task row by the tallest band's growth,
- * the activity line and the faces by that plus the tallest task's growth. Both are 0 when every
- * label fits its box, so such a layout keeps v12's rows.
+ * The task row moves down by the title overflow and the tallest band's growth (D615).
+ * The activity line and faces also move down by the tallest task's growth.
  */
 interface Drops {
   readonly tasks: number;
@@ -161,13 +161,14 @@ function tasksOf(
   model: JourneyModel,
   env: Env,
   left: number,
-  slots: ReadonlyMap<string, number>
+  slots: ReadonlyMap<string, number>,
+  titleDrop: number
 ): { bands: BandLayout[]; tasks: TaskLayout[]; drops: Drops } {
   const { m } = env;
   const all = model.tasks;
   const { names, widths, runs } = widthsOf(model, env);
-  const bandGrowth = growth(runs.values(), m.height);
-  const drops = { tasks: bandGrowth, faces: bandGrowth + growth(names, m.height) };
+  const taskDrop = titleDrop + growth(runs.values(), m.height);
+  const drops = { tasks: taskDrop, faces: taskDrop + growth(names, m.height) };
   const taskY = m.taskRows * m.height + m.diagramMarginY + drops.tasks;
   const bands: BandLayout[] = [];
   const tasks: TaskLayout[] = [];
@@ -184,8 +185,7 @@ function tasksOf(
       slot = band % SECTION_SLOTS;
       let width = (count - 1) * m.taskMargin;
       for (let k = i; k < i + count; k++) width += widths[k]!;
-      // A label taller than the band grows it downward; its top stays at v12's.
-      const box = { x, y: m.bandTop, width, height: Math.max(m.height, text.height) };
+      const box = { x, y: m.bandTop + titleDrop, width, height: Math.max(m.height, text.height) };
       const label = centred(text, box);
       bands.push({
         ...box,
@@ -262,18 +262,16 @@ function activityOf(
   return { y, x1: left, x2, strokeWidth: w, head };
 }
 
-/** Keep the last baseline at 25 (D615) unless the measured title would reach the bands. */
-function titleOf(model: JourneyModel, env: Env, left: number): PlacedLabel | undefined {
+/** A title of several lines grows upward from its last baseline at 25 (D615). */
+function titleOf(model: JourneyModel, env: Env): Omit<PlacedLabel, 'x'> | undefined {
   if (model.title === undefined) return undefined;
   const text = env.measure(model.title, env.fonts.title, Infinity);
   const last = text.lines.length - 1;
   if (last < 0) return undefined;
   const baseline = (i: number): number =>
     text.baselines?.[i] ?? i * text.lineHeight + text.baseline;
-  const y = env.m.titleBaseline - text.baseline - (baseline(last) - baseline(0));
   return {
-    x: left,
-    y: Math.min(y, env.m.bandTop - env.m.boxStroke / 2 - text.height),
+    y: env.m.titleBaseline - text.baseline - (baseline(last) - baseline(0)),
     width: text.width,
     height: text.height,
     text,
@@ -285,7 +283,9 @@ export function layoutJourney(model: JourneyModel, ctx: JourneyLayoutContext): J
   const { m } = env;
   warnScores(env, model.tasks);
   const slots = actorSlots(model);
-  const { legend, widest } = legendOf(env, slots);
+  const title = titleOf(model, env);
+  const titleDrop = title ? Math.max(0, title.y + title.height + m.boxStroke / 2 - m.bandTop) : 0;
+  const { legend, widest } = legendOf(env, slots, titleDrop);
   // D242: v12's `leftMargin` while the legend fits in it, else the legend's right edge plus a
   // gap as wide as its text inset; no threshold jump.
   const inset = 2 * m.boxTextMargin;
@@ -293,10 +293,16 @@ export function layoutJourney(model: JourneyModel, ctx: JourneyLayoutContext): J
     slots.size === 0
       ? m.leftMargin
       : Math.max(m.leftMargin, m.legendTextX + inset + widest + inset);
-  const { bands, tasks, drops } = tasksOf(model, env, left, slots);
+  const { bands, tasks, drops } = tasksOf(model, env, left, slots, titleDrop);
   const activity = activityOf(env, left, tasks, drops.faces);
-  const title = titleOf(model, env, left);
-  const drawn = { legend, bands, tasks, activity, left, ...(title ? { title } : {}) };
+  const drawn = {
+    legend,
+    bands,
+    tasks,
+    activity,
+    left,
+    ...(title ? { title: { ...title, x: left } } : {}),
+  };
   const box = union(drawnRects(m, drawn));
   return {
     units: 'px',
