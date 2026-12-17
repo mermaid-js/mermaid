@@ -86,6 +86,15 @@ function openRoot({ w, layout, ctx, model }: Scene): void {
   });
 }
 
+function boxCenterY(p: PlacedText, singleRun?: { readonly kind?: string }): number {
+  // Whole-label boxes (such as HTML labels) on task bars carry no SVG baseline offset and must
+  // centre on the bar midpoint instead of using text baseline geometry (#9365).
+  if (p.centerY !== undefined && singleRun?.kind === 'box') return p.centerY;
+  const t = p.text;
+  const firstBaseline = t.baselines?.[0] ?? t.baseline;
+  return p.y - firstBaseline + t.height / 2;
+}
+
 /**
  * A measured label at its anchor and first baseline. A one-line label of text runs is one
  * `<text>` with v12's `text-anchor`; a label with an inline box (math, D176) or several lines
@@ -111,7 +120,7 @@ function drawText(w: SvgWriter, p: PlacedText, attrs: Attrs): void {
   }
   const shift = { start: t.width / 2, middle: 0, end: -t.width / 2 }[p.anchor];
   const box = p.anchor === 'middle' ? t : { ...t, left: true };
-  w.label(box, p.x + shift, p.y - t.baseline + t.height / 2, attrs);
+  w.label(box, p.x + shift, boxCenterY(p, run), attrs);
 }
 
 /** v12 `drawExcludeDays`: one `exclude-range` rectangle per run of excluded days. */
