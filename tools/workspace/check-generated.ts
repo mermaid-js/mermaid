@@ -25,6 +25,7 @@ const CHECKS: Readonly<Record<string, string>> = {
   'pnpm gen:theme': 'pnpm gen:theme --check',
   'pnpm gen:grammar': 'pnpm check:grammar',
   'pnpm gen:fonts': 'pnpm gen:fonts --check',
+  'pnpm gen:labels': 'pnpm gen:labels --check',
   'pnpm -r --filter "./packages/language-service-*" run gen':
     'pnpm -r --filter "./packages/language-service-*" run gen --check',
   'vitest run packages/language-service/src/goldens.spec.ts -t no-diagram -u':

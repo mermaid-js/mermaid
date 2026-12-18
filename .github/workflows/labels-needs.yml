@@ -1,0 +1,96 @@
+name: Needs labels
+
+# D954: the workflow side of the `needs:` labels (tools/labels/src/needs.ts).
+# - `needs: triage` comes back when an open issue's description is edited, or when a maintainer
+#   comments `/retriage`. Only the triage agent takes it off.
+# - `needs: info` comes off when the issue's author comments. Daily, issues that have had it for
+#   more than 30 days are closed as not planned; they keep the label, so the author's comment on
+#   the closed issue reopens it (the filter below does not check the state for that reason).
+#   That close uses the workflow token and starts no event. A person's close does, and takes
+#   `needs: info` off, so a reply to an issue a maintainer closed reopens nothing. A person's
+#   reopen takes it off too, so the next daily run does not close the issue again.
+# - `needs: decision` comes off when the issue is closed, or when a maintainer's comment starts
+#   with `Decision:`.
+# Issues only: comments on PRs are skipped.
+on:
+  issues:
+    types: [edited, closed, reopened]
+  issue_comment:
+    types: [created]
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  event:
+    # A cheap filter so that most comments start no job; needs.ts decides.
+    # Off until the repository variable LABELS_LIVE is true. The maintainer sets it only after
+    # migration step 2 has applied the renames and creates (D954): set before, a label this job
+    # adds would be created bare and block the rename onto it.
+    if: >-
+      vars.LABELS_LIVE == 'true' && !github.event.issue.pull_request && (
+        (github.event_name == 'issues' && github.event.action == 'edited' && github.event.changes.body) ||
+        (github.event_name == 'issues' && github.event.action == 'closed' && (
+          contains(github.event.issue.labels.*.name, 'needs: decision') ||
+          contains(github.event.issue.labels.*.name, 'needs: info'))) ||
+        (github.event_name == 'issues' && github.event.action == 'reopened' &&
+          contains(github.event.issue.labels.*.name, 'needs: info')) ||
+        (github.event_name == 'issue_comment' && (
+          startsWith(github.event.comment.body, '/retriage') ||
+          startsWith(github.event.comment.body, 'Decision:') ||
+          (contains(github.event.issue.labels.*.name, 'needs: info') &&
+            github.event.comment.user.login == github.event.issue.user.login))))
+    # No concurrency group: GitHub cancels a run waiting in a group when a newer one queues, which
+    # would drop an event (a `Decision:` comment, say). Parallel runs are safe: each one only adds
+    # or removes its own labels, and removing a label that is already gone counts as done.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write # to edit the labels
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          sparse-checkout: |
+            .node-version
+            tools/labels/src
+          sparse-checkout-cone-mode: false
+      # Node from .node-version runs the TypeScript file as it is; nothing is installed.
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version-file: '.node-version'
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: node tools/labels/src/needs-cli.ts
+
+  stale-info:
+    # Off until the repository variable LABELS_LIVE is true. The maintainer sets it only after
+    # migration step 2 has applied the renames and creates (D954): set before, a label this job
+    # adds would be created bare and block the rename onto it.
+    if: >-
+      vars.LABELS_LIVE == 'true' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write # to comment on and close the issues
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          sparse-checkout: |
+            .node-version
+            tools/labels/src
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version-file: '.node-version'
+      - name: Close issues that have needed info for 30 days
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: node tools/labels/src/needs-cli.ts stale

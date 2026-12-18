@@ -59,7 +59,7 @@ Reviewed <short sha> of #<n>, <files> files, +<added> −<deleted>. <One sentenc
 
 Leave out a section that has nothing in it, except "Evidence". For a re-review, replace "Findings" with three lists: **Still open**, **Fixed**, **New**.
 
-End the chat report with one offer where it applies: to post the review, to file the pre-existing items as `[v13]` issues, or, after a self-check, to fix the 🔴 and 🟡 items. Do none of them without a yes.
+End the chat report with one offer where it applies: to post the review, to file the pre-existing items as issues, or, after a self-check, to fix the 🔴 and 🟡 items. Do none of them without a yes.
 
 ## Tone
 
@@ -131,8 +131,14 @@ Only when the user asked for it.
 
    With inline comments, use `gh api repos/mermaid-js/mermaid/pulls/<n>/reviews` with `event=COMMENT`.
 6. Leave "Pre-existing" out of a posted review unless the user wants it there. Do not reply in CodeRabbit's threads and do not resolve them: the "CodeRabbit" section of the body is where a wrong finding is answered.
-7. When step 2 of the skill ended the review at the round limit, post only the open 🔴 list and the hand-over sentence, and add the label:
+7. When step 2 of the skill ended the review at the round limit, post only the open 🔴 list and the hand-over sentence. Then hand the PR to the maintainer, the person who merges into `develop`:
 
-   ```bash
-   gh pr edit <n> -R mermaid-js/mermaid --add-label "Needs: Human Review"
-   ```
+   - If someone else wrote the PR, request the maintainer's review:
+
+     ```bash
+     gh pr edit <n> -R mermaid-js/mermaid --add-reviewer <maintainer-login>
+     ```
+
+   - If the maintainer wrote the PR, GitHub refuses a review request to the author. Request nothing; the posted hand-over sentence says that the PR needs the maintainer's attention.
+
+   Do not add a label for it: the label set has no review-state label (D954). Say in the chat report which of the two you did.

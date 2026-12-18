@@ -1,29 +1,30 @@
 /**
- * #462: packet's ten theme variables (the plugin's own table, D331, D335, D540) against what
- * v12 12.2.0 draws, in all eleven themes (D151: v12 is the oracle). "What v12 draws" is the CSS
- * v12's own packet `styles()` writes for a theme's resolved `themeVariables`
- * (`styles.ts:18-44`: `cleanAndMerge(defaultPacketStyleOptions, themeVariables.packet)`), read
- * back property by property. Only `dark` and `forest` give packet a block (`updateColors`), so
- * the other nine draw `styles.ts`'s literals. Colours compare as hex, lengths as px numbers.
+ * #462: packet's ten theme variables (the plugin's own table, D331, D335, D540) against their
+ * expected values, in the eleven themes v12 has too. The values are the expected values (D658):
+ * what v12 12.2.0 draws, as printed from v12, with v13's value where a decision made v13 differ.
+ * "What v12 draws" is the CSS v12's own packet `styles()` writes for a theme's resolved
+ * `themeVariables` (`styles.ts:18-44`:
+ * `cleanAndMerge(defaultPacketStyleOptions, themeVariables.packet)`), read back property by
+ * property. Colours compare as hex, lengths as px numbers.
  *
- * Every pair that differs is in `DIFFERENCES` with the decision that makes it, and the list has
- * to match the differences found exactly, so none is unlisted and none is stale:
+ * The decisions that made v13 differ:
  * - D333(b): `neo-dark`, `redux-dark` and `redux-dark-color` take the dark entry (the theme's
- *   own `primaryTextColor` inks on its `background`), where v12 drew black on `#efefef` on a
+ *   own `primaryTextColor` inks on its `background`), where v12 draws black on `#efefef` on a
  *   dark page;
  * - D541: `forest` takes the light entry (black on `#efefef`), as no trait separates it from
- *   `default`, where v12 forest read its own `primaryTextColor` and `mainBkg`.
+ *   `default`, where v12 forest reads its own `primaryTextColor` and `mainBkg`.
  */
 import { packet } from '@mermaid-js/diagram-packet';
 import { createTheme, loadTheme, type Theme, type ThemeName } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
 import { hex } from '../hex.ts';
-import { v12Table, v12ThemeName, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
+import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
- * What v12 12.2.0 draws, as the `v12Drawn` of the spec read it from v12's diagram styles, per
- * theme, each value with no override and the overrides that change it (D654’s form); printed once
- * from v12 (#1613, D863).
+ * The expected values (D658), per theme, each value with no override and the overrides that
+ * change it (D654’s form): what v12 12.2.0 draws, as the `v12Drawn` of the spec read it from
+ * v12's diagram styles, printed from v12 (#1613, D863), with v13's value where D333(b) or D541
+ * made v13 differ.
  */
 const V12_DRAWN: V12Table<Drawn> = {
   overrides: [
@@ -130,20 +131,20 @@ const V12_DRAWN: V12Table<Drawn> = {
     },
     'redux-dark': {
       startByteColor: varies({
-        none: 'black',
+        none: '#e0dfdf',
         '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
           '#ff0000',
       }),
-      endByteColor: 'black',
+      endByteColor: '#e0dfdf',
       labelColor: varies({
-        none: 'black',
+        none: '#e0dfdf',
         '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
           '#123456',
       }),
-      titleColor: 'black',
-      blockStrokeColor: 'black',
+      titleColor: '#e0dfdf',
+      blockStrokeColor: '#e0dfdf',
       blockFillColor: varies({
-        none: '#efefef',
+        none: '#333333',
         '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
           '#abcdef',
       }),
@@ -162,20 +163,20 @@ const V12_DRAWN: V12Table<Drawn> = {
     },
     'redux-dark-color': {
       startByteColor: varies({
-        none: 'black',
+        none: '#e0dfdf',
         '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
           '#ff0000',
       }),
-      endByteColor: 'black',
+      endByteColor: '#e0dfdf',
       labelColor: varies({
-        none: 'black',
+        none: '#e0dfdf',
         '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
           '#123456',
       }),
-      titleColor: 'black',
-      blockStrokeColor: 'black',
+      titleColor: '#e0dfdf',
+      blockStrokeColor: '#e0dfdf',
       blockFillColor: varies({
-        none: '#efefef',
+        none: '#333333',
         '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
           '#abcdef',
       }),
@@ -238,21 +239,20 @@ const V12_DRAWN: V12Table<Drawn> = {
     },
     forest: {
       startByteColor: varies({
-        none: '#321b67',
+        none: '#000000',
         '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
           '#ff0000',
       }),
-      endByteColor: '#321b67',
+      endByteColor: '#000000',
       labelColor: varies({
-        none: '#321b67',
+        none: '#000000',
         '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
           '#123456',
-        '{"primaryTextColor":"#1d3557"}': '#1d3557',
       }),
-      titleColor: '#321b67',
-      blockStrokeColor: '#321b67',
+      titleColor: '#000000',
+      blockStrokeColor: '#000000',
       blockFillColor: varies({
-        none: '#cde498',
+        none: '#efefef',
         '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
           '#abcdef',
       }),
@@ -367,20 +367,20 @@ const V12_DRAWN: V12Table<Drawn> = {
     },
     'neo-dark': {
       startByteColor: varies({
-        none: 'black',
+        none: '#e0dfdf',
         '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
           '#ff0000',
       }),
-      endByteColor: 'black',
+      endByteColor: '#e0dfdf',
       labelColor: varies({
-        none: 'black',
+        none: '#e0dfdf',
         '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
           '#123456',
       }),
-      titleColor: 'black',
-      blockStrokeColor: 'black',
+      titleColor: '#e0dfdf',
+      blockStrokeColor: '#e0dfdf',
       blockFillColor: varies({
-        none: '#efefef',
+        none: '#333333',
         '{"packet":{"labelColor":"#123456","blockFillColor":"#abcdef","startByteColor":"#ff0000","titleFontSize":"20px","blockStrokeWidth":"3"}}':
           '#abcdef',
       }),
@@ -410,44 +410,26 @@ const v12Drawn = v12Table('v12Drawn', V12_DRAWN);
 const V12_VARS: V12Table = {
   overrides: [],
   themes: {
-    'redux-color': {
-      packet: undefined,
-    },
-    redux: {
-      packet: undefined,
-    },
+    'redux-color': {},
+    redux: {},
     'redux-dark': {
-      packet: undefined,
       primaryTextColor: '#e0dfdf',
       background: '#333',
     },
     'redux-dark-color': {
-      packet: undefined,
       primaryTextColor: '#e0dfdf',
       background: '#333',
     },
-    default: {
-      packet: undefined,
-    },
+    default: {},
     dark: {
-      packet: {},
       primaryTextColor: '#e0dfdf',
       background: '#333',
     },
-    forest: {
-      packet: {},
-    },
-    neutral: {
-      packet: undefined,
-    },
-    base: {
-      packet: undefined,
-    },
-    neo: {
-      packet: undefined,
-    },
+    forest: {},
+    neutral: {},
+    base: {},
+    neo: {},
     'neo-dark': {
-      packet: undefined,
       primaryTextColor: '#e0dfdf',
       background: '#333',
     },
@@ -472,7 +454,7 @@ function v13Value(t: Theme, name: string): string | number | undefined {
   return isColour(name) ? hex(t.value(name)) : t.number(name);
 }
 
-/** The same for what v12 drew: the value of the variable's nested key in a {@link v12Drawn}. */
+/** The same for an expected value: the value of the variable's nested key in a {@link v12Drawn}. */
 function v12Value(drawn: Drawn, name: string): string | number | undefined {
   const v = drawn[NESTED[name]!];
   return isColour(name) ? hex(v) : Number.parseFloat(String(v));
@@ -489,61 +471,25 @@ async function v13Theme(
   });
 }
 
-const D333B_DARK =
-  'D333(b): the dark entry, the theme’s own primaryTextColor inks on its background, as dark; v12 drew black on #efefef';
-const D541_FOREST =
-  'D541: forest takes the light entry (black on #efefef), as no trait separates it from default; v12 forest read its primaryTextColor and mainBkg';
-
-const listed = (theme: string, names: readonly string[], why: string): [string, string][] =>
-  names.map((n) => [`${theme}/${n}`, why]);
-
-/** `theme/variable` → the decision that makes v13 draw it differently from v12. */
-const DIFFERENCES: Readonly<Record<string, string>> = Object.fromEntries([
-  ...listed('forest', COLOURS, D541_FOREST),
-  ...['neo-dark', 'redux-dark', 'redux-dark-color'].flatMap((t) => listed(t, COLOURS, D333B_DARK)),
-]);
-
-/** The themes v12 gives a packet block (`updateColors` in `theme-dark.js`, `theme-forest.js`). */
-const V12_BLOCK = ['dark', 'forest'];
 const DARK_THEMES = ['classic-dark', 'neo-dark', 'redux-dark', 'redux-dark-color'];
 
-describe('packet theme variables against v12 12.2.0 (#462, D333(b), D541)', () => {
+describe('packet theme variables against their expected values (#462, D333(b), D541, D658)', () => {
   it('covers v12’s whole packet style block: six colours, four lengths', () => {
     expect(NAMES).toHaveLength(10);
     expect(Object.values(NESTED).sort()).toEqual(Object.keys(v12Drawn('default')).sort());
     expect(COLOURS).toHaveLength(6);
   });
 
-  it('reads v12’s literals where a theme has no packet block', () => {
-    expect(v12Drawn('default')).toEqual({
-      byteFontSize: '10px',
-      startByteColor: 'black',
-      endByteColor: 'black',
-      labelColor: 'black',
-      labelFontSize: '12px',
-      titleColor: 'black',
-      titleFontSize: '14px',
-      blockStrokeColor: 'black',
-      blockStrokeWidth: '1',
-      blockFillColor: '#efefef',
-    });
-  });
-
-  it('differs from what v12 draws only where a decision says so', async () => {
-    const found: string[] = [];
-    for (const name of V12_THEME_NAMES) {
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
+    '%s: every packet variable is the expected value',
+    async (name) => {
       const old = v12Drawn(name);
       const theme = await v13Theme(name);
-      for (const n of NAMES)
-        if (v13Value(theme, n) !== v12Value(old, n)) found.push(`${name}/${n}`);
+      expect(Object.fromEntries(NAMES.map((n) => [n, v13Value(theme, n)]))).toEqual(
+        Object.fromEntries(NAMES.map((n) => [n, v12Value(old, n)]))
+      );
     }
-    expect(found.sort()).toEqual(Object.keys(DIFFERENCES).sort());
-  });
-
-  it('v12 gives only dark and forest a packet block', () => {
-    for (const name of V12_THEME_NAMES)
-      expect(v12Vars(name).packet !== undefined, name).toBe(V12_BLOCK.includes(v12ThemeName(name)));
-  });
+  );
 
   it.each(DARK_THEMES.map((n) => [n]))(
     '%s: inks are the theme’s primaryTextColor, the fill its background (the dark entry)',
@@ -629,10 +575,12 @@ describe('packet theme variables against v12 12.2.0 (#462, D333(b), D541)', () =
     for (const n of COLOURS) expect(v13Value(theme, n), n).toBe(v12Value(old, n));
   });
 
-  it('forest: a primaryTextColor override moves v12’s inks, not v13’s (D541)', async () => {
+  it('forest: a primaryTextColor override leaves the inks black (D541)', async () => {
     const vars = { primaryTextColor: '#1d3557' };
-    expect(v12Value(v12Drawn('forest', vars), 'packetLabelColor')).toBe('#1d3557');
-    expect(v13Value(await v13Theme('forest', vars), 'packetLabelColor')).toBe('#000000');
+    const old = v12Drawn('forest', vars);
+    const theme = await v13Theme('forest', vars);
+    expect(v13Value(theme, 'packetLabelColor')).toBe('#000000');
+    for (const n of COLOURS) expect(v13Value(theme, n), n).toBe(v12Value(old, n));
   });
 });
 

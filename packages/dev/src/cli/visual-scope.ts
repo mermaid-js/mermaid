@@ -34,7 +34,7 @@ import {
   writeScopeOutputs,
 } from './visual-git.ts';
 
-const FULL_LABEL = 'visual: full';
+const FULL_LABEL = 'ci: visual full';
 const ARGOS_BASELINE_CONTEXT = 'argos/mermaid';
 const MAX_BASELINE_ANCESTORS = 30;
 /** The two files the base checkout gets from this one, so both sides hash with the same code. */

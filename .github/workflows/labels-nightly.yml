@@ -1,0 +1,36 @@
+name: Label report
+
+# D954: lists, in the job summary, the open issues the triage agent has not finished: those with
+# no issue type, and those that have had `needs: triage` for more than a day. It reads issues and
+# writes nothing.
+on:
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          sparse-checkout: |
+            .node-version
+            tools/labels/src
+          sparse-checkout-cone-mode: false
+      # Node from .node-version runs the TypeScript file as it is; nothing is installed.
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version-file: '.node-version'
+      - name: Report unfinished triage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: node tools/labels/src/report-cli.ts

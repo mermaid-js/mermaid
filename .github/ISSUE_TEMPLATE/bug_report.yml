@@ -1,73 +1,51 @@
-name: Bug Report
-description: Create a report to help us improve
+# Labels and the issue type: .github/labels.yml and D954. The triage bot adds the rest.
+name: Bug report
+description: Something in Mermaid doesn't work as documented, slow rendering included.
+type: Bug
 labels:
-  - 'Status: Triage'
-  - 'Type: Bug / Error'
+  - 'needs: triage'
 
 body:
   - type: markdown
     attributes:
       value: |-
-        ## Security vulnerabilities
-        Please refer our [Security Policy](https://github.com/mermaid-js/.github/blob/main/SECURITY.md) and report to keep vulnerabilities confidential so we can release fixes first.
+        Thanks for taking the time to report this. A few things first:
 
-        ## Before you submit...
-        We like to help you, but in order to do that should you make a few things first:
-
-        - Use a clear and concise title
-        - Fill out the text fields with as much detail as possible.
-        - Never be shy to give us screenshots and/or code samples. It will help!
-
-        There is a chance that the bug is already fixed in the git `develop` branch, but is not released yet. 
-        So please check in [Live Editor - Develop](https://develop.git.mermaid.live) before raising an issue.
+        - **Found a vulnerability?** Please don't open a public issue. Follow our [security policy](https://github.com/mermaid-js/.github/blob/main/SECURITY.md) so we can ship a fix before it's known.
+        - **Got a question?** Ask in [GitHub Discussions](https://github.com/mermaid-js/mermaid/discussions). If you open it here, it gets moved there.
+        - **Is it fixed already?** Try your diagram in the [Live Editor - Develop](https://develop.git.mermaid.live), which runs the newest code.
   - type: textarea
     attributes:
       label: Description
-      description: Give a clear and concise description of what the bug is.
-      placeholder: When I do ... does ... happen.
+      description: What goes wrong?
+      placeholder: When I do ..., ... happens.
     validations:
       required: true
   - type: textarea
     attributes:
-      label: Steps to reproduce
-      description: Give a step-by-step example on how to reproduce the bug.
-      placeholder: |-
-        1. Do this
-        2. Do that
-        3. ...
-        4. Bug!
-    validations:
-      required: true
-  - type: textarea
-    attributes:
-      label: Screenshots
-      description: If applicable, add screenshots to help explain your issue.
-  - type: textarea
-    attributes:
-      label: Code Sample
-      description: |-
-        If applicable, add the code sample or a link to the [Live Editor - Develop](https://develop.git.mermaid.live).
-        Any text pasted here will be rendered as a Code block.
+      label: Diagram source
+      description: The diagram text that shows the problem. The smaller, the better.
       render: text
   - type: textarea
     attributes:
-      label: Setup
-      description: |-
-        Please fill out the info below.
-        Note that you only need to fill out the relevant section
-      value: |-
-        - Mermaid version:
-        - Browser and Version: [Chrome, Edge, Firefox]
+      label: Expected
+      description: What you expected to happen, or what an earlier version rendered.
   - type: textarea
     attributes:
-      label: Suggested Solutions
-      description: >
-        If applicable, suggest solutions that could resolve the bug.
-        It would help maintainers/contributors to not waste time looking for the solution. Even pointing the line causing the bug would be great!
-      placeholder: |-
-        - Variable `parser` in file <filepath> is not initialised ...
-        - Add a new type for ...
+      label: Actual
+      description: What you got instead. A screenshot helps.
+  - type: input
+    attributes:
+      label: Mermaid version
+      description: The exact version you used. `npm ls mermaid` shows it.
+      placeholder: 13.0.0
+    validations:
+      required: true
   - type: textarea
     attributes:
-      label: Additional Context
-      description: Anything else to add?
+      label: Environment
+      description: Where you render (browser, Node, CLI, a Markdown host such as GitHub or a wiki), your bundler, and any config you pass to `initialize()`.
+  - type: textarea
+    attributes:
+      label: Suggested solution
+      description: If you have an idea of what causes it or how to fix it, we'd love to hear it.
