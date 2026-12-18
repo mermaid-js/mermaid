@@ -1,17 +1,16 @@
 name: Deploy Vitepress docs to Pages
 
 on:
-  # Runs on pushes targeting the default branch or manual triggers from master
   push:
     branches:
       - master
+  # Run manually after an older major gets a patch release to refresh its /v<major>/ docs.
   workflow_dispatch:
 
 # Default least-privilege permissions; Pages write permissions are scoped to deploy jobs
 permissions:
   contents: read
 
-# Allow one concurrent deployment
 concurrency:
   group: 'pages'
   cancel-in-progress: true
@@ -38,7 +37,7 @@ jobs:
 
       - name: Resolve archived major versions
         id: resolve
-        run: node packages/docs/.vitepress/scripts/resolve-versions.mjs --write-github-output
+        run: node packages/docs/.vitepress/scripts/prepareArchivedDocs.ts --resolve
 
   build-current:
     if: github.repository == 'mermaid-js/mermaid'
@@ -87,57 +86,73 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: true
-      matrix: ${{ fromJson(needs.resolve-versions.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.resolve-versions.outputs.matrix) }}
     steps:
-      - name: Cache built archived docs (v${{ matrix.major }})
-        id: cache-archived
+      - name: Checkout current scripts
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          sparse-checkout: packages/docs/.vitepress
+
+      - name: Restore cached v${{ matrix.major }} docs
+        id: cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: archived-dist
-          key: ${{ matrix.cacheKey }}
-
-      - name: Checkout versioned-docs build scripts
-        if: steps.cache-archived.outputs.cache-hit != 'true'
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          path: _versioned_scripts
-          sparse-checkout: packages/docs/.vitepress
-
-      - name: Stage build scripts in runner temp
-        if: steps.cache-archived.outputs.cache-hit != 'true'
-        run: |
-          rm -rf "$RUNNER_TEMP/versioned-docs"
-          cp -R _versioned_scripts/packages/docs/.vitepress "$RUNNER_TEMP/versioned-docs"
-          rm -rf _versioned_scripts
+          key: archived-docs-${{ matrix.tag }}-${{ hashFiles('packages/docs/.vitepress/versionedDocs.ts', 'packages/docs/.vitepress/scripts/prepareArchivedDocs.ts') }}
 
       - name: Checkout ${{ matrix.tag }}
-        if: steps.cache-archived.outputs.cache-hit != 'true'
+        if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: ${{ matrix.tag }}
+          ref: refs/tags/${{ matrix.tag }}
+          path: legacy
 
-      - name: Setup pnpm for ${{ matrix.tag }}
-        if: steps.cache-archived.outputs.cache-hit != 'true'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          package_json_file: legacy/package.json
 
       - name: Setup Node.js for ${{ matrix.tag }}
-        if: steps.cache-archived.outputs.cache-hit != 'true'
+        if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
         with:
           cache: pnpm
-          node-version-file: '.node-version'
+          cache-dependency-path: legacy/pnpm-lock.yaml
+          node-version-file: legacy/.node-version
 
       - name: Build archived v${{ matrix.major }} docs
-        if: steps.cache-archived.outputs.cache-hit != 'true'
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: legacy
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ARCHIVED_MAJOR: ${{ matrix.major }}
+          MAJOR: ${{ matrix.major }}
+          DOCS_SITE_URL: https://mermaid.js.org/v${{ matrix.major }}/
+          DOCS_HOSTNAME: mermaid.js.org
+          DOCS_CONTRIBUTORS_OPTIONAL: '1'
         run: |
-          node "$RUNNER_TEMP/versioned-docs/scripts/build-archived-docs.mjs" \
-            --major "$ARCHIVED_MAJOR" \
-            --out "$RUNNER_TEMP/archived-dist-out"
-          rm -rf archived-dist
-          mv "$RUNNER_TEMP/archived-dist-out" archived-dist
+          pnpm install --frozen-lockfile
+          if [ -f packages/docs/package.json ]; then
+            pnpm build
+            pnpm -C packages/docs install --frozen-lockfile
+            (cd packages/docs && pnpm exec vitepress build --base "/v${MAJOR}/" --outDir "$GITHUB_WORKSPACE/archived-dist")
+          else
+            pnpm --filter mermaid run docs:pre:vitepress
+            (cd packages/mermaid/src/vitepress && pnpm exec vitepress build --base "/v${MAJOR}/" --outDir "$GITHUB_WORKSPACE/archived-dist")
+            cp -R packages/mermaid/src/docs/landing "$GITHUB_WORKSPACE/archived-dist/landing"
+          fi
+
+      - name: Setup Node.js for post-processing
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version-file: '.node-version'
+
+      - name: Post-process archived v${{ matrix.major }} docs
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          MAJOR: ${{ matrix.major }}
+          VERSION: ${{ matrix.version }}
+        run: node packages/docs/.vitepress/scripts/prepareArchivedDocs.ts prepare archived-dist "$MAJOR" "$VERSION"
 
       - name: Upload archived v${{ matrix.major }} artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -148,7 +163,7 @@ jobs:
           retention-days: 1
 
   assemble-docs:
-    if: always() && github.repository == 'mermaid-js/mermaid' && needs.resolve-versions.result == 'success' && needs.build-current.result == 'success' && (needs.build-archived.result == 'success' || needs.build-archived.result == 'skipped')
+    if: ${{ !cancelled() && github.repository == 'mermaid-js/mermaid' && needs.resolve-versions.result == 'success' && needs.build-current.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.build-archived.result) }}
     needs:
       - resolve-versions
       - build-current
@@ -160,39 +175,35 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout assembly scripts
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          sparse-checkout: packages/docs/.vitepress
-
-      - name: Setup Node.js
-        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
-        with:
-          node-version-file: '.node-version'
-
       - name: Download current docs artifact
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: docs-current
-          path: _artifacts/current
+          path: site
 
       - name: Download archived docs artifacts
-        if: needs.resolve-versions.outputs.has_archived == 'true'
+        if: needs.build-archived.result == 'success'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: docs-v*
-          path: _artifacts/archived
-          merge-multiple: false
+          path: archived
 
-      - name: Assemble versioned docs site
+      - name: Place archived versions and write versions.json
         env:
           DOCS_VERSIONS_MANIFEST: ${{ needs.resolve-versions.outputs.manifest }}
         run: |
-          mkdir -p _artifacts/archived
-          node packages/docs/.vitepress/scripts/assemble-versioned-docs.mjs \
-            --current _artifacts/current \
-            --archived-root _artifacts/archived \
-            --out _site
+          if [ -d archived ]; then
+            for dir in archived/docs-v*; do
+              [ -d "$dir" ] || continue
+              target="site/${dir#archived/docs-}"
+              if [ -e "$target" ]; then
+                echo "::error::Archived path collides with current docs at $target"
+                exit 1
+              fi
+              mv "$dir" "$target"
+            done
+          fi
+          printf '%s\n' "$DOCS_VERSIONS_MANIFEST" > site/versions.json
 
       - name: Setup Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
@@ -200,7 +211,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
-          path: _site
+          path: site
 
   deploy-docs:
     permissions:
