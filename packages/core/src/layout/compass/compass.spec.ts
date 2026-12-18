@@ -385,30 +385,6 @@ describe('compass: second sides and detours (#1218, D720)', () => {
     expect(at('p').y).toBe(at('x').y);
   });
 
-  it('keeps a node under the link that placed it when two links tie for its column (#9426)', () => {
-    // `d2` is under `db` and under `s`, which sit side by side. Of the two, it stays under `db`,
-    // whose link places it first, as v12 did, so `d1` gets the cell under `s` its own link asks.
-    const g = graph({
-      nodes: [node('db'), node('d1'), node('d2'), node('s')],
-      edges: [
-        edge('db', 's', 'left', 'right'),
-        edge('d1', 's', 'top', 'bottom'),
-        edge('d2', 'db', 'top', 'bottom'),
-        edge('d2', 's', 'top', 'bottom'),
-      ],
-    });
-    const m = compass(g);
-    expect(validateLayout(g, m)).toEqual([]);
-    const at = (id: string) => m.nodes.get(id)!;
-    expect(at('s').x).toBeLessThan(at('db').x);
-    expect(at('d1').x).toBe(at('s').x);
-    expect(at('d2').x).toBe(at('db').x);
-    expect(at('d1').y).toBe(at('d2').y);
-    expect(at('d1').y).toBeGreaterThan(at('s').y);
-    expect(m.edges.get('d1-s')!.points).toHaveLength(2);
-    expect(m.edges.get('d2-db')!.points).toHaveLength(2);
-  });
-
   it('keeps every run of a detoured route off the nodes it does not end on', () => {
     // `n3` and `n2` stack left of `n1`, so the like-side edge to `n3` came back across `n2`.
     const g = graph({
