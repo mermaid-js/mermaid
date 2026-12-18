@@ -59,6 +59,7 @@ A ✅ indicates native platform support. See [Building an Integration](#building
 - [Mermaid Flow Visual Editor](https://www.mermaidflow.app) ✅
 - [Mermaid Studio by webtoolz](https://webtoolz.dev/mermaid) - Browser-based Mermaid editor with live preview, curated themes, and PNG/SVG export
 - [Mermerd](https://github.com/KarnerTh/mermerd)
+- [Sirenetta](https://sirenetta.app) - Native macOS editor for Mermaid diagrams in `.mmd` and Markdown files, with live preview and Quick Look. ✅
 - [Slab](https://slab.com) ✅
 - [Swimm](https://docs.swimm.io/features/diagrams-and-charts) ✅
 - [NotesHub](https://noteshub.app) ✅
