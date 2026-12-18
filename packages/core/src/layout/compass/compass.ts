@@ -602,7 +602,8 @@ class Pixels {
     return { ...p, x0, x1, y1: Math.min(p.y1, p.y0 + 2 * a) };
   }
 
-  routeEdge(k: number): LayoutModelEdge {
+  /** Edge `k`'s two ends: on the sides it leaves and meets, parted when they are one point. */
+  ends(k: number): [Port, Port] {
     const edge = this.graph.edges[k]!;
     const s = this.port(this.endA[k]!, this.sideA[k]!, edge.border?.source);
     const e = this.port(this.endB[k]!, this.sideB[k]!, edge.border?.target);
@@ -622,6 +623,23 @@ class Pixels {
         e.x = Math.min(e.x1, e.x + M.loopPart);
       }
     }
+    return [s, e];
+  }
+
+  /**
+   * Edges in the order they are routed: those whose route runs straight first, then the rest,
+   * each in graph order. A bent route can then see every straight edge it would join at its
+   * ports, whichever comes first in the source (D955).
+   */
+  routeOrder(): number[] {
+    const all = Array.from({ length: this.E }, (_, k) => k);
+    const straight = all.map((k) => simplify(route(...this.ends(k))).length === 4);
+    return [...all.filter((k) => straight[k]), ...all.filter((k) => !straight[k])];
+  }
+
+  routeEdge(k: number): LayoutModelEdge {
+    const edge = this.graph.edges[k]!;
+    const [s, e] = this.ends(k);
     const points = this.routePoints(k, s, e);
     if (points.length < 4) points.push(e.x, e.y);
     const m = M.routeMargin;
@@ -805,9 +823,15 @@ class Pixels {
     return [r, { x: start + headW / 2, y: low ? r.y1 - drop : y + drop }];
   }
 
+  /** Every edge routed, in `routeOrder`, and keyed by id in graph order. */
+  routeAll(): Map<string, LayoutModelEdge> {
+    const routed = new Map<number, LayoutModelEdge>();
+    for (const k of this.routeOrder()) routed.set(k, this.routeEdge(k));
+    return new Map(this.graph.edges.map((edge, k) => [edge.id, routed.get(k)!]));
+  }
+
   model(): LayoutModel {
-    const edges = new Map<string, LayoutModelEdge>();
-    for (let k = 0; k < this.E; k++) edges.set(this.graph.edges[k]!.id, this.routeEdge(k));
+    const edges = this.routeAll();
     for (let k = 0; k < this.E; k++) {
       const placed = edges.get(this.graph.edges[k]!.id)!;
       const start = this.endLabel(k, placed, true);

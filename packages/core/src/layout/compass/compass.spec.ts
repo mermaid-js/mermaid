@@ -153,6 +153,32 @@ describe('compass', () => {
     expect(m.nodes.get('c')!.y).toBeGreaterThan(gg.y);
   });
 
+  it.each([
+    ['right', 'left', 'x'],
+    ['left', 'right', 'x'],
+    ['bottom', 'top', 'y'],
+    ['top', 'bottom', 'y'],
+  ] as const)(
+    'widens the gap outside a group for the label of an edge to it, from the %s side',
+    (from, to, axis) => {
+      const label = { width: 200, height: 120 };
+      const g = graph({
+        nodes: [node('a', { parent: 'g' }), node('c')],
+        groups: [{ id: 'g', padding: pad }],
+        edges: [{ ...edge('c', 'g', from, to), label }],
+      });
+      const m = compass(g);
+      expect(validateLayout(g, m)).toEqual([]);
+      const grp = m.groups.get('g')!;
+      const c = m.nodes.get('c')!;
+      const gap =
+        axis === 'x'
+          ? Math.abs(c.x - grp.x) - (c.width + grp.width) / 2
+          : Math.abs(c.y - grp.y) - (c.height + grp.height) / 2;
+      expect(gap).toBeGreaterThanOrEqual(axis === 'x' ? label.width : label.height);
+    }
+  );
+
   it('draws self, like-side and repeated edges, and groups listed after their children', () => {
     const g = graph({
       nodes: [node('a', { parent: 'inner' }), node('b'), node('c', { parent: 'outer' })],
@@ -572,22 +598,26 @@ describe('compass: overlapping routes are drawn apart (#1176, D721)', () => {
   });
 
   it.each([
-    ['left', 'right'],
-    ['right', 'left'],
+    ['left', 'right', 'last'],
+    ['right', 'left', 'last'],
+    ['left', 'right', 'first'],
+    ['right', 'left', 'first'],
   ] as const)(
-    'moves a bent route off the straight edges it would join at both its ports, from the %s side of db (#9426, D955)',
-    (dbSide, sSide) => {
+    'moves a bent route off the straight edges it would join at both its ports: db %s to s %s, bent edge %s (#9426, D955)',
+    (dbSide, sSide, bentAt) => {
       // `s` and `db` on top, `d1` under `s` and `d2` under `db`. `d2`'s line to `s` needs two
       // bends, and from both of its ports it would run along a straight edge: `d2`–`db` and
-      // `d1`–`s`. Mirrored, the slide's tie-break must still turn inward (elbow points repeat).
+      // `d1`–`s`. Mirrored, the slide's tie-break must still turn inward (elbow points repeat);
+      // listed before the straight edges, the bent one must still see them.
+      const bentEdge = edge('d2', 's', 'top', 'bottom');
+      const others = [
+        edge('db', 's', dbSide, sSide),
+        edge('d1', 's', 'top', 'bottom'),
+        edge('d2', 'db', 'top', 'bottom'),
+      ];
       const g = graph({
         nodes: [node('db'), node('d1'), node('d2'), node('s')],
-        edges: [
-          edge('db', 's', dbSide, sSide),
-          edge('d1', 's', 'top', 'bottom'),
-          edge('d2', 'db', 'top', 'bottom'),
-          edge('d2', 's', 'top', 'bottom'),
-        ],
+        edges: bentAt === 'first' ? [bentEdge, ...others] : [...others, bentEdge],
       });
       const m = compass(g);
       expect(validateLayout(g, m)).toEqual([]);
@@ -604,7 +634,7 @@ describe('compass: overlapping routes are drawn apart (#1176, D721)', () => {
       const s = m.nodes.get('s')!;
       const db = m.nodes.get('db')!;
       const inward = Math.sign(s.x - db.x);
-      expect(Math.sign(s.x - bent[0]!.x)).toBe(inward);
+      expect(Math.sign(bent[0]!.x - db.x)).toBe(inward);
       expect(Math.sign(bent.at(-1)!.x - s.x)).toBe(-inward);
     }
   );
