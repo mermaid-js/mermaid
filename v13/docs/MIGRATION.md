@@ -1353,6 +1353,15 @@ v12 spec strings; grammar in [syntax/sequence.md](./syntax/sequence.md)). The di
   top-level transition) warns `CLASS_NOT_APPLIED` (D128). Completion no longer offers
   `classDef`, `class`, `style`, `click` or `scale` inside a composite.
 
+## Embedded diagrams
+
+A flowchart or state diagram can hold whole diagrams of other types. `mermaid <id>["Title"] { … }`
+is new syntax in v13 (ADR-15) and sits where a node or state may, a subgraph or composite state
+included; the inner diagram is drawn in a box that acts as one node. Flowchart and state diagrams
+are the hosts, and the inner diagram can be any type. The block may nest up to four levels deep
+when the inner diagram is a flowchart or state diagram; `class`, `classDef` and `style` style the
+box. v12 rejects the block with a parse error. See [Embedded diagrams](./embedded-diagrams.md).
+
 ## Quadrant chart config and theme
 
 Spec #289. The SVG changes are under [Quadrant chart SVG structure](#quadrant-chart-svg-structure).
@@ -3280,6 +3289,7 @@ why (spec #525). The layout itself is `compass` (D326).
 | Overriding `archEdgeColor` alone left arrowheads (`archEdgeArrowColor`) at the theme's line colour | `archEdgeArrowColor` defaults to `archEdgeColor`, so overriding `archEdgeColor` alone recolours arrowheads to match; an explicit `archEdgeArrowColor` still wins, and built-in themes without overrides keep the same colours | D813, #1206 |
 | `createText` read Markdown in every service, group and edge label: `**x**` drew bold and `*x*` italic without backticks, and a label wholly in backticks was not told apart from any other | `architecture.markdownAlwaysOn` defaults to `true` (D927), so every service, group, edge and text-icon label is read as Markdown out of the box with no warning: `**x**` and `*x*` draw as emphasis, code spans draw as inline code (v12 dropped a label holding a code span), a leading `- ` starts a list item, `<br>` and a written `\n` break the line, supported HTML tags draw and character references decode. A quoted markdown string (`` "`**bold** *italic*`" ``) is still unwrapped. Set `markdownAlwaysOn: false` (global or `architecture.markdownAlwaysOn`) to read Markdown only in quoted markdown strings, with one `MARKDOWN_NOT_READ` warning on plain emphasis | D710, D927, #1368, #1407 |
 | v12 drew no line hops in architecture diagrams | `lineHops: true` (or `'arc'`, `'gap'`): where two edges cross, the straight run that gives way draws a 6px hop (`gap`: a break), through core's shared edge-path step. The edges stay plain under `look: handDrawn`. The shared key defaults to `false` (D689), so crossings hop only where a document turns hops on | D537, #655 |
+| `{group}` on an edge end whose service was in no group kept the flag and still moved the end by a group's padding; an edge end that named a group threw a `TypeError`; two edges with the same ordered pair threw at render | `{group}` on an end with no group is ignored, with one `ARCHITECTURE_GROUP_EDGE_UNGROUPED` warning; an edge end that names a group is a syntax error, `The left-hand id [x] is a group. Add {group} to a service inside it instead.`; two edges with the same ordered pair both draw | D504 |
 
 ## Architecture SVG structure
 
