@@ -6,7 +6,7 @@
  *   sync-cli.ts --apply --dry-run   print the calls of migration step 2 (apply.ts); send none
  *   sync-cli.ts --apply             rename, then create, the labels the plan lists; never delete
  *
- * `--apply` is run by hand, by a maintainer, as D954's "Running step 2" says. No workflow runs it.
+ * `--apply` is run by hand, by a maintainer, as `tools/labels/README.md` says. No workflow runs it.
  */
 import { applyCalls, renderApply, renderCall, sendInOrder } from './apply.ts';
 import { repo, repoLabels, sendLabelCall, summary } from './github.ts';
