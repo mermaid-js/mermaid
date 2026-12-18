@@ -4,7 +4,7 @@
 // in a tight run that follows a loose one (`availableWidth`), all in both flow directions.
 import { describe, expect, it } from 'vitest';
 import type { Dir, LayoutEdge, LayoutGraph, LayoutModel } from '../types.ts';
-import { cellProfile } from '../units.ts';
+import { cellProfile } from '../cell-profile.ts';
 import { validateLayout } from '../validate.ts';
 import { layered } from './index.ts';
 

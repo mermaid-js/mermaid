@@ -26,12 +26,22 @@ export function keptLeaf<T>(root: KeptLevel<T>, path: readonly object[]): Map<st
 /** The value kept for `key`, made the newest; or `make()`, kept. */
 export function kept<T>(leaf: Map<string, T>, key: string, make: () => T): [T, boolean] {
   let value = leaf.get(key);
-  const hit = value !== undefined;
-  if (hit) leaf.delete(key);
-  else {
-    value = make();
-    if (leaf.size > VALUED) leaf.delete([...leaf.keys()].find(Boolean)!);
+  if (value !== undefined) {
+    if (key !== '') {
+      leaf.delete(key);
+      leaf.set(key, value);
+    }
+    return [value, true];
   }
-  leaf.set(key, value!);
-  return [value!, hit];
+  value = make();
+  if (leaf.size > VALUED) {
+    for (const k of leaf.keys()) {
+      if (k) {
+        leaf.delete(k);
+        break;
+      }
+    }
+  }
+  leaf.set(key, value);
+  return [value, false];
 }

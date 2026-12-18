@@ -6,14 +6,9 @@
  */
 import {
   ASCII_MAX,
-  BMP_LAST,
   C1_LAST,
   CR,
-  HIGH_SURROGATE_FIRST,
-  HIGH_SURROGATE_LAST,
   LF,
-  LOW_SURROGATE_FIRST,
-  LOW_SURROGATE_LAST,
   NEL,
   REVERSED_BOM,
   SPACE,
@@ -76,8 +71,6 @@ export function splitKey(line: string): { key: string; length: number } | null {
   while (isSpaceOrBreak(line[length])) length++;
   return { key: line.slice(0, end), length };
 }
-
-export const HEX_ESCAPE_LENGTH: Readonly<Record<'x' | 'u' | 'U', number>> = { x: 2, u: 4, U: 8 };
 
 export const ESCAPES: Record<string, string> = {
   '0': '\0',
@@ -155,18 +148,16 @@ export function mappingIndicator(s: string, value: boolean): number {
 export function nonPrintable(src: string, start: number, end: number): number {
   for (let i = start; i < end; i++) {
     const c = src.charCodeAt(i);
-    if (c < SPACE) {
-      if (c !== TAB && c !== LF && c !== CR) return i;
-    } else if (c >= ASCII_MAX && c <= C1_LAST) {
-      if (c !== NEL) return i;
-    } else if (c === REVERSED_BOM || c === BMP_LAST) {
+    if (
+      (c < SPACE && c !== TAB && c !== LF && c !== CR) ||
+      (c >= ASCII_MAX && c <= C1_LAST && c !== NEL) ||
+      c >= REVERSED_BOM ||
+      c >> 10 === 0x37
+    )
       return i;
-    } else if (c >= HIGH_SURROGATE_FIRST && c <= HIGH_SURROGATE_LAST) {
-      const next = i + 1 < end ? src.charCodeAt(i + 1) : 0;
-      if (next < LOW_SURROGATE_FIRST || next > LOW_SURROGATE_LAST) return i;
+    if (c >> 10 === 0x36) {
+      if (i + 1 >= end || src.charCodeAt(i + 1) >> 10 !== 0x37) return i;
       i++;
-    } else if (c >= LOW_SURROGATE_FIRST && c <= LOW_SURROGATE_LAST) {
-      return i;
     }
   }
   return -1;
@@ -231,4 +222,129 @@ export function flowResync(s: string, pos: number, limit: number, start: number)
 export function trimBack(s: string, end = s.length, floor = 0): number {
   while (end > floor && isSpaceOrBreak(s[end - 1])) end--;
   return end;
+}
+
+const RE_FLOW_KEY_END = /[ \t\n\r,[\]{}]/;
+const RE_FLOW_INDICATOR = /[,[\]{}]/;
+const RE_LEADING_BLANK = /^[ \t]/;
+
+/** Binary search: the last of the line starts `raw[lo…]` at or before `offset`. */
+export function lineIndex(raw: readonly number[], offset: number, lo: number): number {
+  let hi = raw.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if ((raw[mid] ?? 0) <= offset) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
+/** Error message if `s[pos]` cannot start a plain scalar inside a flow collection, else undefined. */
+export function flowPlainStartError(s: string, pos: number, limit: number): string | undefined {
+  const ch = s[pos];
+  if (ch === '>' || ch === '|' || ch === '%')
+    return `\`${ch}\` cannot start a plain value inside \`{…}\` or \`[…]\``;
+  if (ch !== '-' && ch !== '?') return undefined;
+  const next = s[pos + 1];
+  if (
+    pos + 1 >= limit ||
+    RE_FLOW_INDICATOR.test(next ?? '') ||
+    (ch === '-' && isSpaceOrBreak(next))
+  ) {
+    return 'missed comma between flow collection entries';
+  }
+  return undefined;
+}
+
+/** Scans a plain flow scalar in `s[pos..limit)`, returning `[textEnd, nextEnd]` (`nextEnd < 0` when no comment). */
+export function flowPlainEnd(
+  s: string,
+  pos: number,
+  limit: number,
+  stops: string
+): [number, number] {
+  const inFlow = stops !== '';
+  const checkColon = inFlow && stops.includes('}');
+  let end = pos;
+  let nextEnd = -1;
+  while (end < limit) {
+    const c = s[end] ?? '';
+    const isStop =
+      stops.includes(c) || (inFlow && ((c === ':' && checkColon) || RE_FLOW_INDICATOR.test(c)));
+    if (isStop && (c !== ':' || end + 1 >= limit || RE_FLOW_KEY_END.test(s[end + 1] ?? ''))) break;
+    if (c === '#' && end > pos && isSpaceOrBreak(s[end - 1])) {
+      nextEnd = Math.min(lineEnd(s, end), limit);
+      break;
+    }
+    end++;
+  }
+  return [end, nextEnd];
+}
+
+/** Joins collected block-scalar lines with literal (`|`) or folded (`>`) and chomping (`-`/`+`) rules. */
+export function foldBlockLines(
+  out: string[],
+  folded: boolean,
+  strip: boolean,
+  keep: boolean
+): string {
+  let trailing = 0;
+  while (out.at(-1) === '') {
+    out.pop();
+    trailing++;
+  }
+  if (!out.length) return keep ? '\n'.repeat(trailing) : '';
+  let text = folded ? '' : out.join('\n');
+  if (folded) {
+    for (let i = 0; i < out.length; i++) {
+      const cur = out[i] ?? '';
+      if (i > 0) {
+        const prev = out[i - 1] ?? '';
+        if (cur === '') text += '\n';
+        else if (prev !== '')
+          text += RE_LEADING_BLANK.test(prev) || RE_LEADING_BLANK.test(cur) ? '\n' : ' ';
+      }
+      text += cur;
+    }
+  }
+  return strip ? text : text + '\n'.repeat(keep ? trailing + 1 : 1);
+}
+
+/** Error message if `text` cannot start a plain block scalar, else undefined. */
+export function plainStartError(
+  text: string,
+  afterKey: boolean,
+  badIndent: string
+): string | undefined {
+  const c = text[0];
+  if (c === '|' || c === '>') return 'a line break is expected';
+  if (c && ']{},%'.includes(c)) return badIndent;
+  if (
+    (c === '-' || c === '?') &&
+    (isSpaceOrBreak(text[1]) || ((c === '-' || afterKey) && text.length === 1))
+  ) {
+    return badIndent;
+  }
+  return undefined;
+}
+
+/** First C0 control other than tab/CR/LF in `s[start..end)`, or -1. */
+export function nonPrintableQuoted(s: string, start: number, end: number): number {
+  for (let i = start; i < end; i++) {
+    const c = s.charCodeAt(i);
+    if (c < SPACE && c !== TAB && c !== LF && c !== CR) return i;
+  }
+  return -1;
+}
+
+/** Advances `pos` past YAML spaces, line breaks, and `#` comments up to `limit`. */
+export function skipFlowSpace(s: string, pos: number, limit: number, start: number): number {
+  while (pos < limit) {
+    const c = s[pos];
+    if (isSpaceOrBreak(c)) pos++;
+    else if (c === '#' && (pos === start || isSpaceOrBreak(s[pos - 1])))
+      pos = Math.min(lineEnd(s, pos), limit);
+    else break;
+  }
+  return pos;
 }

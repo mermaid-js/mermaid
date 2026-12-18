@@ -67,16 +67,17 @@ const RE_INVIS_LINK = /\s*~~~+\s*/y;
 
 const LOWER_M = 0x6d;
 
+const G = 'graph';
 const KEYWORDS = /* @__PURE__ */ flowKeywords([
   ['style', T.Style],
-  ['swimlane-beta', T.Graph, 'graph'],
+  ['swimlane-beta', T.Graph, G],
   ['subgraph', T.Subgraph],
   ['default', T.Default],
   ['linkStyle', T.LinkStyle],
   ['interpolate', T.Interpolate],
-  ['flowchart-elk', T.Graph, 'graph'],
-  ['flowchart', T.Graph, 'graph'],
-  ['graph', T.Graph, 'graph'],
+  ['flowchart-elk', T.Graph, G],
+  ['flowchart', T.Graph, G],
+  [G, T.Graph, G],
   ['end', T.End, 'spaces'],
 ]);
 
@@ -104,33 +105,42 @@ export function lex(
   from: number,
   view: SourceView,
   graphKeyword = true,
-  probe?: Probe
+  probe?: Probe,
+  trim = true
 ): TokenStream {
-  return new FlowchartLexer(src, from, view, graphKeyword).run(probe);
+  return new FlowchartLexer(src, from, view, graphKeyword).run(probe, trim);
+}
+
+/** v12 rewrote `}\s*\n` to `}\n` before lexing: return the last newline offset, or `p`. */
+function braceCollapse(text: string, p: number, n: number): number {
+  let nl = -1;
+  for (let j = p; j < n && isSpace(text.charCodeAt(j)); j++) if (isNl(text.charCodeAt(j))) nl = j;
+  if (nl <= p) return p;
+  return text.charCodeAt(nl) === LF && text.charCodeAt(nl - 1) === CR ? nl - 1 : nl;
 }
 
 /** One lex: flowchart's own rules. */
 class FlowchartLexer extends FlowLexer {
-  private readonly from: number;
+  readonly #from: number;
   /** The `{` ending an embedded block's opening line (ADR-15) while the opener is lexed. */
-  private embedBrace = -1;
+  #embedBrace = -1;
 
   constructor(src: string, from: number, view: SourceView, graphKeyword: boolean) {
     super(src, from, view, graphKeyword, DIALECT);
-    this.from = this.p;
+    this.#from = this.p;
   }
 
   /** The family's rules, after the embedded block's: its `{` and body, and its `mermaid`. */
   protected override initial(c: number): boolean {
-    if (this.embedBrace >= 0 && this.p >= this.embedBrace) {
-      if (this.p === this.embedBrace) return this.embedBody();
-      this.embedBrace = -1;
+    if (this.#embedBrace >= 0 && this.p >= this.#embedBrace) {
+      if (this.p === this.#embedBrace) return this.embedBody();
+      this.#embedBrace = -1;
     }
     // Bare `swimlane` is the header only once (before a direction state); after, node text (D946).
     if (this.firstGraph && /^swimlane(?=[\s;<>^]|$)/.test(this.text.slice(this.p, this.p + 9))) {
       return this.graph(8);
     }
-    if (c === LOWER_M && this.embedOpener()) return true;
+    if (c === LOWER_M && this.text.startsWith('mermaid', this.p) && this.embedOpener()) return true;
     return super.initial(c);
   }
 
@@ -144,13 +154,13 @@ class FlowchartLexer extends FlowLexer {
     const p = this.p;
     const { text } = this;
     let b = p - 1;
-    while (b >= this.from && isBlank(text.charCodeAt(b))) b--;
-    if (b >= this.from && !isNl(text.charCodeAt(b)) && text.charCodeAt(b) !== SEMI) return false;
+    while (b >= this.#from && isBlank(text.charCodeAt(b))) b--;
+    if (b >= this.#from && !isNl(text.charCodeAt(b)) && text.charCodeAt(b) !== SEMI) return false;
     let e = p;
     while (e < this.n && !isNl(text.charCodeAt(e))) e++;
     const brace = openerBrace(text, p, e);
     if (brace < 0) return false;
-    this.embedBrace = brace;
+    this.#embedBrace = brace;
     return this.token(T.Embed, 7);
   }
 
@@ -162,7 +172,7 @@ class FlowchartLexer extends FlowLexer {
   private embedBody(): true {
     const { text } = this;
     const p = this.p;
-    this.embedBrace = -1;
+    this.#embedBrace = -1;
     this.emit(T.EmbedOpen, p, p + 1);
     let s = p + 1;
     while (s < this.len && !isNl(text.charCodeAt(s))) s++;
@@ -216,7 +226,7 @@ class FlowchartLexer extends FlowLexer {
   protected link(c: number): boolean {
     const p = this.p;
     const { text } = this;
-    let k = this.skipWs(p);
+    let k = isSpace(c) ? this.skipWs(p) : p;
     const first = text.charCodeAt(k);
     if (first === LOWER_X || first === LOWER_O || first === LT) k++;
     const d = text.charCodeAt(k);
@@ -242,35 +252,44 @@ class FlowchartLexer extends FlowLexer {
     return true;
   }
 
+  /** Emit alternating newline and space runs over `[p, k)` (one run when `direction` is present). */
+  private emitBlanks(p: number, k: number, c: number): true {
+    const { text } = this;
+    const stopAfterOne = this.dirNext >= 0;
+    while (p < k) {
+      const nl = isNl(c);
+      let e = p + 1;
+      while (e < k && isNl(text.charCodeAt(e)) === nl) e++;
+      this.emit(nl ? Kind.Newline : T.Space, p, e);
+      if (stopAfterOne) return true;
+      p = e;
+      if (p < k) c = text.charCodeAt(p);
+    }
+    return true;
+  }
+
   /** Blanks: a link that opens with them, line breaks, or a space token. */
   protected blankRule(c: number): boolean {
     if (!isSpace(c)) return false;
-    // v12 rewrote `}\s*\n` to `}\n` before lexing.
-    if (this.text.charCodeAt(this.p - 1) === RBRACE && this.p > this.from) {
-      let nl = -1;
-      for (let j = this.p; j < this.n && isSpace(this.text.charCodeAt(j)); j++)
-        if (isNl(this.text.charCodeAt(j))) nl = j;
-      if (nl > this.p) {
-        if (this.text.charCodeAt(nl) === LF && this.text.charCodeAt(nl - 1) === CR) nl--;
-        this.p = nl;
+    const { text, n } = this;
+    let p = this.p;
+    if (p > this.#from && text.charCodeAt(p - 1) === RBRACE) {
+      const nl = braceCollapse(text, p, n);
+      if (nl > p) {
+        this.p = p = nl;
         this.wsFrom = this.wsTo = -1;
-        c = this.text.charCodeAt(nl);
+        c = text.charCodeAt(nl);
       }
     }
-    if (this.link(c)) return true;
-    let e: number;
-    if ((e = this.newlineEnd(this.p)) >= 0) {
-      this.emit(Kind.Newline, this.p, e);
+    const k = this.skipWs(p);
+    const ch = text.charCodeAt(k);
+    if (ch === DASH && text.charCodeAt(k + 1) === DASH && text.charCodeAt(k + 2) === GT) {
+      this.emit(T.Link, p, this.spaces(k + 3));
       return true;
     }
-    e = this.p + 1;
-    while (e < this.n) {
-      const ch = this.text.charCodeAt(e);
-      if (!isSpace(ch) || isNl(ch)) break;
-      e++;
-    }
-    this.emit(T.Space, this.p, e);
-    return true;
+    // Bit 128 (`PUNCTUATION_START` in flow-dialect) covers every link starter (`-=. ~xo<`).
+    if (hasClass(this.chars, ch, 128) && this.link(c)) return true;
+    return this.emitBlanks(p, k, c);
   }
 
   /** An invisible link (`~~~`) inside a label or after the header keyword. */

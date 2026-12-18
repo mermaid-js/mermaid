@@ -24,9 +24,9 @@ const ASCII_LINK = {
 export interface LinkLabelContext {
   readonly cfg: LinkLabelConfig;
   readonly warn?: InlineSpans['warn'];
-  open: boolean;
+  open?: boolean;
   link?: LabelLink;
-  used: boolean;
+  used?: boolean;
 }
 
 /** Parsed Markdown `[label](dest "title")` span returned by {@link mdLinkAt}. */
@@ -44,10 +44,15 @@ export interface LineMarks {
   links?: ReadonlyMap<number, MdLink>;
 }
 
-/** Builds a per-label link context from `LabelOptions.inline`, or `undefined` when disabled. */
-export function linkContext(inline: InlineSpans | undefined): LinkLabelContext | undefined {
-  return inline?.link
-    ? { cfg: inline.link, warn: inline.warn, open: false, used: false }
+/** Builds a per-label link context when `inline.link` is enabled and `src` may hold a link or box. */
+export function linkContext(
+  inline: InlineSpans | undefined,
+  src: string,
+  markdown: boolean,
+  hasBoxes: boolean
+): LinkLabelContext | undefined {
+  return inline?.link && (hasBoxes || (markdown && src.includes('](')) || /<a[\s>]/i.test(src))
+    ? { cfg: inline.link, warn: inline.warn }
     : undefined;
 }
 
@@ -118,14 +123,7 @@ function resolveLink(
   if (!safe) return undefined;
   const t = checkLinkTarget(target?.trim(), ctx.warn) ?? '_blank';
   ctx.used = true;
-  return title ? { href: safe, target: t, title } : { href: safe, target: t };
-}
-
-function htmlTagEnd(source: string, i: number, marks: LineMarks): number {
-  RE_HTML_TAG.lastIndex = i;
-  if (!RE_HTML_TAG.test(source)) return i;
-  const end = tagEnd(source, i, RE_HTML_TAG.lastIndex, marks, ']');
-  return end > 0 ? end - 1 : i;
+  return { href: safe, target: t, ...(title && { title }) };
 }
 
 function skipInBracket(source: string, i: number, ch: string, marks: LineMarks): number {
@@ -134,7 +132,10 @@ function skipInBracket(source: string, i: number, ch: string, marks: LineMarks):
     const end = source.indexOf('`', i + 1);
     return end > i + 1 ? end : i;
   }
-  return ch === '<' ? htmlTagEnd(source, i, marks) : i;
+  if (ch !== '<') return i;
+  RE_HTML_TAG.lastIndex = i;
+  const end = RE_HTML_TAG.test(source) ? tagEnd(source, i, RE_HTML_TAG.lastIndex, marks, ']') : 0;
+  return end > 0 ? end - 1 : i;
 }
 
 function bracketMap(source: string, marks: LineMarks): ReadonlyMap<number, MdLink> {
@@ -242,10 +243,10 @@ export function readMdLink(
   marks: LineMarks,
   ctx: LinkLabelContext | undefined
 ): readonly [label: string, link: LabelLink | undefined, next: number] | undefined {
-  if (!ctx || ctx.open) return undefined;
-  const found = mdLinkAt(source, i, marks);
-  if (!found || found[0] === '') return undefined;
-  return [found[0], resolveLink(found[1], undefined, found[2], ctx), found[3]];
+  const found = ctx && !ctx.open ? mdLinkAt(source, i, marks) : undefined;
+  return found && found[0] !== ''
+    ? [found[0], resolveLink(found[1], undefined, found[2], ctx!), found[3]]
+    : undefined;
 }
 
 /** Handles `<a …>` and `</a>` at `i`, updating `ctx` and flushing before transitions. */

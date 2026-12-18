@@ -4,6 +4,7 @@
  * the front matter, the directives and every diagnostic are ranges into the original text.
  * `%%` comments, CRLF and entities are left to the lexers and label parsers.
  */
+import { AT, LBRACE } from '../parser-kit/char-codes.ts';
 import { Diagnostics } from '../parser-kit/diagnostics.ts';
 import type { Diagnostic } from '../parser-kit/diagnostics.ts';
 import { scanDirectives } from './directives.ts';
@@ -23,6 +24,10 @@ export interface PreprocessResult {
 
 /** Preprocess one diagram source. Linear in its length; never throws on any input. */
 export function preprocess(src: string): PreprocessResult {
+  const c = src.charCodeAt(0);
+  if (c > AT && c < LBRACE && !src.includes('%%{')) {
+    return { bodyStart: 0, directives: [], diagnostics: [] };
+  }
   const diagnostics = new Diagnostics();
   const { bodyStart, fenceStart, frontMatter } = scanFrontMatter(src, diagnostics);
   // Directives above the fence still apply (D705); the YAML between the fences is never read
@@ -30,10 +35,12 @@ export function preprocess(src: string): PreprocessResult {
   // (D704). Each line is cut off at its end, so its ranges are offsets into `src` as well.
   // `replace` visits the lines in order as `matchAll` would, without a copy of the pattern.
   const directives: Directive[] = [];
-  src.slice(0, fenceStart).replace(/^\s*%%\{.*/gm, (line, at: number) => {
-    scanDirectives(src.slice(0, at + line.length), at, diagnostics, directives);
-    return line;
-  });
+  if (fenceStart > 0) {
+    src.slice(0, fenceStart).replace(/^\s*%%\{.*/gm, (line, at: number) => {
+      scanDirectives(src.slice(0, at + line.length), at, diagnostics, directives);
+      return line;
+    });
+  }
   scanDirectives(src, bodyStart, diagnostics, directives);
   const result: PreprocessResult = { bodyStart, directives, diagnostics: diagnostics.list };
   if (frontMatter) result.frontMatter = frontMatter;

@@ -47,23 +47,23 @@ export class Probe {
   readonly offset: number;
   /** Set by the lexer through {@link lexed}. */
   mode = '';
-  private kinds: TokenKind[] = [];
-  private start = -1;
-  private frozen = false;
-  private modeSet = false;
-  private off = false;
+  readonly #source: string;
+  readonly #follow: KindSet;
+  #kinds: TokenKind[] = [];
+  #start = -1;
+  #frozen = false;
+  #modeSet = false;
+  #off = false;
   // The probed index of the last view asked about. Views are immutable arrays made once per
   // lex, so the view object and its start offset identify the answer.
-  private view: TokenView | undefined;
-  private viewFrom = -1;
-  private target = -1;
+  #view: TokenView | undefined;
+  #viewFrom = -1;
+  #target = -1;
 
   /** `follow`: the diagram's kinds the cursor follows rather than extends (punctuation). */
-  constructor(
-    private readonly source: string,
-    offset: number,
-    private readonly follow: KindSet = NO_KINDS
-  ) {
+  constructor(source: string, offset: number, follow: KindSet = NO_KINDS) {
+    this.#source = source;
+    this.#follow = follow;
     // NaN and -Infinity give 0, Infinity the end; fractions are truncated.
     let o = 0;
     if (Number.isFinite(offset)) o = Math.trunc(offset);
@@ -71,34 +71,34 @@ export class Probe {
     this.offset = Math.max(0, Math.min(o, source.length));
   }
 
-  private follows(kind: TokenKind): boolean {
-    return kind === Kind.Newline || kind === Kind.Space || this.follow[kind] === 1;
+  #at(i: number): number {
+    return this.#source.charCodeAt(i);
+  }
+
+  #follows(kind: TokenKind): boolean {
+    return kind === Kind.Newline || kind === Kind.Space || this.#follow[kind] === 1;
   }
 
   /** Whether a token is the probed token or after it, before words are joined. */
   private covers(start: number, end: number, kind: TokenKind): boolean {
     const o = this.offset;
     if (end < o || start === end) return end >= o;
-    const follows = this.follows(kind);
+    const follows = this.#follows(kind);
     // A token's text without the blanks it took after it (`end\n  `, ` --> `).
     let text = end;
-    while (text > start && isBlankOrLineEnd(this.source.charCodeAt(text - 1))) text--;
-    if (text > start) {
-      // In those blanks the cursor is after the token; right after its text it extends a word
-      // and follows anything else.
-      if (text < o) return false;
-      if (text === o) return !follows;
-    } else if (end === o) return !follows;
+    while (text > start && isBlankOrLineEnd(this.#at(text - 1))) text--;
+    const stop = text > start ? text : end;
+    if (stop < o) return false;
+    if (stop === o) return !follows;
     // Past a line break inside a followed token (a line-break run), the cursor is after it.
-    if (follows)
-      for (let i = start; i < o; i++) if (isLineEnd(this.source.charCodeAt(i))) return false;
+    if (follows) for (let i = start; i < o; i++) if (isLineEnd(this.#at(i))) return false;
     return true;
   }
 
   /** Whether `[from, to)` holds a line break, or ends with a blank. */
-  private blankIn(from: number, to: number): boolean {
-    if (to > from && isBlankOrLineEnd(this.source.charCodeAt(to - 1))) return true;
-    for (let i = from; i < to; i++) if (isLineEnd(this.source.charCodeAt(i))) return true;
+  #blankIn(from: number, to: number): boolean {
+    if (to > from && isBlankOrLineEnd(this.#at(to - 1))) return true;
+    for (let i = from; i < to; i++) if (isLineEnd(this.#at(i))) return true;
     return false;
   }
 
@@ -108,32 +108,31 @@ export class Probe {
    * `trivia` are skipped.
    */
   targetIn(view: TokenView, from = 0, trivia: KindSet = NO_KINDS): number {
-    if (view === this.view && from === this.viewFrom) return this.target;
-    this.view = view;
-    this.viewFrom = from;
-    this.target = -1;
+    if (view === this.#view && from === this.#viewFrom) return this.#target;
+    this.#view = view;
+    this.#viewFrom = from;
+    this.#target = -1;
     if (from > this.offset) return -1;
     const { kind, start, end } = view;
     let t = 0;
     while (
       t < view.length &&
-      (trivia[kind[t] ?? 0] === 1 || !this.covers(start[t] ?? 0, end[t] ?? 0, kind[t] ?? 0))
+      (trivia[kind[t]!] === 1 || !this.covers(start[t]!, end[t]!, kind[t]!))
     ) {
       t++;
     }
     if (t === view.length) return -1;
-    const word = (j: number) => (start[j] ?? 0) < (end[j] ?? 0) && !this.follows(kind[j] ?? 0);
+    const word = (j: number) => start[j]! < end[j]! && !this.#follows(kind[j]!);
     if (word(t)) {
-      for (let p = t - 1; p >= 0 && trivia[kind[p] ?? 0] !== 1; p--) {
-        const s = start[t] ?? 0;
-        if (!word(p) || end[p] !== s || isSpace(this.source.charCodeAt(s))) break;
+      for (let p = t - 1; p >= 0 && trivia[kind[p]!] !== 1; p--) {
+        const s = start[t]!;
+        if (!word(p) || end[p] !== s || isSpace(this.#at(s))) break;
         // Never across a line break or the blanks a token took after it (`end\n  A`).
-        if (this.blankIn(start[p] ?? 0, s)) break;
+        if (this.#blankIn(start[p]!, s)) break;
         t = p;
       }
     }
-    this.target = t;
-    return t;
+    return (this.#target = t);
   }
 
   /** Whether token `i` of `view` is the probed token (see {@link targetIn}). */
@@ -146,21 +145,22 @@ export class Probe {
    * recorded and the lexer's mode is not taken.
    */
   outside(mode: string): void {
-    this.off = true;
+    this.#off = true;
     this.mode = mode;
-    this.modeSet = true;
+    this.#modeSet = true;
   }
 
   /** {@link outside} when the offset is inside a comment or directive token of `tokens`. */
   trivia(tokens: TokenStream): void {
     const o = this.offset;
+    const { kind, start, end } = tokens;
     for (let j = 0; j < tokens.length; j++) {
-      const k = tokens.kind[j];
+      const k = kind[j];
       if (k !== Kind.Comment && k !== Kind.Directive) continue;
-      const end = tokens.end[j] ?? 0;
+      const e = end[j]!;
       // At the very end only if the token does not end with its line break.
-      const inside = o < end || (o === end && !isLineEnd(this.source.charCodeAt(end - 1)));
-      if ((tokens.start[j] ?? 0) < o && inside) {
+      const inside = o < e || (o === e && !isLineEnd(this.#at(e - 1)));
+      if (start[j]! < o && inside) {
         this.outside(k === Kind.Comment ? 'comment' : 'directive');
         return;
       }
@@ -169,13 +169,10 @@ export class Probe {
 
   /** The parser tests the probed token, which starts at `start`, for `kinds`. */
   tested(kinds: TokenKind | readonly TokenKind[], start: number): void {
-    if (this.frozen || this.off) return;
-    if (this.start < 0) this.start = start;
-    if (typeof kinds === 'number') {
-      if (!this.kinds.includes(kinds)) this.kinds.push(kinds);
-      return;
-    }
-    for (const k of kinds) if (!this.kinds.includes(k)) this.kinds.push(k);
+    if (this.#frozen || this.#off) return;
+    if (this.#start < 0) this.#start = start;
+    for (const k of typeof kinds === 'number' ? [kinds] : kinds)
+      if (!this.#kinds.includes(k)) this.#kinds.push(k);
   }
 
   /**
@@ -184,15 +181,15 @@ export class Probe {
    * stops even if the token was never tested: recovery went past it.
    */
   freeze(always = false): void {
-    if (always || this.start >= 0) this.frozen = true;
+    if (always || this.#start >= 0) this.#frozen = true;
   }
 
   /** Forget what was recorded: the parser lexes the text around the offset again. */
   reset(): void {
-    this.kinds = [];
-    this.start = -1;
-    this.frozen = false;
-    if (!this.off) this.modeSet = false;
+    this.#kinds = [];
+    this.#start = -1;
+    this.#frozen = false;
+    this.#modeSet = this.#off;
   }
 
   /**
@@ -201,18 +198,18 @@ export class Probe {
    * step whose text holds it, else of the first step at or after it.
    */
   lexed(start: number, end: number, mode: string): void {
-    if (this.modeSet) return;
+    if (this.#modeSet) return;
     const o = this.offset;
     if (start >= o || end > o) {
       this.mode = mode;
-      this.modeSet = true;
+      this.#modeSet = true;
     }
   }
 
   result(): ProbeResult {
     const o = this.offset;
-    let start = this.start >= 0 && this.start < o ? this.start : o;
-    while (start < o && isSpace(this.source.charCodeAt(start))) start++;
-    return { offset: o, expected: [...this.kinds], mode: this.mode, prefix: { start, end: o } };
+    let start = this.#start >= 0 && this.#start < o ? this.#start : o;
+    while (start < o && isSpace(this.#at(start))) start++;
+    return { offset: o, expected: [...this.#kinds], mode: this.mode, prefix: { start, end: o } };
   }
 }

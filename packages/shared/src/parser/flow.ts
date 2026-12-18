@@ -14,7 +14,6 @@ export type {
   FlowDocItem,
   FlowLinkInfo,
   FlowLinkParts,
-  FlowOpener,
   FlowParseOptionsBase,
   FlowParserBuilder,
   FlowParserDialect,

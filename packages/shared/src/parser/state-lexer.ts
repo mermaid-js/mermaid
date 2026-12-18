@@ -47,7 +47,7 @@ export const lowerCode = (c: number): number => (c >= 65 && c <= 90 ? c + 32 : c
  * takes its `#` or `;`: v12's `encodeEntities` placeholders (`ﬂ°name¶ß`), which hold neither.
  */
 export function entityPlaceholders(text: string): string {
-  return text.includes('#') ? text.replace(/#(\w+);/g, (_, name: string) => `ﬂ${name}¶`) : text;
+  return text.includes('#') ? text.replace(/#(\w+);/g, 'ﬂ$1¶') : text;
 }
 
 /**
@@ -58,6 +58,13 @@ export function entityPlaceholders(text: string): string {
  */
 export function lexerText(text: string): string {
   return entityPlaceholders(text.includes('\r') ? text.replace(/\r/g, '\n') : text);
+}
+
+/** Advance run index `k` to the uncut run in `r` containing `pos`. */
+function findRun(r: Uint32Array, k: number, pos: number): number {
+  while (k > 0 && r[k]! > pos) k -= 2;
+  while (k + 2 < r.length && r[k + 2]! <= pos) k += 2;
+  return k;
 }
 
 /** One lex. Offsets are into {@link text}, v12's text; {@link emit} maps them to the source. */
@@ -87,13 +94,15 @@ export abstract class StateLexer {
   protected p: number;
   private readonly crStart: boolean;
   /** The next line end a regex `.` stops at, cached for {@link dotEnd} (-2: not looked up). */
-  private readonly nextEnd = [-2, -2, -2];
-  private readonly dropSpace: boolean;
-  /** Whether a text offset is its source offset: nothing removed, folded or added. */
-  private readonly plain: boolean;
-  /** Offset shift (`src.length - len`) and start of the tail fast path (else `n + 1`). */
-  private readonly tailDelta: number;
-  private readonly tailFrom: number;
+  #nextEnd: number[] | undefined;
+  readonly #dropSpace: boolean;
+  /** Active uncut run `[fastStart, fastEnd]` where `source(i) === i + fastDelta` with no hole. */
+  readonly #runs: Uint32Array | undefined;
+  readonly #canFast: boolean;
+  #runIdx = 0;
+  #fastStart = 0;
+  #fastEnd = -1;
+  #fastDelta = 0;
 
   constructor(
     protected readonly src: string,
@@ -102,16 +111,17 @@ export abstract class StateLexer {
     options: StateLexerOptions
   ) {
     this.crStart = options.crlf === 'keep';
-    this.dropSpace = options.dropSpace;
-    this.offsets = view.runs && new SourceOffsets(view.runs);
+    this.#dropSpace = options.dropSpace;
+    const runs = (this.#runs = view.runs);
+    this.offsets = runs && new SourceOffsets(runs);
     this.holes = view.holes;
-    this.hole = firstHole(view, from);
-    const start = localOffset(view, from);
+    this.hole = this.holes.length > 0 ? firstHole(view, from) : 0;
+    const start = runs ? localOffset(view, from) : from;
     this.raw = view.text;
     let text = this.viewText(view);
     if (options.crlf === 'fold' && text.includes('\r', start)) {
       const at = new Uint32Array(text.length + 1);
-      text = this.fold(text, start, at);
+      text = this.#fold(text, start, at);
       this.at = at.subarray(0, text.length + 1);
     }
     this.len = text.length;
@@ -119,9 +129,8 @@ export abstract class StateLexer {
     this.n = this.text.length;
     this.p = start;
     this.w = new TokenWriter((((this.len - this.p) / options.charsPerToken) | 0) + 8);
-    this.plain = this.isPlain(src.length);
-    this.tailDelta = src.length - this.len;
-    this.tailFrom = this.initTail(view);
+    this.#canFast = !this.at && !this.crStart && !this.#dropSpace && this.len === this.raw.length;
+    this.#updateFast(start);
   }
 
   /** The text to lex, before line breaks are folded: the view's, unless a lexer rewrites it. */
@@ -142,7 +151,7 @@ export abstract class StateLexer {
    * character came from. A CR and an LF that a removed span left side by side are two line
    * ends: v12 turned CRs into LFs before it removed anything. Offsets before `start` are kept.
    */
-  private fold(raw: string, start: number, at: Uint32Array): string {
+  #fold(raw: string, start: number, at: Uint32Array): string {
     const out: string[] = [];
     let k = 0;
     let run = 0;
@@ -179,17 +188,23 @@ export abstract class StateLexer {
    * before it, a closer's in the one it leaves. Two loops, so a plain lex does no probe work.
    */
   protected loop(probe: Pick<Probe, 'lexed'> | undefined, names: readonly string[]): void {
-    const { text, n } = this;
-    if (probe === undefined) while (this.p < n) this.step(text.charCodeAt(this.p));
-    else {
-      while (this.p < n) {
-        const before = this.source(this.p);
-        const state = this.state;
-        this.step(text.charCodeAt(this.p));
-        probe.lexed(before, this.source(this.p), names[state] ?? '');
-      }
-      probe.lexed(this.src.length, this.src.length, names[this.state] ?? '');
+    if (probe !== undefined) {
+      this.#loopProbed(probe, names);
+      return;
     }
+    const { text, n } = this;
+    while (this.p < n) this.step(text.charCodeAt(this.p));
+  }
+
+  #loopProbed(probe: Pick<Probe, 'lexed'>, names: readonly string[]): void {
+    const { text, n } = this;
+    while (this.p < n) {
+      const before = this.source(this.p);
+      const state = this.state;
+      this.step(text.charCodeAt(this.p));
+      probe.lexed(before, this.source(this.p), names[state] ?? '');
+    }
+    probe.lexed(this.src.length, this.src.length, names[this.state] ?? '');
   }
 
   /** One rule match at `p` (`c`, its character) in the current start condition. */
@@ -225,7 +240,7 @@ export abstract class StateLexer {
     for (let h = hs[this.hole]; h && h.start < at; h = hs[++this.hole]) {
       if (h.kind === 'comment') this.w.push(Kind.Comment, h.start, h.end);
       else if (h.kind === 'directive') this.w.push(Kind.Directive, h.start, h.end);
-      else if (this.dropSpace && h.start >= this.covered) this.w.push(Kind.Space, h.start, h.end);
+      else if (this.#dropSpace && h.start >= this.covered) this.w.push(Kind.Space, h.start, h.end);
     }
   }
 
@@ -234,14 +249,17 @@ export abstract class StateLexer {
    * an opener may end before the blanks it consumed).
    */
   protected emit(kind: number, s: number, end: number, next: number = end): void {
-    if (this.plain) this.emitPlain(kind, s, end, next);
-    else if (this.hole >= this.holes.length && s >= this.tailFrom)
-      this.emitTail(kind, s, end, next);
-    else this.emitMapped(kind, s, end, next);
+    if (end <= this.#fastEnd && s >= this.#fastStart) {
+      const d = this.#fastDelta;
+      this.w.push(kind, s + d, end + d);
+      this.p = next;
+      return;
+    }
+    this.#emitMapped(kind, s, end, next);
   }
 
   /** `emit` through the offset maps, CRLF start adjustment and hole trivia. */
-  private emitMapped(kind: number, s: number, end: number, next: number): void {
+  #emitMapped(kind: number, s: number, end: number, next: number): void {
     let a = this.source(s);
     const last = Math.min(end, this.len);
     let b = last > s ? this.sourceEnd(last - 1) : a;
@@ -257,46 +275,32 @@ export abstract class StateLexer {
     this.w.push(kind, a, b);
     if (b > this.covered) this.covered = b;
     this.p = next;
+    this.#updateFast(next);
   }
 
-  /** `emit` where the lexed text is the source: `source` and `sourceEnd` are the identity. */
-  private emitPlain(kind: number, s: number, end: number, next: number): void {
-    // Up to the appended line break.
-    const len = this.len;
-    const a = s < len ? s : len;
-    const last = end < len ? end : len;
-    const b = last > s ? last : a;
-    this.w.push(kind, a, b);
-    if (b > this.covered) this.covered = b;
-    this.p = next;
-  }
-
-  /** `emit` past every hole and in the last uncut run: source offsets shift by `tailDelta`. */
-  private emitTail(kind: number, s: number, end: number, next: number): void {
-    const len = this.len;
-    const d = this.tailDelta;
-    const a = s < len ? s + d : this.src.length;
-    const last = end < len ? end : len;
-    const b = last > s ? last + d : a;
-    this.w.push(kind, a, b);
-    if (b > this.covered) this.covered = b;
-    this.p = next;
-  }
-
-  private isPlain(srcLen: number): boolean {
-    return (
-      !this.offsets && !this.at && !this.crStart && this.holes.length === 0 && this.len === srcLen
-    );
-  }
-
-  /** First `text` offset where `source(i) === i + tailDelta` once all holes are emitted. */
-  private initTail(view: SourceView): number {
-    if (this.at || this.crStart || this.len !== this.raw.length) return this.n + 1;
-    if (!view.runs) return this.holes.length === 0 && this.tailDelta === 0 ? 0 : this.len + 1;
-    const last = view.runs.length - 2;
-    const t0 = view.runs[last] ?? 0;
-    const s0 = view.runs[last + 1] ?? 0;
-    return s0 - t0 === this.tailDelta ? t0 : this.len;
+  /** Compute the uncut, hole-free text range `[fastStart, fastEnd]` containing `pos`. */
+  #updateFast(pos: number): void {
+    if (!this.#canFast || pos >= this.len) {
+      this.#fastEnd = -1;
+      return;
+    }
+    let end = this.len;
+    const r = this.#runs;
+    if (r) {
+      const k = (this.#runIdx = findRun(r, this.#runIdx, pos));
+      const start = r[k]!;
+      this.#fastStart = start;
+      this.#fastDelta = r[k + 1]! - start;
+      if (k + 2 < r.length) end = r[k + 2]!;
+    } else {
+      this.#fastStart = 0;
+      this.#fastDelta = 0;
+    }
+    if (this.hole < this.holes.length) {
+      const limit = (this.holes[this.hole] as Hole).start - this.#fastDelta - 1;
+      if (limit < end) end = limit;
+    }
+    this.#fastEnd = end >= this.#fastStart ? end : -1;
   }
 
   /** The end of the `;` v12 dropped at `b`, which belongs to the token before it; else `b`. */
@@ -342,10 +346,11 @@ export abstract class StateLexer {
    * decreases between calls, so all calls cost one pass over the text.
    */
   protected dotEnd(q: number): number {
+    const next = (this.#nextEnd ??= [-2, -2, -2]);
     let min = this.n;
     for (let k = 0; k < 3; k++) {
-      let e = this.nextEnd[k] ?? -1;
-      if (e !== -1 && e < q) this.nextEnd[k] = e = this.text.indexOf(DOT_ENDS[k] ?? '', q);
+      let e = next[k]!;
+      if (e !== -1 && e < q) next[k] = e = this.text.indexOf(DOT_ENDS[k]!, q);
       if (e !== -1 && e < min) min = e;
     }
     return min;

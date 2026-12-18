@@ -233,3 +233,11 @@ describe('resolveText against the old merge', () => {
     expect(compared).toBe(1440);
   });
 });
+
+describe('resolveText directives', () => {
+  it('throws on a hole in the directives', () => {
+    const sparse: ConfigInput[] = [];
+    sparse[1] = { theme: 'dark' };
+    expect(() => resolveText(resolveSite(CORE_DEFAULTS), undefined, sparse)).toThrow(TypeError);
+  });
+});

@@ -4,7 +4,8 @@
 // a head room for the cardinality mark) builders give.
 import { describe, expect, it } from 'vitest';
 import type { Dir, LayoutGraph, LayoutModel } from '../types.ts';
-import { cellProfile, pxProfile } from '../units.ts';
+import { cellProfile } from '../cell-profile.ts';
+import { pxProfile } from '../units.ts';
 import { validateLayout } from '../validate.ts';
 import { layered } from './index.ts';
 

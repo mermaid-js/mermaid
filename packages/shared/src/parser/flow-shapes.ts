@@ -3,54 +3,57 @@
 // frozen, as the parser kit's module state rule asks (`parser-kit-state.spec.ts`).
 /**
  * v12.2's `shapesDefs`: each shape's short name first, then its aliases and internal aliases.
- * The renderer draws the first name of each group.
+ * The renderer draws the first name of each group. Packed as lines so it gzips smaller.
  */
-export const SHAPE_GROUPS: readonly (readonly string[])[] = /* @__PURE__ */ Object.freeze([
-  ['rect', 'proc', 'process', 'rectangle', 'squareRect', 'note'],
-  ['rounded', 'event', 'roundedRect', 'state'],
-  ['stadium', 'terminal', 'pill'],
-  ['fr-rect', 'subprocess', 'subproc', 'framed-rectangle', 'subroutine'],
-  ['cyl', 'db', 'database', 'cylinder'],
-  ['circle', 'circ'],
-  ['diam', 'decision', 'diamond', 'question'],
-  ['hex', 'hexagon', 'prepare'],
-  ['lean-r', 'lean-right', 'in-out', 'lean_right'],
-  ['lean-l', 'lean-left', 'out-in', 'lean_left'],
-  ['trap-b', 'priority', 'trapezoid-bottom', 'trapezoid'],
-  ['trap-t', 'manual', 'trapezoid-top', 'inv-trapezoid', 'inv_trapezoid'],
-  ['dbl-circ', 'double-circle', 'doublecircle'],
-  ['notch-rect', 'card', 'notched-rectangle'],
-  ['lin-rect', 'lined-rectangle', 'lined-process', 'lin-proc', 'shaded-process'],
-  ['sm-circ', 'start', 'small-circle', 'stateStart'],
-  ['fr-circ', 'stop', 'framed-circle', 'stateEnd'],
-  ['fork', 'join', 'forkJoin'],
-  ['hourglass', 'collate'],
-  ['brace', 'comment', 'brace-l'],
-  ['bolt', 'com-link', 'lightning-bolt'],
-  ['doc', 'document'],
-  ['delay', 'half-rounded-rectangle'],
-  ['h-cyl', 'das', 'horizontal-cylinder'],
-  ['lin-cyl', 'disk', 'lined-cylinder'],
-  ['curv-trap', 'curved-trapezoid', 'display'],
-  ['div-rect', 'div-proc', 'divided-rectangle', 'divided-process'],
-  ['tri', 'extract', 'triangle'],
-  ['win-pane', 'internal-storage', 'window-pane'],
-  ['f-circ', 'junction', 'filled-circle'],
-  ['notch-pent', 'loop-limit', 'notched-pentagon'],
-  ['flip-tri', 'manual-file', 'flipped-triangle'],
-  ['sl-rect', 'manual-input', 'sloped-rectangle'],
-  ['docs', 'documents', 'st-doc', 'stacked-document'],
-  ['st-rect', 'procs', 'processes', 'stacked-rectangle'],
-  ['bow-rect', 'stored-data', 'bow-tie-rectangle'],
-  ['cross-circ', 'summary', 'crossed-circle'],
-  ['tag-doc', 'tagged-document'],
-  ['tag-rect', 'tagged-rectangle', 'tag-proc', 'tagged-process'],
-  ['flag', 'paper-tape'],
-  ['odd', 'rect_left_inv_arrow'],
-  ['lin-doc', 'lined-document'],
-  ['datastore', 'data-store'],
-  ['folder', 'directory'],
-]);
+const GROUPS =
+  'rect proc process rectangle squareRect note\n' +
+  'rounded event roundedRect state\n' +
+  'stadium terminal pill\n' +
+  'fr-rect subprocess subproc framed-rectangle subroutine\n' +
+  'cyl db database cylinder\n' +
+  'circle circ\n' +
+  'diam decision diamond question\n' +
+  'hex hexagon prepare\n' +
+  'lean-r lean-right in-out lean_right\n' +
+  'lean-l lean-left out-in lean_left\n' +
+  'trap-b priority trapezoid-bottom trapezoid\n' +
+  'trap-t manual trapezoid-top inv-trapezoid inv_trapezoid\n' +
+  'dbl-circ double-circle doublecircle\n' +
+  'notch-rect card notched-rectangle\n' +
+  'lin-rect lined-rectangle lined-process lin-proc shaded-process\n' +
+  'sm-circ start small-circle stateStart\n' +
+  'fr-circ stop framed-circle stateEnd\n' +
+  'fork join forkJoin\n' +
+  'hourglass collate\n' +
+  'brace comment brace-l\n' +
+  'bolt com-link lightning-bolt\n' +
+  'doc document\n' +
+  'delay half-rounded-rectangle\n' +
+  'h-cyl das horizontal-cylinder\n' +
+  'lin-cyl disk lined-cylinder\n' +
+  'curv-trap curved-trapezoid display\n' +
+  'div-rect div-proc divided-rectangle divided-process\n' +
+  'tri extract triangle\n' +
+  'win-pane internal-storage window-pane\n' +
+  'f-circ junction filled-circle\n' +
+  'notch-pent loop-limit notched-pentagon\n' +
+  'flip-tri manual-file flipped-triangle\n' +
+  'sl-rect manual-input sloped-rectangle\n' +
+  'docs documents st-doc stacked-document\n' +
+  'st-rect procs processes stacked-rectangle\n' +
+  'bow-rect stored-data bow-tie-rectangle\n' +
+  'cross-circ summary crossed-circle\n' +
+  'tag-doc tagged-document\n' +
+  'tag-rect tagged-rectangle tag-proc tagged-process\n' +
+  'flag paper-tape\n' +
+  'odd rect_left_inv_arrow\n' +
+  'lin-doc lined-document\n' +
+  'datastore data-store\n' +
+  'folder directory';
+
+export const SHAPE_GROUPS: readonly (readonly string[])[] = /* @__PURE__ */ Object.freeze(
+  GROUPS.split('\n').map((line) => line.split(' '))
+);
 
 /** Undocumented shapes v12 accepts by name (`rendering-elements/shapes.ts`). */
 const UNDOCUMENTED =

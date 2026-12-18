@@ -29,6 +29,8 @@ export interface Session {
   readonly skipped: Warning[];
   /** One pack registry per API object (D294); an icons extension reads it, keeping no state. */
   readonly iconPacks: ReturnType<typeof iconPackRegistry>[0];
+  /** True once `registerIconPacks` has been called on this session. */
+  hasIconPacks: boolean;
   /** What a draw reads: the packs without their loader, so a draw cannot start one (R-ARCH-6). */
   readonly packs: Omit<ReturnType<typeof iconPackRegistry>[0], 'load'>;
   readonly siteConfigs: SiteConfigs;

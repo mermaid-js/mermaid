@@ -16,7 +16,7 @@ import {
   withAuthoredDiagramOptions,
 } from '@mermaid-js/core/ascii';
 import { cellLayout } from '@mermaid-js/core/internal/cell-layout';
-import { cellProfile, type CellPadding, type UnitProfile } from '@mermaid-js/core/layout';
+import { cellProfile, layered, type CellPadding, type UnitProfile } from '@mermaid-js/core/layout';
 import { CellStyles } from './ascii/cell-styles.ts';
 import type { Analysis, Parsed } from './analysis-cache.ts';
 import type { RenderOptions, TextRenderOptions, TextRenderResult } from './api-types.ts';
@@ -111,6 +111,7 @@ export function drawAscii(
     hooks: textHooks,
   } = makeContext(k, text, s, options, analysis, {
     units,
+    engine: layered,
     measurer: cellMeasurer,
     width: maxWidth,
     text: {

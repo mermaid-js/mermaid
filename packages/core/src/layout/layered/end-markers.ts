@@ -30,15 +30,22 @@ export function markerRect(
   const a = points[0]!;
   const b = points[1] ?? a;
   const len = Math.hypot(b.x - a.x, b.y - a.y);
-  const side = { x: out.axis === 'x' ? out.sign : 0, y: out.axis === 'y' ? out.sign : 0 };
-  const along = straight && len > 0;
-  const dx = along ? (b.x - a.x) / len : side.x;
-  const dy = along ? (b.y - a.y) / len : side.y;
-  const h = marker.width / 2;
-  const r = marker.length;
-  const xs = [a.x - dy * h, a.x + dy * h, a.x + dx * r - dy * h, a.x + dx * r + dy * h];
-  const ys = [a.y + dx * h, a.y - dx * h, a.y + dy * r + dx * h, a.y + dy * r - dx * h];
-  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+  let dx = out.axis === 'x' ? out.sign : 0;
+  let dy = out.axis === 'y' ? out.sign : 0;
+  if (straight && len > 0) {
+    dx = (b.x - a.x) / len;
+    dy = (b.y - a.y) / len;
+  }
+  const ex = dx * marker.length;
+  const ey = dy * marker.length;
+  const px = Math.abs((dy * marker.width) / 2);
+  const py = Math.abs((dx * marker.width) / 2);
+  return {
+    x0: a.x + Math.min(0, ex) - px,
+    y0: a.y + Math.min(0, ey) - py,
+    x1: a.x + Math.max(0, ex) + px,
+    y1: a.y + Math.max(0, ey) + py,
+  };
 }
 
 /** The box of size `s` centred on `c`. */

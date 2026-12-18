@@ -611,12 +611,12 @@ function need(
  * {@link HookRunner.start} once per render.
  */
 export class HookRunner<El = unknown, R = unknown> {
-  private readonly list: ExtensionPlugin<El, R>[] = [];
-  private readonly providers = new Map<ExtensionPlugin<El, R>, readonly InlineProvider[]>();
+  readonly #list: ExtensionPlugin<El, R>[] = [];
+  readonly #providers = new Map<ExtensionPlugin<El, R>, readonly InlineProvider[]>();
   /** Each extension's `resources`, checked once at registration. */
-  private readonly loaders = new Map<ExtensionPlugin<El, R>, ExtensionResources>();
+  readonly #loaders = new Map<ExtensionPlugin<El, R>, ExtensionResources>();
   /** Each extension's outline drawer, checked once at registration. */
-  private readonly drawers = new Map<ExtensionPlugin<El, R>, OutlineDrawer>();
+  readonly #drawers = new Map<ExtensionPlugin<El, R>, OutlineDrawer>();
 
   /** Adds an extension, or replaces the one with the same id in place (keeping its order). */
   register(plugin: ExtensionPlugin<El, R>): void {
@@ -630,16 +630,16 @@ export class HookRunner<El = unknown, R = unknown> {
     checkProvider(plugin, 'glyphs', 'glyph');
     checkProvider(plugin, 'label', 'box');
     const drawer = checkOutline(plugin, plugin.outline);
-    const at = this.list.findIndex((p) => p.id === plugin.id);
+    const at = this.#list.findIndex((p) => p.id === plugin.id);
     if (at >= 0) {
-      this.providers.delete(this.list[at]!);
-      this.loaders.delete(this.list[at]!);
-      this.drawers.delete(this.list[at]!);
-      this.list[at] = plugin;
-    } else this.list.push(plugin);
-    this.providers.set(plugin, providers);
-    if (resources) this.loaders.set(plugin, resources);
-    if (drawer) this.drawers.set(plugin, drawer);
+      this.#providers.delete(this.#list[at]!);
+      this.#loaders.delete(this.#list[at]!);
+      this.#drawers.delete(this.#list[at]!);
+      this.#list[at] = plugin;
+    } else this.#list.push(plugin);
+    this.#providers.set(plugin, providers);
+    if (resources) this.#loaders.set(plugin, resources);
+    if (drawer) this.#drawers.set(plugin, drawer);
   }
 
   /**
@@ -649,8 +649,8 @@ export class HookRunner<El = unknown, R = unknown> {
    * does nothing, and a `failed` one runs its loader again.
    */
   resources(parse: ParseOutput<unknown>, request: ResourceRequest): readonly ExtensionNeed[] {
-    return this.list.flatMap((p) => {
-      const resources = this.loaders.get(p);
+    return this.#list.flatMap((p) => {
+      const resources = this.#loaders.get(p);
       if (!resources) return [];
       try {
         return resources.missing(parse, request).map((r) => {
@@ -671,8 +671,8 @@ export class HookRunner<El = unknown, R = unknown> {
 
   /** Every resource of `kind` the registered extensions provide, for `preload`. */
   provided(kind: Resource['kind']): readonly ExtensionNeed[] {
-    return this.list.flatMap((p) => {
-      const resources = this.loaders.get(p);
+    return this.#list.flatMap((p) => {
+      const resources = this.#loaders.get(p);
       if (!resources) return [];
       return resources.provides
         .filter((r) => r.kind === kind && r.name !== '*')
@@ -682,7 +682,7 @@ export class HookRunner<El = unknown, R = unknown> {
 
   /** Every extension's inline-box providers, in registration order (D177). */
   inline(): readonly InlineProvider[] {
-    return this.list.flatMap((p) => this.providers.get(p) ?? []);
+    return this.#list.flatMap((p) => this.#providers.get(p) ?? []);
   }
 
   /**
@@ -693,7 +693,7 @@ export class HookRunner<El = unknown, R = unknown> {
    * gives the render's once-per-render warnings and scratch (`InlineSpans`).
    */
   icon(spans: Pick<InlineSpans, 'warn' | 'scratch'>, iconPacks?: IconPacks): RenderContext['icon'] {
-    const list = this.list.filter((p) => p.glyphs);
+    const list = this.#list.filter((p) => p.glyphs);
     if (!list[0]) return undefined;
     const { warn, scratch } = spans;
     const lookup = (name: string, size: number, options?: GlyphOptions & { pending?: true }) => {
@@ -718,7 +718,7 @@ export class HookRunner<El = unknown, R = unknown> {
   }
 
   get size(): number {
-    return this.list.length;
+    return this.#list.length;
   }
 
   /**
@@ -726,17 +726,17 @@ export class HookRunner<El = unknown, R = unknown> {
    * and the drawn elements' `data-ast` to find the AST nodes' elements again.
    */
   get readsAst(): boolean {
-    return this.list.some((p) => typeof p.postParse === 'function');
+    return this.#list.some((p) => typeof p.postParse === 'function');
   }
 
   /** Every claim of every extension, for `DiagramParseContext.claims`. */
   claims(): readonly string[] {
-    return [...new Set(this.list.flatMap((p) => p.claims ?? []))];
+    return [...new Set(this.#list.flatMap((p) => p.claims ?? []))];
   }
 
   /** The hooks of one render with `ctx`; `diagram` is the diagram plugin id. */
   start(ctx: RenderContext, diagram: string): HookRun<El, R> {
-    const list = [...this.list];
+    const list = [...this.#list];
     const contexts = new Map<ExtensionPlugin<El, R>, HookContext>();
     const states = new Map<ExtensionPlugin<El, R>, Record<string, unknown>>();
     const stateOf = (p: ExtensionPlugin<El, R>): Record<string, unknown> => {
@@ -761,12 +761,12 @@ export class HookRunner<El = unknown, R = unknown> {
       return value;
     };
     setLabelBoxer(list, ctx.inline, context);
-    const owner = list.find((p) => this.drawers.has(p));
+    const owner = list.find((p) => this.#drawers.has(p));
     let outline: ActiveOutline | undefined | null = owner === undefined ? undefined : null;
     const activeOutline = (): ActiveOutline | undefined => {
       if (outline !== null) return outline;
       const p = owner as ExtensionPlugin<El, R>;
-      const drawer = this.drawers.get(p) as OutlineDrawer;
+      const drawer = this.#drawers.get(p) as OutlineDrawer;
       const c = context(p);
       let on: unknown;
       try {

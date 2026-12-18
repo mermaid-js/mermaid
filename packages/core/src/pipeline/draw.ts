@@ -11,6 +11,7 @@ import { styleScope } from '../svg/style.ts';
 import {
   streamWriter,
   treeWriter,
+  VIEW_BOX,
   type StreamSvgWriter,
   type TreeSvgWriter,
 } from '../svg/writer.ts';
@@ -39,9 +40,6 @@ export interface DrawHooks {
 function postParse(hooks: DrawHooks | undefined): void {
   if (hooks?.ast) hooks.run.postParse(hooks.ast);
 }
-
-// The root's viewBox is `0 0 W H` (DESIGN §7.2).
-const VIEW_BOX = /^<svg\b[^>]*?\sviewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"/;
 
 /**
  * The draw step's writer wrapper for D537's line hops: the same kind of writer, whose `finish`
@@ -79,6 +77,7 @@ export function drawDiagram<M, L>(
   edges: EdgeStep = plainEdges
 ): Drawn {
   let svg: string;
+  let rootSize: readonly [number, number] | undefined;
   try {
     const run = hooks?.run;
     postParse(hooks);
@@ -103,9 +102,13 @@ export function drawDiagram<M, L>(
       run.postRender(w.tree);
       svg = w.finish();
     } else {
-      const w = edges(streamWriter(options));
+      const raw = streamWriter(options);
+      const w = edges(raw);
       plugin.render(model, layout, ctx, w);
       svg = w.finish();
+      // The stream backing's own field, not part of `StreamSvgWriter`; skip for supplied edge steps.
+      if (edges === plainEdges && !outline?.wrote)
+        rootSize = (raw as { rootSize?: readonly [number, number] }).rootSize;
     }
     // What extensions wrote is checked again, values as well as names (R-SEC-2).
     if (run?.editsTree || outline?.wrote) {
@@ -129,6 +132,7 @@ export function drawDiagram<M, L>(
     throw asLimitError(error) ?? error;
   }
   checkOutput(svg, ctx.limits);
+  if (rootSize) return { svg, width: rootSize[0], height: rootSize[1] };
   const box = VIEW_BOX.exec(svg);
   return { svg, width: box ? Number(box[3]) : 0, height: box ? Number(box[4]) : 0 };
 }

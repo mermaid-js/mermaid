@@ -618,3 +618,195 @@ describe('createTheme: series colours follow cScale overrides (#1202, D334)', ()
     expect(series(t)).toEqual(plain.map((c, i) => (i === slot ? '#ff0000' : c)));
   });
 });
+
+describe('createTheme: public surface, unknown override kind, and ink parity', () => {
+  it('supports destructuring methods and object spread without leaking internal state', () => {
+    const t = createTheme(base);
+    const {
+      color,
+      outline,
+      gradient,
+      length,
+      number,
+      padding,
+      font,
+      filter,
+      value,
+      rgba,
+      authorColor,
+      ink,
+      rootStyle,
+      rootStyleText,
+      autoDeclarations,
+      palette,
+      paletteRgba,
+    } = t;
+    expect(color('mainBkg')).toBe('var(--_mb)');
+    expect(outline('nodeBorder')).toBe('var(--_nb)');
+    expect(gradient()).toBeUndefined();
+    expect(length('strokeWidth')).toBe('var(--_sw)');
+    expect(number('strokeWidth')).toBeGreaterThan(0);
+    expect(padding('nodePaddingX', 10)).toBeGreaterThan(0);
+    expect(font()).toBe('var(--_ff)');
+    expect(filter('dropShadow')).toBe('var(--_ds)');
+    expect(value('mainBkg')).toMatch(/^#/);
+    expect(rgba('mainBkg')).toBeDefined();
+    expect(authorColor('mainBkg')).toBeUndefined();
+    expect(ink('#000080')).toBe('#ffffff');
+    expect(rootStyle()).toHaveProperty('--_mb');
+    expect(rootStyleText()).toContain('--_mb:');
+    expect(autoDeclarations()).toBeUndefined();
+    expect(palette('cScale').length).toBeGreaterThan(0);
+    expect(paletteRgba('cScale').length).toBeGreaterThan(0);
+
+    const expectedKeys = [
+      'authorColor',
+      'autoDeclarations',
+      'color',
+      'cssVariables',
+      'dark',
+      'filter',
+      'font',
+      'gradient',
+      'ink',
+      'length',
+      'name',
+      'number',
+      'outline',
+      'padding',
+      'palette',
+      'paletteRgba',
+      'rgba',
+      'rootStyle',
+      'rootStyleText',
+      'value',
+    ];
+    const copy = { ...t };
+    expect(Object.keys(copy).sort()).toEqual(expectedKeys);
+    expect(Object.getOwnPropertyNames(t).sort()).toEqual(expectedKeys);
+    expect(copy.color('primaryColor')).toBe('var(--_p)');
+  });
+
+  it('drops overrides for an unknown diagram variable kind with THEME_VARIABLE_DROPPED', () => {
+    const warnings: ThemeWarning[] = [];
+    createTheme(base, {
+      diagram: {
+        vars: {
+          customUnknown: { alias: 'cu', kind: 'unknown' as never },
+          protoKey: { alias: 'pk', kind: 'toString' as never },
+          numUnknown: { alias: 'nu', kind: 'unknown' as never },
+        },
+        rules: { light: {}, dark: {} },
+      },
+      themeVariables: { customUnknown: 'value', protoKey: 'value', numUnknown: 42 },
+      warn: (w) => warnings.push(w),
+    });
+    expect(warnings.map((w) => w.code)).toEqual([
+      'THEME_VARIABLE_DROPPED',
+      'THEME_VARIABLE_DROPPED',
+      'THEME_VARIABLE_DROPPED',
+    ]);
+  });
+
+  it('ink() matches contrastRatio(BLACK/WHITE, bg) across the greyscale and crossover boundary', () => {
+    // Low-contrast nodeTextColor forces ink() onto the black-vs-white contrast branch.
+    const t = createTheme(base, { themeVariables: { nodeTextColor: '#767676' } });
+    const linear = (c: number) => {
+      const s = c / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
+    const lum = (r: number, g: number, b: number) =>
+      0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+    const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const lBlack = lum(0, 0, 0);
+    const lWhite = lum(255, 255, 255);
+    expect(lBlack).toBe(0);
+    expect(lWhite).toBe(1);
+    expect(lWhite + 0.05).toBe(1.05);
+    // Test greyscale near the crossover (#757575..#777777) and RGB triples around lbg ≈ 0.17912878.
+    const samples: readonly [number, number, number][] = [
+      [117, 117, 117],
+      [118, 118, 118],
+      [119, 119, 119],
+      [118, 117, 119],
+      [117, 118, 118],
+      [255, 0, 0],
+      [0, 128, 0],
+      [0, 0, 255],
+    ];
+    for (const [r, g, b] of samples) {
+      const hex = '#' + [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('');
+      const lbg = lum(r, g, b);
+      const expected = ratio(lBlack, lbg) >= ratio(lWhite, lbg) ? '#000000' : '#ffffff';
+      // Skip if #767676 itself meets AA (>= 4.5) against this sample.
+      if (ratio(lum(0x76, 0x76, 0x76), lbg) >= 4.5) continue;
+      expect(t.ink(hex), hex).toBe(expected);
+    }
+  });
+});
+
+describe('createTheme: each theme its own methods', () => {
+  const METHODS = [
+    'color',
+    'outline',
+    'gradient',
+    'length',
+    'number',
+    'padding',
+    'font',
+    'filter',
+    'value',
+    'authorColor',
+    'rgba',
+    'ink',
+    'rootStyle',
+    'rootStyleText',
+    'autoDeclarations',
+    'paletteRgba',
+    'palette',
+  ] as const;
+
+  it('gives every theme fresh function objects, also from kept parts', () => {
+    const a = createTheme(base);
+    const b = createTheme(base);
+    for (const name of METHODS) expect(a[name], name).not.toBe(b[name]);
+    (a.value as unknown as { tag?: number }).tag = 1;
+    expect((createTheme(base).value as unknown as { tag?: number }).tag).toBeUndefined();
+  });
+
+  it('draws an outline through the theme’s own color method', () => {
+    const t = createTheme(base);
+    t.color = () => 'PATCHED' as never;
+    expect(t.outline('nodeBorder')).toBe('PATCHED');
+  });
+
+  it('names an unknown variable a font() call recorded when the root style is asked for', () => {
+    for (const method of ['rootStyle', 'rootStyleText'] as const) {
+      const t = createTheme(base);
+      expect(() => t.font('nope')).toThrow(new TypeError('Unknown theme variable "nope"'));
+      expect(() => t[method]()).toThrow(new TypeError('Unknown theme variable "nope"'));
+    }
+  });
+
+  it('preserves the options receiver when calling idPrefix for an enabled gradient', async () => {
+    const neo = await loadTheme('neo');
+    const opts = {
+      prefix: 'scoped-id',
+      idPrefix(this: { prefix: string }) {
+        return this.prefix;
+      },
+    };
+    const withGrad = createTheme(neo, opts);
+    expect(withGrad.gradient()?.id).toBe('scoped-id-gradient');
+
+    let read = 0;
+    const withoutGrad = createTheme(base, {
+      get idPrefix() {
+        read++;
+        return () => 'never';
+      },
+    });
+    expect(withoutGrad.gradient()).toBeUndefined();
+    expect(read).toBe(0);
+  });
+});

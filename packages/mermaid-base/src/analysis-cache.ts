@@ -104,23 +104,23 @@ const CACHE_SIZE = 32;
 
 /** The analyses of recent texts, each valid only for the snapshot it was made with. */
 export class AnalysisCache<A> {
-  private entries = new Map<string, CacheEntry<A>>();
+  #entries = new Map<string, CacheEntry<A>>();
 
   get(text: string, snap: Snapshot): A | undefined {
-    const hit = this.entries.get(text);
+    const hit = this.#entries.get(text);
     return hit && hit.snap === snap ? hit.analysis : undefined;
   }
 
   set(text: string, snap: Snapshot, analysis: A): void {
-    this.entries.delete(text);
-    this.entries.set(text, { snap, analysis });
-    if (this.entries.size > CACHE_SIZE) this.entries.delete(this.entries.keys().next().value!);
+    this.#entries.delete(text);
+    this.#entries.set(text, { snap, analysis });
+    if (this.#entries.size > CACHE_SIZE) this.#entries.delete(this.#entries.keys().next().value!);
   }
 
   clear(): void {
     // A new map, not `Map#clear()`: V8 leaves a cleared map's old table pointing at its new one,
     // so once the GC has promoted one table, every later table and the analyses in it survive
     // each scavenge until a full GC. Only these methods read `entries`, so none holds the old map.
-    this.entries = new Map();
+    this.#entries = new Map();
   }
 }

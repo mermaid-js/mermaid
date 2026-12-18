@@ -6,12 +6,16 @@ import { inlineSpans, labelSource } from './index.ts';
 import type { LabelConfig } from './label-source.ts';
 import {
   HTML_NOT_RENDERED,
+  layoutReadLabel,
   MARKDOWN_NOT_READ,
   markdownOutside,
   readLabel,
   warnMarkdownOutside,
   type MarkdownWarningContext,
+  type ReadLayoutBase,
+  type ReadLayoutContext,
 } from './markdown-warning.ts';
+import { tableMeasurer } from './table.ts';
 
 const ON: LabelConfig = { markdownAlwaysOn: true };
 const IMG_ON: LabelConfig = { imageLabels: true };
@@ -427,5 +431,51 @@ describe('markdownOutside linear time', () => {
       minRatio = Math.min(minRatio, largeMs / smallMs);
     }
     expect(minRatio).toBeLessThan(8);
+  });
+});
+
+describe('layoutReadLabel (D797 / D799)', () => {
+  const font = { family: 'sans-serif', size: 16, weight: 400 };
+  const base = { role: 'node' as const, keepWords: true };
+  const makeCtx = (
+    config: LabelConfig & { readonly markdownAutoWrap?: boolean } = {}
+  ): { ctx: ReadLayoutContext; warnings: Warning[] } => {
+    const warnings: Warning[] = [];
+    const warn = (w: Warning): void => void warnings.push(w);
+    const ctx = { config, warn, inline: inlineSpans([], warn), measurer: tableMeasurer };
+    return { ctx: ctx as unknown as ReadLayoutContext, warnings };
+  };
+
+  it('uses the plain fast path and respects markdownAlwaysOn, markdownAutoWrap, and style bits', () => {
+    const plain = makeCtx();
+    const mPlain = layoutReadLabel('Hello', font, 200, plain.ctx, base);
+    expect(mPlain.lines[0]?.[0]?.text).toBe('Hello');
+    expect(plain.warnings).toEqual([]);
+
+    const mdOn = makeCtx({ markdownAlwaysOn: true, markdownAutoWrap: false });
+    const mMd = layoutReadLabel('**bold** text that would wrap', font, 10, mdOn.ctx, base);
+    expect(mMd.lines).toHaveLength(1);
+    expect(mMd.lines[0]?.[0]?.style).toBeGreaterThan(0);
+
+    const styled = layoutReadLabel('Styled', font, 200, plain.ctx, base, { style: 1 });
+    expect(styled.lines[0]?.[0]?.style).toBe(1);
+
+    const warned = makeCtx();
+    layoutReadLabel('plain **md**', font, 200, warned.ctx, base);
+    expect(warned.warnings).toEqual([MARKDOWN_NOT_READ]);
+
+    // Conflicting runtime `markup` / `style` properties on `base` must not override the reader.
+    const dirtyBase = { ...base, markup: 'markdown', style: 2 } as unknown as ReadLayoutBase;
+    const conflict = makeCtx();
+    const mConflict = layoutReadLabel('**bold**', font, 200, conflict.ctx, dirtyBase);
+    expect(conflict.warnings).toEqual([MARKDOWN_NOT_READ]);
+    expect(mConflict.lines[0]?.[0]?.text).toBe('**bold**');
+    expect(mConflict.lines[0]?.[0]?.style).toBe(0);
+
+    const conflictPlain = makeCtx();
+    const mConflictPlain = layoutReadLabel('Hello', font, 200, conflictPlain.ctx, dirtyBase);
+    expect(conflictPlain.warnings).toEqual([]);
+    expect(mConflictPlain.lines[0]?.[0]?.text).toBe('Hello');
+    expect(mConflictPlain.lines[0]?.[0]?.style).toBe(0);
   });
 });

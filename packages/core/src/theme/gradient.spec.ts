@@ -84,4 +84,15 @@ describe('theme.outline (D182)', () => {
     t.gradient();
     expect(reads).toBe(0);
   });
+
+  it('does not touch the idPrefix option itself while the gradient is off', () => {
+    const options = {
+      get idPrefix(): () => string {
+        throw new Error('idPrefix read');
+      },
+    };
+    const t = createTheme(reduxColor, options);
+    expect(t.outline('nodeBorder')).toBe(t.color('nodeBorder'));
+    expect(t.gradient()).toBeUndefined();
+  });
 });

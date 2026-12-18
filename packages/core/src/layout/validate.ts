@@ -285,12 +285,11 @@ export function validateLayout(graph: LayoutGraph, model: LayoutModel): string[]
   return c.problems;
 }
 
+const side = (a: Point, b: Point, c: Point): number =>
+  (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+
 function cross(a: Point, b: Point, c: Point, d: Point): boolean {
-  const d1 = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-  const d2 = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x);
-  const d3 = (d.x - c.x) * (a.y - c.y) - (d.y - c.y) * (a.x - c.x);
-  const d4 = (d.x - c.x) * (b.y - c.y) - (d.y - c.y) * (b.x - c.x);
-  return d1 * d2 < 0 && d3 * d4 < 0;
+  return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
 }
 
 function same(a: Point, b: Point): boolean {
@@ -301,21 +300,20 @@ function same(a: Point, b: Point): boolean {
 // one of its sides. A segment along a side only touches it.
 function enters(r: Rect, a: Point, b: Point): boolean {
   const inside = (p: Point): boolean => p.x > r.x0 && p.x < r.x1 && p.y > r.y0 && p.y < r.y1;
+  if (inside(a) || inside(b)) return true;
+  const { x0, y0, x1, y1 } = r;
   const c = [
-    { x: r.x0, y: r.y0 },
-    { x: r.x1, y: r.y0 },
-    { x: r.x1, y: r.y1 },
-    { x: r.x0, y: r.y1 },
+    { x: x0, y: y0 },
+    { x: x1, y: y0 },
+    { x: x1, y: y1 },
+    { x: x0, y: y1 },
   ];
-  return inside(a) || inside(b) || c.some((p, i) => cross(a, b, p, c[(i + 1) % 4]!));
+  return c.some((p, i) => cross(a, b, p, c[(i + 1) & 3]!));
 }
 
-// Spatial hash cell size (px) and per-title cell cap for indexing title boxes so crossing checks
-// run in one linear-ish pass over route segments without unbounded bucket allocation on huge boxes.
-const TITLE_CELL = 128;
-const MAX_TITLE_CELLS = 64;
-const cell = (v: number): number => Math.floor(v / TITLE_CELL);
-const cellKey = (x: number, y: number): number => y * 1e7 + x;
+// Spatial hash cell size (128 px) and per-title cell cap (64) for indexing title boxes so crossing
+// checks run in one linear-ish pass over route segments without unbounded bucket allocation.
+const cell = (v: number): number => Math.floor(v / 128);
 const finiteRect = (r: Rect): boolean =>
   ![r.x0, r.y0, r.x1, r.y1].some(bad) && r.x0 < r.x1 && r.y0 < r.y1;
 
@@ -325,21 +323,21 @@ const safeBounds = (bounds: CellBounds, maxCells: number): boolean =>
   bounds.every(Number.isSafeInteger) &&
   (bounds[1] - bounds[0] + 1) * (bounds[3] - bounds[2] + 1) <= maxCells;
 
-interface TitleIndex {
-  readonly boxes: readonly (readonly [index: number, r: Rect])[];
-  readonly grid: Map<number, number[]>;
-  readonly large: number[];
-  readonly mark: Int32Array;
-}
+type TitleIndex = readonly [
+  boxes: readonly (readonly [index: number, r: Rect])[],
+  grid: Map<number, number[]>,
+  large: number[],
+  mark: Int32Array,
+];
 
 function eachCell([x0, x1, y0, y1]: CellBounds, visit: (key: number) => void): void {
   for (let y = y0; y <= y1; y++) {
-    for (let x = x0; x <= x1; x++) visit(cellKey(x, y));
+    for (let x = x0; x <= x1; x++) visit(y * 1e7 + x);
   }
 }
 
 function hitSegment(
-  idx: TitleIndex,
+  [boxes, grid, large, mark]: TitleIndex,
   a: Point,
   b: Point,
   edgeNum: number,
@@ -347,10 +345,10 @@ function hitSegment(
 ): void {
   if (badPoint(a) || badPoint(b)) return;
   const test = (bi: number): void => {
-    if (idx.mark[bi] === edgeNum) return;
-    const [gi, r] = idx.boxes[bi]!;
+    if (mark[bi] === edgeNum) return;
+    const [gi, r] = boxes[bi]!;
     if (enters(r, a, b)) {
-      idx.mark[bi] = edgeNum;
+      mark[bi] = edgeNum;
       onHit(gi);
     }
   };
@@ -360,13 +358,13 @@ function hitSegment(
     cell(Math.min(a.y, b.y)),
     cell(Math.max(a.y, b.y)),
   ];
-  if (!safeBounds(bounds, idx.boxes.length - 1)) {
-    for (let bi = 0; bi < idx.boxes.length; bi++) test(bi);
+  if (!safeBounds(bounds, boxes.length - 1)) {
+    for (let bi = 0; bi < boxes.length; bi++) test(bi);
     return;
   }
-  for (const bi of idx.large) test(bi);
+  for (const bi of large) test(bi);
   eachCell(bounds, (k) => {
-    const list = idx.grid.get(k);
+    const list = grid.get(k);
     if (list) for (const bi of list) test(bi);
   });
 }
@@ -383,7 +381,7 @@ function indexTitles(graph: LayoutGraph, model: LayoutModel): TitleIndex {
     if (!finiteRect(r)) return;
     const bi = boxes.push([i, r]) - 1;
     const bounds: CellBounds = [cell(r.x0), cell(r.x1), cell(r.y0), cell(r.y1)];
-    if (!safeBounds(bounds, MAX_TITLE_CELLS)) {
+    if (!safeBounds(bounds, 64)) {
       large.push(bi);
       return;
     }
@@ -393,7 +391,7 @@ function indexTitles(graph: LayoutGraph, model: LayoutModel): TitleIndex {
       else grid.set(k, [bi]);
     });
   });
-  return { boxes, grid, large, mark: new Int32Array(boxes.length) };
+  return [boxes, grid, large, new Int32Array(boxes.length)];
 }
 
 function walkTitleCrossings(
@@ -403,7 +401,7 @@ function walkTitleCrossings(
 ): void {
   if (model.edges.size === 0) return;
   const idx = indexTitles(graph, model);
-  if (idx.boxes.length === 0) return;
+  if (idx[0].length === 0) return;
   let edgeNum = 0;
   for (const [id, e] of model.edges) {
     edgeNum++;

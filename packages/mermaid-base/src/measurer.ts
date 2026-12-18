@@ -175,6 +175,9 @@ export function selectMeasurer(options: MeasurerOptions = {}): Measurer {
   const table = options.table ?? tableMeasurer;
   if (options.deterministic) return table;
   if (options.measurer) return options.measurer;
-  shared ??= canvasMeasurer() ?? undefined;
-  return shared ?? table;
+  if (shared) return shared;
+  if (typeof OffscreenCanvas === 'undefined' && typeof document === 'undefined') return table;
+  const m = canvasMeasurer();
+  if (m) return (shared = m);
+  return table;
 }

@@ -173,6 +173,11 @@
       "mermaid-source": "./src/pipeline/cell-layout.ts",
       "types": "./dist/pipeline/cell-layout.d.ts",
       "default": "./dist/pipeline/cell-layout.js"
+    },
+    "./internal/layout-runtime": {
+      "mermaid-source": "./src/layout/runtime.ts",
+      "types": "./dist/layout/runtime.d.ts",
+      "default": "./dist/layout/runtime.js"
     }
   },
   "typesVersions": {
@@ -269,6 +274,9 @@
       ],
       "internal/cell-layout": [
         "./dist/pipeline/cell-layout.d.ts"
+      ],
+      "internal/layout-runtime": [
+        "./dist/layout/runtime.d.ts"
       ]
     }
   },

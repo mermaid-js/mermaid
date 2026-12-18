@@ -36,11 +36,9 @@ export const ALLOWED_ATTRS: ReadonlySet<string> = new Set(
   )
 );
 /** The gradients' elements: only the writer itself emits them (D182, D391). */
-export const GRADIENT_TAGS: ReadonlySet<string> = new Set<GradientTag>([
-  'defs',
-  'linearGradient',
-  'stop',
-]);
+export const GRADIENT_TAGS: ReadonlySet<string> = new Set<GradientTag>(
+  words('defs linearGradient stop') as readonly GradientTag[]
+);
 /** The gradient's attributes, by the one element each belongs on. */
 export const GRADIENT_ATTRS: ReadonlyMap<string, GradientTag> = new Map<GradientAttr, GradientTag>([
   ['gradientUnits', 'linearGradient'],
@@ -71,8 +69,11 @@ export const NUMERIC_ATTRS: ReadonlySet<string> = new Set(
   words('x y x1 y1 x2 y2 cx cy r dx dy stroke-miterlimit from to dur')
 );
 /** Elements that may carry `href`. */
-export const HREF_TAGS: ReadonlySet<string> = new Set(['a', 'image']);
-const TARGET_KEYWORDS = ['_self', '_blank', '_parent', '_top'] as const;
+export const HREF_TAGS: ReadonlySet<string> = new Set(words('a image'));
+const TARGET_KEYWORDS = words('_self _blank _parent _top') as readonly Extract<
+  AttrTypes['target'],
+  string
+>[];
 /** Link targets that are kept (D62). */
 export const LINK_TARGETS: ReadonlySet<string> = new Set(TARGET_KEYWORDS);
 /** The value of `rel` written on every `_blank` link. */
@@ -87,19 +88,25 @@ export const WRITABLE_TAGS: ReadonlySet<string> = new Set(
   [...ALLOWED_TAGS].filter((t) => !GRADIENT_TAGS.has(t))
 );
 
-const PAINT_KEYWORDS = ['none', 'currentColor', 'transparent'] as const;
-const RULE_KEYWORDS = ['nonzero', 'evenodd'] as const;
+const PAINT_KEYWORDS = words('none currentColor transparent') as readonly Extract<
+  AttrTypes['fill'],
+  string
+>[];
+const RULE_KEYWORDS = words('nonzero evenodd') as readonly Extract<
+  AttrTypes['fill-rule'],
+  string
+>[];
 
 /**
  * Keyword values the attribute types spell out (`AttrTypes`), such as `text-anchor="middle"` or
  * `fill="none"`. Each is a code constant, checked at module load to escape to itself, so the
  * stream writer writes an attribute value equal to one of them without testing it again.
  */
-const KEYWORDS: { readonly [K in AllowedAttr]?: readonly Extract<AttrTypes[K], string>[] } = {
-  preserveAspectRatio: ['none', 'xMidYMid meet', 'xMinYMin meet'],
-  role: ['img', 'graphics-document', 'math', 'presentation'],
-  'aria-hidden': ['true', 'false'],
-  'pointer-events': ['none', 'all', 'visiblePainted'],
+const KEYWORDS: Readonly<Partial<Record<AllowedAttr, readonly string[]>>> = {
+  preserveAspectRatio: 'none|xMidYMid meet|xMinYMin meet'.split('|'),
+  role: words('img graphics-document math presentation'),
+  'aria-hidden': words('true false'),
+  'pointer-events': words('none all visiblePainted'),
   cursor: ['pointer'],
   fill: PAINT_KEYWORDS,
   stroke: PAINT_KEYWORDS,
@@ -107,13 +114,13 @@ const KEYWORDS: { readonly [K in AllowedAttr]?: readonly Extract<AttrTypes[K], s
   'fill-rule': RULE_KEYWORDS,
   'clip-rule': RULE_KEYWORDS,
   'stroke-dasharray': ['none'],
-  'stroke-linecap': ['butt', 'round', 'square'],
-  'stroke-linejoin': ['miter', 'round', 'bevel'],
-  'font-weight': ['normal', 'bold'],
-  'font-style': ['normal', 'italic'],
-  'text-anchor': ['start', 'middle', 'end'],
-  'dominant-baseline': ['auto', 'middle', 'central', 'hanging', 'alphabetic', 'text-before-edge'],
-  'text-decoration': ['underline', 'line-through', 'underline line-through', 'none'],
+  'stroke-linecap': words('butt round square'),
+  'stroke-linejoin': words('miter round bevel'),
+  'font-weight': words('normal bold'),
+  'font-style': words('normal italic'),
+  'text-anchor': words('start middle end'),
+  'dominant-baseline': words('auto middle central hanging alphabetic text-before-edge'),
+  'text-decoration': 'underline|line-through|underline line-through|none'.split('|'),
   'xml:space': ['preserve'],
   target: TARGET_KEYWORDS,
   rel: [BLANK_REL],

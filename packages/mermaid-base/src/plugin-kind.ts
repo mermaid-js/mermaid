@@ -10,7 +10,16 @@ export type Kind = 'plugin' | 'lazy' | 'manifest' | 'extension' | 'layout';
  * Members only a diagram has: an untagged plugin with any of them is checked as a diagram. A
  * `loader` makes a lazy diagram or a layout, which `kindOf` tells apart first.
  */
-const DIAGRAM_MEMBERS = ['detector', 'parse', 'render', 'layoutKind'] as const;
+const DIAGRAM_MEMBERS = 'detector parse render layoutKind'.split(' ');
+
+/** Throws a `TypeError` with `message`. */
+export function typeError(message: string): never {
+  throw new TypeError(message);
+}
+
+/** Whether `value` is a non-empty string. */
+export const isNonEmpty = (value: unknown): value is string =>
+  typeof value === 'string' && value !== '';
 
 /**
  * A plugin's kind (D920): its `kind` tag, else its members. An untagged plugin with any diagram
@@ -20,15 +29,13 @@ const DIAGRAM_MEMBERS = ['detector', 'parse', 'render', 'layoutKind'] as const;
 export function kindOf(def: MermaidPlugin): Kind {
   if ('manifest' in def) return 'manifest';
   const tag = (def as { kind?: unknown }).kind;
-  if (tag !== undefined) return taggedKind(def, tag);
+  if (tag !== undefined) {
+    if (tag === 'extension' || tag === 'layout') return tag;
+    if (tag === 'diagram') return 'loader' in def ? 'lazy' : 'plugin';
+    typeError(`Unknown plugin kind ${JSON.stringify(tag)}`);
+  }
   if ('loader' in def) return 'name' in def && !('id' in def) ? 'layout' : 'lazy';
   return DIAGRAM_MEMBERS.some((m) => m in def) ? 'plugin' : 'extension';
-}
-
-function taggedKind(def: MermaidPlugin, tag: unknown): Kind {
-  if (tag === 'extension' || tag === 'layout') return tag;
-  if (tag === 'diagram') return 'loader' in def ? 'lazy' : 'plugin';
-  throw new TypeError(`Unknown plugin kind ${JSON.stringify(tag)}`);
 }
 
 /**
@@ -41,7 +48,7 @@ export function refuseNonDiagrams(defs: readonly MermaidPlugin[]): void {
     const m = kind === 'manifest' ? readManifest((def as ManifestPlugin).manifest) : undefined;
     if (m ? m.plugin === 'diagram' : kind !== 'extension' && kind !== 'layout') continue;
     const d = (m ?? def) as { id?: string; name?: string; names?: readonly string[] };
-    throw new TypeError(
+    typeError(
       `"${d.id ?? d.name ?? d.names?.[0] ?? m?.plugin ?? kind}" is not a diagram: register it with registerPlugins`
     );
   }
@@ -51,12 +58,11 @@ export function refuseNonDiagrams(defs: readonly MermaidPlugin[]): void {
 export function needs(what: string, p: object, members: readonly string[]): void {
   for (const m of members)
     if (typeof (p as Record<string, unknown>)[m] !== 'function')
-      throw new TypeError(`${what}: ${m} must be a function`);
+      typeError(`${what}: ${m} must be a function`);
 }
 
 /** Throws unless `l` has a non-empty string name and a loader function. */
 export function checkLayout(l: LayoutLoader): void {
-  if (typeof l.name !== 'string' || l.name === '')
-    throw new TypeError('A layout loader needs a non-empty string name');
+  if (!isNonEmpty(l.name)) typeError('A layout loader needs a non-empty string name');
   needs(`Layout "${l.name}"`, l, ['loader']);
 }

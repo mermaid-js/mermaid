@@ -2,6 +2,8 @@
 // regular shapes and framed shapes (clouds) grow to fill the box, while fixed-size symbols
 // and embedded blocks keep their measured picture.
 import { describe, expect, it } from 'vitest';
+
+declare function structuredClone<T>(value: T): T;
 import type { DiagramPlugin } from '@mermaid-js/core';
 import { CORE_DEFAULTS, resolveConfig } from '@mermaid-js/core/config';
 import { layered, type LayoutEngine } from '@mermaid-js/core/layout';
@@ -12,7 +14,8 @@ import { createTheme, loadTheme } from '@mermaid-js/core/theme';
 import { flowchartConfigDefaults } from '../generated/config-defaults.ts';
 import { parseFlowchart } from '../parser/index.ts';
 import { flowchart } from '../plugin.ts';
-import type { FlowRenderContext } from './context.ts';
+import type { FlowRenderContext, FlowWarning } from './context.ts';
+import type { FlowLayout } from './render.ts';
 
 const { theme: diagramTheme }: Pick<DiagramPlugin, 'theme'> = flowchart;
 
@@ -259,5 +262,344 @@ describe('the theme’s own paint of solid symbols and embed frames (D909)', () 
     expect(red).toEqual({ fill: '#ffffff', stroke: '#ff0000' });
     const own = await renderIn('default', embed('fill:#abcdef'));
     expect(outline(own.svg, 'B').fill).toBe('#abcdef');
+  });
+});
+
+describe('flowchart warnings and postLayout shape mutation', () => {
+  async function layoutWarnings(
+    src: string,
+    overrides: Record<string, unknown> = {}
+  ): Promise<FlowWarning[]> {
+    const pre = preprocess(src);
+    const config = resolveConfig(CORE_DEFAULTS, overrides, undefined, [], {
+      flowchart: flowchartConfigDefaults,
+    } as never);
+    const theme = createTheme(await loadTheme('default'), {
+      diagram: diagramTheme,
+      cssVariables: false,
+    });
+    const warnings: FlowWarning[] = [];
+    const ctx: FlowRenderContext = {
+      config,
+      measurer: tableMeasurer,
+      theme,
+      layout: layered,
+      warn: (w) => warnings.push(w),
+    };
+    const model = parseFlowchart(src, { preprocessed: pre }).model;
+    flowchart.layout(model, ctx);
+    return warnings;
+  }
+
+  it('warns once for a dropped linkStyle default property when edge 0 also has linkStyle', async () => {
+    const src = [
+      'flowchart TD',
+      '  A-->B',
+      '  linkStyle default foo:bar',
+      '  linkStyle 0 stroke:red',
+    ].join('\n');
+    const warnings = await layoutWarnings(src);
+    expect(warnings.filter((w) => w.code === 'STYLE_PROPERTY_DROPPED')).toHaveLength(1);
+  });
+
+  it('warns about unknown default curve in original order relative to edge and spacing warnings', async () => {
+    const noEdges = await layoutWarnings('flowchart TD\n  A', {
+      curve: 'bogusCurve',
+      flowchart: { nodeSpacing: -5 },
+    });
+    expect(noEdges.map((w) => w.code)).toEqual(['FLOWCHART_CONFIG_IGNORED', 'CURVE_UNKNOWN']);
+
+    const edgeStyleAndCurve = await layoutWarnings(
+      [
+        'flowchart TD',
+        '  A-->B',
+        '  linkStyle default interpolate bogusCurve',
+        '  linkStyle 0 foo:bar',
+      ].join('\n')
+    );
+    expect(edgeStyleAndCurve.map((w) => w.code)).toEqual([
+      'STYLE_PROPERTY_DROPPED',
+      'CURVE_UNKNOWN',
+    ]);
+
+    const ownAndDefaultCurve = await layoutWarnings(
+      [
+        'flowchart TD',
+        '  A-->B',
+        '  A-->C',
+        '  linkStyle default interpolate bogusDef',
+        '  linkStyle 0 interpolate bogusOwn',
+      ].join('\n')
+    );
+    expect(ownAndDefaultCurve.map((w) => w.message)).toEqual([
+      expect.stringContaining('bogusOwn'),
+      expect.stringContaining('bogusDef'),
+    ]);
+  });
+
+  it('warns about invalid diagramPadding after subgraph titlePosition warnings, and wrappingWidth before minNodeWidth', async () => {
+    const src = [
+      'flowchart TD',
+      '  subgraph sg1 [Title]',
+      '    A',
+      '  end',
+      '  sg1@{ titlePosition: bogusPos }',
+    ].join('\n');
+    const warnings = await layoutWarnings(src, { flowchart: { diagramPadding: -5 } });
+    expect(warnings.map((w) => w.code)).toEqual([
+      'FLOWCHART_TITLE_POSITION',
+      'FLOWCHART_CONFIG_IGNORED',
+    ]);
+
+    const lengthOrder = await layoutWarnings('flowchart TD\n  A', {
+      flowchart: { wrappingWidth: -5, minNodeWidth: -5 },
+    });
+    expect(lengthOrder.map((w) => w.path)).toEqual([
+      'flowchart.wrappingWidth',
+      'flowchart.minNodeWidth',
+    ]);
+  });
+
+  it('honours a postLayout mutation of view.shape when rendering', async () => {
+    const src = 'flowchart LR\n  A[Hello] --> B[World]';
+    const pre = preprocess(src);
+    const config = resolveConfig(CORE_DEFAULTS, {}, undefined, [], {
+      flowchart: flowchartConfigDefaults,
+    } as never);
+    const theme = createTheme(await loadTheme('default'), {
+      diagram: diagramTheme,
+      cssVariables: false,
+    });
+    const ctx: FlowRenderContext = {
+      config,
+      measurer: tableMeasurer,
+      theme,
+      layout: layered,
+      warn: () => undefined,
+    };
+    const model = parseFlowchart(src, { preprocessed: pre }).model;
+    const layout: FlowLayout = flowchart.layout(model, ctx);
+    // Simulate a postLayout hook mutating view.shape on layout.flow.nodes.
+    layout.flow!.nodes.find((n) => n.id === 'A')!.shape = 'diam';
+    layout.flow!.nodes.find((n) => n.id === 'B')!.shape = 'f-circ';
+    const w = streamWriter();
+    flowchart.render(model, layout, ctx, w);
+    const svg = w.finish();
+    // Node A was mutated from rect to diam (default theme draws a rounded-tip diamond <path>, not <rect>).
+    expect(svg).toMatch(/data-id="A"[^>]*><path /);
+    // Node B was mutated from rect to f-circ (a solid symbol in default theme uses #1f2240 stroke).
+    expect(svg).toMatch(/data-id="B"[^>]*><circle[^>]*stroke="#1f2240"/);
+  });
+});
+
+describe('render reads layout.flow as it is after layout', () => {
+  type Flow = NonNullable<FlowLayout['flow']>;
+
+  async function mutated(
+    src: string,
+    mutate: (flow: Flow, layout: FlowLayout) => void,
+    cssVariables = false
+  ): Promise<string> {
+    const config = resolveConfig(CORE_DEFAULTS, {}, undefined, [], {
+      flowchart: flowchartConfigDefaults,
+    } as never);
+    const theme = createTheme(await loadTheme('default'), {
+      diagram: diagramTheme,
+      cssVariables,
+    });
+    const ctx: FlowRenderContext = {
+      config,
+      measurer: tableMeasurer,
+      theme,
+      layout: layered,
+      warn: () => undefined,
+    };
+    const model = parseFlowchart(src, { preprocessed: preprocess(src) }).model;
+    const layout = flowchart.layout(model, ctx);
+    mutate(layout.flow!, layout);
+    const w = streamWriter();
+    flowchart.render(model, layout, ctx, w);
+    return w.finish();
+  }
+
+  /** The element that starts at `marker`, through its matching `</g>`. */
+  function group(svg: string, marker: string): string | undefined {
+    const start = svg.indexOf(marker);
+    if (start < 0) return undefined;
+    let depth = 0;
+    const re = /<g\b[^>]*?(\/?)>|<\/g>/g;
+    re.lastIndex = start;
+    for (let m; (m = re.exec(svg)); ) {
+      if (m[0] === '</g>') depth--;
+      else if (m[1] !== '/') depth++;
+      if (depth === 0) return svg.slice(start, re.lastIndex);
+    }
+    return undefined;
+  }
+  const rootStyle = (svg: string): string => /^<svg[^>]*?\sstyle="([^"]*)"/.exec(svg)![1]!;
+  const firstLabel = async (src: string) => {
+    let label: Flow['edges'][number]['label'] | undefined;
+    await mutated(src, (f) => (label = f.edges[0]!.label));
+    return label!;
+  };
+
+  it('draws an edge label added after layout, and drops the paint of one emptied', async () => {
+    const hello = await firstLabel('flowchart LR\n  A-- hello -->B');
+    const none = await firstLabel('flowchart LR\n  A-->B');
+    const added = await mutated('flowchart LR\n  A-->B', (f, l) => {
+      f.edges[0]!.label = hello;
+      const r = l.edges.get(f.edges[0]!.id)!;
+      const [p, q] = r.points;
+      (r as { label?: unknown }).label = {
+        x: (p!.x + q!.x) / 2,
+        y: p!.y,
+        width: hello.width,
+        height: hello.height,
+      };
+    });
+    const addedLabels = group(added, '<g class="edgeLabels"');
+    expect(addedLabels).toContain('<g class="edgeLabel" data-id="L_A_B_0">');
+    expect(addedLabels).toContain('<rect ');
+    expect(addedLabels).toContain('>hello</text>');
+    const addedCss = await mutated(
+      'flowchart LR\n  A-->B',
+      (f) => (f.edges[0]!.label = hello),
+      true
+    );
+    expect(rootStyle(addedCss)).toContain('--mermaid-flowchartEdgeLabelBackground');
+    const emptied = await mutated(
+      'flowchart LR\n  A-- text -->B',
+      (f) => (f.edges[0]!.label = none),
+      true
+    );
+    expect(rootStyle(emptied)).not.toContain('flowchartEdgeLabel');
+  });
+
+  it('draws a node whose block was set after layout as a block', async () => {
+    const src = 'flowchart LR\n  A-->B';
+    const svg = await mutated(src, (f) => (f.nodes[1]!.block = 'embed'));
+    const embedNode = group(svg, '<g class="node embed"');
+    expect(embedNode).toContain('data-id="B"');
+    expect(embedNode).toContain('role="img"');
+    expect(embedNode).toContain('aria-label="B"');
+    expect(embedNode).toContain('<rect class="embed-panel"');
+    expect(embedNode).toContain('>B</text>');
+    const css = await mutated(src, (f) => (f.nodes[1]!.block = 'embed'), true);
+    expect(rootStyle(css)).toContain('--mermaid-embedBkg');
+  });
+
+  /** Extracts the `d` attribute of the `<path>` inside edge `<g data-id="id">`. */
+  const edgePathD = (svg: string, id: string): string => {
+    const g = group(svg, `data-id="${id}"`);
+    const m = g?.match(/<path\b[^>]*\bd="([^"]+)"/);
+    expect(m, `expected <path d="..."> inside edge ${id}`).toBeTruthy();
+    return m![1]!;
+  };
+
+  /** Start and end `(x, y)` coordinates of an SVG path `d` string. */
+  const pathEndpoints = (d: string): readonly [number, number, number, number] => {
+    const nums = d.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
+    return [nums[0]!, nums[1]!, nums.at(-2)!, nums.at(-1)!];
+  };
+
+  it('ends edges at a view replaced after layout', async () => {
+    const src = 'flowchart LR\n  A((a))-->B';
+    const baseline = await mutated(src, () => undefined);
+    const both = await mutated(src, (f) => {
+      const v = f.views.get('A')!;
+      const next = { ...v, shape: 'rect', w: v.w + 40 };
+      (f.views as Map<string, typeof v>).set('A', next);
+      f.nodes[f.nodes.indexOf(v)] = next;
+    });
+    const nodeA = group(both, '<g class="node default" data-id="A"');
+    expect(nodeA).toContain('<rect ');
+    expect(nodeA).not.toContain('<circle ');
+    expect(nodeA).toContain('>a</text>');
+    const baseD = edgePathD(baseline, 'L_A_B_0');
+    const bothD = edgePathD(both, 'L_A_B_0');
+    const [bsx, bsy, bex, bey] = pathEndpoints(baseD);
+    const [sx, sy, ex, ey] = pathEndpoints(bothD);
+    // Widening node A by 40 shifts its right boundary by +20 while B's end stays fixed.
+    expect(sx).toBeCloseTo(bsx + 20, 1);
+    expect(sy).toBeCloseTo(bsy, 1);
+    expect(ex).toBeCloseTo(bex, 1);
+    expect(ey).toBeCloseTo(bey, 1);
+    const mapOnly = await mutated(src, (f) => {
+      const v = f.views.get('A')!;
+      (f.views as Map<string, typeof v>).set('A', { ...v, shape: 'rect', w: v.w + 40 });
+    });
+    expect(edgePathD(mapOnly, 'L_A_B_0')).toBe(bothD);
+  });
+
+  it('ends a retargeted edge at its new end', async () => {
+    const baseTd = await mutated('flowchart TD\n  A-->B\n  A-->C([c])', () => undefined);
+    let nodeB!: { height: number };
+    const svg = await mutated('flowchart TD\n  A-->B\n  A-->C([c])', (f, l) => {
+      f.edges[0]!.target = 'C';
+      nodeB = l.nodes.get('B')!;
+    });
+    // Untouched edge stays fixed; retargeted edge no longer clips against B's top boundary.
+    expect(edgePathD(svg, 'L_A_C_0')).toBe(edgePathD(baseTd, 'L_A_C_0'));
+    const [bsxTd, bsyTd, bexTd, beyTd] = pathEndpoints(edgePathD(baseTd, 'L_A_B_0'));
+    const [sxTd, syTd, exTd, eyTd] = pathEndpoints(edgePathD(svg, 'L_A_B_0'));
+    expect(sxTd).toBeCloseTo(bsxTd, 1);
+    expect(syTd).toBeCloseTo(bsyTd, 1);
+    expect(exTd).toBeCloseTo(bexTd, 1);
+    expect(eyTd).toBeCloseTo(beyTd + nodeB.height / 2, 1);
+
+    const baseLr = await mutated('flowchart LR\n  A-->B\n  C{c}-->D', () => undefined);
+    let nodeC!: { x: number };
+    const source = await mutated('flowchart LR\n  A-->B\n  C{c}-->D', (f, l) => {
+      f.edges[0]!.source = 'C';
+      nodeC = l.nodes.get('C')!;
+    });
+    // Untouched edge stays fixed; retargeted edge applies C's diamond inset at its start.
+    expect(edgePathD(source, 'L_C_D_0')).toBe(edgePathD(baseLr, 'L_C_D_0'));
+    const [bsxLr, bsyLr, bexLr, beyLr] = pathEndpoints(edgePathD(baseLr, 'L_A_B_0'));
+    const [sxLr, syLr, exLr, eyLr] = pathEndpoints(edgePathD(source, 'L_A_B_0'));
+    expect(sxLr).toBeLessThan(bsxLr);
+    expect(sxLr).toBeCloseTo(nodeC.x, 1);
+    expect(syLr).toBeCloseTo(bsyLr, 1);
+    expect(exLr).toBeCloseTo(bexLr, 1);
+    expect(eyLr).toBeCloseTo(beyLr, 1);
+  });
+
+  it('draws a node turned into a collapsed subgraph card after layout', async () => {
+    const src = 'flowchart LR\n  A-->B';
+    const svg = await mutated(src, (f) => (f.nodes[1]!.shape = 'collapsedGroup'));
+    const card = group(svg, '<g class="node cluster collapsed"');
+    expect(card).toContain('data-id="B"');
+    expect(card).toContain('<line class="collapsed-separator"');
+    expect(card?.match(/class="collapsed-indicator"/g)).toHaveLength(3);
+    expect(card).toContain('>B</text>');
+    const css = await mutated(src, (f) => (f.nodes[1]!.shape = 'collapsedGroup'), true);
+    expect(rootStyle(css)).toContain('--mermaid-clusterBorder');
+  });
+
+  it('keeps plain flowchart layouts structured-cloneable', async () => {
+    let cloned: unknown;
+    await mutated('flowchart LR\n  A[one]-->B((two))', (_f, l) => {
+      cloned = structuredClone(l);
+    });
+    expect(cloned).toBeDefined();
+  });
+
+  it('gives each empty node, edge, and group label its own mutable arrays', async () => {
+    const src = 'flowchart LR\n  A[""]\n  B[""]\n  A --> B\n  B --> A';
+    const svg = await mutated(src, (f) => {
+      const a = f.views.get('A')!;
+      const b = f.views.get('B')!;
+      expect(a.label.lines).not.toBe(b.label.lines);
+      expect(a.label.indents).not.toBe(b.label.indents);
+      expect(a.label.widths).not.toBe(b.label.widths);
+      expect(f.edges[0]!.label.lines).not.toBe(f.edges[1]!.label.lines);
+      a.label.lines.push([{ text: 'ONLY_A', style: 0, width: 40 }]);
+      a.label.indents.push(0);
+      a.label.widths.push(40);
+      (a.label as { width: number; height: number }).width = 40;
+      (a.label as { width: number; height: number }).height = a.label.lineHeight;
+    });
+    expect(group(svg, '<g class="node default" data-id="A"')).toContain('ONLY_A');
+    expect(group(svg, '<g class="node default" data-id="B"')).not.toContain('ONLY_A');
   });
 });

@@ -169,145 +169,114 @@ function movedStep(
 const near = (ax: number, ay: number, bx: number, by: number): boolean =>
   Math.abs(ax - bx) < 0.01 && Math.abs(ay - by) < 0.01;
 
-/**
- * A route's points (stepped routes with their turns added) and the tests on its legs. One array
- * of point records: a route that is not stepped is worked on in the array it is given, which the
- * caller hands over (`drawRoute`); a changed point is replaced by a new record, never edited, so
- * records shared with the layout stay as they were.
- */
-class Legs {
-  readonly p: RoutePoint[];
-  last = 0;
-  /** The unit vector {@link unit} found. */
-  ux = 0;
-  uy = 0;
-  private readonly linear: boolean;
+const hypot0 = (dx: number, dy: number): number => {
+  if (dx === 0) return Math.abs(dy) || 1;
+  if (dy === 0) return Math.abs(dx) || 1;
+  return Math.hypot(dx, dy) || 1;
+};
 
-  constructor(
-    readonly kind: CurveKind,
-    route: RoutePoint[],
-    startTrim: number,
-    endTrim: number
-  ) {
-    this.linear = kind === 'linear';
-    if (isStepped(kind)) {
-      const points = movedStep(kind, route, startTrim, endTrim);
-      this.p = [];
-      for (const [i, p] of points.entries()) {
-        // Only the first leg has marker room at its start, and the last at its end.
-        this.step(p, i === 1 ? startTrim : 0, i === points.length - 1 ? endTrim : 0);
-        this.p.push(p);
-      }
-    } else this.p = route;
-    this.last = this.p.length - 1;
-  }
+function addTurn(
+  p: RoutePoint[],
+  x: number,
+  y: number,
+  px: number,
+  py: number,
+  pt: RoutePoint
+): void {
+  if (!near(x, y, px, py) && !near(x, y, pt.x, pt.y)) p.push({ x, y, axis: pt.axis });
+}
 
-  /** Adds the turn of a stepped route between the last point and p, where they are not in line. */
-  private step(p: RoutePoint, startTrim: number, endTrim: number): void {
-    const last = this.p.length - 1;
-    if (last < 0) return;
-    const px = this.x(last);
-    const py = this.y(last);
-    const offset = Math.abs(p.x - px) >= 0.01 && Math.abs(p.y - py) >= 0.01;
-    if (!offset) return;
-    // The turn: along then across, or across then along.
-    if (p.axis !== 'h') {
-      const ty = stepCorner(this.kind, py, p.y, startTrim, endTrim);
-      this.turn(px, ty, px, py, p);
-      this.turn(p.x, ty, px, py, p);
-      return;
-    }
-    const tx = stepCorner(this.kind, px, p.x, startTrim, endTrim);
-    this.turn(tx, py, px, py, p);
-    this.turn(tx, p.y, px, py, p);
+function addStepTurn(
+  out: RoutePoint[],
+  kind: CurveKind,
+  pt: RoutePoint,
+  startTrim: number,
+  endTrim: number
+): void {
+  const prev = out[out.length - 1];
+  if (!prev) return;
+  const px = prev.x;
+  const py = prev.y;
+  if (Math.abs(pt.x - px) < 0.01 || Math.abs(pt.y - py) < 0.01) return;
+  if (pt.axis !== 'h') {
+    const ty = stepCorner(kind, py, pt.y, startTrim, endTrim);
+    addTurn(out, px, ty, px, py, pt);
+    addTurn(out, pt.x, ty, px, py, pt);
+    return;
   }
+  const tx = stepCorner(kind, px, pt.x, startTrim, endTrim);
+  addTurn(out, tx, py, px, py, pt);
+  addTurn(out, tx, pt.y, px, py, pt);
+}
 
-  private turn(x: number, y: number, px: number, py: number, p: RoutePoint): void {
-    if (near(x, y, px, py) || near(x, y, p.x, p.y)) return;
-    this.p.push({ x, y, axis: p.axis });
+function stepPoints(
+  kind: CurveKind,
+  route: RoutePoint[],
+  startTrim: number,
+  endTrim: number
+): RoutePoint[] {
+  const points = movedStep(kind, route, startTrim, endTrim);
+  const out: RoutePoint[] = [];
+  for (let i = 0; i < points.length; i++) {
+    const pt = points[i]!;
+    addStepTurn(out, kind, pt, i === 1 ? startTrim : 0, i === points.length - 1 ? endTrim : 0);
+    out.push(pt);
   }
+  return out;
+}
 
-  x(i: number): number {
-    return this.p[i]!.x;
-  }
+const aligned = (p: readonly RoutePoint[], i: number): boolean =>
+  Math.abs(p[i]!.x - p[i - 1]!.x) < 0.01 || Math.abs(p[i]!.y - p[i - 1]!.y) < 0.01;
 
-  y(i: number): number {
-    return this.p[i]!.y;
-  }
+const straight = (p: readonly RoutePoint[], kind: CurveKind, i: number): boolean =>
+  kind === 'linear' || kind === 'rounded' || aligned(p, i);
 
-  /** 1 where point i's leg runs across (`axis: 'h'`), else 0 (also past the end). */
-  axis(i: number): number {
-    return this.p[i]?.axis === 'h' ? 1 : 0;
-  }
+function turnsAt(p: readonly RoutePoint[], linear: boolean, i: number): boolean {
+  if (linear || i <= 0 || i >= p.length - 1) return false;
+  const a = p[i - 1]!;
+  const b = p[i]!;
+  const c = p[i + 1]!;
+  const dx1 = Math.abs(b.x - a.x);
+  const dy1 = Math.abs(b.y - a.y);
+  const dx2 = Math.abs(c.x - b.x);
+  const dy2 = Math.abs(c.y - b.y);
+  return (
+    dx1 < 0.01 !== dx2 < 0.01 &&
+    (dx1 < 0.01 || dy1 < 0.01) &&
+    (dx2 < 0.01 || dy2 < 0.01) &&
+    dx1 + dy1 >= 0.01 &&
+    dx2 + dy2 >= 0.01
+  );
+}
 
-  /** Replaces point i by a new record at (x, y) with the same axis. */
-  move(i: number, x: number, y: number): void {
-    this.p[i] = { x, y, axis: this.p[i]!.axis };
-  }
+function midRun(p: readonly RoutePoint[], i: number): boolean {
+  if (i >= p.length - 1 || !aligned(p, i) || !aligned(p, i + 1)) return false;
+  const a = p[i - 1]!;
+  const b = p[i]!;
+  const c = p[i + 1]!;
+  return (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) > 0;
+}
 
-  aligned(i: number): boolean {
-    return Math.abs(this.x(i) - this.x(i - 1)) < 0.01 || Math.abs(this.y(i) - this.y(i - 1)) < 0.01;
-  }
+const along = (p: readonly RoutePoint[], i: number, ux: number, uy: number): number =>
+  Math.abs(p[i]!.x - p[i - 1]!.x) * Math.abs(ux) + Math.abs(p[i]!.y - p[i - 1]!.y) * Math.abs(uy);
 
-  straight(i: number): boolean {
-    return this.linear || this.kind === 'rounded' || this.aligned(i);
+function unitDir(
+  p: readonly RoutePoint[],
+  kind: CurveKind,
+  i: number,
+  j: number
+): readonly [number, number] {
+  const a = p[i]!;
+  const b = p[j]!;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const k = Math.max(i, j);
+  if (!straight(p, kind, k)) {
+    const horiz = p[k]?.axis === 'h';
+    return [horiz ? Math.sign(dx) || 1 : 0, horiz ? 0 : Math.sign(dy) || 1];
   }
-
-  /** Sets ({@link ux}, {@link uy}) to the way the line leaves point i towards point j. */
-  unit(i: number, j: number, axis: number): void {
-    if (!this.straight(Math.max(i, j))) {
-      this.ux = axis === 0 ? 0 : Math.sign(this.x(j) - this.x(i)) || 1;
-      this.uy = axis === 0 ? Math.sign(this.y(j) - this.y(i)) || 1 : 0;
-      return;
-    }
-    const dx = this.x(j) - this.x(i);
-    const dy = this.y(j) - this.y(i);
-    const len = Math.hypot(dx, dy) || 1;
-    this.ux = dx / len;
-    this.uy = dy / len;
-  }
-
-  length(i: number): number {
-    return Math.abs(this.x(i) - this.x(i - 1)) + Math.abs(this.y(i) - this.y(i - 1));
-  }
-
-  /** Whether the route turns a right angle at point i. */
-  turns(i: number): boolean {
-    return (
-      !this.linear &&
-      i > 0 &&
-      i < this.last &&
-      this.aligned(i) &&
-      this.aligned(i + 1) &&
-      this.length(i) >= 0.01 &&
-      this.length(i + 1) >= 0.01 &&
-      Math.abs(this.x(i) - this.x(i - 1)) < 0.01 !== Math.abs(this.x(i + 1) - this.x(i)) < 0.01
-    );
-  }
-
-  /** Whether point i lies part of the way along one straight run, where it adds nothing. */
-  midRun(i: number): boolean {
-    if (i >= this.last || !this.aligned(i) || !this.aligned(i + 1)) return false;
-    const x = this.x(i);
-    const y = this.y(i);
-    return (
-      (x - this.x(i - 1)) * (this.x(i + 1) - x) + (y - this.y(i - 1)) * (this.y(i + 1) - y) > 0
-    );
-  }
-
-  /** How far leg i runs along (ux, uy). */
-  along(i: number, ux: number, uy: number): number {
-    return (
-      Math.abs(this.x(i) - this.x(i - 1)) * Math.abs(ux) +
-      Math.abs(this.y(i) - this.y(i - 1)) * Math.abs(uy)
-    );
-  }
-
-  /** Inserts a new record at (x, y) before point `at`, with the axis of the point there now. */
-  insert(at: number, x: number, y: number): void {
-    this.p.splice(at, 0, { x, y, axis: this.p[at]!.axis });
-    this.last++;
-  }
+  const len = hypot0(dx, dy);
+  return [dx / len, dy / len];
 }
 
 // A curve into a marker runs straight for a little way first, where there is room.
@@ -319,6 +288,9 @@ const lead = (run: number): number => Math.min(LEAD, run / 4);
  * step in a stepped route); where the route turns a corner it is rounded, by `radius` (a
  * `LayoutModelEdge.radius`, D878) or else 5. `route` is only read.
  */
+const isStraight2 = (p: readonly RoutePoint[], kind: CurveKind): boolean =>
+  p.length === 2 && (kind === 'rounded' || kind === 'linear');
+
 export function routePath(
   w: SvgWriter,
   route: readonly RoutePoint[],
@@ -327,7 +299,14 @@ export function routePath(
   endTrim: number,
   radius?: number
 ): EdgePath {
-  return drawRoute(w, [...route], kind, startTrim, endTrim, radius);
+  return drawRoute(
+    w,
+    isStraight2(route, kind) ? (route as RoutePoint[]) : [...route],
+    kind,
+    startTrim,
+    endTrim,
+    radius
+  );
 }
 
 /**
@@ -361,125 +340,140 @@ export function drawRoute(
   endTrim: number,
   radius?: number
 ): EdgePath {
-  const r = new Legs(kind, route, startTrim, endTrim);
-  let last = r.last;
-  r.unit(0, 1, r.axis(1));
-  const sdx = r.ux;
-  const sdy = r.uy;
-  r.unit(last - 1, last, r.axis(last));
-  const edx = r.ux;
-  const edy = r.uy;
-  const sx = r.x(0);
-  const sy = r.y(0);
-  const ex = r.x(last);
-  const ey = r.y(last);
-  r.move(0, sx + sdx * startTrim, sy + sdy * startTrim);
-  r.move(last, ex - edx * endTrim, ey - edy * endTrim);
+  const fast = isStraight2(route, kind);
+  const p = !fast && isStepped(kind) ? stepPoints(kind, route, startTrim, endTrim) : route;
+  let last = p.length - 1;
+  const [sdx, sdy] = unitDir(p, kind, 0, 1);
+  const p0 = p[0]!;
+  const pLast = p[last]!;
+  const sx = p0.x;
+  const sy = p0.y;
+  const ex = pLast.x;
+  const ey = pLast.y;
+  if (fast) {
+    const x0 = sx + sdx * startTrim;
+    const y0 = sy + sdy * startTrim;
+    const x1 = ex - sdx * endTrim;
+    const y1 = ey - sdy * endTrim;
+    const pb = w.path().moveTo(x0, y0);
+    if (!near(x1, y1, x0, y0)) pb.lineTo(x1, y1);
+    return { d: pb.done(), sx, sy, sdx: -sdx, sdy: -sdy, ex, ey, edx: sdx, edy: sdy };
+  }
+  const linear = kind === 'linear';
+  const [edx, edy] = unitDir(p, kind, last - 1, last);
+  p[0] = { x: sx + sdx * startTrim, y: sy + sdy * startTrim, axis: p0.axis };
+  p[last] = { x: ex - edx * endTrim, y: ey - edy * endTrim, axis: pLast.axis };
   const arrives =
-    endTrim > 0 && (!r.straight(last) || r.turns(last - 1)) ? lead(r.along(last, edx, edy)) : 0;
-  const leaves = startTrim > 0 && (!r.straight(1) || r.turns(1)) ? lead(r.along(1, sdx, sdy)) : 0;
+    endTrim > 0 && (!straight(p, kind, last) || turnsAt(p, linear, last - 1))
+      ? lead(along(p, last, edx, edy))
+      : 0;
+  const leaves =
+    startTrim > 0 && (!straight(p, kind, 1) || turnsAt(p, linear, 1))
+      ? lead(along(p, 1, sdx, sdy))
+      : 0;
   if (arrives >= 1) {
-    r.insert(last, r.x(last) - edx * arrives, r.y(last) - edy * arrives);
+    const end = p[last]!;
+    p[last] = { x: end.x - edx * arrives, y: end.y - edy * arrives, axis: end.axis };
+    p.push(end);
     last++;
   }
   if (leaves >= 1) {
-    r.insert(1, r.x(0) + sdx * leaves, r.y(0) + sdy * leaves);
-    last++;
+    const start = p[0];
+    p.splice(1, 0, { x: start.x + sdx * leaves, y: start.y + sdy * leaves, axis: p[1]!.axis });
   }
-  return { d: draw(w, r, kind, radius), sx, sy, sdx: -sdx, sdy: -sdy, ex, ey, edx, edy };
+  return { d: draw(w, p, kind, radius), sx, sy, sdx: -sdx, sdy: -sdy, ex, ey, edx, edy };
 }
 
-/** The pen drawing a route: the path so far and where it has reached. */
-class Pen {
-  private readonly b: ReturnType<SvgWriter['path']>;
-  private atX: number;
-  private atY: number;
-  private readonly stepped: boolean;
+interface DrawPen {
+  readonly b: ReturnType<SvgWriter['path']>;
+  x: number;
+  y: number;
+}
 
-  constructor(
-    w: SvgWriter,
-    private readonly r: Legs,
-    private readonly kind: CurveKind
-  ) {
-    this.stepped = isStepped(kind);
-    this.atX = r.x(0);
-    this.atY = r.y(0);
-    this.b = w.path().moveTo(this.atX, this.atY);
+function drawLine(pen: DrawPen, x: number, y: number): void {
+  if (near(x, y, pen.x, pen.y)) return;
+  pen.b.lineTo(x, y);
+  pen.x = x;
+  pen.y = y;
+}
+
+function drawSweep(pen: DrawPen, pt: RoutePoint): void {
+  const x = pt.x;
+  const y = pt.y;
+  const down = pt.axis !== 'h';
+  const run = down ? y - pen.y : x - pen.x;
+  const k = Math.abs(run) * ease(down ? x - pen.x : y - pen.y, run);
+  const ux = down ? 0 : Math.sign(run) * k;
+  const uy = down ? Math.sign(run) * k : 0;
+  pen.b.curveTo(pen.x + ux, pen.y + uy, x - ux, y - uy, x, y);
+  pen.x = x;
+  pen.y = y;
+}
+
+function drawCorner(
+  pen: DrawPen,
+  p: readonly RoutePoint[],
+  kind: CurveKind,
+  radius: number,
+  i: number,
+  halves: number
+): void {
+  const a = p[i - 1]!;
+  const pt = p[i]!;
+  const c = p[i + 1]!;
+  const x = pt.x;
+  const y = pt.y;
+  const dx1 = x - a.x;
+  const dy1 = y - a.y;
+  const dx2 = c.x - x;
+  const dy2 = c.y - y;
+  const rounded = kind === 'rounded';
+  let before = (Math.abs(dx1) + Math.abs(dy1)) * (halves & 1 ? 0.5 : 1);
+  let after = (Math.abs(dx2) + Math.abs(dy2)) * (halves & 2 ? 0.5 : 1);
+  if (rounded) before = after = Math.min(radius, before, after);
+  if ((!rounded && isStepped(kind)) || !before) {
+    drawLine(pen, x, y);
+    return;
   }
-
-  lineTo(x: number, y: number): void {
-    if (near(x, y, this.atX, this.atY)) return;
-    this.b.lineTo(x, y);
-    this.atX = x;
-    this.atY = y;
-  }
-
-  /** One S along the flow to point i, which is not in line with the point before it. */
-  sweep(i: number): void {
-    const { atX, atY } = this;
-    const x = this.r.x(i);
-    const y = this.r.y(i);
-    const down = this.r.axis(i) === 0;
-    const run = down ? y - atY : x - atX;
-    const k = Math.abs(run) * ease(down ? x - atX : y - atY, run);
-    const ux = down ? 0 : Math.sign(run) * k;
-    const uy = down ? Math.sign(run) * k : 0;
-    this.b.curveTo(atX + ux, atY + uy, x - ux, y - uy, x, y);
-    this.atX = x;
-    this.atY = y;
-  }
-
-  /** The rounded right-angle turn at point i; `radius` as {@link routePath}'s. */
-  corner(i: number, radius = RADIUS): void {
-    const { r, kind } = this;
-    const x = r.x(i);
-    const y = r.y(i);
-    let before = r.turns(i - 1) ? r.length(i) / 2 : r.length(i);
-    let after = r.turns(i + 1) ? r.length(i + 1) / 2 : r.length(i + 1);
-    if (kind === 'rounded') before = after = Math.min(radius, before, after);
-    // A step curve turns at the point itself, as does a rounded corner of radius 0: a right angle.
-    if (this.stepped || !before) {
-      this.lineTo(x, y);
-      return;
-    }
-    r.unit(i - 1, i, r.axis(i));
-    const ux = r.ux;
-    const uy = r.uy;
-    r.unit(i, i + 1, r.axis(i + 1));
-    const vx = r.ux;
-    const vy = r.uy;
-    this.lineTo(x - ux * before, y - uy * before);
-    const atX = x + vx * after;
-    const atY = y + vy * after;
-    this.atX = atX;
-    this.atY = atY;
-    // A right-angle turn, so the arc's radius is its leg; the sweep follows the turn (y down).
-    if (kind === 'rounded') {
-      this.b.arcTo(before, before, 0, false, ux * vy - uy * vx > 0, atX, atY);
-    } else {
-      this.b.curveTo(
-        x - ux * before * (1 - HANDLE),
-        y - uy * before * (1 - HANDLE),
-        x + vx * after * (1 - HANDLE),
-        y + vy * after * (1 - HANDLE),
-        atX,
-        atY
-      );
-    }
-  }
-
-  done(): PathData {
-    return this.b.done();
+  const len1 = hypot0(dx1, dy1);
+  const ux = dx1 / len1;
+  const uy = dy1 / len1;
+  const len2 = hypot0(dx2, dy2);
+  const vx = dx2 / len2;
+  const vy = dy2 / len2;
+  drawLine(pen, x - ux * before, y - uy * before);
+  pen.x = x + vx * after;
+  pen.y = y + vy * after;
+  if (rounded) {
+    pen.b.arcTo(before, before, 0, false, ux * vy - uy * vx > 0, pen.x, pen.y);
+  } else {
+    pen.b.curveTo(
+      x - ux * before * (1 - HANDLE),
+      y - uy * before * (1 - HANDLE),
+      x + vx * after * (1 - HANDLE),
+      y + vy * after * (1 - HANDLE),
+      pen.x,
+      pen.y
+    );
   }
 }
 
 /** The path data through a route's points: S-curves between offset points, corners rounded. */
-function draw(w: SvgWriter, r: Legs, kind: CurveKind, radius?: number): PathData {
-  const pen = new Pen(w, r, kind);
-  for (let i = 1; i <= r.last; i++) {
-    if (!r.straight(i)) pen.sweep(i);
-    else if (r.turns(i)) pen.corner(i, radius);
-    else if (!r.midRun(i)) pen.lineTo(r.x(i), r.y(i));
+function draw(w: SvgWriter, p: readonly RoutePoint[], kind: CurveKind, radius = RADIUS): PathData {
+  const linear = kind === 'linear';
+  const alwaysStraight = linear || kind === 'rounded';
+  const p0 = p[0]!;
+  const pen: DrawPen = { b: w.path().moveTo(p0.x, p0.y), x: p0.x, y: p0.y };
+  let prev = false;
+  let cur = turnsAt(p, linear, 1);
+  for (let i = 1; i < p.length; i++) {
+    const next = turnsAt(p, linear, i + 1);
+    const pt = p[i]!;
+    if (!alwaysStraight && !aligned(p, i)) drawSweep(pen, pt);
+    else if (cur) drawCorner(pen, p, kind, radius, i, (prev ? 1 : 0) | (next ? 2 : 0));
+    else if (!midRun(p, i)) drawLine(pen, pt.x, pt.y);
+    prev = cur;
+    cur = next;
   }
-  return pen.done();
+  return pen.b.done();
 }

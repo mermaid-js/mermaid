@@ -9,7 +9,7 @@ import {
   type EmbeddedText,
   type Warning,
 } from '@mermaid-js/core';
-import { pxProfile } from '@mermaid-js/core/layout';
+import { pxProfile } from '@mermaid-js/core/internal/layout-runtime';
 import type {
   RenderOptions,
   RenderResult,
@@ -101,34 +101,7 @@ export function drawSvg(
   return { drawn, ctx, warnings, mount: mounter<RenderResult>(run) };
 }
 
-function drawWith(
-  k: Session,
-  text: string,
-  s: Snapshot,
-  options: RenderOptions | undefined,
-  prepared?: Parsed
-): RenderResult | TextRenderResult {
-  const format = checkFormat(k, text, s, options?.format);
-  const parsed = prepared ?? analysisFor(k, text, s, options, format === 'ascii');
-  if (!('analysis' in parsed)) return parsed;
-  const { analysis } = parsed;
-  if (format === 'ascii')
-    return drawAscii(k, text, s, options, parsed, (o) =>
-      k.blocks.of(analysis)?.drawText({ root: text, at: 0, a: analysis, s }, o)
-    );
-  const blockDraw = k.blocks.of(analysis)?.draw({ root: text, at: 0, a: analysis, s }, options);
-  const { drawn, warnings, mount } = drawSvg(k, text, s, options, parsed, {
-    blocks: blockDraw,
-    rootId: options?.id ?? undefined,
-  });
-  const result: RenderResult = { ...drawn, diagramType: analysis.prepared.diagramType, warnings };
-  // The DOM adapter's afterMount entry point (DESIGN §12.2, §12.3); `run`/`mount` call it.
-  const bind = mount(result, true);
-  if (bind) result.bindFunctions = bind;
-  return result;
-}
-
-/** `drawWith`; the queued discovery warnings leave the queue only once a draw has them. */
+/** Draws `text` (or `prepared`); queued discovery warnings leave the queue once a draw has them. */
 export function draw(
   k: Session,
   text: string,
@@ -137,7 +110,27 @@ export function draw(
   prepared?: Parsed
 ): RenderResult | TextRenderResult {
   const queued = k.skipped.length;
-  const result = drawWith(k, text, s, options, prepared);
+  const format = checkFormat(k, text, s, options?.format);
+  const parsed = prepared ?? analysisFor(k, text, s, options, format === 'ascii');
+  let result: RenderResult | TextRenderResult;
+  if (!('analysis' in parsed)) result = parsed;
+  else if (format === 'ascii')
+    result = drawAscii(k, text, s, options, parsed, (o) =>
+      k.blocks.of(parsed.analysis)?.drawText({ root: text, at: 0, a: parsed.analysis, s }, o)
+    );
+  else {
+    const { analysis } = parsed;
+    const blockDraw = k.blocks.of(analysis)?.draw({ root: text, at: 0, a: analysis, s }, options);
+    const { drawn, warnings, mount } = drawSvg(k, text, s, options, parsed, {
+      blocks: blockDraw,
+      rootId: options?.id ?? undefined,
+    });
+    const svg: RenderResult = { ...drawn, diagramType: analysis.prepared.diagramType, warnings };
+    // The DOM adapter's afterMount entry point (DESIGN §12.2, §12.3); `run`/`mount` call it.
+    const bind = mount(svg, true);
+    if (bind) svg.bindFunctions = bind;
+    result = svg;
+  }
   if (queued > 0) k.skipped.splice(0, queued);
   return result;
 }

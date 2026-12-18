@@ -36,7 +36,7 @@ export function significantTokens(stream: TokenStream, trivia: KindSet = TRIVIA)
     end[o] = stream.end[j] ?? 0;
     o++;
   }
-  return { kind, start, end, length: n };
+  return { kind, start, end, source: stream.source, length: n } as TokenView;
 }
 
 /**

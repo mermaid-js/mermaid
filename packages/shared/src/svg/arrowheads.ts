@@ -117,14 +117,21 @@ export function marker(
       .close()
       .done();
     // By name, not spread: a literal the engine builds with a fixed shape (see `MarkerPaint`).
-    w.leaf('path', {
-      class: 'marker',
-      d,
-      fill: paint.fill,
-      opacity: paint.opacity,
-      'fill-opacity': paint['fill-opacity'],
-      stroke: 'none',
-    });
+    const opacity = paint.opacity;
+    const fillOpacity = paint['fill-opacity'];
+    w.leaf(
+      'path',
+      opacity === undefined && fillOpacity === undefined
+        ? { class: 'marker', d, fill: paint.fill, stroke: 'none' }
+        : {
+            class: 'marker',
+            d,
+            fill: paint.fill,
+            opacity,
+            'fill-opacity': fillOpacity,
+            stroke: 'none',
+          }
+    );
   } else if (type === 'arrow_circle') {
     const r = g.circleSize / 2;
     const back = g.circleGap + r;

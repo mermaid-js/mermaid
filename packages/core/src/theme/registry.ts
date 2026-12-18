@@ -68,7 +68,7 @@ const loaded = new Map<ThemeName, ThemeSpec>([
 ]);
 
 export function isThemeName(name: unknown): name is ThemeName {
-  return typeof name === 'string' && (THEME_NAMES as readonly string[]).includes(name);
+  return typeof name === 'string' && Object.hasOwn(LOADERS, name);
 }
 
 /** What `theme` (and `theme: 'auto'`) resolves to. */

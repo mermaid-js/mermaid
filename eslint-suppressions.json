@@ -183,31 +183,28 @@
   },
   "packages/core/src/layout/layered/layered.ts": {
     "@typescript-eslint/no-shadow": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     },
     "complexity": {
-      "count": 7
+      "count": 5
     },
     "max-depth": {
-      "count": 14
+      "count": 3
     },
     "max-lines": {
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 4
+      "count": 2
     },
     "max-params": {
       "count": 3
     },
     "no-param-reassign": {
-      "count": 8
+      "count": 2
     },
     "unicorn/prefer-spread": {
-      "count": 9
+      "count": 3
     }
   },
   "packages/core/src/parser-kit/diagnostics.spec.ts": {
@@ -262,9 +259,6 @@
     },
     "@typescript-eslint/only-throw-error": {
       "count": 1
-    },
-    "complexity": {
-      "count": 3
     }
   },
   "packages/core/src/svg/inert.ts": {
@@ -430,9 +424,6 @@
   },
   "packages/diagram-flowchart/src/render/render.ts": {
     "mermaid/no-brand-cast": {
-      "count": 1
-    },
-    "unicorn/prefer-spread": {
       "count": 1
     }
   },

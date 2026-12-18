@@ -44,5 +44,5 @@ export function familyNames(stack: string): string[] {
         .trim()
         .toLowerCase()
     )
-    .filter((name) => name !== '');
+    .filter(Boolean);
 }
