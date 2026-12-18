@@ -449,8 +449,8 @@ describe('user-space gradients', () => {
   });
 });
 
-describe('streamWriter rootSize capture (review C5)', () => {
-  // The stream backing's own field, which `StreamSvgWriter` does not declare (R1.6).
+describe('streamWriter rootSize capture', () => {
+  // The stream backing's own field, which `StreamSvgWriter` does not declare.
   const sized = () =>
     streamWriter() as ReturnType<typeof streamWriter> & {
       readonly rootSize?: readonly [number, number];

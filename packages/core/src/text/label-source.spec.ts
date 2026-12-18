@@ -232,7 +232,7 @@ describe('withoutEndBreaks', () => {
   });
 });
 
-describe('labelSource truthy flags (review B6)', () => {
+describe('labelSource truthy flags', () => {
   it('treats truthy non-boolean markdown and markdownAlwaysOn values as markdown', () => {
     expect(labelSource('plain', { markdown: 1 as unknown as boolean })).toEqual({
       text: 'plain',

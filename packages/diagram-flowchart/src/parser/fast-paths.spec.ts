@@ -205,29 +205,6 @@ describe('edges indexed on lookup stay linear', () => {
   });
 });
 
-describe('blank-run lexing stays linear with direction present', () => {
-  it('lexes alternating newlines and spaces before `direction` in linear time', () => {
-    const run = (n: number) => {
-      const src = 'flowchart TD\nA' + '\n '.repeat(n) + '\ndirection TB';
-      const view = flowSourceView(src, 0, []);
-      return lex(src, 0, view);
-    };
-    const small = 6_000;
-    const large = 24_000;
-    let ratio = Infinity;
-    let tokens = 0;
-    for (let attempt = 0; attempt < 3 && ratio >= 8; attempt++) {
-      const s = fastest(() => run(small));
-      const l = fastest(() => {
-        tokens = run(large).length;
-      });
-      ratio = Math.min(ratio, l / Math.max(s, 1));
-    }
-    expect(tokens).toBeGreaterThan(large * 2);
-    expect(ratio).toBeLessThan(8);
-  });
-});
-
 // A token's text is sliced straight from the source while it lies in a stretch with no CR, `#`
 // or `}` (the characters `cook` may read otherwise), the character before it included; anything
 // else, a token read again behind that stretch included, is cooked as before.

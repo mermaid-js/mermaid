@@ -34,7 +34,7 @@ function stubPlugin(render: DiagramPlugin<null, null>['render']): DiagramPlugin<
   };
 }
 
-describe('drawDiagram rootSize vs VIEW_BOX (review C5)', () => {
+describe('drawDiagram rootSize vs VIEW_BOX', () => {
   it('returns 0x0 when viewBox is non-enumerable on <svg> attrs', async () => {
     const ctx = await makeContext();
     const plugin = stubPlugin((_m, _l, _c, w) => {

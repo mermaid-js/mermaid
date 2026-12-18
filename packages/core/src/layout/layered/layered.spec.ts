@@ -533,8 +533,8 @@ describe('layered: evaluation-order, validation, port-budget and pool regression
     return { g, nodes };
   }
 
-  // A5.1: sequential sum += pos[u]; sum += dx / W preserves IEEE-754 tie-breaking in meanPos.
-  it('preserves sequential float addition order in meanPos with offsets (A5.1)', () => {
+  // Sequential sum += pos[u]; sum += dx / W preserves IEEE-754 tie-breaking in meanPos.
+  it('preserves sequential float addition order in meanPos with offsets', () => {
     const oB = (1 + 0.1 + (2 + 0.1) + (2 + 0.1)) / 3 - 1;
     const { g, nodes } = makeCrossingGraph(
       [
@@ -554,8 +554,8 @@ describe('layered: evaluation-order, validation, port-budget and pool regression
     expect([...g.order.subarray(g.layerStart[1], g.layerStart[2])]).toEqual([3, 4, 5]);
   });
 
-  // A5.2: outOfOrder and mirror decision match pre-refactor order for grouped transpose graphs.
-  it('preserves outOfOrder and mirror decision when grouped transpose does not beat start (A5.2)', () => {
+  // outOfOrder and mirror decision match original order for grouped transpose graphs.
+  it('preserves outOfOrder and mirror decision when grouped transpose does not beat start', () => {
     const { g, nodes } = makeCrossingGraph(
       [
         [0, 1, 2],
@@ -584,8 +584,8 @@ describe('layered: evaluation-order, validation, port-budget and pool regression
     expect([...g.order]).toEqual([0, 1, 2, 6, 4, 5, 3]);
   });
 
-  // A5.3: sideOf and portEnds read leaf ends[k], not ce.src/ce.dst rewritten by budgetPorts.
-  it('uses leaf ends rather than group-rewritten ce.src/dst past MAX_PORTS (A5.3)', () => {
+  // sideOf and portEnds read leaf ends[k], not ce.src/ce.dst rewritten by budgetPorts.
+  it('uses leaf ends rather than group-rewritten ce.src/dst past MAX_PORTS', () => {
     const D = 100;
     const groups = [];
     for (let i = 0; i < D; i++) {
@@ -627,8 +627,8 @@ describe('layered: evaluation-order, validation, port-budget and pool regression
     expect(Number.isFinite(e200.points[0]!.y)).toBe(true);
   });
 
-  // A5.4: single-node fast path returns exact node.w without 1-ulp bias rounding.
-  it('returns exact width on single biased node without 1-ulp drift (A5.4)', () => {
+  // Single-node fast path returns exact node.w without 1-ulp bias rounding.
+  it('returns exact width on single biased node without 1-ulp drift', () => {
     const n = lnode(78.3, 40);
     n.bias = 25;
     const res = layeredInternal([n], [], { nodeSep: 20, edgeSep: 10, rankSep: 20, portSep: 10 });
@@ -637,8 +637,8 @@ describe('layered: evaluation-order, validation, port-budget and pool regression
     expect(n.y).toBe(20);
   });
 
-  // A5.5: nearCurves cubic sampling preserves original IEEE-754 evaluation order.
-  it('preserves original curve-sampling float evaluation order in nearCurves (A5.5)', () => {
+  // nearCurves cubic sampling preserves original IEEE-754 evaluation order.
+  it('preserves original curve-sampling float evaluation order in nearCurves', () => {
     const nodes = Array.from({ length: 8 }, (_, i) => {
       const nd = lnode(31, 20);
       nd.span = 31;
@@ -664,9 +664,9 @@ describe('layered: evaluation-order, validation, port-budget and pool regression
     expect(eW.points).toHaveLength(4);
   });
 
-  // B6: finite() rejects non-number values that coerce via `>= 0` ('40', null, booleans).
+  // finite() rejects non-number values that coerce via `>= 0` ('40', null, booleans).
   it.each(['40', null, true, false, undefined, NaN, Infinity, -1])(
-    'rejects non-finite or non-number dimension %p (B6)',
+    'rejects non-finite or non-number dimension %p',
     (bad) => {
       const g: LayoutGraph = {
         direction: 'TB',
@@ -679,8 +679,8 @@ describe('layered: evaluation-order, validation, port-budget and pool regression
     }
   );
 
-  // C7: orient, rank, and reduceCrossings restore pool pointers on throw.
-  it('restores typed-array pool pointers when orient, rank, or reduceCrossings throws (C7)', () => {
+  // orient, rank, and reduceCrossings restore pool pointers on throw.
+  it('restores typed-array pool pointers when orient, rank, or reduceCrossings throws', () => {
     const OrigI32 = Int32Array;
     const OrigF64 = Float64Array;
     let i32Allocs = 0;

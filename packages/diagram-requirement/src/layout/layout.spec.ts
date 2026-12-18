@@ -332,9 +332,9 @@ describe('the graph', () => {
     expect(asciiLaid.edges.size).toBe(1);
   });
 
-  // A second copy of core (or a process where `cellProfile()` never ran) has no grid factory
-  // registered: the cell metrics the graph carries must still bring theirs (D912).
-  it('lays out a cell graph with an engine copy that has no grid hooks registered (D912)', async () => {
+  // A second bundled copy of core (or a process where `cellProfile()` never ran) has no grid
+  // factory registered: the cell metrics the graph carries must still bring theirs.
+  it('lays out a cell graph with an engine copy that has no grid hooks registered', async () => {
     const model = modelOf(FULL);
     const ctx = {
       config: resolveConfig(CORE_DEFAULTS),

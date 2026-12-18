@@ -136,7 +136,7 @@ describe('flowchart labels through the core label handler (#1395, #1368)', () =>
   });
 });
 
-describe('inline spans see every label, empty ones too (review B6)', () => {
+describe('inline spans see every label, empty ones too', () => {
   it('asks spans without a whole-label provider about empty labels, as the reference did', async () => {
     const calls: string[] = [];
     const src = 'flowchart LR\n  A-->B\n  B-- x -->C\n  D["` `"]\n  subgraph S [" "]\n    C\n  end';

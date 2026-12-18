@@ -745,7 +745,7 @@ describe('createTheme: public surface, unknown override kind, and ink parity', (
   });
 });
 
-describe('createTheme: each theme its own methods (review B1, R3.2)', () => {
+describe('createTheme: each theme its own methods', () => {
   const METHODS = [
     'color',
     'outline',

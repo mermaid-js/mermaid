@@ -279,4 +279,11 @@ describe('drawEdgeRoute (D733, D878)', () => {
     );
     expect(fromHanded.d).toBe(fromRoute.d);
   });
+
+  it('draws cubic S-curves for diagonal curved segments along both vertical and horizontal axes', () => {
+    const vert = routePath(streamWriter(), [down(0, 0), down(40, 80)], 'curved', 0, 0).d;
+    const horiz = routePath(streamWriter(), [side(0, 0), side(80, 40)], 'curved', 0, 0).d;
+    expect(vert).toBe('M0,0C0,40 40,40 40,80');
+    expect(horiz).toBe('M0,0C40,0 40,40 80,40');
+  });
 });

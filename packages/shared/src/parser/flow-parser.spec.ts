@@ -1,3 +1,4 @@
+import { LIMIT_CODES } from '@mermaid-js/core/limits';
 import {
   Kind,
   sourceView,
@@ -421,7 +422,7 @@ describe('shared FlowLexer, FlowParser, FlowParserBase, and FlowBuilderBase', ()
     // Callback ignored warning when claims does not include 'callbacks'
     expect(res.diagnostics.some((d) => d.code === 'CALLBACK_IGNORED')).toBe(true);
     // Out-of-range linkStyle 999 diagnostic
-    expect(res.diagnostics.length).toBeGreaterThan(0);
+    expect(res.diagnostics.some((d) => d.code === 'LINK_STYLE_INDEX')).toBe(true);
   });
 
   it('handles graph headers, arrow directions, unknown directions, limits, and error recovery', () => {
@@ -441,8 +442,10 @@ describe('shared FlowLexer, FlowParser, FlowParserBase, and FlowBuilderBase', ()
       maxEdges: 1,
       claims: ['callbacks'],
     });
-    expect(limited.diagnostics.length).toBeGreaterThan(0);
-    expect(limited.diagnostics.some((d) => d.code === 'CALLBACK_IGNORED')).toBe(false);
+    const limitCodes = limited.diagnostics.map((d) => d.code);
+    expect(limitCodes).toContain(LIMIT_CODES.maxNodes);
+    expect(limitCodes).toContain(LIMIT_CODES.maxEdges);
+    expect(limitCodes).not.toContain('CALLBACK_IGNORED');
 
     // Syntax errors & recovery across statements, unclosed brackets, malformed click/linkStyle/class
     const broken = parse(
@@ -463,8 +466,10 @@ describe('shared FlowLexer, FlowParser, FlowParserBase, and FlowBuilderBase', ()
         '  OK --> GOOD',
       ].join('\n')
     );
-    expect(broken.diagnostics.length).toBeGreaterThan(0);
+    expect(broken.diagnostics.length).toBeGreaterThanOrEqual(10);
+    expect(broken.diagnostics.every((d) => d.severity === 'error')).toBe(true);
     expect(broken.model.vertices.has('OK')).toBe(true);
+    expect(broken.model.vertices.has('GOOD')).toBe(true);
   });
 
   it('exercises probe completions, helper functions, and edge/shape-data helpers', () => {
@@ -474,12 +479,12 @@ describe('shared FlowLexer, FlowParser, FlowParserBase, and FlowBuilderBase', ()
       const p = new TestFlowParser(src, pre, { probe: offset });
       p.parse();
       const h = p.probeHelpers();
-      expect(typeof h.raw(0)).toBe('string');
-      expect(typeof h.tokStart(0)).toBe('number');
-      expect(typeof h.tokEnd(0)).toBe('number');
+      expect(h.raw(0)).toBe('flowchart');
+      expect(h.tokStart(0)).toBe(0);
+      expect(h.tokEnd(0)).toBe(9);
       expect(h.keywordBefore(9, 'flowchart')).toBe(0);
-      expect(typeof h.lineBreakAfter(0)).toBe('number');
-      expect(typeof h.found()).toBe('string');
+      expect(h.lineBreakAfter(0)).toBe(12);
+      expect(h.found()).toBe('the end of the text');
     }
 
     // listed() helper on FlowBuilderBase

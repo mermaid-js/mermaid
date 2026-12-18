@@ -7,15 +7,24 @@ const PADS = { x: 10, y: 10, lean: 12, trap: 12 } as never;
 
 describe('shared shapes basic & kit geometry', () => {
   it('computes points, insets, and draws for slanted shapes across all four sides', () => {
-    for (const shape of [leanRight, leanLeft, trapezoidBottom, trapezoidTop]) {
+    // At H = 40, cut inset is H / 4 = 10 at cut corners and 0 at uncut corners.
+    const cases = [
+      // [shape, rightTop, rightBottom, leftTop, leftBottom]
+      [leanRight, 0, 10, 10, 0],
+      [leanLeft, 10, 0, 0, 10],
+      [trapezoidBottom, 10, 0, 10, 0],
+      [trapezoidTop, 0, 10, 0, 10],
+    ] as const;
+    for (const [shape, rt, rb, lt, lb] of cases) {
       const pts = shape.points(100, 40, PADS);
       expect(pts).toHaveLength(8);
       expect(shape.inset!(100, 40, 0, 0, PADS)).toBe(0);
       expect(shape.inset!(100, 40, 2, 0, PADS)).toBe(0);
-      expect(shape.inset!(100, 40, 1, -20, PADS)).toBeGreaterThanOrEqual(0);
-      expect(shape.inset!(100, 40, 1, 20, PADS)).toBeGreaterThanOrEqual(0);
-      expect(shape.inset!(100, 40, 3, -20, PADS)).toBeGreaterThanOrEqual(0);
-      expect(shape.inset!(100, 40, 3, 20, PADS)).toBeGreaterThanOrEqual(0);
+      expect(shape.inset!(100, 40, 1, -20, PADS)).toBe(rt);
+      expect(shape.inset!(100, 40, 1, 20, PADS)).toBe(rb);
+      expect(shape.inset!(100, 40, 1, 0, PADS)).toBe((rt + rb) / 2);
+      expect(shape.inset!(100, 40, 3, -20, PADS)).toBe(lt);
+      expect(shape.inset!(100, 40, 3, 20, PADS)).toBe(lb);
       const w = streamWriter();
       shape.draw(w, 100, 40, {} as never, PADS, {} as never);
       expect(w.finish()).toContain('<polygon');

@@ -1092,8 +1092,8 @@ describe('drawing with SvgWriter.label()', () => {
   });
 });
 
-describe('review regressions (B6, C1, C2)', () => {
-  it('B6: falls back to plain mode for an unknown markup value without throwing', () => {
+describe('label layout edge cases and parity', () => {
+  it('falls back to plain mode for an unknown markup value without throwing', () => {
     for (const unknown of ['bogus', 'toString'] as unknown as LabelMarkup[]) {
       const broken = layoutLabel('a<br>b', arial, 100, tableMeasurer, { markup: unknown });
       expect(texts(broken)).toEqual(['a', 'b']);
@@ -1108,7 +1108,7 @@ describe('review regressions (B6, C1, C2)', () => {
     }
   });
 
-  it('B6: consults spans.label independently of spans.boxer', () => {
+  it('consults spans.label independently of spans.boxer', () => {
     const labelFn = vi.fn(() => ({
       source: '\ufdd0',
       boxes: [
@@ -1135,7 +1135,7 @@ describe('review regressions (B6, C1, C2)', () => {
     expect(box.lines[0]?.[0]?.kind).toBe('box');
   });
 
-  it('B6: keeps MeasuredLabel own-property key order (left before baselines)', () => {
+  it('keeps MeasuredLabel own-property key order (left before baselines)', () => {
     const spans = inlineSpans(
       [
         {
@@ -1171,7 +1171,7 @@ describe('review regressions (B6, C1, C2)', () => {
     ]);
   });
 
-  it('C1: matches wrapPlain accumulated fit test within an ulp for plain labels with _', () => {
+  it('matches wrapPlain accumulated fit test within an ulp for plain labels with _', () => {
     const font16: FontKey = { family: 'Arial', size: 16, weight: 400 };
     const whole = tableMeasurer.width('a_ a', font16, 0);
     const sum =
@@ -1183,7 +1183,7 @@ describe('review regressions (B6, C1, C2)', () => {
     expect(texts(box)).toEqual(['a_', 'a']);
   });
 
-  it('C2: browser-like (non-table, no [UNITS]) measurer lays out single/multi/CJK/spaces/markdown-like labels equivalently', () => {
+  it('browser-like (non-table, no [UNITS]) measurer lays out single/multi/CJK/spaces/markdown-like labels equivalently', () => {
     // Non-table, non-additive (kerning-like) measurer with no [UNITS] or [SLICE].
     const browserMeasurer: Measurer = {
       id: 'browser-like',
