@@ -8,8 +8,9 @@
  *   is a `{group}` end, and a `left`/`right` end on a service whose label is wider than its icon
  *   runs on to the icon (v12's cytoscape node was the icon alone).
  * - **Line.** The route as `compass` gives it: v12's straight line or single bend wherever the
- *   route has at most one bend, `compass`'s router where it needs more (like-side and self edges,
- *   detours), with square corners as v12's.
+ *   route has at most one bend, a facing edge out of line included (v12's diagonal, D954),
+ *   `compass`'s router where it needs more (like-side and self edges, detours), with square
+ *   corners as v12's.
  * - **Arrowheads.** v12's triangles (`architectureTypes.ts:36-48`), `iconSize / 6`, their tip
  *   2 px past the end into the node, written with absolute points. Where both ends have one and
  *   the line is shorter than the two (a large `iconSize`, as `compass`'s cell gap is fixed: GAPS

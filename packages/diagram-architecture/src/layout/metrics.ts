@@ -39,6 +39,11 @@ export const ARCHITECTURE_METRICS = {
   verticalLabelTurn: -90,
   /** A label in a bend is turned this many degrees, signed by the bend (`svgDraw.ts:171`). */
   bendLabelTurn: 45,
+  /**
+   * Not v12's: the room a diagonal facing edge keeps from a node or group title it passes, or it
+   * keeps `compass`'s route (D954; event modeling's `relationGap`, D950).
+   */
+  diagonalClearance: 5,
 } as const;
 
 /** The font labels are drawn in: the theme's `fontSize` and the measurer's line height, px. */

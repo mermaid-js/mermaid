@@ -39,6 +39,16 @@ export function flowEngine(ctx: ArchitectureLayoutContext): boolean {
   return ctx.layoutFound ?? (name === 'layered' || name === 'dagre');
 }
 
+/**
+ * Whether `compass` draws: the default, `compass` named, or a name that found no layout, which
+ * `compass` stands in for (D792). Diagonal facing edges (D954) are drawn after it only.
+ */
+export function compassDraws(ctx: ArchitectureLayoutContext): boolean {
+  const name = ctx.config.layout;
+  if (typeof name !== 'string' || name === 'compass') return true;
+  return !readsSides(name) && !flowEngine(ctx);
+}
+
 /** What `graph` asks of placement that a flow engine leaves out, as clauses of the warning. */
 function ignoredBy(graph: LayoutGraph): string[] {
   const clauses: string[] = [];
