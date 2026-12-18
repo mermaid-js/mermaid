@@ -113,7 +113,7 @@ describe('c4 layout', () => {
     expect(schemaMinimum(schema, 'nextLinePaddingX')).toBeUndefined();
   });
 
-  it('the element palette’s schema defaults are the theme table’s colours in `classic`, and no plugin default (#542, D909)', async () => {
+  it('the element palette has no schema default; the theme table still draws v12’s colours in `classic`, and no plugin default (#542, D909, D942)', async () => {
     const schema = readFileSync(SCHEMA, 'utf8');
     const classic = createTheme(await loadTheme('classic'), {
       diagram: c4.theme,
@@ -122,10 +122,10 @@ describe('c4 layout', () => {
     for (const kind of C4_ELEMENT_KINDS) {
       for (const part of ['bg', 'border'] as const) {
         const key = `${kind}_${part}_color`;
-        // The schema documents v12's colour; the theme's variable for the kind draws it, in every
-        // theme that sets no other (`diagram-c4/src/theme/table.spec.ts`).
+        // The schema documents no default (D942); the theme's variable for the kind draws it,
+        // in every theme that sets no other (`diagram-c4/src/theme/table.spec.ts`).
         const drawn = classic.value(paletteVariable(kind, part));
-        expect(`'${drawn}'`, key).toBe(schemaDefault(schema, key));
+        expect(schemaDefault(schema, key), key).toBeUndefined();
         expect(checkColor(drawn), key).toBeDefined();
         // The key is in the resolved config only when an author set it, so that it can win over
         // the theme's colour.

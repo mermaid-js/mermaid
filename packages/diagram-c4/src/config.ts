@@ -55,9 +55,10 @@ export function c4Default<K extends keyof C4DiagramConfig>(
 }
 
 /**
- * A key of the element palette: `<kind>_bg_color` or `<kind>_border_color`. Their schema defaults
- * are v12's colours, which the theme table holds as `c4<Group>BgColor` and `c4<Group>BorderColor`
- * (D909).
+ * A key of the element palette: `<kind>_bg_color` or `<kind>_border_color`. They have no schema
+ * default (D942): the theme table draws them as `c4<Group>BgColor` and `c4<Group>BorderColor`
+ * (D909), and the generated defaults stopped carrying the palette, so the filter is now
+ * belt-and-braces and kept.
  */
 const PALETTE_KEY = /_(?:bg|border)_color$/;
 

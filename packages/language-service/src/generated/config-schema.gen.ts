@@ -2480,7 +2480,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "person_border_color": {
@@ -2488,7 +2488,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_person_bg_color": {
@@ -2496,7 +2496,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_person_border_color": {
@@ -2504,7 +2504,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "system_bg_color": {
@@ -2512,7 +2512,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "system_border_color": {
@@ -2520,7 +2520,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "system_db_bg_color": {
@@ -2528,7 +2528,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "system_db_border_color": {
@@ -2536,7 +2536,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "system_queue_bg_color": {
@@ -2544,7 +2544,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "system_queue_border_color": {
@@ -2552,7 +2552,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_system_bg_color": {
@@ -2560,7 +2560,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_system_border_color": {
@@ -2568,7 +2568,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_system_db_bg_color": {
@@ -2576,7 +2576,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_system_db_border_color": {
@@ -2584,7 +2584,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_system_queue_bg_color": {
@@ -2592,7 +2592,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_system_queue_border_color": {
@@ -2600,7 +2600,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "container_bg_color": {
@@ -2608,7 +2608,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "container_border_color": {
@@ -2616,7 +2616,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "container_db_bg_color": {
@@ -2624,7 +2624,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "container_db_border_color": {
@@ -2632,7 +2632,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "container_queue_bg_color": {
@@ -2640,7 +2640,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "container_queue_border_color": {
@@ -2648,7 +2648,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_container_bg_color": {
@@ -2656,7 +2656,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_container_border_color": {
@@ -2664,7 +2664,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_container_db_bg_color": {
@@ -2672,7 +2672,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_container_db_border_color": {
@@ -2680,7 +2680,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_container_queue_bg_color": {
@@ -2688,7 +2688,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_container_queue_border_color": {
@@ -2696,7 +2696,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "component_bg_color": {
@@ -2704,7 +2704,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "component_border_color": {
@@ -2712,7 +2712,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "component_db_bg_color": {
@@ -2720,7 +2720,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "component_db_border_color": {
@@ -2728,7 +2728,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "component_queue_bg_color": {
@@ -2736,7 +2736,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "component_queue_border_color": {
@@ -2744,7 +2744,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_component_bg_color": {
@@ -2752,7 +2752,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_component_border_color": {
@@ -2760,7 +2760,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_component_db_bg_color": {
@@ -2768,7 +2768,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_component_db_border_color": {
@@ -2776,7 +2776,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_component_queue_bg_color": {
@@ -2784,7 +2784,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_component_queue_border_color": {
@@ -2792,7 +2792,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909, D942): unset, the theme's `c4<Group>BgColor`/`c4<Group>BorderColor` for the kind's group is drawn (a `_db` and a `_queue` kind take their group's variable, as v12's defaults gave the three one colour); set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "personFont": {
