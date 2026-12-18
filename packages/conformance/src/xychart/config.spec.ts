@@ -7,8 +7,8 @@
  * DB read the section from every source but an init `config` key, which v12 put under the
  * detected type (`xychart`), where nothing read it; v13 gives it to `xyChart` (as wardley).
  * The literals are the expected values (D658): v12's, printed once from 12.2.0 (D863, #1614),
- * with v13's where it differs (#513): no `"$ref"` in an axis, and the section an init `config`
- * key gives. Value checks (`XYCHART_CONFIG_INVALID`) are gated by
+ * with v13's where it differs (#513, D956): no `"$ref"` in an axis, and the section an init
+ * `config` key gives. Value checks (`XYCHART_CONFIG_INVALID`) are gated by
  * `packages/mermaid/src/xychart.spec.ts`.
  */
 import { readFileSync } from 'node:fs';

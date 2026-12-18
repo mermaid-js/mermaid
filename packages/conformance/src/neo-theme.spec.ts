@@ -11,7 +11,7 @@
  * (xychart's data labels take `primaryTextColor`); D435 and D541 (the requirement box in
  * `mainBkg`, `nodeBorder` and `strokeWidth`); D574 (`critTextColor`); D628, D713 and D715 (edge
  * label tags on the theme background, in ink that reads there); D638 (`compositeTitleColor` is
- * `titleColor`); D889 and D730 (gantt's bands show); D895 (one font stack, Arimo first); D903
+ * `titleColor`); D889, confirmed by D956, and D730 (gantt's bands show); D895 (one font stack, Arimo first); D903
  * (`embedBkg`); D909 (the default family's variables, off here); #799 (ER row inks).
  *
  * A colour neo leaves unset reads `currentColor`: D909's default-family variables, the

@@ -22,7 +22,7 @@ changes (spec #517):
 | A written `\n` in a markdown string stayed as written | It breaks the line, as in a plain label (where it already broke in v12) | #1368 |
 | Stereotypes, JSON cells, include and extend labels and the title were escaped (`&`, `<`, `>`) before drawing | The same: their markup is text | D225, R-SEC-2 |
 | A word wider than `wrappingWidth` stayed whole in its HTML label, and the shape grew to hold it | The same: it stays whole on a line of its own and the shape grows (earlier v13 builds split it between characters; the text output still does, to keep it in its box) | #649 |
-| Actor names in `actorTextColor` (the sequence diagram's variable) | `primaryTextColor`, as use case labels; differs in `classic`, `classic-dark`, `forest` and `neutral` ([Usecase theme colours](#usecase-theme-colours)) | D474 |
+| Actor names in `actorTextColor` (the sequence diagram's variable) | `primaryTextColor`, as use case labels; differs in `classic`, `classic-dark`, `forest` and `neutral` ([Usecase theme colours](#usecase-theme-colours)) | D956 |
 | The boundary greys `usecaseBoundaryBkg` / `usecaseBoundaryBorder` of `redux-color` (`#FAFAFC` / `#BDBCCC`) | `clusterBkg` / `clusterBorder`, never painted in the colour themes: each boundary takes its palette slot there, in v12 too ([Usecase theme colours](#usecase-theme-colours)) | D474, D541 |
 | A `usecase` length, font or `colorScheme` of the wrong type reached the renderer as it was (`wrappingWidth: "wide"`, `actorFontSize: -1`) | A length is a number or a numeric string, from the schema's minimum up to 10000; a weight one of the schema's; a family one the style check allows; `colorScheme` `role` or `rotate`. Anything else draws with the default and one `USECASE_CONFIG_IGNORED` warning per key | Pitfall 22 |
 | A styled `font-size` (`classDef`, `style`) in `vw`, `vh`, `0` or 10000px and up was drawn as given | Measured and drawn at the element's default size, with one `USECASE_STYLE_IGNORED` warning per value: the layout measures every label before drawing it | Pitfalls 16, 22 |
@@ -72,6 +72,6 @@ JSON tables never do, and every counted element carries `data-color-id`. What ch
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
 | `redux-color` | `usecaseBoundaryBkg` `#FAFAFC` | `clusterBkg` (`#F9F9FB`). Never painted: each boundary takes its palette slot, in v12 too | D474, D541 |
-| `classic`, `classic-dark`, `forest`, `neutral` | Actor names in `actorTextColor` (`black`, `lightgrey`, `black`, `#333`) | `primaryTextColor`, as use case labels: `actorTextColor` is the sequence diagram's own variable | No shared input (D474) |
+| `classic`, `classic-dark`, `forest`, `neutral` | Actor names in `actorTextColor` (`black`, `lightgrey`, `black`, `#333`) | `primaryTextColor`, as use case labels: `actorTextColor` is the sequence diagram's own variable | D956 |
 | `base` | Actor, use case and boundary borders from v12 base's border step | v13 base's border step (`actorBorder`, `nodeBorder`, `clusterBorder`), as every diagram in that theme | Core theme |
 | `neo-dark` | Boundary border `clusterBorder` derived with the light rules | Derived with the dark rules | D183 |

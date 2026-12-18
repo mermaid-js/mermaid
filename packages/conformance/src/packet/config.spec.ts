@@ -6,7 +6,7 @@
  * `paddingY` where `showBits` is on. v12's `getConfig()` has no `useWidth` key (only v12's gantt
  * read one). It adds the bit numbers' room to `paddingY` when `showBits` is on (`db.ts:49-51`);
  * v13's config keeps the author's value and the layout adds `PACKET_METRICS.bitsPadding`
- * (`PacketLayout.paddingY`). Out-of-range values are D342's and are gated by the parser and
+ * (`PacketLayout.paddingY`, D956). Out-of-range values are D342's and are gated by the parser and
  * layout specs.
  */
 import { packet } from '@mermaid-js/diagram-packet';

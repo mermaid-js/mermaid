@@ -23,6 +23,11 @@ import { v12Calls, type V12Calls, V12_THEME_NAMES } from '../v12-calls.ts';
  * The expected column fill of each `cScale` slot (D658), by call: v12 12.2.0's, read from its
  * kanban `styles()` (`.section-<n-1> rect`) and printed from v12 (#1613, D863), with v13's value
  * where D374 or D741 made v13 differ.
+ *
+ * `undefined` is a slot with no expected value. In `redux-dark` and `neo-dark`, v13 fills 11 of
+ * the 12 columns `#000000`, which D374 ("so no column draws black") and #1299 call a bug. The fix
+ * is #9441: it writes the expected fills into these slots. Until then the spec does not compare
+ * them, so black is not 13.0's reference.
  */
 const V12_COLUMNS: V12Calls<(string | undefined)[]> = {
   'redux-color': [
@@ -54,18 +59,18 @@ const V12_COLUMNS: V12Calls<(string | undefined)[]> = {
     '#d9d9d9',
   ],
   'redux-dark': [
-    '#000000',
-    '#000000',
-    '#000000',
-    '#000000',
-    '#000000',
-    '#000000',
-    '#000000',
-    '#000000',
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
     '#a7a6a4',
-    '#000000',
-    '#000000',
-    '#000000',
+    undefined,
+    undefined,
+    undefined,
   ],
   'redux-dark-color': [
     '#ee75ff',
@@ -166,18 +171,18 @@ const V12_COLUMNS: V12Calls<(string | undefined)[]> = {
     '#a3cffa',
   ],
   'neo-dark': [
-    '#000000',
-    '#000000',
-    '#000000',
-    '#000000',
-    '#000000',
-    '#000000',
-    '#000000',
-    '#000000',
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
     '#a7a6a4',
-    '#000000',
-    '#000000',
-    '#000000',
+    undefined,
+    undefined,
+    undefined,
   ],
   '["default",{"darkMode":true}]': [
     '#5353ff',
@@ -259,11 +264,20 @@ function channelGap(a: string | undefined, b: string | undefined): number {
 
 describe('kanban column colours against their expected values (D374, D741, D658)', () => {
   it('every column is the expected value, in all eleven themes', async () => {
+    const open: string[] = [];
     for (const name of V12_THEME_NAMES) {
       const old = v12Columns(name);
-      expect(old.every(Boolean), name).toBe(true);
-      expect(await v13Columns(name), name).toEqual(old);
+      const now = await v13Columns(name);
+      for (const n of SLOTS) if (old[n] === undefined) open.push(`${name} ${n}`);
+      expect(
+        now.map((c, n) => (old[n] === undefined ? undefined : c)),
+        name
+      ).toEqual(old);
     }
+    // Only the black columns of #9441 have no expected value.
+    const black = SLOTS.filter((n) => n !== 8);
+    const want = ['redux-dark', 'neo-dark'].flatMap((t) => black.map((n) => `${t} ${n}`));
+    expect(open.sort()).toEqual(want.sort());
   });
 
   it('lightens every column under theme: classic-dark, as v12 does (D741)', async () => {
