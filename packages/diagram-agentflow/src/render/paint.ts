@@ -3,9 +3,10 @@
  * root `style` declares exactly the aliases used (`theme.rootStyle()`). The paints follow what
  * v12.2.0 drew (its computed styles, pitfall 17): vertices, the collapsed card and a flow's frame
  * stroke `nodeBorder` (the neo gradient where the theme has one, D182) and carry the theme's
- * shadow; a frame is 0.75 px and unfilled; under a palette, vertices take their kind's slot and
- * frames and cards their flow's (`slots.ts`). The card's separator is `flowContainerStroke` and
- * its dots `nodeBorder` in every theme, the palette's included.
+ * shadow; a frame is 0.75 px and filled `flowContainerBkg`, where v12 left it unfilled (D953);
+ * under a palette, vertices take their kind's slot and frames and cards their flow's
+ * (`slots.ts`). The card's separator is `flowContainerStroke` and its dots `nodeBorder` in every
+ * theme, the palette's included.
  */
 import type { OutlinePaint } from '@mermaid-js/core/svg';
 import type { AgentflowPrepared } from '../layout/index.ts';
@@ -19,8 +20,13 @@ import type { Palette } from './slots.ts';
 type ThemeOf = AgentflowRenderContext['theme'];
 type Color = ReturnType<ThemeOf['color']>;
 
-/** A flow's frame (`nodeBorder` stroke, as v12's neo rule drew it) and its title. */
+/**
+ * A flow's frame (`nodeBorder` stroke, as v12's neo rule drew it, and the `flowContainerBkg`
+ * fill, D953) and its title.
+ */
 export interface FramePaint {
+  /** Unset when the palette fills every frame. */
+  readonly fill?: Color;
   readonly stroke: OutlinePaint;
   readonly text: Color;
 }
@@ -50,14 +56,21 @@ export interface Paints {
 export function paints(theme: ThemeOf, prepared: AgentflowPrepared, titled: boolean): Paints {
   const heads = arrowheads(theme);
   const node = nodePaint(theme, () => prepared.nodes.some((v) => usesPlain(v.shape)));
+  const border = theme.palette('borderColorArray');
   const frame =
     prepared.groups.length > 0
-      ? { stroke: theme.outline('nodeBorder'), text: theme.color('titleColor') }
+      ? {
+          fill:
+            border.length > 0 && theme.palette('bkgColorArray').length > 0
+              ? undefined
+              : theme.color('flowContainerBkg'),
+          stroke: theme.outline('nodeBorder'),
+          text: theme.color('titleColor'),
+        }
       : undefined;
   const card = prepared.nodes.some((v) => v.shape === 'collapsedGroup')
     ? { separator: theme.color('flowContainerStroke'), dots: theme.color('nodeBorder') }
     : undefined;
-  const border = theme.palette('borderColorArray');
   const palette =
     border.length > 0 ? { size: border.length, slotOf: paletteSlots(theme) } : undefined;
   const edgeLabel = prepared.edges.some((e) => e.label.width > 0)
