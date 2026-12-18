@@ -10,7 +10,13 @@ describe('organization chart hand-drawn look', () => {
     const chart = 'orgchart-beta\n  CEO\n    staff Advisor\n    Engineer';
     const plain = await mermaid.render('org', chart);
     const sketch = await mermaid.render('org', `---\nconfig:\n  look: handDrawn\n---\n${chart}`);
+    const section = await mermaid.render(
+      'org',
+      `---\nconfig:\n  orgchart:\n    look: handDrawn\n---\n${chart}`
+    );
     expect(sketch.warnings).toEqual([]);
+    expect(section.warnings).toEqual([]);
+    expect(section.svg).toBe(sketch.svg);
     expect(plain.svg).toContain('<rect');
     expect(sketch.svg).not.toContain('<rect');
     expect(sketch.svg).not.toContain('<line');

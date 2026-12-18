@@ -5,15 +5,43 @@ import {
   Canvas,
   cellWidth,
   drawBox,
-  drawText,
   unicode,
 } from '@mermaid-js/core/ascii';
 import type { GlyphSet } from '@mermaid-js/core/ascii';
 import { cellsOf, dirOf, drawLineCells } from '@mermaid-js/shared/ascii';
-import { decodeEntities } from '@mermaid-js/core/text';
+import { drawLabelLine, warnLostLabelStyles } from '@mermaid-js/shared/ascii/labels';
+import type { MeasuredLabel } from '@mermaid-js/core/text';
 import { layoutOrgChart } from './layout.ts';
 import type { OrgChartLayout } from './layout.ts';
 import type { OrgChartModel } from './model.ts';
+import { measureLabel } from './labels.ts';
+
+interface TextLabels {
+  readonly primary: MeasuredLabel;
+  readonly secondary?: MeasuredLabel;
+}
+
+function lineWidth(line: MeasuredLabel['lines'][number]): number {
+  return cellWidth(line.map((run) => run.text).join(''));
+}
+
+function widthOf(label: MeasuredLabel): number {
+  return Math.max(0, ...label.lines.map(lineWidth));
+}
+
+function drawCentered(
+  canvas: Canvas,
+  label: MeasuredLabel,
+  x: number,
+  y: number,
+  width: number
+): void {
+  label.lines.forEach((line, index) =>
+    drawLabelLine(canvas, x + Math.floor((width - lineWidth(line)) / 2), y + index, line, {
+      mark: canvas.ownership?.mark.bind(canvas.ownership),
+    })
+  );
+}
 
 function drawConnectors(
   canvas: Canvas,
@@ -38,7 +66,7 @@ function drawNodes(
   chart: OrgChartLayout,
   chartX: number,
   titleRows: number,
-  size: { width: number; height: number }
+  size: { width: number; height: number; labels: ReadonlyMap<string, TextLabels> }
 ): void {
   const { width: nodeWidth, height: nodeHeight } = size;
   for (const { node, x, y } of chart.nodes) {
@@ -49,18 +77,12 @@ function drawNodes(
       height: nodeHeight + 1,
     };
     drawBox(canvas, glyphs, box);
-    const label = decodeEntities(node.label);
-    const labelY = box.y + Math.floor(nodeHeight / 2) - (node.secondaryLabel ? 1 : 0);
-    drawText(canvas, box.x + Math.floor((nodeWidth + 1 - cellWidth(label)) / 2), labelY, label);
-    if (node.secondaryLabel) {
-      const secondary = decodeEntities(node.secondaryLabel);
-      drawText(
-        canvas,
-        box.x + Math.floor((nodeWidth + 1 - cellWidth(secondary)) / 2),
-        labelY + 1,
-        secondary
-      );
-    }
+    const { primary, secondary } = size.labels.get(node.id)!;
+    const rows = primary.lines.length + (secondary?.lines.length ?? 0);
+    const labelY = box.y + Math.ceil((nodeHeight - rows) / 2);
+    drawCentered(canvas, primary, box.x, labelY, nodeWidth + 1);
+    if (secondary)
+      drawCentered(canvas, secondary, box.x, labelY + primary.lines.length, nodeWidth + 1);
   }
 }
 
@@ -69,18 +91,29 @@ export function ascii(model: OrgChartModel, _layout: unknown, ctx: TextRenderCon
   const { charset, padding } = asciiOptions(ctx.config);
   const glyphs = charset === 'unicode' ? unicode : asciiGlyphs;
   const horizontalPadding = padding === 'roomy' ? 2 : 1;
+  const font = {
+    family: ctx.theme.value('fontFamily'),
+    size: ctx.theme.number('fontSize'),
+    weight: 400,
+  };
+  const labels = new Map<string, TextLabels>();
   let labelWidth = 0;
   let hasSecondary = false;
+  let contentRows = 1;
   for (const node of model.nodes) {
-    labelWidth = Math.max(labelWidth, cellWidth(decodeEntities(node.label)));
-    if (node.secondaryLabel) {
-      hasSecondary = true;
-      labelWidth = Math.max(labelWidth, cellWidth(decodeEntities(node.secondaryLabel)));
-    }
+    const primary = measureLabel(node.label, node.labelMarkdown, font, 0, ctx).measured;
+    const secondary = node.secondaryLabel
+      ? measureLabel(node.secondaryLabel, node.secondaryLabelMarkdown, font, 0, ctx).measured
+      : undefined;
+    labels.set(node.id, { primary, secondary });
+    labelWidth = Math.max(labelWidth, widthOf(primary), secondary ? widthOf(secondary) : 0);
+    hasSecondary ||= secondary !== undefined;
+    contentRows = Math.max(contentRows, primary.lines.length + (secondary?.lines.length ?? 0));
   }
   // Even border-to-border spans keep box centres and staff attachment rows on cells.
   const nodeWidth = Math.ceil((labelWidth + 2 * horizontalPadding + 1) / 2) * 2;
-  const nodeHeight = (hasSecondary ? 4 : 2) + (padding === 'roomy' ? 2 : 0);
+  const nodeHeight =
+    Math.max(contentRows + 1, hasSecondary ? 4 : 2) + (padding === 'roomy' ? 2 : 0);
   const chart = layoutOrgChart(model.root, {
     nodeWidth,
     nodeHeight,
@@ -89,9 +122,9 @@ export function ascii(model: OrgChartModel, _layout: unknown, ctx: TextRenderCon
     staffGap: 4,
     staffRowGap: 2,
   });
-  const title = model.title ? decodeEntities(model.title) : '';
-  const titleRows = title ? 2 : 0;
-  const width = Math.max(Math.ceil(chart.width) + 1, cellWidth(title));
+  const title = model.title ? measureLabel(model.title, false, font, 0, ctx).measured : undefined;
+  const titleRows = title ? title.lines.length + 1 : 0;
+  const width = Math.max(Math.ceil(chart.width) + 1, title ? widthOf(title) : 0);
   const chartX = Math.floor((width - chart.width - 1) / 2);
   const canvas = new Canvas(
     width,
@@ -99,9 +132,24 @@ export function ascii(model: OrgChartModel, _layout: unknown, ctx: TextRenderCon
     ctx.styleCells,
     ctx.limits.maxLayoutWork
   );
-  if (title) drawText(canvas, Math.floor((width - cellWidth(title)) / 2), 0, title);
+  if (title) drawCentered(canvas, title, 0, 0, width);
   drawConnectors(canvas, glyphs, chart, chartX, titleRows);
-  drawNodes(canvas, glyphs, chart, chartX, titleRows, { width: nodeWidth, height: nodeHeight });
+  drawNodes(canvas, glyphs, chart, chartX, titleRows, {
+    width: nodeWidth,
+    height: nodeHeight,
+    labels,
+  });
+  warnLostLabelStyles(
+    ctx,
+    title,
+    model.nodes.flatMap((node) => {
+      const label = labels.get(node.id)!;
+      return [
+        { label: label.primary, ast: node.ast },
+        { label: label.secondary, ast: node.ast },
+      ];
+    })
+  );
   canvas.ownership?.finish(0, 0, []);
   return canvas.toString();
 }

@@ -24,6 +24,12 @@ export const orgchart = {
       maxDepth: limits.maxDepth,
     });
   },
+  labels: (model: OrgChartModel) => [
+    ...(model.title ? [model.title] : []),
+    ...model.nodes.flatMap((node) =>
+      node.secondaryLabel ? [node.label, node.secondaryLabel] : [node.label]
+    ),
+  ],
   layout: (model: OrgChartModel, ctx: RenderContext): DiagramLayout => layoutDiagram(model, ctx),
   render: (model: OrgChartModel, layout: DiagramLayout, ctx: RenderContext, w: SvgWriter): void =>
     renderOrgChart(model, layout, ctx, w),

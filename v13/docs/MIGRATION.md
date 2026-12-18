@@ -549,6 +549,7 @@ Generated from the `x-mermaid` annotations in `packages/core/schema/config.schem
 | `railroad.commentStroke` | ignored | v12 read it into a style rule for `.railroad-comment`, which matched nothing: no comment element is drawn (D515). |  |
 | `railroad.commentTextColor` | ignored | v12 read it into a style rule for `.railroad-comment`, which matched nothing: no comment element is drawn (D515). |  |
 | `railroad.showMarkers` | ignored | v12 read it and drew the start and end markers either way (D515). |  |
+| `orgchart.look` | ignored | `look` is removed (D153): ignored, with one `LOOK_REMOVED` warning per render, whatever the diagram section. | `theme`, or the geometry and `dropShadow` theme variables |
 | `dompurifyConfig` | removed | v13 has no HTML sanitizer: output is safe by construction (R-SEC-1). | none |
 
 ### Changed defaults

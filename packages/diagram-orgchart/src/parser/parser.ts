@@ -18,7 +18,9 @@ interface MutableNode {
   id: string;
   ast: string;
   label: string;
+  labelMarkdown?: true;
   secondaryLabel?: string;
+  secondaryLabelMarkdown?: true;
   kind: 'regular' | 'staff';
   children: MutableNode[];
   staff: MutableNode[];
@@ -27,20 +29,29 @@ interface MutableNode {
 interface Declaration {
   readonly id?: string;
   readonly label: string;
+  readonly labelMarkdown?: true;
   readonly secondaryLabel?: string;
+  readonly secondaryLabelMarkdown?: true;
   readonly kind: 'regular' | 'staff';
 }
 
-function secondaryLabel(tail: string): { value?: string } | string {
+const markdownLabel = (label: string): boolean => /^`[^`]*`$/.test(label);
+
+function secondaryLabel(tail: string): { value?: string; markdown?: true } | string {
   if (!tail) return {};
   if (!tail.startsWith('"')) return 'Expected a quoted secondary label.';
   const close = tail.indexOf('"', 1);
   if (close < 0) return 'Unterminated quoted secondary label.';
   if (tail.slice(close + 1).trim()) return 'Unexpected text after the secondary label.';
-  return { value: tail.slice(1, close).trim() || undefined };
+  const value = tail.slice(1, close).trim();
+  return { value: value || undefined, ...(markdownLabel(value) && { markdown: true }) };
 }
 
-function labels(rest: string): { primary: string; secondaryLabel?: string } | string {
+function labels(
+  rest: string
+):
+  | { primary: string; markdown?: true; secondaryLabel?: string; secondaryMarkdown?: true }
+  | string {
   let primary: string;
   let tail: string;
   if (rest.startsWith('"')) {
@@ -55,7 +66,12 @@ function labels(rest: string): { primary: string; secondaryLabel?: string } | st
   }
   const secondary = secondaryLabel(tail);
   if (typeof secondary === 'string') return secondary;
-  return { primary, secondaryLabel: secondary.value };
+  return {
+    primary,
+    ...(rest.startsWith('"') && markdownLabel(primary.trim()) && { markdown: true }),
+    secondaryLabel: secondary.value,
+    secondaryMarkdown: secondary.markdown,
+  };
 }
 
 function declaration(text: string): Declaration | string {
@@ -74,7 +90,14 @@ function declaration(text: string): Declaration | string {
     label = match[2]!.trim();
   }
   if (!label) return 'A node needs a non-empty label.';
-  return { id, label, secondaryLabel: parsed.secondaryLabel, kind: isStaff ? 'staff' : 'regular' };
+  return {
+    id,
+    label,
+    labelMarkdown: parsed.markdown,
+    secondaryLabel: parsed.secondaryLabel,
+    secondaryLabelMarkdown: parsed.secondaryMarkdown,
+    kind: isStaff ? 'staff' : 'regular',
+  };
 }
 
 function indentAt(src: string, offset: number): number {
@@ -188,7 +211,9 @@ function readNode(ctx: ParseContext, src: string, text: string, range: Range): v
   const { state, nodes, stack, ids, depthRows, statements, options } = ctx;
   const parsed = declaration(text);
   if (typeof parsed === 'string') {
-    state.diagnostics.error('ORGCHART_NODE', parsed, range);
+    const end = lineEnd(src, range.end);
+    const errorRange = text === 'staff' ? { start: end, end } : range;
+    state.diagnostics.error('ORGCHART_NODE', parsed, errorRange);
     return;
   }
   const indent = indentAt(src, range.start);

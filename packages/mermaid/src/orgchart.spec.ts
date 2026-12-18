@@ -100,9 +100,29 @@ title ${title}
     await expect(mermaid.render('bad', 'orgchart-beta\n A\n B')).rejects.toMatchObject({
       code: 'SYNTAX',
     });
+
     const result = await mermaid.render('safe', 'orgchart-beta\n  "<script>alert(1)</script>"');
     expect(result.svg).not.toContain('<script>');
     assertInert(result.svg);
+  });
+
+  it('reads markdown strings and line breaks in SVG and text labels', async () => {
+    const mermaid = createMermaid();
+    const input = 'orgchart\n  "`**Chief**`" "`*Officer*`"\n    "Team<br/>One"';
+    const result = await mermaid.render('formatted', input);
+    expect(result.svg).toMatch(/font-weight="bold"[^>]*>Chief/);
+    expect(result.svg).toMatch(/font-style="italic"[^>]*>Officer/);
+    expect(result.svg).toContain('>Team</tspan>');
+    expect(result.svg).toContain('>One</tspan>');
+    expect(result.warnings).toEqual([]);
+    assertInert(result.svg);
+    const text = await mermaid.render('formatted-text', input, { format: 'ascii' });
+    expect(text.text).toContain('Chief');
+    expect(text.text).toContain('Officer');
+    expect(text.text).not.toContain('**');
+    expect(text.text).not.toContain('<br');
+    expect(text.text).toContain('Team');
+    expect(text.text).toContain('One');
   });
 
   it('renders text output and honors the natural-size setting', async () => {

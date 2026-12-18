@@ -15,6 +15,12 @@ describe('orgchart parser', () => {
     ).toContain('staff');
   });
 
+  it('points a missing staff label to the end of the line', () => {
+    const text = 'orgchart\n  CEO\n    staff  ';
+    const diagnostic = errors(text).find((item) => item.code === 'ORGCHART_NODE');
+    expect(diagnostic?.range).toEqual({ start: text.length, end: text.length });
+  });
+
   it('builds the hierarchy, preserving labels, ids, order and accessibility', () => {
     const text = `---
 title: Front title

@@ -29,6 +29,8 @@ describe('triage labels (D886)', () => {
     ['yaml-beta\n  a: 1', 'Graph: JSON'],
     ['treeView-beta\n  root', 'Graph: TreeView'],
     ['railroad-ebnf-beta\n  a = b ;', 'Graph: Railroad'],
+    ['orgchart\n  CEO', 'Graph: Org Chart'],
+    ['orgchart-beta\n  CEO', 'Graph: Org Chart'],
   ])('detects %j as %s', (code, label) => {
     expect(detectLabels(config, fence(code))).toEqual([label]);
   });

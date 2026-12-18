@@ -3353,7 +3353,7 @@ markdownAlwaysOn?: boolean
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "OrgChartDiagramConfig".
  */
-export interface OrganizationChartDiagramConfig {
+export interface OrganizationChartDiagramConfig extends BaseDiagramConfig {
 /**
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.

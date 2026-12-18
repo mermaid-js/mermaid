@@ -106,6 +106,12 @@
         "mindmap"
       ]
     },
+    "orgchart": {
+      "label": "Graph: Org Chart",
+      "keywords": [
+        "orgchart"
+      ]
+    },
     "packet": {
       "label": "Graph: Packet",
       "keywords": [

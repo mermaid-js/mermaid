@@ -7258,6 +7258,11 @@ export const configSchema: ConfigSchema = {
     },
     "OrgChartDiagramConfig": {
       "title": "Organization Chart Diagram Config",
+      "allOf": [
+        {
+          "$ref": "#/$defs/BaseDiagramConfig"
+        }
+      ],
       "description": "Configuration for organization chart diagrams.",
       "type": "object",
       "properties": {

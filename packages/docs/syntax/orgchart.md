@@ -51,5 +51,8 @@ and staff beside the manager's stem, as in SVG. Secondary labels occupy a separa
 The default character set uses Unicode box drawing; set `ascii.charset: ascii` for plain
 ASCII or `ascii.padding: roomy` for more space. Wide charts are not cropped or folded.
 
-Labels are single-line plain text. All nodes share a box size determined by the longest label.
+Labels follow Mermaid's shared label rules: use a quoted markdown string (for example
+`` "`**Lead**`" ``), or set `markdownAlwaysOn: true` to read plain labels as Markdown.
+`<br>` and supported formatting tags work in labels. All nodes share a box size determined by
+the largest label.
 Images, multiple managers, cross-links and alternate layouts are not supported.
