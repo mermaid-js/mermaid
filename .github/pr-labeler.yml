@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/release-drafter/release-drafter/master/schema.json
+# Read only by release/12.4.2's pr-labeler workflow (release-drafter reads its config from the
+# default branch). No branch labels: D954 drops type labels. Delete when the 12.4.2 line closes.
+autolabeler: []
+
+template: |
+  This field is unused, as we only use this config file for labeling PRs.
