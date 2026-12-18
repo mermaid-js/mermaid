@@ -6,16 +6,29 @@
  */
 import { readFileSync } from 'node:fs';
 import { addLabels, api, openIssues, removeLabel, repo, summary } from './github.ts';
-import { expiredInfo, INFO, INFO_CLOSE_COMMENT, needsActions, type NeedsEvent } from './needs.ts';
+import {
+  actionLog,
+  expiredInfo,
+  INFO,
+  INFO_CLOSE_COMMENT,
+  needsActions,
+  type NeedsEvent,
+} from './needs.ts';
+
+/** The event GitHub Actions hands the workflow: its name and its payload. */
+function readEvent(): { name: string; event: NeedsEvent } {
+  const path = process.env.GITHUB_EVENT_PATH ?? '';
+  const event = JSON.parse(readFileSync(path, 'utf8')) as NeedsEvent;
+  return { name: process.env.GITHUB_EVENT_NAME ?? '', event };
+}
 
 function onEvent(): void {
-  const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH ?? '', 'utf8')) as NeedsEvent;
-  const { add, remove } = needsActions(process.env.GITHUB_EVENT_NAME ?? '', event);
+  const { name, event } = readEvent();
   const number = event.issue.number;
-  addLabels(number, add);
-  for (const label of remove) removeLabel(number, label);
-  for (const label of add) process.stdout.write(`#${number}: added ${label}\n`);
-  for (const label of remove) process.stdout.write(`#${number}: removed ${label}\n`);
+  const actions = needsActions(name, event);
+  addLabels(number, actions.add);
+  for (const label of actions.remove) removeLabel(number, label);
+  process.stdout.write(actionLog(number, actions));
 }
 
 function closeExpired(): void {

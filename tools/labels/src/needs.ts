@@ -72,6 +72,13 @@ export function needsActions(eventName: string, event: NeedsEvent): NeedsActions
   return none;
 }
 
+/** One log line per label the actions add or remove, for the workflow's output. */
+export function actionLog(number: number, actions: NeedsActions): string {
+  const added = actions.add.map((label) => `#${number}: added ${label}\n`);
+  const removed = actions.remove.map((label) => `#${number}: removed ${label}\n`);
+  return [...added, ...removed].join('');
+}
+
 /** The open issues whose `needs: info` was added more than {@link INFO_DAYS} days before `now`. */
 export function expiredInfo<
   T extends {

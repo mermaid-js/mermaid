@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { DECISION, expiredInfo, INFO, needsActions, TRIAGE, type NeedsEvent } from './needs.ts';
+import {
+  actionLog,
+  DECISION,
+  expiredInfo,
+  INFO,
+  needsActions,
+  TRIAGE,
+  type NeedsEvent,
+} from './needs.ts';
 
 const issue = (labels: string[], extra: Partial<NeedsEvent['issue']> = {}) => ({
   number: 1,
@@ -82,5 +90,17 @@ describe('the needs rules (D954)', () => {
     const at = (iso: string) => ({ labels: [INFO], labeledAt: { [INFO]: iso } });
     const old = at('2026-11-30T00:00:00Z');
     expect(expiredInfo([old, at('2026-12-02T00:00:00Z')], now)).toEqual([old]);
+  });
+});
+
+describe('the needs log', () => {
+  it('writes one line per added and removed label, additions first', () => {
+    expect(actionLog(12, { add: [TRIAGE], remove: [INFO, DECISION] })).toBe(
+      `#12: added ${TRIAGE}\n#12: removed ${INFO}\n#12: removed ${DECISION}\n`
+    );
+  });
+
+  it('writes nothing when nothing changes', () => {
+    expect(actionLog(12, { add: [], remove: [] })).toBe('');
   });
 });
