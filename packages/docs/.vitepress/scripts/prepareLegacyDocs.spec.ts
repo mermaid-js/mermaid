@@ -2,7 +2,13 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { addLegacyBanner, prepareLegacyDocs, rebaseRootLinks } from './prepareLegacyDocs.js';
+import {
+  addLegacyBanner,
+  prepareLegacyDocs,
+  rebaseAssetFolders,
+  rebaseLogoLink,
+  rebaseRootLinks,
+} from './prepareLegacyDocs.js';
 
 const page =
   '<html><head><title>Flowchart</title><link rel="canonical" href="https://mermaid.js.org/syntax/flowchart.html"></head><body class="x"><div id="app"></div></body></html>';
@@ -53,8 +59,40 @@ describe('rebaseRootLinks', () => {
   });
 });
 
+describe('rebaseAssetFolders', () => {
+  it('points quoted paths into asset folders at the older build, leaving page links alone', () => {
+    const js =
+      'avatar:`/user-avatars/${e}.png`,{iconUrl:"/icons/folder.svg"},{link:"/community/intro"}';
+    expect(rebaseAssetFolders(js, '/v11/', ['user-avatars', 'icons'])).toBe(
+      'avatar:`/v11/user-avatars/${e}.png`,{iconUrl:"/v11/icons/folder.svg"},{link:"/community/intro"}'
+    );
+  });
+
+  it('does not prefix a path twice', () => {
+    const js = '"/v11/icons/a.svg"';
+    expect(rebaseAssetFolders(js, '/v11/', ['icons'])).toBe(js);
+  });
+});
+
+describe('rebaseLogoLink', () => {
+  it('points the header logo at the older version in the page and in the site data', () => {
+    const html =
+      '<a class="title" href="/" data-v-1><img src="/v12/favicon.svg"></a>' +
+      '<script>window.__VP_SITE_DATA__=JSON.parse("{\\"themeConfig\\":{\\"logoLink\\":\\"/\\"}}")</script>';
+    expect(rebaseLogoLink(html, '/v12/')).toBe(
+      '<a class="title" href="/v12/" data-v-1><img src="/v12/favicon.svg"></a>' +
+        '<script>window.__VP_SITE_DATA__=JSON.parse("{\\"themeConfig\\":{\\"logoLink\\":\\"/v12/\\"}}")</script>'
+    );
+  });
+
+  it('leaves a logo that already links inside the older version alone', () => {
+    const html = '<a class="title" href="/v10/"></a>';
+    expect(rebaseLogoLink(html, '/v10/')).toBe(html);
+  });
+});
+
 describe('prepareLegacyDocs', () => {
-  it('rewrites every page and removes the sitemap and robots.txt', () => {
+  it('rewrites every page and script, and removes the sitemap and robots.txt', () => {
     const dist = mkdtempSync(join(tmpdir(), 'legacy-docs-'));
     mkdirSync(join(dist, 'syntax'));
     writeFileSync(join(dist, 'index.html'), page.replace('</head>', '<link href="/favicon.ico"></head>'));
@@ -62,12 +100,18 @@ describe('prepareLegacyDocs', () => {
     writeFileSync(join(dist, 'syntax', 'flowchart.html'), page);
     writeFileSync(join(dist, 'sitemap.xml'), '<urlset/>');
     writeFileSync(join(dist, 'robots.txt'), 'User-agent: *');
+    mkdirSync(join(dist, 'user-avatars'));
+    mkdirSync(join(dist, 'assets'));
+    writeFileSync(join(dist, 'assets', 'theme.js'), 'a=`/user-avatars/${e}.png`;b="/syntax/x"');
 
     expect(prepareLegacyDocs(dist, 12)).toBe(2);
     expect(readFileSync(join(dist, 'syntax', 'flowchart.html'), 'utf8')).toContain(
       'legacy-docs-banner'
     );
     expect(readFileSync(join(dist, 'index.html'), 'utf8')).toContain('href="/v12/favicon.ico"');
+    expect(readFileSync(join(dist, 'assets', 'theme.js'), 'utf8')).toBe(
+      'a=`/v12/user-avatars/${e}.png`;b="/syntax/x"'
+    );
     expect(existsSync(join(dist, 'sitemap.xml'))).toBe(false);
     expect(existsSync(join(dist, 'robots.txt'))).toBe(false);
   });

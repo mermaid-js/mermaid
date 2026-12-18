@@ -1,26 +1,25 @@
-import legacyVersions from './legacyVersions.json' with { type: 'json' };
+import packageJson from '../../mermaid/package.json' with { type: 'json' };
 
-/**
- * An older major version whose docs are built from its latest release tag and served under
- * `/v<major>/` next to the latest docs. `.github/workflows/publish-docs.yml` reads the same
- * file: the tag is the newest `<tagPrefix><major>.x.y` (`mermaid@` unless set), `prepare` runs
- * in that tag's checkout, VitePress then builds `vitepressDir`, and each `copy` entry copies a
- * folder of the tag into the output.
- */
-export interface LegacyVersion {
-  major: number;
-  tagPrefix?: string;
-  prepare: string;
-  vitepressDir: string;
-  copy?: Record<string, string>;
-}
+/** The oldest major version whose docs are still served, under `/v10/`. */
+export const FIRST_LEGACY_MAJOR = 10;
 
 /** Only the GitHub Pages deploy of mermaid.js.org serves the older versions. */
 export const LEGACY_DOCS_ORIGIN = 'https://mermaid.js.org/';
 
-export const legacyMajors: number[] = (legacyVersions as LegacyVersion[])
-  .map(({ major }) => major)
-  .sort((a, b) => b - a);
+/**
+ * Every major below the one `version` belongs to, newest first. The publish workflow builds each
+ * from its latest release tag (`scripts/resolveLegacyVersions.ts`), so a new major moves the
+ * previous one under `/v<major>/` with no change here.
+ */
+export const legacyMajorsFor = (version: string): number[] => {
+  const majors: number[] = [];
+  for (let major = Number.parseInt(version, 10) - 1; major >= FIRST_LEGACY_MAJOR; major--) {
+    majors.push(major);
+  }
+  return majors;
+};
+
+export const legacyMajors: number[] = legacyMajorsFor(packageJson.version);
 
 /**
  * Where the older versions live, as seen from a site deployed at `siteUrl`. A build for

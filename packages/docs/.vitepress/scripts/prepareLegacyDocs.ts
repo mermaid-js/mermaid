@@ -4,7 +4,8 @@
  *   node .vitepress/scripts/prepareLegacyDocs.ts <dist> <major> [latestPath]
  *
  * Every page gets a banner that links to the latest docs and is kept out of search engines, and
- * root-relative asset paths the older build hard-codes are pointed at its own copies.
+ * root-relative paths the older build hard-codes, in its pages, its JavaScript and its header
+ * logo, are pointed at its own copies.
  * The older build's sitemap and robots.txt are removed: only the latest docs' copies at the
  * site root count. It runs in the publish workflow without installing anything, so it uses
  * Node built-ins and only the TypeScript syntax Node can strip.
@@ -40,6 +41,23 @@ export const rebaseRootLinks = (
   );
 
 /**
+ * Points the header logo at the older version's home. v11 and v12 set `logoLink: '/'`, which
+ * VitePress uses as is, both in the rendered link and in the site data the client hydrates from.
+ */
+export const rebaseLogoLink = (html: string, base: string): string =>
+  html
+    .replace(/(<a class="title"[^>]*\shref=")\/"/, `$1${base}"`)
+    .replace(/(logoLink\\?":\\?")\/(\\?")/, `$1${base}$2`);
+
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Points quoted root paths into `folders` at the older build's own copies, in JavaScript. */
+export const rebaseAssetFolders = (js: string, base: string, folders: string[]): string =>
+  folders.length === 0
+    ? js
+    : js.replace(new RegExp(`(["'\`])/(${folders.map(escapeRegExp).join('|')})/`, 'g'), `$1${base}$2/`);
+
+/**
  * Adds the noindex tag and the banner to one page. `target` keeps VitePress's router from
  * treating the link as a page of the older build. Pages that already have the banner are
  * returned unchanged, so running the script twice is harmless.
@@ -57,14 +75,25 @@ export const addLegacyBanner = (html: string, major: number, latestPath = '/'): 
     .replace(/<body([^>]*)>/, `<body$1>${legacyBanner(major, latestPath)}`);
 };
 
-const htmlFiles = (dir: string): string[] =>
+const filesEndingWith = (dir: string, extension: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) {
-      return htmlFiles(path);
+      return filesEndingWith(path, extension);
     }
-    return entry.name.endsWith('.html') ? [path] : [];
+    return entry.name.endsWith(extension) ? [path] : [];
   });
+
+/**
+ * Top-level folders of the build that hold files but no pages, such as `user-avatars`. Older
+ * themes build paths into them in JavaScript without the base, while links to pages get it from
+ * VitePress. Vite already prefixes `assets`.
+ */
+const assetFolders = (dist: string): string[] =>
+  readdirSync(dist, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name !== 'assets')
+    .map((entry) => entry.name)
+    .filter((name) => filesEndingWith(join(dist, name), '.html').length === 0);
 
 export const prepareLegacyDocs = (dist: string, major: number, latestPath = '/'): number => {
   for (const name of ['sitemap.xml', 'robots.txt']) {
@@ -72,12 +101,16 @@ export const prepareLegacyDocs = (dist: string, major: number, latestPath = '/')
   }
   const base = `${latestPath.replace(/\/?$/, '/')}v${major}/`;
   const hasFile = (path: string) => existsSync(join(dist, path));
-  const files = htmlFiles(dist);
-  for (const file of files) {
-    const html = rebaseRootLinks(readFileSync(file, 'utf8'), base, hasFile);
+  const folders = assetFolders(dist);
+  for (const file of filesEndingWith(join(dist, 'assets'), '.js')) {
+    writeFileSync(file, rebaseAssetFolders(readFileSync(file, 'utf8'), base, folders));
+  }
+  const pages = filesEndingWith(dist, '.html');
+  for (const file of pages) {
+    const html = rebaseLogoLink(rebaseRootLinks(readFileSync(file, 'utf8'), base, hasFile), base);
     writeFileSync(file, addLegacyBanner(html, major, latestPath));
   }
-  return files.length;
+  return pages.length;
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

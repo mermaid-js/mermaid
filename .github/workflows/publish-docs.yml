@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The older majors listed in legacyVersions.json, each served under /v<major>/.
+  # Every major below the current release, each with its latest release tag, served under /v<major>/.
   legacy-versions:
     if: github.repository == 'mermaid-js/mermaid'
     runs-on: ubuntu-latest
@@ -31,12 +31,24 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          sparse-checkout: packages/docs/.vitepress/legacyVersions.json
+          sparse-checkout: |
+            .node-version
+            packages/mermaid/package.json
+            packages/docs/.vitepress/legacyVersions.ts
+            packages/docs/.vitepress/scripts/resolveLegacyVersions.ts
           sparse-checkout-cone-mode: false
 
-      - name: Read legacy versions
+      - name: Setup Node.js
+        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version-file: '.node-version'
+
+      - name: Find the older majors and their latest releases
         id: versions
-        run: echo "versions=$(jq -c . packages/docs/.vitepress/legacyVersions.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          versions=$(node --experimental-strip-types packages/docs/.vitepress/scripts/resolveLegacyVersions.ts)
+          echo "$versions"
+          echo "versions=$versions" >> "$GITHUB_OUTPUT"
 
   # Builds each older major's docs from its latest release tag, with that tag's own toolchain.
   build-legacy-docs:
@@ -50,37 +62,38 @@ jobs:
         version: ${{ fromJSON(needs.legacy-versions.outputs.versions) }}
     env:
       MAJOR: ${{ matrix.version.major }}
-      TAG_PREFIX: ${{ matrix.version.tagPrefix || 'mermaid@' }}
-      VERSION_JSON: ${{ toJSON(matrix.version) }}
+      TAG: ${{ matrix.version.tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
-      - name: Find the latest v${{ matrix.version.major }} release
-        id: release
-        run: |
-          tag=$(git ls-remote --tags --refs origin "refs/tags/${TAG_PREFIX}${MAJOR}.*" \
-            | sed 's|.*refs/tags/||' | grep -vF -e '-' | sort -V | tail -1)
-          if [ -z "$tag" ]; then
-            echo "::error::No ${TAG_PREFIX}${MAJOR}.x release tag found"
-            exit 1
-          fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "Building /v${MAJOR}/ from $tag"
 
       - name: Restore built docs
         id: cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: legacy-dist
-          key: legacy-docs-${{ steps.release.outputs.tag }}-${{ hashFiles('packages/docs/.vitepress/legacyVersions.json', 'packages/docs/.vitepress/scripts/prepareLegacyDocs.ts') }}
+          key: legacy-docs-${{ matrix.version.tag }}-${{ hashFiles('packages/docs/.vitepress/legacyLayouts.json', 'packages/docs/.vitepress/scripts/prepareLegacyDocs.ts') }}
 
-      - name: Checkout ${{ steps.release.outputs.tag }}
+      - name: Checkout ${{ matrix.version.tag }}
         if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: refs/tags/${{ steps.release.outputs.tag }}
+          ref: refs/tags/${{ matrix.version.tag }}
           path: legacy
+
+      # The docs moved from packages/mermaid/src/docs to packages/docs in v13.
+      - name: Find the docs layout
+        id: layout
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          while read -r layout; do
+            if [ -e "legacy/$(jq -r .marker <<< "$layout")" ]; then
+              echo "layout=$layout" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done < <(jq -c '.[]' packages/docs/.vitepress/legacyLayouts.json)
+          echo "::error::$TAG matches no layout in legacyLayouts.json"
+          exit 1
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: steps.cache.outputs.cache-hit != 'true'
@@ -105,18 +118,20 @@ jobs:
         working-directory: legacy
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PREPARE: ${{ matrix.version.prepare }}
+          PREPARE: ${{ fromJSON(steps.layout.outputs.layout).prepare }}
         run: bash -e -c "$PREPARE"
 
       - name: Build docs under /v${{ matrix.version.major }}/
         if: steps.cache.outputs.cache-hit != 'true'
-        working-directory: legacy/${{ matrix.version.vitepressDir }}
+        working-directory: legacy/${{ fromJSON(steps.layout.outputs.layout).vitepressDir }}
         run: pnpm exec vitepress build --base "/v${MAJOR}/" --outDir "$GITHUB_WORKSPACE/legacy-dist"
 
       - name: Copy extra folders
         if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          LAYOUT: ${{ steps.layout.outputs.layout }}
         run: |
-          jq -r '.copy // {} | to_entries[] | "\(.key)\t\(.value)"' <<< "$VERSION_JSON" \
+          jq -r '.copy // {} | to_entries[] | "\(.key)\t\(.value)"' <<< "$LAYOUT" \
             | while IFS=$'\t' read -r from to; do
                 cp -R "legacy/$from" "legacy-dist/$to"
               done

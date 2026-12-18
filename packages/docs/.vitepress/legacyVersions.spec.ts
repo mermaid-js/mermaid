@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { legacyDocsUrl, legacyMajors, legacyPageUrl } from './legacyVersions.js';
+import { legacyDocsUrl, legacyMajors, legacyMajorsFor, legacyPageUrl } from './legacyVersions.js';
 
 const jsOrg = 'https://mermaid.js.org/';
 const mermaidAi = 'https://mermaid.ai/open-source/';
 
 describe('legacyVersions', () => {
-  it('lists the newest older major first', () => {
+  it('serves every major from v10 up to the one before the current release, newest first', () => {
     expect(legacyMajors).toEqual([12, 11, 10]);
+    expect(legacyMajorsFor('14.2.1')).toEqual([13, 12, 11, 10]);
+    expect(legacyMajorsFor('14.0.0-a.2')).toEqual([13, 12, 11, 10]);
+    expect(legacyMajorsFor('10.9.8')).toEqual([]);
   });
 
   it('links within the site on mermaid.js.org, so local and preview builds stay local', () => {
