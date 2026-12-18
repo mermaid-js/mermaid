@@ -207,6 +207,18 @@ function validNode(
   return true;
 }
 
+function recordDefinition(
+  state: ParseState,
+  parsed: Declaration,
+  text: string,
+  range: Range
+): void {
+  if (parsed.id) {
+    const idStart = range.start + (parsed.kind === 'staff' ? text.indexOf(parsed.id, 5) : 0);
+    state.symbol(parsed.id, 'node', { start: idStart, end: idStart + parsed.id.length }, 'def');
+  }
+}
+
 function readNode(ctx: ParseContext, src: string, text: string, range: Range): void {
   const { state, nodes, stack, ids, depthRows, statements, options } = ctx;
   const parsed = declaration(text);
@@ -233,10 +245,7 @@ function readNode(ctx: ParseContext, src: string, text: string, range: Range): v
   checkLimit(state.diagnostics, 'maxNodes', nodes.length, options.maxNodes, 'nodes', range);
   if (parent)
     checkLimit(state.diagnostics, 'maxEdges', nodes.length - 1, options.maxEdges, 'edges', range);
-  if (parsed.id) {
-    const idStart = range.start + (parsed.kind === 'staff' ? text.indexOf(parsed.id, 5) : 0);
-    state.symbol(parsed.id, 'node', { start: idStart, end: idStart + parsed.id.length }, 'def');
-  }
+  recordDefinition(state, parsed, text, range);
   statements.push({ id: ast, type: 'Node', range, name: id });
   state.statement('node', range);
 }

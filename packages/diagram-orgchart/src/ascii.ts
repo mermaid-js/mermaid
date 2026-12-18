@@ -10,7 +10,7 @@ import {
 import type { GlyphSet } from '@mermaid-js/core/ascii';
 import { cellsOf, dirOf, drawLineCells } from '@mermaid-js/shared/ascii';
 import { drawLabelLine, warnLostLabelStyles } from '@mermaid-js/shared/ascii/labels';
-import type { MeasuredLabel } from '@mermaid-js/core/text';
+import type { FontKey, MeasuredLabel } from '@mermaid-js/core/text';
 import { layoutOrgChart } from './layout.ts';
 import type { OrgChartLayout } from './layout.ts';
 import type { OrgChartModel } from './model.ts';
@@ -86,16 +86,7 @@ function drawNodes(
   }
 }
 
-export function ascii(model: OrgChartModel, _layout: unknown, ctx: TextRenderContext): string {
-  if (!model.root) throw new Error('Cannot draw an orgchart without a root node.');
-  const { charset, padding } = asciiOptions(ctx.config);
-  const glyphs = charset === 'unicode' ? unicode : asciiGlyphs;
-  const horizontalPadding = padding === 'roomy' ? 2 : 1;
-  const font = {
-    family: ctx.theme.value('fontFamily'),
-    size: ctx.theme.number('fontSize'),
-    weight: 400,
-  };
+function measureNodeLabels(model: OrgChartModel, font: FontKey, ctx: TextRenderContext) {
   const labels = new Map<string, TextLabels>();
   let labelWidth = 0;
   let hasSecondary = false;
@@ -110,6 +101,20 @@ export function ascii(model: OrgChartModel, _layout: unknown, ctx: TextRenderCon
     hasSecondary ||= secondary !== undefined;
     contentRows = Math.max(contentRows, primary.lines.length + (secondary?.lines.length ?? 0));
   }
+  return { labels, labelWidth, hasSecondary, contentRows };
+}
+
+export function ascii(model: OrgChartModel, _layout: unknown, ctx: TextRenderContext): string {
+  if (!model.root) throw new Error('Cannot draw an orgchart without a root node.');
+  const { charset, padding } = asciiOptions(ctx.config);
+  const glyphs = charset === 'unicode' ? unicode : asciiGlyphs;
+  const horizontalPadding = padding === 'roomy' ? 2 : 1;
+  const font = {
+    family: ctx.theme.value('fontFamily'),
+    size: ctx.theme.number('fontSize'),
+    weight: 400,
+  };
+  const { labels, labelWidth, hasSecondary, contentRows } = measureNodeLabels(model, font, ctx);
   // Even border-to-border spans keep box centres and staff attachment rows on cells.
   const nodeWidth = Math.ceil((labelWidth + 2 * horizontalPadding + 1) / 2) * 2;
   const nodeHeight =
