@@ -70,10 +70,14 @@ describe('docs example config', () => {
   });
 
   describe('swimlane examples', () => {
-    const swimlane = 'swimlane-beta LR\n  subgraph Customer\n  end';
+    const swimlane = 'swimlane LR\n  subgraph Customer\n  end';
+    const swimlaneBeta = 'swimlane-beta LR\n  subgraph Customer\n  end';
 
-    it('applies the layout options the syntax page should not repeat', () => {
-      const config = buildExampleConfig(swimlane, false) as SectionedConfig;
+    it.each([
+      ['swimlane', swimlane],
+      ['swimlane-beta', swimlaneBeta],
+    ])('applies the layout options the syntax page should not repeat (%s)', (_label, source) => {
+      const config = buildExampleConfig(source, false) as SectionedConfig;
       expect(config.swimlane).toMatchObject({
         ignoreCrossLaneEdges: true,
         optimizeRanksByCrossings: true,
@@ -106,8 +110,9 @@ describe('docs example config', () => {
 
   describe('getDiagramType', () => {
     it.each([
+      ['swimlane LR\n  A --> B', 'swimlane'],
       ['swimlane-beta LR\n  A --> B', 'swimlane-beta'],
-      ['---\nconfig:\n  look: neo\n---\nswimlane-beta LR', 'swimlane-beta'],
+      ['---\nconfig:\n  look: neo\n---\nswimlane LR', 'swimlane'],
       ["%%{init: {'theme': 'forest'}}%%\nswimlane-beta LR", 'swimlane-beta'],
       ['flowchart TD\n  A --> B', 'flowchart'],
       ['  \n\nerDiagram\n  A ||--o{ B : has', 'erDiagram'],

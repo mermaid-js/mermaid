@@ -54,8 +54,8 @@ npm install mermaid
 ```js
 import mermaid from 'mermaid';
 
-const { svg } = await mermaid.render('flow', 'flowchart LR\n  A --> B');
-const { text } = await mermaid.render('flow-txt', 'flowchart LR\n  A --> B', {
+const { svg } = await mermaid.render('id-flow', 'flowchart LR\n  A --> B');
+const { text } = await mermaid.render('id-flow-text', 'flowchart LR\n  A --> B', {
   format: 'ascii',
 });
 ```

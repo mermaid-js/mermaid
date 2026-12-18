@@ -6,6 +6,7 @@ in config and drawing (spec #430):
 
 | v12 | v13 | Why |
 | --- | --- | --- |
+| Only `wardley-beta` started a Wardley map; bare `wardley` was rejected | Both `wardley` and `wardley-beta` start a Wardley map, producing the same model and byte-identical SVG; `wardley` stays an ordinary component/anchor name after the header | D946 |
 | `wardley-beta` settings were read from `initialize()` only: the section is not in v12's `defaultConfig`, so its sanitiser dropped it from front matter and `%%{init}` (`width` stayed 900) | `wardley-beta` is honoured from every source: `initialize()`, front matter (`config: wardley-beta: …`), `%%{init: {"wardley-beta": …}}` and an init `config` key. Documents that set it today get what they asked for | D421 |
 | A `wardley-beta` value below its minimum or of the wrong type was used as it was: `width: 0`, `nodeRadius: 0` or `padding` of half the canvas drew nothing, `"wide"` drew `NaN` | A number, or a numeric string as its number, at or above the key's schema minimum (`nodeRadius` above 0); anything else draws with the default and one `WARDLEY_CONFIG_INVALID` warning per key. A padding that leaves no chart falls back to 48, or to 0 where 48 leaves none either | D424, D226 |
 | `size [0, 0]` (or any dimension below 1) drew a 0 × 0 view box | The dimension falls back to the config's `width` or `height`, with one `WARDLEY_CONFIG_INVALID` warning | D424 |

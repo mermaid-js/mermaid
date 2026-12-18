@@ -147,7 +147,7 @@ gantt
     excludes 01-05-2025
 ```
 
-#### Weekend (v\11.0.0+)
+#### Weekend (v11.0.0+)
 
 When excluding weekends, it is possible to configure the weekends to be either Friday and Saturday or Saturday and Sunday. By default weekends are Saturday and Sunday.
 To define the weekend start day, there is an _optional_ attribute `weekend` that can be added in a new line followed by either `friday` or `saturday`.
@@ -290,12 +290,23 @@ The pattern is:
 
 More info in: [https://github.com/d3/d3-time#interval_every](https://github.com/d3/d3-time#interval_every)
 
-Week-based `tickInterval`s start the week on sunday by default. If you wish to specify another weekday on which the `tickInterval` should start, use the `weekday` option:
+Week-based `tickInterval`s start the week on sunday by default. If you wish to specify another weekday on which the `tickInterval` should start, use the `weekday` option. In this chart, which starts on a Saturday, the weekly ticks fall on Mondays:
 
 ```mermaid-example
 gantt
+  title A Gantt Diagram
+  dateFormat   YYYY-MM-DD
+  axisFormat   %m-%d
   tickInterval 1week
-  weekday monday
+  weekday      monday
+  excludes     weekends
+
+  section Section
+  A task           : a1, 2022-10-01, 30d
+  Another task     : after a1, 20d
+  section Another
+  Task in sec      : 2022-10-20, 12d
+  another task     : 24d
 ```
 
 ```warning
@@ -520,28 +531,24 @@ gantt
     5    : 0, 5
 ```
 
-### Timeline (with comments, CSS, config in frontmatter)
+### Timeline (with comments, theme variables, config in frontmatter)
 
 ```mermaid-example
 ---
-    # Frontmatter config, YAML comments
-    title: Ignored if specified in chart
-    displayMode: compact     #gantt specific setting but works at this level too
-    config:
-#        theme: forest
-#        themeCSS: " #item36 { fill: CadetBlue } "
-        themeCSS: " // YAML supports multiline strings using a newline markers: \n
-            #item36 { fill: CadetBlue }       \n
-
-            // Custom marker workaround CSS from forum (below)    \n
-            rect[id^=workaround] { height: calc(100% - 50px) ; transform: translate(9px, 25px); y: 0; width: 1.5px; stroke: none; fill: red; }   \n
-            text[id^=workaround] { fill: red; y: 100%; font-size: 15px;}
-        "
-        gantt:
-            useWidth: 400
-            rightPadding: 0
-            topAxis: true  #false
-            numberSectionStyles: 2
+# Frontmatter config, YAML comments
+title: Ignored if specified in chart
+displayMode: compact # gantt specific setting but works at this level too
+config:
+  # theme: forest
+  themeVariables:
+    activeTaskBkgColor: CadetBlue # the `active` task (item36)
+    activeTaskBorderColor: CadetBlue
+    vertLineColor: red # the `vert` markers
+  gantt:
+    useWidth: 400
+    rightPadding: 0
+    topAxis: true # false
+    numberSectionStyles: 2
 ---
 gantt
     title Timeline - Gantt Sampler
@@ -553,13 +560,13 @@ gantt
     section Issue19062
     71   :            item71, 1900, 1930
     section Issue19401
-    36   :            item36, 1913, 1935
+    36   : active,    item36, 1913, 1935
     section Issue1300
     94   :            item94, 1910, 1915
     5    :            item5,  1920, 1925
     0    : milestone, item0,  1918, 1s
-    9    : vert,              1906, 1s   %% not yet official
-    64   : workaround,        1923, 1s   %% custom CSS object https://github.com/mermaid-js/mermaid/issues/3250
+    9    : vert,              1906, 1s
+    64   : vert,              1923, 1s
 ```
 
 <!--- cspell:ignore isadded --->

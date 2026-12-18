@@ -1,12 +1,14 @@
 /**
- * Which fixtures the visual jobs photograph (D631, D632, D944). On a PR, the job renders every
- * fixture to SVG in Node on the PR and on its base (`cli/visual-hashes.ts`) and photographs only
- * those whose SVG differs: with the table measurer the browser draws the same bytes (the
- * node-browser spec in `e2e/browser`), so an unchanged SVG is an unchanged screenshot. On a push
- * to `develop`, it compares against the last completed Argos reference build and skips uploading
- * when no PR-tier fixture was added, modified or removed and no browser-side code changed. Paths
- * decide only what the Node comparison cannot see (the page, the harness) and what needs no
- * comparison at all. Pure: the git, API and file work is in `cli/visual-scope.ts`.
+ * Which fixtures the visual jobs photograph (D631, D632, D944, D952). On a PR, the job renders
+ * every fixture to SVG in Node on the PR and on its base (`cli/visual-hashes.ts`) and photographs
+ * only those whose SVG differs in the PR tiers (`pr-check`, `baseline`), plus any fixture in
+ * another tier whose `.mmd` file the PR itself added or edited: with the table measurer the
+ * browser draws the same bytes (the node-browser spec in `e2e/browser`), so an unchanged SVG is
+ * an unchanged screenshot. On a push to `develop`, it compares against the last completed Argos
+ * reference build and skips uploading when no PR-tier fixture was added, modified or removed and
+ * no browser-side code changed. Paths decide only what the Node comparison cannot see (the page,
+ * the harness) and what needs no comparison at all. Pure: the git, API and file work is in
+ * `cli/visual-scope.ts`.
  */
 
 /** `full`: every fixture. `compare`: hash both sides. `skip`: nothing can have changed. */
@@ -52,7 +54,7 @@ const BROWSER_SIDE: readonly RegExp[] = [
   /^e2e\/helpers\/(?!.*\.spec\.ts$)/,
   /^e2e\/rendering\/mmd-snapshots\.spec\.ts$/,
   /^playwright\.config\.ts$/,
-  /^packages\/mermaid\/src\/dom/,
+  /^packages\/mermaid-base\/src\/dom(?!.*\.spec\.ts$)/,
   /^\.github\/scripts\//,
 ];
 
@@ -128,16 +130,39 @@ const skip = (reason: string, nightly: readonly string[] = []): Decision => ({
   nightly,
 });
 
-/** The decision for a compared PR: `changed` split by whether this run photographs the tier. */
-export function decideFromHashes(changed: readonly string[], tiers: readonly string[]): Decision {
-  const photograph = changed.filter((fixture) => tiers.includes(tierOf(fixture)));
-  const nightly = changed.filter((fixture) => !tiers.includes(tierOf(fixture)));
+const FIXTURE_PREFIX = 'e2e/diagrams/';
+
+/** Fixture paths (relative to `e2e/diagrams/`) directly added or modified in `files`. */
+export function directFixturesOf(files: readonly string[]): Set<string> {
+  const fixtures = new Set<string>();
+  for (const file of files) {
+    if (file.startsWith(FIXTURE_PREFIX) && /\.mmd$/i.test(file)) {
+      fixtures.add(file.slice(FIXTURE_PREFIX.length));
+    }
+  }
+  return fixtures;
+}
+
+/**
+ * The decision for a compared PR: `changed` split into what this run photographs (fixtures in
+ * `tiers`, plus any fixture in `directFixtures` whose `.mmd` file the PR itself added or edited;
+ * D952) and the rest (untouched nightly-tier fixtures left to the nightly monitoring run).
+ */
+export function decideFromHashes(
+  changed: readonly string[],
+  tiers: readonly string[],
+  directFixtures?: ReadonlySet<string>
+): Decision {
+  const inScope = (fixture: string): boolean =>
+    tiers.includes(tierOf(fixture)) || (directFixtures?.has(fixture) ?? false);
+  const photograph = changed.filter(inScope);
+  const nightly = changed.filter((fixture) => !inScope(fixture));
   if (photograph.length === 0) {
     return skip('no fixture of these tiers renders differently', nightly);
   }
   return {
     mode: 'subset',
-    reason: `${photograph.length} fixtures render differently`,
+    reason: `${photograph.length} ${photograph.length === 1 ? 'fixture renders' : 'fixtures render'} differently`,
     photograph,
     nightly,
   };

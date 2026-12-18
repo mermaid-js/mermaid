@@ -63,7 +63,7 @@ describe('completion', () => {
       expect.objectContaining({ label: 'flowchart', range: { start: 0, end: 3 } }),
       expect.objectContaining({ label: 'flowchart-elk', range: { start: 0, end: 3 } }),
     ]);
-    expect(labels('sw|')).toEqual(['swimlane-beta']);
+    expect(labels('sw|')).toEqual(['swimlane']);
     expect(labels('ya|')).toEqual(['yaml', 'yaml-beta']);
     expect(labels('---\ntitle: x\n---\ngr|')).toEqual(['graph']);
     // Only the first line: a later line of an undetected text gets nothing.

@@ -26,7 +26,7 @@ import {
   localOffset,
   SourceOffsets,
 } from '@mermaid-js/core/parser-kit';
-import { STOP } from '@mermaid-js/shared/parser/support';
+import { eofNote, STOP } from '@mermaid-js/shared/parser/support';
 import type { AstId, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
 import { LIMIT_CODES } from '@mermaid-js/core/limits';
 import { isYamlMap, parseYaml } from '@mermaid-js/core/preprocess';
@@ -135,7 +135,7 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
       'an agentflow starts with `agentflow` (or its alias `agentflow-beta`) and an optional direction'
     );
     this.document();
-    db.finish((at) => this.lineOf(at));
+    db.finish();
     this.dropUnclaimedReserved();
     // In source order (blocks left open are reported at the end, innermost first).
     st.diagnostics.list.sort((a, b) => a.range.start - b.range.start);
@@ -484,13 +484,9 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
       if (!frame.failed)
         st.diagnostics.error(
           'UNCLOSED_BLOCK',
-          `Unclosed ${frame.kind}: the \`${frame.kind}\` opened at line ${this.lineOf(frame.opener.start)} has no \`end\`. Add \`end\` to close it.`,
+          `Unclosed ${frame.kind}: this \`${frame.kind}\` has no \`end\`. Add \`end\` to close it.`,
           frame.opener,
-          {
-            related: [
-              { message: 'The text ends here.', range: { start: src.length, end: src.length } },
-            ],
-          }
+          eofNote(src)
         );
       frames.pop();
       this.closeFrame(frame, src.length);

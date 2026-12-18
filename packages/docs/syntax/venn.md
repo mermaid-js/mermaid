@@ -4,68 +4,18 @@ description: 'Show relationships between sets with overlapping circles, labels, 
 
 # Venn diagrams (v11.12.3+)
 
-```warning
-Venn diagrams are in beta. Diagrams start with the `venn-beta` keyword, and the syntax may still change in a backwards-incompatible way before it is declared stable.
-```
-
 Venn diagrams show relationships between sets using overlapping circles.
-
-## Default theme (v12.0.0+)
-
-Venn diagrams draw in the `default` theme, as every diagram type
-does — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for the order in which Mermaid decides.
-
-The same diagram, drawn both ways:
-
-### With the defaults
-
-```mermaid-example
-venn-beta
-  title What makes a good feature
-  set Desirable
-  set Feasible
-  set Viable
-  union Desirable,Feasible["Buildable"]
-  union Feasible,Viable["Sustainable"]
-  union Desirable,Viable["Marketable"]
-  union Desirable,Feasible,Viable["Ship it"]
-```
-
-### The previous appearance
-
-Both are only defaults, so anything you set yourself wins. Naming the previous theme
-in a diagram's front matter draws it the way Mermaid did before:
-
-```mermaid-example
----
-config:
-  theme: classic
----
-venn-beta
-  title What makes a good feature
-  set Desirable
-  set Feasible
-  set Viable
-  union Desirable,Feasible["Buildable"]
-  union Feasible,Viable["Sustainable"]
-  union Desirable,Viable["Marketable"]
-  union Desirable,Feasible,Viable["Ship it"]
-```
-
-Passing `theme: 'classic'` to `mermaid.initialize()` does it for every diagram on the page,
-and scoping it to one diagram type — `mermaid.initialize({ venn: { theme: 'classic' } })` —
-does it for that type alone.
 
 ## Syntax
 
-- Start with `venn-beta`.
+- Start with `venn` (available from v13; earlier versions require `venn-beta`, which still works as an alias).
 - Use `set` for a single set name.
 - Use `union` for an overlap of two or more set names.
 - Identifiers in `union` must be defined by earlier `set` lines.
 - Set identifiers can be bare words (`A`, `Set_1`) or quoted strings (`"Foo Bar"`).
 
 ```mermaid-example
-venn-beta
+venn
   title "Team overlap"
   set Frontend
   set Backend
@@ -77,7 +27,7 @@ venn-beta
 Use bracket syntax `["..."]` to set a display label while keeping the identifier short:
 
 ```mermaid-example
-venn-beta
+venn
   set A["Alpha"]
   set B["Beta"]
   union A,B["AB"]
@@ -90,7 +40,7 @@ pairwise overlaps automatically, so the label on the higher-arity union has a
 visible region to sit in:
 
 ```mermaid-example
-venn-beta
+venn
   set Desirable
   set Feasible
   set Viable
@@ -102,7 +52,7 @@ venn-beta
 Use `:N` suffix to set the size of a set or union:
 
 ```mermaid-example
-venn-beta
+venn
   set A["Alpha"]:20
   set B["Beta"]:12
   union A,B["AB"]:3
@@ -115,7 +65,7 @@ venn-beta
 - Use bracket syntax `["..."]` to set a display label for text nodes.
 
 ```mermaid-example
-venn-beta
+venn
   set A["Frontend"]
     text A1["React"]
     text A2["Design Systems"]
@@ -136,7 +86,7 @@ Use `style` statements to apply visual styles to sets, unions, and text nodes:
 - `fill-opacity`: change the fill opacity
 
 ```mermaid-example
-venn-beta
+venn
   set A["Alpha"]:20
     text A1["React"]
     text A2["Design Systems"]

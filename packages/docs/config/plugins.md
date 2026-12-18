@@ -59,10 +59,10 @@ mermaid.registerIconPacks([
 
 | Layout | Used By | Notes |
 | :--- | :--- | :--- |
-| **`layered`** *(default; `dagre` is accepted as an alias)* | `flowchart`, `classDiagram`, `stateDiagram-v2`, `erDiagram`, `requirementDiagram`, `usecase-beta`, `agentflow` | Edge shape via `curve` (`'rounded'`, `'basis'`, `'linear'`, `'step'`, …) and crossing hops via top-level `lineHops` (`true`, `'arc'`, `'gap'`, `false`). |
+| **`layered`** *(default; `dagre` is accepted as an alias)* | `flowchart`, `classDiagram`, `stateDiagram`, `erDiagram`, `requirementDiagram`, `usecase`, `agentflow` | Edge shape via `curve` (`'rounded'`, `'basis'`, `'linear'`, `'step'`, …) and crossing hops via top-level `lineHops` (`true`, `'arc'`, `'gap'`, `false`). |
 | **`tree`** | `mindmap` *(default)* | Radial and hierarchical mindmap layout. |
-| **`compass`** | `architecture-beta` *(default)* | Cardinal port (`T`, `B`, `L`, `R`) service routing. |
-| **`swimlane`** | `swimlane-beta` *(default)* | Multi-lane rank layout. |
+| **`compass`** | `architecture` *(default)* | Cardinal port (`T`, `B`, `L`, `R`) service routing. |
+| **`swimlane`** | `swimlane` *(default)* | Multi-lane rank layout. |
 
 ### Optional Layouts (`@mermaid-js/layout-elk`, `@mermaid-js/layout-grid`, `@mermaid-js/layout-tidy-tree`) {#tidy-tree}
 

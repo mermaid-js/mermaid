@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AstNode } from '@mermaid-js/core/parser-kit';
-import { CynefinTokenKind as T, parseCynefin } from './index.ts';
+import { CynefinTokenKind as T, detectCynefin, parseCynefin } from './index.ts';
 
 const H = 'cynefin-beta\n';
 const parse = (src: string) => {
@@ -156,29 +156,51 @@ describe('cynefin parser: symbols and statements', () => {
 });
 
 describe('cynefin parser: warnings', () => {
-  it('warns once for every replaced block, naming them (D364)', () => {
-    const r = parse(H + 'complex\n"a"\nclear\ncomplex\n"b"\nclear\ncomplex\n');
+  it('warns once for every replaced block, naming them and relating every block (D364)', () => {
+    const src = H + 'complex\n"a"\nclear\ncomplex\n"b"\nclear\ncomplex\n';
+    const r = parse(src);
     const w = r.diagnostics.filter((d) => d.code === 'CYNEFIN_DUPLICATE_DOMAIN');
     expect(w).toHaveLength(1);
     expect(w[0]?.severity).toBe('warning');
     expect(w[0]?.message).toBe(
-      'Only the last block of a domain is drawn: the `complex` block at line 2, the `clear` block at line 4 and the `complex` block at line 5 are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.'
+      'Only the last block of a domain is drawn: 3 blocks (`complex` and `clear`) are replaced by a later block, and their items are not drawn. Put all the items of a domain in one block.'
     );
+    expect(w[0]?.related?.map((x) => [x.message, src.slice(x.range.start, x.range.end)])).toEqual([
+      ['Replaced `clear` block.', 'clear'],
+      ['Replaced `complex` block.', 'complex'],
+      ['Kept: this later `clear` block is drawn.', 'clear'],
+      ['Kept: this later `complex` block is drawn.', 'complex'],
+    ]);
     expect(r.model.warnings).toEqual(w);
   });
 
-  it('warns once for every self-loop, naming them (D365)', () => {
-    const r = parse(H + 'complex --> complex\nclear --> chaotic\nclear --> clear : "x"\n');
+  it('warns once for every self-loop, naming them and relating secondary loops (D365)', () => {
+    const src = H + 'complex --> complex\nclear --> chaotic\nclear --> clear : "x"\n';
+    const r = parse(src);
     const w = r.diagnostics.filter((d) => d.code === 'CYNEFIN_SELF_LOOP');
     expect(w).toHaveLength(1);
     expect(w[0]?.severity).toBe('warning');
     expect(w[0]?.message).toBe(
-      'A transition from a domain to itself is not drawn: `complex --> complex` at line 2 and `clear --> clear` at line 4. A transition goes from one domain to another.'
+      'A transition from a domain to itself is not drawn: `complex --> complex` and `clear --> clear`. A transition goes from one domain to another.'
     );
+    expect(w[0]?.related?.map((x) => [x.message, src.slice(x.range.start, x.range.end)])).toEqual([
+      ['Also not drawn: `clear --> clear`.', 'clear --> clear : "x"'],
+    ]);
   });
 
   it('gives no warning for a plain diagram', () => {
     expect(parse(H + 'complex "a"\nclear "b"\ncomplex --> clear\n').diagnostics).toEqual([]);
+  });
+
+  it('accepts bare `cynefin` and `cynefin:` identically to `cynefin-beta` (D946)', () => {
+    const body = 'complex "a"\nclear "b"\ncomplex --> clear : "move"\n';
+    const beta = parse(`cynefin-beta\n${body}`);
+    const bare = parse(`cynefin\n${body}`);
+    const colon = parse(`cynefin:\n${body}`);
+    expect(bare.diagnostics).toEqual([]);
+    expect(colon.diagnostics).toEqual([]);
+    expect(bare.model).toEqual(beta.model);
+    expect(colon.model).toEqual(beta.model);
   });
 });
 
@@ -253,5 +275,10 @@ describe('cynefin parser: probe', () => {
     expect(mode(H + 'complex "Probe"¦')).toBe('INITIAL');
     expect(mode(H + 'complex --> clear : "x¦"')).toBe('string');
     expect(mode(H + '%% c¦')).toBe('comment');
+  });
+
+  it('detects bare `cynefin` before a comment line followed by a directive (D946)', () => {
+    expect(detectCynefin('cynefin%%\n%%{init:{}}%%')).toBe(true);
+    expect(detectCynefin('cynefin-beta%%\n%%{init:{}}%%')).toBe(true);
   });
 });

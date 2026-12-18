@@ -3,7 +3,7 @@
  * the placeholders of a mounted diagram for the HTML (D697). Only `index.ts` decides whether
  * there is a DOM to use.
  */
-import type { FontKey } from '@mermaid-js/core/text';
+import { Style, type FontKey, type StyleBits } from '@mermaid-js/core/text';
 import type { Sanitize } from './sanitize.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -32,6 +32,8 @@ export interface LabelSource {
   readonly minWidth?: number;
   /** The wrapper's classes: `html-label`, and v12's class for the label's role (D699). */
   readonly className: string;
+  /** Base style bits for the label (`Style.Bold`, `Style.Italic`, etc.). */
+  readonly style?: StyleBits;
 }
 
 /** A measured label: its size in px and the HTML to mount, wrapper included. */
@@ -279,6 +281,18 @@ function leastWidth(minWidth: number | undefined, maxWidth: number): number | un
   return least > 0 ? least : undefined;
 }
 
+/** Applies the font and base `StyleBits` to the label wrapper before measurement. */
+function applyTextStyle(style: CSSStyleDeclaration, font: FontKey, bits: StyleBits): void {
+  style.fontFamily = bits & Style.Mono ? 'monospace' : font.family;
+  style.fontSize = `${font.size}px`;
+  style.fontWeight = bits & Style.Bold ? 'bold' : String(font.weight);
+  if (bits & Style.Italic) style.fontStyle = 'italic';
+  const dec: string[] = [];
+  if (bits & Style.Underline) dec.push('underline');
+  if (bits & Style.Strike) dec.push('line-through');
+  if (dec.length > 0) style.textDecoration = dec.join(' ');
+}
+
 /**
  * Lays `label` out in `document` as the mounted label will be: in a wrapper with the label's
  * font, centred, wrapped at its `maxWidth`, with a word wider than that kept whole as v12's HTML
@@ -292,7 +306,7 @@ export function measure(
   loadedImages?: ReadonlyMap<string, LoadedImage>,
   sharedHost?: HTMLElement
 ): Measured {
-  const { font, maxWidth, minWidth } = label;
+  const { font, maxWidth, minWidth, style: bits = 0 } = label;
   const wrapper = document.createElement('div');
   wrapper.className = label.className;
   const { style } = wrapper;
@@ -301,9 +315,7 @@ export function measure(
   style.textAlign = 'center';
   style.lineHeight = '1.5';
   style.whiteSpace = 'normal';
-  style.fontFamily = font.family;
-  style.fontSize = `${font.size}px`;
-  style.fontWeight = String(font.weight);
+  applyTextStyle(style, font, bits);
   if (Number.isFinite(maxWidth)) style.maxWidth = `${maxWidth}px`;
   const least = leastWidth(minWidth, maxWidth);
   if (least !== undefined) style.minWidth = `${least}px`;

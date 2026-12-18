@@ -1,27 +1,25 @@
 /**
- * The package.json that goes into a published tarball (R-REL-2, R-REL-3).
+ * The package.json that goes into a published tarball (R-REL-2).
  *
- * `pnpm pack` already turns `workspace:` ranges into concrete ones. On top of that:
+ * `pnpm pack` already turns `workspace:` ranges into concrete ones. On top of that, in the
+ * `beforePacking` hook of `.pnpmfile.cjs` (so for `pnpm pack` and `pnpm publish` alike):
  * - the `mermaid-source` export condition is dropped: it points at `src/`, which is not shipped
  *   (`danglingExports` refuses a subpath that had no other target);
  * - in a diagram package or shared, a workspace-only test subpath is dropped whole: `./testing`
  *   or `./testing/…` with no target but `mermaid-source`. The specs and conformance import it
  *   from the workspace; its files are left out of the build, so it is not in the tarball (#816).
  *   `testSupportEntries` refuses a tarball that holds test support all the same (a stale `dist`);
- * - devDependencies are dropped: they name private workspace packages and mean nothing to users;
- * - for the private registry (GitHub Packages, scope `@mermaid-chart`, D28) every package is
- *   renamed into that scope and every workspace dependency becomes an npm alias
- *   (`"@mermaid-js/core": "npm:@mermaid-chart/core@^x"`), so the compiled `import`s of
- *   `@mermaid-js/*` resolve unchanged.
+ * - devDependencies are dropped: they name private workspace packages and mean nothing to users.
  * `workspaceLeaks` is the publish-fork "parser-leak gate": a `workspace:` range left in a
  * manifest makes the package uninstallable outside the monorepo.
  */
 
-export type Target = 'private' | 'public';
-
 export interface PackedManifest {
   name: string;
   version: string;
+  main?: unknown;
+  types?: unknown;
+  bin?: unknown;
   exports?: unknown;
   repository?: unknown;
   dependencies?: Record<string, string>;
@@ -31,27 +29,15 @@ export interface PackedManifest {
   [key: string]: unknown;
 }
 
-export const PRIVATE_SCOPE = '@mermaid-chart';
-export const PRIVATE_REPOSITORY = 'https://github.com/Mermaid-Chart/mermaid-v13';
 /**
- * The prerelease line this pipeline publishes (D886): `.changeset/pre.json` is in pre mode with
- * this tag, and every version is `x.y.z-beta.N`. The alphas ended at the move to `develop`.
+ * The dist-tag a release gets: `latest`, the tag v12's releases
+ * got from `changeset publish`. Only release versions go out (`assertReleaseVersion`), so a
+ * prerelease never moves it. `v13-beta` stays at the last beta of each package (D887).
  */
-export const PRERELEASE = 'beta';
-/**
- * The only dist-tag either registry gets from this pipeline (D887): `v13-beta`, the tag the
- * package READMEs name. Never `latest`, and not `next`, which holds v12 release candidates.
- * `v13-alpha` stays at the last alpha, and `alpha` at 13.0.0-alpha.0 (D159).
- */
-export const DIST_TAG = 'v13-beta';
+export const DIST_TAG = 'latest';
 
 const SOURCE_CONDITION = 'mermaid-source';
 const DEP_FIELDS = ['dependencies', 'optionalDependencies', 'peerDependencies'] as const;
-
-/** `mermaid` → `@mermaid-chart/mermaid`, `@mermaid-js/core` → `@mermaid-chart/core`. */
-export function privateName(name: string): string {
-  return `${PRIVATE_SCOPE}/${name.replace(/^@[^/]+\//, '')}`;
-}
 
 /** `./testing`, `./testing/layout-invariants`: the subpath names test support may use. */
 const TEST_SUBPATH = /^\.\/testing(?:\/|$)/;
@@ -93,6 +79,49 @@ function targets(value: unknown): string[] {
   if (typeof value === 'string') return [value];
   if (value === null || typeof value !== 'object') return [];
   return Object.values(value).flatMap(targets);
+}
+
+/** Matches a wildcard export pattern (`*` matches any substring) against a tarball entry. */
+function matchesWildcardTarget(pattern: string, entry: string): boolean {
+  const parts = pattern.split('*');
+  const first = parts[0]!;
+  const last = parts.at(-1)!;
+  if (!entry.startsWith(first) || !entry.endsWith(last)) return false;
+  let pos = first.length;
+  const end = entry.length - last.length;
+  if (pos > end) return false;
+  for (const part of parts.slice(1, -1)) {
+    const next = entry.indexOf(part, pos);
+    if (next === -1 || next + part.length > end) return false;
+    pos = next + part.length;
+  }
+  return true;
+}
+
+function declaredTargets(manifest: PackedManifest): string[] {
+  const raw = [
+    ...targets(manifest.exports),
+    ...targets(manifest.main),
+    ...targets(manifest.types),
+    ...targets(manifest.bin),
+  ];
+  return [...new Set(raw.map((target) => target.replace(/^\.\//, '')))];
+}
+
+/**
+ * Public targets declared in `exports`, `main`, `types` or `bin` that are absent from the packed
+ * tarball. Wildcard patterns (`*`) fail when no tarball entry matches them.
+ */
+export function missingExportTargets(
+  manifest: PackedManifest,
+  entries: readonly string[]
+): string[] {
+  const entrySet = new Set(entries);
+  return declaredTargets(manifest).filter((target) =>
+    target.includes('*')
+      ? !entries.some((entry) => matchesWildcardTarget(target, entry))
+      : !entrySet.has(target)
+  );
 }
 
 /** The folders of the test subpaths a manifest publishes on purpose (core's `./svg/testing`). */
@@ -149,10 +178,7 @@ function stripSourceCondition(value: unknown): unknown {
   );
 }
 
-export function publishManifest(
-  packed: PackedManifest,
-  opts: { target: Target; workspace: readonly string[] }
-): PackedManifest {
+export function publishManifest(packed: PackedManifest): PackedManifest {
   const out: PackedManifest = { ...packed };
   delete out.devDependencies;
   if (out.exports !== undefined) {
@@ -160,21 +186,6 @@ export function publishManifest(
       ? dropWorkspaceOnly(out.exports)
       : out.exports;
     out.exports = stripSourceCondition(exports);
-  }
-  if (opts.target === 'public') return out;
-
-  out.name = privateName(packed.name);
-  out.repository = { type: 'git', url: PRIVATE_REPOSITORY };
-  const workspace = new Set(opts.workspace);
-  for (const field of DEP_FIELDS) {
-    const deps = packed[field];
-    if (deps === undefined) continue;
-    out[field] = Object.fromEntries(
-      Object.entries(deps).map(([dep, range]) => [
-        dep,
-        workspace.has(dep) ? `npm:${privateName(dep)}@${range}` : range,
-      ])
-    );
   }
   return out;
 }
@@ -205,9 +216,9 @@ export function danglingExports(manifest: PackedManifest): string[] {
 }
 
 /**
- * Dependencies on the set's own packages must name its exact version: alphas break between
- * builds, and `^13.0.0-alpha.1` also matches `alpha.2`, so a user who pins `mermaid` exactly
- * would still float `@mermaid-js/core`. Use `workspace:*`, which `pnpm pack` writes as exact.
+ * Dependencies on the set's own packages must name its exact version: the set is built and
+ * tested together, and with `^13.0.0` a user who pins `mermaid` exactly would still float
+ * `@mermaid-js/core`. Use `workspace:*`, which `pnpm pack` writes as exact.
  */
 export function inexactWorkspaceRanges(
   manifest: PackedManifest,
@@ -223,10 +234,10 @@ export function inexactWorkspaceRanges(
   return problems;
 }
 
-/** Only `x.y.z-beta.N` goes out, so a release line or an old alpha is never published from here. */
-export function assertPrereleaseVersion(manifest: Pick<PackedManifest, 'name' | 'version'>): void {
-  if (!new RegExp(`^\\d+\\.\\d+\\.\\d+-${PRERELEASE}\\.\\d+$`).test(manifest.version))
+/** Only `x.y.z` goes out, so a leftover beta or alpha version is never tagged `latest`. */
+export function assertReleaseVersion(manifest: Pick<PackedManifest, 'name' | 'version'>): void {
+  if (!/^\d+\.\d+\.\d+$/.test(manifest.version))
     throw new Error(
-      `${manifest.name}@${manifest.version} is not a ${PRERELEASE} prerelease (x.y.z-${PRERELEASE}.N); refusing to publish`
+      `${manifest.name}@${manifest.version} is not a release version (x.y.z); refusing to publish it as ${DIST_TAG}`
     );
 }

@@ -23,6 +23,7 @@ export type AsciiDroppedFeature =
   | 'image'
   | 'emphasis'
   | 'link'
+  | 'animation'
   | 'accessibility';
 
 /** One feature kind text output dropped (D82). */
@@ -45,6 +46,7 @@ const WHAT: Record<AsciiDroppedFeature, string> = {
   image: 'images and icons (labels kept)',
   emphasis: 'support for some inline label styles',
   link: 'links, tooltips and callbacks',
+  animation: 'edge animation',
   accessibility: 'accTitle and accDescr',
 };
 
@@ -55,6 +57,7 @@ const STATEMENTS: Record<AsciiDroppedFeature, readonly string[]> = {
   image: [],
   emphasis: [],
   link: ['Click'],
+  animation: [],
   accessibility: ['AccTitle', 'AccDescr'],
 };
 
@@ -78,6 +81,8 @@ function edgeFeatures(
   for (const e of edges) {
     graphStyleDrops(e, e.edge.ast, true, styledOutput, add);
     if ((e.edge.interpolate ?? model.defaultInterpolate) !== undefined) add('curve', e.edge.ast);
+    if (e.edge.step !== undefined || e.edge.animate || e.edge.animation !== undefined)
+      add('animation', e.edge.ast);
   }
 }
 
@@ -94,6 +99,7 @@ function features(
     image: undefined,
     emphasis: undefined,
     link: undefined,
+    animation: undefined,
     accessibility: undefined,
   };
   const add = (feature: AsciiDroppedFeature, id?: string): void => {

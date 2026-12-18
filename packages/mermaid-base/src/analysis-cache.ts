@@ -89,6 +89,12 @@ export interface Detection {
   readonly pre: PreprocessResult;
 }
 
+/** Config section name(s) for a detected diagram and its plugin. */
+export function sectionOf(detected: Detected, plugin?: AnyPlugin): string | string[] | undefined {
+  const own = plugin?.configSection ?? plugin?.id ?? detected.id;
+  return detected.section && detected.section !== own ? [detected.section, own!] : own;
+}
+
 interface CacheEntry<A> {
   readonly snap: Snapshot;
   readonly analysis: A;

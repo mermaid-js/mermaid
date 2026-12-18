@@ -48,7 +48,7 @@ const STATEMENT_KEYWORDS = KEYWORDS.filter(([, k]) => KEYWORD_STARTS.includes(k)
  * After a link's first name, every arrow and flow v12 reads (`LINK_ARROW`, `ARROW`, `LINK_PORT`).
  */
 export const ITEMS: readonly KeywordItem[] = [
-  { kind: T.WardleyBeta, label: 'wardley-beta', item: 'keyword' },
+  { kind: T.WardleyBeta, label: 'wardley', item: 'keyword' },
   statementKeyword(T.Title, textWord(T.Title)),
   statementKeyword(T.AccTitle, textWord(T.AccTitle), `${textWord(T.AccTitle)}: `),
   // `accDescr` takes one line or a block: both forms are offered.

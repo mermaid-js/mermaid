@@ -81,10 +81,39 @@ describe('railroad diagrams through the public API (#615)', () => {
     ]);
     for (const d of DETECTORS.slice(at, at + 4)) expect(d.id).toBe('railroad');
     const m = createMermaid();
-    // Case-insensitive, with no word boundary, as v12's `/^\s*railroad-ebnf-beta/i`.
     expect(m.detectType('  railroad-ebnf-beta\na = "x" ;')).toBe('railroadEbnf');
+    expect(m.detectType('  railroad-ebnf\na = "x" ;')).toBe('railroadEbnf');
+    expect(m.detectType('  railroad-abnf\na = "x" ;')).toBe('railroadAbnf');
     expect(m.detectType('RAILROAD-PEG-BETA\na <- "x" ;')).toBe('railroadPeg');
+    expect(m.detectType('RAILROAD-PEG\na <- "x" ;')).toBe('railroadPeg');
+    expect(m.detectType('railroad\na = terminal("x") ;')).toBe('railroad');
     expect(m.detectType('railroad-betax\n')).toBe('railroad');
+    expect(() => m.detectType('railroadx\n')).toThrow();
+    expect(() => m.detectType('railroad-ebnfx\n')).toThrow();
+    // Inline directives inside a notation header must fall through to directive-stripped detection.
+    expect(m.detectType('railroad%%{init:{}}%%-ebnf-beta\n  r = "a" ;\n')).toBe('railroadEbnf');
+    expect(m.detectType('railroad%%{init:{}}%%-abnf-beta\n  r = "a" ;\n')).toBe('railroadAbnf');
+    expect(m.detectType('railroad%%{init:{}}%%-peg-beta\n  r <- "a" ;\n')).toBe('railroadPeg');
+    expect(m.detectType('railroad%%{init:{}}%%-ebnf\n  r = "a" ;\n')).toBe('railroadEbnf');
+    expect(m.detectType('railroad%%{init:{}}%%-abnf\n  r = "a" ;\n')).toBe('railroadAbnf');
+    expect(m.detectType('railroad%%{init:{}}%%-peg\n  r <- "a" ;\n')).toBe('railroadPeg');
+    expect(m.detectType('railroad%%{init:{}}%%\n  r = terminal("a") ;\n')).toBe('railroad');
+  });
+
+  it('renders bare railroad headers byte-identically to -beta aliases across all four notations (D946)', async () => {
+    const m = createMermaid();
+    const cases: [bare: string, beta: string, type: string][] = [
+      ['railroad\na = terminal("x") ;\n', 'railroad-beta\na = terminal("x") ;\n', 'railroad'],
+      ['railroad-ebnf\na = "x" ;\n', 'railroad-ebnf-beta\na = "x" ;\n', 'railroadEbnf'],
+      ['railroad-abnf\na = "x"\n;\n', 'railroad-abnf-beta\na = "x"\n;\n', 'railroadAbnf'],
+      ['railroad-peg\na <- "x" ;\n', 'railroad-peg-beta\na <- "x" ;\n', 'railroadPeg'],
+    ];
+    for (const [bare, beta, type] of cases) {
+      const a = await m.render('rr', bare);
+      const b = await m.render('rr', beta);
+      expect(a.diagramType).toBe(type);
+      expect(a.svg).toBe(b.svg);
+    }
   });
 
   it('rejects what v12 rejects, detected headers included (D513)', async () => {

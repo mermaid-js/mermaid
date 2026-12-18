@@ -64,9 +64,10 @@ import {
 import { idEnd, isBreak, RuleLexer, SKIP } from '@mermaid-js/shared/parser/rule';
 import type { RuleLexerOptions } from '@mermaid-js/shared/parser/rule';
 import type { SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
-import { KEYWORDS, STRATEGIES, T } from './tokens.ts';
+import { KEYWORDS, STRATEGIES, T, WARDLEY_TRIVIA } from './tokens.ts';
 
-const HEADER = 'wardley-beta';
+const HEADER_BETA = 'wardley-beta';
+const HEADER = 'wardley';
 
 /** The one-character keywords but `-`, by character. */
 const PUNCTUATION: ReadonlyMap<number, number> = new Map([
@@ -92,6 +93,7 @@ const OPTIONS: RuleLexerOptions = {
   title: T.Title,
   string: T.String,
   yaml: T.Yaml,
+  trivia: WARDLEY_TRIVIA,
   charsPerToken: 4,
 };
 
@@ -195,7 +197,11 @@ class WardleyLexer extends RuleLexer {
     for (const word of STRATEGIES) {
       if (text.startsWith(word, p)) return this.match(T.Strategy, p + word.length);
     }
-    if (text.startsWith(HEADER, p)) return this.match(T.WardleyBeta, p + HEADER.length);
+    if (text.startsWith(HEADER_BETA, p)) return this.match(T.WardleyBeta, p + HEADER_BETA.length);
+    if (!this.seenToken && text.startsWith(HEADER, p)) {
+      const next = text.charCodeAt(p + HEADER.length);
+      if (!isWord(next) && next !== DASH) return this.match(T.WardleyBeta, p + HEADER.length);
+    }
     for (const [word, kind] of KEYWORDS) {
       if (text.startsWith(word, p)) return this.match(kind, p + word.length);
     }

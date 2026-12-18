@@ -29,5 +29,5 @@ languageBundle:
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The tree view plugin (SVG, and text output from `/ascii`; `treeView-beta`).'
+  summary: 'The tree view plugin (SVG, and text output from `/ascii`; `treeView`, alias `treeView-beta`).'
   install: 'with `mermaid/slim`'

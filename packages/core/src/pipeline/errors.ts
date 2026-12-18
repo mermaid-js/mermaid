@@ -2,9 +2,10 @@
  * Typed errors of the render pipeline (DESIGN §11, R-ERR-1, R-COMPAT-7, R-API-2).
  */
 import { isLimitCode, LIMIT_CODES, LimitError, type LimitName } from '../limits/index.ts';
+import { clampDiagnosticEof, clampEofRange } from '../parser-kit/diagnostics.ts';
+import type { Diagnostic } from '../parser-kit/diagnostics.ts';
 import { formatDiagnostic } from '../parser-kit/format.ts';
 import { LineIndex } from '../parser-kit/positions.ts';
-import type { Diagnostic } from '../parser-kit/diagnostics.ts';
 
 export type MermaidErrorCode =
   | 'SYNTAX'
@@ -46,9 +47,62 @@ const LIMIT_BY_CODE = new Map(
   (Object.entries(LIMIT_CODES) as [LimitName, string][]).map(([name, code]) => [code, name])
 );
 
-/** The one error type `render`, `renderSync`, `prepare` and `parse` reject or throw with. */
+function firstLine(text: string): string {
+  const end = text.search(/[\r\n]/);
+  return end === -1 ? text : text.slice(0, end);
+}
+
+function resolvePosition(
+  source: string | undefined,
+  rawOffset: number,
+  length: number
+): { offset: number; line: number; column: number } {
+  if (source === undefined) return { offset: rawOffset, line: 1, column: 1 };
+  const offset =
+    length === 0 && rawOffset === source.length
+      ? clampEofRange(source, { start: rawOffset, end: rawOffset }).start
+      : rawOffset;
+  const at = new LineIndex(source).position(offset);
+  return { offset, line: at.line + 1, column: at.column + 1 };
+}
+
+function resolveDiagnostics(
+  source: string | undefined,
+  diagnostics: readonly Diagnostic[] | undefined
+): readonly Diagnostic[] {
+  if (!diagnostics) return [];
+  if (source === undefined) return diagnostics;
+  return diagnostics.map((d) => clampDiagnosticEof(source, d));
+}
+
+function resolveLimit(
+  init: MermaidErrorInit,
+  diagnostics: readonly Diagnostic[]
+): LimitName | undefined {
+  if (init.limit !== undefined) return init.limit;
+  if (init.cause instanceof LimitError) return init.cause.limit;
+  return diagnostics.map((d) => LIMIT_BY_CODE.get(d.code)).find((n) => n !== undefined);
+}
+
+/**
+ * The one error type `render`, `renderSync`, `prepare` and `parse` reject or throw with.
+ *
+ * - `message` is the full formatted error text: a multi-line code frame with source snippet and
+ *   caret for diagnostic errors (matching v12 and `renderErrorSvg`; `DESIGN §11`, `R-ERR-2`,
+ *   `D85`, `D947`), or the full error message (which may include a hint line) otherwise.
+ * - `shortMessage` is always a single-line summary (`D947`): `diagnostics[0].message` when
+ *   `diagnostics` is non-empty, otherwise the first line of `message` (before any `\r` or `\n`).
+ * - `diagnostics[0].message` holds the primary diagnostic's message when `diagnostics` is
+ *   non-empty (syntax, semantic, and parser-limit errors); `diagnostics` is empty for errors
+ *   without parse diagnostics.
+ */
 export class MermaidError extends Error {
   readonly code: MermaidErrorCode;
+  /**
+   * Single-line summary of the error (`D947`): `diagnostics[0].message` when `diagnostics` is
+   * non-empty, otherwise the first line of `message` (before any `\r` or `\n`).
+   */
+  readonly shortMessage: string;
   /** 1-based, in the original source (front matter included). */
   readonly line: number;
   /** 1-based. */
@@ -56,7 +110,7 @@ export class MermaidError extends Error {
   readonly offset: number;
   readonly length: number;
   readonly expected?: readonly string[];
-  /** Every diagnostic; the first is the primary one. */
+  /** Every diagnostic; the first is the primary one (`diagnostics[0].message`). */
   readonly diagnostics: readonly Diagnostic[];
   /** For `code: 'LIMIT'`: which limit was breached (`maxEdges`, `maxSourceLength`, …). */
   readonly limit?: LimitName;
@@ -65,19 +119,16 @@ export class MermaidError extends Error {
     super(message, init.cause === undefined ? undefined : { cause: init.cause });
     this.name = 'MermaidError';
     this.code = code;
-    this.offset = init.offset ?? 0;
     this.length = init.length ?? 0;
-    const at =
-      init.source === undefined ? undefined : new LineIndex(init.source).position(this.offset);
-    this.line = at ? at.line + 1 : 1;
-    this.column = at ? at.column + 1 : 1;
+    const pos = resolvePosition(init.source, init.offset ?? 0, this.length);
+    this.offset = pos.offset;
+    this.line = pos.line;
+    this.column = pos.column;
     if (init.expected) this.expected = init.expected;
-    this.diagnostics = init.diagnostics ?? [];
+    this.diagnostics = resolveDiagnostics(init.source, init.diagnostics);
+    this.shortMessage = this.diagnostics[0]?.message ?? firstLine(message);
     if (code === 'LIMIT') {
-      const limit =
-        init.limit ??
-        (init.cause instanceof LimitError ? init.cause.limit : undefined) ??
-        this.diagnostics.map((d) => LIMIT_BY_CODE.get(d.code)).find((n) => n !== undefined);
+      const limit = resolveLimit(init, this.diagnostics);
       if (limit !== undefined) this.limit = limit;
     }
   }
@@ -135,7 +186,9 @@ export function errorFromDiagnostics(
   const all = diagnostics.filter((d) => d.severity === 'error');
   // A breached limit is the primary error even when other errors come first (R-SEC-5).
   const limit = all.find((d) => isLimitCode(d.code));
-  const errors = limit ? [limit, ...all.filter((d) => d !== limit)] : all;
+  const errors = (limit ? [limit, ...all.filter((d) => d !== limit)] : all).map((d) =>
+    clampDiagnosticEof(source, d)
+  );
   const first = errors[0];
   if (!first) return undefined;
   const lines = new LineIndex(source);
