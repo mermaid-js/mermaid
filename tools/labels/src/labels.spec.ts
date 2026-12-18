@@ -61,6 +61,58 @@ describe('the labels file (D954)', () => {
     ]);
   });
 
+  describe('reports a file it cannot read as its own problems, not a TypeError', () => {
+    const sound = (): Record<string, unknown> => ({
+      families: { x: { colour: 'abcdef', owner: 'o', labels: { a: { description: 'A' } } } },
+      kept: { K: { colour: 'abcdef' } },
+      renamed: {},
+    });
+    const problems = (change: (f: Record<string, unknown>) => void) => {
+      const f = sound();
+      change(f);
+      return labelsFileProblems(f as unknown as LabelsFile, packages);
+    };
+
+    it('is quiet on a sound file', () => {
+      expect(problems(() => undefined)).toEqual([]);
+    });
+
+    it('two renames onto one label', () => {
+      expect(problems((f) => (f.renamed = { 'Old: A': 'x: a', 'Older: A': 'x: a' }))).toEqual([
+        'renames "Old: A" and "Older: A" both go to "x: a"',
+      ]);
+    });
+
+    it('an unquoted colour, in a family or on a kept label', () => {
+      expect(problems((f) => (f.families = { x: { colour: 123456, labels: {} } }))).toEqual([
+        'family "x": colour 123456 is not a string; quote it',
+      ]);
+      expect(problems((f) => (f.kept = { K: { colour: 123456 } }))).toEqual([
+        '"K": colour 123456 is not a string; quote it',
+      ]);
+    });
+
+    it('an empty kept entry or label body', () => {
+      expect(problems((f) => (f.kept = { K: null }))).toEqual(['kept "K" is empty']);
+      expect(
+        problems((f) => (f.families = { x: { colour: 'abcdef', labels: { a: null, b: {} } } }))
+      ).toEqual(['"x: a" is empty', '"x: b" is empty']);
+    });
+
+    it('a label with no description', () => {
+      expect(
+        problems((f) => (f.families = { x: { colour: 'abcdef', labels: { a: { owner: 'o' } } } }))
+      ).toEqual(['"x: a" has no description']);
+      expect(
+        problems((f) => (f.families = { x: { colour: 'abcdef', generate: 'plugins' } }))
+      ).toEqual(['family "x" generates labels but has no description']);
+    });
+
+    it('a missing section', () => {
+      expect(problems((f) => (f.kept = null))).toEqual(['`kept:` is not a mapping']);
+    });
+  });
+
   it('has the same family limits as the limit workflow', () => {
     expect(new Map(familyLimits(file))).toEqual(new Map(LIMITS));
   });

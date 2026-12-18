@@ -199,26 +199,91 @@ function keywordProblems(file: LabelsFile, packages: Packages): string[] {
   );
 }
 
-function renameProblems(file: LabelsFile, labels: readonly Label[]): string[] {
-  const names = new Set([...labels.map((l) => l.name), ...Object.keys(file.kept)]);
-  return Object.entries(file.renamed).flatMap(([from, to]) => [
-    ...(names.has(to) ? [] : [`rename "${from}" → "${to}": "${to}" is not a label`]),
-    ...(names.has(from) ? [`rename "${from}": "${from}" is still a label`] : []),
-  ]);
+/** Two renames onto one label: GitHub can rename only one of them, so the other would be lost. */
+function sharedTargets(renamed: LabelsFile['renamed']): string[] {
+  const first = new Map<string, string>();
+  return Object.entries(renamed).flatMap(([from, to]) => {
+    const earlier = first.get(to.toLowerCase());
+    first.set(to.toLowerCase(), earlier ?? from);
+    return earlier === undefined ? [] : [`renames "${earlier}" and "${from}" both go to "${to}"`];
+  });
 }
 
-/** Everything wrong with the labels file against these packages; empty when it is sound. */
+function renameProblems(file: LabelsFile, labels: readonly Label[]): string[] {
+  const names = new Set([...labels.map((l) => l.name), ...Object.keys(file.kept)]);
+  return [
+    ...Object.entries(file.renamed).flatMap(([from, to]) => [
+      ...(names.has(to) ? [] : [`rename "${from}" → "${to}": "${to}" is not a label`]),
+      ...(names.has(from) ? [`rename "${from}": "${from}" is still a label`] : []),
+    ]),
+    ...sharedTargets(file.renamed),
+  ];
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A colour must be a quoted string: YAML reads an unquoted `123456` as a number. */
+function colourProblems(where: string, colour: unknown): string[] {
+  if (typeof colour !== 'string')
+    return [`${where}: colour ${String(colour)} is not a string; quote it`];
+  return COLOUR.test(colour)
+    ? []
+    : [`${where}: colour "${colour}" is not six lower-case hex digits`];
+}
+
+function entryProblems(name: string, item: unknown): string[] {
+  if (!isRecord(item) || Object.keys(item).length === 0) return [`"${name}" is empty`];
+  const description = item.description;
+  return typeof description === 'string' && description.trim() !== ''
+    ? []
+    : [`"${name}" has no description`];
+}
+
+const entries = (value: unknown): [string, unknown][] =>
+  isRecord(value) ? Object.entries(value) : [];
+
+function familyShapeProblems(family: string, entry: unknown): string[] {
+  if (!isRecord(entry)) return [`family "${family}" is empty`];
+  const template = entry.generate !== undefined && typeof entry.description !== 'string';
+  return [
+    ...colourProblems(`family "${family}"`, entry.colour),
+    ...(template ? [`family "${family}" generates labels but has no description`] : []),
+    ...[...entries(entry.keywords), ...entries(entry.labels)].flatMap(([value, item]) =>
+      entryProblems(`${family}: ${value}`, item)
+    ),
+  ];
+}
+
+/** What the YAML must look like before the labels can be expanded at all. */
+function shapeProblems(file: unknown): string[] {
+  if (!isRecord(file)) return ['the file holds no mapping'];
+  const sections = (['families', 'kept', 'renamed'] as const).filter((key) => !isRecord(file[key]));
+  if (sections.length > 0) return sections.map((key) => `\`${key}:\` is not a mapping`);
+  return [
+    ...entries(file.families).flatMap(([family, entry]) => familyShapeProblems(family, entry)),
+    ...entries(file.kept).flatMap(([name, kept]) =>
+      isRecord(kept) ? colourProblems(`"${name}"`, kept.colour) : [`kept "${name}" is empty`]
+    ),
+    ...entries(file.renamed)
+      .filter(([, to]) => typeof to !== 'string' || to === '')
+      .map(([from]) => `rename "${from}" names no label`),
+  ];
+}
+
+/**
+ * Everything wrong with the labels file against these packages; empty when it is sound. A file
+ * whose shape is wrong reports only that, since its labels cannot be expanded.
+ */
 export function labelsFileProblems(file: LabelsFile, packages: Packages): string[] {
+  const shape = shapeProblems(file);
+  if (shape.length > 0) return shape;
   const labels = expandLabels(file, packages);
-  const keptProblems = Object.entries(file.kept)
-    .filter(([, { colour }]) => !COLOUR.test(colour))
-    .map(([name, { colour }]) => `"${name}": colour "${colour}" is not six lower-case hex digits`);
   return [
     ...labelProblems(labels),
     ...familyProblems(file, labels),
     ...keywordProblems(file, packages),
     ...renameProblems(file, labels),
-    ...keptProblems,
   ];
 }
 
