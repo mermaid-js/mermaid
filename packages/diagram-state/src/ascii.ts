@@ -25,6 +25,7 @@ import { boxOwnership } from '@mermaid-js/shared/ascii/styles';
 import type { Point } from '@mermaid-js/core/layout';
 import { completeLayout, type CompleteStateLayout, type StateLayout } from './layout/layout.ts';
 import { drawNodes, labelWriter } from './ascii/nodes.ts';
+import { FramePorts } from './ascii/ports.ts';
 import { warningsOf } from './ascii/warnings.ts';
 import type { StateModel } from './parser/index.ts';
 
@@ -88,7 +89,18 @@ function repair(layout: CompleteStateLayout, ctx: TextRenderContext) {
   const frames = new Map(layout.groups);
   for (const ids of state.regions.values()) for (const id of ids) frames.delete(id);
   const { routes, unresolved } = repairRoutes(state.graph, { ...layout, groups: frames });
-  const warning = asciiRoute(unresolved, 'state transitions');
+  const ports = new FramePorts();
+  for (const edge of state.edges) {
+    if (edge.note) continue;
+    const route = routes.get(edge.id);
+    const placed = layout.edges.get(edge.id);
+    if (!placed || !route?.length) continue;
+    if (frames.has(edge.source))
+      ports.add(edge.id, edge.source, placed.ports.source, false, route[0]!);
+    if (frames.has(edge.target))
+      ports.add(edge.id, edge.target, placed.ports.target, true, route[route.length - 1]!);
+  }
+  const warning = asciiRoute([...unresolved, ...ports.contacts()], 'state transitions');
   if (warning) ctx.warn(warning);
   return routes;
 }
