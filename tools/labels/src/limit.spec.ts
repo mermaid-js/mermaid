@@ -15,8 +15,16 @@ describe('the family limit (D954)', () => {
     });
   });
 
-  it('does not count several, and does not add it twice', () => {
-    expect(collapse([...diagrams(4), 'diagram: several'])).toEqual({ remove: [], add: [] });
+  it('does not add several twice, and finishes a collapse that was cut short', () => {
+    expect(collapse([...diagrams(4), 'diagram: several'])).toEqual({
+      remove: diagrams(4),
+      add: [],
+    });
+    expect(collapse(['diagram: d0', 'diagram: several'])).toEqual({
+      remove: ['diagram: d0'],
+      add: [],
+    });
+    expect(collapse(['diagram: several', 'area: docs'])).toEqual({ remove: [], add: [] });
     expect(collapse([...diagrams(5), 'diagram: several'])).toEqual({
       remove: diagrams(5),
       add: [],

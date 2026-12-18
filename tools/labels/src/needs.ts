@@ -5,7 +5,7 @@
  * - `needs: triage` comes back when an open issue's description is edited, or when a maintainer
  *   comments `/retriage`. Only the triage agent takes it off.
  * - `needs: info` comes off when the issue's author comments. After 30 days without that, the
- *   issue is closed as not planned.
+ *   issue is closed as not planned and keeps the label; the author's comment then reopens it.
  * - `needs: decision` comes off when the issue is closed, or when a maintainer's comment starts
  *   with `Decision:`.
  */
@@ -39,44 +39,69 @@ export interface NeedsEvent {
 export interface NeedsActions {
   readonly add: readonly string[];
   readonly remove: readonly string[];
+  /** Reopen the issue: its author answered after it was closed for want of info. */
+  readonly reopen: boolean;
+}
+
+const NONE: NeedsActions = { add: [], remove: [], reopen: false };
+
+type Comment = NonNullable<NeedsEvent['comment']>;
+
+const isMaintainer = (comment: Comment): boolean => MAINTAINERS.has(comment.author_association);
+
+const isAuthor = (event: NeedsEvent, comment: Comment): boolean =>
+  comment.user !== null && comment.user.login === event.issue.user?.login;
+
+/** A maintainer's `/retriage` on an open issue. */
+const asksRetriage = (event: NeedsEvent, comment: Comment): boolean =>
+  isMaintainer(comment) && event.issue.state === 'open' && /^\/retriage\b/.test(comment.body);
+
+/** A maintainer's comment that starts with `Decision:`. */
+const decides = (comment: Comment): boolean =>
+  isMaintainer(comment) && comment.body.startsWith('Decision:');
+
+/** The labels a comment takes off: `needs: decision` on a decision, `needs: info` on the reply. */
+function commentRemoves(
+  event: NeedsEvent,
+  comment: Comment,
+  has: (l: string) => boolean
+): string[] {
+  const decided = decides(comment) && has(DECISION);
+  const answered = isAuthor(event, comment) && has(INFO);
+  return [decided ? [DECISION] : [], answered ? [INFO] : []].flat();
 }
 
 /** What a new comment does: `/retriage`, `Decision:`, or the author's reply to `needs: info`. */
 function onComment(event: NeedsEvent, has: (label: string) => boolean): NeedsActions {
   const comment = event.comment;
-  if (event.action !== 'created' || comment === undefined) return { add: [], remove: [] };
-  const maintainer = MAINTAINERS.has(comment.author_association);
-  const retriage = maintainer && event.issue.state === 'open' && /^\/retriage\b/.test(comment.body);
-  const decided = maintainer && comment.body.startsWith('Decision:');
-  const replied = comment.user !== null && comment.user.login === event.issue.user?.login;
+  if (event.action !== 'created' || comment === undefined) return NONE;
+  const remove = commentRemoves(event, comment, has);
   return {
-    add: retriage && !has(TRIAGE) ? [TRIAGE] : [],
-    remove: [
-      ...(decided && has(DECISION) ? [DECISION] : []),
-      ...(replied && has(INFO) ? [INFO] : []),
-    ],
+    add: asksRetriage(event, comment) && !has(TRIAGE) ? [TRIAGE] : [],
+    remove,
+    // The author answered an issue that was closed for want of it.
+    reopen: remove.includes(INFO) && event.issue.state === 'closed',
   };
 }
 
 /** What an `issues` or `issue_comment` event does to the `needs:` labels. Pull requests: nothing. */
 export function needsActions(eventName: string, event: NeedsEvent): NeedsActions {
-  const none = { add: [], remove: [] };
-  if (event.issue.pull_request !== undefined && event.issue.pull_request !== null) return none;
+  if (event.issue.pull_request !== undefined && event.issue.pull_request !== null) return NONE;
   const has = (label: string) => event.issue.labels.some((l) => l.name === label);
   if (eventName === 'issue_comment') return onComment(event, has);
-  if (eventName !== 'issues') return none;
-  if (event.action === 'closed' && has(DECISION)) return { add: [], remove: [DECISION] };
+  if (eventName !== 'issues') return NONE;
+  if (event.action === 'closed' && has(DECISION)) return { ...NONE, remove: [DECISION] };
   const bodyEdited = event.action === 'edited' && event.changes?.body !== undefined;
-  if (bodyEdited && event.issue.state === 'open' && !has(TRIAGE))
-    return { add: [TRIAGE], remove: [] };
-  return none;
+  if (bodyEdited && event.issue.state === 'open' && !has(TRIAGE)) return { ...NONE, add: [TRIAGE] };
+  return NONE;
 }
 
 /** One log line per label the actions add or remove, for the workflow's output. */
 export function actionLog(number: number, actions: NeedsActions): string {
   const added = actions.add.map((label) => `#${number}: added ${label}\n`);
   const removed = actions.remove.map((label) => `#${number}: removed ${label}\n`);
-  return [...added, ...removed].join('');
+  const reopened = actions.reopen ? [`#${number}: reopened\n`] : [];
+  return [...added, ...removed, ...reopened].join('');
 }
 
 /** The open issues whose `needs: info` was added more than {@link INFO_DAYS} days before `now`. */
@@ -96,4 +121,26 @@ export function expiredInfo<
   });
 }
 
-export const INFO_CLOSE_COMMENT = `We haven't heard back in ${INFO_DAYS} days, so we're closing this for now. If you can still add what's missing, just comment and we'll reopen it.`;
+export interface Labelled {
+  readonly labels: readonly string[];
+  readonly labeledAt: Readonly<Record<string, string>>;
+}
+
+/**
+ * Whether an issue found expired is still the same unanswered request when the job gets to it:
+ * open, still with `needs: info`, added at the same time. An author who replied in between
+ * took the label off.
+ */
+export const stillExpired = (
+  found: Labelled,
+  now: Labelled & { readonly state: string }
+): boolean =>
+  now.state === 'open' &&
+  now.labels.includes(INFO) &&
+  now.labeledAt[INFO] === found.labeledAt[INFO];
+
+/** What closing for want of info takes off: `needs: decision`, which a close always clears. */
+export const closingRemoves = (issue: Labelled): string[] =>
+  issue.labels.includes(DECISION) ? [DECISION] : [];
+
+export const INFO_CLOSE_COMMENT = `We haven't heard back in ${INFO_DAYS} days, so we're closing this for now. If you can still add what's missing, just comment here and the issue reopens.`;

@@ -26,10 +26,12 @@ We keep issues for work: something that's broken or missing. Questions are just 
 1. The form sets the issue type (Bug, Feature or Task) and adds `needs: triage`.
 2. Our triage bot reads the issue. It checks the type and adds labels for the diagram types, plugins and areas involved. Then it removes `needs: triage`.
 3. If it's really a question, the bot opens a discussion in the right category, quotes your issue, mentions you, and closes the issue with a link to the discussion.
-4. If we need more from you, like a diagram that shows the problem, the issue gets `needs: info` and a comment saying what's missing. Your reply removes the label. If we don't hear back in 30 days, the issue is closed. Reply anytime and it can be reopened.
+4. If we need more from you, like a diagram that shows the problem, the issue gets `needs: info` and a comment saying what's missing. Your reply removes the label. If we don't hear back in 30 days, the issue is closed. Reply after that and it reopens.
+
+We're still setting the triage bot up. Until it runs, one of us does steps 2 and 3 by hand, so it can take a little longer.
 5. If a maintainer needs to make a call, for example whether a feature fits Mermaid, the issue gets `needs: decision`. The decision ends up in a comment that starts with `Decision:`.
 
-The bot takes another look when you edit the description, and a maintainer can ask for a new pass by commenting `/retriage`. The bot is allowed to change labels a person added. Honestly, it's better at this than we are.
+Once it runs, the bot takes another look when you edit the description, and a maintainer can ask for a new pass by commenting `/retriage`. The bot is allowed to change labels a person added. Honestly, it's better at this than we are.
 
 When we close an issue, we use GitHub's close reasons: **completed** when it's fixed, **not planned** when Mermaid won't do it, and **duplicate** when another issue already covers it, with a link to that one.
 

@@ -4,7 +4,8 @@ name: Needs labels
 # - `needs: triage` comes back when an open issue's description is edited, or when a maintainer
 #   comments `/retriage`. Only the triage agent takes it off.
 # - `needs: info` comes off when the issue's author comments. Daily, issues that have had it for
-#   more than 30 days are closed as not planned.
+#   more than 30 days are closed as not planned; they keep the label, so the author's comment on
+#   the closed issue reopens it (the filter below does not check the state for that reason).
 # - `needs: decision` comes off when the issue is closed, or when a maintainer's comment starts
 #   with `Decision:`.
 # Issues only: comments on PRs are skipped.

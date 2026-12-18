@@ -208,3 +208,4 @@ renamed:
   'Area: Documentation': 'area: docs'
   'Type: Performance': 'area: performance'
   nightly-fallow: 'ci: nightly-fallow'
+  fuzz: 'ci: fuzz'

@@ -52,6 +52,22 @@ export function labelReferences(
   return [...found].filter((name) => !/^\$|^\.\.\.$|[<>]/.test(name));
 }
 
+/**
+ * A workflow's `LABEL: "${{ vars.LABELS_LIVE == 'true' && '<new>' || '<old>' }}"`: the label it uses
+ * before and after the migration (D954). The old name must be renamed to the new one.
+ */
+const LIVE_SWITCH =
+  /^\s*LABEL: "\$\{\{ vars\.LABELS_LIVE == 'true' && '([^']+)' \|\| '([^']+)' \}\}"/gm;
+
+export const liveSwitches = (text: string): { live: string; before: string }[] =>
+  [...text.matchAll(LIVE_SWITCH)].map(([, live = '', before = '']) => ({ live, before }));
+
+export const workflowTexts = (root = ROOT): { path: string; text: string }[] =>
+  yamlFiles(root, '.github/workflows').map((path) => ({
+    path,
+    text: readFileSync(join(root, path), 'utf8'),
+  }));
+
 /** The `labels:` of an issue form. */
 export const formLabels = (text: string): string[] =>
   ((parse(text) as { labels?: string[] } | null)?.labels ?? []).map(String);
@@ -77,8 +93,7 @@ export function referencedLabels(
 ): ReadonlyMap<string, readonly string[]> {
   const read = (path: string) => readFileSync(join(root, path), 'utf8');
   const refs = new Map<string, readonly string[]>();
-  for (const path of yamlFiles(root, '.github/workflows'))
-    refs.set(path, labelReferences(read(path), families));
+  for (const { path, text } of workflowTexts(root)) refs.set(path, labelReferences(text, families));
   for (const path of yamlFiles(root, '.github/ISSUE_TEMPLATE'))
     if (!path.endsWith('/config.yml')) refs.set(path, formLabels(read(path)));
   const scripts = readdirSync(join(root, 'tools/labels/src'))

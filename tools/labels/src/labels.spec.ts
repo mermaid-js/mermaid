@@ -12,7 +12,7 @@ import {
   type Packages,
 } from './labels.ts';
 import { LIMITS } from './limit.ts';
-import { labelReferences, referencedLabels } from './references.ts';
+import { labelReferences, liveSwitches, referencedLabels, workflowTexts } from './references.ts';
 
 const file = loadLabelsFile();
 const packages = readPackages();
@@ -84,6 +84,20 @@ describe('labels named in workflows, forms and docs (D954)', () => {
       refs.filter((name) => !names.has(name)).map((name) => `${path}: ${name}`)
     );
     expect(missing).toEqual([]);
+  });
+
+  it('switch from a label that is renamed to the one they use once LABELS_LIVE is on', () => {
+    const switches = workflowTexts().flatMap(({ path, text }) =>
+      liveSwitches(text).map((pair) => ({ path, ...pair }))
+    );
+    expect(switches.map((x) => x.path).sort()).toEqual([
+      '.github/workflows/fallow-nightly.yml',
+      '.github/workflows/fuzz-nightly.yml',
+    ]);
+    for (const { path, live, before } of switches) {
+      expect(names, path).toContain(live);
+      expect(file.renamed[before], path).toBe(live);
+    }
   });
 
   it('are named by the file that reads them', () => {

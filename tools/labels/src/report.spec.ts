@@ -22,12 +22,15 @@ describe('the nightly label report (D954)', () => {
       issue(2, 'Bug', { 'needs: triage': '2026-12-16T00:00:00Z' }),
       issue(3, 'Bug', { 'needs: triage': '2026-12-18T00:00:00Z' }),
       issue(4, 'Feature'),
+      { ...issue(5, 'Bug'), labels: ['needs: triage'] },
     ];
     const report = findUnfinished(issues, now);
     expect(report.untyped.map((i) => i.number)).toEqual([1]);
     expect(report.waiting.map((i) => i.number)).toEqual([2]);
+    // No labelled event in its timeline: its age is unknown, not old.
+    expect(report.unknownAge.map((i) => i.number)).toEqual([5]);
     const text = renderUnfinished(report, issues.length);
-    expect(text).toContain('Of 4 open issues, 1 have no issue type and 1 have had `needs: triage`');
+    expect(text).toContain('Of 5 open issues, 1 have no issue type and 1 have had `needs: triage`');
     expect(text).toContain('- [#2](https://example.com/2) Issue 2');
   });
 });

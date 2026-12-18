@@ -42,8 +42,36 @@ describe('the label sync plan (D954)', () => {
     ]);
     expect(plan.remove).toEqual([{ name: 'Status: Approved' }]);
     expect(plan.kept).toEqual(['Sponsored by MermaidChart']);
+    expect(plan.collide).toEqual([]);
     // GitHub compares label names without case.
     expect(plan.unchanged).toBe(1);
+  });
+
+  it('reports a rename whose target exists already, instead of deleting the old label', () => {
+    const both = planSync(
+      file,
+      [want('diagram: flowchart')],
+      [
+        { name: 'Graph: Flow', color: 'b7eeff', description: null },
+        {
+          name: 'diagram: flowchart',
+          color: 'b7eeff',
+          description: 'diagram: flowchart. Owner: o.',
+        },
+      ]
+    );
+    expect(both.collide).toEqual([
+      {
+        name: 'diagram: flowchart',
+        from: 'Graph: Flow',
+        details: ["both exist: move the old label's issues to the new one by hand, then delete it"],
+      },
+    ]);
+    expect(both.remove).toEqual([]);
+    expect(both.unchanged).toBe(1);
+    expect(renderReport(both, 'o/r')).toContain(
+      '### Rename blocked: the new label exists already (1)'
+    );
   });
 
   it('reports the plan and says it changed nothing', () => {

@@ -75,7 +75,7 @@ For a self-check there is no PR: use `git diff origin/develop...HEAD` and skip w
 
 **Earlier rounds change what you do:**
 
-- **Two or more earlier rounds had 🔴 items and some are still open:** do not review again. Report the open 🔴 list and say that a human should take it from here. When posting, request a review from the maintainer instead of labelling the PR (D954: the label set has no review-state label).
+- **Two or more earlier rounds had 🔴 items and some are still open:** do not review again. Report the open 🔴 list and say that a human should take it from here. When posting, hand the PR to the maintainer as [the report format](references/report-format.md) says, by a review request or, on the maintainer's own PR, in the posted comment; never by a label (D954).
 - **One earlier round:** this is a re-review. Check each earlier 🔴 and 🟡 against the commits since the reviewed commit, review only what those commits changed, and report *still open*, *fixed* and *new*.
 
 ## Step 3: Escalation check

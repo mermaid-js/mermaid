@@ -5,15 +5,23 @@
  *   needs-cli.ts stale    close the open issues whose `needs: info` is older than 30 days
  */
 import { readFileSync } from 'node:fs';
-import { addLabels, api, openIssues, removeLabel, repo, summary } from './github.ts';
+import { addLabels, api, removeLabel, repo, summary } from './github.ts';
+import { openIssues, readIssue, type IssueRecord } from './issues.ts';
 import {
   actionLog,
+  closingRemoves,
   expiredInfo,
   INFO,
   INFO_CLOSE_COMMENT,
   needsActions,
+  stillExpired,
   type NeedsEvent,
 } from './needs.ts';
+
+const setState = (number: number, state: 'open' | 'closed'): void => {
+  const reason = state === 'closed' ? { state_reason: 'not_planned' } : {};
+  api(['-X', 'PATCH', `repos/${repo()}/issues/${number}`], { state, ...reason });
+};
 
 /** The event GitHub Actions hands the workflow: its name and its payload. */
 function readEvent(): { name: string; event: NeedsEvent } {
@@ -28,22 +36,31 @@ function onEvent(): void {
   const actions = needsActions(name, event);
   addLabels(number, actions.add);
   for (const label of actions.remove) removeLabel(number, label);
+  if (actions.reopen) setState(number, 'open');
   process.stdout.write(actionLog(number, actions));
 }
 
+/**
+ * Closes one expired issue, after reading it again: an author who replied since the list was
+ * read took `needs: info` off, and then the issue stays open. A close made with the workflow's
+ * token starts no event job, so `needs: decision` comes off here. `needs: info` stays on, so the
+ * author's reply can reopen the issue.
+ */
+function closeIfStillExpired(found: IssueRecord): boolean {
+  const now = readIssue(found.number);
+  if (!stillExpired(found, now)) return false;
+  api(['-X', 'POST', `repos/${repo()}/issues/${found.number}/comments`], {
+    body: INFO_CLOSE_COMMENT,
+  });
+  setState(found.number, 'closed');
+  for (const label of closingRemoves(now)) removeLabel(found.number, label);
+  return true;
+}
+
 function closeExpired(): void {
-  const expired = expiredInfo(openIssues([INFO]), Date.now());
-  for (const issue of expired) {
-    api(['-X', 'POST', `repos/${repo()}/issues/${issue.number}/comments`], {
-      body: INFO_CLOSE_COMMENT,
-    });
-    api(['-X', 'PATCH', `repos/${repo()}/issues/${issue.number}`], {
-      state: 'closed',
-      state_reason: 'not_planned',
-    });
-  }
-  const lines = expired.map((issue) => `- [#${issue.number}](${issue.url}) ${issue.title}`);
-  summary([`## Closed after 30 days of \`${INFO}\` (${expired.length})`, '', ...lines].join('\n'));
+  const closed = expiredInfo(openIssues([INFO]), Date.now()).filter(closeIfStillExpired);
+  const lines = closed.map((issue) => `- [#${issue.number}](${issue.url}) ${issue.title}`);
+  summary([`## Closed after 30 days of \`${INFO}\` (${closed.length})`, '', ...lines].join('\n'));
 }
 
 if (process.argv[2] === 'stale') closeExpired();
