@@ -6,6 +6,7 @@ import {
   expiredInfo,
   INFO,
   needsActions,
+  stillAwaitingReply,
   stillExpired,
   TRIAGE,
   type NeedsEvent,
@@ -156,5 +157,17 @@ describe('the needs log', () => {
 
   it('writes nothing when nothing changes', () => {
     expect(actionLog(12, { add: [], remove: [], reopen: false })).toBe('');
+  });
+});
+
+describe('reopening on a reply', () => {
+  it('reopens only an issue that is still closed and still waits for info', () => {
+    expect(stillAwaitingReply({ state: 'closed', labels: [INFO], labeledAt: {} })).toBe(true);
+  });
+
+  it('does not reopen when another run already handled the reply', () => {
+    // Run A removed needs: info and reopened; a maintainer closed the issue again.
+    expect(stillAwaitingReply({ state: 'closed', labels: [], labeledAt: {} })).toBe(false);
+    expect(stillAwaitingReply({ state: 'open', labels: [INFO], labeledAt: {} })).toBe(false);
   });
 });

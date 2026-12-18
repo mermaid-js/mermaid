@@ -14,6 +14,7 @@ import {
   INFO,
   INFO_CLOSE_COMMENT,
   needsActions,
+  stillAwaitingReply,
   stillExpired,
   type NeedsEvent,
 } from './needs.ts';
@@ -30,13 +31,24 @@ function readEvent(): { name: string; event: NeedsEvent } {
   return { name: process.env.GITHUB_EVENT_NAME ?? '', event };
 }
 
+/**
+ * The author's reply to a closed issue: reopen it before taking `needs: info` off, so a failed
+ * reopen leaves the label on and the next reply tries again. Read the issue first: if the label is
+ * gone, another run handled the reply and a later close stands.
+ */
+function reopenIfAwaiting(number: number): boolean {
+  if (!stillAwaitingReply(readIssue(number))) return false;
+  setState(number, 'open');
+  return true;
+}
+
 function onEvent(): void {
   const { name, event } = readEvent();
   const number = event.issue.number;
-  const actions = needsActions(name, event);
+  const planned = needsActions(name, event);
+  const actions = planned.reopen ? { ...planned, reopen: reopenIfAwaiting(number) } : planned;
   addLabels(number, actions.add);
   for (const label of actions.remove) removeLabel(number, label);
-  if (actions.reopen) setState(number, 'open');
   process.stdout.write(actionLog(number, actions));
 }
 

@@ -141,6 +141,14 @@ export const stillExpired = (
   now.labels.includes(INFO) &&
   now.labeledAt[INFO] === found.labeledAt[INFO];
 
+/**
+ * Whether a reopen the comment asked for still applies, read from the issue as it is now: still
+ * closed, still with `needs: info`. Another run may have reopened it and a maintainer closed it
+ * again since, and then the label is gone and the close stands.
+ */
+export const stillAwaitingReply = (now: Labelled & { readonly state: string }): boolean =>
+  now.state === 'closed' && now.labels.includes(INFO);
+
 /** What closing for want of info takes off: `needs: decision`, which a close always clears. */
 export const closingRemoves = (issue: Labelled): string[] =>
   issue.labels.includes(DECISION) ? [DECISION] : [];
