@@ -98,6 +98,19 @@ test('run() mounts each label as HTML of the size it was measured at', async ({ 
   await expect(page.locator('#d text')).toHaveCount(0);
 });
 
+for (const fixture of ['baseline/text/labels', 'nightly-check/title-styling']) {
+  test(`journey title stays above the first section: ${fixture}`, async ({ page }) => {
+    await open(page);
+    await run(
+      page,
+      readFileSync(join(import.meta.dirname, `../diagrams/journey/${fixture}.mmd`), 'utf8')
+    );
+    const title = await page.locator('#d .journey-title foreignObject').boundingBox();
+    const band = await page.locator('#d .journey-section > rect').first().boundingBox();
+    expect(title!.y + title!.height).toBeLessThanOrEqual(band!.y);
+  });
+}
+
 test('a label stays at the top of its foreignObject on a page whose text is larger than the label (mermaid-js/mermaid#9341)', async ({
   page,
 }) => {
