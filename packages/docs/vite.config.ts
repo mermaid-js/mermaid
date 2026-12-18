@@ -8,7 +8,7 @@ import Unocss from 'unocss/vite';
 import { presetAttributify, presetIcons, presetUno } from 'unocss';
 import fg from 'fast-glob';
 import { getPlausibleSettings } from './.vitepress/plausibleSettings.js';
-import { getDocsHostname } from './.vitepress/siteUrl.js';
+import { getDocsHostname, getSiteUrl } from './.vitepress/siteUrl.js';
 
 const virtualModuleId = 'virtual:mermaid-config';
 const resolvedVirtualModuleId = '\0' + virtualModuleId;
@@ -48,6 +48,7 @@ export default defineConfig({
   define: {
     __DOCS_HOSTNAME__: JSON.stringify(getDocsHostname()),
     __DOCS_PLAUSIBLE__: JSON.stringify(getPlausibleSettings()),
+    __DOCS_SITE_URL__: JSON.stringify(getSiteUrl()),
   },
   build: {
     target: 'baseline-widely-available',
