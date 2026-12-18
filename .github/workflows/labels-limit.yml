@@ -16,12 +16,18 @@ permissions:
 
 jobs:
   limit:
-    # Off until the maintainer sets the repository variable LABELS_LIVE to true (migration step 2, D954).
+    # Off until the repository variable LABELS_LIVE is true. The maintainer sets it only after
+    # migration step 2 has applied the renames and creates (D954): set before, a label this job
+    # adds would be created bare and block the rename onto it.
     if: >-
       vars.LABELS_LIVE == 'true' && (
         startsWith(github.event.label.name, 'diagram: ') ||
         startsWith(github.event.label.name, 'plugin: ') ||
         startsWith(github.event.label.name, 'area: '))
+    # One run at a time per issue or PR; a run is never cut short.
+    concurrency:
+      group: labels-limit-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

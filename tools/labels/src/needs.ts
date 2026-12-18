@@ -6,6 +6,8 @@
  *   comments `/retriage`. Only the triage agent takes it off.
  * - `needs: info` comes off when the issue's author comments. After 30 days without that, the
  *   issue is closed as not planned and keeps the label; the author's comment then reopens it.
+ *   That close starts no event. A person's close does, and takes `needs: info` off with it, so a
+ *   reply to an issue a maintainer closed as completed or duplicate reopens nothing.
  * - `needs: decision` comes off when the issue is closed, or when a maintainer's comment starts
  *   with `Decision:`.
  */
@@ -90,7 +92,7 @@ export function needsActions(eventName: string, event: NeedsEvent): NeedsActions
   const has = (label: string) => event.issue.labels.some((l) => l.name === label);
   if (eventName === 'issue_comment') return onComment(event, has);
   if (eventName !== 'issues') return NONE;
-  if (event.action === 'closed' && has(DECISION)) return { ...NONE, remove: [DECISION] };
+  if (event.action === 'closed') return { ...NONE, remove: [DECISION, INFO].filter(has) };
   const bodyEdited = event.action === 'edited' && event.changes?.body !== undefined;
   if (bodyEdited && event.issue.state === 'open' && !has(TRIAGE)) return { ...NONE, add: [TRIAGE] };
   return NONE;

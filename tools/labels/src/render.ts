@@ -7,6 +7,11 @@ import { familyLimits, type Label, type LabelsFile } from './labels.ts';
 export const LABELER_FILE = '.github/labeler.yml';
 export const AGENT_DOC = 'docs/agents/triage-labels.md';
 export const CONTRIBUTOR_PAGE = 'packages/docs/community/issues-and-labels.md';
+/** Every label name in the file, for the workflow scripts, which cannot read YAML. */
+export const DEFINED_LABELS = 'tools/labels/src/generated/defined-labels.json';
+
+export const renderDefinedLabels = (file: LabelsFile, labels: readonly Label[]): string =>
+  `${JSON.stringify([...labels.map((l) => l.name), ...Object.keys(file.kept)].sort(), null, 2)}\n`;
 
 export const SECTION_START =
   '<!-- Generated from .github/labels.yml by `pnpm gen:labels`. Do not edit by hand. -->';

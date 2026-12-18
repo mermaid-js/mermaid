@@ -104,8 +104,9 @@ jobs:
           REPORT: ${{ runner.temp }}/fuzz-report.json
           CURRENT: ${{ runner.temp }}/fuzz-current.json
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          # The tracker's label (D954): the old name until LABELS_LIVE is on and migration step 2
-          # has renamed it, so this keeps finding the open tracker and makes no new label before.
+          # The tracker's label (D954): the old name until LABELS_LIVE is on. The maintainer sets
+          # LABELS_LIVE only after migration step 2 has renamed the label, so this always finds the
+          # open tracker and never makes a second label.
           LABEL: "${{ vars.LABELS_LIVE == 'true' && 'ci: fuzz' || 'fuzz' }}"
           LABEL_COLOUR: "${{ vars.LABELS_LIVE == 'true' && '1d76db' || 'B60205' }}"
           LABEL_ABOUT: "${{ vars.LABELS_LIVE == 'true' && 'The issue for a failed nightly fuzz run. Owner: fuzz-nightly.yml.' || 'Nightly fuzz failure' }}"

@@ -27,9 +27,9 @@ We keep issues for work: something that's broken or missing. Questions are just 
 2. Our triage bot reads the issue. It checks the type and adds labels for the diagram types, plugins and areas involved. Then it removes `needs: triage`.
 3. If it's really a question, the bot opens a discussion in the right category, quotes your issue, mentions you, and closes the issue with a link to the discussion.
 4. If we need more from you, like a diagram that shows the problem, the issue gets `needs: info` and a comment saying what's missing. Your reply removes the label. If we don't hear back in 30 days, the issue is closed. Reply after that and it reopens.
+5. If a maintainer needs to make a call, for example whether a feature fits Mermaid, the issue gets `needs: decision`. The decision ends up in a comment that starts with `Decision:`.
 
 We're still setting the triage bot up. Until it runs, one of us does steps 2 and 3 by hand, so it can take a little longer.
-5. If a maintainer needs to make a call, for example whether a feature fits Mermaid, the issue gets `needs: decision`. The decision ends up in a comment that starts with `Decision:`.
 
 Once it runs, the bot takes another look when you edit the description, and a maintainer can ask for a new pass by commenting `/retriage`. The bot is allowed to change labels a person added. Honestly, it's better at this than we are.
 
@@ -101,7 +101,7 @@ An issue or pull request can have up to four labels from each of these families.
 
 Pull requests get their diagram, plugin and area labels automatically, from the files they change. You don't need to add any labels yourself.
 
-Labels that start with `ci:` trigger jobs in CI. For example, `ci: visual full` photographs every visual test instead of only the ones your change touches. Maintainers add these when they're needed.
+Labels that start with `ci:` are read or set by CI jobs. For example, `ci: visual full` photographs every visual test instead of only the ones your change touches. Maintainers add these when they're needed.
 
 ## Finding something to work on
 

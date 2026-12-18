@@ -6,6 +6,8 @@ name: Needs labels
 # - `needs: info` comes off when the issue's author comments. Daily, issues that have had it for
 #   more than 30 days are closed as not planned; they keep the label, so the author's comment on
 #   the closed issue reopens it (the filter below does not check the state for that reason).
+#   That close uses the workflow token and starts no event. A person's close does, and takes
+#   `needs: info` off, so a reply to an issue a maintainer closed reopens nothing.
 # - `needs: decision` comes off when the issue is closed, or when a maintainer's comment starts
 #   with `Decision:`.
 # Issues only: comments on PRs are skipped.
@@ -24,17 +26,24 @@ permissions:
 jobs:
   event:
     # A cheap filter so that most comments start no job; needs.ts decides.
-    # Off until the maintainer sets the repository variable LABELS_LIVE to true (migration step 2, D954).
+    # Off until the repository variable LABELS_LIVE is true. The maintainer sets it only after
+    # migration step 2 has applied the renames and creates (D954): set before, a label this job
+    # adds would be created bare and block the rename onto it.
     if: >-
       vars.LABELS_LIVE == 'true' && !github.event.issue.pull_request && (
         (github.event_name == 'issues' && github.event.action == 'edited' && github.event.changes.body) ||
-        (github.event_name == 'issues' && github.event.action == 'closed' &&
-          contains(github.event.issue.labels.*.name, 'needs: decision')) ||
+        (github.event_name == 'issues' && github.event.action == 'closed' && (
+          contains(github.event.issue.labels.*.name, 'needs: decision') ||
+          contains(github.event.issue.labels.*.name, 'needs: info'))) ||
         (github.event_name == 'issue_comment' && (
           startsWith(github.event.comment.body, '/retriage') ||
           startsWith(github.event.comment.body, 'Decision:') ||
           (contains(github.event.issue.labels.*.name, 'needs: info') &&
             github.event.comment.user.login == github.event.issue.user.login))))
+    # One run at a time per issue, in order; a run is never cut short.
+    concurrency:
+      group: labels-needs-${{ github.event.issue.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -57,7 +66,9 @@ jobs:
         run: node tools/labels/src/needs-cli.ts
 
   stale-info:
-    # Off until the maintainer sets the repository variable LABELS_LIVE to true (migration step 2, D954).
+    # Off until the repository variable LABELS_LIVE is true. The maintainer sets it only after
+    # migration step 2 has applied the renames and creates (D954): set before, a label this job
+    # adds would be created bare and block the rename onto it.
     if: >-
       vars.LABELS_LIVE == 'true' &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')

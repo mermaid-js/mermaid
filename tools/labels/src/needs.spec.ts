@@ -82,6 +82,20 @@ describe('the needs rules (D954)', () => {
     expect(needsActions('issue_comment', closed([], 'reporter'))).toEqual(none);
   });
 
+  it('does not reopen an issue a maintainer closed while it needed info', () => {
+    // The maintainer closes it as completed: that close takes needs: info off.
+    const close = { action: 'closed', issue: issue([INFO], { state: 'closed' }) };
+    const onClose = needsActions('issues', close);
+    expect(onClose).toEqual({ add: [], remove: [INFO], reopen: false });
+    // The author comments afterwards, on the issue as the close left it: nothing reopens.
+    const after = {
+      action: 'created',
+      issue: issue([], { state: 'closed' }),
+      comment: comment('Thanks!', 'reporter'),
+    };
+    expect(needsActions('issue_comment', after)).toEqual(none);
+  });
+
   it("removes needs: decision on close or on a maintainer's Decision: comment", () => {
     expect(
       needsActions('issues', { action: 'closed', issue: issue([DECISION], { state: 'closed' }) })
