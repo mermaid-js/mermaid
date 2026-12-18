@@ -1,0 +1,13 @@
+[
+  {
+    "marker": "packages/mermaid/src/docs/.vitepress",
+    "prepare": "pnpm --filter mermaid run docs:pre:vitepress",
+    "vitepressDir": "packages/mermaid/src/vitepress",
+    "copy": { "packages/mermaid/src/docs/landing": "landing" }
+  },
+  {
+    "marker": "packages/docs/.vitepress",
+    "prepare": "pnpm build && pnpm -C packages/docs install --frozen-lockfile && pnpm -C packages/docs run prefetch",
+    "vitepressDir": "packages/docs"
+  }
+]

@@ -20,7 +20,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import { join, relative } from 'node:path';
-import { pool, runProcess } from '../workspace/parallel.ts';
+import { filterStaticPrivateCrapFindings, parseHealthFindings } from '../ci/fallow-pr.ts';
+import { pool, runProcess, runProcessSplit } from '../workspace/parallel.ts';
 import type { CheckResult, TscStep, WorkspacePackage } from './plan.ts';
 import {
   codeReferencePattern,
@@ -292,16 +293,31 @@ async function typecheck(): Promise<Outcome> {
   return { ok: code === 0, output };
 }
 
+function formatPrivateCrapErrors(stdout: string, code: number, files: readonly string[]): string {
+  const parsed = parseHealthFindings(stdout, code);
+  if (parsed.error) return `\n${parsed.error}`;
+  const hits = filterStaticPrivateCrapFindings(parsed.findings, new Set(files));
+  if (hits.length === 0) return '';
+  return (
+    '\n' +
+    hits
+      .map(
+        (f) =>
+          `Fallow #private CRAP ${f.crap} >= 30 at ${f.path}:${f.line} ${f.name} (cyclomatic ${f.cyclomatic}; V8 emits #private methods anonymously so keep cyclomatic <= 4 or extract helpers)`
+      )
+      .join('\n')
+  );
+}
+
 /**
  * Structural audit (D640, D896): `fallow audit` with `.fallowrc.pr.json` (without coverage or a
- * test run), `fallow dupes` against `.fallow-baseline/dupes.json` (~0.7 s), and whole-tree static
- * complexity (`fallow health --max-crap 999999 --baseline .fallow-baseline/health.json`, ~0.7 s,
- * catching moved/worsened complexity in parallel). Exact scoped CRAP runs on PRs in CI's
- * `Structural audit` job (`tools/ci/fallow-pr-cli.ts`).
+ * test run), `fallow dupes` against `.fallow-baseline/dupes.json` (~0.7 s), whole-tree static
+ * complexity (`--max-crap 999999`), and deterministic ES `#private` CRAP on pushed files (all in
+ * parallel). Exact scoped CRAP runs on PRs in CI's `Structural audit` job (`tools/ci/fallow-pr-cli.ts`).
  */
-async function structuralAudit(base: string): Promise<Outcome> {
+async function structuralAudit(base: string, files: readonly string[]): Promise<Outcome> {
   const fallowBin = bin('fallow');
-  const [audit, dupes, complexity] = await Promise.all([
+  const [audit, dupes, complexity, staticHealth] = await Promise.all([
     run([
       process.execPath,
       fallowBin,
@@ -333,10 +349,25 @@ async function structuralAudit(base: string): Promise<Outcome> {
       '--baseline',
       '.fallow-baseline/health.json',
     ]),
+    runProcessSplit(
+      process.execPath,
+      [
+        fallowBin,
+        'health',
+        '--quiet',
+        '--complexity',
+        '--baseline',
+        '.fallow-baseline/health.json',
+        '--format',
+        'json',
+      ],
+      ROOT
+    ),
   ]);
+  const privateCrap = formatPrivateCrapErrors(staticHealth.stdout, staticHealth.code, files);
   return {
-    ok: audit.code === 0 && dupes.code === 0 && complexity.code === 0,
-    output: `${audit.output}\n${dupes.output}\n${complexity.output}`,
+    ok: [audit, dupes, complexity].every((r) => r.code === 0) && privateCrap === '',
+    output: `${audit.output}\n${dupes.output}\n${complexity.output}${privateCrap}`,
   };
 }
 
@@ -348,7 +379,7 @@ const allChecks = (base: string, files: readonly string[]): Check[] => [
   nodeCommand('check:deps', 'tsx', 'tools/check-deps/cli.ts'),
   nodeCommand('check:licenses', 'tsx', 'tools/release/src/licenses-cli.ts'),
   nodeCommand('check-generated', 'tsx', 'tools/workspace/check-generated-cli.ts'),
-  { name: 'structural audit', run: () => structuralAudit(base) },
+  { name: 'structural audit', run: () => structuralAudit(base, files) },
 ];
 
 // --- Running and reporting ---

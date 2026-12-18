@@ -3,6 +3,7 @@ import {
   complexCandidatePaths,
   coveragePlan,
   filterCrapFindings,
+  filterStaticPrivateCrapFindings,
   findMissingHealthBaselinePaths,
   formatAnnotations,
   formatConsoleLine,
@@ -10,6 +11,7 @@ import {
   isCrapCandidatePath,
   isFastCoverageSpec,
   mergeHealthFindings,
+  orphanStaticCrapPaths,
   parseCliArgs,
   parseDeadCodeStaleness,
   parseDupesReport,
@@ -110,11 +112,20 @@ describe('coveragePlan', () => {
     });
   });
 
-  it('filters out slow fuzzing/DDLT specs from PR CRAP coverage targets', () => {
+  it('filters out slow fuzzing/DDLT/timing/benchmark specs from PR CRAP coverage targets', () => {
     expect(isFastCoverageSpec('packages/language-service/src/front-matter.spec.ts')).toBe(true);
+    expect(isFastCoverageSpec('packages/conformance/src/c4/ascii-corpus.spec.ts')).toBe(true);
     expect(isFastCoverageSpec('packages/language-service/src/property.spec.ts')).toBe(false);
     expect(isFastCoverageSpec('packages/layout-grid/src/grid.ddlt.spec.ts')).toBe(false);
     expect(isFastCoverageSpec('packages/core/src/layout/tree/tree.ddlt.spec.ts')).toBe(false);
+    expect(isFastCoverageSpec('packages/bench/src/layout-tala.spec.ts')).toBe(false);
+    expect(isFastCoverageSpec('packages/conformance/src/gantt/stress.spec.ts')).toBe(false);
+    expect(isFastCoverageSpec('packages/conformance/src/c4/ascii-stress.spec.ts')).toBe(false);
+    expect(isFastCoverageSpec('packages/core/src/layout/layered/foo-linear.spec.ts')).toBe(false);
+    expect(isFastCoverageSpec('packages/layout-tala/src/placement/optimizer-quiet.spec.ts')).toBe(
+      false
+    );
+    expect(isFastCoverageSpec('packages/bench/src/language-budget-sequence.spec.ts')).toBe(false);
     expect(isFastCoverageSpec('packages/core/src/svg/writer.ts')).toBe(false);
   });
 
@@ -523,5 +534,122 @@ describe('formatAnnotations and formatPrComment', () => {
       'fallow-pr: failed in 12.3 s (audit=fail, dupes=fail, baseline=fail, crap=3)\n'
     );
     expect(formatConsoleLine(errorReport)).toContain('crap=error');
+
+    expect(
+      formatAnnotations({
+        ...passReport,
+        crapUnchecked: Array.from({ length: 10 }, (_, i) => `packages/pkg/src/f${i}.ts`),
+      })
+    ).toEqual([
+      '::warning::Fallow PR CRAP coverage timed out before checking 10 file(s): packages/pkg/src/f0.ts, packages/pkg/src/f1.ts, packages/pkg/src/f2.ts, packages/pkg/src/f3.ts, packages/pkg/src/f4.ts, packages/pkg/src/f5.ts, packages/pkg/src/f6.ts, packages/pkg/src/f7.ts (+2 more)',
+    ]);
+
+    expect(
+      formatConsoleLine({
+        ...passReport,
+        crapSkipped: false,
+        crapUnchecked: ['packages/pkg/src/late.ts'],
+        crapNote: 'Scoped coverage exceeded 210 s PR budget after checking 1/2 file(s).',
+      })
+    ).toBe(
+      'fallow-pr: passed in 4.2 s (audit=ok, dupes=ok, baseline=ok, crap=partial)\nfallow-pr: note: Scoped coverage exceeded 210 s PR budget after checking 1/2 file(s).\n'
+    );
+    expect(
+      formatPrComment({
+        ...failReport,
+        crapFindings: [],
+        crapSkipped: false,
+        crapUnchecked: ['packages/pkg/src/late.ts'],
+      })
+    ).toContain('⚠️ partial (1 file(s) unchecked after timeout)');
+  });
+});
+
+describe('filterStaticPrivateCrapFindings and orphanStaticCrapPaths', () => {
+  const sample: HealthFinding[] = [
+    {
+      path: 'packages/mermaid-base/src/registry.ts',
+      name: '#find',
+      line: 957,
+      cyclomatic: 13,
+      cognitive: 10,
+      line_count: 21,
+      crap: 49.5,
+      coverage_tier: 'partial',
+      coverage_source: 'estimated',
+      exceeded: 'crap',
+    },
+    {
+      path: 'packages/mermaid-base/src/registry.ts',
+      name: '#small',
+      line: 100,
+      cyclomatic: 4,
+      cognitive: 2,
+      line_count: 8,
+      crap: 7.5,
+      coverage_tier: 'partial',
+      coverage_source: 'estimated',
+    },
+    {
+      path: 'packages/mermaid-base/src/registry.ts',
+      name: 'namedMethod',
+      line: 200,
+      cyclomatic: 10,
+      cognitive: 8,
+      line_count: 20,
+      crap: 31.6,
+      coverage_tier: 'partial',
+      coverage_source: 'estimated',
+    },
+    {
+      path: 'packages/bench/src/cli/args.ts',
+      name: 'parseArgs',
+      line: 10,
+      cyclomatic: 6,
+      cognitive: 8,
+      line_count: 32,
+      crap: 42,
+      coverage_tier: 'none',
+      coverage_source: 'estimated',
+      exceeded: 'crap',
+    },
+    {
+      path: 'packages/conformance/src/sequence/v13.ts',
+      name: 'rows',
+      line: 103,
+      cyclomatic: 14,
+      cognitive: 12,
+      line_count: 20,
+      crap: 210,
+      coverage_tier: 'none',
+      coverage_source: 'estimated',
+      exceeded: 'crap',
+    },
+    {
+      path: 'packages/diagram-pie/src/generated/table.ts',
+      name: 'gen',
+      line: 1,
+      cyclomatic: 10,
+      cognitive: 10,
+      line_count: 10,
+      crap: 110,
+      coverage_tier: 'none',
+    },
+  ];
+
+  it('catches #private CRAP >= 30 only in changed files', () => {
+    expect(
+      filterStaticPrivateCrapFindings(
+        sample,
+        new Set(['packages/mermaid-base/src/registry.ts'])
+      ).map((f) => f.name)
+    ).toEqual(['#find']);
+    expect(
+      filterStaticPrivateCrapFindings(sample, new Set(['packages/diagram-pie/src/model.ts']))
+    ).toEqual([]);
+  });
+
+  it('finds non-dynamic orphaned coverage_tier=none files with CRAP >= 30', () => {
+    expect(orphanStaticCrapPaths(sample)).toEqual(['packages/bench/src/cli/args.ts']);
   });
 });
