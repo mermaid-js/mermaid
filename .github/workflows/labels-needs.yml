@@ -40,10 +40,9 @@ jobs:
           startsWith(github.event.comment.body, 'Decision:') ||
           (contains(github.event.issue.labels.*.name, 'needs: info') &&
             github.event.comment.user.login == github.event.issue.user.login))))
-    # One run at a time per issue, in order; a run is never cut short.
-    concurrency:
-      group: labels-needs-${{ github.event.issue.number }}
-      cancel-in-progress: false
+    # No concurrency group: GitHub cancels a run waiting in a group when a newer one queues, which
+    # would drop an event (a `Decision:` comment, say). Parallel runs are safe: each one only adds
+    # or removes its own labels, and removing a label that is already gone counts as done.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
