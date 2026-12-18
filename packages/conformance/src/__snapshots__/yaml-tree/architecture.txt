@@ -21,7 +21,6 @@ e2e/diagrams/architecture/nightly-check/layout-layered-spreads-lines-on-one-side
 e2e/diagrams/architecture/nightly-check/layout-level-edge-label-wraps-to-the-line.mmd 1 42ac8694fb6e78c6
 e2e/diagrams/architecture/nightly-check/layout-service-edge-beside-junction.mmd 1 da63b9e6037f1076
 e2e/diagrams/architecture/nightly-check/layout-tala.mmd 1 adb45e4c43bc80b6
-e2e/diagrams/architecture/nightly-check/layout-tied-column-keeps-first-link.mmd 1 b374474f0e6683c4
 e2e/diagrams/architecture/nightly-check/should-align-siblings-in-a-row-when-their-edges-feed-a-common-downstream-node.mmd 1 e0355d9aff664d21
 e2e/diagrams/architecture/nightly-check/should-render-a-grid-via-combined-row-column-alignments.mmd 1 535dc68d8d6a7136
 e2e/diagrams/architecture/nightly-check/should-render-a-simple-architecture-diagram-with-titleandaccessibilities.mmd 1 a43702e5cfafc84d
@@ -30,7 +29,7 @@ e2e/diagrams/architecture/nightly-check/should-render-an-architecture-diagram-wi
 e2e/diagrams/architecture/nightly-check/should-render-an-architecture-diagram-with-the-fallback-icon.mmd 1 e1886bea82bec33e
 e2e/diagrams/architecture/nightly-check/should-render-edges-at-correct-length.mmd 1 dca11fa15b9f101f
 e2e/diagrams/architecture/nightly-check/should-stack-three-same-port-databases-in-a-column-without-overlap.mmd 1 1a0d12f9a2464186
-e2e/diagrams/architecture/pr-check/line-hops.mmd 1 d1153c62210c0d83
+e2e/diagrams/architecture/pr-check/line-hops.mmd 1 22426bd78595266a
 e2e/diagrams/architecture/pr-check/should-render-a-deterministic-layout-for-a-complex-deeply-nested-diagram.mmd 1 44671cf31cd57a1d
 e2e/diagrams/architecture/pr-check/should-render-a-deterministic-layout-with-an-explicit-seed-override.mmd 1 ddcfd8441065f5e3
 e2e/diagrams/architecture/pr-check/should-render-a-simple-architecture-diagram-with-groups.mmd 1 3c7b773d203edc36

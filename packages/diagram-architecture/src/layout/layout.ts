@@ -14,15 +14,12 @@
  * plugin such as TALA: `flowEngine`) reads no side, so its
  * model goes through core's `honourSides` (`@mermaid-js/core/layout/sides`, D718), which draws
  * each line again out of the sides it names; flowchart, which names none, does not load it.
- * After `compass`, a facing edge whose ends are out of line is drawn as v12's diagonal where it
- * is clear (`diagonal.ts`, D954).
  */
 import type { LayoutEdge, LayoutGraph, LayoutModel } from '@mermaid-js/core/layout';
 import { honourSides } from '@mermaid-js/core/layout/sides';
 import type { ArchitectureModel } from '../model.ts';
 import type { ArchitectureLayoutContext } from './context.ts';
-import { diagonalFacing } from './diagonal.ts';
-import { compassDraws, flowEngine, warnPlacementIgnored } from './engine.ts';
+import { flowEngine, warnPlacementIgnored } from './engine.ts';
 import { prepareArchitecture, type ArchitecturePrepared } from './prepare.ts';
 
 /** The engine's model plus the measured views it was built from. */
@@ -75,7 +72,5 @@ export function layoutArchitecture(
   const prepared = prepareArchitecture(model, ctx);
   warnPlacementIgnored(prepared.graph, ctx);
   const { graph, layout } = laidOut(prepared.graph, ctx);
-  // A facing edge out of line is v12's diagonal where it is clear (D954), after `compass` only.
-  const drawn = compassDraws(ctx) ? diagonalFacing(graph, layout) : layout;
-  return { ...drawn, architecture: { ...prepared, graph } };
+  return { ...layout, architecture: { ...prepared, graph } };
 }
