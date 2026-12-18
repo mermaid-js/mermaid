@@ -53,6 +53,14 @@ accDescr: Reporting lines
     assertInert(result.svg);
   });
 
+  it('renders a single node without connectors', async () => {
+    const result = await createMermaid().render('single', 'orgchart-beta\n  CEO "Anna Andersson"');
+    expect(result.svg.match(/class="orgchart-node orgchart-node-regular"/g)).toHaveLength(1);
+    expect(result.svg).toContain('>Anna Andersson</text>');
+    expect(result.svg).not.toContain('class="orgchart-connector');
+    expect(result.warnings).toEqual([]);
+  });
+
   it.each([
     ['Research &amp; Development', 'Anna'],
     ['CEO', 'Planning &amp; Legal Operations'],
