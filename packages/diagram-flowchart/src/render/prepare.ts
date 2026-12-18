@@ -170,8 +170,8 @@ function arrows(type: string, stroke: string): readonly [string, string] {
 const EMPTY_CLASSES: ReadonlyMap<string, readonly string[]> = new Map();
 const MD_SOURCE_OPT = { markdown: true } as const;
 
-/** Label option slot: 0 plain node, 1 widened node, 2 edge, 3 group. */
-type LabelSlot = 0 | 1 | 2 | 3;
+/** Label option slot: plain node, widened node (`minNodeWidth`), edge, or group. */
+type LabelSlot = 'node' | 'wide' | 'edge' | 'group';
 
 /** Everything the views and the graph are measured with. */
 interface Measure {
@@ -239,17 +239,17 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
     minWidth: mw,
     keepWords: !cells,
   });
-  const slots: readonly LabelOptions[] = [
-    opt('node'),
-    opt('node', minWidth || undefined),
-    opt('edge'),
-    opt('group'),
-  ];
-  const label: Measure['label'] = (text, markdown, f, max, bits = 0, slot = 0) => {
+  const slots: Readonly<Record<LabelSlot, LabelOptions>> = {
+    node: opt('node'),
+    wide: opt('node', minWidth || undefined),
+    edge: opt('edge'),
+    group: opt('group'),
+  };
+  const label: Measure['label'] = (text, markdown, f, max, bits = 0, slot = 'node') => {
     let opts: { readonly markdown?: boolean; readonly style?: number } | undefined;
     if (bits !== 0) opts = { markdown, style: bits };
     else if (markdown) opts = MD_SOURCE_OPT;
-    return layoutReadLabel(text, f, max, ctx, slots[slot]!, opts);
+    return layoutReadLabel(text, f, max, ctx, slots[slot], opts);
   };
   // Inline spans are asked about every label, empty ones too: only without them is one
   // empty label as good as another; each view still gets its own mutable arrays.
@@ -435,7 +435,7 @@ function nodeViews(
       view.style,
       Infinity,
       m,
-      3
+      'group'
     );
   }
   if (groups.length > 1) groups.sort((g, h) => g.depth - h.depth);
@@ -462,13 +462,13 @@ const keepsWidth = (shape: string): boolean =>
   shape === 'circle' || shape === 'dbl-circ' || shape === 'collapsedGroup';
 
 /**
- * The label option slot for `measureNode`: `1` (widened to `minWidth`) when the shape widens
- * around its label so a whole-label provider sizes against it as in v12 (D930), else `0`.
+ * The label option slot for `measureNode`: `'wide'` (widened to `minWidth`) when the shape widens
+ * around its label so a whole-label provider sizes against it as in v12 (D930), else `'node'`.
  */
 function nodeLabelSlot(view: NodeView, def: Shape, m: Measure, v?: FlowVertex): LabelSlot {
   // A folded block (`view.fold`) is a `view.block` too.
-  if (m.cells || view.block || v?.img || v?.icon || m.minWidth <= 0) return 0;
-  return def.noLabel !== true && !keepsWidth(view.shape) ? 1 : 0;
+  if (m.cells || view.block || v?.img || v?.icon || m.minWidth <= 0) return 'node';
+  return def.noLabel !== true && !keepsWidth(view.shape) ? 'wide' : 'node';
 }
 
 /** A text-form box: the label, its padding and a border cell on each side. */
@@ -560,8 +560,9 @@ function uniqueEdgeId(base: string, ids: Set<string>): string {
   const prev = ids.size;
   ids.add(base);
   if (ids.size !== prev) return base;
-  let id = `${base}#2`;
-  for (let n = 3; ids.has(id); n++) id = `${base}#${n}`;
+  let n = 2;
+  let id = `${base}#${n}`;
+  while (ids.has(id)) id = `${base}#${++n}`;
   ids.add(id);
   return id;
 }
@@ -597,7 +598,14 @@ function edgeViews(
       if (defaultDecls?.length) decls = decls?.length ? [...defaultDecls, ...decls] : defaultDecls;
       style = m.style(e.classes, decls);
     }
-    const label = measureStyledLabel(e.text, e.labelType === 'markdown', style, edgeWrap, m, 2);
+    const label = measureStyledLabel(
+      e.text,
+      e.labelType === 'markdown',
+      style,
+      edgeWrap,
+      m,
+      'edge'
+    );
     return {
       edge: e,
       id: uniqueEdgeId(e.id, ids),
