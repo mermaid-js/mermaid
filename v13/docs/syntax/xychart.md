@@ -143,14 +143,14 @@ alphaNumToken = AMP
 
 The lexer works in modes (`INITIAL` and the ones below). In each mode it tries the rules in this order and takes the first that matches; a rule may push a mode or pop back to the previous one. Rules without a token emit nothing.
 
-Modes: `INITIAL`, `acc_title`, `acc_descr`, `acc_descr_multiline`, `string`, `axis_data`, `axis_band_data`, `data`, `data_inner`.
+Modes: `INITIAL`, `acc_title`, `acc_descr`, `acc_descr_multiline`, `string`, `axis_data`, `axis_band_data`, `data`, `data_inner`, `header`.
 
 Every rule ignores case: a rule for `ab` also matches `AB` and `aB`.
 
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
-| INITIAL, axis_data, axis_band_data, data, data_inner | — | `%%(?!\{)[^\n]*` |  | A `%%` comment after other text on a line, to the end of the line; the second form takes the character before it. |
-| INITIAL, axis_data, axis_band_data, data, data_inner | — | `[^\}]%%[^\n]*` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, header | — | `%%(?!\{)[^\n]*` |  | A `%%` comment after other text on a line, to the end of the line; the second form takes the character before it. |
+| INITIAL, axis_data, axis_band_data, data, data_inner, header | — | `[^\}]%%[^\n]*` |  |  |
 | axis_data | NEWLINE | `\r?\n` | pop | Line breaks, `;` and the end of the text end a statement. A line break ends an axis's data and a plot's. |
 | data | NEWLINE | `\r?\n` | pop |  |
 | INITIAL, axis_data, axis_band_data, data, data_inner | NEWLINE | `[\n\r]+` |  |  |
@@ -163,9 +163,11 @@ Every rule ignores case: a rule for `ab` also matches `AB` and `aB`.
 | INITIAL, axis_data, axis_band_data, data, data_inner | — | `accDescr\s*\{\s*` | push(acc_descr_multiline) |  |
 | acc_descr_multiline | — | `\}` | pop |  |
 | acc_descr_multiline | acc_descr_multiline_value | `[^\}]*` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | XYCHART | `xychart-beta\b` |  | `xychart` or `xychart-beta`: starts an XY chart, optionally followed by its orientation. |
-| INITIAL, axis_data, axis_band_data, data, data_inner | XYCHART | `xychart\b` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | CHART_ORIENTATION | `(?:vertical\|horizontal)` |  | `vertical` (the default) or `horizontal`, right after `xychart`: which way the bars run. |
+| INITIAL, axis_data, axis_band_data, data, data_inner | XYCHART | `xychart-beta\b` | push(header) | `xychart` or `xychart-beta`: starts an XY chart, optionally followed by its orientation. |
+| INITIAL, axis_data, axis_band_data, data, data_inner | XYCHART | `xychart\b` | push(header) |  |
+| header | — | `[^\S\n\r]\s*` |  |  |
+| header | CHART_ORIENTATION | `(?:vertical\|horizontal)` | pop | `vertical` (the default) or `horizontal`, right after `xychart`: which way the bars run. |
+| header | — | `(?![^\S\n\r])` | pop |  |
 | INITIAL, axis_data, axis_band_data, data, data_inner | X_AXIS | `x-axis\b` | push(axis_data) | `x-axis` and `y-axis`: an axis's title and data. |
 | INITIAL, axis_data, axis_band_data, data, data_inner | Y_AXIS | `y-axis\b` | push(axis_data) |  |
 | axis_data | SQUARE_BRACES_START | `\[` | push(axis_band_data) |  |
