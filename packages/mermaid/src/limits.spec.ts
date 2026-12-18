@@ -139,6 +139,55 @@ describe('render limits (R-SEC-5)', () => {
 
 describe('the layout work limit (R-SEC-5, D542)', () => {
   // Every day of a 100-year task is walked once for its excluded days: 36,525 steps.
+  it('applies the integrator limit to swimlane routing even with a front matter override', async () => {
+    const text =
+      '---\nconfig:\n  limits:\n    maxLayoutWork: 1000000\n---\nswimlane-beta TB\nA --> B\n';
+    const error = await limit(text, { limits: { maxLayoutWork: 1 } });
+    expect(error.limit).toBe('maxLayoutWork');
+    expect(error.message).toContain('Swimlane layout');
+    expect(await outcome(text, { limits: { maxLayoutWork: 100 } })).toContain('<svg');
+  });
+
+  it('refuses a dense swimlane under the default source, node and edge limits (#9259)', async () => {
+    const text = 'swimlane-beta TB\n' + ids(36, 'a') + ' --> ' + ids(36, 'b');
+    expect((await limit(text)).limit).toBe('maxLayoutWork');
+  });
+
+  // #9259: the same chain and reproducible extra links as the browser report.
+  // Check the public error instead of asserting a wall-clock threshold in CI.
+  it.each([
+    [8, 100, 400],
+    [20, 50, 500],
+    [4, 100, 800],
+  ])('bounds %i swimlanes of %i nodes with %i extra links', async (lanes, perLane, extra) => {
+    const count = lanes * perLane;
+    let seed = 42;
+    const next = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed % count;
+    };
+    const groups = repeat(lanes, (lane) => {
+      const nodes = repeat(perLane, (offset) => {
+        const id = lane * perLane + offset;
+        return `    n${id}["node ${id}"]\n`;
+      });
+      return `  subgraph L${lane}["team ${lane}"]\n${nodes}  end\n`;
+    });
+    const links = repeat(count - 1, (i) => `  n${i} --> n${i + 1}\n`);
+    const more = repeat(extra, () => `  n${next()} --> n${next()}\n`);
+    const error = await limit(`swimlane-beta TB\n${groups}${links}${more}`);
+    expect(error.limit).toBe('maxLayoutWork');
+  });
+
+  it('honours the host swimlane budget for event models with fixed layers', async () => {
+    const text = 'eventmodeling\ntf 01 ui CartScreen\ntf 02 cmd AddItem ->> 01\n';
+    const error = await limit(text, { layout: 'swimlane', limits: { maxLayoutWork: 0 } });
+    expect(error.limit).toBe('maxLayoutWork');
+    expect(
+      await outcome(text, { layout: 'swimlane', limits: { maxLayoutWork: Infinity } })
+    ).toContain('<svg');
+  });
+
   const gantt = 'gantt\ndateFormat YYYY-MM-DD\nexcludes 1999-01-01\na :a, 2000-01-01, 100y\n';
 
   it('refuses gantt scheduling past maxLayoutWork, naming the steps', async () => {
