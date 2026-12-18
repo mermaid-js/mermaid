@@ -974,4 +974,52 @@ describe('treemap performance, sanitizer caching and host reuse (#8990)', () => 
     // Stepped down from 38 to 37 immediately (not jumping via proportional guess).
     expect(sizesAsked.slice(0, 2)).toEqual([38, 37]);
   });
+
+  it('vertically centres 1-line and 2-line gantt task HTML labels on their bars (#9365)', async () => {
+    const tracked = trackedDomEnv();
+    const env: Env = {
+      ...tracked.env,
+      measure(_document, _sanitize, label): Measured {
+        const html = `<div class="${label.className}">${label.html}</div>`;
+        const lines = label.html.split('<br').length;
+        return { width: 80, height: lines >= 2 ? 33 : 17, html };
+      },
+    };
+    const m = await api(extensionWith(env));
+    const res = await m.render(
+      'g',
+      [
+        'gantt',
+        '  dateFormat YYYY-MM-DD',
+        '  section Text',
+        '    One line label :a1, 2024-01-02, 2d',
+        '    two\\nlines     :a2, after a1, 2d',
+      ].join('\n')
+    );
+    assertInert(res.svg);
+
+    const bars = [...res.svg.matchAll(/<rect\b[^>]*data-id="(a[12])"[^>]*>/g)].map((match) => ({
+      id: match[1]!,
+      y: Number(/y="([^"]+)"/.exec(match[0])![1]),
+      height: Number(/height="([^"]+)"/.exec(match[0])![1]),
+    }));
+    expect(bars).toHaveLength(2);
+
+    const boxes = [
+      ...res.svg.matchAll(
+        /<g\b[^>]*data-id="(a[12])"[^>]*><g class="mermaid-html-label"><rect\b[^>]*height="([^"]+)"[^>]*\/><desc>([^<]*)<\/desc>/g
+      ),
+    ].map((match) => ({
+      id: match[1]!,
+      translateY: Number(/transform="translate\([^,]+,\s*([^)]+)\)"/.exec(match[0])![1]),
+      height: Number(match[2]),
+      desc: match[3]!,
+    }));
+    expect(boxes).toHaveLength(2);
+
+    for (const bar of bars) {
+      const box = boxes.find((b) => b.id === bar.id)!;
+      expect(box.translateY + box.height / 2).toBe(bar.y + bar.height / 2);
+    }
+  });
 });
