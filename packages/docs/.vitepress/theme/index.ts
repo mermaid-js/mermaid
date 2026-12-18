@@ -3,6 +3,7 @@ import DefaultTheme from 'vitepress/theme';
 import Contributors from '../components/Contributors.vue';
 import EditorSelectionModal from '../components/EditorSelectionModal.vue';
 import HomeFooter from '../components/HomeFooter.vue';
+import NotFound from '../components/NotFound.vue';
 import TopBar from '../components/TopBar.vue';
 import './custom.css';
 import Mermaid from './Mermaid.vue';
@@ -30,6 +31,7 @@ export default {
       'doc-before': () => h(TopBar),
       'layout-bottom': () => h(Tooltip),
       'layout-top': () => h(EditorSelectionModal),
+      'not-found': () => h(NotFound),
     });
   },
   enhanceApp({ app, router, siteData }: EnhanceAppContext) {
