@@ -19,7 +19,16 @@ describe('colour maths (no khroma)', () => {
   });
 
   it('leaves colours it cannot compute to CSS', () => {
-    for (const c of ['oklch(70% 0.1 200)', 'var(--mermaid-x)', 'notacolor', '#12', 'rgb(1,2)'])
+    for (const c of [
+      'oklch(70% 0.1 200)',
+      'var(--mermaid-x)',
+      'notacolor',
+      '#12',
+      'rgb(1,2)',
+      'rgb(10 20 / 0.5)',
+      'hsl(120 50% / 0.5)',
+      'rgb(10 20 30 0.5)',
+    ])
       expect(parseColor(c)).toBeUndefined();
   });
 
