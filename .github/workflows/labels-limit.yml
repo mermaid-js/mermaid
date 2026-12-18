@@ -16,10 +16,12 @@ permissions:
 
 jobs:
   limit:
+    # Off until the maintainer sets the repository variable LABELS_LIVE to true (migration step 2, D954).
     if: >-
-      startsWith(github.event.label.name, 'diagram: ') ||
-      startsWith(github.event.label.name, 'plugin: ') ||
-      startsWith(github.event.label.name, 'area: ')
+      vars.LABELS_LIVE == 'true' && (
+        startsWith(github.event.label.name, 'diagram: ') ||
+        startsWith(github.event.label.name, 'plugin: ') ||
+        startsWith(github.event.label.name, 'area: '))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

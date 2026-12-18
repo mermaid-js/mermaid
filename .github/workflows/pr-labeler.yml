@@ -39,7 +39,10 @@ jobs:
             tools/labels/src
           sparse-checkout-cone-mode: false
 
+      # The path labels are off until the maintainer sets the repository variable LABELS_LIVE to
+      # true (migration step 2, D954). The sponsored label below runs as before.
       - name: Label PR by path
+        if: vars.LABELS_LIVE == 'true'
         uses: actions/labeler@634933edcd8ababfe52f92936142cc22ac488b1b # v6.0.1
         with:
           configuration-path: .github/labeler.yml
@@ -51,6 +54,7 @@ jobs:
           node-version-file: '.node-version'
 
       - name: Apply the family limit
+        if: vars.LABELS_LIVE == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}

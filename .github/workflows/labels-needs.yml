@@ -23,8 +23,9 @@ permissions:
 jobs:
   event:
     # A cheap filter so that most comments start no job; needs.ts decides.
+    # Off until the maintainer sets the repository variable LABELS_LIVE to true (migration step 2, D954).
     if: >-
-      !github.event.issue.pull_request && (
+      vars.LABELS_LIVE == 'true' && !github.event.issue.pull_request && (
         (github.event_name == 'issues' && github.event.action == 'edited' && github.event.changes.body) ||
         (github.event_name == 'issues' && github.event.action == 'closed' &&
           contains(github.event.issue.labels.*.name, 'needs: decision')) ||
@@ -55,7 +56,10 @@ jobs:
         run: node tools/labels/src/needs-cli.ts
 
   stale-info:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # Off until the maintainer sets the repository variable LABELS_LIVE to true (migration step 2, D954).
+    if: >-
+      vars.LABELS_LIVE == 'true' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
