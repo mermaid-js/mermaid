@@ -131,8 +131,10 @@ Only when the user asked for it.
 
    With inline comments, use `gh api repos/mermaid-js/mermaid/pulls/<n>/reviews` with `event=COMMENT`.
 6. Leave "Pre-existing" out of a posted review unless the user wants it there. Do not reply in CodeRabbit's threads and do not resolve them: the "CodeRabbit" section of the body is where a wrong finding is answered.
-7. When step 2 of the skill ended the review at the round limit, post only the open 🔴 list and the hand-over sentence, and add the label:
+7. When step 2 of the skill ended the review at the round limit, post only the open 🔴 list and the hand-over sentence, and request a review from the maintainer, the person who merges into `develop`:
 
    ```bash
-   gh pr edit <n> -R mermaid-js/mermaid --add-label "Needs: Human Review"
+   gh pr edit <n> -R mermaid-js/mermaid --add-reviewer <maintainer-login>
    ```
+
+   Do not add a label for it: the label set has no review-state label (D954). Say in the chat report that you requested the review.

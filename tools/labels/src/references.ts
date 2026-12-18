@@ -3,12 +3,13 @@
  * not in `.github/labels.yml`, so no workflow waits for a label that does not exist (as
  * `visual: full` did).
  */
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { ROOT } from './labels.ts';
 
-/** Files outside `.github` that name labels: the label scripts and the docs about labels. */
+/** Files outside `.github` that name labels, besides the label scripts and the committed skills. */
 const NAMED_FILES = [
   'AGENTS.md',
   'docs/agents/issue-tracker.md',
@@ -17,7 +18,8 @@ const NAMED_FILES = [
   'packages/docs/community/contributing.md',
 ];
 
-const QUOTED = String.raw`'([^'\n]+)'|"([^"\n]+)"|([^\s'"]+)`;
+// A bare name ends at a space, a quote, a backtick or closing punctuation.
+const QUOTED = String.raw`'([^'\n]+)'|"([^"\n]+)"|([^\s'"\x60),.;]+)`;
 /** `--label x`, `--add-label 'x'`, `--remove-label "x"`, `gh label create x`. */
 const CLI_LABEL = new RegExp(
   String.raw`(?:--(?:add-|remove-)?label[= ]|gh label create )(?:${QUOTED})`,
@@ -54,6 +56,15 @@ export function labelReferences(
 export const formLabels = (text: string): string[] =>
   ((parse(text) as { labels?: string[] } | null)?.labels ?? []).map(String);
 
+/** The committed skills: local, untracked ones are not the repository's to check. */
+const skillFiles = (root: string): string[] =>
+  execFileSync('git', ['ls-files', '.agents/skills/**/*.md', '.claude/skills/**/*.md'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+    .split('\n')
+    .filter(Boolean);
+
 const yamlFiles = (root: string, dir: string): string[] =>
   readdirSync(join(root, dir))
     .filter((name) => /\.ya?ml$/.test(name))
@@ -77,6 +88,7 @@ export function referencedLabels(
     )
     .map((name) => `tools/labels/src/${name}`);
   for (const path of scripts) refs.set(path, labelReferences(read(path), families));
-  for (const path of NAMED_FILES) refs.set(path, labelReferences(read(path), families, true));
+  for (const path of [...NAMED_FILES, ...skillFiles(root)])
+    refs.set(path, labelReferences(read(path), families, true));
   return refs;
 }

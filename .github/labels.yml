@@ -156,7 +156,11 @@ kept:
   Closed by triage bot: { colour: cfcadc }
   # Read by the workflows on release/12.4.2, which is frozen.
   run pr tests: { colour: 43f106 }
+  run release test: { colour: ededed }
   'CI: full argos': { colour: 93c326 }
+  # Set by the dependency bot, which would create them again.
+  dependencies: { colour: 0366d6 }
+  github_actions: { colour: '000000' }
 
 renamed:
   'Graph: Agentflow': 'diagram: agentflow'

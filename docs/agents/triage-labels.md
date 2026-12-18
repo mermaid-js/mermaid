@@ -113,4 +113,7 @@ Outside the families, and left exactly as they are:
 - `Sponsored by MermaidChart`
 - `Closed by triage bot`
 - `run pr tests`
+- `run release test`
 - `CI: full argos`
+- `dependencies`
+- `github_actions`
