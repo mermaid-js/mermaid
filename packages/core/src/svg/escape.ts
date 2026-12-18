@@ -24,10 +24,14 @@ const ESC: Readonly<Record<string, string>> = {
   '\r': '&#13;',
 };
 
-const ESC_ASCII = Array<string>(GT + 1).fill('');
-for (const k in ESC) ESC_ASCII[k.charCodeAt(0)] = ESC[k]!;
+const ESC_ASCII: string[] = [];
 
 function escapeFast(text: string, re: RegExp): string {
+  if (ESC_ASCII.length === 0) {
+    ESC_ASCII.length = GT + 1;
+    ESC_ASCII.fill('');
+    for (const k in ESC) ESC_ASCII[k.charCodeAt(0)] = ESC[k]!;
+  }
   let out = '';
   let from = 0;
   for (let i = 0; i < text.length; i++) {
@@ -54,16 +58,20 @@ export const esc = (text: string): string =>
 export const escAttr = (value: string): string =>
   RE_NEEDS_ESC_ATTR.test(value) ? escapeFast(value, RE_ESC_ATTR) : value;
 
-// Small non-negative integers and the two decimals of a coordinate, by hundredths.
+// Small non-negative integers and the two decimals of a coordinate, by hundredths (lazy, DESIGN §14).
 const INTS: string[] = [];
 const FRACTION: string[] = [];
-for (let i = 0; i < 1024; i++) {
-  INTS.push('' + i);
-  if (i < 100) FRACTION.push(i === 0 ? '' : '.' + String(i).padStart(2, '0').replace(/0$/, ''));
+
+function fillNum(): void {
+  for (let i = 0; i < 1024; i++) {
+    INTS.push('' + i);
+    if (i < 100) FRACTION.push(i === 0 ? '' : '.' + String(i).padStart(2, '0').replace(/0$/, ''));
+  }
 }
 
 /** Formats a finite number to at most two decimals, without trailing zeros. */
 export function num(value: number): string {
+  if (INTS.length === 0) fillNum();
   if ((value | 0) === value) return value >= 0 && value < 1024 ? INTS[value]! : '' + value;
   if (!Number.isFinite(value)) throw new RangeError(`Cannot write the number ${value} into SVG`);
   const n = Math.round(value * 100);

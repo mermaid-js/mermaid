@@ -390,7 +390,7 @@ function cellGraph(
     diagramPadding: b.diagramPadding,
     routing: 'stepped',
     headRoom: b.headRoom,
-    // Copied with the cell profile's grid factory, which a spread drops (D912).
+    // Copied with the cell profile's grid factory, which a plain object spread drops across bundled copies of core.
     metrics: withMetrics(m, {
       // A self-loop leaves its side straight for the `contains` mark along it before it turns.
       loop: Math.max(m.loop, C.containsWidth + m.loopGap),

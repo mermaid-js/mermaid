@@ -146,7 +146,11 @@ export class AstIds {
     return n === 1 ? id : `${id}@${n}`;
   }
 
-  /** `e:<from>><to>`, then `#2`, `#3`, … for parallel edges. */
+  /**
+   * `e:<from>><to>`, then `#2`, `#3`, … for parallel edges.
+   * When `knownCount` is supplied, the caller owns parallel counting and `this.edges` is not
+   * updated; do not mix `knownCount` and auto-counted calls on the same `AstIds` instance.
+   */
   edge(from: string, to: string, knownCount?: number): AstId {
     const id = `e:${esc(from)}>${esc(to)}`;
     const n = knownCount ?? bump(this.edges, id);

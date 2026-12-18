@@ -67,14 +67,8 @@ const loaded = new Map<ThemeName, ThemeSpec>([
   ['redux', redux],
 ]);
 
-// Copied for each caller, as a caller may change what it gets.
-const THEME_CHOICES = new Map<string, ThemeChoice>([
-  ['auto', { name: DEFAULT_THEME, dark: AUTO_DARK_THEME }],
-  ...THEME_NAMES.map((name): [string, ThemeChoice] => [name, { name }]),
-]);
-
 export function isThemeName(name: unknown): name is ThemeName {
-  return typeof name === 'string' && THEME_CHOICES.has(name) && name !== 'auto';
+  return typeof name === 'string' && Object.hasOwn(LOADERS, name);
 }
 
 /** What `theme` (and `theme: 'auto'`) resolves to. */
@@ -90,10 +84,8 @@ export interface ThemeChoice {
  */
 export function resolveThemeName(theme: unknown, warn?: (w: ThemeWarning) => void): ThemeChoice {
   if (theme === undefined || theme === null || theme === '') return { name: DEFAULT_THEME };
-  if (typeof theme === 'string') {
-    const hit = THEME_CHOICES.get(theme);
-    if (hit) return { ...hit };
-  }
+  if (theme === 'auto') return { name: DEFAULT_THEME, dark: AUTO_DARK_THEME };
+  if (isThemeName(theme)) return { name: theme };
   const key = String(theme);
   const name = (Object.hasOwn(STAND_INS, key) ? STAND_INS[key] : undefined) ?? DEFAULT_THEME;
   warn?.({

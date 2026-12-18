@@ -136,7 +136,7 @@ export abstract class FlowBuilderBase<
   #indexed = 0;
   /** Whether an edge has its user's id: else every id is generated, and starts with `L_`. */
   #userIds = false;
-  /** Base AST ids (`e:<start>><end>`) seen at least once; parallel counts live in {@link pairCount}. */
+  /** Base AST ids (`e:<start>><end>`) seen at least once; parallel counts live in `#pairCount`. */
   readonly #seenPairs = new Set<string>();
   #pairCount: Map<string, number> | undefined;
   /** Limits already reported, so a breach is one diagnostic, not one per item. */

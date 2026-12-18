@@ -687,7 +687,7 @@ function streamBegin(s: Stream, tag: AllowedTag, attrs: Attrs | undefined, close
   if (s.o !== '') s.o += text;
   else {
     s.o = text;
-    // The root tag, once written: its size as `drawDiagram` would read it from the output (C5).
+    // The root tag, once written: its size as `drawDiagram` would read it from the output.
     const box = VIEW_BOX.exec(text);
     if (box) s.rootSize = [Number(box[3]), Number(box[4])];
   }
@@ -784,7 +784,7 @@ class Stream extends BaseWriter implements StreamSvgWriter {
   s2 = '';
   s3 = '';
   s4 = '';
-  /** `[width, height]` of the written root `<svg>`'s `viewBox` ({@link VIEW_BOX}); `drawDiagram` reads it (C5). */
+  /** `[width, height]` of the written root `<svg>`'s `viewBox` ({@link VIEW_BOX}); `drawDiagram` reads it. */
   rootSize: readonly [number, number] | undefined;
 
   open(tag: AllowedTag, attrs?: Attrs): void {

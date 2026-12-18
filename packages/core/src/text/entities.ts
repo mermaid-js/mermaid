@@ -8,14 +8,9 @@ const ENTITY_PAIRS =
   "apos ' trade ™ bull • hellip … ndash – mdash — lsquo ‘ rsquo ’ ldquo “ rdquo ” euro € larr ← rarr → uarr ↑ darr ↓ harr ↔ rArr ⇒ lArr ⇐ hArr ⇔ ne ≠ le ≤ ge ≥ infin ∞ check ✓ hearts ♥ " +
   'colon : semi ; vert | verbar | lpar ( rpar ) lsqb [ rsqb ] lcub { rcub } num # excl ! quest ? commat @ equals = plus + comma , period . sol / bsol \\ grave ` lowbar _ percnt % dollar $ ast *';
 
+// Built lazily on first entity lookup (DESIGN §14: no eager module-scope loops).
 const NAMED: Record<string, string> = Object.create(null) as Record<string, string>;
 const LEGACY = new Set<string>();
-const parts = ENTITY_PAIRS.split(' ');
-for (let i = 0; i < parts.length; i += 2) {
-  const k = parts[i] as string;
-  NAMED[k] = parts[i + 1] as string;
-  if (i < 40) LEGACY.add(k);
-}
 
 const RE_ENTITY = /&(?:#(\d+)|#[xX]([\da-fA-F]+)|([A-Za-z][A-Za-z\d]*))(;?)/y;
 
@@ -46,6 +41,14 @@ function namedAt(
   semi: boolean,
   xml: boolean | undefined
 ): [string, number] | undefined {
+  if (LEGACY.size === 0) {
+    const parts = ENTITY_PAIRS.split(' ');
+    for (let i = 0; i < parts.length; i += 2) {
+      const k = parts[i] as string;
+      NAMED[k] = parts[i + 1] as string;
+      if (i < 40) LEGACY.add(k);
+    }
+  }
   if (semi && NAMED[name]) return [NAMED[name], length];
   for (let n = xml ? 0 : name.length; n > 1; n--) {
     const legacy = name.slice(0, n);

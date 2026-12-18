@@ -260,7 +260,7 @@ const UNSET = 'currentColor';
  * `style` can declare exactly the aliases used (theme.rootStyle()). The order is the order
  * they are declared in.
  */
-/** What `paints` needs to know of the views, read from them as they are now (C6). */
+/** What `paints` needs to know of the views, read from them as they are now. */
 function flagsOf(flow: Prepared): number {
   let flags = 0;
   for (const n of flow.nodes) {
@@ -362,6 +362,8 @@ export interface Scene {
   inks?: Map<string, ReturnType<FlowRenderContext['theme']['ink']>>;
   /** Highest positive step across the model, 0 when no step animation is active (D948). */
   readonly stepCount: number;
+  /** Render-local scratch LineEnd reused synchronously across `marker()` calls. */
+  readonly endBuf?: { x: number; y: number; dx: number; dy: number };
   /** Seconds per step when `stepCount > 0`. */
   readonly stepDuration: number;
   /** Root `data-p` scope for reduced-motion CSS isolation when `stepCount > 0`. */
@@ -441,6 +443,7 @@ export function renderFlowchart(
     stepDuration,
     stepScope,
     edgePaths,
+    endBuf: { x: 0, y: 0, dx: 0, dy: 0 },
   };
   // v12's `flowchartTitleText`: 18 px in `textColor`, `titleTopMargin` above the drawing (D652).
   const title = placeTitle(model.title, layout.width, conf?.titleTopMargin ?? 25, ctx, 18);
@@ -568,24 +571,24 @@ function edgeLine(edge: EdgeView['edge'], d: Attrs['d'], style: Attrs, animated:
   };
 }
 
-// Scratch LineEnd passed synchronously to `marker` (which only writes `w.leaf`, non-reentrant).
-const END_BUF = { x: 0, y: 0, dx: 0, dy: 0 };
-const endAt = (x: number, y: number, dx: number, dy: number) => {
-  END_BUF.x = x;
-  END_BUF.y = y;
-  END_BUF.dx = dx;
-  END_BUF.dy = dy;
-  return END_BUF;
+const setEnd = (
+  buf: { x: number; y: number; dx: number; dy: number },
+  x: number,
+  y: number,
+  dx: number,
+  dy: number
+) => {
+  buf.x = x;
+  buf.y = y;
+  buf.dx = dx;
+  buf.dy = dy;
+  return buf;
 };
 
-function drawEdgeMarkers(
-  w: SvgWriter,
-  e: EdgeView,
-  path: EdgePath,
-  style: Attrs,
-  paint: Paints
-): void {
+function drawEdgeMarkers(scene: Scene, e: EdgeView, path: EdgePath, style: Attrs): void {
   if (e.start === 'none' && e.end === 'none') return;
+  const { w, paint } = scene;
+  const buf = scene.endBuf ?? { x: 0, y: 0, dx: 0, dy: 0 };
   // The head fades with its line: opacity, and stroke-opacity as the head's fill-opacity.
   const headPaint: MarkerPaint =
     style.stroke === undefined &&
@@ -598,9 +601,9 @@ function drawEdgeMarkers(
           'fill-opacity': style['stroke-opacity'],
         };
   if (e.start !== 'none')
-    marker(w, e.start, endAt(path.sx, path.sy, path.sdx, path.sdy), headPaint, paint.heads);
+    marker(w, e.start, setEnd(buf, path.sx, path.sy, path.sdx, path.sdy), headPaint, paint.heads);
   if (e.end !== 'none')
-    marker(w, e.end, endAt(path.ex, path.ey, path.edx, path.edy), headPaint, paint.heads);
+    marker(w, e.end, setEnd(buf, path.ex, path.ey, path.edx, path.edy), headPaint, paint.heads);
 }
 
 function insetRoutePoints(layout: FlowLayout, flow: Prepared, e: EdgeView) {
@@ -669,7 +672,7 @@ function drawEdge(scene: Scene, e: EdgeView): void {
   if (path) {
     const style = e.style.shape;
     w.outline('edge', 'path', edgeLine(edge, path.d, style, animateEdge(w, edge)));
-    drawEdgeMarkers(w, e, path, style, paint);
+    drawEdgeMarkers(scene, e, path, style);
     if (stepCount > 0 && hasEdgeStep(e)) {
       drawStepMarks(w, {
         step: e.edge.step,

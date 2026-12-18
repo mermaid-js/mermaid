@@ -23,12 +23,7 @@ import {
   foldedTypeText,
 } from '@mermaid-js/core/svg/folded';
 import { textStyle } from '@mermaid-js/shared/svg/graph';
-import {
-  layoutLabel,
-  type FontKey,
-  type LabelOptions,
-  type MeasuredLabel,
-} from '@mermaid-js/core/text';
+import type { FontKey, LabelOptions, MeasuredLabel } from '@mermaid-js/core/text';
 import type { FlowModel, FlowModelEdge, FlowVertex } from '../parser/index.ts';
 import { configLengths, type ConfigLength } from './config-length.ts';
 import type { FlowRenderContext, FlowWarning } from './context.ts';
@@ -41,7 +36,7 @@ import { embedSize, embedSlot, embedTextSize, type EmbedSlot, type EmbedText } f
 import { measureStepBadgeHalfWidth, STEP_BADGE_FONT_SIZE } from './step.ts';
 import { canonicalShape, shapeDef, type ShapeSize, type Pads } from './shapes.ts';
 import { themePads, type Frame, type Shape } from '@mermaid-js/shared/shapes/kit';
-import { readLabel } from '@mermaid-js/core/text/markdown-warning';
+import { layoutReadLabel } from '@mermaid-js/core/text/markdown-warning';
 import {
   groupTitlePositions,
   type GroupTitleOptions,
@@ -174,9 +169,6 @@ function arrows(type: string, stroke: string): readonly [string, string] {
 
 const EMPTY_CLASSES: ReadonlyMap<string, readonly string[]> = new Map();
 const MD_SOURCE_OPT = { markdown: true } as const;
-const SPACE = 0x20;
-// Union of label-source's RE_READ (`\n) and markdown-warning's RE_MAY_WARN (*_<]).
-const RE_FAST = /[`\\\n*_<\]]/;
 
 /** Label option slot: 0 plain node, 1 widened node, 2 edge, 3 group. */
 type LabelSlot = 0 | 1 | 2 | 3;
@@ -219,7 +211,7 @@ interface Measure {
  * own lengths are `units.builder`. With the px profile the graph is today's, byte for byte.
  */
 export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
-  const { theme, measurer, inline } = ctx;
+  const { theme, inline } = ctx;
   const warn = (w: FlowWarning): void => ctx.warn(w);
   const units = ctx.units ?? pxProfile;
   const flow = ctx.config.flowchart ?? {};
@@ -253,27 +245,13 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
     opt('edge'),
     opt('group'),
   ];
-  const plainFast = !ctx.config.markdownAlwaysOn;
   const label: Measure['label'] = (text, markdown, f, max, bits = 0, slot = 0) => {
-    const base = slots[slot]!;
-    if (
-      plainFast &&
-      !markdown &&
-      bits === 0 &&
-      // Not `> SPACE`: the empty label (NaN) reads as itself too.
-      !(text.charCodeAt(text.length - 1) <= SPACE) &&
-      !RE_FAST.test(text)
-    )
-      return layoutLabel(text, f, max, measurer, base);
-    const source = readLabel(text, markdown ? MD_SOURCE_OPT : undefined, ctx);
-    const unwrapped = source.markup === 'markdown' && ctx.config.markdownAutoWrap === false;
-    const opts =
-      bits === 0 && source.markup === 'plain'
-        ? base
-        : { ...base, markup: source.markup, style: bits };
-    return layoutLabel(source.text, f, unwrapped ? Infinity : max, measurer, opts);
+    let opts: { readonly markdown?: boolean; readonly style?: number } | undefined;
+    if (bits !== 0) opts = { markdown, style: bits };
+    else if (markdown) opts = MD_SOURCE_OPT;
+    return layoutReadLabel(text, f, max, ctx, slots[slot]!, opts);
   };
-  // Inline spans are asked about every label, empty ones too (B6): only without them is one
+  // Inline spans are asked about every label, empty ones too: only without them is one
   // empty label as good as another; each view still gets its own mutable arrays.
   const reuseEmpty = !inline;
   const emptyTemplate = label('', false, font, 0);

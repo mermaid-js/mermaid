@@ -43,7 +43,7 @@ import { pxProfile, type LayoutMetrics } from '../units.ts';
 /** Builds the grid hooks for a quantum (`grid.ts`), kept out of SVG-only bundles (R-ASCII-9). */
 export type GridFactory = (grid: number | undefined) => GridHooks | undefined;
 
-// Package-scoped keys work across independently bundled copies of core (D912) without Symbol.for.
+// Package-scoped string keys work across independently bundled copies of core without Symbol.for.
 /** Non-enumerable key on cell `LayoutMetrics` carrying the grid factory for standalone cell calls. */
 export const GRID_HOOKS_KEY = '@mermaid-js/core/layered-grid';
 const LAYERED_ENGINE_KEY = '@mermaid-js/core/layered-engine';
@@ -57,7 +57,7 @@ export function registerGridHooks(factory: GridFactory | undefined): void {
 
 /**
  * `base` with `patch` over it, keeping the grid factory a `cellProfile()` engine carries: a
- * spread drops it, and an engine in another copy of core has none registered (D912).
+ * spread drops it, and an engine in another bundled copy of core has none registered.
  */
 export function withMetrics(base: LayoutMetrics, patch: Partial<LayoutMetrics>): LayoutMetrics {
   const out = { ...base, ...patch };

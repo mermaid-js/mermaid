@@ -42,6 +42,22 @@ const RE_BR = /^<br\s*\/?>$/i;
 // A label without these is read as written: no markdown string (its backtick), written break
 // (its backslash) or blank line, and (on its last char) no blank (`<= 32`) or `<br>` (`>`).
 const RE_READ = /[`\\\n]/;
+// Union of RE_READ (`\n) and markdown-warning's RE_MAY_WARN (*_<]).
+const RE_PLAIN_FAST = /[`\\\n*_<\]]/;
+
+/**
+ * True when `label` is plain text as written, needs no line-break or entity preprocessing, and
+ * cannot trigger markdown or HTML-only warnings (D797, D799).
+ */
+export function plainAsWritten(
+  label: string,
+  options?: LabelSourceOptions,
+  config?: LabelConfig
+): boolean {
+  if (options?.markdown || config?.markdownAlwaysOn) return false;
+  // Not `> SPACE`: the empty label (`NaN`) reads as itself too.
+  return !(label.charCodeAt(label.length - 1) <= SPACE) && !RE_PLAIN_FAST.test(label);
+}
 
 /** `text` without the blanks and `<br>`s at its end. */
 export function withoutEndBreaks(text: string): string {

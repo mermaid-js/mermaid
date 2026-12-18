@@ -69,7 +69,7 @@ import { SHAPE_GROUPS } from '../parser/shapes.ts';
 
 export type { Pads, ShapeSize };
 
-/** Bitmask flags on `Prepared.flags` summarizing drawn nodes and edges for `paints()`. */
+/** Bitmask flags summarizing drawn nodes and edges for `paints()`. */
 export const FLAG_PLAIN = 1;
 export const FLAG_COLLAPSED = 2;
 export const FLAG_FOLDED = 4;

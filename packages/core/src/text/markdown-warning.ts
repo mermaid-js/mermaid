@@ -4,9 +4,11 @@
 // D800: in the default mode, markdown outside a markdown string is drawn as written. A label
 // that holds some says so, once per render, and names both ways back.
 import type { RenderContext } from '../pipeline/types.ts';
-import { labelSource } from './label-source.ts';
+import { layoutLabel, type LabelOptions, type MeasuredLabel } from './label.ts';
+import { labelSource, plainAsWritten } from './label-source.ts';
 import type { LabelConfig, LabelSource, LabelSourceOptions } from './label-source.ts';
 import { RE_ESCAPABLE, mdLinkAt, type LineMarks } from './link-label.ts';
+import type { FontKey, Measurer } from './measurer.ts';
 
 /** The warning a render gives, once, for markdown in a label that is no markdown string. */
 export const MARKDOWN_NOT_READ = {
@@ -240,6 +242,7 @@ export function readLabel(
   options: LabelSourceOptions | undefined,
   ctx: MarkdownWarningContext
 ): LabelSource {
+  if (plainAsWritten(label, options, ctx.config)) return { text: label, markup: 'plain' };
   const source = labelSource(label, options, ctx.config);
   if (source.markup === 'plain' && !RE_MAY_WARN.test(source.text)) return source;
   const images = ctx.config.imageLabels === true;
@@ -253,6 +256,35 @@ export function readLabel(
     warn(HTML_NOT_RENDERED);
   }
   return source;
+}
+
+/** Context fields read by {@link layoutReadLabel}. */
+export type ReadLayoutContext = MarkdownWarningContext & {
+  readonly measurer: Measurer;
+};
+
+/**
+ * Reads `text` through the D797 label handler ({@link readLabel}) and lays it out with
+ * {@link layoutLabel}, taking the plain-label fast path when `text` needs no preprocessing or
+ * warnings and has no extra style bits (D797, D799).
+ */
+export function layoutReadLabel(
+  text: string,
+  font: FontKey,
+  maxWidth: number,
+  ctx: ReadLayoutContext,
+  base: LabelOptions,
+  options?: LabelSourceOptions & { readonly style?: number }
+): MeasuredLabel {
+  const style = options?.style ?? 0;
+  if (style === 0 && plainAsWritten(text, options, ctx.config)) {
+    return layoutLabel(text, font, maxWidth, ctx.measurer, base);
+  }
+  const source = readLabel(text, options, ctx);
+  const unwrapped = source.markup === 'markdown' && ctx.config.markdownAutoWrap === false;
+  const opts =
+    style === 0 && source.markup === 'plain' ? base : { ...base, markup: source.markup, style };
+  return layoutLabel(source.text, font, unwrapped ? Infinity : maxWidth, ctx.measurer, opts);
 }
 
 /** {@link readLabel} for a caller that has its `labelSource` already: warns, returns nothing. */

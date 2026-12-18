@@ -724,19 +724,24 @@ type LeafBase = MergedBase<VarInfo>;
 
 const varInfo = (v: ThemeVarEntry): VarInfo => [v.alias, v.kind, `var(--_${v.alias})` as ThemeRef];
 
+// Built lazily on first theme resolution (DESIGN §14: no eager module-scope loops).
 const CORE_BY_NAME = new Map<string, VarInfo>();
 const CORE_PALETTES: string[] = [];
-for (const name of Object.keys(THEME_VARIABLE_TABLE)) {
-  const e = THEME_VARIABLE_TABLE[name]!;
-  CORE_BY_NAME.set(name, varInfo(e));
-  if (e.kind === 'palette') CORE_PALETTES.push(name);
-}
 const LEAF_BASE = new WeakMap<object, LeafBase>();
 
 const buildBase = (
   table: DiagramThemeTable | undefined,
   rules: ThemeRuleTable | undefined
-): LeafBase => mergeBaseEntries(table, rules, CORE_BY_NAME, CORE_PALETTES, varInfo);
+): LeafBase => {
+  if (CORE_BY_NAME.size === 0) {
+    for (const name of Object.keys(THEME_VARIABLE_TABLE)) {
+      const e = THEME_VARIABLE_TABLE[name]!;
+      CORE_BY_NAME.set(name, varInfo(e));
+      if (e.kind === 'palette') CORE_PALETTES.push(name);
+    }
+  }
+  return mergeBaseEntries(table, rules, CORE_BY_NAME, CORE_PALETTES, varInfo);
+};
 
 const hasKeys = (o: Readonly<Record<string, unknown>>): boolean => {
   for (const k in o) if (own(o, k)) return true;

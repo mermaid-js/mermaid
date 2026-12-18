@@ -98,8 +98,8 @@ export function drawImage(
  * keeps its outline, as before the icons plugin. The glyph is a square of `assetHeight`, and the
  * frame leaves half of `pad` (`flowchart.padding`) around it ({@link frameSize}), while `assetSize`
  * widens the box to `assetWidth`. Not drawn (no extension has glyphs, one gave `null`, or none
- * has this one), it warns as {@link iconMissed}; a placeholder (`'pending'`, D299) draws the
- * frame alone, quietly.
+ * has this one), it emits `ICON_NOT_RENDERED` / `ICON_UNAVAILABLE`; a placeholder (`'pending'`,
+ * D299) draws the frame alone, quietly.
  */
 export function drawIcon(
   w: SvgWriter,

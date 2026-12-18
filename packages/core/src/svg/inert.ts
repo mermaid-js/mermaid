@@ -241,7 +241,7 @@ const ATTR_RULES: Record<string, AttrRule> = {
     return undefined;
   },
 };
-// An `<animate>` may move a dash pattern and nothing else (D606): never `href`, never an event.
+// Plain keyword allowlist attributes checked directly against `PLAIN_ATTRS` (incl. `<animate>` `attributeName`/`repeatCount`, D606, D948).
 for (const k of 'fill-rule clip-rule cursor attributeName repeatCount target rel'.split(' ')) {
   const set = PLAIN_ATTRS.get(k)!;
   ATTR_RULES[k] = (_tag, name, value) => (set.has(value) ? undefined : shown(name, value));

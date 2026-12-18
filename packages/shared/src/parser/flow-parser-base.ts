@@ -171,13 +171,6 @@ export function flowBuilderLimits(
   };
 }
 
-/** A bracket or label open around the current token. */
-export interface FlowOpener {
-  range: Range;
-  what: string;
-  closer: string;
-}
-
 /** A parsed `@{ … }` block. */
 export interface FlowShapeData {
   value: YamlMap | null;
