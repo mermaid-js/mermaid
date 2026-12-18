@@ -210,7 +210,7 @@ interface Measurer {
 There are two implementations:
 
 - **The table measurer** is in core. It adds up character widths from tables that were generated from font files and are stored in the source ([`core/src/text/metrics.ts`](../../core/src/text/metrics.ts)). It needs nothing from its environment. It is used in Node and in workers, and everywhere when the application sets `deterministic: true`.
-- **The canvas measurer** is in the `mermaid` package ([`mermaid-base/src/measurer.ts`](../../mermaid-base/src/measurer.ts)). In a browser it measures with the canvas `measureText` function, so it gives the true width in the font the page uses. It still does not insert anything into the page.
+- **The canvas measurer** is in the `@mermaid-js/mermaid-base` package ([`mermaid-base/src/measurer.ts`](../../mermaid-base/src/measurer.ts)). In a browser it measures with the canvas `measureText` function, so it gives the true width in the font the page uses. It still does not insert anything into the page.
 
 An application can also pass its own measurer.
 
