@@ -15,6 +15,7 @@ import { withSearchContent } from './searchContent.js';
 import { getDocsHostname, getSiteBase, getSiteUrl } from './siteUrl.js';
 import v13SiteData from '../public/v13-demo/site-data.json' with { type: 'json' };
 import { assertHeadline } from './v13Demo.js';
+import { getArchivedVersionNavItems, getArchivedVersionSidebarItems } from './versionedDocs.js';
 
 const siteUrl = getSiteUrl();
 
@@ -127,6 +128,8 @@ export default defineConfig({
 
 // Top (across the page) menu
 function nav() {
+  const hostname = getDocsHostname();
+  const archivedNavItems = getArchivedVersionNavItems(packageJson.version, hostname, siteUrl);
   const baseNav = [
     { text: 'Quickstart', link: '/intro/', activeMatch: '/intro/(index.html)?$' },
     {
@@ -137,7 +140,8 @@ function nav() {
     {
       text: 'Syntax',
       link: '/intro/syntax-reference',
-      activeMatch: '/syntax/(?!grid-layout)|/intro/(syntax-reference|common-label-handling)|/agentflow/',
+      activeMatch:
+        '/syntax/(?!grid-layout)|/intro/(syntax-reference|common-label-handling)|/agentflow/',
     },
     {
       text: 'Integrations',
@@ -172,6 +176,14 @@ function nav() {
           text: 'Changelog',
           link: 'https://github.com/mermaid-js/mermaid/releases',
         },
+        ...(archivedNavItems.length > 0
+          ? [
+              {
+                text: 'Previous versions',
+                items: archivedNavItems,
+              },
+            ]
+          : []),
       ],
     },
     {
@@ -182,7 +194,7 @@ function nav() {
     },
   ];
 
-  return withConditionalHomeNav(baseNav, getDocsHostname());
+  return withConditionalHomeNav(baseNav, hostname);
 }
 
 function section(icon: string, title: string) {
@@ -373,7 +385,7 @@ function sidebarContributing() {
         { text: 'Writing a Parser', link: '/community/new-diagram-parser' },
         { text: 'Adding Layouts', link: '/community/layout-makers-guide' },
         { text: 'Adding Shapes', link: '/adding-new-shape' },
-        { text: 'Plugin Maker\'s Guide', link: '/community/plugin-makers-guide' },
+        { text: "Plugin Maker's Guide", link: '/community/plugin-makers-guide' },
         { text: 'Security', link: '/community/security' },
       ],
     },
@@ -381,6 +393,11 @@ function sidebarContributing() {
 }
 
 function sidebarNews() {
+  const archivedSidebarItems = getArchivedVersionSidebarItems(
+    packageJson.version,
+    getDocsHostname(),
+    siteUrl
+  );
   return [
     {
       text: section('mdi-tag-outline', 'Releases'),
@@ -390,6 +407,7 @@ function sidebarNews() {
         { text: 'Migrating from v12', link: '/config/migration' },
         { text: 'Announcements', link: '/news/announcements' },
         { text: 'Blog', link: '/news/blog' },
+        ...archivedSidebarItems,
       ],
     },
   ];
