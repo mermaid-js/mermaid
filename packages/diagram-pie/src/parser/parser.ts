@@ -18,7 +18,7 @@
  */
 import { checkLimit } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
-import { ExpectedTable, Kind, kindSet } from '@mermaid-js/core/parser-kit';
+import { ExpectedTable, Kind, kindSet, localOffset } from '@mermaid-js/core/parser-kit';
 import { ID_CONTROL, ID_RESERVED, idEscaper, STOP } from '@mermaid-js/shared/parser/support';
 import {
   RuleParser,
@@ -227,9 +227,17 @@ class PieParser extends RuleParser<PreprocessResult> {
     const { diagnostics } = this.st;
     if (value < 0) {
       // v12's message (pieDb `addSection`); the section is left out.
+      // Source view keeps typed `#35;` / `#quot;` and skips removed `%%` comments
+      // (`cook()` / `this.raw` would make `&#35;` / `&quot;`).
+      const typed = labelValue(
+        this.view.text.slice(
+          localOffset(this.view, labelRange.start),
+          localOffset(this.view, labelRange.end)
+        )
+      );
       diagnostics.error(
         'PIE_NEGATIVE_VALUE',
-        `"${label}" has invalid value: ${value}. Negative values are not allowed in pie charts. All slice values must be >= 0.`,
+        `"${typed}" has invalid value: ${value}. Negative values are not allowed in pie charts. All slice values must be >= 0.`,
         valueRange
       );
     } else if (!Number.isFinite(value)) {
