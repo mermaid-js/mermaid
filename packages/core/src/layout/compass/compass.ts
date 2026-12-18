@@ -173,6 +173,15 @@ function inLine(end: Port, other: Port): void {
   else end.x = Math.min(end.x1, Math.max(end.x0, other.x));
 }
 
+/**
+ * Whether route `p`, with two or more bends, has its first and its last run blocked by
+ * `blocked`: there, by a straight edge it would run along at each of its two ports.
+ */
+function alongStraightAtBothEnds(p: number[], blocked: Blocked): boolean {
+  if (p.length < 8) return false;
+  return !isClear(p.slice(0, 4), blocked) && !isClear(p.slice(-4), blocked);
+}
+
 class Pixels {
   readonly graph: LayoutGraph;
   readonly groups: LayoutGroup[];
@@ -513,9 +522,12 @@ class Pixels {
    * (D507), and a straight one is only ever offset, so it stays straight.
    */
   routePoints(k: number, s: Port, e: Port): number[] {
-    const [onNode, either] = this.blockers(k, s, e);
+    const [onNode, bundled, apartFromStraight] = this.blockers(k, s, e);
     const routed = simplify(route(s, e));
     const kept = routed.length >= 8 ? cleared(routed, onNode, true) : routed;
+    // A route with bends that would run along a straight edge at both of its ports keeps off
+    // them: joined at both ends, the three read as one bar (#9426). At one port it is a fan.
+    const either = alongStraightAtBothEnds(kept, apartFromStraight) ? apartFromStraight : bundled;
     if (isClear(kept, either)) return kept;
     const apart = cleared(kept, either, false);
     if (apart === kept) return kept;
@@ -529,7 +541,7 @@ class Pixels {
    * this one (a bundle from that port). Ends as drawn: a route folded off a port (D721) no longer
    * leaves it, so a later edge from that port that ran along it would merge into it unseen.
    */
-  blockers(k: number, s: Port, e: Port): [Blocked, Blocked] {
+  blockers(k: number, s: Port, e: Port): [Blocked, Blocked, Blocked] {
     const a = this.endA[k]!;
     const b = this.endB[k]!;
     const at = (i: number, p: Port): boolean => {
@@ -540,7 +552,14 @@ class Pixels {
     const onNode: Blocked = (r) => this.nodeSpace.hit(r, (i) => i === a || i === b);
     const onEdge: Blocked = (r) =>
       this.lines.hit(wider(r), (i, run) => at(i, s) !== at(i, e) || !alongside(run, r));
-    return [onNode, (r) => onNode(r) ?? onEdge(r)];
+    // As `onEdge`, but a straight edge that shares a port with this one blocks it too.
+    const straight = (i: number): boolean => this.paths[i]!.length === 4;
+    const onStraight: Blocked = (r) =>
+      this.lines.hit(
+        wider(r),
+        (i, run) => (at(i, s) !== at(i, e) && !straight(i)) || !alongside(run, r)
+      );
+    return [onNode, (r) => onNode(r) ?? onEdge(r), (r) => onNode(r) ?? onStraight(r)];
   }
 
   /**

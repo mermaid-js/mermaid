@@ -379,6 +379,17 @@ export function foldJog(p: number[], port: Port, last: boolean): void {
 }
 
 /**
+ * The coordinate across run `k` (y for a flat run) of the point the route turns to after it, or,
+ * for its last run, of the point before it; the run's own when it has neither.
+ */
+function turnFrom(p: readonly number[], k: number, flat: boolean): number {
+  const c = flat ? 1 : 0;
+  const n = p.length / 2;
+  if (k + 2 < n) return p[2 * (k + 2) + c]!;
+  return k > 0 ? p[2 * (k - 1) + c]! : p[2 * k + c]!;
+}
+
+/**
  * `p` with run `k` slid off the box `b`, or undefined when no slide keeps it clear. Each entry of
  * `fixes` is a pass over the slides, nearest first: in a pass that is true, a neighbouring inner
  * run that the slide puts on a node is slid off it in turn.
@@ -403,7 +414,13 @@ function slid(
     [1, stub],
     [-1, stub],
   ];
-  tries.sort((u, v) => Math.abs(past(b, ...u) - at) - Math.abs(past(b, ...v) - at));
+  // On a tie, the way the route turns from this run first, so the slide stays inside its corner.
+  const toward = Math.sign(turnFrom(p, k, flat) - at);
+  tries.sort(
+    (u, v) =>
+      Math.abs(past(b, ...u) - at) - Math.abs(past(b, ...v) - at) ||
+      Number(v[0] === toward) - Number(u[0] === toward)
+  );
   for (const fix of fixes) {
     for (const [dir, room] of tries) {
       const q = slideRun(p, k, b, blocked, (r) => past(r, dir, room), fix);

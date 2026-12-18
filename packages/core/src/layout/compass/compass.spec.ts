@@ -385,6 +385,30 @@ describe('compass: second sides and detours (#1218, D720)', () => {
     expect(at('p').y).toBe(at('x').y);
   });
 
+  it('keeps a node under the link that placed it when two links tie for its column (#9426)', () => {
+    // `d2` is under `db` and under `s`, which sit side by side. Of the two, it stays under `db`,
+    // whose link places it first, as v12 did, so `d1` gets the cell under `s` its own link asks.
+    const g = graph({
+      nodes: [node('db'), node('d1'), node('d2'), node('s')],
+      edges: [
+        edge('db', 's', 'left', 'right'),
+        edge('d1', 's', 'top', 'bottom'),
+        edge('d2', 'db', 'top', 'bottom'),
+        edge('d2', 's', 'top', 'bottom'),
+      ],
+    });
+    const m = compass(g);
+    expect(validateLayout(g, m)).toEqual([]);
+    const at = (id: string) => m.nodes.get(id)!;
+    expect(at('s').x).toBeLessThan(at('db').x);
+    expect(at('d1').x).toBe(at('s').x);
+    expect(at('d2').x).toBe(at('db').x);
+    expect(at('d1').y).toBe(at('d2').y);
+    expect(at('d1').y).toBeGreaterThan(at('s').y);
+    expect(m.edges.get('d1-s')!.points).toHaveLength(2);
+    expect(m.edges.get('d2-db')!.points).toHaveLength(2);
+  });
+
   it('keeps every run of a detoured route off the nodes it does not end on', () => {
     // `n3` and `n2` stack left of `n1`, so the like-side edge to `n3` came back across `n2`.
     const g = graph({
@@ -545,6 +569,56 @@ describe('compass: overlapping routes are drawn apart (#1176, D721)', () => {
     const m = compass(g);
     expect(validateLayout(g, m)).toEqual([]);
     expect(m.edges.get('a-c')!.points).toHaveLength(2);
+  });
+
+  it('moves a bent route off the straight edges it would join at both its ports (#9426, D955)', () => {
+    // `s` | `db` on top, `d1` under `s` and `d2` under `db`. `d2`'s line to `s` needs two bends,
+    // and from both of its ports it would run along a straight edge: `d2`–`db` and `d1`–`s`.
+    const g = graph({
+      nodes: [node('db'), node('d1'), node('d2'), node('s')],
+      edges: [
+        edge('db', 's', 'left', 'right'),
+        edge('d1', 's', 'top', 'bottom'),
+        edge('d2', 'db', 'top', 'bottom'),
+        edge('d2', 's', 'top', 'bottom'),
+      ],
+    });
+    const m = compass(g);
+    expect(validateLayout(g, m)).toEqual([]);
+    const at = (id: string) => m.edges.get(id)!.points;
+    const bent = at('d2-s');
+    expect(bent).toHaveLength(4);
+    for (const id of ['d1-s', 'd2-db']) {
+      expect(at(id), id).toHaveLength(2);
+      for (let i = 1; i < bent.length; i++)
+        expect(along([bent[i - 1]!, bent[i]!], [at(id)[0]!, at(id)[1]!]), id).toBe(0);
+    }
+    // Each end stays on its side, inside its straight neighbour's line: the route does not
+    // cross the edges it moved off.
+    const s = m.nodes.get('s')!;
+    const db = m.nodes.get('db')!;
+    expect(bent[0]!.x).toBeLessThan(db.x);
+    expect(bent.at(-1)!.x).toBeGreaterThan(s.x);
+  });
+
+  it('keeps a fan into one port bundled when its bent edges join a straight one at one end only', () => {
+    // Three sources in a row over `p`: the outer two bend into `p`'s top, where the middle one
+    // runs straight in. A bundle at one port stays a bundle (D721).
+    const g = graph({
+      nodes: [node('a'), node('b'), node('c'), node('p')],
+      edges: [
+        edge('a', 'b', 'right', 'left'),
+        edge('b', 'c', 'right', 'left'),
+        edge('b', 'p', 'bottom', 'top'),
+        edge('a', 'p', 'bottom', 'top'),
+        edge('c', 'p', 'bottom', 'top'),
+      ],
+    });
+    const m = compass(g);
+    expect(validateLayout(g, m)).toEqual([]);
+    const tip = (id: string) => m.edges.get(id)!.points.at(-1)!;
+    expect(tip('a-p')).toEqual(tip('b-p'));
+    expect(tip('c-p')).toEqual(tip('b-p'));
   });
 
   it('keeps edges into one port together, and routes with no overlap as they were', () => {
