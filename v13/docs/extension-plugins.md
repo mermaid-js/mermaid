@@ -114,7 +114,7 @@ An extension's config keys live in its own fragment (`config`, D153): keys, defa
 - An alias moves a legacy key to yours before the schema check, so `htmlLabels: false` reaches `html.labels`. An alias is not per diagram type. An alias from or to an integrator-only key is refused.
 - Diagram text can set your keys. An integrator who wants otherwise lists your top-level key in `secure`. A fragment cannot make a key integrator-only by default yet.
 - Read the config as `ctx.config`. Its type does not know your keys: narrow it yourself (`(ctx.config as { html?: { labels?: unknown } }).html`).
-- When your package takes over a key that core removed, core's warning for that key cannot name your package (D153). For a first-party package, add the hint to `hint()` in `packages/mermaid/src/errors.ts`, as hand-drawn and HTML labels do (D700).
+- When your package takes over a key that core removed, core's warning for that key cannot name your package (D153). For a first-party package, add the hint to `hint()` in `packages/mermaid-base/src/errors.ts`, as hand-drawn and HTML labels do (D700).
 
 ## Warnings and errors
 
