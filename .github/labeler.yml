@@ -1,0 +1,304 @@
+# Generated from .github/labels.yml by `pnpm gen:labels` (D954). Do not edit by hand.
+# The rules of the PR path labeler (pr-labeler.yml, actions/labeler).
+
+'diagram: agentflow':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-agentflow/**'
+
+'diagram: architecture':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-architecture/**'
+
+'diagram: block':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-block/**'
+
+'diagram: c4':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-c4/**'
+
+'diagram: class':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-class/**'
+
+'diagram: cynefin':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-cynefin/**'
+
+'diagram: er':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-er/**'
+
+'diagram: eventmodeling':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-eventmodeling/**'
+
+'diagram: flowchart':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-flowchart/**'
+
+'diagram: gantt':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-gantt/**'
+
+'diagram: gitgraph':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-gitgraph/**'
+
+'diagram: info':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-info/**'
+
+'diagram: ishikawa':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-ishikawa/**'
+
+'diagram: journey':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-journey/**'
+
+'diagram: json':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-json/**'
+
+'diagram: kanban':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-kanban/**'
+
+'diagram: mindmap':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-mindmap/**'
+
+'diagram: orgchart':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-orgchart/**'
+
+'diagram: packet':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-packet/**'
+
+'diagram: pie':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-pie/**'
+
+'diagram: quadrant':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-quadrant/**'
+
+'diagram: radar':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-radar/**'
+
+'diagram: railroad':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-railroad/**'
+
+'diagram: requirement':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-requirement/**'
+
+'diagram: sankey':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-sankey/**'
+
+'diagram: sequence':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-sequence/**'
+
+'diagram: state':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-state/**'
+
+'diagram: timeline':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-timeline/**'
+
+'diagram: treemap':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-treemap/**'
+
+'diagram: treeview':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-treeview/**'
+
+'diagram: usecase':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-usecase/**'
+
+'diagram: venn':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-venn/**'
+
+'diagram: wardley':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-wardley/**'
+
+'diagram: xychart':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-xychart/**'
+
+'diagram: zenuml':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-zenuml/**'
+
+'diagram: swimlane':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/core/src/layout/swimlane/**'
+          - 'packages/diagram-flowchart/src/**/lanes.ts'
+          - 'packages/conformance/src/swimlane/**'
+          - 'e2e/diagrams/swimlanes/**'
+
+'plugin: layout-elk':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/layout-elk/**'
+
+'plugin: layout-grid':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/layout-grid/**'
+
+'plugin: layout-tala':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/layout-tala/**'
+
+'plugin: layout-tidy-tree':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/layout-tidy-tree/**'
+
+'plugin: autoload':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/plugin-autoload/**'
+
+'plugin: hand-drawn':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/plugin-hand-drawn/**'
+
+'plugin: html-labels':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/plugin-html-labels/**'
+
+'plugin: icons':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/plugin-icons/**'
+
+'plugin: interactions':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/plugin-interactions/**'
+
+'plugin: math':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/plugin-math/**'
+
+'area: parser':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/core/src/parser-kit/**'
+          - 'packages/core/src/preprocess/**'
+          - 'packages/shared/src/parser/**'
+          - 'packages/*/src/parser/**'
+          - 'packages/*/grammar/**'
+          - 'packages/language-*/**'
+          - 'tools/gen-grammar/**'
+
+'area: layout':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/core/src/layout/**'
+
+'area: rendering':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/core/src/svg/**'
+          - 'packages/core/src/text/**'
+          - 'packages/shared/src/svg/**'
+          - 'packages/shared/src/shapes/**'
+          - 'packages/*/src/render/**'
+          - 'tools/gen-metrics/**'
+
+'area: theming':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/core/src/theme/**'
+          - 'packages/*/src/theme/**'
+
+'area: config':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/core/src/config/**'
+          - 'packages/shared/src/config/**'
+          - 'tools/gen-config/**'
+
+'area: api':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/mermaid/src/**'
+          - 'packages/mermaid-base/src/**'
+          - 'packages/mermaid-max/src/**'
+
+'area: docs':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/docs/**'
+          - 'docs/**'
+          - 'v13/docs/**'
+          - 'README.md'
+
+'area: build':
+  - changed-files:
+      - any-glob-to-any-file:
+          - '.github/**'
+          - 'tools/**'
+          - 'packages/dev/**'
+          - 'package.json'
+          - 'pnpm-lock.yaml'
+          - 'pnpm-workspace.yaml'
+
+'area: performance':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/bench/**'

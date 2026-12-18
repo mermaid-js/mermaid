@@ -558,7 +558,7 @@ jobs:
     # A PR photographs only the fixtures it renders differently (packages/dev's visual-scope: every
     # fixture is rendered to SVG in Node on the PR and on its base, and the hashes compared) and
     # uploads them as an Argos subset build, which is never a baseline; with none, it tells
-    # Argos to skip. The label `visual: full` on the PR photographs everything.
+    # Argos to skip. The label `ci: visual full` on the PR photographs everything.
     # Screenshots go to Argos, which compares a PR with the newest develop build (R-REL-1)
     # and reports the differences on the PR for a maintainer to approve. Report only: this job
     # is not part of `checks`, and the Argos status is not a required check. R-TEST-6: the theme

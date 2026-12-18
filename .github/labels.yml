@@ -1,0 +1,211 @@
+# Every label of mermaid-js/mermaid, for issues and pull requests (D954).
+#
+# This file is the only place a label is defined. The `Labels` workflow compares it with the
+# repository and reports what it would create, update, rename and delete; it changes nothing yet.
+# `pnpm gen:labels` writes the files that follow from it: the path labeler's rules
+# (.github/labeler.yml), docs/agents/triage-labels.md and the label tables of
+# packages/docs/community/issues-and-labels.md. Run it after an edit.
+#
+# A label is `<family>: <value>`, lower case. Every label of a family has the family's colour,
+# and its description ends by naming its owner: whoever sets it and takes it off.
+#
+# - `generate: diagrams` gives one label per `packages/diagram-<id>` folder; `generate: plugins`
+#   one per `packages/plugin-<name>` (as `<name>`) and `packages/layout-<name>` (as
+#   `layout-<name>`). A new package gets its label from the generator, with no edit here.
+# - `keywords` are diagram keywords that a package serves as a diagram of their own. Each must
+#   stay in a diagram package's `mermaid.types`; a spec fails when one goes.
+# - `limit`: an issue or PR carries at most this many labels of the family. One more, and the
+#   `Label limit` workflow replaces them with the family's `several` label.
+# - `paths` are the PR path labeler's rules, as globs over the files a PR changes.
+# - `kept` labels are left exactly as they are, outside the families.
+# - `renamed` maps a label the repository has today to the label it becomes, so issues and PRs
+#   keep their history. The sync reports these as renames.
+
+families:
+  diagram:
+    colour: b7eeff
+    owner: triage agent, PR path labeler
+    generate: diagrams
+    description: The {name} diagram type
+    limit: 4
+    keywords:
+      swimlane:
+        description: The swimlane diagram, served by diagram-flowchart
+        paths:
+          - packages/core/src/layout/swimlane/**
+          - packages/diagram-flowchart/src/**/lanes.ts
+          - packages/conformance/src/swimlane/**
+          - e2e/diagrams/swimlanes/**
+    labels:
+      new:
+        description: A proposal for a new diagram type
+      several:
+        description: Five or more diagram types, or code that all of them share
+
+  plugin:
+    colour: d4c5f9
+    owner: triage agent, PR path labeler
+    generate: plugins
+    description: The {name} package
+    limit: 4
+    labels:
+      several:
+        description: Five or more plugins or layouts
+
+  area:
+    colour: c2e0c6
+    owner: triage agent, PR path labeler
+    limit: 4
+    labels:
+      parser:
+        description: Syntax, lexing and parsing, and the language facet
+        paths:
+          - packages/core/src/parser-kit/**
+          - packages/core/src/preprocess/**
+          - packages/shared/src/parser/**
+          - packages/*/src/parser/**
+          - packages/*/grammar/**
+          - packages/language-*/**
+          - tools/gen-grammar/**
+      layout:
+        description: Positioning, spacing and edge routing in the core layouts
+        paths:
+          - packages/core/src/layout/**
+      rendering:
+        description: SVG output, text measurement, fonts, shapes and markers
+        paths:
+          - packages/core/src/svg/**
+          - packages/core/src/text/**
+          - packages/shared/src/svg/**
+          - packages/shared/src/shapes/**
+          - packages/*/src/render/**
+          - tools/gen-metrics/**
+      theming:
+        description: Themes, theme variables, looks and CSS
+        paths:
+          - packages/core/src/theme/**
+          - packages/*/src/theme/**
+      config:
+        description: Configuration, directives and front matter
+        paths:
+          - packages/core/src/config/**
+          - packages/shared/src/config/**
+          - tools/gen-config/**
+      api:
+        description: The JS API, the DOM adapter, and Mermaid inside other tools
+        paths:
+          - packages/mermaid/src/**
+          - packages/mermaid-base/src/**
+          - packages/mermaid-max/src/**
+      docs:
+        description: Documentation
+        paths:
+          - packages/docs/**
+          - docs/**
+          - v13/docs/**
+          - README.md
+      build:
+        description: Bundles, packaging, CI and developer tooling
+        paths:
+          - .github/**
+          - tools/**
+          - packages/dev/**
+          - package.json
+          - pnpm-lock.yaml
+          - pnpm-workspace.yaml
+      security:
+        description: Sanitising, secure configuration, ReDoS and the like
+      accessibility:
+        description: Accessible output and docs
+      performance:
+        description: Speed and size
+        paths:
+          - packages/bench/**
+      several:
+        description: Five or more areas
+
+  needs:
+    colour: fbca04
+    labels:
+      triage:
+        description: The triage agent hasn't finished with this issue. Issues only
+        owner: triage agent
+      info:
+        description: Waiting for the reporter, whose comment removes it. Issues only
+        owner: labels-needs.yml
+      decision:
+        description: A maintainer owes a decision. Closing, or a Decision comment, removes it
+        owner: labels-needs.yml
+
+  ci:
+    colour: 1d76db
+    labels:
+      visual full:
+        description: Photographs every visual fixture on this PR. PRs only
+        owner: ci.yml, visual job
+        readBy: packages/dev/src/cli/visual-scope.ts
+      nightly-fallow:
+        description: The issue for a failed nightly fallow run
+        owner: fallow-nightly.yml
+      fuzz:
+        description: The issue for a failed nightly fuzz run
+        owner: fuzz-nightly.yml
+
+kept:
+  Sponsored by MermaidChart: { colour: ff3670 }
+  Closed by triage bot: { colour: cfcadc }
+  # Read by the workflows on release/12.4.2, which is frozen.
+  run pr tests: { colour: 43f106 }
+  run release test: { colour: ededed }
+  'CI: full argos': { colour: 93c326 }
+  # Set by the dependency bot, which would create them again.
+  dependencies: { colour: 0366d6 }
+  github_actions: { colour: '000000' }
+
+renamed:
+  'Graph: Agentflow': 'diagram: agentflow'
+  'Graph: Architecture': 'diagram: architecture'
+  'Graph: Block': 'diagram: block'
+  'Graph: C4': 'diagram: c4'
+  'Graph: Class': 'diagram: class'
+  'Graph: Cynefin': 'diagram: cynefin'
+  'Graph: Entity Relationship': 'diagram: er'
+  'Graph: EventModeling': 'diagram: eventmodeling'
+  'Graph: Flow': 'diagram: flowchart'
+  'Graph: Gantt': 'diagram: gantt'
+  'Graph: Git': 'diagram: gitgraph'
+  'Graph: Ishikawa': 'diagram: ishikawa'
+  'Graph: User journey': 'diagram: journey'
+  'Graph: JSON': 'diagram: json'
+  'Graph: Kanban': 'diagram: kanban'
+  'Graph: Mindmap': 'diagram: mindmap'
+  'Graph: Packet': 'diagram: packet'
+  'Graph: Pie': 'diagram: pie'
+  'Graph: Quadrant': 'diagram: quadrant'
+  'Graph: Radar': 'diagram: radar'
+  'Graph: Railroad': 'diagram: railroad'
+  'Graph: Requirement': 'diagram: requirement'
+  'Graph: Sankey': 'diagram: sankey'
+  'Graph: Sequence': 'diagram: sequence'
+  'Graph: State': 'diagram: state'
+  'Graph: Swimlane': 'diagram: swimlane'
+  'Graph: Timeline': 'diagram: timeline'
+  'Graph: Treemap': 'diagram: treemap'
+  'Graph: TreeView': 'diagram: treeview'
+  'Graph: Use Case': 'diagram: usecase'
+  'Graph: Venn': 'diagram: venn'
+  'Graph: Wardley': 'diagram: wardley'
+  'Graph: XY': 'diagram: xychart'
+  'Graph: ZenUML': 'diagram: zenuml'
+  'Internals: Parser': 'area: parser'
+  'Internals: Layout': 'area: layout'
+  'Internals: Renderer': 'area: rendering'
+  'Internals: Theming': 'area: theming'
+  'Internals: Config': 'area: config'
+  'Internals: API': 'area: api'
+  'Internals: Build': 'area: build'
+  'Internals: Security': 'area: security'
+  'Area: Documentation': 'area: docs'
+  'Type: Performance': 'area: performance'
+  nightly-fallow: 'ci: nightly-fallow'
+  fuzz: 'ci: fuzz'

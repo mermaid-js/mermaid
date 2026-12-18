@@ -379,6 +379,7 @@ function sidebarContributing() {
         { text: 'Repository Layout', link: '/community/repo-layout' },
         { text: 'Architecture', link: '/community/architecture' },
         { text: 'Testing', link: '/community/testing' },
+        { text: 'Issues and Labels', link: '/community/issues-and-labels' },
         { text: 'Adding Diagrams', link: '/community/new-diagram' },
         { text: 'Writing a Parser', link: '/community/new-diagram-parser' },
         { text: 'Adding Layouts', link: '/community/layout-makers-guide' },

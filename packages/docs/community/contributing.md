@@ -14,7 +14,7 @@ Three other documents go with it:
 
 ## Before you start
 
-- **A bug fix** needs no permission. If there is an issue for the bug, say in the issue that you are working on it. If there is none, open one or describe the bug in the pull request.
+- **A bug fix** needs no permission. If there is an issue for the bug, say in the issue that you are working on it. If there is none, open one or describe the bug in the pull request. [Issues, labels and discussions](./issues-and-labels.md) explains what our labels mean and how to find an open bug that nobody has taken.
 - **A new feature, new syntax or a new diagram type** starts as an issue. Agree the syntax and the behaviour with the maintainers before you write code. The issue templates for a [diagram proposal](https://github.com/mermaid-js/mermaid/issues/new?template=diagram_proposal.yml) and a [syntax proposal](https://github.com/mermaid-js/mermaid/issues/new?template=syntax_proposal.yml) ask the questions that matter.
 - **Not sure where to begin?** Ask in [Discord](https://discord.gg/sKeNQX4Wtj) or in [GitHub Discussions](https://github.com/mermaid-js/mermaid/discussions).
 
@@ -210,5 +210,5 @@ pnpm -C packages/docs typecheck
 
 ## Questions and security
 
-- Search or ask in [GitHub Discussions](https://github.com/orgs/mermaid-js/discussions), or file a bug/proposal via the [issue templates](https://github.com/mermaid-js/mermaid/issues/new/choose).
+- Search or ask in [GitHub Discussions](https://github.com/mermaid-js/mermaid/discussions), or file a bug or a proposal with the [issue forms](https://github.com/mermaid-js/mermaid/issues/new/choose). [Issues, labels and discussions](./issues-and-labels.md) says which one to pick.
 - To report a vulnerability, see [Security](./security.md). Do not open a public issue for it.
