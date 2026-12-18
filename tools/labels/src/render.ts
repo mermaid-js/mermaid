@@ -110,6 +110,39 @@ const FAMILY_TITLES: Readonly<Record<string, string>> = {
 };
 
 /** `docs/agents/triage-labels.md`: every label, for agents that set them. */
+/**
+ * The roles that `/triage` and the other mattpocock/skills name, and what each is in this tracker.
+ * D954 has no state labels, so three roles are an assignee, a comment or a close reason.
+ */
+const ROLES: readonly (readonly [role: string, here: string, meaning: string])[] = [
+  ['needs-triage', '`needs: triage`', 'The triage agent has not finished with this issue'],
+  ['needs-info', '`needs: info`', 'Waiting on the reporter for more information'],
+  [
+    'ready-for-agent',
+    'No label: assign the agent, or say so in a comment',
+    'Fully specified, ready for an AFK agent',
+  ],
+  [
+    'ready-for-human',
+    'No label: assign a person, or say so in a comment',
+    'Requires human implementation',
+  ],
+  ['wontfix', 'No label: close the issue as not planned', 'Will not be actioned'],
+];
+
+const roleSection = (): string[] => [
+  '## Roles',
+  '',
+  'Use these for public issues in `mermaid-js/mermaid`. Local tasks use the [file status and blocker rules](issue-tracker.md#claims-and-dependencies).',
+  '',
+  '| Label in mattpocock/skills | Label in our tracker | Meaning |',
+  '| --- | --- | --- |',
+  ...ROLES.map(([role, here, meaning]) => `| ${code(role)} | ${here} | ${meaning} |`),
+  '',
+  "Specs and tasks created by `/to-spec` and `/to-tickets` live in `.scratch/`, skip triage and carry no GitHub labels. Leave the public issue's labels alone when assigning or completing a local task.",
+  '',
+];
+
 export function renderAgentDoc(file: LabelsFile, labels: readonly Label[]): string {
   const limits = [...familyLimits(file)].map(([family, n]) => `${code(`${family}:`)} ${n}`);
   const families = Object.keys(file.families).flatMap((family) => [
@@ -120,7 +153,7 @@ export function renderAgentDoc(file: LabelsFile, labels: readonly Label[]): stri
   ]);
   const kept = Object.keys(file.kept).map((name) => `- ${code(name)}`);
   return [
-    '# Triage labels',
+    '# Triage Labels',
     '',
     '<!-- Generated from .github/labels.yml by `pnpm gen:labels` (D954). Do not edit by hand. -->',
     '',
@@ -135,8 +168,8 @@ export function renderAgentDoc(file: LabelsFile, labels: readonly Label[]): stri
     "- A diagram keyword that is only an alias, such as `c4beta`, `flowchart-elk` or `stateDiagram-v2`, gets its package's label (`diagram: c4`). Only the keywords in the labels file, such as `swimlane`, get labels of their own.",
     '- `needs: triage` means only that the triage agent has not finished with the issue. Only the agent removes it.',
     '- A question opened as an issue goes to GitHub Discussions: the agent opens a discussion in the category that fits, quoting the issue and mentioning its author, links both ways and closes the issue as not planned. When unsure, it adds `needs: decision` instead.',
-    "- Specs and tasks created by `/to-spec` and `/to-tickets` live in `.scratch/` and carry no GitHub labels. Leave a public issue's labels alone when assigning or completing a local task.",
     '',
+    ...roleSection(),
     ...families,
     '## Kept as they are',
     '',
