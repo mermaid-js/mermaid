@@ -97,20 +97,57 @@ function axis(canvas: Canvas, laid: GanttLayout, scale: Scale, y: number, ctx: C
   const owner = { role: 'axis', ...textInk(ctx.colours.variable('gridColor')) } as const;
   const tickLabel = { role: 'axis', ...textInk(ctx.colours.variable('textColor')) } as const;
   put(canvas, scale.left, y + 1, glyphs.solid.h.repeat(scale.width), owner);
-  let next = scale.left;
   const ticks = laid.bottomAxis.ticks;
   const fallback = () =>
     [...new Set([laid.domain!.start, laid.domain!.end])].map((time) => ({
       time,
       label: timeFormat('%Y-%m-%d', new Date(time)),
     }));
-  for (const tick of ticks.length ? ticks : fallback()) {
+  for (const tick of axisLabels(ticks.length ? ticks : fallback(), scale)) {
     const x = scale.column(tick.time);
-    if (x < next) continue;
     put(canvas, x, y, tick.label, tickLabel);
     put(canvas, x, y + 1, glyphs.tee.up, owner);
-    next = x + cellWidth(tick.label) + 1;
   }
+}
+
+/**
+ * The ticks the text axis labels. A tick on the same date as the labelled tick before
+ * it, with the same label (a 12:00 tick under a date-only format), marks no new date,
+ * so a label stays at the first tick that has it. A repeated label on another date
+ * (monthly ticks under `%d`) is kept. When every label does not fit, every second,
+ * third, ... one is kept, so the labels stay evenly spaced. A label's own leading
+ * blank may serve as the gap before it.
+ */
+function axisLabels<T extends { time: number; label: string }>(
+  ticks: readonly T[],
+  scale: Scale
+): T[] {
+  const labelled: T[] = [];
+  for (const tick of ticks) {
+    const last = labelled.at(-1);
+    if (last?.label === tick.label && localDate(last.time) === localDate(tick.time)) continue;
+    labelled.push(tick);
+  }
+  const every = (stride: number) => labelled.filter((_, i) => i % stride === 0);
+  const fits = (stride: number) => {
+    let next = scale.left;
+    for (let i = 0; i < labelled.length; i += stride) {
+      const { time, label } = labelled[i]!;
+      const x = scale.column(time);
+      if (x + (label.startsWith(' ') ? 1 : 0) < next) return false;
+      next = x + cellWidth(label) + 1;
+    }
+    return true;
+  };
+  for (let stride = 1; stride < labelled.length; stride++) {
+    if (fits(stride)) return every(stride);
+  }
+  return labelled.slice(0, 1);
+}
+
+/** The host-local midnight of a time, which identifies its calendar date (D270). */
+function localDate(time: number): number {
+  return new Date(time).setHours(0, 0, 0, 0);
 }
 
 /** Local schedule times, including sub-day precision only where it was used. */
