@@ -6,5 +6,13 @@
     "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
     "owner": "D561",
     "since": "2026-11-13"
+  },
+  {
+    "id": "e2e/diagrams/class-diagram/baseline/classes/generics-annotations.mmd",
+    "inputHash": "sha256:52e82c27521b6f4a",
+    "kind": "model",
+    "reason": "v12 split a member at every comma before reading its generics, so `Map~K, List~V~~` lost its brackets (`Map~K, List<V~>`); v13 keeps a comma inside a generic in that generic and draws `Map<K, List<V>>` (MIGRATION.md).",
+    "owner": "mermaid-js/mermaid#4937",
+    "since": "2026-12-05"
   }
 ]
