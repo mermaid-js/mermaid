@@ -32,5 +32,15 @@ describe('the nightly label report (D954)', () => {
     const text = renderUnfinished(report, issues.length);
     expect(text).toContain('Of 5 open issues, 1 have no issue type and 1 have had `needs: triage`');
     expect(text).toContain('- [#2](https://example.com/2) Issue 2');
+    expect(text).toContain(
+      '### `needs: triage` of unknown age (1)\n\n- [#5](https://example.com/5) Issue 5'
+    );
+  });
+
+  it('never counts a needs: triage of unknown age as old, however late the run', () => {
+    const unknown = { ...issue(6, 'Bug'), labels: ['needs: triage'] };
+    const report = findUnfinished([unknown], Date.parse('2030-01-01T00:00:00Z'));
+    expect(report.waiting).toEqual([]);
+    expect(report.unknownAge).toEqual([unknown]);
   });
 });

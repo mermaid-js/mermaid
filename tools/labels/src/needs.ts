@@ -7,7 +7,8 @@
  * - `needs: info` comes off when the issue's author comments. After 30 days without that, the
  *   issue is closed as not planned and keeps the label; the author's comment then reopens it.
  *   That close starts no event. A person's close does, and takes `needs: info` off with it, so a
- *   reply to an issue a maintainer closed as completed or duplicate reopens nothing.
+ *   reply to an issue a maintainer closed as completed or duplicate reopens nothing. A person's
+ *   reopen takes it off too, so the next daily run does not close the issue again.
  * - `needs: decision` comes off when the issue is closed, or when a maintainer's comment starts
  *   with `Decision:`.
  */
@@ -92,7 +93,16 @@ export function needsActions(eventName: string, event: NeedsEvent): NeedsActions
   const has = (label: string) => event.issue.labels.some((l) => l.name === label);
   if (eventName === 'issue_comment') return onComment(event, has);
   if (eventName !== 'issues') return NONE;
+  return onIssue(event, has);
+}
+
+/** What a close, a reopen or an edit of the description does. */
+function onIssue(event: NeedsEvent, has: (label: string) => boolean): NeedsActions {
   if (event.action === 'closed') return { ...NONE, remove: [DECISION, INFO].filter(has) };
+  // Every reopened event comes from a person or another app: the needs job's own reopen uses
+  // the workflow token and starts none. A reopened issue starts afresh, so the 30 days do not
+  // close it again the next morning.
+  if (event.action === 'reopened') return { ...NONE, remove: [INFO].filter(has) };
   const bodyEdited = event.action === 'edited' && event.changes?.body !== undefined;
   if (bodyEdited && event.issue.state === 'open' && !has(TRIAGE)) return { ...NONE, add: [TRIAGE] };
   return NONE;

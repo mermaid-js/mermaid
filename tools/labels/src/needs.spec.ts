@@ -116,6 +116,40 @@ describe('the needs rules (D954)', () => {
     expect(needsActions('issue_comment', decide('No Decision: yet', 'OWNER'))).toEqual(none);
   });
 
+  it("takes needs: info off when a person reopens the issue, so the 30 days don't close it again", () => {
+    const reopened = (labels: string[]) => ({ action: 'reopened', issue: issue(labels) });
+    expect(needsActions('issues', reopened([INFO, DECISION]))).toEqual({
+      add: [],
+      remove: [INFO],
+      reopen: false,
+    });
+    expect(needsActions('issues', reopened([DECISION]))).toEqual(none);
+  });
+
+  it('adds nothing on /retriage to a closed issue or one that already needs triage', () => {
+    const retriage = (labels: string[], state: string) => ({
+      action: 'created',
+      issue: issue(labels, { state }),
+      comment: comment('/retriage', 'maintainer', 'OWNER'),
+    });
+    expect(needsActions('issue_comment', retriage([], 'open')).add).toEqual([TRIAGE]);
+    expect(needsActions('issue_comment', retriage([], 'closed'))).toEqual(none);
+    expect(needsActions('issue_comment', retriage([TRIAGE], 'open'))).toEqual(none);
+  });
+
+  it('ignores an edited or deleted comment', () => {
+    for (const action of ['edited', 'deleted']) {
+      const event = {
+        action,
+        issue: issue([INFO, DECISION]),
+        comment: comment('/retriage', 'reporter', 'OWNER'),
+      };
+      expect(needsActions('issue_comment', event), action).toEqual(none);
+      const decided = { ...event, comment: comment('Decision: yes', 'reporter', 'OWNER') };
+      expect(needsActions('issue_comment', decided), action).toEqual(none);
+    }
+  });
+
   it('leaves pull requests alone', () => {
     const event = {
       action: 'created',
@@ -130,6 +164,9 @@ describe('the needs rules (D954)', () => {
     const at = (iso: string) => ({ labels: [INFO], labeledAt: { [INFO]: iso } });
     const old = at('2026-11-30T00:00:00Z');
     expect(expiredInfo([old, at('2026-12-02T00:00:00Z')], now)).toEqual([old]);
+    // The label came off; the old time stays in the timeline. Not expired.
+    const answered = { labels: [], labeledAt: { [INFO]: '2026-11-30T00:00:00Z' } };
+    expect(expiredInfo([answered], now)).toEqual([]);
   });
 
   it('closes only an issue whose request is still the same when the job reaches it', () => {

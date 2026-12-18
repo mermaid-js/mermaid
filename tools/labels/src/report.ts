@@ -26,11 +26,15 @@ export interface Report {
 
 export function findUnfinished(issues: readonly ReportIssue[], now: number): Report {
   const triage = issues.filter((issue) => issue.labels.includes(TRIAGE));
-  const since = (issue: ReportIssue) => issue.labeledAt[TRIAGE];
+  /** How long the issue has had `needs: triage`; null when the timeline does not show it. */
+  const age = (issue: ReportIssue): number | null => {
+    const since = issue.labeledAt[TRIAGE];
+    return since === undefined ? null : now - Date.parse(since);
+  };
   return {
     untyped: issues.filter((issue) => issue.type === null),
-    waiting: triage.filter((i) => since(i) !== undefined && now - Date.parse(since(i)!) > DAY_MS),
-    unknownAge: triage.filter((issue) => since(issue) === undefined),
+    waiting: triage.filter((issue) => (age(issue) ?? 0) > DAY_MS),
+    unknownAge: triage.filter((issue) => age(issue) === null),
   };
 }
 

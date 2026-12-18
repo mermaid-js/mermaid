@@ -7,13 +7,14 @@ name: Needs labels
 #   more than 30 days are closed as not planned; they keep the label, so the author's comment on
 #   the closed issue reopens it (the filter below does not check the state for that reason).
 #   That close uses the workflow token and starts no event. A person's close does, and takes
-#   `needs: info` off, so a reply to an issue a maintainer closed reopens nothing.
+#   `needs: info` off, so a reply to an issue a maintainer closed reopens nothing. A person's
+#   reopen takes it off too, so the next daily run does not close the issue again.
 # - `needs: decision` comes off when the issue is closed, or when a maintainer's comment starts
 #   with `Decision:`.
 # Issues only: comments on PRs are skipped.
 on:
   issues:
-    types: [edited, closed]
+    types: [edited, closed, reopened]
   issue_comment:
     types: [created]
   schedule:
@@ -35,6 +36,8 @@ jobs:
         (github.event_name == 'issues' && github.event.action == 'closed' && (
           contains(github.event.issue.labels.*.name, 'needs: decision') ||
           contains(github.event.issue.labels.*.name, 'needs: info'))) ||
+        (github.event_name == 'issues' && github.event.action == 'reopened' &&
+          contains(github.event.issue.labels.*.name, 'needs: info')) ||
         (github.event_name == 'issue_comment' && (
           startsWith(github.event.comment.body, '/retriage') ||
           startsWith(github.event.comment.body, 'Decision:') ||
