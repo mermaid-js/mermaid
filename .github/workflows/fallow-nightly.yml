@@ -8,7 +8,7 @@ name: Nightly structure
 # on this private repository, so the SARIF stays an artifact.) Also runs on demand.
 #
 # #911 (D664): when the fallow step fails on develop (on the schedule or by hand), one open
-# `nightly-fallow` issue gets the run link and the report (opened when there is none). A later
+# `ci: nightly-fallow` issue gets the run link and the report (opened when there is none). A later
 # green run comments on that issue and closes it. The issue job checks out and runs no
 # repository code.
 on:
@@ -100,15 +100,21 @@ jobs:
         continue-on-error: true
         with:
           name: fallow-summary
-      - name: Open, update or close the nightly-fallow issue
+      - name: Open, update or close the nightly fallow issue
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           OUTCOME: ${{ needs.fallow.outputs.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # The tracker's label (D954): the old name until LABELS_LIVE is on. The maintainer sets
+          # LABELS_LIVE only after migration step 2 has renamed the label, so this always finds the
+          # open tracker and never makes a second label.
+          LABEL: "${{ vars.LABELS_LIVE == 'true' && 'ci: nightly-fallow' || 'nightly-fallow' }}"
+          LABEL_COLOUR: "${{ vars.LABELS_LIVE == 'true' && '1d76db' || 'B60205' }}"
+          LABEL_ABOUT: "${{ vars.LABELS_LIVE == 'true' && 'The issue for a failed nightly fallow run. Owner: fallow-nightly.yml.' || 'The nightly fallow run failed (fallow-nightly.yml)' }}"
         run: |
           set -euo pipefail
-          open=$(gh issue list --state open --label nightly-fallow --limit 1 --json number \
+          open=$(gh issue list --state open --label "$LABEL" --limit 1 --json number \
             --jq '.[0].number // empty')
           if [ "$OUTCOME" = success ]; then
             if [ -n "$open" ]; then
@@ -132,8 +138,9 @@ jobs:
           if [ -n "$open" ]; then
             gh issue comment "$open" --body-file body.md
           else
-            gh label create nightly-fallow --color B60205 \
-              --description 'The nightly fallow run failed (fallow-nightly.yml)' 2>/dev/null || true
-            gh issue create --title 'Nightly fallow run is red' --label nightly-fallow \
+            # The label is defined in .github/labels.yml (D954); this only covers a repository
+            # that does not have it yet.
+            gh label create "$LABEL" --color "$LABEL_COLOUR" --description "$LABEL_ABOUT" 2>/dev/null || true
+            gh issue create --title 'Nightly fallow run is red' --label "$LABEL" \
               --body-file body.md
           fi

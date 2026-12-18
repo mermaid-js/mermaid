@@ -70,6 +70,8 @@ generated/
 # The theme's runtime alias and kind table, from vocabulary.ts by `pnpm gen:theme`
 !packages/core/src/theme/generated/
 !packages/diagram-*/src/generated/
+# Every label name in .github/labels.yml, by `pnpm gen:labels`: the label workflows run without an install
+!tools/labels/src/generated/
 # A diagram's grammar artifacts, from its grammar files by `pnpm gen:grammar` (#694)
 !packages/diagram-*/grammar/generated/
 # TALA goldens, written by hand-run tools/tala-oracle (#1464)
