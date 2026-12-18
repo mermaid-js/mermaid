@@ -393,6 +393,7 @@ jobs:
           node-version-file: '.node-version'
       - run: pnpm install --frozen-lockfile
       - name: Unit tests
+        id: unit
         env:
           TESTS: ${{ needs.changes.outputs.tests == 'related' && needs.related-tests.outputs.tests || needs.changes.outputs.tests }}
           TEST_FILES: ${{ needs.related-tests.outputs.test_files }}
@@ -411,6 +412,13 @@ jobs:
           else
             pnpm test --shard="$SHARD" $REPORT
           fi
+      - name: Show failed assertions in the shard summary
+        if: ${{ !cancelled() && steps.unit.outcome == 'failure' && hashFiles('unit-durations.json') != '' }}
+        uses: Mattbusel/throng/actions/test-summary@5fc62f88f474d9072680c1f35a4ecf9566f3611a
+        with:
+          report: unit-durations.json
+          comment: 'false'
+          token: ''
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() }}
         with:
