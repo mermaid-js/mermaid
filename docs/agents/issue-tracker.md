@@ -62,13 +62,13 @@ Finish existing specs and tickets in `mermaid-js/mermaid-v13`. Read them with `g
 
 ## GitHub conventions
 
-Start v13 titles with `[v13]`. Assign an existing issue to yourself before any other write with `gh issue edit -R mermaid-js/mermaid <n> --add-assignee @me`. Pass `-R` to every `gh` call because a checkout can have several remotes. For `gh api` use `repos/<owner>/<repo>/...`. Substitute `-R mermaid-js/mermaid-v13` for existing execution tickets.
+Titles carry no `[v13]` prefix: v13 is the default ([D954](../../v13/docs/decisions/D954.md)). Assign an existing issue to yourself before any other write with `gh issue edit -R mermaid-js/mermaid <n> --add-assignee @me`. Pass `-R` to every `gh` call because a checkout can have several remotes. For `gh api` use `repos/<owner>/<repo>/...`. Substitute `-R mermaid-js/mermaid-v13` for existing execution tickets.
 
-- **Create an issue**: `gh issue create -R mermaid-js/mermaid --title "[v13] ..." --body "..."`. Use a heredoc for multi-line bodies.
+- **Create an issue**: `gh issue create -R mermaid-js/mermaid --title "..." --body "..."`. Use a heredoc for multi-line bodies.
 - **Read an issue**: `gh issue view -R mermaid-js/mermaid <number> --json number,title,body,labels,comments`.
 - **List issues**: `gh issue list -R mermaid-js/mermaid --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
 - **Comment on an issue**: `gh issue comment -R mermaid-js/mermaid <number> --body "..."`
-- **Apply / remove labels**: `gh issue edit -R mermaid-js/mermaid <number> --add-label "..."` / `--remove-label "..."`
+- **Apply / remove labels**: `gh issue edit -R mermaid-js/mermaid <number> --add-label "..."` / `--remove-label "..."`. Use only the labels in [triage-labels.md](triage-labels.md), which is generated from `.github/labels.yml`. Never create a label on GitHub; add it to the labels file instead.
 - **Close**: `gh issue close -R mermaid-js/mermaid <number> --comment "..."`
 
 ## Pull requests as a triage surface

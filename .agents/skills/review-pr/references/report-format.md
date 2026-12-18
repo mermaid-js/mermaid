@@ -59,7 +59,7 @@ Reviewed <short sha> of #<n>, <files> files, +<added> −<deleted>. <One sentenc
 
 Leave out a section that has nothing in it, except "Evidence". For a re-review, replace "Findings" with three lists: **Still open**, **Fixed**, **New**.
 
-End the chat report with one offer where it applies: to post the review, to file the pre-existing items as `[v13]` issues, or, after a self-check, to fix the 🔴 and 🟡 items. Do none of them without a yes.
+End the chat report with one offer where it applies: to post the review, to file the pre-existing items as issues, or, after a self-check, to fix the 🔴 and 🟡 items. Do none of them without a yes.
 
 ## Tone
 

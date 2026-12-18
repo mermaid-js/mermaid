@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { DECISION, expiredInfo, INFO, needsActions, TRIAGE, type NeedsEvent } from './needs.ts';
+
+const issue = (labels: string[], extra: Partial<NeedsEvent['issue']> = {}) => ({
+  number: 1,
+  state: 'open',
+  user: { login: 'reporter' },
+  labels: labels.map((name) => ({ name })),
+  ...extra,
+});
+const comment = (body: string, login: string, author_association = 'NONE') => ({
+  body,
+  user: { login },
+  author_association,
+});
+const none = { add: [], remove: [] };
+
+describe('the needs rules (D954)', () => {
+  it("adds needs: triage when an open issue's description is edited", () => {
+    const event = { action: 'edited', issue: issue([]), changes: { body: { from: 'x' } } };
+    expect(needsActions('issues', event)).toEqual({ add: [TRIAGE], remove: [] });
+    expect(
+      needsActions('issues', { ...event, changes: { title: { from: 'x' } } } as NeedsEvent)
+    ).toEqual(none);
+    expect(needsActions('issues', { ...event, issue: issue([], { state: 'closed' }) })).toEqual(
+      none
+    );
+    expect(needsActions('issues', { ...event, issue: issue([TRIAGE]) })).toEqual(none);
+  });
+
+  it('adds needs: triage on /retriage from a maintainer only', () => {
+    const event = (association: string) => ({
+      action: 'created',
+      issue: issue([]),
+      comment: comment('/retriage please', 'someone', association),
+    });
+    expect(needsActions('issue_comment', event('MEMBER'))).toEqual({ add: [TRIAGE], remove: [] });
+    expect(needsActions('issue_comment', event('CONTRIBUTOR'))).toEqual(none);
+  });
+
+  it('removes needs: info when the author comments, and only then', () => {
+    const event = (login: string) => ({
+      action: 'created',
+      issue: issue([INFO]),
+      comment: comment('here', login),
+    });
+    expect(needsActions('issue_comment', event('reporter'))).toEqual({ add: [], remove: [INFO] });
+    expect(needsActions('issue_comment', event('someone-else'))).toEqual(none);
+  });
+
+  it("removes needs: decision on close or on a maintainer's Decision: comment", () => {
+    expect(
+      needsActions('issues', { action: 'closed', issue: issue([DECISION], { state: 'closed' }) })
+    ).toEqual({
+      add: [],
+      remove: [DECISION],
+    });
+    const decide = (body: string, association: string) => ({
+      action: 'created',
+      issue: issue([DECISION]),
+      comment: comment(body, 'maintainer', association),
+    });
+    expect(needsActions('issue_comment', decide('Decision: we take it.', 'OWNER'))).toEqual({
+      add: [],
+      remove: [DECISION],
+    });
+    expect(needsActions('issue_comment', decide('Decision: yes', 'NONE'))).toEqual(none);
+    expect(needsActions('issue_comment', decide('No Decision: yet', 'OWNER'))).toEqual(none);
+  });
+
+  it('leaves pull requests alone', () => {
+    const event = {
+      action: 'created',
+      issue: issue([INFO], { pull_request: { url: 'x' } }),
+      comment: comment('/retriage', 'reporter', 'OWNER'),
+    };
+    expect(needsActions('issue_comment', event)).toEqual(none);
+  });
+
+  it('finds needs: info older than 30 days', () => {
+    const now = Date.parse('2026-12-31T00:00:00Z');
+    const at = (iso: string) => ({ labels: [INFO], labeledAt: { [INFO]: iso } });
+    const old = at('2026-11-30T00:00:00Z');
+    expect(expiredInfo([old, at('2026-12-02T00:00:00Z')], now)).toEqual([old]);
+  });
+});

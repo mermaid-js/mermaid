@@ -8,7 +8,7 @@ name: Nightly structure
 # on this private repository, so the SARIF stays an artifact.) Also runs on demand.
 #
 # #911 (D664): when the fallow step fails on develop (on the schedule or by hand), one open
-# `nightly-fallow` issue gets the run link and the report (opened when there is none). A later
+# `ci: nightly-fallow` issue gets the run link and the report (opened when there is none). A later
 # green run comments on that issue and closes it. The issue job checks out and runs no
 # repository code.
 on:
@@ -100,7 +100,7 @@ jobs:
         continue-on-error: true
         with:
           name: fallow-summary
-      - name: Open, update or close the nightly-fallow issue
+      - name: Open, update or close the nightly fallow issue
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -108,7 +108,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          open=$(gh issue list --state open --label nightly-fallow --limit 1 --json number \
+          open=$(gh issue list --state open --label 'ci: nightly-fallow' --limit 1 --json number \
             --jq '.[0].number // empty')
           if [ "$OUTCOME" = success ]; then
             if [ -n "$open" ]; then
@@ -132,8 +132,10 @@ jobs:
           if [ -n "$open" ]; then
             gh issue comment "$open" --body-file body.md
           else
-            gh label create nightly-fallow --color B60205 \
-              --description 'The nightly fallow run failed (fallow-nightly.yml)' 2>/dev/null || true
-            gh issue create --title 'Nightly fallow run is red' --label nightly-fallow \
+            # The label is defined in .github/labels.yml (D954); this only covers a repository
+            # that does not have it yet.
+            gh label create 'ci: nightly-fallow' --color 1d76db \
+              --description 'The issue for a failed nightly fallow run. Owner: fallow-nightly.yml.' 2>/dev/null || true
+            gh issue create --title 'Nightly fallow run is red' --label 'ci: nightly-fallow' \
               --body-file body.md
           fi
