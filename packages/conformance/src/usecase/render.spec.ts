@@ -7,6 +7,7 @@ import { astIndex, extents, wellFormed } from '../svg-props.ts';
 import { parseSvg, type SvgView } from '../svg-tree.ts';
 import type { CorpusItem } from '../types.ts';
 import { usecaseCases, usecaseCorpus } from './corpus.ts';
+import { outline } from './outline.ts';
 
 /**
  * Render properties and the AST round-trip of usecase (spec #517 T4, DESIGN §13.2, §13.4,
@@ -216,10 +217,7 @@ const OUTLINED = /<g class="outline-[a-z]+"><path [^>]*\/><\/g>/g;
  * `append('path')`, never through roughjs) and an icon's glyph. Edge-label tags are sketched
  * (`label`, D630).
  */
-const PLAIN = [
-  /<path class="marker[^"]*"[^>]*\/>/g,
-  /<path class="usecase-business-marker[^"]*"[^>]*\/>/g,
-];
+const PLAIN = [/<path class="marker[^"]*"[^>]*\/>/g, ...outline.plain];
 const SHAPE = /<(rect|circle|ellipse|polygon|line|path)\b[^>]*>/;
 const count = (s: string, re: RegExp): number => s.match(re)?.length ?? 0;
 
