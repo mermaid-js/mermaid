@@ -571,35 +571,43 @@ describe('compass: overlapping routes are drawn apart (#1176, D721)', () => {
     expect(m.edges.get('a-c')!.points).toHaveLength(2);
   });
 
-  it('moves a bent route off the straight edges it would join at both its ports (#9426, D955)', () => {
-    // `s` | `db` on top, `d1` under `s` and `d2` under `db`. `d2`'s line to `s` needs two bends,
-    // and from both of its ports it would run along a straight edge: `d2`–`db` and `d1`–`s`.
-    const g = graph({
-      nodes: [node('db'), node('d1'), node('d2'), node('s')],
-      edges: [
-        edge('db', 's', 'left', 'right'),
-        edge('d1', 's', 'top', 'bottom'),
-        edge('d2', 'db', 'top', 'bottom'),
-        edge('d2', 's', 'top', 'bottom'),
-      ],
-    });
-    const m = compass(g);
-    expect(validateLayout(g, m)).toEqual([]);
-    const at = (id: string) => m.edges.get(id)!.points;
-    const bent = at('d2-s');
-    expect(bent).toHaveLength(4);
-    for (const id of ['d1-s', 'd2-db']) {
-      expect(at(id), id).toHaveLength(2);
-      for (let i = 1; i < bent.length; i++)
-        expect(along([bent[i - 1]!, bent[i]!], [at(id)[0]!, at(id)[1]!]), id).toBe(0);
+  it.each([
+    ['left', 'right'],
+    ['right', 'left'],
+  ] as const)(
+    'moves a bent route off the straight edges it would join at both its ports, from the %s side of db (#9426, D955)',
+    (dbSide, sSide) => {
+      // `s` and `db` on top, `d1` under `s` and `d2` under `db`. `d2`'s line to `s` needs two
+      // bends, and from both of its ports it would run along a straight edge: `d2`–`db` and
+      // `d1`–`s`. Mirrored, the slide's tie-break must still turn inward (elbow points repeat).
+      const g = graph({
+        nodes: [node('db'), node('d1'), node('d2'), node('s')],
+        edges: [
+          edge('db', 's', dbSide, sSide),
+          edge('d1', 's', 'top', 'bottom'),
+          edge('d2', 'db', 'top', 'bottom'),
+          edge('d2', 's', 'top', 'bottom'),
+        ],
+      });
+      const m = compass(g);
+      expect(validateLayout(g, m)).toEqual([]);
+      const at = (id: string) => m.edges.get(id)!.points;
+      const bent = at('d2-s');
+      expect(bent).toHaveLength(4);
+      for (const id of ['d1-s', 'd2-db']) {
+        expect(at(id), id).toHaveLength(2);
+        for (let i = 1; i < bent.length; i++)
+          expect(along([bent[i - 1]!, bent[i]!], [at(id)[0]!, at(id)[1]!]), id).toBe(0);
+      }
+      // Each end stays on its side, inside its straight neighbour's line: the route does not
+      // cross the edges it moved off.
+      const s = m.nodes.get('s')!;
+      const db = m.nodes.get('db')!;
+      const inward = Math.sign(s.x - db.x);
+      expect(Math.sign(s.x - bent[0]!.x)).toBe(inward);
+      expect(Math.sign(bent.at(-1)!.x - s.x)).toBe(-inward);
     }
-    // Each end stays on its side, inside its straight neighbour's line: the route does not
-    // cross the edges it moved off.
-    const s = m.nodes.get('s')!;
-    const db = m.nodes.get('db')!;
-    expect(bent[0]!.x).toBeLessThan(db.x);
-    expect(bent.at(-1)!.x).toBeGreaterThan(s.x);
-  });
+  );
 
   it('keeps a fan into one port bundled when its bent edges join a straight one at one end only', () => {
     // Three sources in a row over `p`: the outer two bend into `p`'s top, where the middle one

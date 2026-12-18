@@ -379,14 +379,17 @@ export function foldJog(p: number[], port: Port, last: boolean): void {
 }
 
 /**
- * The coordinate across run `k` (y for a flat run) of the point the route turns to after it, or,
- * for its last run, of the point before it; the run's own when it has neither.
+ * The coordinate across run `k` (y for a flat run) of the first point after it that leaves its
+ * line, or, when none does, of the last such point before it; the run's own when there is none.
+ * Points on the line are skipped: an elbow (`elbows`) repeats its point.
  */
 function turnFrom(p: readonly number[], k: number, flat: boolean): number {
   const c = flat ? 1 : 0;
-  const n = p.length / 2;
-  if (k + 2 < n) return p[2 * (k + 2) + c]!;
-  return k > 0 ? p[2 * (k - 1) + c]! : p[2 * k + c]!;
+  const at = p[2 * k + c]!;
+  const off = (j: number): boolean => Math.abs(p[2 * j + c]! - at) >= 0.01;
+  for (let j = k + 2; j < p.length / 2; j++) if (off(j)) return p[2 * j + c]!;
+  for (let j = k - 1; j >= 0; j--) if (off(j)) return p[2 * j + c]!;
+  return at;
 }
 
 /**

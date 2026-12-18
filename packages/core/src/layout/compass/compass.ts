@@ -174,12 +174,12 @@ function inLine(end: Port, other: Port): void {
 }
 
 /**
- * Whether route `p`, with two or more bends, has its first and its last run blocked by
- * `blocked`: there, by a straight edge it would run along at each of its two ports.
+ * Whether route `p`, with two or more bends, has its first run blocked by `first` and its last
+ * by `last`: there, by a straight edge from each of its two ports that it would run along.
  */
-function alongStraightAtBothEnds(p: number[], blocked: Blocked): boolean {
+function alongStraightAtBothEnds(p: number[], first: Blocked, last: Blocked): boolean {
   if (p.length < 8) return false;
-  return !isClear(p.slice(0, 4), blocked) && !isClear(p.slice(-4), blocked);
+  return !isClear(p.slice(0, 4), first) && !isClear(p.slice(-4), last);
 }
 
 class Pixels {
@@ -522,12 +522,13 @@ class Pixels {
    * (D507), and a straight one is only ever offset, so it stays straight.
    */
   routePoints(k: number, s: Port, e: Port): number[] {
-    const [onNode, bundled, apartFromStraight] = this.blockers(k, s, e);
+    const [onNode, bundled, apartFromStraight, straightFrom] = this.blockers(k, s, e);
     const routed = simplify(route(s, e));
     const kept = routed.length >= 8 ? cleared(routed, onNode, true) : routed;
     // A route with bends that would run along a straight edge at both of its ports keeps off
     // them: joined at both ends, the three read as one bar (#9426). At one port it is a fan.
-    const either = alongStraightAtBothEnds(kept, apartFromStraight) ? apartFromStraight : bundled;
+    const both = alongStraightAtBothEnds(kept, straightFrom(s), straightFrom(e));
+    const either = both ? apartFromStraight : bundled;
     if (isClear(kept, either)) return kept;
     const apart = cleared(kept, either, false);
     if (apart === kept) return kept;
@@ -540,8 +541,10 @@ class Pixels {
    * of an edge routed before it that runs along it, unless that edge shares exactly one end with
    * this one (a bundle from that port). Ends as drawn: a route folded off a port (D721) no longer
    * leaves it, so a later edge from that port that ran along it would merge into it unseen.
+   * Third, as the second, but a straight edge that shares a port with this one blocks it too.
+   * Last, for a port of this edge: only a straight edge from that port, and not from the other.
    */
-  blockers(k: number, s: Port, e: Port): [Blocked, Blocked, Blocked] {
+  blockers(k: number, s: Port, e: Port): [Blocked, Blocked, Blocked, (p: Port) => Blocked] {
     const a = this.endA[k]!;
     const b = this.endB[k]!;
     const at = (i: number, p: Port): boolean => {
@@ -559,7 +562,14 @@ class Pixels {
         wider(r),
         (i, run) => (at(i, s) !== at(i, e) && !straight(i)) || !alongside(run, r)
       );
-    return [onNode, (r) => onNode(r) ?? onEdge(r), (r) => onNode(r) ?? onStraight(r)];
+    const straightFrom =
+      (p: Port): Blocked =>
+      (r) =>
+        this.lines.hit(
+          wider(r),
+          (i, run) => !straight(i) || !at(i, p) || at(i, s) === at(i, e) || !alongside(run, r)
+        );
+    return [onNode, (r) => onNode(r) ?? onEdge(r), (r) => onNode(r) ?? onStraight(r), straightFrom];
   }
 
   /**
