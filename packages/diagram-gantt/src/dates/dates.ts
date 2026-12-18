@@ -237,6 +237,8 @@ interface Fields {
   milliseconds?: number;
   week?: number;
   offset?: number;
+  /** The offset as the input wrote it (`-08:00`, `+0530`, `Z`). */
+  offsetText?: string;
   afternoon?: boolean;
 }
 
@@ -262,6 +264,7 @@ function field(name: 'seconds' | 'minutes' | 'hours' | 'day' | 'week' | 'month' 
 }
 
 const readOffset: Reader = (fields, input) => {
+  fields.offsetText = input;
   if (input === 'Z') {
     fields.offset = 0;
     return true;
@@ -377,6 +380,11 @@ function resolve(f: Fields, now: Date): Date | undefined {
 function loose(input: string, template: string, now: Date): Date | undefined {
   if (template === 'x' || template === 'X')
     return new Date((template === 'X' ? 1000 : 1) * Number(input));
+  const fields = readFields(input, template);
+  return fields && resolve(fields, now);
+}
+
+function readFields(input: string, template: string): Fields | undefined {
   const steps = compile(template);
   if (!steps) return undefined;
   const f: Fields = {};
@@ -392,13 +400,106 @@ function loose(input: string, template: string, now: Date): Date | undefined {
     // dayjs drops the first occurrence of the matched text, wherever it is, and does not move `start`.
     rest = rest.replace(match[0], '');
   }
-  return resolve(f, now);
+  return f;
 }
 
 // Parses the way `dayjs(input, format, true)` does. `now` supplies the fields the format leaves out.
 export function parseStrict(input: string, template: string, now: Date): Date | undefined {
   const date = loose(input, template, now);
   return date && isValid(date) && format(date, template) === input ? date : undefined;
+}
+
+const DAY_MINUTES = 1440;
+
+/**
+ * A date as a clock at a fixed UTC offset reads it, so that `format` writes it in the offset its
+ * text gave instead of the host's. `offset` is in minutes, signed as `getTimezoneOffset` is.
+ */
+class OffsetDate extends Date {
+  readonly #offset: number;
+  readonly #clock: Date;
+
+  constructor(date: Date, offset: number) {
+    super(date.getTime());
+    this.#offset = offset;
+    this.#clock = new Date(date.getTime() - offset * 60000);
+  }
+
+  override getFullYear(): number {
+    return this.#clock.getUTCFullYear();
+  }
+  override getMonth(): number {
+    return this.#clock.getUTCMonth();
+  }
+  override getDate(): number {
+    return this.#clock.getUTCDate();
+  }
+  override getDay(): number {
+    return this.#clock.getUTCDay();
+  }
+  override getHours(): number {
+    return this.#clock.getUTCHours();
+  }
+  override getMinutes(): number {
+    return this.#clock.getUTCMinutes();
+  }
+  override getSeconds(): number {
+    return this.#clock.getUTCSeconds();
+  }
+  override getMilliseconds(): number {
+    return this.#clock.getUTCMilliseconds();
+  }
+  override getTimezoneOffset(): number {
+    return this.#offset;
+  }
+}
+
+/**
+ * A date written with a UTC offset (`Z` or `ZZ` in the format), checked in that offset. The strict
+ * parse formats in the host's zone, so on its own it takes such a date only when the offset is the
+ * host's on that day (#7026); v12 did the same. Here the parsed date must give back the input when
+ * formatted in the offset the input wrote, with `Z` read as `+00:00`. `undefined` when the text
+ * has no offset, the offset is a day or more, or the text is not in the format.
+ */
+function parseInWrittenOffset(input: string, template: string, now: Date): Date | undefined {
+  const fields = readOffsetFields(input, template);
+  if (!fields) return undefined;
+  const date = resolve(fields, now);
+  if (!date || !isValid(date)) return undefined;
+  const written = format(new OffsetDate(date, fields.offset), template);
+  return isWritten(written, input, fields.offsetText) ? date : undefined;
+}
+
+/** The fields of a date that wrote a UTC offset of under a day. */
+function readOffsetFields(
+  input: string,
+  template: string
+): (Fields & { offset: number }) | undefined {
+  const fields = readFields(input, template);
+  const offset = fields?.offset;
+  if (!fields || offset === undefined || Math.abs(offset) >= DAY_MINUTES) return undefined;
+  return { ...fields, offset };
+}
+
+/**
+ * Whether `written`, a date formatted in its own offset, is `input`, whose `Z` offset stands for a
+ * zero offset. Each `Z` in the input is tried, so a literal `Z` elsewhere in the format (`[Z]`)
+ * is kept as written.
+ */
+function isWritten(written: string | undefined, input: string, offsetText?: string): boolean {
+  if (written === input) return true;
+  if (written === undefined || offsetText !== 'Z') return false;
+  for (let at = input.indexOf('Z'); at !== -1; at = input.indexOf('Z', at + 1)) {
+    const before = input.slice(0, at);
+    const after = input.slice(at + 1);
+    if (['+00:00', '+0000'].some((zero) => written === before + zero + after)) return true;
+  }
+  return false;
+}
+
+/** `parseStrict`, then the same check in the offset the text wrote. */
+function parseWritten(input: string, template: string, now: Date): Date | undefined {
+  return parseStrict(input, template, now) ?? parseInWrittenOffset(input, template, now);
 }
 
 const RE_DURATION = /^(\d+(?:\.\d+)?)([Mdhmswy]|ms)$/;
@@ -413,7 +514,8 @@ export function parseDuration(str: string): [number, Unit] {
 
 /**
  * A task start written as a date (not `after …`), read as v12's `getStartDate` reads it: with
- * `dateFormat x` or `X`, digits are milliseconds; then a strict parse against the trimmed format;
+ * `dateFormat x` or `X`, digits are milliseconds; then a strict parse against the trimmed format
+ * (a date with a UTC offset is checked in that offset, where v12 used the host's, #7026);
  * then the `Date` constructor, which v12 rejects past the year 10000 either way. `undefined` is
  * v12's `Invalid date:` error.
  */
@@ -421,7 +523,7 @@ export function readStartDate(input: string, template: string, now: Date): Date 
   const str = input.trim();
   const fmt = template.trim();
   if ((fmt === 'x' || fmt === 'X') && RE_DIGITS.test(str)) return new Date(Number(str));
-  const strict = parseStrict(str, fmt, now);
+  const strict = parseWritten(str, fmt, now);
   if (strict) return strict;
   const fallback = new Date(str);
   const year = fallback.getFullYear();
@@ -430,8 +532,8 @@ export function readStartDate(input: string, template: string, now: Date): Date 
 
 /**
  * A task end written as a date, read as v12's `getEndDate` reads it: a strict parse against the
- * trimmed format only. `undefined` means the text is not a date, and v12 tries a duration next.
+ * trimmed format only (with the same UTC offset check as a start). `undefined` means the text is not a date, and v12 tries a duration next.
  */
 export function readEndDate(input: string, template: string, now: Date): Date | undefined {
-  return parseStrict(input.trim(), template.trim(), now);
+  return parseWritten(input.trim(), template.trim(), now);
 }
