@@ -1,0 +1,12 @@
+---
+description: >-
+  Regression for #5881: a member whose parentheses are all inside square
+  brackets, such as a Python type annotation, is an attribute, not a method.
+---
+classDiagram
+  class UploadFile {
+    + Annotated[Optional[str], Doc("The original file name.")] filename
+    + Literal["r", "w"] mode
+    +read(size: int) bytes
+    +seek(offset: int)
+  }

@@ -182,6 +182,26 @@ note "n"`);
     expect(compact.parentOf('A.B')).toBe('A.B');
   });
 
+  it('reads a member whose parentheses are all inside square brackets as an attribute (#5881)', () => {
+    const r = parseClass(`classDiagram
+class Thing {
+  + Annotated[Optional[str], Doc("The original file name.")] filename
+  + Literal[a("blah!")] blah
+  +eat(food) bool
+  +get() List[int]
+}`);
+    expect(r.diagnostics).toEqual([]);
+    const thing = r.model.classes[0]!;
+    expect(thing.attributes.map((a) => [a.kind, a.visibility, a.name])).toEqual([
+      ['attribute', '+', ' Annotated[Optional[str], Doc("The original file name.")] filename'],
+      ['attribute', '+', ' Literal[a("blah!")] blah'],
+    ]);
+    expect(thing.methods.map((m) => [m.name, m.parameters, m.returnType])).toEqual([
+      ['eat', 'food', 'bool'],
+      ['get', '', 'List[int]'],
+    ]);
+  });
+
   it('keeps v12 accepting an empty class body and rejecting an empty diagram', () => {
     expect(parseClass('classDiagram\nclass A {\n}').diagnostics).toEqual([]);
     expect(parseClass('classDiagram').diagnostics.map((d) => d.code)).toEqual(['UNEXPECTED']);
