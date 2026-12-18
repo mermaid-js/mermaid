@@ -21,6 +21,8 @@ it.each(['ascii', 'unicode'] as const)(
     expect(warnings).toHaveLength(1);
     // Start --> Deep also crosses Outer. It does not attach to its border.
     expect(warnings[0]?.astIds).toEqual(['edge0', 'edge4']);
+    expect(warnings[0]?.message).toContain('composite border');
+    expect(warnings[0]?.message).not.toContain('No free lane');
     expect(result.text).toContain('Deeper');
   }
 );

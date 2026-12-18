@@ -1,4 +1,6 @@
+import type { Warning } from '@mermaid-js/core';
 import type { Point, Side } from '@mermaid-js/core/layout';
+import { asciiRoute } from '@mermaid-js/shared/ascii';
 
 interface Port {
   edge: string;
@@ -41,6 +43,19 @@ export class FramePorts {
       if (other !== undefined && other !== port.edge) return true;
     }
     return false;
+  }
+
+  warning(unresolved: readonly { edge: string }[]): Warning | undefined {
+    const blocked = asciiRoute(unresolved, 'state transitions');
+    const touching = [...new Set(this.contacts().map((port) => port.edge))];
+    if (!touching.length) return blocked;
+
+    const contact = `The lines for state transitions ${touching.join(', ')} appear to meet at a composite border.`;
+    return {
+      code: 'ASCII_ROUTE',
+      astIds: blocked ? [...new Set([...blocked.astIds, ...touching])] : touching,
+      message: blocked ? `${blocked.message} ${contact}` : contact,
+    };
   }
 
   contacts(): { edge: string }[] {

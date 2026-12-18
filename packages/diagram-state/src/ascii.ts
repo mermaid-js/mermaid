@@ -8,7 +8,6 @@ import {
   type GlyphSet,
 } from '@mermaid-js/core/ascii';
 import {
-  asciiRoute,
   cellRect,
   cellsOf,
   clearGaps,
@@ -100,7 +99,7 @@ function repair(layout: CompleteStateLayout, ctx: TextRenderContext) {
     if (frames.has(edge.target))
       ports.add(edge.id, edge.target, placed.ports.target, true, route[route.length - 1]!);
   }
-  const warning = asciiRoute([...unresolved, ...ports.contacts()], 'state transitions');
+  const warning = ports.warning(unresolved);
   if (warning) ctx.warn(warning);
   return routes;
 }

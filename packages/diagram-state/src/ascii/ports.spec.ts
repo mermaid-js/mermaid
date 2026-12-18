@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { asciiRoute } from '@mermaid-js/shared/ascii';
 import { FramePorts } from './ports.ts';
 
 it.each([
@@ -67,8 +66,18 @@ it('includes each transition once alongside collisions already found by the rout
   ports.add('leave', 'other', 'bottom', true, { x: 1, y: 3 });
   ports.add('next', 'other', 'bottom', false, { x: 2, y: 2 });
   const unresolved = [{ edge: 'cross' }, { edge: 'enter' }];
-  const warning = asciiRoute([...unresolved, ...ports.contacts()], 'state transitions');
+  const warning = ports.warning(unresolved);
   expect(warning?.astIds).toEqual(['cross', 'enter', 'leave', 'next']);
+  expect(warning?.message).toContain('No free lane for state transitions cross, enter;');
+  expect(warning?.message).toContain('state transitions leave, enter, next appear to meet');
+});
+
+it('preserves the routing warning on its own when the border is clear', () => {
+  const ports = new FramePorts();
+  const warning = ports.warning([{ edge: 'cross' }]);
+  expect(warning?.astIds).toEqual(['cross']);
+  expect(warning?.message).toContain('No free lane for state transitions cross;');
+  expect(warning?.message).not.toContain('composite border');
 });
 
 it('reports all transitions sharing a crowded slot without emitting one entry per pair', () => {
