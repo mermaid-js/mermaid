@@ -60,6 +60,7 @@ A ✅ indicates native platform support. See [Building an Integration](#building
 - [Mermaid Studio by webtoolz](https://webtoolz.dev/mermaid) - Browser-based Mermaid editor with live preview, curated themes, and PNG/SVG export
 - [Mermerd](https://github.com/KarnerTh/mermerd)
 - [Slab](https://slab.com) ✅
+- [Slatebox](https://slatebox.com/how-to/mermaid-to-whiteboard/) ✅
 - [Swimm](https://docs.swimm.io/features/diagrams-and-charts) ✅
 - [NotesHub](https://noteshub.app) ✅
 - <span id="platform-notion"></span>[Notion](https://notion.so) ✅
