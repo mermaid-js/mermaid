@@ -11,7 +11,7 @@
  * `v13/docs/research/eventmodeling-layout.md`).
  */
 import type { ResolvedConfig } from '@mermaid-js/core/config';
-import { growRect, type LayoutGraph, type LayoutModel } from '@mermaid-js/core/layout';
+import { growRect, type LayoutGraph, type LayoutModel } from '@mermaid-js/core/layout/runtime';
 import { swimlaneInLayers } from '@mermaid-js/core/layout/swimlane';
 import type { FontKey, MeasuredLabel } from '@mermaid-js/core/text';
 import { unionRects } from '@mermaid-js/shared/layout';

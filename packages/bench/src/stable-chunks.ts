@@ -92,6 +92,33 @@ const EXTENSION_HELPERS = new Set([
   'core/src/parser-kit/ast.ts',
 ]);
 
+// The flow family draws its parsed nodes with the same paint. Its language entries reach
+// only the parser subset. The state lexer also has a re-export that otherwise emits an
+// empty chunk for users outside the flow and tree families.
+const FLOW_HELPERS = new Set(['shared/src/parser/flow.ts', 'shared/src/svg/node-paint.ts']);
+const STATE_HELPERS = new Set(['shared/src/parser/state.ts', 'shared/src/parser/state-lexer.ts']);
+
+/**
+ * An ASCII render already loads the diagram plugin. Keep its layout and renderer together when
+ * both entries reach several of the diagram's modules. For a single shared leaf the extra
+ * re-export can cost more than it saves. Only pair entries in the same group.
+ */
+function asciiPlugin(
+  meta: Metafile,
+  roots: readonly string[],
+  root: string,
+  imports: ReadonlySet<string>
+): string[] {
+  if (!/(?:^|\/)diagram-[^/]+\/src\/ascii\.ts$/.test(root)) return [];
+  const dir = root.slice(0, -'ascii.ts'.length);
+  const plugin = dir + 'index.ts';
+  if (!roots.includes(plugin)) return [];
+  const shared = staticInputs(meta, [plugin]).filter(
+    (i) => imports.has(i) && (i.startsWith(dir + 'layout/') || i.startsWith(dir + 'render/'))
+  );
+  return shared.length > 1 ? [plugin] : [];
+}
+
 function anchorGroup(
   meta: Metafile,
   workingDir: string,
@@ -105,12 +132,13 @@ function anchorGroup(
   const helpersByGroup = standalone
     ? [DIAGRAM_HELPERS, EXTENSION_HELPERS]
     : [new Set([...DIAGRAM_HELPERS, ...EXTENSION_HELPERS])];
-  const groups = helpersByGroup.map((helpers) =>
+  const groups = [...helpersByGroup, FLOW_HELPERS, STATE_HELPERS].map((helpers) =>
     lazy.filter((i) => helpers.has(i.split('packages/').at(-1)!))
   );
   for (const root of roots) {
     const imports = new Set(staticInputs(meta, [root]));
     const extra = groups.filter((group) => group.some((i) => imports.has(i))).flat();
+    extra.push(...asciiPlugin(meta, roots, root, imports));
     const anchors = [...core, ...extra.map((i) => realOf(workingDir, i))];
     if (anchors.length > 0) anchored.set(realOf(workingDir, root), anchors);
   }

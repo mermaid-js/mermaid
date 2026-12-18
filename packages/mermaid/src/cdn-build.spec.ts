@@ -127,6 +127,24 @@ describe('the CDN build (D912, amending D162)', () => {
     expect(hasScanner('chunks/esm/diagram-treeview-ascii.mjs')).toBe(true);
   });
 
+  it.each([
+    [ESM_FILE, 'chunks/'],
+    [ESM_PLAIN_FILE, 'chunks/esm/'],
+  ])('starts exactly each diagram’s static dependencies with its entry in %s', (entry, dir) => {
+    const initial = staticClosure(entry);
+    const code = read(entry);
+    for (const id of ids) {
+      const root = dir + packageDir.get(id)! + '.mjs';
+      const deps = [...staticClosure(root)]
+        .filter((p) => p !== root && !initial.has(p))
+        .map((p) => p.slice(dir.length));
+      // Every list belongs to its own loader. An optional backend or a theme must stay lazy.
+      expect(deps.length, id).toBeGreaterThan(0);
+      const loader = code.slice(code.indexOf(JSON.stringify(root)));
+      expect(loader.split(']', 1)[0] + ']', id).toContain(JSON.stringify(deps));
+    }
+  });
+
   it('loads every lazy chunk from cdnBase, never relative to the importing file', () => {
     expect(out.files.filter((f) => f.lazy.length > 0)).toEqual([]);
     const entryMin = [...new Set([ESM_FILE, ...(file(ESM_FILE)?.imports ?? [])])]

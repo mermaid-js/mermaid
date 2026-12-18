@@ -4,7 +4,7 @@
  */
 import type { KanbanLayout, Rect } from './types.ts';
 import { unionRects } from '@mermaid-js/shared/layout';
-import { growRect } from '@mermaid-js/core/layout';
+import { growRect } from '@mermaid-js/core/layout/runtime';
 
 /** Every drawn part's box, outlines included. */
 export function drawnRects(

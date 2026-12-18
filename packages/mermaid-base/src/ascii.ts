@@ -16,7 +16,7 @@ import {
   withAuthoredDiagramOptions,
 } from '@mermaid-js/core/ascii';
 import { cellLayout } from '@mermaid-js/core/internal/cell-layout';
-import { cellProfile, type CellPadding, type UnitProfile } from '@mermaid-js/core/layout';
+import { cellProfile, type CellPadding, type UnitProfile } from '@mermaid-js/core/layout/runtime';
 import { CellStyles } from './ascii/cell-styles.ts';
 import type { Analysis, Parsed } from './analysis-cache.ts';
 import type { RenderOptions, TextRenderOptions, TextRenderResult } from './api-types.ts';

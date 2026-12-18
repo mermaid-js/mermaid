@@ -9,7 +9,7 @@
  * from the `block` config and the metrics table (pitfall 13).
  */
 import type { RenderContext, Warning } from '@mermaid-js/core';
-import { pxProfile } from '@mermaid-js/core/layout';
+import { pxProfile } from '@mermaid-js/core/layout/runtime';
 import { BLOCK_CONFIG_INVALID } from '../codes.ts';
 import { checkStyle } from '@mermaid-js/core/svg';
 import { layoutLabel, type FontKey, type LabelRole } from '@mermaid-js/core/text';

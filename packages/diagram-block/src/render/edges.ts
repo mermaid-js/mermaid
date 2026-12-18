@@ -4,7 +4,7 @@
  * stopped short of the outlines for its arrowheads, which follow it inline. Edges are plain
  * leaves: v12 never sketched them (D447).
  */
-import { pxProfile } from '@mermaid-js/core/layout';
+import { pxProfile } from '@mermaid-js/core/layout/runtime';
 import { marker, markerTrim, type LineEnd } from '@mermaid-js/shared/svg/arrowheads';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import type { PathData, SvgWriter } from '@mermaid-js/core/svg';

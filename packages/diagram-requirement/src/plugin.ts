@@ -1,3 +1,4 @@
+import { graphLayout } from '@mermaid-js/core/layout';
 import type { DiagramParseContext, DiagramPlugin } from '@mermaid-js/core';
 import { resolveLimits } from '@mermaid-js/core/limits';
 import type { SvgWriter } from '@mermaid-js/core/svg';
@@ -28,7 +29,7 @@ const DETECT = /^\s*requirement(Diagram)?/;
 export const requirement = {
   id: 'requirement',
   formats: ['svg', 'ascii'] as const,
-  layoutKind: 'graph' as const,
+  ...graphLayout,
   detector: (text: string): boolean => DETECT.test(text),
   parse: (text: string, ctx: DiagramParseContext): RequirementParseResult => {
     const caps = ctx.limits ?? resolveLimits(ctx.config);

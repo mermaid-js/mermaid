@@ -9,7 +9,7 @@ import {
   coreParticipantWidth,
   type ParticipantMeasurement,
 } from './core-participant.ts';
-import { fromPx, type UnitProfile } from '@mermaid-js/core/layout';
+import { fromPx, type UnitProfile } from '@mermaid-js/core/layout/runtime';
 import type { FontKey, MeasuredLabel } from '@mermaid-js/core/text';
 import {
   IMPLICIT_STARTER,

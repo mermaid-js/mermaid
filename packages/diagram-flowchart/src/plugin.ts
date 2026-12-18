@@ -1,3 +1,4 @@
+import { graphLayout } from '@mermaid-js/core/layout';
 import type { DiagramParseContext, DiagramPlugin } from '@mermaid-js/core';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { resolveLimits, type Limits } from '@mermaid-js/core/limits';
@@ -23,7 +24,7 @@ export const flowchart = {
   id: 'flowchart',
   aliases: ['graph', 'flowchart-v2', 'flowchart-elk', 'swimlane'] as readonly string[],
   formats: ['svg', 'ascii'] as const,
-  layoutKind: 'graph' as const,
+  ...graphLayout,
   // Lane drawing loads with the swimlane engine, for flowcharts only (spec #528, R-PERF-1).
   layoutParts: new Map([['swimlane', 'flowchartLanes']]) as ReadonlyMap<string, string>,
   configDefaults: flowchartConfigDefaults as Readonly<Record<string, unknown>>,

@@ -9,7 +9,7 @@
  */
 import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, cellMeasurer } from '@mermaid-js/core/ascii';
-import { cellProfile } from '@mermaid-js/core/layout';
+import { cellProfile } from '@mermaid-js/core/layout/runtime';
 import { kanbanLayoutInput, layoutKanban, type KanbanLayout } from './layout/index.ts';
 import type { KanbanModel } from './model.ts';
 import { priorityWarning } from './render/priority.ts';

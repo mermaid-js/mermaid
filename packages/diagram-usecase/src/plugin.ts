@@ -1,3 +1,4 @@
+import { graphLayout } from '@mermaid-js/core/layout';
 import { resolveLimits } from '@mermaid-js/core/limits';
 import type { DiagramParseContext, DiagramPlugin, RenderContext } from '@mermaid-js/core';
 import type { SvgWriter } from '@mermaid-js/core/svg';
@@ -22,7 +23,7 @@ import { theme } from './theme/table.ts';
 export const usecase = {
   id: 'usecase',
   formats: ['svg', 'ascii'] as const,
-  layoutKind: 'graph' as const,
+  ...graphLayout,
   configDefaults: usecaseConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectUsecase(text),
   parse: (text: string, ctx: DiagramParseContext): UsecaseParseResult => {

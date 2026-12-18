@@ -1,6 +1,9 @@
 /**
  * Shared layout contract for graph diagrams and the default `layered` engine (DESIGN §6).
  */
+import { layered } from './layered/index.ts';
+import { builtinLayered } from './runtime.ts';
+
 export type {
   Box,
   Dir,
@@ -26,8 +29,8 @@ export type {
   Size,
   TitlePosition,
 } from './types.ts';
+export { layered };
 export {
-  layered,
   layoutSettings,
   TURN_BREAKPOINT,
   V12_SPACING,
@@ -47,3 +50,9 @@ export {
 export { growRect } from './rect.ts';
 export { withTitleRoom } from './title-room.ts';
 export { layoutTitles } from './title-ladder.ts';
+
+/** Keep the engine link internal to core and out of diagram package declarations. */
+export const graphLayout: { readonly layoutKind: 'graph' } = Object.freeze({
+  layoutKind: 'graph',
+  [builtinLayered]: layered,
+});

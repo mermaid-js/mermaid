@@ -1,3 +1,4 @@
+import { graphLayout } from '@mermaid-js/core/layout';
 import {
   cellLayout,
   layoutForUnits,
@@ -30,7 +31,7 @@ export const json = {
   aliases: ['yaml'] as readonly string[],
   formats: ['svg', 'ascii'] as const,
   [cellLayout]: () => import('./ascii.ts').then((entry) => entry.layoutCells),
-  layoutKind: 'graph' as const,
+  ...graphLayout,
   configDefaults: jsonConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectJson(text) || detectYaml(text),
   parse: (text: string, ctx: DiagramParseContext): JsonParseResult => {
