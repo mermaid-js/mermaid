@@ -12,6 +12,7 @@ import {
   readLabel,
   warnMarkdownOutside,
   type MarkdownWarningContext,
+  type ReadLayoutBase,
   type ReadLayoutContext,
 } from './markdown-warning.ts';
 import { tableMeasurer } from './table.ts';
@@ -462,5 +463,19 @@ describe('layoutReadLabel (D797 / D799)', () => {
     const warned = makeCtx();
     layoutReadLabel('plain **md**', font, 200, warned.ctx, base);
     expect(warned.warnings).toEqual([MARKDOWN_NOT_READ]);
+
+    // Conflicting runtime `markup` / `style` properties on `base` must not override the reader.
+    const dirtyBase = { ...base, markup: 'markdown', style: 2 } as unknown as ReadLayoutBase;
+    const conflict = makeCtx();
+    const mConflict = layoutReadLabel('**bold**', font, 200, conflict.ctx, dirtyBase);
+    expect(conflict.warnings).toEqual([MARKDOWN_NOT_READ]);
+    expect(mConflict.lines[0]?.[0]?.text).toBe('**bold**');
+    expect(mConflict.lines[0]?.[0]?.style).toBe(0);
+
+    const conflictPlain = makeCtx();
+    const mConflictPlain = layoutReadLabel('Hello', font, 200, conflictPlain.ctx, dirtyBase);
+    expect(conflictPlain.warnings).toEqual([]);
+    expect(mConflictPlain.lines[0]?.[0]?.text).toBe('Hello');
+    expect(mConflictPlain.lines[0]?.[0]?.style).toBe(0);
   });
 });

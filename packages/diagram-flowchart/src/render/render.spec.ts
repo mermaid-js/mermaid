@@ -488,6 +488,20 @@ describe('render reads layout.flow as it is after layout', () => {
     expect(rootStyle(css)).toContain('--mermaid-embedBkg');
   });
 
+  /** Extracts the `d` attribute of the `<path>` inside edge `<g data-id="id">`. */
+  const edgePathD = (svg: string, id: string): string => {
+    const g = group(svg, `data-id="${id}"`);
+    const m = g?.match(/<path\b[^>]*\bd="([^"]+)"/);
+    expect(m, `expected <path d="..."> inside edge ${id}`).toBeTruthy();
+    return m![1]!;
+  };
+
+  /** Start and end `(x, y)` coordinates of an SVG path `d` string. */
+  const pathEndpoints = (d: string): readonly [number, number, number, number] => {
+    const nums = d.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
+    return [nums[0]!, nums[1]!, nums.at(-2)!, nums.at(-1)!];
+  };
+
   it('ends edges at a view replaced after layout', async () => {
     const src = 'flowchart LR\n  A((a))-->B';
     const baseline = await mutated(src, () => undefined);
@@ -501,35 +515,53 @@ describe('render reads layout.flow as it is after layout', () => {
     expect(nodeA).toContain('<rect ');
     expect(nodeA).not.toContain('<circle ');
     expect(nodeA).toContain('>a</text>');
-    const bothEdges = group(both, '<g class="edgePaths"');
-    expect(bothEdges).not.toBe(group(baseline, '<g class="edgePaths"'));
+    const baseD = edgePathD(baseline, 'L_A_B_0');
+    const bothD = edgePathD(both, 'L_A_B_0');
+    const [bsx, bsy, bex, bey] = pathEndpoints(baseD);
+    const [sx, sy, ex, ey] = pathEndpoints(bothD);
+    // Widening node A by 40 shifts its right boundary by +20 while B's end stays fixed.
+    expect(sx).toBeCloseTo(bsx + 20, 1);
+    expect(sy).toBeCloseTo(bsy, 1);
+    expect(ex).toBeCloseTo(bex, 1);
+    expect(ey).toBeCloseTo(bey, 1);
     const mapOnly = await mutated(src, (f) => {
       const v = f.views.get('A')!;
       (f.views as Map<string, typeof v>).set('A', { ...v, shape: 'rect', w: v.w + 40 });
     });
-    expect(group(mapOnly, '<g class="edgePaths"')).toBe(bothEdges);
+    expect(edgePathD(mapOnly, 'L_A_B_0')).toBe(bothD);
   });
 
   it('ends a retargeted edge at its new end', async () => {
     const baseTd = await mutated('flowchart TD\n  A-->B\n  A-->C([c])', () => undefined);
-    const svg = await mutated(
-      'flowchart TD\n  A-->B\n  A-->C([c])',
-      (f) => (f.edges[0]!.target = 'C')
-    );
-    const edgePathsTd = group(svg, '<g class="edgePaths"');
-    expect(edgePathsTd).toContain('data-id="L_A_B_0"');
-    expect(edgePathsTd).toContain('data-id="L_A_C_0"');
-    expect(edgePathsTd).not.toBe(group(baseTd, '<g class="edgePaths"'));
+    let nodeB!: { height: number };
+    const svg = await mutated('flowchart TD\n  A-->B\n  A-->C([c])', (f, l) => {
+      f.edges[0]!.target = 'C';
+      nodeB = l.nodes.get('B')!;
+    });
+    // Untouched edge stays fixed; retargeted edge no longer clips against B's top boundary.
+    expect(edgePathD(svg, 'L_A_C_0')).toBe(edgePathD(baseTd, 'L_A_C_0'));
+    const [bsxTd, bsyTd, bexTd, beyTd] = pathEndpoints(edgePathD(baseTd, 'L_A_B_0'));
+    const [sxTd, syTd, exTd, eyTd] = pathEndpoints(edgePathD(svg, 'L_A_B_0'));
+    expect(sxTd).toBeCloseTo(bsxTd, 1);
+    expect(syTd).toBeCloseTo(bsyTd, 1);
+    expect(exTd).toBeCloseTo(bexTd, 1);
+    expect(eyTd).toBeCloseTo(beyTd + nodeB.height / 2, 1);
 
     const baseLr = await mutated('flowchart LR\n  A-->B\n  C{c}-->D', () => undefined);
-    const source = await mutated(
-      'flowchart LR\n  A-->B\n  C{c}-->D',
-      (f) => (f.edges[0]!.source = 'C')
-    );
-    const edgePathsLr = group(source, '<g class="edgePaths"');
-    expect(edgePathsLr).toContain('data-id="L_A_B_0"');
-    expect(edgePathsLr).toContain('data-id="L_C_D_0"');
-    expect(edgePathsLr).not.toBe(group(baseLr, '<g class="edgePaths"'));
+    let nodeC!: { x: number };
+    const source = await mutated('flowchart LR\n  A-->B\n  C{c}-->D', (f, l) => {
+      f.edges[0]!.source = 'C';
+      nodeC = l.nodes.get('C')!;
+    });
+    // Untouched edge stays fixed; retargeted edge applies C's diamond inset at its start.
+    expect(edgePathD(source, 'L_C_D_0')).toBe(edgePathD(baseLr, 'L_C_D_0'));
+    const [bsxLr, bsyLr, bexLr, beyLr] = pathEndpoints(edgePathD(baseLr, 'L_A_B_0'));
+    const [sxLr, syLr, exLr, eyLr] = pathEndpoints(edgePathD(source, 'L_A_B_0'));
+    expect(sxLr).toBeLessThan(bsxLr);
+    expect(sxLr).toBeCloseTo(nodeC.x, 1);
+    expect(syLr).toBeCloseTo(bsyLr, 1);
+    expect(exLr).toBeCloseTo(bexLr, 1);
+    expect(eyLr).toBeCloseTo(beyLr, 1);
   });
 
   it('draws a node turned into a collapsed subgraph card after layout', async () => {

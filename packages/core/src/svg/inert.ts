@@ -240,11 +240,18 @@ const ATTR_RULES: Record<string, AttrRule> = {
     }
     return undefined;
   },
+  // Plain keyword allowlist attributes checked directly against `PLAIN_ATTRS` (incl. `<animate>` `attributeName`/`repeatCount`, D606, D948).
+  'fill-rule': plainAttrRule,
+  'clip-rule': plainAttrRule,
+  cursor: plainAttrRule,
+  attributeName: plainAttrRule,
+  repeatCount: plainAttrRule,
+  target: plainAttrRule,
+  rel: plainAttrRule,
 };
-// Plain keyword allowlist attributes checked directly against `PLAIN_ATTRS` (incl. `<animate>` `attributeName`/`repeatCount`, D606, D948).
-for (const k of 'fill-rule clip-rule cursor attributeName repeatCount target rel'.split(' ')) {
-  const set = PLAIN_ATTRS.get(k)!;
-  ATTR_RULES[k] = (_tag, name, value) => (set.has(value) ? undefined : shown(name, value));
+
+function plainAttrRule(_tag: string, name: string, value: string): string | undefined {
+  return PLAIN_ATTRS.get(name)!.has(value) ? undefined : shown(name, value);
 }
 
 function attrProblem(

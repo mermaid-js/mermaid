@@ -14,15 +14,18 @@ const RE_NEEDS_ESC = new RegExp(`[&<>"${INVALID_XML}]`);
 const RE_NEEDS_ESC_ATTR = new RegExp(`[&<>"\\t\\n\\r${INVALID_XML}]`);
 const RE_ESC = new RegExp(`[&<>"]|[${INVALID_XML}]+`, 'gu');
 const RE_ESC_ATTR = new RegExp(`[&<>"\\t\\n\\r]|[${INVALID_XML}]+`, 'gu');
-const ESC: Readonly<Record<string, string>> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  '\t': '&#9;',
-  '\n': '&#10;',
-  '\r': '&#13;',
-};
+const ESC: Readonly<Record<string, string>> = Object.assign(
+  Object.create(null) as Record<string, string>,
+  {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    '\t': '&#9;',
+    '\n': '&#10;',
+    '\r': '&#13;',
+  }
+);
 
 const ESC_ASCII: string[] = [];
 
@@ -30,7 +33,7 @@ function escapeFast(text: string, re: RegExp): string {
   if (ESC_ASCII.length === 0) {
     ESC_ASCII.length = GT + 1;
     ESC_ASCII.fill('');
-    for (const k in ESC) ESC_ASCII[k.charCodeAt(0)] = ESC[k]!;
+    for (const k of Object.keys(ESC)) ESC_ASCII[k.charCodeAt(0)] = ESC[k]!;
   }
   let out = '';
   let from = 0;

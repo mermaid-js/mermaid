@@ -263,6 +263,9 @@ export type ReadLayoutContext = MarkdownWarningContext & {
   readonly measurer: Measurer;
 };
 
+/** Base layout options accepted by {@link layoutReadLabel} (`markup` and `style` come from the reader). */
+export type ReadLayoutBase = Omit<LabelOptions, 'markup' | 'style'>;
+
 /**
  * Reads `text` through the D797 label handler ({@link readLabel}) and lays it out with
  * {@link layoutLabel}, taking the plain-label fast path when `text` needs no preprocessing or
@@ -273,17 +276,21 @@ export function layoutReadLabel(
   font: FontKey,
   maxWidth: number,
   ctx: ReadLayoutContext,
-  base: LabelOptions,
+  base: ReadLayoutBase,
   options?: LabelSourceOptions & { readonly style?: number }
 ): MeasuredLabel {
   const style = options?.style ?? 0;
-  if (style === 0 && plainAsWritten(text, options, ctx.config)) {
+  const raw = base as LabelOptions;
+  const cleanBase = raw.markup === undefined && raw.style === undefined;
+  if (style === 0 && cleanBase && plainAsWritten(text, options, ctx.config)) {
     return layoutLabel(text, font, maxWidth, ctx.measurer, base);
   }
   const source = readLabel(text, options, ctx);
   const unwrapped = source.markup === 'markdown' && ctx.config.markdownAutoWrap === false;
   const opts =
-    style === 0 && source.markup === 'plain' ? base : { ...base, markup: source.markup, style };
+    style === 0 && cleanBase && source.markup === 'plain'
+      ? base
+      : { ...base, markup: source.markup, style };
   return layoutLabel(source.text, font, unwrapped ? Infinity : maxWidth, ctx.measurer, opts);
 }
 
