@@ -604,3 +604,24 @@ describe.each(['agentflow', 'agentflow-beta'])('agentflow header keyword %s', (k
     expect(r.model.vertices.find((v) => v.id === 'agentflow')?.text).toBe('An agentflow');
   });
 });
+
+// #8750: a pipe is text in a node's label; an edge's pipe-delimited label reads as before.
+describe('a pipe in a label', () => {
+  it('is text in a node label, next to an edge label that pipes delimit', () => {
+    const r = parse(af('  A[a|b] -->|x| B[Low | High]', ''));
+    expect(r.diagnostics).toEqual([]);
+    expect(r.model.vertices.map((v) => v.text)).toEqual(['a|b', 'Low | High']);
+    expect(r.model.edges.map((e) => e.text)).toEqual(['x']);
+  });
+
+  it('still starts a comment at `%%` in an edge label, as in a node label', () => {
+    expect(errors(af('  A -->|a %% b| B', ''))).not.toEqual([]);
+    expect(errors(af('  A[a %% b] --> B', ''))).not.toEqual([]);
+  });
+
+  it('keeps a lone `%` in an edge label as text (D463)', () => {
+    const r = parse(af('  A -->|a % b| B', ''));
+    expect(r.diagnostics).toEqual([]);
+    expect(r.model.edges.map((e) => e.text)).toEqual(['a % b']);
+  });
+});
