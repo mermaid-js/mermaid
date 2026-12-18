@@ -173,6 +173,15 @@ function inLine(end: Port, other: Port): void {
   else end.x = Math.min(end.x1, Math.max(end.x0, other.x));
 }
 
+/**
+ * Whether route `p`, with two or more bends, has its first run blocked by `first` and its last
+ * by `last`: there, by a straight edge from each of its two ports that it would run along.
+ */
+function alongStraightAtBothEnds(p: number[], first: Blocked, last: Blocked): boolean {
+  if (p.length < 8) return false;
+  return !isClear(p.slice(0, 4), first) && !isClear(p.slice(-4), last);
+}
+
 class Pixels {
   readonly graph: LayoutGraph;
   readonly groups: LayoutGroup[];
@@ -513,9 +522,13 @@ class Pixels {
    * (D507), and a straight one is only ever offset, so it stays straight.
    */
   routePoints(k: number, s: Port, e: Port): number[] {
-    const [onNode, either] = this.blockers(k, s, e);
+    const [onNode, bundled, apartFromStraight, straightFrom] = this.blockers(k, s, e);
     const routed = simplify(route(s, e));
     const kept = routed.length >= 8 ? cleared(routed, onNode, true) : routed;
+    // A route with bends that would run along a straight edge at both of its ports keeps off
+    // them: joined at both ends, the three read as one bar (#9426). At one port it is a fan.
+    const both = alongStraightAtBothEnds(kept, straightFrom(s), straightFrom(e));
+    const either = both ? apartFromStraight : bundled;
     if (isClear(kept, either)) return kept;
     const apart = cleared(kept, either, false);
     if (apart === kept) return kept;
@@ -528,8 +541,10 @@ class Pixels {
    * of an edge routed before it that runs along it, unless that edge shares exactly one end with
    * this one (a bundle from that port). Ends as drawn: a route folded off a port (D721) no longer
    * leaves it, so a later edge from that port that ran along it would merge into it unseen.
+   * Third, as the second, but a straight edge that shares a port with this one blocks it too.
+   * Last, for a port of this edge: only a straight edge from that port, and not from the other.
    */
-  blockers(k: number, s: Port, e: Port): [Blocked, Blocked] {
+  blockers(k: number, s: Port, e: Port): [Blocked, Blocked, Blocked, (p: Port) => Blocked] {
     const a = this.endA[k]!;
     const b = this.endB[k]!;
     const at = (i: number, p: Port): boolean => {
@@ -540,7 +555,21 @@ class Pixels {
     const onNode: Blocked = (r) => this.nodeSpace.hit(r, (i) => i === a || i === b);
     const onEdge: Blocked = (r) =>
       this.lines.hit(wider(r), (i, run) => at(i, s) !== at(i, e) || !alongside(run, r));
-    return [onNode, (r) => onNode(r) ?? onEdge(r)];
+    // As `onEdge`, but a straight edge that shares a port with this one blocks it too.
+    const straight = (i: number): boolean => this.paths[i]!.length === 4;
+    const onStraight: Blocked = (r) =>
+      this.lines.hit(
+        wider(r),
+        (i, run) => (at(i, s) !== at(i, e) && !straight(i)) || !alongside(run, r)
+      );
+    const straightFrom =
+      (p: Port): Blocked =>
+      (r) =>
+        this.lines.hit(
+          wider(r),
+          (i, run) => !straight(i) || !at(i, p) || at(i, s) === at(i, e) || !alongside(run, r)
+        );
+    return [onNode, (r) => onNode(r) ?? onEdge(r), (r) => onNode(r) ?? onStraight(r), straightFrom];
   }
 
   /**
@@ -573,7 +602,8 @@ class Pixels {
     return { ...p, x0, x1, y1: Math.min(p.y1, p.y0 + 2 * a) };
   }
 
-  routeEdge(k: number): LayoutModelEdge {
+  /** Edge `k`'s two ends: on the sides it leaves and meets, parted when they are one point. */
+  ends(k: number): [Port, Port] {
     const edge = this.graph.edges[k]!;
     const s = this.port(this.endA[k]!, this.sideA[k]!, edge.border?.source);
     const e = this.port(this.endB[k]!, this.sideB[k]!, edge.border?.target);
@@ -593,6 +623,23 @@ class Pixels {
         e.x = Math.min(e.x1, e.x + M.loopPart);
       }
     }
+    return [s, e];
+  }
+
+  /**
+   * Edges in the order they are routed: those whose route runs straight first, then the rest,
+   * each in graph order. A bent route can then see every straight edge it would join at its
+   * ports, whichever comes first in the source (D955).
+   */
+  routeOrder(): number[] {
+    const all = Array.from({ length: this.E }, (_, k) => k);
+    const straight = all.map((k) => simplify(route(...this.ends(k))).length === 4);
+    return [...all.filter((k) => straight[k]), ...all.filter((k) => !straight[k])];
+  }
+
+  routeEdge(k: number): LayoutModelEdge {
+    const edge = this.graph.edges[k]!;
+    const [s, e] = this.ends(k);
     const points = this.routePoints(k, s, e);
     if (points.length < 4) points.push(e.x, e.y);
     const m = M.routeMargin;
@@ -776,9 +823,15 @@ class Pixels {
     return [r, { x: start + headW / 2, y: low ? r.y1 - drop : y + drop }];
   }
 
+  /** Every edge routed, in `routeOrder`, and keyed by id in graph order. */
+  routeAll(): Map<string, LayoutModelEdge> {
+    const routed = new Map<number, LayoutModelEdge>();
+    for (const k of this.routeOrder()) routed.set(k, this.routeEdge(k));
+    return new Map(this.graph.edges.map((edge, k) => [edge.id, routed.get(k)!]));
+  }
+
   model(): LayoutModel {
-    const edges = new Map<string, LayoutModelEdge>();
-    for (let k = 0; k < this.E; k++) edges.set(this.graph.edges[k]!.id, this.routeEdge(k));
+    const edges = this.routeAll();
     for (let k = 0; k < this.E; k++) {
       const placed = edges.get(this.graph.edges[k]!.id)!;
       const start = this.endLabel(k, placed, true);

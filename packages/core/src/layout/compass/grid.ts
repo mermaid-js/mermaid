@@ -360,8 +360,14 @@ class Placer {
       }
       if (wanted.length > 1) {
         wanted.sort((p, q) => p - q);
-        if (dx !== 0) by = wanted[(wanted.length - 1) >> 1]!;
-        else bx = wanted[(wanted.length - 1) >> 1]!;
+        // With an even count, of the two middle ones keep the one nearer where the link being
+        // followed put it, as v12's first visit did (#9426).
+        const lo = wanted[(wanted.length - 1) >> 1]!;
+        const hi = wanted[wanted.length >> 1]!;
+        const at = dx !== 0 ? by : bx;
+        const mid = Math.abs(hi - at) < Math.abs(lo - at) ? hi : lo;
+        if (dx !== 0) by = mid;
+        else bx = mid;
       }
     }
     // Taken: move sideways, to whichever side is nearer, so the edge can still leave straight.
