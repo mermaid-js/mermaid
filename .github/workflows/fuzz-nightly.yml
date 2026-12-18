@@ -97,7 +97,9 @@ jobs:
             ${{ runner.temp }}/fuzz-current.json
           if-no-files-found: ignore
       - name: Open or update the fuzz issue
-        if: failure() && (github.event_name == 'schedule' || inputs.nightly)
+        # Only develop files the tracker, as in fallow-nightly.yml: a run dispatched on another ref
+        # may carry an older workflow that uses another label name (D954).
+        if: failure() && github.ref_name == 'develop' && (github.event_name == 'schedule' || inputs.nightly)
         env:
           GH_TOKEN: ${{ github.token }}
           SEED: ${{ steps.seed.outputs.seed }}

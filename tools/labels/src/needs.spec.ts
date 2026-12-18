@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   actionLog,
+  answeredSince,
   closingRemoves,
   DECISION,
   expiredInfo,
@@ -169,5 +170,36 @@ describe('reopening on a reply', () => {
     // Run A removed needs: info and reopened; a maintainer closed the issue again.
     expect(stillAwaitingReply({ state: 'closed', labels: [], labeledAt: {} })).toBe(false);
     expect(stillAwaitingReply({ state: 'open', labels: [INFO], labeledAt: {} })).toBe(false);
+  });
+});
+
+describe('an answered info request', () => {
+  const since = '2026-11-01T10:00:00Z';
+  const replies = (comments: [string | null, string][]) => ({
+    author: 'reporter',
+    comments: comments.map(([author, createdAt]) => ({ author, createdAt })),
+  });
+
+  it('counts a comment by the author after the label was added', () => {
+    expect(answeredSince(replies([['reporter', '2026-11-02T09:00:00Z']]), since)).toBe(true);
+  });
+
+  it("ignores comments by others and the author's comments from before the request", () => {
+    const others = replies([
+      ['maintainer', '2026-11-03T09:00:00Z'],
+      ['reporter', '2026-10-30T09:00:00Z'],
+      [null, '2026-11-04T09:00:00Z'],
+    ]);
+    expect(answeredSince(others, since)).toBe(false);
+  });
+
+  it('counts nothing without a time for the label or an author', () => {
+    expect(answeredSince(replies([['reporter', '2026-11-02T09:00:00Z']]), undefined)).toBe(false);
+    expect(
+      answeredSince(
+        { author: null, comments: [{ author: null, createdAt: '2026-11-02T09:00:00Z' }] },
+        since
+      )
+    ).toBe(false);
   });
 });

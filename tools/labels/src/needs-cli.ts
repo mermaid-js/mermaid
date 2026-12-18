@@ -6,9 +6,10 @@
  */
 import { readFileSync } from 'node:fs';
 import { addLabels, api, removeLabel, repo, summary } from './github.ts';
-import { openIssues, readIssue, type IssueRecord } from './issues.ts';
+import { openIssues, readIssue, readReplies, type IssueRecord } from './issues.ts';
 import {
   actionLog,
+  answeredSince,
   closingRemoves,
   expiredInfo,
   INFO,
@@ -54,13 +55,21 @@ function onEvent(): void {
 
 /**
  * Closes one expired issue, after reading it again: an author who replied since the list was
- * read took `needs: info` off, and then the issue stays open. A close made with the workflow's
+ * read took `needs: info` off, and then the issue stays open. If the author commented after the
+ * label was added and the label is still on, the reply was not fully handled: the label comes
+ * off and the issue stays open. A close made with the workflow's
  * token starts no event job, so `needs: decision` comes off here. `needs: info` stays on, so the
  * author's reply can reopen the issue.
  */
 function closeIfStillExpired(found: IssueRecord): boolean {
   const now = readIssue(found.number);
   if (!stillExpired(found, now)) return false;
+  if (answeredSince(readReplies(found.number), now.labeledAt[INFO])) {
+    // The author answered but the label stayed on: finish what the event job started.
+    removeLabel(found.number, INFO);
+    process.stdout.write(`#${found.number}: answered, removed ${INFO}\n`);
+    return false;
+  }
   api(['-X', 'POST', `repos/${repo()}/issues/${found.number}/comments`], {
     body: INFO_CLOSE_COMMENT,
   });

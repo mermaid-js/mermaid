@@ -149,6 +149,24 @@ export const stillExpired = (
 export const stillAwaitingReply = (now: Labelled & { readonly state: string }): boolean =>
   now.state === 'closed' && now.labels.includes(INFO);
 
+/**
+ * Whether the issue's author has commented since `needs: info` was added. Then the request is
+ * answered, even if the label is still on because the event job stopped halfway (it reopened the
+ * issue but failed to take the label off) or never ran.
+ */
+export const answeredSince = (
+  replies: {
+    readonly author: string | null;
+    readonly comments: readonly { readonly author: string | null; readonly createdAt: string }[];
+  },
+  since: string | undefined
+): boolean =>
+  since !== undefined &&
+  replies.author !== null &&
+  replies.comments.some(
+    (c) => c.author === replies.author && Date.parse(c.createdAt) > Date.parse(since)
+  );
+
 /** What closing for want of info takes off: `needs: decision`, which a close always clears. */
 export const closingRemoves = (issue: Labelled): string[] =>
   issue.labels.includes(DECISION) ? [DECISION] : [];

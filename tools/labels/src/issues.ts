@@ -69,6 +69,38 @@ function graphql(query: string, fields: readonly string[]): unknown {
   return (api(args) as { data: { repository: unknown } }).data.repository;
 }
 
+const REPLIES_QUERY = `query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) {
+      author { login }
+      comments(last: 100) { nodes { author { login } createdAt } }
+    }
+  }
+}`;
+
+/** Who opened an issue, and its last 100 comments: who wrote each, and when. */
+export interface Replies {
+  readonly author: string | null;
+  readonly comments: readonly { readonly author: string | null; readonly createdAt: string }[];
+}
+
+interface RepliesNode {
+  author: { login: string } | null;
+  comments: { nodes: { author: { login: string } | null; createdAt: string }[] };
+}
+
+/** The issue's author and recent comments, for telling whether the author has answered. */
+export function readReplies(number: number): Replies {
+  const node = (graphql(REPLIES_QUERY, [`number=${number}`]) as { issue: RepliesNode }).issue;
+  return {
+    author: node.author?.login ?? null,
+    comments: node.comments.nodes.map((c) => ({
+      author: c.author?.login ?? null,
+      createdAt: c.createdAt,
+    })),
+  };
+}
+
 /** Reads older timeline pages while a current label has no time and older pages exist. */
 function completeTimeline(node: IssueNode, labels: readonly string[]): Record<string, string> {
   let labeledAt = lastLabeled(node.timelineItems.nodes);
