@@ -67,7 +67,7 @@ author's `borderColorArray` recolours them in any theme, where v12 kept the them
 palette each system boundary takes its own slot under both colour schemes, and under
 `usecase.colorScheme: rotate` actors then use cases take one shared counter, as in v12; notes and
 JSON tables never do, and every counted element carries `data-color-id`. What changed
-(`packages/conformance/src/usecase/theme.spec.ts` lists each one):
+(`packages/conformance/src/usecase/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |

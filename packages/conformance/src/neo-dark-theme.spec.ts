@@ -46,7 +46,6 @@ const V12_VARS: V12Table = {
       fontFamily: 'Arimo, Arial, "Liberation Sans", Helvetica, sans-serif',
       radius: 3,
       strokeWidth: 2,
-      darkMode: undefined,
       primaryColor: '#1f2020',
       secondaryColor: 'hsl(180, 1.5873015873%, 28.3529411765%)',
       tertiaryColor: 'hsl(20, 1.5873015873%, 12.3529411765%)',

@@ -41,7 +41,7 @@ theme-default's block. v13 keeps that nested object and adds a flat name for eac
 (`xyChartBackgroundColor` … `xyChartPlotColorPalette`, CSS `--mermaid-xyChartTitleColor`, …); the
 flat name wins when both are set (D335, D540). `plotColorPalette` takes a comma-separated string, as
 in v12, or an array; each theme's ten colours are v12's (D381). Every other value is v12's in all
-eleven themes, but (`packages/conformance/src/xychart/theme.spec.ts` lists each one):
+eleven themes, but (`packages/conformance/src/xychart/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |

@@ -9,8 +9,9 @@
  * - D474, D541: redux-color's `usecaseBoundaryBkg` is the fallback `clusterBkg` (`#F9F9FB`).
  *   v12's `#FAFAFC` is no palette slot and no trait separates the theme from redux; the theme
  *   never paints it (each boundary takes its palette slot);
- * - D474: actor names are drawn in `primaryTextColor` (v12's `actorTextColor` is sequence's
- *   row), in `classic`, `classic-dark`, `forest` and `neutral`;
+ * - no decision of its own (`v13/docs/migration/usecase.md`, "Usecase theme colours"; for the
+ *   maintainer): actor names are drawn in `primaryTextColor` (v12's `actorTextColor` is
+ *   sequence's row), in `classic`, `classic-dark`, `forest` and `neutral`;
  * - D474: an author's palette recolours the roles read from it in any theme, where v12 keeps
  *   the theme's;
  * - core: base's fallback borders (`actorBorder`, `nodeBorder`, `clusterBorder`) are v13 base's

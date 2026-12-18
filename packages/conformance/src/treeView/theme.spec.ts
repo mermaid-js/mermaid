@@ -20,11 +20,11 @@ import {
   createTheme,
   loadTheme,
   parseColor,
-  type Rgba,
   type Theme,
   type ThemeName,
 } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
+import { sameBytes } from '../hex.ts';
 import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
@@ -485,13 +485,6 @@ async function v13Theme(
     ...(themeVariables ? { themeVariables } : {}),
   });
 }
-
-/** Two colours are the same when each channel rounds to the same byte. and the alpha is equal. */
-const sameBytes = (a: Rgba | undefined, b: Rgba | undefined): boolean =>
-  a !== undefined &&
-  b !== undefined &&
-  [0, 1, 2].every((i) => Math.round(a[i]!) === Math.round(b[i]!)) &&
-  a[3] === b[3];
 
 /** v13's value of `name` equals the expected `css` value. */
 function same(theme: Theme, name: string, css: string): boolean {

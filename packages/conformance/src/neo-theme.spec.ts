@@ -21,6 +21,7 @@ import {
   NUMBERED_PALETTES,
   PALETTE_LIMITS,
   PALETTE_VARIABLES,
+  THEME_VARIABLES,
   loadTheme,
 } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
@@ -529,6 +530,10 @@ describe('neo against the expected values (#225, D181, D658)', () => {
     expect(hex(neo.value('erMarkerFill'))).toBe(hex(OLD.mainBkg));
     // Edge labels sit on the background (D628).
     expect(neo.value('erEdgeLabelBackground')).toBe(neo.value('background'));
+  });
+
+  it('nothing reads border1 (D152)', () => {
+    expect(THEME_VARIABLES.border1?.usedBy).toEqual([]);
   });
 
   it("has no per-subgraph palette (D181); its cScale palettes are v12 neo's (D258)", () => {

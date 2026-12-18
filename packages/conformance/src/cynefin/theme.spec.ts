@@ -301,6 +301,23 @@ const V12_VARS: V12Table = {
             textColor: '#000000',
             labelColor: '#00ff00',
           },
+        '{"lineColor":"#1d3557"}': {
+          domainFontSize: 16,
+          itemFontSize: 12,
+          boundaryColor: '#1d3557',
+          boundaryWidth: 2,
+          cliffColor: '#8b0000',
+          cliffWidth: 4,
+          arrowColor: '#1d3557',
+          arrowWidth: 2,
+          complexBg: '#e8f5e9',
+          complicatedBg: '#e3f2fd',
+          chaoticBg: '#fbe9e7',
+          clearBg: '#fff8e1',
+          confusionBg: '#f3e5f5',
+          textColor: '#000000',
+          labelColor: '#321b67',
+        },
       }),
     },
     neutral: {
@@ -340,6 +357,23 @@ const V12_VARS: V12Table = {
             textColor: '#000000',
             labelColor: '#00ff00',
           },
+        '{"lineColor":"#1d3557"}': {
+          domainFontSize: 16,
+          itemFontSize: 12,
+          boundaryColor: '#1d3557',
+          boundaryWidth: 2,
+          cliffColor: '#8B0000',
+          cliffWidth: 4,
+          arrowColor: '#1d3557',
+          arrowWidth: 2,
+          complexBg: '#E8F5E9',
+          complicatedBg: '#E3F2FD',
+          chaoticBg: '#FBE9E7',
+          clearBg: '#FFF8E1',
+          confusionBg: '#F3E5F5',
+          textColor: '#000000',
+          labelColor: '#111111',
+        },
       }),
     },
     base: {
@@ -610,8 +644,9 @@ describe('cynefin theme variables against their expected values (#469, D333(b), 
       const old = v12Drawn(name, NESTED_OVERRIDE);
       const theme = await v13Theme(name, NESTED_OVERRIDE);
       expect(OVERRIDDEN).toHaveLength(6);
-      expect(Object.fromEntries(OVERRIDDEN.map((n) => [n, now(theme, n)]))).toEqual(
-        Object.fromEntries(OVERRIDDEN.map((n) => [n, then(old, n)]))
+      // Every variable, so the ones the override leaves alone are compared under it too.
+      expect(Object.fromEntries(NAMES.map((n) => [n, now(theme, n)]))).toEqual(
+        Object.fromEntries(NAMES.map((n) => [n, then(old, n)]))
       );
     }
   );
@@ -627,6 +662,18 @@ describe('cynefin theme variables against their expected values (#469, D333(b), 
       expect(now(theme, 'cynefinComplexBg')).toBe('#654321');
       expect(now(theme, 'cynefinArrowWidth')).toBe(5);
       expect(now(theme, 'cynefinClearBg')).toBe('#fedcba');
+    }
+  );
+
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
+    '%s: every variable has its expected value under a lineColor override',
+    async (name) => {
+      const themeVariables = { lineColor: '#1d3557' };
+      const old = v12Drawn(name, themeVariables);
+      const theme = await v13Theme(name, themeVariables);
+      expect(Object.fromEntries(NAMES.map((n) => [n, now(theme, n)]))).toEqual(
+        Object.fromEntries(NAMES.map((n) => [n, then(old, n)]))
+      );
     }
   );
 

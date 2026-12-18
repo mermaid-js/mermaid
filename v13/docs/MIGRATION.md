@@ -2123,7 +2123,7 @@ are set (D335, D540). An author's value wins in every theme for all ten keys, al
 matter and directives, and a nested key leaves the others on the theme's values. The lengths
 (10, 12 and 14 px, stroke 1) and the colours in `classic`, `neutral`, `base`, `classic-dark`, `neo`,
 `redux` and `redux-color` are v12's. What changed
-(`packages/conformance/src/packet/theme.spec.ts` lists each one):
+(`packages/conformance/src/packet/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
@@ -2687,7 +2687,7 @@ With each theme's own slots, that is what v12 drew in `base`, `neutral`, `neo`, 
 light branch in the three dark redux and neo themes, and another rule for an author's `cScale<n>`
 in `redux`, `base` and `neo`. `treemapTitleFontSize` is 14 px, as v12's `.treemapTitle`, and
 `treemapTitleColor` follows core's `titleColor`, which differs from v12's in `base`, `redux` and
-`redux-color`. What changed (`packages/conformance/src/treemap/theme.spec.ts` lists each one);
+`redux-color`. What changed (`packages/conformance/src/treemap/theme.spec.ts` holds each value);
 in this table only section outlines and the title change (leaf labels are below):
 
 | Themes | v12 | v13 | Why |
@@ -2796,7 +2796,7 @@ adds a flat name for each key (`cynefinComplexBg` … `cynefinArrowWidth`, CSS
 `--mermaid-cynefinComplexBg`, …); the flat name wins when both are set (D335, D540). An author's
 value wins in every theme, as in v12, and `boundaryWidth: 0` stays 0. The lengths (16, 12, 2, 4,
 2) and the colours in `classic`, `neutral`, `base` and `classic-dark` are v12's. What changed
-(`packages/conformance/src/cynefin/theme.spec.ts` lists each one):
+(`packages/conformance/src/cynefin/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
@@ -2907,7 +2907,7 @@ v12 read `themeVariables.wardley` (`backgroundColor` … `annotationFill`) and t
 and adds a flat name for each key (`wardleyBackgroundColor` … `wardleyAnnotationFill`, CSS
 `--mermaid-wardleyAxisColor`, …); the flat name wins when both are set (D335, D540). The colours
 in `classic`, `forest`, `base` and `classic-dark`, and in `neutral` but its grid, are v12's. What changed
-(`packages/conformance/src/wardley/theme.spec.ts` lists each one):
+(`packages/conformance/src/wardley/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
@@ -3002,7 +3002,7 @@ theme-default's block. v13 keeps that nested object and adds a flat name for eac
 (`xyChartBackgroundColor` … `xyChartPlotColorPalette`, CSS `--mermaid-xyChartTitleColor`, …); the
 flat name wins when both are set (D335, D540). `plotColorPalette` takes a comma-separated string, as
 in v12, or an array; each theme's ten colours are v12's (D381). Every other value is v12's in all
-eleven themes, but (`packages/conformance/src/xychart/theme.spec.ts` lists each one):
+eleven themes, but (`packages/conformance/src/xychart/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
@@ -3095,7 +3095,7 @@ author's in any theme), an unset slot `k` takes the palette's entry `k − 1`, a
 colour themes filled theirs in v12. `redux`, `redux-dark`, `neo` and `neo-dark` set no slot, so every circle is `primaryColor`,
 as in v12. The title is `vennTitleTextColor` (v12's `titleColor || tertiaryTextColor`), overlap
 labels and text nodes `vennSetTextColor`. What changed
-(`packages/conformance/src/venn/theme.spec.ts` lists each one):
+(`packages/conformance/src/venn/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
@@ -3523,7 +3523,7 @@ D656), and arrowheads inheriting `emRelationStroke` (D814); the dark themes draw
 An author's value is drawn as given in every theme, as in v12; overriding `emRelationStroke`
 alone also recolours arrowheads unless `emArrowhead` is set explicitly (D814); the author's
 `darkMode` alone keeps the light values, as in v12. What changed
-(`packages/conformance/src/eventmodeling/theme.spec.ts` lists each one):
+(`packages/conformance/src/eventmodeling/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
@@ -4211,7 +4211,7 @@ v12 drew its seven literals in every theme: black label ink and connectors, `#54
 theme's dark trait, as v12 never varied them by `darkMode`). In the four dark themes the label
 ink and the connectors follow the theme, and the icons take blue grey 300, the dark counterpart
 of `#546e7a`; the description green and the highlight read on both and stay
-(`packages/conformance/src/treeView/theme.spec.ts` lists each difference):
+(`packages/conformance/src/treeView/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
@@ -4306,7 +4306,7 @@ author's `borderColorArray` recolours them in any theme, where v12 kept the them
 palette each system boundary takes its own slot under both colour schemes, and under
 `usecase.colorScheme: rotate` actors then use cases take one shared counter, as in v12; notes and
 JSON tables never do, and every counted element carries `data-color-id`. What changed
-(`packages/conformance/src/usecase/theme.spec.ts` lists each one):
+(`packages/conformance/src/usecase/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |

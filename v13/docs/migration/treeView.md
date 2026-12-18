@@ -31,7 +31,7 @@ v12 drew its seven literals in every theme: black label ink and connectors, `#54
 theme's dark trait, as v12 never varied them by `darkMode`). In the four dark themes the label
 ink and the connectors follow the theme, and the icons take blue grey 300, the dark counterpart
 of `#546e7a`; the description green and the highlight read on both and stay
-(`packages/conformance/src/treeView/theme.spec.ts` lists each difference):
+(`packages/conformance/src/treeView/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |

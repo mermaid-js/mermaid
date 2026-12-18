@@ -8,7 +8,13 @@
  * `classic`, `pie6` of `forest` and `pie5` of `redux-dark` and `neo-dark` derive from the hex base
  * colour.
  */
-import { createTheme, loadTheme, type ThemeName } from '@mermaid-js/core/theme';
+import {
+  contrastRatio,
+  createTheme,
+  loadTheme,
+  parseColor,
+  type ThemeName,
+} from '@mermaid-js/core/theme';
 import { DIAGRAM_TABLES } from './diagram-themes.ts';
 import { describe, expect, it } from 'vitest';
 import { hex } from './hex.ts';
@@ -1783,6 +1789,20 @@ describe('cScale, cScaleInv and cScaleLabel against the expected values (#338, D
   it.each(V12_THEME_NAMES)('%s: under darkMode', async (theme) => {
     const vars = { darkMode: true };
     expect(await v13Palettes(theme, vars)).toEqual(v12Palettes(theme, vars));
+  });
+
+  it('redux-dark: a label is black only where scaleLabelColor is below AA on its fill and black reads better (D544)', async () => {
+    const theme = createTheme(await loadTheme('redux-dark'), { cssVariables: false });
+    const ink = theme.value('scaleLabelColor');
+    const [inkColour, black] = [parseColor(ink)!, parseColor('#000000')!];
+    const rule = theme.palette('cScale').map((fill) => {
+      const on = parseColor(fill)!;
+      const ratio = contrastRatio(inkColour, on);
+      return ratio >= 4.5 || ratio >= contrastRatio(black, on) ? hex(ink) : '#000000';
+    });
+    expect(theme.palette('cScaleLabel').map((c) => hex(c))).toEqual(rule);
+    // The rule changes one slot: the others keep the theme's ink.
+    expect(rule.flatMap((c, i) => (c === '#000000' ? [i] : []))).toEqual([8]);
   });
 
   it('redux follows a mainBkg override, as v12 does', async () => {

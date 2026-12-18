@@ -36,7 +36,7 @@ adds a flat name for each key (`cynefinComplexBg` … `cynefinArrowWidth`, CSS
 `--mermaid-cynefinComplexBg`, …); the flat name wins when both are set (D335, D540). An author's
 value wins in every theme, as in v12, and `boundaryWidth: 0` stays 0. The lengths (16, 12, 2, 4,
 2) and the colours in `classic`, `neutral`, `base` and `classic-dark` are v12's. What changed
-(`packages/conformance/src/cynefin/theme.spec.ts` lists each one):
+(`packages/conformance/src/cynefin/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |

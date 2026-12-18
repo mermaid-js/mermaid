@@ -40,6 +40,7 @@ const V12_VARS: V12Table = {
         none: '#333333',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#abcdef',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
       }),
       archEdgeWidth: varies({
         none: '3',
@@ -63,6 +64,7 @@ const V12_VARS: V12Table = {
         none: '#000000',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#abcdef',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
       }),
       archEdgeColor: varies({
         none: '#000000',
@@ -92,6 +94,7 @@ const V12_VARS: V12Table = {
         none: '#000000',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#abcdef',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
       }),
       archEdgeColor: varies({
         none: '#000000',
@@ -121,6 +124,7 @@ const V12_VARS: V12Table = {
         none: '#cccccc',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#abcdef',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
       }),
       archEdgeColor: varies({
         none: '#cccccc',
@@ -150,6 +154,7 @@ const V12_VARS: V12Table = {
         none: '#cccccc',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#abcdef',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
       }),
       archEdgeColor: varies({
         none: '#cccccc',
@@ -207,6 +212,7 @@ const V12_VARS: V12Table = {
         none: '#000000',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#abcdef',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
       }),
       archEdgeColor: varies({
         none: '#000000',
@@ -236,6 +242,7 @@ const V12_VARS: V12Table = {
         none: '#666',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#abcdef',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
       }),
       archEdgeColor: varies({
         none: '#666',
@@ -265,6 +272,7 @@ const V12_VARS: V12Table = {
         none: '#0b0b0b',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#abcdef',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
       }),
       archEdgeColor: varies({
         none: '#0b0b0b',
@@ -294,6 +302,7 @@ const V12_VARS: V12Table = {
         none: '#000000',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#abcdef',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
       }),
       archEdgeColor: varies({
         none: '#000000',
@@ -323,6 +332,7 @@ const V12_VARS: V12Table = {
         none: '#cccccc',
         '{"archEdgeColor":"#123456","archEdgeArrowColor":"#abcdef","archEdgeWidth":"5","archGroupBorderColor":"#fedcba","archGroupBorderWidth":"4px"}':
           '#abcdef',
+        '{"lineColor":"#ff00ff","primaryBorderColor":"#00ff00"}': '#ff00ff',
       }),
       archEdgeColor: varies({
         none: '#cccccc',
@@ -429,6 +439,7 @@ describe('architecture theme variables against their expected values (#618, D541
     '%s: author lineColor and primaryBorderColor',
     async (name) => {
       const author = { lineColor: '#ff00ff', primaryBorderColor: '#00ff00' };
+      expect(await differing(name, author)).toEqual([]);
       const old = v12Vars(name, author);
       const theme = await v13Theme(name, author);
       // The edges follow an author lineColor in every theme but classic-dark, which keeps its

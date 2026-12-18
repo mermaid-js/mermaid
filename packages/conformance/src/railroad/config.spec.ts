@@ -55,16 +55,16 @@ describe('railroad lengths and font size are read as 12.2.0 read them (#615)', (
   });
 
   it.each([['big'], [-1]])('drops %j to the default, as v12, now with a warning', (value) => {
-    expect(v12Drawn({ strokeWidth: value }).strokeWidth).toBe('2px');
     const config = railroadConfig({ strokeWidth: value });
     expect(config.lengths.strokeWidth).toBe(2);
+    expect(`${config.lengths.strokeWidth}px`).toBe(v12Drawn({ strokeWidth: value }).strokeWidth);
     expect(railroadConfigWarning(config)?.path).toBe('railroad.strokeWidth');
   });
 
-  it('caps what v12 drew without a bound: 1e308 is not drawn (D515)', () => {
-    expect(v12Drawn({ strokeWidth: 1e308 }).strokeWidth).toBe('2px');
+  it('draws the default for a length of 10000 or more: 1e308 is not drawn (D515)', () => {
     const config = railroadConfig({ strokeWidth: 1e308, fontSize: 1e4, padding: 9999 });
     expect(config.lengths.strokeWidth).toBe(2);
+    expect(`${config.lengths.strokeWidth}px`).toBe(v12Drawn({ strokeWidth: 1e308 }).strokeWidth);
     expect(config.font.size).toBeUndefined();
     expect(config.lengths.padding).toBe(9999);
     expect(config.dropped.map((d) => d.split(' ')[0])).toEqual([
