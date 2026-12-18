@@ -39,7 +39,7 @@ D656), and arrowheads inheriting `emRelationStroke` (D814); the dark themes draw
 An author's value is drawn as given in every theme, as in v12; overriding `emRelationStroke`
 alone also recolours arrowheads unless `emArrowhead` is set explicitly (D814); the author's
 `darkMode` alone keeps the light values, as in v12. What changed
-(`packages/conformance/src/eventmodeling/theme.spec.ts` lists each one):
+(`packages/conformance/src/eventmodeling/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |

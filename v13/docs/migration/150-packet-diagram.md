@@ -54,7 +54,7 @@ are set (D335, D540). An author's value wins in every theme for all ten keys, al
 matter and directives, and a nested key leaves the others on the theme's values. The lengths
 (10, 12 and 14 px, stroke 1) and the colours in `classic`, `neutral`, `base`, `classic-dark`, `neo`,
 `redux` and `redux-color` are v12's. What changed
-(`packages/conformance/src/packet/theme.spec.ts` lists each one):
+(`packages/conformance/src/packet/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |

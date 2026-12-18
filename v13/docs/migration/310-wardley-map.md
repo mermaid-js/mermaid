@@ -20,7 +20,7 @@ v12 read `themeVariables.wardley` (`backgroundColor` … `annotationFill`) and t
 and adds a flat name for each key (`wardleyBackgroundColor` … `wardleyAnnotationFill`, CSS
 `--mermaid-wardleyAxisColor`, …); the flat name wins when both are set (D335, D540). The colours
 in `classic`, `forest`, `base` and `classic-dark`, and in `neutral` but its grid, are v12's. What changed
-(`packages/conformance/src/wardley/theme.spec.ts` lists each one):
+(`packages/conformance/src/wardley/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |

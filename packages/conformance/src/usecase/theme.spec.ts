@@ -1,16 +1,26 @@
 /**
- * Usecase's colours against what v12 12.2.0 computes, in all eleven themes (spec #517 T4, D151:
- * v12 is the oracle; D474, D541). v12 colours usecase with its diagram style sheet
- * (`usecase/styles.ts`): `roleColors` over the theme's variables for the eight role colours, and
- * `[data-color-id]` rules for the palette slots. `V12_USECASE` holds each colour as that very
- * function, `diagram.styles` of 12.2.0's usecase chunk, wrote it in the rule that paints it, with
- * the options v12's `mermaidAPI` gives it (`themeVariables`, `theme`, `look`); printed once from
- * v12 (D863). v13 resolves the same
- * through the plugin's table (`theme/table.ts`) and the renderer's slots (`render/paint.ts`).
- * Colours compare as hex.
+ * Usecase's colours against the expected values (D658), in all eleven themes (spec #517 T4,
+ * D474, D541). v12 colours usecase with its diagram style sheet (`usecase/styles.ts`):
+ * `roleColors` over the theme's variables for the eight role colours, and `[data-color-id]` rules
+ * for the palette slots. `V12_USECASE` holds each colour as that very function, `diagram.styles`
+ * of 12.2.0's usecase chunk, writes it in the rule that paints it, with the options v12's
+ * `mermaidAPI` gives it (`themeVariables`, `theme`, `look`); printed once from v12 (D863), with
+ * v13's value where a decision made v13 differ:
+ * - D474, D541: redux-color's `usecaseBoundaryBkg` is the fallback `clusterBkg` (`#F9F9FB`).
+ *   v12's `#FAFAFC` is no palette slot and no trait separates the theme from redux; the theme
+ *   never paints it (each boundary takes its palette slot);
+ * - D956: actor names are drawn in `primaryTextColor` (v12's `actorTextColor` is sequence's
+ *   row), in `classic`, `classic-dark`, `forest` and `neutral`;
+ * - D474: an author's palette recolours the roles read from it in any theme, where v12 keeps
+ *   the theme's;
+ * - core: base's fallback borders (`actorBorder`, `nodeBorder`, `clusterBorder`) are v13 base's
+ *   border step, where v12 derives them with a saturation change the derivation DSL has none of
+ *   (MIGRATION “base”);
+ * - core, D183: neo-dark's fallback `clusterBorder` is derived with the dark rules, where v12
+ *   never sets `darkMode`.
  *
- * Every value that differs is in `DIFFERENCES` with the decision that makes it, and the list
- * has to match the differences found exactly: none unlisted, none stale.
+ * v13 resolves the same through the plugin's table (`theme/table.ts`) and the renderer's slots
+ * (`render/paint.ts`). Colours compare as hex.
  */
 import { describe, expect, it } from 'vitest';
 import { createTheme, loadTheme, type ThemeName } from '@mermaid-js/core/theme';
@@ -20,9 +30,10 @@ import { hex } from '../hex.ts';
 import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
- * What v12 12.2.0 paints for usecase: role colours, slot rules and the variables read, from its
- * usecase `styles()`, per theme, each value with no override and the overrides that change it
- * (D654’s form); printed once from v12 (#1613, D863).
+ * The expected colours of usecase (D658): role colours, slot rules and the variables read, per
+ * theme, each value with no override and the overrides that change it (D654’s form). They are
+ * what v12 12.2.0 paints, from its usecase `styles()`, printed once from v12 (#1613, D863), with
+ * v13's role colour where a decision of the header made v13 differ.
  */
 const V12_USECASE: V12Table<V12Usecase> = {
   overrides: [
@@ -39,7 +50,7 @@ const V12_USECASE: V12Table<V12Usecase> = {
           usecaseActorBorder: '#a78bfa',
           usecaseBkg: '#f0fdfa',
           usecaseBorder: '#2dd4bf',
-          usecaseBoundaryBkg: '#fafafc',
+          usecaseBoundaryBkg: '#f9f9fb',
           usecaseBoundaryBorder: '#bdbccc',
           usecaseIncludeLine: '#38bdf8',
           usecaseExtendLine: '#fb923c',
@@ -445,7 +456,7 @@ const V12_USECASE: V12Table<V12Usecase> = {
           usecaseBoundaryBorder: '#aaaa33',
           usecaseIncludeLine: '#333333',
           usecaseExtendLine: '#333333',
-          actorText: '#000000',
+          actorText: '#131300',
         },
         '{"themeVariables":{"usecaseActorBkg":"#123456","usecaseIncludeLine":"#654321"}}': {
           usecaseActorBkg: '#123456',
@@ -453,12 +464,10 @@ const V12_USECASE: V12Table<V12Usecase> = {
         },
         '{"themeVariables":{"borderColorArray":["#ff0000","#00ff00"],"bkgColorArray":["#ffeeee"]}}':
           {
-            usecaseBorder: '#9370db',
+            usecaseBorder: '#00ff00',
           },
       }),
-      vars: {
-        nodeBorder: '#9370DB',
-      },
+      vars: {},
       boundaries: {},
     },
     dark: {
@@ -471,7 +480,7 @@ const V12_USECASE: V12Table<V12Usecase> = {
         usecaseBoundaryBorder: '#ffffff40',
         usecaseIncludeLine: '#d3d3d3',
         usecaseExtendLine: '#d3d3d3',
-        actorText: '#d3d3d3',
+        actorText: '#e0dfdf',
       },
       boundaries: {},
     },
@@ -485,7 +494,7 @@ const V12_USECASE: V12Table<V12Usecase> = {
         usecaseBoundaryBorder: '#6eaa49',
         usecaseIncludeLine: '#000000',
         usecaseExtendLine: '#000000',
-        actorText: '#000000',
+        actorText: '#321b67',
       },
       boundaries: {},
     },
@@ -499,18 +508,18 @@ const V12_USECASE: V12Table<V12Usecase> = {
         usecaseBoundaryBorder: '#707070',
         usecaseIncludeLine: '#666666',
         usecaseExtendLine: '#666666',
-        actorText: '#333333',
+        actorText: '#111111',
       },
       boundaries: {},
     },
     base: {
       roles: {
         usecaseActorBkg: '#fff4dd',
-        usecaseActorBorder: '#eeddbb',
+        usecaseActorBorder: '#d9cfbc',
         usecaseBkg: '#fff4dd',
-        usecaseBorder: '#eeddbb',
+        usecaseBorder: '#d9cfbc',
         usecaseBoundaryBkg: '#f6f9ff',
-        usecaseBoundaryBorder: '#cfdbf3',
+        usecaseBoundaryBorder: '#d2d4d9',
         usecaseIncludeLine: '#0b0b0b',
         usecaseExtendLine: '#0b0b0b',
         actorText: '#333333',
@@ -539,7 +548,7 @@ const V12_USECASE: V12Table<V12Usecase> = {
           usecaseBkg: '#2a2020',
           usecaseBorder: '#cccccc',
           usecaseBoundaryBkg: '#201f1f',
-          usecaseBoundaryBorder: '#060606',
+          usecaseBoundaryBorder: '#4d4c4c',
           usecaseIncludeLine: '#cccccc',
           usecaseExtendLine: '#cccccc',
           actorText: '#e0dfdf',
@@ -561,9 +570,10 @@ interface Slot {
 }
 
 /**
- * What v12 paints for usecase under a theme (and a config): the eight role colours and the
- * actor name ink, read back from the rules of its style sheet that use them; the variables
- * read; and the `[data-color-id="color-<slot>"]` rules of boundaries, actors and use cases.
+ * What is painted for usecase under a theme (and a config), in the form of v12's style sheet:
+ * the eight role colours and the actor name ink, read back from the rules of its style sheet
+ * that use them; the variables read; and the `[data-color-id="color-<slot>"]` rules of
+ * boundaries, actors and use cases.
  */
 interface V12Usecase {
   readonly roles: Record<string, string | undefined>;
@@ -594,7 +604,7 @@ async function v13Theme(name: string, themeVariables?: Readonly<Record<string, u
   });
 }
 
-/** What v13 paints for the same, read as v12's above. */
+/** What v13 paints for the same, read as the expected values above. */
 async function v13Roles(
   name: string,
   themeVariables?: Readonly<Record<string, unknown>>
@@ -607,46 +617,18 @@ async function v13Roles(
   return out;
 }
 
-const D474_GREYS =
-  'D474, D541: redux-color’s boundary fill #FAFAFC is no palette slot and no trait separates the theme from redux, so the table keeps v12’s fallback clusterBkg (#F9F9FB); the theme never paints it (each boundary takes its palette slot). Its border and redux-dark-color’s equal clusterBorder';
-const ACTOR_TEXT =
-  'actor names in primaryTextColor: v12’s actorTextColor is sequence’s row (a row two types read belongs in core); for the maintainer';
-
-const BASE_BORDER =
-  'core: the fallback (actorBorder, nodeBorder, clusterBorder) is v13 base’s border step, which v12 derived with a saturation change the derivation DSL has none of (MIGRATION “base”)';
-const NEO_DARK_CLUSTER =
-  'core, D183: the fallback clusterBorder is derived with the dark rules in neo-dark; v12 never set darkMode';
-
-/** `theme/key` → the decision that makes v13 draw it differently from v12. */
-const DIFFERENCES: Readonly<Record<string, string>> = {
-  'base/usecaseActorBorder': BASE_BORDER,
-  'base/usecaseBorder': BASE_BORDER,
-  'base/usecaseBoundaryBorder': BASE_BORDER,
-  'neo-dark/usecaseBoundaryBorder': NEO_DARK_CLUSTER,
-  'redux-color/usecaseBoundaryBkg': D474_GREYS,
-  'classic/actorText': ACTOR_TEXT,
-  'classic-dark/actorText': ACTOR_TEXT,
-  'forest/actorText': ACTOR_TEXT,
-  'neutral/actorText': ACTOR_TEXT,
-};
-
-describe('usecase role colours against v12 12.2.0 (spec #517 T4, D474)', () => {
-  it('differs from what v12 computes only where DIFFERENCES says so, in all eleven themes', async () => {
-    const found: string[] = [];
+describe('usecase role colours against the expected values (spec #517 T4, D474, D658)', () => {
+  it('has the expected role colours in all eleven themes', async () => {
     const detail: string[] = [];
     for (const name of V12_THEME_NAMES) {
       const old = v12Usecase(name).roles;
       const now = await v13Roles(name);
       for (const key of Object.keys(old)) {
         expect(old[key], `${name}/${key}`).toBeDefined();
-        if (now[key] === old[key]) continue;
-        found.push(`${name}/${key}`);
-        if (!(`${name}/${key}` in DIFFERENCES))
-          detail.push(`${name}/${key}: ${now[key]} vs ${old[key]}`);
+        if (now[key] !== old[key]) detail.push(`${name}/${key}: ${now[key]} vs ${old[key]}`);
       }
     }
     expect(detail).toEqual([]);
-    expect(found.sort()).toEqual(Object.keys(DIFFERENCES).sort());
   });
 
   it('reads redux-color’s six hued values from its palettes, and redux-dark-color’s borders and lines', async () => {
@@ -678,14 +660,14 @@ describe('usecase role colours against v12 12.2.0 (spec #517 T4, D474)', () => {
     }
   });
 
-  it('follows an author’s palette in any theme, where v12 kept the theme’s (D474)', async () => {
+  it('follows an author’s palette in any theme (D474)', async () => {
     const author = { borderColorArray: ['#ff0000', '#00ff00'], bkgColorArray: ['#ffeeee'] };
     const now = await v13Roles('classic', author);
     // Slot 5 is past a two-colour palette's end: `currentColor` (the contract's rule).
     expect(now.usecaseBorder).toBe('#00ff00');
     expect(now.usecaseBkg).toBeUndefined();
     const old = v12Usecase('classic', { themeVariables: author }).roles;
-    expect(old.usecaseBorder).toBe(hex(v12Usecase('classic').vars.nodeBorder));
+    expect(now.usecaseBorder).toBe(old.usecaseBorder);
   });
 });
 

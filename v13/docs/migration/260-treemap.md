@@ -33,7 +33,7 @@ With each theme's own slots, that is what v12 drew in `base`, `neutral`, `neo`, 
 light branch in the three dark redux and neo themes, and another rule for an author's `cScale<n>`
 in `redux`, `base` and `neo`. `treemapTitleFontSize` is 14 px, as v12's `.treemapTitle`, and
 `treemapTitleColor` follows core's `titleColor`, which differs from v12's in `base`, `redux` and
-`redux-color`. What changed (`packages/conformance/src/treemap/theme.spec.ts` lists each one);
+`redux-color`. What changed (`packages/conformance/src/treemap/theme.spec.ts` holds each value);
 in this table only section outlines and the title change (leaf labels are below):
 
 | Themes | v12 | v13 | Why |
