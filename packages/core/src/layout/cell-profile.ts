@@ -42,7 +42,7 @@ function buildCellProfiles(): Readonly<Record<CellPadding, UnitProfile>> {
     endLabelAcross: 1,
   };
   // Register grid hooks for spread/cloned cell metrics and attach as a non-enumerable property so
-  // independently bundled copies of core still find the grid factory (D956).
+  // independently bundled copies of core still find the grid factory (D957).
   registerGridHooks(gridHooks);
   Object.defineProperty(engine, GRID_HOOKS_KEY, { value: gridHooks });
   freezeProfile(engine);
