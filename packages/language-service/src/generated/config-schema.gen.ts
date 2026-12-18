@@ -2468,362 +2468,322 @@ export const configSchema: ConfigSchema = {
         },
         "person_bg_color": {
           "type": "string",
-          "default": "#08427B",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "person_border_color": {
           "type": "string",
-          "default": "#073B6F",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_person_bg_color": {
           "type": "string",
-          "default": "#686868",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_person_border_color": {
           "type": "string",
-          "default": "#8A8A8A",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "system_bg_color": {
           "type": "string",
-          "default": "#1168BD",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "system_border_color": {
           "type": "string",
-          "default": "#3C7FC0",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "system_db_bg_color": {
           "type": "string",
-          "default": "#1168BD",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "system_db_border_color": {
           "type": "string",
-          "default": "#3C7FC0",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "system_queue_bg_color": {
           "type": "string",
-          "default": "#1168BD",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "system_queue_border_color": {
           "type": "string",
-          "default": "#3C7FC0",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_system_bg_color": {
           "type": "string",
-          "default": "#999999",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_system_border_color": {
           "type": "string",
-          "default": "#8A8A8A",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_system_db_bg_color": {
           "type": "string",
-          "default": "#999999",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_system_db_border_color": {
           "type": "string",
-          "default": "#8A8A8A",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_system_queue_bg_color": {
           "type": "string",
-          "default": "#999999",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_system_queue_border_color": {
           "type": "string",
-          "default": "#8A8A8A",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "container_bg_color": {
           "type": "string",
-          "default": "#438DD5",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "container_border_color": {
           "type": "string",
-          "default": "#3C7FC0",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "container_db_bg_color": {
           "type": "string",
-          "default": "#438DD5",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "container_db_border_color": {
           "type": "string",
-          "default": "#3C7FC0",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "container_queue_bg_color": {
           "type": "string",
-          "default": "#438DD5",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "container_queue_border_color": {
           "type": "string",
-          "default": "#3C7FC0",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_container_bg_color": {
           "type": "string",
-          "default": "#B3B3B3",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_container_border_color": {
           "type": "string",
-          "default": "#A6A6A6",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_container_db_bg_color": {
           "type": "string",
-          "default": "#B3B3B3",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_container_db_border_color": {
           "type": "string",
-          "default": "#A6A6A6",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_container_queue_bg_color": {
           "type": "string",
-          "default": "#B3B3B3",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_container_queue_border_color": {
           "type": "string",
-          "default": "#A6A6A6",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "component_bg_color": {
           "type": "string",
-          "default": "#85BBF0",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "component_border_color": {
           "type": "string",
-          "default": "#78A8D8",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "component_db_bg_color": {
           "type": "string",
-          "default": "#85BBF0",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "component_db_border_color": {
           "type": "string",
-          "default": "#78A8D8",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "component_queue_bg_color": {
           "type": "string",
-          "default": "#85BBF0",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "component_queue_border_color": {
           "type": "string",
-          "default": "#78A8D8",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_component_bg_color": {
           "type": "string",
-          "default": "#CCCCCC",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_component_border_color": {
           "type": "string",
-          "default": "#BFBFBF",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_component_db_bg_color": {
           "type": "string",
-          "default": "#CCCCCC",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_component_db_border_color": {
           "type": "string",
-          "default": "#BFBFBF",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_component_queue_bg_color": {
           "type": "string",
-          "default": "#CCCCCC",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "external_component_queue_border_color": {
           "type": "string",
-          "default": "#BFBFBF",
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "The element palette by kind, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. Each value passes core's colour check: one it refuses is dropped and the default drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
+            "reason": "The documented default changes from v12's palette to none (D909): unset, the theme's `c4<Kind>BgColor`/`c4<Kind>BorderColor` for the kind is drawn; set, it beats the theme's colour, under an `UpdateElementStyle` `$bgColor` or `$borderColor`. A value that fails core's colour check is dropped and the theme colour drawn, with one `C4_COLOR_INVALID` warning per render naming each (R-SEC-2). v12 wrote the value raw."
           }
         },
         "personFont": {
