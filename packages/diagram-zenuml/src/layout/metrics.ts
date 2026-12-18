@@ -23,7 +23,6 @@ export const PARTICIPANT_ICON_ROW_WIDTH = 28;
 export const PARTICIPANT_EMOJI_WIDTH = 22;
 export const STEREOTYPE_BOX_OVERHEAD = 8;
 export const MIN_PARTICIPANT_WIDTH = 80;
-export const PARTICIPANT_MAX_WIDTH = 250;
 export const RETURN_STROKE_OFFSET = 1;
 export const FRAGMENT_PADDING = 10;
 export const LABEL_PADDING = 10;

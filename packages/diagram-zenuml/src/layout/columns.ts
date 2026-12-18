@@ -267,7 +267,9 @@ function participantSlotWidth(
 ): Pick<MeasuredColumn, 'slotWidth'> {
   if (m.cells) return {};
   return {
-    slotWidth: coreShape ? coreParticipantSlot(measurement, m.actorMargin) : width + m.actorMargin,
+    slotWidth: coreShape
+      ? Math.max(width, coreParticipantSlot(measurement, m.actorMargin))
+      : width + m.actorMargin,
   };
 }
 
@@ -325,6 +327,7 @@ interface SpanDemand {
   readonly to: string;
   readonly labelWidth: number;
   readonly creation?: boolean;
+  readonly selfReach?: number;
 }
 
 function messageDemandWidth(label: string, fonts: ZenumlFonts, ctx: ZenumlLayoutContext): number {
@@ -338,15 +341,33 @@ function pushCallDemands(
   label: string,
   fonts: ZenumlFonts,
   ctx: ZenumlLayoutContext,
-  out: SpanDemand[]
+  out: SpanDemand[],
+  active: Map<string, number>
 ): void {
+  const isSelf = stmt.kind === 'sync' && stmt.from === stmt.to && !stmt.targetsVirtualStarter;
   out.push({
     from: stmt.from,
     to: stmt.to,
     labelWidth: messageDemandWidth(label, fonts, ctx),
     ...(stmt.kind === 'create' ? { creation: true } : {}),
+    ...(isSelf
+      ? {
+          selfReach: selfCallReach(
+            label,
+            stmt.assignee,
+            stmt.assigneeType,
+            active.get(stmt.from) ?? 0,
+            fonts,
+            ctx
+          ),
+        }
+      : {}),
   });
-  collectMessageDemands(stmt.statements, fonts, ctx, out);
+  const depth = active.get(stmt.to) ?? 0;
+  active.set(stmt.to, depth + 1);
+  collectMessageDemands(stmt.statements, fonts, ctx, out, active);
+  if (depth) active.set(stmt.to, depth);
+  else active.delete(stmt.to);
   const ret = assignmentReturn(stmt);
   if (ret !== undefined) {
     out.push({
@@ -357,30 +378,70 @@ function pushCallDemands(
   }
 }
 
+function selfCallReach(
+  label: string,
+  assignee: string | undefined,
+  assigneeType: string | undefined,
+  depth: number,
+  fonts: ZenumlFonts,
+  ctx: ZenumlLayoutContext
+): number {
+  if (ctx.units.id === 'cell') return 0;
+  const labelWidth = measureText(label, fonts.main, ctx, Infinity, 'edge').width;
+  const assignment = assignee
+    ? coreTextWidth([assignee, assigneeType].filter(Boolean).join(':'), fonts.main, ctx, 'svg') +
+      coreTextWidth('=', fonts.main, ctx, 'svg') +
+      8
+    : 0;
+  return depth * 7 + Math.max(30, 6 + labelWidth + assignment) + 8;
+}
+
+function signalDemand(
+  stmt: Extract<ZenumlStatement, { kind: 'async' | 'return' }>,
+  depth: number,
+  fonts: ZenumlFonts,
+  ctx: ZenumlLayoutContext
+): SpanDemand {
+  const demand = {
+    from: stmt.from,
+    to: stmt.to,
+    labelWidth: messageDemandWidth(stmt.label, fonts, ctx),
+  };
+  if (stmt.kind !== 'async' || stmt.from !== stmt.to) return demand;
+  return {
+    ...demand,
+    selfReach: selfCallReach(stmt.label, undefined, undefined, depth, fonts, ctx),
+  };
+}
+
 function collectStatementDemands(
   stmt: ZenumlStatement,
   fonts: ZenumlFonts,
   ctx: ZenumlLayoutContext,
-  out: SpanDemand[]
+  out: SpanDemand[],
+  active: Map<string, number>
 ): void {
   if (stmt.kind === 'sync') {
-    pushCallDemands(stmt, formatSyncLabel(stmt, ctx.units.id === 'cell'), fonts, ctx, out);
+    pushCallDemands(stmt, formatSyncLabel(stmt, ctx.units.id === 'cell'), fonts, ctx, out, active);
     return;
   }
   if (stmt.kind === 'create') {
-    pushCallDemands(stmt, formatCreateLabel(stmt, ctx.units.id === 'cell'), fonts, ctx, out);
+    pushCallDemands(
+      stmt,
+      formatCreateLabel(stmt, ctx.units.id === 'cell'),
+      fonts,
+      ctx,
+      out,
+      active
+    );
     return;
   }
   if (stmt.kind === 'async' || stmt.kind === 'return') {
-    out.push({
-      from: stmt.from,
-      to: stmt.to,
-      labelWidth: messageDemandWidth(stmt.label, fonts, ctx),
-    });
+    out.push(signalDemand(stmt, active.get(stmt.from) ?? 0, fonts, ctx));
     return;
   }
   if (stmt.kind === 'fragment') {
-    for (const sec of stmt.sections) collectMessageDemands(sec.statements, fonts, ctx, out);
+    for (const sec of stmt.sections) collectMessageDemands(sec.statements, fonts, ctx, out, active);
   }
 }
 
@@ -388,10 +449,11 @@ function collectMessageDemands(
   statements: readonly ZenumlStatement[],
   fonts: ZenumlFonts,
   ctx: ZenumlLayoutContext,
-  out: SpanDemand[]
+  out: SpanDemand[],
+  active = new Map<string, number>()
 ): void {
   for (const stmt of statements) {
-    collectStatementDemands(stmt, fonts, ctx, out);
+    collectStatementDemands(stmt, fonts, ctx, out, active);
   }
 }
 
@@ -460,32 +522,79 @@ function expandGapsForMessages(
   }
 }
 
-function placeSpanPositions(
+function groupTitleSpans(
+  groups: readonly MeasuredGroup[],
   columns: readonly MeasuredColumn[],
   indexOf: ReadonlyMap<string, number>,
+  slots: number[],
+  actorMargin: number
+): SpanConstraint[] {
+  const groupSpans: SpanConstraint[] = [];
+  for (const group of groups) {
+    if (!group.labelBox) continue;
+    const indices = group.participants.flatMap((id) => {
+      const index = indexOf.get(id);
+      return index === undefined ? [] : [index];
+    });
+    if (!indices.length) continue;
+    const from = Math.min(...indices);
+    const to = Math.max(...indices);
+    const minimum = group.labelBox.width + 8;
+    if (from === to) slots[from] = Math.max(slots[from]!, minimum + actorMargin);
+    else
+      groupSpans.push({
+        from,
+        to,
+        length: minimum - (columns[from]!.width + columns[to]!.width) / 2,
+      });
+  }
+  return groupSpans;
+}
+
+function addMessageSpans(
   demands: readonly SpanDemand[],
-  m: ZenumlMetrics,
-  spend: ZenumlLayoutContext['spend']
+  indexOf: ReadonlyMap<string, number>,
+  slots: readonly number[],
+  labelPad: number,
+  constraints: SpanConstraint[]
 ): void {
-  const slots = columns.map((column) => column.slotWidth ?? column.width + m.actorMargin);
-  const constraints: SpanConstraint[] = slots.slice(1).map((slot, i) => ({
-    from: i,
-    to: i + 1,
-    length: (slots[i]! + slot) / 2,
-  }));
   for (const demand of demands) {
     const from = indexOf.get(demand.from);
     const to = indexOf.get(demand.to);
-    if (from === undefined || to === undefined || from === to) continue;
+    if (from === undefined || to === undefined) continue;
+    if (from === to) {
+      if (demand.selfReach && from + 1 < slots.length)
+        constraints.push({ from, to: from + 1, length: demand.selfReach });
+      continue;
+    }
     const lo = Math.min(from, to);
     const hi = Math.max(from, to);
     const creationWidth = demand.creation ? slots[to]! / 2 : 0;
     constraints.push({
       from: lo,
       to: hi,
-      length: demand.labelWidth + creationWidth + m.messageLabelPadX,
+      length: demand.labelWidth + creationWidth + labelPad,
     });
   }
+}
+
+function placeSpanPositions(
+  columns: readonly MeasuredColumn[],
+  indexOf: ReadonlyMap<string, number>,
+  demands: readonly SpanDemand[],
+  groups: readonly MeasuredGroup[],
+  m: ZenumlMetrics,
+  spend: ZenumlLayoutContext['spend']
+): void {
+  const slots = columns.map((column) => column.slotWidth ?? column.width + m.actorMargin);
+  const groupSpans = groupTitleSpans(groups, columns, indexOf, slots, m.actorMargin);
+  const constraints: SpanConstraint[] = slots.slice(1).map((slot, i) => ({
+    from: i,
+    to: i + 1,
+    length: (slots[i]! + slot) / 2,
+  }));
+  constraints.push(...groupSpans);
+  addMessageSpans(demands, indexOf, slots, m.messageLabelPadX, constraints);
   const positions = solveSpanPositions(columns.length, constraints, spend);
   // Core starts at the slot's left edge, independently of the visible box width.
   // Keeping that origin also avoids a fractional frame transform on SVG text.
@@ -614,7 +723,7 @@ export function layoutColumns(
     expandForGroups(columns, indexOf, gaps, groups, m);
     placePositions(columns, gaps, true);
   } else {
-    placeSpanPositions(columns, indexOf, demands, m, ctx.spend);
+    placeSpanPositions(columns, indexOf, demands, groups, m, ctx.spend);
   }
 
   const topCols = columns.filter((c) => c.createdBy === undefined);

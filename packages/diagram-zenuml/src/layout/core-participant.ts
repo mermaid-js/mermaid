@@ -9,7 +9,6 @@ import {
   PARTICIPANT_EMOJI_WIDTH,
   STEREOTYPE_BOX_OVERHEAD,
   MIN_PARTICIPANT_WIDTH,
-  PARTICIPANT_MAX_WIDTH,
 } from './metrics.ts';
 export interface ParticipantMeasurement {
   readonly textWidth: number;
@@ -24,13 +23,10 @@ export function coreParticipantWidth(m: ParticipantMeasurement): number {
   const emojiWidth = m.emoji ? PARTICIPANT_EMOJI_WIDTH : 0;
   const stereotypeBoxWidth =
     m.stereotypeWidth === undefined ? 0 : m.stereotypeWidth + STEREOTYPE_BOX_OVERHEAD;
-  return Math.min(
-    Math.max(
-      m.textWidth + PARTICIPANT_BOX_PADDING + iconWidth + emojiWidth,
-      stereotypeBoxWidth,
-      MIN_PARTICIPANT_WIDTH
-    ),
-    PARTICIPANT_MAX_WIDTH
+  return Math.max(
+    m.textWidth + PARTICIPANT_BOX_PADDING + iconWidth + emojiWidth,
+    stereotypeBoxWidth,
+    MIN_PARTICIPANT_WIDTH
   );
 }
 

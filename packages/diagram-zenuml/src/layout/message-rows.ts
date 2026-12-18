@@ -70,6 +70,8 @@ export interface OpenFrame {
   minX: number;
   maxX: number;
   hasContent: boolean;
+  readonly coreLeft?: number;
+  contentRight: number;
 }
 
 export abstract class MessageRows {
@@ -84,7 +86,8 @@ export abstract class MessageRows {
   protected y: number;
   protected row: CoreRow | undefined;
   protected readonly core: CoreVerticalLayout | undefined;
-  private readonly debt: ReadonlyMap<string, number>;
+  private readonly coreHeaderShift: number;
+  protected readonly debt: ReadonlyMap<string, number>;
   readonly coreFrames: ReturnType<typeof measureCoreFrames> | undefined;
 
   private seqNo = 0;
@@ -101,6 +104,10 @@ export abstract class MessageRows {
     placement: RowPlacement
   ) {
     this.y = placement.startY;
+    this.coreHeaderShift = Math.max(
+      0,
+      placement.startY - (CORE_FRAME_HEADER + 56 + CORE_STATEMENT_MARGIN)
+    );
     this.core = m.cells
       ? undefined
       : layoutCoreVertical(
@@ -123,11 +130,11 @@ export abstract class MessageRows {
   }
 
   get coreHeight(): number | undefined {
-    return this.core?.totalHeight;
+    return this.core === undefined ? undefined : this.core.totalHeight + this.coreHeaderShift;
   }
 
   protected rowTop(row: CoreRow): number {
-    return CORE_FRAME_HEADER + row.top + (this.debt.get(row.key) ?? 0);
+    return CORE_FRAME_HEADER + this.coreHeaderShift + row.top + (this.debt.get(row.key) ?? 0);
   }
 
   walk(statements: readonly ZenumlStatement[], offset = 0, parallel = false): void {
@@ -150,7 +157,10 @@ export abstract class MessageRows {
       this.placeComment(stmt);
     }
     this.dispatchStatement(stmt);
-    if (row) this.y = this.rowTop(row) + row.height + CORE_STATEMENT_MARGIN;
+    if (row) {
+      const fragmentGrowth = row.kind === 'fragment' ? (this.debt.get('inner:' + row.key) ?? 0) : 0;
+      this.y = this.rowTop(row) + row.height + fragmentGrowth + CORE_STATEMENT_MARGIN;
+    }
     this.row = enclosing;
   }
 
@@ -188,6 +198,10 @@ export abstract class MessageRows {
       frame.maxX = Math.max(frame.maxX, hi);
       frame.hasContent = true;
     }
+  }
+
+  protected reserveFrameRight(right: number): void {
+    for (const frame of this.openFrames) frame.contentRight = Math.max(frame.contentRight, right);
   }
 
   protected activeDepth(participant: string): number {
@@ -303,7 +317,14 @@ export abstract class MessageRows {
       occurrenceSide: Math.floor(this.m.activationWidth / 2),
       lineCount: Math.max(1, labelBox.lines.length),
     });
-    const rect = { x: placement.x, y: top, width: labelBox.width, height: placement.height };
+    const anchorDepth = anchor ? this.activeDepth(anchor.id) : 0;
+    const rect = {
+      x: placement.x + Math.max(0, anchorDepth - 1) * this.m.activationStepX,
+      y: top,
+      width: labelBox.width,
+      height: placement.height,
+    };
+    this.reserveFrameRight(rect.x + rect.width + 4);
     this.comments.push({
       ast: stmt.ast,
       rect,
@@ -333,10 +354,9 @@ export abstract class MessageRows {
       const side = Math.floor(this.m.activationWidth / 2);
       const depth = this.activeDepth(to);
       const direction = ltr ? -1 : 1;
-      return (
-        toCol.centerX +
-        (kind === 'sync' ? direction * side + depth * side : direction * depth * side)
-      );
+      return kind === 'async'
+        ? this.anchorX(to, ltr ? 'left' : 'right')
+        : toCol.centerX + direction * side + depth * side;
     }
     return this.anchorX(to, ltr ? 'left' : 'right');
   }
@@ -547,7 +567,7 @@ export abstract class MessageRows {
       row && column
         ? column.centerX + this.activeDepth(opts.from) * Math.floor(this.m.activationWidth / 2)
         : this.anchorX(opts.from, 'right');
-    const coreTop = row ? CORE_FRAME_HEADER + row.top + row.commentHeight : undefined;
+    const coreTop = row ? this.rowTop(row) + row.commentHeight : undefined;
     const { msgY, right, bottom } = this.selfLoopGeometry(startX, coreTop, opts.kind, labelBox);
     const labelX =
       coreTop === undefined
@@ -580,7 +600,10 @@ export abstract class MessageRows {
       measuredLabel,
       sequenceNumber
     );
-    const labelRight = labelX + measuredLabel.width / 2;
+    const labelRight =
+      coreTop === undefined
+        ? labelX + measuredLabel.width / 2
+        : (selfAssignment?.signatureX ?? startX + 6) + labelBox.width;
     this.expandFrames(startX, Math.max(right, labelRight));
     this.y = bottom + this.m.selfLoopAfterGap;
     return msg;

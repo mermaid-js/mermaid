@@ -681,3 +681,281 @@ it('fits the complete typed return and wide comments inside the viewBox', async 
   const result = typed.messages.find((m) => m.returnType)!;
   expect(typed.bounds.width).toBeGreaterThan(result.labelX + result.labelBox.width / 2);
 });
+
+const assignedCallRows = Array.from(
+  { length: 20 },
+  (_, index) => `v${index} = A.f() { B.g() }`
+).join('\n');
+
+describe('statement row geometry', () => {
+  it('places creation and following messages after assigned call returns', async () => {
+    const source = `${assignedCallRows}
+new C()
+A->C: after`;
+    const { layout: geometry } = await runLayout('zenuml\n' + source);
+    const creation = geometry.messages.find((row) => row.kind === 'create')!;
+    expect(creation.y).toBeGreaterThan(
+      Math.max(...geometry.messages.filter((row) => row.kind === 'return').map((row) => row.y))
+    );
+    const after = geometry.messages.find((row) => row.label === 'after')!;
+    expect(after.y).toBeGreaterThan(creation.y);
+    expect(after.y).toBeLessThan(geometry.bounds.height + geometry.bounds.y);
+  });
+  it('keeps parallel separators between the messages after assigned calls', async () => {
+    const source = `${assignedCallRows}
+par {
+ A->B: one
+ A->B: two
+}`;
+    const { layout: geometry } = await runLayout('zenuml\n' + source);
+    const [one, two] = ['one', 'two'].map(
+      (label) => geometry.messages.find((row) => row.label === label)!
+    );
+    const fragment = geometry.fragments.find((row) => row.fragment === 'par')!;
+    const separator = fragment.sections[0]!;
+    expect(separator.y).toBeGreaterThan(one!.y);
+    expect(separator.y).toBeLessThan(two!.y);
+  });
+  it('keeps the first creation box and draws the repeated creation on its own row', async () => {
+    const source = `A.start() {
+ new B()
+ B.work()
+ new B()
+}`;
+    const { layout: geometry } = await runLayout('zenuml\n' + source);
+    const [first, second] = geometry.messages.filter((row) => row.kind === 'create');
+    const work = geometry.messages.find((row) => row.label === 'work()')!;
+    expect(first!.y).toBeLessThan(work.y);
+    expect(second!.y).toBeGreaterThan(work.y);
+    const actor = geometry.participants.find((row) => row.id === 'B')!;
+    expect(actor.topY + actor.height / 2).toBe(first!.y);
+  });
+  it('anchors an incoming async message to the innermost target activation', async () => {
+    const source = `A B
+B.run() {
+ B.reenter() {
+ A->B: hi
+ }
+}`;
+    const { layout: geometry } = await runLayout('zenuml\n' + source);
+    const message = geometry.messages.find((row) => row.label === 'hi')!;
+    const bars = geometry.activations.filter(
+      (bar) =>
+        bar.participant === 'B' &&
+        bar.rect.y <= message.y &&
+        bar.rect.y + bar.rect.height >= message.y
+    );
+    expect(bars).toHaveLength(2);
+    expect(message.toX).toBeCloseTo(Math.max(...bars.map((bar) => bar.rect.x)));
+  });
+});
+
+describe('text containment and nested geometry', () => {
+  it('includes the long group name in its outline', async () => {
+    const source = `group ThisIsAnExtremelyLongGroupTitleThatShouldRemainReadable { A B }
+A->B: ping`;
+    const { layout: geometry } = await runLayout('zenuml\n' + source);
+    const group = geometry.groups[0]!;
+    expect(group.rect.width).toBeGreaterThan(group.labelBox!.width);
+  });
+  it('fits an unbroken alias inside its participant box', async () => {
+    const source = `A as "ReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabel"
+B
+A->B: ping`;
+    const { layout: geometry } = await runLayout('zenuml\n' + source);
+    const participant = geometry.participants.find((row) => row.id === 'A')!;
+    expect(participant.width).toBeGreaterThan(participant.labelWidth!);
+  });
+  it('keeps a fragment comment within the fragment frame', async () => {
+    const source = `A B
+// ReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabel
+opt {
+ A->B: ping
+}`;
+    const { layout: geometry } = await runLayout('zenuml\n' + source);
+    const comment = geometry.comments[0]!;
+    const fragment = geometry.fragments[0]!;
+    expect(fragment.rect.x + fragment.rect.width).toBeGreaterThan(
+      comment.rect.x + comment.rect.width
+    );
+  });
+  it('places a self-call loop against its adjusted activation', async () => {
+    const source = `A.run() {
+x = B.work() { return value }
+y = B.more() { return value }
+self()
+}`;
+    const { layout: geometry } = await runLayout('zenuml\n' + source);
+    const call = geometry.messages.find((msg) => msg.selfLoop)!;
+    const inner = geometry.activations.find((act) => act.ast === call.ast)!;
+    expect(Math.abs(call.selfLoop!.bottom - inner.rect.y)).toBeLessThanOrEqual(1);
+  });
+  it('leaves room for a true self-call before the next lifeline', async () => {
+    const source = `A B
+A.run() {
+ longMethodNameThatShouldNotCrossTheNextLifelineEver()
+}
+A->B: ping`;
+    const { layout: geometry } = await runLayout('zenuml\n' + source);
+    const call = geometry.messages.find((msg) => msg.selfLoop)!;
+    const next = geometry.participants.find((row) => row.id === 'B')!;
+    expect(next.centerX).toBeGreaterThan(call.labelX + call.labelBox.width / 2);
+  });
+});
+
+it('keeps repeated assignment returns inside their fragment and before the next row', async () => {
+  const source = `A B
+A.run() {
+opt {
+v0 = B.f() {}
+v1 = B.f() {}
+v2 = B.f() {}
+v3 = B.f() {}
+v4 = B.f() {}
+v5 = B.f() {}
+v6 = B.f() {}
+v7 = B.f() {}
+v8 = B.f() {}
+v9 = B.f() {}
+v10 = B.f() {}
+v11 = B.f() {}
+v12 = B.f() {}
+v13 = B.f() {}
+v14 = B.f() {}
+v15 = B.f() {}
+v16 = B.f() {}
+v17 = B.f() {}
+v18 = B.f() {}
+v19 = B.f() {}
+}
+A->B: next
+}`;
+  const { layout } = await runLayout('zenuml\n' + source);
+  const fragment = layout.fragments.find((row) => row.fragment === 'opt')!;
+  const next = layout.messages.find((row) => row.label === 'next')!;
+  const lastReturn = Math.max(
+    ...layout.messages.filter((row) => row.implicitReturn).map((row) => row.y)
+  );
+  expect(lastReturn).toBeLessThan(fragment.rect.y + fragment.rect.height);
+  expect(next.y).toBeGreaterThan(fragment.rect.y + fragment.rect.height);
+});
+
+it('places empty catch and finally separators on distinct rows inside the try frame', async () => {
+  const { layout } = await runLayout('zenuml\ntry {} catch (e) {} finally {}');
+  const fragment = layout.fragments[0]!;
+  const [caught, final] = fragment.sections;
+  expect([caught!.kind, final!.kind]).toEqual(['catch', 'finally']);
+  expect(caught!.y).toBeGreaterThan(fragment.rect.y);
+  expect(final!.y).toBeGreaterThan(caught!.y);
+  expect(final!.y).toBeLessThan(fragment.rect.y + fragment.rect.height);
+});
+
+describe('frame boundaries', () => {
+  it('keeps the else separator between branches with prior assigned returns', async () => {
+    const source = `v0 = A.f() { B.g() }
+v1 = A.f() { B.g() }
+v2 = A.f() { B.g() }
+v3 = A.f() { B.g() }
+v4 = A.f() { B.g() }
+v5 = A.f() { B.g() }
+v6 = A.f() { B.g() }
+v7 = A.f() { B.g() }
+v8 = A.f() { B.g() }
+v9 = A.f() { B.g() }
+v10 = A.f() { B.g() }
+v11 = A.f() { B.g() }
+v12 = A.f() { B.g() }
+v13 = A.f() { B.g() }
+v14 = A.f() { B.g() }
+v15 = A.f() { B.g() }
+v16 = A.f() { B.g() }
+v17 = A.f() { B.g() }
+v18 = A.f() { B.g() }
+v19 = A.f() { B.g() }
+if(x) { A->B: left
+} else { A->B: right
+}
+par { A->B: one
+} { A->B: two
+}`;
+    const { layout: geometry } = await runLayout('zenuml\n' + source);
+    const left = geometry.messages.find((row) => row.label === 'left')!;
+    const right = geometry.messages.find((row) => row.label === 'right')!;
+    const frame = geometry.fragments.find((row) => row.fragment === 'alt')!;
+    expect(frame.sections[0]!.y).toBeGreaterThan(left.y);
+    expect(frame.sections[0]!.y).toBeLessThan(right.y);
+  });
+  it('places a nested comment outside its innermost activation', async () => {
+    const source = `A B
+A.run() {
+ A.more() {
+ A.deeper() {
+ // hello there
+ A->B: ping
+ }
+ }
+}`;
+    const { layout: geometry } = await runLayout('zenuml\n' + source);
+    const comment = geometry.comments[0]!;
+    const active = geometry.activations.filter(
+      (bar) =>
+        bar.participant === 'A' &&
+        bar.rect.y <= comment.rect.y &&
+        bar.rect.y + bar.rect.height >= comment.rect.y
+    );
+    expect(active).toHaveLength(3);
+    expect(comment.rect.x).toBeGreaterThanOrEqual(
+      Math.max(...active.map((bar) => bar.rect.x + bar.rect.width))
+    );
+  });
+  it('contains an overlong divider label inside its fragment', async () => {
+    const source = `A B
+if(x) {
+== ReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabel ==
+A->B: ping
+}`;
+    const { layout: geometry } = await runLayout('zenuml\n' + source);
+    const label = geometry.dividers[0]!.labelRect;
+    const frame = geometry.fragments[0]!.rect;
+    expect(label.x).toBeGreaterThan(frame.x);
+    expect(label.x + label.width).toBeLessThan(frame.x + frame.width);
+  });
+  it('contains an overlong divider and mirrored actors inside the viewport', async () => {
+    const source = `A B
+== ReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabelReallyLongLabel ==
+A->B: ping`;
+    const { layout: geometry } = await runLayout('zenuml\n' + source, {
+      config: { zenuml: { mirrorActors: true } },
+    });
+    const label = geometry.dividers[0]!.labelRect;
+    expect(label.x).toBeGreaterThan(geometry.bounds.x);
+    expect(label.x + label.width).toBeLessThan(geometry.bounds.x + geometry.bounds.width);
+    const { bottomY, height } = geometry.participants.find((p) => p.id === 'A')!;
+    expect(bottomY + height).toBeLessThanOrEqual(geometry.bounds.y + geometry.bounds.height);
+  });
+  it('prevents long actor boxes from overlapping at low margins', async () => {
+    const source = `A as "123456789999"
+B as "123456789999"
+A->B: go`;
+    const { layout: geometry } = await runLayout('zenuml\n' + source, {
+      config: { zenuml: { actorMargin: 10 } },
+      measurer: {
+        ...tableMeasurer,
+        width: (text, font, spacing) =>
+          text === '123456789999' ? 100 : tableMeasurer.width(text, font, spacing),
+      },
+    });
+    const [a, b] = geometry.participants;
+    expect(b!.x).toBeGreaterThanOrEqual(a!.x + a!.width);
+  });
+  it('starts the first message below a host-measured tall header', async () => {
+    const source = `@Cloud A
+B
+A->B: go`;
+    const { layout: geometry } = await runLayout('zenuml\n' + source, {
+      measurer: { ...tableMeasurer, metrics: () => ({ ascent: 60, descent: 20, lineHeight: 80 }) },
+    });
+    const topEnd = Math.max(...geometry.participants.map((p) => p.topY + p.height));
+    expect(geometry.messages[0]!.y).toBeGreaterThan(topEnd);
+  });
+});
