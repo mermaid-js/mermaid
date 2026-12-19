@@ -199,6 +199,58 @@ describe('sankey diagrams through the public API (#503)', () => {
     );
   });
 
+  it('reports derived coefficient underflow as a scale-too-small semantic error', async () => {
+    const e = await rejection(
+      createMermaid().render(
+        'fixed-normalized-underflow',
+        withInit({ height: 400, flowScale: 1e-30 }, 'sankey\nA,B,1e-300')
+      )
+    );
+    expect(e).toBeInstanceOf(MermaidError);
+    expect((e as MermaidError).code).toBe('SEMANTIC');
+    expect((e as MermaidError).message).toBe(
+      'Sankey flowScale is too small for these flows. Increase sankey.flowScale or use automatic scaling.'
+    );
+  });
+
+  it('keeps the configured viewBox when a negligible fixed-scale overflow fits within tolerance', async () => {
+    const result = await createMermaid().render(
+      'fixed-near-fit',
+      withInit({ height: 200, flowScale: 1 }, 'sankey\nA,B,200.0000000000001')
+    );
+    expect(result.warnings).toEqual([]);
+    expect(result.svg).toContain('viewBox="0 0 600 200"');
+    expect(result.svg).toContain('stroke-width="200"');
+  });
+
+  it('reports positive fixed-scale flow width underflow and keeps automatic rendering working', async () => {
+    const source = 'sankey\nA,B,1e300\nA,C,1e-300';
+    const e = await rejection(
+      createMermaid().render(
+        'fixed-width-underflow',
+        withInit({ height: 400, flowScale: 1e-300 }, source)
+      )
+    );
+    expect(e).toBeInstanceOf(MermaidError);
+    expect((e as MermaidError).code).toBe('SEMANTIC');
+    expect((e as MermaidError).message).toBe(
+      'Sankey flowScale is too small to represent a positive flow width. Increase sankey.flowScale or use automatic scaling.'
+    );
+    const finalUnderflow = await rejection(
+      createMermaid().render(
+        'fixed-final-underflow',
+        withInit({ height: 400, flowScale: 1e-9 }, 'sankey\nA,B,1\nA,C,1e-315')
+      )
+    );
+    expect(finalUnderflow).toMatchObject({ code: 'SEMANTIC' });
+    const automatic = await createMermaid().render('auto-width-underflow', source);
+    expect(automatic.warnings).toEqual([]);
+    const widths = [...automatic.svg.matchAll(/<path [^>]*stroke-width="([^"]+)"/g)].map(
+      (m) => m[1]
+    );
+    expect(widths.at(-1)).toBe('1');
+  });
+
   it('renders fixed-scale zero-valued links at zero width (D953 proposed)', async () => {
     const result = await createMermaid().render(
       'fixed-zero',

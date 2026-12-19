@@ -54,7 +54,8 @@ The link width and node heights in the second diagram are four times those in th
 first, at the same display scale.
 
 The configured height must accommodate the scaled nodes and their padding.
-If the layout cannot fit, rendering throws an error instead of reducing the scale.
+If the layout cannot fit or a positive flow width cannot be represented, rendering
+throws an error instead of reducing the scale.
 Invalid scale values warn and fall back to automatic scaling.
 
 In fixed-scale mode, zero-valued links have zero width, and positive links are not

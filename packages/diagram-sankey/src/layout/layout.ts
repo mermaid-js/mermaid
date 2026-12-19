@@ -93,6 +93,22 @@ function centralLayer(nodes: readonly D3Node[]): number {
   return layer;
 }
 
+/** Round a fixed-scale bound to the serialization precision, normalizing negative zero. */
+function roundFixedBound(value: number): number {
+  const rounded = Math.round(value * SANKEY_METRICS.fixedPrecision) / SANKEY_METRICS.fixedPrecision;
+  return rounded === 0 ? 0 : rounded;
+}
+
+/** Fixed-scale bounds at the ten-decimal bound, so accepted floating-point dust does not change the viewBox ceiling. */
+function fixedBounds(bounds: Rect): Rect {
+  return {
+    x: roundFixedBound(bounds.x),
+    y: roundFixedBound(bounds.y),
+    width: roundFixedBound(bounds.width),
+    height: roundFixedBound(bounds.height),
+  };
+}
+
 /** The smallest box holding every one of `boxes`; all 0 when there is none. */
 function union(boxes: readonly Rect[]): Rect {
   if (boxes.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
@@ -248,6 +264,7 @@ export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): Sank
       height: Math.max(from.y, to.y) + half - top,
     });
   }
+  const bounds = union(boxes);
   return {
     width: config.width,
     height: config.height,
@@ -259,6 +276,6 @@ export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): Sank
     linkColor: config.linkColor,
     useMaxWidth: config.useMaxWidth,
     font,
-    bounds: union(boxes),
+    bounds: flowScale === undefined ? bounds : fixedBounds(bounds),
   };
 }

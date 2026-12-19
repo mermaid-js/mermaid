@@ -40,6 +40,15 @@ function lay(src: string, sankey: Record<string, unknown> = {}, measurer = tenPx
   return layout;
 }
 
+function failure(run: () => void): unknown {
+  try {
+    run();
+  } catch (e) {
+    return e;
+  }
+  return undefined;
+}
+
 const node = (l: SankeyLayout, id: string) => l.nodes.find((n) => n.id === id)!;
 
 // a → b (10), a → c (5): two layers; the right column is the tallest, so it sets ky and fills
@@ -108,6 +117,21 @@ describe('sankey layout: d3-sankey as v12 configures it', () => {
     );
   });
 
+  it('reports normalized coefficient underflow as a scale-too-small error', () => {
+    const error = failure(() => lay('sankey\na,b,1e-300', { height: 400, flowScale: 1e-30 }));
+    expect(error).toBeInstanceOf(MermaidError);
+    expect(error).toMatchObject({ code: 'SEMANTIC' });
+    expect((error as Error).message).toBe(
+      'Sankey flowScale is too small for these flows. Increase sankey.flowScale or use automatic scaling.'
+    );
+  });
+
+  it('treats negligible overflow within the capacity tolerance as an equivalent fit', () => {
+    const l = lay('sankey\na,b,200.0000000000001', { height: 200, flowScale: 1 });
+    expect(l.links[0]!.strokeWidth).toBe(200.0000000000001);
+    expect(l.bounds).toEqual({ x: 0, y: 0, width: 600, height: 200 });
+  });
+
   it('accepts mathematically exact fits in different accumulation orders', () => {
     const flows = [100, ...Array<number>(100).fill(0.01)];
     const interleaved = [...flows.slice(1, 50), flows[0]!, ...flows.slice(50)];
@@ -118,6 +142,7 @@ describe('sankey layout: d3-sankey as v12 configures it', () => {
       expect(l.links).toHaveLength(101);
       expect(l.links[0]!.width).toBe(values[0]);
       expect(node(l, 'a').y1 - node(l, 'a').y0).toBeCloseTo(101, 10);
+      expect(l.bounds.height).toBe(101);
     }
   });
 
@@ -135,6 +160,25 @@ describe('sankey layout: d3-sankey as v12 configures it', () => {
     expect(l.flowScale).toBe(0.001);
     expect(l.links[0]!.width).toBe(0.001);
     expect(l.links[0]!.strokeWidth).toBe(0.001);
+  });
+
+  it('reports positive fixed-scale flow width underflow as a semantic error', () => {
+    for (const [src, flowScale] of [
+      ['sankey\na,b,1e300\na,c,1e-300', 1e-300],
+      ['sankey\na,b,1\na,c,1e-315', 1e-9],
+    ] as const) {
+      const error = failure(() => lay(src, { height: 400, flowScale }));
+      expect(error).toBeInstanceOf(MermaidError);
+      expect(error).toMatchObject({ code: 'SEMANTIC' });
+      expect((error as Error).message).toBe(
+        'Sankey flowScale is too small to represent a positive flow width. Increase sankey.flowScale or use automatic scaling.'
+      );
+    }
+  });
+
+  it('leaves automatic scaling unchanged when a positive flow underflows', () => {
+    const l = lay('sankey\na,b,1e300\na,c,1e-300', { height: 400 });
+    expect(l.links[1]!.strokeWidth).toBe(1);
   });
 
   it('takes each align from nodeAlignment, justify by default', () => {

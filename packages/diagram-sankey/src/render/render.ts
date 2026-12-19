@@ -140,7 +140,8 @@ function drawLabel(w: SvgWriter, ast: string, label: SankeyLabel, attrs: Attrs):
 
 /** Serialize a positive fixed-scale length at bounded precision, checked; other values keep their numeric form. */
 function fixedLength(layout: SankeyLayout, value: number, subject: string): number | SafeLength {
-  if (layout.flowScale === undefined || !(value > 0) || value >= 1e10) return value;
+  if (layout.flowScale === undefined || !(value > 0) || value >= SANKEY_METRICS.fixedPrecision)
+    return value;
   const text = value.toFixed(10);
   let end = text.length;
   while (text[end - 1] === '0') end--;

@@ -2855,7 +2855,8 @@ value wins in every theme, as in v12, and `boundaryWidth: 0` stays 0. The length
 - **Fixed flow scale.** The optional `sankey.flowScale` sets a finite positive number of
   layout units per unit of flow, allowing comparisons between diagrams at the same scale.
   Omitting it retains v12's automatic scaling. Invalid values warn and use automatic scaling.
-  A fixed-scale layout that cannot fit within the configured height throws an error.
+  A fixed-scale layout that cannot fit within the configured height, or whose positive flow
+  widths cannot be represented, throws an error.
   Link widths are proportional to their values without the default minimum stroke width.
   Fixed-scale SVG geometry is written with at most ten decimal places, and a positive width
   or height that would round to zero at that precision reports an error. Use

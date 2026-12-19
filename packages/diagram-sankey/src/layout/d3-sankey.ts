@@ -294,6 +294,22 @@ function capacityError(): MermaidError {
   );
 }
 
+/** The author-facing error for a fixed scale too small to represent the flows. */
+function scaleUnderflowError(): MermaidError {
+  return new MermaidError(
+    'SEMANTIC',
+    'Sankey flowScale is too small for these flows. Increase sankey.flowScale or use automatic scaling.'
+  );
+}
+
+/** The author-facing error for a positive fixed-scale flow whose width underflows to zero. */
+function widthUnderflowError(): MermaidError {
+  return new MermaidError(
+    'SEMANTIC',
+    'Sankey flowScale is too small to represent a positive flow width. Increase sankey.flowScale or use automatic scaling.'
+  );
+}
+
 /**
  * A fixed coefficient must be positive, finite and fit every column
  * within the available layout height, including node padding.
@@ -304,7 +320,8 @@ function validateFixedScale(
   ky: number
 ): void {
   if (!Number.isFinite(ky)) throw capacityError();
-  if (ky <= 0) throw new RangeError('Invalid sankey flowScale');
+  if (ky === 0) throw scaleUnderflowError();
+  if (ky < 0) throw new RangeError('Invalid sankey flowScale');
   const available = y1 - y0;
   for (const column of columns) {
     let operations = 2;
@@ -529,6 +546,10 @@ export function d3Sankey(
   if (configured !== undefined && (!Number.isFinite(configured) || configured <= 0))
     throw new RangeError('Invalid sankey flowScale');
   initializeNodeBreadths(columns, b, configured === undefined ? undefined : configured / scale);
+  if (configured !== undefined) {
+    for (const link of graph.links)
+      if (links[link.index]!.flow > 0 && link.width === 0) throw widthUnderflowError();
+  }
   for (let i = 0; i < iterations; ++i) {
     const alpha = Math.pow(options.decay, i);
     const beta = Math.max(1 - alpha, (i + 1) / iterations);
