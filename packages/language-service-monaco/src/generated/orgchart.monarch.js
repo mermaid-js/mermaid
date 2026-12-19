@@ -6,7 +6,7 @@ export default {
   "includeLF": true,
   "start": "frontMatterStart",
   "tokenizer": {
-    "spanRule2": [
+    "spanRule3": [
       [
         "\\}",
         {
@@ -25,6 +25,70 @@ export default {
       [
         "orgchart(?:-beta)?(?=[\\t ]*(?:%%|\\r\\n|\\r|\\n|$))",
         {
+          "token": "keyword",
+          "next": "@body"
+        }
+      ],
+      [
+        "accDescr[\\t ]*:[^\\n\\r]*",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accDescr[\\t ]*\\{",
+        {
+          "token": "keyword",
+          "next": "@spanRule3"
+        }
+      ],
+      [
+        "accTitle[\\t ]*:[^\\n\\r]*",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "title[\\t ]+[^\\n\\r]*",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "\\r\\n|\\r|\\n",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "[\\t ]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "staff(?=[\\t ]|$)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "(?:[^\"\\[\\n\\r%]|\"[^\"\\n\\r]*\"|\\[[^\\]\\n\\r]*\\]|%(?!%))+",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "%%[^\\n\\r]*",
+        {
+          "token": "comment"
+        }
+      ]
+    ],
+    "body": [
+      [
+        "orgchart-beta(?=[\\t ]*(?:%%|\\r\\n|\\r|\\n|$))",
+        {
           "token": "keyword"
         }
       ],
@@ -38,7 +102,7 @@ export default {
         "accDescr[\\t ]*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule2"
+          "next": "@spanRule3"
         }
       ],
       [

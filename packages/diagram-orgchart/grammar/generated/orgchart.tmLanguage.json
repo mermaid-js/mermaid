@@ -16,41 +16,51 @@
   ],
   "repository": {
     "rule-0": {
-      "match": "orgchart(?:-beta)?(?=[\\t ]*(?:%%|\\r\\n|\\r|\\n|$))",
-      "name": "keyword.control.mermaid-orgchart"
+      "begin": "orgchart(?:-beta)?(?=[\\t ]*(?:%%|\\r\\n|\\r|\\n|$))",
+      "end": "(?!)",
+      "patterns": [
+        {
+          "include": "#mode-body"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.control.mermaid-orgchart"
+        }
+      }
     },
-    "rule-1": {
+    "rule-2": {
       "match": "accDescr[\\t ]*:[^\\n\\r]*",
       "name": "keyword.control.mermaid-orgchart"
     },
-    "rule-2": {
+    "rule-3": {
       "begin": "accDescr[\\t ]*\\{",
       "end": "\\}",
       "name": "keyword.control.mermaid-orgchart"
     },
-    "rule-3": {
+    "rule-4": {
       "match": "accTitle[\\t ]*:[^\\n\\r]*",
       "name": "keyword.control.mermaid-orgchart"
     },
-    "rule-4": {
+    "rule-5": {
       "match": "title[\\t ]+[^\\n\\r]*",
       "name": "keyword.control.mermaid-orgchart"
     },
-    "rule-5": {
+    "rule-6": {
       "match": "\\r\\n|\\r|\\n"
     },
-    "rule-6": {
+    "rule-7": {
       "match": "[\\t ]+"
     },
-    "rule-7": {
+    "rule-8": {
       "match": "staff(?=[\\t ]|$)",
       "name": "keyword.control.mermaid-orgchart"
     },
-    "rule-8": {
+    "rule-9": {
       "match": "(?:[^\"\\[\\n\\r%]|\"[^\"\\n\\r]*\"|\\[[^\\]\\n\\r]*\\]|%(?!%))+",
       "name": "variable.other.mermaid-orgchart"
     },
-    "rule-9": {
+    "rule-10": {
       "match": "%%[^\\n\\r]*",
       "name": "comment.line.mermaid-orgchart"
     },
@@ -59,6 +69,41 @@
         {
           "include": "#rule-0"
         },
+        {
+          "include": "#rule-2"
+        },
+        {
+          "include": "#rule-3"
+        },
+        {
+          "include": "#rule-4"
+        },
+        {
+          "include": "#rule-5"
+        },
+        {
+          "include": "#rule-6"
+        },
+        {
+          "include": "#rule-7"
+        },
+        {
+          "include": "#rule-8"
+        },
+        {
+          "include": "#rule-9"
+        },
+        {
+          "include": "#rule-10"
+        }
+      ]
+    },
+    "rule-1": {
+      "match": "orgchart-beta(?=[\\t ]*(?:%%|\\r\\n|\\r|\\n|$))",
+      "name": "keyword.control.mermaid-orgchart"
+    },
+    "mode-body": {
+      "patterns": [
         {
           "include": "#rule-1"
         },
@@ -85,6 +130,9 @@
         },
         {
           "include": "#rule-9"
+        },
+        {
+          "include": "#rule-10"
         }
       ]
     },

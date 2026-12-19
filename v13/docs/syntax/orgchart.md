@@ -49,18 +49,19 @@ AccDescr @AccDescr = ACC_DESCR ;
 
 The lexer works in modes (`INITIAL` and the ones below). In each mode it tries the rules in this order and takes the first that matches; a rule may push a mode or pop back to the previous one. Rules without a token emit nothing.
 
-Modes: `INITIAL`.
+Modes: `INITIAL`, `body`.
 
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
-| INITIAL | HEADER | `orgchart(?:-beta)?(?=[\t ]*(?:%%\|\r\n\|\r\|\n\|$))` |  | `orgchart` or `orgchart-beta` starts an organization chart. |
-| INITIAL | ACC_DESCR | `accDescr[\t ]*:[^\n\r]*` |  | `accDescr: ...` or `accDescr { ... }` sets the accessible description. |
-| INITIAL | ACC_DESCR | `accDescr[\t ]*\{[\s\S]*?\}` |  |  |
-| INITIAL | ACC_TITLE | `accTitle[\t ]*:[^\n\r]*` |  | `accTitle: ...` sets the accessible title. |
-| INITIAL | TITLE | `title[\t ]+[^\n\r]*` |  | `title ...` sets the chart title. |
-| INITIAL | NEWLINE | `\r\n\|\r\|\n` |  |  |
-| INITIAL | — | `[\t ]+` |  |  |
-| INITIAL | STAFF | `staff(?=[\t ]\|$)` |  | `staff` marks a staff node rather than a reporting node. |
-| INITIAL | NODE | `(?:[^"\[\n\r%]\|"[^"\n\r]*"\|\[[^\]\n\r]*\]\|%(?!%))+` |  | A node declaration. Prefix a label with `staff` for a staff relationship. |
-| INITIAL | COMMENT | `%%[^\n\r]*` |  | A comment, from `%%` to the end of the line. |
-| INITIAL | EOF | `$` |  |  |
+| INITIAL | HEADER | `orgchart(?:-beta)?(?=[\t ]*(?:%%\|\r\n\|\r\|\n\|$))` | push(body) | `orgchart` or `orgchart-beta` starts an organization chart. |
+| body | HEADER | `orgchart-beta(?=[\t ]*(?:%%\|\r\n\|\r\|\n\|$))` |  |  |
+| INITIAL, body | ACC_DESCR | `accDescr[\t ]*:[^\n\r]*` |  | `accDescr: ...` or `accDescr { ... }` sets the accessible description. |
+| INITIAL, body | ACC_DESCR | `accDescr[\t ]*\{[\s\S]*?\}` |  |  |
+| INITIAL, body | ACC_TITLE | `accTitle[\t ]*:[^\n\r]*` |  | `accTitle: ...` sets the accessible title. |
+| INITIAL, body | TITLE | `title[\t ]+[^\n\r]*` |  | `title ...` sets the chart title. |
+| INITIAL, body | NEWLINE | `\r\n\|\r\|\n` |  |  |
+| INITIAL, body | — | `[\t ]+` |  |  |
+| INITIAL, body | STAFF | `staff(?=[\t ]\|$)` |  | `staff` marks a staff node rather than a reporting node. |
+| INITIAL, body | NODE | `(?:[^"\[\n\r%]\|"[^"\n\r]*"\|\[[^\]\n\r]*\]\|%(?!%))+` |  | A node declaration. Prefix a label with `staff` for a staff relationship. |
+| INITIAL, body | COMMENT | `%%[^\n\r]*` |  | A comment, from `%%` to the end of the line. |
+| INITIAL, body | EOF | `$` |  |  |

@@ -21,6 +21,9 @@ describe('orgchart grammar', () => {
     'orgchart-beta\n  CEO\n    staff Advisor\n    Engineer',
     'orgchart-beta %% comment\n  ceo[CEO %% founder]\n    "R&D %% Labs"',
     'orgchart-beta\naccDescr {\n  Team\n}\n  CEO',
+    'orgchart\n  CEO\n    orgchart\n    staff orgchart',
+    'orgchart-beta\n  CEO\n    orgchart %% node comment',
+    '%% introduction\norgchart %% header comment\ntitle Team\naccTitle: Team\naccDescr: A team\n%% node comment\n  orgchart',
     ...lineEndings,
   ])('agrees with the parser on statement ranges: %s', (source) => {
     const lexed = grammar.lexer.lex(source);
@@ -43,5 +46,14 @@ describe('orgchart grammar', () => {
           text: source.slice(node.range.start, node.range.end).trim(),
         }))
     ).toEqual(shape);
+  });
+
+  it('rejects a repeated orgchart-beta header', () => {
+    const source = 'orgchart\n  CEO\norgchart-beta';
+    const tokens = grammar.lexer.lex(source).tokens;
+    expect(reference.parse(tokens.map((token) => token.name))).toBeUndefined();
+    expect(parseOrgChart(source).diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+      'ORGCHART_HEADER'
+    );
   });
 });

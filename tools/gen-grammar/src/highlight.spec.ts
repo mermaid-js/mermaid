@@ -12,6 +12,7 @@ import { parseGrammar } from './ebnf.ts';
 import { generate, generatedDir, grammarPath } from './generate.ts';
 import { lezerGrammar, lezerTokens } from './highlight.ts';
 import { lezerCategorise } from './highlight-testing.ts';
+import { highlighters } from './agreement-testing.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -42,6 +43,27 @@ const EXPECTED: [string, string][] = [
 ];
 
 describe('generated highlighters', () => {
+  it.each(['orgchart', 'orgchart-beta'])(
+    'highlights orgchart node labels after a %s header',
+    async (header) => {
+      const source = `${header}\n  CEO\n    orgchart\n    staff orgchart\n`;
+      for (const [name, categorise] of await highlighters('orgchart')) {
+        const categories = categorise(source);
+        expect(categories.slice(0, header.length), name).toEqual(
+          Array.from({ length: header.length }, () => 'Keyword')
+        );
+        for (const offset of [
+          source.indexOf('orgchart', header.length),
+          source.lastIndexOf('orgchart'),
+        ]) {
+          expect(categories.slice(offset, offset + 'orgchart'.length), name).toEqual(
+            Array.from({ length: 'orgchart'.length }, () => 'Variable')
+          );
+        }
+      }
+    }
+  );
+
   it('are up to date with the grammar file', () => {
     for (const [path, content] of files) expect(read(path), path).toBe(content);
     expect(files.has('v13/docs/syntax/flowchart.md')).toBe(true);

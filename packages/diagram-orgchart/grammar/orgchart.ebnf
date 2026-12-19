@@ -1,25 +1,27 @@
 (** Organization chart syntax: reporting hierarchy and staff relationships. *)
 
 @lexer
+@modes body ;
 
 (** `orgchart` or `orgchart-beta` starts an organization chart. *)
-HEADER       /orgchart(?:-beta)?(?=[\t ]*(?:%%|\r\n|\r|\n|$))/ :keyword ;
+HEADER       /orgchart(?:-beta)?(?=[\t ]*(?:%%|\r\n|\r|\n|$))/ push(body) :keyword ;
+<body> HEADER /orgchart-beta(?=[\t ]*(?:%%|\r\n|\r|\n|$))/ :keyword ;
 (** `accDescr: ...` or `accDescr { ... }` sets the accessible description. *)
-ACC_DESCR    /accDescr[\t ]*:[^\n\r]*/ :keyword ;
-ACC_DESCR    /accDescr[\t ]*\{[\s\S]*?\}/ :keyword ;
+<INITIAL,body> ACC_DESCR /accDescr[\t ]*:[^\n\r]*/ :keyword ;
+<INITIAL,body> ACC_DESCR /accDescr[\t ]*\{[\s\S]*?\}/ :keyword ;
 (** `accTitle: ...` sets the accessible title. *)
-ACC_TITLE    /accTitle[\t ]*:[^\n\r]*/ :keyword ;
+<INITIAL,body> ACC_TITLE /accTitle[\t ]*:[^\n\r]*/ :keyword ;
 (** `title ...` sets the chart title. *)
-TITLE        /title[\t ]+[^\n\r]*/ :keyword ;
-NEWLINE      /\r\n|\r|\n/ ;
--            /[\t ]+/ ;
+<INITIAL,body> TITLE /title[\t ]+[^\n\r]*/ :keyword ;
+<INITIAL,body> NEWLINE /\r\n|\r|\n/ ;
+<INITIAL,body> - /[\t ]+/ ;
 (** `staff` marks a staff node rather than a reporting node. *)
-STAFF        /staff(?=[\t ]|$)/ :keyword ;
+<INITIAL,body> STAFF /staff(?=[\t ]|$)/ :keyword ;
 (** A node declaration. Prefix a label with `staff` for a staff relationship. *)
-NODE         /(?:[^"\[\n\r%]|"[^"\n\r]*"|\[[^\]\n\r]*\]|%(?!%))+/ :variable ;
+<INITIAL,body> NODE /(?:[^"\[\n\r%]|"[^"\n\r]*"|\[[^\]\n\r]*\]|%(?!%))+/ :variable ;
 (** A comment, from `%%` to the end of the line. *)
-COMMENT      /%%[^\n\r]*/ :comment ;
-EOF          /$/ ;
+<INITIAL,body> COMMENT /%%[^\n\r]*/ :comment ;
+<INITIAL,body> EOF /$/ ;
 
 @grammar
 
