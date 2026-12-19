@@ -625,3 +625,42 @@ describe('a pipe in a label', () => {
     expect(r.model.edges.map((e) => e.text)).toEqual(['a % b']);
   });
 });
+
+describe('a trapezoid or slanted label', () => {
+  const vertex = (node: string) => {
+    const src = af(`  ${node}`, '');
+    expect(errors(src)).toEqual([]);
+    const v = parse(src).model.vertices[0];
+    return [v?.type, v?.text];
+  };
+
+  it.each([
+    ['A[/a\\]', 'trapezoid'],
+    ['A[\\a/]', 'inv_trapezoid'],
+    ['A[/a/]', 'lean_right'],
+    ['A[\\a\\]', 'lean_left'],
+  ])('reads %s as a %s', (node, type) => {
+    expect(vertex(node)).toEqual([type, 'a']);
+  });
+
+  it('keeps a slash, a backslash and a lone `%` inside the label as text', () => {
+    expect(vertex('A[/a/b/]')).toEqual(['lean_right', 'a/b']);
+    expect(vertex('A[/a\\b/]')).toEqual(['lean_right', 'a\\b']);
+    expect(vertex('A[/a % b/]')).toEqual(['lean_right', 'a % b']);
+  });
+
+  it('reads a quoted label, brackets included', () => {
+    expect(vertex('A[/"a ] b"/]')).toEqual(['lean_right', 'a ] b']);
+  });
+
+  it.each(['A[/a(b)/]', 'A[/a[b]/]', 'A[/a{b}/]', 'A[/a)/]', 'A[/a}/]', 'A[/a]'])(
+    'reports an error for the unquoted bracket in %s',
+    (node) => {
+      expect(errors(af(`  ${node}`, ''))).not.toEqual([]);
+    }
+  );
+
+  it('starts a comment at `%%`', () => {
+    expect(errors(af('  A[/a %% b/]', ''))).toEqual(['UNCLOSED']);
+  });
+});
