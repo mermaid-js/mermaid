@@ -185,6 +185,41 @@ describe('sankey diagrams through the public API (#503)', () => {
     );
   });
 
+  it('reports normalized coefficient overflow as the same capacity error', async () => {
+    const e = await rejection(
+      createMermaid().render(
+        'fixed-normalized-overflow',
+        withInit({ height: 200, flowScale: 1e100 }, 'sankey\nA,B,1e300')
+      )
+    );
+    expect(e).toBeInstanceOf(MermaidError);
+    expect((e as MermaidError).code).toBe('SEMANTIC');
+    expect((e as MermaidError).message).toBe(
+      'Sankey flowScale exceeds the layout height. Increase sankey.height or decrease sankey.flowScale.'
+    );
+  });
+
+  it('renders fixed-scale zero-valued links at zero width (D953 proposed)', async () => {
+    const result = await createMermaid().render(
+      'fixed-zero',
+      withInit({ flowScale: 0.5 }, 'sankey\nA,B,1\nA,C,0')
+    );
+    const widths = [...result.svg.matchAll(/<path [^>]*stroke-width="([^"]+)"/g)].map((m) => m[1]);
+    expect(widths).toEqual(['0.5', '0']);
+  });
+
+  it('renders text output independently of the graphical fixed-scale capacity limit', async () => {
+    const source = 'sankey\nA,B,201';
+    const fixed = await createMermaid().render(
+      'fixed-ascii',
+      withInit({ height: 200, flowScale: 1 }, source),
+      { format: 'ascii' }
+    );
+    const automatic = await createMermaid().render('fixed-ascii', source, { format: 'ascii' });
+    expect(fixed.text).toBe(automatic.text);
+    expect(fixed.text).toContain('201');
+  });
+
   it('warns for an invalid flowScale and falls back to identical automatic rendering', async () => {
     const m = createMermaid();
     const automatic = await m.render('fixed-fallback', TEXT);

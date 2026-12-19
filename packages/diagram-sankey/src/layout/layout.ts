@@ -32,7 +32,7 @@ import type {
  * reported (`SANKEY_CONFIG_INVALID`, `SANKEY_COLOR_INVALID`); the plugin always passes it.
  */
 export type SankeyLayoutContext = Pick<RenderContext, 'config' | 'measurer' | 'theme'> &
-  Partial<Pick<RenderContext, 'warn' | 'inline'>>;
+  Partial<Pick<RenderContext, 'warn' | 'inline' | 'units'>>;
 
 const ignoreWarning = (): void => undefined;
 
@@ -112,6 +112,8 @@ function union(boxes: readonly Rect[]): Rect {
 /** Lays out a sankey diagram in px. */
 export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): SankeyLayout {
   const config = sankeyLayoutConfig(ctx.config.sankey, ctx.warn);
+  // Text output draws source quantities, not scaled geometry: the graphical fixed scale never constrains it (D931).
+  const flowScale = ctx.units?.id === 'cell' ? undefined : config.flowScale;
   const m = SANKEY_METRICS;
   const font: FontKey = {
     family: ctx.theme.value('fontFamily'),
@@ -129,7 +131,7 @@ export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): Sank
   const graph = d3Sankey(model.nodes.length, links, {
     nodeWidth: config.nodeWidth,
     nodePadding: padding,
-    ...(config.flowScale === undefined ? {} : { flowScale: config.flowScale }),
+    ...(flowScale === undefined ? {} : { flowScale }),
     align: config.nodeAlignment,
     x0: 0,
     y0: 0,
@@ -205,8 +207,7 @@ export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): Sank
       target: l.target,
       flow: l.flow,
       width: link.width,
-      strokeWidth:
-        config.flowScale === undefined ? Math.max(m.minLinkWidth, link.width) : link.width,
+      strokeWidth: flowScale === undefined ? Math.max(m.minLinkWidth, link.width) : link.width,
       y0: link.y0,
       y1: link.y1,
       path: {
@@ -225,9 +226,7 @@ export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): Sank
   // spans x0…x1 and reaches half its width past the higher and the lower end.
   const halo = config.labelStyle === 'outlined' ? m.outlineWidth / 2 : 0;
   const boxes: Rect[] =
-    config.flowScale === undefined
-      ? []
-      : [{ x: 0, y: 0, width: config.width, height: config.height }];
+    flowScale === undefined ? [] : [{ x: 0, y: 0, width: config.width, height: config.height }];
   for (const n of nodes) {
     boxes.push({ x: n.x0, y: n.y0, width: n.x1 - n.x0, height: n.y1 - n.y0 });
     const b = n.label.box;
@@ -252,7 +251,7 @@ export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): Sank
   return {
     width: config.width,
     height: config.height,
-    ...(config.flowScale === undefined ? {} : { flowScale: config.flowScale }),
+    ...(flowScale === undefined ? {} : { flowScale }),
     padding: graph.padding,
     nodes,
     links: out,

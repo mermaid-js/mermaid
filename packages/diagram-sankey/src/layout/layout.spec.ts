@@ -93,6 +93,21 @@ describe('sankey layout: d3-sankey as v12 configures it', () => {
     expect(() => lay(FORK, { flowScale: 100 })).toThrow('Sankey flowScale exceeds');
   });
 
+  it('reports normalized coefficient overflow as a fixed-scale capacity error', () => {
+    const error = (() => {
+      try {
+        lay('sankey\na,b,1e300', { height: 200, flowScale: 1e100 });
+      } catch (e) {
+        return e;
+      }
+    })();
+    expect(error).toBeInstanceOf(MermaidError);
+    expect(error).toMatchObject({ code: 'SEMANTIC' });
+    expect((error as Error).message).toBe(
+      'Sankey flowScale exceeds the layout height. Increase sankey.height or decrease sankey.flowScale.'
+    );
+  });
+
   it('accepts mathematically exact fits in different accumulation orders', () => {
     const flows = [100, ...Array<number>(100).fill(0.01)];
     const interleaved = [...flows.slice(1, 50), flows[0]!, ...flows.slice(50)];

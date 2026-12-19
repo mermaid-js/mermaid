@@ -13,8 +13,8 @@ import {
   styleText,
   translate,
   type Attrs,
-  type Length,
   type OutlinePaint,
+  type SafeLength,
   type SafeValue,
   type SvgWriter,
 } from '@mermaid-js/core/svg';
@@ -80,7 +80,11 @@ function drawNodes({ w, layout }: Scene): void {
       'data-ast': n.ast,
       transform: translate(n.x0, n.y0),
     });
-    w.leaf('rect', { width: n.x1 - n.x0, height: n.y1 - n.y0, fill: n.fill });
+    w.leaf('rect', {
+      width: n.x1 - n.x0,
+      height: fixedLength(layout, n.y1 - n.y0, 'node height'),
+      fill: n.fill,
+    });
     w.close();
   }
   w.close();
@@ -134,10 +138,9 @@ function drawLabel(w: SvgWriter, ast: string, label: SankeyLabel, attrs: Attrs):
   w.close();
 }
 
-/** Keep a positive fixed-scale width that the shared two-decimal formatter would erase. */
-function serializedStrokeWidth(layout: SankeyLayout, link: SankeyLinkLayout): Length {
-  const value = link.strokeWidth;
-  if (layout.flowScale === undefined || value === 0 || Math.round(value * 100) !== 0) return value;
+/** Serialize a positive fixed-scale length at bounded precision, checked; other values keep their numeric form. */
+function fixedLength(layout: SankeyLayout, value: number, subject: string): number | SafeLength {
+  if (layout.flowScale === undefined || !(value > 0) || value >= 1e10) return value;
   const text = value.toFixed(10);
   let end = text.length;
   while (text[end - 1] === '0') end--;
@@ -146,7 +149,7 @@ function serializedStrokeWidth(layout: SankeyLayout, link: SankeyLinkLayout): Le
   if (checked !== undefined && Number(checked) !== 0) return checked;
   throw new MermaidError(
     'SEMANTIC',
-    'Sankey flowScale produces a link width below SVG precision. Increase sankey.flowScale or use automatic scaling.'
+    `Sankey flowScale produces a ${subject} below SVG precision. Increase sankey.flowScale or use automatic scaling.`
   );
 }
 
@@ -160,7 +163,7 @@ function drawLinks(scene: Scene): void {
     w.leaf('path', {
       d: w.path().moveTo(from.x, from.y).curveTo(c1.x, c1.y, c2.x, c2.y, to.x, to.y).done(),
       stroke: linkStroke(scene, link),
-      'stroke-width': serializedStrokeWidth(layout, link),
+      'stroke-width': fixedLength(layout, link.strokeWidth, 'link width'),
     });
     w.close();
   }

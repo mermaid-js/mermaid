@@ -286,6 +286,14 @@ function roundingErrorBound(operations: number, magnitude: number): number {
   return error < 1 ? (error / (1 - error)) * magnitude : Infinity;
 }
 
+/** The author-facing error for a fixed scale that cannot fit the graphical layout. */
+function capacityError(): MermaidError {
+  return new MermaidError(
+    'SEMANTIC',
+    'Sankey flowScale exceeds the layout height. Increase sankey.height or decrease sankey.flowScale.'
+  );
+}
+
 /**
  * A fixed coefficient must be positive, finite and fit every column
  * within the available layout height, including node padding.
@@ -295,7 +303,8 @@ function validateFixedScale(
   { py, y0, y1 }: Breadths,
   ky: number
 ): void {
-  if (!Number.isFinite(ky) || ky <= 0) throw new RangeError('Invalid sankey flowScale');
+  if (!Number.isFinite(ky)) throw capacityError();
+  if (ky <= 0) throw new RangeError('Invalid sankey flowScale');
   const available = y1 - y0;
   for (const column of columns) {
     let operations = 2;
@@ -314,10 +323,7 @@ function validateFixedScale(
     const required = columnSum.total * ky + padding;
     const bound = roundingErrorBound(2 * operations, magnitude * ky + padding);
     if (!Number.isFinite(required) || !Number.isFinite(bound) || required - bound > available)
-      throw new MermaidError(
-        'SEMANTIC',
-        'Sankey flowScale exceeds the layout height. Increase sankey.height or decrease sankey.flowScale.'
-      );
+      throw capacityError();
   }
 }
 
@@ -519,11 +525,10 @@ export function d3Sankey(
   const py = Math.min(dy, (y1 - y0) / (max(columns, (c) => c.length)! - 1));
   const b: Breadths = { py: Number.isNaN(py) ? dy : py, y0, y1, collision: options.collision };
   // Values are multiplied by scale during normalization; undo that in the coefficient.
-  initializeNodeBreadths(
-    columns,
-    b,
-    options.flowScale === undefined ? undefined : options.flowScale / scale
-  );
+  const configured = options.flowScale;
+  if (configured !== undefined && (!Number.isFinite(configured) || configured <= 0))
+    throw new RangeError('Invalid sankey flowScale');
+  initializeNodeBreadths(columns, b, configured === undefined ? undefined : configured / scale);
   for (let i = 0; i < iterations; ++i) {
     const alpha = Math.pow(options.decay, i);
     const beta = Math.max(1 - alpha, (i + 1) / iterations);

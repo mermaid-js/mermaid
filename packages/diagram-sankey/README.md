@@ -58,7 +58,11 @@ If the layout cannot fit, rendering throws an error instead of reducing the scal
 Invalid scale values warn and fall back to automatic scaling.
 
 In fixed-scale mode, zero-valued links have zero width, and positive links are not
-subject to the default minimum stroke width.
+subject to the default minimum stroke width. SVG geometry in fixed-scale mode is
+serialized with at most ten decimal places; a positive width or height that would
+round to zero at that precision reports an error instead of drawing as zero.
+Text output shows the source quantities and is not subject to the graphical
+fixed-scale capacity check.
 
 Use `useMaxWidth: false` and consistent SVG display scaling when comparing diagrams.
 The surrounding document may still resize the SVG.

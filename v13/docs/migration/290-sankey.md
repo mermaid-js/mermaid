@@ -51,9 +51,11 @@
   Omitting it retains v12's automatic scaling. Invalid values warn and use automatic scaling.
   A fixed-scale layout that cannot fit within the configured height throws an error.
   Link widths are proportional to their values without the default minimum stroke width.
-  Use `useMaxWidth: false` and consistent SVG display scaling for comparisons.
+  Fixed-scale SVG geometry is written with at most ten decimal places, and a positive width
+  or height that would round to zero at that precision reports an error. Use
+  `useMaxWidth: false` and consistent SVG display scaling for comparisons.
 - **Text output** (`format: 'ascii'`) draws a left-to-right network with a separate row and
-  exact quantity for every flow (D931).
+  exact quantity for every flow (D931), independent of the graphical fixed-scale capacity check.
 - **Hand-drawn look.** Sankey retains its v12 shape under `look: handDrawn` (D301).
 - **Limits** (R-SEC-5): a diagram may have up to `limits.maxNodes` nodes (10,000) and
   `limits.maxEdges` links (5,000); over either, render rejects with a `LIMIT` `MermaidError`.

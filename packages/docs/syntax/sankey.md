@@ -296,6 +296,8 @@ The link width and node heights in the second diagram are four times those in th
 - Invalid values produce a warning and fall back to automatic scaling.
 - If the requested scale cannot fit within the available layout height, rendering reports an error.
 - Fixed scaling preserves proportional link widths, including zero-width links.
+- Fixed-scale SVG geometry is written with at most ten decimal places; a positive width or height that would round to zero at that precision reports an error instead of drawing as zero.
+- Text output (`format: 'ascii'`) shows the source quantities and is not constrained by the graphical fixed-scale capacity check.
 
 For quantitative comparisons, use the same `flowScale` across diagrams. Setting `useMaxWidth: false` helps preserve their intrinsic display dimensions. External CSS or container scaling can still affect their displayed size.
 

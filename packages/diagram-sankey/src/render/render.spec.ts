@@ -114,19 +114,35 @@ describe('fixed flow scale', () => {
     expect(elements(svg, 'svg')[0]!.viewBox).toBe('0 0 600 400');
   });
 
-  it('serializes a small positive fixed-scale width without changing its numeric layout', async () => {
+  it('serializes a small positive fixed-scale width and height without changing their numeric layout', async () => {
     const fixed = await renderSankeyForTest('sankey\na,b,1', {
       config: { sankey: { flowScale: 0.001, height: 200 } },
     });
     expect(fixed.layout.flowScale).toBe(0.001);
     expect(fixed.layout.links[0]!.strokeWidth).toBe(0.001);
     expect(elements(fixed.svg, 'path')[0]!['stroke-width']).toBe('0.001');
+    expect(elements(fixed.svg, 'rect').map((r) => r.height)).toEqual(['0.001', '0.001']);
 
     const automatic = await renderSankeyForTest('sankey\na,b,1', {
       config: { sankey: { height: 200 } },
     });
     expect(automatic.layout.flowScale).toBeUndefined();
     expect(elements(automatic.svg, 'path')[0]!['stroke-width']).toBe('200');
+    expect(elements(automatic.svg, 'rect').map((r) => r.height)).toEqual(['200', '200']);
+  });
+
+  it('preserves fixed-scale proportionality for widths whose two-decimal rounding is nonzero', async () => {
+    const fixed = await renderSankeyForTest('sankey\na,b,1\na,c,2', {
+      config: { sankey: { flowScale: 0.006, height: 200 } },
+    });
+    expect(fixed.layout.links.map((l) => l.strokeWidth)).toEqual([0.006, 0.012]);
+    expect(elements(fixed.svg, 'path').map((p) => p['stroke-width'])).toEqual(['0.006', '0.012']);
+    expect(elements(fixed.svg, 'rect').map((r) => r.height)).toEqual(['0.018', '0.006', '0.012']);
+    const tree = await renderSankeyForTest('sankey\na,b,1\na,c,2', {
+      config: { sankey: { flowScale: 0.006, height: 200 } },
+      tree: true,
+    });
+    expect(tree.svg).toBe(fixed.svg);
   });
 
   it('diagnoses a fixed-scale width below the checked SVG precision', async () => {
