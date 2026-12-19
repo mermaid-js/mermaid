@@ -1,0 +1,179 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "a",
+      "width": 152,
+      "height": 41,
+      "topLeft": {
+        "x": 44,
+        "y": 0
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "f",
+      "width": 70,
+      "height": 10,
+      "topLeft": {
+        "x": 0,
+        "y": 130
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 3,
+      "d2id": "b",
+      "width": 152,
+      "height": 41,
+      "topLeft": {
+        "x": 44,
+        "y": 231
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 4,
+      "d2id": "j",
+      "width": 70,
+      "height": 10,
+      "topLeft": {
+        "x": 171,
+        "y": 130
+      },
+      "shapeType": "Square"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "L_a_f_0",
+      "from": 1,
+      "to": 2,
+      "points": [
+        {
+          "x": 116,
+          "y": 41
+        },
+        {
+          "x": 116,
+          "y": 135
+        },
+        {
+          "x": 70,
+          "y": 135
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "L_f_b_0",
+      "from": 2,
+      "to": 3,
+      "points": [
+        {
+          "x": 22,
+          "y": 140
+        },
+        {
+          "x": 22,
+          "y": 251
+        },
+        {
+          "x": 44,
+          "y": 251
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3,
+      "d2id": "L_a_j_0",
+      "from": 1,
+      "to": 4,
+      "points": [
+        {
+          "x": 124,
+          "y": 41
+        },
+        {
+          "x": 124,
+          "y": 135
+        },
+        {
+          "x": 171,
+          "y": 135
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 4,
+      "d2id": "L_j_b_0",
+      "from": 4,
+      "to": 3,
+      "points": [
+        {
+          "x": 218,
+          "y": 140
+        },
+        {
+          "x": 218,
+          "y": 251
+        },
+        {
+          "x": 196,
+          "y": 251
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 15,
+  "containers": {
+    "0": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "hierarchies": [
+    {
+      "Levels": {
+        "1": 0,
+        "2": 1,
+        "3": 2,
+        "4": 1
+      }
+    }
+  ],
+  "directions": {
+    "0": "down"
+  },
+  "crossingCost": 40.255488,
+  "turnCost": 0,
+  "nonCenterPortCost": 0
+}

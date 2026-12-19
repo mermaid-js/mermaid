@@ -1,0 +1,38 @@
+---
+title: Order
+config:
+  json:
+    collapseDepth: 1
+---
+yaml
+direction TD %% maps to TB
+accTitle: Order 1042 %% title comment
+accDescr {
+  One order,
+  with folded items
+}
+classDef hot fill:#fff5ad,stroke:#ca8a04
+class customer.name,items[0] hot
+style payment stroke-width:3px
+customer@{ view: expanded }
+customer.address@{ view: collapsed }
+id: A-1042
+customer:
+  name: Ann Lee
+  address:
+    city: Oslo
+    country: NO
+items:
+  - sku: P-1
+    qty: 2
+    options:
+      color: red
+  - sku: P-7
+    qty: 1
+    options:
+      color: blue
+payment:
+  method: card
+  card:
+    last4: "4242"
+notes: []

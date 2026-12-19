@@ -1,0 +1,2 @@
+@ 2:14  a@{ view: col|
+  view: collapsed value 2:5-2:14 "view: col" -> "view: collapsed"

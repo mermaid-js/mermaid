@@ -1,0 +1,156 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "n1",
+      "width": 160,
+      "height": 74,
+      "topLeft": null,
+      "shapeType": "Cylinder"
+    },
+    {
+      "id": 2,
+      "d2id": "n2",
+      "width": 176,
+      "height": 58,
+      "topLeft": null,
+      "shapeType": "Square"
+    },
+    {
+      "id": 3,
+      "d2id": "n3",
+      "width": 54,
+      "height": 66,
+      "topLeft": null,
+      "shapeType": "Text",
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 40,
+        "Height": 35
+      }
+    },
+    {
+      "id": 4,
+      "d2id": "n4",
+      "width": 71,
+      "height": 63,
+      "topLeft": null,
+      "shapeType": "Document"
+    },
+    {
+      "id": 5,
+      "d2id": "n5",
+      "width": 67,
+      "height": 89,
+      "topLeft": null,
+      "shapeType": "Cloud"
+    },
+    {
+      "id": 6,
+      "d2id": "n6",
+      "width": 65,
+      "height": 65,
+      "topLeft": null,
+      "shapeType": "Circle"
+    },
+    {
+      "id": 7,
+      "d2id": "g7",
+      "width": 66,
+      "height": 19,
+      "topLeft": null,
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 67,
+        "Height": 23
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "e1",
+      "from": 6,
+      "to": 1,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "e2",
+      "from": 5,
+      "to": 4,
+      "points": [],
+      "minWidth": 62,
+      "minHeight": 29,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle",
+      "label": {
+        "Text": "",
+        "Position": "",
+        "Width": 52,
+        "Height": 19
+      }
+    },
+    {
+      "id": 3,
+      "d2id": "e3",
+      "from": 6,
+      "to": 3,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 4,
+      "d2id": "e4",
+      "from": 3,
+      "to": 6,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 5,
+      "d2id": "e5",
+      "from": 6,
+      "to": 5,
+      "points": [],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 0,
+  "containers": {
+    "0": [3, 6, 7],
+    "7": [1, 2, 4, 5]
+  },
+  "directions": {
+    "0": "down"
+  },
+  "crossingCost": 0,
+  "turnCost": 0,
+  "nonCenterPortCost": 0
+}

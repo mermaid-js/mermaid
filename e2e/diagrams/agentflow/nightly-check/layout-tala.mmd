@@ -1,0 +1,27 @@
+---
+description: >-
+  Layout by the TALA port (#1483, D789): the nested collapsed flows of baseline/layout/nested-collapsed-flows.mmd, where TALA grows nodes for their ends; each node is drawn at the grown size and every line meets its outline.
+config:
+  layout: tala
+---
+agentflow-beta LR
+  flow team["Team"]
+    lead["Lead"]
+    flow research["Research"]
+      flow sources["Sources"]
+        web["Web search"]@{ shape: tool }
+        docs["Docs"]@{ shape: refdoc }
+      end
+      sources@{ view: "collapsed" }
+      summarise["Summarise"]
+    end
+    research@{ view: "collapsed" }
+    flow review["Review"]
+      check{"Good enough?"}
+    end
+  end
+  lead --> web
+  docs --> summarise
+  summarise --> check
+  check -->|no| lead
+  check --x lead

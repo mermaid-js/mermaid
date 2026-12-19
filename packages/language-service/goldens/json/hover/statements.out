@@ -1,0 +1,39 @@
+@ 2:12  classDef ho|t fill:#f00
+  2:10-2:13 "hot"
+  | **class** `hot`
+  |
+  | `classDef hot fill:#f00`
+  |
+  | Used by 2 class statements.
+@ 3:8  class a|,b hot
+  3:7-3:8 "a"
+  | **path** `a`
+  |
+  | Value: object, 1 key.
+@ 3:12  class a,b h|ot
+  3:11-3:14 "hot"
+  | **class** `hot`
+  |
+  | `classDef hot fill:#f00`
+  |
+  | Used by 2 class statements.
+@ 4:10  class a.b|[0] hot
+  4:7-4:13 "a.b[0]"
+  | **path** `a.b[0]`
+  |
+  | Value: number.
+@ 5:8  style a| stroke:#0f0
+  5:7-5:8 "a"
+  | **path** `a`
+  |
+  | Value: object, 1 key.
+@ 6:8  style $| stroke:#0f0
+  6:7-6:8 "$"
+  | **path** `$`
+  |
+  | Value: object, 1 key.
+@ 7:11  style nope| stroke:#0f0
+  7:7-7:11 "nope"
+  | **path** `nope`
+  |
+  | No value has this path.

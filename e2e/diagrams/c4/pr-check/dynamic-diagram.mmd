@@ -1,0 +1,14 @@
+---
+description: >-
+  Minimal C4Dynamic diagram: a ContainerDb and two Containers connected by
+  three Rels; C4Dynamic numbers the steps itself ("1:", "2:", "3:"), so the
+  labels carry no numbers of their own.
+---
+C4Dynamic
+title Dynamic diagram
+ContainerDb(db, "Database", "SQL")
+Container(api, "API", "Java")
+Container(spa, "SPA", "Angular")
+Rel(spa, api, "Submits credentials")
+Rel(api, db, "Validates against")
+Rel(api, spa, "Returns token")

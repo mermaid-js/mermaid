@@ -1,0 +1,21 @@
+---
+description: >-
+  Layout by the TALA port (#1483, D789): actors that TALA grows for their lines; a line meets the actor's box, not the grown box.
+config:
+  layout: tala
+---
+usecase-beta
+  direction LR
+  actor Customer <<Human>>
+  actor Clerk
+  systemBoundary "Web shop"
+    Browse("Browse catalogue")
+    Checkout("Check out")
+    Pay[Pay by card]
+  end
+  Customer --> Browse
+  Customer --> Checkout
+  Customer --> Pay
+  Clerk --> Checkout
+  Clerk --> Pay
+  Checkout ..> : include Pay

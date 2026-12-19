@@ -1,0 +1,16 @@
+{
+  "name": "@mermaid-js/gen-config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Config schema to per-package defaults and config reference doc (DESIGN §9).",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@mermaid-js/core": "workspace:^",
+    "json-schema-to-typescript": "^15.0.4",
+    "yaml": "^2.9.0"
+  }
+}

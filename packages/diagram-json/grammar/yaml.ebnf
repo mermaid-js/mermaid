@@ -1,0 +1,181 @@
+(** YAML diagram syntax (R-PARSE-9, D868, D869, D870): the normative grammar of `yaml` diagrams.
+
+The hand-written parser in `src/parser/yaml.ts` and `src/parser/lexer.ts` implements it;
+`tools/gen-grammar` builds highlighters, token tables and the syntax reference page from it.
+mermaid@12 has no YAML diagram, so this file and `v13/docs/research/yaml-diagram.md` decide what is
+valid.
+
+A YAML diagram is the header `yaml` (or `yaml-beta`, which means the same) on a line of its own,
+optional statements (`direction`, `classDef`, `class`, `style`, `<path>@{ view: collapsed | expanded }`,
+`accTitle`, `accDescr`, `%%` comments) **before** the body, an optional `---` separator, and one
+YAML document to the end of the text. In the body, `#` starts a comment and `%%` is ordinary text.
+
+**Paths.** `class`, `style` and a fold name values by their paths, written as the JSON diagram
+writes them: `services.web`, `services.web.ports[0]`, `["first name"]` for a key that is not an
+identifier, and `$` for the document.
+
+**Modes.** Before the YAML body (`INITIAL` and `statements`), line breaks are tokens and `%%`
+comments or `%%{…}%%` directives are trivia. On the first non-statement line (`---`, `#`, a YAML
+key, a `-` sequence item, a flow collection or a scalar), the lexer enters `yamlBody` and stays in
+YAML modes to the end of the text. *)
+
+@lexer
+
+@modes statements direction classDef class className style styles fold foldEnd yamlBody yamlValue yamlFlow ;
+
+(** `yaml`: starts a YAML diagram, which draws the YAML document on the lines after it.
+`yaml-beta` means the same. *)
+HEADER                    /yaml(?:-beta)?(?![\w-])/        push(statements) :keyword ;
+
+(* Pre-body statements: only before the YAML body starts. *)
+<statements> -            /^(?=[\t ]*(?![\t \r\n]|%%|(?:direction|classDef|class|style)(?![\w-])(?=$|[\r\n]|%%|[\t ]+(?![:#]))|accTitle(?![\w-])[\t ]*:|accDescr(?![\w-])[\t ]*(?::|\{)|(?:[A-Za-z_$][\w$]*|\[(?:0|[1-9][0-9]*|"(?:[^"\\\x00-\x1f]|\\["\\\x2fbfnrt]|\\u[0-9a-fA-F]{4})*")\])(?:\.[A-Za-z_$][\w$]*|\[(?:0|[1-9][0-9]*|"(?:[^"\\\x00-\x1f]|\\["\\\x2fbfnrt]|\\u[0-9a-fA-F]{4})*")\])*@\{))/ push(yamlBody) ;
+(** `services.web@{ view: collapsed }`: the path of a fold, right before its `@{`. It folds the
+object or array at the path: the box and everything under it are not drawn, and its row shows the
+collapsed marker. *)
+<statements> FOLD_PATH    /(?:[A-Za-z_$][\w$]*|\[(?:0|[1-9][0-9]*|"(?:[^"\\\x00-\x1f]|\\["\\\x2fbfnrt]|\\u[0-9a-fA-F]{4})*")\])(?:\.[A-Za-z_$][\w$]*|\[(?:0|[1-9][0-9]*|"(?:[^"\\\x00-\x1f]|\\["\\\x2fbfnrt]|\\u[0-9a-fA-F]{4})*")\])*(?=@\{)/ push(fold) :variable ;
+(** `accTitle: Order 1234`: the accessible title of the diagram, the SVG's `<title>`. It runs to
+the end of the line or a `%%` comment; the last one wins. *)
+<statements> ACC_TITLE    /accTitle(?![\w-])[\t ]*:[^\n\r]*?(?=%%|[\n\r]|$)/ :keyword ;
+(** `accDescr: …` on one line, or `accDescr { … }` over several: the accessible description of the
+diagram, the SVG's `<desc>`. The last one wins. *)
+<statements> ACC_DESCR    /accDescr(?![\w-])[\t ]*:[^\n\r]*?(?=%%|[\n\r]|$)/ :keyword ;
+<statements> ACC_DESCR    /accDescr(?![\w-])[\t ]*\{[\s\S]*?\}/ :keyword ;
+(** `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or `TD`) or `BT`.
+The last one wins. *)
+<statements> DIRECTION    /direction(?![\w-])(?=$|[\r\n]|%%|[\t ]+(?![:#]))/ push(direction) :keyword ;
+(** `TB` (top to bottom; `TD` means the same, as in flowchart), `BT` (bottom to top), `LR` (left
+to right) or `RL` (right to left). *)
+<direction> DIRECTION_VALUE /(?:TB|TD|BT|LR|RL)(?![\w-])/  :keyword ;
+(** `classDef hot fill:#fff5ad,stroke:#ca8a04`: defines a class of styles, as in flowchart. A
+repeat adds styles. *)
+<statements> CLASS_DEF    /classDef(?![\w-])(?=$|[\r\n]|%%|[\t ]+(?![:#]))/ push(classDef) :keyword ;
+(** `class services.web hot`: gives the values at the paths a class. *)
+<statements> CLASS        /class(?![\w-])(?=$|[\r\n]|%%|[\t ]+(?![:#]))/ push(class) :keyword ;
+(** `style services stroke:#ca8a04`: styles the value at one path, over its classes. *)
+<statements> STYLE        /style(?![\w-])(?=$|[\r\n]|%%|[\t ]+(?![:#]))/ push(style) :keyword ;
+
+<direction,classDef,class,className,style,styles,foldEnd> - /[\t ]+/ ;
+<direction,classDef,class,className,style,styles,foldEnd> NEWLINE /\r\n|\n|\r/ pop ;
+(** `%%` after a statement's parts, to the end of the line: a comment. *)
+<direction,classDef,class,className,style,styles,foldEnd> COMMENT /%%[^\n\r]*/ :comment ;
+(** `@{ view: collapsed }` folds; `@{ view: expanded }` keeps the subtree open under
+`json.collapseDepth` (D831). Nothing else is allowed in it. *)
+<fold> FOLD_DATA          /@\{[^\n\r}]*\}?/                pop push(foldEnd) :meta ;
+(** The names a `classDef` defines: `hot`, or several, `hot,cold`. *)
+<classDef> CLASS_NAMES    /[A-Za-z_][\w-]*(?:,[A-Za-z_][\w-]*)*(?![^\t\n\r ])/ pop push(styles) :variable ;
+(** The paths a `class` names, joined by commas: `services.web,services.db`. *)
+<class> PATHS             /(?:[A-Za-z_$][\w$]*|\[(?:0|[1-9][0-9]*|"(?:[^"\\\x00-\x1f]|\\["\\\x2fbfnrt]|\\u[0-9a-fA-F]{4})*")\])(?:\.[A-Za-z_$][\w$]*|\[(?:0|[1-9][0-9]*|"(?:[^"\\\x00-\x1f]|\\["\\\x2fbfnrt]|\\u[0-9a-fA-F]{4})*")\])*(?:,(?:[A-Za-z_$][\w$]*|\[(?:0|[1-9][0-9]*|"(?:[^"\\\x00-\x1f]|\\["\\\x2fbfnrt]|\\u[0-9a-fA-F]{4})*")\])(?:\.[A-Za-z_$][\w$]*|\[(?:0|[1-9][0-9]*|"(?:[^"\\\x00-\x1f]|\\["\\\x2fbfnrt]|\\u[0-9a-fA-F]{4})*")\])*)*(?![^\t\n\r ])/ pop push(className) :variable ;
+(** The class a `class` statement gives. *)
+<className> CLASS_NAME    /[A-Za-z_][\w-]*(?![^\t\n\r ])/  :variable ;
+(** The path a `style` names: `services.web`, `$`. *)
+<style> PATH              /(?:[A-Za-z_$][\w$]*|\[(?:0|[1-9][0-9]*|"(?:[^"\\\x00-\x1f]|\\["\\\x2fbfnrt]|\\u[0-9a-fA-F]{4})*")\])(?:\.[A-Za-z_$][\w$]*|\[(?:0|[1-9][0-9]*|"(?:[^"\\\x00-\x1f]|\\["\\\x2fbfnrt]|\\u[0-9a-fA-F]{4})*")\])*(?![^\t\n\r ])/ pop push(styles) :variable ;
+(** Styles, to the end of the line or a `%%` comment: `fill:#fff5ad,stroke:#ca8a04`. *)
+<styles> STYLES           /(?!%%)[^\t\n\r ](?:(?:(?!%%)[^\n\r])*(?!%%)[^\t\n\r ])?/ :string ;
+
+<INITIAL,statements> DIRECTIVE /%%\{[\S\s]*?\}%%/          :meta ;
+<INITIAL,statements> COMMENT   /%%[^\n\r]*/                :comment ;
+<INITIAL,statements> NEWLINE   /\r\n|\n|\r/ ;
+<INITIAL,statements> -         /[\t ]+/ ;
+<statements> -            /(?=\S)/                         push(yamlBody) ;
+<statements> -            /(?!)/                           pop ;
+
+(* YAML body: block mappings, block sequences, flow collections, scalars, anchors/aliases and `#` comments. *)
+(** `---` or `...`: a YAML document start or end marker at the start of a line. *)
+<yamlBody> DOC_MARKER     /^[\t ]*(?:---|\.\.\.)(?=[\t \r\n]|$)/ :meta ;
+(** `#` to the end of the line inside the YAML body: a comment. *)
+<yamlBody,yamlFlow> YAML_COMMENT /^[\t ]*#[^\r\n]*/        :comment ;
+<yamlBody,yamlValue,yamlFlow> YAML_COMMENT /[\t ]+#[^\r\n]*/ :comment ;
+<yamlBody,yamlValue,yamlFlow> - /[\t ]+/ ;
+<yamlBody,yamlFlow> NEWLINE /\r\n|\n|\r/ ;
+<yamlValue> NEWLINE       /\r\n|\n|\r/                     pop ;
+(** `{`: opens a flow mapping, `{ a: 1, b: 2 }`. *)
+<yamlBody,yamlValue,yamlFlow> LBRACE /\{/                  push(yamlFlow) :punctuation ;
+(** `}`: closes a flow mapping. *)
+<yamlFlow> RBRACE         /\}/                             pop :punctuation ;
+(** `[`: opens a flow sequence, `[80, 443]`. *)
+<yamlBody,yamlValue,yamlFlow> LBRACKET /\[/                push(yamlFlow) :punctuation ;
+(** `]`: closes a flow sequence. *)
+<yamlFlow> RBRACKET       /\]/                             pop :punctuation ;
+(** `,`: separates entries in a flow mapping or sequence. *)
+<yamlFlow> COMMA          /,/                              :punctuation ;
+(** `-`: opens a block sequence item. *)
+<yamlBody> SEQ_DASH       /-(?=[\t \r\n]|$)/               :punctuation ;
+(** `"…"` or `'…'`: a quoted YAML scalar (key or value). *)
+<yamlBody,yamlValue,yamlFlow> STRING /"(?:[^"\\\r\n]|\\.)*"|'(?:[^'\r\n]|'')*'/ :string ;
+(** `:`: separates a mapping key from its value. *)
+<yamlBody> COLON          /:(?=[\t \r\n]|$)/               push(yamlValue) :punctuation ;
+<yamlFlow> COLON          /:/                              :punctuation ;
+(** A plain mapping key before `:`. *)
+<yamlBody> YAML_KEY       /(?:[^\t \r\n#:,'"[\]{}&*!|>?%@`-]|-(?![\t \r\n]|$))(?:[^\t \r\n:]|:(?![\t \r\n]|$)|[\t ]+(?=[^\t \r\n#:]|:(?![\t \r\n]|$)))*(?=[\t ]*:(?:[\t \r\n]|$))/ :variable ;
+<yamlFlow> YAML_KEY       /(?:[^\t \r\n#:,'"[\]{}&*!|>?%@`-]|-(?![\t \r\n,[\]{}]))(?:[^\t \r\n:,[\]{}]|[\t ]+(?=[^\t \r\n#:,[\]{}]))*(?=[\t ]*:)/ :variable ;
+(** `|` or `>`: a literal or folded block scalar header, with optional `-`/`+` chomping and indent digit. *)
+<yamlBody,yamlValue> BLOCK_HEADER /[|>][-+0-9]*(?=[\t ]+#|[\t ]*(?:[\r\n]|$))/ :operator ;
+(** `&name`: an anchor marking a YAML node (D870). *)
+<yamlBody,yamlValue,yamlFlow> ANCHOR /&[^\t \r\n,[\]{}]+/  :meta ;
+(** `*name`: an alias referencing an anchored YAML node (D870). *)
+<yamlBody,yamlValue,yamlFlow> ALIAS /\*[^\t \r\n,[\]{}]+/  :meta ;
+(** `true`: a boolean value (`true`, `True`, `TRUE`). *)
+<yamlBody,yamlValue> TRUE /(?:true|True|TRUE)(?=[\t ]+#|[\t ]*(?:[\r\n]|$))/ :constant ;
+<yamlFlow> TRUE           /(?:true|True|TRUE)(?=[\t ]+#|[\t ]*(?:[,\]}]|[\r\n]|$))/ :constant ;
+(** `false`: a boolean value (`false`, `False`, `FALSE`). *)
+<yamlBody,yamlValue> FALSE /(?:false|False|FALSE)(?=[\t ]+#|[\t ]*(?:[\r\n]|$))/ :constant ;
+<yamlFlow> FALSE          /(?:false|False|FALSE)(?=[\t ]+#|[\t ]*(?:[,\]}]|[\r\n]|$))/ :constant ;
+(** `null` or `~`: the empty value, drawn in italics. *)
+<yamlBody,yamlValue> NULL /(?:null|Null|NULL|~)(?=[\t ]+#|[\t ]*(?:[\r\n]|$))/ :constant ;
+<yamlFlow> NULL           /(?:null|Null|NULL|~)(?=[\t ]+#|[\t ]*(?:[,\]}]|[\r\n]|$))/ :constant ;
+(** A YAML number: decimal, `0x` hex, `0o` octal, `0b` binary, `.inf` or `.nan`, drawn as written. *)
+<yamlBody,yamlValue> NUMBER /(?:[-+]?(?:0x[0-9a-fA-F]+|0o[0-7]+|0b[01]+|(?:[0-9]+\.[0-9]*|\.[0-9]+)(?:[eE][-+]?[0-9]+)?|(?:0|[1-9][0-9]*)(?:[eE][-+]?[0-9]+)?|\.(?:inf|Inf|INF))|\.(?:nan|NaN|NAN))(?=[\t ]+#|[\t ]*(?:[\r\n]|$))/ :number ;
+<yamlFlow> NUMBER         /(?:[-+]?(?:0x[0-9a-fA-F]+|0o[0-7]+|0b[01]+|(?:[0-9]+\.[0-9]*|\.[0-9]+)(?:[eE][-+]?[0-9]+)?|(?:0|[1-9][0-9]*)(?:[eE][-+]?[0-9]+)?|\.(?:inf|Inf|INF))|\.(?:nan|NaN|NAN))(?=[\t ]+#|[\t ]*(?:[,\]}]|[\r\n]|$))/ :number ;
+(** An unquoted plain scalar string. *)
+<yamlBody,yamlValue> PLAIN_SCALAR /(?:[^\t \r\n#:,'"[\]{}&*!|>?%@`-]|-(?![\t \r\n]|$)|:(?![\t \r\n]|$))[^\t \r\n]*(?:[\t ]+(?=[^\t \r\n#])[^\t \r\n]+)*/ :string ;
+<yamlFlow> PLAIN_SCALAR   /(?:[^\t \r\n#:,'"[\]{}&*!|>?%@`-]|-(?![\t \r\n,[\]{}]|$)|:(?![\t \r\n,[\]{}]|$))(?:[^\t \r\n:[\]{},]|:(?![\t \r\n,[\]{}]|$))*(?:[\t ]+(?=[^\t \r\n#:[\]{},]|:(?![\t \r\n,[\]{}]|$))(?:[^\t \r\n:[\]{},]|:(?![\t \r\n,[\]{}]|$))+)*/ :string ;
+<yamlBody> -              /(?!)/                           pop ;
+(** The end of the text. *)
+<*> EOF                   /$/ ;
+
+@grammar
+
+(** A YAML diagram is the header on a line of its own, optional statements before the body,
+blank lines, and a YAML document to the end of the text. *)
+yaml = { NEWLINE } Header { NEWLINE { NEWLINE } statement } NEWLINE { NEWLINE } { yamlItem | NEWLINE } EOF ;
+Header @Header = HEADER ;
+
+statement = Direction | ClassDef | Class | Style | Fold | AccTitle | AccDescr ;
+(** `direction TB`: the direction of the layout, `LR` (the default), `RL`, `TB` (or `TD`) or `BT`.
+The last one wins. *)
+Direction @Direction = DIRECTION DIRECTION_VALUE ;
+
+(** `classDef hot fill:#fff5ad,stroke:#ca8a04`: a class of styles, as in flowchart. *)
+ClassDef @ClassDef = CLASS_DEF CLASS_NAMES STYLES ;
+(** `class services.web hot`: gives the values at the paths a class. *)
+Class @Class = CLASS PATHS CLASS_NAME ;
+(** `style services stroke:#ca8a04`: styles the value at one path. *)
+Style @Style = STYLE PATH STYLES ;
+
+(** `services.web@{ view: collapsed }` folds the object or array at the path; `view: expanded`
+keeps it open under `json.collapseDepth`. *)
+Fold @Fold = FOLD_PATH FOLD_DATA ;
+
+(** `accTitle: Order 1234`: the accessible title, the SVG's `<title>`. *)
+AccTitle @AccTitle = ACC_TITLE ;
+(** `accDescr: …` or `accDescr { … }`: the accessible description, the SVG's `<desc>`. *)
+AccDescr @AccDescr = ACC_DESCR ;
+
+yamlItem = DOC_MARKER | YAML_COMMENT | SEQ_DASH | Member | value ;
+(** `name: Apple`: a mapping key and its value, one row of the object's box. *)
+Member @Member = ( YAML_KEY | STRING ) COLON [ value ] ;
+value = flowCollection | BLOCK_HEADER | ANCHOR | ALIAS | String | Number | Boolean | Null ;
+flowCollection = Object | Array ;
+(** `{ a: 1, b: 2 }`: a flow mapping. *)
+Object @Object = LBRACE [ flowEntry { COMMA flowEntry } ] RBRACE ;
+(** `[80, 443]`: a flow sequence. *)
+Array @Array = LBRACKET [ flowEntry { COMMA flowEntry } ] RBRACKET ;
+flowEntry = [ ( YAML_KEY | STRING ) COLON ] value ;
+(** `"Apple"` or `Apple`: a string value. *)
+String @String = STRING | PLAIN_SCALAR ;
+(** `52`: a number value. *)
+Number @Number = NUMBER ;
+(** `true` or `false`: a boolean value. *)
+Boolean @Boolean = TRUE | FALSE ;
+(** `null` or `~`: the empty value, drawn in italics. *)
+Null @Null = NULL ;

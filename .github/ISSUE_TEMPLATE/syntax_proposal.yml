@@ -1,8 +1,10 @@
-name: Syntax Proposal
+# Labels and the issue type: .github/labels.yml and D954. The triage bot adds the rest.
+name: Syntax proposal
 description: Suggest a new Syntax to add to Mermaid.js.
+type: Feature
 labels:
-  - 'Status: Triage'
-  - 'Type: Enhancement'
+  - 'area: parser'
+  - 'needs: triage'
 
 body:
   - type: markdown

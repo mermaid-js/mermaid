@@ -1,0 +1,82 @@
+[
+  {
+    "id": "architecture-cases/edges-group-no-group",
+    "inputHash": "sha256:b0b39d8d5e750925",
+    "kind": "model",
+    "reason": "D504: `{group}` on an edge end whose service is in no group is ignored (`lhsGroup` false) with one ARCHITECTURE_GROUP_EDGE_UNGROUPED warning, where v12 kept the flag and still moved the end by a group's padding.",
+    "owner": "#599",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "architecture-cases/edges-group-no-group (CRLF)",
+    "inputHash": "sha256:b1eb278e0ffc3324",
+    "kind": "model",
+    "reason": "D504: `{group}` on an edge end whose service is in no group is ignored (`lhsGroup` false) with one ARCHITECTURE_GROUP_EDGE_UNGROUPED warning, where v12 kept the flag and still moved the end by a group's padding.",
+    "owner": "#599",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "architecture-cases/edges-group-no-group (commented)",
+    "inputHash": "sha256:d8ee6c7e37cc2821",
+    "kind": "model",
+    "reason": "D504: `{group}` on an edge end whose service is in no group is ignored (`lhsGroup` false) with one ARCHITECTURE_GROUP_EDGE_UNGROUPED warning, where v12 kept the flag and still moved the end by a group's padding.",
+    "owner": "#599",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "architecture-cases/entities-outside-core",
+    "inputHash": "sha256:040d0ddb2b7c51c1",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "architecture-cases/entities-outside-core (CRLF)",
+    "inputHash": "sha256:255432e0d0393bca",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "architecture-cases/entities-outside-core (commented)",
+    "inputHash": "sha256:bd2aba4c57d37c32",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "v12-specs/architecture.test.ts#1",
+    "inputHash": "sha256:4ca303a3bf7ddf7b",
+    "kind": "accept",
+    "reason": "D812 (#1213): v13 accepts the bare `architecture` header alongside `architecture-beta`; v12's Langium parser accepted only `architecture-beta`.",
+    "owner": "D812",
+    "since": "2026-11-30"
+  },
+  {
+    "id": "v12-specs/architecture.test.ts#1 (CRLF)",
+    "inputHash": "sha256:4ca303a3bf7ddf7b",
+    "kind": "accept",
+    "reason": "D812 (#1213): v13 accepts the bare `architecture` header alongside `architecture-beta`; v12's Langium parser accepted only `architecture-beta`.",
+    "owner": "D812",
+    "since": "2026-11-30"
+  },
+  {
+    "id": "architecture-cases/header-bare",
+    "inputHash": "sha256:a9f44130ed7ab1ef",
+    "kind": "accept",
+    "reason": "D812 (#1213): v13 accepts the bare `architecture` header alongside `architecture-beta`; v12's Langium parser accepted only `architecture-beta`.",
+    "owner": "D812",
+    "since": "2026-11-30"
+  },
+  {
+    "id": "architecture-cases/header-bare (CRLF)",
+    "inputHash": "sha256:79ebd76b9a9d97e4",
+    "kind": "accept",
+    "reason": "D812 (#1213): v13 accepts the bare `architecture` header alongside `architecture-beta`; v12's Langium parser accepted only `architecture-beta`.",
+    "owner": "D812",
+    "since": "2026-11-30"
+  }
+]

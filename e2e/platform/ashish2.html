@@ -97,7 +97,7 @@
 
     </pre>
     <pre id="diagram" class="mermaid2">
-      %%{'init': { 'logLevel': 'debug', 'theme': 'default', 'timeline': {'disableMulticolor':false} } }%%
+      %%{'init': { 'logLevel': 'debug', 'theme': 'classic', 'timeline': {'disableMulticolor':false} } }%%
  timeline
         title History of Social Media Platform
           2002 : LinkedIn
@@ -126,7 +126,7 @@
     </pre>
 
     <pre id="diagram" class="mermaid2">
-          %%{init: { 'logLevel': 'debug', 'theme': 'default' , 'themeVariables': {
+          %%{init: { 'logLevel': 'debug', 'theme': 'classic' , 'themeVariables': {
               'cScale0': '#ff0000',
               'cScale1': '#00ff00',
               'cScale2': '#0000ff'
@@ -187,7 +187,7 @@ mindmap
       // import example from '../../packages/mermaid-example-diagram/src/detector';
       // import timeline from '../../packages/mermaid-timeline/src/detector';
       import mermaid from './mermaid.esm.mjs';
-      // await mermaid.registerExternalDiagrams([]);
+      // await mermaid.registerPlugins([]);
       mermaid.parseError = function (err, hash) {
         // console.error('Mermaid error: ', err);
       };

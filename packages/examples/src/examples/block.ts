@@ -1,4 +1,4 @@
-import type { DiagramMetadata } from '../types.js';
+import type { DiagramMetadata } from '../types.ts';
 
 export default {
   id: 'block',
@@ -9,17 +9,27 @@ export default {
       title: 'Three-Tier Web Architecture',
       isDefault: true,
       code: `block-beta
-  columns 3
-  user(("User")):3
-  space:3
-  ui["Web UI"] api["API Server"] db[("Database")]
-
-  user --> ui
-  ui --> api
-  api --> db
-
-  style user fill:#ffe0b2,stroke:#fb8c00
-  style db fill:#bbdefb,stroke:#1e88e5`,
+  columns 1
+  block:presentation
+    columns 3
+    user(("User"))
+    r1<[" "]>(right)
+    ui["Web UI"]
+  end
+  d1<["HTTPS"]>(down)
+  block:application
+    columns 3
+    api["API Server"]
+    r2<[" "]>(right)
+    auth["Auth Service"]
+  end
+  d2<["SQL"]>(down)
+  block:data
+    columns 3
+    db[("Database")]
+    space
+    cache[("Cache")]
+  end`,
     },
     {
       title: 'Block Arrows and Nested Blocks',

@@ -1,0 +1,1752 @@
+{
+  "cases": [
+    {
+      "family": "layout",
+      "name": "all_shapes",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/all_shapes.input.json",
+      "output": "layout/all_shapes.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 14.5,
+          "area": 3195278,
+          "outputSha256": "3263f15f87b84c433e9e13c525095c20dbb3ce7deae19944b3bb8914f0848c93"
+        },
+        {
+          "seed": "2",
+          "penalty": 11,
+          "area": 2888052,
+          "outputSha256": "a71bf33067857c4d588c36acd9c1372086fbcfb61956d8f794efe72643ae0c5b"
+        },
+        {
+          "seed": "3",
+          "penalty": 15,
+          "area": 2486080,
+          "outputSha256": "2fe8e08922567a7ce32ea790bfd1bbc71c7f1fc83dd6d88971172fd7b60caec9"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "basic_tree",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/basic_tree.input.json",
+      "output": "layout/basic_tree.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 6,
+          "area": 439704,
+          "outputSha256": "8fa45d1a74766f6bb90b71a9fa1ef9e093ccb3ea56e2c461d5c2589f731d34e7"
+        },
+        {
+          "seed": "2",
+          "penalty": 6,
+          "area": 439704,
+          "outputSha256": "3b59149819103bb457191b0ec5c428d281f4beb8c46e3a5087fa346723fa7cfc"
+        },
+        {
+          "seed": "3",
+          "penalty": 6,
+          "area": 439704,
+          "outputSha256": "3b59149819103bb457191b0ec5c428d281f4beb8c46e3a5087fa346723fa7cfc"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "cloud_contains_cluster",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/cloud_contains_cluster.input.json",
+      "output": "layout/cloud_contains_cluster.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 0,
+          "area": 360208,
+          "outputSha256": "4051c1d3e423daebf57dec8e92915da61b81e809e547a196c84fd4cc7197e009"
+        },
+        {
+          "seed": "2",
+          "penalty": 0,
+          "area": 350658,
+          "outputSha256": "6d76f275111ec513baeb30cf476dbd1928d4c2f5461aed4bf4c71d830b5aeafb"
+        },
+        {
+          "seed": "3",
+          "penalty": 0,
+          "area": 350658,
+          "outputSha256": "d4864898ee04b1cd41a8eb3bd050ff98e736ea0bb4a9c95f62e5c17f390aa30f"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "clusters",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/clusters.input.json",
+      "output": "layout/clusters.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 1,
+          "area": 1369200,
+          "outputSha256": "88cd2c39772d6f82e84af39f1d3b76b7030d035fa85a161bc076a6aa6e7e56f9"
+        },
+        {
+          "seed": "2",
+          "penalty": 1,
+          "area": 1403900,
+          "outputSha256": "fa9c3b3e5f656d9f775fa3fd0b73ea15ab3edd48408de4c8a5d1551ff9f5acce"
+        },
+        {
+          "seed": "3",
+          "penalty": 1,
+          "area": 1100900,
+          "outputSha256": "2437efb59ea12ea4a1b2d66dea7c6812faa8ffaa53346235fee57919666f509c"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "container_escape",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/container_escape.input.json",
+      "output": "layout/container_escape.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 1,
+          "area": 1490760,
+          "outputSha256": "65254a120db0a6541c15f4e2c876e5cfef6efb5d0ec8bfe8c556ced5fb22de77"
+        },
+        {
+          "seed": "2",
+          "penalty": 1,
+          "area": 1126080,
+          "outputSha256": "fe88781225c7f9cae5a83499bffc299f30a17a198f1568e236329132404f5b88"
+        },
+        {
+          "seed": "3",
+          "penalty": 1,
+          "area": 1126080,
+          "outputSha256": "971ce060ae1859400a0c5d80eda4c07922b0a2acb3be90b1fd56a6c2f234e4a4"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "container_escape_2",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/container_escape_2.input.json",
+      "output": "layout/container_escape_2.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 0,
+          "area": 277056,
+          "outputSha256": "e2754441389fd84c0a82085c02a673de95be5fe81c602a5f79829d04f1c8cab8"
+        },
+        {
+          "seed": "2",
+          "penalty": 0,
+          "area": 277056,
+          "outputSha256": "bed2163ccb9351c9d07cdbb37e8cc5e8a232ea631e41894437638a8e3332d7d6"
+        },
+        {
+          "seed": "3",
+          "penalty": 0,
+          "area": 277056,
+          "outputSha256": "4d1cd4552894adea2fcd0538796b40a0695d5032c1339885571611bd782bc8a9"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "container_no_path_found",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/container_no_path_found.input.json",
+      "output": "layout/container_no_path_found.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 0,
+          "area": 721360,
+          "outputSha256": "ec659b9c34e80ad38fd1f9f3991bc3f4a143bc5115edbf96b6d07b844951ff5c"
+        },
+        {
+          "seed": "2",
+          "penalty": 0,
+          "area": 568500,
+          "outputSha256": "8353594f52a228bd93f4de37679962d45a9cb670493b25c1c36141cfba4ae178"
+        },
+        {
+          "seed": "3",
+          "penalty": 2,
+          "area": 533920,
+          "outputSha256": "d460fea6885057db8fce0a04fc807b9c72bcb6c64f5c254e57a207238c352f93"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "dejitter_container",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/dejitter_container.input.json",
+      "output": "layout/dejitter_container.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 1.5,
+          "area": 1314280,
+          "outputSha256": "f1aeb956f096a935145638ba6922cf6fa8ce53f8588d8c1b4bbeb505b30d4515"
+        },
+        {
+          "seed": "2",
+          "penalty": 1.5,
+          "area": 1371528,
+          "outputSha256": "e77736c7bfcb7e3e4fb4b31dbbdc5e89093d782182f3079286e1e9c24e3ff9e3"
+        },
+        {
+          "seed": "3",
+          "penalty": 2,
+          "area": 1487534,
+          "outputSha256": "ad0816079de3c4f0101d2d0239a3f0bede01ab8146803b9a2b7fd420556d81b6"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "dejitter_sequence",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/dejitter_sequence.input.json",
+      "output": "layout/dejitter_sequence.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 0,
+          "area": 66787,
+          "outputSha256": "84ef32e5d9e70234565911c53d2023693ce572e63fb64be788106f7b14fcd592"
+        },
+        {
+          "seed": "2",
+          "penalty": 0,
+          "area": 66787,
+          "outputSha256": "5513d30f626a5d85283a569484e5e89154bdaa8f2257bb84d85a22bb185a672e"
+        },
+        {
+          "seed": "3",
+          "penalty": 0,
+          "area": 66787,
+          "outputSha256": "6b5f0e087626e3b611051bcf1fa096c903bbd2a7eae74769d27e8399be1a4a13"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "dense",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/dense.input.json",
+      "output": "layout/dense.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 11.5,
+          "area": 1315666,
+          "outputSha256": "43e8203bec58d6683f66ea5fba3d1405f66af8aff1aa4627e3ef50ac37895616"
+        },
+        {
+          "seed": "2",
+          "penalty": 12,
+          "area": 894600,
+          "outputSha256": "d3776b13b734cf01d73fceba7bdcc091c637d9dade40ed8ef19b3a9f3c9da49c"
+        },
+        {
+          "seed": "3",
+          "penalty": 8,
+          "area": 1054976,
+          "outputSha256": "9f582f78bf65fb54427cb9517240f5816bddf264f4180f0523ceddbf2a649d57"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "deterministic_tree_placement",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/deterministic_tree_placement.input.json",
+      "output": "layout/deterministic_tree_placement.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 4,
+          "area": 250040,
+          "outputSha256": "7e31a8f0433fd309c5979f46895aa881ca325cb656485f70c3388be0dd1d88fc"
+        },
+        {
+          "seed": "2",
+          "penalty": 4,
+          "area": 250040,
+          "outputSha256": "7e31a8f0433fd309c5979f46895aa881ca325cb656485f70c3388be0dd1d88fc"
+        },
+        {
+          "seed": "3",
+          "penalty": 4,
+          "area": 250040,
+          "outputSha256": "7e31a8f0433fd309c5979f46895aa881ca325cb656485f70c3388be0dd1d88fc"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "expand_cluster_other_dir",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/expand_cluster_other_dir.input.json",
+      "output": "layout/expand_cluster_other_dir.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 0,
+          "area": 113280,
+          "outputSha256": "8a6661fd99ead47a20f6591050bf9aa2e7b36e26121c23137c1d1d62204e5891"
+        },
+        {
+          "seed": "2",
+          "penalty": 0,
+          "area": 83520,
+          "outputSha256": "0676564e5a9e8e232d2961cca955ca857b14cc221b0f503046ca4c58428ef12e"
+        },
+        {
+          "seed": "3",
+          "penalty": 0,
+          "area": 113280,
+          "outputSha256": "2937d22b2d917b13d9db770bfb42f90817ff5e792f08847185aabbdf9af4c93b"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "hierarchy_4_levels_1_source",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/hierarchy_4_levels_1_source.input.json",
+      "output": "layout/hierarchy_4_levels_1_source.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 36.5,
+          "area": 1412310,
+          "outputSha256": "77865878776e36cad562de70f1601e050c551e8bd12e184ebcd44de7f852a953"
+        },
+        {
+          "seed": "2",
+          "penalty": 34.5,
+          "area": 1418754,
+          "outputSha256": "42ee9629085683e36ef956cf8855eaaae444ca192a2f625a011e953961424487"
+        },
+        {
+          "seed": "3",
+          "penalty": 38.5,
+          "area": 1412310,
+          "outputSha256": "768821455501f8d389f61bb916c1d5e4f7f2a88554e6d7528e30ca8f952808d6"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "hierarchy_container_no_crossings",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/hierarchy_container_no_crossings.input.json",
+      "output": "layout/hierarchy_container_no_crossings.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 0,
+          "area": 1644920,
+          "outputSha256": "1d3652d023bf10fc607cd01dbc3cc26058e7ae1e20a00d6f6cf1c22fc883ea99"
+        },
+        {
+          "seed": "2",
+          "penalty": 0,
+          "area": 1644920,
+          "outputSha256": "1d3652d023bf10fc607cd01dbc3cc26058e7ae1e20a00d6f6cf1c22fc883ea99"
+        },
+        {
+          "seed": "3",
+          "penalty": 0,
+          "area": 1644920,
+          "outputSha256": "d3ab40d53f3a8163cbfabfefccffc2628cc71e36ad7f063784fda6f79c758a08"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "hierarchy_inside_containers",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/hierarchy_inside_containers.input.json",
+      "output": "layout/hierarchy_inside_containers.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 4.5,
+          "area": 1795716,
+          "outputSha256": "08bc7cf06cce55f57d83aaf3b7900d3e71ba4e2304b860cb3f7b20c568d6b600"
+        },
+        {
+          "seed": "2",
+          "penalty": 6,
+          "area": 2510150,
+          "outputSha256": "0aba30965aba849993f2003063f6084dd3cafd7ac7615fca1f2dcb25b86ce51a"
+        },
+        {
+          "seed": "3",
+          "penalty": 4,
+          "area": 2108544,
+          "outputSha256": "437f12ae0eddc345bb49740e051de5f94124f04bd11d406c0444788170fd1b67"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "hierarchy_subgraphs",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/hierarchy_subgraphs.input.json",
+      "output": "layout/hierarchy_subgraphs.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 7,
+          "area": 1610964,
+          "outputSha256": "7f5e1af9ad469331f8b9f9ace10e8930fad58ecb08ac148b3be228bfef1de526"
+        },
+        {
+          "seed": "2",
+          "penalty": 6.5,
+          "area": 1254960,
+          "outputSha256": "2ad0238dee81c14656e7e89e5e65acdf9b1ba4ba41a597b892d43a52acad9feb"
+        },
+        {
+          "seed": "3",
+          "penalty": 7.5,
+          "area": 929880,
+          "outputSha256": "26dc5d7ca340efbd5b729929afaabed3a5d227ae29228c2ae81f0bd7562ed245"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "large_hierarchy",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/large_hierarchy.input.json",
+      "output": "layout/large_hierarchy.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 13.5,
+          "area": 2725536,
+          "outputSha256": "3517ea0247437ebc99bf38a708837eea43585e5e692edb926dae0f3d73431f9b"
+        },
+        {
+          "seed": "2",
+          "penalty": 14,
+          "area": 2881398,
+          "outputSha256": "9f2bbd7f03d7cc4418c1efea76a473762d78ccff6be2d18e62c12b9bca0f0782"
+        },
+        {
+          "seed": "3",
+          "penalty": 24,
+          "area": 2623754,
+          "outputSha256": "28ba4262127c20d959f43d96264b44dfb1356851db829e4be9190e525177522f"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "large_nested",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/large_nested.input.json",
+      "output": "layout/large_nested.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 29.5,
+          "area": 20939588,
+          "outputSha256": "5ab9875496b81ab92838b6be881340a24fa554c8fb868bc240d2d463573755b1"
+        },
+        {
+          "seed": "2",
+          "penalty": 37,
+          "area": 22425992,
+          "outputSha256": "8a731e1a95fe87331ea44394dde959513fd024b8c86489b20498a35e315c5e9f"
+        },
+        {
+          "seed": "3",
+          "penalty": 28,
+          "area": 22672114,
+          "outputSha256": "47deebd0f121e24df0f062598a80c58105befd25df63364abe073cce881404af"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "larger_tree",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/larger_tree.input.json",
+      "output": "layout/larger_tree.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 8.5,
+          "area": 1190904,
+          "outputSha256": "81856871cf51d5f5fc16b705bed2774832422286003f14faa1a1be5c53bf0550"
+        },
+        {
+          "seed": "2",
+          "penalty": 11,
+          "area": 1218664,
+          "outputSha256": "1cbe05241d3d7b6e4816b491583f74163fb92fdfda03f7a1ae40842a9a273e02"
+        },
+        {
+          "seed": "3",
+          "penalty": 8,
+          "area": 1149264,
+          "outputSha256": "ed8d424846a5fde0e1511fc0ceb08681f95d4ae40e2e9ebd4b2f8d6d16e4232c"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "medium_length_chain",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/medium_length_chain.input.json",
+      "output": "layout/medium_length_chain.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 2,
+          "area": 761322,
+          "outputSha256": "6806f339818d99b30d4db0b9678a5adc6420d0e8258dccb16c34ff9fece1036a"
+        },
+        {
+          "seed": "2",
+          "penalty": 1.5,
+          "area": 761322,
+          "outputSha256": "dafcee099f193b806db86ea94697ede4a801731008f3343fe6e577d7da7e3228"
+        },
+        {
+          "seed": "3",
+          "penalty": 0.5,
+          "area": 731860,
+          "outputSha256": "e4392fa23d1af48cdda5b7971f5305e4cc4488221edef4a2cbd69209e3907041"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "multiple_connections",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/multiple_connections.input.json",
+      "output": "layout/multiple_connections.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 0,
+          "area": 75200,
+          "outputSha256": "2d6fdff8dccf837c4c0ce4c2e0acd99dfc4576ff7ab7b7daa4a0fcc0f1c83d0c"
+        },
+        {
+          "seed": "2",
+          "penalty": 0,
+          "area": 75200,
+          "outputSha256": "cbc688b33e3bab308b5f55703d2dcac6b3bc09fc71a40f300f38ae46bc61bb10"
+        },
+        {
+          "seed": "3",
+          "penalty": 0,
+          "area": 75200,
+          "outputSha256": "2d6fdff8dccf837c4c0ce4c2e0acd99dfc4576ff7ab7b7daa4a0fcc0f1c83d0c"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "n22_e32",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/n22_e32.input.json",
+      "output": "layout/n22_e32.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 9.5,
+          "area": 1776672,
+          "outputSha256": "680b10650025c8bff02a765a5cf243f1fe1a982f89b8efabc1bb6b6ad5795a08"
+        },
+        {
+          "seed": "2",
+          "penalty": 8.5,
+          "area": 1989480,
+          "outputSha256": "498555c0810142044e82474c8e5adbc7d72e1ea2c34a4c91867f694bb6ce9e25"
+        },
+        {
+          "seed": "3",
+          "penalty": 7.5,
+          "area": 1715877,
+          "outputSha256": "b5cba707cd2b7ea22d628231d28ef8422fd04f524898d9d21d5d25e83f17f45a"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "no-seq-in-cluster",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/no-seq-in-cluster.input.json",
+      "output": "layout/no-seq-in-cluster.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 0,
+          "area": 199432,
+          "outputSha256": "cd71b5be313f63c6636e09537670953e7364324f7d82643d6c633b5e099a4577"
+        },
+        {
+          "seed": "2",
+          "penalty": 0,
+          "area": 199432,
+          "outputSha256": "254a635ec50483e19e84757978002e0c6d9c96bc307f117c34b9b0e6a7671ad6"
+        },
+        {
+          "seed": "3",
+          "penalty": 0,
+          "area": 199432,
+          "outputSha256": "5b0b6008ef5f32e9ed9ab8bbf90c3bf9cebd9cb3ea18b806afc8a8b65fb2f2d8"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "no_cluster_straight_edge",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/no_cluster_straight_edge.input.json",
+      "output": "layout/no_cluster_straight_edge.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 7,
+          "area": 428460,
+          "outputSha256": "bb408defe63378f037aa3a0862793599584ec5150a4b7230f5a33c93548b6943"
+        },
+        {
+          "seed": "2",
+          "penalty": 7,
+          "area": 428460,
+          "outputSha256": "bb408defe63378f037aa3a0862793599584ec5150a4b7230f5a33c93548b6943"
+        },
+        {
+          "seed": "3",
+          "penalty": 7,
+          "area": 428460,
+          "outputSha256": "bb408defe63378f037aa3a0862793599584ec5150a4b7230f5a33c93548b6943"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "one_container",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/one_container.input.json",
+      "output": "layout/one_container.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 2,
+          "area": 858494,
+          "outputSha256": "f781f492e7924b7f26b722c4ad2d42316a023606e0ed2c7cb64b82d225014d21"
+        },
+        {
+          "seed": "2",
+          "penalty": 2,
+          "area": 858494,
+          "outputSha256": "f781f492e7924b7f26b722c4ad2d42316a023606e0ed2c7cb64b82d225014d21"
+        },
+        {
+          "seed": "3",
+          "penalty": 2,
+          "area": 858494,
+          "outputSha256": "f781f492e7924b7f26b722c4ad2d42316a023606e0ed2c7cb64b82d225014d21"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "only_ports_to_center",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/only_ports_to_center.input.json",
+      "output": "layout/only_ports_to_center.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 1,
+          "area": 1382328,
+          "outputSha256": "656b3a7d2636f4dbe739e3ec105277878a9af02f6736a51b127f51ee51a2b590"
+        },
+        {
+          "seed": "2",
+          "penalty": 2.5,
+          "area": 1358240,
+          "outputSha256": "9c4173afef8273da3939d2726347504b27a3be244cbe8026d3b7eec9e23e6ccb"
+        },
+        {
+          "seed": "3",
+          "penalty": 1,
+          "area": 1252160,
+          "outputSha256": "de6f0ed6dbf8b2b1fd8ce6c69a0a72c3a032941a899d2ac0702c48f1074f4a29"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "routing_through_center",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/routing_through_center.input.json",
+      "output": "layout/routing_through_center.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 18.5,
+          "area": 1860000,
+          "outputSha256": "aa22c92c833442bcd9fbcf4cd96f3bd8b05101559358cd61bea7857be7b9335f"
+        },
+        {
+          "seed": "2",
+          "penalty": 16,
+          "area": 1887600,
+          "outputSha256": "d34979ef2c08aaa14a676610dd469947ad5c9b6c25787de510b97eca8b3bbe42"
+        },
+        {
+          "seed": "3",
+          "penalty": 40.5,
+          "area": 2167425,
+          "outputSha256": "b0183a1ea0c00a832dd0888e59e4e0397758f2757b96394baf1f18cee87520b7"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "self_edges_all_shapes",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/self_edges_all_shapes.input.json",
+      "output": "layout/self_edges_all_shapes.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 104.5,
+          "area": 1422720,
+          "outputSha256": "891d933ed42c96a79719cee8f1662e4b5d9c344bc35757b2a3efb8dde348c4c0"
+        },
+        {
+          "seed": "2",
+          "penalty": 104.5,
+          "area": 1422720,
+          "outputSha256": "891d933ed42c96a79719cee8f1662e4b5d9c344bc35757b2a3efb8dde348c4c0"
+        },
+        {
+          "seed": "3",
+          "penalty": 104.5,
+          "area": 1422720,
+          "outputSha256": "891d933ed42c96a79719cee8f1662e4b5d9c344bc35757b2a3efb8dde348c4c0"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "self_edges_large",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/self_edges_large.input.json",
+      "output": "layout/self_edges_large.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 94.16666666666667,
+          "area": 3165876,
+          "outputSha256": "8d5408906652f67770a1ddf1b8f1229d00112b42dd5dec960dea5c799766fc6c"
+        },
+        {
+          "seed": "2",
+          "penalty": 113.5,
+          "area": 3534300,
+          "outputSha256": "59990fb1fc9134996213ee87af97f52c1e3ad4ececebcefc092f709c5814a170"
+        },
+        {
+          "seed": "3",
+          "penalty": 99.5,
+          "area": 3768985,
+          "outputSha256": "df11625edb0153e967db921c65e8d718ce3e646b5d28f706ab77ca3a072f52bb"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "sequence",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/sequence.input.json",
+      "output": "layout/sequence.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 0,
+          "area": 207756,
+          "outputSha256": "ba145e7d30d60d590c5422d53ccbaf5239e117292622bce71832a09a3a1f54dd"
+        },
+        {
+          "seed": "2",
+          "penalty": 0,
+          "area": 207756,
+          "outputSha256": "8a46a7d70b390cfaba4d7995bbf8ebe7c9f2a5cb07c338a8561f9bd7080b518c"
+        },
+        {
+          "seed": "3",
+          "penalty": 0,
+          "area": 207756,
+          "outputSha256": "bbc06fc26fb5eed8d8d921aa055ee84089de855c5563f8235f2ef57a114c89b7"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "simple_container_hierarchy",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/simple_container_hierarchy.input.json",
+      "output": "layout/simple_container_hierarchy.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 1.5,
+          "area": 851904,
+          "outputSha256": "026859bd765e7dfbeae40a089900cf5c48ea01d15ce7e00243bbb07cc1e1600b"
+        },
+        {
+          "seed": "2",
+          "penalty": 2.5,
+          "area": 1121796,
+          "outputSha256": "0e4c24eb640b044a3b1ed875bf70cb3515f5d6901fa8305094162030a81dcb6c"
+        },
+        {
+          "seed": "3",
+          "penalty": 1.5,
+          "area": 796824,
+          "outputSha256": "f6c371e41de50c193f6a6b2d582418b3a70cece3ae6ed4999a1d56e5a48e24f7"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "tree-n-seq",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/tree-n-seq.input.json",
+      "output": "layout/tree-n-seq.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 2,
+          "area": 140812,
+          "outputSha256": "bb887e7fa672195ea23792596ad26349cc02a43b363ea0c40ccfb6087d363cfe"
+        },
+        {
+          "seed": "2",
+          "penalty": 2,
+          "area": 140812,
+          "outputSha256": "c520a51738213c1f8c83c07f75a3942833d8be4a2207537807d17da742237dcf"
+        },
+        {
+          "seed": "3",
+          "penalty": 2,
+          "area": 140812,
+          "outputSha256": "14dffd146de1231c56cc6e4dfd5dfaccb027167257020e702b178808005f8723"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "tree_sentinel_merge",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/tree_sentinel_merge.input.json",
+      "output": "layout/tree_sentinel_merge.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 21,
+          "area": 1742072,
+          "outputSha256": "8a8bc67d151db1fef5636edce470955ed24b7f0431f54110967e4e75477b8d30"
+        },
+        {
+          "seed": "2",
+          "penalty": 21,
+          "area": 1742072,
+          "outputSha256": "8a8bc67d151db1fef5636edce470955ed24b7f0431f54110967e4e75477b8d30"
+        },
+        {
+          "seed": "3",
+          "penalty": 21,
+          "area": 1742072,
+          "outputSha256": "8a8bc67d151db1fef5636edce470955ed24b7f0431f54110967e4e75477b8d30"
+        }
+      ]
+    },
+    {
+      "family": "layout",
+      "name": "tree_straight_line",
+      "seed": "123",
+      "runner": "pipeline",
+      "input": "layout/tree_straight_line.input.json",
+      "output": "layout/tree_straight_line.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 2,
+          "area": 184664,
+          "outputSha256": "974a4e2934a2fd635ae8e14a3474ee9d857d63e5be6213019b8ef2b965f35bb6"
+        },
+        {
+          "seed": "2",
+          "penalty": 2,
+          "area": 184664,
+          "outputSha256": "974a4e2934a2fd635ae8e14a3474ee9d857d63e5be6213019b8ef2b965f35bb6"
+        },
+        {
+          "seed": "3",
+          "penalty": 2,
+          "area": 184664,
+          "outputSha256": "974a4e2934a2fd635ae8e14a3474ee9d857d63e5be6213019b8ef2b965f35bb6"
+        }
+      ]
+    },
+    {
+      "family": "ovg",
+      "name": "all_shapes",
+      "seed": "123",
+      "runner": "runLayout+snapshots",
+      "input": "ovg/all_shapes.input.json",
+      "output": "ovg/all_shapes.output.json",
+      "ovgSnapshots": 1,
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 14.5,
+          "area": 3195278,
+          "outputSha256": "3263f15f87b84c433e9e13c525095c20dbb3ce7deae19944b3bb8914f0848c93"
+        },
+        {
+          "seed": "2",
+          "penalty": 11,
+          "area": 2888052,
+          "outputSha256": "a71bf33067857c4d588c36acd9c1372086fbcfb61956d8f794efe72643ae0c5b"
+        },
+        {
+          "seed": "3",
+          "penalty": 15,
+          "area": 2486080,
+          "outputSha256": "2fe8e08922567a7ce32ea790bfd1bbc71c7f1fc83dd6d88971172fd7b60caec9"
+        }
+      ]
+    },
+    {
+      "family": "ovg",
+      "name": "basic_tree",
+      "seed": "123",
+      "runner": "runLayout+snapshots",
+      "input": "ovg/basic_tree.input.json",
+      "output": "ovg/basic_tree.output.json",
+      "ovgSnapshots": 1,
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 6,
+          "area": 439704,
+          "outputSha256": "8fa45d1a74766f6bb90b71a9fa1ef9e093ccb3ea56e2c461d5c2589f731d34e7"
+        },
+        {
+          "seed": "2",
+          "penalty": 6,
+          "area": 439704,
+          "outputSha256": "3b59149819103bb457191b0ec5c428d281f4beb8c46e3a5087fa346723fa7cfc"
+        },
+        {
+          "seed": "3",
+          "penalty": 6,
+          "area": 439704,
+          "outputSha256": "3b59149819103bb457191b0ec5c428d281f4beb8c46e3a5087fa346723fa7cfc"
+        }
+      ]
+    },
+    {
+      "family": "ovg",
+      "name": "cluster_edge_balance",
+      "seed": "123",
+      "runner": "runLayout+snapshots",
+      "input": "ovg/cluster_edge_balance.input.json",
+      "output": "ovg/cluster_edge_balance.output.json",
+      "ovgSnapshots": 1,
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 1,
+          "area": 374880,
+          "outputSha256": "058014cf3956372fdf34d456bf73a985030abac108580d90dfa09de33091ba54"
+        },
+        {
+          "seed": "2",
+          "penalty": 0.5,
+          "area": 441289,
+          "outputSha256": "103ef3f83d83c8b7805065ca3fd12aa478ebc26f5452fa90038fc0c2e82e0c59"
+        },
+        {
+          "seed": "3",
+          "penalty": 1,
+          "area": 374880,
+          "outputSha256": "e5fe487254287874ab50fff15632dbd5d225f7d5ec926fd43134052efb03f4cb"
+        }
+      ]
+    },
+    {
+      "family": "ovg",
+      "name": "clusters",
+      "seed": "123",
+      "runner": "runLayout+snapshots",
+      "input": "ovg/clusters.input.json",
+      "output": "ovg/clusters.output.json",
+      "ovgSnapshots": 1,
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 1,
+          "area": 1369200,
+          "outputSha256": "88cd2c39772d6f82e84af39f1d3b76b7030d035fa85a161bc076a6aa6e7e56f9"
+        },
+        {
+          "seed": "2",
+          "penalty": 1,
+          "area": 1403900,
+          "outputSha256": "fa9c3b3e5f656d9f775fa3fd0b73ea15ab3edd48408de4c8a5d1551ff9f5acce"
+        },
+        {
+          "seed": "3",
+          "penalty": 1,
+          "area": 1100900,
+          "outputSha256": "2437efb59ea12ea4a1b2d66dea7c6812faa8ffaa53346235fee57919666f509c"
+        }
+      ]
+    },
+    {
+      "family": "ovg",
+      "name": "dense",
+      "seed": "123",
+      "runner": "runLayout+snapshots",
+      "input": "ovg/dense.input.json",
+      "output": "ovg/dense.output.json",
+      "ovgSnapshots": 1,
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 11.5,
+          "area": 1315666,
+          "outputSha256": "43e8203bec58d6683f66ea5fba3d1405f66af8aff1aa4627e3ef50ac37895616"
+        },
+        {
+          "seed": "2",
+          "penalty": 12,
+          "area": 894600,
+          "outputSha256": "d3776b13b734cf01d73fceba7bdcc091c637d9dade40ed8ef19b3a9f3c9da49c"
+        },
+        {
+          "seed": "3",
+          "penalty": 8,
+          "area": 1054976,
+          "outputSha256": "9f582f78bf65fb54427cb9517240f5816bddf264f4180f0523ceddbf2a649d57"
+        }
+      ]
+    },
+    {
+      "family": "ovg",
+      "name": "hierarchy_4_levels_1_source",
+      "seed": "123",
+      "runner": "runLayout+snapshots",
+      "input": "ovg/hierarchy_4_levels_1_source.input.json",
+      "output": "ovg/hierarchy_4_levels_1_source.output.json",
+      "ovgSnapshots": 1,
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 36.5,
+          "area": 1412310,
+          "outputSha256": "77865878776e36cad562de70f1601e050c551e8bd12e184ebcd44de7f852a953"
+        },
+        {
+          "seed": "2",
+          "penalty": 34.5,
+          "area": 1418754,
+          "outputSha256": "42ee9629085683e36ef956cf8855eaaae444ca192a2f625a011e953961424487"
+        },
+        {
+          "seed": "3",
+          "penalty": 38.5,
+          "area": 1412310,
+          "outputSha256": "768821455501f8d389f61bb916c1d5e4f7f2a88554e6d7528e30ca8f952808d6"
+        }
+      ]
+    },
+    {
+      "family": "ovg",
+      "name": "hierarchy_subgraphs",
+      "seed": "123",
+      "runner": "runLayout+snapshots",
+      "input": "ovg/hierarchy_subgraphs.input.json",
+      "output": "ovg/hierarchy_subgraphs.output.json",
+      "ovgSnapshots": 1,
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 7,
+          "area": 1610964,
+          "outputSha256": "7f5e1af9ad469331f8b9f9ace10e8930fad58ecb08ac148b3be228bfef1de526"
+        },
+        {
+          "seed": "2",
+          "penalty": 6.5,
+          "area": 1254960,
+          "outputSha256": "2ad0238dee81c14656e7e89e5e65acdf9b1ba4ba41a597b892d43a52acad9feb"
+        },
+        {
+          "seed": "3",
+          "penalty": 7.5,
+          "area": 929880,
+          "outputSha256": "26dc5d7ca340efbd5b729929afaabed3a5d227ae29228c2ae81f0bd7562ed245"
+        }
+      ]
+    },
+    {
+      "family": "ovg",
+      "name": "large_hierarchy",
+      "seed": "123",
+      "runner": "runLayout+snapshots",
+      "input": "ovg/large_hierarchy.input.json",
+      "output": "ovg/large_hierarchy.output.json",
+      "ovgSnapshots": 1,
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 13.5,
+          "area": 2725536,
+          "outputSha256": "3517ea0247437ebc99bf38a708837eea43585e5e692edb926dae0f3d73431f9b"
+        },
+        {
+          "seed": "2",
+          "penalty": 14,
+          "area": 2881398,
+          "outputSha256": "9f2bbd7f03d7cc4418c1efea76a473762d78ccff6be2d18e62c12b9bca0f0782"
+        },
+        {
+          "seed": "3",
+          "penalty": 24,
+          "area": 2623754,
+          "outputSha256": "28ba4262127c20d959f43d96264b44dfb1356851db829e4be9190e525177522f"
+        }
+      ]
+    },
+    {
+      "family": "ovg",
+      "name": "larger_tree",
+      "seed": "123",
+      "runner": "runLayout+snapshots",
+      "input": "ovg/larger_tree.input.json",
+      "output": "ovg/larger_tree.output.json",
+      "ovgSnapshots": 1,
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 8.5,
+          "area": 1190904,
+          "outputSha256": "81856871cf51d5f5fc16b705bed2774832422286003f14faa1a1be5c53bf0550"
+        },
+        {
+          "seed": "2",
+          "penalty": 11,
+          "area": 1218664,
+          "outputSha256": "1cbe05241d3d7b6e4816b491583f74163fb92fdfda03f7a1ae40842a9a273e02"
+        },
+        {
+          "seed": "3",
+          "penalty": 8,
+          "area": 1149264,
+          "outputSha256": "ed8d424846a5fde0e1511fc0ceb08681f95d4ae40e2e9ebd4b2f8d6d16e4232c"
+        }
+      ]
+    },
+    {
+      "family": "ovg",
+      "name": "sql_tables",
+      "seed": "123",
+      "runner": "runLayout+snapshots",
+      "input": "ovg/sql_tables.input.json",
+      "output": "ovg/sql_tables.output.json",
+      "ovgSnapshots": 1,
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 0,
+          "area": 706146,
+          "outputSha256": "116eaf65393c69a41bc895f1895ca18f3f4d90386bcb63329cb7b3edf4bf4538"
+        },
+        {
+          "seed": "2",
+          "penalty": 0,
+          "area": 706146,
+          "outputSha256": "508a0950341e6e626204ad6158321c6f0f84afaeef5b65c8231711304db84863"
+        },
+        {
+          "seed": "3",
+          "penalty": 0,
+          "area": 673638,
+          "outputSha256": "8a400330e718c318c483ed5130cf1b1fd8d91463f1c4ff1b34dee1365e121a5c"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "cloud_port_index",
+      "seed": "1475938678302850746",
+      "runner": "runLayout",
+      "input": "regression/cloud_port_index.input.json",
+      "output": "regression/cloud_port_index.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 3,
+          "area": 5444460,
+          "outputSha256": "2ddc3bfe94bd970cceb70810ff9e408fdcf84c0664ff4a19ce439384bcdc086d"
+        },
+        {
+          "seed": "2",
+          "penalty": 3,
+          "area": 5444460,
+          "outputSha256": "2ddc3bfe94bd970cceb70810ff9e408fdcf84c0664ff4a19ce439384bcdc086d"
+        },
+        {
+          "seed": "3",
+          "penalty": 3,
+          "area": 5444460,
+          "outputSha256": "2ddc3bfe94bd970cceb70810ff9e408fdcf84c0664ff4a19ce439384bcdc086d"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "cluster_overlap",
+      "seed": "2029887799644317101",
+      "runner": "runLayout",
+      "input": "regression/cluster_overlap.input.json",
+      "output": "regression/cluster_overlap.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 5.5,
+          "area": 6978385,
+          "outputSha256": "539e01eb0a609427b73b8c03e4bbb6672de6340b2e6a769148c44fb828d8df27"
+        },
+        {
+          "seed": "2",
+          "penalty": 3,
+          "area": 7704340,
+          "outputSha256": "6093cdc5b590d1481a66fd9ee2c69290a5e879323cae1c0e5d728cc5e4026c82"
+        },
+        {
+          "seed": "3",
+          "penalty": 6.5,
+          "area": 7273615,
+          "outputSha256": "17cf7f5012efbf7d9b68599a3716f848ac1eee69f007e1fbafb8aab50aa3265f"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "cluster_overlap_2",
+      "seed": "4483618397761874234",
+      "runner": "runLayout",
+      "input": "regression/cluster_overlap_2.input.json",
+      "output": "regression/cluster_overlap_2.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 1,
+          "area": 6141944,
+          "outputSha256": "75387b5108ab2e238c50de20affff1e73bdc76dae5376e510e56e043cef5376c"
+        },
+        {
+          "seed": "2",
+          "penalty": 0,
+          "area": 6596572,
+          "outputSha256": "afa771ab3dcee9b51af618a9a2d1921e47ed92af9a0dfd716e91403be47a761e"
+        },
+        {
+          "seed": "3",
+          "penalty": 2,
+          "area": 6964504,
+          "outputSha256": "715523af37cf6eb37a2dbd8b3b0ac6a8438a1c40e43a44bd4e130ec66460061a"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "clustering_near",
+      "seed": "4970705388244523053",
+      "runner": "runLayout",
+      "input": "regression/clustering_near.input.json",
+      "output": "regression/clustering_near.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 12,
+          "area": 3837478,
+          "outputSha256": "26231789dff538327a9f6954533a298146900535fe8225f9543333720e5175a3"
+        },
+        {
+          "seed": "2",
+          "penalty": 12,
+          "area": 5521043,
+          "outputSha256": "3c863c2da64c25f8dd3a9558dbd66ea69633a5d5c686dd55d03ba8e77f9ec3cb"
+        },
+        {
+          "seed": "3",
+          "penalty": 8.5,
+          "area": 4379237,
+          "outputSha256": "1112e23c8376f726ff73498b3ea764eb2a808c5a1f0a0f47ea0099914ab0be81"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "container_escape_1",
+      "seed": "4397197029139916149",
+      "runner": "runLayout",
+      "input": "regression/container_escape_1.input.json",
+      "output": "regression/container_escape_1.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 14.5,
+          "area": 4374030,
+          "outputSha256": "cdc6d5644ef169fb85b858173c5e0643b3864ecf4784bbcbc932968e34de8482"
+        },
+        {
+          "seed": "2",
+          "penalty": 31.5,
+          "area": 5383763,
+          "outputSha256": "28b742b42d0193d76f1851ad3e4fb7dcfc49211d16f06ec40574a2fa4131394f"
+        },
+        {
+          "seed": "3",
+          "penalty": 14,
+          "area": 4374030,
+          "outputSha256": "6f72eb0eb66b78a4b0bf375597fe79d415ed593ba5c59f4b45ba94cc9d57013d"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "container_escape_2",
+      "seed": "2314505960588799500",
+      "runner": "runLayout",
+      "input": "regression/container_escape_2.input.json",
+      "output": "regression/container_escape_2.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 74,
+          "area": 10308630,
+          "outputSha256": "0079caadc078b43b22548d3a50d310e1c5046affeeaa766fd0d13a06c03c7253"
+        },
+        {
+          "seed": "2",
+          "penalty": 64,
+          "area": 7712985,
+          "outputSha256": "cc12a4d310e0be2cf18c48d21eeafef4359da5d64c4a77bcaa3e4198307c3065"
+        },
+        {
+          "seed": "3",
+          "penalty": 78,
+          "area": 7592890,
+          "outputSha256": "6e8524718797a30c8d253e40a6f744c4923e96fa9d82d1e412a268376d51f18f"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "container_escape_3",
+      "seed": "5902913841169428614",
+      "runner": "runLayout",
+      "input": "regression/container_escape_3.input.json",
+      "output": "regression/container_escape_3.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 7,
+          "area": 7080120,
+          "outputSha256": "496404a2c06c10357a4d8a0a9b66a1b22852a155663dca22ed352389182370cd"
+        },
+        {
+          "seed": "2",
+          "penalty": 4.5,
+          "area": 6674810,
+          "outputSha256": "81578ff4ddfbb7452d9f0ca5b8711bbbf9dcc528771dad82561f13d8217dba0e"
+        },
+        {
+          "seed": "3",
+          "penalty": 13.5,
+          "area": 6948480,
+          "outputSha256": "94302893f63d0d3df7f81e523eb08a3e3808139bc7217b9ea90324f06e23c6b4"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "container_escape_4",
+      "seed": "3171783035589032342",
+      "runner": "runLayout",
+      "input": "regression/container_escape_4.input.json",
+      "output": "regression/container_escape_4.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 4.5,
+          "area": 3608682,
+          "outputSha256": "490dc71e8d6d80960fc910b2256087bc63266c530ac6c0bb45aad04a88ea4e12"
+        },
+        {
+          "seed": "2",
+          "penalty": 6,
+          "area": 3308104,
+          "outputSha256": "957ef127cb0c0cf4fd3d84c3dd75fefe661d3bd85f5e6db29d60b4b62a8c9ed2"
+        },
+        {
+          "seed": "3",
+          "penalty": 6.5,
+          "area": 3259834,
+          "outputSha256": "f2bd6307e42921ea4a619e922df45cc4c6a91ba20490ebfe9d3ba44e5103b224"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "container_escape_5",
+      "seed": "7778691377623283929",
+      "runner": "runLayout",
+      "input": "regression/container_escape_5.input.json",
+      "output": "regression/container_escape_5.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 70.5,
+          "area": 6099876,
+          "outputSha256": "cdcd175820feb001aae56174a99417d9e229111b816f5a8799f5d727db104b50"
+        },
+        {
+          "seed": "2",
+          "penalty": 60,
+          "area": 5905536,
+          "outputSha256": "f8aaf185ac8ca4a4b681f4711d8ccf73c1a1e4abdac9849e7fb96553acfe37ca"
+        },
+        {
+          "seed": "3",
+          "penalty": 79.5,
+          "area": 6141437,
+          "outputSha256": "16cf4212e25675dbd65d0b0a0c5ab83d06c018b6c87751ffd8c8656a89d3ff95"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "container_escape_6",
+      "seed": "1636470363569335365",
+      "runner": "runLayout",
+      "input": "regression/container_escape_6.input.json",
+      "output": "regression/container_escape_6.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 11.5,
+          "area": 4790560,
+          "outputSha256": "c3f021de76d60d7c7bc86dccb18f9a810eee0aeeeb7993cb5c307982d543467e"
+        },
+        {
+          "seed": "2",
+          "penalty": 6,
+          "area": 5340560,
+          "outputSha256": "f10dad55686bef0b57f85d214db93f196c0df53dc6f763621c5b083aa484d299"
+        },
+        {
+          "seed": "3",
+          "penalty": 5.5,
+          "area": 5553700,
+          "outputSha256": "10f3b8b902e85cc2b927062d1aaf4a6f5f942b49c5284f32d452f5b1c6d96f83"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "container_escape_7",
+      "seed": "139599530801109251",
+      "runner": "runLayout",
+      "input": "regression/container_escape_7.input.json",
+      "output": "regression/container_escape_7.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 51,
+          "area": 5655696,
+          "outputSha256": "9552cab0520f4ec418798f5249240c6e9b4821763dd33cbefc8c3c485ae01410"
+        },
+        {
+          "seed": "2",
+          "penalty": 50,
+          "area": 5424900,
+          "outputSha256": "0c8ba963844ca8e9368ffa80daf99476c8d3c3f9c7085bb5c5738c23dbac2c1a"
+        },
+        {
+          "seed": "3",
+          "penalty": 74,
+          "area": 5289774,
+          "outputSha256": "b6932280c6b64e5085ef1516cbfd76b2869b54edcec5f4bb41657ddcbc764789"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "edge_balance_1",
+      "seed": "9034163656351675339",
+      "runner": "runLayout",
+      "input": "regression/edge_balance_1.input.json",
+      "output": "regression/edge_balance_1.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 8,
+          "area": 3520398,
+          "outputSha256": "7ed0877fa17886c522ca34305b540ffe6d02db2360d67d90d8116ff93e5674c4"
+        },
+        {
+          "seed": "2",
+          "penalty": 7.5,
+          "area": 3484836,
+          "outputSha256": "4ad4b6a7f335e900a56cd528fdab1a2d9c9296c8ed0db736ee0e32d1a8bbba35"
+        },
+        {
+          "seed": "3",
+          "penalty": 1.5,
+          "area": 3259872,
+          "outputSha256": "83786a9235e8e4d05f74e0ed4e58f391bd04ff3fe89d124d71f5ceb36bc7d1e3"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "edge_balance_2",
+      "seed": "4429140665999086830",
+      "runner": "runLayout",
+      "input": "regression/edge_balance_2.input.json",
+      "output": "regression/edge_balance_2.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 1.5,
+          "area": 7068318,
+          "outputSha256": "68465d728637d132ffffd7bb6030c62cfef4dc6cf424bb5878669db4513178bc"
+        },
+        {
+          "seed": "2",
+          "penalty": 0.5,
+          "area": 7017318,
+          "outputSha256": "495e2ec1d3895d9dc64294fd934aa9c2b5dbcbe37fd9f9bcb706188b05b182f3"
+        },
+        {
+          "seed": "3",
+          "penalty": 1.5,
+          "area": 8320320,
+          "outputSha256": "1c012ac97c69f34eae2f70069ea09f2b5e282759fd39a2fe55c3eeb4e57a7ab3"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "edge_balance_3",
+      "seed": "8661428079105679616",
+      "runner": "runLayout",
+      "input": "regression/edge_balance_3.input.json",
+      "output": "regression/edge_balance_3.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 0,
+          "area": 4361448,
+          "outputSha256": "9da75747d9ea53a7a6ba357d9df3007cd48d32dc1f083cdf2626a835a0d3e123"
+        },
+        {
+          "seed": "2",
+          "penalty": 1,
+          "area": 3624400,
+          "outputSha256": "6fed16c8490326870896112b3cdf39c620b2000054590b903b042b6a6a2bee64"
+        },
+        {
+          "seed": "3",
+          "penalty": 0,
+          "area": 4440072,
+          "outputSha256": "c1f215508fa21dbe36d94783b9968a8138b00df5c1eefde1977e040fca1f6597"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "edge_balance_never_ending",
+      "seed": "123",
+      "runner": "runLayout",
+      "input": "regression/edge_balance_never_ending.input.json",
+      "output": "regression/edge_balance_never_ending.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 1,
+          "area": 1223310,
+          "outputSha256": "6790a5cea5ec877a93a5a6a1700cb57e715df074ccdfba0a09f81b743d2854e4"
+        },
+        {
+          "seed": "2",
+          "penalty": 1,
+          "area": 1223310,
+          "outputSha256": "6790a5cea5ec877a93a5a6a1700cb57e715df074ccdfba0a09f81b743d2854e4"
+        },
+        {
+          "seed": "3",
+          "penalty": 1,
+          "area": 1223310,
+          "outputSha256": "6790a5cea5ec877a93a5a6a1700cb57e715df074ccdfba0a09f81b743d2854e4"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "node_placement_shift_1",
+      "seed": "1654996031387964605",
+      "runner": "runLayout",
+      "input": "regression/node_placement_shift_1.input.json",
+      "output": "regression/node_placement_shift_1.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 45,
+          "area": 5461152,
+          "outputSha256": "7e95293b6b742e0de714e95374c31f94ac3116e6584adc3851649488ed712c5d"
+        },
+        {
+          "seed": "2",
+          "penalty": 49,
+          "area": 5076438,
+          "outputSha256": "8dcf040c9d7a52bcf3777cc592ba3de639414075f930cd88ad962c3abeb721f1"
+        },
+        {
+          "seed": "3",
+          "penalty": 35,
+          "area": 5585616,
+          "outputSha256": "9a12c58fe34f03994cc2d1455fff9a5bf3f233b5b5f34bf65ef4187422d0b519"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "node_placement_shift_2",
+      "seed": "2432142976454602351",
+      "runner": "runLayout",
+      "input": "regression/node_placement_shift_2.input.json",
+      "output": "regression/node_placement_shift_2.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 90.5,
+          "area": 9552852,
+          "outputSha256": "6d87a6bb6677c2b1018503d1bbf7287f48814374db741b5732c3d5413f7eb1c9"
+        },
+        {
+          "seed": "2",
+          "penalty": 98,
+          "area": 9738594,
+          "outputSha256": "becd68b7f867f5b11aacc5fb891beee2f3e031b1d250e449732922a1e84427aa"
+        },
+        {
+          "seed": "3",
+          "penalty": 106,
+          "area": 6917860,
+          "outputSha256": "537b6c0ecccde9da669a4d11946b889908d2e356dc75a93ca86e725c08cf0cab"
+        }
+      ]
+    },
+    {
+      "family": "regression",
+      "name": "path_not_found",
+      "seed": "562018869481995924",
+      "runner": "runLayout",
+      "input": "regression/path_not_found.input.json",
+      "output": "regression/path_not_found.output.json",
+      "seeds": [
+        {
+          "seed": "1",
+          "penalty": 8.5,
+          "area": 3968334,
+          "outputSha256": "495f7e0d9bb72ac5004bb54fbf4d165cbb002fff5be55ea559a8a48e81b5f3f0"
+        },
+        {
+          "seed": "2",
+          "penalty": 8.5,
+          "area": 4911643,
+          "outputSha256": "28582cf0e91f16b79f8e89575091e776e7fde0c88c4f7bd23ebd0dc1b3b51e7c"
+        },
+        {
+          "seed": "3",
+          "penalty": 10,
+          "area": 4754940,
+          "outputSha256": "39260efa3f5c0a6cfbe6ad7659538afb2653b954187523b70a87f9fe27fcd7cb"
+        }
+      ]
+    }
+  ],
+  "goarch": "wasm",
+  "goos": "js"
+}

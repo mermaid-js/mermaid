@@ -24,6 +24,11 @@ dictionaryDefinitions:
     type: 'W'
     addWords: true
 
+  - name: tala-terms
+    path: ./tala-terms.txt
+    description: Names from D2's TALA layout engine, for its port (packages/layout-tala, D783).
+    addWords: true
+
   # cspell:disable
   - name: suggestions
     words:

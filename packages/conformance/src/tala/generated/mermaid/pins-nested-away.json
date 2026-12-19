@@ -1,0 +1,129 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "X",
+      "width": 152,
+      "height": 41,
+      "topLeft": {
+        "x": 0,
+        "y": 0
+      },
+      "fixedTopLeft": {
+        "x": 0,
+        "y": 0
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "A",
+      "width": 152,
+      "height": 41,
+      "topLeft": {
+        "x": 260,
+        "y": 284
+      },
+      "fixedTopLeft": {
+        "x": 200,
+        "y": 100
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 4,
+      "d2id": "g",
+      "width": 706,
+      "height": 261,
+      "topLeft": {
+        "x": 0,
+        "y": 124
+      },
+      "shapeType": "",
+      "label": {
+        "Text": "",
+        "Position": "INSIDE_TOP_CENTER",
+        "Width": 39,
+        "Height": 17
+      }
+    },
+    {
+      "id": 3,
+      "d2id": "B",
+      "width": 152,
+      "height": 41,
+      "topLeft": {
+        "x": 494,
+        "y": 284
+      },
+      "shapeType": "Square"
+    }
+  ],
+  "edges": [
+    {
+      "id": 2,
+      "d2id": "L_X_A_0",
+      "from": 1,
+      "to": 2,
+      "points": [
+        {
+          "x": 76,
+          "y": 41
+        },
+        {
+          "x": 76,
+          "y": 304
+        },
+        {
+          "x": 260,
+          "y": 304
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 1,
+      "d2id": "L_A_B_0",
+      "from": 2,
+      "to": 3,
+      "points": [
+        {
+          "x": 412,
+          "y": 304
+        },
+        {
+          "x": 494,
+          "y": 304
+        }
+      ],
+      "minWidth": 10,
+      "minHeight": 10,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 62,
+  "containers": {
+    "0": [
+      1,
+      4
+    ],
+    "4": [
+      2,
+      3
+    ]
+  },
+  "directions": {
+    "0": "right"
+  },
+  "crossingCost": 58.817063628876674,
+  "turnCost": 66.4797901621237,
+  "nonCenterPortCost": 22.802568025608426
+}

@@ -1,0 +1,33 @@
+/**
+ * What the block grammar specs compare with v12, for the capture (`grammar-capture.ts`): the
+ * sentences `sentences.spec.ts` generates, and v12's verdict with each markdown string written
+ * as a string (`withoutMarkdownStrings`, #1401).
+ */
+import type { GrammarCapture } from '../../grammar-capture.ts';
+import { blockGateCorpus, UNCLOSED } from '../corpus.ts';
+import {
+  handWrittenVerdict,
+  learnSentenceModel,
+  referenceParser,
+  referenceVerdict,
+  withoutMarkdownStrings,
+} from './reference.ts';
+
+export const grammarCapture = {
+  async sentences() {
+    // Unclosed directives stay out of the sentence model: v12 cut the text after them (D884),
+    // so they are not block token text, and the captured sentences stay as they were.
+    const corpus = (await blockGateCorpus()).filter((c) => !c.id.startsWith(UNCLOSED));
+    const model = learnSentenceModel(corpus.map((c) => c.source));
+    return [
+      {
+        name: 'block',
+        parser: referenceParser(),
+        model,
+        reference: referenceVerdict,
+        handWritten: handWrittenVerdict,
+      },
+    ];
+  },
+  v12: { markdownStripped: { text: withoutMarkdownStrings } },
+} satisfies GrammarCapture;

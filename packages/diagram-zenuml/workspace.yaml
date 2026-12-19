@@ -1,0 +1,40 @@
+# How this package plugs into the shared workspace tools (tools/workspace/diagrams.ts). Not published.
+# configDefaults: tools/gen-config writes src/generated/config-defaults.ts for the config section.
+configDefaults: true
+
+# release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
+release:
+  summary: 'The ZenUML sequence diagram plugin (SVG and text; `zenuml`).'
+  install: 'with `mermaid/slim`'
+
+credits:
+  upstreams:
+    - name: 'ZenUML Core'
+      marker: 'https://github.com/mermaid-js/zenuml-core'
+      holder: ['Peng Xiao']
+      copyright: ['Copyright (c) 2022 Peng Xiao']
+  files:
+    src/layout/core-comment.ts: ['ZenUML Core']
+    src/layout/core-compatibility.ts: ['ZenUML Core']
+    src/layout/core-frame.ts: ['ZenUML Core']
+    src/layout/core-group.ts: ['ZenUML Core']
+    src/layout/core-participant.ts: ['ZenUML Core']
+    src/layout/core-return-debt.ts: ['ZenUML Core']
+    src/layout/core-return.ts: ['ZenUML Core']
+    src/layout/core-right-edge.ts: ['ZenUML Core']
+    src/layout/core-vertical.ts: ['ZenUML Core']
+    src/layout/frame-tab.ts: ['ZenUML Core']
+    src/layout/measure.ts: ['ZenUML Core']
+    src/layout/span-positions.ts: ['ZenUML Core']
+    src/render/core-divider.ts: ['ZenUML Core']
+    src/render/core-group.ts: ['ZenUML Core']
+    src/render/core-msg.ts: ['ZenUML Core']
+    src/render/core-return.ts: ['ZenUML Core']
+    src/render/fragment-header.ts: ['ZenUML Core']
+    src/render/frame-tab.ts: ['ZenUML Core']
+    src/render/group-ink.ts: ['ZenUML Core']
+    src/render/icons/reserved.ts: ['ZenUML Core']
+    src/render/icons/return.ts: ['ZenUML Core']
+    src/render/icons/robustness.ts: ['ZenUML Core']
+    src/render/icons/fragment.ts: ['ZenUML Core']
+    src/render/icons/participants.ts: ['ZenUML Core']

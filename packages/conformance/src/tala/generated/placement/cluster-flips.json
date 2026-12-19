@@ -1,0 +1,548 @@
+{
+  "cases": [
+    {
+      "name": "flip-gap-reduce",
+      "nodes": [
+        {
+          "id": 1,
+          "x": 1000,
+          "y": 1000,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 2,
+          "x": 1000,
+          "y": 1660,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 3,
+          "x": 1000,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 4,
+          "x": 1000,
+          "y": 1440,
+          "width": 200,
+          "height": 100
+        }
+      ],
+      "edges": [
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          2
+        ]
+      ],
+      "clusterNodes": [
+        3,
+        4
+      ],
+      "vessel": {
+        "id": 5,
+        "x": 1000,
+        "y": 1220,
+        "width": 200,
+        "height": 320
+      },
+      "arrangement": "Column",
+      "desiredArrangement": "Row",
+      "onlyFlip": false,
+      "changed": true,
+      "error": "",
+      "arrangementAfter": "Row",
+      "after": [
+        {
+          "id": 1,
+          "x": 1000,
+          "y": 1000,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 2,
+          "x": 1000,
+          "y": 1660,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 3,
+          "x": 890,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 4,
+          "x": 1110,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 5,
+          "x": 890,
+          "y": 1220,
+          "width": 420,
+          "height": 100
+        }
+      ],
+      "work": 128
+    },
+    {
+      "name": "flip-only",
+      "nodes": [
+        {
+          "id": 1,
+          "x": 1000,
+          "y": 1000,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 2,
+          "x": 1000,
+          "y": 1660,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 3,
+          "x": 1000,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 4,
+          "x": 1000,
+          "y": 1440,
+          "width": 200,
+          "height": 100
+        }
+      ],
+      "edges": [
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          2
+        ]
+      ],
+      "clusterNodes": [
+        3,
+        4
+      ],
+      "vessel": {
+        "id": 5,
+        "x": 1000,
+        "y": 1220,
+        "width": 200,
+        "height": 320
+      },
+      "arrangement": "Column",
+      "desiredArrangement": "Row",
+      "onlyFlip": true,
+      "changed": true,
+      "error": "",
+      "arrangementAfter": "Row",
+      "after": [
+        {
+          "id": 1,
+          "x": 1000,
+          "y": 1000,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 2,
+          "x": 1000,
+          "y": 1660,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 3,
+          "x": 890,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 4,
+          "x": 1110,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 5,
+          "x": 890,
+          "y": 1220,
+          "width": 420,
+          "height": 100
+        }
+      ],
+      "work": 92
+    },
+    {
+      "name": "flip-blocked",
+      "nodes": [
+        {
+          "id": 1,
+          "x": 1000,
+          "y": 1000,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 2,
+          "x": 1000,
+          "y": 1660,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 3,
+          "x": 1000,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 4,
+          "x": 1000,
+          "y": 1440,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 6,
+          "x": 1220,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        }
+      ],
+      "edges": [
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          2
+        ]
+      ],
+      "clusterNodes": [
+        3,
+        4
+      ],
+      "vessel": {
+        "id": 5,
+        "x": 1000,
+        "y": 1220,
+        "width": 200,
+        "height": 320
+      },
+      "arrangement": "Column",
+      "desiredArrangement": "Row",
+      "onlyFlip": false,
+      "changed": false,
+      "error": "",
+      "arrangementAfter": "Column",
+      "after": [
+        {
+          "id": 1,
+          "x": 1000,
+          "y": 1000,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 2,
+          "x": 1000,
+          "y": 1660,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 3,
+          "x": 1000,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 4,
+          "x": 1000,
+          "y": 1440,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 5,
+          "x": 1000,
+          "y": 1220,
+          "width": 200,
+          "height": 320
+        },
+        {
+          "id": 6,
+          "x": 1220,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        }
+      ],
+      "work": 129
+    },
+    {
+      "name": "flip-sideways",
+      "nodes": [
+        {
+          "id": 1,
+          "x": 600,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 2,
+          "x": 1400,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 3,
+          "x": 1000,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 4,
+          "x": 1000,
+          "y": 1440,
+          "width": 200,
+          "height": 100
+        }
+      ],
+      "edges": [
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          2
+        ]
+      ],
+      "clusterNodes": [
+        3,
+        4
+      ],
+      "vessel": {
+        "id": 5,
+        "x": 1000,
+        "y": 1220,
+        "width": 200,
+        "height": 320
+      },
+      "arrangement": "Column",
+      "desiredArrangement": "Column",
+      "onlyFlip": false,
+      "changed": true,
+      "error": "",
+      "arrangementAfter": "Column",
+      "after": [
+        {
+          "id": 1,
+          "x": 650,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 2,
+          "x": 1350,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 3,
+          "x": 1000,
+          "y": 1110,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 4,
+          "x": 1000,
+          "y": 1210,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 5,
+          "x": 1000,
+          "y": 1110,
+          "width": 200,
+          "height": 200
+        }
+      ],
+      "work": 456
+    },
+    {
+      "name": "no-flip",
+      "nodes": [
+        {
+          "id": 1,
+          "x": 1000,
+          "y": 1000,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 2,
+          "x": 1000,
+          "y": 1440,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 3,
+          "x": 900,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 4,
+          "x": 1120,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        }
+      ],
+      "edges": [
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          2
+        ]
+      ],
+      "clusterNodes": [
+        3,
+        4
+      ],
+      "vessel": {
+        "id": 5,
+        "x": 900,
+        "y": 1220,
+        "width": 420,
+        "height": 100
+      },
+      "arrangement": "Row",
+      "desiredArrangement": "Row",
+      "onlyFlip": false,
+      "changed": false,
+      "error": "",
+      "arrangementAfter": "Row",
+      "after": [
+        {
+          "id": 1,
+          "x": 1000,
+          "y": 1000,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 2,
+          "x": 1000,
+          "y": 1440,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 3,
+          "x": 900,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 4,
+          "x": 1120,
+          "y": 1220,
+          "width": 200,
+          "height": 100
+        },
+        {
+          "id": 5,
+          "x": 900,
+          "y": 1220,
+          "width": 420,
+          "height": 100
+        }
+      ],
+      "work": 140
+    }
+  ]
+}

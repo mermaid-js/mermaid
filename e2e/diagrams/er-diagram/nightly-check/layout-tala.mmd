@@ -1,0 +1,19 @@
+---
+description: >-
+  Layout by the TALA port (#1483, D789): two entities with several relationships between them, which TALA grows; the entity is drawn at the grown size with its rows.
+config:
+  layout: tala
+---
+erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  CUSTOMER ||--o{ ADDRESS : "ships to"
+  CUSTOMER ||--o{ ADDRESS : "bills to"
+  ORDER ||--|{ LINE-ITEM : contains
+  CUSTOMER {
+    string name
+    string email
+  }
+  ADDRESS {
+    string street
+    string city
+  }

@@ -1,30 +1,33 @@
 import { readFileSync } from 'node:fs';
 import { test } from '@playwright/test';
 import {
+  asHostText,
   assertUniqueSnapshotNames,
   buildFixtureTree,
-  collectMmdFixtures,
+  discoverMmdFixtures,
+  fixedClockFor,
   fixtureBaseName,
   fixturePath,
+  listedFixtures,
+  readFixtureMetadata,
   type FixtureTree,
 } from '../helpers/mmd-snapshots.ts';
 import { imgSnapshotTest } from '../helpers/util.ts';
 
-const fixtures = await collectMmdFixtures();
+// Every tier of every fixture folder whose diagram types have a v13 package, as v12
+// develop collects them; the rest join when their package lands (see the helper).
+// On a PR subset run, CI passes MERMAID_E2E_FIXTURE_LIST (written by packages/dev's visual-scope;
+// D631, D952), which can include directly added or edited fixtures from `nightly-check` or
+// `visual-check`, so every tier is discovered and narrowed by the list. Without a list (full PR
+// runs and `develop` baselines), MERMAID_E2E_FIXTURE_TIER narrows the run (e.g. `pr-check,baseline`).
+const fixtureList = process.env.MERMAID_E2E_FIXTURE_LIST?.trim() || undefined;
+const discovered = await discoverMmdFixtures({
+  tiers: fixtureList ? undefined : process.env.MERMAID_E2E_FIXTURE_TIER,
+});
+const fixtures = listedFixtures(discovered, fixtureList);
 // Fail fast if two fixtures would share a screenshot baseline (see helper).
-assertUniqueSnapshotNames(fixtures);
+assertUniqueSnapshotNames(discovered);
 const fixtureTree = buildFixtureTree(fixtures);
-
-// Gantt fixtures are dated around 1010-10-10 and several of them exercise the
-// today marker, which the renderer places at `new Date()`. Pin the browser
-// clock to that date (as `rendering/gantt/gantt.spec.js` does) so the marker
-// lands inside the chart instead of billions of pixels to the right.
-const FIXED_CLOCKS: Record<string, string> = {
-  gantt: '1010-10-10',
-};
-
-const fixedClockFor = (relativePath: string): string | undefined =>
-  FIXED_CLOCKS[relativePath.split('/')[0]];
 
 const registerFixtureNode = (node: FixtureTree): void => {
   for (const segment of [...node.children.keys()].sort()) {
@@ -34,7 +37,22 @@ const registerFixtureNode = (node: FixtureTree): void => {
   }
 
   for (const relativePath of [...node.fixtures].sort()) {
-    test(fixtureBaseName(relativePath), async ({ page }, testInfo) => {
+    // Read at registration time (sync, like the fixture file itself below):
+    // `tag` has to be a static option on the `test()` call, not something
+    // decided from inside the async test body.
+    const metadata = readFixtureMetadata(relativePath);
+    const tags = metadata?.tags?.map((tag) => (tag.startsWith('@') ? tag : `@${tag}`));
+
+    test(fixtureBaseName(relativePath), { tag: tags }, async ({ page }, testInfo) => {
+      if (metadata?.description) {
+        testInfo.annotations.push({ type: 'description', description: metadata.description });
+      } else {
+        // Not a failure — most fixtures don't have one yet — but flagged in the
+        // report rather than left silent, since a missing sidecar is otherwise
+        // invisible short of opening the fixture's folder directly.
+        testInfo.annotations.push({ type: 'metadata', description: 'No metadata found for test' });
+      }
+
       let source: string;
       try {
         source = readFileSync(fixturePath(relativePath), 'utf8');
@@ -45,11 +63,15 @@ const registerFixtureNode = (node: FixtureTree): void => {
       }
       const fixedClock = fixedClockFor(relativePath);
       if (fixedClock) {
-        await page.clock.install({ time: new Date(fixedClock) });
+        // setFixedTime over install: never advances, so a diagram whose own
+        // date parsing defaults to "now" can't resolve to a slightly later
+        // instant than a render-time `new Date()` call (e.g. the today
+        // marker) just because rendering took some real time to run.
+        await page.clock.setFixedTime(new Date(fixedClock));
       }
       // Mirror the fixture's storage path so Argos sheets group by diagram
       // folder (e.g. diagrams/packet) rather than the runner spec file.
-      await imgSnapshotTest(page, testInfo, source, {
+      await imgSnapshotTest(page, testInfo, asHostText(source), {
         screenshotPath: `diagrams/${relativePath.replace(/\.mmd$/i, '')}`,
       });
     });

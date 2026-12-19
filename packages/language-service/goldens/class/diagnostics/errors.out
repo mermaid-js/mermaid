@@ -1,0 +1,3 @@
+2:16-2:17 "{" error UNCLOSED_BODY: Unclosed class body: the `{` of class `Animal` has no closing `}`. Add `}` before the next statement.
+5:13-5:20 ": label" error UNEXPECTED: Expected a class name, got `: label`.
+6:11-6:12 "\"" error UNCLOSED_STRING: Unclosed string: the `"` has no closing quote `"`. Add quote `"` to close it.

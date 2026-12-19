@@ -1,0 +1,14 @@
+yaml
+direction TB
+classDef hot fill:#f00
+class services.web hot
+---
+# comment
+services:
+  web:
+    image: "nginx"
+    ports: [80, 443]
+    active: true
+    notes: null
+    note: \|
+      hello

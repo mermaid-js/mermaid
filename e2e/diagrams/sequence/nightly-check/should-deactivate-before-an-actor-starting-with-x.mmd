@@ -1,0 +1,10 @@
+---
+description: >-
+  The one-line deactivation shortcut (`-`) directly before an actor whose name
+  starts with `x` must not be read as a cross arrow (`-x`). From v12's fix
+  for mermaid-js/mermaid#1372 (mermaid-js/mermaid#8830), taken ahead of the
+  oracle (D875).
+---
+sequenceDiagram
+  xAlice->>+John: John, can you hear me?
+  John-->>-xAlice: Hi Alice, I can hear you!

@@ -1,0 +1,53 @@
+name: Label limit
+
+# D954: an issue or PR carries at most four labels each of the diagram, plugin and area
+# families. When a fifth arrives, the family's `several` label replaces them, silently.
+# pull_request_target, so it can edit labels on PRs from forks; it checks out the base branch
+# and runs only tools/labels/src/limit-cli.ts from it, never the PR's code. Labels that
+# pr-labeler.yml adds start no workflow, so that workflow applies the limit itself.
+on:
+  issues:
+    types: [labeled]
+  pull_request_target:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  limit:
+    # Off until the repository variable LABELS_LIVE is true. The maintainer sets it only after
+    # migration step 2 has applied the renames and creates (D954): set before, a label this job
+    # adds would be created bare and block the rename onto it.
+    if: >-
+      vars.LABELS_LIVE == 'true' && (
+        startsWith(github.event.label.name, 'diagram: ') ||
+        startsWith(github.event.label.name, 'plugin: ') ||
+        startsWith(github.event.label.name, 'area: '))
+    # One run at a time per issue or PR; a run is never cut short.
+    concurrency:
+      group: labels-limit-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write # to edit the labels
+      pull-requests: write # to edit the labels of a PR
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          sparse-checkout: |
+            .node-version
+            tools/labels/src
+          sparse-checkout-cone-mode: false
+      # Node from .node-version runs the TypeScript file as it is; nothing is installed.
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version-file: '.node-version'
+      - name: Apply the family limit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+        run: node tools/labels/src/limit-cli.ts "$NUMBER"

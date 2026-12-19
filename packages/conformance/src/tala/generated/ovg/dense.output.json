@@ -1,0 +1,809 @@
+{
+  "nodes": [
+    {
+      "id": 3106861101,
+      "width": 108,
+      "height": 108,
+      "topLeft": {
+        "x": 218,
+        "y": 691
+      },
+      "fontSize": 14,
+      "shapeType": "Square"
+    },
+    {
+      "id": 2728542386,
+      "width": 108,
+      "height": 108,
+      "topLeft": {
+        "x": 314,
+        "y": 939
+      },
+      "fontSize": 14,
+      "shapeType": "Square"
+    },
+    {
+      "id": 1089970655,
+      "width": 108,
+      "height": 108,
+      "topLeft": {
+        "x": 0,
+        "y": 96
+      },
+      "fontSize": 14,
+      "shapeType": "Square"
+    },
+    {
+      "id": 1106498811,
+      "width": 108,
+      "height": 108,
+      "topLeft": {
+        "x": 384,
+        "y": 0
+      },
+      "fontSize": 14,
+      "shapeType": "Square"
+    },
+    {
+      "id": 1046703819,
+      "width": 108,
+      "height": 108,
+      "topLeft": {
+        "x": 448,
+        "y": 458
+      },
+      "fontSize": 14,
+      "shapeType": "Square"
+    },
+    {
+      "id": 735409265,
+      "width": 108,
+      "height": 108,
+      "topLeft": {
+        "x": 506,
+        "y": 949
+      },
+      "fontSize": 14,
+      "shapeType": "Square"
+    },
+    {
+      "id": 4284927874,
+      "width": 108,
+      "height": 108,
+      "topLeft": {
+        "x": 405,
+        "y": 1141
+      },
+      "fontSize": 14,
+      "shapeType": "Square"
+    },
+    {
+      "id": 2619643491,
+      "width": 158,
+      "height": 232,
+      "topLeft": {
+        "x": 97,
+        "y": 1237
+      },
+      "fontSize": 14,
+      "shapeType": "Cylinder"
+    },
+    {
+      "id": 190334323,
+      "width": 38,
+      "height": 40,
+      "topLeft": {
+        "x": 157,
+        "y": 1345
+      },
+      "shapeType": "Image"
+    },
+    {
+      "id": 1540279698,
+      "width": 160,
+      "height": 160,
+      "topLeft": {
+        "x": 288,
+        "y": 203
+      },
+      "fontSize": 20,
+      "shapeType": "Square"
+    },
+    {
+      "id": 3161905025,
+      "width": 108,
+      "height": 108,
+      "topLeft": {
+        "x": 218,
+        "y": 473
+      },
+      "fontSize": 14,
+      "shapeType": "Square"
+    },
+    {
+      "id": 3922011524,
+      "width": 108,
+      "height": 108,
+      "topLeft": {
+        "x": 192,
+        "y": 0
+      },
+      "fontSize": 14,
+      "shapeType": "Square"
+    },
+    {
+      "id": 1860361822,
+      "width": 184,
+      "height": 184,
+      "topLeft": {
+        "x": 410,
+        "y": 661
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 1273655300,
+      "width": 64,
+      "height": 64,
+      "topLeft": {
+        "x": 470,
+        "y": 721
+      },
+      "shapeType": "Image"
+    },
+    {
+      "id": 1414934089,
+      "width": 108,
+      "height": 108,
+      "topLeft": {
+        "x": 122,
+        "y": 1045
+      },
+      "fontSize": 14,
+      "shapeType": "Square"
+    },
+    {
+      "id": 1620941827,
+      "width": 108,
+      "height": 108,
+      "topLeft": {
+        "x": 640,
+        "y": 458
+      },
+      "fontSize": 14,
+      "shapeType": "Square"
+    },
+    {
+      "id": 268737776,
+      "width": 108,
+      "height": 108,
+      "topLeft": {
+        "x": 74,
+        "y": 229
+      },
+      "fontSize": 14,
+      "shapeType": "Square"
+    },
+    {
+      "id": 3882365527,
+      "width": 108,
+      "height": 108,
+      "topLeft": {
+        "x": 554,
+        "y": 229
+      },
+      "fontSize": 14,
+      "shapeType": "Square"
+    },
+    {
+      "id": 2616977708,
+      "width": 64,
+      "height": 64,
+      "topLeft": {
+        "x": 427,
+        "y": 1333
+      },
+      "shapeType": "Image"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1339301636,
+      "from": 1089970655,
+      "to": 1540279698,
+      "points": [
+        {
+          "x": 108,
+          "y": 156
+        },
+        {
+          "x": 235,
+          "y": 156
+        },
+        {
+          "x": 235,
+          "y": 243
+        },
+        {
+          "x": 288,
+          "y": 243
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3766485596,
+      "from": 1106498811,
+      "to": 1540279698,
+      "points": [
+        {
+          "x": 416,
+          "y": 108
+        },
+        {
+          "x": 416,
+          "y": 203
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 1376476089,
+      "from": 2728542386,
+      "to": 1414934089,
+      "points": [
+        {
+          "x": 314,
+          "y": 992
+        },
+        {
+          "x": 170,
+          "y": 992
+        },
+        {
+          "x": 170,
+          "y": 1045
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2402315492,
+      "from": 3106861101,
+      "to": 1414934089,
+      "points": [
+        {
+          "x": 218,
+          "y": 745
+        },
+        {
+          "x": 170,
+          "y": 745
+        },
+        {
+          "x": 170,
+          "y": 1045
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2687044456,
+      "from": 1540279698,
+      "to": 3106861101,
+      "points": [
+        {
+          "x": 382,
+          "y": 363
+        },
+        {
+          "x": 382,
+          "y": 727
+        },
+        {
+          "x": 326,
+          "y": 727
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 1000711861,
+      "from": 1540279698,
+      "to": 3161905025,
+      "points": [
+        {
+          "x": 288,
+          "y": 323
+        },
+        {
+          "x": 253,
+          "y": 323
+        },
+        {
+          "x": 253,
+          "y": 473
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3364326136,
+      "from": 3161905025,
+      "to": 3106861101,
+      "points": [
+        {
+          "x": 272,
+          "y": 581
+        },
+        {
+          "x": 272,
+          "y": 691
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 476569271,
+      "from": 1540279698,
+      "to": 1046703819,
+      "points": [
+        {
+          "x": 382,
+          "y": 363
+        },
+        {
+          "x": 382,
+          "y": 512
+        },
+        {
+          "x": 448,
+          "y": 512
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 211681115,
+      "from": 1540279698,
+      "to": 2728542386,
+      "points": [
+        {
+          "x": 354,
+          "y": 363
+        },
+        {
+          "x": 354,
+          "y": 939
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 655146081,
+      "from": 3922011524,
+      "to": 1106498811,
+      "points": [
+        {
+          "x": 300,
+          "y": 54
+        },
+        {
+          "x": 384,
+          "y": 54
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3869368877,
+      "from": 3922011524,
+      "to": 1089970655,
+      "points": [
+        {
+          "x": 192,
+          "y": 48
+        },
+        {
+          "x": 54,
+          "y": 48
+        },
+        {
+          "x": 54,
+          "y": 96
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 1617562099,
+      "from": 1540279698,
+      "to": 3922011524,
+      "points": [
+        {
+          "x": 294,
+          "y": 203
+        },
+        {
+          "x": 294,
+          "y": 108
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3226073562,
+      "from": 2728542386,
+      "to": 4284927874,
+      "points": [
+        {
+          "x": 422,
+          "y": 998
+        },
+        {
+          "x": 478,
+          "y": 998
+        },
+        {
+          "x": 478,
+          "y": 1141
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2230604686,
+      "from": 4284927874,
+      "to": 1414934089,
+      "points": [
+        {
+          "x": 441,
+          "y": 1141
+        },
+        {
+          "x": 441,
+          "y": 1094
+        },
+        {
+          "x": 230,
+          "y": 1094
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": ""
+    },
+    {
+      "id": 2264628960,
+      "from": 735409265,
+      "to": 4284927874,
+      "points": [
+        {
+          "x": 506,
+          "y": 1027
+        },
+        {
+          "x": 478,
+          "y": 1027
+        },
+        {
+          "x": 478,
+          "y": 1141
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 1597328499,
+      "from": 735409265,
+      "to": 1860361822,
+      "points": [
+        {
+          "x": 550,
+          "y": 949
+        },
+        {
+          "x": 550,
+          "y": 845
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 1229046537,
+      "from": 1860361822,
+      "to": 1046703819,
+      "points": [
+        {
+          "x": 502,
+          "y": 661
+        },
+        {
+          "x": 502,
+          "y": 566
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 1098885751,
+      "from": 2728542386,
+      "to": 1860361822,
+      "points": [
+        {
+          "x": 422,
+          "y": 998
+        },
+        {
+          "x": 450,
+          "y": 998
+        },
+        {
+          "x": 450,
+          "y": 845
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3771347244,
+      "from": 3106861101,
+      "to": 1860361822,
+      "points": [
+        {
+          "x": 326,
+          "y": 763
+        },
+        {
+          "x": 410,
+          "y": 763
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2327917262,
+      "from": 1414934089,
+      "to": 2619643491,
+      "points": [
+        {
+          "x": 176,
+          "y": 1153
+        },
+        {
+          "x": 176,
+          "y": 1237
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 1535083207,
+      "from": 1046703819,
+      "to": 1620941827,
+      "points": [
+        {
+          "x": 556,
+          "y": 512
+        },
+        {
+          "x": 640,
+          "y": 512
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 985976219,
+      "from": 1540279698,
+      "to": 268737776,
+      "points": [
+        {
+          "x": 288,
+          "y": 283
+        },
+        {
+          "x": 182,
+          "y": 283
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 673047011,
+      "from": 1540279698,
+      "to": 3882365527,
+      "points": [
+        {
+          "x": 448,
+          "y": 283
+        },
+        {
+          "x": 554,
+          "y": 283
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 4054276191,
+      "from": 2616977708,
+      "to": 4284927874,
+      "points": [
+        {
+          "x": 459,
+          "y": 1333
+        },
+        {
+          "x": 459,
+          "y": 1249
+        }
+      ],
+      "minWidth": 0,
+      "minHeight": 0,
+      "labelPercentage": 0,
+      "style": {},
+      "sourceArrowhead": "triangle",
+      "targetArrowhead": "triangle"
+    }
+  ],
+  "CellSize": 57,
+  "containers": {
+    "0": [
+      735409265,
+      1046703819,
+      1089970655,
+      1106498811,
+      1414934089,
+      1540279698,
+      1860361822,
+      2619643491,
+      2728542386,
+      3106861101,
+      3161905025,
+      3922011524,
+      4284927874,
+      1620941827,
+      268737776,
+      3882365527,
+      2616977708
+    ],
+    "1860361822": [
+      1273655300
+    ],
+    "2619643491": [
+      190334323
+    ]
+  },
+  "hubs": {
+    "1046703819": [
+      1620941827
+    ],
+    "1414934089": [
+      2619643491
+    ],
+    "1540279698": [
+      268737776,
+      3882365527
+    ],
+    "4284927874": [
+      2616977708
+    ]
+  },
+  "crossingCost": 1613.7584639999998,
+  "turnCost": 1824,
+  "nonCenterPortCost": 592.7039999999998
+}

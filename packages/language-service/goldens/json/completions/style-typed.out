@@ -1,0 +1,4 @@
+@ 3:8  style f|
+  fruits property (array, 2 items) 3:7-3:8 "f" -> "fruits"
+  fruits[0] property (object, 1 key) 3:7-3:8 "f" -> "fruits[0]"
+  fruits[1] property (object, 1 key) 3:7-3:8 "f" -> "fruits[1]"

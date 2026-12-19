@@ -1,0 +1,439 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "d2id": "c:classA",
+      "width": 70,
+      "height": 77,
+      "topLeft": {
+        "x": 56,
+        "y": 154
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 3,
+      "d2id": "c:classC",
+      "width": 70,
+      "height": 77,
+      "topLeft": {
+        "x": 146,
+        "y": 154
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 5,
+      "d2id": "c:classE",
+      "width": 69,
+      "height": 77,
+      "topLeft": {
+        "x": 236,
+        "y": 154
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 7,
+      "d2id": "c:classG",
+      "width": 70,
+      "height": 77,
+      "topLeft": {
+        "x": 325,
+        "y": 154
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 9,
+      "d2id": "c:classI",
+      "width": 63,
+      "height": 77,
+      "topLeft": {
+        "x": 417,
+        "y": 0
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 11,
+      "d2id": "c:classK",
+      "width": 70,
+      "height": 77,
+      "topLeft": {
+        "x": 502,
+        "y": 154
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 13,
+      "d2id": "c:classM",
+      "width": 71,
+      "height": 77,
+      "topLeft": {
+        "x": 592,
+        "y": 154
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 15,
+      "d2id": "c:classO",
+      "width": 70,
+      "height": 77,
+      "topLeft": {
+        "x": 683,
+        "y": 0
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 2,
+      "d2id": "c:classB",
+      "width": 70,
+      "height": 77,
+      "topLeft": {
+        "x": 56,
+        "y": 0
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 4,
+      "d2id": "c:classD",
+      "width": 70,
+      "height": 77,
+      "topLeft": {
+        "x": 146,
+        "y": 0
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 6,
+      "d2id": "c:classF",
+      "width": 68,
+      "height": 77,
+      "topLeft": {
+        "x": 236,
+        "y": 0
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 8,
+      "d2id": "c:classH",
+      "width": 70,
+      "height": 77,
+      "topLeft": {
+        "x": 325,
+        "y": 0
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 10,
+      "d2id": "c:classJ",
+      "width": 67,
+      "height": 77,
+      "topLeft": {
+        "x": 415,
+        "y": 154
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 12,
+      "d2id": "c:classL",
+      "width": 68,
+      "height": 77,
+      "topLeft": {
+        "x": 503,
+        "y": 0
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 14,
+      "d2id": "c:classN",
+      "width": 70,
+      "height": 77,
+      "topLeft": {
+        "x": 592,
+        "y": 0
+      },
+      "shapeType": "Square"
+    },
+    {
+      "id": 16,
+      "d2id": "c:classP",
+      "width": 69,
+      "height": 77,
+      "topLeft": {
+        "x": 683,
+        "y": 154
+      },
+      "shapeType": "Square"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "d2id": "e:classA\u003eclassB",
+      "from": 2,
+      "to": 1,
+      "points": [
+        {
+          "x": 91,
+          "y": 77
+        },
+        {
+          "x": 91,
+          "y": 154
+        }
+      ],
+      "minWidth": 95,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_BOTTOM_CENTER",
+        "Width": 85,
+        "Height": 25
+      },
+      "style": {},
+      "reversedForLayout": true,
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 2,
+      "d2id": "e:classC\u003eclassD",
+      "from": 4,
+      "to": 3,
+      "points": [
+        {
+          "x": 181,
+          "y": 77
+        },
+        {
+          "x": 181,
+          "y": 154
+        }
+      ],
+      "minWidth": 101,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "INSIDE_MIDDLE_CENTER",
+        "Width": 91,
+        "Height": 25
+      },
+      "style": {},
+      "reversedForLayout": true,
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 3,
+      "d2id": "e:classE\u003eclassF",
+      "from": 6,
+      "to": 5,
+      "points": [
+        {
+          "x": 270,
+          "y": 77
+        },
+        {
+          "x": 270,
+          "y": 154
+        }
+      ],
+      "minWidth": 100,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 90,
+        "Height": 25
+      },
+      "style": {},
+      "reversedForLayout": true,
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 4,
+      "d2id": "e:classG\u003eclassH",
+      "from": 8,
+      "to": 7,
+      "points": [
+        {
+          "x": 360,
+          "y": 77
+        },
+        {
+          "x": 360,
+          "y": 154
+        }
+      ],
+      "minWidth": 97,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 87,
+        "Height": 25
+      },
+      "style": {},
+      "reversedForLayout": true,
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 5,
+      "d2id": "e:classI\u003eclassJ",
+      "from": 9,
+      "to": 10,
+      "points": [
+        {
+          "x": 448,
+          "y": 77
+        },
+        {
+          "x": 448,
+          "y": 154
+        }
+      ],
+      "minWidth": 47,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 37,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "none"
+    },
+    {
+      "id": 6,
+      "d2id": "e:classK\u003eclassL",
+      "from": 12,
+      "to": 11,
+      "points": [
+        {
+          "x": 537,
+          "y": 77
+        },
+        {
+          "x": 537,
+          "y": 154
+        }
+      ],
+      "minWidth": 103,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 93,
+        "Height": 25
+      },
+      "style": {},
+      "reversedForLayout": true,
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 7,
+      "d2id": "e:classM\u003eclassN",
+      "from": 14,
+      "to": 13,
+      "points": [
+        {
+          "x": 627,
+          "y": 77
+        },
+        {
+          "x": 627,
+          "y": 154
+        }
+      ],
+      "minWidth": 90,
+      "minHeight": 35,
+      "labelPercentage": 0.175,
+      "label": {
+        "Text": "",
+        "Position": "UNLOCKED_MIDDLE",
+        "Width": 80,
+        "Height": 25
+      },
+      "style": {},
+      "reversedForLayout": true,
+      "sourceArrowhead": "none",
+      "targetArrowhead": "triangle"
+    },
+    {
+      "id": 8,
+      "d2id": "e:classO\u003eclassP",
+      "from": 15,
+      "to": 16,
+      "points": [
+        {
+          "x": 717,
+          "y": 77
+        },
+        {
+          "x": 717,
+          "y": 154
+        }
+      ],
+      "minWidth": 97,
+      "minHeight": 35,
+      "labelPercentage": 0,
+      "label": {
+        "Text": "",
+        "Position": "OUTSIDE_TOP_CENTER",
+        "Width": 87,
+        "Height": 25
+      },
+      "style": {},
+      "sourceArrowhead": "none",
+      "targetArrowhead": "none"
+    }
+  ],
+  "CellSize": 77,
+  "containers": {
+    "0": [
+      1,
+      3,
+      5,
+      7,
+      9,
+      11,
+      13,
+      15,
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14,
+      16
+    ]
+  },
+  "directions": {
+    "0": "down"
+  },
+  "crossingCost": 68.124672,
+  "turnCost": 77,
+  "nonCenterPortCost": 26.410999999999994
+}

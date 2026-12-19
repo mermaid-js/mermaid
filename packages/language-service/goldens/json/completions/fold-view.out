@@ -1,0 +1,3 @@
+@ 3:16  fruits@{ view: |collapsed }
+  view: collapsed value 3:10-3:25 "view: collapsed" -> "view: collapsed"
+  view: expanded value 3:10-3:25 "view: collapsed" -> "view: expanded"

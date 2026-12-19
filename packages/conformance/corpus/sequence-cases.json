@@ -1,0 +1,295 @@
+[
+  {
+    "id": "sequence-cases/create-after-note",
+    "source": "sequenceDiagram\nA->>B: x\ncreate participant C\nnote over A: n\nA->>C: y"
+  },
+  {
+    "id": "sequence-cases/destroy-then-create",
+    "source": "sequenceDiagram\nA->>B: x\ndestroy B\ncreate participant C\nA->>C: y\nB->>A: z"
+  },
+  {
+    "id": "sequence-cases/menu-values",
+    "source": "sequenceDiagram\nlinks A: {\"n\": 3}\nproperties A: [1]\nlinks B: {\"x\": \"u\"}\nparticipant B as Bee\nlink C: L @ u"
+  },
+  {
+    "id": "sequence-cases/box-colours",
+    "source": "sequenceDiagram\nbox Background Jobs\nparticipant A\nend\nbox hsl(none 0% 0%) H\nparticipant B\nend\nbox hsl(1,2,3) L\nparticipant C\nend\nbox rgb(1 2 3 / 50%) R\nparticipant D\nend"
+  },
+  {
+    "id": "sequence-cases/activate-before-mention",
+    "source": "sequenceDiagram\nactivate A\nA->>B: x\ndeactivate A\ndestroy B\nB->>A: y"
+  },
+  {
+    "id": "sequence-cases/destroy-before-loop",
+    "source": "sequenceDiagram\nA->>B: x\ndestroy B\nloop L\nA->>B: y\nend"
+  },
+  {
+    "id": "sequence-cases/menu-entities",
+    "source": "sequenceDiagram\nparticipant A\nlinks A: {\"Dash\": \"https://x.com/a?b#61;1#amp;c=2\"}"
+  },
+  {
+    "id": "sequence-cases/stray-end-with-text",
+    "source": "sequenceDiagram\nA->>B: x\nend x"
+  },
+  {
+    "id": "sequence-cases/line separators 0",
+    "note": "U+2028 and U+2029: `\\s` and a regex `.` treat them as line terminators, `[^\\n]` does not; v12's comment removal (`^`, multiline) starts a line after them.",
+    "source": "sequenceDiagram\nA->>B: x\u2028y\nB->>A: z"
+  },
+  {
+    "id": "sequence-cases/line separators 1",
+    "source": "sequenceDiagram\nparticipant A\u2028as B\nA->>B: z"
+  },
+  {
+    "id": "sequence-cases/line separators 2",
+    "source": "sequenceDiagram\naccTitle: hi\u2028there\nA->>B: x"
+  },
+  {
+    "id": "sequence-cases/line separators 3",
+    "source": "sequenceDiagram\naccDescr: hi\u2029there\nA->>B: x"
+  },
+  {
+    "id": "sequence-cases/line separators 4",
+    "source": "sequenceDiagram\nA->>B: x\n%% c\u2028B->>A: y\nC"
+  },
+  {
+    "id": "sequence-cases/line separators 5",
+    "source": "sequenceDiagram\nA->>B: x\n\u2028%% c\nB->>A: y"
+  },
+  {
+    "id": "sequence-cases/line separators 6",
+    "source": "sequenceDiagram\nA->>B: x\u2028%% c\nB->>A: y"
+  },
+  {
+    "id": "sequence-cases/line separators 7",
+    "source": "sequenceDiagram\nA\u2028->>B: x\u2028  %% c\u2028B"
+  },
+  {
+    "id": "sequence-cases/line separators 8",
+    "source": "sequenceDiagram\nloop every\u2028minute\nA->>B: x\nend"
+  },
+  {
+    "id": "sequence-cases/line separators 9",
+    "source": "sequenceDiagram\nparticipant A #c\u2028d\nA->>B: x"
+  },
+  {
+    "id": "sequence-cases/line separators 10",
+    "source": "sequenceDiagram\ntitle\u2028T\nA->>B: x"
+  },
+  {
+    "id": "sequence-cases/line separators 11",
+    "source": "sequenceDiagram\nNote over A: a\u2029b\nA->>B: x"
+  },
+  {
+    "id": "sequence-cases/line separators 12",
+    "source": "sequenceDiagram\nautonumber 1\u2028 2\nA->>B: x"
+  },
+  {
+    "id": "sequence-cases/line separators 13",
+    "source": "sequenceDiagram\u2028A->>B: x"
+  },
+  {
+    "id": "sequence-cases/line separators 14",
+    "source": "sequenceDiagram\nparticipant A\u2028\nA->>B: x"
+  },
+  {
+    "id": "sequence-cases/line separators 15",
+    "source": "sequenceDiagram\nA -\u2028>> B: x"
+  },
+  {
+    "id": "sequence-cases/edge case 0",
+    "note": "Cases the corpus misses: CRs, entities, comments the jison rules skip, the ID and alias states' lookaheads, case-insensitive keywords, and lexical errors.",
+    "source": "sequenceDiagram\r\nA->>B: x\r\n\r\nB-->>A: y\r\n"
+  },
+  {
+    "id": "sequence-cases/edge case 1",
+    "source": "sequenceDiagram\rA->>B: x\r\rB-->>A: y"
+  },
+  {
+    "id": "sequence-cases/edge case 2",
+    "source": "sequenceDiagram\r\nparticipant A as Alice\r\nloop L\r\nA->>B: x\r\nend"
+  },
+  {
+    "id": "sequence-cases/edge case 3",
+    "source": "sequenceDiagram\r\naccDescr {\r\na\r\nb\r\n}\r\nA->>B: x"
+  },
+  {
+    "id": "sequence-cases/edge case 4",
+    "source": "sequenceDiagram\r\ntitle\r\nfoo\r\ntitle:\r\nbar\r\nA->>B: x"
+  },
+  {
+    "id": "sequence-cases/edge case 5",
+    "source": "sequenceDiagram\nA->>B: #quot;hi#59; #9829; #x;\nNote over A: #amp;"
+  },
+  {
+    "id": "sequence-cases/edge case 6",
+    "source": "sequenceDiagram\n#end;->>B: x\nparticipant #a;b\nloop #lt;l\nend"
+  },
+  {
+    "id": "sequence-cases/edge case 7",
+    "source": "sequenceDiagram\nA->>B: style x:#f00;\nclassDef y:#f00; z\nA->>B: x"
+  },
+  {
+    "id": "sequence-cases/edge case 8",
+    "source": "sequenceDiagram\nA->>B: <b class=\"x\">hi</b>\nNote over A: <span style=\"c\">t</span>"
+  },
+  {
+    "id": "sequence-cases/edge case 9",
+    "source": "sequenceDiagram\nA%%x->>B: y\nA->>B: 50% # c\n%B\nC->>D: x # c\n"
+  },
+  {
+    "id": "sequence-cases/edge case 10",
+    "source": "sequenceDiagram\nparticipant A # c\nparticipant B #x, y\nparticipant C;D"
+  },
+  {
+    "id": "sequence-cases/edge case 11",
+    "source": "sequenceDiagram\nparticipant A\nas B\nparticipant C\n@{ \"type\": \"x\" }"
+  },
+  {
+    "id": "sequence-cases/edge case 12",
+    "source": "sequenceDiagram\nparticipant A@{ \"type\" : \"database\" } as Alias\nactor B @{ \"type\": \"x\" }"
+  },
+  {
+    "id": "sequence-cases/edge case 13",
+    "source": "sequenceDiagram\nparticipant A@{ \"type\" : \"database\" }\nA->>B: x"
+  },
+  {
+    "id": "sequence-cases/edge case 14",
+    "source": "sequenceDiagram\nparticipant A<b>\nparticipant B,C\nparticipant D:E"
+  },
+  {
+    "id": "sequence-cases/edge case 15",
+    "source": "sequenceDiagram\nparticipant\nA->>B: x"
+  },
+  {
+    "id": "sequence-cases/edge case 16",
+    "source": "sequenceDiagram\nparticipant A as\nB->>A: x"
+  },
+  {
+    "id": "sequence-cases/edge case 17",
+    "source": "SEQUENCEDIAGRAM\nPARTICIPANT A AS B\nLOOP x\nEND\nNOTE OVER A: x\nA-X B: y\nA--X B: z"
+  },
+  {
+    "id": "sequence-cases/edge case 18",
+    "source": "sequenceDiagram\nend->>B: x\nendpoint->>B: y\npar_over x\nand y\nend"
+  },
+  {
+    "id": "sequence-cases/edge case 19",
+    "source": "sequenceDiagram\nlink A: x @ y\nlinks A: {}\nlink->>B: x\nproperties\ndetails A: x"
+  },
+  {
+    "id": "sequence-cases/edge case 20",
+    "source": "sequenceDiagram\ntitle\nT\ntitle: T2\ntitle:T3\ntitle  \nA->>B: x"
+  },
+  {
+    "id": "sequence-cases/edge case 21",
+    "source": "sequenceDiagram\nautonumber 10 10\nautonumber 1.5 .25\nautonumber off\n1->>2: x\n1.234 ->> 2: y"
+  },
+  {
+    "id": "sequence-cases/edge case 22",
+    "source": "sequenceDiagram\nA-B->>C: x\nA(x)->>B: y\nA()->>B: z\nA->>()B: w\nA-)B: v\nA--)B: u"
+  },
+  {
+    "id": "sequence-cases/edge case 23",
+    "source": "sequenceDiagram\nA-|\\B: x\nA--|/B: y\nA/|-B: z\nA\\\\--B: w\nA<<->>B: v\nA<<-->>B: u"
+  },
+  {
+    "id": "sequence-cases/edge case 24",
+    "source": "sequenceDiagram\nA->>+B: x\nB-->>-A: y\nA->B\nA-->B\nA->>B:wrap: z\nA->>B: x; B->>A: y"
+  },
+  {
+    "id": "sequence-cases/edge case 25",
+    "source": "sequenceDiagram\naccTitle:\n\nT\naccDescr : D\naccDescr{x}\naccDescr\n{\n y \n}"
+  },
+  {
+    "id": "sequence-cases/edge case 26",
+    "source": "sequenceDiagram\nbox Aqua G\nparticipant A\nend\nbox\nend\nrect rgb(0,0,0)\nend"
+  },
+  {
+    "id": "sequence-cases/edge case 27",
+    "source": "sequenceDiagram\ncreate participant A\ndestroy A\nactivate A\ndeactivate A\nA->>B: x"
+  },
+  {
+    "id": "sequence-cases/edge case 28",
+    "source": "sequenceDiagram\nNote left of A: x\nNote right of A: x\nnote over A,B: x\nleft  of"
+  },
+  {
+    "id": "sequence-cases/edge case 29",
+    "source": "sequenceDiagram\nA->>B: x\n   \n\n  \nB->>A: y   \nloop   \nend  "
+  },
+  {
+    "id": "sequence-cases/edge case 30",
+    "source": "sequenceDiagram\n<\n>\n{}\n|\n~\nA->>B: x"
+  },
+  {
+    "id": "sequence-cases/edge case 31",
+    "source": "sequenceDiagram\naccDescr {\nnever closed"
+  },
+  {
+    "id": "sequence-cases/edge case 32",
+    "source": "sequenceDiagram\nparticipant A@{ never closed"
+  },
+  {
+    "id": "sequence-cases/edge case 33",
+    "source": "sequenceDiagram\nloop"
+  },
+  {
+    "id": "sequence-cases/edge case 34",
+    "source": "sequenceDiagram\nparticipant A as"
+  },
+  {
+    "id": "sequence-cases/edge case 35",
+    "source": "sequenceDiagram\naccTitle: "
+  },
+  {
+    "id": "sequence-cases/mid-line directive 0",
+    "note": "Directives that start partway through a line (#185). v12 removed directives first, then line comments from what was left, then dropped `style`/`classDef` semicolons from that.",
+    "source": "sequenceDiagram\nA->>B: x %%{init: {\n  %%x \"a\": 1}}%%\nB->>A: y"
+  },
+  {
+    "id": "sequence-cases/mid-line directive 1",
+    "source": "sequenceDiagram\nA->>B: x %%{init: {\"a\":\"style\"}}%% :#y;\nB->>A: z"
+  },
+  {
+    "id": "sequence-cases/mid-line directive 2",
+    "source": "sequenceDiagram\nNote over A: x %%{init: {\"a\":\"style\"}}%% :#y; z\nA->>B: w"
+  },
+  {
+    "id": "sequence-cases/mid-line directive 3",
+    "source": "sequenceDiagram\nA->>B: x\n%% c %%{init:\n{}}%% d\nB->>A: y"
+  },
+  {
+    "id": "sequence-cases/mid-line directive 4",
+    "source": "sequenceDiagram\nA->>B: x\n%%%%{init: {}}%%\nB->>A: y"
+  },
+  {
+    "id": "sequence-cases/mid-line directive 5",
+    "source": "sequenceDiagram\nA->>B: sty%%{init: {}}%%le A fill:#f00;\nB->>A: y"
+  },
+  {
+    "id": "sequence-cases/entity 0",
+    "note": "`#y;` wherever a jison token could end inside its placeholder (`ﬂ°y¶ß`, #208 item 5).",
+    "source": "sequenceDiagram\nA#y;->>B: x:#y; z\nparticipant #y;\nparticipant C as #y;\nloop #y;\nend"
+  },
+  {
+    "id": "sequence-cases/entity 1",
+    "source": "sequenceDiagram\ntitle #y;\nNote over A: #y;\nlinks A: {\"#y;\": \"x\"}\n#y;->>B: x"
+  },
+  {
+    "id": "sequence-cases/deactivation before x actor: starting with x",
+    "note": "mermaid-js/mermaid#8830 (on develop, in no v12 release): after an arrow, `-` is the deactivation shortcut even before an actor starting with `x`. The four cases of v12's `sequenceDiagram.spec.js` (mermaid-js/mermaid-v13#1643).",
+    "source": "\n    sequenceDiagram\n    xAlice->>+John: John, can you hear me?\n    John-->>-xAlice: Hi Alice, I can hear you!"
+  },
+  {
+    "id": "sequence-cases/deactivation before x actor: named x",
+    "source": "\n    sequenceDiagram\n    x->>+Bob: Hello\n    Bob-x-x: Bye"
+  },
+  {
+    "id": "sequence-cases/deactivation before x actor: space and upper-case X",
+    "source": "\n    sequenceDiagram\n    Xavier->>+John: Hello\n    John-->> -Xavier: Bye"
+  },
+  {
+    "id": "sequence-cases/deactivation before x actor: line break after the arrow",
+    "source": "sequenceDiagram\nAlice->> \nBob: Hello"
+  }
+]
