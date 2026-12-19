@@ -76,8 +76,9 @@ describe('MermaidError.shortMessage (D947, #9346)', () => {
         'Unclosed label: the ` -- ` has no closing arrow.',
       ],
       ['First line.\r\n  Second line.\rThird line.', 'First line. Second line. Third line.'],
-      ['Ends with a break.\n', 'Ends with a break.'],
-      ['\n  Starts with a break.', 'Starts with a break.'],
+      ['Ends with a break.\n', 'Ends with a break. '],
+      ['\n  Starts with a break.', ' Starts with a break.'],
+      ['Spaces before  \n  a break.', 'Spaces before   a break.'],
       ['First\u2028Second\u2029Third', 'First Second Third'],
       ['  No break, spaces kept.  ', '  No break, spaces kept.  '],
     ] as const) {
