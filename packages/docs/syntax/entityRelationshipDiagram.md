@@ -177,6 +177,16 @@ erDiagram
 
 The `type` values must begin with an alphabetic character and may contain digits, hyphens, underscores, parentheses, commas, periods and square brackets, so SQL-style types such as `decimal(10,2)` or `numeric(8,3)` are valid. The `name` values follow a similar format to `type`, but may start with an asterisk as another option to indicate an attribute is a primary key. Other than that, there are no restrictions, and there is no implicit set of valid data types.
 
+A `type` or `name` that starts with a key keyword (`PK`, `FK`, `UK`) followed by a non-word character, such as `uk.money`, is read as an attribute key instead. Wrap it in backticks to keep it as a type or name:
+
+```mermaid-example
+erDiagram
+    INVOICE {
+        `uk.money` amount
+        string `uk.note`
+    }
+```
+
 #### Optional attribute types (v11.16.0+)
 
 Attribute `type` values may end with `?` to indicate an optional or nullable type.
