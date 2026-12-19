@@ -422,18 +422,18 @@ A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and 
 
 | Variable | Nested | Kind | default | dark | redux-color | redux | redux-dark | redux-dark-color | classic | classic-dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `kanbanColumn0` | | color | `#fdf4ff` | `#352442` | `#fadbff` | `#d9d9d9` | `#000000` | `#ee75ff` | `#b9b9ff` | `#383a3a` | `#cde498` | `#6e6e6e` | `#ffdb90` | `#a3a3fa` | `#000000` |
-| `kanbanColumn1` | | color | `#f0fdfa` | `#173339` | `#74f1e0` | `#d9d9d9` | `#000000` | `#18e7cb` | `#ffffab` | `#3e0000` | `#cdffb2` | `#ffffff` | `#db90ff` | `#babad3` | `#000000` |
-| `kanbanColumn2` | | color | `#fff7ed` | `#382824` | `#ffd09d` | `#d9d9d9` | `#000000` | `#ffa037` | `#e8ffb9` | `#771955` | `#e1efc0` | `#6e6e6e` | `#aac5ff` | `#fbfbb6` | `#000000` |
-| `kanbanColumn3` | | color | `#ecfeff` | `#153340` | `#f3e5ff` | `#d9d9d9` | `#000000` | `#c17fff` | `#dcb9ff` | `#546e76` | `#a7e498` | `#d4d4d4` | `#ecff90` | `#cfa3fa` | `#000000` |
-| `kanbanColumn4` | | color | `#f0fdf4` | `#1c342f` | `#a9f6c6` | `#d9d9d9` | `#000000` | `#4dec8a` | `#ffb9ff` | `#754628` | `#98e4af` | `#919191` | `#b4ff90` | `#faa3fa` | `#000000` |
-| `kanbanColumn5` | | color | `#f5f3ff` | `#2b2742` | `#ece7ff` | `#d9d9d9` | `#000000` | `#9c81ff` | `#ffb9dc` | `#9d0e0e` | `#98e4d5` | `#b3b3b3` | `#90ffa4` | `#faa3cf` | `#000000` |
-| `kanbanColumn6` | | color | `#fef2f2` | `#38232c` | `#ffd5d5` | `#d9d9d9` | `#000000` | `#ff6f6f` | `#ffb9b9` | `#65007b` | `#98cde4` | `#f7f7f7` | `#90ffdb` | `#faa3a3` | `#000000` |
-| `kanbanColumn7` | | color | `#fefce8` | `#38311d` | `#ffe653` | `#d9d9d9` | `#000000` | `#ecca00` | `#ffdcb9` | `#cc7801` | `#98a7e4` | `#ffffff` | `#90ecff` | `#facfa3` | `#000000` |
+| `kanbanColumn0` | | color | `#fdf4ff` | `#352442` | `#fadbff` | `#d9d9d9` | `#1a1a1a` | `#ee75ff` | `#b9b9ff` | `#383a3a` | `#cde498` | `#6e6e6e` | `#ffdb90` | `#a3a3fa` | `#1a1a1a` |
+| `kanbanColumn1` | | color | `#f0fdfa` | `#173339` | `#74f1e0` | `#d9d9d9` | `#1a1a1a` | `#18e7cb` | `#ffffab` | `#3e0000` | `#cdffb2` | `#ffffff` | `#db90ff` | `#babad3` | `#1a1a1a` |
+| `kanbanColumn2` | | color | `#fff7ed` | `#382824` | `#ffd09d` | `#d9d9d9` | `#1a1a1a` | `#ffa037` | `#e8ffb9` | `#771955` | `#e1efc0` | `#6e6e6e` | `#aac5ff` | `#fbfbb6` | `#1a1a1a` |
+| `kanbanColumn3` | | color | `#ecfeff` | `#153340` | `#f3e5ff` | `#d9d9d9` | `#1a1a1a` | `#c17fff` | `#dcb9ff` | `#546e76` | `#a7e498` | `#d4d4d4` | `#ecff90` | `#cfa3fa` | `#1a1a1a` |
+| `kanbanColumn4` | | color | `#f0fdf4` | `#1c342f` | `#a9f6c6` | `#d9d9d9` | `#1a1a1a` | `#4dec8a` | `#ffb9ff` | `#754628` | `#98e4af` | `#919191` | `#b4ff90` | `#faa3fa` | `#1a1a1a` |
+| `kanbanColumn5` | | color | `#f5f3ff` | `#2b2742` | `#ece7ff` | `#d9d9d9` | `#1a1a1a` | `#9c81ff` | `#ffb9dc` | `#9d0e0e` | `#98e4d5` | `#b3b3b3` | `#90ffa4` | `#faa3cf` | `#1a1a1a` |
+| `kanbanColumn6` | | color | `#fef2f2` | `#38232c` | `#ffd5d5` | `#d9d9d9` | `#1a1a1a` | `#ff6f6f` | `#ffb9b9` | `#65007b` | `#98cde4` | `#f7f7f7` | `#90ffdb` | `#faa3a3` | `#1a1a1a` |
+| `kanbanColumn7` | | color | `#fefce8` | `#38311d` | `#ffe653` | `#d9d9d9` | `#1a1a1a` | `#ecca00` | `#ffdcb9` | `#cc7801` | `#98a7e4` | `#ffffff` | `#90ecff` | `#facfa3` | `#1a1a1a` |
 | `kanbanColumn8` | | color | `#eef2ff` | `#252742` | `#d6ddff` | `#d9d9d9` | `#a7a6a4` | `#7089ff` | `#dcffb9` | `#23760a` | `#d598e4` | `#f7f7f7` | `#c0b3ff` | `#d9fbb6` | `#a7a6a4` |
-| `kanbanColumn9` | | color | `#f7fee7` | `#2a3623` | `#cef781` | `#d9d9d9` | `#000000` | `#a8f121` | `#b9ffdc` | `#2a2c41` | `#e498a7` | `#d4d4d4` | `#ff90ec` | `#a3facf` | `#000000` |
-| `kanbanColumn10` | | color | `#f0f9ff` | `#192f42` | `#a7e4ff` | `#d9d9d9` | `#000000` | `#41c4ff` | `#b9ffff` | `#003ca2` | `#e4af98` | `#b3b3b3` | `#ff90b4` | `#a3fafa` | `#000000` |
-| `kanbanColumn11` | | color | `#fff1f2` | `#38232f` | `#ffd4d9` | `#d9d9d9` | `#000000` | `#ff6e81` | `#b9dcff` | `#0182cf` | `#e4d598` | `#919191` | `#ffa490` | `#a3cffa` | `#000000` |
+| `kanbanColumn9` | | color | `#f7fee7` | `#2a3623` | `#cef781` | `#d9d9d9` | `#1a1a1a` | `#a8f121` | `#b9ffdc` | `#2a2c41` | `#e498a7` | `#d4d4d4` | `#ff90ec` | `#a3facf` | `#1a1a1a` |
+| `kanbanColumn10` | | color | `#f0f9ff` | `#192f42` | `#a7e4ff` | `#d9d9d9` | `#1a1a1a` | `#41c4ff` | `#b9ffff` | `#003ca2` | `#e4af98` | `#b3b3b3` | `#ff90b4` | `#a3fafa` | `#1a1a1a` |
+| `kanbanColumn11` | | color | `#fff1f2` | `#38232f` | `#ffd4d9` | `#d9d9d9` | `#1a1a1a` | `#ff6e81` | `#b9dcff` | `#0182cf` | `#e4d598` | `#919191` | `#ffa490` | `#a3cffa` | `#1a1a1a` |
 | `kanbanColumnLabel0` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#ffffff` | `#333333` | `#333333` | `#cccccc` |
 | `kanbanColumnLabel1` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
 | `kanbanColumnLabel2` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#cccccc` | `#000000` | `#333333` | `#cccccc` | `#000000` | `#ffffff` | `#333333` | `#333333` | `#cccccc` |
@@ -449,18 +449,18 @@ A box’s header fill and border go by its depth (D795): `jsonHeaderBkg<n>` and 
 | `kanbanColumnOutlined` | | flag | `true` | `true` | `false` | `false` | `false` | `false` | `false` | `false` | `false` | `false` | `false` | `false` | `false` |
 | `kanbanColumnStrokeWidth` | | length | `1.5` | `1.5` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` | `1` |
 | `kanbanLowPriorityColor` | | color | `#60a5fa` | `#60a5fa` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` | `currentColor` |
-| `kanbanColumnStroke0` | | color | `#e879f9` | `#e879f9` | `#fadbff` | `#d9d9d9` | `#000000` | `#ee75ff` | `#b9b9ff` | `#383a3a` | `#cde498` | `#6e6e6e` | `#ffdb90` | `#a3a3fa` | `#000000` |
-| `kanbanColumnStroke1` | | color | `#2dd4bf` | `#2dd4bf` | `#74f1e0` | `#d9d9d9` | `#000000` | `#18e7cb` | `#ffffab` | `#3e0000` | `#cdffb2` | `#ffffff` | `#db90ff` | `#babad3` | `#000000` |
-| `kanbanColumnStroke2` | | color | `#fb923c` | `#fb923c` | `#ffd09d` | `#d9d9d9` | `#000000` | `#ffa037` | `#e8ffb9` | `#771955` | `#e1efc0` | `#6e6e6e` | `#aac5ff` | `#fbfbb6` | `#000000` |
-| `kanbanColumnStroke3` | | color | `#22d3ee` | `#22d3ee` | `#f3e5ff` | `#d9d9d9` | `#000000` | `#c17fff` | `#dcb9ff` | `#546e76` | `#a7e498` | `#d4d4d4` | `#ecff90` | `#cfa3fa` | `#000000` |
-| `kanbanColumnStroke4` | | color | `#4ade80` | `#4ade80` | `#a9f6c6` | `#d9d9d9` | `#000000` | `#4dec8a` | `#ffb9ff` | `#754628` | `#98e4af` | `#919191` | `#b4ff90` | `#faa3fa` | `#000000` |
-| `kanbanColumnStroke5` | | color | `#a78bfa` | `#a78bfa` | `#ece7ff` | `#d9d9d9` | `#000000` | `#9c81ff` | `#ffb9dc` | `#9d0e0e` | `#98e4d5` | `#b3b3b3` | `#90ffa4` | `#faa3cf` | `#000000` |
-| `kanbanColumnStroke6` | | color | `#f87171` | `#f87171` | `#ffd5d5` | `#d9d9d9` | `#000000` | `#ff6f6f` | `#ffb9b9` | `#65007b` | `#98cde4` | `#f7f7f7` | `#90ffdb` | `#faa3a3` | `#000000` |
-| `kanbanColumnStroke7` | | color | `#facc15` | `#facc15` | `#ffe653` | `#d9d9d9` | `#000000` | `#ecca00` | `#ffdcb9` | `#cc7801` | `#98a7e4` | `#ffffff` | `#90ecff` | `#facfa3` | `#000000` |
+| `kanbanColumnStroke0` | | color | `#e879f9` | `#e879f9` | `#fadbff` | `#d9d9d9` | `#1a1a1a` | `#ee75ff` | `#b9b9ff` | `#383a3a` | `#cde498` | `#6e6e6e` | `#ffdb90` | `#a3a3fa` | `#1a1a1a` |
+| `kanbanColumnStroke1` | | color | `#2dd4bf` | `#2dd4bf` | `#74f1e0` | `#d9d9d9` | `#1a1a1a` | `#18e7cb` | `#ffffab` | `#3e0000` | `#cdffb2` | `#ffffff` | `#db90ff` | `#babad3` | `#1a1a1a` |
+| `kanbanColumnStroke2` | | color | `#fb923c` | `#fb923c` | `#ffd09d` | `#d9d9d9` | `#1a1a1a` | `#ffa037` | `#e8ffb9` | `#771955` | `#e1efc0` | `#6e6e6e` | `#aac5ff` | `#fbfbb6` | `#1a1a1a` |
+| `kanbanColumnStroke3` | | color | `#22d3ee` | `#22d3ee` | `#f3e5ff` | `#d9d9d9` | `#1a1a1a` | `#c17fff` | `#dcb9ff` | `#546e76` | `#a7e498` | `#d4d4d4` | `#ecff90` | `#cfa3fa` | `#1a1a1a` |
+| `kanbanColumnStroke4` | | color | `#4ade80` | `#4ade80` | `#a9f6c6` | `#d9d9d9` | `#1a1a1a` | `#4dec8a` | `#ffb9ff` | `#754628` | `#98e4af` | `#919191` | `#b4ff90` | `#faa3fa` | `#1a1a1a` |
+| `kanbanColumnStroke5` | | color | `#a78bfa` | `#a78bfa` | `#ece7ff` | `#d9d9d9` | `#1a1a1a` | `#9c81ff` | `#ffb9dc` | `#9d0e0e` | `#98e4d5` | `#b3b3b3` | `#90ffa4` | `#faa3cf` | `#1a1a1a` |
+| `kanbanColumnStroke6` | | color | `#f87171` | `#f87171` | `#ffd5d5` | `#d9d9d9` | `#1a1a1a` | `#ff6f6f` | `#ffb9b9` | `#65007b` | `#98cde4` | `#f7f7f7` | `#90ffdb` | `#faa3a3` | `#1a1a1a` |
+| `kanbanColumnStroke7` | | color | `#facc15` | `#facc15` | `#ffe653` | `#d9d9d9` | `#1a1a1a` | `#ecca00` | `#ffdcb9` | `#cc7801` | `#98a7e4` | `#ffffff` | `#90ecff` | `#facfa3` | `#1a1a1a` |
 | `kanbanColumnStroke8` | | color | `#818cf8` | `#818cf8` | `#d6ddff` | `#d9d9d9` | `#a7a6a4` | `#7089ff` | `#dcffb9` | `#23760a` | `#d598e4` | `#f7f7f7` | `#c0b3ff` | `#d9fbb6` | `#a7a6a4` |
-| `kanbanColumnStroke9` | | color | `#a3e635` | `#a3e635` | `#cef781` | `#d9d9d9` | `#000000` | `#a8f121` | `#b9ffdc` | `#2a2c41` | `#e498a7` | `#d4d4d4` | `#ff90ec` | `#a3facf` | `#000000` |
-| `kanbanColumnStroke10` | | color | `#38bdf8` | `#38bdf8` | `#a7e4ff` | `#d9d9d9` | `#000000` | `#41c4ff` | `#b9ffff` | `#003ca2` | `#e4af98` | `#b3b3b3` | `#ff90b4` | `#a3fafa` | `#000000` |
-| `kanbanColumnStroke11` | | color | `#fb7185` | `#fb7185` | `#ffd4d9` | `#d9d9d9` | `#000000` | `#ff6e81` | `#b9dcff` | `#0182cf` | `#e4d598` | `#919191` | `#ffa490` | `#a3cffa` | `#000000` |
+| `kanbanColumnStroke9` | | color | `#a3e635` | `#a3e635` | `#cef781` | `#d9d9d9` | `#1a1a1a` | `#a8f121` | `#b9ffdc` | `#2a2c41` | `#e498a7` | `#d4d4d4` | `#ff90ec` | `#a3facf` | `#1a1a1a` |
+| `kanbanColumnStroke10` | | color | `#38bdf8` | `#38bdf8` | `#a7e4ff` | `#d9d9d9` | `#1a1a1a` | `#41c4ff` | `#b9ffff` | `#003ca2` | `#e4af98` | `#b3b3b3` | `#ff90b4` | `#a3fafa` | `#1a1a1a` |
+| `kanbanColumnStroke11` | | color | `#fb7185` | `#fb7185` | `#ffd4d9` | `#d9d9d9` | `#1a1a1a` | `#ff6e81` | `#b9dcff` | `#0182cf` | `#e4d598` | `#919191` | `#ffa490` | `#a3cffa` | `#1a1a1a` |
 
 ### mindmap
 

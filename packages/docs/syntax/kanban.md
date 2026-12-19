@@ -20,6 +20,13 @@ kanban
 
 Columns represent the different stages in your workflow, such as “Todo,” “In Progress,” “Done,” etc. Each column is defined using a unique identifier and a title enclosed in square brackets.
 
+The `neo-dark` and `redux-dark` themes use dark gray (`#1a1a1a`) for default column fills that would otherwise be black.
+If you set a base color such as `primaryColor` or supply a custom palette, Mermaid darkens the affected colors as usual, even if the result is black.
+
+To choose an exact fill, set `kanbanColumn2` under `themeVariables` for the first column or
+`kanbanColumn3` for the second. The sequence runs from `kanbanColumn2` through `kanbanColumn11`,
+then uses `kanbanColumn0` and `kanbanColumn1` before repeating.
+
 **Syntax:**
 
 ```

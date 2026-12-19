@@ -16,6 +16,10 @@ const labels = perSlot(
 const strokes = perSlot(columnVar, columnStrokeVar);
 const lighter = { ...perSlot((n) => `lightenHsl(cScale${n}, 10%)`), ...labels, ...strokes };
 
+// Darkening the redux and neo defaults can clip a slot to black (#9441).
+// Only replace that result, keeping dark hues and author overrides intact.
+const darkColumns = perSlot((n) => `replaceDefault(darkenHsl(cScale${n}, 10%), #000000, #1a1a1a)`);
+
 /**
  * What every family before D909 draws: a column stroked in its own fill, 1 px wide (v12's CSS
  * default, `KANBAN_METRICS.stroke`).
@@ -56,7 +60,7 @@ export const theme: DiagramThemeTable = {
   },
   families: {
     classic: { ...PLAIN, dark: { rules: lighter } },
-    redux: PLAIN,
+    redux: { ...PLAIN, dark: { rules: darkColumns } },
     neo: { fallback: 'redux' },
     indigo: {
       fallback: 'redux',
