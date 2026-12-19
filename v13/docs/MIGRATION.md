@@ -2821,7 +2821,7 @@ value wins in every theme, as in v12, and `boundaryWidth: 0` stays 0. The length
   service reports it.
 - **Values** (D394): a value that is not a number, negative or infinite counts as 0, where d3
   drew `NaN` or negative boxes, with one `SANKEY_INVALID_VALUE` warning per render naming every
-  such row. Zero links are still drawn 1 px wide, as in v12. A value with text after its number
+  such row. With automatic scaling, zero links are still drawn 1 px wide, as in v12. With a fixed `flowScale`, zero links have zero width. A value with text after its number
   (`1 2`, `1;`) is still read by `parseFloat`, with one `SANKEY_VALUE_TRAILING_TEXT` warning
   per such value.
 - **Labels** (D395) are drawn as v12 drew them, one line `<name> <value>`, and the front-matter
@@ -2852,8 +2852,17 @@ value wins in every theme, as in v12, and `boundaryWidth: 0` stays 0. The length
   the default drawn (the gradient, or the node's next Tableau10 colour), with one
   `SANKEY_COLOR_INVALID` warning per render naming each. `useWidth` is ignored (v12's
   sankey never read it), and `look` as everywhere (D153).
+- **Fixed flow scale.** The optional `sankey.flowScale` sets a finite positive number of
+  layout units per unit of flow, allowing comparisons between diagrams at the same scale.
+  Omitting it retains v12's automatic scaling. Invalid values warn and use automatic scaling.
+  A fixed-scale layout that cannot fit within the configured height, or whose positive flow
+  widths cannot be represented, throws an error.
+  Link widths are proportional to their values without the default minimum stroke width.
+  Fixed-scale SVG geometry is written with at most ten decimal places, and a positive width
+  or height that would round to zero at that precision reports an error. Use
+  `useMaxWidth: false` and consistent SVG display scaling for comparisons.
 - **Text output** (`format: 'ascii'`) draws a left-to-right network with a separate row and
-  exact quantity for every flow (D931).
+  exact quantity for every flow (D931), independent of the graphical fixed-scale capacity check.
 - **Hand-drawn look.** Sankey retains its v12 shape under `look: handDrawn` (D301).
 - **Limits** (R-SEC-5): a diagram may have up to `limits.maxNodes` nodes (10,000) and
   `limits.maxEdges` links (5,000); over either, render rejects with a `LIMIT` `MermaidError`.

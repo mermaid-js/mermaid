@@ -26,6 +26,7 @@
  * d3 threw `circular link` on a cycle; so does this. A render never gets here with one: the
  * parser rejects cycles (D393).
  */
+import { MermaidError } from '@mermaid-js/core';
 import type { SankeyAlignment } from './types.ts';
 
 /** A node of the layout graph, as d3 builds it on its input objects. */
@@ -67,6 +68,7 @@ export interface D3LinkInput {
 export interface D3SankeyOptions {
   readonly nodeWidth: number;
   readonly nodePadding: number;
+  readonly flowScale?: number;
   readonly align: SankeyAlignment;
   /** `[[x0, y0], [x1, y1]]`. */
   readonly x0: number;
@@ -253,11 +255,101 @@ interface Breadths {
   readonly collision: number;
 }
 
+interface CompensatedSum {
+  readonly total: number;
+  readonly magnitude: number;
+  readonly terms: number;
+}
+
+/** Compensated summation for the fixed-scale fit check; automatic layout keeps d3's `sum`. */
+function compensatedSum<T>(values: Iterable<T>, valueof: (d: T) => number): CompensatedSum {
+  let total = 0;
+  let correction = 0;
+  let magnitude = 0;
+  let terms = 0;
+  for (const item of values) {
+    const nextValue = valueof(item);
+    if (!nextValue) continue;
+    const next = total + nextValue;
+    correction +=
+      Math.abs(total) >= Math.abs(nextValue) ? total - next + nextValue : nextValue - next + total;
+    total = next;
+    magnitude += Math.abs(nextValue);
+    terms++;
+  }
+  return { total: total + correction, magnitude, terms };
+}
+
+/** Higham's gamma bound, used conservatively for summation, scaling and padding arithmetic. */
+function roundingErrorBound(operations: number, magnitude: number): number {
+  const error = operations * Number.EPSILON;
+  return error < 1 ? (error / (1 - error)) * magnitude : Infinity;
+}
+
+/** The author-facing error for a fixed scale that cannot fit the graphical layout. */
+function capacityError(): MermaidError {
+  return new MermaidError(
+    'SEMANTIC',
+    'Sankey flowScale exceeds the layout height. Increase sankey.height or decrease sankey.flowScale.'
+  );
+}
+
+/** The author-facing error for a fixed scale too small to represent the flows. */
+function scaleUnderflowError(): MermaidError {
+  return new MermaidError(
+    'SEMANTIC',
+    'Sankey flowScale is too small for these flows. Increase sankey.flowScale or use automatic scaling.'
+  );
+}
+
+/** The author-facing error for a positive fixed-scale flow whose width underflows to zero. */
+function widthUnderflowError(): MermaidError {
+  return new MermaidError(
+    'SEMANTIC',
+    'Sankey flowScale is too small to represent a positive flow width. Increase sankey.flowScale or use automatic scaling.'
+  );
+}
+
+/**
+ * A fixed coefficient must be positive, finite and fit every column
+ * within the available layout height, including node padding.
+ */
+function validateFixedScale(
+  columns: readonly D3Node[][],
+  { py, y0, y1 }: Breadths,
+  ky: number
+): void {
+  if (!Number.isFinite(ky)) throw capacityError();
+  if (ky === 0) throw scaleUnderflowError();
+  if (ky < 0) throw new RangeError('Invalid sankey flowScale');
+  const available = y1 - y0;
+  for (const column of columns) {
+    let operations = 2;
+    let magnitude = 0;
+    for (const node of column) {
+      const outgoing = compensatedSum(node.sourceLinks, value);
+      const incoming = compensatedSum(node.targetLinks, value);
+      node.value = Math.max(outgoing.total, incoming.total);
+      operations += outgoing.terms + incoming.terms;
+      magnitude += outgoing.magnitude + incoming.magnitude;
+    }
+    const columnSum = compensatedSum(column, value);
+    operations += columnSum.terms;
+    magnitude += columnSum.magnitude;
+    const padding = Math.max(0, column.length - 1) * py;
+    const required = columnSum.total * ky + padding;
+    const bound = roundingErrorBound(2 * operations, magnitude * ky + padding);
+    if (!Number.isFinite(required) || !Number.isFinite(bound) || required - bound > available)
+      throw capacityError();
+  }
+}
+
 /** initializeNodeBreadths (L211-231). */
-function initializeNodeBreadths(columns: readonly D3Node[][], b: Breadths): void {
+function initializeNodeBreadths(columns: readonly D3Node[][], b: Breadths, fixed?: number): void {
   const { py, y0, y1 } = b;
   const least = min(columns, (c) => (y1 - y0 - (c.length - 1) * py) / sum(c, value));
-  const ky = least !== undefined && least < Infinity ? least : 0;
+  const ky = fixed ?? (least !== undefined && least < Infinity ? least : 0);
+  if (fixed !== undefined) validateFixedScale(columns, b, fixed);
   for (const column of columns) {
     let y = y0;
     for (const node of column) {
@@ -449,7 +541,15 @@ export function d3Sankey(
   const { y0, y1, nodePadding: dy, iterations } = options;
   const py = Math.min(dy, (y1 - y0) / (max(columns, (c) => c.length)! - 1));
   const b: Breadths = { py: Number.isNaN(py) ? dy : py, y0, y1, collision: options.collision };
-  initializeNodeBreadths(columns, b);
+  // Values are multiplied by scale during normalization; undo that in the coefficient.
+  const configured = options.flowScale;
+  if (configured !== undefined && (!Number.isFinite(configured) || configured <= 0))
+    throw new RangeError('Invalid sankey flowScale');
+  initializeNodeBreadths(columns, b, configured === undefined ? undefined : configured / scale);
+  if (configured !== undefined) {
+    for (const link of graph.links)
+      if (links[link.index]!.flow > 0 && link.width === 0) throw widthUnderflowError();
+  }
   for (let i = 0; i < iterations; ++i) {
     const alpha = Math.pow(options.decay, i);
     const beta = Math.max(1 - alpha, (i + 1) / iterations);

@@ -29,6 +29,8 @@ export interface SankeyMetrics {
   readonly minLinkWidth: number;
   /** `g.links` `stroke-opacity` (`:231`): a factor, not a length. */
   readonly linkOpacity: number;
+  /** Ten-decimal precision factor for fixed-scale SVG lengths and layout bounds. */
+  readonly fixedPrecision: number;
 }
 
 export const SANKEY_METRICS: SankeyMetrics = {
@@ -40,6 +42,7 @@ export const SANKEY_METRICS: SankeyMetrics = {
   outlineJoin: 'round',
   minLinkWidth: 1,
   linkOpacity: 0.5,
+  fixedPrecision: 1e10,
 };
 
 /** d3-sankey 0.12.3's tuning (`sankey.js`): v12 sets none of these, so d3's defaults hold. */
