@@ -71,6 +71,19 @@ export function removeLabel(number: number, label: string): void {
   }
 }
 
+/** Every label of the repository, as GitHub's labels API lists them. */
+export const repoLabels = <T>(): T[] =>
+  (api([`repos/${repo()}/labels?per_page=100`, '--paginate', '--slurp']) as T[][]).flat();
+
+/** Sends one call of the labels API: a rename (PATCH) or a create (POST). */
+export function sendLabelCall(call: {
+  readonly method: string;
+  readonly path: string;
+  readonly body: unknown;
+}): void {
+  api(['-X', call.method, call.path], call.body);
+}
+
 /** Appends Markdown to the job summary, or prints it outside Actions. */
 export function summary(markdown: string): void {
   const file = process.env.GITHUB_STEP_SUMMARY;

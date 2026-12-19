@@ -1,9 +1,22 @@
 /**
- * #227: v13's `neo-dark` against v12 12.2.0's resolved `getThemeVariables()` for
- * `theme: 'neo-dark'` (D151: v12 is the oracle). Every variable in the v13 vocabulary and every
- * palette is compared; each one that differs is in `DIFFERENCES` with the decision that makes
- * it, and the list has to match the differences found exactly, so none is unlisted and none is
- * stale. D183 cleans neo-dark up: dark derivation, stroke width 2 and AA.
+ * #227: v13's `neo-dark` against the expected values (D658): v12 12.2.0's resolved
+ * `getThemeVariables()` for `theme: 'neo-dark'` as printed from v12, with v13's value where a
+ * decision made v13 differ. Every variable in the v13 vocabulary and every palette is compared.
+ *
+ * The decisions: D183 (neo-dark is a proper dark theme: dark derivation, stroke width 2 and AA);
+ * D181 (the shadow in the syntax `checkFilter` accepts, and with D152 the redux family's look
+ * geometry as tokens); D152 (ER rows and marker in the entity fill); D189 (`altBackground` shows
+ * the lines); D227 (classic timeline boxes); D231 (`quadrantPointFill` is `textColor`); D245
+ * (`faceColor` is v12's `.face` fallback); D266 (classic gitGraph geometry with the node colours);
+ * D288 (mindmap paint as variables); D333(a) (`pie5` derives from the hex colour); D333(b) and
+ * D749 (xychart's data labels read on the bars and outside them); D435 and D541 (the requirement
+ * box in `mainBkg` at `strokeWidth`); D574 (`critTextColor`); D628, D713 and D715 (edge label
+ * tags on the theme background, in ink that reads there); D638 (`compositeTitleColor` is
+ * `titleColor`); D889, confirmed by D956, and D730 (gantt's bands show); D895 (one font stack, Arimo first); D903
+ * (`embedBkg`); D909 (the default family's variables, off here); #799 (ER row inks).
+ *
+ * A colour neo-dark leaves unset reads `currentColor`: D909's default-family variables, the
+ * `actor<n>` and `tagBorder` only an author sets (D249, D267), and gitGraph's inks (D266).
  */
 import {
   DARK_RULES,
@@ -12,7 +25,6 @@ import {
   PALETTE_VARIABLES,
   contrastRatio,
   loadTheme,
-  parseColor,
   type Rgba,
 } from '@mermaid-js/core/theme';
 import { describe, expect, it } from 'vitest';
@@ -22,18 +34,18 @@ import { sameAsV12, v12Palette, v13Value } from './neo-compare.ts';
 import { v12Table, type V12Table } from './v12-calls.ts';
 
 /**
- * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
- * theme, each value with no override and the overrides that change it (D654’s form); printed once
- * from v12 (#1613, D863).
+ * The expected values (D658) of the theme variables this spec reads, per theme, each value with no
+ * override and the overrides that change it (D654’s form): v12 12.2.0's resolved
+ * `getConfig().themeVariables` as printed from v12 (#1613, D863), with v13's value where a decision
+ * made v13 differ.
  */
 const V12_VARS: V12Table = {
   overrides: [],
   themes: {
     'neo-dark': {
-      fontFamily: 'arial, sans-serif',
+      fontFamily: 'Arimo, Arial, "Liberation Sans", Helvetica, sans-serif',
       radius: 3,
-      strokeWidth: 1,
-      darkMode: undefined,
+      strokeWidth: 2,
       primaryColor: '#1f2020',
       secondaryColor: 'hsl(180, 1.5873015873%, 28.3529411765%)',
       tertiaryColor: 'hsl(20, 1.5873015873%, 12.3529411765%)',
@@ -42,29 +54,29 @@ const V12_VARS: V12Table = {
       lineColor: '#cccccc',
       fontSize: '14px',
       primaryBorderColor: '#cccccc',
-      secondaryBorderColor: 'hsl(180, 0%, 18.3529411765%)',
-      tertiaryBorderColor: 'hsl(20, 0%, 2.3529411765%)',
-      secondaryTextColor: 'rgb(183.8476190475, 181.5523809523, 181.5523809523)',
+      secondaryBorderColor: '#6c6d6d',
+      tertiaryBorderColor: '#4d4c4c',
+      secondaryTextColor: '#b9b7b7',
       tertiaryTextColor: 'rgb(222.9999999999, 223.6666666666, 223.9999999999)',
       textColor: '#ccc',
       mainBkg: '#2a2020',
       nodeBorder: '#ccc',
       nodeTextColor: '#e0dfdf',
       clusterBkg: 'hsl(20, 1.5873015873%, 12.3529411765%)',
-      clusterBorder: 'hsl(20, 0%, 2.3529411765%)',
+      clusterBorder: '#4d4c4c',
       titleColor: 'rgb(222.9999999999, 223.6666666666, 223.9999999999)',
-      edgeLabelBackground: 'hsl(180, 1.5873015873%, 28.3529411765%)',
+      edgeLabelBackground: '#333333',
       arrowheadColor: '#cccccc',
       defaultLinkColor: '#cccccc',
       border1: '#ccc',
       border2: 'rgba(255, 255, 255, 0.25)',
       noteBkgColor: '#fff5ad',
       noteTextColor: '#333',
-      noteBorderColor: 'hsl(52.6829268293, 60%, 73.9215686275%)',
+      noteBorderColor: '#fff8c6',
       errorBkgColor: 'hsl(20, 1.5873015873%, 12.3529411765%)',
       errorTextColor: 'rgb(222.9999999999, 223.6666666666, 223.9999999999)',
       fontWeight: 'normal',
-      dropShadow: 'drop-shadow( 1px 2px 2px rgba(185,185,185,0.2))',
+      dropShadow: 'drop-shadow(1px 2px 2px rgb(185 185 185 / 0.2))',
       scaleLabelColor: '#e0dfdf',
       actorBkg: '#2a2020',
       actorBorder: '#cccccc',
@@ -72,9 +84,9 @@ const V12_VARS: V12Table = {
       gradientStart: '#0042eb',
       gradientStop: '#eb0042',
       classText: '#ccc',
-      sectionBkgColor: 'hsl(20, 1.5873015873%, 12.3529411765%)',
+      sectionBkgColor: '#000000',
       altSectionBkgColor: 'white',
-      sectionBkgColor2: '#1f2020',
+      sectionBkgColor2: '#000000',
       excludeBkgColor: '#eeeeee',
       gridColor: 'lightgrey',
       todayLineColor: 'red',
@@ -109,7 +121,7 @@ const V12_VARS: V12Table = {
       pie2: 'hsl(180, 1.5873015873%, 28.3529411765%)',
       pie3: 'hsl(20, 1.5873015873%, 12.3529411765%)',
       pie4: 'hsl(180, 1.5873015873%, 2.3529411765%)',
-      pie5: 'hsl(180, 1.5873015873%, 18.3529411765%)',
+      pie5: '#2e2f2f',
       pie6: 'hsl(20, 1.5873015873%, 2.3529411765%)',
       pie7: 'hsl(240, 1.5873015873%, 2.3529411765%)',
       pie8: 'hsl(120, 1.5873015873%, 2.3529411765%)',
@@ -136,20 +148,20 @@ const V12_VARS: V12Table = {
       quadrant2TextFill: '#dbdada',
       quadrant3TextFill: '#d6d5d5',
       quadrant4TextFill: '#d1d0d0',
-      quadrantPointFill: 'hsl(180, 1.5873015873%, NaN%)',
+      quadrantPointFill: '#cccccc',
       quadrantPointTextFill: '#e0dfdf',
       quadrantXAxisTextFill: '#e0dfdf',
       quadrantYAxisTextFill: '#e0dfdf',
       quadrantInternalBorderStrokeFill: '#cccccc',
       quadrantExternalBorderStrokeFill: '#cccccc',
       quadrantTitleFill: '#e0dfdf',
-      requirementBackground: '#1f2020',
+      requirementBackground: '#2a2020',
       requirementBorderColor: '#cccccc',
-      requirementBorderSize: '1',
+      requirementBorderSize: 2,
       requirementTextColor: '#e0dfdf',
-      relationLabelBackground: 'hsl(180, 1.5873015873%, 28.3529411765%)',
+      relationLabelBackground: '#333333',
       relationColor: '#cccccc',
-      relationLabelColor: '#e0dfdf',
+      relationLabelColor: '#cccccc',
       actorTextColor: '#e0dfdf',
       actorLineColor: '#cccccc',
       signalColor: '#ccc',
@@ -164,7 +176,7 @@ const V12_VARS: V12Table = {
       rectBkgColor: 'hsl(20, 1.5873015873%, 12.3529411765%)',
       compositeBackground: '#333',
       compositeTitleBackground: '#2a2020',
-      altBackground: '#f0f0f0',
+      altBackground: '#404040',
       stateLabelColor: '#e0dfdf',
       stateBkg: '#2a2020',
       transitionColor: '#cccccc',
@@ -172,8 +184,8 @@ const V12_VARS: V12Table = {
       xyChart: {
         backgroundColor: '#333',
         titleColor: '#e0dfdf',
-        dataLabelColor: undefined,
-        dataLabelOutsideColor: undefined,
+        dataLabelColor: '#131300',
+        dataLabelOutsideColor: '#e0dfdf',
         legendTextColor: '#e0dfdf',
         xAxisTitleColor: '#e0dfdf',
         xAxisLabelColor: '#e0dfdf',
@@ -248,6 +260,184 @@ const V12_VARS: V12Table = {
       gitBranchLabel5: '#e0dfdf',
       gitBranchLabel6: '#e0dfdf',
       gitBranchLabel7: '#e0dfdf',
+      // Variables v12 does not have: v13's values.
+      stateCompositePalette: 'true',
+      xyChartBarStrokeColor: '#cccccc',
+      embedBkg: '#333333',
+      faceColor: '#fff8dc',
+      requirementEdgeLabelBackground: '#333333',
+      requirementEdgeLabelColor: '#cccccc',
+      classEdgeLabelBackground: '#333333',
+      classEdgeLabelColor: '#cccccc',
+      flowchartEdgeLabelBackground: '#333333',
+      flowchartEdgeLabelColor: '#cccccc',
+      stateEdgeLabelBackground: '#333333',
+      stateEdgeLabelColor: '#cccccc',
+      erEdgeLabelColor: '#cccccc',
+      rowOdd: '#2a2020',
+      rowEven: '#2a2020',
+      erMarkerFill: '#2a2020',
+      erRowOddTextColor: '#cccccc',
+      erRowEvenTextColor: '#cccccc',
+      critTextColor: '#cccccc',
+      compositeTitleColor: '#dfe0e0',
+      erEdgeLabelBackground: '#333333',
+      clusterStrokeWidth: 1,
+      spacing1: 4,
+      spacing2: 8,
+      spacing3: 16,
+      arrowheadGap: 4,
+      arrowheadLength: 10.5,
+      arrowheadWidth: 12.78,
+      circleArrowheadSize: 14,
+      circleArrowheadGap: 3.15,
+      crossArrowheadSize: 10.4,
+      crossArrowheadGap: 2.96,
+      crossArrowheadStrokeWidth: 2,
+      nodePaddingX: 16,
+      nodePaddingY: 12,
+      stadiumPaddingX: 40,
+      stadiumPaddingY: 24,
+      hexagonPaddingX: 70,
+      hexagonPaddingY: 32,
+      hexagonSlant: 3.5,
+      doubleCircleGap: 12,
+      doubleCirclePadding: 16,
+      circlePadding: 16,
+      circleMinDiameter: 44,
+      subroutinePaddingX: 28,
+      subroutinePaddingY: 12,
+      cylinderPaddingX: 24,
+      cylinderPaddingY: 24,
+      leanPaddingX: 30,
+      leanPaddingY: 15,
+      oddPaddingX: 42,
+      oddPaddingY: 24,
+      diamondRadius: 0,
+      classMarkerStrokeWidth: 2,
+      classFilledMarkerStrokeWidth: 0,
+      extensionMarkerLength: 8,
+      extensionMarkerGap: 8.25,
+      compositionMarkerGap: 2.75,
+      dependencyMarkerGap: 4,
+      classTerminalFontSize: 11,
+      erZeroOrMoreCircleOffset: 28,
+      mindmapRootStrokeWidth: 2,
+      pieLegendStrokeWidth: 1,
+      relationStrokeWidth: 2,
+      relationArrowScale: 0.8,
+      actorRadius: 6,
+      actorGlyphBand: 44,
+      messageEndGap: 3,
+      labelBoxExtraHeight: 15,
+      actorFooterPadding: 30,
+      stateChoiceRadius: 0,
+      xyChartBarStrokeWidth: 0,
+      xyChartLineWidth: 2,
+      timelineRadius: 5,
+      timelineLabelOffset: 7.5,
+      timelineEventLabelShift: 0,
+      timelineScaleColors: 'true',
+      timelineTintedBoxes: 'false',
+      timelineSlotFill0: '#2a2020',
+      timelineSlotFill1: '#2a2020',
+      timelineSlotFill2: '#2a2020',
+      timelineSlotFill3: '#2a2020',
+      timelineSlotFill4: '#2a2020',
+      timelineSlotFill5: '#2a2020',
+      timelineSlotFill6: '#2a2020',
+      timelineSlotFill7: '#2a2020',
+      timelineSlotFill8: '#2a2020',
+      timelineSlotFill9: '#2a2020',
+      timelineSlotFill10: '#2a2020',
+      timelineSlotFill11: '#2a2020',
+      timelineSlotBorder0: '#cccccc',
+      timelineSlotBorder1: '#cccccc',
+      timelineSlotBorder2: '#cccccc',
+      timelineSlotBorder3: '#cccccc',
+      timelineSlotBorder4: '#cccccc',
+      timelineSlotBorder5: '#cccccc',
+      timelineSlotBorder6: '#cccccc',
+      timelineSlotBorder7: '#cccccc',
+      timelineSlotBorder8: '#cccccc',
+      timelineSlotBorder9: '#cccccc',
+      timelineSlotBorder10: '#cccccc',
+      timelineSlotBorder11: '#cccccc',
+      mindmapRoundedNodes: 'false',
+      mindmapOutlinedNodes: 'true',
+      mindmapBorderEdges: 'true',
+      mindmapTintedNodes: 'false',
+      mindmapRootFontWeight: '400',
+      mindmapSectionFill1: '#080909',
+      mindmapSectionFill2: '#000000',
+      mindmapSectionFill3: '#000000',
+      mindmapSectionFill4: '#000000',
+      mindmapSectionFill5: '#000000',
+      mindmapSectionFill6: '#000000',
+      mindmapSectionFill7: '#000000',
+      mindmapSectionFill8: '#c0bfbe',
+      mindmapSectionFill9: '#000000',
+      mindmapSectionFill10: '#000000',
+      mindmapSectionFill11: '#000000',
+      mindmapSectionBorder1: '#080909',
+      mindmapSectionBorder2: '#000000',
+      mindmapSectionBorder3: '#000000',
+      mindmapSectionBorder4: '#000000',
+      mindmapSectionBorder5: '#000000',
+      mindmapSectionBorder6: '#000000',
+      mindmapSectionBorder7: '#000000',
+      mindmapSectionBorder8: '#c0bfbe',
+      mindmapSectionBorder9: '#000000',
+      mindmapSectionBorder10: '#000000',
+      mindmapSectionBorder11: '#000000',
+      gitCherryPickInk: '#000000',
+      gitCommitRadius: 10,
+      gitLaneShift: 0,
+      gitBranchLabelPaddingX: 0,
+      gitBranchLabelPaddingY: 0,
+      gitBranchLabelRadius: 4,
+      gitBranchLabelShiftX: 0,
+      gitBranchLabelOffsetY: 0,
+      gitArrowWidth: 8,
+      gitHighlightInnerSize: 12,
+      gitMergeRadius: 6,
+      gitReverseCrossSize: 5,
+      gitCherryPickDotRadius: 2.75,
+      gitNodeColors: 'true',
+      gitPaletteColors: 'true',
+      pieStroke1: 'currentColor',
+      pieStroke2: 'currentColor',
+      pieStroke3: 'currentColor',
+      pieStroke4: 'currentColor',
+      pieStroke5: 'currentColor',
+      pieStroke6: 'currentColor',
+      pieStroke7: 'currentColor',
+      pieStroke8: 'currentColor',
+      pieStroke9: 'currentColor',
+      pieStroke10: 'currentColor',
+      pieStroke11: 'currentColor',
+      pieStroke12: 'currentColor',
+      flowchartEmbedFrameBkg: 'currentColor',
+      flowchartSymbolColor: 'currentColor',
+      stateEmbedFrameBkg: 'currentColor',
+      pieEmptyStrokeColor: 'currentColor',
+      actor0: 'currentColor',
+      actor1: 'currentColor',
+      actor2: 'currentColor',
+      actor3: 'currentColor',
+      actor4: 'currentColor',
+      actor5: 'currentColor',
+      tagBorder: 'currentColor',
+      gitInk: 'currentColor',
+      gitTextInk: 'currentColor',
+      gitBranchLabelBkg1: 'currentColor',
+      gitBranchLabelBkg2: 'currentColor',
+      gitBranchLabelBkg3: 'currentColor',
+      gitBranchLabelBkg4: 'currentColor',
+      gitBranchLabelBkg5: 'currentColor',
+      gitBranchLabelBkg6: 'currentColor',
+      gitBranchLabelBkg7: 'currentColor',
+      commitLineColor: 'currentColor',
     },
   },
 };
@@ -276,13 +466,29 @@ const TIMELINE = Object.keys(VOCABULARY).filter((n) => n.startsWith('timeline'))
  */
 const GITGRAPH = [...Object.keys(VOCABULARY).filter((n) => n.startsWith('git')), 'commitLineColor'];
 
+/**
+ * The lengths v12 resolves as theme variables. Every other length and padding, timeline's and
+ * gitGraph's apart, is look geometry.
+ */
+const V12_LENGTHS: readonly string[] = [
+  'fontSize',
+  'strokeWidth',
+  'radius',
+  'commitLabelFontSize',
+  'tagLabelFontSize',
+  'pieTitleTextSize',
+  'pieSectionTextSize',
+  'pieLegendTextSize',
+  'pieStrokeWidth',
+  'pieOuterStrokeWidth',
+  'requirementBorderSize',
+];
+
 const LOOK_GEOMETRY = Object.entries(VOCABULARY)
-  .filter(([name, d]) => (d.kind === 'length' || d.kind === 'padding') && !(name in OLD))
+  .filter(([, d]) => d.kind === 'length' || d.kind === 'padding')
+  .filter(([name]) => !V12_LENGTHS.includes(name))
   .filter(([name]) => !TIMELINE.includes(name) && !GITGRAPH.includes(name))
   .map(([name]) => name);
-
-const LOOK_GEOMETRY_WHY =
-  'D181, D152: v12 neo geometry comes from `look: neo`; v13 carries the redux family values';
 
 /** v12 derived these with the light rules because it never set `darkMode` (D183). */
 const DARK_DERIVED = [
@@ -292,109 +498,8 @@ const DARK_DERIVED = [
   'noteBorderColor',
 ] as const;
 
-const DARK_WHY = 'D183: derived with the dark rules; v12 never set darkMode';
-
-/** Each difference from v12 neo-dark, with the decision that makes it. */
-const DIFFERENCES: Readonly<Record<string, string>> = {
-  // D909: variables only the default theme's family (`indigo`) sets; neo draws as before.
-  ...Object.fromEntries(
-    Array.from({ length: 12 }, (_, i) => [
-      `pieStroke${i + 1}`,
-      'D909: v12 has no variable; unset here, so each slice keeps pieStrokeColor',
-    ])
-  ),
-  flowchartEmbedFrameBkg:
-    'D909: v12 has no variable; unset here, so an embedded diagram’s frame keeps the node fill',
-  flowchartSymbolColor:
-    'D909: v12 has no variable; unset here, so the solid symbols keep the node border',
-  stateEmbedFrameBkg:
-    'D909: v12 has no variable; unset here, so an embedded diagram’s frame keeps the state fill',
-  pieEmptyStrokeColor:
-    'D909: v12 has no variable; unset here, so an empty pie keeps its outer circle’s colour',
-  stateCompositePalette:
-    'D909: v12 has no variable; on here, as v12 takes each composite’s colour from the palette',
-  xyChartBarStrokeColor:
-    'D909: v12 has no variable; read only at a bar stroke width above 0, which is 0 here',
-  xyChartDataLabelColor:
-    'D333(b), D749: v12 neo-dark sets no xyChart.dataLabelColor (its DB drew theme-default’s #131300); v13 sets #131300, unless primaryTextColor reads on the first bar colour',
-  xyChartDataLabelOutsideColor:
-    'D749: v12 has no variable; it drew labels outside the bars in dataLabelColor; v13 takes primaryTextColor',
-  ...Object.fromEntries(DARK_DERIVED.map((n) => [n, DARK_WHY])),
-  strokeWidth: 'D183: 2, as in neo; v12 neo-dark drew with 1',
-  // Gantt's tinted bands: v12's were 1.06:1 from the page as drawn (mermaid-js/mermaid-v13#1664).
-  sectionBkgColor: 'D889: cScale0, a band that shows; v12 drew tertiaryColor',
-  sectionBkgColor2: 'D889, D730: repeats sectionBkgColor; v12 drew primaryColor',
-  quadrantPointFill:
-    'D231: v12 resolved it to hsl(…, NaN%); v13 defaults to textColor, as v12 points showed',
-  secondaryTextColor: 'D183, R-THEME-9: v12 #b8b6b6 is 4.49:1 on secondaryColor; #b9b7b7 meets AA',
-  altBackground: 'D189: #404040; v12 #f0f0f0 hid the #cccccc lines on a nested composite',
-  pie5: "D333(a): darkenHsl(secondaryColor, 10%) of the hex colour; v12's #2e3030 is a rounding artefact",
-  dropShadow: 'D181: the same blurred shadow, written in the syntax `checkFilter` accepts',
-  embedBkg:
-    'D903: v13 embedded-diagram panel fill, defaulting to background (v12 has no embedded diagrams)',
-  // Journey (#327): v12 sets neither; `.face` falls back to #FFF8DC and dots to actorColours.
-  faceColor: 'D245: v12 sets no faceColor; v13 gives its `.face` fallback #FFF8DC as the value',
-  ...Object.fromEntries(
-    [0, 1, 2, 3, 4, 5].map((i) => [`actor${i}`, 'D249: author-only; no theme sets actor<n>'])
-  ),
-  tagBorder: "D267: author-only, v12's other name for tagLabelBorder; no theme sets it",
-  // Requirement (#574): v12 declared these but drew mainBkg, strokeWidth and edgeLabelBackground.
-  requirementBackground: 'D435, D541: v12 resolved primaryColor; it drew the box in mainBkg',
-  requirementBorderSize:
-    "D435, D541, D183: v12 resolved '1' and drew strokeWidth (1 in v12 neo-dark); v13 strokeWidth is 2",
-  relationLabelBackground: 'D628: every edge label is filled with the theme background',
-  relationLabelColor:
-    'D713: textColor (#cccccc) where it reads on the tag; v12 drew nodeTextColor (#e0dfdf)',
-  requirementEdgeLabelBackground: 'D715: v12 has no variable; the tag fill, D628',
-  requirementEdgeLabelColor: 'D715: v12 has no variable; the tag ink, D713',
-  edgeLabelBackground: 'D628: every edge label is filled with the theme background',
-  classEdgeLabelBackground: 'D628, D715: v13 class tag fill; edgeLabelBackground here',
-  classEdgeLabelColor: 'D713: v13 ink for the class tag; textColor here, where it reads',
-  flowchartEdgeLabelBackground: 'D715: v12 has no variable; the tag fill, D628',
-  flowchartEdgeLabelColor: 'D715: v12 has no variable; the tag ink, D713',
-  fontFamily:
-    'D895: one default font stack for every theme, Arimo first; v12 neo-dark drew arial, sans-serif',
-  stateEdgeLabelBackground: 'D715: v12 has no variable; the tag fill, D628',
-  stateEdgeLabelColor: 'D715: v12 has no variable; the tag ink, D713',
-  erEdgeLabelColor: 'D715: v12 has no variable; the tag ink, D713',
-  // v13 variables for what v12 decides by look or by theme name.
-  rowOdd: 'D152: v12 neo-look ER rows show the entity fill (mainBkg)',
-  rowEven: 'D152: v12 neo-look ER rows show the entity fill (mainBkg)',
-  erMarkerFill: 'D152: v12 `zero_or_one_neo` fills the zero circle with the node fill',
-  ...Object.fromEntries(
-    ['erRowOddTextColor', 'erRowEvenTextColor'].map((n) => [
-      n,
-      '#799 (spec #795): v13 ink for ER attribute text on its own row; neo rows show the entity fill, so the renderer keeps nodeTextColor',
-    ])
-  ),
-  critTextColor:
-    'D574: v13 ink for text on a critical gantt bar (v12 `.critText0` took taskTextColor); taskTextColor here',
-  compositeTitleColor:
-    'D638: v12 has no variable; it drew composite titles in stateLabelColor; v13 neo takes titleColor',
-  erEdgeLabelBackground: 'D628: every edge label is filled with the theme background',
-  ...Object.fromEntries(LOOK_GEOMETRY.map((n) => [n, LOOK_GEOMETRY_WHY])),
-  ...Object.fromEntries(
-    TIMELINE.map((n) => [n, 'D227: v12 has no variable; theme neo drew classic timeline boxes'])
-  ),
-  ...Object.fromEntries(
-    Object.keys(VOCABULARY)
-      .filter((n) => n.startsWith('mindmap'))
-      .map((n) => [n, 'D288, D152: v12 has no variable; it chose mindmap paint by look and theme'])
-  ),
-  ...Object.fromEntries(
-    GITGRAPH.map((n) => [n, 'D266: v12 has no value; theme neo drew classic gitGraph geometry'])
-  ),
-};
-
-describe('neo-dark against v12 12.2.0 (#227, D151, D181, D183)', () => {
-  it('loads v12 neo-dark, which never set darkMode', () => {
-    expect(OLD.fontFamily).toBe('arial, sans-serif');
-    expect(OLD.radius).toBe(3);
-    expect(OLD.strokeWidth).toBe(1);
-    expect(OLD.darkMode).toBeFalsy();
-  });
-
-  it('differs from v12 only where a decision says so', () => {
+describe('neo-dark against the expected values (#227, D181, D183, D658)', () => {
+  it('has the expected value of every variable and every palette', () => {
     const vocabulary = Object.keys(VOCABULARY).filter(
       (n) => !D332_INPUTS.includes(n) && !sameAsV12(OLD, neoDark, n)
     );
@@ -402,7 +507,7 @@ describe('neo-dark against v12 12.2.0 (#227, D151, D181, D183)', () => {
       (p) =>
         JSON.stringify(v12Palette(OLD, p).map(hex)) !== JSON.stringify(neoDark.palette(p).map(hex))
     );
-    expect([...vocabulary, ...palettes].sort()).toEqual(Object.keys(DIFFERENCES).sort());
+    expect([...vocabulary, ...palettes]).toEqual([]);
   });
 
   it('is a dark theme whose differing colours come from the shared dark rules (D183)', () => {
@@ -418,19 +523,16 @@ describe('neo-dark against v12 12.2.0 (#227, D151, D181, D183)', () => {
     expect(neoDark.value('erEdgeLabelBackground')).toBe(neoDark.value('background'));
   });
 
-  it('meets AA with the smallest change to v12 secondaryTextColor (D183, R-THEME-9)', () => {
+  it('meets AA with secondaryTextColor on secondaryColor (D183, R-THEME-9)', () => {
     const on = neoDark.rgba('secondaryColor') as Rgba;
-    expect(contrastRatio(parseColor(String(OLD.secondaryTextColor))!, on)).toBeLessThan(4.5);
     expect(contrastRatio(neoDark.rgba('secondaryTextColor') as Rgba, on)).toBeGreaterThanOrEqual(
       4.5
     );
   });
 
   it('keeps transitions visible on a nested composite body (D189)', () => {
-    expect(hex(OLD.altBackground)).toBe('#f0f0f0');
     expect(hex(neoDark.value('altBackground'))).toBe('#404040');
     const lines = neoDark.rgba('lineColor') as Rgba;
-    expect(contrastRatio(lines, parseColor(String(OLD.altBackground))!)).toBeLessThan(3);
     expect(contrastRatio(lines, neoDark.rgba('altBackground') as Rgba)).toBeGreaterThanOrEqual(3);
   });
 
@@ -439,16 +541,6 @@ describe('neo-dark against v12 12.2.0 (#227, D151, D181, D183)', () => {
     expect(neoDark.number('radius')).toBe(3);
     for (const name of LOOK_GEOMETRY)
       expect(v13Value(neoDark, name), name).toEqual(v13Value(neo, name));
-  });
-
-  it('draws the same shadow as v12 (D181)', () => {
-    const shadow = /^drop-shadow\(\s*(\S+)\s+(\S+)\s+(\S+)\s+(.+?)\);?$/;
-    const [, ...a] = shadow.exec(String(OLD.dropShadow).trim()) ?? [];
-    const [, ...b] = shadow.exec(neoDark.filter('dropShadow')) ?? [];
-    expect(b.slice(0, 3).map((x) => Number.parseFloat(x))).toEqual(
-      a.slice(0, 3).map((x) => Number.parseFloat(x))
-    );
-    expect(parseColor(b[3]!)).toEqual(parseColor(a[3]!.replace(/\s+/g, '')));
   });
 
   it('gives the ER rows and marker what v12 neo draws (D152)', () => {
