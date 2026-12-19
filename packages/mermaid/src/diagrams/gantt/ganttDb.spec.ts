@@ -212,6 +212,7 @@ describe('when using the ganttDb', function () {
   });
 
   it('should ignore weekends', function () {
+    ganttDb.setIncludes('2019-02-01');
     ganttDb.setDateFormat('YYYY-MM-DD');
     ganttDb.setExcludes('weekends 2019-02-06,friday');
     ganttDb.addSection('weekends skip test');
@@ -281,6 +282,71 @@ describe('when using the ganttDb', function () {
     expect(tasks[0].endTime).toEqual(dayjs('2024-03-04', 'YYYY-MM-DD').toDate());
     expect(tasks[0].id).toEqual('id1');
     expect(tasks[0].task).toEqual('test1');
+  });
+
+  it('should not start a task on an excluded day (issue #6516)', function () {
+    ganttDb.setDateFormat('YYYY-MM-DD');
+    ganttDb.setExcludes('Friday');
+    ganttDb.addSection('excluded start day');
+    ganttDb.addTask('task1', 'a1,2020-03-06,5d');
+    ganttDb.addTask('task2', 'after a1,7d');
+
+    const tasks = ganttDb.getTasks();
+
+    expect(tasks[0].startTime).toEqual(dayjs('2020-03-07', 'YYYY-MM-DD').toDate());
+    expect(tasks[0].endTime).toEqual(dayjs('2020-03-12', 'YYYY-MM-DD').toDate());
+    expect(tasks[1].startTime).toEqual(dayjs('2020-03-12', 'YYYY-MM-DD').toDate());
+    expect(tasks[1].endTime).toEqual(dayjs('2020-03-21', 'YYYY-MM-DD').toDate());
+    expect(tasks[1].renderEndTime).toEqual(dayjs('2020-03-20', 'YYYY-MM-DD').toDate());
+  });
+
+  it('should postpone an excluded month-end start to the next day (issue #6516)', function () {
+    ganttDb.setDateFormat('YYYY-MM-DD');
+    ganttDb.setExcludes('2021-01-30');
+    ganttDb.addSection('month end excluded start');
+    ganttDb.addTask('task1', 'a1,2021-01-30,1M');
+
+    const tasks = ganttDb.getTasks();
+
+    expect(tasks[0].startTime).toEqual(dayjs('2021-01-31', 'YYYY-MM-DD').toDate());
+    expect(tasks[0].endTime).toEqual(dayjs('2021-02-28', 'YYYY-MM-DD').toDate());
+  });
+
+  it('should skip consecutive excluded days when postponing an excluded start (issue #6516)', function () {
+    ganttDb.setDateFormat('YYYY-MM-DD');
+    ganttDb.setExcludes('weekends');
+    ganttDb.setWeekend('friday');
+    ganttDb.addSection('consecutive excluded days');
+    ganttDb.addTask('task1', 'a1,2024-03-01,2d');
+
+    const tasks = ganttDb.getTasks();
+
+    expect(tasks[0].startTime).toEqual(dayjs('2024-03-03', 'YYYY-MM-DD').toDate());
+    expect(tasks[0].endTime).toEqual(dayjs('2024-03-05', 'YYYY-MM-DD').toDate());
+  });
+
+  it('should keep a zero-duration task on its excluded start day (issue #6516)', function () {
+    ganttDb.setDateFormat('YYYY-MM-DD');
+    ganttDb.setExcludes('Friday');
+    ganttDb.addSection('zero duration excluded start');
+    ganttDb.addTask('task1', 'a1,2020-03-06,0d');
+
+    const tasks = ganttDb.getTasks();
+
+    expect(tasks[0].startTime).toEqual(dayjs('2020-03-06', 'YYYY-MM-DD').toDate());
+    expect(tasks[0].endTime).toEqual(dayjs('2020-03-06', 'YYYY-MM-DD').toDate());
+  });
+
+  it('should keep an explicit end date when the start day is excluded (issue #6516)', function () {
+    ganttDb.setDateFormat('YYYY-MM-DD');
+    ganttDb.setExcludes('Friday');
+    ganttDb.addSection('explicit end excluded start');
+    ganttDb.addTask('task1', 'a1,2020-03-06,2020-03-10');
+
+    const tasks = ganttDb.getTasks();
+
+    expect(tasks[0].startTime).toEqual(dayjs('2020-03-06', 'YYYY-MM-DD').toDate());
+    expect(tasks[0].endTime).toEqual(dayjs('2020-03-10', 'YYYY-MM-DD').toDate());
   });
 
   it('should not infinite loop when excluding everything', function () {

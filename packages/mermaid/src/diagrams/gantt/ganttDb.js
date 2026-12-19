@@ -224,7 +224,7 @@ export const setWeekend = function (startDay) {
  * @param {*} excludes
  * @param {*} includes
  */
-const checkTaskDates = function (task, dateFormat, excludes, includes) {
+const checkTaskDates = function (task, dateFormat, excludes, includes, endDataStr) {
   if (!excludes.length || task.manualEndTime) {
     return;
   }
@@ -234,7 +234,6 @@ const checkTaskDates = function (task, dateFormat, excludes, includes) {
   } else {
     startTime = dayjs(task.startTime, dateFormat, true);
   }
-  startTime = startTime.add(1, 'd');
 
   let originalEndTime;
   if (task.endTime instanceof Date) {
@@ -242,8 +241,20 @@ const checkTaskDates = function (task, dateFormat, excludes, includes) {
   } else {
     originalEndTime = dayjs(task.endTime, dateFormat, true);
   }
+  // Issue #6516: a positive-duration task starting on an excluded day should
+  // begin on the first valid day and keep its duration measured from there.
+  const [durationValue, durationUnit] = parseDuration(endDataStr);
+  if (
+    durationValue > 0 &&
+    !task.milestone &&
+    isInvalidDate(startTime, dateFormat, excludes, includes)
+  ) {
+    [startTime] = fixTaskDates(startTime, startTime, dateFormat, excludes, includes);
+    task.startTime = startTime.toDate();
+    originalEndTime = startTime.add(durationValue, durationUnit);
+  }
   const [fixedEndTime, renderEndTime] = fixTaskDates(
-    startTime,
+    startTime.add(1, 'd'),
     originalEndTime,
     dateFormat,
     excludes,
@@ -527,7 +538,7 @@ const compileData = function (prevTask, dataStr) {
   if (endTimeData) {
     task.endTime = getEndDate(task.startTime, dateFormat, endTimeData, inclusiveEndDates);
     task.manualEndTime = dayjs(endTimeData, 'YYYY-MM-DD', true).isValid();
-    checkTaskDates(task, dateFormat, excludes, includes);
+    checkTaskDates(task, dateFormat, excludes, includes, endTimeData);
   }
 
   return task;
@@ -687,7 +698,13 @@ const compileTasks = function () {
           'YYYY-MM-DD',
           true
         ).isValid();
-        checkTaskDates(rawTasks[pos], dateFormat, excludes, includes);
+        checkTaskDates(
+          rawTasks[pos],
+          dateFormat,
+          excludes,
+          includes,
+          rawTasks[pos].raw.endTime.data
+        );
       }
     }
 
