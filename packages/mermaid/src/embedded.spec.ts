@@ -296,6 +296,47 @@ describe('block syntax', () => {
   });
 });
 
+describe('parse() and the warnings of a block', () => {
+  const dup = (id: string, pad: string) => [
+    `${pad}mermaid ${id} {`,
+    `${pad}  pie`,
+    `${pad}    "x": 1`,
+    `${pad}    "x": 2`,
+    `${pad}}`,
+  ];
+  const codes = (ws: readonly { code: string; range?: unknown }[]) =>
+    ws.map((w) => [w.code, w.range]);
+
+  it('returns the parse warnings of a block, placed in the whole text, as render does', async () => {
+    const text = ['flowchart LR', ...dup('a', '  ')].join('\n');
+    const parsed = await createMermaid().parse(text);
+    const at = text.lastIndexOf('"x": 2');
+    expect(codes(parsed.warnings)).toEqual([['PIE_DUPLICATE_SLICE', { start: at, end: at + 6 }]]);
+    const drawn = await createMermaid().render('host', text);
+    expect(codes(parsed.warnings)).toEqual(codes(drawn.warnings));
+  });
+
+  it("returns the warnings of a block inside a block, after its host's own", async () => {
+    const text = [
+      'flowchart LR',
+      ...dup('a', '  '),
+      '  mermaid b {',
+      '    flowchart TD',
+      ...dup('c', '      '),
+      '  }',
+    ].join('\n');
+    const m = createMermaid();
+    const parsed = await m.parse(text);
+    expect(parsed.warnings.map((w) => w.code)).toEqual([
+      'PIE_DUPLICATE_SLICE',
+      'PIE_DUPLICATE_SLICE',
+    ]);
+    expect(codes(parsed.warnings)).toEqual(codes((await m.render('host', text)).warnings));
+    // A second parse of the same text reads the cached analyses and still has them.
+    expect(codes((await m.parse(text)).warnings)).toEqual(codes(parsed.warnings));
+  });
+});
+
 describe('a block as a node of the host', () => {
   /** The node `<g>` of `id`: its translate and its first rect. */
   function nodeBox(svg: string, id: string) {

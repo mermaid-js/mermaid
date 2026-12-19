@@ -100,7 +100,9 @@ export async function parseText(
     const plugin = await k.registry.load(detected.id);
     // A lean parse: what `parse` returns reads no AST (DESIGN §4.2).
     const a = analyser.cache.get(text, s) ?? analyser.analysisOf(text, s, f, plugin).analysis;
-    await (await k.blocks.load(a))?.prepare({ root: text, at: 0, a, s }, undefined);
+    const inBlocks = await (
+      await k.blocks.load(a)
+    )?.prepare({ root: text, at: 0, a, s }, undefined);
     const config: Plain = {};
     const front = pre.frontMatter?.config;
     for (const c of [
@@ -112,7 +114,7 @@ export async function parseText(
     return {
       diagramType: a.prepared.diagramType,
       config: config as ParseResult12['config'],
-      warnings: a.prepared.warnings.map(cloneWarning),
+      warnings: [...a.prepared.warnings, ...(inBlocks ?? [])].map(cloneWarning),
     };
   } catch (e) {
     if (parseOptions?.suppressErrors) return false;

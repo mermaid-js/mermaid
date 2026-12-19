@@ -558,9 +558,14 @@ const countFrom = ({ a, s }: HostAt): Count => ({
 export interface BlockPass {
   /**
    * Loads and parses `h`'s blocks and theirs, and with `resources` what each one draws with in
-   * that format.
+   * that format. Resolves to the blocks' parse warnings, placed in the whole text, in the order
+   * a draw reports them.
    */
-  prepare(h: HostAt, resources: PluginFormat | undefined, fontBudget?: FontBudget): Promise<void>;
+  prepare(
+    h: HostAt,
+    resources: PluginFormat | undefined,
+    fontBudget?: FontBudget
+  ): Promise<readonly Warning[]>;
   /** `h`'s blocks drawn for its lookup (undefined when it has none). */
   draw(h: HostAt, options: Options): DrawBlocks | undefined;
   /** The types of `host`'s folded blocks by id (undefined when it has none), #670. */
@@ -740,6 +745,7 @@ function walks(deps: BlockDeps): Omit<BlockPass, 'foldedType' | 'lazy'> {
     walk: Walk & {
       readonly resources: PluginFormat | undefined;
       readonly fontBudget?: FontBudget;
+      readonly warnings: Warning[];
     },
     depth: number
   ): Promise<void> {
@@ -749,6 +755,7 @@ function walks(deps: BlockDeps): Omit<BlockPass, 'foldedType' | 'lazy'> {
       if (!inner) continue;
       if (walk.resources) await deps.resources(inner.a, walk.resources, inner.s, walk.fontBudget);
       await prepareLevel(inner, walk, depth + 1);
+      walk.warnings.push(...inner.a.prepared.warnings);
     }
   }
 
@@ -756,10 +763,11 @@ function walks(deps: BlockDeps): Omit<BlockPass, 'foldedType' | 'lazy'> {
     h: HostAt,
     resources: PluginFormat | undefined,
     fontBudget?: FontBudget
-  ): Promise<void> {
-    const walk = { ...walkFrom(h), resources, fontBudget };
+  ): Promise<readonly Warning[]> {
+    const walk = { ...walkFrom(h), resources, fontBudget, warnings: [] };
     await prepareLevel(h, walk, 1);
     checkMissing(h.root, walk.missing);
+    return walk.warnings;
   }
 
   /** Parses `h`'s blocks and theirs for a draw, checking depth and edges. */
