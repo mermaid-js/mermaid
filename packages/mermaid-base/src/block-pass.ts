@@ -754,8 +754,8 @@ function walks(deps: BlockDeps): Omit<BlockPass, 'foldedType' | 'lazy'> {
       const inner = counted(h, b, walk, await prepared(h, b, walk.missing));
       if (!inner) continue;
       if (walk.resources) await deps.resources(inner.a, walk.resources, inner.s, walk.fontBudget);
-      await prepareLevel(inner, walk, depth + 1);
       walk.warnings.push(...inner.a.prepared.warnings);
+      await prepareLevel(inner, walk, depth + 1);
     }
   }
 

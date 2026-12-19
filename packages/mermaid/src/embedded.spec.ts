@@ -370,6 +370,14 @@ describe('parse() and the warnings of a block, by type and position', () => {
         ['PIE_DUPLICATE_SLICE', '"x": 2'],
       ],
     ],
+    [
+      "a block's own warning before the warning of a block inside it",
+      block('a', 'flowchart TD', '  A --> B', '  style Z fill:#f00', ...block('b', ...PIE)),
+      [
+        ['STYLE_UNKNOWN_NODE', 'Z'],
+        ['PIE_DUPLICATE_SLICE', '"x": 2'],
+      ],
+    ],
     ['a block with nothing to warn about', block('a', 'pie', '  "x": 1', '  "y": 2'), []],
   ];
 
