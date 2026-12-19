@@ -52,6 +52,14 @@ function firstLine(text: string): string {
   return end === -1 ? text : text.slice(0, end);
 }
 
+/**
+ * `text` on one line: each line break (U+2028 and U+2029 too), with the white space after it,
+ * becomes one space. The rest of the text is kept as written.
+ */
+function oneLine(text: string): string {
+  return text.replace(/[\r\n\u2028\u2029]\s*/g, ' ');
+}
+
 function resolvePosition(
   source: string | undefined,
   rawOffset: number,
@@ -91,7 +99,8 @@ function resolveLimit(
  *   caret for diagnostic errors (matching v12 and `renderErrorSvg`; `DESIGN §11`, `R-ERR-2`,
  *   `D85`, `D947`), or the full error message (which may include a hint line) otherwise.
  * - `shortMessage` is always a single-line summary (`D947`): `diagnostics[0].message` when
- *   `diagnostics` is non-empty, otherwise the first line of `message` (before any `\r` or `\n`).
+ *   `diagnostics` is non-empty, with any line break it holds (one quoted from the source, for
+ *   example) as a space, otherwise the first line of `message` (before any `\r` or `\n`).
  * - `diagnostics[0].message` holds the primary diagnostic's message when `diagnostics` is
  *   non-empty (syntax, semantic, and parser-limit errors); `diagnostics` is empty for errors
  *   without parse diagnostics.
@@ -100,7 +109,8 @@ export class MermaidError extends Error {
   readonly code: MermaidErrorCode;
   /**
    * Single-line summary of the error (`D947`): `diagnostics[0].message` when `diagnostics` is
-   * non-empty, otherwise the first line of `message` (before any `\r` or `\n`).
+   * non-empty, with any line break it holds as a space, otherwise the first line of `message`
+   * (before any `\r` or `\n`).
    */
   readonly shortMessage: string;
   /** 1-based, in the original source (front matter included). */
@@ -126,7 +136,8 @@ export class MermaidError extends Error {
     this.column = pos.column;
     if (init.expected) this.expected = init.expected;
     this.diagnostics = resolveDiagnostics(init.source, init.diagnostics);
-    this.shortMessage = this.diagnostics[0]?.message ?? firstLine(message);
+    const primary = this.diagnostics[0]?.message;
+    this.shortMessage = primary === undefined ? firstLine(message) : oneLine(primary);
     if (code === 'LIMIT') {
       const limit = resolveLimit(init, this.diagnostics);
       if (limit !== undefined) this.limit = limit;
