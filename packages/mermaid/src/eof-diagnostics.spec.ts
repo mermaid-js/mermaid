@@ -51,6 +51,27 @@ describe('EOF diagnostic range clamping (D947)', () => {
     expect(err.offset).toBe(src.length);
   });
 
+  it('skips trailing `%%` comment lines, so the error is on the last line of the diagram', async () => {
+    const content = 'flowchart TD\n  A --> B\n  B -->';
+    for (const tail of [
+      '\n%% done\n',
+      '\n%% done',
+      '\n\n  %% one\n%% two\n\n',
+      '\r\n%% done\r\n',
+    ]) {
+      const err = await reject(() => m.parse(content + tail));
+      expect([tail, err.line, err.column, err.offset]).toEqual([tail, 3, 8, content.length]);
+    }
+  });
+
+  it('keeps a quoted opener on one line in the message and in shortMessage (#9346)', async () => {
+    const err = await reject(() => m.parse('flowchart LR\n  A --\n'));
+    expect(err.shortMessage).toBe(
+      'Unclosed edge label: the `--` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.'
+    );
+    expect(err.diagnostics[0]!.message).toBe(err.shortMessage);
+  });
+
   it('clamps "The text ends here." related notes on unclosed labels, blocks and front matter', async () => {
     const label = 'flowchart TD\n  A[one\n  B --> C\n';
     const eLabel = await reject(() => m.parse(label));

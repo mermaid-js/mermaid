@@ -485,7 +485,7 @@ export abstract class FlowParserBase<
     const got = atEnd ? '' : ` before ${this.found()}`;
     st.diagnostics.error(
       'UNCLOSED',
-      `Unclosed ${open.what}: the \`${src.slice(open.range.start, open.range.end)}\` has no closing ${open.closer}${got}. Add ${open.closer} to close it.`,
+      `Unclosed ${open.what}: the \`${src.slice(open.range.start, open.range.end).trim()}\` has no closing ${open.closer}${got}. Add ${open.closer} to close it.`,
       open.range,
       {
         expected: tb.EXPECTED.names(want),
