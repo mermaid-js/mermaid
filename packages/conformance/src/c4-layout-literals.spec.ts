@@ -119,6 +119,18 @@ describe('c4 layout', () => {
       diagram: c4.theme,
       cssVariables: false,
     });
+    // v12's palette by group, as the classic family of the theme table holds it: a `_db` and a
+    // `_queue` kind take their group's colours, as v12's defaults gave the three one colour.
+    const v12Palette: Readonly<Record<string, readonly [string, string]>> = {
+      person: ['#08427B', '#073B6F'],
+      external_person: ['#686868', '#8A8A8A'],
+      system: ['#1168BD', '#3C7FC0'],
+      external_system: ['#999999', '#8A8A8A'],
+      container: ['#438DD5', '#3C7FC0'],
+      external_container: ['#B3B3B3', '#A6A6A6'],
+      component: ['#85BBF0', '#78A8D8'],
+      external_component: ['#CCCCCC', '#BFBFBF'],
+    };
     for (const kind of C4_ELEMENT_KINDS) {
       for (const part of ['bg', 'border'] as const) {
         const key = `${kind}_${part}_color`;
@@ -127,6 +139,12 @@ describe('c4 layout', () => {
         const drawn = classic.value(paletteVariable(kind, part));
         expect(schemaDefault(schema, key), key).toBeUndefined();
         expect(checkColor(drawn), key).toBeDefined();
+        // The variable the kind maps to still draws v12's colour for its group, so a kind that
+        // mapped to another group's variable would fail here.
+        const group = kind.replace(/_(?:db|queue)$/, '');
+        const expected = v12Palette[group]?.[part === 'bg' ? 0 : 1];
+        expect(expected, key).toBeDefined();
+        expect(drawn, key).toBe(expected);
         // The key is in the resolved config only when an author set it, so that it can win over
         // the theme's colour.
         expect(c4.configDefaults, key).not.toHaveProperty(key);
