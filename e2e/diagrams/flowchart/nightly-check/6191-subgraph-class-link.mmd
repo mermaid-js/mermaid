@@ -1,0 +1,14 @@
+---
+description: Subgraph class applied before a link survives the plain node created by the link (#6191)
+---
+flowchart LR
+  classDef person fill:#bbf,stroke-width:4px
+
+  subgraph mother
+    inner["Inner"]
+  end
+
+  class mother person
+  class inner person
+
+  mother-->next

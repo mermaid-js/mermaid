@@ -152,6 +152,7 @@ exports[`layered over parser-produced flowchart graphs > lays out every corpus g
   "flowchart/baseline/themes/neo.mmd": 0,
   "flowchart/baseline/themes/neutral.mmd": 0,
   "flowchart/baseline/themes/redux.mmd": 0,
+  "flowchart/nightly-check/6191-subgraph-class-link.mmd": 0,
   "flowchart/nightly-check/8292-elk-edge-label-jog.mmd": 0,
   "flowchart/nightly-check/8326-should-merge-repeated-subgraph-id-with-nested-subgraph.mmd": 0,
   "flowchart/nightly-check/8326-should-merge-repeated-subgraph-ids.mmd": 0,
