@@ -59,6 +59,7 @@ const RE_STANDALONE_END = /^\.\.\.(?:\s+(?:#.*)?)?$/;
 const RE_HEADER = /^yaml(?:-beta)?$/;
 const NO_TAG = 'Invalid YAML: tags (`!`) are not supported.';
 const NO_COMPLEX_KEY = 'Invalid YAML: complex (`?`) mapping keys are not supported.';
+const NO_DIRECTIVE = 'Invalid YAML: directives (`%YAML`, `%TAG`) are not supported.';
 const SECOND_DOC = 'Invalid YAML: a YAML diagram holds a single document.';
 const INLINE_DOC_START = 'Invalid YAML: start the YAML document on the next line after `---`.';
 const INLINE_DOC_END = 'Invalid YAML: unexpected content after `...`.';
@@ -481,6 +482,9 @@ function indicatorOnLine(line: BodyLine, indent: string): Diagnostic | undefined
     }
     return undefined;
   };
+  if (text.startsWith('%')) {
+    return makeError(YAML_SYNTAX, NO_DIRECTIVE, { start: base, end: base + text.trimEnd().length });
+  }
   const direct = check(k);
   if (direct) return direct;
   const val = valueStartAfterColon(text, k);

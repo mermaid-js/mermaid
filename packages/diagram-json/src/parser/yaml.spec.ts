@@ -823,3 +823,21 @@ describe('YAML anchors and aliases in parseYamlDiagram (#1632, D870)', () => {
     );
   });
 });
+
+describe('YAML directives', () => {
+  it('says that a `%YAML` or `%TAG` line is not supported, at that line', () => {
+    for (const line of ['%YAML 1.2', '%TAG ! tag:example.com,2000:']) {
+      const p = problem(`yaml\n${line}\n---\na: 1\n`);
+      expect([line, p.message, p.line, p.column]).toEqual([
+        line,
+        'Invalid YAML: directives (`%YAML`, `%TAG`) are not supported.',
+        2,
+        1,
+      ]);
+    }
+  });
+
+  it('leaves a `%` inside a value alone', () => {
+    expect(parseYamlDiagram('yaml\na: 50%\nb: "%YAML"\n').diagnostics).toEqual([]);
+  });
+});
