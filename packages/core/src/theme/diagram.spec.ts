@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createTheme,
   loadTheme,
+  parseColor,
   THEME_NAMES,
   type DiagramThemeTable,
   type ThemeFamily,
@@ -9,7 +10,7 @@ import {
   type ThemeSpec,
   type ThemeWarning,
 } from './index.ts';
-import { parseRule } from './dsl.ts';
+import { parseRule, ruleRefs } from './dsl.ts';
 
 /**
  * The diagram theme table (D331, spec #414 T0a): a diagram's own variables, keyed by theme traits,
@@ -243,6 +244,16 @@ describe('rule DSL: palette reads and literal() (D332)', () => {
       Object.keys(rules).map((n, i) => [n, { alias: `x${i}`, kind: 'color' as const }])
     ),
     rules: { light: rules },
+  });
+
+  it('collects variables from nested replaceDefault arguments and skips named colours', () => {
+    const rule = parseRule(
+      'replaceDefault(darkenHsl(cScale2, 10%), #000000, mix(background, black, 10%))'
+    );
+    expect(ruleRefs(rule, (name) => parseColor(name) === undefined)).toEqual([
+      'cScale2',
+      'background',
+    ]);
   });
 
   it('replaces only matching defaults and preserves colours derived from author inputs', () => {
