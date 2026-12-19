@@ -209,7 +209,7 @@ Communication tools and platforms
 
 - [Astro](https://astro.build/)
   - [Adding diagrams to your Astro site with MermaidJS and Playwright](https://agramont.net/blog/diagraming-with-mermaidjs-astro/)
-  - [astro-mermaid-kit: Themed, captioned, enlargeable Mermaid diagrams for Astro](https://astro.merfolkjs.com/)
+  - [astro-mermaid-kit: Themed, captioned, enlargeable Mermaid diagrams for Astro](https://github.com/merfolk-js/astro-mermaid-kit)
 - [Codedoc](https://codedoc.cc/)
   - [codedoc-mermaid-plugin](https://www.npmjs.com/package/codedoc-mermaid-plugin)
 - [Docsy Hugo Theme](https://www.docsy.dev/docs/content/diagrams-and-formulae/) ✅
