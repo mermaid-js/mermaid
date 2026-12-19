@@ -188,39 +188,6 @@ describe('clampEofRange and clampDiagnosticEof', () => {
     }
   });
 
-  it('skips trailing `%%` comment and directive lines after the last content line', () => {
-    const content = 'flowchart TD\n  B -->';
-    for (const tail of [
-      '\n%% done\n',
-      '\n%% done',
-      '\n  %% one\n\n\t%% two\n \n',
-      '\r\n%% done\r\n',
-      '\n%%{init: {}}%%\n',
-    ]) {
-      const src = content + tail;
-      expect([tail, clampEofRange(src, { start: src.length, end: src.length })]).toEqual([
-        tail,
-        { start: content.length, end: content.length },
-      ]);
-    }
-  });
-
-  it('does not take a line that only holds `%%` further in for a comment', () => {
-    const src = 'flowchart TD\n  A["50 %% done"] -->\n';
-    expect(clampEofRange(src, { start: src.length, end: src.length })).toEqual({
-      start: src.length - 1,
-      end: src.length - 1,
-    });
-  });
-
-  it('stays on the last comment line when the text holds nothing but comments', () => {
-    const src = '%% one\n%% two\n';
-    expect(clampEofRange(src, { start: src.length, end: src.length })).toEqual({
-      start: src.length - 1,
-      end: src.length - 1,
-    });
-  });
-
   it('leaves inputs without a trailing line break unchanged', () => {
     for (const src of ['flowchart TD\n  B -->', 'flowchart TD\n  B -->  ', 'A']) {
       const range = { start: src.length, end: src.length };

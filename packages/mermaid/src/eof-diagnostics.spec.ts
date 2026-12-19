@@ -51,19 +51,6 @@ describe('EOF diagnostic range clamping (D947)', () => {
     expect(err.offset).toBe(src.length);
   });
 
-  it('skips trailing `%%` comment lines, so the error is on the last line of the diagram', async () => {
-    const content = 'flowchart TD\n  A --> B\n  B -->';
-    for (const tail of [
-      '\n%% done\n',
-      '\n%% done',
-      '\n\n  %% one\n%% two\n\n',
-      '\r\n%% done\r\n',
-    ]) {
-      const err = await reject(() => m.parse(content + tail));
-      expect([tail, err.line, err.column, err.offset]).toEqual([tail, 3, 8, content.length]);
-    }
-  });
-
   it('keeps shortMessage on one line when the message quotes a line break (#9346)', async () => {
     const err = await reject(() => m.parse('flowchart LR\n  A --\n'));
     expect(err.shortMessage).toBe(

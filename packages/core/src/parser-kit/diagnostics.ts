@@ -3,8 +3,8 @@
  * Ranges are offsets into the original source.
  */
 import type { Range } from './positions.ts';
-import { lineEnd, newlineAt } from './scanner.ts';
-import { isBlank, isSpace } from './word-space.ts';
+import { lineEnd } from './scanner.ts';
+import { isSpace } from './word-space.ts';
 
 export type Severity = 'error' | 'warning' | 'info';
 
@@ -92,43 +92,18 @@ export function formatList(names: readonly string[]): string {
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
-/** The index of the last character before `before` that is not white space, or -1. */
-function lastNonSpace(src: string, before: number): number {
-  let i = before - 1;
-  while (i >= 0 && isSpace(src.charCodeAt(i))) i--;
-  return i;
-}
-
-/** The start of the line that holds `at`, when that line starts with `%%` after its blanks; else -1. */
-function commentLineStart(src: string, at: number): number {
-  let start = at;
-  while (start > 0 && newlineAt(src, start - 1) === 0) start--;
-  let p = start;
-  while (isBlank(src.charCodeAt(p))) p++;
-  return src.startsWith('%%', p) ? start : -1;
-}
-
 /**
  * Normalise a zero-width EOF range (`start === src.length && end === src.length`) so an
  * end-of-text diagnostic lands at the end of the last line containing non-whitespace content
  * (immediately before its line break) instead of phantom line `N + 1`, column `1` (D947).
- * Trailing `%%` comment and directive lines are not content: the range lands on the line before
- * them, where the diagram ends. A text of nothing but such lines keeps its last one.
- * Empty or whitespace-only inputs clamp to `{ start: 0, end: 0 }`. Inputs that end on their last
- * content line, with no line break after it, stay unchanged.
+ * Empty or whitespace-only inputs clamp to `{ start: 0, end: 0 }`. Inputs without a trailing
+ * line break are already on the last content line and stay unchanged.
  */
 export function clampEofRange(src: string, range: Range): Range {
   if (range.start !== src.length || range.end !== src.length) return range;
-  let i = lastNonSpace(src, src.length);
+  let i = src.length - 1;
+  while (i >= 0 && isSpace(src.charCodeAt(i))) i--;
   if (i < 0) return range.start === 0 ? range : { start: 0, end: 0 };
-  for (let j = i; j >= 0; ) {
-    const start = commentLineStart(src, j);
-    if (start < 0) {
-      i = j;
-      break;
-    }
-    j = lastNonSpace(src, start);
-  }
   const end = lineEnd(src, i + 1);
   return end === src.length ? range : { start: end, end };
 }
