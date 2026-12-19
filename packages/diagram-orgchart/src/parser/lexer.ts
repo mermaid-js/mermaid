@@ -15,8 +15,11 @@ function commentStart(src: string, start: number, end: number): number {
   return end;
 }
 
-function lineKind(text: string): number {
-  if (text === 'orgchart' || text === 'orgchart-beta') return T.Header;
+function lineKind(text: string, state: { headerSeen: boolean }): number {
+  if (text === 'orgchart-beta' || (text === 'orgchart' && !state.headerSeen)) {
+    state.headerSeen = true;
+    return T.Header;
+  }
   if (/^title[\t ]+/.test(text)) return T.Title;
   if (/^accTitle[\t ]*:/.test(text)) return T.AccTitle;
   if (/^accDescr[\t ]*:/.test(text)) return T.AccDescr;
@@ -36,7 +39,13 @@ function writeLine(out: TokenWriter, src: string, start: number, end: number, ki
   if (labelStart < end) out.push(T.Node, labelStart, end);
 }
 
-function writeContent(out: TokenWriter, src: string, start: number, end: number): number {
+function writeContent(
+  out: TokenWriter,
+  src: string,
+  start: number,
+  end: number,
+  state: { headerSeen: boolean }
+): number {
   if (src.startsWith('%%', start)) {
     out.push(Kind.Comment, start, end);
     return end;
@@ -48,9 +57,14 @@ function writeContent(out: TokenWriter, src: string, start: number, end: number)
     out.push(T.AccDescr, start, blockEnd);
     return blockEnd;
   }
+  if (/^(?:title[\t ]+|accTitle[\t ]*:|accDescr[\t ]*:)/.test(line)) {
+    const content = line.trimEnd();
+    writeLine(out, src, start, start + content.length, lineKind(content, state));
+    return end;
+  }
   const comment = commentStart(src, start, end);
   const content = src.slice(start, comment).trimEnd();
-  writeLine(out, src, start, start + content.length, lineKind(content));
+  writeLine(out, src, start, start + content.length, lineKind(content, state));
   if (comment < end) out.push(Kind.Comment, comment, end);
   return end;
 }
@@ -59,20 +73,22 @@ function writeIndentedLine(
   out: TokenWriter,
   src: string,
   start: number,
-  directive: Range | undefined
+  directive: Range | undefined,
+  state: { headerSeen: boolean }
 ): number {
   const end = lineEnd(src, start);
   let p = start;
   while (p < end && (src[p] === ' ' || src[p] === '\t')) p++;
   if (p > start) out.push(Kind.Space, start, p);
   if (p === end || (directive && p >= directive.start && p < directive.end)) return p;
-  return writeContent(out, src, p, end);
+  return writeContent(out, src, p, end, state);
 }
 
 export function lexOrgChart(src: string, pre: PreprocessResult): TokenStream {
   const out = new TokenWriter();
   let p = pre.bodyStart;
   let directive = 0;
+  const state = { headerSeen: false };
   while (p < src.length) {
     const range = pre.directives[directive]?.range;
     if (range && range.end <= p) {
@@ -90,7 +106,7 @@ export function lexOrgChart(src: string, pre: PreprocessResult): TokenStream {
       p += newline;
       continue;
     }
-    p = writeIndentedLine(out, src, p, range);
+    p = writeIndentedLine(out, src, p, range, state);
   }
   return out.finish(src);
 }

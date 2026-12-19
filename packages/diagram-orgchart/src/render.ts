@@ -38,7 +38,6 @@ function drawNode(
   const labels = layout.labels.get(node.id)!;
   w.open('g', {
     class: `orgchart-node orgchart-node-${node.kind}`,
-    id: `${ctx.idPrefix}-${node.id}`,
     'data-id': node.id,
     'data-ast': node.ast,
   });

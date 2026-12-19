@@ -61,6 +61,59 @@ accDescr: Reporting lines
     expect(result.warnings).toEqual([]);
   });
 
+  it('keeps node identifiers separate from accessibility element IDs', async () => {
+    const { svg } = await createMermaid().render(
+      'org',
+      'orgchart\naccTitle: Team\naccDescr: Members\n  title[CEO]\n    desc[Engineer]'
+    );
+    const ids = [...svg.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(svg).toContain('<title id="org-title">Team</title>');
+    expect(svg).toContain('<desc id="org-desc">Members</desc>');
+    expect(svg).toContain('data-id="title"');
+    expect(svg).toContain('data-id="desc"');
+  });
+
+  it('passes cell geometry to postLayout and draws the returned layout', async () => {
+    const mermaid = createMermaid();
+    const input = 'orgchart\n  CEO';
+    const baseline = await mermaid.render('plain', input, { format: 'ascii' });
+    const geometries: { units: string; width: number; height: number }[] = [];
+    await mermaid.registerPlugins([
+      {
+        id: 'shift-orgchart',
+        postLayout(laid) {
+          if (laid.kind !== 'custom' || laid.diagram !== 'orgchart') return laid;
+          const layout = laid.layout;
+          if (
+            typeof layout !== 'object' ||
+            layout === null ||
+            !('width' in layout) ||
+            !('height' in layout) ||
+            !('chartX' in layout) ||
+            typeof layout.width !== 'number' ||
+            typeof layout.height !== 'number' ||
+            typeof layout.chartX !== 'number'
+          )
+            throw new Error('Unexpected orgchart layout');
+          geometries.push({ units: laid.units, width: layout.width, height: layout.height });
+          return {
+            ...laid,
+            layout: { ...layout, width: layout.width + 2, chartX: layout.chartX + 2 },
+          };
+        },
+      },
+    ]);
+    const shifted = await mermaid.render('shifted', input, { format: 'ascii' });
+    expect(geometries).toEqual([{ units: 'cell', width: 7, height: 3 }]);
+    expect(shifted.text).toBe(
+      baseline.text
+        .split('\n')
+        .map((row) => `  ${row}`)
+        .join('\n')
+    );
+  });
+
   it.each([
     ['Research &amp; Development', 'Anna'],
     ['CEO', 'Planning &amp; Legal Operations'],

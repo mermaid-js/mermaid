@@ -82,6 +82,31 @@ accDescr {
     expect(result.model.root?.children[0]?.label).toBe('R&D %% Labs');
   });
 
+  it.each(['orgchart', 'orgchart-beta'])('accepts orgchart as a node after %s', (header) => {
+    const result = parseOrgChart(`${header}\n  CEO\n    orgchart`);
+    expect(result.diagnostics).toEqual([]);
+    expect(result.model.root?.children[0]?.label).toBe('orgchart');
+  });
+
+  it('still rejects a second orgchart-beta header', () => {
+    expect(errors('orgchart\n  CEO\norgchart-beta').map((item) => item.code)).toContain(
+      'ORGCHART_HEADER'
+    );
+  });
+
+  it('keeps comment markers in metadata but strips node comments', () => {
+    const result = parseOrgChart(`orgchart-beta
+title Company %% title
+accTitle: Team %% title
+accDescr: Members %% description
+  CEO %% comment`);
+    expect(result.diagnostics).toEqual([]);
+    expect(result.model.title).toBe('Company %% title');
+    expect(result.model.accTitle).toBe('Team %% title');
+    expect(result.model.accDescr).toBe('Members %% description');
+    expect(result.model.root?.label).toBe('CEO');
+  });
+
   it('only treats unquoted metadata prefixes at the start of a line as metadata', () => {
     const result = parseOrgChart(`orgchart-beta
   title Company
