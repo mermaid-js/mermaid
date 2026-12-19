@@ -77,6 +77,9 @@ describe('MermaidError.shortMessage (D947, #9346)', () => {
       ],
       ['First line.\r\n  Second line.\rThird line.', 'First line. Second line. Third line.'],
       ['Ends with a break.\n', 'Ends with a break.'],
+      ['\n  Starts with a break.', 'Starts with a break.'],
+      ['First\u2028Second\u2029Third', 'First Second Third'],
+      ['  No break, spaces kept.  ', '  No break, spaces kept.  '],
     ] as const) {
       const err = new MermaidError('SYNTAX', 'Formatted header\n2 | bad', {
         diagnostics: [diag({ code: 'X', message, range: { start: 0, end: 0 } })],

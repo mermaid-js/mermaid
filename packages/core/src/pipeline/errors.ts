@@ -52,9 +52,14 @@ function firstLine(text: string): string {
   return end === -1 ? text : text.slice(0, end);
 }
 
-/** `text` with every run of line breaks, and the white space after it, as one space. */
+/**
+ * `text` on one line: each run of white space that holds a line break (U+2028 and U+2029 too)
+ * becomes one space, or nothing at either end. White space with no line break in it is kept.
+ */
 function oneLine(text: string): string {
-  return text.replace(/[\r\n]+\s*/g, ' ').trim();
+  return text.replace(/\s*[\r\n\u2028\u2029]\s*/g, (run, at: number) =>
+    at === 0 || at + run.length === text.length ? '' : ' '
+  );
 }
 
 function resolvePosition(
