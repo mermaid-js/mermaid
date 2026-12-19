@@ -337,6 +337,52 @@ describe('parse() and the warnings of a block', () => {
   });
 });
 
+describe('parse() and the warnings of a block, by type and position', () => {
+  const block = (id: string, ...body: string[]) => [
+    `  mermaid ${id} {`,
+    ...body.map((l) => `    ${l}`),
+    '  }',
+  ];
+  const PIE = ['pie', '  "x": 1', '  "x": 2'];
+  const GIT = ['gitGraph', '  commit id: "a"', '  commit id: "a"'];
+  const cases: [name: string, lines: string[], want: [code: string, quoted: string][]][] = [
+    ['a pie', block('a', ...PIE), [['PIE_DUPLICATE_SLICE', '"x": 2']]],
+    ['a gitGraph', block('a', ...GIT), [['GIT_DUPLICATE_ID', '"a"']]],
+    ['a yaml diagram', block('a', 'yaml', 'k: 1', 'k: 2'), [['JSON_DUPLICATE_KEY', 'k']]],
+    [
+      'a flowchart',
+      block('a', 'flowchart TD', '  A --> B', '  style Z fill:#f00'),
+      [['STYLE_UNKNOWN_NODE', 'Z']],
+    ],
+    [
+      'two blocks, in source order',
+      [...block('a', ...PIE), ...block('b', ...GIT)],
+      [
+        ['PIE_DUPLICATE_SLICE', '"x": 2'],
+        ['GIT_DUPLICATE_ID', '"a"'],
+      ],
+    ],
+    [
+      "the host's own warning first, then the block's",
+      ['  A --> B', '  style Z fill:#f00', ...block('a', ...PIE)],
+      [
+        ['STYLE_UNKNOWN_NODE', 'Z'],
+        ['PIE_DUPLICATE_SLICE', '"x": 2'],
+      ],
+    ],
+    ['a block with nothing to warn about', block('a', 'pie', '  "x": 1', '  "y": 2'), []],
+  ];
+
+  it.each(cases)('%s', async (_name, lines, want) => {
+    const text = ['flowchart LR', ...lines].join('\n');
+    const quoted = (ws: readonly { code: string; range?: { start: number; end: number } }[]) =>
+      ws.map((w) => [w.code, w.range && text.slice(w.range.start, w.range.end)]);
+    const parsed = await createMermaid().parse(text);
+    expect(quoted(parsed.warnings)).toEqual(want);
+    expect(parsed.warnings).toEqual((await createMermaid().render('host', text)).warnings);
+  });
+});
+
 describe('a block as a node of the host', () => {
   /** The node `<g>` of `id`: its translate and its first rect. */
   function nodeBox(svg: string, id: string) {
