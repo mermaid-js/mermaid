@@ -52,14 +52,9 @@ function firstLine(text: string): string {
   return end === -1 ? text : text.slice(0, end);
 }
 
-/** `text` with every line break, and the white space around it, as one space. */
+/** `text` with every run of line breaks, and the white space after it, as one space. */
 function oneLine(text: string): string {
-  if (!/[\r\n]/.test(text)) return text;
-  return text
-    .split(/[\r\n]+/)
-    .map((line) => line.trim())
-    .filter((line) => line !== '')
-    .join(' ');
+  return text.replace(/[\r\n]+\s*/g, ' ').trim();
 }
 
 function resolvePosition(

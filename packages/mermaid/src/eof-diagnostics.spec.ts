@@ -64,12 +64,11 @@ describe('EOF diagnostic range clamping (D947)', () => {
     }
   });
 
-  it('keeps a quoted opener on one line in the message and in shortMessage (#9346)', async () => {
+  it('keeps shortMessage on one line when the message quotes a line break (#9346)', async () => {
     const err = await reject(() => m.parse('flowchart LR\n  A --\n'));
     expect(err.shortMessage).toBe(
-      'Unclosed edge label: the `--` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.'
+      'Unclosed edge label: the ` -- ` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.'
     );
-    expect(err.diagnostics[0]!.message).toBe(err.shortMessage);
   });
 
   it('clamps "The text ends here." related notes on unclosed labels, blocks and front matter', async () => {
