@@ -26,9 +26,14 @@ export const FLOW_STATE = {
   callbackargs: 15,
   shapeData: 16,
   shapeDataStr: 17,
+  /** The text between the pipes of an edge label: `text`, except that a pipe closes it. */
+  pipeText: 18,
 } as const;
 /** Start condition names by number, for the probe's lexer mode. */
-export const FLOW_STATE_NAMES: readonly string[] = /* @__PURE__ */ Object.keys(FLOW_STATE);
+export const FLOW_STATE_NAMES: readonly string[] = /* @__PURE__ */ Object.keys(FLOW_STATE).map(
+  // To the probe, a pipe-delimited label is label text like any other.
+  (name) => (name === 'pipeText' ? 'text' : name)
+);
 
 // Character classes of flow.jison's lexer rules.
 /** jison's NODE_STRING (`-` and `=` are handled separately). */
