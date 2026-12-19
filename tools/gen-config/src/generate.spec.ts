@@ -59,6 +59,20 @@ async function problemsOf(schema: string): Promise<string> {
 }
 
 describe('gen-config', () => {
+  it('does not emit trailing whitespace in generated type comments', async () => {
+    const schema = tinySchema('    x-mermaid: { status: pending }')
+      .replaceAll('ErDiagramConfig', 'OrgChartDiagramConfig')
+      .replace('  er:\n', '  orgchart:\n')
+      .replace(
+        '    title: Er Diagram Config',
+        '    title: Organization Chart Config\n    description: Configuration for organization chart diagrams.'
+      );
+    const { files } = await generate(schema, () => undefined);
+    const types = files.get('packages/core/src/config/generated/config.type.ts')!;
+    expect(types).toContain('Configuration for organization chart diagrams.');
+    expect(types).not.toMatch(/[ \t]+$/m);
+  });
+
   it('the committed generated files match the schema (run `pnpm gen:config`)', async () => {
     const { files } = await generate(
       read(SCHEMA_PATH)!,

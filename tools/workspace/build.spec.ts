@@ -26,9 +26,9 @@ afterEach(() => {
 });
 
 describe('workspace build discovery & DAG', () => {
-  it('discovers all 57 buildable packages under packages/** with accurate DAG and priorities', () => {
+  it('discovers all 58 buildable packages under packages/** with accurate DAG and priorities', () => {
     const pkgs = discoverBuildablePackages(ROOT);
-    expect(pkgs.length).toBe(57);
+    expect(pkgs.length).toBe(58);
     expect(pkgs.some((p) => p.dir === 'packages/mermaid-max')).toBe(true);
     expect(pkgs.some((p) => p.dir === 'packages/language-service/examples/codemirror')).toBe(true);
     expect(pkgs.some((p) => p.dir === 'packages/language-service/examples/monaco')).toBe(true);

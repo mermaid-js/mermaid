@@ -1394,6 +1394,13 @@ export const configSchema: ConfigSchema = {
         "since": "13.0.0"
       }
     },
+    "orgchart": {
+      "$ref": "#/$defs/OrgChartDiagramConfig",
+      "x-mermaid": {
+        "status": "honoured",
+        "since": "13.0.0"
+      }
+    },
     "dompurifyConfig": {
       "title": "DOM Purify Configuration",
       "description": "Configuration options to pass to the `dompurify` library.",
@@ -7245,6 +7252,25 @@ export const configSchema: ConfigSchema = {
             "status": "honoured",
             "since": "13.0.0",
             "reason": "A value that is not a map falls back to `{}` with one `TREEVIEW_CONFIG_INVALID` warning (D226); an entry whose icon is not a string is skipped."
+          }
+        }
+      }
+    },
+    "OrgChartDiagramConfig": {
+      "title": "Organization Chart Diagram Config",
+      "allOf": [
+        {
+          "$ref": "#/$defs/BaseDiagramConfig"
+        }
+      ],
+      "description": "Configuration for organization chart diagrams.",
+      "type": "object",
+      "properties": {
+        "useMaxWidth": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/useMaxWidth",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0"
           }
         }
       }

@@ -1,0 +1,157 @@
+{
+  "tokenPostfix": ".mermaid-orgchart",
+  "defaultToken": "",
+  "includeLF": true,
+  "start": "frontMatterStart",
+  "tokenizer": {
+    "spanRule2": [
+      [
+        "\\}",
+        {
+          "token": "keyword",
+          "next": "@pop"
+        }
+      ],
+      [
+        "(?:(?!\\})[\\s\\S])+",
+        {
+          "token": "keyword"
+        }
+      ]
+    ],
+    "root": [
+      [
+        "orgchart(?:-beta)?(?=[\\t ]*(?:%%|\\r\\n|\\r|\\n|$))",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accDescr[\\t ]*:[^\\n\\r]*",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accDescr[\\t ]*\\{",
+        {
+          "token": "keyword",
+          "next": "@spanRule2"
+        }
+      ],
+      [
+        "accTitle[\\t ]*:[^\\n\\r]*",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "title[\\t ]+[^\\n\\r]*",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "\\r\\n|\\r|\\n",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "[\\t ]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "staff(?=[\\t ]|$)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "(?:[^\"\\[\\n\\r%]|\"[^\"\\n\\r]*\"|\\[[^\\]\\n\\r]*\\]|%(?!%))+",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "%%[^\\n\\r]*",
+        {
+          "token": "comment"
+        }
+      ]
+    ],
+    "frontMatterStart": [
+      [
+        "^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)",
+        {
+          "token": "annotation",
+          "switchTo": "@frontMatterFirst"
+        }
+      ],
+      [
+        "[^\\S\\n]*(?:\\n|$)",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "",
+        {
+          "token": "",
+          "switchTo": "@root"
+        }
+      ]
+    ],
+    "frontMatterFirst": [
+      [
+        "^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)",
+        {
+          "token": "annotation",
+          "switchTo": "@frontMatter"
+        }
+      ],
+      [
+        "[ \\t\\r]*(?:\\n|$)",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "",
+        {
+          "token": "",
+          "switchTo": "@frontMatter"
+        }
+      ]
+    ],
+    "frontMatter": [
+      [
+        "^[^\\S\\n]*---[^\\S\\n]*(?:\\n|$)",
+        {
+          "token": "annotation",
+          "switchTo": "@root"
+        }
+      ],
+      [
+        "[^\\S\\n]*#.*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\S\\n]*(?:- )?[^\\s#:'\"-][^:#\\n]*(?=:(?:\\s|$))",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "[^#]+",
+        {
+          "token": ""
+        }
+      ]
+    ]
+  }
+}

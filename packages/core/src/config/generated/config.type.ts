@@ -4,12 +4,12 @@
 
 /**
  * JavaScript function that returns a `FontConfig`.
- * 
+ *
  * By default, these return the appropriate `*FontSize`, `*FontFamily`, `*FontWeight`
  * values.
- * 
+ *
  * For example, the font calculator called `boundaryFont` might be defined as:
- * 
+ *
  * ```javascript
  * boundaryFont: function () {
  *   return {
@@ -19,34 +19,34 @@
  *   };
  * }
  * ```
- * 
- * 
+ *
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "FontCalculator".
  */
 export type FontCalculator = () => Partial<FontConfig>
 /**
  * Picks the color of the sankey diagram links, using the colors of the source and/or target of the links.
- * 
- * 
+ *
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "SankeyLinkColor".
  */
 export type SankeyLinkColor = ("source" | "target" | "gradient")
 /**
  * Controls the alignment of the Sankey diagrams.
- * 
+ *
  * See <https://github.com/d3/d3-sankey#alignments>.
- * 
- * 
+ *
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "SankeyNodeAlignment".
  */
 export type SankeyNodeAlignment = ("left" | "right" | "center" | "justify")
 /**
  * The style of labels in the sankey diagram.
- * 
- * 
+ *
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "SankeyLabelStyle".
  */
@@ -60,19 +60,19 @@ export interface MermaidConfig {
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "classic" | "classic-dark" | "auto" | "null")
 themeVariables?: any
 /**
  * @deprecated
  * Defines which main look to use for the diagram.
- * 
+ *
  */
 look?: ("classic" | "handDrawn" | "neo")
 /**
  * Defines which layout algorithm to use for rendering the diagram.
- * 
+ *
  * Defaults to `layered`, the layout engine built into core (DESIGN §6.1);
  * mindmap defaults to `tree`, core's two-sided tidy tree, and maps v12's
  * `cose-bilkent` to it.
@@ -84,33 +84,33 @@ look?: ("classic" | "handDrawn" | "neo")
  * layout plugin; without one it draws with the diagram's default engine and
  * warns `GRID_NOT_INSTALLED`. Text output (`format: 'ascii'`) always uses
  * `layered`.
- * 
+ *
  */
 layout?: string
 /**
  * Draws edge crossings as small arcs ("hops") or breaks in the line, so it
  * is clear which line passes over which where two edges meet. Every
  * diagram that draws edges reads it.
- * 
+ *
  * Of a horizontal and a vertical run, the horizontal one gives way;
  * otherwise the later edge does. Only straight runs carry hops: curves
  * and rounded corners are left as drawn, and a crossing too close to a
  * bend gets no hop. `true` and `arc` draw a 6px arc, `gap` breaks the
  * line. Off by default (`false`), which draws plain crossings.
- * 
+ *
  * A layout engine's own `lineHops` (`swimlane.lineHops`, default `arc`;
  * `elk.lineHops`, default `true`) applies when that engine lays the
  * diagram out. Precedence: the engine key when set explicitly, then
  * this key when set explicitly, then the engine's default. Setting this
  * key to `false` turns hops off everywhere, engine keys included.
- * 
+ *
  */
 lineHops?: (false | true | "arc" | "gap")
 /**
  * How edges are drawn between their route points, for every diagram type
  * that draws edges and has a `curve` key of its own (D733). Unset by
  * default: each type then draws its own default curve.
- * 
+ *
  * Precedence, per type: a per-edge curve where the type has one, then
  * the type's own key (`flowchart.curve`, `swimlane.curve`,
  * `class.curve`, `requirement.curve`, `agentflow.curve`, `state.curve`,
@@ -121,7 +121,7 @@ lineHops?: (false | true | "arc" | "gap")
  * A swimlane diagram (`swimlane-beta`) reads `swimlane.curve`, then
  * `flowchart.curve`, before this key; a flowchart with `layout:
  * swimlane` reads only `flowchart.curve` (D761).
- * 
+ *
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
@@ -130,7 +130,7 @@ curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "m
  * middle or the right. Unset by default: each title is where the layout
  * engine puts it, at the top in the middle (at the top left with the
  * `compass` layout).
- * 
+ *
  * Precedence, per type, strongest first: a group's own value where the
  * type has one (`id@{ titlePosition: … }` on a flowchart subgraph), then
  * the type's own key (`flowchart.groupTitlePosition`) when set, then this
@@ -139,14 +139,14 @@ curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "m
  * `agentflow` read it. `state` and `agentflow` take the top positions and
  * `auto` only, and ignore a `bottom-…` value with a warning. Swimlane
  * lanes, collapsed groups and text output keep their own placement.
- * 
+ *
  * `auto` lets Mermaid find the place of each title: it tries `top-left`,
  * `top-center`, `top-right` and then `bottom-center` (`top-right` is the
  * last for `state` and `agentflow`), and keeps the first where no edge
  * runs through the title, with any layout engine. A title that fills its
  * frame goes straight to the last place. See
  * `flowchart.groupTitlePosition`.
- * 
+ *
  */
 groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 /**
@@ -155,7 +155,7 @@ groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | 
 maxTextSize?: number
 /**
  * Defines the maximum number of edges that can be drawn in a graph.
- * 
+ *
  */
 maxEdges?: number
 /**
@@ -163,25 +163,25 @@ maxEdges?: number
  * (front matter, directives). No defaults here, so SVG renders (and their default ids,
  * which hash the resolved config) are unchanged; the text backend applies `unicode` and
  * `compact` when a key is unset.
- * 
+ *
  */
 ascii?: {
 /**
  * Glyph set: `unicode` box drawing (the default) or pure `ascii` (D79, R-ASCII-6).
- * 
+ *
  */
 charset?: ("unicode" | "ascii")
 /**
  * Cell padding preset: `compact` (the default; box padding 1 across, 0 down; gaps 2 and 4) or
  * `roomy` (mermaid-ascii-like: padding 1 each way, gaps of 5) (D77).
- * 
+ *
  */
 padding?: ("compact" | "roomy")
 /**
  * Columns the drawing should fit. It becomes the layout's `availableWidth` in cells
  * (tighten, then turn LR into TB). Output is never cropped; an `ASCII_TOO_WIDE`
  * warning says when it still does not fit (D84, R-ASCII-8).
- * 
+ *
  */
 maxWidth?: number
 }
@@ -196,20 +196,20 @@ darkMode?: boolean
  * issue same-origin GETs. Keep `imageLabels: false` for untrusted diagrams, or pair with
  * `securityLevel: 'stricter'` (which refuses `http:`/`https:` and allows only relative and
  * raster `data:image/*` sources) alongside appropriate CSP and network isolation.
- * 
+ *
  */
 imageLabels?: boolean
 /**
  * Specifies the font to be used in the rendered diagrams.
  * Can be any possible CSS `font-family`.
  * See https://developer.mozilla.org/en-US/docs/Web/CSS/font-family
- * 
+ *
  */
 fontFamily?: string
 altFontFamily?: string
 /**
  * This option decides the amount of logging to be used by mermaid.
- * 
+ *
  */
 logLevel?: ("trace" | 0 | "debug" | 1 | "info" | 2 | "warn" | 3 | "error" | 4 | "fatal" | 5)
 /**
@@ -217,26 +217,26 @@ logLevel?: ("trace" | 0 | "debug" | 1 | "info" | 2 | "warn" | 3 | "error" | 4 | 
  * `mailto` and relative link URLs (matching v12's `strict`); `loose` also turns on click
  * callbacks and interactive widgets; `stricter` allows relative links only (and raster
  * `data:image/*` sources) (R-SEC-4, R-SEC-6).
- * 
+ *
  */
 securityLevel?: ("strict" | "loose" | "stricter" | "antiscript" | "sandbox")
 /**
  * Dictates whether mermaid starts on page load. Off by default in npm entries (`mermaid`,
  * `@mermaid-js/mermaid-max`); on by default in the CDN builds (D913).
- * 
+ *
  */
 startOnLoad?: boolean
 /**
  * Controls whether or arrow markers in html code are absolute paths or anchors.
  * This matters if you are using base tag settings.
- * 
+ *
  */
 arrowMarkerAbsolute?: boolean
 /**
  * This option controls which `currentConfig` keys are considered secure and
  * can only be changed via call to `mermaid.initialize`.
  * This prevents malicious graph directives from overriding a site's default security.
- * 
+ *
  */
 secure?: string[]
 /**
@@ -244,14 +244,14 @@ secure?: string[]
  * without their own MathML implementation. If this option is disabled and MathML is not supported, the math
  * equations are replaced with a warning. If this option is enabled and MathML is not supported, Mermaid will
  * fall back to legacy rendering for KaTeX.
- * 
+ *
  */
 legacyMathML?: boolean
 /**
  * This option forces Mermaid to rely on KaTeX's own stylesheet for rendering MathML. Due to differences between OS
  * fonts and browser's MathML implementation, this option is recommended if consistent rendering is important.
  * If set to true, ignores legacyMathML.
- * 
+ *
  */
 forceLegacyMathML?: boolean
 /**
@@ -259,17 +259,17 @@ forceLegacyMathML?: boolean
  * generated randomly or based on a seed.
  * If set to `false`, the IDs are generated based on the current date and
  * thus are not deterministic. This is the default behavior.
- * 
+ *
  * This matters if your files are checked into source control e.g. git and
  * should not change unless content is changed.
- * 
+ *
  */
 deterministicIds?: boolean
 /**
  * This option is the optional seed for deterministic ids.
  * If set to `undefined` but deterministicIds is `true`, a simple number iterator is used.
  * You can set this attribute to base the seed on a static string.
- * 
+ *
  */
 deterministicIDSeed?: string
 flowchart?: FlowchartDiagramConfig
@@ -307,6 +307,7 @@ cynefin?: CynefinDiagramConfig
 railroad?: RailroadDiagramConfig
 json?: JSONDiagramConfig
 zenuml?: ZenUMLDiagramConfig
+orgchart?: OrganizationChartDiagramConfig
 wrap?: boolean
 fontSize?: number
 markdownAutoWrap?: boolean
@@ -316,19 +317,19 @@ markdownAutoWrap?: boolean
  * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
  * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
  * type within a config layer. Names and literal text that are no labels are not changed.
- * 
+ *
  */
 markdownAlwaysOn?: boolean
 /**
  * Suppresses inserting 'Syntax error' diagram in the DOM.
  * This is useful when you want to control how to handle syntax errors in your application.
- * 
+ *
  */
 suppressErrorRendering?: boolean
 }
 /**
  * The object containing configurations specific for flowcharts
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "FlowchartDiagramConfig".
  */
@@ -336,18 +337,18 @@ export interface FlowchartDiagramConfig extends BaseDiagramConfig {
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 /**
  * @deprecated
  * Defines which main look to use for the diagram.
- * 
+ *
  */
 look?: ("classic" | "handDrawn" | "neo")
 /**
  * Defines which layout algorithm to use for rendering the diagram.
- * 
+ *
  */
 layout?: string
 /**
@@ -356,7 +357,7 @@ layout?: string
 titleTopMargin?: number
 /**
  * Defines a top/bottom margin for subgraph titles
- * 
+ *
  */
 subGraphTitleMargin?: {
 top?: number
@@ -365,7 +366,7 @@ bottom?: number
 /**
  * Where the title of a subgraph sits: at the top or the bottom of the
  * subgraph, and at the left, the middle or the right (D624, D899).
- * 
+ *
  * Precedence, strongest first: the subgraph's own
  * `id@{ titlePosition: bottom-left }`, then this key when set, then the
  * top-level `groupTitlePosition` when set, then unset: the title is at
@@ -374,7 +375,7 @@ bottom?: number
  * Swimlane lanes, collapsed subgraphs and text output keep their own
  * placement. The top-level `groupTitlePosition` and every
  * `<type>.groupTitlePosition` take these values.
- * 
+ *
  * `auto` lets Mermaid find the place: it tries `top-left`,
  * `top-center`, `top-right` and then `bottom-center`, and keeps the
  * first where no edge runs through the title. A title that no edge
@@ -386,86 +387,86 @@ bottom?: number
  * `auto` on one subgraph (`id@{ titlePosition: auto }`) places only
  * that subgraph's title, and a subgraph's own position is kept under
  * `auto` in the config.
- * 
+ *
  */
 groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 arrowMarkerAbsolute?: boolean
 /**
  * The amount of padding around the diagram as a whole so that embedded
  * diagrams have margins, expressed in pixels.
- * 
+ *
  */
 diagramPadding?: number
 /**
  * Defines the spacing between nodes on the same level
- * 
+ *
  * Pertains to horizontal spacing for TB (top to bottom) or BT (bottom to top) graphs,
  * and the vertical spacing for LR as well as RL graphs.
- * 
+ *
  */
 nodeSpacing?: number
 /**
  * Defines the spacing between nodes on different levels
- * 
+ *
  * Pertains to horizontal spacing for TB (top to bottom) or BT (bottom to top) graphs,
  * and the vertical spacing for LR as well as RL graphs.
- * 
+ *
  */
 rankSpacing?: number
 /**
  * How flowchart edges are drawn between their route points (D733).
- * 
+ *
  * Defaults to `rounded`: right angles whose corners are small arcs.
  * Precedence: a per-edge curve (`curve:` on an edge, `linkStyle …
  * interpolate`), then this key when set, then the top-level `curve`
  * when set, then `rounded`. A swimlane diagram reads `swimlane.curve`
  * first. The top-level `curve` and every `<type>.curve` take these names.
- * 
+ *
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
  * Represents the padding between the labels and the shape
- * 
+ *
  * **Only used in new experimental rendering.**
- * 
+ *
  */
 padding?: number
 /**
  * Width of nodes where text is wrapped.
- * 
+ *
  * When using markdown strings the text is wrapped automatically, this
  * value sets the max width of a text before it continues on a new line.
- * 
+ *
  */
 wrappingWidth?: number
 /**
  * Minimum width of the label area of a node.
- * 
+ *
  * Labels narrower than this are widened to it, so nodes with short text
  * get a uniform width; the node's own padding is added on top, the same
  * way it is for `wrappingWidth`. Nodes with an explicit width are not
  * affected.
- * 
+ *
  */
 minNodeWidth?: number
 /**
  * Seconds the travelling dot spends on each step of the step-by-step
  * flow animation (edges with a `step` number). Diagrams without `step`
  * edges are not affected.
- * 
+ *
  */
 stepDuration?: number
 /**
  * If true, each edge with a `step` number shows that number in a small
  * badge, so the order of the step-by-step flow can be read without
  * watching the animation.
- * 
+ *
  */
 stepNumbers?: boolean
 /**
  * If true, subgraphs without explicit direction will inherit the global graph direction
  * (e.g., LR, TB, RL, BT). Defaults to false to preserve legacy layout behavior.
- * 
+ *
  */
 inheritDir?: boolean
 }
@@ -479,24 +480,24 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 /**
  * @deprecated
  * Defines which main look to use for the diagram.
- * 
+ *
  */
 look?: ("classic" | "handDrawn" | "neo")
 /**
  * Defines which layout algorithm to use for rendering the diagram.
- * 
+ *
  */
 layout?: string
 /**
@@ -505,18 +506,18 @@ layout?: string
  * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
  * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
  * type within a config layer. Names and literal text that are no labels are not changed.
- * 
+ *
  */
 markdownAlwaysOn?: boolean
 }
 /**
  * The object containing configurations specific for the swimlanes diagram type.
- * 
+ *
  * Swimlanes reuses the flowchart renderer and flowchart config for shared
  * options (curve, htmlLabels, spacing, …); this block holds the knobs that
  * only affect the swimlanes layout pipeline.
- * 
- * 
+ *
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "SwimlaneDiagramConfig".
  */
@@ -524,18 +525,18 @@ export interface SwimlaneDiagramConfig extends BaseDiagramConfig {
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 /**
  * @deprecated
  * Defines which main look to use for the diagram.
- * 
+ *
  */
 look?: ("classic" | "handDrawn" | "neo")
 /**
  * Defines which layout algorithm to use for rendering the diagram.
- * 
+ *
  */
 layout?: string
 /**
@@ -544,12 +545,12 @@ layout?: string
  * rendered as curves are skipped to avoid corrupting the geometry.
  * Applies whenever the `swimlane` layout lays the diagram out, over the
  * shared top-level `lineHops` unless that is `false` (D537).
- * 
+ *
  */
 lineHops?: (boolean | ("arc" | "gap"))
 /**
  * How swimlane edges are drawn between their route points (D733).
- * 
+ *
  * Defaults to `rounded`, as flowchart's. Precedence in a
  * `swimlane-beta` diagram: a per-edge curve (`curve:` on an edge,
  * `linkStyle … interpolate`), then this key when set in any config
@@ -557,43 +558,43 @@ lineHops?: (boolean | ("arc" | "gap"))
  * `flowchart.curve` when set, then the top-level `curve` when set,
  * then `rounded` (D761). It is the diagram's key, not the layout's: a
  * flowchart drawn with `layout: swimlane` ignores it.
- * 
+ *
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
  * Ignores edges that cross swimlane boundaries during swimlane layer
  * assignment. This can improve rank quality for diagrams with many
  * cross-lane links.
- * 
+ *
  */
 ignoreCrossLaneEdges?: boolean
 /**
  * Enables a crossing-aware rank optimization pass for swimlane layouts.
  * It acts only when `ignoreCrossLaneEdges` is `false`, as in v12.
- * 
+ *
  */
 optimizeRanksByCrossings?: boolean
 /**
  * Automatically reorders top-level swimlanes with a deterministic
  * weighted-linear-arrangement heuristic. Disabled by default because
  * source swimlane order can carry semantic meaning.
- * 
+ *
  */
 automaticLaneOrdering?: boolean
 }
 /**
  * The object containing configurations specific for the agentflow diagram type.
- * 
+ *
  * Agentflow renders through the shared unified renderer, so it owns the same
  * spacing and padding knobs a flowchart does. They live in their own block so
  * that agentflow can be tuned without moving every flowchart on the page.
- * 
+ *
  * A length here (`titleTopMargin`, `diagramPadding`, `nodeSpacing`, `rankSpacing`,
  * `wrappingWidth`, `minNodeWidth`) that is not a number from 0 up to 10,000 (a whole
  * numeric string such as `"20"` is taken, as v12 took it) draws with its default, with
  * one `AGENTFLOW_CONFIG_INVALID` warning.
- * 
- * 
+ *
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "AgentflowDiagramConfig".
  */
@@ -601,44 +602,44 @@ export interface AgentflowDiagramConfig extends BaseDiagramConfig {
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 /**
  * @deprecated
  * Defines which main look to use for the diagram.
- * 
+ *
  */
 look?: ("classic" | "handDrawn" | "neo")
 /**
  * Defines which layout algorithm to use for rendering the diagram.
- * 
+ *
  */
 layout?: string
 /**
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
  * How agentflow edges are drawn between their route points (D733).
- * 
+ *
  * Defaults to `rounded`: right angles whose corners are small arcs. Precedence:
  * a per-edge `linkStyle <n> interpolate`, then `linkStyle default interpolate`, then
  * `agentflow.curve` when set, then the top-level `curve` when set, then `rounded`.
  * `flowchart.curve` does not apply to agentflow diagrams (v12 drew them with it).
- * 
+ *
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
  * Where the title of each group sits in its frame (D899).
- * 
+ *
  * Precedence, strongest first: this key when set, then the top-level
  * `groupTitlePosition` when set, then unset: the title is where the
  * layout engine puts it.
- * 
+ *
  * Agentflow places a title from the top of its frame, so it takes
  * `top-left`, `top-center`, `top-right` and `auto`; a `bottom-…` value is
  * ignored with one warning, and the title stays where it is when the key
@@ -646,7 +647,7 @@ curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "m
  * and keeps the first where no edge runs through the title; it never
  * goes to the bottom. Text output keeps the title on the border and
  * reads no position.
- * 
+ *
  */
 groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 useWidth?: number
@@ -657,47 +658,47 @@ titleTopMargin?: number
 /**
  * The amount of padding around the diagram as a whole so that embedded
  * diagrams have margins, expressed in pixels.
- * 
+ *
  */
 diagramPadding?: number
 /**
  * Defines the spacing between nodes on the same level.
- * 
+ *
  * Pertains to horizontal spacing for TB (top to bottom) or BT (bottom to top) graphs,
  * and the vertical spacing for LR as well as RL graphs.
- * 
+ *
  */
 nodeSpacing?: number
 /**
  * Defines the spacing between nodes on different levels.
- * 
+ *
  * Pertains to vertical spacing for TB (top to bottom) or BT (bottom to top), and the
  * horizontal spacing for LR as well as RL graphs.
- * 
+ *
  */
 rankSpacing?: number
 /**
  * Width of nodes where text is wrapped.
- * 
+ *
  * When using markdown strings the text is wrapped automatically, this
  * value sets the max width of a text before it continues on a new line.
- * 
+ *
  */
 wrappingWidth?: number
 /**
  * Minimum width of the label area of a node.
- * 
+ *
  * Labels narrower than this are widened to it, so nodes with short text
  * get a uniform width; the node's own padding is added on top, the same
  * way it is for `wrappingWidth`. Nodes with an explicit width are not
  * affected.
- * 
+ *
  */
 minNodeWidth?: number
 }
 /**
  * The object containing configurations specific for sequence diagrams
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "SequenceDiagramConfig".
  */
@@ -705,13 +706,13 @@ export interface SequenceDiagramConfig extends BaseDiagramConfig {
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 /**
  * @deprecated
  * Defines which main look to use for the diagram.
- * 
+ *
  */
 look?: ("classic" | "handDrawn" | "neo")
 arrowMarkerAbsolute?: boolean
@@ -719,7 +720,7 @@ arrowMarkerAbsolute?: boolean
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 hideUnusedParticipants?: boolean
@@ -769,27 +770,27 @@ messageMargin?: number
 messageAlign?: ("left" | "center" | "right")
 /**
  * Mirror actors under diagram
- * 
+ *
  */
 mirrorActors?: boolean
 /**
  * forces actor popup menus to always be visible (to support E2E testing).
- * 
+ *
  */
 forceMenus?: boolean
 /**
  * Prolongs the edge of the diagram downwards.
- * 
+ *
  * Depending on css styling this might need adjustment.
- * 
+ *
  */
 bottomMarginAdj?: number
 /**
  * Curved Arrows become Right Angles
- * 
+ *
  * This will display arrows that start and begin at the same node as
  * right angles, rather than as curves.
- * 
+ *
  */
 rightAngles?: boolean
 /**
@@ -858,8 +859,8 @@ actorFont?: FontCalculator
 }
 /**
  * The object containing configurations specific for gantt diagrams
- * 
- * 
+ *
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "GanttDiagramConfig".
  */
@@ -869,7 +870,7 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
@@ -886,17 +887,17 @@ barHeight?: number
 barGap?: number
 /**
  * Margin between title and gantt diagram and between axis and gantt diagram.
- * 
+ *
  */
 topPadding?: number
 /**
  * The space allocated for the section name to the right of the activities
- * 
+ *
  */
 rightPadding?: number
 /**
  * The space allocated for the section name to the left of the activities
- * 
+ *
  */
 leftPadding?: number
 /**
@@ -917,42 +918,42 @@ sectionFontSize?: string | number
 numberSectionStyles?: number
 /**
  * Date/time format of the axis
- * 
+ *
  * This might need adjustment to match your locale and preferences.
- * 
+ *
  */
 axisFormat?: string
 /**
  * axis ticks
- * 
+ *
  * Pattern is:
- * 
+ *
  * ```javascript
  * /^([1-9][0-9]*)(millisecond|second|minute|hour|day|week|month)$/
  * ```
- * 
+ *
  */
 tickInterval?: string
 /**
  * When this flag is set, date labels will be added to the top of the chart
- * 
+ *
  */
 topAxis?: boolean
 /**
  * Controls the display mode.
- * 
+ *
  */
 displayMode?: ("" | "compact")
 /**
  * On which day a week-based interval should start
- * 
+ *
  */
 weekday?: ("monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday")
 }
 /**
  * The object containing configurations specific for journey diagrams
- * 
- * 
+ *
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "JourneyDiagramConfig".
  */
@@ -962,17 +963,17 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
  * Margin to the right and left of the c4 diagram, must be a positive value.
- * 
+ *
  */
 diagramMarginX?: number
 /**
  * Margin to the over and under the c4 diagram, must be a positive value.
- * 
+ *
  */
 diagramMarginY?: number
 /**
@@ -1013,17 +1014,17 @@ messageMargin?: number
 messageAlign?: ("left" | "center" | "right")
 /**
  * Prolongs the edge of the diagram downwards.
- * 
+ *
  * Depending on css styling this might need adjustment.
- * 
+ *
  */
 bottomMarginAdj?: number
 /**
  * Curved Arrows become Right Angles
- * 
+ *
  * This will display arrows that start and begin at the same node as
  * right angles, rather than as curves.
- * 
+ *
  */
 rightAngles?: boolean
 taskFontSize?: (string | number)
@@ -1035,7 +1036,7 @@ taskMargin?: number
 activationWidth?: number
 /**
  * text placement as: tspan | fo | old only text as before
- * 
+ *
  */
 textPlacement?: string
 actorColours?: string[]
@@ -1061,7 +1062,7 @@ export interface TimelineDiagramConfig extends BaseDiagramConfig {
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 useWidth?: number
@@ -1069,23 +1070,23 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
  * Margin to the right and left of the c4 diagram, must be a positive value.
- * 
+ *
  */
 diagramMarginX?: number
 /**
  * Margin to the over and under the c4 diagram, must be a positive value.
- * 
+ *
  */
 diagramMarginY?: number
 /**
  * Space in px left of the timeline: the content starts `50 + leftMargin` from the left,
  * and the LR axis starts at `leftMargin`.
- * 
+ *
  */
 leftMargin?: number
 /**
@@ -1098,7 +1099,7 @@ width?: number
 height?: number
 /**
  * Margin in px around the timeline drawing in its viewBox.
- * 
+ *
  */
 padding?: number
 /**
@@ -1123,17 +1124,17 @@ messageMargin?: number
 messageAlign?: ("left" | "center" | "right")
 /**
  * Prolongs the edge of the diagram downwards.
- * 
+ *
  * Depending on css styling this might need adjustment.
- * 
+ *
  */
 bottomMarginAdj?: number
 /**
  * Curved Arrows become Right Angles
- * 
+ *
  * This will display arrows that start and begin at the same node as
  * right angles, rather than as curves.
- * 
+ *
  */
 rightAngles?: boolean
 taskFontSize?: (string | number)
@@ -1145,14 +1146,14 @@ taskMargin?: number
 activationWidth?: number
 /**
  * text placement as: tspan | fo | old only text as before
- * 
+ *
  */
 textPlacement?: string
 actorColours?: string[]
 sectionColours?: string[]
 /**
  * Draws a timeline without sections in one colour slot instead of one slot per period.
- * 
+ *
  */
 disableMulticolor?: boolean
 }
@@ -1164,18 +1165,18 @@ export interface ClassDiagramConfig extends BaseDiagramConfig {
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 /**
  * @deprecated
  * Defines which main look to use for the diagram.
- * 
+ *
  */
 look?: ("classic" | "handDrawn" | "neo")
 /**
  * Defines which layout algorithm to use for rendering the diagram.
- * 
+ *
  */
 layout?: string
 useWidth?: number
@@ -1183,31 +1184,31 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
  * How class edges are drawn between their route points (D733).
- * 
+ *
  * Defaults to `rounded`: right angles whose corners are small arcs. Precedence:
  * `class.curve` when set, then the top-level `curve` when set, then `rounded`.
  * `flowchart.curve` does not apply to class diagrams (v12 drew them with it).
- * 
+ *
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
  * Where the title of each namespace sits in its frame (D899).
- * 
+ *
  * Precedence, strongest first: this key when set, then the top-level
  * `groupTitlePosition` when set, then unset: the title is where the
  * layout engine puts it. A class diagram has no position of its own per group.
- * 
+ *
  * `auto` lets Mermaid find the place: it tries `top-left`,
  * `top-center`, `top-right` and then `bottom-center`, and keeps the
  * first where no relationship runs through the title. No box or group
  * changes size, and the diagram is laid out at most four times. See
  * `flowchart.groupTitlePosition`.
- * 
+ *
  */
 groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 /**
@@ -1217,14 +1218,14 @@ titleTopMargin?: number
 /**
  * Controls whether or arrow markers in html code are absolute paths or anchors.
  * This matters if you are using base tag settings.
- * 
+ *
  */
 arrowMarkerAbsolute?: boolean
 dividerMargin?: number
 /**
  * Padding inside class boxes, namespaces and notes, in pixels. Unset, class boxes are
  * padded 12, namespaces 16 and notes 6, as v12 drew them.
- * 
+ *
  */
 padding?: number
 textHeight?: number
@@ -1233,7 +1234,7 @@ rankSpacing?: number
 /**
  * The amount of padding around the diagram as a whole so that embedded
  * diagrams have margins, expressed in pixels.
- * 
+ *
  */
 diagramPadding?: number
 hideEmptyMembersBox?: boolean
@@ -1243,13 +1244,13 @@ hideEmptyMembersBox?: boolean
  * box. When false, namespaces render in compact mode: only explicitly
  * declared namespaces are emitted and their full qualified name is used as
  * a single flat label.
- * 
+ *
  */
 hierarchicalNamespaces?: boolean
 }
 /**
  * The object containing configurations specific for entity relationship diagrams
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "StateDiagramConfig".
  */
@@ -1260,24 +1261,24 @@ export interface StateDiagramConfig extends BaseDiagramConfig {
  * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
  * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
  * type within a config layer. Names and literal text that are no labels are not changed.
- * 
+ *
  */
 markdownAlwaysOn?: boolean
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 /**
  * @deprecated
  * Defines which main look to use for the diagram.
- * 
+ *
  */
 look?: ("classic" | "handDrawn" | "neo")
 /**
  * Defines which layout algorithm to use for rendering the diagram.
- * 
+ *
  */
 layout?: string
 useWidth?: number
@@ -1285,45 +1286,45 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
  * Width of nodes where text is wrapped.
- * 
+ *
  * When using markdown strings the text is wrapped automatically, this
  * value sets the max width of a text before it continues on a new line.
- * 
+ *
  */
 wrappingWidth?: number
 /**
  * Minimum width of the label area of a node.
- * 
+ *
  * Labels narrower than this are widened to it, so nodes with short text
  * get a uniform width; the node's own padding is added on top, the same
  * way it is for `wrappingWidth`. Nodes with an explicit width are not
  * affected.
- * 
+ *
  */
 minNodeWidth?: number
 /**
  * How transitions and note connectors are drawn between their route
  * points (D733).
- * 
+ *
  * Defaults to `rounded` (D892). Precedence: this key when
  * set, then the top-level `curve` when set, then `rounded`. State does
  * not read `flowchart.curve`. A self-transition stays `rounded`, and
  * text output stays stepped on the grid (D78).
- * 
+ *
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
  * Where the title of each composite state sits in its frame (D899).
- * 
+ *
  * Precedence, strongest first: this key when set, then the top-level
  * `groupTitlePosition` when set, then unset: the title is where the
  * layout engine puts it.
- * 
+ *
  * State places a title from the top of its frame, so it takes
  * `top-left`, `top-center`, `top-right` and `auto`; a `bottom-…` value is
  * ignored with one warning, and the title stays where it is when the key
@@ -1331,7 +1332,7 @@ curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "m
  * and keeps the first where no edge runs through the title; it never
  * goes to the bottom. Text output keeps the title on the border and
  * reads no position.
- * 
+ *
  */
 groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 /**
@@ -1354,7 +1355,7 @@ miniPadding?: number
  * Font size factor, this is used to guess the width of the edges labels
  * before rendering by dagre layout.
  * This might need updating if/when switching font
- * 
+ *
  */
 fontSizeFactor?: number
 fontSize?: number
@@ -1365,7 +1366,7 @@ radius?: number
 }
 /**
  * The object containing configurations specific for entity relationship diagrams
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "ErDiagramConfig".
  */
@@ -1376,31 +1377,31 @@ export interface ErDiagramConfig extends BaseDiagramConfig {
  * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
  * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
  * type within a config layer. Names and literal text that are no labels are not changed.
- * 
+ *
  */
 markdownAlwaysOn?: boolean
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 /**
  * @deprecated
  * Defines which main look to use for the diagram.
- * 
+ *
  */
 look?: ("classic" | "handDrawn" | "neo")
 /**
  * Defines which layout algorithm to use for rendering the diagram.
- * 
+ *
  */
 layout?: string
 /**
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
@@ -1410,7 +1411,7 @@ titleTopMargin?: number
 /**
  * The amount of padding around the diagram as a whole so that embedded
  * diagrams have margins, expressed in pixels.
- * 
+ *
  */
 diagramPadding?: number
 /**
@@ -1428,14 +1429,14 @@ minEntityHeight?: number
 /**
  * The minimum internal padding between text in an entity box and the enclosing box borders.
  * Expressed in pixels.
- * 
+ *
  */
 entityPadding?: number
 /**
  * Width, in pixels, at which the name of an entity with no attributes wraps. It breaks
  * between words and after a hyphen; a word wider than this stays whole. An entity with
  * attributes keeps its name on one line.
- * 
+ *
  */
 wrappingWidth?: number
 nodeSpacing?: number
@@ -1454,17 +1455,17 @@ fill?: string
 fontSize?: number
 /**
  * Where the title of each group sits in its frame (D899).
- * 
+ *
  * Precedence, strongest first: this key when set, then the top-level
  * `groupTitlePosition` when set, then unset: the title is where the
  * layout engine puts it. An ER diagram has no position of its own per group.
- * 
+ *
  * `auto` lets Mermaid find the place: it tries `top-left`,
  * `top-center`, `top-right` and then `bottom-center`, and keeps the
  * first where no relationship runs through the title. No box or group
  * changes size, and the diagram is laid out at most four times. See
  * `flowchart.groupTitlePosition`.
- * 
+ *
  */
 groupTitlePosition?: ("top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "auto")
 }
@@ -1476,7 +1477,7 @@ export interface PieDiagramConfig extends BaseDiagramConfig {
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 useWidth?: number
@@ -1484,27 +1485,27 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
  * Axial position of slice's label from zero at the center to 1 at the outside edges.
- * 
+ *
  */
 textPosition?: number
 /**
  * Donut hole ratio. Valid value are from 0 to 0.9. Default to 0.
- * 
+ *
  */
 donutHole?: number
 /**
  * Legend's position relative to the chart. Default to right.
- * 
+ *
  */
 legendPosition?: ("top" | "bottom" | "left" | "right" | "center")
 /**
  * Highlight specific slice with matching label. Set to 'hover' to highlight hovered slice.
- * 
+ *
  */
 highlightSlice?: string
 }
@@ -1516,7 +1517,7 @@ export interface QuadrantChartConfig extends BaseDiagramConfig {
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 useWidth?: number
@@ -1524,7 +1525,7 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
@@ -1602,7 +1603,7 @@ quadrantExternalBorderStrokeWidth?: number
 }
 /**
  * This object contains configuration specific to XYCharts
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "XYChartConfig".
  */
@@ -1610,7 +1611,7 @@ export interface XYChartConfig extends BaseDiagramConfig {
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 useWidth?: number
@@ -1618,7 +1619,7 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
@@ -1674,7 +1675,7 @@ plotReservedSpacePercent?: number
 }
 /**
  * This object contains configuration for XYChart axis config
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "XYChartAxisConfig".
  */
@@ -1682,7 +1683,7 @@ export interface XYChartAxisConfig {
 /**
  * 12.2.0's default config leaks this key into `xyChart.xAxis` and `xyChart.yAxis` (its
  * schema's `default` for the axis objects), so a copy of that config carries it.
- * 
+ *
  */
 $ref?: string
 /**
@@ -1736,7 +1737,7 @@ labelRotation?: number
 }
 /**
  * The object containing configurations specific for req diagrams
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "RequirementDiagramConfig".
  */
@@ -1747,24 +1748,24 @@ export interface RequirementDiagramConfig extends BaseDiagramConfig {
  * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
  * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
  * type within a config layer. Names and literal text that are no labels are not changed.
- * 
+ *
  */
 markdownAlwaysOn?: boolean
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 /**
  * @deprecated
  * Defines which main look to use for the diagram.
- * 
+ *
  */
 look?: ("classic" | "handDrawn" | "neo")
 /**
  * Defines which layout algorithm to use for rendering the diagram.
- * 
+ *
  */
 layout?: string
 useWidth?: number
@@ -1772,7 +1773,7 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 rect_fill?: string
@@ -1783,11 +1784,11 @@ rect_min_width?: number
 rect_min_height?: number
 /**
  * How requirement edges are drawn between their route points (D733).
- * 
+ *
  * Defaults to `rounded`: right angles whose corners are small arcs. Precedence:
  * `requirement.curve` when set, then the top-level `curve` when set, then `rounded`.
  * `flowchart.curve` does not apply to requirement diagrams (v12 drew them with it).
- * 
+ *
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 fontSize?: number
@@ -1796,7 +1797,7 @@ line_height?: number
 }
 /**
  * The object containing configurations specific for architecture diagrams
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "ArchitectureDiagramConfig".
  */
@@ -1807,7 +1808,7 @@ export interface ArchitectureDiagramConfig extends BaseDiagramConfig {
  * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
  * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
  * type within a config layer. Names and literal text that are no labels are not changed.
- * 
+ *
  */
 markdownAlwaysOn?: boolean
 useWidth?: number
@@ -1815,18 +1816,18 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 /**
  * Defines which layout algorithm to use for rendering the diagram.
- * 
+ *
  */
 layout?: string
 /**
@@ -1840,50 +1841,50 @@ iconSize?: number
 /**
  * Ignored in v13 (D507). In v12 (default 16) it sized cytoscape's own label style; v13 draws
  * every architecture label in the theme's `fontSize`.
- * 
+ *
  */
 fontSize?: number
 /**
  * Ignored in v13 (D328). In v12 (default false) it randomized the fcose layout's starting
  * positions; v13 lays architecture out with `compass`, which is deterministic and has no
  * starting positions.
- * 
+ *
  */
 randomize?: boolean
 /**
  * Ignored in v13 (D328). In v12 (default 75) it set fcose's minimum separation between
  * sibling nodes; `compass` places nodes on a grid with a fixed cell gap.
- * 
+ *
  */
 nodeSeparation?: number
 /**
  * Ignored in v13 (D328). In v12 (default 1.5) it scaled fcose's ideal edge length within a
  * group; `compass` places nodes on a grid with a fixed cell gap.
- * 
+ *
  */
 idealEdgeLengthMultiplier?: number
 /**
  * Ignored in v13 (D328). In v12 (default 0.45) it set fcose's spring elasticity within a
  * group; `compass` has no springs.
- * 
+ *
  */
 edgeElasticity?: number
 /**
  * Ignored in v13 (D328). In v12 (default 2500) it capped fcose's iterations; `compass`
  * places nodes in one pass.
- * 
+ *
  */
 numIter?: number
 /**
  * Ignored in v13 (D328). In v12 (default 1) it seeded fcose's random number generator;
  * `compass` is deterministic, so every render of the same diagram has the same layout.
- * 
+ *
  */
 seed?: number
 }
 /**
  * The object containing configurations specific for mindmap diagrams
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "MindmapDiagramConfig".
  */
@@ -1894,44 +1895,44 @@ export interface MindmapDiagramConfig extends BaseDiagramConfig {
  * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
  * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
  * type within a config layer. Names and literal text that are no labels are not changed.
- * 
+ *
  */
 markdownAlwaysOn?: boolean
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 useWidth?: number
 /**
  * Defines which layout algorithm to use for rendering the diagram.
- * 
+ *
  */
 layout?: string
 /**
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
  * Color nodes by their top-level branch or by their depth in the tree.
  * Depth is counted from the root, independently of indentation width.
- * 
+ *
  */
 colorBy?: ("branch" | "depth")
 /**
  * Padding in px inside default, cloud and bang nodes (and, in the classic themes,
  * circles, and twice this inside hexagons), and the margin around the drawing.
- * 
+ *
  */
 padding?: number
 /**
  * The width in px at which node labels wrap, in every node shape. Values below 120 or
  * above 1200 are clamped to that range.
- * 
+ *
  */
 maxNodeWidth?: number
 /**
@@ -1941,7 +1942,7 @@ layoutAlgorithm?: string
 }
 /**
  * The object containing configurations specific for ishikawa diagrams
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "IshikawaDiagramConfig".
  */
@@ -1949,27 +1950,27 @@ export interface IshikawaDiagramConfig extends BaseDiagramConfig {
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 useWidth?: number
 /**
  * The amount of padding around the diagram as a whole so that embedded
  * diagrams have margins, expressed in pixels.
- * 
+ *
  */
 diagramPadding?: number
 /**
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 }
 /**
  * The object containing configurations specific for treemap diagrams.
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "TreemapDiagramConfig".
  */
@@ -1979,7 +1980,7 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
@@ -1997,13 +1998,13 @@ showValues?: boolean
 /**
  * A tenth of the treemap's width, in pixels: the canvas is `nodeWidth × 10` wide, or 960
  * when it is 0.
- * 
+ *
  */
 nodeWidth?: number
 /**
  * A tenth of the treemap's height, in pixels: the canvas is `nodeHeight × 10` high, or 500
  * when it is 0.
- * 
+ *
  */
 nodeHeight?: number
 /**
@@ -2021,13 +2022,13 @@ labelFontSize?: number
 /**
  * The d3-format specifier values are printed with (`,`, `$0,0`, `.1%`, `$,.2f`, …), with
  * `$0,0` and `$<specifier>` currency prefixes.
- * 
+ *
  */
 valueFormat?: string
 }
 /**
  * The object containing configurations specific for kanban diagrams
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "KanbanDiagramConfig".
  */
@@ -2038,13 +2039,13 @@ export interface KanbanDiagramConfig extends BaseDiagramConfig {
  * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
  * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
  * type within a config layer. Names and literal text that are no labels are not changed.
- * 
+ *
  */
 markdownAlwaysOn?: boolean
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 useWidth?: number
@@ -2052,7 +2053,7 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
@@ -2066,7 +2067,7 @@ sectionWidth?: number
 /**
  * The link of each card's ticket: the first `#TICKET#` is replaced by the card's
  * `ticket`. Empty (the default) draws tickets as plain text.
- * 
+ *
  */
 ticketBaseUrl?: string
 }
@@ -2078,7 +2079,7 @@ export interface GitGraphDiagramConfig extends BaseDiagramConfig {
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 useWidth?: number
@@ -2086,7 +2087,7 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
@@ -2106,7 +2107,7 @@ parallelCommits?: boolean
 /**
  * Controls whether or arrow markers in html code are absolute paths or anchors.
  * This matters if you are using base tag settings.
- * 
+ *
  */
 arrowMarkerAbsolute?: boolean
 }
@@ -2122,7 +2123,7 @@ y?: number
 }
 /**
  * The object containing configurations specific for c4 diagrams
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "C4DiagramConfig".
  */
@@ -2130,7 +2131,7 @@ export interface C4DiagramConfig extends BaseDiagramConfig {
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 useWidth?: number
@@ -2138,22 +2139,22 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
  * Defines which layout algorithm to use for rendering the diagram.
- * 
+ *
  */
 layout?: string
 /**
  * Margin to the right and left of the c4 diagram, must be a positive value.
- * 
+ *
  */
 diagramMarginX?: number
 /**
  * Margin to the over and under the c4 diagram, must be a positive value.
- * 
+ *
  */
 diagramMarginY?: number
 /**
@@ -2525,8 +2526,8 @@ messageFont?: FontCalculator
  * reads this section over the `c4` section (D534): a key both have (`theme`, `useMaxWidth`)
  * takes the `c4` value unless this section sets it. `diagramPadding` is c4-beta's own. Shape
  * metrics and fonts are still read from `c4`.
- * 
- * 
+ *
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "C4BetaDiagramConfig".
  */
@@ -2535,51 +2536,51 @@ useWidth?: number
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 /**
  * Defines which layout algorithm to use for rendering the diagram.
- * 
+ *
  */
 layout?: string
 /**
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
  * The margin round the drawing, on all four sides, in pixels. It is the room between
  * the canvas edge and the nearest element, boundary, relation or title.
- * 
+ *
  */
 diagramPadding?: number
 /**
  * Whether an element shows its type line (`[Person]`, `[Software System]`, `[Container: Rust]`)
  * above its name. `false` hides it on every element; use `hideStereotypes` to hide it on some
  * kinds only.
- * 
+ *
  */
 showStereotypes?: boolean
 /**
  * The element kinds whose type line is hidden while `showStereotypes` is on, for example
  * `[person]`. Unset hides none.
- * 
+ *
  */
 hideStereotypes?: ("person" | "softwareSystem" | "container" | "component" | "infrastructureNode")[]
 /**
  * The width in pixels at which a person's name, type line and description wrap. Unset, a
  * person wraps at the width every c4-beta element wraps at, `c4.width` less twice
  * `c4.c4ShapePadding` (176 px by default).
- * 
+ *
  */
 personWrappingWidth?: number
 }
 /**
  * The object containing configurations specific for sankey diagrams.
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "SankeyDiagramConfig".
  */
@@ -2588,7 +2589,7 @@ width?: number
 height?: number
 /**
  * The color of the links in the sankey diagram.
- * 
+ *
  */
 linkColor?: (SankeyLinkColor | string)
 nodeAlignment?: SankeyNodeAlignment
@@ -2596,37 +2597,37 @@ useWidth?: number
 useMaxWidth?: boolean
 /**
  * Toggle to display or hide values along with title.
- * 
+ *
  */
 showValues?: boolean
 /**
  * The prefix to use for values
- * 
+ *
  */
 prefix?: string
 /**
  * The suffix to use for values
- * 
+ *
  */
 suffix?: string
 /**
  * The width of the nodes in the sankey diagram.
- * 
+ *
  */
 nodeWidth?: number
 /**
  * The padding between nodes in the sankey diagram.
- * 
+ *
  */
 nodePadding?: number
 /**
  * The style of labels in the sankey diagram. 'outlined' provides better readability with a white stroke behind the text.
- * 
+ *
  */
 labelStyle?: ("legacy" | "outlined")
 /**
  * A mapping of node IDs to their colors. Nodes not specified will use the default color scheme.
- * 
+ *
  */
 nodeColors?: {
 [k: string]: string
@@ -2634,7 +2635,7 @@ nodeColors?: {
 }
 /**
  * The object containing configurations specific for packet diagrams.
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "PacketDiagramConfig".
  */
@@ -2642,7 +2643,7 @@ export interface PacketDiagramConfig extends BaseDiagramConfig {
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 useWidth?: number
@@ -2650,7 +2651,7 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
@@ -2674,7 +2675,7 @@ showBits?: boolean
  * that row's highest bit on the left down to its lowest bit on the right, the convention
  * used for hardware registers. Fields are still declared lowest bit first, and keep their
  * width.
- * 
+ *
  */
 bitOrder?: ("ascending" | "descending")
 /**
@@ -2688,7 +2689,7 @@ paddingY?: number
 }
 /**
  * The object containing configurations specific for block diagrams.
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "BlockDiagramConfig".
  */
@@ -2696,32 +2697,32 @@ export interface BlockDiagramConfig extends BaseDiagramConfig {
 /**
  * The gap between the blocks of a grid and the inset of a composite's grid, and the
  * padding around a leaf's label.
- * 
+ *
  */
 padding?: number
 /**
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 useWidth?: number
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 /**
  * Defines which layout algorithm to use for rendering the diagram.
- * 
+ *
  */
 layout?: string
 }
 /**
  * The object containing configurations specific for Event Modeling diagrams.
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "EventModelingDiagramConfig".
  */
@@ -2731,7 +2732,7 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
@@ -2741,14 +2742,14 @@ padding?: number
 /**
  * How the relations between frames are drawn between their route
  * points (D733, D760).
- * 
+ *
  * Unset keeps today's look: straight lines between lanes and along a
  * lane, and right-angled routes under a row, each ending in an
  * arrowhead. Precedence: this key when set, then the top-level `curve`
  * when set, then today's look. With a curve set, the relations are
  * drawn with that curve and each arrowhead follows the end of its
  * line. A relation from a frame to itself stays as it is.
- * 
+ *
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
@@ -2758,7 +2759,7 @@ rowHeight?: number
 }
 /**
  * The object containing configurations specific for treeView diagrams.
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "TreeViewDiagramConfig".
  */
@@ -2768,7 +2769,7 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
@@ -2790,7 +2791,7 @@ lineThickness?: number
 /**
  * Whether to show the default file/folder icons next to labels.
  * Explicit `icon()` annotations always render, regardless of this setting.
- * 
+ *
  */
 showIcons?: boolean
 /**
@@ -2799,7 +2800,7 @@ showIcons?: boolean
  * `extensionIcons` values without a `pack:` prefix. The pack must be
  * registered with `registerIconPacks`. When empty, unprefixed names
  * resolve to the built-in file/folder icons.
- * 
+ *
  */
 defaultIconPack?: string
 /**
@@ -2809,7 +2810,7 @@ defaultIconPack?: string
  * Values are resolved like `icon()` references: `pack:name` is used
  * as-is, unprefixed names resolve via `defaultIconPack`, and `none`
  * hides the icon for matching files.
- * 
+ *
  */
 filenameIcons?: {
 [k: string]: string
@@ -2822,7 +2823,7 @@ filenameIcons?: {
  * Values are resolved like `icon()` references: `pack:name` is used
  * as-is, unprefixed names resolve via `defaultIconPack`, and `none`
  * hides the icon for matching files.
- * 
+ *
  */
 extensionIcons?: {
 [k: string]: string
@@ -2830,7 +2831,7 @@ extensionIcons?: {
 }
 /**
  * The object containing configurations specific for radar diagrams.
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "RadarDiagramConfig".
  */
@@ -2840,7 +2841,7 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
@@ -2882,7 +2883,7 @@ curveTension?: number
 }
 /**
  * The object containing configurations specific for usecase diagrams.
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "UsecaseDiagramConfig".
  */
@@ -2890,7 +2891,7 @@ export interface UsecaseDiagramConfig extends BaseDiagramConfig {
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 useWidth?: number
@@ -2898,47 +2899,47 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
  * Defines which layout algorithm to use for rendering the diagram.
- * 
+ *
  */
 layout?: string
 /**
  * @deprecated
  * Defines which main look to use for the diagram.
- * 
+ *
  */
 look?: ("classic" | "handDrawn" | "neo")
 /**
  * Width of nodes where text is wrapped.
- * 
+ *
  * When using markdown strings the text is wrapped automatically, this
  * value sets the max width of a text before it continues on a new line.
- * 
+ *
  */
 wrappingWidth?: number
 /**
  * Minimum width of the label area of a node.
- * 
+ *
  * Labels narrower than this are widened to it, so nodes with short text
  * get a uniform width; the node's own padding is added on top, the same
  * way it is for `wrappingWidth`. Nodes with an explicit width are not
  * affected.
- * 
+ *
  */
 minNodeWidth?: number
 /**
  * How usecase relationship and note lines are drawn between their route
  * points (D733).
- * 
+ *
  * Defaults to S-curves, as `basis` draws them: the curve usecase drew
  * before this key. Precedence: this key when set, then the top-level
  * `curve` when set, then S-curves. A line from a node back to itself
  * stays rounded.
- * 
+ *
  */
 curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "monotoneX" | "monotoneY" | "natural" | "step" | "stepAfter" | "stepBefore" | "rounded")
 /**
@@ -2947,20 +2948,20 @@ curve?: ("basis" | "bumpX" | "bumpY" | "cardinal" | "catmullRom" | "linear" | "m
 actorFontSize?: number
 /**
  * Font family for actor labels.
- * 
+ *
  * Written verbatim into an inline CSS custom property, so the characters that could
  * terminate a declaration or open a new one are excluded: `;`, `<`, `>`, `(`, `)`,
  * `{`, `}`, and `\`. Quotes, commas, and spaces stay allowed for font stacks such as
  * `"Open Sans", sans-serif`.
- * 
+ *
  */
 actorFontFamily?: string
 /**
  * Font weight for actor labels.
- * 
+ *
  * Restricted to the CSS `font-weight` keywords and numeric weights, since this value
  * is written verbatim into an inline CSS custom property.
- * 
+ *
  */
 actorFontWeight?: string
 /**
@@ -2969,16 +2970,16 @@ actorFontWeight?: string
 usecaseFontSize?: number
 /**
  * Font family for usecase labels.
- * 
+ *
  * Constrained the same way as `actorFontFamily`.
- * 
+ *
  */
 usecaseFontFamily?: string
 /**
  * Font weight for usecase labels.
- * 
+ *
  * Constrained the same way as `actorFontWeight`.
- * 
+ *
  */
 usecaseFontWeight?: string
 /**
@@ -2995,14 +2996,14 @@ rankSpacing?: number
 diagramPadding?: number
 /**
  * How a use case diagram takes its colours from the active theme.
- * 
+ *
  * `role` (the default) gives every element of a kind one colour, read from the
  * `usecaseActorBkg` / `usecaseActorBorder`, `usecaseBkg` / `usecaseBorder`, and
  * `usecaseBoundaryBkg` / `usecaseBoundaryBorder` theme variables. Colour then says
  * what an element *is*, and it is invariant under insertion, reordering, and
  * renaming -- adding one use case in the middle does not recolour the ones after it,
  * so diffs, documentation screenshots, and visual baselines stay stable.
- * 
+ *
  * `rotate` instead gives each actor, use case, and system boundary its own slot from
  * the theme's categorical palette (`borderColorArray` / `bkgColorArray`), the way ER
  * entities and class boxes are coloured. Actors and use cases share one cycle, and
@@ -3015,15 +3016,15 @@ diagramPadding?: number
  * inserting an actor shifts the use cases too. Only the colour themes
  * (`default`, `dark`, `redux-color`, `redux-dark-color`) carry a palette, so on every other theme the
  * two settings render identically.
- * 
+ *
  * `classDef` and `style` keep overriding both, whichever is set.
- * 
+ *
  */
 colorScheme?: ("role" | "rotate")
 }
 /**
  * The object containing configurations specific for Venn diagrams.
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "VennDiagramConfig".
  */
@@ -3031,13 +3032,13 @@ export interface VennDiagramConfig extends BaseDiagramConfig {
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 /**
  * @deprecated
  * Defines which main look to use for the diagram.
- * 
+ *
  */
 look?: ("classic" | "handDrawn" | "neo")
 useWidth?: number
@@ -3045,7 +3046,7 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
@@ -3064,7 +3065,7 @@ useDebugLayout?: boolean
 }
 /**
  * The object containing configurations specific for Wardley Maps diagrams.
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "WardleyDiagramConfig".
  */
@@ -3074,7 +3075,7 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
@@ -3112,7 +3113,7 @@ showGrid?: boolean
 }
 /**
  * Configuration for Cynefin framework diagrams.
- * 
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "CynefinDiagramConfig".
  */
@@ -3122,7 +3123,7 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
@@ -3150,15 +3151,15 @@ boundaryAmplitude?: number
  * render's id prefix (the `id` render option, or one derived from the text and config),
  * so a render is deterministic for a given id and two diagrams on one page differ. Set
  * any non-zero number to draw the same boundaries as v12 for that seed, whatever the id.
- * 
+ *
  */
 seed?: number
 }
 /**
  * Configuration for railroad (syntax) diagrams: one section for the four notations
  * (`railroad-beta`, `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta`, D511).
- * 
- * 
+ *
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "RailroadDiagramConfig".
  */
@@ -3166,7 +3167,7 @@ export interface RailroadDiagramConfig extends BaseDiagramConfig {
 /**
  * Theme, the CSS style sheet.
  * You may also use `themeCSS` to override this value.
- * 
+ *
  */
 theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
 useWidth?: number
@@ -3174,7 +3175,7 @@ useWidth?: number
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
@@ -3278,8 +3279,8 @@ markerRadius?: number
  * Configuration for JSON diagrams (`json`, `json-beta`), which v12 does not have (D793). The
  * section holds only its own keys: none of v12's per-diagram keys (`useWidth`, `look`, …)
  * applies to it.
- * 
- * 
+ *
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "JsonDiagramConfig".
  */
@@ -3287,29 +3288,29 @@ export interface JSONDiagramConfig {
 /**
  * The widest a value's text may be, in px, before it wraps onto more lines and its row
  * grows taller. A single word longer than this is broken.
- * 
+ *
  */
 maxValueWidth?: number
 /**
  * Folds every box deeper than this depth, as `path@{ view: collapsed }` folds one; the
  * document's box is depth 0. A folded box and everything under it are not drawn, and its
  * row shows the collapsed marker. Unset, nothing is folded by depth.
- * 
+ *
  */
 collapseDepth?: number
 /**
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 }
 /**
  * Configuration for ZenUML sequence diagrams (`zenuml`). The section holds only its own keys:
  * none of v12's per-diagram keys (`useWidth`, `look`, …) applies to it.
- * 
- * 
+ *
+ *
  * This interface was referenced by `MermaidConfig`'s JSON-Schema
  * via the `definition` "ZenumlDiagramConfig".
  */
@@ -3318,22 +3319,22 @@ export interface ZenUMLDiagramConfig {
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.
- * 
+ *
  */
 useMaxWidth?: boolean
 /**
  * Whether to mirror participant headers at the bottom of the diagram as well as the top.
- * 
+ *
  */
 mirrorActors?: boolean
 /**
  * Horizontal margin between participant columns, in px.
- * 
+ *
  */
 actorMargin?: number
 /**
  * Whether to display hierarchical message sequence references.
- * 
+ *
  */
 showSequenceNumbers?: boolean
 /**
@@ -3342,9 +3343,24 @@ showSequenceNumbers?: boolean
  * drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram
  * section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram
  * type within a config layer. Names and literal text that are no labels are not changed.
- * 
+ *
  */
 markdownAlwaysOn?: boolean
+}
+/**
+ * Configuration for organization chart diagrams.
+ *
+ * This interface was referenced by `MermaidConfig`'s JSON-Schema
+ * via the `definition` "OrgChartDiagramConfig".
+ */
+export interface OrganizationChartDiagramConfig extends BaseDiagramConfig {
+/**
+ * When this flag is set to `true`, the height and width is set to 100%
+ * and is then scaled with the available space.
+ * If set to `false`, the absolute space required is used.
+ *
+ */
+useMaxWidth?: boolean
 }
 /**
  * This interface was referenced by `MermaidConfig`'s JSON-Schema

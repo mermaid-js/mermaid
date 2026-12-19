@@ -1,0 +1,152 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "mermaid-orgchart",
+  "scopeName": "source.mermaid-orgchart",
+  "fileTypes": [
+    "mmd",
+    "mermaid"
+  ],
+  "patterns": [
+    {
+      "include": "#front-matter-start"
+    },
+    {
+      "include": "#mode-INITIAL"
+    }
+  ],
+  "repository": {
+    "rule-0": {
+      "match": "orgchart(?:-beta)?(?=[\\t ]*(?:%%|\\r\\n|\\r|\\n|$))",
+      "name": "keyword.control.mermaid-orgchart"
+    },
+    "rule-1": {
+      "match": "accDescr[\\t ]*:[^\\n\\r]*",
+      "name": "keyword.control.mermaid-orgchart"
+    },
+    "rule-2": {
+      "begin": "accDescr[\\t ]*\\{",
+      "end": "\\}",
+      "name": "keyword.control.mermaid-orgchart"
+    },
+    "rule-3": {
+      "match": "accTitle[\\t ]*:[^\\n\\r]*",
+      "name": "keyword.control.mermaid-orgchart"
+    },
+    "rule-4": {
+      "match": "title[\\t ]+[^\\n\\r]*",
+      "name": "keyword.control.mermaid-orgchart"
+    },
+    "rule-5": {
+      "match": "\\r\\n|\\r|\\n"
+    },
+    "rule-6": {
+      "match": "[\\t ]+"
+    },
+    "rule-7": {
+      "match": "staff(?=[\\t ]|$)",
+      "name": "keyword.control.mermaid-orgchart"
+    },
+    "rule-8": {
+      "match": "(?:[^\"\\[\\n\\r%]|\"[^\"\\n\\r]*\"|\\[[^\\]\\n\\r]*\\]|%(?!%))+",
+      "name": "variable.other.mermaid-orgchart"
+    },
+    "rule-9": {
+      "match": "%%[^\\n\\r]*",
+      "name": "comment.line.mermaid-orgchart"
+    },
+    "mode-INITIAL": {
+      "patterns": [
+        {
+          "include": "#rule-0"
+        },
+        {
+          "include": "#rule-1"
+        },
+        {
+          "include": "#rule-2"
+        },
+        {
+          "include": "#rule-3"
+        },
+        {
+          "include": "#rule-4"
+        },
+        {
+          "include": "#rule-5"
+        },
+        {
+          "include": "#rule-6"
+        },
+        {
+          "include": "#rule-7"
+        },
+        {
+          "include": "#rule-8"
+        },
+        {
+          "include": "#rule-9"
+        }
+      ]
+    },
+    "front-matter-start": {
+      "begin": "\\A(?=[^\\S\\n]*(?:---[^\\S\\n]*)?$)",
+      "end": "(?=\\S)",
+      "applyEndPatternLast": 1,
+      "patterns": [
+        {
+          "include": "#front-matter"
+        }
+      ]
+    },
+    "front-matter": {
+      "begin": "(^[^\\S\\n]*---[^\\S\\n]*$)\\n?",
+      "beginCaptures": {
+        "1": {
+          "name": "meta.embedded.mermaid-orgchart"
+        }
+      },
+      "end": "(?!)",
+      "patterns": [
+        {
+          "include": "#front-matter-yaml"
+        }
+      ]
+    },
+    "front-matter-yaml": {
+      "begin": "^(?:([^\\S\\n]*---[^\\S\\n]*$)\\n?|(?=[ \\t\\r]*[^ \\t\\r\\n]))",
+      "beginCaptures": {
+        "1": {
+          "name": "meta.embedded.mermaid-orgchart"
+        }
+      },
+      "end": "(?!)",
+      "patterns": [
+        {
+          "include": "#front-matter-body"
+        },
+        {
+          "match": "#.*",
+          "name": "comment.line.mermaid-orgchart"
+        },
+        {
+          "match": "^[^\\S\\n]*(?:- )?[^\\s#:'\"-][^:#\\n]*(?=:(?:\\s|$))",
+          "name": "variable.other.mermaid-orgchart"
+        }
+      ]
+    },
+    "front-matter-body": {
+      "begin": "^[^\\S\\n]*---[^\\S\\n]*$",
+      "beginCaptures": {
+        "0": {
+          "name": "meta.embedded.mermaid-orgchart"
+        }
+      },
+      "end": "(?!)",
+      "patterns": [
+        {
+          "include": "#mode-INITIAL"
+        }
+      ]
+    }
+  }
+}

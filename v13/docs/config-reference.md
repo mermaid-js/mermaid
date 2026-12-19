@@ -1061,6 +1061,18 @@ Keys not listed here produce an "unknown key" warning and are dropped from diagr
 | `zenuml.showSequenceNumbers` | boolean | `true` | honoured (13.0.0) | When `true`, draws message references such as 1 and 1.2 beside the arrows. | Whether to display hierarchical message sequence references. |
 | `zenuml.markdownAlwaysOn` | boolean |  | honoured (13.0.0) | Reads every ZenUML label as markdown, overriding the top-level setting within a config layer. | Reads every label of the diagram as markdown, as a markdown string (`"`…`"`) is read, whether it is written as one or not: `**bold**`, `_italic_`, code spans and lists are drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram type within a config layer. Names and literal text that are no labels are not changed. |
 
+## `orgchart`
+
+| Key | Type | Default | Status | Notes | Description |
+| --- | --- | --- | --- | --- | --- |
+| `orgchart` | object |  | honoured (13.0.0) |  | Configuration for organization chart diagrams. |
+| `orgchart.useWidth` | number |  | pending |  |  |
+| `orgchart.useMaxWidth` | boolean | `true` | honoured (13.0.0) |  | When this flag is set to `true`, the height and width is set to 100% and is then scaled with the available space. If set to `false`, the absolute space required is used. |
+| `orgchart.theme` | "default" \\| "base" \\| "dark" \\| "forest" \\| "neutral" \\| "neo" \\| "neo-dark" \\| "redux" \\| "redux-dark" \\| "redux-color" \\| "redux-dark-color" \\| "null" |  | pending |  | Theme, the CSS style sheet. You may also use `themeCSS` to override this value. |
+| `orgchart.look` | "classic" \\| "handDrawn" \\| "neo" |  | ignored (13.0.0) | `look` is removed (D153): ignored, with one `LOOK_REMOVED` warning per render, whatever the diagram section. Replacement: `theme`, or the geometry and `dropShadow` theme variables. | Defines which main look to use for the diagram. |
+| `orgchart.layout` | string |  | pending |  | Defines which layout algorithm to use for rendering the diagram. |
+| `orgchart.markdownAlwaysOn` | boolean |  | honoured (13.0.0) | New in v13 (D799, amended by D927 and D938). Off by default except in the six diagram types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `state`), where the section default is `true`. Set in a diagram section, it wins over the top-level key within a config layer, as `theme` does. | Reads every label of the diagram as markdown, as a markdown string (`"`…`"`) is read, whether it is written as one or not: `**bold**`, `_italic_`, code spans and lists are drawn as markdown. Tags and a written `\n` are read as without it. Set in a diagram section (`flowchart.markdownAlwaysOn`), it wins over the top-level key for that diagram type within a config layer. Names and literal text that are no labels are not changed. |
+
 ## `elk` (plugin `@mermaid-js/layout-elk`)
 
 Known only while `@mermaid-js/layout-elk` is registered.
@@ -1158,6 +1170,7 @@ Legacy alias: `venn.look: "handDrawn"` sets `handDrawn`.
 Legacy alias: `wardley-beta.look: "handDrawn"` sets `handDrawn`.
 Legacy alias: `cynefin.look: "handDrawn"` sets `handDrawn`.
 Legacy alias: `railroad.look: "handDrawn"` sets `handDrawn`.
+Legacy alias: `orgchart.look: "handDrawn"` sets `handDrawn`.
 
 | Key | Type | Default | Status | Notes | Description |
 | --- | --- | --- | --- | --- | --- |

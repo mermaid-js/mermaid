@@ -1,0 +1,36 @@
+(** Organization chart syntax: reporting hierarchy and staff relationships. *)
+
+@lexer
+
+(** `orgchart` or `orgchart-beta` starts an organization chart. *)
+HEADER       /orgchart(?:-beta)?(?=[\t ]*(?:%%|\r\n|\r|\n|$))/ :keyword ;
+(** `accDescr: ...` or `accDescr { ... }` sets the accessible description. *)
+ACC_DESCR    /accDescr[\t ]*:[^\n\r]*/ :keyword ;
+ACC_DESCR    /accDescr[\t ]*\{[\s\S]*?\}/ :keyword ;
+(** `accTitle: ...` sets the accessible title. *)
+ACC_TITLE    /accTitle[\t ]*:[^\n\r]*/ :keyword ;
+(** `title ...` sets the chart title. *)
+TITLE        /title[\t ]+[^\n\r]*/ :keyword ;
+NEWLINE      /\r\n|\r|\n/ ;
+-            /[\t ]+/ ;
+(** `staff` marks a staff node rather than a reporting node. *)
+STAFF        /staff(?=[\t ]|$)/ :keyword ;
+(** A node declaration. Prefix a label with `staff` for a staff relationship. *)
+NODE         /(?:[^"\[\n\r%]|"[^"\n\r]*"|\[[^\]\n\r]*\]|%(?!%))+/ :variable ;
+(** A comment, from `%%` to the end of the line. *)
+COMMENT      /%%[^\n\r]*/ :comment ;
+EOF          /$/ ;
+
+@grammar
+
+(** An orgchart starts with the header and contains one declaration per line. *)
+orgchart = { NEWLINE } HEADER { NEWLINE } [ statement { NEWLINE { NEWLINE } statement } { NEWLINE } ] EOF ;
+statement = Node | Title | AccTitle | AccDescr ;
+(** A reporting or staff node. *)
+Node @Node = [ STAFF ] NODE ;
+(** The visible chart title. *)
+Title @Title = TITLE ;
+(** The accessible title. *)
+AccTitle @AccTitle = ACC_TITLE ;
+(** The accessible description. *)
+AccDescr @AccDescr = ACC_DESCR ;

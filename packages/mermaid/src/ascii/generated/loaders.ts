@@ -20,6 +20,7 @@ export const ASCII_LOADERS: Readonly<Record<string, TextLoader>> = {
   'json': () => import('@mermaid-js/diagram-json/ascii').then((m) => m.ascii),
   'kanban': () => import('@mermaid-js/diagram-kanban/ascii').then((m) => m.ascii),
   'mindmap': () => import('@mermaid-js/diagram-mindmap/ascii').then((m) => m.ascii),
+  'orgchart': () => import('@mermaid-js/diagram-orgchart/ascii').then((m) => m.ascii),
   'packet': () => import('@mermaid-js/diagram-packet/ascii').then((m) => m.ascii),
   'pie': () => import('@mermaid-js/diagram-pie/ascii').then((m) => m.ascii),
   'quadrantChart': () => import('@mermaid-js/diagram-quadrant/ascii').then((m) => m.ascii),

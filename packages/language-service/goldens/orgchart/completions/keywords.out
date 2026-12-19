@@ -1,0 +1,9 @@
+@ 2:3  |
+  staff keyword 2:3-2:3 "" -> "staff "
+  title keyword 2:3-2:3 "" -> "title "
+  accTitle keyword 2:3-2:3 "" -> "accTitle: "
+  accDescr keyword 2:3-2:3 "" -> "accDescr: "
+@ 3:6  sta|
+  staff keyword 3:3-3:6 "sta" -> "staff "
+@ 4:6  %% |
+  none
