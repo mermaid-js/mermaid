@@ -69,7 +69,8 @@ export default {
       [
         "staff(?=[\\t ]|$)",
         {
-          "token": "keyword"
+          "token": "keyword",
+          "next": "@staffLabel"
         }
       ],
       [
@@ -132,13 +133,42 @@ export default {
       [
         "staff(?=[\\t ]|$)",
         {
-          "token": "keyword"
+          "token": "keyword",
+          "next": "@staffLabel"
         }
       ],
       [
         "(?:[^\"\\[\\n\\r%]|\"[^\"\\n\\r]*\"|\\[[^\\]\\n\\r]*\\]|%(?!%))+",
         {
           "token": "variable"
+        }
+      ],
+      [
+        "%%[^\\n\\r]*",
+        {
+          "token": "comment"
+        }
+      ]
+    ],
+    "staffLabel": [
+      [
+        "\\r\\n|\\r|\\n",
+        {
+          "token": "",
+          "next": "@pop"
+        }
+      ],
+      [
+        "[\\t ]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "(?:[^\"\\[\\n\\r%]|\"[^\"\\n\\r]*\"|\\[[^\\]\\n\\r]*\\]|%(?!%))+",
+        {
+          "token": "variable",
+          "next": "@pop"
         }
       ],
       [

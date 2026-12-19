@@ -43,6 +43,35 @@ const EXPECTED: [string, string][] = [
 ];
 
 describe('generated highlighters', () => {
+  it('highlights a staff node named orgchart-beta and returns to the body', async () => {
+    const source = 'orgchart\n  CEO\n    staff orgchart-beta %% comment\ntitle Team\n';
+    const label = 'orgchart-beta';
+    const offset = source.indexOf(label);
+    const title = source.indexOf('title Team');
+    for (const [name, categorise] of await highlighters('orgchart')) {
+      const categories = categorise(source);
+      expect(categories.slice(offset, offset + label.length), name).toEqual(
+        Array.from({ length: label.length }, () => 'Variable')
+      );
+      expect(categories.slice(title, title + 'title Team'.length), name).toEqual(
+        Array.from({ length: 'title Team'.length }, () => 'Keyword')
+      );
+    }
+  });
+
+  it.each(['staff', 'staff %% waiting'])(
+    'returns to the body after an incomplete %s line',
+    async (line) => {
+      const source = `orgchart\n  CEO\n    ${line}\ntitle Team\n`;
+      const title = source.indexOf('title Team');
+      for (const [name, categorise] of await highlighters('orgchart')) {
+        expect(categorise(source).slice(title, title + 'title Team'.length), name).toEqual(
+          Array.from({ length: 'title Team'.length }, () => 'Keyword')
+        );
+      }
+    }
+  );
+
   it.each(['orgchart', 'orgchart-beta'])(
     'highlights orgchart node labels after a %s header',
     async (header) => {

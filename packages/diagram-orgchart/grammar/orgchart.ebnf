@@ -1,7 +1,7 @@
 (** Organization chart syntax: reporting hierarchy and staff relationships. *)
 
 @lexer
-@modes body ;
+@modes body staffLabel ;
 
 (** `orgchart` or `orgchart-beta` starts an organization chart. *)
 HEADER       /orgchart(?:-beta)?(?=[\t ]*(?:%%|\r\n|\r|\n|$))/ push(body) :keyword ;
@@ -14,14 +14,16 @@ HEADER       /orgchart(?:-beta)?(?=[\t ]*(?:%%|\r\n|\r|\n|$))/ push(body) :keywo
 (** `title ...` sets the chart title. *)
 <INITIAL,body> TITLE /title[\t ]+[^\n\r]*/ :keyword ;
 <INITIAL,body> NEWLINE /\r\n|\r|\n/ ;
-<INITIAL,body> - /[\t ]+/ ;
+<staffLabel> NEWLINE /\r\n|\r|\n/ pop ;
+<INITIAL,body,staffLabel> - /[\t ]+/ ;
 (** `staff` marks a staff node rather than a reporting node. *)
-<INITIAL,body> STAFF /staff(?=[\t ]|$)/ :keyword ;
+<INITIAL,body> STAFF /staff(?=[\t ]|$)/ push(staffLabel) :keyword ;
 (** A node declaration. Prefix a label with `staff` for a staff relationship. *)
 <INITIAL,body> NODE /(?:[^"\[\n\r%]|"[^"\n\r]*"|\[[^\]\n\r]*\]|%(?!%))+/ :variable ;
+<staffLabel> NODE /(?:[^"\[\n\r%]|"[^"\n\r]*"|\[[^\]\n\r]*\]|%(?!%))+/ pop :variable ;
 (** A comment, from `%%` to the end of the line. *)
-<INITIAL,body> COMMENT /%%[^\n\r]*/ :comment ;
-<INITIAL,body> EOF /$/ ;
+<INITIAL,body,staffLabel> COMMENT /%%[^\n\r]*/ :comment ;
+<INITIAL,body,staffLabel> EOF /$/ ;
 
 @grammar
 

@@ -49,18 +49,33 @@
     "rule-6": {
       "match": "\\r\\n|\\r|\\n"
     },
-    "rule-7": {
+    "rule-8": {
       "match": "[\\t ]+"
     },
-    "rule-8": {
-      "match": "staff(?=[\\t ]|$)",
-      "name": "keyword.control.mermaid-orgchart"
-    },
     "rule-9": {
+      "begin": "staff(?=[\\t ]|$)",
+      "end": "(\\r\\n|\\r|\\n)|((?:[^\"\\[\\n\\r%]|\"[^\"\\n\\r]*\"|\\[[^\\]\\n\\r]*\\]|%(?!%))+)",
+      "patterns": [
+        {
+          "include": "#mode-staffLabel"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.control.mermaid-orgchart"
+        }
+      },
+      "endCaptures": {
+        "2": {
+          "name": "variable.other.mermaid-orgchart"
+        }
+      }
+    },
+    "rule-10": {
       "match": "(?:[^\"\\[\\n\\r%]|\"[^\"\\n\\r]*\"|\\[[^\\]\\n\\r]*\\]|%(?!%))+",
       "name": "variable.other.mermaid-orgchart"
     },
-    "rule-10": {
+    "rule-12": {
       "match": "%%[^\\n\\r]*",
       "name": "comment.line.mermaid-orgchart"
     },
@@ -85,9 +100,6 @@
           "include": "#rule-6"
         },
         {
-          "include": "#rule-7"
-        },
-        {
           "include": "#rule-8"
         },
         {
@@ -95,6 +107,9 @@
         },
         {
           "include": "#rule-10"
+        },
+        {
+          "include": "#rule-12"
         }
       ]
     },
@@ -123,9 +138,6 @@
           "include": "#rule-6"
         },
         {
-          "include": "#rule-7"
-        },
-        {
           "include": "#rule-8"
         },
         {
@@ -133,6 +145,19 @@
         },
         {
           "include": "#rule-10"
+        },
+        {
+          "include": "#rule-12"
+        }
+      ]
+    },
+    "mode-staffLabel": {
+      "patterns": [
+        {
+          "include": "#rule-8"
+        },
+        {
+          "include": "#rule-12"
         }
       ]
     },

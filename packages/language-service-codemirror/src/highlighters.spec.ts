@@ -77,6 +77,11 @@ describe('the per-type first-paint highlighters (D134)', () => {
       }
     );
 
+    it('highlights a staff node named orgchart-beta as a variable', () => {
+      const text = 'orgchart\n  CEO\n    staff orgchart-beta\n    Engineer\n';
+      expect(spans(text)).toContain('orgchart-beta:variable');
+    });
+
     it('updates orgchart highlighting after editing the header and a node label', () => {
       let state = EditorState.create({
         doc: 'orgchart\n  CEO\n    Engineer\n',
