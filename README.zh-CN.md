@@ -2,7 +2,7 @@
 > **Mermaid v13 是对 Mermaid 的重写，本仓库的代码目录结构已经改变。** 原来的一个包现在拆分为 `packages/` 下的多个包。旧的 fork、分支和 pull request 所涉及的文件已经移动。Pull request 仍然提交到 `develop` 分支。[了解改动内容以及如何查找文件](#mermaid-v13代码位置已调整)。
 
 <p align="center">
-<img src="https://raw.githubusercontent.com/mermaid-js/mermaid/develop/docs/public/favicon.svg" height="150">
+<img src="https://raw.githubusercontent.com/mermaid-js/mermaid/develop/packages/docs/public/favicon.svg" height="150">
 </p>
 <h1 align="center">
 Mermaid
@@ -60,7 +60,7 @@ Pull request 仍然提交到 `develop` 分支。安装 v13 的方法见 [`mermai
 
 **感谢所有参与进来提交 PR，解答疑问的人们! 🙏**
 
-<a href="https://mermaid.js.org/landing/"><img src="https://github.com/mermaid-js/mermaid/blob/master/docs/intro/img/book-banner-post-release.jpg" alt='Banner for "The Official Guide to Mermaid.js" book'></a>
+<img src="https://github.com/mermaid-js/mermaid/blob/develop/packages/docs/intro/img/book-banner-post-release.jpg" alt='Banner for "The Official Guide to Mermaid.js" book'>
 
 ## 关于 Mermaid
 
@@ -74,9 +74,9 @@ Mermaid 是一个基于 JavaScript 的图表绘制工具，通过解析类 Markd
 Mermaid 通过允许用户创建便于修改的图表来解决这一难题，它也可以作为生产脚本（或其他代码）的一部分。<br/>
 <br/>
 Mermaid 甚至能让非程序员也能通过 [Mermaid Live Editor](https://mermaid.live/) 轻松创建详细的图表。<br/>
-你可以访问 [教程](https://mermaid.js.org/ecosystem/tutorials.html) 来查看 Live Editor 的视频教程，也可以查看 [Mermaid 的集成和使用](https://mermaid.js.org/ecosystem/integrations-community.html) 这个清单来检查你的文档工具是否已经集成了 Mermaid 支持。
+你可以查看 [Mermaid 的集成和使用](https://mermaid.js.org/ecosystem/integrations-community.html) 这个清单来检查你的文档工具是否已经集成了 Mermaid 支持。
 
-如果想要查看关于 Mermaid 更详细的介绍及基础使用方式，可以查看 [入门指引](https://mermaid.js.org/intro/getting-started.html), [用法](https://mermaid.js.org/config/usage.html) 和 [教程](https://mermaid.js.org/ecosystem/tutorials.html).
+如果想要查看关于 Mermaid 更详细的介绍及基础使用方式，可以查看 [入门指引](https://mermaid.js.org/intro/) 和 [用法](https://mermaid.js.org/config/usage.html)。
 
 <!-- </Main description> -->
 
