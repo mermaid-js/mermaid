@@ -91,11 +91,16 @@ describe('rules', () => {
     ]);
   });
 
-  it('takes inline data greedily to the last closer on its line', () => {
+  it('closes inline data at its matching brace, so a later frame starts on the same line', () => {
     expect(
       lexed('eventmodeling tf 01 evt A { a } tf 02 evt B { b }\ntf 03 evt C').slice(5)
     ).toEqual([
-      [T.DataInline, '{ a } tf 02 evt B { b }'],
+      [T.DataInline, '{ a }'],
+      [T.Tf, 'tf'],
+      [T.FrameId, '02'],
+      [T.Evt, 'evt'],
+      [T.Id, 'B'],
+      [T.DataInline, '{ b }'],
       [T.Tf, 'tf'],
       [T.FrameId, '03'],
       [T.Evt, 'evt'],
@@ -103,9 +108,14 @@ describe('rules', () => {
     ]);
   });
 
-  it('closes a data block at the first closing line after a line break in its body', () => {
+  it('closes a data block at its balanced closing line', () => {
     expect(lexed('eventmodeling\ndata D {\n}\ntf 01 evt A\n}\nnote 01 {\n}').slice(3)).toEqual([
-      [T.DataBlock, '{\n}\ntf 01 evt A\n}\n'],
+      [T.DataBlock, '{\n}\n'],
+      [T.Tf, 'tf'],
+      [T.FrameId, '01'],
+      [T.Evt, 'evt'],
+      [T.Id, 'A'],
+      [Kind.Error, '}'],
       [T.Note, 'note'],
       [T.FrameId, '01'],
       [T.DataBlock, '{\n}'],

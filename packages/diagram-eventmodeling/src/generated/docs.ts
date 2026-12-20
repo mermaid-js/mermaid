@@ -32,7 +32,7 @@ export const eventmodelingDocs: Readonly<Partial<Record<number, string>>> = {
   [T.Pcr]: "A frame's kind, which picks its lane: `ui` and `pcr` (`processor`) the UI/Automation lane, `cmd` (`command`) and `rmo` (`readmodel`) the Command/Read Model lane, `evt` (`event`) the Events lane.",
   [T.Uri]: "`` `uri` ``: data that is a link (the type is not used in drawing).",
   [T.Arrow]: "`->> 01`: the frame this one takes its input from; a frame may name several. Without one, the frame is joined to the nearest earlier frame in another lane.",
-  [T.Gwt]: "`gwt 01 given <kind> <Name> … [when …] then …`: each part lists one or more steps.",
+  [T.Gwt]: "`gwt 01 [label] given <kind> <Name> [data] … [when …] then …`: each part lists one or more steps. A step's entity may be qualified and may carry inline or block data.",
   [T.Ui]: "A frame's kind, which picks its lane: `ui` and `pcr` (`processor`) the UI/Automation lane, `cmd` (`command`) and `rmo` (`readmodel`) the Command/Read Model lane, `evt` (`event`) the Events lane.",
   [T.Md]: "`` `md` ``: data written as Markdown (the type is not used in drawing).",
   [T.Tf]: "`tf 01 evt Name` (or `timeframe`; `rf` or `resetframe` for a reset frame, to which no relation is inferred), then its sources (`->> 01`), a `[[data]]` reference and inline data, in that order, each optional.",
