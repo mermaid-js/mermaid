@@ -39,6 +39,13 @@ function writeLine(out: TokenWriter, src: string, start: number, end: number, ki
   if (labelStart < end) out.push(T.Node, labelStart, end);
 }
 
+function startsDescriptionBlock(src: string, start: number, end: number): boolean {
+  if (!src.startsWith('accDescr', start)) return false;
+  let next = start + 'accDescr'.length;
+  while (next < end && (src[next] === ' ' || src[next] === '\t')) next++;
+  return src[next] === '{';
+}
+
 function writeContent(
   out: TokenWriter,
   src: string,
@@ -50,16 +57,18 @@ function writeContent(
     out.push(Kind.Comment, start, end);
     return end;
   }
-  const line = src.slice(start, end);
-  if (/^accDescr[\t ]*\{/.test(line)) {
+  if (startsDescriptionBlock(src, start, end)) {
     const close = src.indexOf('}', start);
     const blockEnd = close < 0 ? src.length : close + 1;
     out.push(T.AccDescr, start, blockEnd);
     return blockEnd;
   }
+  const line = src.slice(start, end);
   if (/^(?:title[\t ]+|accTitle[\t ]*:|accDescr[\t ]*:)/.test(line)) {
     const content = line.trimEnd();
-    writeLine(out, src, start, start + content.length, lineKind(content, state));
+    const kind = lineKind(line, state);
+    const length = kind === T.Title && content === 'title' ? 'title '.length : content.length;
+    writeLine(out, src, start, start + length, kind);
     return end;
   }
   const comment = commentStart(src, start, end);
@@ -73,10 +82,10 @@ function writeIndentedLine(
   out: TokenWriter,
   src: string,
   start: number,
+  end: number,
   directive: Range | undefined,
   state: { headerSeen: boolean }
 ): number {
-  const end = lineEnd(src, start);
   let p = start;
   while (p < end && (src[p] === ' ' || src[p] === '\t')) p++;
   if (p > start) out.push(Kind.Space, start, p);
@@ -87,6 +96,7 @@ function writeIndentedLine(
 export function lexOrgChart(src: string, pre: PreprocessResult): TokenStream {
   const out = new TokenWriter();
   let p = pre.bodyStart;
+  let end = p;
   let directive = 0;
   const state = { headerSeen: false };
   while (p < src.length) {
@@ -106,7 +116,8 @@ export function lexOrgChart(src: string, pre: PreprocessResult): TokenStream {
       p += newline;
       continue;
     }
-    p = writeIndentedLine(out, src, p, range, state);
+    if (p >= end) end = lineEnd(src, p);
+    p = writeIndentedLine(out, src, p, end, range, state);
   }
   return out.finish(src);
 }

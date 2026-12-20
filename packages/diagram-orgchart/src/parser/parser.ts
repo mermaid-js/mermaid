@@ -47,6 +47,14 @@ function secondaryLabel(tail: string): { value?: string; markdown?: true } | str
   return { value: value || undefined, ...(markdownLabel(value) && { markdown: true }) };
 }
 
+function secondaryQuote(rest: string): number {
+  const quote = rest.indexOf('"');
+  const open = rest.indexOf('[');
+  if (open < 0 || (quote >= 0 && open >= quote)) return quote;
+  const close = rest.indexOf(']', open + 1);
+  return close < 0 ? quote : rest.indexOf('"', close + 1);
+}
+
 function labels(
   rest: string
 ):
@@ -60,7 +68,7 @@ function labels(
     primary = rest.slice(1, close);
     tail = rest.slice(close + 1).trim();
   } else {
-    const quote = rest.indexOf('"');
+    const quote = secondaryQuote(rest);
     primary = (quote < 0 ? rest : rest.slice(0, quote)).trim();
     tail = quote < 0 ? '' : rest.slice(quote).trim();
   }
@@ -138,6 +146,8 @@ interface ParseContext {
   readonly depthRows: { depth: number; range: Range }[];
   readonly ids: Set<string>;
   readonly options: OrgChartParseOptions;
+  nextId: number;
+  lineEnd: number;
   root?: MutableNode;
   title?: string;
   accTitle: string;
@@ -231,8 +241,10 @@ function readNode(ctx: ParseContext, src: string, text: string, range: Range): v
   const indent = indentAt(src, range.start);
   while (stack.length && stack[stack.length - 1]!.indent >= indent) stack.pop();
   const parent = stack[stack.length - 1];
-  const id = parsed.id ?? `orgchart-node-${nodes.length}`;
+  // Brackets cannot occur in explicit IDs; count anonymous nodes separately for stable IDs.
+  const id = parsed.id ?? `orgchart-node[${ctx.nextId}]`;
   if (!validNode(ctx, parsed, parent, range, id)) return;
+  if (!parsed.id) ctx.nextId++;
   const ast = state.ids.node(id);
   const node: MutableNode = { ...parsed, id, ast, children: [], staff: [] };
   const depth = parent ? parent.depth + 1 : 0;
@@ -258,13 +270,14 @@ function readBodyStatement(
   range: Range
 ): void {
   if (kind === T.AccDescr && /^accDescr[\t ]*\{/.test(text) && text.endsWith('}')) {
-    const end = lineEnd(src, range.end);
-    const remainder = src.slice(range.end, end).trimStart();
-    if (remainder && !remainder.startsWith('%%'))
+    if (range.end > ctx.lineEnd) ctx.lineEnd = lineEnd(src, range.end);
+    let next = range.end;
+    while (next < ctx.lineEnd && /\s/u.test(src[next]!)) next++;
+    if (next < ctx.lineEnd && !src.startsWith('%%', next))
       ctx.state.diagnostics.error(
         'ORGCHART_STATEMENT',
         'Each statement must start on its own line.',
-        { start: end - remainder.length, end }
+        { start: next, end: ctx.lineEnd }
       );
   }
   if (readMetadata(ctx, kind, text, range)) return;
@@ -333,6 +346,8 @@ export function parseOrgChart(
     depthRows: [],
     ids: new Set(),
     options,
+    nextId: 0,
+    lineEnd: 0,
     title: pre.frontMatter?.title,
     accTitle: '',
     accDescr: '',

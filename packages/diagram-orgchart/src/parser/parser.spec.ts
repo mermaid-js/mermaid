@@ -82,6 +82,87 @@ accDescr {
     expect(result.model.root?.children[0]?.label).toBe('R&D %% Labs');
   });
 
+  it('keeps quotes inside bracketed labels and reads a following secondary label', () => {
+    const result = parseOrgChart('orgchart\n  ceo[CEO "Founder"] "Alice"\n    staff s["Advisor"]');
+    expect(result.diagnostics).toEqual([]);
+    expect(result.model.root).toMatchObject({
+      id: 'ceo',
+      label: 'CEO "Founder"',
+      secondaryLabel: 'Alice',
+    });
+    expect(result.model.root?.staff[0]).toMatchObject({ id: 's', label: '"Advisor"' });
+  });
+
+  it.each([
+    ['orgchart-node-1[CEO]\n    Worker', 'orgchart-node-1', 'CEO'],
+    ['CEO\n    orgchart-node-0[Worker]', 'orgchart-node-0', 'Worker'],
+  ])('does not collide generated IDs with explicit IDs: %s', (nodes, explicitId, label) => {
+    const result = parseOrgChart(`orgchart\n  ${nodes}`);
+    expect(result.diagnostics).toEqual([]);
+    expect(result.model.nodes).toHaveLength(2);
+    expect(result.model.nodes.find((node) => node.id === explicitId)?.label).toBe(label);
+    expect(new Set(result.model.nodes.map((node) => node.id)).size).toBe(2);
+  });
+
+  it('keeps generated IDs distinct from explicit IDs, including staff IDs', () => {
+    const result = parseOrgChart(
+      'orgchart\n  CEO\n    orgchart-node-0[One]\n    staff orgchart-node-1[Two]\n    Worker'
+    );
+    expect(result.diagnostics).toEqual([]);
+    expect(result.model.nodes[1]?.id).toBe('orgchart-node-0');
+    expect(result.model.nodes[2]?.id).toBe('orgchart-node-1');
+    expect(new Set(result.model.nodes.map((node) => node.id)).size).toBe(4);
+  });
+
+  it.each([
+    ['orgchart-node-1[CEO]\n    Worker', 'orgchart-node-1', 'Worker'],
+    ['CEO\n    orgchart-node-0[Worker]', 'orgchart-node-0', 'CEO'],
+  ])('keeps anonymous IDs stable when an explicit ID is renamed: %s', (nodes, id, label) => {
+    const before = parseOrgChart(`orgchart\n  ${nodes}`);
+    const after = parseOrgChart(`orgchart\n  ${nodes.replace(id, 'renamed')}`);
+    expect(before.diagnostics).toEqual([]);
+    expect(after.diagnostics).toEqual([]);
+    const anonymous = before.model.nodes.find((node) => node.label === label);
+    expect(after.model.nodes.find((node) => node.label === label)).toMatchObject({
+      id: anonymous?.id,
+      ast: anonymous?.ast,
+    });
+  });
+
+  it('keeps anonymous IDs stable when an explicit node is inserted before them', () => {
+    const before = parseOrgChart('orgchart\n  CEO\n    Worker');
+    const after = parseOrgChart('orgchart\n  CEO\n    named[Manager]\n    Worker');
+    expect(before.diagnostics).toEqual([]);
+    expect(after.diagnostics).toEqual([]);
+    expect(after.model.nodes.find((node) => node.label === 'Worker')).toMatchObject({
+      id: before.model.nodes[1]?.id,
+      ast: before.model.nodes[1]?.ast,
+    });
+  });
+
+  it('continues to reject duplicate explicit IDs', () => {
+    expect(errors('orgchart\n  a[CEO]\n    a[Worker]').map((item) => item.code)).toContain(
+      'ORGCHART_DUPLICATE_ID'
+    );
+  });
+
+  it('retains an empty title as metadata, not a node', () => {
+    const result = parseOrgChart('orgchart\ntitle \t\n  CEO');
+    expect(result.diagnostics).toEqual([]);
+    expect(result.model.title).toBe('');
+    expect(result.model.root?.label).toBe('CEO');
+    expect(result.ast.children.map((node) => node.type)).toEqual(['Header', 'Title', 'Node']);
+  });
+
+  it('reports same-line description statements and continues on the following line', () => {
+    const result = parseOrgChart(
+      'orgchart\n  CEO\naccDescr { first } accDescr { second } %% comment\n    Engineer'
+    );
+    expect(result.diagnostics.map((item) => item.code)).toEqual(['ORGCHART_STATEMENT']);
+    expect(result.model.accDescr).toBe('second');
+    expect(result.model.root?.children[0]?.label).toBe('Engineer');
+  });
+
   it.each(['orgchart', 'orgchart-beta'])('accepts orgchart as a node after %s', (header) => {
     const result = parseOrgChart(`${header}\n  CEO\n    orgchart`);
     expect(result.diagnostics).toEqual([]);

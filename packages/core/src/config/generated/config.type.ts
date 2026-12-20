@@ -3355,6 +3355,18 @@ markdownAlwaysOn?: boolean
  */
 export interface OrganizationChartDiagramConfig extends BaseDiagramConfig {
 /**
+ * Theme, the CSS style sheet.
+ * You may also use `themeCSS` to override this value.
+ *
+ */
+theme?: ("default" | "base" | "dark" | "forest" | "neutral" | "neo" | "neo-dark" | "redux" | "redux-dark" | "redux-color" | "redux-dark-color" | "null")
+/**
+ * @deprecated
+ * Defines which main look to use for the diagram.
+ *
+ */
+look?: ("classic" | "handDrawn" | "neo")
+/**
  * When this flag is set to `true`, the height and width is set to 100%
  * and is then scaled with the available space.
  * If set to `false`, the absolute space required is used.

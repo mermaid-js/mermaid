@@ -25,6 +25,7 @@ describe('orgchart grammar', () => {
     'orgchart-beta\n  CEO\n    orgchart %% node comment',
     'orgchart\n  CEO\n    staff orgchart-beta %% comment\n    Engineer',
     'orgchart-beta\n  CEO\n    staff title Leadership\n    staff accTitle: Advisor\n    staff staff Advisor',
+    'orgchart\ntitle \t\n  CEO',
     '%% introduction\norgchart %% header comment\ntitle Team\naccTitle: Team\naccDescr: A team\n%% node comment\n  orgchart',
     ...lineEndings,
   ])('agrees with the parser on statement ranges: %s', (source) => {

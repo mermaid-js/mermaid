@@ -7266,6 +7266,22 @@ export const configSchema: ConfigSchema = {
       "description": "Configuration for organization chart diagrams.",
       "type": "object",
       "properties": {
+        "theme": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
+          "description": "Theme for organization charts. Customize it with `themeVariables` or\n`--mermaid-*` CSS variables set by the host page.\n",
+          "x-mermaid": {
+            "status": "pending"
+          }
+        },
+        "look": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/look",
+          "x-mermaid": {
+            "status": "ignored",
+            "since": "13.0.0",
+            "reason": "`look` is ignored with one `LOOK_REMOVED` warning per render, except `handDrawn` is honoured when the hand-drawn plugin is registered (D153, R-PLUG-8).",
+            "replacement": "`theme`, or the geometry and `dropShadow` theme variables"
+          }
+        },
         "useMaxWidth": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/useMaxWidth",
           "x-mermaid": {
