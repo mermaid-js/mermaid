@@ -15,6 +15,18 @@ describe('orgchart parser', () => {
     ).toContain('staff');
   });
 
+  it.each([
+    ['orgchart\naccDescr {\n  sta|\n}\n  CEO', false],
+    ['orgchart\naccDescr {\n  sta|', false],
+    ['orgchart\naccDescr { description }\n  sta|', true],
+  ])('offers statement completions only outside a description block: %s', (marked, expected) => {
+    const offset = marked.indexOf('|');
+    const text = marked.replace('|', '');
+    const result = parseOrgChart(text, { probe: offset });
+    const completions = language.completions(result.probe!, { text, result });
+    expect(completions.some((item) => item.label === 'staff')).toBe(expected);
+  });
+
   it('points a missing staff label to the end of the line', () => {
     const text = 'orgchart\n  CEO\n    staff  ';
     const diagnostic = errors(text).find((item) => item.code === 'ORGCHART_NODE');
@@ -91,6 +103,30 @@ accDescr {
       secondaryLabel: 'Alice',
     });
     expect(result.model.root?.staff[0]).toMatchObject({ id: 's', label: '"Advisor"' });
+  });
+
+  it.each([
+    ['ceo[CEO "Founder] %% comment', 'CEO "Founder'],
+    ['ceo[CEO "Founder"] %% comment', 'CEO "Founder"'],
+    ['"CEO ] %% Founder" %% comment', 'CEO ] %% Founder'],
+  ])('keeps a trailing comment outside the label: %s', (node, label) => {
+    const result = parseOrgChart(`orgchart\n  ${node}`);
+    expect(result.diagnostics).toEqual([]);
+    expect(result.model.root?.label).toBe(label);
+  });
+
+  it.each([
+    ['\u00a0ceo[CEO]', 'ceo'],
+    ['CEO\n  \u00a0\u00a0\u00a0\u00a0\u00a0staff staff[Advisor]', 'staff'],
+    ['CEO\n  staff \u00a0staff[Advisor]', 'staff'],
+  ])('records explicit ID ranges after whitespace: %s', (nodes, id) => {
+    const text = `orgchart\n${nodes}`;
+    const result = parseOrgChart(text);
+    expect(result.diagnostics).toEqual([]);
+    const symbol = result.symbols.find((item) => item.name === id);
+    expect(symbol).toBeDefined();
+    expect(text.slice(symbol!.range.start, symbol!.range.end)).toBe(id);
+    if (id === 'staff') expect(text.slice(symbol!.range.end)).toMatch(/^\[Advisor\]/);
   });
 
   it.each([

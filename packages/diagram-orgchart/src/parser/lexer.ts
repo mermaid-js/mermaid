@@ -7,10 +7,11 @@ function commentStart(src: string, start: number, end: number): number {
   let quoted = false;
   let bracketed = false;
   for (let i = start; i < end; i++) {
-    if (src[i] === '"') quoted = !quoted;
+    if (bracketed) {
+      if (src[i] === ']') bracketed = false;
+    } else if (src[i] === '"') quoted = !quoted;
     else if (!quoted && src[i] === '[') bracketed = true;
-    else if (!quoted && src[i] === ']') bracketed = false;
-    else if (!quoted && !bracketed && src[i] === '%' && src[i + 1] === '%') return i;
+    else if (!quoted && src[i] === '%' && src[i + 1] === '%') return i;
   }
   return end;
 }

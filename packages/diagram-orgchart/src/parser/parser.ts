@@ -116,6 +116,17 @@ function indentAt(src: string, offset: number): number {
   return indent;
 }
 
+function inDescriptionBlock(src: string, tokens: TokenStream, offset: number): boolean {
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens.kind[i] !== T.AccDescr) continue;
+    const start = tokens.start[i]!;
+    const end = tokens.end[i]!;
+    if (offset <= start || offset > end || (offset === end && src[end - 1] === '}')) continue;
+    if (/^accDescr[\t ]*\{/.test(src.slice(start, offset))) return true;
+  }
+  return false;
+}
+
 function completionProbe(
   src: string,
   pre: PreprocessResult,
@@ -126,6 +137,10 @@ function completionProbe(
   const probe = new Probe(src, offset);
   if (pre.frontMatter && probe.offset < pre.bodyStart) probe.outside('frontMatter');
   probe.trivia(tokens);
+  if (inDescriptionBlock(src, tokens, probe.offset)) {
+    probe.outside('accDescr');
+    return probe;
+  }
   let start = probe.offset;
   while (start > pre.bodyStart && src[start - 1] !== '\n' && src[start - 1] !== '\r') start--;
   while (start < probe.offset && (src[start] === ' ' || src[start] === '\t')) start++;
@@ -224,7 +239,9 @@ function recordDefinition(
   range: Range
 ): void {
   if (parsed.id) {
-    const idStart = range.start + (parsed.kind === 'staff' ? text.indexOf(parsed.id, 5) : 0);
+    const trimmed = text.trimStart();
+    const rest = trimmed.slice(parsed.kind === 'staff' ? 5 : 0).trimStart();
+    const idStart = range.start + text.length - rest.length;
     state.symbol(parsed.id, 'node', { start: idStart, end: idStart + parsed.id.length }, 'def');
   }
 }
