@@ -1,3 +1,4 @@
+import { tableMeasurer } from '@mermaid-js/core/text';
 import { describe, expect, it } from 'vitest';
 import { createRenderHarness } from '@mermaid-js/shared/testing/render-harness';
 import { zenuml } from '../plugin.ts';
@@ -76,5 +77,30 @@ describe('ZenUML SVG placement', () => {
     const right = layout.bounds.x + layout.bounds.width;
     expect(signatureX).toBeLessThan(right);
     expect(msg.fromX + 6 + msg.labelBox.width).toBeLessThanOrEqual(right);
+  });
+});
+
+describe('group title placement', () => {
+  const title = 'ThisIsAnExtremelyLongGroupTitleThatShouldRemainReadable';
+  it.each(['A', 'A B'])('fits the painted title and reserves its span for %s', async (members) => {
+    const source = `zenuml\ngroup ${title} { ${members} }\nA->${members.at(-1)}: ping`;
+    const { layout, svg } = await render(source, {
+      config: { themeVariables: { fontSize: '10px' } },
+      // One em per character makes the required width independent of installed fonts.
+      measurer: { ...tableMeasurer, width: (text, font) => text.length * font.size },
+    });
+    const group = layout.groups[0]!;
+    const size = Number(/class="zenuml-group-label [^"]*"[^>]*font-size="([^"]+)"/.exec(svg)![1]);
+    const paintedWidth = title.length * size;
+    expect(group.labelBox!.width).toBeCloseTo(paintedWidth);
+    expect(group.rect.width).toBeGreaterThan(paintedWidth);
+    expect(group.rect.x).toBeGreaterThanOrEqual(layout.bounds.x);
+    expect(group.rect.x + group.rect.width).toBeLessThanOrEqual(
+      layout.bounds.x + layout.bounds.width
+    );
+    if (members === 'A B') {
+      const [a, b] = layout.participants;
+      expect(b!.x + b!.width - a!.x).toBeGreaterThanOrEqual(paintedWidth);
+    }
   });
 });
