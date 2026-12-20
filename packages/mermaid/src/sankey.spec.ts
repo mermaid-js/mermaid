@@ -213,6 +213,15 @@ describe('sankey diagrams through the public API (#503)', () => {
     );
   });
 
+  it('renders a large finite fixed-scale width without overflowing bounds rounding', async () => {
+    const result = await createMermaid().render(
+      'fixed-large-width',
+      withInit({ width: 1e299, height: 400, flowScale: 1 }, 'sankey\nA,B,1')
+    );
+    expect(result.warnings).toEqual([]);
+    expect(result.svg).toMatch(/<svg[^>]*viewBox="0 0 1e\+299 400"/);
+  });
+
   it('keeps the configured viewBox when a negligible fixed-scale overflow fits within tolerance', async () => {
     const result = await createMermaid().render(
       'fixed-near-fit',

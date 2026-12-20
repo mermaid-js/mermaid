@@ -95,6 +95,7 @@ function centralLayer(nodes: readonly D3Node[]): number {
 
 /** Round a fixed-scale bound to the serialization precision, normalizing negative zero. */
 function roundFixedBound(value: number): number {
+  if (Math.abs(value) >= SANKEY_METRICS.fixedPrecision) return value;
   const rounded = Math.round(value * SANKEY_METRICS.fixedPrecision) / SANKEY_METRICS.fixedPrecision;
   return rounded === 0 ? 0 : rounded;
 }

@@ -132,6 +132,11 @@ describe('sankey layout: d3-sankey as v12 configures it', () => {
     expect(l.bounds).toEqual({ x: 0, y: 0, width: 600, height: 200 });
   });
 
+  it('keeps large finite fixed-scale bounds finite during bounded rounding', () => {
+    const l = lay('sankey\na,b,1', { width: 1e299, height: 400, flowScale: 1 });
+    expect(l.bounds).toEqual({ x: 0, y: 0, width: 1e299, height: 400 });
+  });
+
   it('accepts mathematically exact fits in different accumulation orders', () => {
     const flows = [100, ...Array<number>(100).fill(0.01)];
     const interleaved = [...flows.slice(1, 50), flows[0]!, ...flows.slice(50)];
