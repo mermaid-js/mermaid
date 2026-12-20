@@ -654,7 +654,10 @@ export function assertInert(svg: string, options?: InertOptions): void {
  * (its `theme: 'auto'` sheet allowed).
  */
 export function embeddedSvg(svg: string, options: InertOptions = {}): EmbeddedSvg {
-  if (!svg.startsWith('<svg') || !svg.endsWith('</svg>'))
+  // An empty diagram's root has no children, so it is one self-closing tag: `<svg …/>`.
+  const closed =
+    svg.endsWith('</svg>') || (svg.endsWith('/>') && svg.indexOf('>') === svg.length - 1);
+  if (!svg.startsWith('<svg') || !closed)
     throw new Error('An embedded diagram must be one root <svg>');
   const problem = inertProblem(svg, { ...options, themeStyle: true });
   if (problem !== undefined) throw new Error(`Embedded SVG is not inert: ${problem}`);

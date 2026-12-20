@@ -559,6 +559,25 @@ describe('links and tooltips inside a block (#669)', () => {
   });
 });
 
+describe('a block with no content', () => {
+  // An empty diagram draws a root `<svg>` with no children, written as one self-closing tag.
+  it.each(['gantt', 'treemap', 'packet', 'usecase', 'eventmodeling', 'railroad-beta'])(
+    'draws an empty %s block as a nested <svg>',
+    async (type) => {
+      const text = [
+        'flowchart LR',
+        '  A --> blk',
+        '  mermaid blk["Empty"] {',
+        `    ${type}`,
+        '  }',
+      ];
+      const { svg } = await createMermaid().render('host', text.join('\n'));
+      expect(roots(svg)).toHaveLength(2);
+      assertInert(svg);
+    }
+  );
+});
+
 describe('the flowchart block fixtures (e2e/diagrams/flowchart/baseline/embedded)', () => {
   const dir = new URL('../../../e2e/diagrams/flowchart/baseline/embedded/', import.meta.url);
   const files = readdirSync(dir).filter((f) => f.endsWith('.mmd'));
