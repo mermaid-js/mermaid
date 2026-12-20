@@ -208,3 +208,53 @@ describe('arrowheads and autonumber alignment (mermaid-js/mermaid-v13#1728, D924
     });
   });
 });
+
+describe('ink over author fills in a dark theme (mermaid-js/mermaid#9451)', () => {
+  const SOURCE = [
+    'sequenceDiagram',
+    '  box rgb(219,234,254) Newcomer',
+    '  participant N as New employee',
+    '  end',
+    '  participant H as HR',
+    '  rect rgb(255,237,213)',
+    '  H->>N: Welcome',
+    '  end',
+    '  H->>N: Plain',
+  ].join('\n');
+
+  async function renderDark(source: string): Promise<string> {
+    const theme = createTheme(await loadTheme('base'), {
+      diagram: diagramTheme,
+      themeVariables: {
+        darkMode: true,
+        background: 'rgb(26,26,27)',
+        primaryColor: 'rgb(34,34,35)',
+        primaryTextColor: 'rgba(250,250,250,0.92)',
+        textColor: 'rgba(250,250,250,0.92)',
+      },
+    });
+    const config = {} as unknown as ResolvedConfig;
+    const { model } = parseSequence(source);
+    const ctx = { config, theme, units: pxProfile, warn: () => {}, idPrefix: 's', version: '13' };
+    const layout = layoutSequence(model, { ...ctx, measurer: tableMeasurer });
+    const w = streamWriter();
+    renderSequence(model, layout, ctx, w);
+    return w.finish();
+  }
+
+  const fillOf = (tag: string): string | undefined => /fill="([^"]+)"/.exec(tag)?.[1];
+
+  it('gives the box label an ink that reads on the box fill', async () => {
+    const svg = await renderDark(SOURCE);
+    const box = svg.slice(svg.indexOf('class="box"'), svg.indexOf('class="rects"'));
+    expect(fillOf(/<text[^>]*>/.exec(box)![0])).toBe('#000000');
+  });
+
+  it('gives a message over a coloured rect the same ink, and leaves others alone', async () => {
+    const svg = await renderDark(SOURCE);
+    const [over, plain] = svg.split('<g class="message"').slice(1);
+    expect(fillOf(/<text[^>]*class="messageText"[^>]*>/.exec(over!)![0])).toBe('#000000');
+    expect(over).toMatch(/<line[^>]*stroke="#000000"/);
+    expect(fillOf(/<text[^>]*class="messageText"[^>]*>/.exec(plain!)![0])).not.toBe('#000000');
+  });
+});

@@ -18,6 +18,7 @@ import { sequenceMetrics, type SequenceMetrics } from '../layout/index.ts';
 import type {
   BoxLayout,
   FragmentLayout,
+  MessageLayout,
   ParticipantLayout,
   RectLayout,
   SequenceLayout,
@@ -147,7 +148,7 @@ function drawBox(scene: Scene, box: BoxLayout, boxPaint: NonNullable<Paints['box
     w.label(box.label.text, centreX(box.label), centreY(box.label), {
       class: 'text',
       'data-id': box.ast,
-      fill: boxPaint.text,
+      fill: (box.color !== undefined && scene.ctx.theme.ink(box.color)) || boxPaint.text,
       ...paint.fonts.message,
     });
   w.close();
@@ -362,12 +363,36 @@ function drawNotes(scene: Scene): void {
   w.close();
 }
 
+/**
+ * The paint of a message that lies over an author `rect` fill: its text, line and arrowheads take
+ * the ink that reads on that fill (R-THEME-12), as a flowchart node does. The innermost coloured
+ * rect wins. A rect with no colour, a refused one or a translucent one keeps the theme ink.
+ */
+function inkOverRect(scene: Scene, m: MessageLayout, base: MessagePaint): MessagePaint {
+  const { rects } = scene.layout;
+  let over: RectLayout | undefined;
+  for (let i = rects.length - 1; i >= 0 && !over; i--) {
+    const r = rects[i];
+    if (
+      r &&
+      m.y >= r.y &&
+      m.y <= r.y + r.height &&
+      r.color.trim() !== '' &&
+      checkCssColor(r.color)
+    ) {
+      over = r;
+    }
+  }
+  const ink = over ? scene.ctx.theme.ink(over.color) : undefined;
+  return ink ? { ...base, line: ink, text: ink } : base;
+}
+
 /** Messages, with their labels, central connections and sequence numbers. */
 function drawMessages(scene: Scene): void {
   const { w, layout, paint, ctx } = scene;
   const rightAngles = ctx.config.sequence?.rightAngles === true;
   const align = ctx.config.sequence?.messageAlign;
-  const mp: MessagePaint = {
+  const base: MessagePaint = {
     line: paint.signal.line,
     text: paint.signal.text,
     number: paint.number,
@@ -375,6 +400,7 @@ function drawMessages(scene: Scene): void {
   w.open('g', { class: 'messages', ...paint.fonts.message });
   for (const m of layout.messages) {
     w.open('g', { class: 'message', 'data-id': m.ast, 'data-ast': m.ast });
+    const mp = inkOverRect(scene, m, base);
     if (m.label)
       w.label(aligned(m.label.text, align), centreX(m.label), centreY(m.label), {
         class: 'messageText',
