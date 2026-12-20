@@ -289,6 +289,7 @@ class RowWalker extends MessageRows {
     return (
       !this.m.cells &&
       stmt.sections.length === 2 &&
+      section.missingOpener === true &&
       section.kind === 'catch' &&
       section.label === undefined
     );
@@ -463,7 +464,7 @@ class RowWalker extends MessageRows {
       minX: Infinity,
       maxX: -Infinity,
       hasContent: false,
-      coreLeft: this.coreFrames?.frames.get(stmt.ast)?.x1,
+      bounds: this.coreFrames?.frames.get(stmt.ast),
       contentRight: -Infinity,
     };
     this.openFrames.push(frame);
@@ -640,27 +641,31 @@ class RowWalker extends MessageRows {
     this.y = topY + height + this.m.refGapY;
   }
 
+  private coreDividerSpan(labelWidth: number): { x1: number; x2: number } {
+    const first = this.cols.columns[0]!;
+    const last = this.cols.columns.at(-1)!;
+    const frame = this.openFrames.at(-1)?.bounds;
+    const x1 = frame
+      ? frame.x1 + FRAME_STROKE
+      : first.centerX - (first.slotWidth ?? first.width) / 2;
+    const right = frame
+      ? frame.x2 - FRAME_STROKE
+      : Math.max(x1 + 200, last.centerX + (last.slotWidth ?? last.width) / 2);
+    const x2 = Math.max(x1 + labelWidth + 2 * FRAME_STROKE, right);
+    // A divider belongs to its innermost frame. Give every containing frame
+    // enough room when a long label widens that frame.
+    if (frame) this.reserveFrameRight(x2 + FRAME_STROKE);
+    return { x1, x2 };
+  }
+
   protected placeDivider(stmt: ZenumlDivider): void {
     const labelBox = measureText(stmt.label, this.fonts.bold, this.ctx);
     if (this.row) {
-      // Core builds dividers from the raw column span before frame expansion.
-      const first = this.cols.columns[0]!;
-      const last = this.cols.columns.at(-1)!;
-      const x1 = first.centerX - (first.slotWidth ?? first.width) / 2;
-      const right = last.centerX + (last.slotWidth ?? last.width) / 2;
-      const baseRight = Math.max(x1 + 200, right);
       const y = this.y + (this.row.height - this.row.commentHeight) / 2;
       const label = resolveEmoji(stmt.label);
       const width = coreTextWidth(label, this.fonts.bold, this.ctx, 'svg');
       const boxWidth = width + 2 * (DIVIDER_PADDING_X + FRAME_STROKE);
-      const leftLimit = this.openFrames.reduce(
-        (left, frame) => Math.max(left, frame.coreLeft ?? left),
-        x1
-      );
-      const centered = (x1 + baseRight - boxWidth) / 2;
-      const boxX = Math.max(centered, leftLimit + 4);
-      const x2 = Math.max(baseRight, boxX + boxWidth + 4);
-      if (boxX !== centered) this.reserveFrameRight(boxX + boxWidth + 4);
+      const { x1, x2 } = this.coreDividerSpan(boxWidth);
       this.dividers.push({
         ast: stmt.ast,
         label,
@@ -669,7 +674,7 @@ class RowWalker extends MessageRows {
         y,
         labelBox: { ...labelBox, width },
         labelRect: {
-          x: boxX,
+          x: (x1 + x2 - boxWidth) / 2,
           y: y - DIVIDER_BOX_HEIGHT / 2,
           width: boxWidth,
           height: DIVIDER_BOX_HEIGHT,

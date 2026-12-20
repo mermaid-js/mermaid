@@ -177,8 +177,11 @@ function addMessageExtents(
     const left = Math.min(msg.fromX, msg.toX);
     const bottom = msg.selfLoop?.bottom ?? msg.y;
     box.add(rectFromBounds(left, msg.y, right, bottom));
+    // Assigned self calls draw the complete label from the self-call's
+    // left text anchor. Their centre only describes the signature.
+    const labelLeft = msg.selfAssignment ? msg.fromX + 6 : msg.labelX - msg.labelBox.width / 2;
     box.add({
-      x: msg.labelX - msg.labelBox.width / 2,
+      x: labelLeft,
       y: msg.labelY - msg.labelBox.height / 2,
       width: msg.labelBox.width,
       height: msg.labelBox.height,

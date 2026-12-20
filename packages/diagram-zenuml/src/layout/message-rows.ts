@@ -70,7 +70,7 @@ export interface OpenFrame {
   minX: number;
   maxX: number;
   hasContent: boolean;
-  readonly coreLeft?: number;
+  readonly bounds?: { readonly x1: number; readonly x2: number };
   contentRight: number;
 }
 
@@ -158,8 +158,8 @@ export abstract class MessageRows {
     }
     this.dispatchStatement(stmt);
     if (row) {
-      const fragmentGrowth = row.kind === 'fragment' ? (this.debt.get('inner:' + row.key) ?? 0) : 0;
-      this.y = this.rowTop(row) + row.height + fragmentGrowth + CORE_STATEMENT_MARGIN;
+      const growth = this.debt.get('inner:' + row.key) ?? 0;
+      this.y = this.rowTop(row) + row.height + growth + CORE_STATEMENT_MARGIN;
     }
     this.row = enclosing;
   }
@@ -720,13 +720,8 @@ export abstract class MessageRows {
     const innerDebt = this.debt.get('inner:' + stmt.ast) ?? 0;
     const assignment = assignmentReturn(stmt);
     const height = isSync
-      ? row.height -
-        messageHeight -
-        row.commentHeight +
-        2 +
-        innerDebt +
-        (assignment && row.hasBlock ? 4 : 0)
-      : Math.max(this.rowTop(row) + row.height - top, 24);
+      ? row.height - messageHeight - row.commentHeight + 2 + innerDebt
+      : Math.max(this.rowTop(row) + row.height + innerDebt - top, 24);
     this.popActivation(bar, top + height);
     if (!assignment) return;
 

@@ -24,12 +24,10 @@ interface DebtFrame {
   total: number;
   direct: number;
   shift: number;
-  assignmentGap: number;
 }
 
 function newDebtFrame(owner?: CoreRow): DebtFrame {
-  const assignmentGap = owner?.kind === 'sync' && owner.assignment && !owner.isSelf ? 4 : 0;
-  return { owner, total: 0, direct: 0, shift: 0, assignmentGap };
+  return { owner, total: 0, direct: 0, shift: 0 };
 }
 
 export function computeReturnDebt(
@@ -42,13 +40,13 @@ export function computeReturnDebt(
   const frames = [newDebtFrame()];
 
   function closeBlock(): void {
-    const { owner, total, direct, shift, assignmentGap } = frames.pop()!;
+    const { owner, total, direct, shift } = frames.pop()!;
     if (!owner) return;
     const growth =
       owner.kind === 'fragment' ? total + shift : total - Math.min(direct, returnHeight);
     if (growth > 0) result.set(`inner:${owner.key}`, growth);
     const parent = frames.at(-1)!;
-    if (owner.kind === 'fragment' || owner.kind === 'sync') parent.total += growth + assignmentGap;
+    parent.total += growth;
   }
 
   function addReturnDebt(info: CoreRow, frame: DebtFrame, totalDebt: number): void {

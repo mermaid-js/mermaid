@@ -129,6 +129,7 @@ export interface ZenumlReturnMessage {
 export type ZenumlFragmentKind = 'alt' | 'loop' | 'opt' | 'par' | 'try' | 'critical' | 'section';
 
 export interface ZenumlFragmentSection {
+  readonly missingOpener?: true;
   /** Section keyword as written: `if`, `else if`, `else`, `while`, `for`, `try`, `catch`, etc. */
   readonly kind: string;
   readonly label?: string;
