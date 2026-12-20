@@ -11,12 +11,15 @@ import { layoutV12, type LayoutV12 } from '../layout-capture.ts';
 import type { CorpusItem } from '../types.ts';
 import { eventModelingLayoutCorpus, type EventModelingV12 } from './layout-capture.ts';
 import type { EventModelV12Geometry } from './v12.ts';
+import { D8653_MODEL_IDS } from './pr8653.ts';
 import { parseEventModelForParity } from './v13.ts';
 
 /**
  * The layout against v12's `getState()` and `renderer.ts` (#604) over the gate corpus (v12's
  * geometry read from the capture, `layout-capture.ts`, D863, #1615), where
- * both accept and the lanes agree (model parity lists where they do not: D522). v12 measured
+ * both accept and the lanes agree (model parity lists where they do not: D522). Sources whose
+ * model #8653's balanced-data fix changes are not comparable: v12 folded later frames into one
+ * greedy data token. v12 measured
  * with the oracle's stub document (every text 0 × 1 px; a data block, which v12 joined with
  * `\n` and not `<br/>`, as one line), and v13 with a measurer of 0 × 0, so every box is
  * `80 + 20` square on both sides and the placement can be compared to the px:
@@ -201,6 +204,7 @@ describe('event modeling layout against mermaid@12', () => {
     let fixed = 0;
     let exact = 0;
     let lanesDiffer = 0;
+    let modelDiff = 0;
     for (const item of corpus) {
       let model;
       try {
@@ -210,6 +214,10 @@ describe('event modeling layout against mermaid@12', () => {
       }
       const result = captured.get(item) as EventModelingV12;
       if (!result.accepted) continue;
+      if (D8653_MODEL_IDS.has(item.id)) {
+        modelDiff++;
+        continue;
+      }
       const v12 = result.geometry;
       const v13 = layoutEventModel(model, eventModelTestContext(theme, {}, stub));
       if (v12.lanes.map((l) => l.index).join() !== v13.lanes.map((l) => l.index).join()) {
@@ -224,12 +232,13 @@ describe('event modeling layout against mermaid@12', () => {
       if (v.length > 0) failures.push(`${item.id}: ${v.slice(0, 3).join('; ')}`);
     }
     process.stdout.write(
-      `eventmodeling layout vs v12: ${compared} compared (${exact} exact, ${fixed} with a D521 fix), ${lanesDiffer} with other lanes (D522)\n`
+      `eventmodeling layout vs v12: ${compared} compared (${exact} exact, ${fixed} with a D521 fix), ${lanesDiffer} with other lanes (D522), ${modelDiff} with a #8653 model\n`
     );
     expect(compared).toBeGreaterThan(300);
     expect(exact).toBeGreaterThan(200);
     expect(fixed).toBeGreaterThan(10);
     expect(lanesDiffer).toBeLessThan(10);
+    expect(modelDiff).toBe(D8653_MODEL_IDS.size);
     expect(failures.slice(0, 10)).toEqual([]);
   }, 300_000);
 });

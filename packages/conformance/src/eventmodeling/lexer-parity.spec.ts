@@ -13,6 +13,7 @@ import type {
   CapturedToken as LangiumToken,
 } from '../capture/lexers.ts';
 import { eventModelingGateCorpus } from './corpus.ts';
+import { D8653_LEXER_IDS } from './pr8653.ts';
 
 /**
  * Lexer-parity gate (parser-method §1, D213, D220, spec #527 T1): the v13 event modeling lexer
@@ -42,6 +43,8 @@ import { eventModelingGateCorpus } from './corpus.ts';
  *   difference is in core's front-matter scanner, shared by every type. The unclosed `%%{`
  *   directives of the cases are gated: core gives them the span v12's directive regex removed
  *   (D884).
+ * - {@link D8653_LEXER_IDS}: the token streams #8653's balanced-data rules change, taken
+ *   ahead of the oracle bump. Each must still differ, so the list cannot go stale.
  * - {@link NOT_REACHED}: the sources v12 never lexed as event modeling: `EventModeling`
  *   (detection is case-sensitive) in every variant, and the `commented()` copies of short
  *   sources, whose cut falls inside the header.
@@ -142,6 +145,7 @@ describe('event modeling lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)
     const diffs: string[] = [];
     const excluded: string[] = [];
     const unreached: string[] = [];
+    const pr8653: string[] = [];
     const headerKept: string[] = [];
     const accepted: string[] = [];
     let compared = 0;
@@ -171,6 +175,10 @@ describe('event modeling lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)
         if (preprocess(item.source).frontMatter === undefined) accepted.push(item.id);
         continue;
       }
+      if (D8653_LEXER_IDS.has(item.id)) {
+        if (tokens ?? hidden) pr8653.push(item.id);
+        continue;
+      }
       if (tokens) diffs.push(`${item.id} tokens ${tokens}`);
       if (hidden) diffs.push(`${item.id} hidden ${hidden}`);
     }
@@ -179,6 +187,7 @@ describe('event modeling lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)
     );
     expect(diffs).toEqual([]);
     expect(excluded.sort()).toEqual([...EXCLUDED.keys()].sort());
+    expect(pr8653.sort()).toEqual([...D8653_LEXER_IDS].sort());
     expect(accepted).toEqual([]);
     expect(unreached.sort()).toEqual([...NOT_REACHED.keys()].sort());
     expect(headerKept).toEqual([]);
