@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter @mermaid-js/dev dev",
-    "build": "tsx tools/workspace/build-cli.ts",
+    "build": "node ./_env_check.cjs && tsx tools/workspace/build-cli.ts",
     "lint": "tsx tools/workspace/lint-cli.ts",
     "lint:fix": "eslint --cache --cache-strategy content --cache-location node_modules/.cache/eslint/fix --fix --prune-suppressions . && prettier --cache --write .",
     "lint:knip": "knip --no-progress --no-gitignore",
@@ -40,7 +40,9 @@
     "e2e": "playwright test --project chromium --project dev",
     "e2e:dom": "playwright test -c e2e/dom/playwright.config.ts",
     "prepare": "husky",
-    "pre-commit": "lint-staged"
+    "pre-commit": "lint-staged",
+    "prebuild": "node ./_env_check.cjs",
+    "postinstall": "node ./_env_check.cjs"
   },
   "repository": {
     "type": "git",
