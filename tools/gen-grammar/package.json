@@ -1,0 +1,53 @@
+{
+  "name": "@mermaid-js/gen-grammar",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Grammar file to oracle parser, fuzz sentences, highlighters and syntax docs (DESIGN §4.4).",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "@lezer/generator": "1.7.1",
+    "@lezer/highlight": "1.2.1",
+    "@lezer/lr": "1.4.2",
+    "@mermaid-js/core": "workspace:^",
+    "@mermaid-js/diagram-agentflow": "workspace:^",
+    "@mermaid-js/diagram-block": "workspace:^",
+    "@mermaid-js/diagram-c4": "workspace:^",
+    "@mermaid-js/diagram-class": "workspace:^",
+    "@mermaid-js/diagram-cynefin": "workspace:^",
+    "@mermaid-js/diagram-er": "workspace:^",
+    "@mermaid-js/diagram-eventmodeling": "workspace:^",
+    "@mermaid-js/diagram-flowchart": "workspace:^",
+    "@mermaid-js/diagram-gantt": "workspace:^",
+    "@mermaid-js/diagram-gitgraph": "workspace:^",
+    "@mermaid-js/diagram-info": "workspace:^",
+    "@mermaid-js/diagram-ishikawa": "workspace:^",
+    "@mermaid-js/diagram-journey": "workspace:^",
+    "@mermaid-js/diagram-json": "workspace:^",
+    "@mermaid-js/diagram-kanban": "workspace:^",
+    "@mermaid-js/diagram-mindmap": "workspace:^",
+    "@mermaid-js/diagram-packet": "workspace:^",
+    "@mermaid-js/diagram-pie": "workspace:^",
+    "@mermaid-js/diagram-radar": "workspace:^",
+    "@mermaid-js/diagram-railroad": "workspace:^",
+    "@mermaid-js/diagram-sankey": "workspace:^",
+    "@mermaid-js/diagram-sequence": "workspace:^",
+    "@mermaid-js/diagram-state": "workspace:^",
+    "@mermaid-js/diagram-timeline": "workspace:^",
+    "@mermaid-js/diagram-treemap": "workspace:^",
+    "@mermaid-js/diagram-treeview": "workspace:^",
+    "@mermaid-js/diagram-usecase": "workspace:^",
+    "@mermaid-js/diagram-venn": "workspace:^",
+    "@mermaid-js/diagram-wardley": "workspace:^",
+    "@mermaid-js/diagram-xychart": "workspace:^",
+    "@mermaid-js/shared": "workspace:^",
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.2.0"
+  }
+}

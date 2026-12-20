@@ -1,0 +1,4 @@
+@ 6:7  class |
+  $ property (object, 2 keys) 6:7-6:7 "" -> "$"
+  a property (object, 1 key) 6:7-6:7 "" -> "a"
+  ["first name"] property (number) 6:7-6:7 "" -> "[\"first name\"]"

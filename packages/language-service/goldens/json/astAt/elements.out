@@ -1,0 +1,36 @@
+@ 1:3  js|on
+  header 1:1-1:5 "json"
+@ 3:6  "na|me": "Apple",
+  key:name 3:3-3:18 "\"name\": \"Apple\""
+  $ 2:1-7:2 "{\n  \"name\": \"Apple\",\n  \"calories\": 52,\n  \"details\": { \"type\": \"Pome\" },\n  \"tags\": [\"red\", true, null]\n}"
+@ 3:15  "name": "App|le",
+  name 3:11-3:18 "\"Apple\""
+  key:name 3:3-3:18 "\"name\": \"Apple\""
+  $ 2:1-7:2 "{\n  \"name\": \"Apple\",\n  \"calories\": 52,\n  \"details\": { \"type\": \"Pome\" },\n  \"tags\": [\"red\", true, null]\n}"
+@ 4:16  "calories": 5|2,
+  calories 4:15-4:17 "52"
+  key:calories 4:3-4:17 "\"calories\": 52"
+  $ 2:1-7:2 "{\n  \"name\": \"Apple\",\n  \"calories\": 52,\n  \"details\": { \"type\": \"Pome\" },\n  \"tags\": [\"red\", true, null]\n}"
+@ 5:27  "details": { "type": "Po|me" },
+  details.type 5:24-5:30 "\"Pome\""
+  key:details.type 5:16-5:30 "\"type\": \"Pome\""
+  details 5:14-5:32 "{ \"type\": \"Pome\" }"
+  key:details 5:3-5:32 "\"details\": { \"type\": \"Pome\" }"
+  $ 2:1-7:2 "{\n  \"name\": \"Apple\",\n  \"calories\": 52,\n  \"details\": { \"type\": \"Pome\" },\n  \"tags\": [\"red\", true, null]\n}"
+@ 6:14  "tags": ["r|ed", true, null]
+  tags[0] 6:12-6:17 "\"red\""
+  tags 6:11-6:30 "[\"red\", true, null]"
+  key:tags 6:3-6:30 "\"tags\": [\"red\", true, null]"
+  $ 2:1-7:2 "{\n  \"name\": \"Apple\",\n  \"calories\": 52,\n  \"details\": { \"type\": \"Pome\" },\n  \"tags\": [\"red\", true, null]\n}"
+@ 6:21  "tags": ["red", tr|ue, null]
+  tags[1] 6:19-6:23 "true"
+  tags 6:11-6:30 "[\"red\", true, null]"
+  key:tags 6:3-6:30 "\"tags\": [\"red\", true, null]"
+  $ 2:1-7:2 "{\n  \"name\": \"Apple\",\n  \"calories\": 52,\n  \"details\": { \"type\": \"Pome\" },\n  \"tags\": [\"red\", true, null]\n}"
+@ 6:27  "tags": ["red", true, nu|ll]
+  tags[2] 6:25-6:29 "null"
+  tags 6:11-6:30 "[\"red\", true, null]"
+  key:tags 6:3-6:30 "\"tags\": [\"red\", true, null]"
+  $ 2:1-7:2 "{\n  \"name\": \"Apple\",\n  \"calories\": 52,\n  \"details\": { \"type\": \"Pome\" },\n  \"tags\": [\"red\", true, null]\n}"
+@ 7:1  |}
+  $ 2:1-7:2 "{\n  \"name\": \"Apple\",\n  \"calories\": 52,\n  \"details\": { \"type\": \"Pome\" },\n  \"tags\": [\"red\", true, null]\n}"

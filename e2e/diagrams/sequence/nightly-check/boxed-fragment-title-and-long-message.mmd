@@ -1,0 +1,15 @@
+---
+description: >-
+  Two boxed participants with a fragment title wider than the clear space
+  between boxes and a long message label between the boxed neighbours (#1427).
+---
+sequenceDiagram
+  box One
+  participant A
+  end
+  box Two
+  participant B
+  end
+  loop loop **bold** _ital_
+    A->>B: a long message label between boxed neighbours
+  end

@@ -1,0 +1,14 @@
+# @mermaid-js/plugin-math
+
+TeX math in Mermaid v13 labels: text between `$$` delimiters is typeset by MathJax into plain SVG paths. MathJax is loaded only for a diagram that has math, so a page without math never downloads it. Text output (`format: 'ascii'`) does not typeset math.
+
+```js
+import mermaid from 'mermaid';
+import { math } from '@mermaid-js/plugin-math';
+
+await mermaid.registerPlugins([math]); // installing the package alone does not enable it
+
+const { svg } = await mermaid.render('id', 'flowchart LR\n  A["$$x^2$$"] --> B');
+```
+
+Install with `npm install @mermaid-js/plugin-math`.

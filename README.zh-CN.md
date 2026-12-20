@@ -1,5 +1,8 @@
+> [!IMPORTANT]
+> **Mermaid v13 是对 Mermaid 的重写，本仓库的代码目录结构已经改变。** 原来的一个包现在拆分为 `packages/` 下的多个包。旧的 fork、分支和 pull request 所涉及的文件已经移动。Pull request 仍然提交到 `develop` 分支。[了解改动内容以及如何查找文件](#mermaid-v13代码位置已调整)。
+
 <p align="center">
-<img src="https://raw.githubusercontent.com/mermaid-js/mermaid/develop/docs/public/favicon.svg" height="150">
+<img src="https://raw.githubusercontent.com/mermaid-js/mermaid/develop/packages/docs/public/favicon.svg" height="150">
 </p>
 <h1 align="center">
 Mermaid
@@ -25,6 +28,20 @@ Mermaid
 尝试未来版本的实时编辑器预览: <a href="https://develop.git.mermaid.live/" title="尝试来自develop分支的mermaid版本。">Develop</a> | <a href="https://next.git.mermaid.live/" title="尝试来自next分支的mermaid版本。">Next</a>
 </p>
 
+## Mermaid v13：代码位置已调整
+
+Mermaid v13 是对 Mermaid 的重写，其代码现已位于本仓库中。它接受与 v12 相同的图表语法。它在渲染时不依赖浏览器 DOM，因此可以在 Node、Deno、Web Worker 和浏览器中运行，并且相同的输入总是得到相同的输出。
+
+仓库的目录结构也随之改变。以前代码集中在 `packages/mermaid` 这一个包中，现在拆分为 `packages/` 下的多个包：`core`、每种图表类型各一个 `diagram-<type>` 包，以及可选的插件和布局引擎。如果你有在此之前创建的 fork、分支或尚未合并的 pull request，其中涉及的文件已经移动。
+
+- [仓库结构](./packages/docs/community/repo-layout.md)：每个目录的用途（英文）
+- [架构](./packages/docs/community/architecture.md)：图表如何从文本变为输出（英文）
+- [贡献指南](./packages/docs/community/contributing.md)：如何搭建环境、需要运行哪些检查、如何提交 pull request（英文）
+- [迁移 v12 Pull Request](./packages/docs/community/contributing.md#migrating-an-open-pull-request-from-v12)：评估并迁移基于 v12 的旧 pull request 到 v13，附跨工具智能体技能 [`migrate-pr-v13`](./.agents/skills/migrate-pr-v13/SKILL.md)（支持 Claude、Codex、Gemini，英文）
+- [插件开发指南](./packages/docs/community/plugin-makers-guide.md)：如何添加自己的图表类型、布局引擎或扩展（英文）
+
+Pull request 仍然提交到 `develop` 分支。安装 v13 的方法见 [`mermaid` 包的 README](./packages/mermaid/README.md)。欢迎在[这个讨论](https://github.com/orgs/mermaid-js/discussions/8685)中提问和反馈。
+
 <br>
 <br>
 
@@ -43,7 +60,7 @@ Mermaid
 
 **感谢所有参与进来提交 PR，解答疑问的人们! 🙏**
 
-<a href="https://mermaid.js.org/landing/"><img src="https://github.com/mermaid-js/mermaid/blob/master/docs/intro/img/book-banner-post-release.jpg" alt='Banner for "The Official Guide to Mermaid.js" book'></a>
+<img src="https://github.com/mermaid-js/mermaid/blob/develop/packages/docs/intro/img/book-banner-post-release.jpg" alt='Banner for "The Official Guide to Mermaid.js" book'>
 
 ## 关于 Mermaid
 
@@ -57,9 +74,9 @@ Mermaid 是一个基于 JavaScript 的图表绘制工具，通过解析类 Markd
 Mermaid 通过允许用户创建便于修改的图表来解决这一难题，它也可以作为生产脚本（或其他代码）的一部分。<br/>
 <br/>
 Mermaid 甚至能让非程序员也能通过 [Mermaid Live Editor](https://mermaid.live/) 轻松创建详细的图表。<br/>
-你可以访问 [教程](https://mermaid.js.org/ecosystem/tutorials.html) 来查看 Live Editor 的视频教程，也可以查看 [Mermaid 的集成和使用](https://mermaid.js.org/ecosystem/integrations-community.html) 这个清单来检查你的文档工具是否已经集成了 Mermaid 支持。
+你可以查看 [Mermaid 的集成和使用](https://mermaid.js.org/ecosystem/integrations-community.html) 这个清单来检查你的文档工具是否已经集成了 Mermaid 支持。
 
-如果想要查看关于 Mermaid 更详细的介绍及基础使用方式，可以查看 [入门指引](https://mermaid.js.org/intro/getting-started.html), [用法](https://mermaid.js.org/config/usage.html) 和 [教程](https://mermaid.js.org/ecosystem/tutorials.html).
+如果想要查看关于 Mermaid 更详细的介绍及基础使用方式，可以查看 [入门指引](https://mermaid.js.org/intro/) 和 [用法](https://mermaid.js.org/config/usage.html)。
 
 <!-- </Main description> -->
 

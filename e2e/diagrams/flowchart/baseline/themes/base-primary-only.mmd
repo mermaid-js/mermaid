@@ -1,0 +1,15 @@
+---
+config:
+  theme: base
+  themeVariables:
+    primaryColor: '#3366cc'
+description: >-
+  base with only primaryColor set: the cluster (tertiaryColor) turns with it, as
+  v12 theme-base derives it (#761). The edge label fill is the theme background,
+  not v12's secondaryColor (D628), and node text turns light on the dark primary
+  (D29)
+---
+flowchart LR
+  subgraph group [Group]
+    A[Start] -- label --> B[End]
+  end

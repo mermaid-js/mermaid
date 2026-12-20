@@ -1,0 +1,106 @@
+[
+  {
+    "id": "sequence-cases/create-after-note",
+    "inputHash": "sha256:b6e7fe70be6021ee",
+    "kind": "model",
+    "reason": "v12 stored a created participant at the next row of any kind and drew it only when that row was its message, so a note between `create` and the message drew no creation; v13 draws it at the message that creates it (D123, #139, MIGRATION.md).",
+    "owner": "#139",
+    "since": "2026-11-04"
+  },
+  {
+    "id": "sequence-cases/destroy-then-create",
+    "inputHash": "sha256:066a007122634d4e",
+    "kind": "model",
+    "reason": "v12 stored a destroyed participant at the next row, which here is the message to the participant created in between, so it never drew the destruction; v13 ends it at the next message from or to it (D123, #139, MIGRATION.md).",
+    "owner": "#139",
+    "since": "2026-11-04"
+  },
+  {
+    "id": "sequence-cases/destroy-before-loop",
+    "inputHash": "sha256:d49ac747ee4e03cb",
+    "kind": "model",
+    "reason": "v12 stored a destroyed participant at the next row, here a fragment's start row, so it never drew the destruction; v13 ends it at the next message from or to it (D123, #139, MIGRATION.md).",
+    "owner": "#139",
+    "since": "2026-11-04"
+  },
+  {
+    "id": "sequence-cases/edge case 5",
+    "inputHash": "sha256:68ddc001af3a4382",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "sequence-cases/edge case 6",
+    "inputHash": "sha256:f1a0659c21e77c14",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "sequence-cases/mid-line directive 1",
+    "inputHash": "sha256:29bb73c3653cef10",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "sequence-cases/mid-line directive 2",
+    "inputHash": "sha256:55e9ebef0ffede03",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "sequence-cases/entity 0",
+    "inputHash": "sha256:ff6c0a4eb2eb6850",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "sequence-cases/entity 1",
+    "inputHash": "sha256:c02b45e7e08c1cbd",
+    "kind": "model",
+    "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
+    "owner": "D561",
+    "since": "2026-11-13"
+  },
+  {
+    "id": "e2e/diagrams/sequence/nightly-check/should-deactivate-before-an-actor-starting-with-x.mmd",
+    "inputHash": "sha256:44aaba7688c87d80",
+    "kind": "accept",
+    "reason": "mermaid-js/mermaid#8830 (on v12 develop, in no v12 release; 12.4.0 rejects) reads a `-` directly after an arrow as the deactivation shortcut, so `John-->>-xAlice` is a dotted message to `xAlice` that deactivates `John`, where 12.4.0 reads `-x` as a cross arrow; v13 takes the fix ahead of the oracle (D875). Remove when the oracle bump that carries the fix captures v12 accepting it.",
+    "owner": "D875",
+    "since": "2026-12-03"
+  },
+  {
+    "id": "sequence-cases/deactivation before x actor: starting with x",
+    "inputHash": "sha256:0cce06a8173f14e5",
+    "kind": "accept",
+    "reason": "mermaid-js/mermaid#8830 (on v12 develop, in no v12 release; 12.4.0 rejects) reads a `-` directly after an arrow as the deactivation shortcut, so `John-->>-xAlice` is a dotted message to `xAlice` that deactivates `John`, where 12.4.0 reads `-x` as a cross arrow; v13 takes the fix ahead of the oracle (D875). Remove when the oracle bump that carries the fix captures v12 accepting it.",
+    "owner": "D875",
+    "since": "2026-12-03"
+  },
+  {
+    "id": "sequence-cases/deactivation before x actor: named x",
+    "inputHash": "sha256:e07095bab5cffcce",
+    "kind": "accept",
+    "reason": "mermaid-js/mermaid#8830 (on v12 develop, in no v12 release; 12.4.0 rejects) reads a `-` directly after an arrow as the deactivation shortcut, so `Bob-x-x` is a cross message to the actor `x` that deactivates `Bob`, where 12.4.0 reads a second cross arrow; v13 takes the fix ahead of the oracle (D875). Remove when the oracle bump that carries the fix captures v12 accepting it.",
+    "owner": "D875",
+    "since": "2026-12-03"
+  },
+  {
+    "id": "sequence-cases/deactivation before x actor: space and upper-case X",
+    "inputHash": "sha256:950b57667c8b8d16",
+    "kind": "accept",
+    "reason": "mermaid-js/mermaid#8830 (on v12 develop, in no v12 release; 12.4.0 rejects) reads a `-` directly after an arrow as the deactivation shortcut, so `John-->> -Xavier` is a dotted message to `Xavier` that deactivates `John`, where 12.4.0 reads `-X` as a cross arrow; v13 takes the fix ahead of the oracle (D875). Remove when the oracle bump that carries the fix captures v12 accepting it.",
+    "owner": "D875",
+    "since": "2026-12-03"
+  }
+]

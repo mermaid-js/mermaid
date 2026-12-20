@@ -1,0 +1,18 @@
+---
+description: >-
+  with markdownAlwaysOn every label is markdown: a label starting with "- " or
+  "* " is a list item, an unquoted backtick label is inline code, and emphasis
+  is read without backticks, as in a markdown string (#763, #1368)
+config:
+  markdownAlwaysOn: true
+---
+mindmap
+  root
+    - 5 degrees
+    * starred
+    a["- quoted item"]
+    id2[`The dog in **the** hog`]
+    id3["`The dog in **the** hog`"]
+    b[plain **bold** and *italic*]
+    c["`- one item
+    - two items`"]

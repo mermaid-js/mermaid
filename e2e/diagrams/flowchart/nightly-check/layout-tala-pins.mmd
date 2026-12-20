@@ -1,0 +1,23 @@
+---
+description: >-
+  Pinned nodes with the TALA layout (#1482, D784). A and B are pinned in the
+  diagram with A@{ x, y }, D by tala.pins, and G at a negative x. x and y are
+  the top-left corner in pixels; the other nodes, and the subgraph, are laid
+  out around the pinned ones.
+config:
+  layout: tala
+  tala:
+    pins:
+      D: { x: 420, y: 200 }
+---
+flowchart LR
+  A@{ x: 0, y: 120 }
+  B@{ x: 200, y: 0 }
+  A --> B --> C --> D
+  A --> D
+  subgraph s [Group]
+    E --> F
+  end
+  C --> E
+  G@{ x: -160, y: 320 }
+  G --> E

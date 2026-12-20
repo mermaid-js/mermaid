@@ -1,0 +1,110 @@
+// Mermaid's own code, under the MIT License: see the repository's LICENSE.
+
+package d2talalayout
+
+// Overlay test for @mermaid-js/layout-tala (#1480, D785): runs refineSelectedRoutes
+// (selected_routes.go) on graph JSON and writes, for each input, the graph before and after it,
+// one JSON line each, to $TALA_REFINE_OUT. $TALA_REFINE_INPUTS is a file of lines
+// "<id> <path> <mode>": mode `seeds` lays the input out with seeds 1, 2 and 3 first
+// (runLocalSeeds), any other mode refines the graph as it is (an already laid-out graph).
+// Put this file in d2layouts/d2talalayout as zz_refine_test.go and run TestRefinementDifferential
+// with -tags scheduler.none and FMA off (see README.md).
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/graphjson"
+	"github.com/d2lang/d2/d2layouts/d2talalayout/internal/layoutgraph"
+)
+
+type zzRefineLine struct {
+	ID     string          `json:"id"`
+	Error  string          `json:"error,omitempty"`
+	Before json.RawMessage `json:"before,omitempty"`
+	After  json.RawMessage `json:"after,omitempty"`
+}
+
+func zzSer(ctx context.Context, g *layoutgraph.Graph) []byte {
+	s, err := graphjson.Serialize(ctx, g)
+	if err != nil {
+		panic(err)
+	}
+	data, err := json.Marshal(s)
+	if err != nil {
+		panic(err)
+	}
+	return data
+}
+
+func zzRefineOne(ctx context.Context, data []byte, mode string) (line zzRefineLine) {
+	defer func() {
+		if r := recover(); r != nil {
+			line.Error = fmt.Sprintf("panic: %v", r)
+		}
+	}()
+	var graph layoutgraph.Graph
+	if err := graphjson.Unmarshal(ctx, data, &graph); err != nil {
+		line.Error = "read: " + err.Error()
+		return line
+	}
+	laid := &graph
+	if mode == "seeds" {
+		graph.MarkSharedInput()
+		best, err := runLocalSeeds(ctx, seedInput{graph: &graph}, []int64{1, 2, 3}, 1)
+		if err != nil {
+			line.Error = "seeds: " + err.Error()
+			return line
+		}
+		laid = best.graph
+	}
+	before := zzSer(ctx, laid)
+	var g layoutgraph.Graph
+	if err := graphjson.Unmarshal(ctx, before, &g); err != nil {
+		line.Error = "reread: " + err.Error()
+		return line
+	}
+	if err := refineSelectedRoutes(ctx, &g); err != nil {
+		line.Error = "refine: " + err.Error()
+	}
+	line.Before = before
+	line.After = zzSer(ctx, &g)
+	return line
+}
+
+func TestRefinementDifferential(t *testing.T) {
+	list, out := os.Getenv("TALA_REFINE_INPUTS"), os.Getenv("TALA_REFINE_OUT")
+	if list == "" || out == "" {
+		t.Skip("set TALA_REFINE_INPUTS and TALA_REFINE_OUT")
+	}
+	file, err := os.Open(list)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	sink, _ := os.Create(out)
+	defer sink.Close()
+	w := bufio.NewWriter(sink)
+	defer w.Flush()
+	sc := bufio.NewScanner(file)
+	for sc.Scan() {
+		parts := strings.Fields(sc.Text())
+		if len(parts) != 3 {
+			continue
+		}
+		data, err := os.ReadFile(parts[1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		line := zzRefineOne(context.Background(), data, parts[2])
+		line.ID = parts[0]
+		enc, _ := json.Marshal(line)
+		w.Write(enc)
+		w.WriteByte('\n')
+	}
+}

@@ -1,0 +1,28 @@
+zenuml
+  @Actor Client
+  Client.checkout(order) {
+    if (order.inStock) {
+      Inventory.reserve(order)
+    } else if (order.backorder) {
+      Supplier.request(order)
+    } else {
+      Client->Client: notify out of stock
+    }
+    while (order.hasItems) {
+      Packer.packNext()
+    }
+    opt {
+      GiftWrap.apply(order)
+    }
+    par {
+      Email->Client: send confirmation
+      Analytics->Warehouse: record dispatch
+    }
+    try {
+      Payment.charge(order)
+    } catch (PaymentError) {
+      Audit.logFailure()
+    } finally {
+      Session.close()
+    }
+  }

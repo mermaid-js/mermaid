@@ -1,0 +1,98 @@
+[
+  {
+    "id": "agentflow-cases/percent-text",
+    "inputHash": "sha256:f3672b24748b6e30",
+    "kind": "accept",
+    "reason": "A lone `%` in a label is label text, as the jison rules `%(?!%)` intend and flowchart reads it; mermaid@12.2.0 compiled them to `(?!)` and stops with a lexical error (D463).",
+    "owner": "#546",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "agentflow-cases/percent-text-start",
+    "inputHash": "sha256:248fd0451bb2c44f",
+    "kind": "accept",
+    "reason": "A lone `%` in a label is label text, as the jison rules `%(?!%)` intend and flowchart reads it; mermaid@12.2.0 compiled them to `(?!)` and stops with a lexical error (D463).",
+    "owner": "#546",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "agentflow-cases/percent-text-end",
+    "inputHash": "sha256:78d76a45c7229ca0",
+    "kind": "accept",
+    "reason": "A lone `%` in a label is label text, as the jison rules `%(?!%)` intend and flowchart reads it; mermaid@12.2.0 compiled them to `(?!)` and stops with a lexical error (D463).",
+    "owner": "#546",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "agentflow-cases/percent-trap",
+    "inputHash": "sha256:b7784fc30f802d82",
+    "kind": "accept",
+    "reason": "A lone `%` in a label is label text, as the jison rules `%(?!%)` intend and flowchart reads it; mermaid@12.2.0 compiled them to `(?!)` and stops with a lexical error (D463).",
+    "owner": "#546",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "agentflow-cases/percent-round",
+    "inputHash": "sha256:408c7821a334883b",
+    "kind": "accept",
+    "reason": "A lone `%` in a label is label text, as the jison rules `%(?!%)` intend and flowchart reads it; mermaid@12.2.0 compiled them to `(?!)` and stops with a lexical error (D463).",
+    "owner": "#546",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "agentflow-cases/percent-diamond",
+    "inputHash": "sha256:3794bc1ba0d9479a",
+    "kind": "accept",
+    "reason": "A lone `%` in a label is label text, as the jison rules `%(?!%)` intend and flowchart reads it; mermaid@12.2.0 compiled them to `(?!)` and stops with a lexical error (D463).",
+    "owner": "#546",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "agentflow-cases/percent-pipe",
+    "inputHash": "sha256:d8591bdf053a74d4",
+    "kind": "accept",
+    "reason": "A lone `%` in a label is label text, as the jison rules `%(?!%)` intend and flowchart reads it; mermaid@12.2.0 compiled them to `(?!)` and stops with a lexical error (D463).",
+    "owner": "#546",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "agentflow-cases/percent-two",
+    "inputHash": "sha256:ae4b3b7cbfc8c155",
+    "kind": "accept",
+    "reason": "A lone `%` in a label is label text, as the jison rules `%(?!%)` intend and flowchart reads it; mermaid@12.2.0 compiled them to `(?!)` and stops with a lexical error (D463).",
+    "owner": "#546",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "agentflow-cases/model-yaml-anchors",
+    "inputHash": "sha256:3c513ddc740e4648",
+    "kind": "reject",
+    "reason": "Core's YAML reader rejects anchors and aliases (`&k`, `*k`) in `@{ … }`, as it does for flowchart's shape data and front matter; js-yaml resolved them (spec #523, a listed difference).",
+    "owner": "#546",
+    "since": "2026-11-09"
+  },
+  {
+    "id": "agentflow-cases/header-comment-direction",
+    "inputHash": "sha256:696b461026172e88",
+    "kind": "accept",
+    "reason": "A comment before the header is a comment whatever it holds; mermaid@12.2.0 tried its `direction` and `LINK_ID` rules before `COMMENT`, so it read `direction_lr` there and rejected the diagram (D691).",
+    "owner": "D691",
+    "since": "2026-11-24"
+  },
+  {
+    "id": "agentflow-cases/header-comment-direction-text",
+    "inputHash": "sha256:1d802259ad439bfb",
+    "kind": "accept",
+    "reason": "A comment before the header is a comment whatever it holds; mermaid@12.2.0 tried its `direction` and `LINK_ID` rules before `COMMENT`, so it read `direction_lr` there and rejected the diagram (D691).",
+    "owner": "D691",
+    "since": "2026-11-24"
+  },
+  {
+    "id": "agentflow-cases/header-comment-link-id",
+    "inputHash": "sha256:0d55a605375cf2b7",
+    "kind": "accept",
+    "reason": "A comment before the header is a comment whatever it holds; mermaid@12.2.0 tried its `direction` and `LINK_ID` rules before `COMMENT`, so it read `LINK_ID` there and rejected the diagram (D691).",
+    "owner": "D691",
+    "since": "2026-11-24"
+  }
+]

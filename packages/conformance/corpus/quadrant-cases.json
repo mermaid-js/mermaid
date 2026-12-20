@@ -1,0 +1,583 @@
+[
+  {
+    "id": "quadrant-cases/repeats-last-wins",
+    "source": "quadrantChart\nquadrant-1 a\nquadrant-1 b\ntitle t1\ntitle t2\nquadrant-4 d\nquadrant-4 e\n"
+  },
+  {
+    "id": "quadrant-cases/axis-merge",
+    "source": "quadrantChart\nx-axis A --> B\nx-axis C\ny-axis D\ny-axis E --> F\n"
+  },
+  {
+    "id": "quadrant-cases/axis-merge-arrow",
+    "source": "quadrantChart\nx-axis A --> B\nx-axis C -->\ny-axis D -->\n"
+  },
+  {
+    "id": "quadrant-cases/axis-long-arrow",
+    "source": "quadrantChart\nx-axis a ---> b\ny-axis c ------> d\n"
+  },
+  {
+    "id": "quadrant-cases/classes",
+    "source": "quadrantChart\nP:::c1: [0.1, 0.2]\nQ:::nope: [0.3, 0.4]\nR:::c2: [0.5, 0.6] radius: 3\nclassDef c1 color: #ff0000, radius: 9\nclassDef c2 stroke-color: #00f, stroke-width: 2px\nclassDef c1 radius: 6\n"
+  },
+  {
+    "id": "quadrant-cases/classdef-odd-names",
+    "source": "quadrantChart\nclassDef a,b color: #f00\nclassDef my-class radius: 3\nclassDef x:y radius: 4\nclassDef 中文 radius: 5\nP:::my: [0.1, 0.1]\n"
+  },
+  {
+    "id": "quadrant-cases/classdef-constructor",
+    "source": "quadrantChart\nclassDef constructor radius: 3\nMicrosoft:::constructor: [0.75, 0.75]\n"
+  },
+  {
+    "id": "quadrant-cases/classdef-two-blanks-before-styles",
+    "source": "quadrantChart\nclassDef c  radius: 3\n"
+  },
+  {
+    "id": "quadrant-cases/styles-all",
+    "source": "quadrantChart\nP: [0.1, 0.2] radius: 10, color: #ff0000, stroke-color: #ff00ff, stroke-width: 10px\n"
+  },
+  {
+    "id": "quadrant-cases/styles-loose",
+    "source": "quadrantChart\nP: [0.1, 0.2]   radius :10 ,color:#abc ,  stroke-color :  00ff00,stroke-width:  3px\n"
+  },
+  {
+    "id": "quadrant-cases/styles-no-hash",
+    "source": "quadrantChart\nP: [0.1, 0.2] color: ff0000, stroke-color: abc\n"
+  },
+  {
+    "id": "quadrant-cases/styles-repeat-key",
+    "source": "quadrantChart\nP: [0.1, 0.2] radius: 3, radius: 4\n"
+  },
+  {
+    "id": "quadrant-cases/styles-extra-colon",
+    "source": "quadrantChart\nP: [0.1, 0.2] radius: 10: 3\n"
+  },
+  {
+    "id": "quadrant-cases/style-bad-radius",
+    "source": "quadrantChart\nP: [0.1, 0.2] radius: f\n"
+  },
+  {
+    "id": "quadrant-cases/style-bad-radius-two-words",
+    "source": "quadrantChart\nP: [0.1, 0.2] radius: 1 2\n"
+  },
+  {
+    "id": "quadrant-cases/style-bad-color",
+    "source": "quadrantChart\nP: [0.1, 0.2] color: ffaa\n"
+  },
+  {
+    "id": "quadrant-cases/style-bad-stroke-color",
+    "source": "quadrantChart\nP: [0.1, 0.2] stroke-color: #f677779\n"
+  },
+  {
+    "id": "quadrant-cases/style-bad-stroke-width",
+    "source": "quadrantChart\nP: [0.1, 0.2] stroke-width: 30\n"
+  },
+  {
+    "id": "quadrant-cases/style-unknown",
+    "source": "quadrantChart\nP: [0.1, 0.2] fill: #ff0000\n"
+  },
+  {
+    "id": "quadrant-cases/style-no-value",
+    "source": "quadrantChart\nP: [0.1, 0.2] color\n"
+  },
+  {
+    "id": "quadrant-cases/style-empty-after-tab",
+    "source": "quadrantChart\nP: [0.1, 0.2]\t\n"
+  },
+  {
+    "id": "quadrant-cases/style-two-bad",
+    "source": "quadrantChart\nP: [0.1, 0.2] radius: x, color: y\n"
+  },
+  {
+    "id": "quadrant-cases/style-prototype-keys",
+    "source": "quadrantChart\nA: [0.5, 0.5] constructor: 5\nB: [0.2, 0.3] toString: 1, radius: 4\nC: [0.7, 0.1] valueOf: 2\nD: [0.4, 0.6] __proto__: 3\n"
+  },
+  {
+    "id": "quadrant-cases/classdef-prototype-keys",
+    "source": "quadrantChart\nclassDef a constructor: 5\nclassDef b toString: 1\nclassDef c valueOf: 2\nclassDef d __proto__: 3\nP:::b: [0.5, 0.5]\n"
+  },
+  {
+    "id": "quadrant-cases/classdef-bad-style",
+    "source": "quadrantChart\nclassDef c fill:#ff0000\n"
+  },
+  {
+    "id": "quadrant-cases/style-dot",
+    "source": "quadrantChart\nP: [0.1, 0.2] stroke-width: 1.5px\n"
+  },
+  {
+    "id": "quadrant-cases/style-percent",
+    "source": "quadrantChart\nP: [0.1, 0.2] radius: 50%\n"
+  },
+  {
+    "id": "quadrant-cases/markdown",
+    "source": "quadrantChart\nquadrant-1 \"`**bold** text`\"\nquadrant-2 \"`md`\" tail\nx-axis \"`low`\" --> \"`high`\"\n\"`**P**`\": [0.5, 0.5]\n"
+  },
+  {
+    "id": "quadrant-cases/quoted-then-text",
+    "source": "quadrantChart\nquadrant-2 \"a\" b\nquadrant-3 \"a\"b\nquadrant-4 x\"\" y\n"
+  },
+  {
+    "id": "quadrant-cases/quoted-then-quoted",
+    "source": "quadrantChart\nquadrant-1 \"a\" \"b\"\n"
+  },
+  {
+    "id": "quadrant-cases/empty-quotes-only",
+    "source": "quadrantChart\nquadrant-1 \"\"\n"
+  },
+  {
+    "id": "quadrant-cases/quoted-blank",
+    "source": "quadrantChart\nquadrant-1 \" \"\n"
+  },
+  {
+    "id": "quadrant-cases/quoted-colon-br",
+    "source": "quadrantChart\nquadrant-1 \"a: b<br>c\"\n\"x: y\": [0.1, 0.1]\n"
+  },
+  {
+    "id": "quadrant-cases/unclosed-string",
+    "source": "quadrantChart\nquadrant-1 \"open\nquadrant-2 b\n"
+  },
+  {
+    "id": "quadrant-cases/acc",
+    "source": "quadrantChart\naccTitle: The title \naccDescr: The description\n"
+  },
+  {
+    "id": "quadrant-cases/acc-multiline",
+    "source": "quadrantChart\naccDescr {\n  first line\n    second line\n}\nquadrant-1 a\n"
+  },
+  {
+    "id": "quadrant-cases/acc-empty-braces",
+    "source": "quadrantChart\naccDescr {}quadrant-1 a\n"
+  },
+  {
+    "id": "quadrant-cases/acc-empty-braces-mid-text",
+    "source": "quadrantChart\nquadrant-1 a accDescr {} b\n"
+  },
+  {
+    "id": "quadrant-cases/acc-unclosed",
+    "source": "quadrantChart\naccDescr {\n  open\n"
+  },
+  {
+    "id": "quadrant-cases/entities",
+    "source": "quadrantChart\nquadrant-1 a #amp; b\ntitle #quot;x#quot;\nP#35;: [0.1, 0.1]\n"
+  },
+  {
+    "id": "quadrant-cases/front-matter-title",
+    "source": "---\ntitle: From front matter\n---\nquadrantChart\nquadrant-1 a\n"
+  },
+  {
+    "id": "quadrant-cases/front-matter-and-title",
+    "source": "---\ntitle: From front matter\n---\nquadrantChart\ntitle In text\n"
+  },
+  {
+    "id": "quadrant-cases/semicolons",
+    "source": "quadrantChart; quadrant-1 a; quadrant-2 b;title t; c\n"
+  },
+  {
+    "id": "quadrant-cases/title-semicolon",
+    "source": "quadrantChart\ntitle a; b --> c\naccTitle: x; y\n"
+  },
+  {
+    "id": "quadrant-cases/title-empty",
+    "source": "quadrantChart\ntitle\nquadrant-1 a\n"
+  },
+  {
+    "id": "quadrant-cases/coordinates",
+    "source": "quadrantChart\nA: [0, 1]\nB: [1, 0]\nC: [0.000, 0.999]\nD: [0x5, 0.5]\nE: [0a5, 0b1]\n"
+  },
+  {
+    "id": "quadrant-cases/point-repeats",
+    "source": "quadrantChart\nA: [0.1, 0.1]\nA: [0.2, 0.2]\nB: [0.3, 0.3]\nA: [0.4, 0.4]\n"
+  },
+  {
+    "id": "quadrant-cases/point-names",
+    "source": "quadrantChart\nName with spaces: [0.1, 0.2]\np.q: [0.2, 0.3]\nx=y+z*w: [0.3, 0.4]\na_b-c: [0.4, 0.5]\n#1 & $2: [0.5, 0.6]\n"
+  },
+  {
+    "id": "quadrant-cases/point-multiline-coordinates",
+    "source": "quadrantChart\nP:\n[0.1,\n0.2]\n"
+  },
+  {
+    "id": "quadrant-cases/point-class-styles",
+    "source": "quadrantChart\nP:::c1: [0.1, 0.2] radius: 4\nclassDef c1 radius: 2, color: #123456\n"
+  },
+  {
+    "id": "quadrant-cases/unclosed-directive",
+    "source": "quadrantChart\nquadrant-1 A %%{x}\nquadrant-2 B\n"
+  },
+  {
+    "id": "quadrant-cases/unclosed-directive-end",
+    "source": "quadrantChart\nquadrant-1 A %%{x}"
+  },
+  {
+    "id": "quadrant-cases/unicode",
+    "source": "quadrantChart\ntitle 分析象限图\nquadrant-1 🚀 Growth\nx-axis Café --> Größe\nprodukt-é: [0.5, 0.5]\n"
+  },
+  {
+    "id": "quadrant-cases/blank-lines-tabs",
+    "source": "quadrantChart\n\n\n\tquadrant-1 a\t\n  \n\t\tP: [0.1, 0.1]\n"
+  },
+  {
+    "id": "quadrant-cases/text-with-minus",
+    "source": "quadrantChart\nquadrant-1 a-b - c\n"
+  },
+  {
+    "id": "quadrant-cases/header-and-statement",
+    "source": "quadrantChart x-axis A --> B\nquadrant-1 q\n"
+  },
+  {
+    "id": "quadrant-cases/only-header",
+    "source": "quadrantChart"
+  },
+  {
+    "id": "quadrant-cases/err-quadrant-no-text",
+    "source": "quadrantChart\nquadrant-1\nquadrant-2 b\n"
+  },
+  {
+    "id": "quadrant-cases/err-axis-no-text",
+    "source": "quadrantChart\nx-axis\ny-axis --> b\n"
+  },
+  {
+    "id": "quadrant-cases/err-text-starts-with-minus",
+    "source": "quadrantChart\nquadrant-1 -a\n"
+  },
+  {
+    "id": "quadrant-cases/err-point-one-coordinate",
+    "source": "quadrantChart\nP: [0.5]\nQ: [0.1, 0.2]\n"
+  },
+  {
+    "id": "quadrant-cases/err-point-out-of-range",
+    "source": "quadrantChart\nP: [2, 0.5]\nQ: [0.5, 1.5]\n"
+  },
+  {
+    "id": "quadrant-cases/err-quadrant-5",
+    "source": "quadrantChart\nquadrant-5 x\n"
+  },
+  {
+    "id": "quadrant-cases/err-classdef-two-blanks",
+    "source": "quadrantChart\nclassDef  c color: #f00\n"
+  },
+  {
+    "id": "quadrant-cases/err-classdef-no-styles",
+    "source": "quadrantChart\nclassDef c\nclassDef\n"
+  },
+  {
+    "id": "quadrant-cases/err-classdef-underscore",
+    "source": "quadrantChart\nclassDef a_b color: #f00\n"
+  },
+  {
+    "id": "quadrant-cases/err-second-header",
+    "source": "quadrantChart\nquadrantChart\n"
+  },
+  {
+    "id": "quadrant-cases/err-colon-in-text",
+    "source": "quadrantChart\nquadrant-1 Q: x\n"
+  },
+  {
+    "id": "quadrant-cases/err-parens",
+    "source": "quadrantChart\nquadrant-1 a(b)\nquadrant-2 c\n"
+  },
+  {
+    "id": "quadrant-cases/err-axis-two-arrows",
+    "source": "quadrantChart\nx-axis a --> b --> c\n"
+  },
+  {
+    "id": "quadrant-cases/err-padded-keyword-mid-line",
+    "source": "quadrantChart\na x-axis b: [0.5, 0.5]\n"
+  },
+  {
+    "id": "quadrant-cases/err-class-marker-space",
+    "source": "quadrantChart\nP::: c: [0.1, 0.2]\n"
+  },
+  {
+    "id": "quadrant-cases/err-comment-eats-char",
+    "source": "quadrantChart\nquadrant-1 A%% c\n"
+  },
+  {
+    "id": "quadrant-cases/err-many",
+    "source": "quadrantChart\nquadrant-1\nP: [2, 0]\nclassDef c\nx-axis a --> b --> c\nquadrant-2 ok\n"
+  },
+  {
+    "id": "quadrant-cases/db styles 0 (point)",
+    "note": "`quadrantDb.spec.ts`'s style lists (it parses none), as point and classDef styles.",
+    "source": "quadrantChart\nP: [0.1, 0.2] radius: 10, color: #ff0000, stroke-color: #ff00ff, stroke-width: 10px"
+  },
+  {
+    "id": "quadrant-cases/db styles 0 (classDef)",
+    "source": "quadrantChart\nclassDef c radius: 10, color: #ff0000, stroke-color: #ff00ff, stroke-width: 10px"
+  },
+  {
+    "id": "quadrant-cases/db styles 1 (point)",
+    "source": "quadrantChart\nP: [0.1, 0.2] test_name: value"
+  },
+  {
+    "id": "quadrant-cases/db styles 1 (classDef)",
+    "source": "quadrantChart\nclassDef c test_name: value"
+  },
+  {
+    "id": "quadrant-cases/db styles 2 (point)",
+    "source": "quadrantChart\nP: [0.1, 0.2] radius: f"
+  },
+  {
+    "id": "quadrant-cases/db styles 2 (classDef)",
+    "source": "quadrantChart\nclassDef c radius: f"
+  },
+  {
+    "id": "quadrant-cases/db styles 3 (point)",
+    "source": "quadrantChart\nP: [0.1, 0.2] color: ffaa"
+  },
+  {
+    "id": "quadrant-cases/db styles 3 (classDef)",
+    "source": "quadrantChart\nclassDef c color: ffaa"
+  },
+  {
+    "id": "quadrant-cases/db styles 4 (point)",
+    "source": "quadrantChart\nP: [0.1, 0.2] stroke-color: #f677779"
+  },
+  {
+    "id": "quadrant-cases/db styles 4 (classDef)",
+    "source": "quadrantChart\nclassDef c stroke-color: #f677779"
+  },
+  {
+    "id": "quadrant-cases/db styles 5 (point)",
+    "source": "quadrantChart\nP: [0.1, 0.2] stroke-width: 30"
+  },
+  {
+    "id": "quadrant-cases/db styles 5 (classDef)",
+    "source": "quadrantChart\nclassDef c stroke-width: 30"
+  },
+  {
+    "id": "quadrant-cases/lexer case 0",
+    "note": "Every jison rule and state edge, plus preprocessing shapes.",
+    "source": "quadrantChart\nx-axis a ---> b\ny-axis  c  --  d"
+  },
+  {
+    "id": "quadrant-cases/lexer case 1",
+    "note": "A failed `-->` at a lone dash: the space after it starts a new one (review of #300).",
+    "source": "quadrantChart\nx-axis Low - --> High"
+  },
+  {
+    "id": "quadrant-cases/lexer case 2",
+    "source": "quadrantChart\nx-axis Low -- --> High"
+  },
+  {
+    "id": "quadrant-cases/lexer case 3",
+    "source": "quadrantChart\ny-axis a - -->b"
+  },
+  {
+    "id": "quadrant-cases/lexer case 4",
+    "source": "quadrantChart\nx-axis a -   --> b"
+  },
+  {
+    "id": "quadrant-cases/lexer case 5",
+    "note": "A lexical error inside an entity placeholder, and a comment after the last line break.",
+    "source": "quadrantChart\nP:::#12;x"
+  },
+  {
+    "id": "quadrant-cases/lexer case 6",
+    "source": "quadrantChart\nquadrant-1 a\n%% c"
+  },
+  {
+    "id": "quadrant-cases/lexer case 7",
+    "source": "quadrantChart\nX-AXIS A\nY-Axis B\nQUADRANT-2 C\nquadrant-3 D\nQuadrant-4 E\nTITLE T"
+  },
+  {
+    "id": "quadrant-cases/lexer case 8",
+    "source": "quadrantChart\nquadrant-5 x\nquadrant- y\nx-axisy-axis"
+  },
+  {
+    "id": "quadrant-cases/lexer case 9",
+    "source": "quadrantChart\naccTitle : t\naccDescr:d\naccDescr {\n  two\n  lines\n}\nquadrant-1 a"
+  },
+  {
+    "id": "quadrant-cases/lexer case 10",
+    "source": "quadrantChart\naccDescr {"
+  },
+  {
+    "id": "quadrant-cases/lexer case 11",
+    "source": "quadrantChart\naccDescr {\nopen"
+  },
+  {
+    "id": "quadrant-cases/lexer case 12",
+    "source": "quadrantChart\naccTitle"
+  },
+  {
+    "id": "quadrant-cases/lexer case 13",
+    "source": "quadrantChart\naccTitle:"
+  },
+  {
+    "id": "quadrant-cases/lexer case 14",
+    "source": "quadrantChart\ntitle"
+  },
+  {
+    "id": "quadrant-cases/lexer case 15",
+    "source": "quadrantChart\ntitle\n"
+  },
+  {
+    "id": "quadrant-cases/lexer case 16",
+    "source": "quadrantChart\nquadrant-1 \"open"
+  },
+  {
+    "id": "quadrant-cases/lexer case 17",
+    "source": "quadrantChart\nquadrant-1 \"`md **b**`\"\nquadrant-2 \"`open"
+  },
+  {
+    "id": "quadrant-cases/lexer case 18",
+    "source": "quadrantChart\nquadrant-1 \"`a\""
+  },
+  {
+    "id": "quadrant-cases/lexer case 19",
+    "source": "quadrantChart\nquadrant-1 \"`a`b`\""
+  },
+  {
+    "id": "quadrant-cases/lexer case 20",
+    "source": "quadrantChart\nP:::"
+  },
+  {
+    "id": "quadrant-cases/lexer case 21",
+    "source": "quadrantChart\nP:::\n"
+  },
+  {
+    "id": "quadrant-cases/lexer case 22",
+    "source": "quadrantChart\nP: ["
+  },
+  {
+    "id": "quadrant-cases/lexer case 23",
+    "source": "quadrantChart\nP: [0.1"
+  },
+  {
+    "id": "quadrant-cases/lexer case 24",
+    "source": "quadrantChart\nP: [0.1,"
+  },
+  {
+    "id": "quadrant-cases/lexer case 25",
+    "source": "quadrantChart\nP: [0.1, 0.2"
+  },
+  {
+    "id": "quadrant-cases/lexer case 26",
+    "source": "quadrantChart\nP: [0.1 , 0.2 ]   \nQ :  [ 1 ,1 ]"
+  },
+  {
+    "id": "quadrant-cases/lexer case 27",
+    "source": "quadrantChart\nP: [1, 1] radius: 10, color: #ff0000, stroke-color: #00ff00, stroke-width: 2px"
+  },
+  {
+    "id": "quadrant-cases/lexer case 28",
+    "source": "quadrantChart\nP:::cls: [0, 0]\nclassDef cls color:#fff, radius : 3"
+  },
+  {
+    "id": "quadrant-cases/lexer case 29",
+    "source": "quadrantChart\na + b, c = d == e * f # g _ h . i & j - k 12 ; l ! m $ n % o ' p ` q ? r \\ s / t"
+  },
+  {
+    "id": "quadrant-cases/lexer case 30",
+    "source": "quadrantChart\né 中文 😀 Ünïcödé x\u00a0y\u3000z"
+  },
+  {
+    "id": "quadrant-cases/lexer case 31",
+    "source": "quadrantChart\né%% c\nA"
+  },
+  {
+    "id": "quadrant-cases/lexer case 32",
+    "source": "quadrantChart\nA\n%%\nB"
+  },
+  {
+    "id": "quadrant-cases/lexer case 33",
+    "source": "quadrantChart\nA %%{-\nB"
+  },
+  {
+    "id": "quadrant-cases/lexer case 34",
+    "source": "quadrantChart\nA}%% c\nB"
+  },
+  {
+    "id": "quadrant-cases/lexer case 35",
+    "source": "quadrantChart\nA}%%{-\nB"
+  },
+  {
+    "id": "quadrant-cases/lexer case 36",
+    "source": "quadrantChart\nA\u007fB"
+  },
+  {
+    "id": "quadrant-cases/lexer case 37",
+    "source": "quadrantChart\nA\u0001B"
+  },
+  {
+    "id": "quadrant-cases/lexer case 38",
+    "source": "quadrantChart\nx-axis a #quot; b --> c#9829;é\nquadrant-1 \"#amp; #35;\"\ntitle #y; t"
+  },
+  {
+    "id": "quadrant-cases/lexer case 39",
+    "source": "quadrantChart\nP#y;: [0.1, 0.2]\nclassDef c color: #ff0000;\nquadrant-2 x;y;"
+  },
+  {
+    "id": "quadrant-cases/lexer case 40",
+    "source": "quadrantChart\nquadrant-1 <b class=\"x\">y</b>"
+  },
+  {
+    "id": "quadrant-cases/lexer case 41",
+    "source": "%%{init: {\"quadrantChart\": {\"chartWidth\": 400}}}%%\nquadrantChart\nquadrant-1 a"
+  },
+  {
+    "id": "quadrant-cases/lexer case 42",
+    "source": "---\ntitle: front\n---\nquadrantChart\nquadrant-1 a"
+  },
+  {
+    "id": "quadrant-cases/lexer case 43",
+    "source": "\n\n   quadrantChart\nquadrant-1 a"
+  },
+  {
+    "id": "quadrant-cases/lexer case 45",
+    "source": "quadrantChart "
+  },
+  {
+    "id": "quadrant-cases/lexer case 46",
+    "source": "quadrantChart\tx"
+  },
+  {
+    "id": "quadrant-cases/lexer case 47",
+    "source": "quadrantChartx-axis a"
+  },
+  {
+    "id": "quadrant-cases/lexer case 48",
+    "source": "quadrantChart\nquadrantChart\nquadrantChart"
+  },
+  {
+    "id": "quadrant-cases/lexer case 49",
+    "source": "quadrantChart\n\t\u000b\f x"
+  },
+  {
+    "id": "quadrant-cases/lexer case 50",
+    "source": "quadrantChart\n;;\n\n;"
+  },
+  {
+    "id": "quadrant-cases/line separators 0",
+    "note": "U+2028 and U+2029: a regex `.` stops at them and `\\s` takes them. CR and CRLF read as LF.",
+    "source": "quadrantChart\ntitle a\u2028b"
+  },
+  {
+    "id": "quadrant-cases/line separators 1",
+    "source": "quadrantChart\nP: [0\u20285, 0.1]"
+  },
+  {
+    "id": "quadrant-cases/line separators 2",
+    "source": "quadrantChart\nP:\u2028[0.1,\u20290.2]"
+  },
+  {
+    "id": "quadrant-cases/line separators 3",
+    "source": "quadrantChart\nquadrant-1 a\u2028b"
+  },
+  {
+    "id": "quadrant-cases/line separators 4",
+    "source": "quadrantChart\naccTitle: a\u2029b"
+  },
+  {
+    "id": "quadrant-cases/line separators 5",
+    "source": "quadrantChart\r\nx-axis a --> b\r\nP: [0.1,\r\n0.2]\r\n%%\r\nB\r"
+  },
+  {
+    "id": "quadrant-cases/line separators 6",
+    "source": "quadrantChart\rtitle t\rquadrant-1 \"a\r\nb\"\r"
+  },
+  {
+    "id": "quadrant-cases/line separators 7",
+    "source": "quadrantChart\r\nquadrant-1 a\r\n%% c\r\n%%\r\nb"
+  }
+]

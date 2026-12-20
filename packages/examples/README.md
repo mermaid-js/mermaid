@@ -4,7 +4,7 @@ The `@mermaid-js/examples` package contains a collection of examples used by too
 
 You can duplicate an existing diagram example file, e.g., `packages/examples/src/examples/flowchart.ts`, and modify it with details specific to your diagram.
 
-Then, import the example in the `packages/examples/src/index.ts` file and add it to the `examples` array.
+Then, import the example in the `packages/examples/src/index.ts` file and add it to the `diagramData` array.
 
 Each diagram should have at least one example, which should be marked as the default. It's a good idea to add more examples to showcase different features of the diagram.
 
@@ -34,7 +34,9 @@ export const getSampleDiagrams = () => {
     }));
   const examples: Record<string, string> = {};
   for (const diagram of diagrams) {
-    examples[diagram.name.replace(/ (Diagram|Chart|Graph)/, '')] = diagram.example.code;
+    if (diagram.example) {
+      examples[diagram.name.replace(/ (Diagram|Chart|Graph)/, '')] = diagram.example.code;
+    }
   }
   return examples;
 };

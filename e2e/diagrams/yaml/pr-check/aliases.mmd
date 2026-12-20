@@ -1,0 +1,12 @@
+yaml
+defaults: &defaults
+  retries: 3
+port: &http 8080
+services:
+  web:
+    image: nginx
+    port: *http
+    config: *defaults
+  db: &db
+    image: postgres
+  replica: *db

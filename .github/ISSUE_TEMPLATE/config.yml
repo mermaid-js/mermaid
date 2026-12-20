@@ -1,8 +1,12 @@
-blank_issues_enabled: true
+# Every issue starts from a form, so it gets its issue type and `needs: triage` (D954).
+blank_issues_enabled: false
 contact_links:
-  - name: GitHub Discussions
+  - name: Ask a question
     url: https://github.com/mermaid-js/mermaid/discussions
-    about: Ask the Community questions or share your own graphs in our discussions.
+    about: Questions go to GitHub Discussions, where the next person with the same question can find the answer.
+  - name: Report a vulnerability
+    url: https://github.com/mermaid-js/.github/blob/main/SECURITY.md
+    about: Please don't open a public issue for it. Our security policy says how to report it.
   - name: Discord
     url: https://discord.gg/sKeNQX4Wtj
     about: Join our Community on Discord for Help and a casual chat.
