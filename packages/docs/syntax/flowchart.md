@@ -941,7 +941,7 @@ Numbers given are base 10, so `#` can be encoded as `#35;`. It is also supported
 
 ### Pipes in node text
 
-A pipe (`|`) can be used in the text of a node without quotes. A pipe at the very start of the text, in the text of an edge (`-->|text|`), or in the text after a props block (`B[|borders:lt|"Low | High"]`) still needs quotes.
+A pipe (`|`) can be used in the text of a node without quotes. Quotes are still needed in three places: when the text starts with a pipe (`B["| starts with a pipe"]`), for a pipe inside the text of an edge (`A -->|"a | b"| B`; the pipes around the text need none), and for a pipe in the text after a props block (`B[|borders:lt|"Low | High"]`).
 
 ```mermaid-example
 flowchart LR
