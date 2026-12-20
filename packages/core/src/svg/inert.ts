@@ -648,6 +648,16 @@ export function assertInert(svg: string, options?: InertOptions): void {
   if (problem !== undefined) throw new Error(`SVG output is not inert: ${problem}`);
 }
 
+/** Whether `svg` ends `/>` and holds no other `>` outside a quoted attribute value. */
+function isOneSelfClosingTag(svg: string): boolean {
+  let quoted = false;
+  for (let i = 0; i < svg.length - 1; i++) {
+    if (svg[i] === '"') quoted = !quoted;
+    else if (svg[i] === '>' && !quoted) return false;
+  }
+  return svg.endsWith('/>');
+}
+
 /**
  * `svg`, a finished diagram's root `<svg>`, as markup a host may splice in with
  * `SvgWriter.embed()` (ADR-15). Throws unless it is one root element and inert under `options`
@@ -655,8 +665,7 @@ export function assertInert(svg: string, options?: InertOptions): void {
  */
 export function embeddedSvg(svg: string, options: InertOptions = {}): EmbeddedSvg {
   // An empty diagram's root has no children, so it is one self-closing tag: `<svg …/>`.
-  const closed =
-    svg.endsWith('</svg>') || (svg.endsWith('/>') && svg.indexOf('>') === svg.length - 1);
+  const closed = svg.endsWith('</svg>') || isOneSelfClosingTag(svg);
   if (!svg.startsWith('<svg') || !closed)
     throw new Error('An embedded diagram must be one root <svg>');
   const problem = inertProblem(svg, { ...options, themeStyle: true });
