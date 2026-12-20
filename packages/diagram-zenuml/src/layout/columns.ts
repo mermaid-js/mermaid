@@ -32,7 +32,7 @@ import {
   type ZenumlLayoutContext,
 } from './measure.ts';
 import { emojiGlyph, resolveEmoji } from '../emoji.ts';
-import type { ZenumlMetrics } from './metrics.ts';
+import { GROUP_TITLE_FONT_SIZE, type ZenumlMetrics } from './metrics.ts';
 import { solveSpanPositions, type SpanConstraint } from './span-positions.ts';
 
 /** Participant kinds drawn with an inline icon beside their text label in SVG mode. */
@@ -649,12 +649,14 @@ function measureGroups(
   fonts: ZenumlFonts,
   ctx: ZenumlLayoutContext
 ): MeasuredGroup[] {
+  const titleFont =
+    ctx.units.id === 'cell' ? fonts.bold : { ...fonts.bold, size: GROUP_TITLE_FONT_SIZE };
   return model.groups.map((g) => ({
     id: g.id,
     ast: g.ast,
     ...(g.label !== undefined ? { label: g.label } : {}),
     ...(g.label !== undefined
-      ? { labelBox: measureText(g.label, fonts.bold, ctx, Infinity, 'group') }
+      ? { labelBox: measureText(g.label, titleFont, ctx, Infinity, 'group') }
       : {}),
     ...(g.color !== undefined ? { color: g.color } : {}),
     participants: g.participants,

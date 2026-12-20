@@ -8,7 +8,7 @@ import { parseColor, type Rgba } from '@mermaid-js/core/theme';
 import { resolveEmoji } from '../emoji.ts';
 import type { GroupLayout } from '../layout/types.ts';
 import { resolveAuthorColor, type ZenumlPaints } from './paint.ts';
-import { GROUP_BORDER_HALF } from '../layout/metrics.ts';
+import { GROUP_BORDER_HALF, GROUP_TITLE_FONT_SIZE } from '../layout/metrics.ts';
 import { groupTitleInk } from './group-ink.ts';
 
 export function renderCoreGroup(
@@ -62,7 +62,7 @@ export function renderCoreGroup(
       'dominant-baseline': 'middle',
       class: 'zenuml-group-label group-title-text',
       fill: titleInk,
-      'font-size': 13,
+      'font-size': GROUP_TITLE_FONT_SIZE,
       'font-weight': 'normal',
     });
     w.text(resolveEmoji(g.label));

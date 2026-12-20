@@ -39,6 +39,7 @@ export const HEAD_LENGTH = 5.15;
 export const HEAD_HALF_WIDTH = 3.25;
 export const DIVIDER_PADDING_X = 8;
 export const DIVIDER_BOX_HEIGHT = 28;
+export const GROUP_TITLE_FONT_SIZE = 13;
 export const GROUP_BORDER_HALF = 0.5;
 
 const MAX_CONFIG = 1e4;
