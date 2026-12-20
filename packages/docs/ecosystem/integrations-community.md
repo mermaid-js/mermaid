@@ -212,6 +212,7 @@ Communication tools and platforms
   - [codedoc-mermaid-plugin](https://www.npmjs.com/package/codedoc-mermaid-plugin)
 - [Docsy Hugo Theme](https://www.docsy.dev/docs/content/diagrams-and-formulae/) ✅
 - <span id="platform-docusaurus"></span>[Docusaurus](https://docusaurus.io/docs/markdown-features/diagrams) ✅
+- [Fullbleed](https://docs.fullbleed.dev/guides/markdown-pdf/#print-mermaid-diagrams-from-markdown) - Converts Markdown to PDF with a subset of Mermaid syntax via `beautiful-mermaid`.
 - [Gatsby](https://www.gatsbyjs.com/)
   - [gatsby-remark-mermaid](https://github.com/remcohaszing/gatsby-remark-mermaid)
 - [Jekyll](https://jekyllrb.com/)
