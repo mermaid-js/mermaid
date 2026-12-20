@@ -412,6 +412,61 @@ Styling of the Gantt diagram is done by defining a number of CSS classes. During
 }
 ```
 
+### Theme variables
+
+To change the colours without writing CSS, set these `themeVariables` in the frontmatter `config` (or in `mermaid.initialize`). Each one overrides the colour the theme would derive. With `theme: base`, base colours such as `primaryColor` and `tertiaryColor` also re-derive the bars.
+
+| Variable                | What it colours                                     |
+| ----------------------- | --------------------------------------------------- |
+| `sectionBkgColor`       | Background band of the first section                |
+| `altSectionBkgColor`    | Background band of every second section             |
+| `sectionBkgColor2`      | Background band of the third section                |
+| `excludeBkgColor`       | Excluded days (`excludes`)                          |
+| `gridColor`             | Grid lines                                          |
+| `todayLineColor`        | Today marker                                        |
+| `vertLineColor`         | `vert` markers                                      |
+| `taskBkgColor`          | Fill of a plain task bar                            |
+| `taskBorderColor`       | Border of a plain task bar                          |
+| `activeTaskBkgColor`    | Fill of an `active` task bar                        |
+| `activeTaskBorderColor` | Border of an `active` task bar                      |
+| `doneTaskBkgColor`      | Fill of a `done` task bar                           |
+| `doneTaskBorderColor`   | Border of a `done` task bar                         |
+| `critBkgColor`          | Fill of a `crit` task bar                           |
+| `critBorderColor`       | Border of a `crit` task bar (also active/done crit) |
+| `taskTextColor`         | Label inside a plain task bar                       |
+| `critTextColor`         | Label inside a `crit` task bar                      |
+| `taskTextDarkColor`     | Label on an `active` or `done` task bar             |
+| `taskTextOutsideColor`  | Label drawn outside its bar                         |
+
+```mermaid-example
+---
+config:
+  themeVariables:
+    sectionBkgColor: '#f4f1ea'
+    altSectionBkgColor: '#ffffff'
+    taskBkgColor: '#2a6f97'
+    taskBorderColor: '#1d4e6b'
+    taskTextColor: '#ffffff'
+    activeTaskBkgColor: '#61a5c2'
+    activeTaskBorderColor: '#2a6f97'
+    doneTaskBkgColor: '#a9d6e5'
+    doneTaskBorderColor: '#61a5c2'
+    taskTextDarkColor: '#012a4a'
+    critBkgColor: '#c1121f'
+    critBorderColor: '#780000'
+    critTextColor: '#ffffff'
+    taskTextOutsideColor: '#012a4a'
+---
+gantt
+    dateFormat YYYY-MM-DD
+    section Design
+    Research      :done,   d1, 2024-01-01, 4d
+    Wireframes    :active, d2, after d1, 5d
+    section Build
+    Prototype     :        b1, after d2, 6d
+    Launch review :crit,   b2, after b1, 2d
+```
+
 ## Today marker
 
 You can style or hide the marker for the current date. To style it, add a value for the `todayMarker` key.
