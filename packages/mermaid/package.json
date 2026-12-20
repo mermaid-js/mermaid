@@ -63,8 +63,10 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && tsx scripts/cdn-build.ts && tsx scripts/font-tables-build.ts",
-    "typecheck": "tsc -p tsconfig.json"
+    "build": "node ../../_env_check.cjs && tsc -p tsconfig.build.json && tsx scripts/cdn-build.ts && tsx scripts/font-tables-build.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "prebuild": "node ../../_env_check.cjs",
+    "postinstall": "node ../../_env_check.cjs"
   },
   "dependencies": {
     "@mermaid-js/core": "workspace:*",
