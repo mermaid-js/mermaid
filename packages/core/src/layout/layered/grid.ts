@@ -28,7 +28,10 @@ import {
   widenOnGrid,
   type GridGraph,
 } from './grid-layout.ts';
+import { gridObstacles, type GridBorders, type GridObstacles } from './grid-obstacles.ts';
 import { growOnGrid, gridLoop, isOwnEdge, ontoCells, roomForMembers } from './grid-model.ts';
+
+export type { GridBorders, GridObstacles };
 
 /**
  * The grid mode (D78, D140) of the layered engine. `cell` is the quantum (1: character cells).
@@ -83,6 +86,7 @@ export interface GridHooks {
     slot: { nth: number; count: number }
   ) => LayoutModelEdge;
   isOwnEdge: (cnodes: CNode[], a: number, b: number) => boolean;
+  obstacles: (model: LayoutModel) => GridObstacles;
 }
 
 /** The hooks for a quantum, or none (px) for an absent or non-positive one. */
@@ -106,5 +110,6 @@ export function gridHooks(grid: number | undefined): GridHooks | undefined {
     ontoCells: ontoCells.bind(undefined, grid),
     loop: gridLoop.bind(undefined, grid),
     isOwnEdge,
+    obstacles: (model) => gridObstacles(model, grid),
   };
 }

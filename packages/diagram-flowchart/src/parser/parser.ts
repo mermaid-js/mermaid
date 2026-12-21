@@ -75,9 +75,6 @@ const TABLES = /* @__PURE__ */ flowTables(T, {
 });
 const { LINE_END } = TABLES;
 const SUBGRAPH_TITLE = [T.SQS, ...LINE_END];
-const SPACE = [T.Space];
-const SQS_ONLY = [T.SQS];
-const EMBED_END = [T.EmbedEnd];
 
 /**
  * What the parser reads past besides spaces: comments, directives and the `click` keyword
@@ -113,17 +110,17 @@ const DIALECT: FlowParserDialect<FlowBuilder, FlowParseOptions> = {
   dataBlanks: true,
 };
 
-interface Frame {
-  id: FlowLabelNode | undefined;
-  title: FlowLabelNode | undefined;
-  list: FlowDocItem[];
-  collect: boolean;
-  start: number;
-  opener: Range;
-  span: ReturnType<ParseState['beginStatement']>;
-  children: FlowStatementNode[];
-  outer: FlowStatementNode[];
-}
+type Frame = readonly [
+  id: FlowLabelNode | undefined,
+  title: FlowLabelNode | undefined,
+  list: FlowDocItem[],
+  collect: boolean,
+  start: number,
+  opener: Range,
+  span: ReturnType<ParseState['beginStatement']>,
+  children: FlowStatementNode[],
+  outer: FlowStatementNode[],
+];
 
 /** Parse a flowchart. Never throws: problems are error diagnostics. */
 export function parseFlowchart(src: string, options: FlowParseOptions = {}): FlowParseResult {
@@ -188,19 +185,19 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
     const [name, nameRange] = this.idString();
     this.nodeSymbol(name, nameRange);
     let title: FlowLabelNode | undefined;
-    this.tested(SQS_ONLY);
+    this.tested(T.SQS);
     if (this.kind() === T.SQS) {
       this.open('block title', '`]`');
       title = this.text();
       this.closer(T.SQE);
     }
-    this.tested(SPACE);
+    this.tested(T.Space);
     while (this.kind() === T.Space) this.i++;
     const opener = this.range(from, this.i);
     this.expect(T.EmbedOpen);
     const body = this.expect(T.EmbedBody);
     const bodyRange = { start: this.start(body), end: this.end(body) };
-    this.tested(EMBED_END);
+    this.tested(T.EmbedEnd);
     if (this.kind() !== T.EmbedEnd) {
       st.diagnostics.error(
         'UNCLOSED',
@@ -287,21 +284,21 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
     }
     const { frames, maxDepth } = this;
     const start = this.start(from);
-    const frame: Frame = {
+    const children: FlowStatementNode[] = [];
+    frames.push([
       id,
       title,
-      list: this.list,
-      collect: this.collect,
+      this.list,
+      this.collect,
       start,
       opener,
-      span: this.st.beginStatement('subgraph', start),
-      children: [],
-      outer: this.body,
-    };
-    frames.push(frame);
+      this.st.beginStatement('subgraph', start),
+      children,
+      this.body,
+    ]);
     this.list = [];
     this.collect = true;
-    this.body = frame.children;
+    this.body = children;
     if (frames.length === maxDepth + 1) {
       this.st.diagnostics.error(
         LIMIT_CODES.maxDepth,
@@ -314,36 +311,32 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
 
   private closeSubgraph(frame: Frame, end: number): void {
     const { db, st, ids } = this;
+    const [id, title, list, collect, start, , span, children, outer] = frame;
     // Each opening gets its own AST id (`s:A`, then `s:A@2`); the model keeps the first.
     let opening: AstId | undefined;
-    const sgId = db.addSubGraph(
-      frame.id,
-      this.list,
-      frame.title,
-      (name) => (opening = ids.subgraph(name))
-    );
-    if (frame.id) {
-      const named = frame.id === frame.title && /\s/.test(frame.title.text) ? undefined : frame.id;
+    const sgId = db.addSubGraph(id, this.list, title, (name) => (opening = ids.subgraph(name)));
+    if (id) {
+      const named = id === title && /\s/.test(title.text) ? undefined : id;
       if (named) {
         const written = this.src.slice(named.range.start, named.range.end);
-        const start = named.range.start + (written.length - written.trimStart().length);
-        st.symbol(sgId, 'subgraph', { start, end: start + written.trim().length }, 'def');
+        const s = named.range.start + (written.length - written.trimStart().length);
+        st.symbol(sgId, 'subgraph', { start: s, end: s + written.trim().length }, 'def');
       }
     }
-    st.endStatement(frame.span, end);
+    st.endStatement(span, end);
     const sg = db.subgraph(sgId);
     const node: FlowSubgraph = {
       id: opening ?? sg?.ast ?? ids.subgraph(sgId),
       type: 'Subgraph',
-      range: { start: frame.start, end },
+      range: { start, end },
       name: sgId,
-      children: frame.children,
+      children,
     };
-    if (frame.title) node.title = frame.title;
-    frame.outer.push(node);
-    this.body = frame.outer;
-    this.list = frame.list;
-    this.collect = frame.collect;
+    if (title) node.title = title;
+    outer.push(node);
+    this.body = outer;
+    this.list = list;
+    this.collect = collect;
     if (this.collect) this.list.push(sgId);
   }
 
@@ -351,10 +344,11 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
     const { frames, st, src } = this;
     while (frames.length > 0) {
       const frame = frames[frames.length - 1] as Frame;
+      const opener = frame[5];
       st.diagnostics.error(
         'UNCLOSED_SUBGRAPH',
         'Unclosed subgraph: this subgraph has no `end`. Add `end` to close it.',
-        frame.opener,
+        opener,
         eofNote(src)
       );
       frames.pop();

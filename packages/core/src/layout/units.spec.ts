@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TURN_BREAKPOINT, V12_SPACING } from './layered/index.ts';
-import { cellProfile, fromPx, pxProfile, type LayoutMetrics } from './units.ts';
+import { cellProfile } from './cell-profile.ts';
+import { fromPx, pxProfile, type LayoutMetrics } from './units.ts';
 
 describe('pxProfile (D77)', () => {
   // Equality with the engine's module-private constants is checked in conformance

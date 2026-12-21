@@ -47,10 +47,8 @@ export interface Found {
 export { sectionOf };
 
 /** Whether `diagnostics` hold an error: only then does `errorFromDiagnostics` make one. */
-function hasError(diagnostics: readonly Diagnostic[]): boolean {
-  for (const d of diagnostics) if (d.severity === 'error') return true;
-  return false;
-}
+const hasError = (diagnostics: readonly Diagnostic[]): boolean =>
+  diagnostics.some((d) => d.severity === 'error');
 
 /** Hands the warnings among `diagnostics` to `warn`, with EOF ranges clamped against `text`. */
 function warnOf(
@@ -65,7 +63,11 @@ export class Analyser {
   /** The analyses of recent texts, each valid only for the snapshot it was made with. */
   readonly cache = new AnalysisCache<Analysis>();
   /** The configs of recent diagram-text configs, by value, over each site config. */
-  private texts: TextConfigs = new WeakMap();
+  #texts: TextConfigs = new WeakMap();
+  readonly #registry: Registry;
+  readonly #siteConfigs: SiteConfigs;
+  readonly #claims: () => readonly string[];
+  readonly #readsAst: (plugin: AnyPlugin, config: ResolvedConfig) => boolean;
 
   /**
    * `claims`: what the registered extensions claim of a parse, read at each parse because the
@@ -73,20 +75,25 @@ export class Analyser {
    * of `plugin` with `config` reads the AST, so its parse is full (DESIGN §4.2).
    */
   constructor(
-    private readonly registry: Registry,
-    private readonly siteConfigs: SiteConfigs,
-    private readonly claims: () => readonly string[],
-    private readonly readsAst: (plugin: AnyPlugin, config: ResolvedConfig) => boolean
-  ) {}
+    registry: Registry,
+    siteConfigs: SiteConfigs,
+    claims: () => readonly string[],
+    readsAst: (plugin: AnyPlugin, config: ResolvedConfig) => boolean
+  ) {
+    this.#registry = registry;
+    this.#siteConfigs = siteConfigs;
+    this.#claims = claims;
+    this.#readsAst = readsAst;
+  }
 
   /** Drops every parsed text: a registration changes how texts detect, resolve and parse. */
   invalidate(): void {
     this.cache.clear();
-    this.texts = new WeakMap();
+    this.#texts = new WeakMap();
   }
 
   /** The author's config layers and the config they resolve to, over the site's and a host's. */
-  private layers(
+  #layers(
     pre: PreprocessResult,
     snap: Snapshot,
     plugin: AnyPlugin,
@@ -97,14 +104,14 @@ export class Analyser {
     const section = sectionOf(detected, plugin);
     let front = pre.frontMatter?.config;
     let directives = directiveConfig(pre, section);
-    const hit = this.siteConfigs.get(snap, plugin, detected, section, this.registry.fragments());
+    const hit = this.#siteConfigs.get(snap, plugin, detected, section, this.#registry.fragments());
     for (const w of hit.warnings) warn(w);
     // An embedded diagram (ADR-15) sets only its own options, with one warning for the rest.
     if (host) ({ front, directives } = host.layers(front, directives, hit.site, warn));
     // An embedded diagram starts from its host's config, and takes its theme.
     let config: ResolvedConfig = host
       ? resolveText(hit.site, front, directives, { warn, under: host.config })
-      : textConfig(this.texts, hit, front, directives, warn);
+      : textConfig(this.#texts, hit, front, directives, warn);
     if (host) config = host.resolve(config, [section ?? []].flat());
     return { config, secure: hit.site.secure, sources: [hit.site.site, front, ...directives] };
   }
@@ -123,16 +130,16 @@ export class Analyser {
     full = false
   ): Parsed {
     const warnings: Warning[] = [];
-    const warn = (w: Warning): void => void warnings.push(toWarning(w, this.registry.fragments()));
+    const warn = (w: Warning): void => void warnings.push(toWarning(w, this.#registry.fragments()));
     warnOf(text, pre.diagnostics, warn);
-    const { config, sources, secure } = this.layers(pre, snap, plugin, detected, warn, host);
+    const { config, sources, secure } = this.#layers(pre, snap, plugin, detected, warn, host);
     const t = stageStart();
-    const claims = this.claims();
+    const claims = this.#claims();
     const ctx: DiagramParseContext =
       claims.length > 0
         ? { config, preprocessed: pre, limits: snap.limits, claims }
         : { config, preprocessed: pre, limits: snap.limits };
-    const readsAst = this.readsAst(plugin, config);
+    const readsAst = this.#readsAst(plugin, config);
     const dataAst = dataAstOf(snap.options, plugin, readsAst);
     const parsed = parseStep(plugin, text, ctx, !full && !readsAst, dataAst);
     const parse = parsed.lean;
@@ -164,7 +171,7 @@ export class Analyser {
     const pre = preprocess(text);
     if (hasError(pre.diagnostics)) throw errorFromDiagnostics(text, pre.diagnostics)!;
     return {
-      detected: this.registry.detect(text, pre, s.config as Readonly<Record<string, unknown>>),
+      detected: this.#registry.detect(text, pre, s.config as Readonly<Record<string, unknown>>),
       pre,
     };
   }
@@ -174,7 +181,7 @@ export class Analyser {
    * formats than its plugin (`typeOptions` `formats`).
    */
   textOf(a: { detected: Detected }): boolean {
-    return a.detected.id !== undefined && this.registry.formats(a.detected.type).includes('ascii');
+    return a.detected.id !== undefined && this.#registry.formats(a.detected.type).includes('ascii');
   }
 
   /** Throws `UnsupportedFormatError` unless `detected` declares ascii (R-ASCII-5, D80). */

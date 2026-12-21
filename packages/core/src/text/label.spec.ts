@@ -2,9 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { streamWriter } from '../svg/index.ts';
 import {
   Style,
+  inlineSpans,
   layoutLabel,
   tableMeasurer,
   type FontKey,
+  type InlineSpans,
   type LabelMarkup,
   type LabelOptions,
   type MeasuredLabel,
@@ -1087,5 +1089,137 @@ describe('drawing with SvgWriter.label()', () => {
     expect(w.finish()).toBe(
       '<text text-anchor="start" xml:space="preserve"><tspan x="-12.17" y="-2.45">• aaa</tspan><tspan x="-4.51" y="9.05">aaa</tspan></text>'
     );
+  });
+});
+
+describe('label layout edge cases and parity', () => {
+  it('falls back to plain mode for an unknown markup value without throwing', () => {
+    for (const unknown of ['bogus', 'toString'] as unknown as LabelMarkup[]) {
+      const broken = layoutLabel('a<br>b', arial, 100, tableMeasurer, { markup: unknown });
+      expect(texts(broken)).toEqual(['a', 'b']);
+      const tagged = layoutLabel('a <b>b</b> *c*', arial, 100, tableMeasurer, { markup: unknown });
+      expect(runs(tagged)).toEqual([
+        [
+          ['a ', 0],
+          ['b', Style.Bold],
+          [' *c*', 0],
+        ],
+      ]);
+    }
+  });
+
+  it('consults spans.label independently of spans.boxer', () => {
+    const labelFn = vi.fn(() => ({
+      source: '\ufdd0',
+      boxes: [
+        {
+          kind: 'box' as const,
+          text: 'hello',
+          width: 42,
+          height: 18,
+          baseline: 14,
+          node: { tag: 'rect' as const, attrs: { width: 42, height: 18 } },
+        },
+      ],
+    }));
+    const customSpans: InlineSpans = {
+      label: labelFn,
+      extract: () => undefined,
+      notRendered: () => false,
+      warn: () => undefined,
+      scratch: {},
+    };
+    const box = layoutLabel('hello', arial, 100, tableMeasurer, { inline: customSpans });
+    expect(labelFn).toHaveBeenCalledOnce();
+    expect(box.width).toBe(42);
+    expect(box.lines[0]?.[0]?.kind).toBe('box');
+  });
+
+  it('keeps MeasuredLabel own-property key order (left before baselines)', () => {
+    const spans = inlineSpans(
+      [
+        {
+          open: '$$',
+          close: '$$',
+          box: () => ({
+            width: 20,
+            height: 30,
+            baseline: 22,
+            node: { tag: 'rect', attrs: { width: 20, height: 30 } },
+          }),
+        },
+      ],
+      () => undefined
+    );
+    const box = layoutLabel('- $$x$$', arial, 200, tableMeasurer, {
+      markup: 'markdown',
+      inline: spans,
+    });
+    expect(box.left).toBe(true);
+    expect(box.baselines).toBeDefined();
+    expect(Object.keys(box)).toEqual([
+      'lines',
+      'indents',
+      'widths',
+      'width',
+      'height',
+      'lineHeight',
+      'baseline',
+      'left',
+      'baselines',
+      'onNestedLink',
+    ]);
+  });
+
+  it('matches wrapPlain accumulated fit test within an ulp for plain labels with _', () => {
+    const font16: FontKey = { family: 'Arial', size: 16, weight: 400 };
+    const whole = tableMeasurer.width('a_ a', font16, 0);
+    const sum =
+      tableMeasurer.width('a_', font16, 0) +
+      tableMeasurer.width(' ', font16, 0) +
+      tableMeasurer.width('a', font16, 0);
+    expect(sum).toBeGreaterThan(whole);
+    const box = layoutLabel('a_ a', font16, whole, tableMeasurer, { markup: 'plain' });
+    expect(texts(box)).toEqual(['a_', 'a']);
+  });
+
+  it('browser-like (non-table, no [UNITS]) measurer lays out single/multi/CJK/spaces/markdown-like labels equivalently', () => {
+    // Non-table, non-additive (kerning-like) measurer with no [UNITS] or [SLICE].
+    const browserMeasurer: Measurer = {
+      id: 'browser-like',
+      width: (text, font, style) => {
+        let w = 0;
+        const factor = (style & Style.Bold ? 1.07 : 1) * (font.size / 10);
+        for (let i = 0; i < text.length; i++) {
+          const c = text.charCodeAt(i);
+          w += c >= 0x2e80 ? 10 : c === 32 ? 3 : 5.3 + (c % 7) * 0.25;
+          if (i > 0 && text[i - 1] === 'A' && text[i] === 'V') w -= 0.8;
+        }
+        return w * factor;
+      },
+      metrics: (font) => tableMeasurer.metrics(font),
+    };
+    const cases: readonly {
+      text: string;
+      max: number;
+      keepWords?: boolean;
+      markup?: LabelMarkup;
+    }[] = [
+      { text: 'AV short', max: 200 },
+      { text: 'AV one two three four', max: 50 },
+      { text: 'AV_one *two* `three` \\four', max: 60 },
+      { text: 'one  two\tthree<br>four five six', max: 50 },
+      { text: '漢字。漢字「漢字」 AV word', max: 45 },
+      { text: 'superlongwordhere ok', max: 40, keepWords: false },
+      { text: 'superlongwordhere ok', max: 40, keepWords: true },
+      { text: 'well-known-phrase AV-test', max: 45 },
+      { text: '漢字-test 漢字—word AV-123', max: 45 },
+    ];
+    for (const c of cases) {
+      const opts: LabelOptions = { keepWords: c.keepWords, markup: c.markup ?? 'plain' };
+      const box = layoutLabel(c.text, arial, c.max, browserMeasurer, opts);
+      const general = layoutLabel(`<i></i>${c.text.trim()}`, arial, c.max, browserMeasurer, opts);
+      expect(box, c.text).toStrictEqual(general);
+    }
   });
 });

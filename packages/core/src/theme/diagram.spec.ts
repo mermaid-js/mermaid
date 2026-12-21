@@ -9,7 +9,7 @@ import {
   type ThemeSpec,
   type ThemeWarning,
 } from './index.ts';
-import { parseRule } from './dsl.ts';
+import { parseRule, ruleRefs } from './dsl.ts';
 
 /**
  * The diagram theme table (D331, spec #414 T0a): a diagram's own variables, keyed by theme traits,
@@ -532,6 +532,13 @@ describe('rule DSL: palette reads and literal() (D332)', () => {
     expect(of(spec.redux)).toBe('var(--mermaid-a,var(--_mb))');
     expect(() => parseRule('inline(a, b, c)')).toThrow(/inline takes 1 arguments/);
     expect(() => parseRule('literal(a, b)')).toThrow(/literal takes 1 arguments/);
+  });
+
+  it('lists the variables a rule reads, in order, through calls', () => {
+    const isVar = (n: string) => !n.startsWith('#');
+    expect(ruleRefs(parseRule('lighten(mainBkg, 10%)'), isVar)).toEqual(['mainBkg']);
+    expect(ruleRefs(parseRule('mix(a, darken(b, 5%), 50%)'), isVar)).toEqual(['a', 'b']);
+    expect(ruleRefs(parseRule('#abcdef'), isVar)).toEqual([]);
   });
 
   it('writes literal(x) as the computed colour, with no dependencies', () => {

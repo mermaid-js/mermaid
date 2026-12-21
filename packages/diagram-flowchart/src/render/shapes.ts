@@ -69,6 +69,14 @@ import { SHAPE_GROUPS } from '../parser/shapes.ts';
 
 export type { Pads, ShapeSize };
 
+/** Bitmask flags summarizing drawn nodes and edges for `paints()`. */
+export const FLAG_PLAIN = 1;
+export const FLAG_COLLAPSED = 2;
+export const FLAG_FOLDED = 4;
+export const FLAG_EMBED = 8;
+export const FLAG_SOLID = 16;
+export const FLAG_EDGE_LABEL = 32;
+
 const S: Record<string, Shape> = {
   rect,
   rounded,
@@ -133,10 +141,11 @@ const S: Record<string, Shape> = {
 const BY_NAME = /* @__PURE__ */ new Map(Object.entries(S));
 const FALLBACK = rect;
 
-const def = (shape: string): Shape => BY_NAME.get(shape) ?? FALLBACK;
+/** Resolves a canonical shape name to its definition (rectangles are the fallback). */
+export const shapeDef = (shape: string): Shape => BY_NAME.get(shape) ?? FALLBACK;
 
 export const shapeSize = (shape: string, tw: number, th: number, p: Pads): ShapeSize =>
-  def(shape).size(tw, th, p);
+  shapeDef(shape).size(tw, th, p);
 
 /** What {@link drawShape} draws: the shape `kind` at `width` x `height`, its paint and pads. */
 export interface ShapeDraw {
@@ -156,7 +165,7 @@ export const framed = (pads: Pads, frame: Frame | undefined): FramedPads =>
   frame ? { ...pads, frame } : pads;
 
 export const drawShape = (d: ShapeDraw): void =>
-  def(d.kind).draw(d.w, d.width, d.height, d.attrs, d.lines, framed(d.pads, d.frame));
+  shapeDef(d.kind).draw(d.w, d.width, d.height, d.attrs, d.lines, framed(d.pads, d.frame));
 /** The drawn outline as closed polygons, where the shape gives it (`outline`, or `points`). */
 export function shapeOutline(
   shape: string,
@@ -164,10 +173,27 @@ export function shapeOutline(
   H: number,
   p: FramedPads
 ): number[][] | undefined {
-  const d = def(shape);
+  const d = shapeDef(shape);
   if (d.outline) return d.outline(W, H, p);
   return d.points ? [d.points(W, H, p)] : undefined;
 }
+
+/** {@link shapeInset} when the caller already holds the resolved {@link Shape}. */
+export const shapeDefInset = (
+  d: Shape,
+  W: number,
+  H: number,
+  side: number,
+  t: number,
+  p: FramedPads
+): number => {
+  const own = d.inset ? d.inset(W, H, side, t, p) : 0;
+  if (!d.outline && !d.points) return own;
+  const half = Math.max(0, d.span ? d.span(W, H, (side & 1) === 1) : 0) / 2;
+  if (Math.abs(t) <= half) return own;
+  const polygons = d.outline ? d.outline(W, H, p) : [d.points!(W, H, p)];
+  return outlineInset(polygons, W, H, side, t);
+};
 
 /**
  * From the box to the outline on `side` at `t`. Within the span the layout spreads ends along
@@ -182,28 +208,9 @@ export const shapeInset = (
   side: number,
   t: number,
   p: FramedPads
-): number => {
-  const d = def(shape);
-  const own = d.inset?.(W, H, side, t, p) ?? 0;
-  const half = Math.max(0, d.span?.(W, H, (side & 1) === 1) ?? 0) / 2;
-  if (Math.abs(t) <= half) return own;
-  const polygons = shapeOutline(shape, W, H, p);
-  return polygons ? outlineInset(polygons, W, H, side, t) : own;
-};
-/** Whether the shape is a symbol of a fixed size, never drawn larger than measured (D785). */
-export const isSymbol = (shape: string): boolean => BY_NAME.get(shape)?.symbol === true;
+): number => shapeDefInset(shapeDef(shape), W, H, side, t, p);
 export const shapeSpan = (shape: string, W: number, H: number, sideways: boolean): number =>
-  Math.max(0, def(shape).span?.(W, H, sideways) ?? 0);
-/**
- * Whether the shape's `line` paint is a colour, not the gradient (D182, D185): the shape's
- * `plain`. conformance's every-shape neo tests check it.
- */
-export const usesPlain = (shape: string): boolean => BY_NAME.get(shape)?.plain === true;
-
-/** Whether the shape is a solid symbol (filled circle, stop circle, fork bar). */
-export const isSolid = (shape: string): boolean => BY_NAME.get(shape)?.solid === true;
-export const shapeHasLabel = (shape: string): boolean => def(shape).noLabel !== true;
-export const shapeFilled = (shape: string): boolean => def(shape).bare !== true;
+  Math.max(0, shapeDef(shape).span?.(W, H, sideways) ?? 0);
 /** Whether the shape is drawn by its own code rather than falling back to a rectangle. */
 export const isDrawnShape = (shape: string): boolean => BY_NAME.has(shape);
 

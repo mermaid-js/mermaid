@@ -51,7 +51,7 @@ export interface FlowTables {
   /** The keywords that cannot be ids: `end`, the header's and the dialect's own. */
   readonly KEYWORDS: KindSet;
   readonly SHAPES: Readonly<
-    Record<number, readonly [shape: string, close: number, what: string, closeText: string]>
+    Record<number, readonly [shape: string, close: number, closeText: string]>
   >;
   /** jison's `separator`. */
   readonly LINE_END: readonly number[];
@@ -71,44 +71,20 @@ export interface FlowTables {
   // list is a constant so a parse without a probe allocates nothing for them.
   readonly STATEMENT_KINDS: readonly number[];
   readonly DOC_KINDS: readonly number[];
-  readonly BLOCK_DOC_KINDS: readonly number[];
-  readonly BLANKS: readonly number[];
   /** What may stand before the header keyword, and the keyword. */
   readonly HEADER_START: readonly number[];
   /** What the parser skips before the header keyword. */
   readonly HEADER_SKIP: KindSet;
-  readonly DIR_KINDS: readonly number[];
-  readonly AFTER_DIR: readonly number[];
   /** What ends the header line right after its direction: a statement end but the text's. */
   readonly AFTER_DIR_END: KindSet;
   readonly AFTER_DIR_WANT: readonly number[];
   readonly SHAPE_KINDS: readonly number[];
-  readonly GRAPH: readonly number[];
-  readonly PS_ONLY: readonly number[];
-  readonly DIAMOND_ONLY: readonly number[];
-  readonly TRAP_ENDS: readonly number[];
-  readonly STYLE_SEPARATOR: readonly number[];
-  readonly SHAPE_DATA: readonly number[];
-  readonly SHAPE_DATA_PARTS: readonly number[];
-  readonly SPACE: readonly number[];
-  readonly AMP: readonly number[];
   readonly LINK_KINDS: readonly number[];
-  readonly LINK_AFTER_ID: readonly number[];
-  /** After an edge label: an optional blank, then the node. */
-  readonly AFTER_EDGE_LABEL: readonly number[];
-  readonly PIPE: readonly number[];
-  readonly COMMA: readonly number[];
   readonly STYLE_WANT: readonly number[];
-  /** What a label, an edge label, an id with blanks and a quoted value start with. */
+  /** What a label, an edge label, and an id with blanks start with. */
   readonly TEXT_WANT: readonly number[];
   readonly EDGE_WANT: readonly number[];
   readonly NO_TAGS_WANT: readonly number[];
-  readonly STR_WANT: readonly number[];
-  readonly LINK_STYLE_INDEX: readonly number[];
-  readonly INTERPOLATE_OR_STYLE: readonly number[];
-  readonly CLICK_ACTION: readonly number[];
-  readonly CALLBACK_ARGS: readonly number[];
-  readonly LINK_TARGET_OR_TOOLTIP: readonly number[];
   /** After a block keyword that takes an id: a blank, or the end of the line. */
   readonly BLOCK_HEADER: readonly number[];
   /**
@@ -134,79 +110,6 @@ export const FLOW_DIRECTIONS: readonly string[] = /* @__PURE__ */ Object.freeze(
 ]);
 
 export const NO_ITEMS: readonly string[] = /* @__PURE__ */ Object.freeze([]);
-
-/** The sets of kinds the token rules take. */
-function kindSets(
-  T: FlowKinds,
-  ID_KINDS: readonly number[],
-  keywords: readonly number[]
-): Pick<
-  FlowTables,
-  | 'ID'
-  | 'ALPHANUM'
-  | 'NO_TAGS'
-  | 'STYLE_PART'
-  | 'TEXT_PART'
-  | 'EDGE_PART'
-  | 'NONE'
-  | 'LEXER_MODE'
-  | 'KEYWORDS'
-> {
-  return {
-    ID: kindSet(...ID_KINDS),
-    ALPHANUM: kindSet(
-      T.Num,
-      T.UnicodeText,
-      T.NodeString,
-      T.Dir,
-      T.Down,
-      T.Minus,
-      T.Comma,
-      T.Colon,
-      T.Amp,
-      T.Brkt,
-      T.Mult
-    ),
-    NO_TAGS: kindSet(
-      T.Num,
-      T.NodeString,
-      T.Space,
-      T.Minus,
-      T.Amp,
-      T.UnicodeText,
-      T.Colon,
-      T.Mult,
-      T.Brkt,
-      T.Style,
-      T.LinkStyle,
-      T.ClassDef,
-      T.Class,
-      T.Click,
-      T.Graph,
-      T.Dir,
-      ...keywords,
-      T.End,
-      T.Down,
-      T.Up,
-      T.StartLink
-    ),
-    STYLE_PART: kindSet(T.Num, T.NodeString, T.Colon, T.Space, T.Brkt, T.Style),
-    TEXT_PART: kindSet(T.Text, T.TagStart, T.TagEnd, T.UnicodeText),
-    EDGE_PART: kindSet(T.EdgeText, T.UnicodeText),
-    NONE: kindSet(),
-    LEXER_MODE: kindSet(
-      T.Text,
-      T.EdgeText,
-      T.Str,
-      T.MdStr,
-      T.ShapeData,
-      T.Click,
-      T.CallbackName,
-      T.CallbackArgs
-    ),
-    KEYWORDS: kindSet(T.End, T.Graph, ...keywords),
-  };
-}
 
 function probeFollows(
   T: FlowKinds,
@@ -240,14 +143,12 @@ function probeFollows(
 function expected(
   T: FlowKinds,
   dialect: FlowTablesDialect,
-  lists: {
-    ID_KINDS: readonly number[];
-    LINK_KINDS: readonly number[];
-    SHAPE_KINDS: readonly number[];
-  }
+  ID_KINDS: readonly number[],
+  LINK_KINDS: readonly number[],
+  SHAPE_KINDS: readonly number[],
+  STMTS: readonly number[]
 ): ExpectedTable {
-  const { keywords, separators, names } = dialect;
-  const { ID_KINDS, LINK_KINDS, SHAPE_KINDS } = lists;
+  const { separators, names } = dialect;
   return new ExpectedTable([
     ['`&`', [T.Amp]],
     ['a link number such as `0`', [T.Num]],
@@ -273,25 +174,7 @@ function expected(
     ['a direction such as `TD` or `LR`', [T.Dir, T.NoDir]],
     [names.header, [T.Graph]],
     ['`end`', [T.End]],
-    [
-      names.statement,
-      [
-        T.Style,
-        T.LinkStyle,
-        T.ClassDef,
-        T.Class,
-        T.Click,
-        ...keywords,
-        T.AccTitle,
-        T.AccDescr,
-        T.AccDescrMultilineValue,
-        T.DirectionTB,
-        T.DirectionBT,
-        T.DirectionLR,
-        T.DirectionRL,
-        T.DirectionTD,
-      ],
-    ],
+    [names.statement, STMTS],
     ['`default`', [T.Default]],
     ['`interpolate`', [T.Interpolate]],
     ['`href`', [T.Href]],
@@ -306,23 +189,21 @@ function expected(
 /** The tables of the dialect with the token kinds `T`. */
 export function flowTables(T: FlowKinds, dialect: FlowTablesDialect): FlowTables {
   const { keywords, separators, names } = dialect;
-  const ID_KINDS = [
+  const ID_BASE = [
     T.Num,
     T.NodeString,
     T.Down,
     T.Minus,
-    T.Default,
-    T.Comma,
     T.Colon,
     T.Amp,
     T.Brkt,
     T.Mult,
     T.UnicodeText,
   ];
+  const ID_KINDS = [...ID_BASE, T.Default, T.Comma];
   const LINE_END = [Kind.Newline, T.Semi, T.Eof, ...separators];
   const READ_PAST_KINDS = [Kind.Comment, Kind.Directive, T.ClickKeyword];
-  const STATEMENT_START = [
-    ...(dialect.starts ?? []),
+  const STMT_KW = [
     T.Style,
     T.LinkStyle,
     T.ClassDef,
@@ -331,10 +212,8 @@ export function flowTables(T: FlowKinds, dialect: FlowTablesDialect): FlowTables
     ...keywords,
     T.AccTitle,
     T.AccDescr,
-    T.NodeString,
   ];
-  const STATEMENT_KINDS = [
-    ...STATEMENT_START,
+  const DIRS = [
     T.AccDescrMultilineValue,
     T.DirectionTB,
     T.DirectionBT,
@@ -342,6 +221,9 @@ export function flowTables(T: FlowKinds, dialect: FlowTablesDialect): FlowTables
     T.DirectionLR,
     T.DirectionTD,
   ];
+  const STATEMENT_START = [...(dialect.starts ?? []), ...STMT_KW, T.NodeString];
+  const STATEMENT_KINDS = [...STATEMENT_START, ...DIRS];
+  const STMTS = [...STMT_KW, ...DIRS];
   const DOC_KINDS = [
     ...STATEMENT_KINDS,
     T.Semi,
@@ -369,62 +251,70 @@ export function flowTables(T: FlowKinds, dialect: FlowTablesDialect): FlowTables
   const LINK_KINDS = [T.Link, T.StartLink, T.LinkId];
   const AFTER_DIR_KINDS = [T.Semi, Kind.Newline, ...separators];
   return {
-    ...kindSets(T, ID_KINDS, keywords),
+    ID: kindSet(...ID_KINDS),
+    ALPHANUM: kindSet(...ID_BASE, T.Comma, T.Dir),
+    NO_TAGS: kindSet(
+      ...ID_BASE,
+      T.Space,
+      T.Style,
+      T.LinkStyle,
+      T.ClassDef,
+      T.Class,
+      T.Click,
+      T.Graph,
+      T.Dir,
+      ...keywords,
+      T.End,
+      T.Up,
+      T.StartLink
+    ),
+    STYLE_PART: kindSet(T.Num, T.NodeString, T.Colon, T.Space, T.Brkt, T.Style),
+    TEXT_PART: kindSet(T.Text, T.TagStart, T.TagEnd, T.UnicodeText),
+    EDGE_PART: kindSet(T.EdgeText, T.UnicodeText),
+    NONE: kindSet(),
+    LEXER_MODE: kindSet(
+      T.Text,
+      T.EdgeText,
+      T.Str,
+      T.MdStr,
+      T.ShapeData,
+      T.Click,
+      T.CallbackName,
+      T.CallbackArgs
+    ),
+    KEYWORDS: kindSet(T.End, T.Graph, ...keywords),
     SHAPES: {
-      [T.SQS]: ['square', T.SQE, 'node label', '`]`'],
-      [T.DoubleCircleStart]: ['doublecircle', T.DoubleCircleEnd, 'node label', '`)))`'],
-      [T.EllipseStart]: ['ellipse', T.EllipseEnd, 'node label', '`-)`'],
-      [T.StadiumStart]: ['stadium', T.StadiumEnd, 'node label', '`])`'],
-      [T.SubroutineStart]: ['subroutine', T.SubroutineEnd, 'node label', '`]]`'],
-      [T.CylinderStart]: ['cylinder', T.CylinderEnd, 'node label', '`)]`'],
-      [T.TagEnd]: ['odd', T.SQE, 'node label', '`]`'],
+      [T.SQS]: ['square', T.SQE, '`]`'],
+      [T.DoubleCircleStart]: ['doublecircle', T.DoubleCircleEnd, '`)))`'],
+      [T.EllipseStart]: ['ellipse', T.EllipseEnd, '`-)`'],
+      [T.StadiumStart]: ['stadium', T.StadiumEnd, '`])`'],
+      [T.SubroutineStart]: ['subroutine', T.SubroutineEnd, '`]]`'],
+      [T.CylinderStart]: ['cylinder', T.CylinderEnd, '`)]`'],
+      [T.TagEnd]: ['odd', T.SQE, '`]`'],
     },
     LINE_END,
     LINE_END_SET: kindSet(...LINE_END),
     READ_PAST: kindSet(...READ_PAST_KINDS),
     PARSER_TRIVIA: kindSet(...READ_PAST_KINDS, Kind.Space),
-    BOUNDARY: kindSet(Kind.EOF, T.Eof, Kind.Newline, T.Semi, ...separators),
+    BOUNDARY: kindSet(Kind.EOF, ...LINE_END),
     STATEMENT_START,
     STATEMENT_KINDS,
     DOC_KINDS,
-    BLOCK_DOC_KINDS: [...DOC_KINDS, T.End],
-    BLANKS,
     HEADER_START: [...BLANKS, ...separators, T.Graph],
     HEADER_SKIP: kindSet(...BLANKS, ...separators),
-    DIR_KINDS: [T.NoDir, T.Dir],
-    AFTER_DIR: [T.Space, ...LINE_END],
     AFTER_DIR_END: kindSet(...AFTER_DIR_KINDS),
     // Without its own separators a dialect names every statement end: the list `separator()`
     // fails with, which the hint for two statements on a line goes by.
     AFTER_DIR_WANT: separators.length === 0 ? LINE_END : AFTER_DIR_KINDS,
     SHAPE_KINDS,
-    GRAPH: [T.Graph],
-    PS_ONLY: [T.PS],
-    DIAMOND_ONLY: [T.DiamondStart],
-    TRAP_ENDS: [T.TrapEnd, T.InvTrapEnd],
-    STYLE_SEPARATOR: [T.StyleSeparator],
-    SHAPE_DATA: [T.ShapeData],
-    SHAPE_DATA_PARTS: [T.ShapeData, T.ShapeDataEnd],
-    SPACE: [T.Space],
-    AMP: [T.Amp],
     LINK_KINDS,
-    LINK_AFTER_ID: [T.Link, T.StartLink],
-    AFTER_EDGE_LABEL: [T.Space, T.NodeString],
-    PIPE: [T.Pipe],
-    COMMA: [T.Comma],
     STYLE_WANT: [T.NodeString],
     TEXT_WANT: [T.Text, T.Str],
     EDGE_WANT: [T.EdgeText, T.Str],
     NO_TAGS_WANT: [T.NodeString, T.Str],
-    STR_WANT: [T.Str],
-    LINK_STYLE_INDEX: [T.Default, T.Num],
-    INTERPOLATE_OR_STYLE: [T.Interpolate, T.NodeString],
-    CLICK_ACTION: [T.CallbackName, T.Href, T.Str, T.NodeString],
-    CALLBACK_ARGS: [T.CallbackArgs],
-    LINK_TARGET_OR_TOOLTIP: [T.LinkTarget, T.Str],
     BLOCK_HEADER: [T.Space, ...LINE_END],
     PROBE_FOLLOWS: probeFollows(T, SHAPE_KINDS, LINK_KINDS),
-    EXPECTED: expected(T, dialect, { ID_KINDS, LINK_KINDS, SHAPE_KINDS }),
+    EXPECTED: expected(T, dialect, ID_KINDS, LINK_KINDS, SHAPE_KINDS, STMTS),
     STATEMENT_HINTS: {
       [T.Style]: 'write it as `style <node id> <styles>`, e.g. `style A fill:#f9f,stroke:#333`',
       [T.ClassDef]: 'write it as `classDef <name> <styles>`, e.g. `classDef hot fill:#f96`',

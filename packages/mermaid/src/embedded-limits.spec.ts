@@ -231,6 +231,14 @@ describe('block types that cannot be drawn', () => {
     expect(() => m.renderSync(text)).toThrow(/Not loaded: diagram "mermaid blocks"/);
   });
 
+  it('asks for the text hook before the block pass in an ascii renderSync', async () => {
+    const m = createMermaid();
+    await m.prepare('flowchart LR\n  A');
+    expect(() => m.renderSync(text, { format: 'ascii' })).toThrow(
+      /Not loaded: diagram "flowchart\/ascii"/
+    );
+  });
+
   it('names the type in renderSync too', async () => {
     const m = createSlim();
     await m.registerPlugins([flowchart]);

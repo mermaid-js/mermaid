@@ -53,12 +53,12 @@ const framed = (v: AssetNode): boolean =>
 export function assetSize(v: AssetNode, tw: number, th: number, pad: number): ShapeSize {
   const aw = asset(v.assetWidth, v.img ? IMG : ICON);
   const ah = frameSize(v, pad);
-  const gap = framed(v) ? FRAME_GAP : GAP;
-  const top = v.pos === 't';
+  const isFramed = framed(v);
+  const gap = isFramed ? FRAME_GAP : GAP;
   return {
-    w: Math.max(aw, framed(v) ? ah : 0, tw + 8),
+    w: Math.max(aw, isFramed ? ah : 0, tw + 8),
     h: ah + (th > 0 ? th + gap : 0),
-    dy: th > 0 ? ((top ? -1 : 1) * (ah + gap)) / 2 : 0,
+    dy: th > 0 ? ((v.pos === 't' ? -1 : 1) * (ah + gap)) / 2 : 0,
   };
 }
 
@@ -98,8 +98,8 @@ export function drawImage(
  * keeps its outline, as before the icons plugin. The glyph is a square of `assetHeight`, and the
  * frame leaves half of `pad` (`flowchart.padding`) around it ({@link frameSize}), while `assetSize`
  * widens the box to `assetWidth`. Not drawn (no extension has glyphs, one gave `null`, or none
- * has this one), it warns as {@link iconMissed}; a placeholder (`'pending'`, D299) draws the
- * frame alone, quietly.
+ * has this one), it emits `ICON_NOT_RENDERED` / `ICON_UNAVAILABLE`; a placeholder (`'pending'`,
+ * D299) draws the frame alone, quietly.
  */
 export function drawIcon(
   w: SvgWriter,
@@ -114,13 +114,33 @@ export function drawIcon(
   const box = frameSize(v, pad);
   const top = assetTop(view, box);
   const found = ctx.icon?.(v.icon!, size, { paint, pending: true });
-  if (found === null || found === undefined) iconMissed(ctx, found);
+  if (found === null || found === undefined) {
+    const warn = ctx.inline?.warn ?? ((x: FlowWarning) => ctx.warn(x));
+    if (!ctx.icon) {
+      warn({
+        code: 'ICON_NOT_RENDERED',
+        message:
+          'Icons are not rendered without an icons extension: icon shapes draw their frame alone, or nothing without a form.',
+      });
+    } else if (found === undefined) {
+      warn({
+        code: 'ICON_NOT_RENDERED',
+        message:
+          'Icons not rendered: no icons extension has a glyph for an icon shape, which draws its frame alone, or nothing without a form.',
+      });
+    }
+    warn({
+      code: 'ICON_UNAVAILABLE',
+      message: 'ICON_UNAVAILABLE is deprecated and goes in the next alpha: read ICON_NOT_RENDERED.',
+    });
+  }
   const glyph = found === 'pending' ? undefined : found;
   const f: Attrs = glyph ? { ...a, stroke: a.fill } : a;
-  if (v.form === 'circle') w.outline('node', 'circle', { cy: top + box / 2, r: box / 2, ...f });
+  const half = box / 2;
+  if (v.form === 'circle') w.outline('node', 'circle', { cy: top + half, r: half, ...f });
   else if (framed(v)) {
     w.outline('node', 'rect', {
-      x: -box / 2,
+      x: -half,
       y: top,
       width: box,
       height: box,
@@ -134,18 +154,6 @@ export function drawIcon(
   w.close();
 }
 
-/** The label's band, from the frame (`top` to `bottom`) to the far side of the box; none without a label. */
-function labelBand(view: NodeView, top: number, bottom: number): [number, number] | undefined {
-  if (view.label.height === 0) return undefined;
-  return view.vertex?.pos === 't' ? [-view.h / 2, top] : [bottom, view.h / 2];
-}
-
-/**
- * How far an edge end on a side of a framed icon's box (0 top, 1 right, 2 bottom, 3 left), `t`
- * along the side from its middle, moves in to meet the frame: the outline is the frame and the
- * label's band, the box's full width, as v12's icon outline polygon. An end beside the frame on
- * the label's side reaches the label band; an icon without a frame keeps its box (0).
- */
 export function iconInset(view: NodeView, side: number, t: number, pad: number): number {
   const v = view.vertex!;
   if (!framed(v)) return 0;
@@ -153,7 +161,8 @@ export function iconInset(view: NodeView, side: number, t: number, pad: number):
   const r = box / 2;
   const cy = assetTop(view, box) + r;
   const half = view.h / 2;
-  const band = labelBand(view, cy - r, cy + r);
+  let band: [number, number] | undefined;
+  if (view.label.height !== 0) band = v.pos === 't' ? [-half, cy - r] : [cy + r, half];
   // Half the frame's chord on the line `d` from its centre, or undefined if the line misses it.
   const chord = (d: number): number | undefined => {
     if (Math.abs(d) > r) return undefined;
@@ -168,33 +177,4 @@ export function iconInset(view: NodeView, side: number, t: number, pad: number):
   const ys = [...(c === undefined ? [] : [cy - c, cy + c]), ...(band ?? [])];
   if (ys.length === 0) return 0;
   return side === 0 ? Math.min(...ys) + half : half - Math.max(...ys);
-}
-
-/**
- * When an icon shape's glyph is not drawn: no extension has glyphs, or none has this one
- * (`undefined`), and flowchart says `ICON_NOT_RENDERED` itself; or one reported it unresolved
- * (`null`) and says `ICON_NOT_RENDERED` (D291), naming it. Beside it, for one alpha, the
- * deprecated alias `ICON_UNAVAILABLE` (D299), a fixed message as sequence's `SEQUENCE_MATH`. Both
- * go through the render's deduplicating `warn`, so each comes once per render. A placeholder
- * gives neither.
- */
-function iconMissed(ctx: FlowRenderContext, found: null | undefined): void {
-  const warn = ctx.inline?.warn ?? ((x: FlowWarning) => ctx.warn(x));
-  if (!ctx.icon) {
-    warn({
-      code: 'ICON_NOT_RENDERED',
-      message:
-        'Icons are not rendered without an icons extension: icon shapes draw their frame alone, or nothing without a form.',
-    });
-  } else if (found === undefined) {
-    warn({
-      code: 'ICON_NOT_RENDERED',
-      message:
-        'Icons not rendered: no icons extension has a glyph for an icon shape, which draws its frame alone, or nothing without a form.',
-    });
-  }
-  warn({
-    code: 'ICON_UNAVAILABLE',
-    message: 'ICON_UNAVAILABLE is deprecated and goes in the next alpha: read ICON_NOT_RENDERED.',
-  });
 }

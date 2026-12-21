@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { LayoutGraph, LayoutModel } from '../types.ts';
 import { validateGrid } from '../validate-grid.ts';
+import { isLayered, layeredPx, registerGridHooks, withMetrics } from './engine.ts';
+import { gridHooks } from './grid.ts';
 import { cellFixtures, randomCellFixtures, randomGroupFixtures } from './grid.fixtures.ts';
 import { layered } from './index.ts';
 
@@ -208,6 +210,36 @@ describe('layered: grid (cells)', () => {
         groups: [...m.groups],
       });
       expect(plain(layered(f.graph))).toEqual(plain(layered(copy)));
+    }
+  });
+
+  it('keeps layeredPx grid-free while still supporting cellProfile() graphs and engine identity', () => {
+    const f = FIXTURES.find((x) => x.name === 'chain TB')!;
+    expect(isLayered(layered)).toBe(true);
+    expect(isLayered(layeredPx)).toBe(true);
+    expect(isLayered((g: LayoutGraph) => layered(g))).toBe(false);
+    // Graphs built with cellProfile() work with layeredPx, even when metrics are spread or cloned.
+    expect(layeredPx(f.graph)).toEqual(layered(f.graph));
+    const spread: LayoutGraph = {
+      ...f.graph,
+      metrics: { ...f.graph.metrics!, portPitch: 4 },
+    };
+    expect(layeredPx(spread)).toEqual(layered(spread));
+    // Without registered grid hooks or cellProfile() metrics, a bare grid: 1 graph requires the grid engine.
+    registerGridHooks(undefined);
+    try {
+      // Metrics copied with withMetrics keep cellProfile()'s factory, so no registration is needed.
+      const kept: LayoutGraph = {
+        ...f.graph,
+        metrics: withMetrics(f.graph.metrics!, { portPitch: 4 }),
+      };
+      expect(kept.metrics).toEqual(spread.metrics);
+      expect(layeredPx(kept)).toEqual(layered(spread));
+      expect(() => layeredPx({ ...f.graph, metrics: undefined })).toThrow(
+        /grid-enabled layered engine/
+      );
+    } finally {
+      registerGridHooks(gridHooks);
     }
   });
 });

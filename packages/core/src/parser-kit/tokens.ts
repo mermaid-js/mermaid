@@ -64,22 +64,24 @@ export class TokenWriter {
   }
 
   push(kind: TokenKind, start: number, end: number): void {
-    if (this.n === this.kind.length) this.grow();
-    this.kind[this.n] = kind;
-    this.start[this.n] = start;
-    this.end[this.n] = end;
-    this.n++;
+    const n = this.n;
+    if (n === this.kind.length) this.grow();
+    this.kind[n] = kind;
+    this.start[n] = start;
+    this.end[n] = end;
+    this.n = n + 1;
   }
 
   /** Append the EOF token at `source.length` and return the finished stream. */
-  finish(source: string): TokenStream {
+  finish(source: string, trim = true): TokenStream {
     this.push(Kind.EOF, source.length, source.length);
     const n = this.n;
+    if (!trim && n < this.kind.length) this.kind[n] = Kind.EOF;
     return {
       // Copies: a view of a small on-heap array moves its buffer off the heap, which costs more.
-      kind: this.kind.slice(0, n),
-      start: this.start.slice(0, n),
-      end: this.end.slice(0, n),
+      kind: trim ? this.kind.slice(0, n) : this.kind,
+      start: trim ? this.start.slice(0, n) : this.start,
+      end: trim ? this.end.slice(0, n) : this.end,
       source,
       length: n,
     };

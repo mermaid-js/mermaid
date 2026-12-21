@@ -135,3 +135,46 @@ describe('flowchart labels through the core label handler (#1395, #1368)', () =>
     expect(node(await prepared(src), 'A').length).toBeGreaterThan(1);
   });
 });
+
+describe('inline spans see every label, empty ones too', () => {
+  it('asks spans without a whole-label provider about empty labels, as the reference did', async () => {
+    const calls: string[] = [];
+    const src = 'flowchart LR\n  A-->B\n  B-- x -->C\n  D["` `"]\n  subgraph S [" "]\n    C\n  end';
+    const resolved = resolveConfig(CORE_DEFAULTS, {}, undefined, [], {
+      flowchart: flowchartConfigDefaults,
+    } as never);
+    const ctx: FlowRenderContext = {
+      config: resolved,
+      measurer: tableMeasurer,
+      theme: createTheme(await loadTheme('classic'), { diagram: diagramTheme }),
+      warn: () => undefined,
+      inline: {
+        warn: () => undefined,
+        scratch: {},
+        notRendered: () => false,
+        label: (raw, _f, _m, how) => void calls.push(`label ${JSON.stringify(raw)} ${how.role}`),
+        extract: (raw) => void calls.push(`extract ${JSON.stringify(raw)}`),
+      },
+    };
+    flowchart.layout(parseFlowchart(src, { preprocessed: preprocess(src) }).model, ctx);
+    // The reference's sequence: the views' first label, then nodes, groups and edges.
+    expect(calls).toEqual([
+      'label "" node',
+      'extract ""',
+      'label "A" node',
+      'extract "A"',
+      'label "B" node',
+      'extract "B"',
+      'label "C" node',
+      'extract "C"',
+      'label "" node',
+      'extract ""',
+      'label "" group',
+      'extract ""',
+      'label "" edge',
+      'extract ""',
+      'label "x" edge',
+      'extract "x"',
+    ]);
+  });
+});

@@ -11,11 +11,12 @@ import {
 } from '@mermaid-js/core';
 import { resolveSecurityLevel, type ResolvedConfig } from '@mermaid-js/core/config';
 import {
-  layered,
+  isLayered,
+  layeredPx,
   layoutTitles,
   type LayoutEngine,
   type UnitProfile,
-} from '@mermaid-js/core/layout';
+} from '@mermaid-js/core/internal/layout-runtime';
 import { inlineSpans, type Measurer } from '@mermaid-js/core/text/runtime';
 import {
   createTheme,
@@ -24,7 +25,6 @@ import {
   loadTheme,
   resolveThemeName,
   type ThemeName,
-  type ThemeOptions,
 } from '@mermaid-js/core/theme';
 import type { RenderOptions } from './api-types.ts';
 import type { Analysis } from './analysis-cache.ts';
@@ -46,6 +46,7 @@ import { hooksFor, type Hooks, type Session } from './session.ts';
 /** How a render measures and sizes: px for SVG, cells for text (D77, D84). */
 export interface Units {
   readonly units: UnitProfile;
+  readonly engine?: LayoutEngine;
   readonly measurer?: Measurer;
   /** `availableWidth` in the profile's units. */
   readonly width?: number;
@@ -65,13 +66,6 @@ export interface DrawSetup {
   readonly hooks: Hooks;
 }
 
-/** The themes of `config` that are not loaded yet. */
-function missingThemes(config: ResolvedConfig, missing: Resource[]): void {
-  const { name, dark } = resolveThemeName(config.theme);
-  if (!loadedTheme(name)) missing.push({ kind: 'theme', name });
-  if (dark && !loadedTheme(dark)) missing.push({ kind: 'theme', name: dark });
-}
-
 /** The layout engine and part `a` needs that are not loaded yet. */
 function missingLayout(registry: Registry, a: Analysis, missing: Resource[]): void {
   if (a.plugin.layoutKind !== 'graph') return;
@@ -89,21 +83,16 @@ function missingFor(registry: Registry, a: Analysis, text = false): Resource[] {
   const missing: Resource[] = [];
   if (!text) missingLayout(registry, a, missing);
   const vars: unknown = config.themeVariables;
-  if (!text || (vars && typeof vars === 'object' && Object.keys(vars).length))
-    missingThemes(config, missing);
+  if (!text || (vars && typeof vars === 'object' && Object.keys(vars).length)) {
+    const { name, dark } = resolveThemeName(config.theme);
+    if (!loadedTheme(name)) missing.push({ kind: 'theme', name });
+    if (dark && !loadedTheme(dark)) missing.push({ kind: 'theme', name: dark });
+  }
   for (const r of a.plugin.resources?.(a.prepared.parse, config) ?? []) missing.push(r);
   return missing;
 }
 
-async function loadResources(registry: Registry, missing: readonly Resource[]): Promise<void> {
-  await Promise.all(
-    missing.map(async (r) => {
-      if (r.kind === 'layout') await registry.loadLayout(r.name);
-      else if (r.kind === 'theme') await loadTheme(r.name as ThemeName);
-      else if (r.kind === 'diagram') await registry.load(r.name);
-    })
-  );
-}
+const EMPTY_NEEDS: readonly ExtensionNeed[] = [];
 
 /** What the registered extensions still need for `a` (R-API-2, D178): `math`, say. */
 function extensionNeeds(
@@ -112,7 +101,7 @@ function extensionNeeds(
   ascii: boolean,
   s: Snapshot
 ): readonly ExtensionNeed[] {
-  if (hooks.size === 0) return [];
+  if (hooks.size === 0) return EMPTY_NEEDS;
   const { parse, config } = a.prepared;
   const { plugin } = a;
   return hooks.resources(parse, {
@@ -144,30 +133,17 @@ export async function loadFontTables(k: Session, s: Snapshot): Promise<void> {
 
 /** Loads what `a` draws with: layout, themes, plugin and extension resources. */
 export function loadFor(k: Session, a: Analysis, ascii: boolean, s: Snapshot): Promise<unknown> {
-  const base = loadResources(k.registry, missingFor(k.registry, a, ascii));
+  const { registry } = k;
+  const base = Promise.all(
+    missingFor(registry, a, ascii).map(async (r) => {
+      if (r.kind === 'layout') await registry.loadLayout(r.name);
+      else if (r.kind === 'theme') await loadTheme(r.name as ThemeName);
+      else if (r.kind === 'diagram') await registry.load(r.name);
+    })
+  ).then(() => undefined);
   return k.lazy
     ? k.lazy.prepare(k, a, ascii, s, base)
     : Promise.all([base, ...extensionNeeds(k, a, ascii, s).map((n) => n.load())]);
-}
-
-/** The theme a draw paints with: the config's choice, or the default when it is not loaded. */
-function themeFor(
-  config: ResolvedConfig,
-  s: Snapshot,
-  warn: (w: Warning) => void,
-  tables: Pick<ThemeOptions, 'rules' | 'diagram'>,
-  idPrefix: () => string
-) {
-  const choice = resolveThemeName(config.theme, warn);
-  const spec = loadedTheme(choice.name) ?? loadedTheme(DEFAULT_THEME)!;
-  return createTheme(spec, {
-    themeVariables: config.themeVariables as Record<string, unknown> | undefined,
-    dark: choice.dark ? loadedTheme(choice.dark) : undefined,
-    ...tables,
-    cssVariables: s.options.output?.cssVariables,
-    warn,
-    idPrefix,
-  });
 }
 
 /** A usage error, as a bad `limits` option is: `+now` of a bad Date or a string is NaN. */
@@ -192,14 +168,11 @@ function applyMissingPolicy(
   warn: (w: Warning) => void
 ): readonly [readonly Resource[], ResolvedLazy | undefined] {
   const lazy = k.lazy?.hooks(k, analysis, textOutput, s);
-  const missing = [
-    ...missingFor(k.registry, analysis, textOutput),
-    // An icon pack is missing only while `pending`: an unregistered one is unresolved (D291),
-    // and so is a `failed` one until the next prepare() retries it (D299).
-    ...(lazy?.needs ?? extensionNeeds(k, analysis, textOutput, s)).flatMap(({ resource: r }) =>
-      r.kind !== 'iconPack' || k.iconPacks.state(r.name) === 'pending' ? r : []
-    ),
-  ];
+  const missing = missingFor(k.registry, analysis, textOutput);
+  // An icon pack is missing only while `pending`: an unregistered one is unresolved (D291),
+  // and so is a `failed` one until the next prepare() retries it (D299).
+  for (const { resource: r } of lazy?.needs ?? extensionNeeds(k, analysis, textOutput, s))
+    if (r.kind !== 'iconPack' || k.iconPacks.state(r.name) === 'pending') missing.push(r);
   const tables = s.options.fontTables;
   if (!textOutput && tables !== undefined && !fontTablesOf(k, s))
     missing.push({
@@ -218,7 +191,7 @@ function applyMissingPolicy(
         .join(', ')}.`,
     });
   }
-  for (const w of packsUnsupported(k.iconPacks, k.hooks.claims())) warn(w);
+  if (k.hasIconPacks) for (const w of packsUnsupported(k.iconPacks, k.hooks.claims())) warn(w);
   return [missing, lazy];
 }
 
@@ -253,14 +226,15 @@ function chooseLayout(
   plugin: AnyPlugin,
   config: ResolvedConfig,
   textOutput: boolean,
-  warn: (w: Warning) => void
+  warn: (w: Warning) => void,
+  textEngine: LayoutEngine = layeredPx
 ): LayoutChoice {
   if (plugin.layoutKind !== 'graph') return {};
   const asked = layoutName(config, plugin);
   // Text output: core's `layered` itself, even when a loader replaced the name for SVG.
   const name = textOutput ? 'layered' : asked;
   const found = textOutput
-    ? ({ engine: layered, state: 'ready' } as LayoutFound)
+    ? ({ engine: textEngine, state: 'ready' } as LayoutFound)
     : registry.layout(name, plugin.layoutEngine);
   warnLayout(name, found, warn);
   const ready = found.state === 'ready';
@@ -304,7 +278,7 @@ function layoutCall(
 ): DrawContext['layout'] {
   let elk = elkName;
   // D794: only core's `layered` reads edge ports; any other engine draws the ends from the box.
-  let ports = engine !== layered;
+  let ports = !isLayered(engine);
   let pins = ignoresPins;
   return (graph) => {
     if (!engine) throw new TypeError(`${plugin.id} has no graph layout`);
@@ -352,14 +326,17 @@ export function contextFor(
   s: Snapshot,
   options: RenderOptions | undefined,
   analysis: Analysis,
-  { units, measurer, width, text: textOnly, blocks: drawBlocks, rootId }: Units
+  { units, engine: textEngine, measurer, width, text: textOnly, blocks: drawBlocks, rootId }: Units
 ): DrawSetup {
   const { registry, blocks, packs } = k;
   const { prepared, plugin } = analysis;
   const { config } = prepared;
   const now = instantOf(options);
   const textOutput = units.id === 'cell';
-  const warnings: Warning[] = [...k.skipped, ...prepared.warnings.map(cloneWarning)];
+  const warnings: Warning[] =
+    k.skipped.length === 0 && prepared.warnings.length === 0
+      ? []
+      : [...k.skipped, ...prepared.warnings.map(cloneWarning)];
   const warn = (w: Warning): void => {
     const { code } = w;
     const claims = k.hooks.claims();
@@ -373,10 +350,18 @@ export function contextFor(
   const [standIns, lazy] = applyMissingPolicy(k, s, analysis, options, textOutput, warn);
   const hooks = lazy?.hooks ?? hooksFor(k, analysis, textOutput);
   const providers = hooks.inline();
-  const choice = chooseLayout(registry, plugin, config, textOutput, warn);
+  const choice = chooseLayout(registry, plugin, config, textOutput, warn, textEngine);
   // The theme reads the id prefix only for the gradient (D182), after ctx exists.
-  const tables = { rules: registry.themeRules(), diagram: plugin.theme };
-  const theme = themeFor(config, s, warn, tables, () => ctx.idPrefix);
+  const themeChoice = resolveThemeName(config.theme, warn);
+  const theme = createTheme(loadedTheme(themeChoice.name) ?? loadedTheme(DEFAULT_THEME)!, {
+    themeVariables: config.themeVariables as Record<string, unknown> | undefined,
+    dark: themeChoice.dark ? loadedTheme(themeChoice.dark) : undefined,
+    rules: registry.themeRules(),
+    diagram: plugin.theme,
+    cssVariables: s.options.output?.cssVariables,
+    warn,
+    idPrefix: () => ctx.idPrefix,
+  });
   let idPrefix: string | undefined;
   const securityLevel = resolveSecurityLevel(config.securityLevel, warn);
   // Inline boxes (D177) are SVG only: text output shows every span as written, and warns

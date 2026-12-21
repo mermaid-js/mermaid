@@ -22,11 +22,7 @@ export function* labelTagRanges(
     : /</gu;
   const image = /<img(?=[\s/>])/iy;
   // Layout has already produced the diagnostics. Only its tag boundaries are needed here.
-  const link: LinkLabelContext | undefined = inline?.link && {
-    cfg: inline.link,
-    open: false,
-    used: false,
-  };
+  const link: LinkLabelContext | undefined = inline?.link && { cfg: inline.link };
   const flush = () => undefined;
   const marks: LineMarks = {};
   for (let match = tokens.exec(source); match; match = tokens.exec(source)) {

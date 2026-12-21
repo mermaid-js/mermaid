@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LayoutGraph, LayoutNode } from '../types.ts';
-import { cellProfile } from '../units.ts';
+import { cellProfile } from '../cell-profile.ts';
 import { validateLayout } from '../validate.ts';
 import { layered } from './index.ts';
 

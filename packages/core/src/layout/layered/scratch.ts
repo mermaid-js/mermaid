@@ -15,6 +15,7 @@
 export const CAP = 1 << 20;
 
 let buf = new ArrayBuffer(0);
+let zero = new Uint8Array(buf);
 let top = 0;
 let depth = 0;
 let most = 0;
@@ -59,10 +60,12 @@ export function scratch<T>(run: () => T): T {
   } finally {
     depth--;
     const end = Math.min(top, buf.byteLength);
-    if (end > mark) new Uint8Array(buf, mark, end - mark).fill(0);
+    if (end > mark) zero.fill(0, mark, end);
     top = mark;
-    if (!depth && most > buf.byteLength && buf.byteLength < CAP)
+    if (!depth && most > buf.byteLength && buf.byteLength < CAP) {
       buf = new ArrayBuffer(Math.min(CAP, most));
+      zero = new Uint8Array(buf);
+    }
   }
 }
 

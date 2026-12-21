@@ -40,6 +40,9 @@ export interface YamlTreeResult extends YamlResult {
   root: YamlNode | null;
 }
 
+/** Keys that could reach an object prototype through a later merge. They are dropped. */
+export const UNSAFE_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
+
 /** Thrown inside the reader and turned into a diagnostic. Not an Error: no stack trace. */
 export class YamlError {
   constructor(
@@ -90,23 +93,3 @@ export interface YamlPair {
 }
 
 export type YamlNode = YamlScalarNode | YamlSeqNode | YamlMapNode;
-
-/** A flow collection the reader (`yaml.ts`) is reading: its value, in tree mode its nodes. */
-export interface FlowCollection {
-  map: YamlMap;
-  list: YamlValue[];
-  pairs: YamlPair[] | undefined;
-  items: YamlNode[] | undefined;
-  /** The key of the mapping entry being read, once read (tree mode). */
-  key?: YamlPair;
-}
-
-/** The reader's start of a flow mapping (`map`) or sequence; `tree` keeps its nodes too. */
-export function flowCollection(map: boolean, tree: boolean): FlowCollection {
-  return {
-    map: {},
-    list: [],
-    pairs: tree && map ? [] : undefined,
-    items: tree && !map ? [] : undefined,
-  };
-}

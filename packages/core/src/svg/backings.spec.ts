@@ -9,8 +9,10 @@ import {
   type Attrs,
   type LabelBox,
   type LabelLink,
+  type LinearGradient,
   type SvgWriter,
 } from './index.ts';
+import { CompactTree } from './tree.ts';
 import type { LabelBoxSpan } from './writer.ts';
 import { PAYLOADS } from './testing/index.ts';
 
@@ -383,6 +385,34 @@ describe('SvgTree view', () => {
     );
   });
 
+  it('keeps an appended element whose later attribute fails', () => {
+    const w = sample();
+    const t = w.tree;
+    const [b] = t.find({ 'data-id': 'B' });
+    // @ts-expect-error -- not an allowed attribute
+    expect(() => t.append(b!, 'rect', { x: 1, onclick: 'x' })).toThrow(TypeError);
+    expect(t.children(b!).map((n) => t.tag(n))).toEqual(['text', 'rect']);
+    expect(w.finish()).toContain('<rect x="1"/>');
+  });
+
+  it('finds through the links a match callback edits', () => {
+    const w = sample();
+    const t = w.tree;
+    const [nodes] = t.find({ class: 'nodes' });
+    const seen = t.find((n) => {
+      if (t.getAttr(n, 'data-id') === 'A') t.remove(t.find({ 'data-id': 'B' })[0]!);
+      if (n === nodes) t.append(nodes, 'circle');
+      return true;
+    });
+    expect(seen.map((n) => t.tag(n))).toEqual(['g', 'rect', 'circle']);
+  });
+
+  it('appends under an unknown parent handle as before', () => {
+    const t = new CompactTree();
+    expect(() => t.appendElement(9, 'g', undefined)).not.toThrow();
+    expect(() => t.appendTextNode(9, 'x')).toThrow('<undefined> cannot hold text');
+  });
+
   it('adds rel when a hook makes a link open in a new window', () => {
     const w = treeWriter();
     w.open('a', { href: checkUrl('/x', {}) });
@@ -403,5 +433,81 @@ describe('SvgTree view', () => {
     // @ts-expect-error -- href needs a SafeUrl, and is not allowed on <g>
     expect(() => t.setAttr(g!, 'href', 'javascript:alert(1)')).toThrow(TypeError);
     expect(() => t.appendText(g!, 'x')).toThrow(TypeError);
+  });
+});
+
+describe('user-space gradients', () => {
+  it('writes defs once linearGradient was called, even when it threw', () => {
+    for (const w of [streamWriter(), treeWriter()]) {
+      w.open('svg');
+      const bad = { x1: 0, x2: 1, from: 'url(#x)', to: 'red' } as unknown as LinearGradient;
+      expect(() => w.linearGradient(bad)).toThrow(TypeError);
+      w.leaf('rect');
+      w.close();
+      expect(w.finish()).toBe('<svg><defs></defs><rect/></svg>');
+    }
+  });
+});
+
+describe('streamWriter rootSize capture', () => {
+  // The stream backing's own field, which `StreamSvgWriter` does not declare.
+  const sized = () =>
+    streamWriter() as ReturnType<typeof streamWriter> & {
+      readonly rootSize?: readonly [number, number];
+    };
+  it('captures the written root <svg> viewBox size as VIEW_BOX reads it, else nothing', () => {
+    const ok = sized();
+    ok.open('svg', { viewBox: [-8, -4, 120, 60] });
+    ok.close();
+    expect(ok.rootSize).toEqual([120, 60]);
+
+    const nonEnum = sized();
+    const attrs: Attrs = {};
+    Object.defineProperty(attrs, 'viewBox', { value: [0, 0, 50, 25], enumerable: false });
+    nonEnum.open('svg', attrs);
+    nonEnum.close();
+    expect(nonEnum.rootSize).toBeUndefined();
+
+    const neg = sized();
+    neg.open('svg', { viewBox: [0, 0, -1, 10] });
+    neg.close();
+    expect(neg.rootSize).toBeUndefined();
+
+    const huge = sized();
+    huge.open('svg', { viewBox: [0, 0, 1e25, 10] });
+    huge.close();
+    expect(huge.rootSize).toBeUndefined();
+
+    const frac = sized();
+    frac.open('svg', { viewBox: [0, 0, 10.5, 20] });
+    frac.close();
+    expect(frac.rootSize).toEqual([10.5, 20]);
+
+    const nested = sized();
+    nested.open('g');
+    nested.open('svg', { viewBox: [0, 0, 50, 25] });
+    nested.close();
+    nested.close();
+    expect(nested.rootSize).toBeUndefined();
+  });
+
+  it('ignores inherited enumerable attributes in plain single-line and multi-line label fast paths', () => {
+    const inherited = Object.assign(
+      Object.create({ class: 'inherited' }) as Record<string, unknown>,
+      {
+        fill: '#111',
+      }
+    ) as Attrs;
+    const [singleStream, singleTree] = both((w) =>
+      w.label(label([[{ text: 'hello' }]]), 50, 25, inherited)
+    );
+    expect(singleStream).toBe(singleTree);
+    expect(singleStream).not.toContain('inherited');
+
+    const [multiStream, multiTree] = both((w) =>
+      w.label(label([[{ text: 'first' }], [{ text: 'second' }]]), 50, 25, inherited)
+    );
+    expect(multiStream).toBe(multiTree);
+    expect(multiStream).not.toContain('inherited');
   });
 });

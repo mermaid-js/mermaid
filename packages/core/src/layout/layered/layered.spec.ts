@@ -1,10 +1,20 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Dir, LayoutGraph, LayoutModel, Point } from '../types.ts';
 import { pxProfile } from '../units.ts';
 import { countCrossings, validateLayout } from '../validate.ts';
 import { hits, rectOf, type Rect } from './end-markers.ts';
 import { layered } from './index.ts';
 import { handBuiltFixtures, type LayoutFixture } from './layered.fixtures.ts';
+import {
+  layered as layeredInternal,
+  ledge,
+  lnode,
+  orient,
+  rank,
+  reduceCrossings,
+  type Graph,
+  type LNode,
+} from './layered.ts';
 
 // Hook for parser-produced fixtures: once the v13 flowchart parser and table measurer exist,
 // graphs built from the e2e `.mmd` corpus join this list (from a spec in a package that may
@@ -428,5 +438,348 @@ describe('layered: a self-loop takes room on its own side only (#1173)', () => {
   ] as const)('keeps loops clear of their neighbours: %s', (_, shape) => {
     const g: LayoutGraph = { ...shape, spacing: SPACING, diagramPadding: PAD };
     expect(clash(g, layered(g))).toEqual([]);
+  });
+});
+
+describe('layered: evaluation-order, validation, port-budget and pool regressions', () => {
+  function makeCrossingGraph(
+    ranks: number[][],
+    edges: readonly { f: number; t: number; fd?: number; td?: number }[],
+    opts: {
+      offsets?: boolean;
+      fixed?: number[];
+      grp?: number[];
+      groupParent?: number[];
+    } = {}
+  ): { g: Graph; nodes: LNode[] } {
+    const n = ranks.reduce((a, r) => a + r.length, 0);
+    const maxRank = ranks.length - 1;
+    const nodes = Array.from({ length: n }, () => lnode(10, 10));
+    const W = new Float64Array(n).fill(10);
+    const LEFT = new Float64Array(n).fill(5);
+    const RIGHT = new Float64Array(n).fill(5);
+    const KIND = new Uint8Array(n);
+    const RANK = new Int32Array(n);
+    const layerStart = new Int32Array(maxRank + 2);
+    const order = new Int32Array(n);
+    const pos = new Int32Array(n);
+    let idx = 0;
+    for (let r = 0; r <= maxRank; r++) {
+      layerStart[r] = idx;
+      for (let j = 0; j < ranks[r]!.length; j++) {
+        const v = ranks[r]![j]!;
+        RANK[v] = r;
+        order[idx] = v;
+        pos[v] = j;
+        idx++;
+      }
+    }
+    layerStart[maxRank + 1] = idx;
+    const m = edges.length;
+    const EF = new Int32Array(m);
+    const ET = new Int32Array(m);
+    const EFD = new Float64Array(m);
+    const ETD = new Float64Array(m);
+    const succStart = new Int32Array(n + 1);
+    const predStart = new Int32Array(n + 1);
+    for (let e = 0; e < m; e++) {
+      EF[e] = edges[e]!.f;
+      ET[e] = edges[e]!.t;
+      EFD[e] = edges[e]!.fd ?? 0;
+      ETD[e] = edges[e]!.td ?? 0;
+      succStart[EF[e]! + 1]!++;
+      predStart[ET[e]! + 1]!++;
+    }
+    for (let i = 0; i < n; i++) {
+      succStart[i + 1]! += succStart[i]!;
+      predStart[i + 1]! += predStart[i]!;
+    }
+    const succE = new Int32Array(m);
+    const predE = new Int32Array(m);
+    const sc = succStart.slice();
+    const pc = predStart.slice();
+    for (let e = 0; e < m; e++) {
+      succE[sc[EF[e]!]!++] = e;
+      predE[pc[ET[e]!]!++] = e;
+    }
+    const fixed = new Uint8Array(maxRank + 1);
+    for (const r of opts.fixed ?? []) fixed[r] = 1;
+    const g: Graph = {
+      n,
+      real: n,
+      maxRank,
+      W,
+      LEFT,
+      RIGHT,
+      KIND,
+      RANK,
+      EF,
+      ET,
+      EFD,
+      ETD,
+      succStart,
+      succE,
+      predStart,
+      predE,
+      layerStart,
+      order,
+      pos,
+      offsets: Boolean(opts.offsets),
+      fixed,
+      GRP: opts.grp ? new Int32Array(opts.grp) : undefined,
+      groupParent: opts.groupParent ? new Int32Array(opts.groupParent) : undefined,
+      M: pxProfile.engine,
+    };
+    return { g, nodes };
+  }
+
+  // Sequential sum += pos[u]; sum += dx / W preserves IEEE-754 tie-breaking in meanPos.
+  it('preserves sequential float addition order in meanPos with offsets', () => {
+    const oB = (1 + 0.1 + (2 + 0.1) + (2 + 0.1)) / 3 - 1;
+    const { g, nodes } = makeCrossingGraph(
+      [
+        [0, 1, 2],
+        [3, 4, 5],
+      ],
+      [
+        { f: 1, t: 3, fd: 1 },
+        { f: 2, t: 3, fd: 1 },
+        { f: 2, t: 3, fd: 1 },
+        { f: 1, t: 5, fd: oB * 10 },
+      ],
+      { offsets: true, fixed: [0] }
+    );
+    const res = reduceCrossings(g, nodes);
+    expect(res).toEqual([2, 2]);
+    expect([...g.order.subarray(g.layerStart[1], g.layerStart[2])]).toEqual([3, 4, 5]);
+  });
+
+  // outOfOrder and mirror decision match original order for grouped transpose graphs.
+  it('preserves outOfOrder and mirror decision when grouped transpose does not beat start', () => {
+    const { g, nodes } = makeCrossingGraph(
+      [
+        [0, 1, 2],
+        [6, 5, 4, 3],
+      ],
+      [
+        { f: 0, t: 6 },
+        { f: 1, t: 3 },
+        { f: 1, t: 3 },
+        { f: 0, t: 4 },
+        { f: 0, t: 6 },
+        { f: 2, t: 3 },
+        { f: 2, t: 3 },
+        { f: 0, t: 3 },
+        { f: 2, t: 6 },
+        { f: 1, t: 6 },
+        { f: 1, t: 4 },
+        { f: 0, t: 3 },
+        { f: 0, t: 5 },
+        { f: 1, t: 3 },
+      ],
+      { grp: [-1, -1, -1, 1, 0, 1, 0], groupParent: [-1, -1] }
+    );
+    const res = reduceCrossings(g, nodes);
+    expect(res).toEqual([15, 14]);
+    expect([...g.order]).toEqual([0, 1, 2, 6, 4, 5, 3]);
+  });
+
+  // sideOf and portEnds read leaf ends[k], not ce.src/ce.dst rewritten by budgetPorts.
+  it('uses leaf ends rather than group-rewritten ce.src/dst past MAX_PORTS', () => {
+    const D = 100;
+    const groups = [];
+    for (let i = 0; i < D; i++) {
+      groups.push({
+        id: `ga${i}`,
+        parent: i === 0 ? undefined : `ga${i - 1}`,
+        padding: { top: 2, right: 2, bottom: 2, left: 2 },
+      });
+      groups.push({
+        id: `gb${i}`,
+        parent: i === 0 ? undefined : `gb${i - 1}`,
+        padding: { top: 2, right: 2, bottom: 2, left: 2 },
+      });
+    }
+    const edges = [];
+    for (let i = 0; i < 201; i++) {
+      edges.push({
+        id: `e${i}`,
+        source: 'a',
+        target: 'b',
+        minLen: 1,
+        ...(i === 200 ? { ports: { source: { side: 'right' as const, offset: 10 } } } : {}),
+      });
+    }
+    const m = layered({
+      direction: 'TB',
+      nodes: [
+        { id: 'a', width: 40, height: 20, parent: `ga${D - 1}` },
+        { id: 'b', width: 40, height: 20, parent: `gb${D - 1}` },
+      ],
+      edges,
+      groups,
+      spacing: { node: 20, rank: 20, edge: 10 },
+      diagramPadding: 10,
+    });
+    const e200 = m.edges.get('e200')!;
+    const boxA = m.nodes.get('a')!;
+    expect(e200.points[0]!.x).toBe(boxA.x + boxA.width / 2);
+    expect(Number.isFinite(e200.points[0]!.y)).toBe(true);
+  });
+
+  // Single-node fast path returns exact node.w without 1-ulp bias rounding.
+  it('returns exact width on single biased node without 1-ulp drift', () => {
+    const n = lnode(78.3, 40);
+    n.bias = 25;
+    const res = layeredInternal([n], [], { nodeSep: 20, edgeSep: 10, rankSep: 20, portSep: 10 });
+    expect(res.width).toBe(78.3);
+    expect(n.x).toBe(78.3 / 2 - 25);
+    expect(n.y).toBe(20);
+  });
+
+  // nearCurves cubic sampling preserves original IEEE-754 evaluation order.
+  it('preserves original curve-sampling float evaluation order in nearCurves', () => {
+    const nodes = Array.from({ length: 8 }, (_, i) => {
+      const nd = lnode(31, 20);
+      nd.span = 31;
+      nd.pin = (i % 4) - 1.5;
+      return nd;
+    });
+    nodes[1]!.w = 44;
+    nodes[1]!.span = 44;
+    const eW = ledge(0, 7);
+    const eS = ledge(1, 6);
+    const res = layeredInternal(
+      nodes,
+      [ledge(0, 4), ledge(1, 5), ledge(2, 6), ledge(3, 7), eW, eS],
+      {
+        nodeSep: 15,
+        edgeSep: 10,
+        rankSep: 24,
+        portSep: 10,
+        metrics: { ...pxProfile.engine, levelClear: 0.07189938021458703, levelTouch: 0 },
+      }
+    );
+    expect(res.height).toBe(64);
+    expect(eW.points).toHaveLength(4);
+  });
+
+  // finite() rejects non-number values that coerce via `>= 0` ('40', null, booleans).
+  it.each(['40', null, true, false, undefined, NaN, Infinity, -1])(
+    'rejects non-finite or non-number dimension %p',
+    (bad) => {
+      const g: LayoutGraph = {
+        direction: 'TB',
+        nodes: [{ id: 'a', width: bad as unknown as number, height: 20 }],
+        edges: [],
+        groups: [],
+        spacing: { node: 20, rank: 20, edge: 10 },
+      };
+      expect(() => layered(g)).toThrow(RangeError);
+    }
+  );
+
+  // orient, rank, and reduceCrossings restore pool pointers on throw.
+  it('restores typed-array pool pointers when orient, rank, or reduceCrossings throws', () => {
+    const OrigI32 = Int32Array;
+    const OrigF64 = Float64Array;
+    let i32Allocs = 0;
+    let f64Allocs = 0;
+    vi.stubGlobal(
+      'Int32Array',
+      new Proxy(OrigI32, {
+        construct(target, args, newTarget): Int32Array {
+          i32Allocs++;
+          return Reflect.construct(target, args, newTarget) as Int32Array;
+        },
+      })
+    );
+    vi.stubGlobal(
+      'Float64Array',
+      new Proxy(OrigF64, {
+        construct(target, args, newTarget): Float64Array {
+          f64Allocs++;
+          return Reflect.construct(target, args, newTarget) as Float64Array;
+        },
+      })
+    );
+    try {
+      // Warm up pool with valid calls.
+      orient([lnode(10, 10), lnode(10, 10)], [ledge(0, 1)]);
+      rank([lnode(10, 10), lnode(10, 10)], [ledge(0, 1)], 1);
+      const warm = makeCrossingGraph(
+        [
+          [0, 1],
+          [2, 3],
+        ],
+        [
+          { f: 0, t: 3 },
+          { f: 1, t: 2 },
+        ],
+        { offsets: true }
+      );
+      reduceCrossings(warm.g, warm.nodes);
+
+      const prebuilt = makeCrossingGraph(
+        [
+          [0, 1],
+          [2, 3],
+        ],
+        [
+          { f: 0, t: 3 },
+          { f: 1, t: 2 },
+        ],
+        { offsets: true }
+      );
+      let pinReads = 0;
+      Object.defineProperty(prebuilt.nodes[2]!, 'pin', {
+        get() {
+          if (++pinReads % 2 === 0) throw new Error('boom');
+          return 1;
+        },
+      });
+      i32Allocs = 0;
+      f64Allocs = 0;
+      for (let i = 0; i < 60; i++) {
+        expect(() => orient([lnode(10, 10)], [ledge(0, 99)])).toThrow();
+        expect(() => rank([undefined as unknown as LNode], [ledge(0, 0)], 1)).toThrow();
+        expect(() => reduceCrossings(prebuilt.g, prebuilt.nodes)).toThrow('boom');
+      }
+      expect(i32Allocs).toBe(0);
+      expect(f64Allocs).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('rejects distant curve samples with squared distance before calling Math.hypot', () => {
+    // Two wide edges whose horizontal spans overlap on the same rank while staying well apart
+    // (> levelClear) — squared-distance pre-check must reject all 544 sample pairs without
+    // calling `Math.hypot`.
+    const nodes = Array.from({ length: 8 }, (_, i) => {
+      const nd = lnode(31, 20);
+      nd.span = 31;
+      nd.pin = (i % 4) - 1.5;
+      return nd;
+    });
+    nodes[1]!.w = 44;
+    nodes[1]!.span = 44;
+    const hypot = vi.spyOn(Math, 'hypot');
+    try {
+      layeredInternal(
+        nodes,
+        [ledge(0, 4), ledge(1, 5), ledge(2, 6), ledge(3, 7), ledge(0, 7), ledge(1, 6)],
+        {
+          nodeSep: 15,
+          edgeSep: 10,
+          rankSep: 24,
+          portSep: 10,
+          metrics: { ...pxProfile.engine, levelClear: 0.05, levelTouch: 0 },
+        }
+      );
+      expect(hypot).not.toHaveBeenCalled();
+    } finally {
+      hypot.mockRestore();
+    }
   });
 });

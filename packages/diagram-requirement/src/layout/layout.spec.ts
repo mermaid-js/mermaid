@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { cellMeasurer } from '@mermaid-js/core/ascii';
 import { CORE_DEFAULTS, resolveConfig, type MermaidConfig } from '@mermaid-js/core/config';
-import { layered, type LayoutGraph } from '@mermaid-js/core/layout';
+import { cellProfile, layered, type LayoutGraph } from '@mermaid-js/core/layout';
 import { LimitError } from '@mermaid-js/core/limits';
 import { Style, tableMeasurer, type FontKey, type Measurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
+import { layoutAscii } from '../ascii.ts';
 import { parseRequirement } from '../testing.ts';
 import type { RequirementModel } from '../model.ts';
 import { layoutRequirement, type RequirementLayout } from './layout.ts';
@@ -305,6 +307,76 @@ describe('the graph', () => {
     });
     expect(layout.nodes.size).toBe(2);
     expect(layout.edges.size).toBe(1);
+  });
+
+  // B5: calling layoutRequirement / layoutAscii directly with cellProfile() and no ctx.layout.
+  it('lays out in cell mode when called directly with cellProfile() and no ctx.layout (B5)', () => {
+    const model = modelOf(FULL);
+    const ctx = {
+      config: resolveConfig(CORE_DEFAULTS),
+      measurer: cellMeasurer,
+      theme,
+      warn: () => {},
+      units: cellProfile(),
+    };
+    const direct = layoutRequirement(model, ctx);
+    expect(direct.nodes.size).toBe(2);
+    expect(direct.edges.size).toBe(1);
+    const asciiLaid = layoutAscii(model, {
+      config: resolveConfig(CORE_DEFAULTS),
+      measurer: tableMeasurer,
+      theme,
+      warn: () => {},
+    });
+    expect(asciiLaid.nodes.size).toBe(2);
+    expect(asciiLaid.edges.size).toBe(1);
+  });
+
+  // A second bundled copy of core (or a process where `cellProfile()` never ran) has no grid
+  // factory registered: the cell metrics the graph carries must still bring theirs.
+  it('lays out a cell graph with an engine copy that has no grid hooks registered', async () => {
+    const model = modelOf(FULL);
+    const ctx = {
+      config: resolveConfig(CORE_DEFAULTS),
+      measurer: cellMeasurer,
+      theme,
+      warn: () => {},
+      units: cellProfile(),
+    };
+    let graph: LayoutGraph | undefined;
+    layoutRequirement(model, {
+      ...ctx,
+      layout: (g) => {
+        graph = g;
+        return layered(g);
+      },
+    });
+    vi.resetModules();
+    const fresh = await import('@mermaid-js/core/internal/layout-runtime');
+    expect(fresh.layeredPx).not.toBe(layered);
+    expect(fresh.layeredPx(graph!)).toEqual(layered(graph!));
+  });
+
+  it('lays out a hand-built cell UnitProfile without prior cellProfile() registration or ctx.layout', async () => {
+    const base = cellProfile();
+    // Plain copy of the documented UnitProfile fields — no non-enumerable grid factory symbol.
+    const handBuilt = {
+      ...base,
+      engine: { ...base.engine },
+      builder: { ...base.builder },
+    };
+    const model = modelOf(FULL);
+    vi.resetModules();
+    const { layoutRequirement: freshLayout } = await import('./layout.ts');
+    const laid = freshLayout(model, {
+      config: resolveConfig(CORE_DEFAULTS),
+      measurer: cellMeasurer,
+      theme,
+      warn: () => {},
+      units: handBuilt,
+    });
+    expect(laid.nodes.size).toBe(2);
+    expect(laid.edges.size).toBe(1);
   });
 });
 

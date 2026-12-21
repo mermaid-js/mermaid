@@ -7,7 +7,8 @@
 import type { Warning } from '@mermaid-js/core';
 import type { Mermaid } from './api.ts';
 import { why } from './errors.ts';
-import type { DiscoveredPlugin, SkippedPlugin } from './registry.ts';
+import { isNonEmpty, typeError } from './plugin-kind.ts';
+import { skippedWarning, type DiscoveredPlugin, type SkippedPlugin } from './registry.ts';
 import type { Session } from './session.ts';
 
 /** How long a draw waits for a discovered registration still in flight. */
@@ -42,47 +43,43 @@ function settlesBy(p: Promise<unknown>, deadline: number): Promise<boolean> {
 function skippedAll(list: readonly DiscoveredPlugin[], reason: string): SkippedPlugin[] {
   return list.map((item) => {
     const { package: name } = item as { package?: unknown };
-    const pkg = typeof name === 'string' && name !== '' ? name : '(unnamed)';
-    return {
-      code: 'PLUGIN_SKIPPED',
-      message: `Plugin package "${pkg}" was skipped: ${reason}`,
-      package: pkg,
-    };
+    return skippedWarning(isNonEmpty(name) ? name : '(unnamed)', reason);
   });
 }
 
-interface Adding {
-  readonly list: readonly DiscoveredPlugin[];
-  readonly deadline: number;
-  readonly limit: number;
-}
+type Adding = readonly [list: readonly DiscoveredPlugin[], deadline: number, limit: number];
 
 export class DiscoveryQueue implements Seam {
   /** The seam's warnings; they leave only once a draw that succeeds has them. */
   readonly skipped: Warning[] = [];
   // Additions still registering (the CDN queue's pushes), with the time each one's wait ends:
   // a draw waits for each until then, and renders without it after (one warning per entry).
-  private readonly adding = new Map<Promise<unknown>, Adding>();
+  readonly #adding = new Map<Promise<unknown>, Adding>();
+  readonly #register: (list: readonly DiscoveredPlugin[]) => Promise<readonly Warning[]>;
+  readonly #clear: () => void;
 
   /**
    * `register`: the registry's `registerDiscovered`, with the hooks rebuilt after it.
    * `clear`: drops parsed texts.
    */
   constructor(
-    private readonly register: (list: readonly DiscoveredPlugin[]) => Promise<readonly Warning[]>,
-    private readonly clear: () => void
-  ) {}
+    register: (list: readonly DiscoveredPlugin[]) => Promise<readonly Warning[]>,
+    clear: () => void
+  ) {
+    this.#register = register;
+    this.#clear = clear;
+  }
 
   /** Whether a draw must `settle()` first. */
   get pending(): boolean {
-    return this.adding.size > 0;
+    return this.#adding.size > 0;
   }
 
   /** Waits for each addition until its deadline. */
   async settle(): Promise<void> {
-    while (this.adding.size > 0) {
-      const [pending, { list, deadline, limit }] = this.adding.entries().next().value!;
-      if (!(await settlesBy(pending, deadline)) && this.adding.delete(pending))
+    while (this.#adding.size > 0) {
+      const [pending, [list, deadline, limit]] = this.#adding.entries().next().value!;
+      if (!(await settlesBy(pending, deadline)) && this.#adding.delete(pending))
         this.skipped.push(
           ...skippedAll(list, `it did not finish within ${limit} ms; rendering without it.`)
         );
@@ -97,25 +94,19 @@ export class DiscoveryQueue implements Seam {
     list: readonly DiscoveredPlugin[],
     { timeLimitMs = ADD_TIME_LIMIT_MS }: AddOptions = {}
   ): Promise<readonly Warning[]> {
-    this.clear();
+    this.#clear();
+    const record = (warnings: readonly Warning[]): readonly Warning[] => {
+      this.skipped.push(...warnings);
+      return warnings;
+    };
     // The cache is cleared again at the end: a draw during the wait may have filled it.
-    const pending: Promise<readonly Warning[]> = this.register(list)
-      .then(
-        (warnings) => {
-          this.skipped.push(...warnings);
-          return warnings;
-        },
-        (e: unknown): readonly Warning[] => {
-          const failed = skippedAll(list, `its registration failed: ${why(e)}`);
-          this.skipped.push(...failed);
-          return failed;
-        }
-      )
+    const pending: Promise<readonly Warning[]> = this.#register(list)
+      .then(record, (e: unknown) => record(skippedAll(list, `its registration failed: ${why(e)}`)))
       .finally(() => {
-        this.clear();
-        this.adding.delete(pending);
+        this.#clear();
+        this.#adding.delete(pending);
       });
-    this.adding.set(pending, { list, deadline: Date.now() + timeLimitMs, limit: timeLimitMs });
+    this.#adding.set(pending, [list, Date.now() + timeLimitMs, timeLimitMs]);
     return pending;
   }
 }
@@ -134,7 +125,5 @@ export function registerSeam(api: object, session: Session): void {
 
 /** The session of `api`, an object `createMermaid` made. */
 export function sessionOf(api: Mermaid): Session {
-  const session = sessions.get(api);
-  if (!session) throw new TypeError('Not a mermaid API object');
-  return session;
+  return sessions.get(api) ?? typeError('Not a mermaid API object');
 }

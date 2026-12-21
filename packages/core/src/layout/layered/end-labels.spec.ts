@@ -4,7 +4,8 @@ import { validateGrid } from '../validate-grid.ts';
 import { validateLayout } from '../validate.ts';
 import { cellFixtures, randomCellFixtures, randomGroupFixtures } from './grid.fixtures.ts';
 import { handBuiltFixtures } from './layered.fixtures.ts';
-import { cellProfile, pxProfile } from '../units.ts';
+import { cellProfile } from '../cell-profile.ts';
+import { pxProfile } from '../units.ts';
 import { layered } from './index.ts';
 
 // Edge-end labels (D102): a small label beside each end of an edge, as class multiplicities.

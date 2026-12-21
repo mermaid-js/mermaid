@@ -26,33 +26,41 @@ export interface Nesting {
   readonly order: ReadonlyMap<string, number>;
 }
 
-interface NestContext {
-  readonly subgraphs: ReadonlyMap<string, FlowModelSubgraph>;
-  readonly sgParent: ReadonlyMap<string, string>;
-  readonly isCollapsed: (id: string) => boolean;
-}
+const EMPTY_MAP: ReadonlyMap<string, never> = new Map<string, never>();
+const NO_COLLAPSE = (): boolean => false;
+const ZERO = (): number => 0;
 
 export function nesting(model: FlowModel, rootDir: Dir): Nesting {
-  const subgraphs = new Map<string, FlowModelSubgraph>();
-  for (const sg of model.subgraphs) subgraphs.set(sg.id, sg);
-  const sgParent = buildSgParent(model, subgraphs);
-  const isCollapsed = (id: string): boolean => subgraphs.get(id)?.metadata?.view === 'collapsed';
-  const ctx: NestContext = { subgraphs, sgParent, isCollapsed };
-  const collapsedInto = collapsed(model, ctx);
-  const parentOf = buildParentOf(model, collapsedInto, ctx);
-  const own = (p: string) => dirOf(subgraphs.get(p)?.dir);
-  const depthOf = upward(parentOf, 0, (_p, above) => above + 1);
-  const flowDir = upward<Dir>(parentOf, rootDir, (p, above) => own(p) ?? above);
-  return {
-    subgraphs,
-    sgParent,
-    collapsedInto,
-    parentOf,
-    isCollapsed,
-    depthOf,
-    flowDir,
-    order: paletteOrder(model, sgParent),
-  };
+  let subgraphs: ReadonlyMap<string, FlowModelSubgraph> = EMPTY_MAP;
+  let sgParent: ReadonlyMap<string, string> = EMPTY_MAP;
+  let collapsedInto: ReadonlyMap<string, string> = EMPTY_MAP;
+  let parentOf: ReadonlyMap<string, string> = EMPTY_MAP;
+  let isCollapsed: (id: string) => boolean = NO_COLLAPSE;
+  let depthOf: (id: string) => number = ZERO;
+  let flowDir: (id: string) => Dir = () => rootDir;
+  let order: ReadonlyMap<string, number> = EMPTY_MAP;
+  if (model.subgraphs.length > 0) {
+    const map = new Map<string, FlowModelSubgraph>();
+    let anyCollapsed = false;
+    let anyDir = false;
+    for (const sg of model.subgraphs) {
+      map.set(sg.id, sg);
+      if (sg.metadata?.view === 'collapsed') anyCollapsed = true;
+      if (sg.dir !== undefined) anyDir = true;
+    }
+    subgraphs = map;
+    sgParent = buildSgParent(model, map);
+    if (anyCollapsed) {
+      isCollapsed = (id) => map.get(id)?.metadata?.view === 'collapsed';
+      collapsedInto = collapsed(model, map, sgParent, isCollapsed);
+    }
+    parentOf = buildParentOf(model, collapsedInto, map, sgParent, isCollapsed);
+    depthOf = upward(parentOf, 0, (_p, above) => above + 1);
+    if (anyDir)
+      flowDir = upward<Dir>(parentOf, rootDir, (p, above) => dirOf(map.get(p)?.dir) ?? above);
+    order = paletteOrder(model, sgParent);
+  }
+  return { subgraphs, sgParent, collapsedInto, parentOf, isCollapsed, depthOf, flowDir, order };
 }
 
 /** Subgraph-to-parent map, walked last-closed to first and skipping memberships that close a loop (D872). */
@@ -64,7 +72,10 @@ function buildSgParent(
   for (let i = model.subgraphs.length - 1; i >= 0; i--) {
     const sg = model.subgraphs[i]!;
     for (const id of sg.nodes) {
-      if (subgraphs.has(id) && !wouldCreateCycle(id, sg.id, sgParent)) sgParent.set(id, sg.id);
+      if (!subgraphs.has(id)) continue;
+      let cur: string | undefined = sg.id;
+      while (cur !== undefined && cur !== id) cur = sgParent.get(cur);
+      if (cur === undefined) sgParent.set(id, sg.id);
     }
   }
   return sgParent;
@@ -78,62 +89,43 @@ function buildSgParent(
 function buildParentOf(
   model: FlowModel,
   collapsedInto: ReadonlyMap<string, string>,
-  ctx: NestContext
+  subgraphs: ReadonlyMap<string, FlowModelSubgraph>,
+  sgParent: ReadonlyMap<string, string>,
+  isCollapsed: (id: string) => boolean
 ): Map<string, string> {
-  const parentOf = new Map(ctx.sgParent);
+  const parentOf = new Map(sgParent);
   for (let i = model.subgraphs.length - 1; i >= 0; i--) {
     const sg = model.subgraphs[i]!;
-    if (collapsedInto.has(sg.id) || ctx.isCollapsed(sg.id)) continue;
+    if (collapsedInto.has(sg.id) || isCollapsed(sg.id)) continue;
     for (const id of sg.nodes) {
-      if (!ctx.subgraphs.has(id)) parentOf.set(id, sg.id);
+      if (!subgraphs.has(id)) parentOf.set(id, sg.id);
     }
   }
   return parentOf;
 }
 
-/** True when `parent` is `child` itself or sits inside it, so `child -> parent` would close a loop. */
-function wouldCreateCycle(
-  child: string,
-  parent: string,
-  parents: ReadonlyMap<string, string>
-): boolean {
-  for (let cur: string | undefined = parent; cur !== undefined; cur = parents.get(cur)) {
-    if (cur === child) return true;
-  }
-  return false;
-}
-
-/** Outermost collapsed subgraph at or above `id` in `sgParent`, or `undefined` if none. */
-function outerCollapsed(id: string, ctx: NestContext): string | undefined {
-  let outer = ctx.isCollapsed(id) ? id : undefined;
-  for (let p = ctx.sgParent.get(id); p !== undefined; p = ctx.sgParent.get(p)) {
-    if (ctx.isCollapsed(p)) outer = p;
-  }
-  return outer;
-}
-
-/** Maps every member owned by `sg` (other than `outer`) to its collapsed stand-in `outer`. */
-function hideMembers(
-  sg: FlowModelSubgraph,
-  outer: string,
-  ctx: NestContext,
-  into: Map<string, string>
-): void {
-  for (const id of sg.nodes) {
-    if (id === outer) continue;
-    if (ctx.subgraphs.has(id) && ctx.sgParent.get(id) !== sg.id) continue;
-    into.set(id, outer);
-  }
-}
-
 /** Collapsed subgraphs (`id@{ view: collapsed }`) stand in for everything inside them. */
-function collapsed(model: FlowModel, ctx: NestContext): Map<string, string> {
+function collapsed(
+  model: FlowModel,
+  subgraphs: ReadonlyMap<string, FlowModelSubgraph>,
+  sgParent: ReadonlyMap<string, string>,
+  isCollapsed: (id: string) => boolean
+): Map<string, string> {
   const into = new Map<string, string>();
+  const outerOf = (id: string): string | undefined => {
+    let outer = isCollapsed(id) ? id : undefined;
+    for (let p = sgParent.get(id); p !== undefined; p = sgParent.get(p))
+      if (isCollapsed(p)) outer = p;
+    return outer;
+  };
   for (const sg of model.subgraphs) {
-    const outer = outerCollapsed(sg.id, ctx);
+    const outer = outerOf(sg.id);
     if (outer === undefined) continue;
     if (sg.id !== outer) into.set(sg.id, outer);
-    hideMembers(sg, outer, ctx, into);
+    for (const id of sg.nodes) {
+      if (id === outer || (subgraphs.has(id) && sgParent.get(id) !== sg.id)) continue;
+      into.set(id, outer);
+    }
   }
   return into;
 }
@@ -178,25 +170,24 @@ function upward<T extends NonNullable<unknown>>(
   if (parents.size === 0) return () => base;
   const memo = new Map<string, T>();
   return (id) => {
-    const chain: string[] = [];
-    let x = id;
-    let value = memo.get(x);
-    while (value === undefined) {
+    let v = memo.get(id);
+    if (v !== undefined) return v;
+    const p0 = parents.get(id);
+    if (p0 === undefined) return base;
+    const chain = [id];
+    let x = p0;
+    while ((v = memo.get(x)) === undefined) {
       const p = parents.get(x);
       if (p === undefined) {
-        value = base;
-        memo.set(x, value);
+        v = base;
         break;
       }
       chain.push(x);
       x = p;
-      value = memo.get(x);
     }
-    let v = value;
     for (let i = chain.length - 1; i >= 0; i--) {
       const c = chain[i]!;
-      v = step(parents.get(c)!, v);
-      memo.set(c, v);
+      memo.set(c, (v = step(parents.get(c)!, v)));
     }
     return v;
   };

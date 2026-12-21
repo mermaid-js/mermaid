@@ -54,11 +54,19 @@ describe('ascii chunks in the production bundle (R-ASCII-9, D76, D87)', () => {
     expect(closureSize(prod).files[0]!.path).toBe('index.js');
   });
 
-  it('an SVG flowchart render loads no ascii module', () => {
+  it('an SVG flowchart render loads no ascii module or character-cell grid layout module', () => {
     const { svg } = splitByFormat(prod);
     expect(svg).toContain(prod.entryFile);
     const leaked = svg.flatMap((f) => prod.graph[f]!.inputs.filter(isAsciiModule));
     expect(leaked).toEqual([]);
+    const flowchart = chunkOf(prod, 'packages/diagram-flowchart/src/index.ts')!;
+    const loadedInputs = closureSize(prod, [prod.entryFile, flowchart]).files.flatMap(
+      (f) => prod.graph[f.path]!.inputs
+    );
+    const gridModules = loadedInputs.filter((i) =>
+      /core\/src\/layout\/(?:cell-profile|layered\/grid(?:-layout|-model|-obstacles)?)\.ts$/.test(i)
+    );
+    expect(gridModules).toEqual([]);
   });
 
   // #464: packet's text entry is its own lazily imported chunk, apart from its plugin; nor does

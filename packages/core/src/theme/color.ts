@@ -8,7 +8,6 @@ import { NAMED } from './named.ts';
 /** sRGB channels 0–255 and alpha 0–1. Channels are not rounded. */
 export type Rgba = readonly [number, number, number, number];
 
-const RE_HEX = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const RE_FUNC = /^(rgba?|hsla?)\(([^()]{1,100})\)$/i;
 const RE_NUM = /^([+-]?(?:\d{1,10}(?:\.\d{1,10})?|\.\d{1,10}))(%|deg)?$/i;
 
@@ -19,13 +18,27 @@ function namedHex(name: string): string | undefined {
     named = new Map();
     for (const entry of NAMED.split(' ')) named.set(entry.slice(0, -6), entry.slice(-6));
   }
-  return named.get(name.replace(/grey/g, 'gray'));
+  return named.get(name.replaceAll('grey', 'gray'));
 }
 
-function hex(digits: string): Rgba {
-  const d = digits.length < 6 ? digits.replace(/./g, '$&$&') : digits;
-  const at = (i: number): number => parseInt(d.slice(2 * i, 2 * i + 2), 16);
-  return [at(0), at(1), at(2), d.length === 8 ? at(3) / 255 : 1];
+function nib(c: number): number {
+  if (c >= 48 && c <= 57) return c - 48;
+  const lo = c | 32;
+  return lo >= 97 && lo <= 102 ? lo - 87 : -1;
+}
+
+function parseHex(s: string, o: number, len: number): Rgba | undefined {
+  if (len !== 3 && len !== 4 && len !== 6 && len !== 8) return undefined;
+  const step = len >= 6 ? 2 : 1;
+  const out: [number, number, number, number] = [0, 0, 0, 1];
+  for (let i = 0; i * step < len; i++) {
+    const a = nib(s.charCodeAt(o + i * step));
+    const b = step === 2 ? nib(s.charCodeAt(o + i * step + 1)) : a;
+    if ((a | b) < 0) return undefined;
+    const v = (a << 4) | b;
+    out[i] = i === 3 ? v / 255 : v;
+  }
+  return out;
 }
 
 // A number or percentage; `full` is what 100% means. NaN when it is neither.
@@ -34,8 +47,7 @@ function part(raw: string | undefined, full: number, angle = false): number {
   if (!m) return NaN;
   const n = Number(m[1]);
   if (m[2] === '%') return angle ? NaN : (n / 100) * full;
-  if (m[2] && !angle) return NaN;
-  return n;
+  return m[2] && !angle ? NaN : n;
 }
 
 const clamp = (n: number, max: number): number => Math.min(Math.max(n, 0), max);
@@ -51,32 +63,31 @@ function hslChannels(hue: number, s: number, l: number): number[] {
 
 /** A colour's channels, or undefined for anything that only CSS can compute. */
 export function parseColor(value: string): Rgba | undefined {
-  const v = value.trim().toLowerCase();
-  const h = RE_HEX.exec(v);
-  if (h) return hex(h[1] as string);
+  const s = value.trim();
+  if (s.startsWith('#')) return parseHex(s, 1, s.length - 1);
+  const v = s.toLowerCase();
   if (v === 'transparent') return [0, 0, 0, 0];
   const n = namedHex(v);
-  if (n) return hex(n);
+  if (n) return parseHex(n, 0, 6);
   const f = RE_FUNC.exec(v);
   if (!f) return undefined;
   const body = f[2] as string;
-  const [main, alpha, extra] = body.includes(',') ? [body] : body.split('/');
+  const comma = body.includes(',');
+  const [main, alpha, extra] = comma ? [body] : body.split('/');
   if (extra !== undefined || main === undefined) return undefined;
-  const list = main.trim().split(body.includes(',') ? ',' : /\s+/);
+  const list = main.trim().split(comma ? ',' : /\s+/);
   if (alpha !== undefined) list.push(alpha);
   if (list.length < 3 || list.length > 4) return undefined;
   const a = list[3] === undefined ? 1 : clamp(part(list[3], 1), 1);
-  let rgb: number[];
-  if ((f[1] as string).startsWith('rgb')) {
-    rgb = list.slice(0, 3).map((c) => clamp(part(c, 255), 255));
-  } else {
-    const hue = (((part(list[0], 0, true) % 360) + 360) % 360) / 30;
-    const s = clamp(part(list[1], 1), 1);
-    const l = clamp(part(list[2], 1), 1);
-    rgb = hslChannels(hue, s, l);
-  }
-  const out = [rgb[0], rgb[1], rgb[2], a] as [number, number, number, number];
-  return out.some((c) => Number.isNaN(c)) ? undefined : out;
+  const rgb = (f[1] as string).startsWith('rgb')
+    ? list.slice(0, 3).map((c) => clamp(part(c, 255), 255))
+    : hslChannels(
+        (((part(list[0], 0, true) % 360) + 360) % 360) / 30,
+        clamp(part(list[1], 1), 1),
+        clamp(part(list[2], 1), 1)
+      );
+  const out = [rgb[0]!, rgb[1]!, rgb[2]!, a] as const;
+  return out.some(Number.isNaN) ? undefined : out;
 }
 
 /**
@@ -102,7 +113,9 @@ export type Hsl = readonly [number, number, number];
 
 /** `c` as khroma's HSL channels, unrounded. */
 export function rgbToHsl(c: Rgba): Hsl {
-  const [r, g, b] = [c[0] / 255, c[1] / 255, c[2] / 255];
+  const r = c[0] / 255;
+  const g = c[1] / 255;
+  const b = c[2] / 255;
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
   const l = (max + min) / 2;
@@ -176,20 +189,19 @@ export function luminance(c: Rgba): number {
   return 0.2126 * linear(c[0]) + 0.7152 * linear(c[1]) + 0.0722 * linear(c[2]);
 }
 
+/** WCAG 2 contrast ratio from two relative luminances, 1–21. */
+export function lumRatio(la: number, lb: number): number {
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
 /** WCAG 2 contrast ratio, 1–21. Translucent colours should be composited first. */
 export function contrastRatio(a: Rgba, b: Rgba): number {
-  const la = luminance(a);
-  const lb = luminance(b);
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  return lumRatio(luminance(a), luminance(b));
 }
 
 /** `top` painted over an opaque `bottom`. */
 export function composite(top: Rgba, bottom: Rgba): Rgba {
   const a = top[3];
-  return [
-    top[0] * a + bottom[0] * (1 - a),
-    top[1] * a + bottom[1] * (1 - a),
-    top[2] * a + bottom[2] * (1 - a),
-    1,
-  ];
+  const b = 1 - a;
+  return [top[0] * a + bottom[0] * b, top[1] * a + bottom[1] * b, top[2] * a + bottom[2] * b, 1];
 }

@@ -86,7 +86,9 @@ const ARITY: Readonly<Record<Fn, number>> = {
 };
 
 const RE_TOKEN =
-  /\s*(?:([A-Za-z][\w-]{0,63})|(#[0-9A-Fa-f]{3,8})|(\d{1,3}(?:\.\d{1,4})?)%|([(),])|([+-]?\d{1,3}(?:\.\d{1,4})?))/y;
+  /(?:([A-Za-z][\w-]{0,63})|(#[0-9A-Fa-f]{3,8})|(\d{1,3}(?:\.\d{1,4})?)%|([(),])|([+-]?\d{1,3}(?:\.\d{1,4})?))/y;
+// Blanks are skipped apart from the token, so a failed token never rescans them.
+const RE_BLANKS = /\s+/y;
 
 /** Parses a rule. Throws a SyntaxError naming the rule on anything else. */
 export function parseRule(source: string): Expr {
@@ -94,15 +96,19 @@ export function parseRule(source: string): Expr {
   const fail = (why: string): never => {
     throw new SyntaxError(`Theme rule ${JSON.stringify(source)}: ${why} at ${at}`);
   };
+  const tokenStart = (): number => {
+    RE_BLANKS.lastIndex = at;
+    return RE_BLANKS.test(source) ? RE_BLANKS.lastIndex : at;
+  };
   const next = (): RegExpExecArray | undefined => {
-    RE_TOKEN.lastIndex = at;
+    RE_TOKEN.lastIndex = tokenStart();
     const m = RE_TOKEN.exec(source);
     if (!m) return undefined;
     at = RE_TOKEN.lastIndex;
     return m;
   };
   const peekSymbol = (): string | undefined => {
-    RE_TOKEN.lastIndex = at;
+    RE_TOKEN.lastIndex = tokenStart();
     return RE_TOKEN.exec(source)?.[4];
   };
   const expr = (depth: number): Expr => {

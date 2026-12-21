@@ -4,7 +4,7 @@
 // @ 3a2f075), and measures every label
 // before layout (DESIGN §6.1).
 import type { Dir, LayoutGraph, LayoutGroup } from '@mermaid-js/core/layout';
-import { fromPx, pxProfile } from '@mermaid-js/core/layout';
+import { fromPx, pxProfile } from '@mermaid-js/core/internal/layout-runtime';
 import { layoutNode, withConfigPins } from '@mermaid-js/shared/layout/pin';
 import {
   copyPlacement,
@@ -23,15 +23,10 @@ import {
   foldedTypeText,
 } from '@mermaid-js/core/svg/folded';
 import { textStyle } from '@mermaid-js/shared/svg/graph';
-import {
-  layoutLabel,
-  type FontKey,
-  type LabelOptions,
-  type MeasuredLabel,
-} from '@mermaid-js/core/text';
+import type { FontKey, LabelOptions, MeasuredLabel } from '@mermaid-js/core/text';
 import type { FlowModel, FlowModelEdge, FlowVertex } from '../parser/index.ts';
 import { configLengths, type ConfigLength } from './config-length.ts';
-import type { FlowRenderContext } from './context.ts';
+import type { FlowRenderContext, FlowWarning } from './context.ts';
 import { curveResolver, curveRouting, LEAD, type CurveKind } from '@mermaid-js/shared/svg/route';
 import { configCurve, FLOWCHART_CURVE } from './curve.ts';
 import { dirOf, nesting, type Nesting } from './nesting.ts';
@@ -39,16 +34,9 @@ import { flowchartConfigDefaults } from '../generated/config-defaults.ts';
 import { assetSize } from './assets.ts';
 import { embedSize, embedSlot, embedTextSize, type EmbedSlot, type EmbedText } from './embed.ts';
 import { measureStepBadgeHalfWidth, STEP_BADGE_FONT_SIZE } from './step.ts';
-import {
-  canonicalShape,
-  shapeHasLabel,
-  shapeSize,
-  shapeSpan,
-  type ShapeSize,
-  type Pads,
-} from './shapes.ts';
-import { themePads, type Frame } from '@mermaid-js/shared/shapes/kit';
-import { readLabel } from '@mermaid-js/core/text/markdown-warning';
+import { canonicalShape, shapeDef, type ShapeSize, type Pads } from './shapes.ts';
+import { themePads, type Frame, type Shape } from '@mermaid-js/shared/shapes/kit';
+import { layoutReadLabel } from '@mermaid-js/core/text/markdown-warning';
 import {
   groupTitlePositions,
   type GroupTitleOptions,
@@ -140,7 +128,11 @@ export interface Prepared {
  * changed nothing in v12.4.1, so it is not read. Text output keeps the title on the top border
  * (D82), and the `swimlane` layout places its titles its own way.
  */
-function titleMarginTop(ctx: FlowRenderContext, cells: boolean): number {
+function titleMarginTop(
+  ctx: FlowRenderContext,
+  cells: boolean,
+  warn: (w: FlowWarning) => void
+): number {
   // The resolver checks no value types: a directive can set it to anything.
   const margin: unknown = ctx.config.flowchart?.subGraphTitleMargin;
   // The `swimlane` layout (a render with `ctx.layoutPart`) places its titles its own way.
@@ -148,7 +140,7 @@ function titleMarginTop(ctx: FlowRenderContext, cells: boolean): number {
   if (cells || swimlane || margin === undefined) return 0;
   if (typeof margin !== 'object' || margin === null || Array.isArray(margin)) {
     const path = 'flowchart.subGraphTitleMargin';
-    ctx.warn({
+    warn({
       code: 'FLOWCHART_CONFIG_IGNORED',
       message: `Ignored ${path}: it is not an object such as { top: 20 }; using 0`,
       path,
@@ -156,24 +148,30 @@ function titleMarginTop(ctx: FlowRenderContext, cells: boolean): number {
     return 0;
   }
   // Read as the key `subGraphTitleMargin.top`, so a warning names its whole path.
-  const key = 'subGraphTitleMargin.top';
   const top = (margin as Readonly<Record<string, unknown>>).top;
-  return configLengths({ [key]: top }, { [key]: 0 }, (w) => ctx.warn(w))(key) ?? 0;
+  if (top === undefined) return 0;
+  if (typeof top === 'number' && top >= 0 && top < 1e4) return top;
+  const key = 'subGraphTitleMargin.top';
+  return configLengths({ [key]: top }, { [key]: 0 }, warn)(key) ?? 0;
 }
 
-function vertexShape(v: FlowVertex): string {
-  if (v.img) return 'img';
-  return v.icon ? 'icon' : canonicalShape(v.type);
-}
+const ARROWS_NONE: readonly [string, string] = ['none', 'none'];
+const ARROWS_POINT: readonly [string, string] = ['none', 'arrow_point'];
 
-function arrows(type: string, stroke: string): [string, string] {
-  if (stroke === 'invisible' || type === 'arrow_open') return ['none', 'none'];
+function arrows(type: string, stroke: string): readonly [string, string] {
+  if (stroke === 'invisible' || type === 'arrow_open') return ARROWS_NONE;
   if (type.startsWith('double_')) {
     const single = type.slice('double_'.length);
     return [single, single];
   }
-  return ['none', type === 'arrow_circle' || type === 'arrow_cross' ? type : 'arrow_point'];
+  return type === 'arrow_circle' || type === 'arrow_cross' ? ['none', type] : ARROWS_POINT;
 }
+
+const EMPTY_CLASSES: ReadonlyMap<string, readonly string[]> = new Map();
+const MD_SOURCE_OPT = { markdown: true } as const;
+
+/** Label option slot: plain node, widened node (`minNodeWidth`), edge, or group. */
+type LabelSlot = 'node' | 'wide' | 'edge' | 'group';
 
 /** Everything the views and the graph are measured with. */
 interface Measure {
@@ -183,23 +181,28 @@ interface Measure {
   readonly wrap: number;
   readonly minWidth: number;
   /** `flowchart.subGraphTitleMargin.top` in px: the room a title at the top gets above it. */
-  readonly titleMargin: number;
+  readonly titleRoom: number;
   /** Character cells: every node is a text-form box (DESIGN §6.3). */
   readonly cells: boolean;
+  readonly defClass: boolean;
+  /** Fresh empty label factory and unstyled checked style for fast reuse. */
+  readonly empty: () => MeasuredLabel;
+  readonly plain: CheckedStyle;
+  readonly reuseEmpty: boolean;
   readonly label: (
     text: string,
     markdown: boolean,
     f: FontKey,
     max: number,
     bits?: number,
-    how?: Pick<LabelOptions, 'role' | 'minWidth'>
+    slot?: LabelSlot
   ) => MeasuredLabel;
   /**
    * The curve for the given names, strongest first, then the global `curve`, then `rounded`
    * (D733). An unknown name warns once per render (D602).
    */
-  readonly curveOf: (...own: readonly (string | undefined)[]) => CurveKind;
-  readonly styleOf: (classes: readonly string[], own?: readonly string[]) => CheckedStyle;
+  readonly curve: (...own: readonly (string | undefined)[]) => CurveKind;
+  readonly style: (classes: readonly string[], own?: readonly string[]) => CheckedStyle;
 }
 
 /**
@@ -208,7 +211,8 @@ interface Measure {
  * own lengths are `units.builder`. With the px profile the graph is today's, byte for byte.
  */
 export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
-  const { theme, measurer, inline } = ctx;
+  const { theme, inline } = ctx;
+  const warn = (w: FlowWarning): void => ctx.warn(w);
   const units = ctx.units ?? pxProfile;
   const flow = ctx.config.flowchart ?? {};
   const font: FontKey = {
@@ -217,50 +221,187 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
     weight: 400,
   };
   // flowchart.padding: the classic themes' padding variables are multiples of it (D152).
-  const length = configLengths(flow, flowchartConfigDefaults, (w) => ctx.warn(w));
+  const length = configLengths(flow, flowchartConfigDefaults, warn);
   const pad = length('padding') ?? flowchartConfigDefaults.padding!;
+  const pads = themePads(theme, pad);
   // This is the only place the builder looks at which profile it has.
   const cells = units.id === 'cell';
+  const classMap =
+    model.classes.length === 0
+      ? EMPTY_CLASSES
+      : new Map(model.classes.map((c) => [c.id, c.styles]));
+  const styleOf = styleCache(classMap, ctx.warn);
+  const wrap = fromPx(units, length('wrappingWidth') ?? 0, 'x') || units.builder.wrapWidth;
+  const minWidth = length('minNodeWidth') ?? 0;
+  const opt = (role: 'node' | 'edge' | 'group', mw?: number): LabelOptions => ({
+    inline,
+    role,
+    minWidth: mw,
+    keepWords: !cells,
+  });
+  const slots: Readonly<Record<LabelSlot, LabelOptions>> = {
+    node: opt('node'),
+    wide: opt('node', minWidth || undefined),
+    edge: opt('edge'),
+    group: opt('group'),
+  };
+  const label: Measure['label'] = (text, markdown, f, max, bits = 0, slot = 'node') => {
+    let opts: { readonly markdown?: boolean; readonly style?: number } | undefined;
+    if (bits !== 0) opts = { markdown, style: bits };
+    else if (markdown) opts = MD_SOURCE_OPT;
+    return layoutReadLabel(text, f, max, ctx, slots[slot], opts);
+  };
+  // Inline spans are asked about every label, empty ones too: only without them is one
+  // empty label as good as another; each view still gets its own mutable arrays.
+  const reuseEmpty = !inline;
+  const emptyTemplate = label('', false, font, 0);
+  const empty = (): MeasuredLabel => ({
+    lines: [],
+    indents: [],
+    widths: [],
+    width: 0,
+    height: 0,
+    lineHeight: emptyTemplate.lineHeight,
+    baseline: emptyTemplate.baseline,
+  });
   const m: Measure = {
     ctx,
     font,
-    pads: themePads(ctx.theme, pad),
-    wrap: fromPx(units, length('wrappingWidth') ?? 0, 'x') || units.builder.wrapWidth,
-    minWidth: length('minNodeWidth') ?? 0,
-    titleMargin: titleMarginTop(ctx, cells),
+    pads,
+    wrap,
+    minWidth,
+    titleRoom: titleMarginTop(ctx, cells, warn),
     cells,
-    // Read by core's label handler (#1368), which also warns of markdown outside a markdown
-    // string. `markdownAutoWrap: false` breaks a markdown label only where its source does (v12).
-    // v12's HTML labels kept a long word whole (D852, #1547); in cells it is split to fit its box.
-    label: (text, markdown, f, max, bits = 0, { role = 'node', minWidth } = {}) => {
-      const source = readLabel(text, { markdown }, ctx);
-      const unwrapped = source.markup === 'markdown' && ctx.config.markdownAutoWrap === false;
-      return layoutLabel(source.text, f, unwrapped ? Infinity : max, measurer, {
-        ...source,
-        style: bits,
-        inline,
-        role,
-        minWidth,
-        keepWords: !cells,
-      });
-    },
-    curveOf: curveResolver(ctx.config.curve, FLOWCHART_CURVE, (w) => ctx.warn(w)),
-    styleOf: styleCache(new Map(model.classes.map((c) => [c.id, c.styles])), ctx.warn),
+    defClass: classMap.size > 0 && (classMap.has('default') || classMap.has('node')),
+    empty,
+    plain: styleOf([]),
+    reuseEmpty,
+    label,
+    curve: curveResolver(ctx.config.curve, FLOWCHART_CURVE, warn),
+    style: styleOf,
   };
   const rootDir = dirOf(model.direction) ?? 'TB';
   const nest = nesting(model, rootDir);
   const { views, groups, nodes } = nodeViews(model, nest, m);
-  const edges = edgeViews(model, nest.collapsedInto, views, m);
+  const { edges, defaultCurve } = edgeViews(model, nest.collapsedInto, views, m);
   const graph = withConfigPins(
-    layoutGraph(model, rootDir, nest, { groups, nodes, edges }, m, length),
+    layoutGraph(rootDir, nest, { model, groups, nodes, edges, defaultCurve }, m, length, warn),
     ctx.config,
-    (w) => ctx.warn(w)
+    warn
   );
-  return { graph, groups, nodes, edges, views, pads: m.pads, titleTop: m.titleMargin / 2 };
+  return { graph, groups, nodes, edges, views, pads: m.pads, titleTop: m.titleRoom / 2 };
 }
 
 /** The classes every vertex's style starts from. */
 const NODE_CLASSES = ['default', 'node'] as const;
+
+function baseView(
+  item: { readonly id: string; readonly ast: string; readonly classes: string[] },
+  group: boolean,
+  shape: string,
+  style: CheckedStyle,
+  nest: Nesting,
+  m: Measure
+): NodeView {
+  const { id, ast, classes } = item;
+  const hasParents = nest.parentOf.size > 0;
+  return {
+    id,
+    ast,
+    group,
+    shape,
+    label: m.empty(),
+    w: 0,
+    h: 0,
+    dy: 0,
+    dx: 0,
+    style,
+    classes,
+    parent: hasParents ? nest.parentOf.get(id) : undefined,
+    depth: hasParents ? nest.depthOf(id) : 0,
+  };
+}
+
+function addSubgraphViews(
+  model: FlowModel,
+  nest: Nesting,
+  m: Measure,
+  views: Map<string, NodeView>,
+  groups: NodeView[],
+  nodes: NodeView[]
+): void {
+  const { collapsedInto } = nest;
+  const hasCollapsed = collapsedInto.size > 0;
+  for (const sg of model.subgraphs) {
+    if (hasCollapsed && collapsedInto.has(sg.id)) continue;
+    const collapsed = nest.isCollapsed(sg.id);
+    const view = baseView(
+      sg,
+      !collapsed,
+      collapsed ? 'collapsedGroup' : 'rect',
+      sg.classes.length === 0 ? m.plain : m.style(sg.classes),
+      nest,
+      m
+    );
+    view.order = nest.order.get(sg.id);
+    views.set(sg.id, view);
+    if (collapsed) nodes.push(view);
+    else groups.push(view);
+  }
+}
+
+function vertexStyleOf(v: FlowVertex, m: Measure): CheckedStyle {
+  if (!m.defClass) return m.style(v.classes, v.styles);
+  const classes = v.classes.length === 0 ? NODE_CLASSES : [...NODE_CLASSES, ...v.classes];
+  return m.style(classes, v.styles);
+}
+
+function vertexShape(v: FlowVertex): string {
+  if (v.img) return 'img';
+  return v.icon ? 'icon' : canonicalShape(v.type);
+}
+
+function vertexBlock(view: NodeView, v: FlowVertex, m: Measure): void {
+  if (v.folded) {
+    view.block = 'folded';
+    view.fold = { type: m.ctx.foldedType?.(v.id) ?? '' };
+  } else if (v.type === 'embed') {
+    view.block = 'embed';
+    view.embed = embedSlot(m.ctx, v.id);
+    const text = m.cells ? m.ctx.embedText?.(v.id) : undefined;
+    if (text) view.embedText = text;
+  }
+}
+
+function addVertexViews(
+  model: FlowModel,
+  nest: Nesting,
+  m: Measure,
+  views: Map<string, NodeView>,
+  nodes: NodeView[]
+): void {
+  const { collapsedInto } = nest;
+  const hasCollapsed = collapsedInto.size > 0;
+  const hasSubgraphs = model.subgraphs.length > 0;
+  let defaultNodeStyle: CheckedStyle | undefined = m.defClass ? undefined : m.plain;
+  for (const v of model.vertices) {
+    if (hasCollapsed && collapsedInto.has(v.id)) continue;
+    const noOwn = v.classes.length === 0 && v.styles.length === 0;
+    const existing = hasSubgraphs ? views.get(v.id) : undefined;
+    if (existing) {
+      // A vertex named like a subgraph styles the subgraph (v12).
+      existing.classes = v.classes;
+      existing.style = noOwn ? m.plain : m.style(v.classes, v.styles);
+      continue;
+    }
+    const style = noOwn ? (defaultNodeStyle ??= m.style(NODE_CLASSES)) : vertexStyleOf(v, m);
+    const view = baseView(v, false, vertexShape(v), style, nest, m);
+    view.vertex = v;
+    vertexBlock(view, v, m);
+    views.set(v.id, view);
+    nodes.push(view);
+  }
+}
 
 /** One view per drawn subgraph and vertex, measured; clusters sorted outermost first. */
 function nodeViews(
@@ -268,129 +409,117 @@ function nodeViews(
   nest: Nesting,
   m: Measure
 ): Pick<Prepared, 'views' | 'groups' | 'nodes'> {
-  const { collapsedInto, subgraphs } = nest;
   const views = new Map<string, NodeView>();
   const groups: NodeView[] = [];
   const nodes: NodeView[] = [];
-  // Every view is measured and styled below; until then it holds the empty label and the style
-  // of no declarations, looked up once (it gives no warning).
-  const empty = m.label('', false, m.font, 0);
-  const unstyled = m.styleOf([]);
-  const blank = (id: string, ast: string, group: boolean, shape: string): NodeView => ({
-    id,
-    ast,
-    group,
-    shape,
-    label: empty,
-    w: 0,
-    h: 0,
-    dy: 0,
-    dx: 0,
-    style: unstyled,
-    classes: [],
-    parent: nest.parentOf.get(id),
-    depth: nest.depthOf(id),
-  });
-
-  for (const sg of model.subgraphs) {
-    if (collapsedInto.has(sg.id)) continue;
-    const collapsed = nest.isCollapsed(sg.id);
-    const view = blank(sg.id, sg.ast, !collapsed, collapsed ? 'collapsedGroup' : 'rect');
-    view.classes = sg.classes;
-    view.style = m.styleOf(sg.classes);
-    view.order = nest.order.get(sg.id);
-    views.set(sg.id, view);
-    if (collapsed) nodes.push(view);
-    else groups.push(view);
-  }
-  for (const v of model.vertices) {
-    if (collapsedInto.has(v.id)) continue;
-    const existing = views.get(v.id);
-    if (existing) {
-      // A vertex named like a subgraph styles the subgraph (v12).
-      existing.classes = v.classes;
-      existing.style = m.styleOf(v.classes, v.styles);
-      continue;
-    }
-    const view = blank(v.id, v.ast, false, vertexShape(v));
-    view.vertex = v;
-    if (v.folded) {
-      view.block = 'folded';
-      view.fold = { type: m.ctx.foldedType?.(v.id) ?? '' };
-    } else if (v.type === 'embed') {
-      view.block = 'embed';
-      view.embed = embedSlot(m.ctx, v.id);
-      const text = m.cells ? m.ctx.embedText?.(v.id) : undefined;
-      if (text) view.embedText = text;
-    }
-    view.classes = v.classes;
-    view.style = m.styleOf(
-      v.classes.length === 0 ? NODE_CLASSES : [...NODE_CLASSES, ...v.classes],
-      v.styles
-    );
-    views.set(v.id, view);
-    nodes.push(view);
-  }
+  if (model.subgraphs.length > 0) addSubgraphViews(model, nest, m, views, groups, nodes);
+  addVertexViews(model, nest, m, views, nodes);
   for (const view of nodes) {
-    const sg = subgraphs.get(view.id);
     const v = view.vertex;
-    if (sg) measureNode(view, sg.title, sg.labelType === 'markdown', m);
-    else if (v) {
+    if (v) {
       measureNode(view, v.text, v.labelType === 'markdown', m, v);
-      turnBar(view, nest, m.cells);
+      if (view.shape === 'fork' && !m.cells && sideways(nest.flowDir(view.id)))
+        [view.w, view.h] = [view.h, view.w];
+    } else {
+      const sg = nest.subgraphs.get(view.id);
+      if (sg) measureNode(view, sg.title, sg.labelType === 'markdown', m);
     }
   }
   // A subgraph's title, a swimlane's lane title included, is read by the label handler as every
   // other flowchart label (#1368).
   for (const view of groups) {
-    const sg = subgraphs.get(view.id)!;
-    const [f, bits] = textStyle(view.style, m.font);
-    view.label = m.label(sg.title, sg.labelType === 'markdown', f, Infinity, bits, {
-      role: 'group',
-    });
+    const sg = nest.subgraphs.get(view.id)!;
+    view.label = measureStyledLabel(
+      sg.title,
+      sg.labelType === 'markdown',
+      view.style,
+      Infinity,
+      m,
+      'group'
+    );
   }
-  groups.sort((g, h) => g.depth - h.depth);
+  if (groups.length > 1) groups.sort((g, h) => g.depth - h.depth);
   return { views, groups, nodes };
 }
 
-/** A size's label shift sideways, none when it has no `dx`. */
-const labelDx = (s: { dx?: number }): number => s.dx ?? 0;
+function measureStyledLabel(
+  text: string,
+  markdown: boolean,
+  style: CheckedStyle,
+  max: number,
+  m: Measure,
+  slot: LabelSlot
+): MeasuredLabel {
+  if (style === m.plain) {
+    return text === '' && m.reuseEmpty ? m.empty() : m.label(text, markdown, m.font, max, 0, slot);
+  }
+  const [f, bits] = textStyle(style, m.font);
+  return m.label(text, markdown, f, max, bits, slot);
+}
 
 /** v12 widens vertex labels to minNodeWidth; round shapes and collapsed subgraphs keep theirs. */
 const keepsWidth = (shape: string): boolean =>
   shape === 'circle' || shape === 'dbl-circ' || shape === 'collapsedGroup';
 
 /**
- * The width `measureNode` widens the node's shape to around its label, or `undefined` when it does
- * not. A whole-label provider is told it, so content sized against the label (an HTML image at
- * `width: 100%`) fills it, as in v12 (D930).
+ * The label option slot for `measureNode`: `'wide'` (widened to `minWidth`) when the shape widens
+ * around its label so a whole-label provider sizes against it as in v12 (D930), else `'node'`.
  */
-function widenedTo(view: NodeView, m: Measure, v?: FlowVertex): number | undefined {
+function nodeLabelSlot(view: NodeView, def: Shape, m: Measure, v?: FlowVertex): LabelSlot {
   // A folded block (`view.fold`) is a `view.block` too.
-  if (m.cells || view.block || v?.img || v?.icon || m.minWidth <= 0) return undefined;
-  return shapeHasLabel(view.shape) && !keepsWidth(view.shape) ? m.minWidth : undefined;
+  if (m.cells || view.block || v?.img || v?.icon || m.minWidth <= 0) return 'node';
+  return def.noLabel !== true && !keepsWidth(view.shape) ? 'wide' : 'node';
 }
 
 /** A text-form box: the label, its padding and a border cell on each side. */
 function measureCells(view: NodeView, m: Measure, f: FontKey): void {
-  const { fold } = view;
-  const lw = view.label.width;
+  const { fold, label } = view;
+  const lw = label.width;
+  const rows = label.lines.length;
   const pad = (m.ctx.units ?? pxProfile).builder.nodePad;
   view.dy = 0;
   if (fold) {
     // The title rows, a divider and the type, centred: as wide as the wider of the two.
     fold.label = m.label(fold.type, false, f, Infinity);
-    const rows = view.label.lines.length;
     ({ width: view.w, height: view.h } = foldedCells({ width: lw, rows }, fold.label, pad));
     return;
   }
   if (view.embedText) {
-    const rows = lw > 0 ? view.label.lines.length : 0;
-    ({ w: view.w, h: view.h } = embedTextSize(view.embedText, { width: lw, rows }, pad));
+    ({ w: view.w, h: view.h } = embedTextSize(
+      view.embedText,
+      { width: lw, rows: lw > 0 ? rows : 0 },
+      pad
+    ));
     return;
   }
   view.w = lw + 2 * (pad.x + 1);
-  view.h = view.label.lines.length + 2 * (pad.y + 1);
+  view.h = rows + 2 * (pad.y + 1);
+}
+
+function nodeSizeOf(
+  view: NodeView,
+  def: Shape,
+  has: boolean,
+  f: FontKey,
+  m: Measure,
+  v?: FlowVertex
+): ShapeSize {
+  const { width: lw, height: lh } = view.label;
+  const { fold } = view;
+  if (fold) {
+    fold.label = m.label(
+      foldedTypeText(fold.type),
+      false,
+      { ...f, size: FOLDED_TYPE_SIZE },
+      Infinity
+    );
+    const { width, height } = foldedSize(view.label, fold.label, fold.type.length);
+    return { w: width, h: height, dy: 0 };
+  }
+  if (view.block) return embedSize(view.embed, lw, lh);
+  if (v?.img || v?.icon) return assetSize(v, lw, lh, m.pads.pad);
+  const w = lw > 0 && has && !keepsWidth(view.shape) ? Math.max(lw, m.minWidth) : lw;
+  return def.size(w, lh, m.pads);
 }
 
 function measureNode(
@@ -400,52 +529,42 @@ function measureNode(
   m: Measure,
   v?: FlowVertex
 ): void {
-  const [f, bits] = textStyle(view.style, m.font);
-  const has = shapeHasLabel(view.shape);
-  const { block, fold } = view;
+  const styled = view.style !== m.plain;
+  let f = m.font;
+  let bits = 0;
+  if (styled) [f, bits] = textStyle(view.style, m.font);
+  const def = shapeDef(view.shape);
+  const has = def.noLabel !== true;
   // A folded block without a title shows its id, as a collapsed subgraph does.
-  const title = fold && !text ? view.id : text;
+  const title = view.fold && !text ? view.id : text;
   // A block's title stays on one line: the strip is as wide as the inner diagram allows.
-  const wrap = block ? Infinity : m.wrap;
-  view.label = m.label(has || v?.img || v?.icon ? title : '', markdown, f, wrap, bits, {
-    minWidth: widenedTo(view, m, v),
-  });
+  const wrap = view.block ? Infinity : m.wrap;
+  const shown = has || v?.img || v?.icon ? title : '';
+  view.label =
+    shown === '' && !styled && m.reuseEmpty
+      ? m.empty()
+      : m.label(shown, markdown, f, wrap, bits, nodeLabelSlot(view, def, m, v));
   if (m.cells) {
     measureCells(view, m, f);
     return;
   }
-  const lw = view.label.width;
-  const lh = view.label.height;
-  let s: ShapeSize;
-  if (fold) {
-    fold.label = m.label(
-      foldedTypeText(fold.type),
-      false,
-      { ...f, size: FOLDED_TYPE_SIZE },
-      Infinity
-    );
-    const { width, height } = foldedSize(view.label, fold.label, fold.type.length);
-    s = { w: width, h: height, dy: 0 };
-  } else if (block) s = embedSize(view.embed, lw, lh);
-  else if (v?.img || v?.icon) s = assetSize(v, lw, lh, m.pads.pad);
-  else
-    s = shapeSize(
-      view.shape,
-      lw > 0 && has && !keepsWidth(view.shape) ? Math.max(lw, m.minWidth) : lw,
-      lh,
-      m.pads
-    );
+  const s = nodeSizeOf(view, def, has, f, m, v);
   view.w = s.w;
   view.h = s.h;
   view.dy = s.dy;
-  view.dx = labelDx(s);
+  view.dx = s.dx ?? 0;
   view.frame = s.frame;
 }
 
-/** A fork or join bar lies across the flow: 10 × 70 where it runs sideways (v12, D604). */
-function turnBar(view: NodeView, nest: Nesting, cells: boolean): void {
-  if (view.shape === 'fork' && !cells && sideways(nest.flowDir(view.id)))
-    [view.w, view.h] = [view.h, view.w];
+function uniqueEdgeId(base: string, ids: Set<string>): string {
+  const prev = ids.size;
+  ids.add(base);
+  if (ids.size !== prev) return base;
+  let n = 2;
+  let id = `${base}#${n}`;
+  while (ids.has(id)) id = `${base}#${++n}`;
+  ids.add(id);
+  return id;
 }
 
 function stepBadgeFont(m: Measure): FontKey | undefined {
@@ -460,129 +579,144 @@ function edgeViews(
   collapsedInto: ReadonlyMap<string, string>,
   views: ReadonlyMap<string, NodeView>,
   m: Measure
-): EdgeView[] {
-  const edgeWrap = (m.ctx.units ?? pxProfile).builder.edgeWrap;
+): { edges: EdgeView[]; defaultCurve: CurveKind | undefined } {
   const badgeFont = stepBadgeFont(m);
   const edges: EdgeView[] = [];
+  const hasCollapsed = collapsedInto.size > 0;
   const ids = new Set<string>();
-  for (const e of model.edges) {
-    const source = collapsedInto.get(e.start) ?? e.start;
-    const target = collapsedInto.get(e.end) ?? e.end;
-    if (!views.has(source) || !views.has(target)) continue;
-    if (source === target && (collapsedInto.has(e.start) || collapsedInto.has(e.end))) continue;
-    let id = e.id;
-    for (let n = 2; ids.has(id); n++) id = `${e.id}#${n}`;
-    ids.add(id);
-    const [start, end] = arrows(e.type, e.stroke);
-    const style = m.styleOf(
-      e.classes,
-      model.defaultStyle || e.style
-        ? [...(model.defaultStyle ?? []), ...(e.style ?? [])]
-        : undefined
+  const edgeWrap = (m.ctx.units ?? pxProfile).builder.edgeWrap;
+  const defaultDecls = model.defaultStyle;
+  let defaultStyle: CheckedStyle | undefined;
+  let defaultCurve: CurveKind | undefined;
+  const make = (e: FlowModelEdge, source: string, target: string): EdgeView => {
+    const ar = arrows(e.type, e.stroke);
+    let style: CheckedStyle;
+    if (e.classes.length === 0 && !e.style?.length) {
+      style = defaultDecls?.length ? (defaultStyle ??= m.style([], defaultDecls)) : m.plain;
+    } else {
+      let decls = e.style;
+      if (defaultDecls?.length) decls = decls?.length ? [...defaultDecls, ...decls] : defaultDecls;
+      style = m.style(e.classes, decls);
+    }
+    const label = measureStyledLabel(
+      e.text,
+      e.labelType === 'markdown',
+      style,
+      edgeWrap,
+      m,
+      'edge'
     );
-    // Measured in the font the label is drawn in, as node labels are.
-    const [f, bits] = textStyle(style, m.font);
-    edges.push({
+    return {
       edge: e,
-      id,
+      id: uniqueEdgeId(e.id, ids),
       source,
       target,
-      label: m.label(e.text, e.labelType === 'markdown', f, edgeWrap, bits, { role: 'edge' }),
+      label,
       style,
-      start,
-      end,
+      start: ar[0],
+      end: ar[1],
       // The edge's own curve, then the diagram's: a swimlane-beta's `swimlane.curve`, then
       // `flowchart.curve` (D761), then the global `curve`.
-      curve: m.curveOf(e.interpolate, model.defaultInterpolate, configCurve(model, m.ctx.config)),
+      curve:
+        e.interpolate === undefined
+          ? (defaultCurve ??= m.curve(model.defaultInterpolate, configCurve(model, m.ctx.config)))
+          : m.curve(e.interpolate),
       stepBadgeHalfWidth: measureStepBadgeHalfWidth(e.step, badgeFont, m.ctx.measurer),
-    });
+    };
+  };
+  for (const e of model.edges) {
+    const source = hasCollapsed ? (collapsedInto.get(e.start) ?? e.start) : e.start;
+    const target = hasCollapsed ? (collapsedInto.get(e.end) ?? e.end) : e.end;
+    if (!views.has(source) || !views.has(target)) continue;
+    if (
+      hasCollapsed &&
+      source === target &&
+      (collapsedInto.has(e.start) || collapsedInto.has(e.end))
+    )
+      continue;
+    edges.push(make(e, source, target));
   }
-  return edges;
+  return { edges, defaultCurve };
 }
 
 /** The graph the layout engine gets, every length from the unit profile. */
 function layoutGraph(
-  model: FlowModel,
   rootDir: Dir,
   nest: Nesting,
-  { groups, nodes, edges }: Pick<Prepared, 'groups' | 'nodes' | 'edges'>,
+  {
+    model,
+    groups,
+    nodes,
+    edges,
+    defaultCurve,
+  }: Pick<Prepared, 'groups' | 'nodes' | 'edges'> & {
+    model: FlowModel;
+    defaultCurve: CurveKind | undefined;
+  },
   m: Measure,
-  length: ConfigLength
+  length: ConfigLength,
+  warn: (w: FlowWarning) => void
 ): LayoutGraph {
   const units = m.ctx.units ?? pxProfile;
   const b = units.builder;
-  // Config numbers may arrive as strings from front matter, as v12 accepted them. They are px:
-  // node spacing runs across the flow and rank spacing along it.
-  const fromConfig = (key: string, fallback: number, axis: 'x' | 'y', min: number): number => {
-    const px = length(key);
-    return px === undefined ? fallback : fromPx(units, px, axis, min);
-  };
-  // Node spacing runs across the flow and rank spacing along it.
-  // D601: a literal rank gap stays literal, but never below an arrowhead and its lead, so the
-  // edge between two subframes stays visible (#399).
-  const { theme } = m.ctx;
+  const { theme, config } = m.ctx;
+  const rootSideways = sideways(rootDir);
   const head = pointTrim(theme.number('arrowheadGap'), theme.number('arrowheadLength')) + LEAD;
   const spacing = graphSpacing(
     units,
     rootDir,
     length,
-    fromPx(units, head, sideways(rootDir) ? 'x' : 'y')
+    fromPx(units, head, rootSideways ? 'x' : 'y')
   );
-  // How edges are routed follows the diagram's default curve: `linkStyle default interpolate`
-  // first, then config, as each edge's own drawing does.
-  const curve = m.curveOf(model.defaultInterpolate, configCurve(model, m.ctx.config));
-  // Text output keeps the title on the top border (D82), so it reads no position and warns of none.
-  const titleAt = m.cells
-    ? () => undefined
-    : groupTitlePositions(m.ctx.config, SUBGRAPH_TITLES, (w) => m.ctx.warn(w));
+  const curve = defaultCurve ?? m.curve(model.defaultInterpolate, configCurve(model, config));
+  const titleAt =
+    !m.cells &&
+    (groups.length > 0 ||
+      config.flowchart?.groupTitlePosition !== undefined ||
+      config.groupTitlePosition !== undefined)
+      ? groupTitlePositions(config, SUBGRAPH_TITLES, warn)
+      : undefined;
+  const hasSubgraphs = nest.subgraphs.size > 0;
+  const onGrid = units.grid !== undefined;
+  const spanOf = (n: NodeView): number | undefined => {
+    if (m.cells || n.shape === 'img' || n.shape === 'icon') return undefined;
+    const span = shapeDef(n.shape).span;
+    if (!span) return 0;
+    return Math.max(0, span(n.w, n.h, hasSubgraphs ? sideways(nest.flowDir(n.id)) : rootSideways));
+  };
+  const layoutGroups: LayoutGroup[] =
+    groups.length === 0
+      ? []
+      : groups.map((g): LayoutGroup => {
+          const sg = nest.subgraphs.get(g.id);
+          const titled = g.label.height > 0;
+          const group: LayoutGroup = { id: g.id, padding: groupPadding(b, titled) };
+          if (titled) {
+            if (titleAt)
+              Object.assign(
+                group,
+                titleAt({ value: sg?.metadata?.titlePosition, id: g.id, ast: g.ast })
+              );
+            group.title = { width: g.label.width, height: g.label.height };
+            if (m.titleRoom > 0) group.titleRoom = fromPx(units, m.titleRoom, 'y');
+          }
+          if (g.parent !== undefined) group.parent = g.parent;
+          copyPlacement(group, sg?.metadata);
+          const d = dirOf(sg?.dir);
+          if (d) group.direction = d;
+          const algorithm = sg?.metadata?.algorithm;
+          if (typeof algorithm === 'string') group.algorithm = algorithm;
+          return group;
+        });
+  const padPx = onGrid ? undefined : length('diagramPadding');
   const graph: LayoutGraph = {
     direction: rootDir,
     nodes: nodes.map((n) =>
-      layoutNode(
-        n,
-        // A text-form box leaves the span to the engine's `corner` metric.
-        !m.cells && n.shape !== 'img' && n.shape !== 'icon'
-          ? shapeSpan(n.shape, n.w, n.h, sideways(nest.flowDir(n.id)))
-          : undefined,
-        m.cells ? undefined : n.vertex?.pin,
-        n.vertex?.metadata
-      )
+      layoutNode(n, spanOf(n), m.cells ? undefined : n.vertex?.pin, n.vertex?.metadata)
     ),
-    groups: groups.map((g): LayoutGroup => {
-      const titled = g.label.height > 0;
-      // Text output keeps the title on the top border (D82).
-      const at =
-        titled && !m.cells
-          ? titleAt({
-              value: nest.subgraphs.get(g.id)?.metadata?.titlePosition,
-              id: g.id,
-              ast: g.ast,
-            })
-          : undefined;
-      const padding = groupPadding(b, titled);
-      const group: LayoutGroup = {
-        id: g.id,
-        padding,
-      };
-      // A position, or for `auto` the ladder mark that `ctx.layout` reads (D899).
-      Object.assign(group, at);
-      if (titled) group.title = { width: g.label.width, height: g.label.height };
-      // `subGraphTitleMargin.top` (D936): `ctx.layout` makes the title box this much taller once
-      // the title's place is known, and not for a title at the bottom (`auto` included). The
-      // renderer draws the text at the box's foot.
-      if (titled && m.titleMargin > 0) group.titleRoom = fromPx(units, m.titleMargin, 'y');
-      if (g.parent !== undefined) group.parent = g.parent;
-      copyPlacement(group, nest.subgraphs.get(g.id)?.metadata);
-      const d = dirOf(nest.subgraphs.get(g.id)?.dir);
-      if (d) group.direction = d;
-      // `@{ algorithm }` is for the layout engine to read (an ELK plugin); layered ignores it.
-      const algorithm = nest.subgraphs.get(g.id)?.metadata?.algorithm;
-      if (typeof algorithm === 'string') group.algorithm = algorithm;
-      return group;
-    }),
+    groups: layoutGroups,
     edges: edges.map((e) => {
       const edge = labelledEdge(b, e.id, e.source, e.target, e.label, e.edge.length ?? 1);
-      // The engine takes a head at the target alone as given; others say where theirs are (D682).
       const source = e.start !== 'none';
       const target = e.end !== 'none';
       if (source || !target) edge.heads = { source, target };
@@ -591,15 +725,12 @@ function layoutGraph(
     ...spacing,
     // Text output trims the empty margin, so in cells a margin would only eat into
     // `availableWidth` (`ascii.maxWidth`, D84): the profile's own (0) applies.
-    diagramPadding:
-      units.grid === undefined
-        ? fromConfig('diagramPadding', b.diagramPadding, 'x', 0)
-        : b.diagramPadding,
+    diagramPadding: padPx === undefined ? b.diagramPadding : fromPx(units, padPx, 'x', 0),
     // On the grid routes are always square (D78): curves have no text form (D82).
-    routing: units.grid === undefined ? curveRouting(curve) : 'stepped',
+    routing: onGrid ? 'stepped' : curveRouting(curve),
     headRoom: b.headRoom,
     metrics: units.engine,
   };
-  if (units.grid !== undefined) graph.grid = units.grid;
+  if (onGrid) graph.grid = units.grid;
   return graph;
 }

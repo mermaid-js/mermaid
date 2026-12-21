@@ -25,21 +25,9 @@ const RE_NAMED = /^[a-z]{3,30}$/i;
 const RE_COLOR_CHARS = /^[a-z0-9_#.,%()\s+\-/]+$/i;
 // eslint-disable-next-line mermaid/no-nested-quantifier -- only run on a colour of at most 200 characters (checkColor)
 const RE_FUNC_NAME = /[a-z-]*$/i;
-const COLOR_FUNCS: ReadonlySet<string> = new Set([
-  'rgb',
-  'rgba',
-  'hsl',
-  'hsla',
-  'hwb',
-  'lab',
-  'lch',
-  'oklab',
-  'oklch',
-  'color',
-  'color-mix',
-  'light-dark',
-  'var',
-]);
+const COLOR_FUNCS: ReadonlySet<string> = new Set(
+  'rgb rgba hsl hsla hwb lab lch oklab oklch color color-mix light-dark var'.split(' ')
+);
 const RE_VAR_ARG = /^\s*--(?:mermaid-|_)[\w-]/;
 export const RE_LENGTH =
   /^-?(?:\d{1,10}(?:\.\d{1,10})?|\.\d{1,10})(?:px|em|rem|ex|ch|pt|pc|cm|mm|in|vw|vh|%)?$/i;
@@ -116,19 +104,6 @@ const RE_CHANNEL = /^(?:[+-]?(?:\d{1,10}(?:\.\d{1,10})?|\.\d{1,10})(?:%|deg|g?ra
 const RE_TWO_COLOURS =
   /^(?:color-mix\(\s*in\s+[a-z\d-]+(?:\s+[a-z]+\s+hue)?\s*,|light-dark\()(.*)\)$/i;
 
-/** One colour that `checkCssColor` keeps, after or before at most one percentage if `pct`. */
-function mixArg(arg: string, pct: boolean): boolean {
-  const words = splitTopLevel(arg, 'space') ?? [];
-  const colours = words.filter((w) => !(pct && w.endsWith('%') && RE_NUMBER.test(w)));
-  return colours.length === 1 && words.length < 3 && checkCssColor(colours[0]!) !== undefined;
-}
-
-/**
- * False for a colour function whose arguments are not what CSS takes (D737). A channel
- * function or `color()` takes 3 or 4 numbers, percentages, angles or `none`; relative colours,
- * `var()`, `calc()` and exponents are refused too. `color-mix()` and `light-dark()` take two
- * colours. `var()` keeps `checkColor`'s check; any other function is refused.
- */
 function argsKnown(v: string): boolean {
   let m = RE_CHANNEL_FUNC.exec(v);
   if (m) {
@@ -137,7 +112,17 @@ function argsKnown(v: string): boolean {
   }
   m = RE_TWO_COLOURS.exec(v);
   const args = m && splitTopLevel(m[1]!, 'comma');
-  if (args) return args.length === 2 && args.every((a) => mixArg(a, /^c/i.test(v)));
+  if (args) {
+    const pct = /^c/i.test(v);
+    return (
+      args.length === 2 &&
+      args.every((a) => {
+        const words = splitTopLevel(a, 'space') ?? [];
+        const colours = words.filter((w) => !(pct && w.endsWith('%') && RE_NUMBER.test(w)));
+        return colours.length === 1 && words.length < 3 && checkCssColor(colours[0]!) !== undefined;
+      })
+    );
+  }
   return /^var\(/i.test(v);
 }
 
@@ -166,15 +151,6 @@ const MAX_SHADOWS = 4;
 const MAX_SHADOW_PX = 100;
 const PX_PER_EM = 16;
 
-/** A shadow offset or blur within MAX_SHADOW_PX (a blur also not negative). */
-function shadowLength(word: string, blur: boolean): boolean {
-  const m = RE_SHADOW_LENGTH.exec(word);
-  if (!m) return false;
-  if (blur && m[1] === '-') return false;
-  const pixels = Number(m[2]) * (m[3] && m[3].toLowerCase() !== 'px' ? PX_PER_EM : 1);
-  return pixels <= MAX_SHADOW_PX;
-}
-
 /**
  * Splits on whitespace (`'space'`) or commas (`'comma'`) outside parentheses, so `rgb(0 0 0)`
  * stays one part. Parts are trimmed and empty ones dropped; undefined when the parentheses
@@ -200,21 +176,26 @@ export function splitTopLevel(text: string, sep: 'space' | 'comma'): string[] | 
   return out;
 }
 
+function shadowPx(m: RegExpExecArray): number {
+  return Number(m[2]) * (m[3] && m[3].toLowerCase() !== 'px' ? PX_PER_EM : 1);
+}
+
 /** One `drop-shadow(<x> <y> [<blur>] [<colour>])`, normalised, or undefined. */
 function checkShadow(fn: string): string | undefined {
   if (!fn.toLowerCase().startsWith(SHADOW_HEAD) || !fn.endsWith(')')) return undefined;
   const args = splitTopLevel(fn.slice(SHADOW_HEAD.length, -1), 'space');
   if (!args) return undefined;
   let lengths = 0;
-  while (lengths < args.length && lengths < 3 && RE_SHADOW_LENGTH.test(args[lengths] as string)) {
-    if (!shadowLength(args[lengths] as string, lengths === 2)) return undefined;
-    lengths++;
+  for (; lengths < args.length && lengths < 3; lengths++) {
+    const m = RE_SHADOW_LENGTH.exec(args[lengths]!);
+    if (!m) break;
+    if ((lengths === 2 && m[1] === '-') || shadowPx(m) > MAX_SHADOW_PX) return undefined;
   }
   // At most one colour after the lengths, a single word such as `red` or `rgb(0 0 0 / 0.06)`.
   if (lengths < 2 || args.length > lengths + 1) return undefined;
   const colour = args[lengths];
   if (colour !== undefined && checkColor(colour) === undefined) return undefined;
-  return 'drop-shadow(' + args.join(' ') + ')';
+  return SHADOW_HEAD + args.join(' ') + ')';
 }
 
 /**
@@ -229,13 +210,8 @@ export function checkFilter(value: string): SafeFilter | undefined {
   if (v.toLowerCase() === 'none') return 'none' as SafeFilter;
   const fns = splitTopLevel(v, 'space');
   if (!fns || fns.length === 0 || fns.length > MAX_SHADOWS) return undefined;
-  const out: string[] = [];
-  for (const fn of fns) {
-    const s = checkShadow(fn);
-    if (s === undefined) return undefined;
-    out.push(s);
-  }
-  return out.join(' ') as SafeFilter;
+  const out = fns.map(checkShadow);
+  return out.includes(undefined) ? undefined : (out.join(' ') as SafeFilter);
 }
 
 /** A CSS length or plain number, or undefined when it is not one. */
@@ -417,12 +393,7 @@ function sheetBlock(scope: string, decls: Readonly<Record<string, ThemeRef>>): s
 }
 
 function safeSheetValue(value: string): boolean {
-  return (
-    value.trim() !== '' &&
-    !RE_UNSAFE_STYLE.test(value) &&
-    !RE_INVALID_XML.test(value) &&
-    !/["'&]/.test(value)
-  );
+  return value.trim() !== '' && isSafeStyleValue(value) && !/["'&]/.test(value);
 }
 
 /**

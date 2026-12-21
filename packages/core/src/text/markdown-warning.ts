@@ -4,9 +4,11 @@
 // D800: in the default mode, markdown outside a markdown string is drawn as written. A label
 // that holds some says so, once per render, and names both ways back.
 import type { RenderContext } from '../pipeline/types.ts';
-import { labelSource } from './label-source.ts';
+import { layoutLabel, type LabelOptions, type MeasuredLabel } from './label.ts';
+import { labelSource, plainAsWritten } from './label-source.ts';
 import type { LabelConfig, LabelSource, LabelSourceOptions } from './label-source.ts';
 import { RE_ESCAPABLE, mdLinkAt, type LineMarks } from './link-label.ts';
+import type { FontKey, Measurer } from './measurer.ts';
 
 /** The warning a render gives, once, for markdown in a label that is no markdown string. */
 export const MARKDOWN_NOT_READ = {
@@ -31,12 +33,6 @@ export const HTML_NOT_RENDERED = {
 // `my_file_name.ts`, `__init__.py`, `2*3*4`, `a * b * c`, `[*]` and a lone `*` are text.
 const RE_PAIR = /\$\$[\s\S]*?\$\$|`[^`]*`|(?<!\w)(\*\*?|__?)[^\s*_][^\n]*?(?<![\s*_])\1(?!\.?\w)/g;
 
-// A pair's match starts with its mark, `*` or `_`, which sort between math's `$` and a code
-// span's backtick. Plain labels without `*` or `_` skip the regex altogether.
-const hasPair = (text: string): boolean =>
-  (text.includes('*') || text.includes('_')) &&
-  (text.match(RE_PAIR)?.some((m) => m > '%' && m < '`') ?? false);
-
 const RE_BR = /<br\s*\/?>/iy;
 const RE_BR_OR_NL = /<br\s*\/?>|[\r\n]/i;
 const RE_NL = /[\r\n]/;
@@ -45,21 +41,23 @@ const RE_WORD = /\w/;
 // and `[TODO](later)` quiet while warning on `https://…`, `mailto:a@b`, `/docs`, `./a`, `a.md`, `#sec`.
 const RE_LINK_DEST = /^(?:mailto:\S|[^:/?#\s]+:\/\/)|[./#]/i;
 
-function mathEnd(text: string, i: number, ch: string): number {
-  if (ch !== '$' || text[i + 1] !== '$') return -1;
+const isEsc = (s: string, i: number): boolean => s[i] === '\\' && RE_ESCAPABLE.test(s[i + 1] ?? '');
+
+function mathEnd(text: string, i: number): number {
+  if (text[i] !== '$' || text[i + 1] !== '$') return -1;
   const end = text.indexOf('$$', i + 2);
   return end >= 0 ? end + 2 : -1;
 }
 
-function codeEnd(text: string, i: number, ch: string): number {
-  if (ch !== '`') return -1;
+function codeEnd(text: string, i: number): number {
+  if (text[i] !== '`') return -1;
   const end = text.indexOf('`', i + 1);
   return end > i + 1 && !RE_BR_OR_NL.test(text.slice(i + 1, end)) ? end + 1 : -1;
 }
 
-function breakEnd(text: string, i: number, ch: string): number {
-  if (ch === '\r') return i + (text[i + 1] === '\n' ? 2 : 1);
-  if (ch !== '<') return -1;
+function breakEnd(text: string, i: number): number {
+  if (text[i] === '\r') return i + (text[i + 1] === '\n' ? 2 : 1);
+  if (text[i] !== '<') return -1;
   RE_BR.lastIndex = i;
   return RE_BR.test(text) ? RE_BR.lastIndex : -1;
 }
@@ -70,32 +68,30 @@ function breakEnd(text: string, i: number, ch: string): number {
 function prepareForLinks(text: string): string {
   let out = '';
   for (let i = 0; i < text.length; ) {
-    const ch = text[i] as string;
-    if (ch === '\\' && RE_ESCAPABLE.test(text[i + 1] ?? '')) {
-      out += ch + (text[i + 1] as string);
+    if (isEsc(text, i)) {
+      out += text.slice(i, i + 2);
       i += 2;
       continue;
     }
-    const code = codeEnd(text, i, ch);
+    const code = codeEnd(text, i);
     if (code > 0) {
       out += text.slice(i, code);
       i = code;
       continue;
     }
-    const end = mathEnd(text, i, ch);
+    const end = mathEnd(text, i);
     if (end > 0) {
       out += RE_NL.test(text.slice(i, end)) ? '\n' : '.';
       i = end;
       continue;
     }
-    const br = breakEnd(text, i, ch);
+    const br = breakEnd(text, i);
     if (br > 0) {
       out += '\n';
       i = br;
       continue;
     }
-    out += ch;
-    i++;
+    out += text[i++];
   }
   return out;
 }
@@ -110,7 +106,7 @@ function linkCheckAt(
   const found = mdLinkAt(line, i, marks);
   if (!found) return i;
   const isImg = line[i - 1] === '!' && !escapedBang;
-  const prev = isImg ? line[i - 2] : line[i - 1];
+  const prev = line[i - (isImg ? 2 : 1)];
   const wordPrefix = prev !== undefined && RE_WORD.test(prev);
   const active = isImg ? images : found[0].trim() !== '';
   return !wordPrefix && active && RE_LINK_DEST.test(found[1]) ? -1 : found[3] - 1;
@@ -129,7 +125,7 @@ function hasLinkInLine(line: string, images: boolean): boolean {
   let escaped = -1;
   for (let i = 0; i < line.length; i++) {
     const ch = line[i] as string;
-    if (ch === '\\' && RE_ESCAPABLE.test(line[i + 1] ?? '')) escaped = ++i;
+    if (isEsc(line, i)) escaped = ++i;
     else if (ch === '`') i = skipCodeSpan(line, i);
     else if (ch === '[') {
       const next = linkCheckAt(line, i, marks, escaped === i - 1, images);
@@ -140,14 +136,13 @@ function hasLinkInLine(line: string, images: boolean): boolean {
   return false;
 }
 
-const hasLink = (raw: string, images: boolean): boolean =>
-  raw.includes('](') &&
-  prepareForLinks(raw)
-    .split('\n')
-    .some((line) => hasLinkInLine(line, images));
-
 const hasMarkdown = (text: string, images: boolean): boolean =>
-  hasPair(text) || hasLink(text, images);
+  ((text.includes('*') || text.includes('_')) &&
+    (text.match(RE_PAIR)?.some((m) => m > '%' && m < '`') ?? false)) ||
+  (text.includes('](') &&
+    prepareForLinks(text)
+      .split('\n')
+      .some((line) => hasLinkInLine(line, images)));
 
 // Known HTML elements outside core's SVG subset (`br`, `b`/`strong`, `i`/`em`, `u`/`ins`,
 // `s`/`strike`/`del`, `sub`, `sup`, `a`); `img` is checked separately against `imageLabels`.
@@ -161,52 +156,46 @@ const RE_HTML = /\$\$[\s\S]*?\$\$|`[^`\r\n]*`|(?<!<)<(\/?)([a-z][a-z0-9]*)(?=[\s
 const RE_HTML_MD =
   /\\[!-/:-@[-`{-~]|\$\$[\s\S]*?\$\$|`[^`\r\n]*`|(?<!<)<(\/?)([a-z][a-z0-9]*)(?=[\s/>])([^<>]*)>/gi;
 
-function linkMetaToken(
-  line: string,
-  i: number,
-  marks: LineMarks
-): readonly [chunk: string, next: number] | undefined {
-  const ch = line[i] as string;
-  if (ch === '\\' && RE_ESCAPABLE.test(line[i + 1] ?? '')) return [line.slice(i, i + 2), i + 2];
-  if (ch === '`') {
-    const end = skipCodeSpan(line, i);
-    return [line.slice(i, end + 1), end + 1];
-  }
-  if (ch === '$') {
-    const end = mathEnd(line, i, ch);
-    return end > 0 ? [line.slice(i, end), end] : undefined;
-  }
-  if (ch === '[') {
-    const found = mdLinkAt(line, i, marks);
-    return found ? [found[0], found[3]] : undefined;
-  }
-  return undefined;
-}
-
 function stripMdLinkMetaLine(line: string): string {
   if (!line.includes('](')) return line;
   const marks: LineMarks = {};
   let out = '';
   for (let i = 0; i < line.length; ) {
-    const tok = linkMetaToken(line, i, marks);
-    if (tok) {
-      out += tok[0];
-      i = tok[1];
-    } else {
-      out += line[i++];
+    const ch = line[i] as string;
+    let end = -1;
+    if (isEsc(line, i)) end = i + 2;
+    else if (ch === '`') end = skipCodeSpan(line, i) + 1;
+    else if (ch === '$') end = mathEnd(line, i);
+    else if (ch === '[') {
+      const found = mdLinkAt(line, i, marks);
+      if (found) {
+        out += found[0];
+        i = found[3];
+        continue;
+      }
     }
+    if (end > 0) {
+      out += line.slice(i, end);
+      i = end;
+    } else out += line[i++];
   }
   return out;
 }
 
-/** Drops Markdown link destinations and titles while keeping displayed link text for HTML checks. */
-const stripMdLinkMeta = (text: string): string =>
-  text.split('\n').map(stripMdLinkMetaLine).join('\n');
+const RE_MAY_WARN = /[*_<\]]/;
+
+function hasCandidateHtmlTag(text: string): boolean {
+  for (let pos = 0; (pos = text.indexOf('<', pos)) >= 0; pos += 4)
+    if (!text.startsWith('<br>', pos))
+      return text.includes('>', pos + 1) && /<(?!br\s*\/?>)/i.test(text);
+  return false;
+}
 
 /** Whether `text` contains an HTML tag outside core's SVG subset (or `<img>` while `!images`). */
 function hasHtmlOnlyTag(text: string, markdown: boolean, images: boolean): boolean {
-  if (!text.includes('<') || !text.includes('>')) return false;
-  const scan = markdown && text.includes('](') ? stripMdLinkMeta(text) : text;
+  if (!hasCandidateHtmlTag(text)) return false;
+  const scan =
+    markdown && text.includes('](') ? text.split('\n').map(stripMdLinkMetaLine).join('\n') : text;
   const re = markdown ? RE_HTML_MD : RE_HTML;
   re.lastIndex = 0;
   for (let m = re.exec(scan); m; m = re.exec(scan)) {
@@ -253,7 +242,9 @@ export function readLabel(
   options: LabelSourceOptions | undefined,
   ctx: MarkdownWarningContext
 ): LabelSource {
+  if (plainAsWritten(label, options, ctx.config)) return { text: label, markup: 'plain' };
   const source = labelSource(label, options, ctx.config);
+  if (source.markup === 'plain' && !RE_MAY_WARN.test(source.text)) return source;
   const images = ctx.config.imageLabels === true;
   const warn = ctx.inline?.warn ?? ctx.warn;
   if (source.markup === 'plain' && hasMarkdown(source.text, images)) warn(MARKDOWN_NOT_READ);
@@ -265,6 +256,42 @@ export function readLabel(
     warn(HTML_NOT_RENDERED);
   }
   return source;
+}
+
+/** Context fields read by {@link layoutReadLabel}. */
+export type ReadLayoutContext = MarkdownWarningContext & {
+  readonly measurer: Measurer;
+};
+
+/** Base layout options accepted by {@link layoutReadLabel} (`markup` and `style` come from the reader). */
+export type ReadLayoutBase = Omit<LabelOptions, 'markup' | 'style'>;
+
+/**
+ * Reads `text` through the D797 label handler ({@link readLabel}) and lays it out with
+ * {@link layoutLabel}, taking the plain-label fast path when `text` needs no preprocessing or
+ * warnings and has no extra style bits (D797, D799).
+ */
+export function layoutReadLabel(
+  text: string,
+  font: FontKey,
+  maxWidth: number,
+  ctx: ReadLayoutContext,
+  base: ReadLayoutBase,
+  options?: LabelSourceOptions & { readonly style?: number }
+): MeasuredLabel {
+  const style = options?.style ?? 0;
+  const raw = base as LabelOptions;
+  const cleanBase = raw.markup === undefined && raw.style === undefined;
+  if (style === 0 && cleanBase && plainAsWritten(text, options, ctx.config)) {
+    return layoutLabel(text, font, maxWidth, ctx.measurer, base);
+  }
+  const source = readLabel(text, options, ctx);
+  const unwrapped = source.markup === 'markdown' && ctx.config.markdownAutoWrap === false;
+  const opts =
+    style === 0 && cleanBase && source.markup === 'plain'
+      ? base
+      : { ...base, markup: source.markup, style };
+  return layoutLabel(source.text, font, unwrapped ? Infinity : maxWidth, ctx.measurer, opts);
 }
 
 /** {@link readLabel} for a caller that has its `labelSource` already: warns, returns nothing. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AstIds, nodeId } from './index.ts';
+import { AstIds, callbackArgs, nodeId } from './index.ts';
 
 describe('AstIds (semantic AST ids, D69)', () => {
   it('names nodes by user id and numbers later mentions', () => {
@@ -65,5 +65,17 @@ describe('AstIds (semantic AST ids, D69)', () => {
     const first = new AstIds();
     first.node('A');
     expect(new AstIds().node('A')).toBe('n:A');
+  });
+});
+
+describe('callbackArgs (v12 setClickFunc arguments, D675)', () => {
+  it('splits at commas outside quotes, trims, and unquotes each item', () => {
+    expect(callbackArgs('N', undefined)).toEqual(['N']);
+    expect(callbackArgs('N', 'a,b')).toEqual(['a', 'b']);
+    expect(callbackArgs('N', ' "x, y" , 2 ')).toEqual(['x, y', '2']);
+    expect(callbackArgs('N', '"a"b", c')).toEqual(['a"b', 'c']);
+    expect(callbackArgs('N', '"odd, one')).toEqual(['"odd', 'one']);
+    expect(callbackArgs('N', '"')).toEqual(['']);
+    expect(callbackArgs('N', '')).toEqual(['']);
   });
 });
