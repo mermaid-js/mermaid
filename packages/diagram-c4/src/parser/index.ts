@@ -5,7 +5,7 @@
 import { TRIVIA } from '@mermaid-js/core/parser-kit';
 import { bodyView, cooked, keptTokens } from '@mermaid-js/shared/parser/seen-tokens';
 import type { SeenToken } from '@mermaid-js/shared/parser/seen-tokens';
-import { lex } from './lexer.ts';
+import { C4_SOURCE_VIEW_OPTIONS, lex } from './lexer.ts';
 
 export { JISON_NAMES, T as C4TokenKind } from './tokens.ts';
 export { parseC4 } from './parser.ts';
@@ -21,7 +21,7 @@ export type C4Token = SeenToken;
  * and the final `Kind.EOF`), for editors and for the lexer-parity gate.
  */
 export function c4Tokens(src: string): C4Token[] {
-  const { bodyStart, view } = bodyView(src, { stripLeadingEmptyComments: false });
+  const { bodyStart, view } = bodyView(src, C4_SOURCE_VIEW_OPTIONS);
   const tokens = lex(src, bodyStart, view);
   return keptTokens(tokens, TRIVIA, cooked(src, tokens, view));
 }

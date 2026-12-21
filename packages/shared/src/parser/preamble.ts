@@ -19,7 +19,6 @@ import type {
   ParseOptions,
   Range,
   SourceView,
-  SourceViewOptions,
   TokenStream,
 } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
@@ -52,14 +51,12 @@ export function parsePreamble(
 /** The body `SourceView` of `src` starting at `pre.bodyStart` with its directives cut out. */
 export function bodySourceView(
   src: string,
-  pre: Pick<PreprocessResult, 'bodyStart' | 'directives'>,
-  options?: SourceViewOptions
+  pre: Pick<PreprocessResult, 'bodyStart' | 'directives'>
 ): SourceView {
   return sourceView(
     src,
     pre.bodyStart,
-    pre.directives.map((d) => d.range),
-    options
+    pre.directives.map((d) => d.range)
   );
 }
 

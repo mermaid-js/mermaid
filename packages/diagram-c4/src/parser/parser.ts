@@ -37,7 +37,6 @@ import {
   ParseState,
   Probe,
   ProbeCursor,
-  sourceView,
   TokenCursor,
 } from '@mermaid-js/core/parser-kit';
 import { eofNote, STOP } from '@mermaid-js/shared/parser/support';
@@ -71,7 +70,7 @@ import type {
 } from './ast.ts';
 import { C4Builder } from './build.ts';
 import type { Arg, BoundaryMacro } from './build.ts';
-import { lex } from './lexer.ts';
+import { c4SourceView as sourceView, lex } from './lexer.ts';
 import { SLOT_TABLES } from './slots.ts';
 import type { SlotTable } from './slots.ts';
 import { HEADERS, T } from './tokens.ts';
@@ -311,8 +310,7 @@ class C4Parser {
     this.view = sourceView(
       src,
       pre.bodyStart,
-      pre.directives.map((d) => d.range),
-      { stripLeadingEmptyComments: false }
+      pre.directives.map((d) => d.range)
     );
     if (options.probe === undefined) {
       this.cursor = new TokenCursor(lex(src, pre.bodyStart, this.view), SKIPPED);

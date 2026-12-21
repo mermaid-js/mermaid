@@ -36,7 +36,8 @@
  */
 import { checkDepth, checkLimit } from '@mermaid-js/core/limits';
 import { Kind, kindSet, ParseState, syncTo } from '@mermaid-js/core/parser-kit';
-import { bodySourceView, parsePreamble, tokenCursor } from '@mermaid-js/shared/parser/preamble';
+import { parsePreamble, tokenCursor } from '@mermaid-js/shared/parser/preamble';
+import { bodyView } from '@mermaid-js/shared/parser/seen-tokens';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import { finishDocument, parseWarnings, tokenRange } from '@mermaid-js/shared/parser/document';
 import type {
@@ -183,11 +184,8 @@ class IshikawaParser {
     this.probe = probe;
     // v12's lexer has no start conditions.
     probe?.lexed(probe.offset, probe.offset, 'INITIAL');
-    this.lexed = lex(
-      src,
-      pre.bodyStart,
-      bodySourceView(src, pre, { stripLeadingEmptyComments: false })
-    );
+    const { view } = bodyView(src, { stripLeadingEmptyComments: false }, pre);
+    this.lexed = lex(src, pre.bodyStart, view);
     // The cursor marks an offset inside a comment or directive as outside code.
     this.c = tokenCursor(this.lexed.tokens, probe);
   }

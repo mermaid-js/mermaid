@@ -85,8 +85,11 @@ export interface BodyView {
  * `src` as most v12 lexers read it: core's preprocess (front matter, directives) and the source
  * view over the body (v12 ran every shared rewrite).
  */
-export function bodyView(src: string, options?: SourceViewOptions): BodyView {
-  const pre = preprocess(src);
+export function bodyView(
+  src: string,
+  options?: SourceViewOptions,
+  pre = preprocess(src)
+): BodyView {
   const view = sourceView(
     src,
     pre.bodyStart,
