@@ -433,19 +433,6 @@ export abstract class FlowParserBase<
     const k = this.kind();
     const where = this.range(this.i);
     this.unclosedString(k, where);
-    // Without an opening parenthesis the lexer reads the rest of the input as the
-    // callback name, then emits a second, empty name at EOF.
-    if (k === this.T.CallbackName && where.start === where.end && this.kind(this.i - 1) === k) {
-      const start = this.start(this.i - 1);
-      const end = this.boundaryAfter(start);
-      st.diagnostics.error(
-        'UNEXPECTED',
-        'Expected parentheses after the callback name. For example, write `click A call cb()`.',
-        { start, end }
-      );
-      this.restartAt(end);
-      throw STOP;
-    }
     const open = opens[opens.length - 1];
     if (open) this.unclosed(open, k, where, want);
     // The tokens after an error may come from a lexer mode the bad text opened (`>` starts a
