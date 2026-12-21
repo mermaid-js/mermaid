@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, type Ref, ref } from 'vue';
-import { getTopBarBanner, type TopBarBanner } from '../theme/topBarBanner.js';
+import {
+  getTopBarBanners,
+  TOP_BAR_BANNER_ROTATION_MS,
+  type TopBarBanner,
+} from '../theme/topBarBanner.js';
 
-const BANNER_CHECK_INTERVAL_MS = 30_000;
-
-const banner: Ref<TopBarBanner | undefined> = ref();
+// Filled in on mount: the links depend on the hostname and the first banner is random.
+const banners: Ref<TopBarBanner[]> = ref([]);
+const index = ref(0);
+const isPaused = ref(false);
 let interval: ReturnType<typeof setInterval> | undefined;
 
 const getUtmSource = () => {
@@ -12,53 +17,40 @@ const getUtmSource = () => {
   return isMermaidAi ? 'ai_open_source' : 'mermaid_js';
 };
 
-const updateBanner = () => {
-  banner.value = getTopBarBanner(new Date(), getUtmSource());
-  if (banner.value?.variant !== 'product-hunt' && interval) {
-    clearInterval(interval);
-    interval = undefined;
-  }
-};
-
 onMounted(() => {
-  updateBanner();
-  if (banner.value?.variant === 'product-hunt') {
-    interval = setInterval(updateBanner, BANNER_CHECK_INTERVAL_MS);
-  }
+  banners.value = getTopBarBanners(getUtmSource());
+  index.value = Math.floor(Math.random() * banners.value.length);
+  interval = setInterval(() => {
+    if (!isPaused.value) {
+      index.value = (index.value + 1) % banners.value.length;
+    }
+  }, TOP_BAR_BANNER_ROTATION_MS);
 });
 
 onUnmounted(() => {
-  if (interval) {
-    clearInterval(interval);
-  }
+  clearInterval(interval);
 });
 </script>
 
 <template>
   <div
-    v-if="banner"
+    v-if="banners.length"
     class="top-bar"
-    :class="{ 'product-hunt': banner.variant === 'product-hunt' }"
+    @mouseenter="isPaused = true"
+    @mouseleave="isPaused = false"
   >
+    <!-- Every banner sits in the same grid cell, so the bar keeps the height of the tallest. -->
     <a
+      v-for="(banner, bannerIndex) in banners"
+      :key="banner.campaign"
       :href="banner.href"
       target="_blank"
       rel="noopener"
       class="unstyled no-tooltip plausible-event-name=bannerClick"
+      :class="[`plausible-event-campaign=${banner.campaign}`, { active: bannerIndex === index }]"
+      :aria-hidden="bannerIndex !== index"
     >
-      <svg
-        v-if="banner.variant === 'product-hunt'"
-        class="badge"
-        viewBox="0 0 40 40"
-        aria-hidden="true"
-      >
-        <circle cx="20" cy="20" r="20" fill="#ff6154" />
-        <path
-          fill="#fff"
-          d="M22.667 20H17v-6h5.667a3 3 0 0 1 0 6m0-10H13v20h4v-6h5.667a7 7 0 1 0 0-14"
-        />
-      </svg>
-      <svg v-else class="branch" viewBox="0 0 32 32" aria-hidden="true">
+      <svg class="branch" viewBox="0 0 32 32" aria-hidden="true">
         <path d="M9 16h4q4 0 4-4v-1q0-4 4-4h3M13 16q4 0 4 4v1q0 4 4 4h3" />
         <rect x="2" y="12" width="8" height="8" rx="2" />
         <rect x="23" y="3" width="7" height="8" rx="2" />
@@ -80,7 +72,10 @@ onUnmounted(() => {
   --promo-color: #b50950;
   --promo-bg: #fff3f7;
   container-type: inline-size;
+  display: grid;
   margin-bottom: 26px;
+  border-radius: 9px;
+  background: var(--promo-bg);
 }
 
 .dark .top-bar {
@@ -88,28 +83,33 @@ onUnmounted(() => {
   --promo-bg: #311f2b;
 }
 
-.top-bar.product-hunt {
-  --promo-color: #d94136;
-  --promo-bg: #fff4f2;
-}
-
-.dark .top-bar.product-hunt {
-  --promo-color: #ff8a80;
-  --promo-bg: #35201e;
-}
-
 .top-bar a {
+  grid-area: 1 / 1;
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  border-radius: 9px;
-  background: var(--promo-bg);
   color: var(--vp-c-text-1);
   font-size: 13px;
   font-weight: 500;
   line-height: 1.48;
   text-decoration: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.6s,
+    visibility 0.6s;
+}
+
+.top-bar a.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-bar a {
+    transition: none;
+  }
 }
 
 svg {
@@ -124,12 +124,6 @@ svg {
   width: 23px;
   stroke-width: 2;
   color: var(--promo-color);
-}
-
-.badge {
-  flex: none;
-  width: 23px;
-  stroke: none;
 }
 
 .label {
@@ -158,8 +152,7 @@ a:is(:hover, :focus-visible) .cta {
     padding: 14px 16px;
   }
 
-  .branch,
-  .badge {
+  .branch {
     align-self: start;
     width: 19px;
   }
