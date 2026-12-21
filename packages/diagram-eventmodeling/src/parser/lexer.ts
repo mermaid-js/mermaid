@@ -229,26 +229,27 @@ class EventModelingLexer extends RuleLexer {
     let j = p + 1;
     while (j < end) {
       const c = this.text.charCodeAt(j);
-      if (c === DQUOTE || c === APOSTROPHE) {
-        const quoted = this.quotedUnit(j, c, false);
-        j = quoted >= 0 ? quoted : j + 1;
-        continue;
-      }
-      if (c === LBRACE) {
-        if (depth >= MAX_DATA_NESTING) break;
-        const inner = this.bracedInline(j, depth + 1);
-        if (inner < 0) break;
-        j = inner;
-        continue;
-      }
       if (c === RBRACE) {
         out = j + 1;
         break;
       }
-      j++;
+      const next = this.inlineUnit(j, depth);
+      if (next < 0) break;
+      j = next;
     }
     this.inlineBraces.set(key, out);
     return out;
+  }
+
+  /** The next offset after one inline-data unit at `p`, or -1 when its group is unclosed. */
+  private inlineUnit(p: number, depth: number): number {
+    const c = this.text.charCodeAt(p);
+    if (c === DQUOTE || c === APOSTROPHE) {
+      const quoted = this.quotedUnit(p, c, false);
+      return quoted >= 0 ? quoted : p + 1;
+    }
+    if (c !== LBRACE) return p + 1;
+    return depth >= MAX_DATA_NESTING ? -1 : this.bracedInline(p, depth + 1);
   }
 
   /**
@@ -295,33 +296,34 @@ class EventModelingLexer extends RuleLexer {
     let j = p + 1;
     while (j < this.n) {
       const c = this.text.charCodeAt(j);
-      if (c === DQUOTE || c === APOSTROPHE) {
-        const quoted = this.quotedUnit(j, c, true);
-        if (quoted >= 0) {
-          j = quoted;
-          lineBlank = false;
-          continue;
-        }
-      }
-      if (c === LBRACE) {
-        if (depth >= MAX_DATA_NESTING) break;
-        const inner = this.bracedBlock(j, depth + 1);
-        if (inner < 0) break;
-        j = inner;
-        lineBlank = false;
-        continue;
-      }
       if (c === RBRACE) {
         if (depth === 1 && !lineBlank) break;
         out = j + 1;
         break;
       }
       if (c === LF || c === CR) lineBlank = true;
-      else if (!isBlank(c)) lineBlank = false;
+      else if (!isBlank(c)) {
+        const next = this.blockUnit(j, depth);
+        if (next < 0) break;
+        j = next;
+        lineBlank = false;
+        continue;
+      }
       j++;
     }
     this.blockBraces.set(key, out);
     return out;
+  }
+
+  /** The next offset after one block-data unit at `p`, or -1 when its group is unclosed. */
+  private blockUnit(p: number, depth: number): number {
+    const c = this.text.charCodeAt(p);
+    if (c === DQUOTE || c === APOSTROPHE) {
+      const quoted = this.quotedUnit(p, c, true);
+      return quoted >= 0 ? quoted : p + 1;
+    }
+    if (c !== LBRACE) return p + 1;
+    return depth >= MAX_DATA_NESTING ? -1 : this.bracedBlock(p, depth + 1);
   }
 
   /** EM_ML_COMMENT: `/\*[\s\S]*?\*\/` from `p`. */

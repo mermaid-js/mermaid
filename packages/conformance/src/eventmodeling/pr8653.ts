@@ -121,19 +121,27 @@ const STATEMENT = new Set([
 ]);
 const DATA = new Set(['DATA_INLINE', 'DATA_BLOCK']);
 
+const nameAt = (tokens: readonly LexToken[], i: number): string => tokens[i]?.name ?? '';
+
+/** Whether a step at `j` uses a qualified name or payload, both added by #8653. */
+function stepAddedBy8653(tokens: readonly LexToken[], j: number): boolean {
+  if (!KIND.has(nameAt(tokens, j)) || nameAt(tokens, j + 1) !== 'ID') return false;
+  const after = nameAt(tokens, j + 2);
+  return after === 'DOT' || after === 'BACKTICK' || DATA.has(after);
+}
+
+/** Whether the `gwt` starting at `i` uses a label or an added step form. */
+function gwtBodyAddedBy8653(tokens: readonly LexToken[], i: number): boolean {
+  if (nameAt(tokens, i + 1) === 'FRAME_ID' && nameAt(tokens, i + 2) === 'DATA_INLINE') return true;
+  for (let j = i + 1; j < tokens.length && !STATEMENT.has(nameAt(tokens, j)); j++)
+    if (stepAddedBy8653(tokens, j)) return true;
+  return false;
+}
+
 /** Whether the sentence's token stream uses a `gwt` form 2.0.1's grammar did not have. */
 function gwtAddedBy8653(text: string): boolean {
   const tokens = grammarTokens(text).tokens.filter((t) => !HIDDEN.has(t.name));
-  for (const [i, token] of tokens.entries()) {
-    if (token.name !== 'GWT') continue;
-    if (tokens[i + 1]?.name === 'FRAME_ID' && tokens[i + 2]?.name === 'DATA_INLINE') return true;
-    for (let j = i + 1; j < tokens.length && !STATEMENT.has(tokens[j]?.name ?? ''); j++) {
-      if (!KIND.has(tokens[j]?.name ?? '') || tokens[j + 1]?.name !== 'ID') continue;
-      const after = tokens[j + 2]?.name;
-      if (after === 'DOT' || after === 'BACKTICK' || DATA.has(after ?? '')) return true;
-    }
-  }
-  return false;
+  return tokens.some((t, i) => t.name === 'GWT' && gwtBodyAddedBy8653(tokens, i));
 }
 
 /**

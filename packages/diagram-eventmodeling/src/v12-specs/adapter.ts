@@ -104,16 +104,16 @@ export const mermaidAPI = {
 /** The DOM class v12's spec patches; v13 measures no text at parse. */
 export class SVGElement {}
 
-type Diagnostic = ReturnType<typeof parseEventModel>['diagnostics'][number];
+export type Diagnostic = ReturnType<typeof parseEventModel>['diagnostics'][number];
 
 /** Langium's optional data payload fields, widened as its generated types had them. */
-interface LangiumPayload {
+export interface LangiumPayload {
   dataType?: string;
   dataInlineValue?: string;
   dataBlockValue?: string;
 }
 
-interface LangiumFrame extends LangiumPayload {
+export interface LangiumFrame extends LangiumPayload {
   $type: string;
   name: string;
   modelEntityType: string;
@@ -122,12 +122,12 @@ interface LangiumFrame extends LangiumPayload {
   dataReference?: { $refText: string };
 }
 
-interface LangiumStep extends LangiumPayload {
+export interface LangiumStep extends LangiumPayload {
   entityIdentifier: { $refText: string };
 }
 
 /** Langium's parse result for the parser package's spec. */
-interface LangiumParseResult {
+export interface LangiumParseResult {
   lexerErrors: Diagnostic[];
   parserErrors: Diagnostic[];
   value: {
