@@ -210,27 +210,32 @@ describe('arrowheads and autonumber alignment (mermaid-js/mermaid-v13#1728, D924
 });
 
 describe('ink over author fills in a dark theme (mermaid-js/mermaid#9451)', () => {
-  const SOURCE = [
-    'sequenceDiagram',
-    '  box rgb(219,234,254) Newcomer',
-    '  participant N as New employee',
-    '  end',
-    '  participant H as HR',
-    '  rect rgb(255,237,213)',
-    '  H->>N: Welcome',
-    '  end',
-    '  H->>N: Plain',
-  ].join('\n');
+  type RawGlob = (
+    pattern: string,
+    options: { query: '?raw'; import: 'default'; eager: true }
+  ) => Readonly<Record<string, string>>;
+  const SOURCE = Object.values(
+    (import.meta as ImportMeta & { glob: RawGlob }).glob(
+      '../../../../e2e/diagrams/sequence/pr-check/should-render-ink-on-author-coloured-boxes-and-rects-in-dark-theme.mmd',
+      { query: '?raw', import: 'default', eager: true }
+    )
+  )[0]!;
 
-  async function renderDark(source: string): Promise<string> {
+  async function renderDark(
+    source: string,
+    overrides: Readonly<Record<string, string>> = {},
+    cssVariables = true
+  ): Promise<string> {
     const theme = createTheme(await loadTheme('base'), {
       diagram: diagramTheme,
+      cssVariables,
       themeVariables: {
         darkMode: true,
         background: 'rgb(26,26,27)',
         primaryColor: 'rgb(34,34,35)',
         primaryTextColor: 'rgba(250,250,250,0.92)',
         textColor: 'rgba(250,250,250,0.92)',
+        ...overrides,
       },
     });
     const config = {} as unknown as ResolvedConfig;
@@ -243,18 +248,86 @@ describe('ink over author fills in a dark theme (mermaid-js/mermaid#9451)', () =
   }
 
   const fillOf = (tag: string): string | undefined => /fill="([^"]+)"/.exec(tag)?.[1];
+  const message = (svg: string, label: string): string =>
+    svg
+      .split('<g class="message"')
+      .slice(1)
+      .find((group) => group.includes(`>${label}<`))!;
 
-  it('gives the box label an ink that reads on the box fill', async () => {
+  it('gives an opaque box label an ink that reads on its fill and leaves a translucent one alone', async () => {
     const svg = await renderDark(SOURCE);
-    const box = svg.slice(svg.indexOf('class="box"'), svg.indexOf('class="rects"'));
-    expect(fillOf(/<text[^>]*>/.exec(box)![0])).toBe('#000000');
+    const boxes = svg.slice(svg.indexOf('class="boxes"'), svg.indexOf('class="rects"'));
+    const [opaque, translucent] = boxes.split('<g class="box"').slice(1);
+    const textOf = (box: string) => fillOf(/<text[^>]*>/.exec(box)![0]);
+    expect(textOf(opaque!)).toBe('#000000');
+    expect(textOf(translucent!)).not.toBe('#000000');
   });
 
-  it('gives a message over a coloured rect the same ink, and leaves others alone', async () => {
+  it('gives messages over opaque rects a readable ink and keeps the theme ink elsewhere', async () => {
     const svg = await renderDark(SOURCE);
-    const [over, plain] = svg.split('<g class="message"').slice(1);
-    expect(fillOf(/<text[^>]*class="messageText"[^>]*>/.exec(over!)![0])).toBe('#000000');
-    expect(over).toMatch(/<line[^>]*stroke="#000000"/);
-    expect(fillOf(/<text[^>]*class="messageText"[^>]*>/.exec(plain!)![0])).not.toBe('#000000');
+    for (const label of ['Welcome']) {
+      const over = message(svg, label);
+      expect(fillOf(/<text[^>]*class="messageText"[^>]*>/.exec(over)![0])).toBe(
+        'var(--mermaid-signalTextColor,#000000)'
+      );
+      expect(over).toMatch(/<line[^>]*stroke="var\(--mermaid-signalColor,#000000\)"/);
+    }
+    for (const label of ['Translucent', 'Default inner', 'Plain']) {
+      const kept = message(svg, label);
+      expect(fillOf(/<text[^>]*class="messageText"[^>]*>/.exec(kept)![0])).not.toContain('#000000');
+      expect(kept).not.toContain('stroke="var(--mermaid-signalColor,#000000)"');
+    }
+  });
+
+  it('checks each message colour against an opaque rect fill, not nodeTextColor', async () => {
+    const source = `sequenceDiagram
+  participant A as Alice
+  participant B as Bob
+  rect rgb(0,0,0)
+    A->>B: Dark
+  end`;
+    const blackSignals = await renderDark(source, {
+      nodeTextColor: '#ffffff',
+      signalColor: '#000000',
+      signalTextColor: '#000000',
+    });
+    const over = message(blackSignals, 'Dark');
+    expect(fillOf(/<text[^>]*class="messageText"[^>]*>/.exec(over)![0])).toBe(
+      'var(--mermaid-signalTextColor,#ffffff)'
+    );
+    expect(over).toMatch(/<line[^>]*stroke="var\(--mermaid-signalColor,#ffffff\)"/);
+
+    // Without CSS variables the readable correction is written as a literal.
+    const literal = await renderDark(
+      source,
+      { nodeTextColor: '#ffffff', signalColor: '#000000', signalTextColor: '#000000' },
+      false
+    );
+    const literalOver = message(literal, 'Dark');
+    expect(fillOf(/<text[^>]*class="messageText"[^>]*>/.exec(literalOver)![0])).toBe('#ffffff');
+    expect(literalOver).toMatch(/<line[^>]*stroke="#ffffff"/);
+
+    const readableText = await renderDark(source, {
+      nodeTextColor: '#ffffff',
+      signalColor: '#000000',
+      signalTextColor: '#ffedd5',
+    });
+    const mixed = message(readableText, 'Dark');
+    expect(fillOf(/<text[^>]*class="messageText"[^>]*>/.exec(mixed)![0])).toBe('var(--_stc)');
+    expect(mixed).toMatch(/<line[^>]*stroke="var\(--mermaid-signalColor,#ffffff\)"/);
+
+    // An authored CSS expression has unknown channels, so it is kept as written.
+    const css = 'var(--mermaid-primaryTextColor,#ffedd5)';
+    const computed = await renderDark(source, {
+      nodeTextColor: '#ffffff',
+      textColor: '#000000',
+      signalColor: css,
+      signalTextColor: css,
+    });
+    const kept = message(computed, 'Dark');
+    expect(fillOf(/<text[^>]*class="messageText"[^>]*>/.exec(kept)![0])).not.toContain('#ffffff');
+    expect(kept).not.toMatch(/<line[^>]*stroke="var\(--mermaid-signalColor,#ffffff\)"/);
+    expect(fillOf(/<text[^>]*class="messageText"[^>]*>/.exec(kept)![0])).toBe('var(--_stc)');
+    expect(kept).toMatch(/<line[^>]*stroke="var\(--_sc\)"/);
   });
 });
