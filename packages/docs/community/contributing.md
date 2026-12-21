@@ -45,14 +45,20 @@ No build step is needed for any of this. The packages run from their TypeScript 
 
 ## Create a branch {#contributing-code}
 
-Base your branch on `develop` for Mermaid v13 work (v12 bug fixes target `release/12.4.2`). Name it after the kind of change and the issue:
+Name your branch after the kind of change and the issue, using `feat/`, `fix/`, `docs/`, `chore/` or `test/` as the prefix. Base it on `develop` for Mermaid v13 work, or on `origin/release/12.4.2` for a v12 bug fix (run one of the two alternatives below):
+
+For Mermaid v13 (`develop`):
 
 ```bash
 git switch -c fix/1234_arrowhead-on-dotted-edge develop
-git switch -c fix/1234_arrowhead-on-dotted-edge release/12.4.2   # for a v12 bug fix
 ```
 
-Use `feat/`, `fix/`, `docs/`, `chore/` or `test/` as the prefix.
+For a v12 bug fix (fetch `release/12.4.2` first, ensuring your fork includes that branch):
+
+```bash
+git fetch origin release/12.4.2
+git switch -c fix/1234_arrowhead-on-dotted-edge origin/release/12.4.2
+```
 
 ## Migrating an open pull request from v12
 

@@ -228,7 +228,7 @@ sequenceDiagram
 The steps, in order:
 
 1. **Registration.** Mermaid checks the plugin's shape once: an extension's `id`, its providers, its `resources` and its config fragment. A plugin with the wrong shape throws `TypeError` at registration. This is the one place a plugin problem is thrown at the caller as a plain error.
-2. **Detect.** Mermaid runs detectors in a fixed order: first-party types, then discovered plugins in the order they were handed over (`autoload` hands them over in package-name order; `globalThis.mermaidPlugins` hands them over in the order the page queued them), then plugins you registered, in the order of the calls. The first detector that returns true wins. A detector receives cleaned text and must be fast and pure, because it runs for every text that no earlier detector claimed.
+2. **Detect.** Mermaid runs detectors in a fixed order: first-party types, then plugins discovered through the CDN queue (`globalThis.mermaidPlugins`) in the order the page queued them, then plugins registered explicitly through `registerPlugins` (including `autoload`, which calls `registerPlugins` in package-name order), in call order. The first detector that returns true wins. A detector receives cleaned text and must be fast and pure, because it runs for every text that no earlier detector claimed.
 3. **Load the diagram.** For a lazy diagram, Mermaid calls its `loader()` once and keeps the result.
 4. **Parse.** `parse(text, ctx)` gets the frozen config, the preprocess result, the integrator's limits and the `claims` of the registered extensions. It returns diagnostics and never throws. A diagnostic with severity `error` rejects the render. One with severity `warning` becomes a warning on the result.
 5. **Load resources.** Mermaid asks each extension's `resources.missing(parse, request)` what this diagram still needs and calls `load` for each answer. It also loads the layout engine the config names and the theme. `missing` is synchronous and must be pure, because it is called again before every draw.
@@ -240,7 +240,7 @@ The steps, in order:
 11. **Result.** `render` resolves with `{ svg, diagramType, width, height, warnings }`. When any extension has `afterMount`, the result also has `bindFunctions`.
 12. **`afterMount`.** `run()`, `mount()` and `result.bindFunctions(el)` call it after the SVG is in the page. `render()` alone never calls it, because `render()` returns a string and touches no DOM.
 
-Hook order between extensions is fixed: discovered extensions in the order they were handed over (`autoload` hands them over by package name; `globalThis.mermaidPlugins` keeps the order the page queued them in), followed by the extensions you registered, in registration order. Registering an id again replaces the earlier extension and keeps its place.
+Hook order between extensions is fixed: extensions discovered through the CDN queue (`globalThis.mermaidPlugins`) in the order the page queued them, followed by extensions registered explicitly through `registerPlugins` (including `autoload`, which registers them in package-name order), in registration order. Registering an id again replaces the earlier extension and keeps its place.
 
 Text output (`format: 'ascii'`) runs `postParse` and `postLayout`, with `laidOut.units === 'cell'`. It never asks `inline`, `label`, `glyphs` or `outline`, and never runs `postRender` or `afterMount`. A layout loader's `extension` never runs for text output.
 
@@ -374,7 +374,7 @@ The CDN build (`mermaid.min.js` and `mermaid.esm.min.mjs`) has one extra way in,
 </script>
 ```
 
-Each entry is anything `registerPlugins` accepts, plus an optional `package` field with the plugin's npm package name. Entries are detected and their hooks run in the order the page queued them. The `package` name is used in warnings; an entry without `package` still registers, with the plugin's `id` (or layout `name`) standing in. A layout package pushes `{ kind: 'layout', package, names, loader, config?, extension?, supports? }`. A bad entry is skipped with a `PLUGIN_SKIPPED` warning on the next render. A draw waits up to five seconds for a registration that is still in progress, then renders without it and adds a `PLUGIN_SKIPPED` warning. See [`packages/mermaid-base/src/plugin-queue.ts`](../../mermaid-base/src/plugin-queue.ts).
+Each entry is anything `registerPlugins` accepts, plus an optional `package` field with the plugin's npm package name. Entries are detected and their hooks run in the order the page queued them. The `package` name is used in warnings; for a single plugin or single `LayoutLoader` entry without `package`, it still registers with the plugin's `id` (or the loader's `name`) standing in. A multi-name layout entry uses `{ kind: 'layout', package, names, loader, config?, extension?, supports? }` and requires `package` (omitting `package` skips the entry because `names` provides no fallback name). A bad entry is skipped with a `PLUGIN_SKIPPED` warning on the next render. A draw waits up to five seconds for a registration that is still in progress, then renders without it and adds a `PLUGIN_SKIPPED` warning. See [`packages/mermaid-base/src/plugin-queue.ts`](../../mermaid-base/src/plugin-queue.ts).
 
 The npm build does not read the queue. There you register in code.
 
