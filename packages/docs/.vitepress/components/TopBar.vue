@@ -9,7 +9,9 @@ import {
 // Filled in on mount: the links depend on the hostname and the first banner is random.
 const banners: Ref<TopBarBanner[]> = ref([]);
 const index = ref(0);
-const isPaused = ref(false);
+// Hover and keyboard focus each pause the rotation, and it resumes only once both are gone.
+const isHovered = ref(false);
+const hasFocus = ref(false);
 let interval: ReturnType<typeof setInterval> | undefined;
 
 const getUtmSource = () => {
@@ -21,7 +23,7 @@ onMounted(() => {
   banners.value = getTopBarBanners(getUtmSource());
   index.value = Math.floor(Math.random() * banners.value.length);
   interval = setInterval(() => {
-    if (!isPaused.value) {
+    if (!isHovered.value && !hasFocus.value) {
       index.value = (index.value + 1) % banners.value.length;
     }
   }, TOP_BAR_BANNER_ROTATION_MS);
@@ -36,8 +38,10 @@ onUnmounted(() => {
   <div
     v-if="banners.length"
     class="top-bar"
-    @mouseenter="isPaused = true"
-    @mouseleave="isPaused = false"
+    @mouseenter="isHovered = true"
+    @mouseleave="isHovered = false"
+    @focusin="hasFocus = true"
+    @focusout="hasFocus = false"
   >
     <!-- Every banner sits in the same grid cell, so the bar keeps the height of the tallest. -->
     <a
@@ -96,6 +100,8 @@ onUnmounted(() => {
   text-decoration: none;
   opacity: 0;
   visibility: hidden;
+  /* Both banners are visible during the fade: only the active one takes clicks. */
+  pointer-events: none;
   transition:
     opacity 0.6s,
     visibility 0.6s;
@@ -104,6 +110,7 @@ onUnmounted(() => {
 .top-bar a.active {
   opacity: 1;
   visibility: visible;
+  pointer-events: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
