@@ -1,76 +1,57 @@
-export type TopBarBannerVariant = 'product-hunt';
-
 export interface TopBarBanner {
+  /** The `utm_campaign` of the link, also sent as the `campaign` of the `bannerClick` event. */
+  campaign: string;
   label: string;
   button: string;
   href: string;
-  variant?: TopBarBannerVariant;
 }
 
 interface Campaign {
-  /** ISO timestamps with an offset; Pacific time is UTC-8 through the winter. */
-  start?: string;
-  end?: string;
+  campaign: string;
   label: string;
   button: string;
-  href?: string;
-  origin?: string;
-  path?: string;
   params?: Record<string, string>;
-  variant?: TopBarBannerVariant;
 }
 
+const SIGN_UP_URL = 'https://mermaid.ai/app/sign-up';
+
+/** How long each banner of the rotation stays up. */
+export const TOP_BAR_BANNER_ROTATION_MS = 5_000;
+
+/** The banners rotate in this order, the same set mermaid.live shows. */
 const campaigns: Campaign[] = [
   {
-    start: '2026-12-10T00:01:00-08:00',
-    end: '2026-12-11T00:00:00-08:00',
-    label: 'Today’s the day: Mermaid API is live on Product Hunt.',
-    button: 'Check it out',
-    href: 'https://www.producthunt.com/products/mermaid-chart?launch=mermaid-api',
-    variant: 'product-hunt',
+    campaign: 'visual_editor_2027',
+    label: 'Customize your layout and design in Mermaid’s visual editor!',
+    button: 'Try now',
   },
   {
-    start: '2026-12-11T00:00:00-08:00',
-    end: '2026-12-31T23:59:00-08:00',
-    label: 'New: Mermaid API. Validate, render, generate, and repair diagrams in one call.',
-    button: 'Get an API key',
-    origin: 'https://api.mermaid.ai',
-    path: '/console',
-    params: { utm_campaign: 'api_ga' },
+    campaign: 'team_collaboration_2027',
+    label: 'Diagram live with teammates in Mermaid',
+    button: 'Try now',
   },
   {
-    label: 'Try Mermaid Advanced Editor — OSS users get 10% off with code JS26',
-    button: 'Get started',
-    path: '/app/user/billing/checkout',
-    params: { utm_campaign: 'oss_coupon', coupon: 'arDfyFT8' },
+    campaign: 'aibundle_2027',
+    label: 'Replace ChatGPT Pro, Mermaid.live, and Lucid Chart with Mermaid',
+    button: 'Try now',
+  },
+  {
+    campaign: 'flow_2027',
+    label: 'AI workflows you can read, review, and run.',
+    button: 'Try Mermaid Flow',
+    params: { redirect: '/flow/new' },
   },
 ];
 
-const startOf = (campaign: Campaign) =>
-  campaign.start ? Date.parse(campaign.start) : Number.NEGATIVE_INFINITY;
-const endOf = (campaign: Campaign) =>
-  campaign.end ? Date.parse(campaign.end) : Number.POSITIVE_INFINITY;
-
-/** The running campaign that ends soonest wins, the same rule mermaid.live uses. */
-export const getTopBarBanner = (now: Date, utmSource: string): TopBarBanner | undefined => {
-  const time = now.getTime();
-  const [campaign] = campaigns
-    .filter((candidate) => startOf(candidate) <= time && time < endOf(candidate))
-    .sort((a, b) => endOf(a) - endOf(b));
-  if (!campaign) {
-    return undefined;
-  }
-  const href =
-    campaign.href ??
-    `${campaign.origin ?? 'https://mermaid.ai'}${campaign.path ?? ''}?${new URLSearchParams({
+export const getTopBarBanners = (utmSource: string): TopBarBanner[] =>
+  campaigns.map(({ campaign, label, button, params }) => ({
+    campaign,
+    label,
+    button,
+    href: `${SIGN_UP_URL}?${new URLSearchParams({
       utm_source: utmSource,
       utm_medium: 'banner_ad',
-      ...campaign.params,
-    }).toString()}`;
-  return {
-    label: campaign.label,
-    button: campaign.button,
-    href,
-    ...(campaign.variant && { variant: campaign.variant }),
-  };
-};
+      utm_campaign: campaign,
+      ...params,
+    }).toString()}`,
+  }));
