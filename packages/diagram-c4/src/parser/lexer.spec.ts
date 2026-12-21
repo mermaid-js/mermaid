@@ -11,7 +11,8 @@ const stream = (src: string) => {
   const view = sourceView(
     src,
     pre.bodyStart,
-    pre.directives.map((d) => d.range)
+    pre.directives.map((d) => d.range),
+    { stripLeadingEmptyComments: false }
   );
   const s = lex(src, pre.bodyStart, view);
   return Array.from({ length: s.length }, (_, j) => ({

@@ -311,7 +311,8 @@ class C4Parser {
     this.view = sourceView(
       src,
       pre.bodyStart,
-      pre.directives.map((d) => d.range)
+      pre.directives.map((d) => d.range),
+      { stripLeadingEmptyComments: false }
     );
     if (options.probe === undefined) {
       this.cursor = new TokenCursor(lex(src, pre.bodyStart, this.view), SKIPPED);

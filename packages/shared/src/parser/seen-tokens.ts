@@ -9,6 +9,7 @@ import type {
   KindSet,
   Range,
   SourceView,
+  SourceViewOptions,
   TokenStream,
   TokenView,
 } from '@mermaid-js/core/parser-kit';
@@ -82,14 +83,15 @@ export interface BodyView {
 
 /**
  * `src` as most v12 lexers read it: core's preprocess (front matter, directives) and the source
- * view over the body with default options (v12 ran every shared rewrite).
+ * view over the body (v12 ran every shared rewrite).
  */
-export function bodyView(src: string): BodyView {
+export function bodyView(src: string, options?: SourceViewOptions): BodyView {
   const pre = preprocess(src);
   const view = sourceView(
     src,
     pre.bodyStart,
-    pre.directives.map((d) => d.range)
+    pre.directives.map((d) => d.range),
+    options
   );
   return { pre, bodyStart: pre.bodyStart, view };
 }

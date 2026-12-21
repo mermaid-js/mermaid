@@ -21,7 +21,7 @@ export type C4Token = SeenToken;
  * and the final `Kind.EOF`), for editors and for the lexer-parity gate.
  */
 export function c4Tokens(src: string): C4Token[] {
-  const { bodyStart, view } = bodyView(src);
+  const { bodyStart, view } = bodyView(src, { stripLeadingEmptyComments: false });
   const tokens = lex(src, bodyStart, view);
   return keptTokens(tokens, TRIVIA, cooked(src, tokens, view));
 }

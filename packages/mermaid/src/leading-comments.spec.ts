@@ -14,6 +14,8 @@ describe('empty comments before a diagram (#8946)', () => {
     ['requirement', 'requirementDiagram\n  requirement a {\n    id: 1\n  }'],
     ['sankey', 'sankey-beta\nA,B,1'],
     ['block', 'block-beta\n  columns 2\n  A B'],
+    ['C4', 'C4Context\nPerson(a, "A")'],
+    ['ishikawa', 'ishikawa-beta Problem\n  Cause'],
   ])('draws %s identically with or without a bare comment', async (_type, src) => {
     const plain = createMermaid();
     plain.initialize({ deterministic: true });

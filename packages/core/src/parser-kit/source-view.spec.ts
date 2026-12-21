@@ -67,6 +67,13 @@ describe('sourceView: removed spans and offsets', () => {
     expect(view.holes).toEqual([{ start: front.length, end: prefix.length, kind: 'comment' }]);
   });
 
+  it('preserves empty leading comments for lexers that handle them', () => {
+    const src = '%% note\n%%\nC4Context';
+    const view = sourceView(src, 0, [], { stripLeadingEmptyComments: false });
+    expect(view.text).toBe('%%\nC4Context');
+    expect(view.holes).toEqual([{ start: 0, end: 8, kind: 'comment' }]);
+  });
+
   it('keeps bare comment lines inside the diagram, as v12 did', () => {
     const src = 'timeline\n%%\n2002 : a';
     expect(sourceView(src, 0, []).text).toBe(src);

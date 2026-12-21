@@ -1474,8 +1474,9 @@ differences, all checked against v12 over the e2e corpus:
   ignored the front matter. A directive there still applies and wins over the front matter, as
   in v12 (D704, D705).
 - An empty `%%` comment before the diagram header is skipped, including for the diagram types
-  where v12 detected the header but then rejected the leading comment (#8946). Each parser still
-  uses its existing comment rules inside the diagram.
+  where v12 detected the header but then rejected the leading comment (#8946). C4 and Ishikawa
+  already handle leading empty comments in their lexers. Each parser still uses its existing
+  comment rules inside the diagram.
 - A block opened by an indented `---` and closed only by a `---` at column 0 is skipped: nothing
   in it is read (no `title`, no `config`, no directive), a `FRONT_MATTER_IGNORED` warning says
   so, and the diagram is drawn. v12 drew such a diagram for the Langium types (pie, radar,

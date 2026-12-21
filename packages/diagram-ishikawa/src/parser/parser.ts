@@ -183,7 +183,11 @@ class IshikawaParser {
     this.probe = probe;
     // v12's lexer has no start conditions.
     probe?.lexed(probe.offset, probe.offset, 'INITIAL');
-    this.lexed = lex(src, pre.bodyStart, bodySourceView(src, pre));
+    this.lexed = lex(
+      src,
+      pre.bodyStart,
+      bodySourceView(src, pre, { stripLeadingEmptyComments: false })
+    );
     // The cursor marks an offset inside a comment or directive as outside code.
     this.c = tokenCursor(this.lexed.tokens, probe);
   }
