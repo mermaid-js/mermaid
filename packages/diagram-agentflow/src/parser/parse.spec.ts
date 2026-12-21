@@ -381,6 +381,16 @@ describe('agentflow silent drops (D464)', () => {
     expect(warnings(af(...flow, 'style x fill:#fff', 'x --> a'))).toEqual([]);
   });
 
+  it('warns for a label when a flow claims the reserved connectors id', () => {
+    const flow = ['flow connectors[Team]', ' a', 'end'];
+    const label = 'connectors["Node"]';
+    const code = 'AGENTFLOW_NODE_DROPPED';
+    expect(warnings(af(label, ...flow))).toEqual([[code, 2, 'connectors']]);
+    expect(warnings(af(...flow, label))).toEqual([[code, 5, 'connectors']]);
+    expect(warnings(af(...flow, 'connectors --> a'))).toEqual([]);
+    expect(warnings(af(label))).toEqual([['AGENTFLOW_RESERVED_ID', 2, 'connectors']]);
+  });
+
   it('warns once per kind, with the other places in related', () => {
     const src = af(
       'f@{ view: collapsed }',

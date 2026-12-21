@@ -349,7 +349,9 @@ export class AgentflowBuilder extends FlowBuilderBase<
       }
     }
 
-    if (this.routed(id, doc, { at, ast: mention })) return;
+    const mark = { at, ast: mention };
+    if (label !== undefined) (this.marksOf(id).labels ??= []).push(mark);
+    if (this.routed(id, doc, mark)) return;
     let vertex = this.vertices.get(id);
     if (vertex === undefined) {
       if (this.atNodeLimit(at)) return;
@@ -371,7 +373,6 @@ export class AgentflowBuilder extends FlowBuilderBase<
       this.firstAt.set(id, at);
     }
     if (label !== undefined) {
-      (this.marksOf(id).labels ??= []).push({ at, ast: mention });
       vertex.labelType = label.type;
       vertex.text = unquoteLabel(label.text.trim());
     }
@@ -385,7 +386,6 @@ export class AgentflowBuilder extends FlowBuilderBase<
 
     vertex.metadata = { ...vertex.metadata, ...doc };
     const marks = this.marksOf(id);
-    const mark = { at, ast: mention };
     marks.data.push(mark);
     if ('view' in doc) marks.view = mark;
     if (doc.shape) this.dataShape(vertex, authored, doc.shape, mark);
