@@ -2123,7 +2123,7 @@ are set (D335, D540). An author's value wins in every theme for all ten keys, al
 matter and directives, and a nested key leaves the others on the theme's values. The lengths
 (10, 12 and 14 px, stroke 1) and the colours in `classic`, `neutral`, `base`, `classic-dark`, `neo`,
 `redux` and `redux-color` are v12's. What changed
-(`packages/conformance/src/packet/theme.spec.ts` lists each one):
+(`packages/conformance/src/packet/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
@@ -2687,7 +2687,7 @@ With each theme's own slots, that is what v12 drew in `base`, `neutral`, `neo`, 
 light branch in the three dark redux and neo themes, and another rule for an author's `cScale<n>`
 in `redux`, `base` and `neo`. `treemapTitleFontSize` is 14 px, as v12's `.treemapTitle`, and
 `treemapTitleColor` follows core's `titleColor`, which differs from v12's in `base`, `redux` and
-`redux-color`. What changed (`packages/conformance/src/treemap/theme.spec.ts` lists each one);
+`redux-color`. What changed (`packages/conformance/src/treemap/theme.spec.ts` holds each value);
 in this table only section outlines and the title change (leaf labels are below):
 
 | Themes | v12 | v13 | Why |
@@ -2796,7 +2796,7 @@ adds a flat name for each key (`cynefinComplexBg` … `cynefinArrowWidth`, CSS
 `--mermaid-cynefinComplexBg`, …); the flat name wins when both are set (D335, D540). An author's
 value wins in every theme, as in v12, and `boundaryWidth: 0` stays 0. The lengths (16, 12, 2, 4,
 2) and the colours in `classic`, `neutral`, `base` and `classic-dark` are v12's. What changed
-(`packages/conformance/src/cynefin/theme.spec.ts` lists each one):
+(`packages/conformance/src/cynefin/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
@@ -2907,7 +2907,7 @@ v12 read `themeVariables.wardley` (`backgroundColor` … `annotationFill`) and t
 and adds a flat name for each key (`wardleyBackgroundColor` … `wardleyAnnotationFill`, CSS
 `--mermaid-wardleyAxisColor`, …); the flat name wins when both are set (D335, D540). The colours
 in `classic`, `forest`, `base` and `classic-dark`, and in `neutral` but its grid, are v12's. What changed
-(`packages/conformance/src/wardley/theme.spec.ts` lists each one):
+(`packages/conformance/src/wardley/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
@@ -2970,10 +2970,10 @@ v12's chart builder to 0.01 px. What changes in config and drawing (spec #426):
 | --- | --- | --- |
 | Unquoted text lost the blanks between its words: `title Sales Report` drew `SalesReport`, `x-axis [jan feb, mar]` a first category `janfeb` | One space wherever blanks separate the words (`Sales Report`, `jan feb`); the ends are trimmed and quoted text is kept as written. A line break after a blank is one of the blanks; without one it still ends the statement | #683, as v12's fix mermaid-js/mermaid#8575 |
 | `xyChart.useMaxWidth: false` was ignored: the chart always scaled to its container | Honoured: `false` writes the canvas's `width` and `height`; the default (`true`) is unchanged | D387 |
-| A `%%{init: {"config": …}}` key went under the detected type, `xychart`, which nothing read | It goes to the `xyChart` section, as `initialize()`, front matter and `%%{init: {"xyChart": …}}` do (the plugin's `configSection`) | Choice, for the maintainer (#513) |
+| A `%%{init: {"config": …}}` key went under the detected type, `xychart`, which nothing read | It goes to the `xyChart` section, as `initialize()`, front matter and `%%{init: {"xyChart": …}}` do (the plugin's `configSection`) | D956 (#513) |
 | A config value of the wrong type was used as it was: `width: "wide"` drew `NaN` sizes, `showDataLabel: "no"` counted as true | A number, or a numeric string as its number, for a number key, and a boolean for a boolean key; anything else draws with the default and one `XYCHART_CONFIG_INVALID` warning per key. Numbers outside the schema's range are still taken, as v12 took them (`plotReservedSpacePercent: 20`, a negative padding) | Choice, for the maintainer (#513), as radar's config row (D356) |
 | A `chartOrientation` other than `horizontal` (`diagonal`, `HORIZONTAL`) drew a vertical chart, silently | The same vertical chart, with one `XYCHART_CONFIG_INVALID` warning | Choice, for the maintainer (#513) |
-| 12.2.0's default config holds a `$ref` key in `xyChart.xAxis` and `yAxis` | Accepted and ignored, with no warning, so a copy of that config still works; the axes' defaults are their keys' own | Choice, for the maintainer (#513) |
+| 12.2.0's default config holds a `$ref` key in `xyChart.xAxis` and `yAxis` | Accepted and ignored, with no warning, so a copy of that config still works; the axes' defaults are their keys' own | D956 (#513) |
 | With `showDataLabel`, every bar plot was labelled with the values of the first plot, so a second bar plot (or a bar plot after a line) showed another plot's numbers; legend swatches got labels too | Each bar plot is labelled with its own values; legend swatches get none | D382 |
 | A band axis with more categories than values wrote `NaN` bars and points | Those bars and points are not drawn, with one `XYCHART_MISSING_VALUE` warning | D383 |
 | A line plot with a missing band value wrote `NaN` into the line's path | The line breaks there (d3's `defined` gap): the parts on either side are drawn, nothing joins them | Choice (#509) |
@@ -3002,7 +3002,7 @@ theme-default's block. v13 keeps that nested object and adds a flat name for eac
 (`xyChartBackgroundColor` … `xyChartPlotColorPalette`, CSS `--mermaid-xyChartTitleColor`, …); the
 flat name wins when both are set (D335, D540). `plotColorPalette` takes a comma-separated string, as
 in v12, or an array; each theme's ten colours are v12's (D381). Every other value is v12's in all
-eleven themes, but (`packages/conformance/src/xychart/theme.spec.ts` lists each one):
+eleven themes, but (`packages/conformance/src/xychart/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
@@ -3095,7 +3095,7 @@ author's in any theme), an unset slot `k` takes the palette's entry `k − 1`, a
 colour themes filled theirs in v12. `redux`, `redux-dark`, `neo` and `neo-dark` set no slot, so every circle is `primaryColor`,
 as in v12. The title is `vennTitleTextColor` (v12's `titleColor || tertiaryTextColor`), overlap
 labels and text nodes `vennSetTextColor`. What changed
-(`packages/conformance/src/venn/theme.spec.ts` lists each one):
+(`packages/conformance/src/venn/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
@@ -3524,7 +3524,7 @@ D656), and arrowheads inheriting `emRelationStroke` (D814); the dark themes draw
 An author's value is drawn as given in every theme, as in v12; overriding `emRelationStroke`
 alone also recolours arrowheads unless `emArrowhead` is set explicitly (D814); the author's
 `darkMode` alone keeps the light values, as in v12. What changed
-(`packages/conformance/src/eventmodeling/theme.spec.ts` lists each one):
+(`packages/conformance/src/eventmodeling/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
@@ -4212,7 +4212,7 @@ v12 drew its seven literals in every theme: black label ink and connectors, `#54
 theme's dark trait, as v12 never varied them by `darkMode`). In the four dark themes the label
 ink and the connectors follow the theme, and the icons take blue grey 300, the dark counterpart
 of `#546e7a`; the description green and the highlight read on both and stay
-(`packages/conformance/src/treeView/theme.spec.ts` lists each difference):
+(`packages/conformance/src/treeView/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
@@ -4262,7 +4262,7 @@ changes (spec #517):
 | A written `\n` in a markdown string stayed as written | It breaks the line, as in a plain label (where it already broke in v12) | #1368 |
 | Stereotypes, JSON cells, include and extend labels and the title were escaped (`&`, `<`, `>`) before drawing | The same: their markup is text | D225, R-SEC-2 |
 | A word wider than `wrappingWidth` stayed whole in its HTML label, and the shape grew to hold it | The same: it stays whole on a line of its own and the shape grows (earlier v13 builds split it between characters; the text output still does, to keep it in its box) | #649 |
-| Actor names in `actorTextColor` (the sequence diagram's variable) | `primaryTextColor`, as use case labels; differs in `classic`, `classic-dark`, `forest` and `neutral` ([Usecase theme colours](#usecase-theme-colours)) | D474 |
+| Actor names in `actorTextColor` (the sequence diagram's variable) | `primaryTextColor`, as use case labels; differs in `classic`, `classic-dark`, `forest` and `neutral` ([Usecase theme colours](#usecase-theme-colours)) | D956 |
 | The boundary greys `usecaseBoundaryBkg` / `usecaseBoundaryBorder` of `redux-color` (`#FAFAFC` / `#BDBCCC`) | `clusterBkg` / `clusterBorder`, never painted in the colour themes: each boundary takes its palette slot there, in v12 too ([Usecase theme colours](#usecase-theme-colours)) | D474, D541 |
 | A `usecase` length, font or `colorScheme` of the wrong type reached the renderer as it was (`wrappingWidth: "wide"`, `actorFontSize: -1`) | A length is a number or a numeric string, from the schema's minimum up to 10000; a weight one of the schema's; a family one the style check allows; `colorScheme` `role` or `rotate`. Anything else draws with the default and one `USECASE_CONFIG_IGNORED` warning per key | Pitfall 22 |
 | A styled `font-size` (`classDef`, `style`) in `vw`, `vh`, `0` or 10000px and up was drawn as given | Measured and drawn at the element's default size, with one `USECASE_STYLE_IGNORED` warning per value: the layout measures every label before drawing it | Pitfalls 16, 22 |
@@ -4307,12 +4307,12 @@ author's `borderColorArray` recolours them in any theme, where v12 kept the them
 palette each system boundary takes its own slot under both colour schemes, and under
 `usecase.colorScheme: rotate` actors then use cases take one shared counter, as in v12; notes and
 JSON tables never do, and every counted element carries `data-color-id`. What changed
-(`packages/conformance/src/usecase/theme.spec.ts` lists each one):
+(`packages/conformance/src/usecase/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |
 | `redux-color` | `usecaseBoundaryBkg` `#FAFAFC` | `clusterBkg` (`#F9F9FB`). Never painted: each boundary takes its palette slot, in v12 too | D474, D541 |
-| `classic`, `classic-dark`, `forest`, `neutral` | Actor names in `actorTextColor` (`black`, `lightgrey`, `black`, `#333`) | `primaryTextColor`, as use case labels: `actorTextColor` is the sequence diagram's own variable | No shared input (D474) |
+| `classic`, `classic-dark`, `forest`, `neutral` | Actor names in `actorTextColor` (`black`, `lightgrey`, `black`, `#333`) | `primaryTextColor`, as use case labels: `actorTextColor` is the sequence diagram's own variable | D956 |
 | `base` | Actor, use case and boundary borders from v12 base's border step | v13 base's border step (`actorBorder`, `nodeBorder`, `clusterBorder`), as every diagram in that theme | Core theme |
 | `neo-dark` | Boundary border `clusterBorder` derived with the light rules | Derived with the dark rules | D183 |
 

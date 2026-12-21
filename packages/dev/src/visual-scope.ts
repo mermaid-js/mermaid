@@ -178,7 +178,7 @@ export function decideWithoutHashes(input: {
   if (input.event !== 'pull_request') {
     return full(`a ${input.event} run photographs everything (the baseline)`);
   }
-  if (input.forceFull) return full('the PR has the `visual: full` label');
+  if (input.forceFull) return full('the PR has the `ci: visual full` label');
   const verdict = classifyPaths(input.files, input.inspect);
   if (verdict.kind === 'full') return full(verdict.reason);
   if (verdict.kind === 'skip') return skip(verdict.reason);

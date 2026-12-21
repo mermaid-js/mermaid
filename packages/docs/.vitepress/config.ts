@@ -8,6 +8,7 @@ import { writeLlmsFiles } from './llmsTxt.js';
 import { getHeaderLogo, getHeaderLogoLink, withConditionalHomeNav } from './headerDomainRules.js';
 import { applyHomePageHeroCopy } from './homepageHeroCopy.js';
 import MermaidExample from './mermaid-markdown-all.js';
+import { legacyDocsUrl, legacyMajors } from './legacyVersions.js';
 import { netlifyRedirects } from './netlifyRedirects.js';
 import { addNoindex, isNoindexPage } from './noindexPages.js';
 import { addPageMetadata } from './pageMetadata.js';
@@ -171,6 +172,14 @@ function nav() {
         {
           text: 'Changelog',
           link: 'https://github.com/mermaid-js/mermaid/releases',
+        },
+        {
+          text: 'Older versions',
+          items: legacyMajors.map((major) => ({
+            text: `v${major} docs`,
+            link: legacyDocsUrl(major, siteUrl),
+            target: '_self',
+          })),
         },
       ],
     },
@@ -369,6 +378,7 @@ function sidebarContributing() {
         { text: 'Repository Layout', link: '/community/repo-layout' },
         { text: 'Architecture', link: '/community/architecture' },
         { text: 'Testing', link: '/community/testing' },
+        { text: 'Issues and Labels', link: '/community/issues-and-labels' },
         { text: 'Adding Diagrams', link: '/community/new-diagram' },
         { text: 'Writing a Parser', link: '/community/new-diagram-parser' },
         { text: 'Adding Layouts', link: '/community/layout-makers-guide' },

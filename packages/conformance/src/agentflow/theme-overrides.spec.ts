@@ -1,63 +1,90 @@
 /**
- * #1037 (spec #1035 T0, D654): agentflow's theme-table colours in the five classic themes against v12
- * 12.2.0 under the override matrix of `override-matrix.ts`. Where a variable matches v12 with no
- * override, it must match under every override; where it differs with no override, it must move
- * under exactly the overrides that move v12's. v12's values are the literals of `V12`, printed by
- * the capture tool (`override-matrix.ts` says how to run it), so the spec runs without v12. Each
- * difference is listed in `DIFFERENCES` as `theme / override / variable`, under the decision that
- * accounts for it (a D-id with a MIGRATION row): an unlisted difference fails, and so does a
- * listed one that has gone.
+ * Agentflow's theme-table colours in the five classic themes under the override matrix of
+ * `override-matrix.ts` (D654, D658): every colour variable that resolves has the value of `V13`
+ * with no override and under each override. `V13` holds v13's own values, printed by the capture
+ * tool (`override-matrix.ts` says how to run it); a value that changes on purpose is pasted again
+ * from the tool.
  */
 
 import { agentflow } from '@mermaid-js/diagram-agentflow';
 import { describe } from 'vitest';
 import { describeTagVariables } from '../edge-label-tag-paint.ts';
-import { describeDiagramOverrides, keys, type ReferenceTable } from '../override-matrix.ts';
+import { describeDiagramOverrides, type ReferenceTable } from '../override-matrix.ts';
 
-/** v12 12.2.0's agentflow colours: `capture-theme-overrides.ts agentflow`. */
-const V12: ReferenceTable = {
+/** v13's agentflow colours: `capture-theme-overrides.ts agentflow`. */
+const V13: ReferenceTable = {
   default: {
     flowContainerStroke: '#eeeebc',
+    flowContainerBkg: '#3333330d',
+    agentflowEdgeLabelBackground: {
+      none: '#ffffff',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    agentflowEdgeLabelColor: { none: '#333333', 'background:dark': '#ffffff' },
   },
   dark: {
     flowContainerStroke: '#2f2f2f',
+    flowContainerBkg: '#f9fffe0d',
+    agentflowEdgeLabelBackground: {
+      none: '#333333',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    agentflowEdgeLabelColor: { none: '#cccccc', 'background:light': '#000000' },
   },
   forest: {
     flowContainerStroke: '#b4e599',
+    flowContainerBkg: '#3333330d',
+    agentflowEdgeLabelBackground: {
+      none: '#ffffff',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    agentflowEdgeLabelColor: { none: '#000000', 'background:dark': '#ffffff' },
   },
   neutral: {
     flowContainerStroke: '#e3e3e3',
+    flowContainerBkg: '#3333330d',
+    agentflowEdgeLabelBackground: {
+      none: '#ffffff',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    agentflowEdgeLabelColor: { none: '#000000', 'background:dark': '#ffffff' },
   },
   base: {
     flowContainerStroke: {
-      none: '#ddbbee',
-      'primaryColor:light': '#b85cd6',
-      'primaryColor:dark': '#30312f',
-      'secondaryColor:light': '#d6b85c',
-      'secondaryColor:dark': '#2f3031',
-      darkMode: '#ffffff',
+      none: '#cfbcd9',
+      'primaryColor:light': '#b857d9',
+      'primaryColor:dark': '#415924',
+      'secondaryColor:light': '#d9b857',
+      'secondaryColor:dark': '#244159',
+      darkMode: '#f6e4ff',
+    },
+    flowContainerBkg: {
+      none: '#3333330d',
+      'primaryColor:dark': '#f4f4f40d',
+      'tertiaryColor:dark': '#f4f4f40d',
+      'primaryTextColor:light': '#ffd9660d',
+      'primaryTextColor:dark': '#2a4d690d',
+    },
+    agentflowEdgeLabelBackground: {
+      none: '#f4f4f4',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    agentflowEdgeLabelColor: {
+      none: '#333333',
+      'background:dark': '#ffffff',
+      'primaryTextColor:light': '#000000',
+      'primaryTextColor:dark': '#2a4d69',
     },
   },
 };
 
-/**
- * Each difference from v12, keyed `theme / override / variable`, grouped by the decision that
- * accounts for it (D654).
- */
-const DIFFERENCES: Readonly<Record<string, readonly string[]>> = {};
-
-/**
- * The variables that differ from v12 with no override, which the type's no-override spec
- * accounts for: each is compared by its response only (D654).
- */
-const RESPONSE_ONLY: readonly string[] = [...keys('base', ['none'], ['flowContainerStroke'])];
-
-describe('agentflow colours under one override, against v12 12.2.0 (#1037, D654)', () => {
-  describeDiagramOverrides(agentflow.theme, {
-    reference: V12,
-    differences: DIFFERENCES,
-    responseOnly: RESPONSE_ONLY,
-  });
+describe('agentflow colours under one override (D654, D658)', () => {
+  describeDiagramOverrides(agentflow.theme, V13);
 });
 
 describe('the agentflow edge-label tag (#1348, D713, D715)', () => {

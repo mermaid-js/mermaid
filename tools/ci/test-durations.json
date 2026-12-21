@@ -1933,7 +1933,6 @@
   "tools/ci/duration-sequencer.spec.ts": 2,
   "tools/ci/scope.spec.ts": 10,
   "tools/ci/shard.spec.ts": 2,
-  "tools/ci/triage-labels.spec.ts": 4,
   "tools/eslint-plugin/rules.spec.ts": 1278,
   "tools/gen-config/src/architecture-config.spec.ts": 1,
   "tools/gen-config/src/format-matrix.spec.ts": 3,

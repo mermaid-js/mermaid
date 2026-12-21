@@ -349,7 +349,7 @@ describe('decideWithoutHashes', () => {
       files: ['a.md'],
     });
     expect(decision?.mode).toBe('full');
-    expect(decision?.reason).toContain('visual: full');
+    expect(decision?.reason).toContain('ci: visual full');
   });
 
   it('follows the paths, and leaves rendering changes to the hashes', () => {

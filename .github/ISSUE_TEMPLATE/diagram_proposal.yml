@@ -1,9 +1,10 @@
-name: Diagram Proposal
+# Labels and the issue type: .github/labels.yml and D954. The triage bot adds the rest.
+name: Diagram proposal
 description: Suggest a new Diagram Type to add to Mermaid.
+type: Feature
 labels:
-  - 'Status: Triage'
-  - 'Type: Enhancement'
-  - 'Type: New Diagram'
+  - 'diagram: new'
+  - 'needs: triage'
 
 body:
   - type: markdown

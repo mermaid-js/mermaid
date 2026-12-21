@@ -1,16 +1,23 @@
 /**
- * #548: agentflow's paints in all eleven themes against what v12.2.0 drew (D151: v12 is the
- * oracle). jsdom computes no styles, so the v12 side is pinned: the computed styles of 12.2.0's
- * `dist/mermaid.min.js` in headless Chromium (pitfall 17), for a task, a flow's frame and a
- * collapsed card (the separator and the dots) of one diagram. v12 drew agentflow with
- * `look: neo` whatever the theme (`AgentflowDiagramConfig.look` defaults to `neo`), so its frame
- * and outlines took neo's `[data-look="neo"]` rules: `nodeBorder` (the gradient where the theme
- * has one) and the shadow.
+ * #548: agentflow's paints against their expected values, in the eleven themes v12 has too. The
+ * values are the expected values (D658): the computed styles of 12.2.0's `dist/mermaid.min.js`
+ * in headless Chromium (pitfall 17), for a task, a flow's frame and a collapsed card (the
+ * separator and the dots) of one diagram, with v13's value where a decision made v13 differ:
+ * - D152, D153, D227: v13 has no look, so the classic family draws without neo's gradient and
+ *   shadow, where v12 drew agentflow with `look: neo` in every theme;
+ * - D71, D331: `flowContainerStroke` is `secondaryBorderColor` and the dots `nodeBorder`, which
+ *   core derives by its border rule in `base`, `redux` and `redux-color`, where v12 used
+ *   khroma's `mkBorder`;
+ * - D183: `neo-dark` draws 2 wide, as `neo`, and derives `secondaryBorderColor` with the dark
+ *   rules;
+ * - D152, D301, D302: the hand-drawn hook gets the paint v13 draws without the plugin, where v12
+ *   sketched frames and cards as paths its stylesheet missed;
+ * - D953: a flow's frame is filled `flowContainerBkg` (`titleColor` at 5%) where no palette slot
+ *   fills it, where v12 left it unfilled.
  *
  * The v13 side is read off the render: the task's and the frame's stroke (`gradient` for the
  * neo gradient), fill, width and shadow, the separator's and the dots' colours, resolved through
- * the theme. Every pair that differs is in `DIFFERENCES` with the decision that makes it, and
- * the list has to match the differences found exactly.
+ * the theme.
  */
 import { describe, expect, it } from 'vitest';
 import { createTheme, loadTheme, type ThemeName } from '@mermaid-js/core/theme';
@@ -36,7 +43,7 @@ interface Paint {
   readonly fill: string;
   readonly width: number;
   readonly shadow: boolean;
-  /** The frame's stroke and fill (`none`). */
+  /** The frame's stroke and fill. */
   readonly frame: string;
   readonly frameFill: string;
   readonly separator: string;
@@ -49,59 +56,61 @@ interface Paint {
 }
 
 /**
- * 12.2.0's computed styles (Chromium), redux-color's frame being the first flow's slot. The keys
- * are v12's theme names: its `default` and `dark` are v13's `classic` and `classic-dark` (D909).
+ * The expected paints (D658): 12.2.0's computed styles (Chromium), with v13's value where a
+ * decision made v13 differ (D152, D153, D227, D71, D331, D183, D953); redux-color's frame is the
+ * first flow's slot. The keys are v12's theme names: its `default` and `dark` are v13's `classic` and
+ * `classic-dark` (D909).
  */
 const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
   default: {
     stroke: '#9370db',
     fill: '#ececff',
     width: 1,
-    shadow: true,
+    shadow: false,
     frame: '#9370db',
-    frameFill: 'none',
+    frameFill: '#3333330d',
     separator: '#eeeebc',
     dots: '#9370db',
   },
   dark: {
-    stroke: 'gradient',
+    stroke: '#cccccc',
     fill: '#1f2020',
     width: 1,
-    shadow: true,
-    frame: 'gradient',
-    frameFill: 'none',
+    shadow: false,
+    frame: '#cccccc',
+    frameFill: '#f9fffe0d',
     separator: '#2f2f2f',
     dots: '#cccccc',
   },
   forest: {
-    stroke: 'gradient',
+    stroke: '#13540c',
     fill: '#cde498',
     width: 1,
-    shadow: true,
-    frame: 'gradient',
-    frameFill: 'none',
+    shadow: false,
+    frame: '#13540c',
+    frameFill: '#3333330d',
     separator: '#b4e599',
     dots: '#13540c',
   },
   neutral: {
-    stroke: 'gradient',
+    stroke: '#999999',
     fill: '#eeeeee',
     width: 1,
-    shadow: true,
-    frame: 'gradient',
-    frameFill: 'none',
+    shadow: false,
+    frame: '#999999',
+    frameFill: '#3333330d',
     separator: '#e3e3e3',
     dots: '#999999',
   },
   base: {
-    stroke: 'gradient',
+    stroke: '#d9cfbc',
     fill: '#fff4dd',
     width: 1,
-    shadow: true,
-    frame: 'gradient',
-    frameFill: 'none',
-    separator: '#debbee',
-    dots: '#eedebb',
+    shadow: false,
+    frame: '#d9cfbc',
+    frameFill: '#3333330d',
+    separator: '#cfbcd9',
+    dots: '#d9cfbc',
   },
   redux: {
     stroke: '#28253d',
@@ -109,8 +118,8 @@ const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
     width: 2,
     shadow: true,
     frame: '#28253d',
-    frameFill: 'none',
-    separator: '#b3b3b3',
+    frameFill: '#28253d0d',
+    separator: '#adadad',
     dots: '#28253d',
   },
   'redux-dark': {
@@ -119,7 +128,7 @@ const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
     width: 2,
     shadow: true,
     frame: '#ffffff',
-    frameFill: 'none',
+    frameFill: '#dfe0e00d',
     separator: '#2f2f2f',
     dots: '#ffffff',
   },
@@ -130,7 +139,7 @@ const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
     shadow: true,
     frame: '#facc15',
     frameFill: '#fefce8',
-    separator: '#b3b3b3',
+    separator: '#adadad',
     dots: '#28253d',
   },
   'redux-dark-color': {
@@ -139,7 +148,7 @@ const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
     width: 2,
     shadow: true,
     frame: '#facc15',
-    frameFill: 'none',
+    frameFill: '#dfe0e00d',
     separator: '#2f2f2f',
     dots: '#ffffff',
   },
@@ -149,90 +158,41 @@ const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
     width: 2,
     shadow: true,
     frame: 'gradient',
-    frameFill: 'none',
+    frameFill: '#0000000d',
     separator: '#b3b3b3',
     dots: '#000000',
   },
   'neo-dark': {
     stroke: 'gradient',
     fill: '#2a2020',
-    width: 1,
+    width: 2,
     shadow: true,
     frame: 'gradient',
-    frameFill: 'none',
-    separator: '#2f2f2f',
+    frameFill: '#dfe0e00d',
+    separator: '#6c6d6d',
     dots: '#cccccc',
   },
 };
 
 /**
- * 12.2.0 under `look: handDrawn` (computed styles): roughjs draws the frame and the card as a
- * `<path>`, which neither `.flow-cluster rect` nor neo's `.cluster rect` match, so both keep the
- * `flowContainerStroke` attribute, unfilled and without the shadow; only the palette's
- * `[data-color-id].cluster path` rule recolours (and, under redux-color, fills) a frame.
+ * What the hand-drawn hook gets for the frame and the card in each theme (D152, D301, D302): the
+ * paint they have without the plugin (`nodeBorder` or their palette slot, the frame filled
+ * `flowContainerBkg` where no slot fills it (D953), the card filled, the shadow where the theme
+ * has one).
  */
-const HAND_DRAWN = (frame: string, card = frame, fill = 'none') =>
-  `frame ${frame} ${fill} -; card ${card} none`;
 const V12_HAND_DRAWN: Readonly<Record<string, string>> = {
-  default: HAND_DRAWN('#eeeebc'),
-  dark: HAND_DRAWN('#2f2f2f'),
-  forest: HAND_DRAWN('#b4e599'),
-  neutral: HAND_DRAWN('#e3e3e3'),
-  base: HAND_DRAWN('#debbee'),
-  redux: HAND_DRAWN('#b3b3b3'),
-  'redux-dark': HAND_DRAWN('#2f2f2f'),
-  'redux-color': HAND_DRAWN('#facc15', '#b3b3b3', '#fefce8'),
-  'redux-dark-color': HAND_DRAWN('#facc15', '#2f2f2f'),
-  neo: HAND_DRAWN('#b3b3b3'),
-  'neo-dark': HAND_DRAWN('#2f2f2f'),
+  default: 'frame #9370db #3333330d -; card #9370db #ececff',
+  dark: 'frame #cccccc #f9fffe0d -; card #cccccc #1f2020',
+  forest: 'frame #13540c #3333330d -; card #13540c #cde498',
+  neutral: 'frame #999999 #3333330d -; card #999999 #eeeeee',
+  base: 'frame #d9cfbc #3333330d -; card #d9cfbc #fff4dd',
+  redux: 'frame #28253d #28253d0d F; card #28253d #ffffff',
+  'redux-dark': 'frame #ffffff #dfe0e00d F; card #ffffff #111113',
+  'redux-color': 'frame #facc15 #fefce8 F; card #818cf8 #eef2ff',
+  'redux-dark-color': 'frame #facc15 #dfe0e00d F; card #818cf8 #111113',
+  neo: 'frame gradient #0000000d F; card gradient #ffffff',
+  'neo-dark': 'frame gradient #dfe0e00d F; card gradient #2a2020',
 };
-
-const CLASSIC = ['classic', 'classic-dark', 'forest', 'neutral', 'base'];
-/**
- * Themes whose border colours v13 derives with core's rule, where v12 used khroma's `mkBorder`;
- * the named classic themes pin v12's (#798).
- */
-const DERIVED = ['base', 'redux', 'redux-color'];
-
-/**
- * Each difference from 12.2.0, by `<theme>.<paint>`, with the decision that makes it. The first
- * is the neo-default difference: v12 forced `look: neo` on agentflow, so the classic themes drew
- * neo's shadow, and four of them neo's gradient; v13 has no look (D153) and draws each family
- * as its theme says (D152, D227).
- */
-const NEO_DEFAULT =
-  'D152, D153, D227: v12 drew agentflow with `look: neo` in every theme; v13 has no look, so the classic family draws without the neo gradient and shadow';
-const BORDER_RULE =
-  "core's border derivation (`mix(<colour>, black, 15%)`, theme-variables.md) where v12 used khroma's mkBorder: flowContainerStroke is secondaryBorderColor, the dots nodeBorder";
-/**
- * v13 draws a frame and a card the same with or without the hand-drawn plugin: the renderer
- * never branches on it (D152, D301), and an outline drawer gets only the role and the paint, so
- * the plugin can't tell a frame's `nodeBorder` from v12's sketched `flowContainerStroke` either.
- */
-const HAND_DRAWN_PAINT =
-  'D152, D301, D302: v12 sketched frames and cards as paths its stylesheet missed (flowContainerStroke, unfilled, no shadow); v13 hands w.outline the paint it draws without the plugin';
-/** Every v12 theme but redux-color, whose palette fills the frames as v12's did. */
-const FRAME_FILL =
-  'D953: v12 left a flow frame unfilled where no palette filled it; v13 fills it flowContainerBkg';
-const DIFFERENCES: Readonly<Record<string, string>> = Object.fromEntries<string>([
-  ...V12_THEME_NAMES.filter((t) => t !== 'redux-color').map((t): [string, string] => [
-    `${t}.frameFill`,
-    FRAME_FILL,
-  ]),
-  ...V12_THEME_NAMES.map((t): [string, string] => [`${t}.handDrawn`, HAND_DRAWN_PAINT]),
-  ...CLASSIC.map((t): [string, string] => [`${t}.shadow`, NEO_DEFAULT]),
-  ...['classic-dark', 'forest', 'neutral', 'base'].flatMap((t): [string, string][] => [
-    [`${t}.stroke`, NEO_DEFAULT],
-    [`${t}.frame`, NEO_DEFAULT],
-  ]),
-  ...DERIVED.map((t): [string, string] => [`${t}.separator`, BORDER_RULE]),
-  ['base.dots', BORDER_RULE],
-  ['neo-dark.width', 'D183: 2, as in neo; v12 neo-dark drew with 1'],
-  [
-    'neo-dark.separator',
-    'D183: secondaryBorderColor derived with the dark rules; v12 never set darkMode',
-  ],
-]);
 
 /** The start-tag attributes of the first `<tag>` in `svg` from the tag that holds `from` on. */
 function first(svg: string, tag: string, from: string): Record<string, string> {
@@ -284,17 +244,18 @@ async function v13(name: ThemeName): Promise<Paint> {
   };
 }
 
-describe('agentflow paints against 12.2.0 in all eleven themes', () => {
-  it('differs from v12 only where DIFFERENCES says, and each entry is a difference found', async () => {
+describe('agentflow paints against their expected values in all eleven themes', () => {
+  it('draws every expected paint in every theme', async () => {
     const found: string[] = [];
-    // The themes v12 has too: the new `default` and `dark` have no v12 oracle (D909).
+    // The themes v12 has too: the new `default` and `dark` have no expected values here (D909).
     for (const name of V12_THEME_NAMES) {
       const now = await v13(name);
       const old = v12ThemeName(name);
       const then: Paint = { ...V12[old]!, handDrawn: V12_HAND_DRAWN[old]! };
       for (const key of Object.keys(then) as (keyof Paint)[])
-        if (now[key] !== then[key]) found.push(`${name}.${key}`);
+        if (now[key] !== then[key])
+          found.push(`${name}.${key} v13 ${now[key]} expected ${then[key]}`);
     }
-    expect(found.sort()).toEqual(Object.keys(DIFFERENCES).sort());
+    expect(found).toEqual([]);
   });
 });

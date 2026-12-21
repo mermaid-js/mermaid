@@ -296,6 +296,101 @@ describe('block syntax', () => {
   });
 });
 
+describe('parse() and the warnings of a block', () => {
+  const dup = (id: string, pad: string) => [
+    `${pad}mermaid ${id} {`,
+    `${pad}  pie`,
+    `${pad}    "x": 1`,
+    `${pad}    "x": 2`,
+    `${pad}}`,
+  ];
+  const codes = (ws: readonly { code: string; range?: unknown }[]) =>
+    ws.map((w) => [w.code, w.range]);
+
+  it('returns the parse warnings of a block, placed in the whole text, as render does', async () => {
+    const text = ['flowchart LR', ...dup('a', '  ')].join('\n');
+    const parsed = await createMermaid().parse(text);
+    const at = text.lastIndexOf('"x": 2');
+    expect(codes(parsed.warnings)).toEqual([['PIE_DUPLICATE_SLICE', { start: at, end: at + 6 }]]);
+    const drawn = await createMermaid().render('host', text);
+    expect(codes(parsed.warnings)).toEqual(codes(drawn.warnings));
+  });
+
+  it("returns the warnings of a block inside a block, after its host's own", async () => {
+    const text = [
+      'flowchart LR',
+      ...dup('a', '  '),
+      '  mermaid b {',
+      '    flowchart TD',
+      ...dup('c', '      '),
+      '  }',
+    ].join('\n');
+    const m = createMermaid();
+    const parsed = await m.parse(text);
+    expect(parsed.warnings.map((w) => w.code)).toEqual([
+      'PIE_DUPLICATE_SLICE',
+      'PIE_DUPLICATE_SLICE',
+    ]);
+    expect(codes(parsed.warnings)).toEqual(codes((await m.render('host', text)).warnings));
+    // A second parse of the same text reads the cached analyses and still has them.
+    expect(codes((await m.parse(text)).warnings)).toEqual(codes(parsed.warnings));
+  });
+});
+
+describe('parse() and the warnings of a block, by type and position', () => {
+  const block = (id: string, ...body: string[]) => [
+    `  mermaid ${id} {`,
+    ...body.map((l) => `    ${l}`),
+    '  }',
+  ];
+  const PIE = ['pie', '  "x": 1', '  "x": 2'];
+  const GIT = ['gitGraph', '  commit id: "a"', '  commit id: "a"'];
+  const cases: [name: string, lines: string[], want: [code: string, quoted: string][]][] = [
+    ['a pie', block('a', ...PIE), [['PIE_DUPLICATE_SLICE', '"x": 2']]],
+    ['a gitGraph', block('a', ...GIT), [['GIT_DUPLICATE_ID', '"a"']]],
+    ['a yaml diagram', block('a', 'yaml', 'k: 1', 'k: 2'), [['JSON_DUPLICATE_KEY', 'k']]],
+    [
+      'a flowchart',
+      block('a', 'flowchart TD', '  A --> B', '  style Z fill:#f00'),
+      [['STYLE_UNKNOWN_NODE', 'Z']],
+    ],
+    [
+      'two blocks, in source order',
+      [...block('a', ...PIE), ...block('b', ...GIT)],
+      [
+        ['PIE_DUPLICATE_SLICE', '"x": 2'],
+        ['GIT_DUPLICATE_ID', '"a"'],
+      ],
+    ],
+    [
+      "the host's own warning first, then the block's",
+      ['  A --> B', '  style Z fill:#f00', ...block('a', ...PIE)],
+      [
+        ['STYLE_UNKNOWN_NODE', 'Z'],
+        ['PIE_DUPLICATE_SLICE', '"x": 2'],
+      ],
+    ],
+    [
+      "a block's own warning before the warning of a block inside it",
+      block('a', 'flowchart TD', '  A --> B', '  style Z fill:#f00', ...block('b', ...PIE)),
+      [
+        ['STYLE_UNKNOWN_NODE', 'Z'],
+        ['PIE_DUPLICATE_SLICE', '"x": 2'],
+      ],
+    ],
+    ['a block with nothing to warn about', block('a', 'pie', '  "x": 1', '  "y": 2'), []],
+  ];
+
+  it.each(cases)('%s', async (_name, lines, want) => {
+    const text = ['flowchart LR', ...lines].join('\n');
+    const quoted = (ws: readonly { code: string; range?: { start: number; end: number } }[]) =>
+      ws.map((w) => [w.code, w.range && text.slice(w.range.start, w.range.end)]);
+    const parsed = await createMermaid().parse(text);
+    expect(quoted(parsed.warnings)).toEqual(want);
+    expect(parsed.warnings).toEqual((await createMermaid().render('host', text)).warnings);
+  });
+});
+
 describe('a block as a node of the host', () => {
   /** The node `<g>` of `id`: its translate and its first rect. */
   function nodeBox(svg: string, id: string) {
