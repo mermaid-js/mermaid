@@ -40,6 +40,38 @@ describe('sourceView: removed spans and offsets', () => {
     expect(sourceView(src, 0, []).holes).toEqual([]);
   });
 
+  it.each(['%%\n', '  %%\r\n', '%% note\n%%\n', '%%\n\n%%\n'])(
+    'cuts an empty comment before the diagram: %j (#8946)',
+    (prefix) => {
+      const view = sourceView(prefix + 'timeline', 0, []);
+      expect(view.text).toBe('timeline');
+      expect(new SourceOffsets(view.runs ?? new Uint32Array()).source(0)).toBe(prefix.length);
+      expect(view.holes.every((hole) => hole.kind === 'comment')).toBe(true);
+    }
+  );
+
+  it('cuts a leading empty comment after a directive like a nonempty comment', () => {
+    const directive = '%%{init: {}}%%';
+    const prefix = directive + '\n%%\n';
+    const view = sourceView(prefix + 'timeline', 0, [{ start: 0, end: directive.length }]);
+    expect(view.text).toBe('timeline');
+    expect(view.holes).toEqual([{ start: 0, end: prefix.length, kind: 'comment' }]);
+    expect(new SourceOffsets(view.runs ?? new Uint32Array()).source(0)).toBe(prefix.length);
+  });
+
+  it('cuts a leading empty comment at a nonzero body offset', () => {
+    const front = '---\ntitle: T\n---\n';
+    const prefix = front + '%%\n';
+    const view = sourceView(prefix + 'timeline', front.length, []);
+    expect(view.text).toBe(front + 'timeline');
+    expect(view.holes).toEqual([{ start: front.length, end: prefix.length, kind: 'comment' }]);
+  });
+
+  it('keeps bare comment lines inside the diagram, as v12 did', () => {
+    const src = 'timeline\n%%\n2002 : a';
+    expect(sourceView(src, 0, []).text).toBe(src);
+  });
+
   it('leaves text with nothing to remove uncopied', () => {
     const view = sourceView('A --> B', 0, []);
     expect(view).toMatchObject({ text: 'A --> B', runs: undefined, mask: undefined, holes: [] });

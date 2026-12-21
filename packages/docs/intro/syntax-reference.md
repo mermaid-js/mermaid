@@ -10,7 +10,7 @@ Every diagram has an optional **YAML frontmatter** block, a **diagram header key
 
 ## Headers & Comments
 
-Lines starting with `%%` are ignored:
+Lines starting with `%%` are ignored. A line containing only `%%` before the diagram header is an empty comment:
 
 ```mermaid-example
 %% Entity-relationship diagram
