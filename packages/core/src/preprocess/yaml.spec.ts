@@ -31,6 +31,11 @@ const AGREES_WITH_JS_YAML: [string, unknown][] = [
     '\n        label: >\n          folded\n          text\n\n          second paragraph\n        other: 1\n',
     { label: 'folded text\nsecond paragraph\n', other: 1 },
   ],
+  // A folded scalar keeps blank lines next to a more indented line, and at its start.
+  [
+    'a: >\n  Steps:\n\n    - one\n    - two\n\n  Done\nb: >-\n\n  x\n  y\n\n\n  z\n',
+    { a: 'Steps:\n\n  - one\n  - two\n\nDone\n', b: '\nx y\n\nz' },
+  ],
   [
     'title: Hello world\nconfig:\n  theme: classic-dark\n  flowchart:\n    curve: linear\n    htmlLabels: false\n',
     {
