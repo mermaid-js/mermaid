@@ -31,7 +31,7 @@ jobs:
       pull-requests: write # write permission is required to label PRs
       issues: write # the limit step edits labels through the issues API
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: |
             .github/labeler.yml
@@ -45,13 +45,13 @@ jobs:
       # `Graph: Flow` onto it. The sponsored label below runs as before.
       - name: Label PR by path
         if: vars.LABELS_LIVE == 'true'
-        uses: actions/labeler@634933edcd8ababfe52f92936142cc22ac488b1b # v6.0.1
+        uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
         with:
           configuration-path: .github/labeler.yml
           sync-labels: false
 
       # Node from .node-version runs the TypeScript file as it is; nothing is installed.
-      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.node-version'
 
@@ -64,7 +64,7 @@ jobs:
         run: node tools/labels/src/limit-cli.ts "$NUMBER"
 
       - name: Add "Sponsored by MermaidChart" label
-        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
