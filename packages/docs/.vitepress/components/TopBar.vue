@@ -52,7 +52,7 @@ onUnmounted(() => {
       rel="noopener"
       class="unstyled no-tooltip plausible-event-name=bannerClick"
       :class="[`plausible-event-campaign=${banner.campaign}`, { active: bannerIndex === index }]"
-      :aria-hidden="bannerIndex !== index"
+      :inert="bannerIndex !== index"
     >
       <svg class="branch" viewBox="0 0 32 32" aria-hidden="true">
         <path d="M9 16h4q4 0 4-4v-1q0-4 4-4h3M13 16q4 0 4 4v1q0 4 4 4h3" />
