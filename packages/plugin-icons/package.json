@@ -40,7 +40,7 @@
     "THIRD_PARTY_NOTICES"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=20.20.2"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -56,7 +56,7 @@
     "@iconify/utils": "3.1.7",
     "@mermaid-js/core": "workspace:^",
     "@mermaid-js/plugin-autoload": "workspace:*",
-    "esbuild": "^0.25.12",
+    "esbuild": "^0.28.2",
     "mermaid": "workspace:*"
   },
   "mermaid": {
