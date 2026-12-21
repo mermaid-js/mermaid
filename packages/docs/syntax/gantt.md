@@ -414,13 +414,13 @@ Styling of the Gantt diagram is done by defining a number of CSS classes. During
 
 ### Theme variables
 
-To change the colours without writing CSS, set these `themeVariables` in the frontmatter `config` (or in `mermaid.initialize`). Each one overrides the colour the theme would derive. With `theme: base`, base colours such as `primaryColor` and `tertiaryColor` also re-derive the bars.
+To change the colours without writing CSS, set these `themeVariables` in the frontmatter `config` (or in `mermaid.initialize`). Each one overrides the colour the theme would derive. With `theme: base`, `primaryColor` also re-derives the task bars and `tertiaryColor` the first section band.
 
 | Variable                | What it colours                                     |
 | ----------------------- | --------------------------------------------------- |
-| `sectionBkgColor`       | Background band of the first section                |
-| `altSectionBkgColor`    | Background band of every second section             |
-| `sectionBkgColor2`      | Background band of the third section                |
+| `sectionBkgColor`       | Section band in slot 0 (1st, 5th, … section)        |
+| `altSectionBkgColor`    | Section band in slots 1 and 3 (2nd, 4th, …)         |
+| `sectionBkgColor2`      | Section band in slot 2 (3rd, 7th, … section)        |
 | `excludeBkgColor`       | Excluded days (`excludes`)                          |
 | `gridColor`             | Grid lines                                          |
 | `todayLineColor`        | Today marker                                        |
@@ -435,8 +435,10 @@ To change the colours without writing CSS, set these `themeVariables` in the fro
 | `critBorderColor`       | Border of a `crit` task bar (also active/done crit) |
 | `taskTextColor`         | Label inside a plain task bar                       |
 | `critTextColor`         | Label inside a `crit` task bar                      |
-| `taskTextDarkColor`     | Label on an `active` or `done` task bar             |
-| `taskTextOutsideColor`  | Label drawn outside its bar                         |
+| `taskTextDarkColor`     | Label on an `active` or `done` bar, or outside an `active` one |
+| `taskTextOutsideColor`  | Label drawn outside a bar that is not `active`      |
+
+Sections cycle through `numberSectionStyles` colour slots (4 by default), so the section ordinals above assume the default. Labels of clickable tasks use a fixed link colour instead of these variables.
 
 ```mermaid-example
 ---
