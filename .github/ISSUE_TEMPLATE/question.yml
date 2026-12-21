@@ -1,4 +1,4 @@
-# Labels and the issue type: .github/labels.yml and D954. The triage bot adds the rest.
+# Labels and the issue type: .github/labels.yml, D954 and D957. The triage bot adds the rest.
 name: Question
 description: Ask how to do something with Mermaid.
 type: Question

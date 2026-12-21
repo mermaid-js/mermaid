@@ -12,7 +12,7 @@ The labels of `mermaid-js/mermaid`, for issues and pull requests, v12 and v13 al
 - Labels per family: at most `diagram:` 4, `plugin:` 4, `area:` 4. One more and the family's `several` label replaces them (the `Label limit` workflow does this).
 - A diagram keyword that is only an alias, such as `c4beta`, `flowchart-elk` or `stateDiagram-v2`, gets its package's label (`diagram: c4`). Only the keywords in the labels file, such as `swimlane`, get labels of their own.
 - `needs: triage` means only that the triage agent has not finished with the issue. Only the agent removes it.
-- A question stays an issue: the agent sets the issue type Question and labels it like any other issue. Anyone may answer it, and it is closed as completed once answered. It is not moved to GitHub Discussions.
+- A question stays an issue: the agent sets the issue type Question and labels it like any other issue. Anyone may answer it, and it is closed as completed once answered. It is not moved to GitHub Discussions (D957).
 
 ## Roles
 
