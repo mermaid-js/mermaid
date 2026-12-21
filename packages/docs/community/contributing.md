@@ -56,7 +56,7 @@ git switch -c fix/1234_arrowhead-on-dotted-edge develop
 For a v12 bug fix (fetch `release/12.4.2` first, ensuring your fork includes that branch):
 
 ```bash
-git fetch origin release/12.4.2
+git fetch origin refs/heads/release/12.4.2:refs/remotes/origin/release/12.4.2
 git switch -c fix/1234_arrowhead-on-dotted-edge origin/release/12.4.2
 ```
 
@@ -170,7 +170,7 @@ Fix the finding. A `// fallow-ignore-next-line <issue-type>` comment is only for
 
 ## Send the pull request
 
-1. Push your branch to your fork and open a pull request against `develop`.
+1. Push your branch to your fork and open a pull request against `develop` for Mermaid v13 work, or against `release/12.4.2` for a v12 bug fix (v12 changes intended for v13 must be ported onto `develop` first, as described above).
 2. Open it as a **draft** while you are still working on it. A draft tells the maintainers that it is not ready for review.
 3. Fill in the template. Link the issue with `Resolves #<issue number>`. If the pull request fixes only part of an issue, write `Part of #<issue number>`, so that merging does not close the issue.
 4. If the change alters how any diagram looks, say which diagrams changed and why.
@@ -196,7 +196,7 @@ The visual comparison does not fail the pull request. It produces a set of chang
 
 ## Review and merge
 
-A maintainer reviews the pull request and may ask for changes. Push further commits to the same branch; do not open a new pull request. To pick up changes from `develop`, merge `develop` into your branch.
+A maintainer reviews the pull request and may ask for changes. Push further commits to the same branch; do not open a new pull request. To pick up changes from the target branch (`develop`, or `release/12.4.2` for a v12 fix), merge it into your branch.
 
 The maintainers merge the pull request. Your change is then part of the next release.
 
