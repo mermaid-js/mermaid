@@ -102,6 +102,8 @@ A change in rendered output must be visible in a diagram under `e2e/diagrams/<ty
 
 ## Run the checks
 
+These commands apply to Mermaid v13 work on `develop`.
+
 While you work on one package, run its own checks. They take well under a minute. This example is for the pie diagram; replace `pie` with your type:
 
 ```bash
@@ -147,6 +149,8 @@ Mermaid is loaded on a very large number of pages, so the size of the bundle and
 If your change goes over a size limit or breaks a bench corpus diagram, the `Bench gates` job fails and its report shows by how much (the speed comparison is report-only). Reduce the cost of the change. Do not raise a limit in your pull request. If you think the limit is wrong for your case, say so in the pull request and a maintainer will decide.
 
 ## Structural checks
+
+These commands apply to Mermaid v13 work on `develop`.
 
 [fallow](https://fallow.tools) checks the structure of a change: unused code, import cycles, the package boundaries, duplication and complexity. The `Structural audit` job runs it on every pull request. It looks only at the files your change touches and fails only on findings that your change introduces.
 
@@ -196,7 +200,7 @@ The visual comparison does not fail the pull request. It produces a set of chang
 
 ## Review and merge
 
-A maintainer reviews the pull request and may ask for changes. Push further commits to the same branch; do not open a new pull request. To pick up changes from the target branch (`develop`, or `release/12.4.2` for a v12 fix), merge it into your branch.
+A maintainer reviews the pull request and may ask for changes. Push further commits to the same branch. Do not open a new pull request. To update your working branch for v13, merge `develop` into it. For a v12 fix, repeat the fetch command above and merge `origin/release/12.4.2` into your working branch.
 
 The maintainers merge the pull request. Your change is then part of the next release.
 
