@@ -14,6 +14,7 @@ export type {
   BoxRun,
   LabelMarkup,
   LabelOptions,
+  LabelAlign,
   LabelRole,
   MeasuredLabel,
   Run,

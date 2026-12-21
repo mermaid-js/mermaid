@@ -183,16 +183,32 @@ function hostFor(state: State, document: Document): HTMLElement | undefined {
   return state.host;
 }
 
-/** The label `raw` measured in `document`, once per render for each font, wrap width and role. */
+/** What to measure for `html`: how the request lays the label out, without the fields it leaves out. */
+const sourceOf = (
+  html: string,
+  { font, maxWidth, minWidth, role, style, align, breakWords }: LabelRequest
+): LabelSource => ({
+  html,
+  font,
+  maxWidth,
+  ...(minWidth !== undefined && { minWidth }),
+  ...(style ? { style } : {}),
+  ...(align && { align }),
+  ...(breakWords && { breakWords }),
+  className: classOf(role),
+});
+
+/** The label `raw` measured in `document`, once per render for each font, role and way to lay it out. */
 function measured(
   env: Env,
   document: Document,
   raw: string,
-  { font, maxWidth, minWidth, markup, role, style }: LabelRequest,
+  request: LabelRequest,
   ctx: HookContext,
   loadedImages: ReadonlyMap<string, LoadedImage>
 ): Measured {
   const state = ctx.state as State;
+  const { font, maxWidth, minWidth, markup, role, style = 0, align, breakWords } = request;
   // Layout and drawing may both ask for a label.
   const key = [
     markup,
@@ -202,7 +218,9 @@ function measured(
     font.family,
     font.size,
     font.weight,
-    style ?? 0,
+    style,
+    align,
+    breakWords,
     raw,
   ].join('\n');
   const known = (state.measured ??= new Map<string, Measured>());
@@ -214,14 +232,7 @@ function measured(
     let html = htmlByRaw.get(rawKey);
     if (html === undefined) htmlByRaw.set(rawKey, (html = labelHtml(raw, markup)));
     const sanitize = measureSanitizer(state, env, document, ctx);
-    const source: LabelSource = {
-      html,
-      font,
-      maxWidth,
-      ...(minWidth !== undefined && { minWidth }),
-      ...(style ? { style } : {}),
-      className: classOf(role),
-    };
+    const source = sourceOf(html, request);
     label = env.measure(document, sanitize, source, loadedImages, hostFor(state, document));
     known.set(key, label);
     if (label.emptied) {

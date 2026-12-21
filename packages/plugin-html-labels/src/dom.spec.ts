@@ -38,6 +38,8 @@ function placeholder(opts: {
   desc?: string | null;
   fill?: string;
   classes?: readonly string[];
+  /** The decoration line of the link around the placeholder, when that link sets one. */
+  link?: string;
 }) {
   const rect = opts.rect === null ? null : part(opts.rect ?? { width: '40', height: '20' });
   const desc = opts.desc === null ? null : part({}, opts.desc ?? '<b>x</b>');
@@ -48,12 +50,17 @@ function placeholder(opts: {
     classList: { contains: (cls: string) => classSet.has(cls) },
     querySelector: (sel: string) => (sel === ':scope > rect' ? rect : desc),
     replaceChildren: (...nodes: unknown[]) => void (g.children = nodes),
+    closest: (sel: string) =>
+      sel === 'a[text-decoration]' && opts.link !== undefined
+        ? { textDecorationLine: opts.link }
+        : null,
   };
   return g;
 }
 
 function rootOf(gs: ReturnType<typeof placeholder>[], withView = true) {
-  const view = { getComputedStyle: (g: { fill: string }) => ({ fill: g.fill }) };
+  // Each stand-in element carries its own computed values.
+  const view = { getComputedStyle: (element: object) => element };
   const document = {
     defaultView: withView ? view : null,
     createElementNS: (ns: string, tag: string) => holderOf(ns, tag),
@@ -98,6 +105,19 @@ describe('mountLabels', () => {
         style: { verticalAlign: 'top' },
       });
     }
+  });
+
+  it('gives the HTML the decoration of the link it is in, which an inline-block does not take from its ancestors (mermaid-js/mermaid#9366)', () => {
+    const decorationIn = (link?: string) => {
+      const g = placeholder({ link });
+      mountLabels(rootOf([g]), sanitize);
+      const wrapper = mounted(g).children[0].firstElementChild as { style: object };
+      return (wrapper.style as { textDecorationLine?: string }).textDecorationLine;
+    };
+    expect(decorationIn('underline')).toBe('underline');
+    // A page's own style sheet may take the link's underline away.
+    expect(decorationIn('none')).toBeUndefined();
+    expect(decorationIn()).toBeUndefined();
   });
 
   it('mounts empty HTML, and a rect without a size as 0 × 0', () => {
@@ -222,6 +242,37 @@ describe('measure (#8990, D930)', () => {
     measure(document, sanitize, label);
     const wrapper = created.find((n) => n.className === 'html-label')!;
     expect((wrapper.style as Record<string, string>).minWidth).toBe(expected);
+  });
+
+  it.each([
+    [undefined, 'center'],
+    ['left', 'left'],
+    ['right', 'right'],
+  ] as const)('aligns the lines of a label with align %s to %s (#9366)', (align, expected) => {
+    const { document, created } = fakeMeasureDocument();
+    const font = { family: 'arial', size: 12, weight: 400 };
+    measure(document, sanitize, {
+      html: 'ok',
+      font,
+      maxWidth: 200,
+      className: 'html-label',
+      ...(align && { align }),
+    });
+    const wrapper = created.find((n) => n.className === 'html-label')!;
+    expect(wrapper.style).toMatchObject({ textAlign: expected });
+  });
+
+  it('breaks a word wider than maxWidth only when the label asks for it (#9366)', () => {
+    const wrapOf = (breakWords?: true) => {
+      const { document, created } = fakeMeasureDocument();
+      const font = { family: 'arial', size: 12, weight: 400 };
+      const label = { html: 'ok', font, maxWidth: 200, className: 'html-label' };
+      measure(document, sanitize, { ...label, ...(breakWords && { breakWords }) });
+      const wrapper = created.find((n) => n.className === 'html-label')!;
+      return (wrapper.style as Record<string, string>).overflowWrap;
+    };
+    expect(wrapOf()).toBeUndefined();
+    expect(wrapOf(true)).toBe('break-word');
   });
 
   it('reuses a provided sharedHost without appending to document.body again, and cleans up wrappers', () => {
@@ -387,6 +438,15 @@ describe('hasTextBesidesImages and styleLabelImages (#1577)', () => {
     for (const img of [sized, auto]) {
       expect(img.style).toMatchObject({ marginLeft: 'auto', marginRight: 'auto' });
     }
+  });
+
+  it('moves an image to the side its label is aligned to (mermaid-js/mermaid#9366)', () => {
+    const left = imgNode({ width: '60' });
+    const right = imgNode({ width: '60' });
+    styleLabelImages(wrapperOf([left, textNode(' text ')]), 16, 'left');
+    styleLabelImages(wrapperOf([right, textNode(' text ')]), 16, 'right');
+    expect(left.style).toMatchObject({ marginLeft: '', marginRight: 'auto' });
+    expect(right.style).toMatchObject({ marginLeft: 'auto', marginRight: '' });
   });
 
   it("keeps an author's horizontal margin (mermaid-js/mermaid#9229)", () => {
