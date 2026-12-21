@@ -12,7 +12,7 @@ body:
         Thanks for taking the time to report this. A few things first:
 
         - **Found a vulnerability?** Please don't open a public issue. Follow our [security policy](https://github.com/mermaid-js/.github/blob/main/SECURITY.md) so we can ship a fix before it's known.
-        - **Got a question?** Ask in [GitHub Discussions](https://github.com/mermaid-js/mermaid/discussions). If you open it here, it gets moved there.
+        - **Got a question?** Use the [Question form](https://github.com/mermaid-js/mermaid/issues/new?template=question.yml) instead.
         - **Is it fixed already?** Try your diagram in the [Live Editor - Develop](https://develop.git.mermaid.live), which runs the newest code.
   - type: textarea
     attributes:
