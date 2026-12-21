@@ -69,6 +69,27 @@ describe('MermaidError.shortMessage (D947, #9346)', () => {
     expect(err.shortMessage).toBe('');
   });
 
+  it('joins the lines of a diagnostics[0].message that holds line breaks', () => {
+    for (const [message, short] of [
+      [
+        'Unclosed label: the ` --\n` has no closing arrow.',
+        'Unclosed label: the ` -- ` has no closing arrow.',
+      ],
+      ['First line.\r\n  Second line.\rThird line.', 'First line. Second line. Third line.'],
+      ['Ends with a break.\n', 'Ends with a break. '],
+      ['\n  Starts with a break.', ' Starts with a break.'],
+      ['Spaces before  \n  a break.', 'Spaces before   a break.'],
+      ['First\u2028Second\u2029Third', 'First Second Third'],
+      ['  No break, spaces kept.  ', '  No break, spaces kept.  '],
+    ] as const) {
+      const err = new MermaidError('SYNTAX', 'Formatted header\n2 | bad', {
+        diagnostics: [diag({ code: 'X', message, range: { start: 0, end: 0 } })],
+      });
+      expect(err.shortMessage).toBe(short);
+      expect(err.diagnostics[0]!.message).toBe(message);
+    }
+  });
+
   it('returns the first line of message before any LF, CRLF, or CR when diagnostics is empty', () => {
     const lf = new MermaidError(
       'UNSUPPORTED_DIAGRAM',

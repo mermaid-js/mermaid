@@ -51,6 +51,13 @@ describe('EOF diagnostic range clamping (D947)', () => {
     expect(err.offset).toBe(src.length);
   });
 
+  it('keeps shortMessage on one line when the message quotes a line break (#9346)', async () => {
+    const err = await reject(() => m.parse('flowchart LR\n  A --\n'));
+    expect(err.shortMessage).toBe(
+      'Unclosed edge label: the ` -- ` has no closing arrow such as `-->`. Add arrow such as `-->` to close it.'
+    );
+  });
+
   it('clamps "The text ends here." related notes on unclosed labels, blocks and front matter', async () => {
     const label = 'flowchart TD\n  A[one\n  B --> C\n';
     const eLabel = await reject(() => m.parse(label));
