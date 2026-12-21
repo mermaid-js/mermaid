@@ -395,6 +395,32 @@ describe('SVG <img> labels in layoutLabel', () => {
     expect(svg).toContain('&lt;img');
   });
 
+  it('does not apply inline providers inside <img> src or alt attributes', () => {
+    const seen: string[] = [];
+    const box = (source: string) => (
+      seen.push(source),
+      {
+        width: 10,
+        height: 10,
+        baseline: 8,
+        node: { tag: 'rect' as const, attrs: { width: 10, height: 10 } },
+      }
+    );
+    const providers: InlineProvider[] = [
+      { pattern: /fa[bdklrs]?:fa-[\w-]+/, box },
+      { open: '$$', close: '$$', box },
+    ];
+    const raw =
+      "$$outside$$ <img src='https://example.com/fa:fa-car.png' alt='fa:fa-car $$inside$$' width='40' height='40' />";
+    const { svg, warnings } = renderLabel(raw, { image: 'strict', providers });
+
+    expect(seen).toEqual(['outside']);
+    expect(warnings).toEqual([]);
+    expect(svg.match(/<rect\b/g)).toHaveLength(1);
+    expect(svg).toContain('<image href="https://example.com/fa:fa-car.png"');
+    expect(svg).toContain('aria-label="fa:fa-car $$inside$$"');
+  });
+
   it('parses Markdown ![alt](url "title") only when imageLabels is enabled and markup is markdown', () => {
     const off = renderLabel('![Logo](https://example.com/a.png "Icon")', { markup: 'markdown' });
     expect(off.svg).not.toContain('<image');
