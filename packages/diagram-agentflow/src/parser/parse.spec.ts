@@ -373,6 +373,14 @@ describe('agentflow diagnostics (D461)', () => {
 });
 
 describe('agentflow silent drops (D464)', () => {
+  it('warns at a labelled node with a flow id in either order (#9461)', () => {
+    const flow = ['flow x[Team]', ' a', 'end'];
+    const code = 'AGENTFLOW_NODE_DROPPED';
+    expect(warnings(af('x["Node"]', ...flow))).toEqual([[code, 2, 'x']]);
+    expect(warnings(af(...flow, 'x["x"] --> a'))).toEqual([[code, 5, 'x']]);
+    expect(warnings(af(...flow, 'style x fill:#fff', 'x --> a'))).toEqual([]);
+  });
+
   it('warns once per kind, with the other places in related', () => {
     const src = af(
       'f@{ view: collapsed }',

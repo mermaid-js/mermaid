@@ -49,6 +49,8 @@ Nodes are declared exactly as in a flowchart: an id, optionally followed by a la
 research["Research the topic"]
 ```
 
+Give a labelled node a different id from a flow. If they share an id, Mermaid draws only the flow and warns at the node declaration. You can still use the flow id on its own in a link or a style.
+
 The shape is chosen with the `shape` key in an `@{ … }` block. Agentflow provides domain-facing aliases on top of the standard Mermaid shape names:
 
 | Alias      | Meaning                                                  | Underlying shape |

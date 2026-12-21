@@ -265,6 +265,8 @@ export interface FlowParts {
 interface VertexMarks {
   /** The bracket or `@{ … }` block that set the type last. */
   shape?: Mark;
+  /** Explicit node labels, distinct from bare references to a flow. */
+  labels?: Mark[];
   /** The `@{ … }` blocks that wrote metadata. */
   data: Mark[];
   /** The `@{ … }` block that wrote `view`. */
@@ -369,6 +371,7 @@ export class AgentflowBuilder extends FlowBuilderBase<
       this.firstAt.set(id, at);
     }
     if (label !== undefined) {
+      (this.marksOf(id).labels ??= []).push({ at, ast: mention });
       vertex.labelType = label.type;
       vertex.text = unquoteLabel(label.text.trim());
     }
@@ -600,11 +603,14 @@ export class AgentflowBuilder extends FlowBuilderBase<
   /** Where each D464 kind of silent drop happened, for {@link finish}. */
   private dropWarnings(): void {
     const { options, flowById, vertices } = this;
+    const nodes: Occurrences = [];
     const dropped: Occurrences = [];
     const ignored: Occurrences = [];
     for (const [id, marks] of this.marks) {
-      if (marks.data.length === 0) continue;
       if (flowById.has(id)) {
+        for (const mark of marks.labels ?? []) {
+          nodes.push({ ...mark, message: `The node "${id}" has the same id as a flow.` });
+        }
         for (const mark of marks.data) {
           dropped.push({ ...mark, message: `The metadata on \`${id}\` is lost.` });
         }
@@ -627,6 +633,12 @@ export class AgentflowBuilder extends FlowBuilderBase<
         astIds: list.map((o) => o.ast),
       });
     };
+    nodes.sort((a, b) => a.at.start - b.at.start);
+    once(
+      'AGENTFLOW_NODE_DROPPED',
+      nodes,
+      (m) => `${m} Only the flow is drawn. Use a different id for the node.`
+    );
     dropped.sort((a, b) => a.at.start - b.at.start);
     once(
       'AGENTFLOW_METADATA_DROPPED',
