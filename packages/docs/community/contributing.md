@@ -49,6 +49,7 @@ Base your branch on `develop` for Mermaid v13 work (v12 bug fixes target `releas
 
 ```bash
 git switch -c fix/1234_arrowhead-on-dotted-edge develop
+git switch -c fix/1234_arrowhead-on-dotted-edge release/12.4.2   # for a v12 bug fix
 ```
 
 Use `feat/`, `fix/`, `docs/`, `chore/` or `test/` as the prefix.

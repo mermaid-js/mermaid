@@ -626,9 +626,9 @@ In the tokenizer, each statement is one token from the keyword to the end of the
 Render specs use a harness that runs the plugin's own `parse`, `layout` and `render` with a real config, theme and writer, and also returns the model and the layout:
 
 ```ts
-// src/render-harness.ts, exported from src/testing.ts
+// src/render/harness.ts, exported from src/testing.ts
 import { createRenderHarness } from '@mermaid-js/shared/testing/render-harness';
-import { tally } from './plugin.ts';
+import { tally } from '../plugin.ts';
 
 export const renderTallyForTest = createRenderHarness(tally);
 ```
@@ -637,7 +637,7 @@ export const renderTallyForTest = createRenderHarness(tally);
 // src/render.spec.ts
 import { assertInert } from '@mermaid-js/core/svg';
 import { expect, it } from 'vitest';
-import { renderTallyForTest } from './render-harness.ts';
+import { renderTallyForTest } from './render/harness.ts';
 
 it('draws one row per entry', async () => {
   const { svg, layout, warnings } = await renderTallyForTest('tally\n  apples: 3\n  pears: 5');
@@ -649,7 +649,7 @@ it('draws one row per entry', async () => {
 });
 ```
 
-Keep test support out of the published entries: import it only from specs and from `src/testing.ts`.
+Keep test support out of the published entries and out of `tsconfig.build.json`'s root `src/*.ts` build (`src/render/harness.ts` stays outside that include, where `customConditions` is cleared and `@mermaid-js/shared/testing/render-harness` is workspace-only): import it only from specs and from `src/testing.ts`.
 
 Rules for the tests:
 

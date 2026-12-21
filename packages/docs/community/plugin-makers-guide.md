@@ -154,7 +154,7 @@ interface ExtensionPlugin<El = unknown, R = unknown> {
 
 | Part | Use it to | What it costs on every render |
 | --- | --- | --- |
-| `postParse(ast, ctx)` | Read what the diagram text says, for example click callbacks. Return the AST for the next extension's hook | The full parse. For a diagram plugin that sets `leanParse: true`, a draw without this hook can skip building the AST and writing `data-ast`; with this hook, every render builds the AST and writes `data-ast` (plugins without `leanParse` always build the AST and write `data-ast`) |
+| `postParse(ast, ctx)` | Read what the diagram text says, for example click callbacks. Return the AST for the next extension's hook | The full parse. For a diagram plugin that sets `leanParse: true`, a draw without this hook can skip building the AST and omit `data-ast`; with this hook, every render builds the AST and writes `data-ast` by default (plugins without `leanParse` build the AST and write `data-ast` by default too; setting `output.dataAst: false` suppresses `data-ast` in either case, including when `postParse` is active) |
 | `postLayout(laidOut, ctx)` | Read or adjust positions. Check `laidOut.kind` and `laidOut.diagram` first | Little |
 | `postRender(tree, ctx)` | Edit the drawn SVG as a tree (`find`, `getAttr`, `setAttr`, `append`, `remove`) | The tree writer. Without this hook the writer streams a string. With it, every render builds a tree, and core checks the whole output again afterwards |
 | `afterMount(el, result, state, mount)` | Bind handlers or add DOM once the SVG is in the page | Nothing until the diagram is mounted |

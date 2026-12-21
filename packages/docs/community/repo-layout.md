@@ -116,7 +116,7 @@ Many `*.spec.ts` files in `packages/mermaid/src/` test a diagram type or a featu
 
 ### examples
 
-[`packages/examples`](../../examples) is `@mermaid-js/examples`, published: sample diagrams for the supported diagram types.
+[`packages/examples`](../../examples) is `@mermaid-js/examples`, published: sample diagrams for many supported diagram types.
 
 ### The `diagram-*` family
 
