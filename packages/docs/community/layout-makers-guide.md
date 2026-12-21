@@ -209,6 +209,7 @@ What happens when the lookup fails or the engine is not ready:
 | --- | --- |
 | No loader has the name | The diagram's default engine draws, and the result carries the warning `LAYOUT_UNKNOWN` |
 | The name is `elk` or starts with `elk.` and no loader has it | The diagram's default engine draws, and the result carries `ELK_NOT_INSTALLED` |
+| The name is `grid` or `tidy-tree` and no loader has it | The diagram's default engine draws, and the result carries `GRID_NOT_INSTALLED` or `TIDY_TREE_NOT_INSTALLED` |
 | The loader is registered and the engine is not loaded yet | `render()` and `prepare()` load it first. `renderSync()` throws `NotLoadedError`, or with `placeholders: true` draws with the built-in engine and a `PLACEHOLDER` warning |
 | The loader's promise rejects | The render fails with `MermaidError('INTERNAL')` and the loader's message. The next render tries the loader again |
 | Text output (`format: 'ascii'`) | The built-in engine always lays out. Another name gives the warning `ASCII_DROPPED`, and its engine is not loaded |
@@ -218,8 +219,10 @@ What happens when the lookup fails or the engine is not ready:
 | Engine names | Where the code is | When it loads |
 | --- | --- | --- |
 | `layered` (also `dagre`) | [`packages/core/src/layout/layered`](../../core/src/layout/layered) | With core. It is part of what every page loads |
-| `tree`, `compass`, `swimlane`, `grid` | [`packages/core/src/layout`](../../core/src/layout), one folder each | Mermaid imports each one the first time a diagram needs it. They need no registration |
+| `tree`, `compass`, `swimlane` | [`packages/core/src/layout`](../../core/src/layout), one folder each | Mermaid imports each one the first time a diagram needs it. They need no registration |
 | `elk` and `elk.<algorithm>` | [`packages/layout-elk`](../../layout-elk) | The integrator installs the package and registers its loaders. The engine and its dependency load the first time a diagram names an ELK layout |
+| `grid` | [`packages/layout-grid`](../../layout-grid) | The integrator installs the package and registers its loaders. Loads the first time a diagram names `layout: grid` |
+| `tidy-tree` | [`packages/layout-tidy-tree`](../../layout-tidy-tree) | The integrator installs the package and registers its loaders. Loads the first time a diagram names `layout: tidy-tree` |
 | `tala` | [`packages/layout-tala`](../../layout-tala) | As ELK. The package is marked private and is not published to npm |
 
 The built-in engine is the only one a page always pays for. It is the default, it is what text output uses, and it stands in when another engine is missing. Every other engine implements the same `LayoutEngine` type, and the only difference between them is where the code lives and what triggers the load. `tree` is reached only by diagram types that declare it as their default.
@@ -328,7 +331,7 @@ Four things in it are worth copying.
 
 **Every loader carries a config fragment.** The `config` member of each loader is the generated fragment. Mermaid learns the `elk.*` keys when the loaders are registered, before any engine is loaded, so a diagram that sets `elk.mergeEdges` gets no unknown-key warning. The engine reads the resolved values from `ctx.config.elk`.
 
-**Every loader carries an extension.** The `extension` member is an extension plugin with a `postLayout` hook. Mermaid runs it only on renders that one of the package's names lays out. ELK uses it to report warnings: the engine records what it could not do, keyed by the render's config object in a `WeakMap`, and the hook passes those notes to `ctx.warn`. An engine can also call `ctx.warn` directly, as the `grid` engine in core does.
+**Every loader carries an extension.** The `extension` member is an extension plugin with a `postLayout` hook. Mermaid runs it only on renders that one of the package's names lays out. ELK uses it to report warnings: the engine records what it could not do, keyed by the render's config object in a `WeakMap`, and the hook passes those notes to `ctx.warn`. An engine can also call `ctx.warn` directly, as `@mermaid-js/layout-grid` does.
 
 **It falls back instead of failing.** ELK's radial algorithm needs one tree: it lays out the tree of one root only and does not size a subgraph around its children. When a diagram that is not one tree selects `elk.radial`, the adapter calls core's `layered` and the result carries the warning `ELK_RADIAL_NOT_A_TREE`.
 
@@ -424,7 +427,7 @@ CI measures the compressed size of two bundles: core on its own, and the code a 
 Three rules follow from that.
 
 - **The entry stays small.** `src/index.ts` and `src/plugin.ts` import types, the config fragment and nothing else. The engine is reached only through the dynamic `import()` in the loader. A static import of the engine from the entry would pull it into every page that registers the package.
-- **Core does not know your package.** `pnpm check:deps` fails if `packages/core` imports or names an optional package. A diagram package must not import your engine either. If your engine needs a new field on the graph, the diagram copies what the author wrote into the graph without interpreting it, and your engine reads and checks it. `LayoutNode.placement` works this way: the flowchart copies the author's `row` and `column` as written, and only the `grid` engine validates them and warns about a bad value through `ctx.warn`.
+- **Core does not know your package.** `pnpm check:deps` fails if `packages/core` imports or names an optional package. A diagram package must not import your engine either. If your engine needs a new field on the graph, the diagram copies what the author wrote into the graph without interpreting it, and your engine reads and checks it. `LayoutNode.placement` works this way: the flowchart copies the author's `row` and `column` as written, and `@mermaid-js/layout-grid` validates them—throwing a `MermaidError` for a bad coordinate or conflicting cell alignments, and calling `ctx.warn` for unknown or extra placement ids.
 - **Checks and warnings live with the engine.** Code that validates engine-specific input, or that decides whether the engine can handle a graph, belongs in the lazily loaded engine module. If it sat in the flowchart package, every flowchart would pay for it.
 
 If your engine does need a change in `packages/core` or in a diagram package, that change counts against the limits. Measure before and after and state the difference in the pull request.

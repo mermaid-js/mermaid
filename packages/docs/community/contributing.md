@@ -45,7 +45,7 @@ No build step is needed for any of this. The packages run from their TypeScript 
 
 ## Create a branch {#contributing-code}
 
-Base your branch on `develop`. Name it after the kind of change and the issue:
+Base your branch on `develop` for Mermaid v13 work (v12 bug fixes target `release/12.4.2`). Name it after the kind of change and the issue:
 
 ```bash
 git switch -c fix/1234_arrowhead-on-dotted-edge develop
@@ -72,7 +72,7 @@ Most of these are enforced by ESLint or by a check in CI. Each one protects a pr
 
 | Rule | Reason |
 | --- | --- |
-| `core` imports no other package. `shared` imports only `core`. A `diagram-<type>` package imports only `core` and `shared`, and never another diagram package. | Each diagram type loads on its own. An import between two types would make a page that renders one download both. |
+| `core` imports no other package. `shared` imports only `core`. A `diagram-<type>` package imports only `core` and `shared`, and never another diagram package. `mermaid-base` imports only `core` and `shared`; `mermaid` imports `mermaid-base`, `core` and `diagram-*`; `mermaid-max` imports `mermaid`, `mermaid-base`, `plugin-*` and `layout-*`. | Each diagram type loads on its own. An import between two types would make a page that renders one download both. |
 | `core`, `shared` and the diagram packages use no browser global and no `node:` module. | The same code renders in Node, in a web worker and in a browser. |
 | The same packages never read the clock. The current time arrives as a parameter. | The same input must always give the same output. |
 | No global configuration and no `console`. The configuration arrives as an argument, and a problem is reported as a diagnostic. | Two Mermaid instances on one page must not affect each other, and the caller decides what to do with a problem. |
@@ -85,7 +85,7 @@ Most of these are enforced by ESLint or by a check in CI. Each one protects a pr
 
 The repository also limits function length, nesting and complexity. Code that already broke these limits is listed in `eslint-suppressions.json`. New code must keep them; do not add entries to that file.
 
-Ask in the issue before you add a runtime dependency to a published package. The published packages have no third-party runtime dependencies, and `pnpm check:deps` enforces that.
+Ask in the issue before you add a runtime dependency to a published package. `core`, `shared`, `diagram-*`, `mermaid` and `mermaid-base` have no third-party runtime dependencies; optional and tooling packages (`layout-elk`, `plugin-hand-drawn`, `plugin-html-labels`, `language-server`) declare approved ones, and `pnpm check:deps` enforces what is allowed.
 
 ## Write tests
 
@@ -137,7 +137,7 @@ Mermaid is loaded on a very large number of pages, so the size of the bundle and
 - **Size.** The code that loads before any diagram is drawn has a size limit, and so does that code together with one diagram type. The limits are in `packages/mermaid/size-budget.json`. This is why `core` contains only what every diagram needs, and why diagram types, layout engines and plugins load when they are first used.
 - **Speed.** The test diagrams are rendered and the work is compared with the base branch. The result is posted as a comment on the pull request and updated on each run (for fork pull requests, once the `CI` workflow finishes).
 
-If your change goes over a limit, the `Bench gates` job fails and its report shows by how much. Reduce the cost of the change. Do not raise a limit in your pull request. If you think the limit is wrong for your case, say so in the pull request and a maintainer will decide.
+If your change goes over a size limit or breaks a bench corpus diagram, the `Bench gates` job fails and its report shows by how much (the speed comparison is report-only). Reduce the cost of the change. Do not raise a limit in your pull request. If you think the limit is wrong for your case, say so in the pull request and a maintainer will decide.
 
 ## Structural checks
 
@@ -146,8 +146,8 @@ If your change goes over a limit, the `Bench gates` job fails and its report sho
 Run it before you push:
 
 ```bash
-pnpm exec fallow audit --base origin/develop   # what CI runs
-pnpm exec fallow explain <issue-type>          # what a finding means and how to fix it
+pnpm exec tsx tools/ci/fallow-pr-cli.ts --base origin/develop   # what CI runs
+pnpm exec fallow explain <issue-type>                          # what a finding means and how to fix it
 ```
 
 | Finding | What it means | The fix |
