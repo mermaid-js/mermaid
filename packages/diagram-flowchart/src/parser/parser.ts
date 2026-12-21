@@ -155,9 +155,9 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
   protected override fail(want: readonly number[], hint?: string): never {
     if (this.kind() === T.CallbackName && this.kind(this.i - 1) === T.CallbackName) {
       const start = this.start(this.i - 1);
-      this.st.diagnostics.error('UNEXPECTED', 'Expected `(`.', {
+      this.st.diagnostics.error('UNEXPECTED', 'Expected (', {
         start,
-        end: this.lineBreakAfter(start),
+        end: start + this.src.slice(start).search(/[\s;]|$/),
       });
       throw STOP;
     }

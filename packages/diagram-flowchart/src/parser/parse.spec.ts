@@ -52,7 +52,7 @@ describe('flowchart parse', () => {
 
   it('points at the callback when call has no opening parenthesis (#9464)', () => {
     for (const separator of ['\n', ';', '\r\n']) {
-      const src = 'flowchart LR\nA --> B' + separator + 'click A call cb\nB --> C';
+      const src = 'flowchart LR\nA --> B' + separator + 'click A call cb' + separator + 'B --> C';
       const error = parse(src).diagnostics.find((d) => d.severity === 'error');
       expect(error && text(src, error.range)).toBe('cb');
     }
