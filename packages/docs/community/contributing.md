@@ -45,7 +45,7 @@ No build step is needed for any of this. The packages run from their TypeScript 
 
 ## Create a branch {#contributing-code}
 
-Name your branch after the kind of change and the issue, using `feat/`, `fix/`, `docs/`, `chore/` or `test/` as the prefix. Base it on `develop` for Mermaid v13 work, or on `origin/release/12.4.2` for a v12 bug fix (run one of the two alternatives below):
+Name your branch after the kind of change and the issue, using `feat/`, `fix/`, `docs/`, `chore/` or `test/` as the prefix. Base it on `develop` for Mermaid v13 work, or on upstream's `release/12.4.2` for a v12 bug fix (run one of the two alternatives below):
 
 For Mermaid v13 (`develop`):
 
@@ -53,11 +53,11 @@ For Mermaid v13 (`develop`):
 git switch -c fix/1234_arrowhead-on-dotted-edge develop
 ```
 
-For a v12 bug fix (fetch `release/12.4.2` first, ensuring your fork includes that branch):
+For a v12 bug fix, fetch the release branch directly from `mermaid-js/mermaid` and immediately create your branch from `FETCH_HEAD`:
 
 ```bash
-git fetch origin refs/heads/release/12.4.2:refs/remotes/origin/release/12.4.2
-git switch -c fix/1234_arrowhead-on-dotted-edge origin/release/12.4.2
+git fetch https://github.com/mermaid-js/mermaid.git refs/heads/release/12.4.2
+git switch -c fix/1234_arrowhead-on-dotted-edge FETCH_HEAD
 ```
 
 ## Migrating an open pull request from v12
@@ -200,7 +200,7 @@ The visual comparison does not fail the pull request. It produces a set of chang
 
 ## Review and merge
 
-A maintainer reviews the pull request and may ask for changes. Push further commits to the same branch. Do not open a new pull request. To update your working branch for v13, merge `develop` into it. For a v12 fix, repeat the fetch command above and merge `origin/release/12.4.2` into your working branch.
+A maintainer reviews the pull request and may ask for changes. Push further commits to the same branch. Do not open a new pull request. To update your working branch for v13, merge `develop` into it. For a v12 fix, repeat the upstream fetch from [Create a branch](#contributing-code), then immediately run `git merge FETCH_HEAD` on your working branch.
 
 The maintainers merge the pull request. Your change is then part of the next release.
 
