@@ -13,7 +13,7 @@ Use `mermaid-js/mermaid` for public bugs, feature requests and discussion. Use l
 
 For a local task, `/implement` reads the file, its parent spec and its blockers. Resolve relative references from the file containing them. A local number such as `03` needs a feature folder. If a file is missing, recover the original path from the coordinator before proceeding. When resuming a spec, read the files in its `issues/` folder to find eligible tasks.
 
-For `#<n>` or a GitHub URL, read the public issue and comments. Honor explicit repository names and [legacy references](#existing-execution-tickets). Never turn a local task number into a GitHub lookup.
+For `#<n>` or a GitHub URL, read the labels first: `gh issue view -R mermaid-js/mermaid <n> --json labels --jq '[.labels[].name]'`. Stop at `vetting: blocked`, and at `vetting: needs human` unless a maintainer who has read the issue tells you to go on ([D964](../../v13/docs/decisions/D964.md)). Otherwise read the public issue and comments. Honor explicit repository names and [legacy references](#existing-execution-tickets). Never turn a local task number into a GitHub lookup.
 
 ## Claims and dependencies
 
@@ -66,7 +66,7 @@ Titles carry no `[v13]` prefix: v13 is the default ([D954](../../v13/docs/decisi
 
 - **Create an issue**: `gh issue create -R mermaid-js/mermaid --title "..." --body "..."`. Use a heredoc for multi-line bodies. This bypasses the issue forms, so it sets neither the issue type nor `needs: triage`. Once the repository variable `LABELS_LIVE` is `true` (D954 migration step 2), add `--label "needs: triage"` and set the type: `gh api -X PATCH repos/mermaid-js/mermaid/issues/<n> -f type=Bug` (or `Feature`, `Task`). Before that, the new labels don't exist on GitHub, so leave both off.
 - **Read an issue**: `gh issue view -R mermaid-js/mermaid <number> --json number,title,body,labels,comments`.
-- **List issues**: `gh issue list -R mermaid-js/mermaid --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
+- **List issues**: `gh issue list -R mermaid-js/mermaid --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters. Add `--search '-label:"vetting: blocked" -label:"vetting: needs human"'` so that the list holds no issue an agent must not read.
 - **Comment on an issue**: `gh issue comment -R mermaid-js/mermaid <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit -R mermaid-js/mermaid <number> --add-label "..."` / `--remove-label "..."`. Use only the labels in [triage-labels.md](triage-labels.md), which is generated from `.github/labels.yml`. Never create a label on GitHub. A label added to the labels file appears on GitHub only when the sync applies changes, which it does only after the migration (it reports, for now). Until then, ask the maintainer to create it.
 - **Close**: `gh issue close -R mermaid-js/mermaid <number> --comment "..."`

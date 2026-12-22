@@ -17,7 +17,6 @@ import {
 export interface VettingGitHub extends GitHub {
   /** Counts a 404 as done: the thing is already gone. */
   delete(path: string): Promise<void>;
-  graphql(query: string, variables: Record<string, unknown>): Promise<void>;
 }
 
 const done = (log: string, failed = false): Outcome => ({ log, outputs: {}, failed });
@@ -32,10 +31,6 @@ export interface StopRequest {
   maintainers: readonly string[];
 }
 
-const TO_DRAFT = `mutation($id: ID!) {
-  convertPullRequestToDraft(input: { pullRequestId: $id }) { clientMutationId }
-}`;
-
 export async function runStop(request: StopRequest, github: VettingGitHub): Promise<Outcome> {
   const pull = await github.get<ApiPull>(`/pulls/${request.pr}`);
   if (pull.state !== 'open' || pull.head.sha !== request.sha) {
@@ -46,7 +41,6 @@ export async function runStop(request: StopRequest, github: VettingGitHub): Prom
   );
   const plan = stopPlan({
     ...request,
-    draft: pull.draft,
     comments: comments.map((c) => ({ author: c.user?.login ?? '', body: c.body ?? '' })),
   });
   // The label first: it is what stops the next run, whatever else fails.
@@ -54,8 +48,7 @@ export async function runStop(request: StopRequest, github: VettingGitHub): Prom
   if (plan.comment !== undefined) {
     await github.post(`/issues/${request.pr}/comments`, { body: plan.comment });
   }
-  if (plan.toDraft) await github.graphql(TO_DRAFT, { id: pull.node_id });
-  return done(`#${request.pr}: added ${plan.label}${plan.toDraft ? ' and made it a draft' : ''}.`);
+  return done(`#${request.pr}: added ${plan.label}.`);
 }
 
 /** A commit that passed the vetter no longer waits for a person. */
