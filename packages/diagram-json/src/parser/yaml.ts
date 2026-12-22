@@ -482,13 +482,28 @@ function indicatorOnLine(line: BodyLine, indent: string): Diagnostic | undefined
     }
     return undefined;
   };
-  if (text.startsWith('%')) {
-    return makeError(YAML_SYNTAX, NO_DIRECTIVE, { start: base, end: base + text.trimEnd().length });
-  }
   const direct = check(k);
   if (direct) return direct;
   const val = valueStartAfterColon(text, k);
   return val === undefined ? undefined : check(val);
+}
+
+/**
+ * The directive a body starts with. A directive stands before the document's first content
+ * (YAML 1.2, 6.8), so only the first line that is not blank or a comment can be one: a later line
+ * that starts with `%` is content, the rest of a quoted value for example.
+ */
+function directiveAtStart(slice: BodySlice): Diagnostic | undefined {
+  for (let i = slice.contentIdx; i < slice.lines.length; i++) {
+    const line = slice.lines[i]!;
+    const text = unindent(line.text, slice.indent);
+    const trimmed = text.trim();
+    if (trimmed === '' || trimmed.startsWith('#')) continue;
+    if (!text.startsWith('%')) return undefined;
+    const start = line.start + (line.text.length - text.length);
+    return makeError(YAML_SYNTAX, NO_DIRECTIVE, { start, end: start + trimmed.length });
+  }
+  return undefined;
 }
 
 function findErrorLineIndex(slice: BodySlice, pos: number): number {
@@ -543,6 +558,8 @@ function indicatorBeforeError(slice: BodySlice, err: Diagnostic): Diagnostic | u
   ) {
     return undefined;
   }
+  const directive = directiveAtStart(slice);
+  if (directive) return directive;
   const errIdx = findErrorLineIndex(slice, err.range.start);
   if (errIdx < 0) return undefined;
   const errIndent = leadingSpaces(unindent(slice.lines[errIdx]!.text, slice.indent)).length;

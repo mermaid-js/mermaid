@@ -837,7 +837,24 @@ describe('YAML directives', () => {
     }
   });
 
+  it('finds the directive after blank lines and comments', () => {
+    const p = problem('yaml\n\n# a comment\n%YAML 1.2\n---\na: 1\n');
+    expect([p.message, p.line, p.column]).toEqual([
+      'Invalid YAML: directives (`%YAML`, `%TAG`) are not supported.',
+      4,
+      1,
+    ]);
+  });
+
   it('leaves a `%` inside a value alone', () => {
     expect(parseYamlDiagram('yaml\na: 50%\nb: "%YAML"\n').diagnostics).toEqual([]);
+  });
+
+  it('keeps the error of a later line when a quoted value continues with `%YAML`', () => {
+    const source = 'yaml\na: "hello\n%YAML 1.2"\n  bad: 1\n';
+    const p = problem(source);
+    expect(p.message).not.toContain('directives');
+    expect(p.message).toBe(problem(source.replace('%YAML', 'xYAML')).message);
+    expect(p.line).toBe(problem(source.replace('%YAML', 'xYAML')).line);
   });
 });
