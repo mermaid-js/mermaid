@@ -96,8 +96,6 @@ export interface XyAxisLayout {
 /** One drawn whisker of an `errorbar:`, held inside the plot box. */
 export interface XyErrorBar {
   readonly datum: number;
-  readonly lower: number;
-  readonly upper: number;
   /** The stem, and a cap at each bound that is inside the plot box. */
   readonly segments: readonly Segment[];
   readonly box: Rect;

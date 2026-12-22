@@ -1,7 +1,7 @@
 import { XYCHART_METRICS } from './metrics.ts';
 import { clamp, finiteValue } from './walk.ts';
 import type { Rect, Segment, XyErrorBar } from './types.ts';
-import type { XyChartInterval, XyChartPlot } from '../model.ts';
+import type { XyChartPlot } from '../model.ts';
 
 /** The plot box along one axis's direction. */
 type Span = readonly [lo: number, hi: number];
@@ -29,7 +29,6 @@ const within = (v: number, [lo, hi]: Span) => v >= lo - 1e-6 && v <= hi + 1e-6;
 /** The whisker at `at` from `low` to `high`, or nothing when none of it is in the plot. */
 function whisker(
   datum: number,
-  { lower, upper }: XyChartInterval,
   [at, low, high]: readonly [number, number, number],
   { along, across, half, horizontal }: Frame
 ): XyErrorBar | undefined {
@@ -45,8 +44,6 @@ function whisker(
   const [a, b] = [Math.min(from, to), Math.max(from, to)];
   return {
     datum,
-    lower,
-    upper,
     segments: [line(at, from, at, to), ...caps],
     box: horizontal
       ? { x: a, y: c0, width: b - a, height: c1 - c0 }
@@ -75,6 +72,6 @@ export function errorBars(plot: XyChartPlot, f: ErrorBarFrame): XyErrorBar[] {
       f.across(finiteValue(interval.lower)),
       f.across(finiteValue(interval.upper)),
     ] as const;
-    return whisker(datum, interval, points, frame) ?? [];
+    return whisker(datum, points, frame) ?? [];
   });
 }

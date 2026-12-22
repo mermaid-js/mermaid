@@ -2968,6 +2968,7 @@ v12's chart builder to 0.01 px. What changes in config and drawing (spec #426):
 
 | v12 | v13 | Why |
 | --- | --- | --- |
+| `errorbar:` was an error | Draws error bars on the `bar` or `line` before it; a chart v12 accepted reads as it did, plots and axes named `errorbar` included | #8983, new in v13 |
 | Unquoted text lost the blanks between its words: `title Sales Report` drew `SalesReport`, `x-axis [jan feb, mar]` a first category `janfeb` | One space wherever blanks separate the words (`Sales Report`, `jan feb`); the ends are trimmed and quoted text is kept as written. A line break after a blank is one of the blanks; without one it still ends the statement | #683, as v12's fix mermaid-js/mermaid#8575 |
 | `xyChart.useMaxWidth: false` was ignored: the chart always scaled to its container | Honoured: `false` writes the canvas's `width` and `height`; the default (`true`) is unchanged | D387 |
 | A `%%{init: {"config": …}}` key went under the detected type, `xychart`, which nothing read | It goes to the `xyChart` section, as `initialize()`, front matter and `%%{init: {"xyChart": …}}` do (the plugin's `configSection`) | D956 (#513) |

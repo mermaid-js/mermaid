@@ -264,7 +264,7 @@ Existing syntax without labels continues to work unchanged.
 Point labels use a fixed font size of 12px. In vertical charts, labels appear above each point. In horizontal charts, labels appear to the right. Labels are currently supported on `line` plots only; the syntax is accepted on `bar` plots but labels are ignored.
 ```
 
-## Error bars (v<MERMAID_RELEASE_VERSION>+)
+## Error bars (v13.1.0+)
 
 `errorbar:` draws a whisker with end caps on every value of the `bar` or `line` before it, with one entry per value.
 
