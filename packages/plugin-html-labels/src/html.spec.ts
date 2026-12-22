@@ -8,6 +8,15 @@ describe('labelHtml: plain labels', () => {
     );
   });
 
+  it.each([
+    ['In<hr>Out', 'In<hr/>Out'],
+    ['In<hr/>Out', 'In<hr/>Out'],
+    ['In<hr />Out', 'In<hr/>Out'],
+    ['In<hr><hr/>Out', 'In<hr/><hr/>Out'],
+  ])('writes %s as self-closing horizontal rules', (source, expected) => {
+    expect(labelHtml(source, 'plain')).toBe(expected);
+  });
+
   it('escapes text shaped like a tag that is not HTML, so it is shown', () => {
     expect(labelHtml('List<T> and a < b > c', 'plain')).toBe('List&lt;T&gt; and a &lt; b &gt; c');
   });

@@ -68,6 +68,23 @@ describe('the HTML labels extension', () => {
     expect(calls.measured.map((m) => m.html)).toContain('goes');
   });
 
+  it.each([
+    ['<hr>', 'In<hr/>Out'],
+    ['<hr/>', 'In<hr/>Out'],
+    ['<hr />', 'In<hr/>Out'],
+    ['<hr><hr/>', 'In<hr/><hr/>Out'],
+  ])('keeps %s in a state transition label as a self-closing rule', async (tag, expected) => {
+    const { env, calls } = standIn();
+    const diagram = `stateDiagram-v2\n  [*] --> Still : In${tag}Out`;
+    const r = await (await api(extensionWith(env))).render('x', diagram);
+    const label = calls.measured.find((item) => item.className === 'html-label edgeLabel');
+
+    expect(label?.html).toBe(expected);
+    expect(r.svg).toContain(
+      `&lt;div class=&quot;html-label edgeLabel&quot;&gt;${expected.replaceAll('<', '&lt;').replaceAll('>', '&gt;')}&lt;/div&gt;`
+    );
+  });
+
   it('keeps the svg string inert: no HTML elements and no foreignObject', async () => {
     const { env } = standIn();
     const r = await (await api(extensionWith(env))).render('x', FLOW);
