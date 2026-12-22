@@ -38,22 +38,22 @@ function placeholder(opts: {
   desc?: string | null;
   fill?: string;
   classes?: readonly string[];
-  /** The decoration line of the link around the placeholder, when that link sets one. */
-  link?: string;
+  linked?: boolean;
 }) {
   const rect = opts.rect === null ? null : part(opts.rect ?? { width: '40', height: '20' });
   const desc = opts.desc === null ? null : part({}, opts.desc ?? '<b>x</b>');
   const classSet = new Set(opts.classes ?? []);
+  const link = opts.linked ? {} : null;
   const g = {
+    parentElement: link,
+    attrs: {} as Record<string, string>,
+    setAttribute: (name: string, value: string) => void (g.attrs[name] = value),
     fill: opts.fill ?? 'rgb(1, 2, 3)',
     children: [rect, desc] as unknown[],
     classList: { contains: (cls: string) => classSet.has(cls) },
     querySelector: (sel: string) => (sel === ':scope > rect' ? rect : desc),
     replaceChildren: (...nodes: unknown[]) => void (g.children = nodes),
-    closest: (sel: string) =>
-      sel === 'a[text-decoration]' && opts.link !== undefined
-        ? { textDecorationLine: opts.link }
-        : null,
+    closest: (sel: string) => (sel === 'a[text-decoration]' ? link : null),
   };
   return g;
 }
@@ -107,17 +107,15 @@ describe('mountLabels', () => {
     }
   });
 
-  it('gives the HTML the decoration of the link it is in, which an inline-block does not take from its ancestors (mermaid-js/mermaid#9366)', () => {
-    const decorationIn = (link?: string) => {
-      const g = placeholder({ link });
-      mountLabels(rootOf([g]), sanitize);
-      const wrapper = mounted(g).children[0].firstElementChild as { style: object };
-      return (wrapper.style as { textDecorationLine?: string }).textDecorationLine;
-    };
-    expect(decorationIn('underline')).toBe('underline');
-    // A page's own style sheet may take the link's underline away.
-    expect(decorationIn('none')).toBeUndefined();
-    expect(decorationIn()).toBeUndefined();
+  it('inherits the link decoration through the SVG and HTML elements (#9366)', () => {
+    const g = placeholder({ linked: true });
+    mountLabels(rootOf([g]), sanitize);
+    const holder = mounted(g);
+    expect(g.attrs['text-decoration']).toBe('inherit');
+    expect(holder.attrs['text-decoration']).toBe('inherit');
+    expect(holder.children[0].firstElementChild).toMatchObject({
+      style: { textDecorationLine: 'inherit' },
+    });
   });
 
   it('mounts empty HTML, and a rect without a size as 0 × 0', () => {

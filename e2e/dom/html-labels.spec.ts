@@ -818,6 +818,28 @@ test('kanban labels are aligned, underlined and broken as the SVG labels are (me
   for (const label of shown) expect(label.inside, label.text).toBe(true);
 });
 
+for (const [normal, hover] of [
+  ['underline', 'none'],
+  ['none', 'underline'],
+] as const) {
+  test(`a mounted kanban ticket changes from ${normal} to ${hover} on hover (#9366)`, async ({
+    page,
+  }) => {
+    await open(page);
+    await page.addStyleTag({
+      content: `.kanban-ticket-link { text-decoration: ${normal} }
+                .kanban-ticket-link:hover { text-decoration: ${hover} }`,
+    });
+    await run(page, BOARD);
+    const ticket = page.locator('#d .kanban-ticket-link foreignObject > :first-child');
+    await expect(ticket).toHaveCSS('text-decoration-line', normal);
+    await ticket.hover();
+    await expect(ticket).toHaveCSS('text-decoration-line', hover);
+    await page.mouse.move(0, 0);
+    await expect(ticket).toHaveCSS('text-decoration-line', normal);
+  });
+}
+
 const REDUX_USECASE = `---
 config:
   theme: redux-color

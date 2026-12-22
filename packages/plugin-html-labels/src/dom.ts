@@ -362,14 +362,17 @@ function textColor(view: Window, g: Element): string | undefined {
 }
 
 /**
- * The decoration of the link `g` is in, such as a kanban ticket's underline, for the label to draw
- * itself: CSS does not carry a decoration into an inline-block. Read as computed, so a page's
- * style sheet still decides.
+ * Decorations do not propagate into an inline-block. Inherit through the SVG groups and
+ * foreignObject so the HTML follows the link even when a page changes its style on hover.
  */
-function linkDecoration(view: Window, g: Element): string | undefined {
+function inheritLinkDecoration(g: Element, holder: Element, wrapper: HTMLElement): void {
   const link = g.closest('a[text-decoration]');
-  const line = link && view.getComputedStyle(link).textDecorationLine;
-  return line && line !== 'none' ? line : undefined;
+  if (!link) return;
+  for (let node: Element | null = g; node && node !== link; node = node.parentElement) {
+    node.setAttribute('text-decoration', 'inherit');
+  }
+  holder.setAttribute('text-decoration', 'inherit');
+  wrapper.style.textDecorationLine = 'inherit';
 }
 
 /** Allowed block-level text containers that need ellipsis styles alongside the wrapper when clipped. */
@@ -399,8 +402,6 @@ function styleMounted(view: Window, g: Element, wrapper: HTMLElement): void {
   style.verticalAlign = 'top';
   const color = textColor(view, g);
   if (color !== undefined) style.color = color;
-  const line = linkDecoration(view, g);
-  if (line !== undefined) style.textDecorationLine = line;
   if (g.classList.contains(CLIP_CLASS)) clipWrapper(wrapper);
 }
 
@@ -420,10 +421,13 @@ export function mountLabels(root: Element, sanitize: Sanitize): number {
     if (!rect || !desc) continue;
     const content = sanitize(desc.textContent);
     const wrapper = content.firstElementChild as HTMLElement | null;
-    if (wrapper) styleMounted(view, g, wrapper);
     const holder = document.createElementNS(SVG_NS, 'foreignObject');
     holder.setAttribute('width', rect.getAttribute('width') ?? '0');
     holder.setAttribute('height', rect.getAttribute('height') ?? '0');
+    if (wrapper) {
+      styleMounted(view, g, wrapper);
+      inheritLinkDecoration(g, holder, wrapper);
+    }
     holder.append(content);
     g.replaceChildren(holder);
     mounted++;
