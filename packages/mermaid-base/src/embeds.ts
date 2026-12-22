@@ -1,7 +1,8 @@
 /**
  * Embedded diagrams (ADR-15): what every parse needs, blocks or not. The block pass itself
  * (`block-pass.ts`) is a chunk of its own, loaded by the first prepare, render or parse of a
- * text with a block, so a document without one never fetches it.
+ * text with a block, or by `preload({ embeds: true })` (D963), so a document without one never
+ * fetches it.
  */
 import { NotLoadedError, type MountContext, type Warning } from '@mermaid-js/core';
 import type { ResolvedConfig, ResolvedSite } from '@mermaid-js/core/config';
@@ -70,13 +71,20 @@ function plainMounter<R extends { readonly svg: string }>(
     run?.mounts ? (el, mount) => run.afterMount(el, result, mount) : undefined;
 }
 
-/** The block pass of one API object, loaded for the first text with a block (D553). */
+/**
+ * The block pass of one API object, loaded for the first text with a block (D553) or by
+ * `preload({ embeds: true })` (D963).
+ */
 export interface BlockLoader {
-  /** Loads the pass when `a` has blocks (a folded one too); undefined when it has none. */
-  load(a: Analysis): Promise<BlockPass | undefined>;
   /**
-   * The pass for a draw of `a`: undefined when `a` has no block, and `NOT_LOADED` when no
-   * prepare, render or parse of a text with a block has loaded it yet (R-API-2).
+   * Loads the pass when `a` has blocks (a folded one too); undefined when it has none. Without
+   * `a` it always loads, for `preload({ embeds: true })` (D963).
+   */
+  load(a?: Analysis): Promise<BlockPass | undefined>;
+  /**
+   * The pass for a draw of `a`: undefined when `a` has no block, and `NOT_LOADED` when neither
+   * `preload({ embeds: true })` nor a prepare, render or parse of a text with a block has loaded
+   * it yet (R-API-2).
    */
   of(a: Analysis): BlockPass | undefined;
   /** The types of `a`'s folded blocks by id (#670), as {@link of} finds the pass. */
@@ -99,11 +107,10 @@ export function blockLoader(k: Session, rt: BlockRuntime): BlockLoader {
     return pass;
   }
   return {
-    async load(a) {
-      if (!has(a)) return undefined;
-      loading ??= import('./block-pass.ts').then((m) => m.blockPass(k, rt));
-      return (pass ??= await loading);
-    },
+    load: async (a) =>
+      a && !has(a)
+        ? undefined
+        : (loading ??= import('./block-pass.ts').then((m) => (pass = m.blockPass(k, rt)))),
     of,
     foldedType: (a, s) => of(a)?.foldedType(a, s),
     lookup: (blocks, prefix, warn) =>

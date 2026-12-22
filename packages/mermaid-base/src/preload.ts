@@ -66,6 +66,7 @@ export async function preload(k: Session, req: PreloadRequest): Promise<void> {
     tasks.push(...extLoads);
   }
   for (const name of req.iconPacks ?? []) tasks.push(k.iconPacks.load(name));
+  if (req.embeds) tasks.push(k.blocks.load());
   tasks.push(loadFontTables(k, k.site));
   try {
     await Promise.all(tasks);
