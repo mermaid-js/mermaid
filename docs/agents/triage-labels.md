@@ -111,6 +111,13 @@ Specs and tasks created by `/to-spec` and `/to-tickets` live in `.scratch/`, ski
 | `needs: info` | Waiting for the reporter, whose comment removes it. Issues only | labels-needs.yml |
 | `needs: decision` | A maintainer owes a decision. Removed by Decision comment, close or hand | labels-needs.yml |
 
+## vetting
+
+| Label | Means | Owner |
+| --- | --- | --- |
+| `vetting: needs human` | A maintainer looks before an agent reads this. Not a verdict | review-pr.yml, maintainers |
+| `vetting: blocked` | Looks like an attack on agents. No agent acts on it | review-pr.yml, maintainers |
+
 ## CI: labels a workflow reads or writes
 
 | Label | Means | Owner |
