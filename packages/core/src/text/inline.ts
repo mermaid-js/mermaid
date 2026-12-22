@@ -392,10 +392,10 @@ export function inlineSpans(
         maxWidth,
         markup,
         role,
-        ...(minWidth !== undefined && { minWidth }),
-        ...(style ? { style } : {}),
-        ...(align && { align }),
-        ...(breakWords && { breakWords }),
+        minWidth,
+        style,
+        align,
+        breakWords,
       });
       if (!box) return undefined;
       return { source: String.fromCharCode(PLACEHOLDER), boxes: [boxSpan(raw, box)] };
