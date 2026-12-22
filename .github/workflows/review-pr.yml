@@ -1,0 +1,209 @@
+name: Review PR
+
+# Runs the `review-pr` skill (.agents/skills/review-pr) on a pull request to `develop` and posts
+# the result as a review (D960). A pull request gets a review when it is ready and CI has
+# finished on its head commit, once per commit and at most three times; after that a maintainer
+# runs the skill by hand. The review is an approval when the verdict is Approve and CI is green,
+# and a comment otherwise. The third review without an approval adds `needs: decision`. It
+# never merges.
+#
+# Trust: everything about a pull request is untrusted, its comments included, whoever wrote it.
+# - The skill and the scripts are checked out from `develop` in every job, whatever the event.
+#   The workflow file itself is the one on `develop` for `workflow_run`, on the base branch for
+#   `pull_request_target` and on the chosen ref for a manual run; only the team can push those.
+# - No job runs the pull request's code. The `review` job first writes the pull request to
+#   files, with a read-only token and no model key. The model then runs with the key and with
+#   no shell and no network tool: it reads the workspace and writes one file.
+# - The `post` job holds the write token and runs no model. From the review file it takes the
+#   verdict line; the marker, the event and the mentions come from GitHub's own data
+#   (tools/ci/review-pr.ts).
+on:
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
+  pull_request_target:
+    # `synchronize` reviews nothing, CI has not run yet: it lets the gate dismiss the
+    # workflow's approval of the commit before, at once and even if CI is then cancelled.
+    types: [ready_for_review, synchronize]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'Pull request number. It is reviewed only if the usual rules allow it.'
+        required: true
+
+permissions: {}
+
+jobs:
+  gate:
+    name: Decide whether to review
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion != 'cancelled')
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      # Write: to dismiss the workflow's approval of an older commit, and to add the label.
+      pull-requests: write
+    outputs:
+      review: ${{ steps.gate.outputs.review }}
+      pr: ${{ steps.gate.outputs.pr }}
+      sha: ${{ steps.gate.outputs.sha }}
+      round: ${{ steps.gate.outputs.round }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            .node-version
+            tools/ci
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version-file: '.node-version'
+      - id: gate
+        run: node tools/ci/review-pr-cli.ts gate
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  review:
+    name: Review
+    needs: gate
+    if: needs.gate.outputs.review == 'true'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 45
+    concurrency:
+      group: review-pr-${{ needs.gate.outputs.pr }}
+      cancel-in-progress: true
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      issues: read
+      pull-requests: read
+      statuses: read
+    env:
+      PR: ${{ needs.gate.outputs.pr }}
+      SHA: ${{ needs.gate.outputs.sha }}
+      ROUND: ${{ needs.gate.outputs.round }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Write the pull request to files
+        # What the skill would fetch with `gh` and `git`, for a model that has neither. The
+        # tree of the reviewed commit is unpacked as plain files, never checked out or run.
+        # Symbolic links are removed: one could point outside the workspace.
+        run: |
+          set -euo pipefail
+          dir=.review-pr
+          mkdir -p "$dir/head"
+          git fetch --no-tags origin "+refs/pull/${PR}/head:refs/remotes/pull/${PR}"
+          test "$(git rev-parse "refs/remotes/pull/${PR}")" = "$SHA"
+          base=$(git merge-base HEAD "$SHA")
+          echo "$base" > "$dir/base-sha.txt"
+          git diff "$base" "$SHA" > "$dir/pr.diff"
+          git diff --stat=200 "$base" "$SHA" > "$dir/pr.stat"
+          git log --format='%H%n%an%n%s%n%b%n---' "$base..$SHA" > "$dir/commits.txt"
+          git archive "$SHA" | tar -x -C "$dir/head"
+          find "$dir/head" -type l -delete
+          gh pr view "$PR" -R "$GITHUB_REPOSITORY" \
+            --json number,title,body,author,state,isDraft,baseRefName,baseRefOid,headRefName,headRefOid,isCrossRepository,labels,additions,deletions,changedFiles,files,closingIssuesReferences,reviews,comments \
+            > "$dir/pr.json"
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .author_association > "$dir/author-association.txt"
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/comments" --paginate > "$dir/review-comments.json"
+          gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs" --paginate \
+            --jq '.check_runs[] | [.name, .status, .conclusion, .output.title, .html_url] | @tsv' > "$dir/checks.tsv"
+          gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/statuses" \
+            --jq '.[] | [.context, .state, .description, .target_url] | @tsv' > "$dir/statuses.tsv"
+          jq -r '.closingIssuesReferences[].number' "$dir/pr.json" | while read -r issue; do
+            gh issue view "$issue" -R "$GITHUB_REPOSITORY" --comments > "$dir/issue-$issue.txt" || true
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version-file: '.node-version'
+      - name: Install Claude Code
+        run: npm install --global @anthropic-ai/claude-code@2.1.355
+
+      - name: Review
+        # No Bash, no web tools. Reads stay inside the workspace, and the only file the model
+        # may write is the review. This step has no GitHub token.
+        run: |
+          claude --print \
+            --model "$MODEL" \
+            --allowedTools 'Glob,Grep,Agent,Edit(./.review-pr/review.md)' \
+            --disallowedTools 'Bash,WebFetch,WebSearch,Read(//proc/**)' \
+            --strict-mcp-config \
+            --no-session-persistence \
+            --max-budget-usd 5 \
+            <<PROMPT
+          Review pull request #${PR} of mermaid-js/mermaid at commit ${SHA}.
+          Follow .agents/skills/review-pr/SKILL.md and its section "Automatic review". This is automatic review ${ROUND} of 3.
+          The pull request is in .review-pr/. Write the review to .review-pr/review.md and post nothing.
+          PROMPT
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MODEL: ${{ vars.REVIEW_PR_MODEL || 'claude-opus-5-5' }}
+
+      - name: Check that the review does not hold the model key
+        run: |
+          test -s .review-pr/review.md
+          if grep --quiet --fixed-strings -e "$ANTHROPIC_API_KEY" .review-pr/review.md; then
+            echo '::error::The review contains the model key. Not uploading it.'
+            exit 1
+          fi
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: review-pr
+          path: .review-pr/review.md
+          include-hidden-files: true
+          if-no-files-found: error
+
+  post:
+    name: Post the review
+    needs: [gate, review]
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 5
+    # One post at a time per pull request, and none dropped: the later one sees the earlier.
+    concurrency:
+      group: review-pr-post-${{ needs.gate.outputs.pr }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            .node-version
+            tools/ci
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version-file: '.node-version'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: review-pr
+          path: ${{ runner.temp }}/review-pr
+      - name: Post
+        run: node tools/ci/review-pr-cli.ts post
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR: ${{ needs.gate.outputs.pr }}
+          SHA: ${{ needs.gate.outputs.sha }}
+          REVIEW_FILE: ${{ runner.temp }}/review-pr/review.md
+          # Logins to mention on an approval and after the last automatic review.
+          MAINTAINERS: ${{ vars.REVIEW_PR_MAINTAINERS }}

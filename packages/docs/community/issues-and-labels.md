@@ -95,7 +95,7 @@ An issue or pull request can have up to four labels from each of these families.
 | --- | --- | --- |
 | `needs: triage` | The triage bot | The bot has labelled the issue |
 | `needs: info` | You, the person who opened the issue | You comment |
-| `needs: decision` | A maintainer | A maintainer comments `Decision: …`, or the issue is closed |
+| `needs: decision` | A maintainer | A maintainer comments `Decision: …`, or the issue is closed. On a pull request, a maintainer removes it |
 
 ### Pull requests
 
