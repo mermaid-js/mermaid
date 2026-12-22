@@ -31,10 +31,11 @@ export const DIFFERENCES: { id: string; source: string; codes: string[]; reason:
   {
     id: 'silent drops',
     source:
-      'agentflow-beta\n f@{ view: collapsed }\n flow f\n  a@{ view: collapsed }\n end\n connectors --> b\n c --> d\n connector c',
+      'agentflow-beta\n f@{ view: collapsed }\n flow f\n  a@{ view: collapsed }\n end\n f["Node"]\n connectors --> b\n c --> d\n connector c',
     codes: [
       'AGENTFLOW_METADATA_DROPPED',
       'AGENTFLOW_VIEW_IGNORED',
+      'AGENTFLOW_NODE_DROPPED',
       'AGENTFLOW_RESERVED_ID',
       'AGENTFLOW_CONNECTOR_REPLACED',
     ],

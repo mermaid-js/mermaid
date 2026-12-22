@@ -381,6 +381,14 @@ describe('agentflow silent drops (D464)', () => {
     expect(warnings(af(...flow, 'style x fill:#fff', 'x --> a'))).toEqual([]);
   });
 
+  it('warns at a round node inside its own untitled, nested flow', () => {
+    const src = af('flow outer', 'flow x', 'x("Round")', 'end', 'end');
+    expect(warnings(src)).toEqual([['AGENTFLOW_NODE_DROPPED', 4, 'x']]);
+    const message = parse(src).diagnostics[0]?.message;
+    expect(message).toContain('The node `x` has the same id as a flow.');
+    expect(message).toContain('write the flow id alone to link to it');
+  });
+
   it('warns for a label when a flow claims the reserved connectors id', () => {
     const flow = ['flow connectors[Team]', ' a', 'end'];
     const label = 'connectors["Node"]';

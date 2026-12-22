@@ -6,7 +6,8 @@
  * parse what v12 reported from `getData()` (D461): shapes that are drawn as the default, and
  * the containment that would close a cycle, which it cuts.
  *
- * Kept from v12 (D464), each with one warning per kind: metadata before its `flow` is lost
+ * Kept from v12, each with one warning per kind: a flow hides a labelled node with the same
+ * id (`AGENTFLOW_NODE_DROPPED`, #9461). As in D464, metadata before its `flow` is lost
  * (`AGENTFLOW_METADATA_DROPPED`), the `connectors` id is dropped (`AGENTFLOW_RESERVED_ID`),
  * `view` on a vertex is ignored (`AGENTFLOW_VIEW_IGNORED`) and `connector` replaces a vertex
  * (`AGENTFLOW_CONNECTOR_REPLACED`).
@@ -609,7 +610,7 @@ export class AgentflowBuilder extends FlowBuilderBase<
     for (const [id, marks] of this.marks) {
       if (flowById.has(id)) {
         for (const mark of marks.labels ?? []) {
-          nodes.push({ ...mark, message: `The node "${id}" has the same id as a flow.` });
+          nodes.push({ ...mark, message: `The node \`${id}\` has the same id as a flow.` });
         }
         for (const mark of marks.data) {
           dropped.push({ ...mark, message: `The metadata on \`${id}\` is lost.` });
@@ -637,7 +638,8 @@ export class AgentflowBuilder extends FlowBuilderBase<
     once(
       'AGENTFLOW_NODE_DROPPED',
       nodes,
-      (m) => `${m} Only the flow is drawn. Use a different id for the node.`
+      (m) =>
+        `${m} Only the flow is drawn. Use a different id for the node, or write the flow id alone to link to it.`
     );
     dropped.sort((a, b) => a.at.start - b.at.start);
     once(
