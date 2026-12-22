@@ -27,6 +27,8 @@ import type { XyChartModel, XyChartOrientation } from '../model.ts';
 import type {
   XyChartAxisNode,
   XyChartDocument,
+  XyChartErrorBarNode,
+  XyChartErrorItemNode,
   XyChartHeaderNode,
   XyChartPlotNode,
   XyChartPointNode,
@@ -56,6 +58,8 @@ export const XYCHART_NO_PLOT = 'XYCHART_NO_PLOT';
 export const XYCHART_UNCLOSED_DESCRIPTION = 'XYCHART_UNCLOSED_DESCRIPTION';
 /** Plots read before an `x-axis` with other data keep the x values they saw (D386). */
 export const XYCHART_PLOT_BEFORE_AXIS = 'XYCHART_PLOT_BEFORE_AXIS';
+/** An `errorbar:` that does not fit the plot before it. */
+export const XYCHART_ERRORBAR = 'XYCHART_ERRORBAR';
 
 /** jison's `alphaNumToken`: unquoted text. */
 const ALPHA_NUM = [
@@ -83,6 +87,7 @@ const STATEMENT_START = [
   T.AccTitle,
   T.AccDescr,
   T.AccDescrMultilineValue,
+  T.ErrorBar,
 ];
 /** What may follow a statement: `Kind.EOF` ends the text inside a string or `accDescr {`. */
 const AFTER_STATEMENT = [...EOL, ...STATEMENT_START, Kind.EOF];
@@ -138,7 +143,7 @@ const TABLE_CONFIG: TableParserConfig<XyChartLex> = {
 
 const LINE_END = 'a line break or `;`';
 const STATEMENT = [
-  'a statement such as `title`, `x-axis`, `y-axis`, `bar`, `line`, `accTitle:` or `accDescr`',
+  'a statement such as `title`, `x-axis`, `y-axis`, `bar`, `line`, `errorbar:`, `accTitle:` or `accDescr`',
 ];
 const ORIENTATION = '`vertical` or `horizontal`';
 const TITLE = ['a title such as `Sales` or `"Sales 2024"`'];
@@ -152,6 +157,9 @@ const PLOT_NAME = 'a plot name such as `Sales` or `"Sales 2024"`';
 const VALUES = '`[` and the values, such as `[1, 2, 3]`';
 const POINT_LABEL = 'a point label such as `"peak"`';
 const NEXT_VALUE = '`,` and a value';
+const NEXT_ENTRY = '`,` and an entry';
+const ERROR_VALUES = '`[` and one entry per value, such as `[2, 4 --> 9]`';
+const ERROR_HINT = 'write `errorbar: [2, 4 --> 9]`: a margin, or `lower --> upper`, for each value';
 const CLOSE = '`]`';
 
 const AXIS_HINT =
@@ -295,6 +303,7 @@ class XyChartParser extends TableParser<XyChartStatementNode, XyChartLex> {
     if (k === T.Title) return this.title();
     if (k === T.XAxis || k === T.YAxis) return this.axis(k);
     if (k === T.Line || k === T.Bar) return this.plot(k);
+    if (k === T.ErrorBar) return this.errorBar();
     if (k === T.AccTitle || k === T.AccDescr) return this.accessible(k);
     if (k === T.AccDescrMultilineValue) return this.multilineDescription();
     this.fail(STATEMENT);
@@ -439,6 +448,40 @@ class XyChartParser extends TableParser<XyChartStatementNode, XyChartLex> {
     this.add(node, 'plot');
   }
 
+  /** `errorbar: [ <entry> { , <entry> } ]`. */
+  private errorBar(): void {
+    const first = this.c.pos;
+    this.hint = ERROR_HINT;
+    this.take();
+    this.expect([T.SquareBracesStart], [ERROR_VALUES]);
+    const items = [this.errorItem()];
+    while (this.in([T.Comma])) {
+      this.take();
+      items.push(this.errorItem());
+    }
+    this.expect([T.SquareBracesEnd], [NEXT_ENTRY, CLOSE]);
+    const node: XyChartErrorBarNode = {
+      id: '',
+      type: 'ErrorBar',
+      range: this.span(first),
+      items,
+    };
+    this.end();
+    this.add(node, 'errorbar');
+  }
+
+  /** `<number>` or `<number> --> <number>`. */
+  private errorItem(): XyChartErrorItemNode {
+    const first = this.c.pos;
+    const cap = this.options.maxNodes;
+    checkLimit(this.st.diagnostics, 'maxNodes', ++this.points, cap, 'data points', this.c.range);
+    const value = this.expect([T.NumberWithDecimal], NUMBER);
+    if (!this.in([T.ArrowDelimiter])) return { margin: value, range: this.span(first) };
+    this.take();
+    const upper = this.expect([T.NumberWithDecimal], NUMBER);
+    return { lower: value, upper, range: this.span(first) };
+  }
+
   /** `<number> [<string>]`. */
   private point(): XyChartPointNode {
     const first = this.c.pos;
@@ -512,6 +555,7 @@ function stem(n: XyChartStatementNode): string {
   if (n.type === 'Title') return 'title';
   if (n.type === 'Axis') return n.axis === 'x' ? 'x-axis' : 'y-axis';
   if (n.type === 'AccTitle') return 'accTitle';
+  if (n.type === 'ErrorBar') return 'errorbar';
   return 'accDescr';
 }
 
@@ -562,6 +606,7 @@ function buildModel(
     else if (n.type === 'AccTitle') accTitle = n.text;
     else if (n.type === 'AccDescr') accDescr = n.text.replace(/\n\s+/g, '\n');
     else if (n.type === 'Axis') axisStatement(b, n);
+    else if (n.type === 'ErrorBar') errorBarStatement(b, n, st);
     else {
       const points = n.points.map((p) => ({ value: Number(p.value), label: p.label ?? '' }));
       b.addPlot(n.kind, n.name?.text ?? '', points);
@@ -633,6 +678,19 @@ function markdownStrings(model: Mutable<XyChartModel>, title = ''): string[] {
   if (xAxis.kind === 'band') texts.push(...xAxis.categories);
   for (const p of model.plots) texts.push(p.name, ...(p.pointLabels ?? []));
   return [...new Set(texts.filter((t) => RE_MARKDOWN_STRING.test(t)))];
+}
+
+function errorBarStatement(b: XyChartBuilder, n: XyChartErrorBarNode, st: ParseState): void {
+  const problem = b.addErrorBars(
+    n.items.map((i) =>
+      'margin' in i
+        ? { margin: Number(i.margin) }
+        : { lower: Number(i.lower), upper: Number(i.upper) }
+    )
+  );
+  // After another error the plot meant may be the one that failed, so say nothing more.
+  if (problem !== undefined && !st.diagnostics.list.some((d) => d.severity === 'error'))
+    st.diagnostics.error(XYCHART_ERRORBAR, problem, n.range);
 }
 
 /** An axis statement, as v12's grammar called the DB: the data first, then the title. */

@@ -17,4 +17,5 @@ export const xychartDocs: Readonly<Partial<Record<number, string>>> = {
   [T.AccTitle]: "`accTitle: …`: the accessible title of the chart.",
   [T.AccDescr]: "`accDescr: …` or `accDescr { … }`: the accessible description of the chart.",
   [T.ArrowDelimiter]: "`-->`: between the two ends of an axis range.",
+  [T.ErrorBar]: "`errorbar: [<e>, …]`: one entry per value of the plot before it: a margin either side of the value, or `<lower> --> <upper>`, the bounds.",
 };

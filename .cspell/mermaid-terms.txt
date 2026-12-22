@@ -19,6 +19,8 @@ elem
 elems
 enduml
 endzenuml
+errorbar
+errorbars
 eventmodeling
 gantt
 gitgraph

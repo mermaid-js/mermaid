@@ -90,6 +90,10 @@ const S = {
   axis_band_data: 8,
   data: 9,
   data_inner: 10,
+  /** After `errorbar:`, as `data` is after `bar`. */
+  error_bar: 11,
+  /** Inside an `errorbar:` list, as `data_inner` is inside a plot's. */
+  error_bar_inner: 12,
 } as const;
 
 /** Start condition names by number, for the probe's lexer mode (jison's names). */
@@ -110,6 +114,7 @@ const MODE_WORD_KINDS = [
   T.Alpha,
   T.Num,
   T.NumberWithDecimal,
+  T.ErrorBar,
 ];
 
 const isNewline = (c: number) => c === LF || c === CR;
@@ -226,6 +231,12 @@ const RULES: readonly Rule[] = [
     ),
     T.Eof
   ),
+  /* 47 */ rule(wordThen('errorbar', COLON), T.ErrorBar, A.begin, S.error_bar),
+  /* 48 */ rule(char(LBRACKET), T.SquareBracesStart, A.begin, S.error_bar_inner),
+  /* 49 */ rule(
+    starting((c) => c === DASH, arrow),
+    T.ArrowDelimiter
+  ),
 ];
 
 /**
@@ -238,21 +249,25 @@ const RULES: readonly Rule[] = [
 const COMMENTS = [0, 1];
 const KEYWORDS = [4, 5, 6, 7, 9, 11, 14, 15, 16, 17, 18];
 const PLOTS = [21, 22];
+/** `errorbar:`, which v12 had no rule for: the text it matches was always an error. */
+const ERROR_BARS = [47];
 const REST = [26, 27, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46];
 
 /** Rule numbers of each start condition, in order (the generated lexer's `conditions`). */
 const CONDITIONS: readonly (readonly number[])[] = [
-  /* INITIAL */ [...COMMENTS, ...KEYWORDS, ...PLOTS, ...REST],
+  /* INITIAL */ [...COMMENTS, ...KEYWORDS, ...PLOTS, ...ERROR_BARS, ...REST],
   /* title */ [],
   /* acc_title */ [8],
   /* acc_descr */ [10],
   /* acc_descr_multiline */ [12, 13],
   /* md_string */ [],
   /* string */ [28, 29],
-  /* axis_data */ [...COMMENTS, 2, ...KEYWORDS, 19, 20, ...PLOTS, 24, ...REST],
-  /* axis_band_data */ [...COMMENTS, ...KEYWORDS, ...PLOTS, 25, ...REST],
-  /* data */ [...COMMENTS, 3, ...KEYWORDS, ...PLOTS, 23, ...REST],
-  /* data_inner */ [...COMMENTS, ...KEYWORDS, ...PLOTS, 24, 25, ...REST],
+  /* axis_data */ [...COMMENTS, 2, ...KEYWORDS, 19, 20, ...PLOTS, ...ERROR_BARS, 24, ...REST],
+  /* axis_band_data */ [...COMMENTS, ...KEYWORDS, ...PLOTS, ...ERROR_BARS, 25, ...REST],
+  /* data */ [...COMMENTS, 3, ...KEYWORDS, ...PLOTS, ...ERROR_BARS, 23, ...REST],
+  /* data_inner */ [...COMMENTS, ...KEYWORDS, ...PLOTS, ...ERROR_BARS, 24, 25, ...REST],
+  /* error_bar */ [...COMMENTS, 3, ...KEYWORDS, ...PLOTS, ...ERROR_BARS, 48, ...REST],
+  /* error_bar_inner */ [...COMMENTS, ...KEYWORDS, ...PLOTS, ...ERROR_BARS, 49, 24, 25, ...REST],
 ];
 
 const GRAMMAR = /* @__PURE__ */ tableGrammar(RULES, CONDITIONS, S_NAMES, MODE_WORD_KINDS);

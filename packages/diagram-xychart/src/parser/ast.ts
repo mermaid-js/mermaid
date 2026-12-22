@@ -11,6 +11,7 @@
  * | the n-th `bar` or `line` (from 1) | `plot:<n>`                      |
  * | `accTitle: …`                     | `accTitle`, `accTitle@2`, …     |
  * | `accDescr: …` / `accDescr { … }`  | `accDescr`, `accDescr@2`, …     |
+ * | `errorbar: …`                     | `errorbar`, `errorbar@2`, …     |
  */
 import type { AstNode, Range } from '@mermaid-js/core/parser-kit';
 import type { XyChartPlotKind } from '../model.ts';
@@ -77,11 +78,22 @@ export interface XyChartPlotNode extends AstNode<'Plot'> {
   points: XyChartPointNode[];
 }
 
+/** One entry of an `errorbar:` list, `3` (a margin) or `2 --> 5` (bounds), numbers as written. */
+export type XyChartErrorItemNode =
+  | { margin: string; range: Range }
+  | { lower: string; upper: string; range: Range };
+
+/** `errorbar: [ … ]`. */
+export interface XyChartErrorBarNode extends AstNode<'ErrorBar'> {
+  items: XyChartErrorItemNode[];
+}
+
 export type XyChartStatementNode =
   | XyChartHeaderNode
   | XyChartTextStatementNode
   | XyChartAxisNode
-  | XyChartPlotNode;
+  | XyChartPlotNode
+  | XyChartErrorBarNode;
 
 export interface XyChartDocument extends AstNode<'Document'> {
   children: XyChartStatementNode[];

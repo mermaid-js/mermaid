@@ -46,6 +46,7 @@ const STATEMENTS = [
   'y-axis',
   'bar',
   'line',
+  'errorbar:',
   'accTitle',
   'accDescr',
   'accDescr {',

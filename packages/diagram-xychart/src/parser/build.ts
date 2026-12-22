@@ -8,6 +8,7 @@ import type { AstId } from '@mermaid-js/core/parser-kit';
 import type {
   XyChartBandAxis,
   XyChartDatum,
+  XyChartInterval,
   XyChartLinearAxis,
   XyChartPlot,
   XyChartPlotKind,
@@ -22,6 +23,11 @@ export interface XyChartPointInput {
   readonly label: string;
 }
 
+/** One `errorbar:` entry: a margin either side of the value, or absolute bounds. */
+export type XyChartErrorInput =
+  | { readonly margin: number }
+  | { readonly lower: number; readonly upper: number };
+
 export type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 /** The AST id of the plot at `index` (from 0) in statement order: `plot:<index + 1>`. */
@@ -34,6 +40,27 @@ function sameData(a: XAxisData, b: XAxisData): boolean {
   if (a.kind === 'linear') return b.kind === 'linear' && a.min === b.min && a.max === b.max;
   if (b.kind === 'linear' || a.categories.length !== b.categories.length) return false;
   return a.categories.every((c, i) => c === b.categories[i]);
+}
+
+/** A bound held this far from 0 keeps the sums of two finite. */
+const LIMIT = 1e300;
+const held = (v: number): number => Math.max(-LIMIT, Math.min(LIMIT, v));
+
+/** `item` around `value`, or what is wrong with it. */
+function interval(written: number, item: XyChartErrorInput): XyChartInterval | string {
+  // Held finite first: a 400-digit value less a 400-digit margin would be NaN.
+  const value = held(written);
+  if ('margin' in item) {
+    const margin = held(item.margin);
+    if (margin < 0) return `is a negative margin (${margin})`;
+    return { lower: value - margin, upper: value + margin };
+  }
+  const lower = held(item.lower);
+  const upper = held(item.upper);
+  if (lower > upper) return `has lower bound ${lower} above upper bound ${upper}`;
+  if (value < lower || value > upper)
+    return `${lower} --> ${upper} does not contain the value ${value}`;
+  return { lower, upper };
 }
 
 export class XyChartBuilder {
@@ -94,6 +121,32 @@ export class XyChartBuilder {
     this.seen.push(this.x);
     this.plots.push(plot);
     return plot;
+  }
+
+  /**
+   * An `errorbar:` statement, for the last plot. Returns why it cannot be applied, naming the
+   * plot and the entry, or `undefined` once applied. Entries match the values as written; a
+   * band axis that cuts values cuts their bars with them.
+   */
+  addErrorBars(items: readonly XyChartErrorInput[]): string | undefined {
+    const plot = this.plots[this.plots.length - 1] as Mutable<XyChartPlot> | undefined;
+    if (!plot) return '`errorbar:` needs a `bar` or `line` before it';
+    const who = plot.name
+      ? `${plot.kind} plot '${plot.name}'`
+      : `${plot.kind} plot ${plot.index + 1}`;
+    if (plot.errorBars) return `${who} already has an \`errorbar:\``;
+    if (items.length !== plot.values.length)
+      return `\`errorbar:\` needs one entry per value of ${who}: it has ${items.length}, the plot ${plot.values.length}`;
+    const bars: XyChartInterval[] = [];
+    for (const [i, item] of items.entries()) {
+      const bar = interval(plot.values[i] as number, item);
+      if (typeof bar === 'string') return `\`errorbar:\` entry ${i + 1} for ${who} ${bar}`;
+      bars.push(bar);
+    }
+    plot.errorBars = bars;
+    const shown = bars.slice(0, plot.data.length);
+    if (!this.hasY) this.widenY(shown.flatMap((b) => [b.lower, b.upper]));
+    return undefined;
   }
 
   /**

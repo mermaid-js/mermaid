@@ -39,7 +39,7 @@ function replay(yy: Db, n: XyChartStatementNode): void {
       range?.(Number(n.data.min), Number(n.data.max));
     }
     (x ? yy.setXAxisTitle : yy.setYAxisTitle)?.(text(n.title?.text ?? ''));
-  } else {
+  } else if (n.type === 'Plot') {
     const points = n.points.map((p) => ({ value: Number(p.value), label: p.label ?? '' }));
     (n.kind === 'line' ? yy.setLineData : yy.setBarData)?.(text(n.name?.text ?? ''), points);
   }

@@ -134,6 +134,13 @@ export default {
         }
       ],
       [
+        "errorbar\\s*:\\s*",
+        {
+          "token": "keyword",
+          "next": "@error_bar"
+        }
+      ],
+      [
         "`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`",
         {
           "token": "string"
@@ -475,6 +482,13 @@ export default {
         }
       ],
       [
+        "errorbar\\s*:\\s*",
+        {
+          "token": "keyword",
+          "next": "@error_bar"
+        }
+      ],
+      [
         "[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)",
         {
           "token": "number"
@@ -700,6 +714,13 @@ export default {
         {
           "token": "keyword",
           "next": "@data"
+        }
+      ],
+      [
+        "errorbar\\s*:\\s*",
+        {
+          "token": "keyword",
+          "next": "@error_bar"
         }
       ],
       [
@@ -946,6 +967,13 @@ export default {
         }
       ],
       [
+        "errorbar\\s*:\\s*",
+        {
+          "token": "keyword",
+          "next": "@error_bar"
+        }
+      ],
+      [
         "`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`",
         {
           "token": "string",
@@ -1165,6 +1193,504 @@ export default {
         {
           "token": "keyword",
           "next": "@data"
+        }
+      ],
+      [
+        "errorbar\\s*:\\s*",
+        {
+          "token": "keyword",
+          "next": "@error_bar"
+        }
+      ],
+      [
+        "[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)",
+        {
+          "token": "number"
+        }
+      ],
+      [
+        "\\]",
+        {
+          "token": "delimiter",
+          "next": "@pop"
+        }
+      ],
+      [
+        "`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`",
+        {
+          "token": "string",
+          "next": "@pop"
+        }
+      ],
+      [
+        "\"",
+        {
+          "token": "string",
+          "next": "@string"
+        }
+      ],
+      [
+        "\\[",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\]",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "[A-Za-z]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        ":",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "\\+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        ",",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "=",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "\\*",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "#",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "_",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "\\.",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "&",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "-",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "[0-9]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "\\s+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        ";",
+        {
+          "token": ""
+        }
+      ]
+    ],
+    "error_bar": [
+      [
+        "^[^\\S\\n]*%%(?!\\{)[^\\n]+",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\S\\n]*%%\\{",
+        {
+          "token": "annotation",
+          "next": "@spanTrivia1"
+        }
+      ],
+      [
+        "%%(?!\\{)[^\\n]*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\}]%%[^\\n]*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[\\n\\r]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "%%[^\\n]*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "title\\b",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accTitle\\s*:\\s*",
+        {
+          "token": "keyword",
+          "next": "@acc_title"
+        }
+      ],
+      [
+        "accDescr\\s*:\\s*",
+        {
+          "token": "keyword",
+          "next": "@acc_descr"
+        }
+      ],
+      [
+        "accDescr\\s*\\{\\s*",
+        {
+          "token": "keyword",
+          "next": "@acc_descr_multiline"
+        }
+      ],
+      [
+        "xychart-beta\\b",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "xychart\\b",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "(?:vertical|horizontal)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "x-axis\\b",
+        {
+          "token": "keyword",
+          "next": "@axis_data"
+        }
+      ],
+      [
+        "y-axis\\b",
+        {
+          "token": "keyword",
+          "next": "@axis_data"
+        }
+      ],
+      [
+        "line\\b",
+        {
+          "token": "keyword",
+          "next": "@data"
+        }
+      ],
+      [
+        "bar\\b",
+        {
+          "token": "keyword",
+          "next": "@data"
+        }
+      ],
+      [
+        "errorbar\\s*:\\s*",
+        {
+          "token": "keyword",
+          "next": "@error_bar"
+        }
+      ],
+      [
+        "\\r?\\n",
+        {
+          "token": "",
+          "next": "@pop"
+        }
+      ],
+      [
+        "\\[",
+        {
+          "token": "delimiter",
+          "next": "@error_bar_inner"
+        }
+      ],
+      [
+        "`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`",
+        {
+          "token": "string",
+          "next": "@pop"
+        }
+      ],
+      [
+        "\"",
+        {
+          "token": "string",
+          "next": "@string"
+        }
+      ],
+      [
+        "\\[",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\]",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "[A-Za-z]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        ":",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "\\+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        ",",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "=",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "\\*",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "#",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "_",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "\\.",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "&",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "-",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "[0-9]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "\\s+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        ";",
+        {
+          "token": ""
+        }
+      ]
+    ],
+    "error_bar_inner": [
+      [
+        "^[^\\S\\n]*%%(?!\\{)[^\\n]+",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\S\\n]*%%\\{",
+        {
+          "token": "annotation",
+          "next": "@spanTrivia1"
+        }
+      ],
+      [
+        "%%(?!\\{)[^\\n]*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\}]%%[^\\n]*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[\\n\\r]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "%%[^\\n]*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "title\\b",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accTitle\\s*:\\s*",
+        {
+          "token": "keyword",
+          "next": "@acc_title"
+        }
+      ],
+      [
+        "accDescr\\s*:\\s*",
+        {
+          "token": "keyword",
+          "next": "@acc_descr"
+        }
+      ],
+      [
+        "accDescr\\s*\\{\\s*",
+        {
+          "token": "keyword",
+          "next": "@acc_descr_multiline"
+        }
+      ],
+      [
+        "xychart-beta\\b",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "xychart\\b",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "(?:vertical|horizontal)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "x-axis\\b",
+        {
+          "token": "keyword",
+          "next": "@axis_data"
+        }
+      ],
+      [
+        "y-axis\\b",
+        {
+          "token": "keyword",
+          "next": "@axis_data"
+        }
+      ],
+      [
+        "line\\b",
+        {
+          "token": "keyword",
+          "next": "@data"
+        }
+      ],
+      [
+        "bar\\b",
+        {
+          "token": "keyword",
+          "next": "@data"
+        }
+      ],
+      [
+        "errorbar\\s*:\\s*",
+        {
+          "token": "keyword",
+          "next": "@error_bar"
+        }
+      ],
+      [
+        "-->",
+        {
+          "token": "operator"
         }
       ],
       [
