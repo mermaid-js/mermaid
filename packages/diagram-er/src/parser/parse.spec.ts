@@ -18,6 +18,33 @@ describe('parseEr', () => {
   });
 });
 
+// mermaid-js/mermaid#8742: v12 lexed the line after a style line that ended with a blank as
+// more styles.
+describe('style, classDef and class lines that end with a blank', () => {
+  it.each([
+    ['spaces', '  '],
+    ['a tab', '\t'],
+    ['a carriage return', '\r'],
+  ])('end at the line break after %s', (_, ws) => {
+    const { model, diagnostics } = parseEr(
+      [
+        'erDiagram',
+        'CUSTOMER ||--o{ ORDER : places',
+        `style CUSTOMER fill:#f00${ws}`,
+        `classDef foo stroke:#333${ws}`,
+        `class ORDER foo${ws}`,
+        'ORDER ||--|{ ITEM : contains',
+      ].join('\n')
+    );
+    expect(diagnostics).toEqual([]);
+    const entity = (name: string) => model.entities.find((e) => e.name === name);
+    expect(entity('CUSTOMER')?.styles).toEqual(['fill:#f00']);
+    expect(model.classes.find((c) => c.name === 'foo')?.styles).toEqual(['stroke:#333']);
+    expect(entity('ORDER')?.classes).toEqual(['foo']);
+    expect(model.relationships).toHaveLength(2);
+  });
+});
+
 describe('AST ids', () => {
   const src = [
     'erDiagram',
