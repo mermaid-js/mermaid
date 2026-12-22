@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import type { Outcome } from './review-pr-run.ts';
 import { keepVetted, vettedComments } from './review-pr-vetting.ts';
 
-interface KeepRequest {
+export interface KeepRequest {
   /** The folder the pull request was written to. */
   dir: string;
   pr: number;

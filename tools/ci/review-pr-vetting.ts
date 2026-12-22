@@ -17,7 +17,7 @@ export type Stopped = 'needs-human' | 'blocked';
 /** `stale`: the vetter read another commit than the one under review. A newer run covers it. */
 type Vetting = 'vetted' | Stopped | 'stale';
 
-interface VettingResult {
+export interface VettingResult {
   outcome: Vetting;
   /** Stopped only because of the files it changes: nothing suspicious was found. */
   pathsOnly: boolean;
@@ -83,7 +83,7 @@ export interface StopInput {
   draft: boolean;
 }
 
-interface StopPlan {
+export interface StopPlan {
   label: string;
   /** Absent when this commit already has the comment. */
   comment?: string;

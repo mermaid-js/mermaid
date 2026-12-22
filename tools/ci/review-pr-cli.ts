@@ -62,9 +62,9 @@ async function graphql(query: string, variables: Record<string, unknown>): Promi
   const body = JSON.stringify({ query, variables });
   const init = { method: 'POST', headers: HEADERS, body };
   const response = await fetch('https://api.github.com/graphql', init);
-  const answer = (await response.json()) as { errors?: { message: string }[] };
+  const answer = (await response.json()) as { errors?: unknown };
   if (!response.ok || answer.errors) {
-    throw new Error(`graphql: ${response.status} ${answer.errors?.[0]?.message ?? ''}`);
+    throw new Error(`graphql: ${response.status} ${JSON.stringify(answer.errors)}`);
   }
 }
 

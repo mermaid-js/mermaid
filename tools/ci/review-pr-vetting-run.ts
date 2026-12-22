@@ -24,7 +24,7 @@ const done = (log: string, failed = false): Outcome => ({ log, outputs: {}, fail
 const labelPath = (number: number, label: string): string =>
   `/issues/${number}/labels/${encodeURIComponent(label)}`;
 
-interface StopRequest {
+export interface StopRequest {
   pr: number;
   sha: string;
   outcome: Stopped;
@@ -63,7 +63,7 @@ export async function clearNeedsHuman(pr: number, github: VettingGitHub): Promis
   await github.delete(labelPath(pr, NEEDS_HUMAN_LABEL));
 }
 
-interface GuardRequest extends LabelChange {
+export interface GuardRequest extends LabelChange {
   number: number;
 }
 
