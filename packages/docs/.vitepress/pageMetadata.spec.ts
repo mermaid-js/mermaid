@@ -132,9 +132,11 @@ describe('addPageMetadata', () => {
         ([tag, attrs]) => tag === 'link' && attrs.rel === 'canonical'
       );
       expect(canonicals).toEqual([['link', { rel: 'canonical', href }]]);
-      expect(pageData.frontmatter.head).toContainEqual([
-        'meta',
-        { property: 'og:url', content: href.replace(siteUrl, deployment) },
+      const ogUrls = (pageData.frontmatter.head as HeadConfig[]).filter(
+        ([tag, attrs]) => tag === 'meta' && attrs.property === 'og:url'
+      );
+      expect(ogUrls).toEqual([
+        ['meta', { property: 'og:url', content: href.replace(siteUrl, deployment) }],
       ]);
     }
   });
