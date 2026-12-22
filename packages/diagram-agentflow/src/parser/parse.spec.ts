@@ -381,6 +381,16 @@ describe('agentflow silent drops (D464)', () => {
     expect(warnings(af(...flow, 'style x fill:#fff', 'x --> a'))).toEqual([]);
   });
 
+  it('treats a label in shape data as metadata on a shared id', () => {
+    const flow = ['flow x[Team]', ' a', 'end'];
+    const label = '@{ label: "Node" }';
+    const data = `x${label}`;
+    expect(warnings(af(data, ...flow))).toEqual([['AGENTFLOW_METADATA_DROPPED', 2, label]]);
+    const { model, diagnostics } = parse(af(...flow, data));
+    expect(diagnostics).toEqual([]);
+    expect(model.flows[0]?.metadata?.label).toBe('Node');
+  });
+
   it('warns at a round node inside its own untitled, nested flow', () => {
     const src = af('flow outer', 'flow x', 'x("Round")', 'end', 'end');
     expect(warnings(src)).toEqual([['AGENTFLOW_NODE_DROPPED', 4, 'x']]);
