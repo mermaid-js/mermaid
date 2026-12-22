@@ -450,7 +450,10 @@ function colonValue(
     return { path: hit.path, range: value.range };
   }
   // An unfinished `config: {theme:` may have no tree for the flow mapping yet.
-  return flow?.kind === 'value' ? flow : undefined;
+  // Only offer an insertion if no value follows, including on the next line.
+  if (flow?.kind !== 'value') return undefined;
+  const end = fm.yamlRange.end;
+  return runEnd(text, offset, end, /[ \t\r\n]/) === end ? flow : undefined;
 }
 
 /**
@@ -464,7 +467,7 @@ function afterColon(
   cursorLineEnd: number,
   flow: FlowPlace | null | undefined
 ): CompletionItem[] {
-  const value = colonValue(ctx.text, fm, offset, offset === cursorLineEnd ? flow : undefined);
+  const value = colonValue(ctx.text, fm, offset, flow);
   if (!value) return [];
   const { start, end } = value.range;
   const empty = start === end;

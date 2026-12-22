@@ -345,9 +345,17 @@ describe('completion text', () => {
     expect(doc.text.slice(item!.range.start, item!.range.end)).toBe('forest:');
   });
 
-  it('completes a boolean before the closing brace has been typed', () => {
-    const [doc, at] = open('---\nconfig: {darkMode:|');
-    expect(doc.completions(at).map((i) => i.insertText)).toEqual([' true', ' false']);
+  it.each(['', ' ', ' \t\r\n'])(
+    'completes a boolean in an unfinished flow map with trailing blanks %j',
+    (suffix) => {
+      const [doc, at] = open('---\nconfig: {darkMode:|' + suffix);
+      expect(doc.completions(at).map((i) => i.insertText)).toEqual([' true', ' false']);
+    }
+  );
+
+  it('leaves a continued value alone in an unfinished flow map', () => {
+    const [doc, at] = open('---\nconfig: {darkMode:|\n  true');
+    expect(doc.completions(at)).toEqual([]);
   });
 
   it.each(['config: {theme:| "forest"}', 'config:\n  theme:|\n    forest'])(
