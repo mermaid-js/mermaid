@@ -13,7 +13,7 @@ Use `mermaid-js/mermaid` for public bugs, feature requests and discussion. Use l
 
 For a local task, `/implement` reads the file, its parent spec and its blockers. Resolve relative references from the file containing them. A local number such as `03` needs a feature folder. If a file is missing, recover the original path from the coordinator before proceeding. When resuming a spec, read the files in its `issues/` folder to find eligible tasks.
 
-For `#<n>` or a GitHub URL, read the labels first: `gh issue view -R mermaid-js/mermaid <n> --json labels --jq '[.labels[].name]'`. Stop at `vetting: blocked`, and at `vetting: needs human` unless a maintainer who has read the issue tells you to go on ([D964](../../v13/docs/decisions/D964.md)). Otherwise read the public issue and comments. Honor explicit repository names and [legacy references](#existing-execution-tickets). Never turn a local task number into a GitHub lookup.
+For `#<n>` or a GitHub URL, read the labels first: `gh issue view -R <owner>/<repo> <n> --json labels --jq '[.labels[].name]'`. `-R` is the repository the reference names (`mermaid-js/mermaid` for a bare `#<n>` here, `mermaid-js/mermaid-v13` for a [legacy reference](#existing-execution-tickets)); with the wrong one you check the labels of a different item. Stop at `vetting: blocked`, and at `vetting: needs human` unless a maintainer who has read the issue tells you to go on ([D965](../../v13/docs/decisions/D965.md)). Otherwise read the public issue and comments. Honor explicit repository names and [legacy references](#existing-execution-tickets). Never turn a local task number into a GitHub lookup.
 
 ## Claims and dependencies
 
