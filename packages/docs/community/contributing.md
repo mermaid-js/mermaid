@@ -45,13 +45,20 @@ No build step is needed for any of this. The packages run from their TypeScript 
 
 ## Create a branch {#contributing-code}
 
-Base your branch on `develop`. Name it after the kind of change and the issue:
+Name your branch after the kind of change and the issue, using `feat/`, `fix/`, `docs/`, `chore/` or `test/` as the prefix. Base it on `develop` for Mermaid v13 work, or on upstream's `release/12.4.2` for a v12 bug fix (run one of the two alternatives below):
+
+For Mermaid v13 (`develop`):
 
 ```bash
 git switch -c fix/1234_arrowhead-on-dotted-edge develop
 ```
 
-Use `feat/`, `fix/`, `docs/`, `chore/` or `test/` as the prefix.
+For a v12 bug fix, fetch the release branch directly from `mermaid-js/mermaid` and immediately create your branch from `FETCH_HEAD`:
+
+```bash
+git fetch https://github.com/mermaid-js/mermaid.git refs/heads/release/12.4.2
+git switch -c fix/1234_arrowhead-on-dotted-edge FETCH_HEAD
+```
 
 ## Migrating an open pull request from v12
 
@@ -72,7 +79,7 @@ Most of these are enforced by ESLint or by a check in CI. Each one protects a pr
 
 | Rule | Reason |
 | --- | --- |
-| `core` imports no other package. `shared` imports only `core`. A `diagram-<type>` package imports only `core` and `shared`, and never another diagram package. | Each diagram type loads on its own. An import between two types would make a page that renders one download both. |
+| `core` imports no other package. `shared` imports only `core`. A `diagram-<type>` package imports only `core` and `shared`, and never another diagram package. `mermaid-base` imports only `core` and `shared`; `mermaid` imports `mermaid-base`, `core` and `diagram-*`; `mermaid-max` imports `mermaid`, `mermaid-base`, `plugin-*` and `layout-*`. | Each diagram type loads on its own. An import between two types would make a page that renders one download both. |
 | `core`, `shared` and the diagram packages use no browser global and no `node:` module. | The same code renders in Node, in a web worker and in a browser. |
 | The same packages never read the clock. The current time arrives as a parameter. | The same input must always give the same output. |
 | No global configuration and no `console`. The configuration arrives as an argument, and a problem is reported as a diagnostic. | Two Mermaid instances on one page must not affect each other, and the caller decides what to do with a problem. |
@@ -85,7 +92,7 @@ Most of these are enforced by ESLint or by a check in CI. Each one protects a pr
 
 The repository also limits function length, nesting and complexity. Code that already broke these limits is listed in `eslint-suppressions.json`. New code must keep them; do not add entries to that file.
 
-Ask in the issue before you add a runtime dependency to a published package. The published packages have no third-party runtime dependencies, and `pnpm check:deps` enforces that.
+Ask in the issue before you add a runtime dependency to a published package. `core`, `shared`, `diagram-*`, `mermaid` and `mermaid-base` have no third-party runtime dependencies; optional and tooling packages (`layout-elk`, `plugin-hand-drawn`, `plugin-html-labels`, `language-server`) declare approved ones, and `pnpm check:deps` enforces what is allowed.
 
 ## Write tests
 
@@ -94,6 +101,8 @@ A change in behaviour comes with a test that fails without it. Tests are `*.spec
 A change in rendered output must be visible in a diagram under `e2e/diagrams/<type>/`. Often an existing one already shows it. [Testing](./testing.md) explains how to find out, and when to add a new one.
 
 ## Run the checks
+
+These commands apply to Mermaid v13 work on `develop`.
 
 While you work on one package, run its own checks. They take well under a minute. This example is for the pie diagram; replace `pie` with your type:
 
@@ -137,17 +146,19 @@ Mermaid is loaded on a very large number of pages, so the size of the bundle and
 - **Size.** The code that loads before any diagram is drawn has a size limit, and so does that code together with one diagram type. The limits are in `packages/mermaid/size-budget.json`. This is why `core` contains only what every diagram needs, and why diagram types, layout engines and plugins load when they are first used.
 - **Speed.** The test diagrams are rendered and the work is compared with the base branch. The result is posted as a comment on the pull request and updated on each run (for fork pull requests, once the `CI` workflow finishes).
 
-If your change goes over a limit, the `Bench gates` job fails and its report shows by how much. Reduce the cost of the change. Do not raise a limit in your pull request. If you think the limit is wrong for your case, say so in the pull request and a maintainer will decide.
+If your change goes over a size limit or breaks a bench corpus diagram, the `Bench gates` job fails and its report shows by how much (the speed comparison is report-only). Reduce the cost of the change. Do not raise a limit in your pull request. If you think the limit is wrong for your case, say so in the pull request and a maintainer will decide.
 
 ## Structural checks
+
+These commands apply to Mermaid v13 work on `develop`.
 
 [fallow](https://fallow.tools) checks the structure of a change: unused code, import cycles, the package boundaries, duplication and complexity. The `Structural audit` job runs it on every pull request. It looks only at the files your change touches and fails only on findings that your change introduces.
 
 Run it before you push:
 
 ```bash
-pnpm exec fallow audit --base origin/develop   # what CI runs
-pnpm exec fallow explain <issue-type>          # what a finding means and how to fix it
+pnpm exec tsx tools/ci/fallow-pr-cli.ts --base origin/develop   # what CI runs
+pnpm exec fallow explain <issue-type>                          # what a finding means and how to fix it
 ```
 
 | Finding | What it means | The fix |
@@ -163,7 +174,7 @@ Fix the finding. A `// fallow-ignore-next-line <issue-type>` comment is only for
 
 ## Send the pull request
 
-1. Push your branch to your fork and open a pull request against `develop`.
+1. Push your branch to your fork and open a pull request against `develop` for Mermaid v13 work, or against `release/12.4.2` for a v12 bug fix (v12 changes intended for v13 must be ported onto `develop` first, as described above).
 2. Open it as a **draft** while you are still working on it. A draft tells the maintainers that it is not ready for review.
 3. Fill in the template. Link the issue with `Resolves #<issue number>`. If the pull request fixes only part of an issue, write `Part of #<issue number>`, so that merging does not close the issue.
 4. If the change alters how any diagram looks, say which diagrams changed and why.
@@ -189,7 +200,7 @@ The visual comparison does not fail the pull request. It produces a set of chang
 
 ## Review and merge
 
-A maintainer reviews the pull request and may ask for changes. Push further commits to the same branch; do not open a new pull request. To pick up changes from `develop`, merge `develop` into your branch.
+A maintainer reviews the pull request and may ask for changes. Push further commits to the same branch. Do not open a new pull request. To update your working branch for v13, merge `develop` into it. For a v12 fix, repeat the upstream fetch from [Create a branch](#contributing-code), then immediately run `git merge FETCH_HEAD` on your working branch.
 
 The maintainers merge the pull request. Your change is then part of the next release.
 

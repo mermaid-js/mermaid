@@ -18,7 +18,7 @@ A shape is a plain object that answers a few questions about geometry. It does n
 | `span(W, H, sideways)` | No | How much of a side the ends of several edges may spread along |
 | `points(W, H, p)` | No | The outline as one polygon, as flat coordinates `[x0, y0, x1, y1, …]` about the centre, clockwise |
 | `outline(W, H, p)` | No | The outline as several closed polygons, for a shape that is not one polygon |
-| `noLabel`, `bare`, `symbol`, `plain` | No | Flags: the shape has no label; it draws no fill; it has a fixed size and is never scaled up; its inner lines need a plain colour where the theme paints outlines with a gradient |
+| `noLabel`, `bare`, `symbol`, `plain`, `solid` | No | Flags: the shape has no label; it draws no fill; it has a fixed size and is never scaled up; its inner lines need a plain colour where the theme paints outlines with a gradient; it is a symbol drawn as solid ink |
 
 The shapes are in two files beside the kit. [`basic.ts`](../shared/src/shapes/basic.ts) holds the shapes that several diagram types draw. [`extended.ts`](../shared/src/shapes/extended.ts) holds the shapes that only flowcharts draw. Each shape is one named export.
 
@@ -52,7 +52,7 @@ A layout engine can also put an edge end outside that span. For those ends the f
 ## Rules
 
 - **No DOM.** Shape code uses no browser global and no `node:` module. It runs in plain Node, in a worker and in the browser. ESLint enforces this in `packages/shared`.
-- **SVG goes through the writer.** Never build markup as a string. Path data comes from `w.path()`, which returns a builder with `moveTo`, `lineTo`, `quadTo`, `arcTo`, `close` and `done`.
+- **SVG goes through the writer.** Never build markup as a string. Path data comes from `w.path()`, which returns a builder with `moveTo`, `lineTo`, `curveTo`, `quadTo`, `arcTo`, `close` and `done`.
 - **No theme name and no look checks.** A shape never asks which theme is active or whether the look is hand-drawn. Every difference between themes is a theme variable that reaches the shape through `p` or through the paint.
 - **No colours of its own.** Use `a` and `line`. For a filled dot inside a shape, fill with `line.stroke`.
 - **Pure functions.** The same arguments give the same result. No state that changes between calls, no `Math.random`, no clock.
@@ -129,7 +129,7 @@ The names that `@{ shape: … }` accepts are in `SHAPE_GROUPS` in [`packages/sha
 
 A name must be lower case and must not contain `_`. The parser reports any other name as `UNKNOWN_SHAPE`. A few older names in the list break this rule. They are internal names and are not accepted in `@{ shape: … }`.
 
-Nothing else needs the names. The flowchart's editor support (completion and hover text) reads `SHAPE_GROUPS`, and the renderer builds its alias lookup from it.
+The flowchart's editor support (completion and hover text) reads `SHAPE_GROUPS`, and the renderer builds its alias lookup from it. `SHAPE_GROUPS` is also shared with `@mermaid-js/diagram-agentflow`, where adding a name here changes its diagnostic from an `UNKNOWN_SHAPE` error to a `SHAPE_UNSUPPORTED` warning unless agentflow also supports the shape.
 
 ### 4. Add it to the flowchart's table
 
@@ -203,7 +203,7 @@ Flowchart shapes are part of what a page loads to draw a flowchart, and CI enfor
 
 ### 8. Document it and add a changeset
 
-Add a section for the shape to the user documentation in [`packages/docs/syntax/flowchart.md`](./syntax/flowchart.md), beside the other shapes, with its meaning, its short name, its aliases and a small example.
+Add a row for the shape to the generated shapes table in [`packages/docs/.vitepress/virtualIncludes.ts`](./.vitepress/virtualIncludes.ts) (which [`packages/docs/syntax/flowchart.md`](./syntax/flowchart.md) embeds via `<!--@include: virtual:shapesTable -->`) and add an example section for it in `packages/docs/syntax/flowchart.md`, beside the other shapes, with its meaning, its short name, its aliases and a small example.
 
 Then add a changeset, which is the note that becomes the changelog entry:
 

@@ -8,7 +8,7 @@ description: 'Render Mermaid diagrams in a Web Worker with a timeout.'
 SSR/DOM-less rendering is currently in beta and may have issues with fonts and non-ASCII text.
 :::
 
-For Mermaid v13, the DOM is optional, so it can run in a [Web Worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API). This is useful when you worried about performance of parsing/rendering diagrams.
+For Mermaid v13, the DOM is optional, so it can run in a [Web Worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API). This is useful when you are worried about performance of parsing/rendering diagrams.
 
 - **The page stays responsive.** The parse, layout and render run off the main thread.
 - **A render can be stopped.** A slow worker can be stopped with `worker.terminate()`. That stops any diagram that takes too long and frees CPU/memory.

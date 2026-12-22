@@ -225,7 +225,7 @@ The port is derived from the path of your checkout, so two checkouts do not coll
   | Check | What it runs |
   | --- | --- |
   | `eslint`, `prettier` | ESLint and Prettier on the changed files |
-  | `cspell` | The spell check over all TypeScript sources |
+  | `cspell` | The spell check on changed `.ts` files under `packages/` (excluding `packages/docs/` and `generated/`) and `.ts`/`.js` files under `tools/` (other files such as `e2e/` specs are skipped; runs in full when cspell config or word lists change) |
   | `knip` | The search for unused files, exports and dependencies |
   | `typecheck` | `tsc` for every package, incrementally |
   | `check:deps`, `check:licenses` | What published packages depend on, and the licences of those dependencies |
@@ -255,6 +255,7 @@ The workflow is [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml).
 | Job | What it checks | Required to merge |
 | --- | --- | --- |
 | Scope | Decides what the other jobs run | Through "Check and build" |
+| Related unit tests | Resolves the unit specs affected by a `related` change via Vitest's import graph | Through "Check and build" |
 | Lint and static checks | ESLint, Prettier, the spell check, unused code, dependency and licence rules, generated config and grammar files | Through "Check and build" |
 | Typecheck | `tsc` for every package | Through "Check and build" |
 | Build | Every package builds | Through "Check and build" |
