@@ -142,6 +142,34 @@ describe('errorbar: drawing', () => {
     expect(r.diagnostics.map((d) => d.code)).toContain('NODE_LIMIT');
   });
 
+  it.each(['xychart', 'xychart horizontal'])(
+    'puts the ends of a %s whisker at its bounds on the value axis',
+    async (header) => {
+      const { layout } = await renderXyChartForTest(
+        `${header}\n y-axis 0 --> 50\n bar [20]\n errorbar: [10 --> 30]`
+      );
+      const horizontal = header !== 'xychart';
+      const tick = (v: number) => {
+        const t = layout.yAxis.ticks.find((k) => k.value === v)?.line;
+        return horizontal ? t?.x1 : t?.y1;
+      };
+      const [stem, low, high] = layout.plots[0]?.errorBars?.[0]?.segments ?? [];
+      const across = (s: typeof stem) => (horizontal ? [s?.x1, s?.x2] : [s?.y1, s?.y2]);
+      expect(across(stem)).toEqual([tick(10), tick(30)]);
+      expect(across(low)).toEqual([tick(10), tick(10)]);
+      expect(across(high)).toEqual([tick(30), tick(30)]);
+    }
+  );
+
+  it.each([
+    'xychart\n line [20 "peak"]\n errorbar: [1]',
+    '%%{init: {"xyChart": {"showDataLabel": true}}}%%\nxychart\n bar [20]\n errorbar: [1]',
+  ])('writes each plot id as data-ast once, with labels over the whiskers', async (src) => {
+    const { svg } = await renderXyChartForTest(src);
+    expect(svg.match(/data-ast="plot:1"/g)).toHaveLength(1);
+    expect(svg).toContain('-labels"');
+  });
+
   it('emits nothing without an errorbar', async () => {
     const { svg } = await renderXyChartForTest('xychart\n bar [1, 2]\n line [2, 1]');
     expect(svg).not.toMatch(/error/);

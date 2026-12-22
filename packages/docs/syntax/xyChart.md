@@ -283,7 +283,7 @@ A y axis without a range grows to include the bounds. With a range, a whisker is
 
 The chart is rejected, naming the plot and the entry, when the entry count differs from the values, a margin is negative, `lower` is above `upper`, or the bounds do not contain the value.
 
-Whiskers are drawn in the title colour and carry the class `error-bar`. Error bars are not drawn in ASCII output.
+Whiskers are drawn in the title colour and carry the class `error-bar`. Labels are drawn over the whiskers; with `showDataLabel`, a whisker can run behind a bar's number. Error bars are not drawn in ASCII output.
 
 ## Example on config and theme
 

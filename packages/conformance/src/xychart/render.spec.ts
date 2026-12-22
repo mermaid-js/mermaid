@@ -12,7 +12,7 @@ import { MermaidError } from 'mermaid';
 import { astIndex, wellFormed } from '../svg-props.ts';
 import { parseSvg, type SvgView } from '../svg-tree.ts';
 import type { CorpusItem } from '../types.ts';
-import { xyChartCases, xyChartCorpus } from './corpus.ts';
+import { xyChartCases, xyChartCorpus, xyChartV13Fixtures } from './corpus.ts';
 import { deterministicApi } from '../render-api.ts';
 
 /**
@@ -54,7 +54,7 @@ let corpus: CorpusItem[];
 const rejected = new Set<string>();
 
 beforeAll(async () => {
-  corpus = [...(await xyChartCorpus()), ...xyChartCases()];
+  corpus = [...(await xyChartCorpus()), ...(await xyChartV13Fixtures()), ...xyChartCases()];
   for (const theme of THEMES)
     for (const item of corpus) {
       if (rejected.has(item.id)) continue;
@@ -99,7 +99,7 @@ function points(tree: SvgView): { x: number; y: number }[] {
 
 describe('xychart render properties over the parsed corpus', () => {
   it('renders the corpus in every theme, with bars, lines, legends and data labels', () => {
-    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(68);
+    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(70);
     // Every e2e fixture renders; the cases file holds the rejections.
     expect([...rejected].filter((id) => id.startsWith('e2e/'))).toEqual([]);
     expect(rejected.size).toBeLessThan(corpus.length / 2);

@@ -177,7 +177,7 @@ function drawBars(plot: XyBarPlotLayout, paint: Paints, w: SvgWriter, layer: Lay
   if (layer === 'labels' && labels.length === 0) return;
   const fill = paint.plot(plot.index);
   const id: AstId = plot.ast;
-  w.open('g', { class: `bar-plot-${plot.index}`, 'data-ast': id });
+  openPlot(w, `bar-plot-${plot.index}`, id, layer);
   for (const b of bars)
     w.leaf('rect', {
       x: b.x,
@@ -205,7 +205,7 @@ function drawLine(plot: XyLinePlotLayout, paint: Paints, w: SvgWriter, layer: La
   if (layer === 'labels' && labels.length === 0) return;
   const stroke = paint.plot(plot.index);
   const id: AstId = plot.ast;
-  w.open('g', { class: `line-plot-${plot.index}`, 'data-ast': id });
+  openPlot(w, `line-plot-${plot.index}`, id, layer);
   if (plot.path !== '' && layer !== 'labels')
     w.leaf('path', {
       // The layout's d3 `line()` path: it writes numbers only (`layout/scale.ts` `linePath`).
@@ -248,6 +248,12 @@ function drawErrorBars(plot: XyPlotLayout, paint: Paints, w: SvgWriter): void {
       });
   }
   w.close();
+}
+
+/** A plot's group. Only the group with its marks is the plot's `data-ast` element (R-PARSE-8). */
+function openPlot(w: SvgWriter, name: string, id: AstId, layer: Layer): void {
+  if (layer === 'labels') w.open('g', { class: `${name}-labels` });
+  else w.open('g', { class: name, 'data-ast': id });
 }
 
 /** v12 `ChartLegend`: the bar swatches, then the line strokes, then the names. */
