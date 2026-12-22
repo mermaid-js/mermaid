@@ -123,7 +123,7 @@ describe('addPageMetadata', () => {
     ['index.md', 'https://mermaid.js.org/'],
     ['intro/index.md', 'https://mermaid.js.org/intro/'],
     ['syntax/flowchart.md', 'https://mermaid.js.org/syntax/flowchart.html'],
-  ])('points the canonical of %s at mermaid.js.org on every deployment', (relativePath, href) => {
+  ])('points the canonical of %s at mermaid.js.org and og:url at the deployment', (relativePath, href) => {
     for (const deployment of [siteUrl, 'https://mermaid.ai/open-source/']) {
       const pageData = page({ relativePath });
       addPageMetadata(pageData, '', siteDescription, deployment);
@@ -132,6 +132,10 @@ describe('addPageMetadata', () => {
         ([tag, attrs]) => tag === 'link' && attrs.rel === 'canonical'
       );
       expect(canonicals).toEqual([['link', { rel: 'canonical', href }]]);
+      expect(pageData.frontmatter.head).toContainEqual([
+        'meta',
+        { property: 'og:url', content: href.replace(siteUrl, deployment) },
+      ]);
     }
   });
 
