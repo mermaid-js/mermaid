@@ -971,6 +971,7 @@ describe('a task that ends before its start (#9335, D961)', () => {
     );
     expect(layout.domain).toEqual({ start: at(2024, 1, 20), end: at(2024, 1, 5) });
     expect(layout.bounds).toEqual({ x: 0, y: 0, width: 1200, height: layout.height });
+    expect(layout.bars).toHaveLength(2);
     for (const bar of layout.bars) {
       expect(bar.x).toBeGreaterThanOrEqual(layout.plot.x);
       expect(bar.x + bar.width).toBeLessThanOrEqual(layout.plot.x + layout.plot.width);
