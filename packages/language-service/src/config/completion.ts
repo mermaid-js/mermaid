@@ -465,8 +465,15 @@ function colonValue(
   // An unfinished `config: {theme:` may have no tree for the flow mapping yet.
   if (flow === undefined) return undefined;
   if (flow?.kind !== 'value') return null;
-  if (flow.range.start < flow.range.end) return flow;
-  return emptyFlowValue(text, offset, fm.yamlRange.end) ? flow : null;
+  const limit = fm.yamlRange.end;
+  if (emptyFlowValue(text, offset, limit)) return flow;
+  // The cursor may still be in the blanks before a plain value. Only replace
+  // a whole token on this line, leaving a comment or the next entry intact.
+  const start = runEnd(text, offset, limit, /[ \t]/);
+  const end = runEnd(text, start, limit, FLOW_VALUE);
+  return start < end && emptyFlowValue(text, end, limit)
+    ? { path: flow.path, range: { start, end } }
+    : null;
 }
 
 /**

@@ -341,12 +341,28 @@ describe('completion text', () => {
     expect(preprocess(edited).frontMatter?.config?.theme).toBe('dark');
   });
 
-  it('replaces a plain value after a space in an unfinished flow map', () => {
-    const [doc, at] = open('---\nconfig: {theme: |forest');
+  it.each([
+    [' |forest', ' dark'],
+    [' | forest', '  dark'],
+    [' | \tforest, darkMode: true', '  \tdark, darkMode: true'],
+    ['|  forest # note', '  dark # note'],
+  ])('replaces a whole plain value in an unfinished flow map with %j', (suffix, expected) => {
+    const prefix = '---\nconfig: {theme:';
+    const [doc, at] = open(prefix + suffix);
     const item = doc.completions(at).find((i) => i.label === 'dark');
-    expect(item?.insertText).toBe('dark');
-    expect(item?.range).toEqual({ start: at, end: at + 'forest'.length });
+    expect(item?.range.start).toBe(at);
+    expect(doc.text.slice(0, at) + item!.insertText + doc.text.slice(item!.range.end)).toBe(
+      prefix + expected
+    );
   });
+
+  it.each([' "forest"', 'forest dark', ' forest\n    dark', ' \n    forest'])(
+    'leaves a quoted or continued value alone after a space in an unfinished flow map with %j',
+    (suffix) => {
+      const [doc, at] = open('---\nconfig: {theme: |' + suffix);
+      expect(doc.completions(at)).toEqual([]);
+    }
+  );
 
   it('keeps the comment separate in an unfinished flow map', () => {
     const [doc, at] = open('---\nconfig: {darkMode: |# note');
