@@ -50,6 +50,7 @@ e2e/diagrams/gantt/nightly-check/should-handle-seconds-only-format-with-tickinte
 e2e/diagrams/gantt/nightly-check/should-hide-today-marker.mmd 1 1c68b5797d9fef77
 e2e/diagrams/gantt/nightly-check/should-hint-at-a-milestone-id-written-as-its-duration-issue-4121.mmd 1 2cdea212b73bcd35
 e2e/diagrams/gantt/nightly-check/should-ignore-weekends.mmd 1 4f3092b23ef5f488
+e2e/diagrams/gantt/nightly-check/should-keep-its-width-when-a-task-ends-before-its-start-issue-9335.mmd 1 225103c36f8e6886
 e2e/diagrams/gantt/nightly-check/should-not-infinite-loop-when-excluding-everything.mmd 1 b8cc61fa78c2b410
 e2e/diagrams/gantt/nightly-check/should-render-a-click-href-with-a-query-string.mmd 1 295f52ccab0b2484
 e2e/diagrams/gantt/nightly-check/should-render-a-gantt-diagram-excluding-friday-and-saturday-in-yyyy-mm-dd-hh-mm-ss-format.mmd 1 d9133f1ae03d3502

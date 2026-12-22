@@ -906,3 +906,44 @@ describe('a label wider than its drawn bar (#1249, D729)', () => {
     );
   });
 });
+
+describe('a task that ends before its start (#9335)', () => {
+  // v12 drew the bar with a negative width (nothing) and its label from the end, left of the
+  // plot, where its `0 0 w h` viewBox cut it off. The bar is 0 wide here; the label is placed
+  // from that drawn bar too, so the bounds (D224) do not stretch to reach the end.
+  const deploy = (end: string): LayoutFixture =>
+    fixture()
+      .setDateFormat('HH:mm')
+      .addSection('Deploy')
+      .addTask('Drain', 'a1, 15:00, 20m')
+      .addTask('Migrate', `a2, 15:20, ${end}`)
+      .addTask('Smoke', 'a3, 15:45, 15m');
+
+  it.each([
+    ['an unknown until id, which ends it at midnight today', deploy('until nope')],
+    [
+      'an end date before its start',
+      fixture()
+        .addSection('S')
+        .addTask('A', 'a1, 2024-01-10, 3d')
+        .addTask('Migrate', 'a2, 2024-01-12, 2023-06-01'),
+    ],
+  ])('keeps the chart its width, with the label right of the empty bar: %s', (_, f) => {
+    const { layout } = lay(f);
+    expect(layout.bounds).toEqual({ x: 0, y: 0, width: 1200, height: layout.height });
+    const bar = layout.bars.find((b) => b.id === 'a2')!;
+    expect(bar.width).toBe(0);
+    expect([bar.label.side, bar.label.anchor]).toEqual(['right', 'start']);
+    expect(bar.label.x).toBeCloseTo(bar.x + 5, 5);
+  });
+
+  it('still warns about the unknown id, and still ends the task at midnight today', () => {
+    const { warnings } = lay(deploy('until nope'));
+    expect(warnings.map((w) => [w.code, w.message])).toEqual([
+      [
+        'GANTT_UNKNOWN_TASK',
+        'No task has the id "nope" (named by "until"): the task ends at midnight today.',
+      ],
+    ]);
+  });
+});
