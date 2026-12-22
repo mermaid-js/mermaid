@@ -264,6 +264,27 @@ Existing syntax without labels continues to work unchanged.
 Point labels use a fixed font size of 12px. In vertical charts, labels appear above each point. In horizontal charts, labels appear to the right. Labels are currently supported on `line` plots only; the syntax is accepted on `bar` plots but labels are ignored.
 ```
 
+## Error bars (v<MERMAID_RELEASE_VERSION>+)
+
+`errorbar:` draws a whisker with end caps on every value of the `bar` or `line` before it, with one entry per value.
+
+A single number is a margin either side of the value: `4` on a value of 20 runs from 16 to 24. `lower --> upper`, the notation of an axis range, gives the two bounds, for intervals that are not symmetric, such as bootstrap confidence intervals. Both kinds can be mixed.
+
+```mermaid-example
+xychart
+    title "Median task time (minutes)"
+    x-axis [v0.1, v0.2, v0.3]
+    y-axis "Minutes" 0 --> 50
+    bar [20, 30, 25]
+    errorbar: [4, 24 --> 44, 3]
+```
+
+A y axis without a range grows to include the bounds. With a range, a whisker is cut at the edge of the plot and has no cap on that side; one wholly outside the range is not drawn.
+
+The chart is rejected, naming the plot and the entry, when the entry count differs from the values, a margin is negative, `lower` is above `upper`, or the bounds do not contain the value.
+
+Whiskers are drawn in the title colour and carry the class `error-bar`. Error bars are not drawn in ASCII output.
+
 ## Example on config and theme
 
 ```mermaid-example
