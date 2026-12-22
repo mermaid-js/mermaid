@@ -244,26 +244,14 @@ const hex = (n: number): string => n.toString(16).padStart(4, '0');
 const RE_PLACEHOLDER = new RegExp(
   `[\\u${hex(PLACEHOLDER)}-\\u${hex(PLACEHOLDER + MAX_BOXES - 1)}]`
 );
-const RE_IMG_START = /<img(?=[\s/>])/gi;
+const RE_IMG_TAG = /<img(?=[\s/>])[^>]*>/gi;
 
 /** How many of `raw`'s spans may be boxed: none in a label that holds a placeholder character. */
 const roomIn = (raw: string): number => (RE_PLACEHOLDER.test(raw) ? 0 : MAX_BOXES);
 
 /** Source ranges of `<img …>` tags when imageLabels is enabled: provider spans inside them are text. */
 function imgTagRanges(raw: string): readonly (readonly [number, number])[] {
-  const ranges: [number, number][] = [];
-  for (const m of raw.matchAll(RE_IMG_START)) {
-    let quote = '';
-    const at = m.index;
-    let i = at + 4;
-    for (; i < raw.length && (quote || raw[i] !== '>'); i++) {
-      const ch = raw[i];
-      if (ch === '<') break;
-      if (quote ? ch === quote : ch === '"' || ch === "'") quote = quote ? '' : (ch as string);
-    }
-    if (raw[i] === '>') ranges.push([at, i + 1]);
-  }
-  return ranges;
+  return Array.from(raw.matchAll(RE_IMG_TAG), (m) => [m.index, m.index + m[0].length] as const);
 }
 
 /** The end of the first tag range that overlaps `[start, next)`, if any. */
