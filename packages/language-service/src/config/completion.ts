@@ -8,7 +8,8 @@
  * Inserted text follows the document's line ends and the line's indent (tabs or spaces); in
  * flow style a key is inserted as `key: `, and a quoted key as its name only.
  *
- * The cursor's place comes from the text, not the tree: a key being typed is not YAML yet.
+ * At a colon the YAML tree gives the key and any value to replace. Elsewhere a key being
+ * typed may still be incomplete, so the cursor's place comes from the text.
  * One forward scan over the lines before the cursor finds the flow collections (`{…}`, `[…]`)
  * and skips those that close before it; inside one, the scan of it gives the keys on the way.
  * In block style the parent keys come from one backward scan over the lines above. Both are
@@ -17,7 +18,7 @@
 import { lineEnd } from '@mermaid-js/core/parser-kit';
 import type { CompletionItem, Range } from '@mermaid-js/core/parser-kit';
 import type { DocumentContext } from '../context.ts';
-import { configSections, liveKeys, mapAt, secureKeys } from './front-matter.ts';
+import { configSections, keyAt, liveKeys, mapAt, secureKeys } from './front-matter.ts';
 import type { FrontMatterTree } from './front-matter.ts';
 import { FRONT_MATTER_KEYS } from './hover.ts';
 import { SchemaView } from './schema.ts';
@@ -420,6 +421,73 @@ function flowPlace(
   return undefined;
 }
 
+/** Skip the blanks in `theme :`, but ignore a colon inside a key. */
+function keyBeforeColon(text: string, fm: FrontMatterTree, offset: number) {
+  let end = offset - 1;
+  while (/[ \t]/.test(text.charAt(end - 1))) end--;
+  const hit = keyAt(fm.root, end);
+  return hit?.pair.keyRange.end === end ? hit : undefined;
+}
+
+// A colon can also be part of a plain value. Keep the usual replacement range
+// when the cursor is already inside that value in either YAML style.
+function inValue(prefix: string, flow: FlowPlace | null | undefined, offset: number): boolean {
+  if (flow === undefined) return VALUE_LINE.test(prefix);
+  return flow?.kind === 'value' && flow.range.start < offset;
+}
+
+// A value can start on a later line, even after a comment. Look for the
+// next entry or the end of the map without consuming either in the edit.
+function emptyFlowValue(text: string, offset: number, end: number): boolean {
+  let i = runEnd(text, offset, end, /[ \t\r\n]/);
+  while (i > offset && i < end && text.charAt(i) === '#') {
+    i = runEnd(text, lineEnd(text, i), end, /[ \t\r\n]/);
+  }
+  return i >= end || text.charAt(i) === ',' || text.charAt(i) === '}';
+}
+
+/** The plain value to replace after the colon, or an empty range while typing a flow map. */
+function colonValue(
+  text: string,
+  fm: FrontMatterTree,
+  offset: number,
+  flow: FlowPlace | null | undefined
+): { path: readonly string[]; range: Range } | undefined {
+  const hit = keyBeforeColon(text, fm, offset);
+  if (hit) {
+    const value = hit.pair.value;
+    if (value?.kind !== 'scalar' || value.style !== 'plain') return undefined;
+    return { path: hit.path, range: value.range };
+  }
+  // An unfinished `config: {theme:` may have no tree for the flow mapping yet.
+  if (flow?.kind !== 'value') return undefined;
+  return emptyFlowValue(text, offset, fm.yamlRange.end) ? flow : undefined;
+}
+
+/**
+ * At the `:` trigger, `theme:dark` would be a single YAML key. Supply the space, or
+ * keep the existing spacing when replacing a plain value on the same line.
+ */
+function afterColon(
+  ctx: DocumentContext,
+  fm: FrontMatterTree,
+  offset: number,
+  cursorLineEnd: number,
+  flow: FlowPlace | null | undefined
+): CompletionItem[] {
+  const value = colonValue(ctx.text, fm, offset, flow);
+  if (!value) return [];
+  const { start, end } = value.range;
+  const empty = start === end;
+  if (!empty && end > cursorLineEnd) return [];
+  const spacing = empty ? ' ' : ctx.text.slice(offset, start) || ' ';
+  const range = { start: offset, end: empty ? offset : end };
+  return valueItems(ctx, value.path, range).map((item) => ({
+    ...item,
+    insertText: spacing + item.insertText,
+  }));
+}
+
 export function frontMatterCompletions(
   ctx: DocumentContext,
   fm: FrontMatterTree,
@@ -431,8 +499,11 @@ export function frontMatterCompletions(
   const lineStart = lineStartOf(text, offset, yaml.start);
   const cursorLineEnd = runEnd(text, offset, yaml.end, /[^\r\n]/);
   const prefix = text.slice(lineStart, offset);
-
   const flow = flowPlace(text, fm, offset);
+  if (prefix.endsWith(':') && !inValue(prefix, flow, offset)) {
+    return afterColon(ctx, fm, offset, cursorLineEnd, flow);
+  }
+
   if (flow === null) return [];
   if (flow !== undefined) {
     if (flow.kind === 'value') return valueItems(ctx, flow.path, flow.range);
