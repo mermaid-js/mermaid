@@ -937,6 +937,33 @@ describe('a task that ends before its start (#9335, D961)', () => {
     expect(bar.label.x).toBeCloseTo(bar.x + 5, 5);
   });
 
+  it.each([
+    ['an until naming an earlier task', 'B, a2, 16:00, until a1'],
+    ['an end time before its start', 'B, a2, 16:00, 15:10'],
+  ])('ends the axis at its start when it starts after every other task ends: %s', (_, line) => {
+    // v12's axis ends at the latest end (15:20), so the 16:00 start was right of the plot.
+    const [text, ...data] = line.split(', ');
+    const { layout } = lay(
+      fixture()
+        .setDateFormat('HH:mm')
+        .addTask('A', 'a1, 15:00, 20m')
+        .addTask(text!, data.join(', '))
+    );
+    expect(layout.bounds).toEqual({ x: 0, y: 0, width: 1200, height: layout.height });
+    const bar = layout.bars.find((b) => b.id === 'a2')!;
+    // From A's start, 15:00, to B's start, 16:00.
+    expect(layout.domain!.end - layout.domain!.start).toBe(60 * 60 * 1000);
+    expect([bar.x, bar.width]).toEqual([layout.plot.x + layout.plot.width, 0]);
+    // "B" fits the right padding, so v12's side rule keeps it right of the bar.
+    expect([bar.label.side, bar.label.anchor]).toEqual(['right', 'start']);
+  });
+
+  it('keeps a reversed axis as v12 drew it: every start after every end', () => {
+    const { layout } = lay(fixture().addTask('a', 'a, 2024-01-10, 2024-01-05'));
+    expect(layout.domain).toEqual({ start: at(2024, 1, 10), end: at(2024, 1, 5) });
+    expect(layout.bounds).toEqual({ x: 0, y: 0, width: 1200, height: layout.height });
+  });
+
   it('keeps the chart its width for an unknown after id too, which starts the task at midnight', () => {
     // Not a task that ends before its start: it is drawn at midnight today, as in v12, and the
     // axis runs from there. The chart is crowded but keeps its width (D961).

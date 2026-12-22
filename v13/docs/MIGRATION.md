@@ -2309,6 +2309,8 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   earlier task or no task (then it ends at midnight today), or its end date is before its
   start. Its bar is 0 wide and its label sits beside it, at the task's start. v12 placed the
   label at the task's end, left of the chart, where it was cut off, so the task looked dropped.
+  When such a task starts after every other task ends, the time axis now runs to its start;
+  v12's axis ended at the latest end and cut the task off.
 
 ### Syntax
 
