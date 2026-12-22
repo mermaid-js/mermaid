@@ -1135,6 +1135,13 @@ describe('MermaidError.shortMessage through the public API (D947, #9346)', () =>
     );
     expect(multiUnknown.shortMessage).not.toMatch(/[\r\n]/);
 
+    // U+2028 and U+2029 in the quoted text end the first line too.
+    for (const separator of ['\u2028', '\u2029']) {
+      const separated = thrown(() => detectType(`first line${separator}second line`));
+      expect(separated.code).toBe('UNSUPPORTED_DIAGRAM');
+      expect(separated.shortMessage).not.toMatch(/[\r\n\u2028\u2029]/);
+    }
+
     // Source-length LIMIT (no parse diagnostics).
     const mLimit = createMermaid();
     mLimit.initialize({ limits: { maxSourceLength: 20 } });
