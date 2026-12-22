@@ -58,23 +58,12 @@ async function remove(path: string): Promise<void> {
   if (!response.ok && response.status !== 404) throw new Error(`${path}: ${response.status}`);
 }
 
-async function graphql(query: string, variables: Record<string, unknown>): Promise<void> {
-  const body = JSON.stringify({ query, variables });
-  const init = { method: 'POST', headers: HEADERS, body };
-  const response = await fetch('https://api.github.com/graphql', init);
-  const answer = (await response.json()) as { errors?: unknown };
-  if (!response.ok || answer.errors) {
-    throw new Error(`graphql: ${response.status} ${JSON.stringify(answer.errors)}`);
-  }
-}
-
 const github: VettingGitHub = {
   get: (path) => call(path),
   list,
   post: send('POST'),
   put: send('PUT'),
   delete: remove,
-  graphql,
 };
 
 const json = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8'));

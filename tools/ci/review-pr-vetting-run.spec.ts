@@ -10,7 +10,6 @@ const pull = (over: Partial<ApiPull> = {}): ApiPull => ({
   base: { ref: 'develop' },
   head: { sha: SHA, repo: { full_name: 'fork/mermaid' } },
   user: { login: 'someone', type: 'User' },
-  node_id: 'PR_node',
   ...over,
 });
 
@@ -28,7 +27,6 @@ function fake(found: ApiPull = pull(), comments: unknown[] = []) {
     post: (path, body) => note(`POST ${path}`, body),
     put: (path) => note(`PUT ${path}`),
     delete: (path) => note(`DELETE ${path}`),
-    graphql: (query, variables) => note(`GRAPHQL ${/\w+(?=\(input)/.exec(query)?.[0]}`, variables),
   };
   return { github, calls, bodies };
 }
@@ -44,15 +42,12 @@ describe('runStop', () => {
     expect(outcome).toMatchObject({ log: '#7: added vetting: needs human.', failed: false });
   });
 
-  it('labels first, then comments, then makes a blocked pull request a draft', async () => {
+  it('labels a blocked pull request first, then comments, and changes nothing else', async () => {
     const { github, calls, bodies } = fake();
-    await runStop({ ...request, outcome: 'blocked' }, github);
-    expect(calls).toEqual([
-      'POST /issues/7/labels',
-      'POST /issues/7/comments',
-      'GRAPHQL convertPullRequestToDraft',
-    ]);
-    expect(bodies[2]).toEqual({ id: 'PR_node' });
+    const outcome = await runStop({ ...request, outcome: 'blocked' }, github);
+    expect(calls).toEqual(['POST /issues/7/labels', 'POST /issues/7/comments']);
+    expect(bodies[0]).toEqual({ labels: ['vetting: blocked'] });
+    expect(outcome).toMatchObject({ log: '#7: added vetting: blocked.', failed: false });
   });
 
   it('does not comment twice on one commit', async () => {

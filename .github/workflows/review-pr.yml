@@ -9,8 +9,8 @@ name: Review PR
 #
 # Before the model reads anything, the vetter (mermaid-js/vetter, private) reads the pull request
 # (D964). Only `vetted` goes on to the review. `needs-human` gets the label
-# `vetting: needs human` and a comment for the maintainers; `blocked` gets `vetting: blocked`,
-# the comment, and becomes a draft. The gate refuses a pull request with `vetting: blocked`.
+# `vetting: needs human` and a comment for the maintainers; `blocked` gets `vetting: blocked`
+# and the comment. The gate refuses a pull request with `vetting: blocked`.
 #
 # Trust: everything about a pull request is untrusted, its comments included, whoever wrote it.
 # - The skill and the scripts are checked out from `develop` in every job, whatever the event.
@@ -261,7 +261,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-      # Write: to add the label, to comment and to make the pull request a draft.
+      # Write: to add the label and to comment.
       pull-requests: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2

@@ -28,7 +28,6 @@ export interface ApiPull {
   head: { sha: string; repo: { full_name: string } | null };
   user: { login: string; type: string };
   labels?: { name: string }[];
-  node_id?: string;
 }
 
 export interface ReviewEvent {

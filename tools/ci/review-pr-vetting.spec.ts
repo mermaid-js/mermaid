@@ -137,12 +137,11 @@ describe('stopPlan', () => {
     sha: SHA,
     maintainers: ['maint', 'other'],
     comments: [],
-    draft: false,
   };
 
-  it('labels a pull request for a person, without making it a draft', () => {
+  it('labels a pull request for a person', () => {
     const plan = stopPlan(input);
-    expect(plan).toMatchObject({ label: 'vetting: needs human', toDraft: false });
+    expect(plan).toMatchObject({ label: 'vetting: needs human' });
     expect(plan.comment).toContain(`<!-- review-pr-vetting sha=${SHA} outcome=needs-human -->`);
     expect(plan.comment).toContain('not a verdict');
     expect(plan.comment).toContain('@maint @other');
@@ -154,10 +153,11 @@ describe('stopPlan', () => {
     );
   });
 
-  it('blocks an attack: the label, and a draft', () => {
+  it('blocks an attack with the label, and does not claim to have made it a draft', () => {
     const plan = stopPlan({ ...input, outcome: 'blocked' });
-    expect(plan).toMatchObject({ label: 'vetting: blocked', toDraft: true });
-    expect(stopPlan({ ...input, outcome: 'blocked', draft: true }).toDraft).toBe(false);
+    expect(plan.label).toBe('vetting: blocked');
+    expect(plan.comment).toContain('only a maintainer removes that label');
+    expect(plan.comment).not.toContain('draft');
   });
 
   it('comments once per commit and outcome, and only counts its own comment', () => {

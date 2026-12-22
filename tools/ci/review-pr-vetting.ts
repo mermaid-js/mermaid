@@ -80,19 +80,17 @@ export interface StopInput {
   maintainers: readonly string[];
   /** The pull request's comments so far. */
   comments: readonly { author: string; body: string }[];
-  draft: boolean;
 }
 
 export interface StopPlan {
   label: string;
   /** Absent when this commit already has the comment. */
   comment?: string;
-  toDraft: boolean;
 }
 
 function words(input: StopInput, mentions: string): string {
   if (input.outcome === 'blocked') {
-    return `The check that runs before the automatic review stopped this pull request, and it is now a draft. No agent acts on it while it carries \`${BLOCKED_LABEL}\`, and only a maintainer removes that label. ${mentions} please look: close it, or remove the label if the check was wrong.`;
+    return `The check that runs before the automatic review stopped this pull request. No agent acts on it while it carries \`${BLOCKED_LABEL}\`, and only a maintainer removes that label. ${mentions} please look: close it, or remove the label if the check was wrong.`;
   }
   if (input.pathsOnly) {
     return `This pull request changes files that a maintainer checks before an agent reads them: workflows, dependencies, or the configuration of agents and tools. Nothing suspicious was found. This commit gets no automatic review. ${mentions} please review it by hand.`;
@@ -110,7 +108,6 @@ export function stopPlan(input: StopInput): StopPlan {
   return {
     label: blocked ? BLOCKED_LABEL : NEEDS_HUMAN_LABEL,
     ...(said ? {} : { comment: `${marker}\n\n${text}` }),
-    toDraft: blocked && !input.draft,
   };
 }
 
