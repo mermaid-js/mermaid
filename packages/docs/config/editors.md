@@ -57,8 +57,6 @@ npm install -g @mermaid-js/language-server
 mermaid-language-server --stdio
 ```
 
-In YAML front matter, a dot in a key is literal. For example, `flowchart.nodeSpacing` is an unknown key even if the same document sets `nodeSpacing` under `flowchart`. The warning points to the dotted key.
-
 ## Headless API (`@mermaid-js/language-service`)
 
 ```ts
@@ -79,6 +77,10 @@ Each diagram type's language support comes from its `@mermaid-js/diagram-<type>`
 In YAML frontmatter, call `doc.completions(offset)` just after the colon in `theme:` to list the available themes. Apply the item's `insertText` over its `range` to keep the space YAML needs between the key and value. For example, choosing `dark` in `config: {theme:}` gives `config: {theme: dark}`.
 
 Do not `await` the setup at the top level of a Vite entry: the language chunks import from the entry, so it never finishes loading. Run it from a function, as above.
+
+## Front-matter diagnostics
+
+In YAML front matter, a dot in a key is literal. For example, `flowchart.nodeSpacing` is an unknown key even if the same document sets `nodeSpacing` under `flowchart`. The warning points to the dotted key.
 
 ## Map the diagram to its source (AST)
 

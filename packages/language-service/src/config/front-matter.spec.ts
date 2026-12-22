@@ -141,6 +141,18 @@ describe('front-matter config warnings equal a render’s', () => {
     expect(warnings.map(({ range }) => doc.text.slice(range.start, range.end))).toEqual([expected]);
   });
 
+  it.each([
+    ['1 < 2', 'CONFIG_UNSAFE_VALUE'],
+    ['color-mix(in srgb, red, blue)', 'THEME_VARIABLE_DROPPED'],
+  ])('preserves the literal key for a %s value warning', (value, code) => {
+    const [doc] = open(
+      `---\nconfig:\n  themeVariables: {a.b: "${value}", a: {b: ok}}\n---\nflowchart TD\n`
+    );
+    const warnings = doc.diagnostics().filter((d) => d.code === code);
+    expect(warnings.map(({ range }) => doc.text.slice(range.start, range.end))).toEqual(['a.b']);
+    expect(ours(doc)).toEqual(rendered(doc));
+  });
+
   it('keeps dotted keys separate across mappings and list entries', () => {
     const [doc] = open(
       '---\nconfig:\n  flowchart.0.x.y: 1\n  flowchart: [{x.y: 2}, {x.y: 3}]\n---\nflowchart TD\n'
