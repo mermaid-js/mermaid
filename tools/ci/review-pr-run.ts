@@ -176,22 +176,26 @@ export async function runPost(request: PostRequest, github: GitHub): Promise<Out
   if (!Number.isInteger(request.pr) || request.pr <= 0 || !/^[0-9a-f]{40}$/.test(request.sha)) {
     return done('PR or SHA is missing or malformed.', true);
   }
+  // The head is read last, so that a push during the other reads is seen. The gate is asked
+  // again here: another run may have posted while this one was reviewing.
+  const ci = await ciConclusion(github, request.sha);
+  const reviews = await reviewsOf(github, request.pr);
   const pr = toPullRequest(await github.get<ApiPull>(`/pulls/${request.pr}`));
   const stale = pr.headSha !== request.sha;
-  // Asked again here: another run may have posted while this one was reviewing.
-  const ci = await ciConclusion(github, request.sha);
-  const check = gate(pr, await reviewsOf(github, request.pr), ci);
+  const check = gate(pr, reviews, ci);
   if (!check.review && !stale) return done(`Not posting: ${check.reason}.`);
   const plan = postPlan({ ...request, headSha: pr.headSha, round: check.round, ciConclusion: ci });
   // A stale review is normal. A review that cannot be read is a failure someone should see.
   if (!plan.post) return done(`Not posting: ${plan.reason}.`, !stale);
+  // The label first: if the review then fails, a rerun posts it; the other way round, the
+  // rerun would find the commit reviewed and never add the label.
+  if (plan.handOver) {
+    await github.post(`/issues/${request.pr}/labels`, { labels: [HAND_OVER_LABEL] });
+  }
   await github.post(`/pulls/${request.pr}/reviews`, {
     commit_id: request.sha,
     event: plan.event,
     body: plan.body,
   });
-  if (plan.handOver) {
-    await github.post(`/issues/${request.pr}/labels`, { labels: [HAND_OVER_LABEL] });
-  }
   return done(`Posted ${plan.event} on #${request.pr}: ${plan.verdict}.`);
 }

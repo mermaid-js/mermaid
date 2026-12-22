@@ -79,6 +79,8 @@ describe('gate', () => {
     ];
     expect(gate(pr, reviews, undefined).staleApprovals).toEqual([5]);
     expect(gate({ ...pr, headSha: OLD }, reviews, 'success').staleApprovals).toEqual([]);
+    // The head went back to a commit that has a review: the approval of the other one still goes.
+    expect(gate(pr, [...reviews, posted(SHA)], 'success').staleApprovals).toEqual([5]);
     expect(gate({ ...pr, draft: true }, reviews, 'success').staleApprovals).toEqual([]);
   });
 });

@@ -170,8 +170,8 @@ describe('runPost', () => {
     const reviews = ['c', 'd'].map((c, id) => botReview(c.repeat(40), 'COMMENTED', id));
     const { github, posts } = fake({ reviews });
     await runPost({ ...request, body: NOT_READY }, github);
-    expect(posts.map((post) => post.path)).toEqual(['/pulls/7/reviews', '/issues/7/labels']);
-    expect(posts[1]?.body).toEqual({ labels: ['needs: decision'] });
+    expect(posts.map((post) => post.path)).toEqual(['/issues/7/labels', '/pulls/7/reviews']);
+    expect(posts[0]?.body).toEqual({ labels: ['needs: decision'] });
   });
 
   it('posts nothing when another run reviewed the commit meanwhile', async () => {

@@ -8,9 +8,9 @@ name: Review PR
 # never merges.
 #
 # Trust: everything about a pull request is untrusted, its comments included, whoever wrote it.
-# - The workflow, the skill and the scripts come from the branch the event runs on: `develop`
-#   for `workflow_run`, the base branch for `pull_request_target`, the chosen ref for a manual
-#   run. Only the team can push those, and the gate refuses any base but `develop`.
+# - The skill and the scripts are checked out from `develop` in every job, whatever the event.
+#   The workflow file itself is the one on `develop` for `workflow_run`, on the base branch for
+#   `pull_request_target` and on the chosen ref for a manual run; only the team can push those.
 # - No job runs the pull request's code. The `review` job first writes the pull request to
 #   files, with a read-only token and no model key. The model then runs with the key and with
 #   no shell and no network tool: it reads the workspace and writes one file.
@@ -22,7 +22,9 @@ on:
     workflows: ['CI']
     types: [completed]
   pull_request_target:
-    types: [ready_for_review]
+    # `synchronize` reviews nothing, CI has not run yet: it lets the gate dismiss the
+    # workflow's approval of the commit before, at once and even if CI is then cancelled.
+    types: [ready_for_review, synchronize]
   workflow_dispatch:
     inputs:
       pr:
@@ -53,6 +55,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           sparse-checkout: |
             .node-version
@@ -88,6 +91,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           fetch-depth: 0
 
@@ -171,6 +175,10 @@ jobs:
     needs: [gate, review]
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 5
+    # One post at a time per pull request, and none dropped: the later one sees the earlier.
+    concurrency:
+      group: review-pr-post-${{ needs.gate.outputs.pr }}
+      cancel-in-progress: false
     permissions:
       actions: read
       contents: read
@@ -178,6 +186,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           sparse-checkout: |
             .node-version

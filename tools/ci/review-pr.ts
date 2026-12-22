@@ -91,7 +91,7 @@ export function gate(
     reason: reason ?? `review ${shas.length + 1} of ${MAX_ROUNDS}`,
     round: shas.length + 1,
     staleApprovals: own
-      .filter((review) => moved && review.state === 'APPROVED')
+      .filter((review) => live && review.state === 'APPROVED' && shaOf(review) !== pr.headSha)
       .map((review) => review.id),
     handOver: moved && shas.length >= MAX_ROUNDS,
   };
