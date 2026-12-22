@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { Canvas } from '@mermaid-js/core/ascii';
 import { checkStyle } from '@mermaid-js/core/svg';
 import { Style, type MeasuredLabel } from '@mermaid-js/core/text';
 import {
   droppedStyleKeys,
   flatRuns,
+  labelOwnership,
   markRuns,
   ownerFor,
   titleMarker,
@@ -38,6 +40,11 @@ describe('ascii label styles', () => {
     expect(droppedStyleKeys(checkStyle(['font-style:oblique']), false)).toEqual([]);
     expect(droppedStyleKeys(checkStyle(['font-style:italic']), false)).toEqual([]);
     expect(droppedStyleKeys(checkStyle(['font-style:normal']), false)).toEqual([]);
+    // Colours survive; other shape keys drop, and an edge fill drops unless it is none.
+    const coloured = checkStyle(['fill:red', 'stroke:blue', 'stroke-width:2px']);
+    expect(droppedStyleKeys(coloured, false)).toEqual(['shape.stroke-width']);
+    expect(droppedStyleKeys(coloured, true)).toEqual(['shape.fill', 'shape.stroke-width']);
+    expect(droppedStyleKeys(checkStyle(['fill:none']), true)).toEqual([]);
   });
 
   it('flattens two lines, trimming the ends and optionally collapsing gaps', () => {
@@ -111,5 +118,59 @@ describe('ascii label styles', () => {
     expect(marks[6]![3]).toEqual({ role: 'label' });
     expect(titleMarker(undefined, label([]), 0)).toBeUndefined();
     expect(titleMarker(mark, undefined, 0)).toBeUndefined();
+  });
+
+  it('marks label ownership centred, left-indented and left-aligned', () => {
+    const lines = [
+      [
+        { text: 'ab', style: Style.Bold, width: 2 },
+        { text: 'c', style: 0, width: 1 },
+      ],
+      [{ text: 'd', style: Style.Italic, width: 1 }],
+      [],
+    ];
+    const placed = (options?: Parameters<typeof labelOwnership>[5], left = false) => {
+      const { marks, mark } = recorder();
+      const canvas = new Canvas(30, 6, mark);
+      labelOwnership(
+        canvas,
+        { ...label(lines), width: 4, widths: [3], indents: [2], left },
+        10,
+        2,
+        10,
+        options
+      );
+      canvas.ownership!.finish(0, 0, []);
+      return marks;
+    };
+
+    // Each line centred on its own width; a missing line width counts as 0.
+    const centred = placed({ style: checkStyle(['font-style:oblique']) });
+    expect(centred.map(([x, y, width]) => [x, y, width])).toEqual([
+      [13, 2, 2],
+      [15, 2, 1],
+      [15, 3, 1],
+    ]);
+    expect(centred[0]![3]).toMatchObject({ style: { bold: true, italic: true } });
+    expect(centred[1]![3]).toMatchObject({ style: { italic: true } });
+
+    // A left (bullet) label keeps one left edge for the box, plus each line's indent;
+    // a missing indent counts as 0, and base bits reach every run.
+    const indented = placed({ base: Style.Bold }, true);
+    expect(indented.map(([x, y, width]) => [x, y, width])).toEqual([
+      [15, 2, 2],
+      [17, 2, 1],
+      [13, 3, 1],
+    ]);
+    expect(indented[2]![3]).toMatchObject({ style: { bold: true, italic: true } });
+
+    // centerLines overrides the left edge; leftAligned pins every line to x.
+    expect(placed({ centerLines: true }, true).map(([x]) => x)).toEqual([13, 15, 15]);
+    expect(placed({ leftAligned: true }, true).map(([x]) => x)).toEqual([10, 12, 10]);
+
+    // Without ownership there is nothing to mark.
+    expect(() =>
+      labelOwnership(new Canvas(30, 6), { ...label(lines), width: 4 }, 0, 0, 10)
+    ).not.toThrow();
   });
 });
