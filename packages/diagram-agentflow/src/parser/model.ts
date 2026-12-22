@@ -7,7 +7,7 @@
  * the containment that would close a cycle, which it cuts.
  *
  * Kept from v12, each with one warning per kind: a flow hides a labelled node with the same
- * id (`AGENTFLOW_NODE_DROPPED`, #9461). As in D464, metadata before its `flow` is lost
+ * id (`AGENTFLOW_NODE_DROPPED`, D959). As in D464, metadata before its `flow` is lost
  * (`AGENTFLOW_METADATA_DROPPED`), the `connectors` id is dropped (`AGENTFLOW_RESERVED_ID`),
  * `view` on a vertex is ignored (`AGENTFLOW_VIEW_IGNORED`) and `connector` replaces a vertex
  * (`AGENTFLOW_CONNECTOR_REPLACED`).
