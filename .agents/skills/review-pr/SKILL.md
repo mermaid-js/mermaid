@@ -27,13 +27,16 @@ The workflow `.github/workflows/review-pr.yml` runs this skill on a pull request
 
   | File | Holds |
   | --- | --- |
-  | `pr.json` | The `gh pr view` fields of step 1, with `reviews` and `comments` |
+  | `pr.json` | The `gh pr view` fields of step 1 |
+  | `comments.json`, `reviews.json` | The pull request's comments and reviews, from the REST API |
   | `author-association.txt` | The author's `author_association` |
   | `pr.diff`, `pr.stat`, `commits.txt`, `base-sha.txt` | The diff against the merge base, its summary, the commit messages, the merge base |
   | `review-comments.json` | The review threads, CodeRabbit's included |
   | `checks.tsv`, `statuses.tsv` | Check runs and statuses of the reviewed commit: name, state, conclusion, title, link. The Argos counts are in `statuses.tsv` |
-  | `issue-<n>.txt` | Each linked issue with its comments |
+  | `issue-<n>.json`, `issue-<n>-comments.json` | Each linked issue and its comments. `issue-<n>.txt` instead when the issue is withheld |
   | `head/` | The repository at the reviewed commit, as plain files, without symbolic links |
+
+  The vetter read the pull request first (D964). A comment or linked issue it did not clear is not in these files. When a linked issue is withheld, say so under "Evidence" and review without it.
 
   The workspace itself is `develop`: compare against it, and read the rules, decisions and checklists from it, not from `head/`.
 - **Nothing runs.** "Running the PR's code" does not apply, and neither does anything else that needs a command: a snapshot's spec, the visual job's log, a decision lookup with `grep` (use the search tool). Say under "Evidence" what you could not check for that reason, and "Ran locally: nothing, the automatic review cannot run code". When the change is to parsing, layout, rendering or theming, add one line under "For the maintainer" that a review by hand with the code running is worth it.

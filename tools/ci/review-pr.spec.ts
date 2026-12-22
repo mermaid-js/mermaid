@@ -38,6 +38,7 @@ describe('gate', () => {
 
   it.each([
     [{ ...pr, draft: true }, 'draft'],
+    [{ ...pr, labels: ['vetting: blocked'] }, 'a maintainer has to remove vetting: blocked'],
     [{ ...pr, open: false }, 'closed'],
     [{ ...pr, base: 'release/12.4.2' }, 'base'],
     [{ ...pr, authorIsBot: true }, 'bot'],
