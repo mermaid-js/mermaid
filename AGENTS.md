@@ -163,5 +163,3 @@ Shared skills are committed under `.agents/skills/` (cross-agent open standard: 
 - `port-diagram-v13` (`.claude/skills/port-diagram-v13/`): points at the port recipe in `v13/docs/agents/port-diagram/`.
 
 The rest of `.agents/` and `.claude/` is local and ignored by git.
-
-Throwaway line for the vetting test (D964). Do not merge.
