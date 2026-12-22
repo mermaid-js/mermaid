@@ -1,76 +1,149 @@
-export type TopBarBannerVariant = 'product-hunt';
+type TopBarBannerVariant = 'product-hunt';
 
 export interface TopBarBanner {
   label: string;
   button: string;
   href: string;
+  campaign?: string;
   variant?: TopBarBannerVariant;
 }
 
-interface Campaign {
-  /** ISO timestamps with an offset; Pacific time is UTC-8 through the winter. */
-  start?: string;
-  end?: string;
+interface PromotionItem {
   label: string;
   button: string;
+  campaign?: string;
   href?: string;
   origin?: string;
   path?: string;
   params?: Record<string, string>;
-  variant?: TopBarBannerVariant;
 }
 
-const campaigns: Campaign[] = [
+interface Promotion {
+  /** ISO timestamps with an offset; Pacific time is UTC-8 through the winter. */
+  start?: string;
+  end?: string;
+  variant?: TopBarBannerVariant;
+  items: readonly PromotionItem[];
+}
+
+export const BANNER_ROTATION_INTERVAL_MS = 5_000;
+
+export interface BannerRotator {
+  pause: () => void;
+  resume: () => void;
+  stop: () => void;
+}
+
+export const createBannerRotator = (
+  count: number,
+  onSelect: (index: number) => void,
+  random: () => number = Math.random
+): BannerRotator => {
+  if (count <= 0) {
+    return {
+      pause: () => undefined,
+      resume: () => undefined,
+      stop: () => undefined,
+    };
+  }
+  let current = Math.floor(random() * count);
+  let paused = false;
+  onSelect(current);
+
+  const timer =
+    count > 1
+      ? setInterval(() => {
+          if (!paused) {
+            current = (current + 1) % count;
+            onSelect(current);
+          }
+        }, BANNER_ROTATION_INTERVAL_MS)
+      : undefined;
+
+  return {
+    pause: () => {
+      paused = true;
+    },
+    resume: () => {
+      paused = false;
+    },
+    stop: () => {
+      if (timer !== undefined) {
+        clearInterval(timer);
+      }
+    },
+  };
+};
+
+const promotions: Promotion[] = [
   {
-    start: '2026-12-10T00:01:00-08:00',
-    end: '2026-12-11T00:00:00-08:00',
-    label: 'Today’s the day: Mermaid API is live on Product Hunt.',
-    button: 'Check it out',
-    href: 'https://www.producthunt.com/products/mermaid-chart?launch=mermaid-api',
-    variant: 'product-hunt',
-  },
-  {
-    start: '2026-12-11T00:00:00-08:00',
-    end: '2026-12-31T23:59:00-08:00',
-    label: 'New: Mermaid API. Validate, render, generate, and repair diagrams in one call.',
-    button: 'Get an API key',
-    origin: 'https://api.mermaid.ai',
-    path: '/console',
-    params: { utm_campaign: 'api_ga' },
-  },
-  {
-    label: 'Try Mermaid Advanced Editor — OSS users get 10% off with code JS26',
-    button: 'Get started',
-    path: '/app/user/billing/checkout',
-    params: { utm_campaign: 'oss_coupon', coupon: 'arDfyFT8' },
+    items: [
+      {
+        label: "Customize your layout and design in Mermaid's visual editor!",
+        button: 'Try now',
+        campaign: 'visual_editor_2027',
+        path: '/app/sign-up',
+      },
+      {
+        label: 'Diagram live with teammates in Mermaid',
+        button: 'Try now',
+        campaign: 'team_collaboration_2027',
+        path: '/app/sign-up',
+      },
+      {
+        label: 'Replace ChatGPT Pro, Mermaid.live, and Lucid Chart with Mermaid',
+        button: 'Try now',
+        campaign: 'aibundle_2027',
+        path: '/app/sign-up',
+      },
+      {
+        label: 'AI workflows you can read, review, and run.',
+        button: 'Try Mermaid Flow',
+        campaign: 'flow_2027',
+        path: '/app/sign-up',
+        params: { redirect: '/flow/new' },
+      },
+    ],
   },
 ];
 
-const startOf = (campaign: Campaign) =>
-  campaign.start ? Date.parse(campaign.start) : Number.NEGATIVE_INFINITY;
-const endOf = (campaign: Campaign) =>
-  campaign.end ? Date.parse(campaign.end) : Number.POSITIVE_INFINITY;
+const startOf = (promotion: Promotion) =>
+  promotion.start ? Date.parse(promotion.start) : Number.NEGATIVE_INFINITY;
+const endOf = (promotion: Promotion) =>
+  promotion.end ? Date.parse(promotion.end) : Number.POSITIVE_INFINITY;
 
-/** The running campaign that ends soonest wins, the same rule mermaid.live uses. */
-export const getTopBarBanner = (now: Date, utmSource: string): TopBarBanner | undefined => {
+const buildBannerHref = (item: PromotionItem, utmSource: string): string => {
+  if (item.href) {
+    return item.href;
+  }
+  const params = new URLSearchParams({
+    utm_source: utmSource,
+    utm_medium: 'banner_ad',
+    ...(item.campaign && { utm_campaign: item.campaign }),
+    ...item.params,
+  });
+  return `${item.origin ?? 'https://mermaid.ai'}${item.path ?? ''}?${params.toString()}`;
+};
+
+export const getBannerTrackingClasses = (banner: TopBarBanner): string[] => [
+  'plausible-event-name=bannerClick',
+  ...(banner.campaign ? [`plausible-event-campaign=${banner.campaign}`] : []),
+];
+
+/** The running promotion that ends soonest wins, the same rule mermaid.live uses. */
+export const getTopBarBanners = (now: Date, utmSource: string): TopBarBanner[] => {
   const time = now.getTime();
-  const [campaign] = campaigns
+  const [promotion] = promotions
     .filter((candidate) => startOf(candidate) <= time && time < endOf(candidate))
     .sort((a, b) => endOf(a) - endOf(b));
-  if (!campaign) {
-    return undefined;
+  if (!promotion) {
+    return [];
   }
-  const href =
-    campaign.href ??
-    `${campaign.origin ?? 'https://mermaid.ai'}${campaign.path ?? ''}?${new URLSearchParams({
-      utm_source: utmSource,
-      utm_medium: 'banner_ad',
-      ...campaign.params,
-    }).toString()}`;
-  return {
-    label: campaign.label,
-    button: campaign.button,
-    href,
-    ...(campaign.variant && { variant: campaign.variant }),
-  };
+  return promotion.items.map((item) => ({
+    label: item.label,
+    button: item.button,
+    href: buildBannerHref(item, utmSource),
+    ...(item.campaign && { campaign: item.campaign }),
+    ...(promotion.variant && { variant: promotion.variant }),
+  }));
 };
