@@ -3153,7 +3153,8 @@ no per-call options (D319, D302).
   `METADATA_KEY_MISAPPLIED`, `DUPLICATE_ID_NODE`, `RESERVED_SYNTHETIC_ID`,
   `EDGE_SEMANTIC_CONTRADICTION` and `FLOW_NO_INPUT`.
 - **Silent drops** (D464) are kept, each now with one warning per kind per render (positions of
-  the other places in `related`): metadata written before its `flow` is lost
+  the other places in `related`): a flow hides a labelled node with the same id
+  (`AGENTFLOW_NODE_DROPPED`), metadata written before its `flow` is lost
   (`AGENTFLOW_METADATA_DROPPED`), the reserved `connectors` id is left out with its edges
   (`AGENTFLOW_RESERVED_ID`), `view` on a node is ignored (`AGENTFLOW_VIEW_IGNORED`), and a
   `connector` declared after a node of the same id replaces it

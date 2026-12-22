@@ -31,14 +31,15 @@ export const DIFFERENCES: { id: string; source: string; codes: string[]; reason:
   {
     id: 'silent drops',
     source:
-      'agentflow-beta\n f@{ view: collapsed }\n flow f\n  a@{ view: collapsed }\n end\n connectors --> b\n c --> d\n connector c',
+      'agentflow-beta\n f@{ view: collapsed }\n flow f\n  a@{ view: collapsed }\n end\n f["Node"]\n connectors --> b\n c --> d\n connector c',
     codes: [
       'AGENTFLOW_METADATA_DROPPED',
       'AGENTFLOW_VIEW_IGNORED',
+      'AGENTFLOW_NODE_DROPPED',
       'AGENTFLOW_RESERVED_ID',
       'AGENTFLOW_CONNECTOR_REPLACED',
     ],
-    reason: "v12 dropped these silently; v13 keeps v12's model and warns once per kind (D464).",
+    reason: "v13 keeps v12's model and warns once per kind of silent drop (D464, D959).",
   },
   {
     id: 'labels that are not text',
