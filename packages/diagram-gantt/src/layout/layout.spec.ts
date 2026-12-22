@@ -964,6 +964,19 @@ describe('a task that ends before its start (#9335, D961)', () => {
     expect(layout.bounds).toEqual({ x: 0, y: 0, width: 1200, height: layout.height });
   });
 
+  it('runs a reversed axis from the latest start to the earliest end, so every task is inside', () => {
+    // v12's domain would be Jan 10 → Jan 6, which leaves b's Jan 20 start far left of the plot.
+    const { layout } = lay(
+      fixture().addTask('A', 'a, 2024-01-10, 2024-01-05').addTask('B', 'b, 2024-01-20, 2024-01-06')
+    );
+    expect(layout.domain).toEqual({ start: at(2024, 1, 20), end: at(2024, 1, 5) });
+    expect(layout.bounds).toEqual({ x: 0, y: 0, width: 1200, height: layout.height });
+    for (const bar of layout.bars) {
+      expect(bar.x).toBeGreaterThanOrEqual(layout.plot.x);
+      expect(bar.x + bar.width).toBeLessThanOrEqual(layout.plot.x + layout.plot.width);
+    }
+  });
+
   it('keeps the chart its width for an unknown after id too, which starts the task at midnight', () => {
     // Not a task that ends before its start: it is drawn at midnight today, as in v12, and the
     // axis runs from there. The chart is crowded but keeps its width (D961).
