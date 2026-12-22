@@ -115,12 +115,16 @@ describe('c4 layout', () => {
 
   it('the element palette has no schema default; the theme table still draws v12’s colours in `classic`, and no plugin default (#542, D909, D942)', async () => {
     const schema = readFileSync(SCHEMA, 'utf8');
+    const c4Section = schema.slice(schema.indexOf('  C4DiagramConfig:'));
     const classic = createTheme(await loadTheme('classic'), {
       diagram: c4.theme,
       cssVariables: false,
     });
     // v12's palette by group, as the classic family of the theme table holds it: a `_db` and a
     // `_queue` kind take their group's colours, as v12's defaults gave the three one colour.
+    // The theme variable is pinned per part too: `system` and `container` borders share
+    // `#3C7FC0`, and `external_system` and `external_person` borders share `#8A8A8A`, so a
+    // colour check alone would not tell a kind mapped to another group's variable.
     const v12Palette: Readonly<Record<string, readonly [string, string]>> = {
       person: ['#08427B', '#073B6F'],
       external_person: ['#686868', '#8A8A8A'],
@@ -134,6 +138,9 @@ describe('c4 layout', () => {
     for (const kind of C4_ELEMENT_KINDS) {
       for (const part of ['bg', 'border'] as const) {
         const key = `${kind}_${part}_color`;
+        // The key is present in the schema's C4 section, so a deleted or renamed palette key
+        // cannot pass as "no default".
+        expect(c4Section, key).toMatch(new RegExp(`\\n      ${key}:\\n`));
         // The schema documents no default (D942); the theme's variable for the kind draws it,
         // in every theme that sets no other (`diagram-c4/src/theme/table.spec.ts`).
         const drawn = classic.value(paletteVariable(kind, part));
@@ -142,6 +149,13 @@ describe('c4 layout', () => {
         // The variable the kind maps to still draws v12's colour for its group, so a kind that
         // mapped to another group's variable would fail here.
         const group = kind.replace(/_(?:db|queue)$/, '');
+        const groupVariable = group
+          .split('_')
+          .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+          .join('');
+        expect(paletteVariable(kind, part), key).toBe(
+          `c4${groupVariable}${part === 'bg' ? 'BgColor' : 'BorderColor'}`
+        );
         const expected = v12Palette[group]?.[part === 'bg' ? 0 : 1];
         expect(expected, key).toBeDefined();
         expect(drawn, key).toBe(expected);
