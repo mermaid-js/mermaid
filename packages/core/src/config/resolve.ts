@@ -60,8 +60,6 @@ export interface ConfigWarning {
   readonly message: string;
   /** Dotted key path, e.g. `flowchart.htmlLabels`. */
   readonly path: string;
-  /** The original segments when an unknown key itself contains dots. */
-  readonly pathSegments?: readonly string[];
   readonly source: ConfigSource;
 }
 
@@ -443,12 +441,6 @@ function appearanceOf(
   return undefined;
 }
 
-// Splitting the display path would turn a single dotted key into several keys.
-function literalKeyPath(parent: string, key: string) {
-  if (!key.includes('.')) return undefined;
-  return { pathSegments: parent ? [...parent.split('.'), key] : [key] };
-}
-
 /** Copies `input`, checking every key against the schema tree and sanitising diagram text. */
 function check(
   input: unknown,
@@ -478,7 +470,6 @@ function check(
         warn({
           code: 'CONFIG_UNKNOWN_KEY',
           path: at,
-          ...literalKeyPath(path, key),
           source,
           message: fromText
             ? `Unknown config key "${at}"; ignored.`

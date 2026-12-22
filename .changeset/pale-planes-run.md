@@ -1,5 +1,4 @@
 ---
-'@mermaid-js/core': patch
 '@mermaid-js/language-service': patch
 ---
 

@@ -141,6 +141,19 @@ describe('front-matter config warnings equal a render’s', () => {
     expect(warnings.map(({ range }) => doc.text.slice(range.start, range.end))).toEqual([expected]);
   });
 
+  it('keeps dotted keys separate across mappings and list entries', () => {
+    const [doc] = open(
+      '---\nconfig:\n  flowchart.0.x.y: 1\n  flowchart: [{x.y: 2}, {x.y: 3}]\n---\nflowchart TD\n'
+    );
+    const warnings = doc.diagnostics().filter((d) => d.code === 'CONFIG_UNKNOWN_KEY');
+    expect(warnings.map(({ range }) => doc.text.slice(range.start, range.end))).toEqual([
+      'flowchart.0.x.y',
+      'x.y',
+      'x.y',
+    ]);
+    expect(ours(doc)).toEqual(rendered(doc));
+  });
+
   it('put each warning on its key, and list items under their index', () => {
     const [doc] = open(
       '---\nconfig:\n  flowchart:\n    - bogus: 1\n  look: x\n---\nflowchart TD\n'

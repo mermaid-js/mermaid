@@ -195,6 +195,40 @@ function pairOf(node: YamlMapNode, key: string): YamlPair | undefined {
   return index.get(key);
 }
 
+/**
+ * Core stops at an unknown key, so only the last key in its path can contain dots.
+ * A literal key and a nested key can give identical warnings. Match each non-null
+ * literal once, then leave the remaining warning for the nested key.
+ */
+function warningPath(
+  root: YamlNode | undefined,
+  warning: ConfigWarning,
+  matched: Set<YamlPair>
+): string[] {
+  const parts = warning.path.split('.');
+  if (warning.code !== 'CONFIG_UNKNOWN_KEY') return parts;
+  let node = root;
+  for (let i = 0; node && i < parts.length - 1; i++) {
+    if (node.kind === 'seq') {
+      node = node.items[Number(parts[i])];
+      continue;
+    }
+    if (node.kind !== 'map') break;
+    const key = parts.slice(i).join('.');
+    const pair = pairOf(node, key);
+    if (
+      pair &&
+      !matched.has(pair) &&
+      !(pair.value?.kind === 'scalar' && pair.value.value === null)
+    ) {
+      matched.add(pair);
+      return [...parts.slice(0, i), key];
+    }
+    node = pairOf(node, parts[i]!)?.value;
+  }
+  return parts;
+}
+
 /** The key (or list item) a warning path names, under `node`, and the keys on the way. */
 function locate(
   node: YamlNode | undefined,
@@ -208,8 +242,7 @@ function locate(
     return locate(item, segments.slice(1));
   }
   if (node.kind !== 'map') return undefined;
-  // Prefer the exact path. Older warnings may still encode a dotted key
-  // as several segments, so try joining them if the nested path is absent.
+  // Prefer the exact path. Other warnings can still name a key containing dots.
   for (let n = 1; n <= segments.length; n++) {
     const key = segments.slice(0, n).join('.');
     const pair = pairOf(node, key);
@@ -258,8 +291,9 @@ export function configDiagnostics(
     }
     return list;
   };
+  const matched = new Set<YamlPair>();
   const out = warnings.map((w): Diagnostic => {
-    const hit = locate(configPair?.value, w.pathSegments ?? w.path.split('.'));
+    const hit = locate(configPair?.value, warningPath(configPair?.value, w, matched));
     let message = w.message;
     if (w.code === 'CONFIG_UNKNOWN_KEY' && hit !== undefined) {
       const hint = closest(hit.keys.at(-1)!, known(hit.keys.slice(0, -1)));

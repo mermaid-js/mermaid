@@ -49,18 +49,6 @@ describe('resolveConfig precedence (mirrors v12 config.spec.ts)', () => {
     expect(warnings).toEqual([]);
   });
 
-  it('preserves dots in unknown keys without changing their display path', () => {
-    const { warnings } = resolve({
-      frontMatter: { 'flowchart.x': 1, flowchart: { x: 2, 'a.b': 3 } },
-    });
-    expect(warnings.map((w) => w.path)).toEqual(['flowchart.x', 'flowchart.x', 'flowchart.a.b']);
-    expect(warnings.map((w) => w.pathSegments)).toEqual([
-      ['flowchart.x'],
-      undefined,
-      ['flowchart', 'a.b'],
-    ]);
-  });
-
   it('applies initialize() over the defaults', () => {
     const { config } = resolve({ initialize: { fontFamily: 'foo-font', fontSize: 150 } });
     expect(config.fontFamily).toBe('foo-font');
