@@ -14,7 +14,7 @@ export const BOT = 'github-actions[bot]';
 export const HAND_OVER_LABEL = 'needs: decision';
 const MAX_BODY = 60_000;
 
-type Verdict = 'Approve' | 'Not ready' | 'Needs maintainer decision';
+export type Verdict = 'Approve' | 'Not ready' | 'Needs maintainer decision';
 
 export interface PostedReview {
   author: string;
