@@ -101,25 +101,16 @@ onUnmounted(() => {
   font-weight: 500;
   line-height: 1.48;
   text-decoration: none;
+  /* The outgoing banner goes at once, so the text on screen is always the link a click opens. */
   opacity: 0;
   visibility: hidden;
-  /* Both banners are visible during the fade: only the active one takes clicks. */
-  pointer-events: none;
-  transition:
-    opacity 0.6s,
-    visibility 0.6s;
 }
 
+/* Only the incoming banner fades. Reduced motion needs no rule: the banner does not rotate. */
 .top-bar a.active {
   opacity: 1;
   visibility: visible;
-  pointer-events: auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .top-bar a {
-    transition: none;
-  }
+  transition: opacity 0.6s;
 }
 
 svg {
