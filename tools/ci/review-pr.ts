@@ -10,6 +10,8 @@ const MARKER = '<!-- review-pr';
 const MAX_ROUNDS = 3;
 /** The account the workflow posts as. */
 export const BOT = 'github-actions[bot]';
+/** Set on a pull request after its last automatic review without an approval. */
+export const HAND_OVER_LABEL = 'needs: decision';
 const MAX_BODY = 60_000;
 
 type Verdict = 'Approve' | 'Not ready' | 'Needs maintainer decision';
@@ -83,7 +85,7 @@ interface PostInput {
 
 type PostPlan =
   | { post: false; reason: string }
-  | { post: true; event: 'APPROVE' | 'COMMENT'; verdict: Verdict; body: string };
+  | { post: true; event: 'APPROVE' | 'COMMENT'; verdict: Verdict; body: string; handOver: boolean };
 
 const VERDICT = /^\*\*Verdict: (Approve|Not ready|Needs maintainer decision)\*\*(.*)$/m;
 
@@ -141,5 +143,6 @@ export function postPlan(input: PostInput): PostPlan {
   if (body.length > MAX_BODY) {
     return { post: false, reason: `the review is longer than ${MAX_BODY} characters` };
   }
-  return { post: true, event: approved ? 'APPROVE' : 'COMMENT', verdict, body };
+  const handOver = !approved && input.round >= MAX_ROUNDS;
+  return { post: true, event: approved ? 'APPROVE' : 'COMMENT', verdict, body, handOver };
 }

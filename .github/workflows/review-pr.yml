@@ -4,7 +4,8 @@ name: Review PR
 # the result as a review (D958). A pull request gets a review when it is ready and CI has
 # finished on its head commit, once per commit and at most three times; after that a maintainer
 # runs the skill by hand. The review is an approval when the verdict is Approve and CI is green,
-# and a comment otherwise. It never merges.
+# and a comment otherwise. The third review without an approval adds `needs: decision`. It
+# never merges.
 #
 # Trust: the workflow, the skill and the scripts always come from `develop`. The pull request is
 # data. The `review` job holds the model key and a read-only token, and runs the pull request's

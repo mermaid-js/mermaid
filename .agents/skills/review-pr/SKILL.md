@@ -25,7 +25,7 @@ The workflow `.github/workflows/review-pr.yml` runs this skill on a pull request
 
 - **Nobody can answer.** Never ask a question. Where a guardrail says to ask before running an outsider's code, follow the prompt: it says whether the code may run. When it may not, review from the diff and say so under "Evidence".
 - **Write, do not post.** Write the review to the file the prompt names, in the layout for a posted review of [the report format](references/report-format.md), and stop. Do not call `gh pr review`, do not request a reviewer and do not offer anything at the end.
-- **The workflow posts.** It replaces the marker line with its own, removes `@` mentions outside code, and submits `APPROVE` when the verdict is Approve, the tally has no 🔴 and fewer than three 🟡, and CI is green; otherwise `COMMENT`. It mentions the maintainer on an approval and after the third review. So write no mention and no hand-over sentence of your own.
+- **The workflow posts.** It replaces the marker line with its own, removes `@` mentions outside code, and submits `APPROVE` when the verdict is Approve, the tally has no 🔴 and fewer than three 🟡, and CI is green; otherwise `COMMENT`. It mentions the maintainers on an approval and after the third review, and after a third review without an approval it adds the label `needs: decision`. So write no mention and no hand-over sentence of your own, and set no label.
 - **Earlier rounds** are the reviews by `github-actions[bot]` that start with the marker, and any review a person posted with this skill. The rules of step 2 apply to them unchanged.
 
 ## Which source wins
@@ -84,7 +84,7 @@ For a self-check there is no PR: use `git diff origin/develop...HEAD` and skip w
 
 **Earlier rounds change what you do:**
 
-- **Two or more earlier rounds had 🔴 items and some are still open:** do not review again. Report the open 🔴 list and say that a human should take it from here. When posting, hand the PR to the maintainer as [the report format](references/report-format.md) says, by a review request or, on the maintainer's own PR, in the posted comment; never by a label (D954).
+- **Two or more earlier rounds had 🔴 items and some are still open:** do not review again. Report the open 🔴 list and say that a human should take it from here. When posting, hand the PR to the maintainer as [the report format](references/report-format.md) says, by a review request or, on the maintainer's own PR, in the posted comment; never by a label (D954). Only the automatic review's workflow sets one (D958).
 - **One earlier round:** this is a re-review. Check each earlier 🔴 and 🟡 against the commits since the reviewed commit, review only what those commits changed, and report *still open*, *fixed* and *new*.
 
 ## Step 3: Escalation check

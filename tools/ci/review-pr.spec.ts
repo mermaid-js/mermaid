@@ -94,6 +94,11 @@ describe('postPlan', () => {
     expect(plan.body).toContain(
       'Automatic review 3 of 3. @maint this was the last automatic review'
     );
+    expect(plan.handOver).toBe(true);
+    const approved = postPlan({ ...input, round: 3, body: review('Approve') });
+    expect(approved).toMatchObject({ event: 'APPROVE', handOver: false });
+    const second = postPlan({ ...input, round: 2, body: review('Not ready') });
+    expect(second).toMatchObject({ handOver: false });
   });
 
   it('posts nothing for a stale or unreadable review', () => {

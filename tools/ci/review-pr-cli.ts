@@ -5,12 +5,19 @@
  * - `gate` finds the pull request of the event and writes `review`, `pr`, `sha`, `round` and
  *   `run_code` to `GITHUB_OUTPUT`.
  * - `post` reads the review file the model wrote (`REVIEW_FILE`) for `PR` at `SHA` and submits
- *   it as a review: an approval when the verdict is Approve, a comment otherwise.
+ *   it as a review: an approval when the verdict is Approve, a comment otherwise. After the
+ *   last automatic review without an approval it adds the label `needs: decision`.
  *
  * Everything is decided from GitHub's own data and `review-pr.ts`. The review file is untrusted.
  */
 import { appendFileSync, readFileSync } from 'node:fs';
-import { gate, postPlan, type PostedReview, type PullRequest } from './review-pr.ts';
+import {
+  gate,
+  HAND_OVER_LABEL,
+  postPlan,
+  type PostedReview,
+  type PullRequest,
+} from './review-pr.ts';
 
 const REPO = process.env.GITHUB_REPOSITORY ?? '';
 const API = `https://api.github.com/repos/${REPO}`;
@@ -173,6 +180,12 @@ async function runPost(): Promise<void> {
     method: 'POST',
     body: JSON.stringify({ commit_id: sha, event: plan.event, body: plan.body }),
   });
+  if (plan.handOver) {
+    await api(`/issues/${number}/labels`, {
+      method: 'POST',
+      body: JSON.stringify({ labels: [HAND_OVER_LABEL] }),
+    });
+  }
   console.log(`Posted ${plan.event} on #${number}: ${plan.verdict}.`);
 }
 
