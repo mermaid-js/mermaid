@@ -50,6 +50,15 @@ describe('flowchart parse', () => {
     expect(vertex).toMatchObject({ text: read, labelType });
   });
 
+  it('points at the callback when call has no opening parenthesis (#9464)', () => {
+    for (const separator of ['\n', ';', '\r\n']) {
+      const src = 'flowchart LR\nA --> B' + separator + 'click A call cb' + separator + 'B --> C';
+      const error = parse(src).diagnostics.find((d) => d.severity === 'error');
+      expect(error && text(src, error.range)).toBe('cb');
+    }
+    expect(errors('flowchart LR\nA --> B\nclick A call cb\n()\nB --> C')).toEqual([]);
+  });
+
   it('puts click callbacks on the Click statement of the AST, not links (DESIGN §12.3)', () => {
     const r = parse(
       'flowchart LR\n  A --> B\n  click A callback "tip"\n  click B call go("x", 2)\n  click A "https://x.example"\n'
