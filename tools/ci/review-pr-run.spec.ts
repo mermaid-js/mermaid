@@ -10,7 +10,6 @@ import {
 
 const SHA = 'a'.repeat(40);
 const OLD = 'b'.repeat(40);
-const REPO = 'mermaid-js/mermaid';
 const BODY = '**Verdict: Approve** · 🔴 0 · 🟡 0\n\nReviewed.';
 const NOT_READY = '**Verdict: Not ready** · 🔴 1 · 🟡 0\n\nReviewed.';
 
@@ -23,7 +22,9 @@ const pull = (over: Partial<ApiPull> = {}): ApiPull => ({
   user: { login: 'someone', type: 'User' },
   ...over,
 });
-const botReview = (sha: string) => ({
+const botReview = (sha: string, state = 'COMMENTED', id = 1) => ({
+  id,
+  state,
   user: { login: 'github-actions[bot]' },
   body: `<!-- review-pr sha=${sha} red=1 yellow=0 -->`,
 });
@@ -42,13 +43,13 @@ interface World {
   pulls?: ApiPull[];
   reviews?: unknown[];
   runs?: unknown[];
+  refuseDismissal?: boolean;
 }
 
 function fake(world: World) {
   const posts: { path: string; body: unknown }[] = [];
   const pulls = world.pulls ?? [pull()];
   const github: GitHub = {
-    repo: REPO,
     get: <T>(path: string) => {
       const value = path.startsWith('/actions/runs')
         ? { workflow_runs: world.runs ?? [ci('success')] }
@@ -58,6 +59,11 @@ function fake(world: World) {
     list: <T>(path: string) =>
       Promise.resolve((path.includes('/reviews') ? (world.reviews ?? []) : pulls) as T[]),
     post: (path, body) => {
+      posts.push({ path, body });
+      return Promise.resolve();
+    },
+    put: (path, body) => {
+      if (world.refuseDismissal) return Promise.reject(new Error('422'));
       posts.push({ path, body });
       return Promise.resolve();
     },
@@ -78,13 +84,7 @@ describe('runGate', () => {
   it('reviews the pull request a ready_for_review event names', async () => {
     const { github } = fake({});
     const outcome = await runGate({ pull_request: { number: 7 } }, github);
-    expect(outcome.outputs).toEqual({
-      review: 'true',
-      pr: '7',
-      sha: SHA,
-      round: '1',
-      run_code: '',
-    });
+    expect(outcome.outputs).toEqual({ review: 'true', pr: '7', sha: SHA, round: '1' });
     expect(outcome.log).toBe('#7 at aaaaaaa: review 1 of 3');
   });
 
@@ -110,9 +110,24 @@ describe('runGate', () => {
     expect((await runGate({}, github)).outputs.review).toBe('');
   });
 
-  it('lets the code run for a branch in this repository', async () => {
-    const { github } = fake({ pulls: [pull({ head: { sha: SHA, repo: { full_name: REPO } } })] });
-    expect((await runGate({ pull_request: { number: 7 } }, github)).outputs.run_code).toBe('true');
+  it('dismisses its approval of an older commit and still reviews the new one', async () => {
+    const { github, posts } = fake({ reviews: [botReview(OLD, 'APPROVED', 42)] });
+    const outcome = await runGate({ pull_request: { number: 7 } }, github);
+    expect(outcome.outputs.review).toBe('true');
+    expect(outcome.log).toContain('dismissed approval 42');
+    expect(posts.map((post) => post.path)).toEqual(['/pulls/7/reviews/42/dismissals']);
+    const refused = fake({ reviews: [botReview(OLD, 'APPROVED', 42)], refuseDismissal: true });
+    const second = await runGate({ pull_request: { number: 7 } }, refused.github);
+    expect(second.outputs.review).toBe('true');
+    expect(second.log).toContain('could not dismiss approval 42');
+  });
+
+  it('labels a pull request that gets commits after its last automatic review', async () => {
+    const reviews = ['c', 'd', 'e'].map((c, id) => botReview(c.repeat(40), 'COMMENTED', id));
+    const { github, posts } = fake({ reviews });
+    const outcome = await runGate({ pull_request: { number: 7 } }, github);
+    expect(outcome.outputs.review).toBe('');
+    expect(posts).toEqual([{ path: '/issues/7/labels', body: { labels: ['needs: decision'] } }]);
   });
 
   it('reads the newest CI run, and waits while it runs', async () => {
@@ -129,8 +144,8 @@ describe('runGate', () => {
   it('counts the reviews it posted, whoever else reviewed', async () => {
     const reviews = [
       botReview(OLD),
-      { user: null, body: null },
-      { user: { login: 'x' }, body: 'ok' },
+      { id: 2, state: 'COMMENTED', user: null, body: null },
+      { id: 3, state: 'APPROVED', user: { login: 'x' }, body: 'ok' },
     ];
     const { github } = fake({ reviews });
     expect((await runGate({ pull_request: { number: 7 } }, github)).outputs.round).toBe('2');
@@ -152,7 +167,7 @@ describe('runPost', () => {
   });
 
   it('adds the hand-over label after the third review without an approval', async () => {
-    const reviews = ['c', 'd'].map((c) => botReview(c.repeat(40)));
+    const reviews = ['c', 'd'].map((c, id) => botReview(c.repeat(40), 'COMMENTED', id));
     const { github, posts } = fake({ reviews });
     await runPost({ ...request, body: NOT_READY }, github);
     expect(posts.map((post) => post.path)).toEqual(['/pulls/7/reviews', '/issues/7/labels']);

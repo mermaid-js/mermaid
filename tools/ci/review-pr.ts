@@ -1,7 +1,7 @@
 /**
- * The decisions of the automatic pull request review (`.github/workflows/review-pr.yml`, D958):
+ * The decisions of the automatic pull request review (`.github/workflows/review-pr.yml`, D960):
  * whether a pull request gets a review now, and what is posted from the review the model wrote.
- * Pure functions; `review-pr-cli.ts` talks to GitHub.
+ * Pure functions; `review-pr-run.ts` talks to GitHub.
  */
 
 /** The first line of every review the `review-pr` skill posts. */
@@ -10,14 +10,17 @@ const MARKER = '<!-- review-pr';
 const MAX_ROUNDS = 3;
 /** The account the workflow posts as. */
 export const BOT = 'github-actions[bot]';
-/** Set on a pull request after its last automatic review without an approval. */
+/** Set on a pull request that the automatic review has handed to a person. */
 export const HAND_OVER_LABEL = 'needs: decision';
 const MAX_BODY = 60_000;
 
 export type Verdict = 'Approve' | 'Not ready' | 'Needs maintainer decision';
 
 export interface PostedReview {
+  id: number;
   author: string;
+  /** GitHub's review state: `APPROVED`, `COMMENTED`, `DISMISSED`, … */
+  state: string;
   body: string;
 }
 
@@ -29,8 +32,6 @@ export interface PullRequest {
   author: string;
   authorIsBot: boolean;
   headSha: string;
-  /** The head branch is in this repository, so its author can already push here. */
-  sameRepo: boolean;
 }
 
 export interface Gate {
@@ -38,36 +39,62 @@ export interface Gate {
   reason: string;
   /** 1-based number of the review this run would write. */
   round: number;
-  /** Whether the review may install and run the pull request's code. */
-  runCode: boolean;
+  /** The workflow's own approvals of an earlier commit. They no longer cover the head. */
+  staleApprovals: number[];
+  /** The limit is reached and the head has no review: a person takes it from here. */
+  handOver: boolean;
+}
+
+const shaOf = (review: PostedReview): string =>
+  /^<!-- review-pr sha=([0-9a-f]{40})\b/.exec(review.body)?.[1] ?? '';
+
+function ownReviews(reviews: readonly PostedReview[]): PostedReview[] {
+  return reviews.filter((review) => review.author === BOT && review.body.startsWith(MARKER));
 }
 
 /** The commits the workflow has reviewed, oldest first. */
 export function reviewedShas(reviews: readonly PostedReview[]): string[] {
-  return reviews
-    .filter((review) => review.author === BOT && review.body.startsWith(MARKER))
-    .map((review) => /^<!-- review-pr sha=([0-9a-f]{40})\b/.exec(review.body)?.[1] ?? '');
+  return ownReviews(reviews).map(shaOf);
 }
 
-/** CI's conclusion for the head commit, or undefined while it runs or when it never ran. */
+/** Why CI's conclusion for the head commit does not allow a review, if it does not. */
+function ciBlocks(conclusion: string | undefined): string | undefined {
+  if (conclusion === undefined) return 'CI has not finished for this commit';
+  // `action_required` is a run that waits for a maintainer's approval: nothing ran.
+  if (conclusion !== 'success' && conclusion !== 'failure') return `CI ended as ${conclusion}`;
+  return undefined;
+}
+
+function refusal(pr: PullRequest, shas: readonly string[]): string | undefined {
+  if (!pr.open) return 'the pull request is closed';
+  if (pr.draft) return 'the pull request is a draft';
+  if (pr.base !== 'develop') return `the base is ${pr.base}, not develop`;
+  if (pr.authorIsBot) return `the author ${pr.author} is a bot`;
+  if (shas.includes(pr.headSha)) return 'this commit already has an automatic review';
+  if (shas.length >= MAX_ROUNDS) return `the limit of ${MAX_ROUNDS} automatic reviews is reached`;
+  return undefined;
+}
+
+/** `ciConclusion` is undefined while CI runs or when it never ran. */
 export function gate(
   pr: PullRequest,
   reviews: readonly PostedReview[],
   ciConclusion: string | undefined
 ): Gate {
-  const shas = reviewedShas(reviews);
-  const round = shas.length + 1;
-  const no = (reason: string): Gate => ({ review: false, reason, round, runCode: false });
-  if (!pr.open) return no('the pull request is closed');
-  if (pr.draft) return no('the pull request is a draft');
-  if (pr.base !== 'develop') return no(`the base is ${pr.base}, not develop`);
-  if (pr.authorIsBot) return no(`the author ${pr.author} is a bot`);
-  if (shas.includes(pr.headSha)) return no('this commit already has an automatic review');
-  if (shas.length >= MAX_ROUNDS)
-    return no(`the limit of ${MAX_ROUNDS} automatic reviews is reached`);
-  if (ciConclusion === undefined) return no('CI has not finished for this commit');
-  if (ciConclusion === 'cancelled') return no('CI was cancelled for this commit');
-  return { review: true, reason: `review ${round} of ${MAX_ROUNDS}`, round, runCode: pr.sameRepo };
+  const own = ownReviews(reviews);
+  const shas = own.map(shaOf);
+  const live = pr.open && !pr.draft;
+  const moved = live && !shas.includes(pr.headSha);
+  const reason = refusal(pr, shas) ?? ciBlocks(ciConclusion);
+  return {
+    review: reason === undefined,
+    reason: reason ?? `review ${shas.length + 1} of ${MAX_ROUNDS}`,
+    round: shas.length + 1,
+    staleApprovals: own
+      .filter((review) => moved && review.state === 'APPROVED')
+      .map((review) => review.id),
+    handOver: moved && shas.length >= MAX_ROUNDS,
+  };
 }
 
 export interface PostInput {
@@ -85,25 +112,29 @@ export interface PostInput {
 
 export type PostPlan =
   | { post: false; reason: string }
-  | { post: true; event: 'APPROVE' | 'COMMENT'; verdict: Verdict; body: string; handOver: boolean };
+  | {
+      post: true;
+      event: 'APPROVE' | 'COMMENT';
+      verdict: Verdict;
+      body: string;
+      handOver: boolean;
+    };
 
 const VERDICT = /^\*\*Verdict: (Approve|Not ready|Needs maintainer decision)\*\*(.*)$/m;
 
-function count(line: string, mark: string): number {
-  return Number(new RegExp(`${mark}\\s*(\\d+)`, 'u').exec(line)?.[1] ?? 0);
+/** The count after a mark in the tally, or undefined when the tally does not give one. */
+function count(tally: string, mark: string): number | undefined {
+  const digits = new RegExp(`${mark} (\\d+)(?= |$)`, 'u').exec(tally)?.[1];
+  return digits === undefined ? undefined : Number(digits);
 }
 
 /**
  * Takes `@` mentions out of the model's text, so that a pull request cannot make the review
- * notify people. Code spans and fenced blocks keep theirs: `@mermaid-js/core` stays copyable.
+ * notify people. Every `@` before a letter or digit gets a zero-width space after it, in code
+ * too: telling code from prose the way GitHub does is not worth a mention that slips through.
  */
 export function withoutMentions(text: string): string {
-  return text
-    .split(/(```[\s\S]*?```|`[^`\n]*`)/)
-    .map((part, index) =>
-      index % 2 === 1 ? part : part.replace(/(^|[^\w/])@(?=[A-Za-z0-9])/g, '$1@\u200b')
-    )
-    .join('');
+  return text.replace(/&(?:#0*64|#x0*40|commat);/gi, '@').replace(/@(?=[A-Za-z0-9])/g, '@\u200b');
 }
 
 function footer(input: PostInput, approved: boolean): string {
@@ -133,13 +164,17 @@ export function postPlan(input: PostInput): PostPlan {
   const match = VERDICT.exec(text);
   if (!match) return { post: false, reason: 'the review has no verdict line' };
   const verdict = match[1] as Verdict;
-  const tally = match[2] ?? '';
-  const red = count(tally, '🔴');
-  const yellow = count(tally, '🟡');
-  // An approval needs a verdict that follows the skill's own rule, and a green CI run.
+  const red = count(match[2] ?? '', '🔴');
+  const yellow = count(match[2] ?? '', '🟡');
+  // An approval needs a tally that gives both counts, a verdict that follows the skill's own
+  // rule for them, and a green CI run. Anything less is a comment.
   const approved =
-    verdict === 'Approve' && red === 0 && yellow < 3 && input.ciConclusion === 'success';
-  const marker = `${MARKER} sha=${input.sha} red=${red} yellow=${yellow} -->`;
+    verdict === 'Approve' &&
+    red === 0 &&
+    yellow !== undefined &&
+    yellow < 3 &&
+    input.ciConclusion === 'success';
+  const marker = `${MARKER} sha=${input.sha} red=${red ?? '?'} yellow=${yellow ?? '?'} -->`;
   const body = `${marker}\n\n${withoutMentions(text)}\n\n---\n\n${footer(input, approved)}`;
   if (body.length > MAX_BODY) {
     return { post: false, reason: `the review is longer than ${MAX_BODY} characters` };

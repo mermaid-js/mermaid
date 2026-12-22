@@ -134,7 +134,7 @@ families:
         description: Waiting for the reporter, whose comment removes it. Issues only
         owner: labels-needs.yml
       decision:
-        description: A maintainer owes a decision. Closing, or a Decision comment, removes it
+        description: A maintainer owes a decision. Removed by Decision comment, close or hand
         owner: labels-needs.yml
 
   ci:

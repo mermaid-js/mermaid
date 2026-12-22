@@ -1,9 +1,10 @@
 /**
  * `node tools/ci/review-pr-cli.ts gate|post`: the GitHub side of the automatic pull request
- * review (`.github/workflows/review-pr.yml`, D958). Runs on plain Node with no `node_modules`.
+ * review (`.github/workflows/review-pr.yml`, D960). Runs on plain Node with no `node_modules`.
  *
- * - `gate` finds the pull request of the event and writes `review`, `pr`, `sha`, `round` and
- *   `run_code` to `GITHUB_OUTPUT`.
+ * - `gate` finds the pull request of the event and writes `review`, `pr`, `sha` and `round` to
+ *   `GITHUB_OUTPUT`. It dismisses an approval of an older commit, and adds `needs: decision`
+ *   when new commits arrive after the last automatic review.
  * - `post` reads the review file the model wrote (`REVIEW_FILE`) for `PR` at `SHA` and submits
  *   it as a review: an approval when the verdict is Approve, a comment otherwise. After the
  *   last automatic review without an approval it adds the label `needs: decision`.
@@ -46,14 +47,10 @@ async function list<T>(path: string): Promise<T[]> {
   }
 }
 
-const github: GitHub = {
-  repo: REPO,
-  get: (path) => call(path),
-  list,
-  post: async (path, body) => {
-    await call(path, { method: 'POST', body: JSON.stringify(body) });
-  },
+const send = (method: string) => async (path: string, body: unknown) => {
+  await call(path, { method, body: JSON.stringify(body) });
 };
+const github: GitHub = { get: (path) => call(path), list, post: send('POST'), put: send('PUT') };
 
 const COMMANDS: Record<string, () => Promise<Outcome>> = {
   gate: () =>

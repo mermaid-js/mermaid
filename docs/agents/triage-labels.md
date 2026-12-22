@@ -109,7 +109,7 @@ Specs and tasks created by `/to-spec` and `/to-tickets` live in `.scratch/`, ski
 | --- | --- | --- |
 | `needs: triage` | The triage agent hasn't finished with this issue. Issues only | triage agent |
 | `needs: info` | Waiting for the reporter, whose comment removes it. Issues only | labels-needs.yml |
-| `needs: decision` | A maintainer owes a decision. Closing, or a Decision comment, removes it | labels-needs.yml |
+| `needs: decision` | A maintainer owes a decision. Removed by Decision comment, close or hand | labels-needs.yml |
 
 ## CI: labels a workflow reads or writes
 

@@ -141,4 +141,4 @@ Only when the user asked for it.
 
    - If the maintainer wrote the PR, GitHub refuses a review request to the author. Request nothing; the posted hand-over sentence says that the PR needs the maintainer's attention.
 
-   Do not add a label for it: the label set has no review-state label (D954). Only the automatic review's workflow sets `needs: decision`, after its third review (D958). Say in the chat report which of the two you did.
+   Do not add a label for it: the label set has no review-state label (D954). Only the automatic review's workflow sets `needs: decision`, after its third review (D960). Say in the chat report which of the two you did.

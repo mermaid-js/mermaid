@@ -1,11 +1,12 @@
 /**
  * The two commands of the automatic pull request review over a `GitHub` client: `runGate` finds
  * the pull request of an event and decides whether it gets a review, `runPost` submits the
- * review the model wrote (D958). The decisions themselves are in `review-pr.ts`.
+ * review the model wrote (D960). The decisions themselves are in `review-pr.ts`.
  */
 import {
   gate,
   HAND_OVER_LABEL,
+  type Gate,
   postPlan,
   type PostedReview,
   type PullRequest,
@@ -13,10 +14,10 @@ import {
 
 /** The calls the commands make. Paths are relative to the repository's API root. */
 export interface GitHub {
-  repo: string;
   get<T>(path: string): Promise<T>;
   list<T>(path: string): Promise<T[]>;
   post(path: string, body: unknown): Promise<void>;
+  put(path: string, body: unknown): Promise<void>;
 }
 
 export interface ApiPull {
@@ -45,7 +46,7 @@ interface CiRun {
   created_at: string;
 }
 
-function toPullRequest(pull: ApiPull, repo: string): PullRequest {
+function toPullRequest(pull: ApiPull): PullRequest {
   return {
     number: pull.number,
     open: pull.state === 'open',
@@ -54,15 +55,22 @@ function toPullRequest(pull: ApiPull, repo: string): PullRequest {
     author: pull.user.login,
     authorIsBot: pull.user.type === 'Bot',
     headSha: pull.head.sha,
-    sameRepo: pull.head.repo?.full_name === repo,
   };
 }
 
 async function reviewsOf(github: GitHub, pr: number): Promise<PostedReview[]> {
-  const reviews = await github.list<{ user: { login: string } | null; body: string | null }>(
-    `/pulls/${pr}/reviews`
-  );
-  return reviews.map((review) => ({ author: review.user?.login ?? '', body: review.body ?? '' }));
+  const reviews = await github.list<{
+    id: number;
+    state: string;
+    user: { login: string } | null;
+    body: string | null;
+  }>(`/pulls/${pr}/reviews`);
+  return reviews.map((review) => ({
+    id: review.id,
+    state: review.state,
+    author: review.user?.login ?? '',
+    body: review.body ?? '',
+  }));
 }
 
 /** The conclusion of the newest `CI` run on the commit, or undefined while it runs. */
@@ -107,22 +115,44 @@ export interface Outcome {
   failed: boolean;
 }
 
+/**
+ * What a new head commit leaves behind: an approval of an older commit is dismissed, and a pull
+ * request past its last automatic review gets the hand-over label. Returns what it did.
+ */
+async function tidy(pr: PullRequest, result: Gate, github: GitHub): Promise<string[]> {
+  const notes: string[] = [];
+  for (const id of result.staleApprovals) {
+    const message = 'New commits were pushed after this automatic approval.';
+    // A dismissal that GitHub refuses must not stop the review of the new commit.
+    const dismissed = await github
+      .put(`/pulls/${pr.number}/reviews/${id}/dismissals`, { message })
+      .then(() => true)
+      .catch(() => false);
+    notes.push(dismissed ? `dismissed approval ${id}` : `could not dismiss approval ${id}`);
+  }
+  if (result.handOver) {
+    await github.post(`/issues/${pr.number}/labels`, { labels: [HAND_OVER_LABEL] });
+    notes.push(`added ${HAND_OVER_LABEL}`);
+  }
+  return notes;
+}
+
 export async function runGate(event: ReviewEvent, github: GitHub): Promise<Outcome> {
   const pull = await eventPull(event, github);
   if (!pull) {
     return { log: 'No open pull request for this event.', outputs: { review: '' }, failed: false };
   }
-  const pr = toPullRequest(pull, github.repo);
+  const pr = toPullRequest(pull);
   const reviews = await reviewsOf(github, pr.number);
   const result = gate(pr, reviews, await ciConclusion(github, pr.headSha));
+  const notes = await tidy(pr, result, github);
   return {
-    log: `#${pr.number} at ${pr.headSha.slice(0, 7)}: ${result.reason}`,
+    log: [`#${pr.number} at ${pr.headSha.slice(0, 7)}: ${result.reason}`, ...notes].join('; '),
     outputs: {
       review: result.review ? 'true' : '',
       pr: String(pr.number),
       sha: pr.headSha,
       round: String(result.round),
-      run_code: result.runCode ? 'true' : '',
     },
     failed: false,
   };
@@ -146,7 +176,7 @@ export async function runPost(request: PostRequest, github: GitHub): Promise<Out
   if (!Number.isInteger(request.pr) || request.pr <= 0 || !/^[0-9a-f]{40}$/.test(request.sha)) {
     return done('PR or SHA is missing or malformed.', true);
   }
-  const pr = toPullRequest(await github.get<ApiPull>(`/pulls/${request.pr}`), github.repo);
+  const pr = toPullRequest(await github.get<ApiPull>(`/pulls/${request.pr}`));
   const stale = pr.headSha !== request.sha;
   // Asked again here: another run may have posted while this one was reviewing.
   const ci = await ciConclusion(github, request.sha);

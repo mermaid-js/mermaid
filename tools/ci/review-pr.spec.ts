@@ -18,23 +18,22 @@ const pr: PullRequest = {
   author: 'someone',
   authorIsBot: false,
   headSha: SHA,
-  sameRepo: false,
 };
-const posted = (sha: string, author = BOT) => ({
-  author,
+const posted = (sha: string, over: { author?: string; state?: string; id?: number } = {}) => ({
+  id: over.id ?? 1,
+  author: over.author ?? BOT,
+  state: over.state ?? 'COMMENTED',
   body: `<!-- review-pr sha=${sha} red=1 yellow=0 -->\n\n**Verdict: Not ready**`,
 });
-const review = (verdict: string, tally = '🔴 0 · 🟡 1 · 🟢 2 · 💡 0') =>
-  `<!-- review-pr sha=${OLD} red=9 yellow=9 -->\n\n**Verdict: ${verdict}** · ${tally}\n\nReviewed.`;
+const three = ['c', 'd', 'e'].map((c, id) => posted(c.repeat(40), { id }));
+const review = (verdict: string, tally = '· 🔴 0 · 🟡 1 · 🟢 2 · 💡 0') =>
+  `<!-- review-pr sha=${OLD} red=9 yellow=9 -->\n\n**Verdict: ${verdict}** ${tally}\n\nReviewed.`;
 const input = { sha: SHA, headSha: SHA, round: 1, ciConclusion: 'success', maintainers: ['maint'] };
 
 describe('gate', () => {
-  it('reviews a ready pull request whose CI has finished', () => {
-    expect(gate(pr, [], 'failure')).toMatchObject({ review: true, round: 1, runCode: false });
-  });
-
-  it('lets the code run only for a branch in this repository', () => {
-    expect(gate({ ...pr, sameRepo: true }, [], 'success').runCode).toBe(true);
+  it('reviews a ready pull request whose CI has finished, green or red', () => {
+    expect(gate(pr, [], 'failure')).toMatchObject({ review: true, round: 1 });
+    expect(gate(pr, [], 'success').reason).toBe('review 1 of 3');
   });
 
   it.each([
@@ -47,10 +46,12 @@ describe('gate', () => {
     expect(gate(candidate, [], 'success').reason).toContain(reason);
   });
 
-  it('waits for CI, and skips a cancelled run', () => {
-    expect(gate(pr, [], undefined).review).toBe(false);
-    expect(gate(pr, [], 'cancelled').review).toBe(false);
-  });
+  it.each([undefined, 'cancelled', 'action_required', 'skipped', 'timed_out'])(
+    'does not review when CI ended as %s',
+    (conclusion) => {
+      expect(gate(pr, [], conclusion).review).toBe(false);
+    }
+  );
 
   it('reviews a commit once', () => {
     expect(gate(pr, [posted(SHA)], 'success').review).toBe(false);
@@ -58,11 +59,27 @@ describe('gate', () => {
   });
 
   it('stops after three automatic reviews, and does not count manual ones', () => {
-    const three = ['c', 'd', 'e'].map((c) => posted(c.repeat(40)));
-    expect(gate(pr, three, 'success').review).toBe(false);
+    expect(gate(pr, three, 'success')).toMatchObject({ review: false, handOver: true });
     const manual = three.map((r) => ({ ...r, author: 'maint' }));
     expect(reviewedShas(manual)).toEqual([]);
-    expect(gate(pr, manual, 'success').review).toBe(true);
+    expect(gate(pr, manual, 'success')).toMatchObject({ review: true, handOver: false });
+  });
+
+  it('hands over only when the head has no review', () => {
+    const head = { ...pr, headSha: 'e'.repeat(40) };
+    expect(gate(head, three, 'success').handOver).toBe(false);
+    expect(gate({ ...pr, open: false }, three, 'success').handOver).toBe(false);
+  });
+
+  it('names its approvals of an older commit, while the pull request is live', () => {
+    const reviews = [
+      posted(OLD, { id: 5, state: 'APPROVED' }),
+      posted(OLD, { id: 6, state: 'DISMISSED' }),
+      posted(OLD, { id: 7, state: 'APPROVED', author: 'maint' }),
+    ];
+    expect(gate(pr, reviews, undefined).staleApprovals).toEqual([5]);
+    expect(gate({ ...pr, headSha: OLD }, reviews, 'success').staleApprovals).toEqual([]);
+    expect(gate({ ...pr, draft: true }, reviews, 'success').staleApprovals).toEqual([]);
   });
 });
 
@@ -77,19 +94,29 @@ describe('postPlan', () => {
   });
 
   it.each([
-    ['Approve', '🔴 1 · 🟡 0', 'success'],
-    ['Approve', '🔴 0 · 🟡 3', 'success'],
-    ['Approve', '🔴 0 · 🟡 0', 'failure'],
-    ['Not ready', '🔴 0 · 🟡 0', 'success'],
-    ['Needs maintainer decision', '🔴 1 · 🟡 0', 'success'],
-  ])('comments on %s with %s and CI %s', (verdict, tally, ciConclusion) => {
+    ['Approve', '· 🔴 1 · 🟡 0', 'success'],
+    ['Approve', '· 🔴 0 · 🟡 3', 'success'],
+    ['Approve', '· 🔴 0 · 🟡 0', 'failure'],
+    ['Approve', '', 'success'],
+    ['Approve', '· 🔴 0', 'success'],
+    ['Approve', '· 🔴 **1** · 🟡 0', 'success'],
+    ['Approve', '· 🔴 0x · 🟡 0', 'success'],
+    ['Not ready', '· 🔴 0 · 🟡 0', 'success'],
+    ['Needs maintainer decision', '· 🔴 1 · 🟡 0', 'success'],
+  ])('comments on %s with "%s" and CI %s', (verdict, tally, ciConclusion) => {
     const plan = postPlan({ ...input, ciConclusion, body: review(verdict, tally) });
     expect(plan).toMatchObject({ post: true, event: 'COMMENT' });
     if (plan.post) expect(plan.body).not.toContain('@maint');
   });
 
-  it('hands over after the last round', () => {
-    const plan = postPlan({ ...input, round: 3, body: review('Not ready', '🔴 1 · 🟡 0') });
+  it('marks a count it could not read', () => {
+    const plan = postPlan({ ...input, body: review('Not ready', '') });
+    if (!plan.post) throw new Error(plan.reason);
+    expect(plan.body.startsWith(`<!-- review-pr sha=${SHA} red=? yellow=? -->`)).toBe(true);
+  });
+
+  it('hands over after the last round without an approval', () => {
+    const plan = postPlan({ ...input, round: 3, body: review('Not ready', '· 🔴 1 · 🟡 0') });
     if (!plan.post) throw new Error(plan.reason);
     expect(plan.body).toContain(
       'Automatic review 3 of 3. @maint this was the last automatic review'
@@ -109,12 +136,23 @@ describe('postPlan', () => {
 });
 
 describe('withoutMentions', () => {
-  it('disarms mentions in prose and keeps code', () => {
-    const text = 'cc @someone and `@mermaid-js/core`\n```\n@keep\n```\nmail a@b.c';
+  it.each([
+    'cc @someone',
+    '`@someone`',
+    '\\`@someone\\`',
+    '`` ` `` @someone `` ` ``',
+    '```\n@someone\n```',
+    'path/@someone',
+    '&#64;someone &#x40;someone &commat;someone &#0064;someone',
+  ])('disarms %j', (text) => {
     const out = withoutMentions(text);
-    expect(out).toContain('cc @\u200bsomeone');
-    expect(out).toContain('`@mermaid-js/core`');
-    expect(out).toContain('```\n@keep\n```');
-    expect(out).toContain('a@b.c');
+    expect(out).not.toMatch(/@[A-Za-z0-9]/);
+    expect(out).not.toMatch(/&(#0*64|#x0*40|commat);/i);
+  });
+
+  it('leaves an @ that names nobody', () => {
+    expect(withoutMentions('node@{ shape: rect } and a @ b')).toBe(
+      'node@{ shape: rect } and a @ b'
+    );
   });
 });
