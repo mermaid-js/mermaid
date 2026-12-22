@@ -907,7 +907,7 @@ describe('a label wider than its drawn bar (#1249, D729)', () => {
   });
 });
 
-describe('a task that ends before its start (#9335)', () => {
+describe('a task that ends before its start (#9335, D961)', () => {
   // v12 drew the bar with a negative width (nothing) and its label from the end, left of the
   // plot, where its `0 0 w h` viewBox cut it off. The bar is 0 wide here; the label is placed
   // from that drawn bar too, so the bounds (D224) do not stretch to reach the end.
@@ -935,6 +935,21 @@ describe('a task that ends before its start (#9335)', () => {
     expect(bar.width).toBe(0);
     expect([bar.label.side, bar.label.anchor]).toEqual(['right', 'start']);
     expect(bar.label.x).toBeCloseTo(bar.x + 5, 5);
+  });
+
+  it('keeps the chart its width for an unknown after id too, which starts the task at midnight', () => {
+    // Not a task that ends before its start: it is drawn at midnight today, as in v12, and the
+    // axis runs from there. The chart is crowded but keeps its width (D961).
+    const { layout, warnings } = lay(
+      fixture()
+        .setDateFormat('HH:mm')
+        .addSection('Deploy')
+        .addTask('Drain', 'a1, 15:00, 20m')
+        .addTask('Migrate', 'a2, after nope, 20m')
+    );
+    expect(layout.bounds).toEqual({ x: 0, y: 0, width: 1200, height: layout.height });
+    expect(layout.bars.find((b) => b.id === 'a2')!.x).toBe(layout.plot.x);
+    expect(warnings.map((w) => w.code)).toEqual(['GANTT_UNKNOWN_TASK']);
   });
 
   it('still warns about the unknown id, and still ends the task at midnight today', () => {

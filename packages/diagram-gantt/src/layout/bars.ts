@@ -57,7 +57,7 @@ interface Span {
  * an earlier task, an unknown `until` id that ends it at midnight today, or an end date before the
  * start). v12 drew such a bar with a negative width, which is nothing, and its label from the end,
  * left of the plot, where its `0 0 w h` viewBox cut it off. Here the bar is 0 wide and its label is
- * placed from it, so the bounds (D224) do not stretch to reach the end (#9335).
+ * placed from it, so the bounds (D224) do not stretch to reach the end (D961, #9335).
  */
 function drawnEnd(s: Span): number {
   return Math.max(s.start, s.renderEnd);
