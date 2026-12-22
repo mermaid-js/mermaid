@@ -66,6 +66,34 @@ The repository ships a cross-agent skill, [`migrate-pr-v13`](../../../.agents/sk
 - **Claude Code** discovers it automatically via the pointer at [`.claude/skills/migrate-pr-v13/SKILL.md`](../../../.claude/skills/migrate-pr-v13/SKILL.md).
 - **Any other agent or manual migration:** point the agent at `.agents/skills/migrate-pr-v13/SKILL.md` with your PR number or branch, or read its bundled [v12 → v13 file map](../../../.agents/skills/migrate-pr-v13/references/file-map.md) and [adaptation patterns](../../../.agents/skills/migrate-pr-v13/references/adaptation-patterns.md) directly.
 
+## AI agent guide and skills
+
+To help contributors and maintainers work within Mermaid v13's package layout and architecture rules, the repository ships an agent guide and a set of reusable AI agent skills.
+
+- **Agent guide:** [`AGENTS.md`](../../../AGENTS.md) (referenced by [`CLAUDE.md`](../../../CLAUDE.md)) documents the repository layout, ESLint and architectural rules, test commands, visual fixture workflow, and pull request conventions.
+- **Cross-agent discovery:** Shared skills follow the open [Agent Skills](https://agentskills.io) format under [`.agents/skills/`](../../../.agents/skills) so tools such as Codex, Gemini CLI, Cursor, and GitHub Copilot discover them automatically.
+- **Claude Code discovery:** [`.claude/skills/`](../../../.claude/skills) exposes the shared skills via pointers to `.agents/skills/` (keeping a single source of truth) alongside Claude Code-specific workflow skills.
+- **Manual or other-agent use:** Point any coding agent directly at a skill's `SKILL.md` file, or read the skill instructions and bundled reference docs yourself.
+
+### Available skills
+
+| Skill | Location | What it does |
+| --- | --- | --- |
+| **`review-pr`** | [`.agents/skills/review-pr/SKILL.md`](../../../.agents/skills/review-pr/SKILL.md)<br />Pointer: [`.claude/skills/review-pr/SKILL.md`](../../../.claude/skills/review-pr/SKILL.md) | Reviews a v13 pull request targeting `develop`, or self-checks your current branch before you mark a PR ready, against repository rules, the linked issue, and runtime correctness. |
+| **`migrate-pr-v13`** | [`.agents/skills/migrate-pr-v13/SKILL.md`](../../../.agents/skills/migrate-pr-v13/SKILL.md)<br />Pointer: [`.claude/skills/migrate-pr-v13/SKILL.md`](../../../.claude/skills/migrate-pr-v13/SKILL.md) | Evaluates an open v12 pull request or branch against v13 and either prepares a close/supersede verdict or ports the change onto v13's package and plugin architecture. |
+| **`port-diagram-v13`** | [`.claude/skills/port-diagram-v13/SKILL.md`](../../../.claude/skills/port-diagram-v13/SKILL.md)<br />Guide: [`v13/docs/agents/port-diagram/README.md`](../../../v13/docs/agents/port-diagram/README.md) | Recipe for porting a v12 diagram type into a v13 `packages/diagram-<type>` package: ticket breakdown, tokenizer-first parser, v12 oracle parity, renderer, language support, and integration. |
+| **`pr-perf-review`** | [`.claude/skills/pr-perf-review/SKILL.md`](../../../.claude/skills/pr-perf-review/SKILL.md) | Maintainer workflow (for the `builder` host) that measures how merging a v13 pull request affects flowchart render speed, output, and bundle size using the short screening profile. |
+
+### Reviewing a PR with `review-pr`
+
+The [`review-pr`](../../../.agents/skills/review-pr/SKILL.md) skill (also available in Claude Code via [`.claude/skills/review-pr/SKILL.md`](../../../.claude/skills/review-pr/SKILL.md)) complements CI, automated bots, and the structural audit by focusing on what automated checks cannot see: architectural decisions that need maintainer sign-off, rules enforced only by convention, whether the implementation matches its linked issue, and how the code behaves when run.
+
+- **Self-check before marking a PR ready:** invoke `/review-pr` with no arguments to review your current branch against `origin/develop`.
+- **Review an open PR locally:** invoke `/review-pr <pr-number-or-url>` to generate a structured verdict and findings without posting to GitHub.
+- **Post a review comment:** add `post` (`/review-pr <pr-number-or-url> post`) when you want the skill to submit its findings as a GitHub `COMMENT` review.
+
+`review-pr` is report-only — it never edits code, pushes commits, merges PRs, or approves visual diffs. You can also browse its bundled [review checklists](../../../.agents/skills/review-pr/references/checklists.md), [past findings](../../../.agents/skills/review-pr/references/past-findings.md), [report format](../../../.agents/skills/review-pr/references/report-format.md), and [running guide](../../../.agents/skills/review-pr/references/running.md) directly.
+
 ## Rules the code must keep
 
 Most of these are enforced by ESLint or by a check in CI. Each one protects a property of the library that users depend on.
@@ -167,7 +195,7 @@ Fix the finding. A `// fallow-ignore-next-line <issue-type>` comment is only for
 2. Open it as a **draft** while you are still working on it. A draft tells the maintainers that it is not ready for review.
 3. Fill in the template. Link the issue with `Resolves #<issue number>`. If the pull request fixes only part of an issue, write `Part of #<issue number>`, so that merging does not close the issue.
 4. If the change alters how any diagram looks, say which diagrams changed and why.
-5. When the work is finished and CI is green, mark the pull request **ready for review**.
+5. When the work is finished and CI is green (optionally after a local [`/review-pr`](#reviewing-a-pr-with-review-pr) self-check), mark the pull request **ready for review**.
 
 ## What CI checks
 
