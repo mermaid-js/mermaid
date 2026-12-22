@@ -244,42 +244,24 @@ const hex = (n: number): string => n.toString(16).padStart(4, '0');
 const RE_PLACEHOLDER = new RegExp(
   `[\\u${hex(PLACEHOLDER)}-\\u${hex(PLACEHOLDER + MAX_BOXES - 1)}]`
 );
-const RE_IMG_START = /<img(?=[\s/>])/iy;
+const RE_IMG_START = /<img(?=[\s/>])/gi;
 
 /** How many of `raw`'s spans may be boxed: none in a label that holds a placeholder character. */
 const roomIn = (raw: string): number => (RE_PLACEHOLDER.test(raw) ? 0 : MAX_BOXES);
 
-/** Index just after the `>` that closes the tag at `at`, or -1 when the tag is not closed. */
-function tagClose(raw: string, at: number, bodyStart: number, lastGt: number): number {
-  if (at >= lastGt) return -1;
-  let quote = '';
-  for (let i = bodyStart; i < raw.length; i++) {
-    const ch = raw[i] as string;
-    if (quote) {
-      if (ch === quote) quote = '';
-    } else if (ch === '"' || ch === "'") {
-      quote = ch;
-    } else if (ch === '>') {
-      return i + 1;
-    } else if (ch === '<') {
-      return -1;
-    }
-  }
-  return -1;
-}
-
 /** Source ranges of `<img …>` tags when imageLabels is enabled: provider spans inside them are text. */
 function imgTagRanges(raw: string): readonly (readonly [number, number])[] {
   const ranges: [number, number][] = [];
-  const lastGt = raw.lastIndexOf('>');
-  for (let i = raw.indexOf('<'); i >= 0; i = raw.indexOf('<', i + 1)) {
-    RE_IMG_START.lastIndex = i;
-    if (!RE_IMG_START.test(raw)) continue;
-    const end = tagClose(raw, i, i + 4, lastGt);
-    if (end > 0) {
-      ranges.push([i, end]);
-      i = end - 1;
+  for (const m of raw.matchAll(RE_IMG_START)) {
+    let quote = '';
+    const at = m.index;
+    let i = at + 4;
+    for (; i < raw.length && (quote || raw[i] !== '>'); i++) {
+      const ch = raw[i];
+      if (ch === '<') break;
+      if (quote ? ch === quote : ch === '"' || ch === "'") quote = quote ? '' : (ch as string);
     }
+    if (raw[i] === '>') ranges.push([at, i + 1]);
   }
   return ranges;
 }
