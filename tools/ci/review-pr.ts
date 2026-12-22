@@ -33,7 +33,7 @@ export interface PullRequest {
   sameRepo: boolean;
 }
 
-interface Gate {
+export interface Gate {
   review: boolean;
   reason: string;
   /** 1-based number of the review this run would write. */
@@ -70,7 +70,7 @@ export function gate(
   return { review: true, reason: `review ${round} of ${MAX_ROUNDS}`, round, runCode: pr.sameRepo };
 }
 
-interface PostInput {
+export interface PostInput {
   /** The file the model wrote. */
   body: string;
   /** The commit the review job was given. */
@@ -83,7 +83,7 @@ interface PostInput {
   maintainers: readonly string[];
 }
 
-type PostPlan =
+export type PostPlan =
   | { post: false; reason: string }
   | { post: true; event: 'APPROVE' | 'COMMENT'; verdict: Verdict; body: string; handOver: boolean };
 
@@ -133,8 +133,9 @@ export function postPlan(input: PostInput): PostPlan {
   const match = VERDICT.exec(text);
   if (!match) return { post: false, reason: 'the review has no verdict line' };
   const verdict = match[1] as Verdict;
-  const red = count(match[2], '🔴');
-  const yellow = count(match[2], '🟡');
+  const tally = match[2] ?? '';
+  const red = count(tally, '🔴');
+  const yellow = count(tally, '🟡');
   // An approval needs a verdict that follows the skill's own rule, and a green CI run.
   const approved =
     verdict === 'Approve' && red === 0 && yellow < 3 && input.ciConclusion === 'success';
