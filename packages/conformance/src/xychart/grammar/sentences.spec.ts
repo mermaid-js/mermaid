@@ -19,7 +19,7 @@ describe('xychart grammar differential (generated sentences)', () => {
       await checkSentences({
         ...run,
         v12: (text, accepted) =>
-          /errorbar\s*:/i.test(text) ? Promise.resolve(undefined) : differs(text, accepted),
+          /errorbar\s*:(?!%%)/i.test(text) ? Promise.resolve(undefined) : differs(text, accepted),
       });
   }, 600_000);
 });

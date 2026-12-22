@@ -134,7 +134,7 @@ export default {
         }
       ],
       [
-        "errorbar\\s*:\\s*",
+        "errorbar\\s*:(?!%%)\\s*",
         {
           "token": "keyword",
           "next": "@error_bar"
@@ -482,7 +482,7 @@ export default {
         }
       ],
       [
-        "errorbar\\s*:\\s*",
+        "errorbar\\s*:(?!%%)\\s*",
         {
           "token": "keyword",
           "next": "@error_bar"
@@ -717,7 +717,7 @@ export default {
         }
       ],
       [
-        "errorbar\\s*:\\s*",
+        "errorbar\\s*:(?!%%)\\s*",
         {
           "token": "keyword",
           "next": "@error_bar"
@@ -967,7 +967,7 @@ export default {
         }
       ],
       [
-        "errorbar\\s*:\\s*",
+        "errorbar\\s*:(?!%%)\\s*",
         {
           "token": "keyword",
           "next": "@error_bar"
@@ -1196,7 +1196,7 @@ export default {
         }
       ],
       [
-        "errorbar\\s*:\\s*",
+        "errorbar\\s*:(?!%%)\\s*",
         {
           "token": "keyword",
           "next": "@error_bar"
@@ -1438,7 +1438,7 @@ export default {
         }
       ],
       [
-        "errorbar\\s*:\\s*",
+        "errorbar\\s*:(?!%%)\\s*",
         {
           "token": "keyword",
           "next": "@error_bar"
@@ -1681,7 +1681,7 @@ export default {
         }
       ],
       [
-        "errorbar\\s*:\\s*",
+        "errorbar\\s*:(?!%%)\\s*",
         {
           "token": "keyword",
           "next": "@error_bar"

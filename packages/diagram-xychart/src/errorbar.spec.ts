@@ -36,6 +36,12 @@ describe('errorbar: text that was already valid keeps its meaning', () => {
     expect(parseXyChart(src).model.xAxis.title).toBe(title);
   });
 
+  it('leaves the colon to a comment glued to it, as v12 did', () => {
+    const src = 'xychart\n title errorbar:%% note\n bar [1]';
+    expect(errors(src)).toEqual([]);
+    expect(parseXyChart(src).model.title).toBe('errorbar');
+  });
+
   it('leaves comments, descriptions and titles alone', () => {
     const src = 'xychart\n title errorbar\n accDescr: errorbar: [1]\n %% errorbar: [9]\n bar [1]';
     expect(plots(src)[0]?.errorBars).toBeUndefined();

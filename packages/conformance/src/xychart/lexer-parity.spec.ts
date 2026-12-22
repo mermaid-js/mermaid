@@ -101,7 +101,7 @@ describe('xychart lexer parity with mermaid@12 (jison)', () => {
     // Every e2e fixture, harvested string and case reaches the lexer, but the listed cases.
     expect(e2e).toBe(68);
     expect(specs).toBe(70);
-    expect(cases).toBe(141);
+    expect(cases).toBe(143);
     expect(undetected.sort()).toEqual([...NOT_DETECTED.keys()].sort());
     expect(compared).toBe(items.length - NOT_DETECTED.size);
     expect(diffs).toEqual([]);

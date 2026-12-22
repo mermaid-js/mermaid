@@ -132,7 +132,7 @@
         }
       ],
       [
-        "errorbar\\s*:\\s*",
+        "errorbar\\s*:(?!%%)\\s*",
         {
           "token": "keyword",
           "next": "@error_bar"
@@ -480,7 +480,7 @@
         }
       ],
       [
-        "errorbar\\s*:\\s*",
+        "errorbar\\s*:(?!%%)\\s*",
         {
           "token": "keyword",
           "next": "@error_bar"
@@ -715,7 +715,7 @@
         }
       ],
       [
-        "errorbar\\s*:\\s*",
+        "errorbar\\s*:(?!%%)\\s*",
         {
           "token": "keyword",
           "next": "@error_bar"
@@ -965,7 +965,7 @@
         }
       ],
       [
-        "errorbar\\s*:\\s*",
+        "errorbar\\s*:(?!%%)\\s*",
         {
           "token": "keyword",
           "next": "@error_bar"
@@ -1194,7 +1194,7 @@
         }
       ],
       [
-        "errorbar\\s*:\\s*",
+        "errorbar\\s*:(?!%%)\\s*",
         {
           "token": "keyword",
           "next": "@error_bar"
@@ -1436,7 +1436,7 @@
         }
       ],
       [
-        "errorbar\\s*:\\s*",
+        "errorbar\\s*:(?!%%)\\s*",
         {
           "token": "keyword",
           "next": "@error_bar"
@@ -1679,7 +1679,7 @@
         }
       ],
       [
-        "errorbar\\s*:\\s*",
+        "errorbar\\s*:(?!%%)\\s*",
         {
           "token": "keyword",
           "next": "@error_bar"

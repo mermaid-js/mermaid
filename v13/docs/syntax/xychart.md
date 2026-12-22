@@ -185,7 +185,7 @@ Every rule ignores case: a rule for `ab` also matches `AB` and `aB`.
 | INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | LINE | `line\b` | push(data) | `line` and `bar`: a plot, with an optional name and its values in brackets. |
 | INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | BAR | `bar\b` | push(data) |  |
 | data | SQUARE_BRACES_START | `\[` | push(data_inner) |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | error_bar | `errorbar\s*:\s*` | push(error_bar) | `errorbar:`: the intervals of the plot before it. v12 read no `:` here, so no chart that v12 accepts changes meaning. |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | error_bar | `errorbar\s*:(?!%%)\s*` | push(error_bar) | `errorbar:`: the intervals of the plot before it. v12 read no `:` here, so no chart that v12 accepts changes meaning. |
 | error_bar | NEWLINE | `\r?\n` | pop |  |
 | error_bar | SQUARE_BRACES_START | `\[` | push(error_bar_inner) |  |
 | error_bar_inner | ARROW_DELIMITER | `-->` |  |  |

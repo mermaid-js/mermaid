@@ -189,7 +189,7 @@
       }
     },
     "rule-24": {
-      "begin": "(?i)errorbar\\s*:\\s*",
+      "begin": "(?i)errorbar\\s*:(?!%%)\\s*",
       "end": "((?i)\\r?\\n)|((?i)`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`)",
       "patterns": [
         {

@@ -43,6 +43,7 @@ import {
   LBRACE,
   LBRACKET,
   LF,
+  PERCENT,
   PLUS,
   RBRACE,
   RBRACKET,
@@ -173,6 +174,21 @@ const DEAD_MD_RULE = (
 const isOrientationStart = (c: number) => fold(c) === 0x76 || fold(c) === 0x68; // v, h
 const isNumberStart = (c: number) => c === PLUS || c === DASH || c === DOT || isDigit(c);
 
+const ERROR_BAR_WORD = wordThen('errorbar', COLON);
+
+/**
+ * `errorbar:`, but not before a `%%` right after the colon: v12's comment rule takes that
+ * colon with it, leaving the word `errorbar`.
+ */
+const errorBarKeyword: Matcher = starting(
+  (c) => fold(c) === 0x65,
+  (x, p) => {
+    const e = ERROR_BAR_WORD(x, p);
+    const glued = code(x, e - 1) === COLON && code(x, e) === PERCENT && code(x, e + 1) === PERCENT;
+    return e >= 0 && glued ? -1 : e;
+  }
+);
+
 /** The rules of the generated xychart lexer; index = its rule number (from 0). */
 const RULES: readonly Rule[] = [
   /* 0 */ rule(comment, Kind.Comment),
@@ -231,7 +247,7 @@ const RULES: readonly Rule[] = [
     ),
     T.Eof
   ),
-  /* 47 */ rule(wordThen('errorbar', COLON), T.ErrorBar, A.begin, S.error_bar),
+  /* 47 */ rule(errorBarKeyword, T.ErrorBar, A.begin, S.error_bar),
   /* 48 */ rule(char(LBRACKET), T.SquareBracesStart, A.begin, S.error_bar_inner),
   /* 49 */ rule(
     starting((c) => c === DASH, arrow),
