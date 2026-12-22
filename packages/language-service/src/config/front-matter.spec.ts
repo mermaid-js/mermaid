@@ -119,6 +119,28 @@ describe('front-matter config warnings equal a render’s', () => {
     expect(compared).toBeGreaterThan(100);
   });
 
+  it.each([
+    'flowchart.nodeSpacng: 12\n  flowchart: {nodeSpacng: 20}',
+    'flowchart: {nodeSpacng: 20}\n  flowchart.nodeSpacng: 12',
+  ])('distinguishes a dotted key from a nested key in %s', (body) => {
+    const [doc] = open(`---\nconfig:\n  ${body}\n---\nflowchart TD\n`);
+    const warnings = doc.diagnostics().filter((d) => d.code === 'CONFIG_UNKNOWN_KEY');
+    const keys = warnings.map(({ range }) => doc.text.slice(range.start, range.end));
+    expect(keys).toHaveLength(2);
+    expect(keys).toContain('flowchart.nodeSpacng');
+    expect(warnings[keys.indexOf('nodeSpacng')]?.message).toContain('Did you mean "nodeSpacing"?');
+    expect(ours(doc)).toEqual(rendered(doc));
+  });
+
+  it.each([
+    ['flowchart.nodeSpacing: 12\n  flowchart: {nodeSpacing: 20}', 'flowchart.nodeSpacing'],
+    ['flowchart.nodeSpacng: null\n  flowchart: {nodeSpacng: 20}', 'nodeSpacng'],
+  ])('locates the only unknown key in %s', (body, expected) => {
+    const [doc] = open(`---\nconfig:\n  ${body}\n---\nflowchart TD\n`);
+    const warnings = doc.diagnostics().filter((d) => d.code === 'CONFIG_UNKNOWN_KEY');
+    expect(warnings.map(({ range }) => doc.text.slice(range.start, range.end))).toEqual([expected]);
+  });
+
   it('put each warning on its key, and list items under their index', () => {
     const [doc] = open(
       '---\nconfig:\n  flowchart:\n    - bogus: 1\n  look: x\n---\nflowchart TD\n'

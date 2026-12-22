@@ -208,8 +208,9 @@ function locate(
     return locate(item, segments.slice(1));
   }
   if (node.kind !== 'map') return undefined;
-  // A key may hold dots itself: try the longest one first.
-  for (let n = segments.length; n > 0; n--) {
+  // Prefer the exact path. Older warnings may still encode a dotted key
+  // as several segments, so try joining them if the nested path is absent.
+  for (let n = 1; n <= segments.length; n++) {
     const key = segments.slice(0, n).join('.');
     const pair = pairOf(node, key);
     if (pair === undefined) continue;
@@ -258,7 +259,7 @@ export function configDiagnostics(
     return list;
   };
   const out = warnings.map((w): Diagnostic => {
-    const hit = locate(configPair?.value, w.path.split('.'));
+    const hit = locate(configPair?.value, w.pathSegments ?? w.path.split('.'));
     let message = w.message;
     if (w.code === 'CONFIG_UNKNOWN_KEY' && hit !== undefined) {
       const hint = closest(hit.keys.at(-1)!, known(hit.keys.slice(0, -1)));

@@ -57,6 +57,8 @@ npm install -g @mermaid-js/language-server
 mermaid-language-server --stdio
 ```
 
+In YAML front matter, a dot in a key is literal. For example, `flowchart.nodeSpacing` is an unknown key even if the same document sets `nodeSpacing` under `flowchart`. The warning points to the dotted key.
+
 ## Headless API (`@mermaid-js/language-service`)
 
 ```ts
