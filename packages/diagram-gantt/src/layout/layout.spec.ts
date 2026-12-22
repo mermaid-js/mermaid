@@ -971,7 +971,7 @@ describe('a task that ends before its start (#9335, D961)', () => {
     );
     expect(layout.domain).toEqual({ start: at(2024, 1, 20), end: at(2024, 1, 5) });
     expect(layout.bounds).toEqual({ x: 0, y: 0, width: 1200, height: layout.height });
-    expect(layout.bars).toHaveLength(2);
+    expect(layout.bars.map((b) => b.id).sort()).toEqual(['a', 'b']);
     for (const bar of layout.bars) {
       expect(bar.x).toBeGreaterThanOrEqual(layout.plot.x);
       expect(bar.x + bar.width).toBeLessThanOrEqual(layout.plot.x + layout.plot.width);
@@ -994,7 +994,10 @@ describe('a task that ends before its start (#9335, D961)', () => {
   });
 
   it('still warns about the unknown id, and still ends the task at midnight today', () => {
-    const { warnings } = lay(deploy('until nope'));
+    const { layout, warnings } = lay(deploy('until nope'));
+    // `HH:mm` dates fall on the day of NOW (2031-05-06); the end is that day's midnight.
+    const bar = layout.bars.find((b) => b.id === 'a2')!;
+    expect([bar.start, bar.end]).toEqual([at(2031, 5, 6, 15) + 20 * 60 * 1000, at(2031, 5, 6)]);
     expect(warnings.map((w) => [w.code, w.message])).toEqual([
       [
         'GANTT_UNKNOWN_TASK',
