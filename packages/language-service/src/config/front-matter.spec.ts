@@ -321,6 +321,34 @@ describe('completion scoping (D96)', () => {
 });
 
 describe('completion text', () => {
+  it.each([
+    ['config: {theme:|}', 'config: {theme: dark}'],
+    ['config: {theme :| forest, darkMode: true}', 'config: {theme : dark, darkMode: true}'],
+    ['config:\n  "theme":| # note', 'config:\n  "theme": dark # note'],
+    ['config:\n  theme:|   forest', 'config:\n  theme:   dark'],
+  ])('completes a value at the colon in %s', (yaml, expected) => {
+    const [doc, at] = open(`---\n${yaml}\n---\nflowchart LR\n`);
+    const item = doc.completions(at).find((i) => i.label === 'dark');
+    expect(item).toBeDefined();
+    const { range, insertText } = item!;
+    const edited = doc.text.slice(0, range.start) + insertText + doc.text.slice(range.end);
+    expect(edited).toBe(`---\n${expected}\n---\nflowchart LR\n`);
+    expect(preprocess(edited).frontMatter?.config?.theme).toBe('dark');
+  });
+
+  it('completes a boolean before the closing brace has been typed', () => {
+    const [doc, at] = open('---\nconfig: {darkMode:|');
+    expect(doc.completions(at).map((i) => i.insertText)).toEqual([' true', ' false']);
+  });
+
+  it.each(['config: {theme:| "forest"}', 'config:\n  theme:|\n    forest'])(
+    'does not insert a second value before a quoted or continued value in %s',
+    (yaml) => {
+      const [doc, at] = open(`---\n${yaml}\n---\nflowchart LR\n`);
+      expect(doc.completions(at)).toEqual([]);
+    }
+  );
+
   it('follows CRLF line ends', () => {
     const [doc, at] = open('---\r\nconfig:\r\n  flowchart:\r\n    |\r\n---\r\nflowchart TD\r\n');
     expect(doc.completions(at).find((i) => i.label === 'subGraphTitleMargin')?.insertText).toBe(
