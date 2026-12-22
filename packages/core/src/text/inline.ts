@@ -6,7 +6,6 @@ import type { IconPacks } from '../pipeline/icon-packs.ts';
 import type { SecurityLevel } from '../svg/url-policy.ts';
 import type { InlineBox, LabelBoxSpan } from '../svg/writer.ts';
 import type { LabelMarkup, LabelRole } from './label.ts';
-import { tagEnd, type LineMarks } from './link-label.ts';
 import type { FontKey, Measurer, StyleBits, VerticalMetrics } from './measurer.ts';
 
 /** What a provider gets with each span: the label's font and how to size against it. */
@@ -250,14 +249,33 @@ const RE_IMG_START = /<img(?=[\s/>])/iy;
 /** How many of `raw`'s spans may be boxed: none in a label that holds a placeholder character. */
 const roomIn = (raw: string): number => (RE_PLACEHOLDER.test(raw) ? 0 : MAX_BOXES);
 
+/** Index just after the `>` that closes the tag at `at`, or -1 when the tag is not closed. */
+function tagClose(raw: string, at: number, bodyStart: number, lastGt: number): number {
+  if (at >= lastGt) return -1;
+  let quote = '';
+  for (let i = bodyStart; i < raw.length; i++) {
+    const ch = raw[i] as string;
+    if (quote) {
+      if (ch === quote) quote = '';
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '>') {
+      return i + 1;
+    } else if (ch === '<') {
+      return -1;
+    }
+  }
+  return -1;
+}
+
 /** Source ranges of `<img …>` tags when imageLabels is enabled: provider spans inside them are text. */
 function imgTagRanges(raw: string): readonly (readonly [number, number])[] {
   const ranges: [number, number][] = [];
-  const marks: LineMarks = {};
+  const lastGt = raw.lastIndexOf('>');
   for (let i = raw.indexOf('<'); i >= 0; i = raw.indexOf('<', i + 1)) {
     RE_IMG_START.lastIndex = i;
     if (!RE_IMG_START.test(raw)) continue;
-    const end = tagEnd(raw, i, i + 4, marks);
+    const end = tagClose(raw, i, i + 4, lastGt);
     if (end > 0) {
       ranges.push([i, end]);
       i = end - 1;
