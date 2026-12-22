@@ -72,7 +72,9 @@ What most integrators have to change:
 5. CSS that targets inner element ids, `<marker>`, `.label-container` or the `<style>` element
    inside the SVG must move to the kept class names, `data-id` attributes and `--mermaid-*` CSS
    variables ([Styling and post-processing recipes](#styling-and-post-processing-recipes),
-   [Flowchart SVG structure](#flowchart-svg-structure), [Themes](#themes)).
+   [Flowchart SVG structure](#flowchart-svg-structure), [Themes](#themes)). The root `<svg>` also
+   has class `mermaid`, so a rule on `.mermaid` matches the drawing and its container; use
+   `pre.mermaid` or `.mermaid:not(svg)` for the container.
 6. The default theme is `redux-color`, the theme v12's flowchart renders by default, and the
    default layout is `layered`; set `theme: 'default'` to keep v12's `default` colours and
    classic geometry ([Changed defaults](#changed-defaults), [Themes](#themes)).
@@ -1501,6 +1503,7 @@ per-diagram SVG structure sections below for full element and class details.
 
 | v12 recipe | v13 |
 | --- | --- |
+| CSS on `.mermaid` for the container (`<pre class="mermaid">`) | Also matches the root `<svg class="mermaid mermaid-flowchart">`, so border, padding and font-size rules apply twice. Use `pre.mermaid` or `.mermaid:not(svg)` for the container, and `.mermaid-flowchart` or `.mermaid svg` for the drawing |
 | CSS on `.node rect`, `.edgePaths path`, `.flowchart-link`, `.cluster rect` | Works. `.edgePaths path` also matches arrowheads in v13, because they are `<path class="marker">` inside each edge's group (v12 used `<marker>` elements); use `.edgePaths path:not(.marker)` for edge lines alone |
 | CSS on `.label`, `.nodeLabel` with `color` | Matches nothing in default SVG text mode: labels are `<text>`/`<tspan>`. Use `.node text`, `.cluster-label` or `.edgeLabel text` with `fill` ([Labels and text](#labels-and-text); HTML labels use `@mermaid-js/plugin-html-labels`, [HTML labels](#html-labels)) |
 | CSS on `.edgePath path` (singular) | Matches nothing in v13 (nor in v12.4.1, where the group class is `.edgePaths`) |
