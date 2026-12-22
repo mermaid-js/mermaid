@@ -76,7 +76,11 @@ describe('gen-config', () => {
     // The numbered fragments keep the old order; a port's `<type>.md` sorts after them.
     expect(found.map((f) => f.name)).toEqual([...found.map((f) => f.name)].sort());
     const doc = read('v13/docs/MIGRATION.md')!;
-    expect(doc.endsWith(found.map((f) => f.text).join('\n'))).toBe(true);
+    expect(assembleMigration(doc, found)).toBe(doc);
+    const linked = { name: 'block.md', text: '## Block\n\n[ASCII](../ascii.md#block-diagrams)\n' };
+    expect(assembleMigration('# Migrating\n', [linked])).toBe(
+      '# Migrating\n\n## Block\n\n[ASCII](./ascii.md#block-diagrams)\n'
+    );
     const head = '# Migrating\n\nIntro.\n\n';
     const a = { name: '010-a.md', text: '## A\n\nOne.\n' };
     const b = { name: '020-b.md', text: '## B\n\nTwo.\n' };
