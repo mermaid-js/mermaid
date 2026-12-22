@@ -703,7 +703,7 @@ test('text shaped like an allowed tag that draws nothing warns HTML_LABEL_EMPTIE
   ]);
 });
 
-test('preserves base bold and italic styles in requirement and state diagrams (#9369)', async ({
+test('preserves base bold and italic styles in flowchart, requirement and state diagrams (#9364)', async ({
   page,
 }) => {
   const styles = () =>

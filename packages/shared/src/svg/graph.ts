@@ -62,10 +62,7 @@ export function emphasisBits(style: CheckedStyle): number {
   const t = style.text;
   const weight = t['font-weight'];
   const bold = weight === 'bold' || weight === 'bolder' || Number(weight) >= 600;
-  return (
-    (bold ? Style.Bold : 0) |
-    (t['font-style'] === 'italic' || t['font-style'] === 'oblique' ? Style.Italic : 0)
-  );
+  return (bold ? Style.Bold : 0) | ((t['font-style'] ?? 'normal') !== 'normal' ? Style.Italic : 0);
 }
 
 /** Whether `label` has bold or italic text beyond what `style` asks for. */
