@@ -323,6 +323,8 @@ describe('completion scoping (D96)', () => {
 describe('completion text', () => {
   it.each([
     ['config: {theme:|}', 'config: {theme: dark}'],
+    ['config: {theme: forest:|x, darkMode: true}', 'config: {theme: dark, darkMode: true}'],
+    ['config:\n  theme: forest:|x', 'config:\n  theme: dark'],
     ['config: {theme :| forest, darkMode: true}', 'config: {theme : dark, darkMode: true}'],
     ['config:\n  "theme":| # note', 'config:\n  "theme": dark # note'],
     ['config:\n  theme:|   forest', 'config:\n  theme:   dark'],
@@ -334,6 +336,13 @@ describe('completion text', () => {
     const edited = doc.text.slice(0, range.start) + insertText + doc.text.slice(range.end);
     expect(edited).toBe(`---\n${expected}\n---\nflowchart LR\n`);
     expect(preprocess(edited).frontMatter?.config?.theme).toBe('dark');
+  });
+
+  it('replaces a flow value ending in a colon before the closing brace has been typed', () => {
+    const [doc, at] = open('---\nconfig: {theme: forest:|');
+    const item = doc.completions(at).find((i) => i.label === 'dark');
+    expect(item?.insertText).toBe('dark');
+    expect(doc.text.slice(item!.range.start, item!.range.end)).toBe('forest:');
   });
 
   it('completes a boolean before the closing brace has been typed', () => {

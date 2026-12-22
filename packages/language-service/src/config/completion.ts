@@ -429,12 +429,19 @@ function keyBeforeColon(text: string, fm: FrontMatterTree, offset: number) {
   return hit?.pair.keyRange.end === end ? hit : undefined;
 }
 
+// A colon can also be part of a plain value. Keep the usual replacement range
+// when the cursor is already inside that value in either YAML style.
+function inValue(prefix: string, flow: FlowPlace | null | undefined, offset: number): boolean {
+  if (flow === undefined) return VALUE_LINE.test(prefix);
+  return flow?.kind === 'value' && flow.range.start < offset;
+}
+
 /** The plain value to replace after the colon, or an empty range while typing a flow map. */
 function colonValue(
   text: string,
   fm: FrontMatterTree,
   offset: number,
-  cursorLineEnd: number
+  flow: FlowPlace | null | undefined
 ): { path: readonly string[]; range: Range } | undefined {
   const hit = keyBeforeColon(text, fm, offset);
   if (hit) {
@@ -443,10 +450,7 @@ function colonValue(
     return { path: hit.path, range: value.range };
   }
   // An unfinished `config: {theme:` may have no tree for the flow mapping yet.
-  if (offset !== cursorLineEnd) return undefined;
-  const flow = flowPlace(text, fm, offset);
-  if (flow?.kind === 'value') return flow;
-  return undefined;
+  return flow?.kind === 'value' ? flow : undefined;
 }
 
 /**
@@ -457,9 +461,10 @@ function afterColon(
   ctx: DocumentContext,
   fm: FrontMatterTree,
   offset: number,
-  cursorLineEnd: number
+  cursorLineEnd: number,
+  flow: FlowPlace | null | undefined
 ): CompletionItem[] {
-  const value = colonValue(ctx.text, fm, offset, cursorLineEnd);
+  const value = colonValue(ctx.text, fm, offset, offset === cursorLineEnd ? flow : undefined);
   if (!value) return [];
   const { start, end } = value.range;
   const empty = start === end;
@@ -483,9 +488,11 @@ export function frontMatterCompletions(
   const lineStart = lineStartOf(text, offset, yaml.start);
   const cursorLineEnd = runEnd(text, offset, yaml.end, /[^\r\n]/);
   const prefix = text.slice(lineStart, offset);
-  if (prefix.endsWith(':')) return afterColon(ctx, fm, offset, cursorLineEnd);
-
   const flow = flowPlace(text, fm, offset);
+  if (prefix.endsWith(':') && !inValue(prefix, flow, offset)) {
+    return afterColon(ctx, fm, offset, cursorLineEnd, flow);
+  }
+
   if (flow === null) return [];
   if (flow !== undefined) {
     if (flow.kind === 'value') return valueItems(ctx, flow.path, flow.range);
