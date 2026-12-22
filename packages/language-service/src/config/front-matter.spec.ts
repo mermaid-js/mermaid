@@ -345,18 +345,23 @@ describe('completion text', () => {
     expect(doc.text.slice(item!.range.start, item!.range.end)).toBe('forest:');
   });
 
-  it.each(['', ' ', ' \t\r\n'])(
-    'completes a boolean in an unfinished flow map with trailing blanks %j',
+  it.each(['', ' ', ' \t\r\n', ', theme: forest', ' # note', ' # note\n  , theme: forest'])(
+    'fills an empty boolean before %j in an unfinished flow map',
     (suffix) => {
       const [doc, at] = open('---\nconfig: {darkMode:|' + suffix);
-      expect(doc.completions(at).map((i) => i.insertText)).toEqual([' true', ' false']);
+      const items = doc.completions(at);
+      expect(items.map((i) => i.insertText)).toEqual([' true', ' false']);
+      expect(items[0]?.range).toEqual({ start: at, end: at });
     }
   );
 
-  it('leaves a continued value alone in an unfinished flow map', () => {
-    const [doc, at] = open('---\nconfig: {darkMode:|\n  true');
-    expect(doc.completions(at)).toEqual([]);
-  });
+  it.each(['\n  true', ' # note\n  true'])(
+    'leaves a continued value alone in an unfinished flow map with %j',
+    (suffix) => {
+      const [doc, at] = open('---\nconfig: {darkMode:|' + suffix);
+      expect(doc.completions(at)).toEqual([]);
+    }
+  );
 
   it.each(['config: {theme:| "forest"}', 'config:\n  theme:|\n    forest'])(
     'does not insert a second value before a quoted or continued value in %s',

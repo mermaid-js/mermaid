@@ -436,6 +436,16 @@ function inValue(prefix: string, flow: FlowPlace | null | undefined, offset: num
   return flow?.kind === 'value' && flow.range.start < offset;
 }
 
+// A value can start on a later line, even after a comment. Look for the
+// next entry or the end of the map without consuming either in the edit.
+function emptyFlowValue(text: string, offset: number, end: number): boolean {
+  let i = runEnd(text, offset, end, /[ \t\r\n]/);
+  while (i > offset && i < end && text.charAt(i) === '#') {
+    i = runEnd(text, lineEnd(text, i), end, /[ \t\r\n]/);
+  }
+  return i >= end || text.charAt(i) === ',' || text.charAt(i) === '}';
+}
+
 /** The plain value to replace after the colon, or an empty range while typing a flow map. */
 function colonValue(
   text: string,
@@ -450,10 +460,8 @@ function colonValue(
     return { path: hit.path, range: value.range };
   }
   // An unfinished `config: {theme:` may have no tree for the flow mapping yet.
-  // Only offer an insertion if no value follows, including on the next line.
   if (flow?.kind !== 'value') return undefined;
-  const end = fm.yamlRange.end;
-  return runEnd(text, offset, end, /[ \t\r\n]/) === end ? flow : undefined;
+  return emptyFlowValue(text, offset, fm.yamlRange.end) ? flow : undefined;
 }
 
 /**
