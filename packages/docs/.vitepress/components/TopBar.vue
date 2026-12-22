@@ -22,8 +22,11 @@ const getUtmSource = () => {
 onMounted(() => {
   banners.value = getTopBarBanners(getUtmSource());
   index.value = Math.floor(Math.random() * banners.value.length);
+  // Visitors who prefer reduced motion keep the banner they started on (WCAG 2.2.2). Read on
+  // every tick, so changing the setting takes effect without a reload.
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   interval = setInterval(() => {
-    if (!isHovered.value && !hasFocus.value) {
+    if (!isHovered.value && !hasFocus.value && !reducedMotion.matches) {
       index.value = (index.value + 1) % banners.value.length;
     }
   }, TOP_BAR_BANNER_ROTATION_MS);
