@@ -137,6 +137,8 @@ export function ascii(model: XyChartModel, layout: XyChartLayout, ctx: TextRende
     p.kind === 'bar' && p.dataLabels.length ? [p.ast] : []
   );
   if (labelledBars.length) ctx.warn(asciiDropped('data-label', labelledBars, 'numeric bar labels'));
+  const whiskered = layout.plots.flatMap((p) => (p.errorBars ? [p.ast] : []));
+  if (whiskered.length) ctx.warn(asciiDropped('error-bar', whiskered, 'error bars'));
   reportEmphasis(model, layout, ctx, series);
   return grid.toString();
 }

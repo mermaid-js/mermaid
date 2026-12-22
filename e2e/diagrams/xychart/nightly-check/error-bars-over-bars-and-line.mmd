@@ -1,0 +1,14 @@
+---
+description: >-
+  Two overlapping bar plots and a line, each with error bars, data labels on:
+  no bar may hide a whisker and no whisker may cross a label.
+---
+xychart
+  title "Median task time (minutes)"
+  x-axis [v0.1, v0.2, v0.3]
+  y-axis "Minutes" 0 --> 50
+  bar [20, 30, 25]
+  errorbar: [4, 24 --> 44, 3]
+  bar [14, 22, 18]
+  line [8, 12, 10]
+  errorbar: [1, 2, 1]

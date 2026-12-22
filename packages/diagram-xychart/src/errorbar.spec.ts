@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import { renderXyChartForTest } from './render/harness.ts';
+import { elements } from './render/read-svg.ts';
+import { parseXyChart } from './testing.ts';
+
+const errors = (src: string) =>
+  parseXyChart(src)
+    .diagnostics.filter((d) => d.severity === 'error')
+    .map((d) => d.message);
+const plots = (src: string) => {
+  expect(errors(src)).toEqual([]);
+  return parseXyChart(src).model.plots;
+};
+const bars = async (src: string) =>
+  elements((await renderXyChartForTest(src)).svg, 'path').filter((p) => p.class === 'error-bar');
+
+describe('errorbar: text that was already valid keeps its meaning', () => {
+  it.each([
+    ['bar errorbar [1, 2]', 'errorbar'],
+    ['line errorbar [1, 2]', 'errorbar'],
+    ['bar My errorbar [1, 2]', 'My errorbar'],
+    ['bar "errorbar: 2" [1, 2]', 'errorbar: 2'],
+  ])('reads %s as a plot name', (statement, name) => {
+    expect(plots(`xychart\n ${statement}`).map((p) => [p.name, p.errorBars])).toEqual([
+      [name, undefined],
+    ]);
+  });
+
+  it.each([
+    ['x-axis errorbar [a, b]', 'errorbar'],
+    ['x-axis My errorbar [a, b]', 'My errorbar'],
+    ['x-axis My \nerrorbar [a, b]', 'My errorbar'],
+  ])('reads %s as an axis title', (statement, title) => {
+    const src = `xychart\n ${statement}\n bar [1, 2]`;
+    expect(errors(src)).toEqual([]);
+    expect(parseXyChart(src).model.xAxis.title).toBe(title);
+  });
+
+  it('leaves comments, descriptions and titles alone', () => {
+    const src = 'xychart\n title errorbar\n accDescr: errorbar: [1]\n %% errorbar: [9]\n bar [1]';
+    expect(plots(src)[0]?.errorBars).toBeUndefined();
+  });
+});
+
+describe('errorbar: model', () => {
+  it('reads margins and bounds, on their own line or after the plot', () => {
+    for (const gap of ['\n ', ' ', ';']) {
+      expect(plots(`xychart\n bar [10, 20]${gap}errorbar: [2, 15 --> 30]`)[0]?.errorBars).toEqual([
+        { lower: 8, upper: 12 },
+        { lower: 15, upper: 30 },
+      ]);
+    }
+  });
+
+  it('accepts negative bounds, any case and blanks before the colon', () => {
+    expect(plots('xychart\n bar [-1]\n ErrorBar : [-3 --> 0.5]')[0]?.errorBars).toEqual([
+      { lower: -3, upper: 0.5 },
+    ]);
+  });
+
+  it('belongs to the plot before it', () => {
+    const [first, second] = plots('xychart\n bar [1]\n line [2]\n errorbar: [1]');
+    expect(first?.errorBars).toBeUndefined();
+    expect(second?.errorBars).toEqual([{ lower: 1, upper: 3 }]);
+  });
+
+  it('widens an automatic y range to the bounds and leaves a given one alone', () => {
+    const auto = parseXyChart('xychart\n bar [10, 20]\n errorbar: [2 --> 10, 20-->41]').model;
+    expect([auto.yAxis.min, auto.yAxis.max]).toEqual([2, 41]);
+    const given = parseXyChart('xychart\n y-axis 0 --> 30\n bar [10]\n errorbar: [99]').model;
+    expect([given.yAxis.min, given.yAxis.max]).toEqual([0, 30]);
+  });
+
+  it('counts entries against the values as written when a band cuts them', () => {
+    const [p] = plots('xychart\n x-axis [a, b]\n bar [1, 2, 900]\n errorbar: [1, 1, 1]');
+    expect(p?.errorBars).toHaveLength(3);
+    expect(
+      parseXyChart('xychart\n x-axis [a, b]\n bar [1, 2, 900]\n errorbar: [1, 1, 1]').model.yAxis
+        .max
+    ).toBe(3);
+  });
+
+  it.each([
+    ['errorbar: [1]', 'needs a `bar` or `line` before it'],
+    [
+      'bar p50 [1, 2]\n errorbar: [1]',
+      "one entry per value of bar plot 'p50': it has 1, the plot 2",
+    ],
+    ['line [1]\n errorbar: [-1]', 'entry 1 for line plot 1 is a negative margin (-1)'],
+    ['bar [4]\n errorbar: [5 --> 3]', 'has lower bound 5 above upper bound 3'],
+    ['bar [20]\n errorbar: [21 --> 25]', 'does not contain the value 20'],
+    ['bar [1]\n errorbar: [1]\n errorbar: [1]', 'already has an `errorbar:`'],
+  ])('rejects %s', (body, message) => {
+    expect(errors(`xychart\n ${body}`).join('\n')).toContain(message);
+  });
+
+  it.each([
+    'errorbar: 1',
+    'errorbar: []',
+    'errorbar: [[1, 2]]',
+    'errorbar: [1 -->]',
+    'errorbar: [1 --> 2 --> 3]',
+  ])('rejects the syntax of %s', (statement) => {
+    expect(errors(`xychart\n bar [1]\n ${statement}`)).not.toEqual([]);
+  });
+});
+
+describe('errorbar: drawing', () => {
+  it('draws one whisker per value with two caps, vertical and horizontal', async () => {
+    for (const header of ['xychart', 'xychart horizontal']) {
+      const drawn = await bars(`${header}\n y-axis 0 --> 50\n bar [20, 30]\n errorbar: [4, 5]`);
+      expect(drawn).toHaveLength(2);
+      for (const p of drawn) expect(String(p.d).match(/M/g)).toHaveLength(3);
+    }
+  });
+
+  it('draws no cap for a bound outside the plot', async () => {
+    const [p] = await bars('xychart\n y-axis 0 --> 30\n line [20]\n errorbar: [10 --> 99]');
+    expect(String(p?.d).match(/M/g)).toHaveLength(2);
+  });
+
+  it('draws every whisker over every bar and under every label', async () => {
+    const { svg } = await renderXyChartForTest(
+      'xychart\n x-axis [a]\n y-axis 0 --> 50\n bar [40]\n errorbar: [8]\n bar [35]\n line [20 "peak"]',
+      { cssVariables: false }
+    );
+    const whisker = svg.indexOf('class="error-bar"');
+    expect(whisker).toBeGreaterThan(svg.lastIndexOf('<rect'));
+    expect(svg.indexOf('>peak<')).toBeGreaterThan(whisker);
+  });
+
+  it('keeps huge numbers finite', () => {
+    const big = '9'.repeat(400);
+    const m = parseXyChart(`xychart\n bar [${big}, 5]\n errorbar: [${big}, 1]`).model;
+    const bounds = m.plots[0]?.errorBars?.flatMap((b) => [b.lower, b.upper]) ?? [];
+    expect(bounds).toHaveLength(4);
+    expect(bounds.every(Number.isFinite)).toBe(true);
+  });
+
+  it('counts entries against the data point cap', () => {
+    const r = parseXyChart('xychart\n bar [1, 2]\n errorbar: [1, 1]', { maxNodes: 3 });
+    expect(r.diagnostics.map((d) => d.code)).toContain('NODE_LIMIT');
+  });
+
+  it('emits nothing without an errorbar', async () => {
+    const { svg } = await renderXyChartForTest('xychart\n bar [1, 2]\n line [2, 1]');
+    expect(svg).not.toMatch(/error/);
+  });
+});

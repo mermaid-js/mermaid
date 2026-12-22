@@ -93,6 +93,16 @@ export interface XyAxisLayout {
   readonly title?: XyText;
 }
 
+/** One drawn whisker of an `errorbar:`, held inside the plot box. */
+export interface XyErrorBar {
+  readonly datum: number;
+  readonly lower: number;
+  readonly upper: number;
+  /** The stem, and a cap at each bound that is inside the plot box. */
+  readonly segments: readonly Segment[];
+  readonly box: Rect;
+}
+
 /** One drawn bar: data point `datum` of its plot. */
 export interface XyBar extends Rect {
   readonly datum: number;
@@ -119,6 +129,8 @@ export interface XyBarPlotLayout {
    * draws them in `xyChartDataLabelOutsideColor` (D749). Absent when they are inside the bars.
    */
   readonly dataLabelsOutside?: true;
+  /** Only for a plot with an `errorbar:`. */
+  readonly errorBars?: readonly XyErrorBar[];
 }
 
 /** One point of a line: data point `datum` of its plot. */
@@ -142,6 +154,8 @@ export interface XyLinePlotLayout {
   readonly strokeWidth: number;
   /** v12's point labels: 12 px, 10 px from the point, each non-empty one whose point is in `plot`. */
   readonly pointLabels: readonly XyText[];
+  /** Only for a plot with an `errorbar:`. */
+  readonly errorBars?: readonly XyErrorBar[];
 }
 
 export type XyPlotLayout = XyBarPlotLayout | XyLinePlotLayout;

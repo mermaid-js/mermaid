@@ -1,0 +1,10 @@
+---
+description: >-
+  Horizontal bars with error bars against a value range that cuts one whisker,
+  which then has no cap on the cut side.
+---
+xychart horizontal
+  x-axis [r1, r2, r3]
+  y-axis "Resolved (%)" 0 --> 45
+  bar [20, 34, 41]
+  errorbar: [16 --> 24, 30 --> 39, 36 --> 55]

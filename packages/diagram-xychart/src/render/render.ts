@@ -32,6 +32,7 @@ import type {
   XyChartLayout,
   XyLegendLayout,
   XyLinePlotLayout,
+  XyPlotLayout,
   XyText,
 } from '../layout/index.ts';
 import type { XyChartModel } from '../model.ts';
@@ -68,6 +69,12 @@ export function renderXyChart(
   w.close();
   w.close();
 }
+
+const ERROR_BAR_STROKE_WIDTH = 1.5;
+const ERROR_BAR_EDGE_WIDTH = 3.5;
+
+/** What of a plot one pass of {@link drawPlots} draws. */
+type Layer = 'all' | 'marks' | 'whiskers' | 'labels';
 
 /**
  * v12's `dominant-baseline` for each of the layout's baselines (`getDominantBaseLine`, the data
@@ -146,9 +153,16 @@ function segmentPath(w: SvgWriter, s: Segment): PathData {
 function drawPlots(layout: XyChartLayout, paint: Paints, w: SvgWriter): void {
   if (layout.plots.length === 0) return;
   w.open('g', { class: 'plot' });
-  for (const plot of layout.plots)
-    if (plot.kind === 'bar') drawBars(plot, paint, w);
-    else drawLine(plot, paint, w);
+  // With an `errorbar:`, every mark is drawn before any whisker, so no later plot hides one,
+  // and every label after them, so no whisker crosses its text. Without one, a plot at a time.
+  const layers: readonly Layer[] = layout.plots.some((p) => p.errorBars)
+    ? ['marks', 'whiskers', 'labels']
+    : ['all'];
+  for (const layer of layers)
+    for (const plot of layout.plots)
+      if (layer === 'whiskers') drawErrorBars(plot, paint, w);
+      else if (plot.kind === 'bar') drawBars(plot, paint, w, layer);
+      else drawLine(plot, paint, w, layer);
   w.close();
 }
 
@@ -157,11 +171,14 @@ function drawPlots(layout: XyChartLayout, paint: Paints, w: SvgWriter): void {
  * colour, stroke width 0, or outlined where the theme gives bars an outline (`Paints.barStroke`); then the plot's own values (D382) in `xyChartDataLabelColor`, or in
  * `xyChartDataLabelOutsideColor` when they sit outside the bars (D749).
  */
-function drawBars(plot: XyBarPlotLayout, paint: Paints, w: SvgWriter): void {
+function drawBars(plot: XyBarPlotLayout, paint: Paints, w: SvgWriter, layer: Layer): void {
+  const bars = layer === 'labels' ? [] : plot.bars;
+  const labels = layer === 'marks' ? [] : plot.dataLabels;
+  if (layer === 'labels' && labels.length === 0) return;
   const fill = paint.plot(plot.index);
   const id: AstId = plot.ast;
   w.open('g', { class: `bar-plot-${plot.index}`, 'data-ast': id });
-  for (const b of plot.bars)
+  for (const b of bars)
     w.leaf('rect', {
       x: b.x,
       y: b.y,
@@ -175,7 +192,7 @@ function drawBars(plot: XyBarPlotLayout, paint: Paints, w: SvgWriter): void {
     });
   // The layout chooses each data label's baseline (`hanging` inside a vertical bar,
   // `withDataLabels`) and per-label `outside` flag when collision avoidance flips it (D749).
-  for (const t of plot.dataLabels) {
+  for (const t of labels) {
     const label = isDataLabelOutside(t, plot) ? paint.dataLabelOutside : paint.dataLabel;
     drawText(w, t, { fill: label, 'data-id': id });
   }
@@ -183,11 +200,13 @@ function drawBars(plot: XyBarPlotLayout, paint: Paints, w: SvgWriter): void {
 }
 
 /** v12 `LinePlot`: the line stroked in the plot's colour, then its point labels in it (D384). */
-function drawLine(plot: XyLinePlotLayout, paint: Paints, w: SvgWriter): void {
+function drawLine(plot: XyLinePlotLayout, paint: Paints, w: SvgWriter, layer: Layer): void {
+  const labels = layer === 'marks' ? [] : plot.pointLabels;
+  if (layer === 'labels' && labels.length === 0) return;
   const stroke = paint.plot(plot.index);
   const id: AstId = plot.ast;
   w.open('g', { class: `line-plot-${plot.index}`, 'data-ast': id });
-  if (plot.path !== '')
+  if (plot.path !== '' && layer !== 'labels')
     w.leaf('path', {
       // The layout's d3 `line()` path: it writes numbers only (`layout/scale.ts` `linePath`).
       d: plot.path as PathData,
@@ -196,10 +215,37 @@ function drawLine(plot: XyLinePlotLayout, paint: Paints, w: SvgWriter): void {
       'stroke-width': plot.strokeWidth,
       'data-id': id,
     });
-  if (plot.pointLabels.length > 0) {
+  if (labels.length > 0) {
     w.open('g', { class: 'labels' });
-    for (const t of plot.pointLabels) drawText(w, t, { fill: stroke, 'data-id': id });
+    for (const t of labels) drawText(w, t, { fill: stroke, 'data-id': id });
     w.close();
+  }
+  w.close();
+}
+
+/**
+ * The whiskers of an `errorbar:`, each over an edge in the background colour: the whisker's own
+ * colour is the text's, which some themes' bars are close to.
+ */
+function drawErrorBars(plot: XyPlotLayout, paint: Paints, w: SvgWriter): void {
+  if (!plot.errorBars) return;
+  w.open('g', { class: 'error-bars' });
+  for (const e of plot.errorBars) {
+    const d = w.path();
+    for (const s of e.segments) d.moveTo(s.x1, s.y1).lineTo(s.x2, s.y2);
+    const path = d.done();
+    for (const [cls, stroke, width] of [
+      ['error-bar-edge', paint.background, ERROR_BAR_EDGE_WIDTH],
+      ['error-bar', paint.errorBar, ERROR_BAR_STROKE_WIDTH],
+    ] as const)
+      w.leaf('path', {
+        class: cls,
+        d: path,
+        fill: 'none',
+        stroke,
+        'stroke-width': width,
+        'data-id': plot.ast,
+      });
   }
   w.close();
 }

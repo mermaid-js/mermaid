@@ -51,6 +51,7 @@ export function visitDrawn(l: UnboundedLayout, parts: DrawnParts): void {
     text(axis.title, `the ${name} axis title`);
   }
   for (const p of l.plots) {
+    for (const e of p.errorBars ?? []) parts.box(e.box, `plot ${p.index}, error bar ${e.datum}`);
     if (p.kind === 'bar') {
       for (const bar of p.bars) parts.box(bar, `plot ${p.index}, bar ${bar.datum}`);
       p.dataLabels.forEach((t, i) => text(t, `plot ${p.index}, data label ${i}`));

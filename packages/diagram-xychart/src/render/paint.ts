@@ -27,6 +27,8 @@ export interface Paints {
   readonly legendText: Paint;
   readonly xAxis: AxisPaints;
   readonly yAxis: AxisPaints;
+  /** `errorbar:` whiskers. */
+  readonly errorBar: Paint;
   /** Plot `index`'s colour: a bar's fill and stroke, a line's stroke and its point labels (D384). */
   readonly plot: (index: number) => Paint;
   /**
@@ -105,6 +107,9 @@ export function paints(theme: Theme, layout: XyChartLayout): Paints {
     legendText: layout.legend ? theme.color('xyChartLegendTextColor') : CURRENT_COLOR,
     xAxis: axisPaints(theme, layout.xAxis, X_AXIS),
     yAxis: axisPaints(theme, layout.yAxis, Y_AXIS),
+    errorBar: layout.plots.some((p) => p.errorBars)
+      ? theme.color('xyChartTitleColor')
+      : CURRENT_COLOR,
     plot: (index) => palette[index % palette.length] ?? CURRENT_COLOR,
   };
 }
