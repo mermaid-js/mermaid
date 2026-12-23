@@ -47,18 +47,21 @@ describe('flowchart parse', () => {
     const body = ['  a', 'end'];
 
     it.each([
-      ['a space', 'api ', ' '],
-      ['a tab and spaces', 'api\t  ', '\t  '],
-      ['a quoted id', '"api" ', ' '],
-      ['a blank before `;`', 'api ;', ' '],
-    ])('warns at the blank when the id is used elsewhere: %s', (_, header, blank) => {
+      ['a space', 'api ', 'api '],
+      ['a tab and spaces', 'api\t  ', 'api\t  '],
+      ['a quoted id', '"api" ', '"api" '],
+      ['a blank inside the quotes', '"api "', '"api "'],
+      ['a blank before `;`', 'api ;', 'api '],
+    ])('warns when the id is used elsewhere: %s', (_, header, written) => {
       const found = blanks(`subgraph ${header}`, ...body, 'c --> api');
-      expect(found).toEqual([[blank, 'warning', expect.stringContaining('`api`')]]);
+      expect(found).toEqual([[written, 'warning', expect.stringContaining('`api`')]]);
     });
 
     it('warns when the id is used before the subgraph or inside another one', () => {
       expect(blanks('c --> api', 'subgraph api ', ...body)).toHaveLength(1);
       expect(blanks('subgraph api ', ...body, 'subgraph web', 'c --> api', 'end')).toHaveLength(1);
+      // Metadata that says nothing of a label or shape may be meant for the subgraph.
+      expect(blanks('subgraph api ', ...body, 'api@{ view: collapsed }')).toHaveLength(1);
     });
 
     it('keeps the generated id, as v12 does', () => {
@@ -75,9 +78,18 @@ describe('flowchart parse', () => {
       expect(blanks('subgraph api ', ...body, 'subgraph api', 'b', 'end', 'c --> api')).toEqual([]);
       // A title with a blank inside never was an id.
       expect(blanks('subgraph my api ', ...body, 'c --> api')).toEqual([]);
+      expect(blanks('subgraph " api"', ...body, 'c --> api')).toEqual([]);
       // `api` is a node of its own: inside the subgraph, or with a label or shape.
       expect(blanks('subgraph api ', '  api --> a', 'end')).toEqual([]);
-      expect(blanks('subgraph api ', ...body, 'c --> api[Gateway]')).toEqual([]);
+      expect(blanks('subgraph api ', 'subgraph in', 'api --> a', 'end', 'end')).toEqual([]);
+      for (const own of [
+        '[Gateway]',
+        '@{ shape: circle }',
+        '@{ label: "api" }',
+        '@{ icon: "x:y" }',
+        '@{ img: "a.png" }',
+      ])
+        expect(blanks('subgraph api ', ...body, `c --> api${own}`), own).toEqual([]);
     });
   });
 
