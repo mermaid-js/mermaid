@@ -3373,7 +3373,7 @@ then `g.architecture-groups` with each group's `rect.node-bkg`; labels in
 - **Text output** (new, D449): `format: 'ascii'` draws block diagrams as text from the lazily
   loaded `@mermaid-js/diagram-block/ascii` entry: boxes on a character grid, composites as
   frames, edges as stepped lines. `block.padding` is ignored there, with no warning. See
-  [ASCII output](../ascii.md#block-diagrams).
+  [ASCII output](./ascii.md#block-diagrams).
 
 ## Block SVG structure
 
@@ -4081,7 +4081,7 @@ v12's, apart from the two layout fixes of D514.
   and label shows, as v12 drew them side by side. Before, they were drawn over one another. A
   single self-loop is unchanged.
 - **Text output** (`format: 'ascii'`) is new (#588, D320, D438): see
-  [ASCII output](../ascii.md#requirement-diagrams).
+  [ASCII output](./ascii.md#requirement-diagrams).
 - **Hand-drawn:** the diagram is sketched under `look: handDrawn`: the box outline, the divider
   and the relation lines (markers are never sketched, D301).
 - **Limits** (R-SEC-5, D608): a diagram may have up to `limits.maxNodes` requirements and
