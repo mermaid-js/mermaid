@@ -240,11 +240,43 @@
     "since": "2026-11-09"
   },
   {
+    "id": "e2e/diagrams/eventmodeling/nightly-check/layout-swimlane-parallel-runs.mmd",
+    "inputHash": "sha256:de21c0fd7970a751",
+    "kind": "model",
+    "reason": "One lane per namespace (D522): v12 built each swimlane without its namespace, so every namespaced frame opened a new lane (`cmd Inv.A`, `cmd Inv.C` gave two lanes both labelled `C/RM: Inv`); v13 keeps one lane per band and namespace, as the syntax page promises. Lane indices of later namespace lanes, and an inferred relation that now finds its source in the same lane, follow from it; listed in `DIFFERENCES` (T5).",
+    "owner": "#602",
+    "since": "2026-12-16"
+  },
+  {
     "id": "e2e/diagrams/eventmodeling/nightly-check/parser-same-lane.mmd",
     "inputHash": "sha256:034915397f115aa1",
     "kind": "model",
     "reason": "One lane per namespace (D522): v12 built each swimlane without its namespace, so every namespaced frame opened a new lane (`cmd Inv.A`, `cmd Inv.C` gave two lanes both labelled `C/RM: Inv`); v13 keeps one lane per band and namespace, as the syntax page promises. Lane indices of later namespace lanes, and an inferred relation that now finds its source in the same lane, follow from it; listed in `DIFFERENCES` (T5).",
     "owner": "#602",
     "since": "2026-11-09"
+  },
+  {
+    "id": "e2e/nightly-check/layout-swimlane-parallel-runs.mmd",
+    "inputHash": "sha256:de21c0fd7970a751",
+    "kind": "model",
+    "reason": "One lane per namespace (D522): v12 built each swimlane without its namespace, so every namespaced frame opened a new lane (`cmd Inv.A`, `cmd Inv.C` gave two lanes both labelled `C/RM: Inv`); v13 keeps one lane per band and namespace, as the syntax page promises. Lane indices of later namespace lanes, and an inferred relation that now finds its source in the same lane, follow from it; listed in `DIFFERENCES` (T5).",
+    "owner": "#602",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "e2e/nightly-check/layout-swimlane-parallel-runs.mmd (CRLF)",
+    "inputHash": "sha256:40413041680633d6",
+    "kind": "model",
+    "reason": "One lane per namespace (D522): v12 built each swimlane without its namespace, so every namespaced frame opened a new lane (`cmd Inv.A`, `cmd Inv.C` gave two lanes both labelled `C/RM: Inv`); v13 keeps one lane per band and namespace, as the syntax page promises. Lane indices of later namespace lanes, and an inferred relation that now finds its source in the same lane, follow from it; listed in `DIFFERENCES` (T5).",
+    "owner": "#602",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "e2e/nightly-check/layout-swimlane-parallel-runs.mmd (commented)",
+    "inputHash": "sha256:e108f6fbebbc84d0",
+    "kind": "model",
+    "reason": "One lane per namespace (D522): v12 built each swimlane without its namespace, so every namespaced frame opened a new lane (`cmd Inv.A`, `cmd Inv.C` gave two lanes both labelled `C/RM: Inv`); v13 keeps one lane per band and namespace, as the syntax page promises. Lane indices of later namespace lanes, and an inferred relation that now finds its source in the same lane, follow from it; listed in `DIFFERENCES` (T5).",
+    "owner": "#602",
+    "since": "2026-12-16"
   }
 ]

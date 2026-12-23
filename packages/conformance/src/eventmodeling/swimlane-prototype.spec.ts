@@ -76,13 +76,13 @@ describe('event modeling with layout: swimlane (#1426 prototype)', () => {
       );
     }
     expect({ diagrams: corpus.length, failing: failing.size, shared, rules }).toEqual({
-      diagrams: 76,
-      failing: 68,
+      diagrams: 77,
+      failing: 69,
       shared: 0,
       rules: {
         // Frames of different lanes share a column (the adapter's `frameLayers`), so x order
         // follows frame order only loosely: the invariant asks for strictly increasing x.
-        'box N is not right of box N': 164,
+        'box N is not right of box N': 173,
         'box N is outside its lane': 3,
         'relations R and R share a run': 1,
         "relation R starts off its source's edge": 1,
