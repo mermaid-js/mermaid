@@ -110,7 +110,7 @@ function ownBand(c: Compound, f: Fit): number {
   const labelled = own.filter((o) => edges[o.ei]!.labelW > 0).map((o) => edges[o.ei]!);
   if (labelled.length === 0) return 0;
   const boxX = (ln: LNode): number => (vertical ? ln.x : across(f, ln.y));
-  const band: BandLevel = { nodes, edges, level, lnodes, boxX, hooks };
+  const band: BandLevel = { nodes, edges, level, local: c.local, lnodes, boxX, hooks };
   const bandH = ownBandHeight(labelled, bandTop(c, group), c.ownGapY, f.padTop);
   let widest = 0;
   for (const e of labelled) widest = Math.max(widest, e.labelW);
