@@ -1,4 +1,4 @@
-import type { PageData } from 'vitepress';
+import type { HeadConfig, PageData } from 'vitepress';
 import { describe, expect, it } from 'vitest';
 import { addPageMetadata, getPageDescription } from './pageMetadata.js';
 
@@ -115,7 +115,30 @@ describe('addPageMetadata', () => {
         },
       ],
       ['meta', { property: 'og:url', content: 'https://mermaid.js.org/syntax/pie.html' }],
+      ['link', { rel: 'canonical', href: 'https://mermaid.js.org/syntax/pie.html' }],
     ]);
+  });
+
+  it.each([
+    ['index.md', 'https://mermaid.js.org/'],
+    ['intro/index.md', 'https://mermaid.js.org/intro/'],
+    ['syntax/flowchart.md', 'https://mermaid.js.org/syntax/flowchart.html'],
+  ])('points the canonical of %s at mermaid.js.org and og:url at the deployment', (relativePath, href) => {
+    for (const deployment of [siteUrl, 'https://mermaid.ai/open-source/']) {
+      const pageData = page({ relativePath });
+      addPageMetadata(pageData, '', siteDescription, deployment);
+
+      const canonicals = (pageData.frontmatter.head as HeadConfig[]).filter(
+        ([tag, attrs]) => tag === 'link' && attrs.rel === 'canonical'
+      );
+      expect(canonicals).toEqual([['link', { rel: 'canonical', href }]]);
+      const ogUrls = (pageData.frontmatter.head as HeadConfig[]).filter(
+        ([tag, attrs]) => tag === 'meta' && attrs.property === 'og:url'
+      );
+      expect(ogUrls).toEqual([
+        ['meta', { property: 'og:url', content: href.replace(siteUrl, deployment) }],
+      ]);
+    }
   });
 
   it('keeps a description set in frontmatter', () => {
