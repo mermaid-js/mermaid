@@ -21,7 +21,7 @@ describe('orgchart parser', () => {
     ['orgchart\naccDescr { description }\n  sta|', true],
   ])('offers statement completions only outside a description block: %s', (marked, expected) => {
     const offset = marked.indexOf('|');
-    const text = marked.replace('|', '');
+    const text = marked.slice(0, offset) + marked.slice(offset + 1);
     const result = parseOrgChart(text, { probe: offset });
     const completions = language.completions(result.probe!, { text, result });
     expect(completions.some((item) => item.label === 'staff')).toBe(expected);
