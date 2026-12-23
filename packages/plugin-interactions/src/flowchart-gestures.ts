@@ -1,5 +1,5 @@
 /** Opt-in flowchart gestures. All rendering changes are local to a mounted SVG. */
-import { defineFeature } from './feature.ts';
+import { defineFeature, type AnyFeature } from './feature.ts';
 import { ownIds, type Scope } from './scope.ts';
 import {
   add,
@@ -143,6 +143,33 @@ function nodeView(el: SVGGElement, id: string, svg: SVGSVGElement, flat: boolean
   };
 }
 
+function linkEdges(
+  ids: Element[],
+  nodes: Map<string, NodeView>,
+  labels: Map<string | null, SVGGraphicsElement>,
+  model: Map<string, Ends>
+): void {
+  for (const el of ids.filter((candidate) => candidate.matches('g.edge'))) {
+    const id = el.getAttribute('data-id')!;
+    const ends = model.get(id);
+    if (!ends) {
+      // An unmatched generated edge cannot follow a drag without known endpoints.
+      for (const n of nodes.values()) n.movable = false;
+      continue;
+    }
+    const a = nodes.get(ends.from);
+    const b = nodes.get(ends.to);
+    const label = labels.get(id);
+    const edge = {
+      el,
+      label,
+      geometry: a?.movable && b?.movable ? geometry(el, label, a, b) : null,
+    };
+    a?.edges.push(edge);
+    if (a !== b) b?.edges.push(edge);
+  }
+}
+
 function collectViews(svg: SVGSVGElement, model: Map<string, Ends>): Map<string, NodeView> {
   const ids = ownIds(svg);
   const groups = ids.filter((e): e is SVGGElement => e.matches('g.node') && 'getBBox' in e);
@@ -158,19 +185,7 @@ function collectViews(svg: SVGSVGElement, model: Map<string, Ends>): Map<string,
     const id = el.getAttribute('data-id')!;
     nodes.set(id, nodeView(el, id, svg, flat));
   }
-  for (const el of ids.filter((e) => e.matches('g.edge'))) {
-    const id = el.getAttribute('data-id');
-    const ends = id === null ? undefined : model.get(id);
-    const a = ends && nodes.get(ends.from),
-      b = ends && nodes.get(ends.to);
-    const label = labels.get(id);
-    const geom = a && b && a.movable && b.movable ? geometry(el, label, a, b) : null;
-    const edge = { el, label, geometry: geom };
-    a?.edges.push(edge);
-    if (a !== b) b?.edges.push(edge);
-    // A generated or unmatched edge cannot be safely moved without its endpoints.
-    if (!ends) for (const n of nodes.values()) n.movable = false;
-  }
+  linkEdges(ids, nodes, labels, model);
 
   return nodes;
 }
@@ -253,6 +268,33 @@ function plan(e: EdgeView, n: NodeView, delta: Point, boxes: Map<NodeView, Box>,
   return points && { e, g, a, b, d: rounded([start, ...points, end]) };
 }
 
+function dragBoxes(
+  nodes: Map<string, NodeView>,
+  n: NodeView,
+  d: Point,
+  view: Box
+): Map<NodeView, Box> | null {
+  const box = offsetBox(n.box, d);
+  if (box.l < view.l || box.r > view.r || box.t < view.t || box.b > view.b) return null;
+  const boxes = new Map<NodeView, Box>();
+  for (const o of nodes.values()) {
+    if (o !== n && overlap(box, offsetBox(o.box, o.delta, 5))) return null;
+    boxes.set(o, offsetBox(o.box, o === n ? d : o.delta, 8));
+  }
+  return boxes;
+}
+
+function applyPath(step: NonNullable<ReturnType<typeof plan>>, set: WriteAttribute): void {
+  const { e, g, a, b, d: path } = step;
+  set(g.path, 'd', path);
+  for (const m of g.markers)
+    set(m.el, 'transform', translation(m.owner === g.a ? a : b) + ' ' + m.base);
+  if (e.label && g.labelCenter) {
+    const mid = g.path.getPointAtLength(g.path.getTotalLength() / 2);
+    set(e.label, 'transform', translation(sub(mid, g.labelCenter)) + ' ' + g.labelBase);
+  }
+}
+
 function mover(
   svg: SVGSVGElement,
   nodes: Map<string, NodeView>,
@@ -261,26 +303,13 @@ function mover(
   return (n: NodeView, d: Point): void => {
     const v = svg.viewBox.baseVal,
       view = { l: v.x, r: v.x + v.width, t: v.y, b: v.y + v.height };
-    const box = offsetBox(n.box, d);
-    if (box.l < view.l || box.r > view.r || box.t < view.t || box.b > view.b) return;
-    const boxes = new Map<NodeView, Box>();
-    for (const o of nodes.values()) {
-      if (o !== n && overlap(box, offsetBox(o.box, o.delta, 5))) return;
-      boxes.set(o, offsetBox(o.box, o === n ? d : o.delta, 8));
-    }
+    const boxes = dragBoxes(nodes, n, d, view);
+    if (!boxes) return;
     const plans = n.edges.map((e) => plan(e, n, d, boxes, view));
     if (!plans.every((p) => p !== null)) return;
     n.delta = d;
     set(n.el, 'transform', translation(d) + ' ' + n.base);
-    for (const { e, g, a, b, d: path } of plans) {
-      set(g.path, 'd', path);
-      for (const m of g.markers)
-        set(m.el, 'transform', translation(m.owner === g.a ? a : b) + ' ' + m.base);
-      if (e.label && g.labelCenter) {
-        const mid = g.path.getPointAtLength(g.path.getTotalLength() / 2);
-        set(e.label, 'transform', translation(sub(mid, g.labelCenter)) + ' ' + g.labelBase);
-      }
-    }
+    for (const step of plans) applyPath(step, set);
   };
 }
 
@@ -453,28 +482,32 @@ function bind(scope: Scope, model: Map<string, Ends>): void {
   });
 }
 
-export const flowchartGestures = defineFeature<State>({
-  start(ctx) {
-    return {
-      enabled:
-        ctx.diagram === 'flowchart' &&
-        (ctx.config as { interactions?: { flowchartGestures?: unknown } }).interactions
-          ?.flowchartGestures === true,
-      edges: new Map(),
-    };
-  },
-  collectNode(node, state) {
-    if (!state.enabled || node.type !== 'Edge') return;
-    const { edgeId, from, to } = node as unknown as Record<string, unknown>;
-    if (typeof edgeId === 'string' && typeof from === 'string' && typeof to === 'string')
-      state.edges.set(edgeId, { from, to });
-  },
-  plan({ enabled, edges }) {
-    return {
-      key: enabled ? JSON.stringify([...edges]) : '',
-      bind(scope) {
-        if (enabled) bind(scope, edges);
-      },
-    };
-  },
-});
+function createFlowchartGestures(): AnyFeature {
+  return defineFeature<State>({
+    start(ctx) {
+      return {
+        enabled:
+          ctx.diagram === 'flowchart' &&
+          (ctx.config as { interactions?: { flowchartGestures?: unknown } }).interactions
+            ?.flowchartGestures === true,
+        edges: new Map(),
+      };
+    },
+    collectNode(node, state) {
+      if (!state.enabled || node.type !== 'Edge') return;
+      const { edgeId, from, to } = node as unknown as Record<string, unknown>;
+      if (typeof edgeId === 'string' && typeof from === 'string' && typeof to === 'string')
+        state.edges.set(edgeId, { from, to });
+    },
+    plan({ enabled, edges }) {
+      return {
+        key: enabled ? JSON.stringify([...edges]) : '',
+        bind(scope) {
+          if (enabled) bind(scope, edges);
+        },
+      };
+    },
+  });
+}
+
+export const flowchartGestures = createFlowchartGestures();

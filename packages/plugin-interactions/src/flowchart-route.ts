@@ -35,7 +35,7 @@ export function axis(p: Point): Point | null {
   if (Math.abs(p.y) > 0.01) return { x: 0, y: Math.sign(p.y) };
   return null;
 }
-// Hanan-style visibility grid: original port stubs, rectangle boundaries,
+// Rectilinear visibility grid: original port stubs, rectangle boundaries,
 // shortest Manhattan route with a small bend penalty. All in SVG user units.
 export function route(
   a: Point,
@@ -51,25 +51,60 @@ export function route(
   const ys = [...new Set([a.y, b.y, ...obstacles.flatMap((r) => [r.t, r.b])])]
     .filter((y) => y >= view.t && y <= view.b)
     .sort((x, y) => x - y);
-  const w = xs.length,
-    h = ys.length,
-    sx = xs.indexOf(a.x),
-    sy = ys.indexOf(a.y),
-    tx = xs.indexOf(b.x),
-    ty = ys.indexOf(b.y);
-  if (sx < 0 || sy < 0 || tx < 0 || ty < 0 || obstacles.some((r) => inside(a, r) || inside(b, r)))
-    return null;
-  const start = (sy * w + sx) * 4 + startDir,
-    target = (ty * w + tx) * 4;
+  const w = xs.length;
+  const index = (p: Point): number => {
+    const x = xs.indexOf(p.x);
+    const y = ys.indexOf(p.y);
+    return x < 0 || y < 0 ? -1 : y * w + x;
+  };
+  const source = index(a);
+  const finish = index(b);
+  if (source < 0 || finish < 0 || obstacles.some((r) => inside(a, r) || inside(b, r))) return null;
+  return searchGrid(xs, ys, obstacles, source * 4 + startDir, finish * 4, endDir);
+}
+
+const directions = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+] as const;
+type Step = [key: number, cost: number];
+
+function gridSteps(xs: number[], ys: number[], obstacles: Box[], key: number): Step[] {
+  const w = xs.length;
+  const cell = Math.floor(key / 4);
+  const x = cell % w;
+  const y = Math.floor(cell / w);
+  const direction = key % 4;
+  const p = { x: xs[x]!, y: ys[y]! };
+  const steps: Step[] = [];
+  for (const [nd, [dx, dy]] of directions.entries()) {
+    if (nd === (direction + 2) % 4) continue;
+    const nx = x + dx;
+    const ny = y + dy;
+    const qx = xs[nx];
+    const qy = ys[ny];
+    if (qx === undefined || qy === undefined) continue;
+    const q = { x: qx, y: qy };
+    if (obstacles.some((r) => intersect(p, q, r))) continue;
+    steps.push([(ny * w + nx) * 4 + nd, len(p, q) + (direction === nd ? 0 : 15)]);
+  }
+  return steps;
+}
+
+function searchGrid(
+  xs: number[],
+  ys: number[],
+  obstacles: Box[],
+  start: number,
+  target: number,
+  endDir: number
+): Point[] | null {
+  const w = xs.length;
   const from = new Map<number, number>(),
     best = new Map([[start, 0]]),
     todo: [number, number][] = [[0, start]];
-  const dirs = [
-    [1, 0],
-    [0, 1],
-    [-1, 0],
-    [0, -1],
-  ] as const;
   function pos(k: number) {
     const i = Math.floor(k / 4);
     return { x: xs[i % w]!, y: ys[Math.floor(i / w)]! };
@@ -78,26 +113,13 @@ export function route(
     todo.sort((p, q) => q[0] - p[0]);
     const [cost, key] = todo.pop()!;
     if (cost !== best.get(key)) continue;
-    const d = key % 4,
-      i = Math.floor(key / 4),
-      x = i % w,
-      y = Math.floor(i / w);
-    if (i * 4 === target && (d + 2) % 4 !== endDir) {
+    if (Math.floor(key / 4) * 4 === target && ((key % 4) + 2) % 4 !== endDir) {
       const out = [];
       for (let k: number | undefined = key; k !== undefined; k = from.get(k)) out.push(pos(k));
       return out.reverse();
     }
-    for (let nd = 0; nd < 4; nd++) {
-      if (nd === (d + 2) % 4) continue; // no doubling back into a port/stub
-      const [dx, dy] = dirs[nd]!;
-      const nx = x + dx,
-        ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-      const p = { x: xs[x]!, y: ys[y]! },
-        q = { x: xs[nx]!, y: ys[ny]! };
-      if (obstacles.some((r) => intersect(p, q, r))) continue;
-      const nk = (ny * w + nx) * 4 + nd,
-        nc = cost + len(p, q) + (d !== nd ? 15 : 0);
+    for (const [nk, stepCost] of gridSteps(xs, ys, obstacles, key)) {
+      const nc = cost + stepCost;
       if (nc >= (best.get(nk) ?? Infinity)) continue;
       best.set(nk, nc);
       from.set(nk, key);
