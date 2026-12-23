@@ -501,7 +501,8 @@ function findKey(root: RootSchema, path: string): SchemaNode {
  * ports do not conflict there: everything from the first fragment's heading on is replaced by the fragments in
  * order, so a port adds its own file and a conflict in MIGRATION.md is resolved by regenerating.
  * The part above stays as written. A fragment starts with its `## ` heading, and no fragment's
- * heading may stand in the part above (it would be a second section of that name).
+ * heading may stand in the part above (it would be a second section of that name). A fragment's
+ * `../x.md` link to a page beside MIGRATION.md becomes `./x.md`, so it works in both places.
  */
 export function assembleMigration(
   existing: string,
@@ -524,7 +525,10 @@ export function assembleMigration(
         `${MIGRATION_DOC}: fragment ${fragments[i]!.name}'s "${h}" is also above them`
       );
   // One blank line between sections, one newline at the end, as prettier writes them.
-  return head + fragments.map((f) => `${f.text.trimEnd()}\n`).join('\n');
+  const texts = fragments.map((f) =>
+    `${f.text.trimEnd()}\n`.replace(/\]\(\.\.\/(?!\.\.\/)/g, '](./')
+  );
+  return head + texts.join('\n');
 }
 
 /** Puts the generated section into MIGRATION.md, keeping everything around the markers. */
