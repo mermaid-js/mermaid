@@ -182,6 +182,54 @@ note "n"`);
     expect(compact.parentOf('A.B')).toBe('A.B');
   });
 
+  it('parses nested generic class definitions (#7648)', () => {
+    const r = parseClass(`classDiagram
+class Foo~List~T~~
+class People~List~List~Person~~~
+class C1~List~T~~["Class 1 with text label"]
+People~List~List~Person~~~ -- Person : contains >
+class Store~Map~string, List~Item~~~ {
+  +inventory: Map~string, List~Item~~
+}`);
+    expect(r.diagnostics).toEqual([]);
+    expect(r.model.classes.map((c) => [c.id, c.type, c.label])).toEqual([
+      ['Foo', 'List~T~', 'Foo'],
+      ['People', 'List~List~Person~~', 'People'],
+      ['C1', 'List~T~', 'Class 1 with text label'],
+      ['Person', '', 'Person'],
+      ['Store', 'Map~string, List~Item~~', 'Store'],
+    ]);
+    expect(r.model.relations[0]).toMatchObject({
+      start: { id: 'People' },
+      end: { id: 'Person' },
+      label: 'contains >',
+    });
+    expect(parseClass('classDiagram\nclass People List~List~Person~~').model.classes).toHaveLength(
+      1
+    );
+  });
+
+  it('keeps the type characters v12 accepted in generics', () => {
+    const r = parseClass(`classDiagram
+class Box~T?~
+class Bounds~? extends Number~
+class Nullable~T | null~
+class Japanese~日本語~
+class Scoped~Foo::Bar~
+class Ptr~const T*~
+class Mixed~List~T~ | null~`);
+    expect(r.diagnostics).toEqual([]);
+    expect(r.model.classes.map((c) => [c.id, c.type])).toEqual([
+      ['Box', 'T?'],
+      ['Bounds', '? extends Number'],
+      ['Nullable', 'T | null'],
+      ['Japanese', '日本語'],
+      ['Scoped', 'Foo::Bar'],
+      ['Ptr', 'const T*'],
+      ['Mixed', 'List~T~ | null'],
+    ]);
+  });
+
   it('keeps v12 accepting an empty class body and rejecting an empty diagram', () => {
     expect(parseClass('classDiagram\nclass A {\n}').diagnostics).toEqual([]);
     expect(parseClass('classDiagram').diagnostics.map((d) => d.code)).toEqual(['UNEXPECTED']);
