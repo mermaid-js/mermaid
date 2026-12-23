@@ -427,3 +427,80 @@ describe('text output keeps the block checks', () => {
     expect(warnings.filter((w) => w.code === 'EMBED_CONFIG_IGNORED')).toHaveLength(1);
   });
 });
+
+describe('preload({ embeds: true }) (D963)', () => {
+  const PIE = [
+    'flowchart LR',
+    '  A --> p',
+    '  mermaid p["Share"] {',
+    '    pie',
+    '      "a" : 1',
+    '      "b" : 2',
+    '  }',
+  ].join('\n');
+  const NESTED = [
+    'flowchart LR',
+    '  mermaid outer {',
+    '    flowchart TD',
+    '      X --> inner',
+    '      mermaid inner {',
+    '        pie',
+    '          "a" : 1',
+    '      }',
+    '  }',
+  ].join('\n');
+
+  function thrown(run: () => unknown): MermaidError {
+    try {
+      run();
+    } catch (e) {
+      expect(e).toBeInstanceOf(MermaidError);
+      return e as MermaidError;
+    }
+    throw new Error('expected a throw');
+  }
+
+  it('lets renderSync draw a text with a block that no prepare, render or parse has seen', async () => {
+    const m = createMermaid();
+    m.initialize({ deterministic: true });
+    await m.preload({ types: ['flowchart', 'pie'], embeds: true });
+    const drawn = m.renderSync(PIE);
+
+    const prepared = createMermaid();
+    prepared.initialize({ deterministic: true });
+    await prepared.prepare(PIE);
+    expect(drawn.svg).toBe(prepared.renderSync(PIE).svg);
+    expect(roots(drawn.svg)).toHaveLength(2);
+    expect(roots(m.renderSync(NESTED).svg)).toHaveLength(3);
+  });
+
+  it('leaves renderSync without the block pass when the option is not set', async () => {
+    const m = createMermaid();
+    await m.preload({ types: ['flowchart', 'pie'] });
+    const e = thrown(() => m.renderSync(PIE));
+    expect(e.code).toBe('NOT_LOADED');
+    expect(e.message).toContain('diagram "mermaid blocks"');
+  });
+
+  it('loads no diagram type: the host and each embedded type are still named in types', async () => {
+    const onlyEmbeds = createMermaid();
+    await onlyEmbeds.preload({ embeds: true });
+    expect(thrown(() => onlyEmbeds.renderSync(PIE)).message).toContain('diagram "flowchart"');
+
+    const noPie = createMermaid();
+    await noPie.preload({ types: ['flowchart'], embeds: true });
+    expect(thrown(() => noPie.renderSync(PIE)).message).toContain('diagram "pie"');
+  });
+
+  it('changes nothing for a text without a block', async () => {
+    const m = createMermaid();
+    m.initialize({ deterministic: true });
+    await m.preload({ types: ['flowchart'], embeds: true });
+    const plain = createMermaid();
+    plain.initialize({ deterministic: true });
+    await plain.preload({ types: ['flowchart'] });
+    expect(m.renderSync('flowchart LR\n  A --> B').svg).toBe(
+      plain.renderSync('flowchart LR\n  A --> B').svg
+    );
+  });
+});

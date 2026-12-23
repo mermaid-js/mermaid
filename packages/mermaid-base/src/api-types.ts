@@ -160,6 +160,12 @@ export interface PreloadRequest {
   math?: boolean;
   /** Loads lazily registered extensions by id, for `renderSync` without `prepare()` (D911). */
   extensions?: readonly string[];
+  /**
+   * `true` gets `renderSync` ready for embedded diagrams (`mermaid id { … }` inside another
+   * diagram, ADR-15). It loads only the shared code that draws them, not any diagram type: list
+   * the outer diagram's type and each embedded type in `types` (D963).
+   */
+  embeds?: boolean;
 }
 
 /**
