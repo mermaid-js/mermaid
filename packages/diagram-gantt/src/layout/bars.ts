@@ -52,6 +52,17 @@ interface Span {
   readonly clickable: boolean;
 }
 
+/**
+ * Where a bar is drawn to: `renderEndTime`, or its start when it ends before it (an `until` naming
+ * an earlier task, an unknown `until` id that ends it at midnight today, or an end date before the
+ * start). v12 drew such a bar with a negative width, which is nothing, and its label from the end,
+ * left of the plot, where its `0 0 w h` viewBox cut it off. Here the bar is 0 wide and its label is
+ * placed from it, so the bounds (D224) do not stretch to reach the end (D961, #9335).
+ */
+function drawnEnd(s: Span): number {
+  return Math.max(s.start, s.renderEnd);
+}
+
 /** v12's rect: a bar to `renderEndTime`, a milestone's square at the span's middle, a marker. */
 function rectOf(c: Chart, s: Span): Rect {
   const { env } = c;
@@ -70,20 +81,19 @@ function rectOf(c: Chart, s: Span): Rect {
   }
   const y = s.row * c.gap + env.topPadding;
   if (s.milestone) return { x, y, width: env.barHeight, height: env.barHeight };
-  // v12 drew a negative width (an `until` before the start) as nothing: 0 here.
-  return { x: s.start + lp, y, width: Math.max(0, s.renderEnd - s.start), height: env.barHeight };
+  return { x: s.start + lp, y, width: drawnEnd(s) - s.start, height: env.barHeight };
 }
 
 /**
- * Where the bar the side is judged against ends. A bar's is its drawn end, `renderEnd`, as the
- * label's position reads it: v12's class rule read `endTime`, so with excludes a label wider than
- * the shortened bar but not than its whole span was called `inside` and drawn across the bar's
+ * Where the bar the side is judged against ends. A bar's is its drawn end ({@link drawnEnd}), as
+ * the label's position reads it: v12's class rule read `endTime`, so with excludes a label wider
+ * than the shortened bar but not than its whole span was called `inside` and drawn across the bar's
  * end (#1249, D729). A milestone is `barHeight` wide from its start; a `vert` marker keeps
  * `endTime` (its label is never on it).
  */
 function sideEnd(c: Chart, s: Span): number {
   if (s.milestone) return s.start + c.env.barHeight;
-  return s.kind === 'vert' ? s.end : s.renderEnd;
+  return s.kind === 'vert' ? s.end : drawnEnd(s);
 }
 
 /**
@@ -107,9 +117,9 @@ function labelOf(c: Chart, s: Span): GanttTaskLabel {
     const y = env.gridLineStartPadding + c.rows.count * c.gap + m.vertLabelGap;
     return { x: s.start + lp, y, anchor: 'middle', side, text };
   }
-  // The position reads `renderEndTime`, and puts a milestone at its square.
+  // The position reads the drawn end, and puts a milestone at its square.
   let startX = s.start;
-  let endX = s.renderEnd;
+  let endX = drawnEnd(s);
   if (milestone) {
     startX += m.milestoneCentre * (s.end - s.start) - m.milestoneCentre * env.barHeight;
     endX = startX + env.barHeight;
