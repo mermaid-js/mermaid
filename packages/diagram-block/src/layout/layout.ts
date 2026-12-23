@@ -161,7 +161,8 @@ function prepare(model: BlockModel, ctx: BlockLayoutContext) {
     const source = blockLabelSource(item, ctx);
     const wrap =
       role === 'node' && source.markup === 'markdown' && ctx.config.markdownAutoWrap !== false;
-    const width = wrap ? units.builder.wrapWidth : Infinity;
+    // The ASCII renderer measures its own grid at natural width. Keep postLayout in sync.
+    const width = wrap && units.id !== 'cell' ? units.builder.wrapWidth : Infinity;
     const t = layoutLabel(source.text, f, width, ctx.measurer, {
       ...source,
       ...inline,
