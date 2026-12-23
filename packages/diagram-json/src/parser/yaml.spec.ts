@@ -846,6 +846,16 @@ describe('YAML directives', () => {
     ]);
   });
 
+  it('rejects a first line that starts with `%` on its own, so no later error moves to it', () => {
+    for (const rest of ['', 'b: 1\n  c: 2\n']) {
+      const p = problem(`yaml\n%a: 1\n${rest}`);
+      expect([p.message, p.line]).toEqual([
+        'Invalid YAML: directives (`%YAML`, `%TAG`) are not supported.',
+        2,
+      ]);
+    }
+  });
+
   it('leaves a `%` inside a value alone', () => {
     expect(parseYamlDiagram('yaml\na: 50%\nb: "%YAML"\n').diagnostics).toEqual([]);
   });
