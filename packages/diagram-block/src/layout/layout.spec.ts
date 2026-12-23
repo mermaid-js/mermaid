@@ -81,7 +81,7 @@ describe('v12 layout.spec.ts, ported', () => {
 });
 
 describe('sizes', () => {
-  it('measures each leaf in the font it is drawn in, never wrapped, plus its padding', () => {
+  it('measures plain labels in the font they are drawn in, without wrapping, plus padding', () => {
     const l = lay('block\na bbbbbbbbbb');
     // Every cell is the widest: 100 + 2·16.
     expect(l.blocks.map((b) => b.cell)).toEqual([

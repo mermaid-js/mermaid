@@ -96,6 +96,19 @@ describe('block markdown strings (#1401): the parser', () => {
 });
 
 describe('block labels by the label rule (#1368, #1401): the layout', () => {
+  it('wraps a markdown label before it sets the width of every column (#5531)', async () => {
+    const text = 'A **bold** idea with *italics* and enough words to fill several lines of text';
+    const src = 'block-beta\ncolumns 3\na b["`' + text + '`"] c';
+    const { layout } = await renderBlockForTest(src);
+    const off = await renderBlockForTest(src, { config: { markdownAutoWrap: false } });
+    const plain = await renderBlockForTest(src.replaceAll('`', ''));
+    expect(blockRuns(layout, 'b')).toContain('|');
+    expect(blockRuns(layout, 'b').replaceAll('|', ' ')).toBe(blockRuns(off.layout, 'b'));
+    expect(blockRuns(off.layout, 'b')).not.toContain('|');
+    expect(blockRuns(plain.layout, 'b')).toBe(text);
+    expect(layout.blocks[0]!.cell.width).toBeLessThan(off.layout.blocks[0]!.cell.width);
+  });
+
   it('reads each label kind in the default mode', async () => {
     const { layout, rejected } = await renderBlockForTest(SOURCE);
     expect(rejected).toBeFalsy();
