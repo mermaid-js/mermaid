@@ -1444,15 +1444,26 @@ directly.
 
 ### Width
 
-It is possible to adjust the width of the rendered flowchart.
+By default, a flowchart shrinks to fit the width of its container. To always draw it at its full size instead, set `flowchart.useMaxWidth` to `false`:
 
-This is done by defining **mermaid.flowchartConfig** or by the CLI to use a JSON file with the configuration. How to use the CLI is described in the mermaidCLI page.
-mermaid.flowchartConfig can be set to a JSON string with config parameters or the corresponding object.
+```
+---
+config:
+  flowchart:
+    useMaxWidth: false
+---
+flowchart LR
+    A --> B
+```
+
+To apply this to every flowchart on a page, pass it to `mermaid.initialize()`:
 
 ```javascript
-mermaid.flowchartConfig = {
-    width: 100%
-}
+mermaid.initialize({
+  flowchart: { useMaxWidth: false },
+});
 ```
+
+See [Configuration](../config/configuration.md) for the other ways to set options.
 
 <!--- cspell:ignore lagom --->
