@@ -31,6 +31,26 @@ describe('a byte order mark before front matter (#766, D642)', () => {
   });
 });
 
+// These types read the header with their own lexers, which do not take a BOM for white space.
+describe('a byte order mark with no front matter', () => {
+  it.each([
+    ['json', 'json/baseline/arrays.mmd'],
+    ['yaml', 'yaml/pr-check/services.mmd'],
+    ['zenuml', 'zenuml/baseline/control-flow.mmd'],
+  ])('draws a %s diagram as without one', async (_type, path) => {
+    expect(await withBom(path)).toEqual(await svgOf(path));
+  });
+
+  it.each([
+    ['a comment', '%% note\njson\n{"a": 1}\n'],
+    ['a directive', '%%{init: {"theme": "forest"}}%%\njson\n{"a": 1}\n'],
+  ])('skips it before %s', async (_name, src) => {
+    const m = createMermaid();
+    m.initialize({ deterministic: true });
+    expect(await m.render('x', BOM + src)).toEqual(await m.render('x', src));
+  });
+});
+
 // A directive above the front matter (#1204, D704, D705): the front matter is read, and the
 // directive still applies and wins over it, as when it is written below the fence (v12 order).
 describe('a directive before front matter (#1204, D704, D705)', () => {

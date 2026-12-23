@@ -37,8 +37,8 @@ export interface FrontMatter {
 export interface FrontMatterScan {
   frontMatter?: FrontMatter;
   /**
-   * Where the diagram text starts: after the front matter or the skipped block (D864), or 0
-   * when there is neither.
+   * Where the diagram text starts: after the front matter or the skipped block (D864). When there
+   * is neither, 0, or 1 after a byte order mark.
    */
   bodyStart: number;
   /**
@@ -95,12 +95,14 @@ function skippableLine(src: string, start: number): number {
 export function scanFrontMatter(src: string, diagnostics: Diagnostics): FrontMatterScan {
   // The opening fence is on the first line that is not blank, a `%%` comment or a whole
   // `%%{…}%%` directive (D704). A leading BOM is how the file was saved, not text: skip it,
-  // or it would be the fence's indent and no closing `---` would match (D642).
-  let lineStart = src.charCodeAt(0) === BOM ? 1 : 0;
+  // or it would be the fence's indent and no closing `---` would match (D642). With no fence the
+  // diagram text starts after it too: not every lexer reads a BOM as white space.
+  const textStart = src.charCodeAt(0) === BOM ? 1 : 0;
+  let lineStart = textStart;
   for (let next; (next = skippableLine(src, lineStart)) !== -1; ) lineStart = next;
   const dash = hspace(src, lineStart);
   const openEnd = lineEnd(src, dash);
-  if (!isFence(src, dash, openEnd)) return { bodyStart: 0, fenceStart: 0 };
+  if (!isFence(src, dash, openEnd)) return { bodyStart: textStart, fenceStart: 0 };
   const indent = src.slice(lineStart, dash);
 
   const opener: Range = { start: dash, end: dash + 3 };
