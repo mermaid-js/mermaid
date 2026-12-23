@@ -49,6 +49,23 @@ describe('Phase 2 — Layer Assignment', () => {
     expect(layering.dummy?.size ?? 0).toBe(0);
   });
 
+  it('keeps existing dummy ids in place and appends new ones in creation order', () => {
+    const g = mkGraph(['A', 'B', 'C', 'D'], [['A', 'D']]);
+    const { layering, graphWithDummies } = makeProperLayering(
+      {
+        layers: [['A'], ['B'], ['C'], ['D']],
+        rankOf: { A: 0, B: 1, C: 2, D: 3 },
+        dummy: new Set(['B']),
+      },
+      g
+    );
+    expect(graphWithDummies.nodes).toEqual([
+      ...g.nodes,
+      layering.layers[1]![1],
+      layering.layers[2]![1],
+    ]);
+  });
+
   it('Long edge A->D with chain A->B->C->D introduces two dummies on A->D', () => {
     const g = mkGraph(
       ['A', 'B', 'C', 'D'],
