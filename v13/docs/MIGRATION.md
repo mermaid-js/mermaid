@@ -3336,7 +3336,9 @@ then `g.architecture-groups` with each group's `rect.node-bkg`; labels in
   `style a,b …` work; ids that never appear get one `BLOCK_STYLE_UNKNOWN` warning. v12 threw a
   TypeError and rejected the diagram.
 - **Markdown strings** (#1368, #1401): a block's label, a block arrow's and an edge's take
-  `` "`**bold** _italic_`" ``, drawn as markdown without its wrapper, as in flowchart. v12's
+  `` "`**bold** _italic_`" ``, drawn as markdown without its wrapper, as in flowchart.
+  In SVG, a Markdown node label wraps at 200 px unless you set `markdownAutoWrap: false`.
+  A longer word stays whole and widens the column. v12's
   grammar rejected a markdown string with a parse error, so no v12 diagram holds one. Any other
   label is plain, as in v12: `**x**`, `_x_` and a code span are drawn as written, the drawn tags
   (`<b>`, `<i>`, `<sub>`, …) and `<br>` draw. A written `\n` breaks the line, where v12 drew

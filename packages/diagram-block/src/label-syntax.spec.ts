@@ -96,6 +96,12 @@ describe('block markdown strings (#1401): the parser', () => {
 });
 
 describe('block labels by the label rule (#1368, #1401): the layout', () => {
+  it('keeps a long word intact when wrapping a markdown node label', async () => {
+    const url = 'https://example.com/a/rather/long/path/without/any/spaces/in/it';
+    const { layout } = await renderBlockForTest('block\n  a["`see ' + url + '`"]');
+    expect(blockRuns(layout, 'a')).toBe('see|' + url);
+  });
+
   it('wraps a markdown label before it sets the width of every column (#5531)', async () => {
     const text = 'A **bold** idea with *italics* and enough words to fill several lines of text';
     const src = 'block-beta\ncolumns 3\na b["`' + text + '`"] c';

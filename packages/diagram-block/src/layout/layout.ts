@@ -35,7 +35,7 @@ import { textStyle } from '@mermaid-js/shared/svg/graph';
 
 /** What the layout reads from the render context (`warn` for `BLOCK_CONFIG_INVALID`). */
 export type BlockLayoutContext = Pick<RenderContext, 'config' | 'measurer' | 'theme'> &
-  Partial<Pick<RenderContext, 'inline' | 'warn'>>;
+  Partial<Pick<RenderContext, 'inline' | 'warn' | 'units'>>;
 
 /** A measured label before it is placed. */
 type Measured = Omit<PlacedLabel, 'x' | 'y'>;
@@ -156,14 +156,16 @@ function prepare(model: BlockModel, ctx: BlockLayoutContext) {
   const pads = themePads(ctx.theme, padding);
   const font = fonts(model, ctx);
   const inline = ctx.inline ? { inline: ctx.inline } : {};
+  const units = ctx.units ?? pxProfile;
   const measure: Measure = (item, f, style, role) => {
     const source = blockLabelSource(item, ctx);
     const wrap =
       role === 'node' && source.markup === 'markdown' && ctx.config.markdownAutoWrap !== false;
-    const width = wrap ? pxProfile.builder.wrapWidth : Infinity;
+    const width = wrap ? units.builder.wrapWidth : Infinity;
     const t = layoutLabel(source.text, f, width, ctx.measurer, {
       ...source,
       ...inline,
+      keepWords: units.id !== 'cell',
       style,
       role,
     });
