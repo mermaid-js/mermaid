@@ -1456,7 +1456,7 @@ flowchart LR
     A --> B
 ```
 
-To apply this to every flowchart on a page, pass it to `mermaid.initialize()`:
+To apply this to every flowchart on a page, add it to your `mermaid.initialize()` call:
 
 ```javascript
 mermaid.initialize({
