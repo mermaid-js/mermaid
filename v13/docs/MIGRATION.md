@@ -1220,6 +1220,9 @@ over every e2e fixture and the v12 spec and docs examples, and the grammar is pu
   as `-->` …``), show the line with a caret, and never mention token or rule names. Every error
   in the text is reported, not only the first (R-PARSE-4).
 - **A bare `subgraph`** (no id) is accepted; v12 crashed with a `TypeError`.
+- **A blank after a subgraph id** (`subgraph api` with a space at the end of the line) still makes
+  `api` only the title, as in v12, so `client --> api` draws a separate node. v13 warns with
+  `FLOWCHART_SUBGRAPH_TRAILING_BLANK` when the diagram also uses `api` as an id.
 - **Edge ids** follow v12 from 12.3.0 on (D621): an edge id may follow a node's shape or its
   shape data directly (`A[bla]e1@--> B`, `A@{ shape: circle } e1@--> B`), and an
   `@` in a label needs no space before it (`A[me@example.com] --> B`). As in 12.3.0, an edge

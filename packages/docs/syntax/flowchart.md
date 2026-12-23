@@ -977,6 +977,8 @@ flowchart TB
 
 With the graphtype flowchart it is also possible to set edges to and from subgraphs as in the flowchart below.
 
+Leave no space after the id at the end of a `subgraph` line. With one, the text is only the title, and a link to it draws a separate node. Mermaid warns when that happens.
+
 ```mermaid-example
 flowchart TB
     c1-->a2

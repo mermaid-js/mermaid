@@ -37,6 +37,50 @@ describe('flowchart parse', () => {
     ]);
   });
 
+  describe('a blank after a subgraph id (FLOWCHART_SUBGRAPH_TRAILING_BLANK)', () => {
+    const blanks = (...lines: string[]) => {
+      const src = ['flowchart LR', ...lines].join('\n');
+      return parse(src)
+        .diagnostics.filter((d) => d.code === 'FLOWCHART_SUBGRAPH_TRAILING_BLANK')
+        .map((d) => [text(src, d.range), d.severity, d.message]);
+    };
+    const body = ['  a', 'end'];
+
+    it.each([
+      ['a space', 'api ', ' '],
+      ['a tab and spaces', 'api\t  ', '\t  '],
+      ['a quoted id', '"api" ', ' '],
+      ['a blank before `;`', 'api ;', ' '],
+    ])('warns at the blank when the id is used elsewhere: %s', (_, header, blank) => {
+      const found = blanks(`subgraph ${header}`, ...body, 'c --> api');
+      expect(found).toEqual([[blank, 'warning', expect.stringContaining('`api`')]]);
+    });
+
+    it('warns when the id is used before the subgraph or inside another one', () => {
+      expect(blanks('c --> api', 'subgraph api ', ...body)).toHaveLength(1);
+      expect(blanks('subgraph api ', ...body, 'subgraph web', 'c --> api', 'end')).toHaveLength(1);
+    });
+
+    it('keeps the generated id, as v12 does', () => {
+      const { model } = parse('flowchart LR\nsubgraph api \na\nend\nc --> api');
+      expect(model.subgraphs[0]).toMatchObject({ id: 'subGraph0', title: 'api' });
+      expect(model.vertices.map((v) => v.id)).toEqual(['a', 'c', 'api']);
+    });
+
+    it('stays silent when nothing is lost', () => {
+      // The id is not used, or was read.
+      expect(blanks('subgraph api ', ...body, 'c --> a')).toEqual([]);
+      expect(blanks('subgraph api', ...body, 'c --> api')).toEqual([]);
+      expect(blanks('subgraph api [API]', ...body, 'c --> api')).toEqual([]);
+      expect(blanks('subgraph api ', ...body, 'subgraph api', 'b', 'end', 'c --> api')).toEqual([]);
+      // A title with a blank inside never was an id.
+      expect(blanks('subgraph my api ', ...body, 'c --> api')).toEqual([]);
+      // `api` is a node of its own: inside the subgraph, or with a label or shape.
+      expect(blanks('subgraph api ', '  api --> a', 'end')).toEqual([]);
+      expect(blanks('subgraph api ', ...body, 'c --> api[Gateway]')).toEqual([]);
+    });
+  });
+
   // #1368, #1432: v12 read every shape-data label with no `labelType` as markdown.
   it.each([
     ['a plain value', '"s **b**"', 's **b**', 'text'],

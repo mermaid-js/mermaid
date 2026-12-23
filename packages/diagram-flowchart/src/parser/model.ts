@@ -24,6 +24,7 @@ import type {
   FlowClassRecord,
   FlowDocItem,
   FlowEdgeRecord,
+  FlowLabelNode,
   FlowLabelText,
   FlowLabelType,
   FlowLinkInfo,
@@ -234,6 +235,8 @@ export class FlowBuilder extends FlowBuilderBase<
   private subCount = 0;
   /** `style X` on an id nothing defined yet; warned at the end unless X is a subgraph. */
   private readonly unknownStyles: { id: string; at: Range }[] = [];
+  /** Subgraphs that a trailing blank left without the id `name`: v12's trap, kept (D401). */
+  private readonly blankEnds: { name: string; id: string; at: Range }[] = [];
 
   protected edgeOf(edge: FlowEdgeRecord): FlowModelEdge {
     return edge;
@@ -369,7 +372,7 @@ export class FlowBuilder extends FlowBuilderBase<
 
   /** v12 `addSubGraph`; returns the subgraph id. */
   addSubGraph(
-    idText: FlowLabel | undefined,
+    idText: FlowLabelNode | undefined,
     list: DocItem[],
     titleText: FlowLabel | undefined,
     astFor: (id: string) => AstId
@@ -380,7 +383,10 @@ export class FlowBuilder extends FlowBuilderBase<
     const { nodeList, dir } = this.listed(list);
     const seen = new Set(nodeList);
 
-    id ??= 'subGraph' + this.subCount;
+    if (id === undefined) {
+      id = 'subGraph' + this.subCount;
+      if (idText) this.noteBlankEnd(idText, id);
+    }
     this.subCount++;
     const members = this.members;
     const subgraph: FlowModelSubgraph = {
@@ -414,6 +420,14 @@ export class FlowBuilder extends FlowBuilderBase<
     else this.subgraphs.push(subgraph);
     this.subgraphById.set(id, existing ?? subgraph);
     return id;
+  }
+
+  /** Remember a title that only the blank at its end kept from being the subgraph's id. */
+  private noteBlankEnd({ text, range }: FlowLabelNode, id: string): void {
+    const name = text.trim();
+    if (!name || /\s/.test(name)) return;
+    const start = range.end - (text.length - text.trimEnd().length);
+    this.blankEnds.push({ name, id, at: { start, end: range.end } });
   }
 
   /** The subgraph with this id (a map lookup: a scan made many subgraphs quadratic). */
@@ -464,6 +478,16 @@ export class FlowBuilder extends FlowBuilderBase<
       this.options.warn(
         'STYLE_UNKNOWN_NODE',
         `Style applied to unknown node "${id}". This may indicate a typo. The node will be created automatically.`,
+        at
+      );
+    }
+    for (const { name, id, at } of this.blankEnds) {
+      // A node of the subgraph, or one with its own label or shape, is meant to be a node.
+      if (!this.vertices.has(name) || this.subgraphById.has(name)) continue;
+      if (this.members.get(name) === id || this.shapedAt.has(name)) continue;
+      this.options.warn(
+        'FLOWCHART_SUBGRAPH_TRAILING_BLANK',
+        `The blank after \`${name}\` makes it only the title of this subgraph, not its id, so \`${name}\` elsewhere is a separate node. Remove the blank, or write \`subgraph ${name} [title]\`.`,
         at
       );
     }
