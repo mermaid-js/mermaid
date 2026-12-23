@@ -373,6 +373,42 @@ describe('agentflow diagnostics (D461)', () => {
 });
 
 describe('agentflow silent drops (D464)', () => {
+  it('warns at a labelled node with a flow id in either order (#9461)', () => {
+    const flow = ['flow x[Team]', ' a', 'end'];
+    const code = 'AGENTFLOW_NODE_DROPPED';
+    expect(warnings(af('x["Node"]', ...flow))).toEqual([[code, 2, 'x']]);
+    expect(warnings(af(...flow, 'x["x"] --> a'))).toEqual([[code, 5, 'x']]);
+    expect(warnings(af(...flow, 'style x fill:#fff', 'x --> a'))).toEqual([]);
+  });
+
+  it('treats a label in shape data as metadata on a shared id', () => {
+    const flow = ['flow x[Team]', ' a', 'end'];
+    const label = '@{ label: "Node" }';
+    const data = `x${label}`;
+    expect(warnings(af(data, ...flow))).toEqual([['AGENTFLOW_METADATA_DROPPED', 2, label]]);
+    const { model, diagnostics } = parse(af(...flow, data));
+    expect(diagnostics).toEqual([]);
+    expect(model.flows[0]?.metadata?.label).toBe('Node');
+  });
+
+  it('warns at a round node inside its own untitled, nested flow', () => {
+    const src = af('flow outer', 'flow x', 'x("Round")', 'end', 'end');
+    expect(warnings(src)).toEqual([['AGENTFLOW_NODE_DROPPED', 4, 'x']]);
+    const message = parse(src).diagnostics[0]?.message;
+    expect(message).toContain('The node `x` has the same id as a flow.');
+    expect(message).toContain('write the flow id alone to link to it');
+  });
+
+  it('warns for a label when a flow claims the reserved connectors id', () => {
+    const flow = ['flow connectors[Team]', ' a', 'end'];
+    const label = 'connectors["Node"]';
+    const code = 'AGENTFLOW_NODE_DROPPED';
+    expect(warnings(af(label, ...flow))).toEqual([[code, 2, 'connectors']]);
+    expect(warnings(af(...flow, label))).toEqual([[code, 5, 'connectors']]);
+    expect(warnings(af(...flow, 'connectors --> a'))).toEqual([]);
+    expect(warnings(af(label))).toEqual([['AGENTFLOW_RESERVED_ID', 2, 'connectors']]);
+  });
+
   it('warns once per kind, with the other places in related', () => {
     const src = af(
       'f@{ view: collapsed }',

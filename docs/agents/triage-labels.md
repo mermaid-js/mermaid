@@ -7,12 +7,12 @@ The labels of `mermaid-js/mermaid`, for issues and pull requests, v12 and v13 al
 ## Rules
 
 - A label says what an issue or pull request is about. It never holds a state that can change while nobody touches it: approved, reproduced, in progress and "good first issue" go in a comment, an assignee or a linked PR, not a label.
-- Bug, Feature and Task are GitHub issue types, not labels. Closed issues carry a close reason (completed, not planned, duplicate) instead of a label.
+- Bug, Feature, Task and Question are GitHub issue types, not labels. Closed issues carry a close reason (completed, not planned, duplicate) instead of a label.
 - The triage agent owns the diagram, plugin and area labels on issues and may change or remove labels a person set. On pull requests the path labeler sets them from the files a PR changes.
 - Labels per family: at most `diagram:` 4, `plugin:` 4, `area:` 4. One more and the family's `several` label replaces them (the `Label limit` workflow does this).
 - A diagram keyword that is only an alias, such as `c4beta`, `flowchart-elk` or `stateDiagram-v2`, gets its package's label (`diagram: c4`). Only the keywords in the labels file, such as `swimlane`, get labels of their own.
 - `needs: triage` means only that the triage agent has not finished with the issue. Only the agent removes it.
-- A question opened as an issue goes to GitHub Discussions: the agent opens a discussion in the category that fits, quoting the issue and mentioning its author, links both ways and closes the issue as not planned. When unsure, it adds `needs: decision` instead.
+- A question stays an issue: the agent sets the issue type Question and labels it like any other issue. Anyone may answer it, and it is closed as completed once answered. It is not moved to GitHub Discussions (D957).
 
 ## Roles
 
@@ -110,7 +110,14 @@ Specs and tasks created by `/to-spec` and `/to-tickets` live in `.scratch/`, ski
 | --- | --- | --- |
 | `needs: triage` | The triage agent hasn't finished with this issue. Issues only | triage agent |
 | `needs: info` | Waiting for the reporter, whose comment removes it. Issues only | labels-needs.yml |
-| `needs: decision` | A maintainer owes a decision. Closing, or a Decision comment, removes it | labels-needs.yml |
+| `needs: decision` | A maintainer owes a decision. Removed by Decision comment, close or hand | labels-needs.yml |
+
+## vetting
+
+| Label | Means | Owner |
+| --- | --- | --- |
+| `vetting: needs human` | A maintainer looks before an agent reads this. Not a verdict | review-pr.yml, maintainers |
+| `vetting: blocked` | Looks like an attack on agents. No agent acts on it | review-pr.yml, maintainers |
 
 ## CI: labels a workflow reads or writes
 

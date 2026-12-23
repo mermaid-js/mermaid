@@ -210,5 +210,5 @@ pnpm -C packages/docs typecheck
 
 ## Questions and security
 
-- Search or ask in [GitHub Discussions](https://github.com/mermaid-js/mermaid/discussions), or file a bug or a proposal with the [issue forms](https://github.com/mermaid-js/mermaid/issues/new/choose). [Issues, labels and discussions](./issues-and-labels.md) says which one to pick.
+- Ask a question, or file a bug or a proposal, with the [issue forms](https://github.com/mermaid-js/mermaid/issues/new/choose). Ideas that aren't ready to be an issue go in [GitHub Discussions](https://github.com/mermaid-js/mermaid/discussions). [Issues, labels and discussions](./issues-and-labels.md) says which one to pick.
 - To report a vulnerability, see [Security](./security.md). Do not open a public issue for it.

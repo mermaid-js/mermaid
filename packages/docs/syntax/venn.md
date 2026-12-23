@@ -85,6 +85,8 @@ Use `style` statements to apply visual styles to sets, unions, and text nodes:
 - `stroke-width`: change the stroke width
 - `fill-opacity`: change the fill opacity
 
+Separate several properties with commas.
+
 ```mermaid-example
 venn
   set A["Alpha"]:20
@@ -92,7 +94,10 @@ venn
     text A2["Design Systems"]
   set B["Beta"]:12
   union A,B["AB"]:3
-  style A fill:#ff6b6b
-  style A,B color:#333
-  style A1 color:red
+  style A fill:#ff6b6b, fill-opacity:1, color:#222
+  style A,B fill:#ffd166, color:#222
+  style A1 color:#5c0000
+  style A2 color:#222
 ```
+
+Styled colours stay the same in every theme, but areas without a `fill` take their colour from the theme, and sets are drawn with a low fill opacity by default. A text colour set on its own can therefore be readable in a light theme and invisible in a dark one. To keep a label readable in every theme, give the set or union it sits on a solid `fill` (and `fill-opacity:1` for a set), and set a text `color` that contrasts with that fill. Text nodes don't take the `color` of their set, so style each one you want to change.

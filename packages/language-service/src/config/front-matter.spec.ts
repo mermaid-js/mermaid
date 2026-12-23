@@ -147,6 +147,26 @@ describe('front-matter config warnings equal a render’s', () => {
     ).toEqual(['Unknown config key "minee"; ignored.']);
   });
 
+  it.each([
+    'themee: dark\n  theme: base',
+    '"theme": null\n  themee: dark',
+    'flowchart: {nodeSpacng: 12, nodeSpacing: 20}',
+    'flowchart: [{themee: dark, theme: base}]',
+  ])('warns without suggesting a duplicate key in %s', (body) => {
+    const [doc] = open(`---\nconfig:\n  ${body}\n---\nflowchart TD\n`);
+    const warnings = doc.diagnostics().filter((d) => d.code === 'CONFIG_UNKNOWN_KEY');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]!.message).not.toContain('Did you mean');
+  });
+
+  it('keeps a suggestion when the key occurs in a different mapping', () => {
+    const [doc] = open(
+      '---\nconfig:\n  theme: dark\n  flowchart: {themee: base}\n---\nflowchart TD\n'
+    );
+    const warning = doc.diagnostics().find((d) => d.code === 'CONFIG_UNKNOWN_KEY');
+    expect(warning?.message).toContain('Did you mean "theme"?');
+  });
+
   it('never suggest a key diagram text cannot set', () => {
     const [doc] = open(
       '---\nconfig:\n  securityLevl: x\n  lok: x\n  maxEdgez: 1\n---\nflowchart TD\n'
@@ -321,6 +341,56 @@ describe('completion scoping (D96)', () => {
 });
 
 describe('completion text', () => {
+  it.each([
+    ['config: {theme:|}', 'config: {theme: dark}'],
+    ['config: {theme: forest:|x, darkMode: true}', 'config: {theme: dark, darkMode: true}'],
+    ['config:\n  theme: forest:|x', 'config:\n  theme: dark'],
+    ['config: {theme :| forest, darkMode: true}', 'config: {theme : dark, darkMode: true}'],
+    ['config:\n  "theme":| # note', 'config:\n  "theme": dark # note'],
+    ['config:\n  theme:|   forest', 'config:\n  theme:   dark'],
+  ])('completes a value at the colon in %s', (yaml, expected) => {
+    const [doc, at] = open(`---\n${yaml}\n---\nflowchart LR\n`);
+    const item = doc.completions(at).find((i) => i.label === 'dark');
+    expect(item).toBeDefined();
+    const { range, insertText } = item!;
+    const edited = doc.text.slice(0, range.start) + insertText + doc.text.slice(range.end);
+    expect(edited).toBe(`---\n${expected}\n---\nflowchart LR\n`);
+    expect(preprocess(edited).frontMatter?.config?.theme).toBe('dark');
+  });
+
+  it('replaces a flow value ending in a colon before the closing brace has been typed', () => {
+    const [doc, at] = open('---\nconfig: {theme: forest:|');
+    const item = doc.completions(at).find((i) => i.label === 'dark');
+    expect(item?.insertText).toBe('dark');
+    expect(doc.text.slice(item!.range.start, item!.range.end)).toBe('forest:');
+  });
+
+  it.each(['', ' ', ' \t\r\n', ', theme: forest', ' # note', ' # note\n  , theme: forest'])(
+    'fills an empty boolean before %j in an unfinished flow map',
+    (suffix) => {
+      const [doc, at] = open('---\nconfig: {darkMode:|' + suffix);
+      const items = doc.completions(at);
+      expect(items.map((i) => i.insertText)).toEqual([' true', ' false']);
+      expect(items[0]?.range).toEqual({ start: at, end: at });
+    }
+  );
+
+  it.each(['\n  true', ' # note\n  true'])(
+    'leaves a continued value alone in an unfinished flow map with %j',
+    (suffix) => {
+      const [doc, at] = open('---\nconfig: {darkMode:|' + suffix);
+      expect(doc.completions(at)).toEqual([]);
+    }
+  );
+
+  it.each(['config: {theme:| "forest"}', 'config:\n  theme:|\n    forest'])(
+    'does not insert a second value before a quoted or continued value in %s',
+    (yaml) => {
+      const [doc, at] = open(`---\n${yaml}\n---\nflowchart LR\n`);
+      expect(doc.completions(at)).toEqual([]);
+    }
+  );
+
   it('follows CRLF line ends', () => {
     const [doc, at] = open('---\r\nconfig:\r\n  flowchart:\r\n    |\r\n---\r\nflowchart TD\r\n');
     expect(doc.completions(at).find((i) => i.label === 'subGraphTitleMargin')?.insertText).toBe(

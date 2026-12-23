@@ -2306,6 +2306,12 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   an empty plot with no ticks; a task in a cycle of `after`/`until` keeps its row but draws no
   bar; an `x`/`X` timestamp past the `Date` range is an invalid date; a bar whose `until` is
   before its start is 0 wide. v12 drew NaN coordinates in each case.
+- **A task that ends before its start keeps the chart's width (D961):** its `until` names an
+  earlier task or no task (then it ends at midnight today), or its end date is before its
+  start. Its bar is 0 wide and its label sits beside it, at the task's start. v12 placed the
+  label at the task's end, left of the chart, where it was cut off, so the task looked dropped.
+  When such a task starts after every other task ends, the time axis now runs to its start;
+  v12's axis ended at the latest end and cut the task off.
 
 ### Syntax
 
@@ -3154,7 +3160,8 @@ no per-call options (D319, D302).
   `METADATA_KEY_MISAPPLIED`, `DUPLICATE_ID_NODE`, `RESERVED_SYNTHETIC_ID`,
   `EDGE_SEMANTIC_CONTRADICTION` and `FLOW_NO_INPUT`.
 - **Silent drops** (D464) are kept, each now with one warning per kind per render (positions of
-  the other places in `related`): metadata written before its `flow` is lost
+  the other places in `related`): a flow hides a labelled node with the same id
+  (`AGENTFLOW_NODE_DROPPED`), metadata written before its `flow` is lost
   (`AGENTFLOW_METADATA_DROPPED`), the reserved `connectors` id is left out with its edges
   (`AGENTFLOW_RESERVED_ID`), `view` on a node is ignored (`AGENTFLOW_VIEW_IGNORED`), and a
   `connector` declared after a node of the same id replaces it

@@ -72,5 +72,7 @@
   "plugin: math",
   "plugin: several",
   "run pr tests",
-  "run release test"
+  "run release test",
+  "vetting: blocked",
+  "vetting: needs human"
 ]

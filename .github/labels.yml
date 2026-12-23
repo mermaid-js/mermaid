@@ -134,8 +134,21 @@ families:
         description: Waiting for the reporter, whose comment removes it. Issues only
         owner: labels-needs.yml
       decision:
-        description: A maintainer owes a decision. Closing, or a Decision comment, removes it
+        description: A maintainer owes a decision. Removed by Decision comment, close or hand
         owner: labels-needs.yml
+
+  # Set from the vetter's result before an agent reads an issue or PR (D964). Only the maintainers
+  # and the workflows change them: labels-vetting.yml undoes anyone else's change.
+  vetting:
+    colour: d93f0b
+    owner: review-pr.yml, maintainers
+    labels:
+      needs human:
+        description: A maintainer looks before an agent reads this. Not a verdict
+        readBy: tools/ci/review-pr-vetting.ts
+      blocked:
+        description: Looks like an attack on agents. No agent acts on it
+        readBy: tools/ci/review-pr.ts
 
   ci:
     colour: 1d76db

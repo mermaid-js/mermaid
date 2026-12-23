@@ -1,7 +1,7 @@
 import matter from 'gray-matter';
 import removeMarkdown from 'remove-markdown';
 import type { HeadConfig, PageData } from 'vitepress';
-import { getPageUrl } from './siteUrl.js';
+import { CANONICAL_SITE_URL, getPageUrl } from './siteUrl.js';
 
 const SITE_NAME = 'Mermaid';
 const MAX_DESCRIPTION_LENGTH = 160;
@@ -59,7 +59,8 @@ export const getPageDescription = (markdown: string): string | undefined => {
 
 /**
  * VitePress transformPageData hook: fills in the page description from its first paragraph
- * (unless set in frontmatter) and adds per-page Open Graph title, description and URL.
+ * (unless set in frontmatter) and adds per-page Open Graph title, description and URL, plus a
+ * canonical link that stays on mermaid.js.org when the docs are deployed elsewhere.
  */
 export const addPageMetadata = (
   pageData: PageData,
@@ -75,6 +76,7 @@ export const addPageMetadata = (
     ['meta', { property: 'og:title', content: title }],
     ['meta', { property: 'og:description', content: pageData.description || siteDescription }],
     ['meta', { property: 'og:url', content: getPageUrl(pageData.relativePath, siteUrl) }],
+    ['link', { rel: 'canonical', href: getPageUrl(pageData.relativePath, CANONICAL_SITE_URL) }],
   ];
   pageData.frontmatter.head = [...(pageData.frontmatter.head ?? []), ...head];
 };

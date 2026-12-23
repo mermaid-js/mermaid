@@ -16,16 +16,16 @@ This page is about what happens after you hit "New issue": where things go, what
 | Propose new syntax for a diagram | [Syntax proposal](https://github.com/mermaid-js/mermaid/issues/new?template=syntax_proposal.yml) |
 | Propose a theme | [Theme proposal](https://github.com/mermaid-js/mermaid/issues/new?template=theme_proposal.yml) |
 | Point out a problem in the docs | [Documentation](https://github.com/mermaid-js/mermaid/issues/new?template=documentation.yml) |
-| Ask how to do something | [GitHub Discussions](https://github.com/mermaid-js/mermaid/discussions), in the category that fits (see below) |
+| Ask how to do something | [Question](https://github.com/mermaid-js/mermaid/issues/new?template=question.yml) |
 | Report a vulnerability | [Security](./security.md). Please don't open a public issue for it. |
 
-We keep issues for work: something that's broken or missing. Questions are just as welcome, but they belong in Discussions, where others can find the answer later. If you open a question as an issue, it gets moved there for you.
+Questions are issues too. Anyone can answer one, a maintainer or someone else from the community, and we close it once it's answered. The next person with the same question can find it by searching issues of type Question.
 
 ## What happens to your issue
 
-1. The form sets the issue type (Bug, Feature or Task) and adds `needs: triage`.
+1. The form sets the issue type (Bug, Feature, Task or Question) and adds `needs: triage`.
 2. Our triage bot reads the issue. It checks the type and adds labels for the diagram types, plugins and areas involved. Then it removes `needs: triage`.
-3. If it's really a question, the bot opens a discussion in the right category, quotes your issue, mentions you, and closes the issue with a link to the discussion.
+3. If it's really a question, whatever form it came through, the bot sets the type to Question. The issue stays open so that anyone can answer it.
 4. If we need more from you, like a diagram that shows the problem, the issue gets `needs: info` and a comment saying what's missing. Your reply removes the label. If we don't hear back in 30 days, the issue is closed. Reply after that and it reopens.
 5. If a maintainer needs to make a call, for example whether a feature fits Mermaid, the issue gets `needs: decision`. The decision ends up in a comment that starts with `Decision:`.
 
@@ -95,7 +95,7 @@ An issue or pull request can have up to four labels from each of these families.
 | --- | --- | --- |
 | `needs: triage` | The triage bot | The bot has labelled the issue |
 | `needs: info` | You, the person who opened the issue | You comment |
-| `needs: decision` | A maintainer | A maintainer comments `Decision: …`, or the issue is closed |
+| `needs: decision` | A maintainer | A maintainer comments `Decision: …`, or the issue is closed. On a pull request, a maintainer removes it |
 
 ### Pull requests
 
@@ -115,7 +115,7 @@ Say in the issue that you're on it before you start, so two people don't end up 
 
 ## Discussions
 
-Most categories are Q&A, so whoever asked can mark the answer that solved it. That helps the next person with the same question.
+Discussions are for ideas, for showing what you've made and for open-ended talk. New questions go in an [issue](https://github.com/mermaid-js/mermaid/issues/new?template=question.yml); the Q&A categories keep the questions already asked there.
 
 | Category | For |
 | --- | --- |

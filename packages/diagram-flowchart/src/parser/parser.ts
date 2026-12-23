@@ -151,6 +151,19 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
     return result;
   }
 
+  // With no opening parenthesis the lexer emits the name up to EOF, then an empty name.
+  protected override fail(want: readonly number[], hint?: string): never {
+    if (this.kind() === T.CallbackName && this.kind(this.i - 1) === T.CallbackName) {
+      const start = this.start(this.i - 1);
+      this.st.diagnostics.error('UNEXPECTED', 'Expected (', {
+        start,
+        end: start + this.src.slice(start).search(/[\s;]|$/),
+      });
+      throw STOP;
+    }
+    super.fail(want, hint);
+  }
+
   /** `end` takes the blanks and line breaks after it: its range is the word. */
   protected override tokEnd(j: number): number {
     if (this.kind(j) === T.End) return this.start(j) + 3;

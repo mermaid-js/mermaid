@@ -199,7 +199,7 @@ function pairOf(node: YamlMapNode, key: string): YamlPair | undefined {
 function locate(
   node: YamlNode | undefined,
   segments: readonly string[]
-): { range: Range; keys: string[] } | undefined {
+): { range: Range; keys: string[]; parent?: YamlMapNode } | undefined {
   if (node === undefined || segments.length === 0) return undefined;
   if (node.kind === 'seq') {
     const item = node.items[Number(segments[0])];
@@ -213,9 +213,9 @@ function locate(
     const key = segments.slice(0, n).join('.');
     const pair = pairOf(node, key);
     if (pair === undefined) continue;
-    if (n === segments.length) return { range: pair.keyRange, keys: [key] };
+    if (n === segments.length) return { range: pair.keyRange, keys: [key], parent: node };
     const inner = locate(pair.value, segments.slice(n));
-    if (inner !== undefined) return { range: inner.range, keys: [key, ...inner.keys] };
+    if (inner !== undefined) return { ...inner, keys: [key, ...inner.keys] };
   }
   return undefined;
 }
@@ -260,9 +260,10 @@ export function configDiagnostics(
   const out = warnings.map((w): Diagnostic => {
     const hit = locate(configPair?.value, w.path.split('.'));
     let message = w.message;
-    if (w.code === 'CONFIG_UNKNOWN_KEY' && hit !== undefined) {
+    if (w.code === 'CONFIG_UNKNOWN_KEY' && hit?.parent) {
       const hint = closest(hit.keys.at(-1)!, known(hit.keys.slice(0, -1)));
-      if (hint !== undefined) message += ` Did you mean "${hint}"?`;
+      // Renaming to another key in this mapping would produce invalid YAML.
+      if (hint !== undefined && !pairOf(hit.parent, hint)) message += ` Did you mean "${hint}"?`;
     }
     return { severity: 'warning', code: w.code, message, range: hit?.range ?? fallback };
   });
