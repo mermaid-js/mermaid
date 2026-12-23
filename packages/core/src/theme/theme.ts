@@ -531,6 +531,8 @@ class Resolver {
     };
     const [x, y, z] = e.args as [Expr, Expr | undefined, Expr | undefined];
     switch (e.fn) {
+      case 'replaceDefault':
+        return this.replaceDefault(this.evaluate(x), y as Expr, z as Expr);
       case 'mix':
         return this.mix(this.evaluate(x), this.evaluate(y as Expr), pct(z));
       case 'lighten':
@@ -623,6 +625,13 @@ class Resolver {
     if (h === 0) return a;
     const turn = `calc(h ${h < 0 ? '-' : '+'} ${num(Math.abs(h))})`;
     return this.hslStep(a, h, 0, `hsl(from ${a.css} ${turn} s l / alpha)`);
+  }
+
+  /** Match the rendered colour, including alpha, without replacing an author's derivation. */
+  private replaceDefault(value: Resolved, from: Expr, to: Expr): Resolved {
+    if (value.authored || !value.rgba) return value;
+    const match = this.evaluate(from).rgba;
+    return match && formatColor(value.rgba) === formatColor(match) ? this.evaluate(to) : value;
   }
 
   /** v12's `this.v || derived`: the author's value, else the theme's derivation (D258). */
