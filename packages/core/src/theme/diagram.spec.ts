@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createTheme,
   loadTheme,
+  parseColor,
   THEME_NAMES,
   type DiagramThemeTable,
   type ThemeFamily,
@@ -9,7 +10,7 @@ import {
   type ThemeSpec,
   type ThemeWarning,
 } from './index.ts';
-import { parseRule } from './dsl.ts';
+import { parseRule, ruleRefs } from './dsl.ts';
 
 /**
  * The diagram theme table (D331, spec #414 T0a): a diagram's own variables, keyed by theme traits,
@@ -243,6 +244,30 @@ describe('rule DSL: palette reads and literal() (D332)', () => {
       Object.keys(rules).map((n, i) => [n, { alias: `x${i}`, kind: 'color' as const }])
     ),
     rules: { light: rules },
+  });
+
+  it('collects variables from nested replaceDefault arguments and skips named colours', () => {
+    const rule = parseRule(
+      'replaceDefault(darkenHsl(cScale2, 10%), #000000, mix(background, black, 10%))'
+    );
+    expect(ruleRefs(rule, (name) => parseColor(name) === undefined)).toEqual([
+      'cScale2',
+      'background',
+    ]);
+  });
+
+  it('replaces only matching defaults and preserves colours derived from author inputs', () => {
+    const diagram = table({
+      a: 'replaceDefault(darkenHsl(primaryColor, 100%), #000000, #1a1a1a)',
+      b: 'replaceDefault(#000001, #000000, #1a1a1a)',
+      c: 'replaceDefault(#00000000, #000000, #1a1a1a)',
+    });
+    const defaults = createTheme(spec.base, { diagram });
+    expect(defaults.value('a')).toBe('#1a1a1a');
+    expect(defaults.value('b')).toBe('#000001');
+    expect(defaults.value('c')).toBe('#00000000');
+    const custom = createTheme(spec.base, { diagram, themeVariables: { primaryColor: '#112233' } });
+    expect(custom.value('a')).toBe('#000000');
   });
 
   it('reads bkgColorArray and borderColorArray slots as literal colours', () => {

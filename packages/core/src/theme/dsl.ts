@@ -21,6 +21,8 @@
  *                       `var(--mermaid-v, b)`
  *   literal(a)          a's computed colour as a literal, so a hue turn or a palette read writes
  *                       the value a theme would pin (D332)
+ *   replaceDefault(a, from, to)  replace a matching default colour at render time. Keep a when
+ *                       it comes from an author override, including a derived palette entry.
  *   inline(v)           the variable v as the theme wrote it (its value or rule), CSS included,
  *                       with no alias of its own: a diagram reads a shared input in each theme's
  *                       own shape (D332). The author's override of v is not read; references in
@@ -65,6 +67,7 @@ export type Fn =
   | 'adjustHue'
   | 'ifSet'
   | 'literal'
+  | 'replaceDefault'
   | 'inline'
   | 'slot';
 
@@ -81,6 +84,7 @@ const ARITY: Readonly<Record<Fn, number>> = {
   adjustHue: 2,
   ifSet: 2,
   literal: 1,
+  replaceDefault: 3,
   inline: 1,
   slot: 3,
 };
