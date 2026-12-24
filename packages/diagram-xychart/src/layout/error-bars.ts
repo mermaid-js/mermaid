@@ -51,6 +51,14 @@ function whisker(
   };
 }
 
+function smallestGap(positions: number[]): number {
+  const sorted = [...positions].sort((a, b) => a - b);
+  return sorted.slice(1).reduce((min, at, i) => {
+    const gap = at - (sorted[i] ?? at);
+    return gap > 1e-6 ? Math.min(min, gap) : min;
+  }, Infinity);
+}
+
 export function errorBars(plot: XyChartPlot, f: ErrorBarFrame): XyErrorBar[] {
   const intervals = plot.errorBars;
   if (!intervals) return [];
@@ -58,10 +66,11 @@ export function errorBars(plot: XyChartPlot, f: ErrorBarFrame): XyErrorBar[] {
   const xs: Span = [x, x + width];
   const ys: Span = [y, y + height];
   const { errorBarCapRatio, errorBarMaxCap } = XYCHART_METRICS;
+  const room = Math.min(Math.abs(f.band), smallestGap(plot.data.map((d) => f.along(d.x))));
   const frame: Frame = {
     along: f.horizontal ? ys : xs,
     across: f.horizontal ? xs : ys,
-    half: Math.min(Math.abs(f.band) * errorBarCapRatio, errorBarMaxCap),
+    half: Math.min(room * errorBarCapRatio, errorBarMaxCap),
     horizontal: f.horizontal,
   };
   return plot.data.flatMap((d, datum) => {

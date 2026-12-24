@@ -32,18 +32,18 @@
       "match": "(?i)[^\\}]%%[^\\n]*",
       "name": "comment.line.mermaid-xychart"
     },
-    "rule-4": {
+    "rule-5": {
       "match": "(?i)[\\n\\r]+"
     },
-    "rule-5": {
+    "rule-6": {
       "match": "(?i)%%[^\\n]*",
       "name": "comment.line.mermaid-xychart"
     },
-    "rule-6": {
+    "rule-7": {
       "match": "(?i)title\\b",
       "name": "keyword.control.mermaid-xychart"
     },
-    "rule-7": {
+    "rule-8": {
       "begin": "(?i)accTitle\\s*:\\s*",
       "end": "((?i)[^\\n]*)",
       "patterns": [
@@ -62,7 +62,7 @@
         }
       }
     },
-    "rule-9": {
+    "rule-10": {
       "begin": "(?i)accDescr\\s*:\\s*",
       "end": "((?i)[^\\n]*)",
       "patterns": [
@@ -81,7 +81,7 @@
         }
       }
     },
-    "rule-11": {
+    "rule-12": {
       "begin": "(?i)accDescr\\s*\\{\\s*",
       "end": "((?i)\\})",
       "patterns": [
@@ -100,19 +100,19 @@
         }
       }
     },
-    "rule-14": {
+    "rule-15": {
       "match": "(?i)xychart-beta\\b",
       "name": "keyword.control.mermaid-xychart"
     },
-    "rule-15": {
+    "rule-16": {
       "match": "(?i)xychart\\b",
       "name": "keyword.control.mermaid-xychart"
     },
-    "rule-16": {
+    "rule-17": {
       "match": "(?i)(?:vertical|horizontal)",
       "name": "keyword.control.mermaid-xychart"
     },
-    "rule-17": {
+    "rule-18": {
       "begin": "(?i)x-axis\\b",
       "end": "((?i)\\r?\\n)|((?i)`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`)",
       "patterns": [
@@ -131,7 +131,7 @@
         }
       }
     },
-    "rule-18": {
+    "rule-19": {
       "begin": "(?i)y-axis\\b",
       "end": "((?i)\\r?\\n)|((?i)`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`)",
       "patterns": [
@@ -150,7 +150,7 @@
         }
       }
     },
-    "rule-21": {
+    "rule-22": {
       "begin": "(?i)line\\b",
       "end": "((?i)\\r?\\n)|((?i)`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`)",
       "patterns": [
@@ -169,7 +169,7 @@
         }
       }
     },
-    "rule-22": {
+    "rule-23": {
       "begin": "(?i)bar\\b",
       "end": "((?i)\\r?\\n)|((?i)`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`)",
       "patterns": [
@@ -188,7 +188,7 @@
         }
       }
     },
-    "rule-24": {
+    "rule-25": {
       "begin": "(?i)errorbar\\s*:(?!%%)\\s*",
       "end": "((?i)\\r?\\n)|((?i)`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`)",
       "patterns": [
@@ -296,9 +296,6 @@
           "include": "#rule-1"
         },
         {
-          "include": "#rule-4"
-        },
-        {
           "include": "#rule-5"
         },
         {
@@ -308,13 +305,13 @@
           "include": "#rule-7"
         },
         {
-          "include": "#rule-9"
+          "include": "#rule-8"
         },
         {
-          "include": "#rule-11"
+          "include": "#rule-10"
         },
         {
-          "include": "#rule-14"
+          "include": "#rule-12"
         },
         {
           "include": "#rule-15"
@@ -329,13 +326,16 @@
           "include": "#rule-18"
         },
         {
-          "include": "#rule-21"
+          "include": "#rule-19"
         },
         {
           "include": "#rule-22"
         },
         {
-          "include": "#rule-24"
+          "include": "#rule-23"
+        },
+        {
+          "include": "#rule-25"
         },
         {
           "include": "#rule-30"
@@ -413,7 +413,7 @@
         }
       ]
     },
-    "rule-13": {
+    "rule-14": {
       "match": "(?i)[^\\}]+",
       "name": "string.quoted.mermaid-xychart"
     },
@@ -426,7 +426,7 @@
           "include": "#trivia-1"
         },
         {
-          "include": "#rule-13"
+          "include": "#rule-14"
         }
       ]
     },
@@ -447,7 +447,7 @@
         }
       ]
     },
-    "rule-19": {
+    "rule-20": {
       "begin": "(?i)\\[",
       "end": "((?i)\\])|((?i)`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`)",
       "patterns": [
@@ -469,7 +469,7 @@
         }
       }
     },
-    "rule-20": {
+    "rule-21": {
       "match": "(?i)-->",
       "name": "keyword.operator.mermaid-xychart"
     },
@@ -492,9 +492,6 @@
           "include": "#rule-1"
         },
         {
-          "include": "#rule-4"
-        },
-        {
           "include": "#rule-5"
         },
         {
@@ -504,13 +501,13 @@
           "include": "#rule-7"
         },
         {
-          "include": "#rule-9"
+          "include": "#rule-8"
         },
         {
-          "include": "#rule-11"
+          "include": "#rule-10"
         },
         {
-          "include": "#rule-14"
+          "include": "#rule-12"
         },
         {
           "include": "#rule-15"
@@ -537,7 +534,10 @@
           "include": "#rule-22"
         },
         {
-          "include": "#rule-24"
+          "include": "#rule-23"
+        },
+        {
+          "include": "#rule-25"
         },
         {
           "include": "#rule-28"
@@ -610,9 +610,6 @@
           "include": "#rule-1"
         },
         {
-          "include": "#rule-4"
-        },
-        {
           "include": "#rule-5"
         },
         {
@@ -622,13 +619,13 @@
           "include": "#rule-7"
         },
         {
-          "include": "#rule-9"
+          "include": "#rule-8"
         },
         {
-          "include": "#rule-11"
+          "include": "#rule-10"
         },
         {
-          "include": "#rule-14"
+          "include": "#rule-12"
         },
         {
           "include": "#rule-15"
@@ -643,13 +640,16 @@
           "include": "#rule-18"
         },
         {
-          "include": "#rule-21"
+          "include": "#rule-19"
         },
         {
           "include": "#rule-22"
         },
         {
-          "include": "#rule-24"
+          "include": "#rule-23"
+        },
+        {
+          "include": "#rule-25"
         },
         {
           "include": "#rule-31"
@@ -704,7 +704,7 @@
         }
       ]
     },
-    "rule-23": {
+    "rule-24": {
       "begin": "(?i)\\[",
       "end": "((?i)\\])|((?i)`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`)",
       "patterns": [
@@ -741,9 +741,6 @@
           "include": "#rule-1"
         },
         {
-          "include": "#rule-4"
-        },
-        {
           "include": "#rule-5"
         },
         {
@@ -753,13 +750,13 @@
           "include": "#rule-7"
         },
         {
-          "include": "#rule-9"
+          "include": "#rule-8"
         },
         {
-          "include": "#rule-11"
+          "include": "#rule-10"
         },
         {
-          "include": "#rule-14"
+          "include": "#rule-12"
         },
         {
           "include": "#rule-15"
@@ -774,7 +771,7 @@
           "include": "#rule-18"
         },
         {
-          "include": "#rule-21"
+          "include": "#rule-19"
         },
         {
           "include": "#rule-22"
@@ -784,6 +781,9 @@
         },
         {
           "include": "#rule-24"
+        },
+        {
+          "include": "#rule-25"
         },
         {
           "include": "#rule-31"
@@ -853,9 +853,6 @@
           "include": "#rule-1"
         },
         {
-          "include": "#rule-4"
-        },
-        {
           "include": "#rule-5"
         },
         {
@@ -865,13 +862,13 @@
           "include": "#rule-7"
         },
         {
-          "include": "#rule-9"
+          "include": "#rule-8"
         },
         {
-          "include": "#rule-11"
+          "include": "#rule-10"
         },
         {
-          "include": "#rule-14"
+          "include": "#rule-12"
         },
         {
           "include": "#rule-15"
@@ -886,13 +883,16 @@
           "include": "#rule-18"
         },
         {
-          "include": "#rule-21"
+          "include": "#rule-19"
         },
         {
           "include": "#rule-22"
         },
         {
-          "include": "#rule-24"
+          "include": "#rule-23"
+        },
+        {
+          "include": "#rule-25"
         },
         {
           "include": "#rule-28"
@@ -987,9 +987,6 @@
           "include": "#rule-1"
         },
         {
-          "include": "#rule-4"
-        },
-        {
           "include": "#rule-5"
         },
         {
@@ -999,13 +996,13 @@
           "include": "#rule-7"
         },
         {
-          "include": "#rule-9"
+          "include": "#rule-8"
         },
         {
-          "include": "#rule-11"
+          "include": "#rule-10"
         },
         {
-          "include": "#rule-14"
+          "include": "#rule-12"
         },
         {
           "include": "#rule-15"
@@ -1020,13 +1017,16 @@
           "include": "#rule-18"
         },
         {
-          "include": "#rule-21"
+          "include": "#rule-19"
         },
         {
           "include": "#rule-22"
         },
         {
-          "include": "#rule-24"
+          "include": "#rule-23"
+        },
+        {
+          "include": "#rule-25"
         },
         {
           "include": "#rule-26"
@@ -1103,9 +1103,6 @@
           "include": "#rule-1"
         },
         {
-          "include": "#rule-4"
-        },
-        {
           "include": "#rule-5"
         },
         {
@@ -1115,13 +1112,13 @@
           "include": "#rule-7"
         },
         {
-          "include": "#rule-9"
+          "include": "#rule-8"
         },
         {
-          "include": "#rule-11"
+          "include": "#rule-10"
         },
         {
-          "include": "#rule-14"
+          "include": "#rule-12"
         },
         {
           "include": "#rule-15"
@@ -1136,13 +1133,16 @@
           "include": "#rule-18"
         },
         {
-          "include": "#rule-21"
+          "include": "#rule-19"
         },
         {
           "include": "#rule-22"
         },
         {
-          "include": "#rule-24"
+          "include": "#rule-23"
+        },
+        {
+          "include": "#rule-25"
         },
         {
           "include": "#rule-27"

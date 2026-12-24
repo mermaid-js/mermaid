@@ -176,6 +176,24 @@ describe('errorbar: drawing', () => {
     expect(svg).toContain('-labels"');
   });
 
+  it.each(['xychart', 'xychart horizontal', 'xychart\n x-axis 1 --> 60'])(
+    'keeps the caps of neighbouring points apart on a dense linear axis: %s',
+    async (header) => {
+      const values = Array.from({ length: 60 }, () => 20).join(', ');
+      const margins = Array.from({ length: 60 }, () => 1).join(', ');
+      const { layout } = await renderXyChartForTest(
+        `${header}\n line [${values}]\n errorbar: [${margins}]`
+      );
+      const horizontal = header.includes('horizontal');
+      const spans = (layout.plots[0]?.errorBars ?? []).map(({ box }) =>
+        horizontal ? [box.y, box.y + box.height] : [box.x, box.x + box.width]
+      );
+      spans.sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0));
+      expect(spans).toHaveLength(60);
+      spans.slice(1).forEach((s, i) => expect(s[0]).toBeGreaterThan(spans[i]?.[1] ?? Infinity));
+    }
+  );
+
   it('emits nothing without an errorbar', async () => {
     const { svg } = await renderXyChartForTest('xychart\n bar [1, 2]\n line [2, 1]');
     expect(svg).not.toMatch(/error/);

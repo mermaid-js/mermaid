@@ -165,6 +165,7 @@ Every rule ignores case: a rule for `ab` also matches `AB` and `aB`.
 | INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | — | `[^\}]%%[^\n]*` |  |  |
 | axis_data | NEWLINE | `\r?\n` | pop | Line breaks, `;` and the end of the text end a statement. A line break ends an axis's data and a plot's. |
 | data | NEWLINE | `\r?\n` | pop |  |
+| error_bar | NEWLINE | `\r?\n` | pop |  |
 | INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | NEWLINE | `[\n\r]+` |  |  |
 | INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | — | `%%[^\n]*` |  |  |
 | INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | title | `title\b` |  | `title <text>`: the chart title. |
@@ -186,7 +187,6 @@ Every rule ignores case: a rule for `ab` also matches `AB` and `aB`.
 | INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | BAR | `bar\b` | push(data) |  |
 | data | SQUARE_BRACES_START | `\[` | push(data_inner) |  |
 | INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | error_bar | `errorbar\s*:(?!%%)\s*` | push(error_bar) | `errorbar:`: the intervals of the plot before it. v12 read no `:` here, so no chart that v12 accepts changes meaning. |
-| error_bar | NEWLINE | `\r?\n` | pop |  |
 | error_bar | SQUARE_BRACES_START | `\[` | push(error_bar_inner) |  |
 | error_bar_inner | ARROW_DELIMITER | `-->` |  |  |
 | axis_data, data_inner, error_bar_inner | NUMBER_WITH_DECIMAL | `[+-]?(?:\d+(?:\.\d+)?\|\.\d+)` |  | A number: an optional sign, then digits with an optional fraction, or `.` and digits. |

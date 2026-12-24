@@ -37,6 +37,7 @@ character before it. *)
 and a plot's. *)
 <axis_data> NEWLINE /\r?\n/ pop ;
 <data> NEWLINE /\r?\n/ pop ;
+<error_bar> NEWLINE /\r?\n/ pop ;
 <INITIAL,axis_data,axis_band_data,data,data_inner,error_bar,error_bar_inner> NEWLINE /[\n\r]+/ ;
 <INITIAL,axis_data,axis_band_data,data,data_inner,error_bar,error_bar_inner> - /%%[^\n]*/ :comment ;
 
@@ -77,7 +78,6 @@ and a plot's. *)
 accepts changes meaning. *)
 <INITIAL,axis_data,axis_band_data,data,data_inner,error_bar,error_bar_inner>
   error_bar /errorbar\s*:(?!%%)\s*/ push(error_bar) :keyword ;
-<error_bar> NEWLINE /\r?\n/ pop ;
 <error_bar> SQUARE_BRACES_START /\[/ push(error_bar_inner) :punctuation ;
 <error_bar_inner> ARROW_DELIMITER /-->/ :operator ;
 
