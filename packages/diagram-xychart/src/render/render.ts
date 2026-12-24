@@ -7,7 +7,7 @@
 // parts are all hidden is not written, as v12 skipped a drawable with no data; a plot's group
 // always is, so every plot has its `data-ast` element.
 //
-// `data-ast` is on each plot's group, each axis's group and the title's group, one element per
+// `data-ast` is on each plot's group, each axis's group, the title's group and each `g.error-bars`, one element per
 // AST node (pitfall 12); bars, lines, point labels, data labels and legend rows carry their
 // plot's id as `data-id` only. Text is v12's: one `<text>` at `translate(x, y) rotate(r)` with
 // its `text-anchor` and `dominant-baseline`; a label core lays out on several lines, or with

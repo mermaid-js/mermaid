@@ -60,7 +60,7 @@ function interval(written: number, item: XyChartErrorInput): XyChartInterval | s
   if (item.lower > item.upper)
     return `has lower bound ${item.lower} above upper bound ${item.upper}`;
   if (written < item.lower || written > item.upper)
-    return `${lower} --> ${upper} does not contain the value ${value}`;
+    return `${item.lower} --> ${item.upper} does not contain the value ${written}`;
   return { lower, upper };
 }
 
