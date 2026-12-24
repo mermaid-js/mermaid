@@ -13,6 +13,7 @@
 // its `text-anchor` and `dominant-baseline`; a label core lays out on several lines, or with
 // styled runs or inline boxes (D385), is drawn by core's label writer with its box where the
 // layout measured it.
+import { XYCHART_METRICS } from '../layout/metrics.ts';
 import type { RenderContext } from '@mermaid-js/core';
 import type { AstId } from '@mermaid-js/core/parser-kit';
 import {
@@ -69,9 +70,6 @@ export function renderXyChart(
   w.close();
   w.close();
 }
-
-const ERROR_BAR_STROKE_WIDTH = 1.5;
-const ERROR_BAR_EDGE_WIDTH = 3.5;
 
 /** What of a plot one pass of {@link drawPlots} draws. */
 type Layer = 'all' | 'marks' | 'whiskers' | 'labels';
@@ -235,8 +233,8 @@ function drawErrorBars(plot: XyPlotLayout, paint: Paints, w: SvgWriter): void {
     for (const s of e.segments) d.moveTo(s.x1, s.y1).lineTo(s.x2, s.y2);
     const path = d.done();
     for (const [cls, stroke, width] of [
-      ['error-bar-edge', paint.background, ERROR_BAR_EDGE_WIDTH],
-      ['error-bar', paint.errorBar, ERROR_BAR_STROKE_WIDTH],
+      ['error-bar-edge', paint.background, XYCHART_METRICS.errorBarEdgeWidth],
+      ['error-bar', paint.errorBar, XYCHART_METRICS.errorBarStrokeWidth],
     ] as const)
       w.leaf('path', {
         class: cls,

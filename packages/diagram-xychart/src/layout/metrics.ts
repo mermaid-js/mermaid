@@ -63,6 +63,8 @@ export interface XyChartMetrics {
   readonly errorBarCapRatio: number;
   /** …and no further than this. */
   readonly errorBarMaxCap: number;
+  readonly errorBarStrokeWidth: number;
+  readonly errorBarEdgeWidth: number;
 }
 
 export const XYCHART_METRICS: XyChartMetrics = {
@@ -92,6 +94,8 @@ export const XYCHART_METRICS: XyChartMetrics = {
   valueLimit: 1e300,
   errorBarCapRatio: 0.15,
   errorBarMaxCap: 16,
+  errorBarStrokeWidth: 1.5,
+  errorBarEdgeWidth: 3.5,
 };
 
 /** The CSS weight XY chart text is measured and drawn at: v12 sets none, so normal. */

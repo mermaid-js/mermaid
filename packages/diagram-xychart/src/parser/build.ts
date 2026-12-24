@@ -55,6 +55,8 @@ function interval(written: number, item: XyChartErrorInput): XyChartInterval | s
     const margin = held(item.margin);
     return { lower: value - margin, upper: value + margin };
   }
+  if (![written, item.lower, item.upper].every(Number.isFinite))
+    return 'has a number too large to compare';
   const lower = held(item.lower);
   const upper = held(item.upper);
   if (item.lower > item.upper)

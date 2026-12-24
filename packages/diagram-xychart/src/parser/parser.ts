@@ -195,13 +195,16 @@ class XyChartParser extends TableParser<XyChartStatementNode, XyChartLex> {
     super(src, options, TABLE_CONFIG);
   }
 
+  /** Where each `bar` or `line` statement that did not parse starts, in source order. */
+  private readonly failedPlots: number[] = [];
+
   /** The data points so far, every plot's together, for the integrator's cap. */
   private points = 0;
 
   parse(): XyChartParseResult {
     this.header();
     this.document();
-    const model = buildModel(this.children, this.st, this.pre.frontMatter?.title);
+    const model = buildModel(this.children, this.st, this.pre.frontMatter?.title, this.failedPlots);
     // A chart without plots, unless an error already explains it: a statement that failed (it
     // may have been meant as the plot) or a preprocess error. An unclosed directive that took
     // the plots is a warning (D884), so "no plot" is reported beside it.
@@ -418,6 +421,7 @@ class XyChartParser extends TableParser<XyChartStatementNode, XyChartLex> {
   private plot(k: number): void {
     const first = this.c.pos;
     this.hint = PLOT_HINT;
+    this.failedPlots.push(this.outerStart[first] ?? 0);
     this.take();
     let name: XyChartTextNode | undefined;
     if (this.in(TEXT_START)) name = this.text([]);
@@ -445,6 +449,7 @@ class XyChartParser extends TableParser<XyChartStatementNode, XyChartLex> {
       this.st.symbol(name.text.trim(), 'plot', name.range, 'def');
     }
     this.end();
+    this.failedPlots.pop();
     this.add(node, 'plot');
   }
 
@@ -586,7 +591,8 @@ const orientationOf = (written: string): XyChartOrientation =>
 function buildModel(
   nodes: readonly XyChartStatementNode[],
   st: ParseState,
-  frontMatterTitle: string | undefined
+  frontMatterTitle: string | undefined,
+  failedPlots: readonly number[]
 ): XyChartModel {
   assignIds(nodes);
   const b = new XyChartBuilder();
@@ -597,6 +603,7 @@ function buildModel(
   let xAst: string | undefined;
   let yAst: string | undefined;
   const plots: XyChartPlotNode[] = [];
+  const errorBar = errorBarReader(b, st, failedPlots);
   /** The last `x-axis` that set data: the final x axis's. */
   let lastX: XyChartAxisNode | undefined;
   for (const n of nodes) {
@@ -606,7 +613,7 @@ function buildModel(
     else if (n.type === 'AccTitle') accTitle = n.text;
     else if (n.type === 'AccDescr') accDescr = n.text.replace(/\n\s+/g, '\n');
     else if (n.type === 'Axis') axisStatement(b, n);
-    else if (n.type === 'ErrorBar') errorBarStatement(b, n, st, plots.at(-1)?.range.start ?? 0);
+    else if (n.type === 'ErrorBar') errorBar(n, plots.at(-1));
     else {
       const points = n.points.map((p) => ({ value: Number(p.value), label: p.label ?? '' }));
       b.addPlot(n.kind, n.name?.text ?? '', points);
@@ -680,30 +687,29 @@ function markdownStrings(model: Mutable<XyChartModel>, title = ''): string[] {
   return [...new Set(texts.filter((t) => RE_MARKDOWN_STRING.test(t)))];
 }
 
-function errorBarStatement(
-  b: XyChartBuilder,
-  n: XyChartErrorBarNode,
-  st: ParseState,
-  plotStart: number
-): void {
-  const problem = b.addErrorBars(
-    n.items.map((i) =>
-      'margin' in i
-        ? { margin: Number(i.margin) }
-        : { lower: Number(i.lower), upper: Number(i.upper) }
-    ),
-    n.id
-  );
-  // After an error since the last plot, the plot meant may be the one that failed.
-  const plotFailed = st.diagnostics.list.some(
-    (d) =>
-      d.severity === 'error' &&
-      d.code !== XYCHART_ERRORBAR &&
-      d.range.start >= plotStart &&
-      d.range.start < n.range.start
-  );
-  if (problem !== undefined && !plotFailed)
-    st.diagnostics.error(XYCHART_ERRORBAR, problem, n.range);
+/**
+ * Reads each `errorbar:` in turn. One that does not fit is not reported when a plot statement
+ * failed since the last plot read: that may be the plot it meant.
+ */
+function errorBarReader(b: XyChartBuilder, st: ParseState, failedPlots: readonly number[]) {
+  let failed = 0;
+  let lastFailed = -1;
+  return (n: XyChartErrorBarNode, plot: XyChartPlotNode | undefined): void => {
+    for (let at = failedPlots[failed]; at !== undefined && at < n.range.start; ) {
+      lastFailed = at;
+      at = failedPlots[++failed];
+    }
+    const problem = b.addErrorBars(
+      n.items.map((i) =>
+        'margin' in i
+          ? { margin: Number(i.margin) }
+          : { lower: Number(i.lower), upper: Number(i.upper) }
+      ),
+      n.id
+    );
+    if (problem !== undefined && lastFailed <= (plot?.range.start ?? -1))
+      st.diagnostics.error(XYCHART_ERRORBAR, problem, n.range);
+  };
 }
 
 /** An axis statement, as v12's grammar called the DB: the data first, then the title. */

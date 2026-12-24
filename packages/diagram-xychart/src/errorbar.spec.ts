@@ -221,13 +221,42 @@ describe('errorbar: extreme values, diagnostics and source mapping', () => {
         `${header}\n y-axis 0 --> 0.0000000001\n bar [0]\n errorbar: [${huge(1)}]`
       );
       expect(svg).not.toMatch(/NaN|Infinity/);
-      expect(layout.plots[0]?.errorBars?.[0]?.segments).toHaveLength(1);
+      const segments = layout.plots[0]?.errorBars?.[0]?.segments ?? [];
+      expect(segments).toHaveLength(1);
+      const { x, y, width, height } = layout.plot;
+      const [stem] = segments;
+      const across = header === 'xychart' ? [stem?.y1, stem?.y2] : [stem?.x1, stem?.x2];
+      const edges = header === 'xychart' ? [y, y + height] : [x, x + width];
+      expect(across.sort((a = 0, b = 0) => a - b)).toEqual(edges);
     }
   );
 
   it('reports every independent errorbar: that does not fit', () => {
     const src = 'xychart\n bar [1]\n errorbar: [-1]\n line [2]\n errorbar: [-1]';
     expect(errors(src)).toHaveLength(2);
+  });
+
+  it('reports it after an unrelated parse error too', () => {
+    const src = 'xychart\n bar [1]\n x-axis [a,]\n errorbar: [-1]';
+    expect(errors(src)).toContainEqual(expect.stringContaining('negative margin'));
+  });
+
+  const past = (digit: number) => `${digit}${'0'.repeat(309)}`;
+
+  it.each([
+    `bar [${past(2)}]\n errorbar: [${past(3)} --> ${past(1)}]`,
+    `bar [${past(2)}]\n errorbar: [1 --> 3]`,
+    `bar [1]\n errorbar: [0 --> ${past(1)}]`,
+  ])('rejects bounds too large to compare', (body) => {
+    expect(errors(`xychart\n ${body}`)).toEqual([expect.stringContaining('too large')]);
+  });
+
+  it('keeps the painted edge of a cap on the plot edge inside the drawing bounds', async () => {
+    const hidden = 'showLabel: false, showTick: false, showAxisLine: false, showTitle: false';
+    const { layout } = await renderXyChartForTest(
+      `---\nconfig:\n  xyChart:\n    xAxis: {${hidden}}\n    yAxis: {${hidden}}\n---\nxychart\n y-axis 0 --> 40\n bar [20]\n errorbar: [20]`
+    );
+    expect(layout.bounds.y).toBeLessThanOrEqual(layout.plot.y - 1.75);
   });
 
   it('says nothing more when the plot it follows failed', () => {
