@@ -4,6 +4,7 @@
  */
 import {
   MermaidError,
+  nameInvisible,
   readManifest,
   type AsciiHook,
   type DiagramPlugin,
@@ -570,7 +571,7 @@ export class Registry {
     }
     throw new MermaidError(
       'UNSUPPORTED_DIAGRAM',
-      `No diagram type detected matching given configuration for text: ${body.slice(0, 200)}${unregisteredPluginHint()}`,
+      `No diagram type detected matching given configuration for text: ${nameInvisible(body.slice(0, 200))}${unregisteredPluginHint()}`,
       { source: src, offset: start }
     );
   }

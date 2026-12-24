@@ -108,6 +108,21 @@ export function clampEofRange(src: string, range: Range): Range {
   return end === src.length ? range : { start: end, end };
 }
 
+/**
+ * Characters that draw nothing (`DI`: Default_Ignorable_Code_Point). Some shape the text beside
+ * them, as a joiner does in an emoji or a Persian word. So next to a non-ASCII character only
+ * these count, which never do: soft hyphen, zero-width space, word joiner, byte order mark.
+ */
+const INVISIBLE = /(?<!\P{ASCII})\p{DI}+(?!\P{ASCII})|[\u00ad\u200b\u2060\ufeff]/gu;
+
+const codePoint = (c: string): string =>
+  `<U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}>`;
+
+/** `text` for a message, with each {@link INVISIBLE} character as its code point: `<U+200B>`. */
+export function nameInvisible(text: string): string {
+  return text.replace(INVISIBLE, (run) => run.replace(/./gu, codePoint));
+}
+
 function clampRelated(
   src: string,
   related: readonly RelatedInfo[] | undefined
@@ -117,9 +132,10 @@ function clampRelated(
   for (let i = 0; i < related.length; i++) {
     const r = related[i]!;
     const clamped = clampEofRange(src, r.range);
-    if (clamped !== r.range) {
+    const message = nameInvisible(r.message);
+    if (clamped !== r.range || message !== r.message) {
       next ??= related.slice(0, i);
-      next.push({ ...r, range: clamped });
+      next.push({ ...r, message, range: clamped });
     } else if (next) {
       next.push(r);
     }
@@ -128,12 +144,14 @@ function clampRelated(
 }
 
 /**
- * Clamp any zero-width EOF range on `d.range` and `d.related` against `src` (D947).
- * Returns `d` unchanged when no range needed clamping.
+ * Make `d` ready to be read, at a diagnostic boundary (D947): clamp any zero-width EOF range on
+ * `d.range` and `d.related` against `src`, and name the invisible characters in their messages
+ * ({@link nameInvisible}). Returns `d` unchanged when there is nothing to do.
  */
 export function clampDiagnosticEof(src: string, d: Diagnostic): Diagnostic {
   const range = clampEofRange(src, d.range);
   const related = clampRelated(src, d.related);
-  if (range === d.range && related === undefined) return d;
-  return related === undefined ? { ...d, range } : { ...d, range, related };
+  const message = nameInvisible(d.message);
+  if (range === d.range && related === undefined && message === d.message) return d;
+  return related === undefined ? { ...d, message, range } : { ...d, message, range, related };
 }

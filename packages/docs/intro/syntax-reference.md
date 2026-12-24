@@ -28,6 +28,7 @@ Wrap a label in double quotes `"…"` whenever it contains reserved words or sha
 | Lowercase `end` label (closes `subgraph` / `sequence` blocks) | `A["end"]` or `A[End]` |
 | Shape brackets/braces inside text (`[ ]`, `( )`, `{ }`) | `A["fn(x) -> [y]"]` |
 | Braces in a comment (`%%{ … }%%` parses as a directive) | Keep `{` off `%%` openers |
+| Invisible character outside a label, such as a pasted zero-width space (errors show it as `<U+200B>`) | Delete it |
 
 ## Markdown & Line Breaks
 
