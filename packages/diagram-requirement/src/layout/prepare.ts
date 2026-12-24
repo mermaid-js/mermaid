@@ -215,6 +215,7 @@ function boxView(of: BoxOf, { font, measure, styleOf }: BoxEnv): BoxView {
     ['kind', measure(content.kind, f, bits)],
     ['name', measure(content.name[0], f, bits | Style.Bold, content.name[1])],
   ];
+  // `left` is for a whole-label provider, and goes with the `align: 'start'` of these lines below.
   const body = content.body.map(([part, text, markdown]): [LinePart, MeasuredLabel] => [
     part,
     measure(text, f, bits, markdown, 'node', 'left'),

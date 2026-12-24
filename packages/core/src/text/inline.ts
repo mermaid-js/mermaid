@@ -86,9 +86,9 @@ export interface LabelRequest extends InlineRequest {
    */
   readonly minWidth?: number;
   /**
-   * How the diagram sets the label's lines: `LabelOptions.align`. A label drawn with
-   * `LabelBox.left` asks for `left`, so that a provider sets its lines the same way. `undefined`
-   * asks for centred lines.
+   * How the diagram sets the label's lines: `LabelOptions.align`. A diagram that draws them
+   * left-aligned asks for `left`, so that a provider sets them the same way. `undefined` asks for
+   * centred lines.
    */
   readonly align?: 'left';
   /**
