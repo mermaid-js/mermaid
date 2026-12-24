@@ -259,6 +259,11 @@ describe('errorbar: extreme values, diagnostics and source mapping', () => {
     expect(layout.bounds.y).toBeLessThanOrEqual(layout.plot.y - 1.75);
   });
 
+  it('reports it once a later plot parses after a failed one', () => {
+    const src = 'xychart\n line [oops]\n bar [1]\n errorbar: [-1]';
+    expect(errors(src)).toContainEqual(expect.stringContaining('negative margin'));
+  });
+
   it('says nothing more when the plot it follows failed', () => {
     const src = 'xychart\n bar [1]\n line [oops]\n errorbar: [1, 2]';
     expect(errors(src)).not.toContainEqual(expect.stringContaining('errorbar:'));
