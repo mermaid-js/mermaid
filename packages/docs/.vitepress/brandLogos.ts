@@ -1,8 +1,8 @@
 import type { Component } from 'vue';
 import IconLogosConfluence from '~icons/logos/confluence';
-import IconLogosDocusaurus from '~icons/logos/docusaurus';
 import IconLogosGitlabIcon from '~icons/logos/gitlab-icon';
 import IconLogosJetbrainsIcon from '~icons/logos/jetbrains-icon';
+import IconLogosJira from '~icons/logos/jira';
 import IconLogosNotionIcon from '~icons/logos/notion-icon';
 import IconLogosObsidianIcon from '~icons/logos/obsidian-icon';
 import IconLogosVisualStudioCode from '~icons/logos/visual-studio-code';
@@ -19,10 +19,7 @@ export interface BrandLogo {
   readonly color?: string;
 }
 
-/**
- * Top 11 platforms across Git hosts, IDEs, wikis, office docs, and doc
- * frameworks — explicitly labeled Built-in vs Plugin.
- */
+/** The top 11 platforms share the homepage grid with the "Explore all" link. */
 export const BRAND_LOGOS: readonly BrandLogo[] = [
   { id: 'github', name: 'GitHub', tag: 'Built-in · Markdown', icon: IconSimpleGithub },
   { id: 'gitlab', name: 'GitLab', tag: 'Built-in · Wikis', icon: IconLogosGitlabIcon },
@@ -38,6 +35,7 @@ export const BRAND_LOGOS: readonly BrandLogo[] = [
     color: '#0078D7',
   },
   { id: 'confluence', name: 'Confluence', tag: 'Plugin · Atlassian', icon: IconLogosConfluence },
+  { id: 'jira', name: 'Jira', tag: 'Plugin · Atlassian', icon: IconLogosJira },
   { id: 'jetbrains', name: 'JetBrains', tag: 'Plugin · IDE', icon: IconLogosJetbrainsIcon },
   {
     id: 'googledocs',
@@ -46,5 +44,4 @@ export const BRAND_LOGOS: readonly BrandLogo[] = [
     icon: IconSimpleGoogleDocs,
     color: '#4285F4',
   },
-  { id: 'docusaurus', name: 'Docusaurus', tag: 'Plugin · Theme', icon: IconLogosDocusaurus },
 ];
