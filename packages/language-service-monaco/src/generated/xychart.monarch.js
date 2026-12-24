@@ -1353,6 +1353,13 @@ export default {
         }
       ],
       [
+        "\\r?\\n",
+        {
+          "token": "",
+          "next": "@pop"
+        }
+      ],
+      [
         "[\\n\\r]+",
         {
           "token": ""
@@ -1442,13 +1449,6 @@ export default {
         {
           "token": "keyword",
           "next": "@error_bar"
-        }
-      ],
-      [
-        "\\r?\\n",
-        {
-          "token": "",
-          "next": "@pop"
         }
       ],
       [
