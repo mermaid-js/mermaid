@@ -92,4 +92,7 @@ export const flowchartCategories = /* @__PURE__ */ kindCategories(T, {
   EmbedOpen: 'Punctuation',
   EmbedBody: 'Meta',
   EmbedEnd: 'Punctuation',
+  Note: 'Keyword',
+  NoteText: 'String',
+  NoteEnd: 'Keyword',
 });

@@ -1071,6 +1071,28 @@ id). When a subgraph is collapsed:
 `view: expanded` is the default and renders the subgraph normally, so omitting the
 metadata (or setting `view: expanded`) keeps the existing behavior.
 
+## Notes
+
+A note goes beside a node or a subgraph: `right of`, `left of`, `top of` or `bottom of` its id. The side is the same whichever way the flowchart runs.
+
+```mermaid-example
+flowchart TB
+    A[Cart] --> B{Paid?}
+    B -->|yes| C[Ship]
+    B -->|no| D[Remind]
+
+    note right of A
+        Items are kept
+        for 30 days
+    end note
+    note left of B: Paid is final
+    note bottom of D: At most twice
+```
+
+The text can be a [Markdown string](#markdown-strings).
+
+A node can still be called `note`: only `note`, a side and `of` at the start of a statement make a note.
+
 ## Markdown strings
 
 The "Markdown Strings" feature enhances flowcharts and mind maps by offering a more versatile string type, which supports text formatting options such as bold and italics, and automatically wraps text within labels.

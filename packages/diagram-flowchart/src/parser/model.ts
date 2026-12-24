@@ -7,6 +7,8 @@
  * SVG is written), links keep the URL as written (checked at render time), callbacks are
  * recorded instead of bound, and errors are diagnostics instead of exceptions.
  */
+import type { Side } from '@mermaid-js/core/layout';
+import { checkLimit } from '@mermaid-js/core/limits';
 import type { AstId, Diagnostic, EmbeddedBlock, Range } from '@mermaid-js/core/parser-kit';
 import { isYamlMap } from '@mermaid-js/core/preprocess';
 import { readPin, type PinValues } from '@mermaid-js/shared/layout/pin';
@@ -98,6 +100,18 @@ export interface FlowModelSubgraph {
   listed?: string[];
 }
 
+/** A note beside a node or a subgraph. */
+export interface FlowNote {
+  /** AST id of the statement, e.g. `note:1`. */
+  ast: AstId;
+  /** Id of the node or subgraph it is attached to. */
+  target: string;
+  /** The side of `target` it is on, whichever way the diagram flows. */
+  side: Side;
+  text: string;
+  labelType: LabelType;
+}
+
 /** A `click … href`/URL statement. */
 export type FlowLink = FlowLinkRecord;
 /** A `click … callback` or `call` statement. */
@@ -114,6 +128,8 @@ export interface FlowModel {
   defaultStyle?: string[];
   classes: FlowClass[];
   subgraphs: FlowModelSubgraph[];
+  /** In source order. */
+  notes: FlowNote[];
   /** `[id, tooltip]` in the order the ids first got one. */
   tooltips: [string, string][];
   /** `click … href`/URL statements, in source order. */
@@ -232,6 +248,7 @@ export class FlowBuilder extends FlowBuilderBase<
   /** Each subgraph member (node or subgraph id) and the subgraph that keeps it. */
   private readonly members = new Map<string, string>();
   private subCount = 0;
+  private notes: { note: FlowNote; at: Range }[] = [];
   /** `style X` on an id nothing defined yet; warned at the end unless X is a subgraph. */
   private readonly unknownStyles: { id: string; at: Range }[] = [];
 
@@ -421,6 +438,18 @@ export class FlowBuilder extends FlowBuilderBase<
     return this.subgraphById.get(id);
   }
 
+  /** A note whose text is `text`; its target, named at `at`, may be defined later. */
+  addNote(ast: AstId, target: string, side: Side, text: string, at: Range): void {
+    const written = text.trim();
+    const quoted = /^"([^"]*)"$/.exec(written)?.[1];
+    const label =
+      quoted === undefined
+        ? { text: written, labelType: 'text' as const }
+        : shapeDataLabel(quoted, undefined);
+    this.notes.push({ note: { ast, target, side, ...label }, at });
+    checkLimit(this.options, 'maxNodes', this.notes.length, this.options.maxNodes, 'notes', at);
+  }
+
   /** Reports what needs the whole document: STYLE_UNKNOWN_NODE for ids that are not subgraphs. */
   /** Embedded block `block`, its id at `at`; a second block with its id is an error. */
   addEmbed(block: EmbeddedBlock, at: Range): void {
@@ -467,6 +496,15 @@ export class FlowBuilder extends FlowBuilderBase<
         at
       );
     }
+    this.notes = this.notes.filter(({ note, at }) => {
+      if (this.vertices.has(note.target) || this.subgraphById.has(note.target)) return true;
+      this.options.warn(
+        'NOTE_UNKNOWN_NODE',
+        `Note on unknown node "${note.target}": it is not drawn. Define the node, or check its id for a typo.`,
+        at
+      );
+      return false;
+    });
   }
 
   model(warnings: Diagnostic[]): FlowModel {
@@ -476,6 +514,7 @@ export class FlowBuilder extends FlowBuilderBase<
       edges: this.edges,
       classes: [...this.classes.values()],
       subgraphs: this.subgraphs,
+      notes: this.notes.map((n) => n.note),
       tooltips: [...this.tooltips],
       links: this.links,
       callbacks: this.callbacks,

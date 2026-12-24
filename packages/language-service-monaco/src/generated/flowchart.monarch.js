@@ -64,6 +64,13 @@ export default {
         }
       ],
       [
+        "(?<=(?:^|[\\n\\r;])[\\t ]*)(?i:note)[^\\S\\n\\r]+(?i:left|right|top|bottom)[^\\S\\n\\r]+(?i:of)(?=\\s)",
+        {
+          "token": "keyword",
+          "next": "@noteTarget"
+        }
+      ],
+      [
         "call\\s+",
         {
           "token": "keyword",
@@ -477,6 +484,13 @@ export default {
         {
           "token": "annotation",
           "next": "@shapeData"
+        }
+      ],
+      [
+        "(?<=(?:^|[\\n\\r;])[\\t ]*)(?i:note)[^\\S\\n\\r]+(?i:left|right|top|bottom)[^\\S\\n\\r]+(?i:of)(?=\\s)",
+        {
+          "token": "keyword",
+          "next": "@noteTarget"
         }
       ],
       [
@@ -3075,6 +3089,270 @@ export default {
         "\\}",
         {
           "token": "delimiter"
+        }
+      ],
+      [
+        "\"`",
+        {
+          "token": "string",
+          "next": "@md_string"
+        }
+      ],
+      [
+        "\"",
+        {
+          "token": "string",
+          "next": "@string"
+        }
+      ],
+      [
+        "\\s*~~~+\\s*",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "\\(-",
+        {
+          "token": "delimiter",
+          "next": "@ellipseText"
+        }
+      ],
+      [
+        "\\(\\[",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\[\\[",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\[\\(",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\(\\(\\(",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\[\\/",
+        {
+          "token": "delimiter",
+          "next": "@trapText"
+        }
+      ],
+      [
+        "\\[\\\\",
+        {
+          "token": "delimiter",
+          "next": "@trapText"
+        }
+      ],
+      [
+        "\\|",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\(",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\[",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\{",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ]
+    ],
+    "noteTarget": [
+      [
+        "^[^\\S\\n]*%%(?!\\{)[^\\n]+",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\S\\n]*%%\\{",
+        {
+          "token": "annotation",
+          "next": "@spanTrivia1"
+        }
+      ],
+      [
+        "[^\\S\\n\\r]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "[^\\s:;]+",
+        {
+          "token": "variable",
+          "switchTo": "@noteText"
+        }
+      ],
+      [
+        "(?=[\\n\\r:;]|$)",
+        {
+          "token": "",
+          "next": "@pop"
+        }
+      ],
+      [
+        "\"`",
+        {
+          "token": "string",
+          "next": "@md_string"
+        }
+      ],
+      [
+        "\"",
+        {
+          "token": "string",
+          "next": "@string"
+        }
+      ],
+      [
+        "\\s*~~~+\\s*",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "\\(-",
+        {
+          "token": "delimiter",
+          "next": "@ellipseText"
+        }
+      ],
+      [
+        "\\(\\[",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\[\\[",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\[\\(",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\(\\(\\(",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\[\\/",
+        {
+          "token": "delimiter",
+          "next": "@trapText"
+        }
+      ],
+      [
+        "\\[\\\\",
+        {
+          "token": "delimiter",
+          "next": "@trapText"
+        }
+      ],
+      [
+        "\\|",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\(",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\[",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\{",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ]
+    ],
+    "noteText": [
+      [
+        "^[^\\S\\n]*%%(?!\\{)[^\\n]+",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\S\\n]*%%\\{",
+        {
+          "token": "annotation",
+          "next": "@spanTrivia1"
+        }
+      ],
+      [
+        "[^\\S\\n\\r]*:[^\\S\\n\\r]*\\S[^\\n\\r]*",
+        {
+          "token": "string",
+          "next": "@pop"
+        }
+      ],
+      [
+        "^\\s*(?i:end)[^\\S\\n\\r]+(?i:note)(?=[^\\S\\n\\r]*(?:[\\n\\r;]|$))",
+        {
+          "token": "keyword",
+          "next": "@pop"
+        }
+      ],
+      [
+        ".+",
+        {
+          "token": "string"
         }
       ],
       [

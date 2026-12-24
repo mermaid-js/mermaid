@@ -13,6 +13,7 @@ export type {
   FlowModel,
   FlowModelEdge,
   FlowModelSubgraph,
+  FlowNote,
   FlowVertex,
   LabelType,
 } from './model.ts';
@@ -23,6 +24,7 @@ export type {
   FlowHeader,
   FlowLabelNode,
   FlowNodeStmt,
+  FlowNoteStmt,
   FlowSimpleKind,
   FlowSimpleStmt,
   FlowStatementNode,

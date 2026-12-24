@@ -240,6 +240,7 @@ export interface Paints {
   readonly folded?: { readonly ink: Color; readonly muted: Color };
   /** Open embedded blocks (ADR-15): the opaque canvas panel fill (`embedBkg`). */
   readonly embedBkg?: Color;
+  readonly note?: { shape: Attrs; text: Color };
   /** An embedded diagram's frame fill where the theme sets one (D909); else the node's fill. */
   readonly embedFrame?: Color;
   /** A subgraph's palette slot from its source order (a lane's too, the default lane's included). */
@@ -290,6 +291,12 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
     embeds && theme.value('flowchartEmbedFrameBkg') !== UNSET
       ? theme.color('flowchartEmbedFrameBkg')
       : undefined;
+  const note = flow.nodes.some((v) => v.note)
+    ? {
+        shape: { fill: theme.color('noteBkgColor'), stroke: theme.outline('noteBorderColor') },
+        text: theme.color('noteTextColor'),
+      }
+    : undefined;
   const slot = paletteSlots(theme);
   const slotOf = (view: Pick<NodeView, 'order'>): PaletteTint | undefined =>
     view.order === undefined ? undefined : slot(view.order);
@@ -326,6 +333,7 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
     folded,
     embedBkg,
     embedFrame,
+    note,
     slotOf,
     edgeLabel: labelPaint,
   };
@@ -627,7 +635,12 @@ function drawEdge(
   const path = edgePaths
     ? edgePaths.get(e.id)?.path
     : computeEdgePath(w, layout, flow, paint.heads, e);
-  w.open('g', { class: edgeClass(edge), 'data-id': edge.id, 'data-ast': edge.ast });
+  // The note itself carries the AST id of its statement.
+  w.open('g', {
+    class: edgeClass(edge),
+    'data-id': edge.id,
+    'data-ast': e.note ? undefined : edge.ast,
+  });
   if (path) {
     const style = e.style.shape;
     w.outline('edge', 'path', edgeLine(edge, path.d, style, animateEdge(w, edge)));
@@ -686,18 +699,21 @@ function drawEdgeLabel({ w, layout, ctx, paint }: Scene, e: EdgeView): void {
   });
 }
 
-/** A node's own classes: a collapsed subgraph's card, a block (ADR-15), or a plain node. */
+/** A node's own classes: a collapsed subgraph's card, a note, a block (ADR-15), or a plain node. */
 function nodeClass(view: NodeView): string {
   if (view.shape === 'collapsedGroup') return 'node cluster collapsed';
+  if (view.note) return 'node flowchart-note';
   if (!view.block) return 'node default';
   return view.block === 'folded' ? 'node embed folded' : 'node embed';
 }
 
 /**
- * What the theme gives this node in place of the node paint (D909): the line colour as the
- * outline of a solid symbol, the panel's colour as the fill of an embedded diagram's frame.
+ * What the theme gives this node in place of the node paint: a note's own colours, and (D909) the
+ * line colour as the outline of a solid symbol, the panel's colour as the fill of an embedded
+ * diagram's frame.
  */
 function themeOwn(paint: Scene['paint'], view: NodeView): Attrs | undefined {
+  if (view.note) return paint.note!.shape;
   if (paint.symbol && isSolid(view.shape)) return { stroke: paint.symbol };
   if (paint.embedFrame && view.block === 'embed') return { fill: paint.embedFrame };
   return undefined;
@@ -836,6 +852,7 @@ function drawFoldedNode({ w, paint }: Scene, view: NodeView): void {
 }
 
 function nodeLabelAttrs(scene: Scene, view: NodeView): Attrs | undefined {
+  if (view.note) return { fill: scene.paint.note!.text };
   const v = view.vertex;
   const fill = view.style.shape.fill;
   const ink =

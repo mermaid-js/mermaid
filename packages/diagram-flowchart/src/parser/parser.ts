@@ -14,6 +14,7 @@
  * how it reads `@{ … }`, and the parse.
  */
 // cspell:words LALR
+import type { Side } from '@mermaid-js/core/layout';
 import { Kind } from '@mermaid-js/core/parser-kit';
 import { eofNote, STOP } from '@mermaid-js/shared/parser/support';
 import type {
@@ -31,6 +32,7 @@ import type {
   FlowDocument,
   FlowEmbedStmt,
   FlowLabelNode,
+  FlowNoteStmt,
   FlowOwnStmt,
   FlowStatementNode,
   FlowSubgraph,
@@ -59,8 +61,10 @@ export type FlowParseResult = ParseResult<FlowModel, FlowDocument>;
 const TABLES = /* @__PURE__ */ flowTables(T, {
   keywords: [T.Subgraph],
   separators: [],
-  starts: [T.Embed],
+  starts: [T.Embed, T.Note],
   expected: [
+    ['`:` and the text of the note, or a line break', [T.NoteText]],
+    ['`end note`', [T.NoteEnd]],
     ['`{` at the end of the line', [T.EmbedOpen]],
     ['`}` on its own line, closing the block', [T.EmbedEnd]],
   ],
@@ -182,11 +186,38 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
     return { value: isYamlMap(value) ? value : null, range: whole };
   }
 
-  // ---- embedded blocks ----------------------------------------------------------------
-
   protected override ownStatement(t: number, out: FlowStatementNode[]): FlowDocItem | undefined {
+    if (t === T.Note) return this.noteStatement(out);
     return t === T.Embed ? this.embedStatement(out) : undefined;
   }
+
+  // ---- notes ----------------------------------------------------------------------------
+
+  /** `note right of A: text`, or `note right of A`, its lines and `end note`. */
+  private noteStatement(out: FlowStatementNode[]): FlowDocItem {
+    const { db, st } = this;
+    const from = this.i;
+    this.hint = 'write it as `note right of <id>: text`, or end its lines with `end note`';
+    const side = this.raw().split(/\s+/)[1]!.toLowerCase() as Side;
+    this.open('note', '`end note`');
+    const target = this.raw(this.expect(T.NodeString));
+    const targetRange = this.range(this.i - 1);
+    st.symbol(target, 'node', targetRange, 'ref');
+    const raw = this.raw(this.expect(T.NoteText));
+    const oneLine = raw.startsWith(':');
+    if (!oneLine) this.expect(T.NoteEnd);
+    const text = oneLine ? raw.slice(1) : raw;
+    this.opens.pop();
+    const range = this.span(from);
+    const id = this.ids.statement('note');
+    st.statement('note', range);
+    db.addNote(id, target, side, text, targetRange);
+    out.push({ id, type: 'Note', range, target, targetRange, side, text } satisfies FlowNoteStmt);
+    this.separator();
+    return [];
+  }
+
+  // ---- embedded blocks ----------------------------------------------------------------
 
   /**
    * `mermaid id["Title"] {` body `}` (ADR-15): a vertex with the block's id, and the block in

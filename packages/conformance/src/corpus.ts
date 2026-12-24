@@ -26,6 +26,13 @@ export interface ParitySuite {
  */
 export const isEmbeddedFixture = (item: CorpusItem): boolean => item.id.includes('/embedded/');
 
+/**
+ * Whether a flowchart corpus item is in syntax v12 rejects: an embedded diagram, or notes (D966),
+ * kept in a `notes/` folder.
+ */
+export const isV13FlowchartFixture = (item: CorpusItem): boolean =>
+  isEmbeddedFixture(item) || item.id.includes('/notes/');
+
 /** Every `.mmd` file under `dir`, sorted by path, with ids `<idPrefix>/<path relative to dir>`. */
 export async function* corpusFromDir(dir: string, idPrefix: string): AsyncGenerator<CorpusItem> {
   for (const file of await mmdFiles(dir)) {

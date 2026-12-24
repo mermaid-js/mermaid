@@ -1220,6 +1220,9 @@ over every e2e fixture and the v12 spec and docs examples, and the grammar is pu
   as `-->` …``), show the line with a caret, and never mention token or rule names. Every error
   in the text is reported, not only the first (R-PARSE-4).
 - **A bare `subgraph`** (no id) is accepted; v12 crashed with a `TypeError`.
+- **Notes** beside a node or a subgraph are new (D966, mermaid-js/mermaid#821):
+  `note right of A: text`, or `note right of A`, the lines of the note and `end note`. v12
+  rejected both.
 - **Edge ids** follow v12 from 12.3.0 on (D621): an edge id may follow a node's shape or its
   shape data directly (`A[bla]e1@--> B`, `A@{ shape: circle } e1@--> B`), and an
   `@` in a label needs no space before it (`A[me@example.com] --> B`). As in 12.3.0, an edge
