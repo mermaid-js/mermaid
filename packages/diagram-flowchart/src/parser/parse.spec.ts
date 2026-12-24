@@ -289,6 +289,7 @@ describe('flowchart parse', () => {
     expect(bad('blob')).toEqual(['No such shape: blob.']);
     expect(bad('Rect')).toEqual(['No such shape: Rect. Shape names should be lowercase.']);
     expect(errors('flowchart TD\n  A@{ shape: [rect }\n')).toEqual(['SHAPE_DATA']);
+    expect(errors('flowchart TD\n  A@{ --\n""}\n')).toEqual(['SHAPE_DATA']);
   });
 
   it('joins shape data blocks written back to back, as v12 did (#94)', () => {
