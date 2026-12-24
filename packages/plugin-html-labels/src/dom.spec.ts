@@ -168,7 +168,7 @@ describe('mountLabels', () => {
 });
 
 describe('measure (#8990, D930)', () => {
-  function fakeMeasureDocument() {
+  function fakeMeasureDocument({ clientWidth = 50 } = {}) {
     let bodyAppends = 0;
     const created: Record<string, unknown>[] = [];
     const bodyChildren = new Set<object>();
@@ -196,7 +196,7 @@ describe('measure (#8990, D930)', () => {
         querySelectorAll: () => [],
         getBoundingClientRect: () => ({ width: 50, height: 18 }),
         scrollWidth: 50,
-        clientWidth: 50,
+        clientWidth,
       };
       created.push(node);
       return node;
@@ -237,6 +237,23 @@ describe('measure (#8990, D930)', () => {
     const wrapper = created.find((n) => n.className === 'html-label')!;
     expect((wrapper.style as Record<string, string>).minWidth).toBe(expected);
   });
+
+  // The stand-in's `min-content` is 50 px wide.
+  it.each([
+    [undefined, 'min-content'],
+    [40, 'min-content'],
+    [120, '120px'],
+  ])(
+    'widens an overflowing label to its content, never under minWidth %s (#9367)',
+    (minWidth, expected) => {
+      const { document, created } = fakeMeasureDocument({ clientWidth: 30 });
+      const font = { family: 'arial', size: 12, weight: 400 };
+      const label = { html: 'ok', font, maxWidth: 200, minWidth, className: 'html-label' };
+      measure(document, sanitize, label);
+      const wrapper = created.find((n) => n.className === 'html-label')!;
+      expect((wrapper.style as Record<string, string>).minWidth).toBe(expected);
+    }
+  );
 
   it.each([
     [undefined, 'center'],

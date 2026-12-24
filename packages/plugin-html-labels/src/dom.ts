@@ -335,7 +335,13 @@ export function measure(
   try {
     // A word wider than `maxWidth` hangs out of the wrapper's right side, and the lines are then
     // centred on the wrapper, not on the label (#9367). `min-content` widens it to that word.
-    if (wrapper.scrollWidth > wrapper.clientWidth) style.minWidth = MIN_CONTENT;
+    if (wrapper.scrollWidth > wrapper.clientWidth) {
+      style.minWidth = MIN_CONTENT;
+      // What overflows can be a padded block, whose least content is narrower than `minWidth`.
+      if (least !== undefined && wrapper.getBoundingClientRect().width < least) {
+        style.minWidth = `${least}px`;
+      }
+    }
     const html = wrapper.outerHTML;
     applyCachedIntrinsicSize(images, loadedImages);
     const box = wrapper.getBoundingClientRect();
