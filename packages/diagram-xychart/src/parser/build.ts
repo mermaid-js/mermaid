@@ -52,13 +52,14 @@ function interval(written: number, item: XyChartErrorInput): XyChartInterval | s
   const value = held(written);
   if ('margin' in item) {
     const margin = held(item.margin);
-    if (margin < 0) return `is a negative margin (${margin})`;
+    if (item.margin < 0) return `is a negative margin (${margin})`;
     return { lower: value - margin, upper: value + margin };
   }
   const lower = held(item.lower);
   const upper = held(item.upper);
-  if (lower > upper) return `has lower bound ${lower} above upper bound ${upper}`;
-  if (value < lower || value > upper)
+  if (item.lower > item.upper)
+    return `has lower bound ${item.lower} above upper bound ${item.upper}`;
+  if (written < item.lower || written > item.upper)
     return `${lower} --> ${upper} does not contain the value ${value}`;
   return { lower, upper };
 }
@@ -128,7 +129,7 @@ export class XyChartBuilder {
    * plot and the entry, or `undefined` once applied. Entries match the values as written; a
    * band axis that cuts values cuts their bars with them.
    */
-  addErrorBars(items: readonly XyChartErrorInput[]): string | undefined {
+  addErrorBars(items: readonly XyChartErrorInput[], ast: AstId): string | undefined {
     const plot = this.plots[this.plots.length - 1] as Mutable<XyChartPlot> | undefined;
     if (!plot) return '`errorbar:` needs a `bar` or `line` before it';
     const who = plot.name
@@ -144,6 +145,7 @@ export class XyChartBuilder {
       bars.push(bar);
     }
     plot.errorBars = bars;
+    plot.errorBarsAst = ast;
     const shown = bars.slice(0, plot.data.length);
     if (!this.hasY) this.widenY(shown.flatMap((b) => [b.lower, b.upper]));
     return undefined;

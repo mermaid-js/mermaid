@@ -199,3 +199,42 @@ describe('errorbar: drawing', () => {
     expect(svg).not.toMatch(/error/);
   });
 });
+
+const huge = (digit: number) => `${digit}${'0'.repeat(300)}`;
+
+describe('errorbar: review findings', () => {
+  it.each([
+    [`bar [${huge(2)}]\n errorbar: [${huge(3)} --> ${huge(1)}]`, 'above upper bound'],
+    [`bar [${huge(2)}]\n errorbar: [${huge(3)} --> ${huge(4)}]`, 'does not contain the value'],
+  ])('checks bounds as written, beyond the size they are held at', (body, message) => {
+    expect(errors(`xychart\n ${body}`)).toEqual([expect.stringContaining(message)]);
+  });
+
+  it.each(['xychart', 'xychart horizontal'])(
+    'draws a %s whisker across a plot that a huge margin overflows',
+    async (header) => {
+      const { layout, svg } = await renderXyChartForTest(
+        `${header}\n y-axis 0 --> 0.0000000001\n bar [0]\n errorbar: [${huge(1)}]`
+      );
+      expect(svg).not.toMatch(/NaN|Infinity/);
+      expect(layout.plots[0]?.errorBars?.[0]?.segments).toHaveLength(1);
+    }
+  );
+
+  it('reports every independent errorbar: that does not fit', () => {
+    const src = 'xychart\n bar [1]\n errorbar: [-1]\n line [2]\n errorbar: [-1]';
+    expect(errors(src)).toHaveLength(2);
+  });
+
+  it('says nothing more when the plot it follows failed', () => {
+    const src = 'xychart\n bar [1]\n line [oops]\n errorbar: [1, 2]';
+    expect(errors(src)).not.toContainEqual(expect.stringContaining('errorbar:'));
+  });
+
+  it('gives the whiskers the data-ast of their statement', async () => {
+    const src = 'xychart\n bar [10]\n errorbar: [2]\n line [5]\n errorbar: [1]';
+    const { svg } = await renderXyChartForTest(src);
+    for (const id of ['errorbar', 'errorbar@2'])
+      expect(svg.match(new RegExp(`data-ast="${id}"`, 'g'))).toHaveLength(1);
+  });
+});

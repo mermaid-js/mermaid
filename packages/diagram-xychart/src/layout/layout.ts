@@ -359,6 +359,7 @@ function barPlot(
     band: size,
     along: (x) => xAxis.scale(x),
     across: (y) => yAxis.scale(y),
+    domain: yAxis.domain(),
   });
   return {
     kind: 'bar',
@@ -366,7 +367,7 @@ function barPlot(
     ast: plot.ast,
     bars,
     dataLabels: [],
-    ...(whiskers.length > 0 ? { errorBars: whiskers } : {}),
+    ...(whiskers.length > 0 ? { errorBars: whiskers, errorBarsAst: plot.errorBarsAst } : {}),
   };
 }
 
@@ -525,6 +526,7 @@ function linePlot(
     band: xAxis.tickDistance(),
     along: (x) => xAxis.scale(x),
     across: (y) => yAxis.scale(y),
+    domain: yAxis.domain(),
   });
   return {
     plot: {
@@ -536,7 +538,7 @@ function linePlot(
       path: runs.map(linePath).join(''),
       strokeWidth: labels.lineWidth,
       pointLabels: [],
-      ...(whiskers.length > 0 ? { errorBars: whiskers } : {}),
+      ...(whiskers.length > 0 ? { errorBars: whiskers, errorBarsAst: plot.errorBarsAst } : {}),
     },
     obstacles: lineObstacles(runs, labels.lineWidth),
     pendingLabels,

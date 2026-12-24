@@ -15,6 +15,8 @@ export interface ErrorBarFrame {
   readonly along: (x: string) => number;
   /** The value axis's scale. */
   readonly across: (y: number) => number;
+  /** The value axis's domain. */
+  readonly domain: readonly [number, number];
 }
 
 interface Frame {
@@ -73,14 +75,14 @@ export function errorBars(plot: XyChartPlot, f: ErrorBarFrame): XyErrorBar[] {
     half: Math.min(room * errorBarCapRatio, errorBarMaxCap),
     horizontal: f.horizontal,
   };
+  const [min, max] = [Math.min(...f.domain), Math.max(...f.domain)];
+  const pad = max - min || 1;
+  // A bound further out than this is off the plot either way, and scaling it can overflow.
+  const across = (v: number) => f.across(clamp(finiteValue(v), min - pad, max + pad));
   return plot.data.flatMap((d, datum) => {
     const interval = intervals[datum];
     if (d.y === undefined || !interval) return [];
-    const points = [
-      f.along(d.x),
-      f.across(finiteValue(interval.lower)),
-      f.across(finiteValue(interval.upper)),
-    ] as const;
+    const points = [f.along(d.x), across(interval.lower), across(interval.upper)] as const;
     return whisker(datum, points, frame) ?? [];
   });
 }

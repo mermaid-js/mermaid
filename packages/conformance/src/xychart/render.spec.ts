@@ -28,7 +28,7 @@ import { deterministicApi } from '../render-api.ts';
  * Properties: well-formed XML, `assertInert`, deterministic, no NaN/Infinity/undefined, no
  * `foreignObject`, ids only `<prefix>-title`/`-desc`, every drawn coordinate (rects, paths, text
  * anchors) inside the viewBox, every alias declared, and only the XY chart's warning codes.
- * Round-trip: each drawn `Plot`, `Axis` and in-text `Title` of the AST has exactly one
+ * Round-trip: each drawn `Plot`, `ErrorBar`, `Axis` and in-text `Title` of the AST has exactly one
  * `data-ast` element (its group), nothing else has one, and every `data-id` names a plot.
  */
 const THEMES = [...THEME_NAMES, 'auto'] as const;
@@ -220,9 +220,10 @@ describe('xychart AST round-trip over the parsed corpus (R-PARSE-8)', () => {
     Plot: /^(?:bar|line)-plot-\d+$/,
     Axis: /^(?:bottom|left|top)-axis$/,
     Title: /^chart-title$/,
+    ErrorBar: /^error-bars$/,
   };
 
-  it('maps each drawn Plot, Axis and Title to exactly one group, and nothing else has data-ast', () => {
+  it('maps each drawn Plot, ErrorBar, Axis and Title to exactly one group, and nothing else has data-ast', () => {
     for (const c of cases) {
       const ast = c.r.ast!;
       const index = astIndex(ast as AstNode);
@@ -241,6 +242,9 @@ describe('xychart AST round-trip over the parsed corpus (R-PARSE-8)', () => {
       const { model, layout } = c.r;
       // Every plot has its group; the shown axes and the in-text title have theirs.
       for (const p of model.plots) expect(seen.get(p.ast), `${c.id}: ${p.ast}`).toBe(1);
+      for (const p of layout.plots)
+        if (p.errorBarsAst !== undefined)
+          expect(seen.get(p.errorBarsAst), `${c.id}: ${p.errorBarsAst}`).toBe(1);
       const axisDrawn = (a: typeof layout.xAxis) =>
         a.line !== undefined ||
         a.title !== undefined ||

@@ -89,6 +89,7 @@ export interface XyChartPlot {
   readonly pointLabels?: readonly string[];
   /** One per value as written, from the `errorbar:` that follows the plot. */
   readonly errorBars?: readonly XyChartInterval[];
+  readonly errorBarsAst?: AstId;
 }
 
 export interface XyChartModel {

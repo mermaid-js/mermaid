@@ -229,7 +229,7 @@ function drawLine(plot: XyLinePlotLayout, paint: Paints, w: SvgWriter, layer: La
  */
 function drawErrorBars(plot: XyPlotLayout, paint: Paints, w: SvgWriter): void {
   if (!plot.errorBars) return;
-  w.open('g', { class: 'error-bars' });
+  w.open('g', { class: 'error-bars', 'data-ast': plot.errorBarsAst });
   for (const e of plot.errorBars) {
     const d = w.path();
     for (const s of e.segments) d.moveTo(s.x1, s.y1).lineTo(s.x2, s.y2);

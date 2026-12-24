@@ -606,7 +606,7 @@ function buildModel(
     else if (n.type === 'AccTitle') accTitle = n.text;
     else if (n.type === 'AccDescr') accDescr = n.text.replace(/\n\s+/g, '\n');
     else if (n.type === 'Axis') axisStatement(b, n);
-    else if (n.type === 'ErrorBar') errorBarStatement(b, n, st);
+    else if (n.type === 'ErrorBar') errorBarStatement(b, n, st, plots.at(-1)?.range.start ?? 0);
     else {
       const points = n.points.map((p) => ({ value: Number(p.value), label: p.label ?? '' }));
       b.addPlot(n.kind, n.name?.text ?? '', points);
@@ -680,16 +680,29 @@ function markdownStrings(model: Mutable<XyChartModel>, title = ''): string[] {
   return [...new Set(texts.filter((t) => RE_MARKDOWN_STRING.test(t)))];
 }
 
-function errorBarStatement(b: XyChartBuilder, n: XyChartErrorBarNode, st: ParseState): void {
+function errorBarStatement(
+  b: XyChartBuilder,
+  n: XyChartErrorBarNode,
+  st: ParseState,
+  plotStart: number
+): void {
   const problem = b.addErrorBars(
     n.items.map((i) =>
       'margin' in i
         ? { margin: Number(i.margin) }
         : { lower: Number(i.lower), upper: Number(i.upper) }
-    )
+    ),
+    n.id
   );
-  // After another error the plot meant may be the one that failed, so say nothing more.
-  if (problem !== undefined && !st.diagnostics.list.some((d) => d.severity === 'error'))
+  // After an error since the last plot, the plot meant may be the one that failed.
+  const plotFailed = st.diagnostics.list.some(
+    (d) =>
+      d.severity === 'error' &&
+      d.code !== XYCHART_ERRORBAR &&
+      d.range.start >= plotStart &&
+      d.range.start < n.range.start
+  );
+  if (problem !== undefined && !plotFailed)
     st.diagnostics.error(XYCHART_ERRORBAR, problem, n.range);
 }
 

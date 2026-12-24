@@ -129,6 +129,7 @@ export interface XyBarPlotLayout {
   readonly dataLabelsOutside?: true;
   /** Only for a plot with an `errorbar:`. */
   readonly errorBars?: readonly XyErrorBar[];
+  readonly errorBarsAst?: AstId;
 }
 
 /** One point of a line: data point `datum` of its plot. */
@@ -154,6 +155,7 @@ export interface XyLinePlotLayout {
   readonly pointLabels: readonly XyText[];
   /** Only for a plot with an `errorbar:`. */
   readonly errorBars?: readonly XyErrorBar[];
+  readonly errorBarsAst?: AstId;
 }
 
 export type XyPlotLayout = XyBarPlotLayout | XyLinePlotLayout;
