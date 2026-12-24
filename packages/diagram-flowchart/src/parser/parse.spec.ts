@@ -62,6 +62,9 @@ describe('flowchart parse', () => {
       expect(blanks('subgraph api ', ...body, 'subgraph web', 'c --> api', 'end')).toHaveLength(1);
       // Metadata that says nothing of a label or shape may be meant for the subgraph.
       expect(blanks('subgraph api ', ...body, 'api@{ view: collapsed }')).toHaveLength(1);
+      // Nor does an empty value, which is ignored.
+      for (const empty of ['label: null', 'label: ""', 'icon: null', 'img: null', 'shape: null'])
+        expect(blanks('subgraph api ', ...body, `api@{ ${empty} }`), empty).toHaveLength(1);
     });
 
     it('keeps the generated id, as v12 does', () => {
@@ -90,6 +93,9 @@ describe('flowchart parse', () => {
         '@{ img: "a.png" }',
       ])
         expect(blanks('subgraph api ', ...body, `c --> api${own}`), own).toEqual([]);
+      // An empty value leaves an earlier label in place.
+      const relabelled = ['api@{ label: "Gateway" }', 'api@{ label: null }'];
+      expect(blanks('subgraph api ', ...body, ...relabelled)).toEqual([]);
     });
   });
 

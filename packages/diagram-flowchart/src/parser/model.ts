@@ -237,6 +237,8 @@ export class FlowBuilder extends FlowBuilderBase<
   private readonly unknownStyles: { id: string; at: Range }[] = [];
   /** Subgraphs that a trailing blank left without the id `name`, as in v12 (cf. D401). */
   private readonly blankEnds: { name: string; id: string; at: Range }[] = [];
+  /** Vertices that took a metadata `label`; an empty one (`label: null`) is ignored. */
+  private readonly docLabelled = new Set<string>();
 
   protected edgeOf(edge: FlowEdgeRecord): FlowModelEdge {
     return edge;
@@ -287,6 +289,7 @@ export class FlowBuilder extends FlowBuilderBase<
     vertex.metadata = { ...vertex.metadata, ...doc };
     this.vertexShape(vertex, doc, at);
     applyVertexDoc(vertex, doc);
+    if (doc.label) this.docLabelled.add(id);
     this.vertexPin(vertex, doc, at);
   }
 
@@ -434,13 +437,18 @@ export class FlowBuilder extends FlowBuilderBase<
       const vertex = this.vertices.get(name);
       if (!vertex || this.subgraphById.has(name)) continue;
       // A node inside the subgraph, or one with its own label or shape, is meant to be a node.
-      if (hasOwnLook(vertex) || this.keptBy(name, (k) => k === id)) continue;
+      if (this.hasOwnLook(vertex) || this.keptBy(name, (k) => k === id)) continue;
       this.options.warn(
         'FLOWCHART_SUBGRAPH_TRAILING_BLANK',
         `The blank after \`${name}\` makes it only the title of this subgraph, not its id, so \`${name}\` elsewhere is a separate node. Remove the blank, or write \`subgraph ${name} [title]\`.`,
         at
       );
     }
+  }
+
+  /** Whether the source gives this node a shape, label, icon or image of its own. */
+  private hasOwnLook({ id, type, icon, img }: FlowVertex): boolean {
+    return [type, icon, img].some((v) => v !== undefined) || this.docLabelled.has(id);
   }
 
   /** The subgraph with this id (a map lookup: a scan made many subgraphs quadratic). */
@@ -515,11 +523,6 @@ export class FlowBuilder extends FlowBuilderBase<
     if (this.defaultStyle !== undefined) model.defaultStyle = this.defaultStyle;
     return model;
   }
-}
-
-/** Whether the source gives this node a shape, label, icon or image of its own. */
-function hasOwnLook({ type, metadata = {} }: FlowVertex): boolean {
-  return type !== undefined || ['label', 'icon', 'img'].some((key) => key in metadata);
 }
 
 /** The metadata keys of a vertex other than `shape`: label, icon, form, pos, image, size. */
