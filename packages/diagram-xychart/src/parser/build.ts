@@ -51,8 +51,8 @@ function interval(written: number, item: XyChartErrorInput): XyChartInterval | s
   // Held finite first: a 400-digit value less a 400-digit margin would be NaN.
   const value = held(written);
   if ('margin' in item) {
+    if (item.margin < 0) return `is a negative margin (${item.margin})`;
     const margin = held(item.margin);
-    if (item.margin < 0) return `is a negative margin (${margin})`;
     return { lower: value - margin, upper: value + margin };
   }
   const lower = held(item.lower);

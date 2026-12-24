@@ -209,6 +209,7 @@ describe('errorbar: extreme values, diagnostics and source mapping', () => {
       `bar [${huge(2)}]\n errorbar: [${huge(3)} --> ${huge(4)}]`,
       '3e+300 --> 4e+300 does not contain the value 2e+300',
     ],
+    [`bar [1]\n errorbar: [-${huge(2)}]`, 'negative margin (-2e+300)'],
   ])('checks bounds as written, beyond the size they are held at', (body, message) => {
     expect(errors(`xychart\n ${body}`)).toEqual([expect.stringContaining(message)]);
   });
