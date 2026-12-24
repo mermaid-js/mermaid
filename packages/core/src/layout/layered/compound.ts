@@ -39,9 +39,15 @@ export interface CNode {
   seq: number;
   // How much of a side its edges may spread along, measured across the flow; 0 keeps them at its middle.
   span: number;
+  // A node's own box: `w` and `h` also hold the room of its self-loops and of the notes beside it.
+  ownW: number;
+  ownH: number;
   // Room kept clear around a group's box in its parent, each way (a self-loop's, on the grid).
   loopW: number;
   loopH: number;
+  // The least room laid out for it: what the notes beside it take along the flow.
+  leastW: number;
+  leastH: number;
   // How far the middle of the room `w` by `h` lies from the node's middle `x`, `y`: a node whose
   // self-loops take more room on one side than on the other.
   biasX: number;
@@ -134,8 +140,12 @@ export function cnode(w: number, h: number, parent = -1): CNode {
     titleSide: 0,
     seq: 0,
     span: 0,
+    ownW: w,
+    ownH: h,
     loopW: 0,
     loopH: 0,
+    leastW: 0,
+    leastH: 0,
     biasX: 0,
     biasY: 0,
     x: 0,

@@ -210,7 +210,8 @@ export function placeOwnEdges(c: Compound): void {
     const e = edges[ei]!;
     const group = nodes[g]!;
     const member = nodes[m]!;
-    const top = member.y - member.h / 2;
+    const [w, h] = member.isGroup ? [member.w, member.h] : [member.ownW, member.ownH];
+    const top = member.y - h / 2;
     let x: number;
     let frame: number;
     if (hooks) {
@@ -224,7 +225,7 @@ export function placeOwnEdges(c: Compound): void {
         if (o.dst === m) k = o.route.length - 3;
         return oi !== ei && Math.abs(o.route[k + 1]! - top) < 1e-6 ? [o.route[k]!] : [];
       });
-      x = freeAcross(member.x + offset, taken, M.portPitch, member);
+      x = freeAcross(member.x + offset, taken, M.portPitch, { x: member.x, w });
       frame = group.y - group.h / 2;
       if (underTopTitle(group, group.w, x - group.x, M.endLabelAcross)) frame += group.padTop;
     }

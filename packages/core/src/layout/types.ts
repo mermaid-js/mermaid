@@ -46,7 +46,8 @@ export interface LayoutNode {
   shape?: string;
   /**
    * How much of the side that edges meet may be shared out between edge ends, measured across
-   * the flow. 0 keeps every end at the middle. Defaults to the side's length less 24.
+   * the flow. 0 keeps every end at the middle. Defaults to the side's length less 24, also where
+   * it is longer than the side.
    */
   span?: number;
   /**
@@ -63,6 +64,14 @@ export interface LayoutNode {
    * `supports: ['pin']` reads it; with any other, `mermaid` warns `LAYOUT_PIN_IGNORED`.
    */
   pin?: { x: number; y: number };
+  /**
+   * The node or group this node is a note on, and the side of it the note goes on (D966). The two
+   * share a parent, and one edge without a label joins them. `layered` puts a note on a side
+   * across the flow in its target's rank, next to it, with that edge straight between them, and
+   * ranks one on a side along the flow on that side, whichever way its edge runs. In another
+   * engine a note is a node like any other, placed by its edge.
+   */
+  beside?: { id: string; side: Side };
   /** Where the author placed the node for the `grid` engine (D879), unchecked. */
   placement?: LayoutPlacement;
   /**
