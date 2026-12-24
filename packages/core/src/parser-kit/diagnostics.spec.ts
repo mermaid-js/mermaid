@@ -252,6 +252,7 @@ describe('nameInvisible (#3097)', () => {
     ['a joiner and a non-joiner', '`\u200d\u200c`', '`<U+200D><U+200C>`'],
     ['a byte order mark', '`\ufeff`', '`<U+FEFF>`'],
     ['one inside a word', '`en\u200bd`', '`en<U+200B>d`'],
+    ['a joiner beside a zero-width space', '`é\u200b\u200d`', '`é<U+200B><U+200D>`'],
     ['one after a Chinese word', '`张三\u200b`', '`张三<U+200B>`'],
     ['a soft hyphen after an accent', '`é\u00ad`', '`é<U+00AD>`'],
     ['one above U+FFFF', '`\u{e0041}`', '`<U+E0041>`'],

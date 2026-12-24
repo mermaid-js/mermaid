@@ -109,18 +109,27 @@ export function clampEofRange(src: string, range: Range): Range {
 }
 
 /**
- * Characters that draw nothing (`DI`: Default_Ignorable_Code_Point). Some shape the text beside
- * them, as a joiner does in an emoji or a Persian word. So next to a non-ASCII character only
- * these count, which never do: soft hyphen, zero-width space, word joiner, byte order mark.
+ * Characters that draw nothing and never shape the text beside them: soft hyphen, zero-width
+ * space, word joiner, byte order mark.
  */
-const INVISIBLE = /(?<!\P{ASCII})\p{DI}+(?!\P{ASCII})|[\u00ad\u200b\u2060\ufeff]/gu;
+const BLANK = /[\u00ad\u200b\u2060\ufeff]/g;
+
+/**
+ * The other characters that draw nothing (`DI`: Default_Ignorable_Code_Point). One next to a
+ * non-ASCII character is left out: it may shape the text there, as a joiner does in an emoji or a
+ * Persian word.
+ */
+const INVISIBLE = /(?<!\P{ASCII})\p{DI}+(?!\P{ASCII})/gu;
 
 const codePoint = (c: string): string =>
   `<U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}>`;
 
-/** `text` for a message, with each {@link INVISIBLE} character as its code point: `<U+200B>`. */
+/**
+ * `text` for a message, with each {@link BLANK} or {@link INVISIBLE} character as its code point:
+ * `<U+200B>`. Blanks go first, so that a joiner beside one is named in the same call.
+ */
 export function nameInvisible(text: string): string {
-  return text.replace(INVISIBLE, (run) => run.replace(/./gu, codePoint));
+  return text.replace(BLANK, codePoint).replace(INVISIBLE, (run) => run.replace(/./gu, codePoint));
 }
 
 function clampRelated(
