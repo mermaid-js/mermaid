@@ -152,6 +152,19 @@ describe('mountLabels', () => {
     });
     expect(nestedDiv.style).toEqual(expectedEllipsis);
   });
+
+  it('drops the min-width of a word wider than the label when it clips it (#9367)', () => {
+    const g = placeholder({
+      rect: { width: '120', height: '18' },
+      desc: '<div class="html-label">VeryLongUnbrokenSectionName</div>',
+      classes: [CLIP_CLASS],
+    });
+    const wrapper = { style: { minWidth: 'min-content' } as Record<string, string> };
+    const wideSanitize: Sanitize = () =>
+      ({ firstElementChild: wrapper }) as unknown as DocumentFragment;
+    expect(mountLabels(rootOf([g]), wideSanitize)).toBe(1);
+    expect(wrapper.style.minWidth).toBe('');
+  });
 });
 
 describe('measure (#8990, D930)', () => {
@@ -183,6 +196,7 @@ describe('measure (#8990, D930)', () => {
         querySelectorAll: () => [],
         getBoundingClientRect: () => ({ width: 50, height: 18 }),
         scrollWidth: 50,
+        clientWidth: 50,
       };
       created.push(node);
       return node;
@@ -222,6 +236,17 @@ describe('measure (#8990, D930)', () => {
     measure(document, sanitize, label);
     const wrapper = created.find((n) => n.className === 'html-label')!;
     expect((wrapper.style as Record<string, string>).minWidth).toBe(expected);
+  });
+
+  it.each([
+    [undefined, 'center'],
+    ['left', 'left'],
+  ] as const)('sets text-align for align %s to %s (#9367)', (align, expected) => {
+    const { document, created } = fakeMeasureDocument();
+    const font = { family: 'arial', size: 12, weight: 400 };
+    measure(document, sanitize, { html: 'ok', font, maxWidth: 80, className: 'html-label', align });
+    const wrapper = created.find((n) => n.className === 'html-label')!;
+    expect((wrapper.style as Record<string, string>).textAlign).toBe(expected);
   });
 
   it('reuses a provided sharedHost without appending to document.body again, and cleans up wrappers', () => {

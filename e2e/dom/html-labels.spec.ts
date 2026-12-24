@@ -762,6 +762,61 @@ test('preserves base bold and italic styles in requirement and state diagrams (#
   expect(stateBy('Crash')?.fontStyle).toBe('italic');
 });
 
+/** The box of each line of text in the mounted label that holds `text`, and of its holder. */
+const linesOf = (page: Page, text: string) =>
+  page.evaluate((wanted) => {
+    const holder = [...document.querySelectorAll('#d g.mermaid-html-label foreignObject')].find(
+      (f) => f.textContent.includes(wanted)
+    )!;
+    const range = document.createRange();
+    range.selectNodeContents(holder.firstElementChild!);
+    const rows = new Map<number, { left: number; right: number }>();
+    for (const r of range.getClientRects()) {
+      if (r.width === 0) continue;
+      const row = rows.get(Math.round(r.top)) ?? { left: Infinity, right: -Infinity };
+      rows.set(Math.round(r.top), {
+        left: Math.min(row.left, r.left),
+        right: Math.max(row.right, r.right),
+      });
+    }
+    const box = holder.getBoundingClientRect();
+    return { rows: [...rows.values()], left: box.left, right: box.right };
+  }, text);
+
+test("aligns the lines of a requirement's body left (#9367)", async ({ page }) => {
+  await open(page);
+  await run(
+    page,
+    'requirementDiagram\n  requirement r {\n    id: 1.2\n    text: "the first line\\nand the second line"\n    risk: low\n  }'
+  );
+  const { rows, left } = await linesOf(page, 'the second line');
+  expect(rows).toHaveLength(2);
+  for (const row of rows) expect(Math.abs(row.left - left)).toBeLessThan(1);
+});
+
+test('centres every line of an edge label that holds a word wider than its wrap width (#9367)', async ({
+  page,
+}) => {
+  await open(page);
+  await run(
+    page,
+    'architecture-beta\n  service a(server)[A]\n  service b(database)[B]\n  a:R -[this is a very long edge label that must wrap somewhere]- L:b'
+  );
+  const { rows, left, right } = await linesOf(page, 'somewhere');
+  expect(rows.length).toBeGreaterThan(2);
+  const middle = (left + right) / 2;
+  for (const row of rows) {
+    // A line may end in a space the browser hangs, so allow a space's width.
+    expect(Math.abs((row.left + row.right) / 2 - middle)).toBeLessThan(2.5);
+    expect(row.right).toBeLessThanOrEqual(right + 1);
+  }
+  const line = await page.evaluate(() => {
+    const box = document.querySelector('#d path.edge')!.getBoundingClientRect();
+    return (box.left + box.right) / 2;
+  });
+  expect(Math.abs(middle - line)).toBeLessThan(1.5);
+});
+
 const REDUX_USECASE = `---
 config:
   theme: redux-color

@@ -86,6 +86,12 @@ export interface LabelRequest extends InlineRequest {
    */
   readonly minWidth?: number;
   /**
+   * How the diagram sets the label's lines: `LabelOptions.align`. A label drawn with
+   * `LabelBox.left` asks for `left`, so that a provider sets its lines the same way. `undefined`
+   * asks for centred lines.
+   */
+  readonly align?: 'left';
+  /**
    * Style bits every run starts from (`LabelOptions.style`, e.g. `Style.Bold | Style.Italic`).
    * Absent or 0 for plain text.
    */
@@ -93,7 +99,10 @@ export interface LabelRequest extends InlineRequest {
 }
 
 /** How label layout asks {@link InlineSpans.label} for a whole label: the request's own fields. */
-export type LabelHow = Pick<LabelRequest, 'maxWidth' | 'markup' | 'role' | 'minWidth' | 'style'>;
+export type LabelHow = Pick<
+  LabelRequest,
+  'maxWidth' | 'markup' | 'role' | 'minWidth' | 'align' | 'style'
+>;
 
 /** One render's whole-label providers as one function: the first box, or `undefined`. */
 export type LabelBoxer = (raw: string, request: LabelRequest) => InlineBox | undefined;
@@ -372,7 +381,7 @@ export function inlineSpans(
       ascii,
     },
     notRendered: (feature) => notDrawn.has(feature),
-    label(raw, font, measurer, { maxWidth, markup, role, minWidth, style }) {
+    label(raw, font, measurer, { maxWidth, markup, role, minWidth, align, style }) {
       if (ascii || !self.boxer || RE_PLACEHOLDER.test(raw)) return undefined;
       const box = self.boxer(raw, {
         ...requestFor(font, measurer),
@@ -380,6 +389,7 @@ export function inlineSpans(
         markup,
         role,
         ...(minWidth !== undefined && { minWidth }),
+        ...(align && { align }),
         ...(style ? { style } : {}),
       });
       if (!box) return undefined;
