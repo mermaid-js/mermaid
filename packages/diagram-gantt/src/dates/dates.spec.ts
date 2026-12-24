@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { autoTicks, intervalTicks, timeFormat } from './axis.ts';
-import { add, format, parseDuration, parseStrict, readEndDate, readStartDate } from './dates.ts';
+import {
+  add,
+  endOfPeriod,
+  format,
+  parseDuration,
+  parseStrict,
+  readEndDate,
+  readStartDate,
+} from './dates.ts';
 
 // Gantt's date code (spec #293, D271), with v13's cases for the v12 quirks and the time zones
 // below. The reference implementation's cases build dates with the local-time Date constructor, so
@@ -185,6 +193,33 @@ describe('date arithmetic', () => {
     expect(parseDuration('500ms')).toEqual([500, 'ms']);
     expect(parseDuration('3dX')).toEqual([NaN, 'ms']);
     expect(parseDuration('-1d')).toEqual([NaN, 'ms']);
+  });
+});
+
+describe('the period a format names (#2851)', () => {
+  it.each([
+    ['YYYY', new Date(2024, 0, 1), new Date(2025, 0, 1)],
+    ['YY', new Date(2024, 0, 1), new Date(2025, 0, 1)],
+    ['Q YYYY', new Date(2024, 9, 1), new Date(2025, 0, 1)],
+    ['YYYY-MM', new Date(2024, 1, 1), new Date(2024, 2, 1)],
+    ['MMMM', new Date(2024, 11, 1), new Date(2025, 0, 1)],
+    ['Do MMM YYYY', new Date(2024, 1, 29), new Date(2024, 2, 1)],
+    ['h A', new Date(2024, 0, 1, 23), new Date(2024, 0, 2)],
+    ['HH:mm', new Date(2024, 0, 1, 23, 59), new Date(2024, 0, 2)],
+    ['HH:mm:ss', new Date(2024, 0, 1, 0, 0, 1), new Date(2024, 0, 1, 0, 0, 2)],
+    ['ss.SSS', new Date(2024, 0, 1, 0, 0, 0, 1), new Date(2024, 0, 1, 0, 0, 0, 2)],
+    // The letters of a literal are text, not tokens.
+    ['[Month] MM YYYY', new Date(2024, 0, 1), new Date(2024, 1, 1)],
+    // No calendar unit: a day, as v12.
+    ['x', new Date(2024, 0, 1), new Date(2024, 0, 2)],
+    ['X', new Date(2024, 0, 1), new Date(2024, 0, 2)],
+    ['', new Date(2024, 0, 1), new Date(2024, 0, 2)],
+  ])('ends a date in "%s" where the next period starts', (template, date, expected) => {
+    expect(endOfPeriod(date, template)).toEqual(expected);
+  });
+
+  it('ends a day at midnight across a daylight saving change', () => {
+    expect(endOfPeriod(new Date(2024, 2, 10), 'YYYY-MM-DD')).toEqual(new Date(2024, 2, 11));
   });
 });
 

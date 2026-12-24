@@ -31,7 +31,8 @@ import type { V12Task } from './v12-schedule.ts';
  *
  * Listed: `topAxis` (D273), which v12's grammar rejects and v13 draws; and `#4424`'s multi-id
  * forward-reference fixture, whose `node2`/`id2` dates are adjusted to the fixed values while all
- * other tasks and fields are still compared against v12.
+ * other tasks and fields are still compared against v12; and an inclusive end date in a format
+ * whose finest unit is not a day (#2851), to which v12 added a day.
  */
 /** What is compared of a task. */
 type Times = V12Task;
@@ -111,7 +112,17 @@ const ISSUE_4424_FIXTURE =
 function listed(v12: GanttV12, v13: V13Schedule): string | undefined {
   // v12's grammar threw on `topAxis` before scheduling; v13 schedules (and may reject) it.
   if (!v12.ok && v12.error.includes('TopAxis') && v13.model?.topAxis) return 'topAxis (D273)';
+  if (v13.ok && v13.model.inclusiveEndDates && includesOtherThanADay(v13.model))
+    return 'inclusiveEndDates follows dateFormat (#2851)';
   return undefined;
+}
+
+/** Whether a task of `model` ends on a written date whose format is finer or coarser than a day. */
+function includesOtherThanADay({ dateFormat, tasks }: GanttModel): boolean {
+  const format = dateFormat.trim();
+  const byDay = /^(|x|X)$/.test(format) || (format.includes('D') && !/[Hhms]/.test(format));
+  // Every date of the corpus in such a format has a four-digit year.
+  return !byDay && tasks.some((t) => /\d{4}/.test(t.end));
 }
 
 /**

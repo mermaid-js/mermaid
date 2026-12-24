@@ -1,0 +1,16 @@
+---
+description: >-
+  Issue #2851: with inclusiveEndDates, an end date written as YYYY-MM includes
+  its whole month. "October to November" and "61 days" are bars of the same
+  length, and Report starts at 1 December. v12 added one day to the end, so
+  the first bar stopped on 2 November.
+---
+gantt
+  dateFormat YYYY-MM
+  axisFormat %d %b
+  tickInterval 1month
+  inclusiveEndDates
+  section Study
+    October to November :a, 2023-10, 2023-11
+    61 days             :b, 2023-10, 61d
+    Report              :c, after a, 2023-12
