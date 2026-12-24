@@ -31,3 +31,8 @@
   (`timelineScaleColors: true`, including `neo` and `neo-dark`). On themes without bottom rules
   (`default`, `dark`, `auto`, and the redux themes), numbered `cScaleInv<n>` overrides raise one
   `TIMELINE_PALETTE_IGNORED` warning per render suggesting `theme: 'classic'` (D766, D949).
+- **`lineColor` overrides** (#4263). An author's `lineColor` colours the axis, the connectors and
+  their arrowheads in every theme. v12's timeline never read it. Where both are set, `lineColor`
+  wins over `cScaleLabel11`, which v12 drew these lines in outside the redux themes and which still
+  colours the text of the boxes in slot 11. Without an author's `lineColor`, the lines keep each
+  theme's default paint, also where the theme derives its own `lineColor` from `background`.

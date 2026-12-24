@@ -4,6 +4,7 @@ import { TextColours } from '@mermaid-js/shared/ascii/labels';
 import { scaleColors } from '../layout/env.ts';
 import type { TimelineBox, TimelineLayout } from '../layout/types.ts';
 import {
+  authorsLine,
   paints,
   PALETTE_SLOTS,
   scaleOverrides,
@@ -81,7 +82,10 @@ function fields(theme: Theme, overrides: ScaleOverrides, slot: number) {
   };
 }
 
-function capture(theme: Theme, overrides: ScaleOverrides, colours: TextColours, paint: Paints) {
+function capture(ctx: TextRenderContext, colours: TextColours, paint: Paints) {
+  const { theme } = ctx;
+  const overrides = scaleOverrides(ctx);
+  const authorLine = authorsLine(ctx.config) ? 'lineColor' : undefined;
   const labels = new Map<TimelineBox, Ink>();
   const branches = new Map<number, Ink>();
   const entry = (box: TimelineBox, event: boolean) => {
@@ -93,7 +97,7 @@ function capture(theme: Theme, overrides: ScaleOverrides, colours: TextColours, 
       labels.set(box, { ...(background && { background }), ...(foreground && { foreground }) });
     if (!event) {
       const line =
-        colours.variable(source.connector, paint.line) ??
+        colours.variable(authorLine ?? source.connector, paint.line) ??
         colours.variable(source.rule, c.rule?.stroke ?? c.stroke);
       if (line) branches.set(box.slot, { foreground: line });
     }
@@ -110,7 +114,7 @@ export function timelineColours(ctx: TextRenderContext, layout: TimelineLayout):
     Boolean(layout.title),
     layout.periods.map((p) => p.slot)
   );
-  const { labels, branches, entry } = capture(ctx.theme, scaleOverrides(ctx), colours, paint);
+  const { labels, branches, entry } = capture(ctx, colours, paint);
   for (const section of layout.sections) entry(section, false);
   for (const period of layout.periods) {
     entry(period, false);

@@ -232,6 +232,23 @@ config:
 
 See how the colors are changed to the values specified in the theme variables.
 
+To change the color of the timeline's axis, connectors and arrowheads, set the `lineColor` theme variable. It works in every theme:
+
+```mermaid-example
+---
+config:
+  theme: 'base'
+  themeVariables:
+    lineColor: '#ff0000'
+---
+timeline
+    title History of Social Media Platform
+    2002 : LinkedIn
+    2004 : Facebook : Google
+```
+
+If you do not set `lineColor`, the lines keep the color that the selected theme gives them. `lineColor` also takes precedence over `cScaleLabel11`, which colors these lines in some themes.
+
 ## Themes
 
 Mermaid supports a bunch of pre-defined themes which you can use to find the right one for you. PS: you can actually override an existing theme's variable to get your own custom theme going. Learn more about [theming your diagram](../config/theming.md).

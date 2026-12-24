@@ -10,7 +10,8 @@
  * with gradient outlines, and the rule under each box, a line of zero height that a gradient
  * can't paint, is drawn plain (D182, D185). Under D949, explicit author `cScale<n>` / `cScale`
  * and `cScaleLabel<n>` / `cScaleLabel` overrides apply consistently in every theme, and
- * `cScaleInv<n>` / `cScaleInv` applies on every theme that draws a bottom rule.
+ * `cScaleInv<n>` / `cScaleInv` applies on every theme that draws a bottom rule. An author's
+ * `lineColor` colours the axis, connectors and arrowheads in every theme (#4263).
  */
 import type { RenderContext } from '@mermaid-js/core';
 import {
@@ -218,6 +219,14 @@ export function scaleOverrides(ctx: Pick<RenderContext, 'theme' | 'config'>): Sc
 }
 
 /**
+ * Whether the author set `lineColor` (#4263). It then colours the axis, connectors and arrowheads
+ * in every theme and wins over `cScaleLabel11`, which is a box's label colour first. A `lineColor`
+ * that the theme sets or derives does not count: those lines keep the theme's own paint.
+ */
+export const authorsLine = (config: RenderContext['config']): boolean =>
+  authoredColours(config).has('lineColor');
+
+/**
  * Whether boxes are "tint and outline" (`timelineTintedBoxes`, D909): only where they do not
  * take the `cScale` palettes, the theme colours per item and no gradient outlines them.
  */
@@ -236,7 +245,7 @@ export function paints(
   titled: boolean,
   slots: Iterable<number> = []
 ): Paints {
-  const { theme } = ctx;
+  const { theme, config } = ctx;
   const overrides = scaleOverrides(ctx);
   // Under `theme: 'auto'` a colour switches with the page, so events keep the theme's
   // variable rather than a computed light colour.
@@ -267,6 +276,8 @@ export function paints(
     const i = at(slot, list.length);
     return bright ? brighter(list[i]!, theme.paletteRgba(name)[i]) : list[i];
   };
+  const authorLine = (): Paint | undefined =>
+    authorsLine(config) ? named('lineColor', false) : undefined;
   const gradient = theme.gradient() !== undefined;
   const widths = boxStrokes(theme);
   const weight = weightOf(theme.value('fontWeight'));
@@ -282,7 +293,10 @@ export function paints(
     const inv = theme.palette('cScaleInv');
     const text = theme.palette('cScaleLabel');
     // v12 repeats `.lineWrapper line` once per slot, so the last slot's label colour wins.
-    line = slotted('cScaleLabel', PALETTE_SLOTS - 1, false) ?? named('nodeBorder', false);
+    line =
+      authorLine() ??
+      slotted('cScaleLabel', PALETTE_SLOTS - 1, false) ??
+      named('nodeBorder', false);
     // The fallbacks, read now so the root declares them.
     if (gradient || fill.length === 0) named('mainBkg', false);
     if (gradient || inv.length === 0 || text.length === 0) named('nodeBorder', false);
@@ -340,7 +354,9 @@ export function paints(
     // D949: author cScale / cScaleLabel overrides apply in redux themes and fallback paths too.
     const border = theme.palette('borderColorArray');
     const solid = theme.palette('bkgColorArray').length > 0;
-    line = named('nodeBorder', false);
+    // Read even where the author's `lineColor` wins: outlines and labels draw with it below.
+    const ink = named('nodeBorder', false);
+    line = authorLine() ?? ink;
     shadow = theme.value('dropShadow') === 'none' ? undefined : theme.filter('dropShadow');
     const outline = theme.outline('nodeBorder');
     const strokeWidth = theme.length('strokeWidth');

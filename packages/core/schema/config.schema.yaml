@@ -272,7 +272,8 @@ properties:
             and `dark`. Read as
             literal colours, not CSS variables. The timeline reads it by default where
             `timelineScaleColors` is true (classic themes, and in `neo` and `neo-dark` for box
-            text and slot 11 for the axis and connectors). Under D949, explicit author
+            text and slot 11 for the axis and connectors, unless the author sets `lineColor`).
+            Under D949, explicit author
             `cScaleLabel` / `cScaleLabel<n>` overrides override box label text in every theme
             (including `default`, `dark`, `auto`, and the redux themes, even under
             `useGradient: true` or a short/empty `borderColorArray`), while untouched slots
