@@ -7,6 +7,12 @@ export const jison = {
   xychart: {
     probe: 'xychart\n  bar [1]',
     e2e: ['xychart'],
+    lexErrors: {
+      'xychart/nightly-check/error-bars-horizontal-clipped.mmd':
+        '#8983: `errorbar:` is v13 only, and v12 stops at its `-->`',
+      'xychart/nightly-check/error-bars-over-bars-and-line.mmd':
+        '#8983: `errorbar:` is v13 only, and v12 stops at its `-->`',
+    },
     harvest: {
       dir: `${V12_DIAGRAMS}/xychart`,
       docs: 'xyChart.md',
