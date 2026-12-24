@@ -7,6 +7,11 @@ name: Review PR
 # and a comment otherwise. The third review without an approval adds `needs: decision`. It
 # never merges.
 #
+# Before the model reads anything, the vetter (mermaid-js/vetter, private) reads the pull request
+# (D964). Only `vetted` goes on to the review. `needs-human` gets the label
+# `vetting: needs human` and a comment for the maintainers; `blocked` gets `vetting: blocked`
+# and the comment. The gate refuses a pull request with `vetting: blocked`.
+#
 # Trust: everything about a pull request is untrusted, its comments included, whoever wrote it.
 # - The skill and the scripts are checked out from `develop` in every job, whatever the event.
 #   The workflow file itself is the one on `develop` for `workflow_run`, on the base branch for
@@ -14,6 +19,11 @@ name: Review PR
 # - No job runs the pull request's code. The `review` job first writes the pull request to
 #   files, with a read-only token and no model key. The model then runs with the key and with
 #   no shell and no network tool: it reads the workspace and writes one file.
+# - The vetter's code and its output stay out of the workspace, the logs and the artifacts, and
+#   are deleted before the model starts: its rules tell an attacker what to avoid, and its
+#   output quotes the pull request. Comments and linked issues it did not clear are withheld.
+# - The model key and the vetter's deploy key are secrets of the environment `review-pr`, which
+#   only `develop` may use: a workflow on another branch cannot read them.
 # - The `post` job holds the write token and runs no model. From the review file it takes the
 #   verdict line; the marker, the event and the mentions come from GitHub's own data
 #   (tools/ci/review-pr.ts).
@@ -74,9 +84,13 @@ jobs:
     if: needs.gate.outputs.review == 'true'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 45
+    environment: review-pr
     concurrency:
       group: review-pr-${{ needs.gate.outputs.pr }}
       cancel-in-progress: true
+    outputs:
+      vetting: ${{ steps.vet.outputs.outcome }}
+      paths-only: ${{ steps.vet.outputs.paths-only }}
     permissions:
       actions: read
       checks: read
@@ -94,8 +108,37 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           fetch-depth: 0
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version-file: '.node-version'
+
+      - name: Check out the vetter
+        # Pinned to a commit: a new version of the rules is a change to this file.
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: mermaid-js/vetter
+          ref: af2c1e61c062e48a8a481a8824c799e2f56c15ad
+          ssh-key: ${{ secrets.VETTER_DEPLOY_KEY }}
+          persist-credentials: false
+          path: .vetter
+      - name: Vet the pull request
+        id: vet
+        # The script checks only: no model reads the pull request before it is vetted. A pull
+        # request that cannot be vetted fails the job, and nothing is reviewed.
+        run: |
+          set -euo pipefail
+          mkdir -p "$VETTING"
+          mv .vetter "$VETTING/vetter"
+          node "$VETTING/vetter/src/cli.ts" vet "$PR" --json > "$VETTING/pr.json"
+          node tools/ci/review-pr-cli.ts vetting
+        env:
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          VETTING: ${{ runner.temp }}/vetting
+          VET_FILE: ${{ runner.temp }}/vetting/pr.json
 
       - name: Write the pull request to files
+        if: steps.vet.outputs.outcome == 'vetted'
         # What the skill would fetch with `gh` and `git`, for a model that has neither. The
         # tree of the reviewed commit is unpacked as plain files, never checked out or run.
         # Symbolic links are removed: one could point outside the workspace.
@@ -113,27 +156,62 @@ jobs:
           git archive "$SHA" | tar -x -C "$dir/head"
           find "$dir/head" -type l -delete
           gh pr view "$PR" -R "$GITHUB_REPOSITORY" \
-            --json number,title,body,author,state,isDraft,baseRefName,baseRefOid,headRefName,headRefOid,isCrossRepository,labels,additions,deletions,changedFiles,files,closingIssuesReferences,reviews,comments \
+            --json number,title,body,author,state,isDraft,baseRefName,baseRefOid,headRefName,headRefOid,isCrossRepository,labels,additions,deletions,changedFiles,files,closingIssuesReferences \
             > "$dir/pr.json"
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .author_association > "$dir/author-association.txt"
-          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/comments" --paginate > "$dir/review-comments.json"
+          # Lists from the REST API: their ids are the ones the vetter names.
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --slurp | jq 'add // []' > "$dir/comments.json"
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/comments" --paginate --slurp | jq 'add // []' > "$dir/review-comments.json"
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" --paginate --slurp | jq 'add // []' > "$dir/reviews.json"
           gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs" --paginate \
             --jq '.check_runs[] | [.name, .status, .conclusion, .output.title, .html_url] | @tsv' > "$dir/checks.tsv"
           gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/statuses" \
             --jq '.[] | [.context, .state, .description, .target_url] | @tsv' > "$dir/statuses.tsv"
-          jq -r '.closingIssuesReferences[].number' "$dir/pr.json" | while read -r issue; do
-            gh issue view "$issue" -R "$GITHUB_REPOSITORY" --comments > "$dir/issue-$issue.txt" || true
-          done
+          # At most five linked issues, and only this repository's.
+          jq -r --arg at "https://github.com/$GITHUB_REPOSITORY/issues/" \
+            '[.closingIssuesReferences[] | select(.url | startswith($at)) | .number] | .[:5][]' \
+            "$dir/pr.json" > "$VETTING/issues.txt"
+          while read -r issue; do
+            gh api "repos/$GITHUB_REPOSITORY/issues/$issue" > "$dir/issue-$issue.json"
+            gh api "repos/$GITHUB_REPOSITORY/issues/$issue/comments" --paginate --slurp | jq 'add // []' > "$dir/issue-$issue-comments.json"
+          done < "$VETTING/issues.txt"
         env:
           GH_TOKEN: ${{ github.token }}
+          VETTING: ${{ runner.temp }}/vetting
 
-      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
-        with:
-          node-version-file: '.node-version'
+      - name: Keep what the vetter read
+        if: steps.vet.outputs.outcome == 'vetted'
+        # `check` reads the pull request again, after the fetch: it fails when the title, the
+        # description or the head changed since the vetting, and names the comments that did
+        # not. The linked issues are vetted here; one that is not cleared is withheld.
+        run: |
+          set -euo pipefail
+          vetter="$VETTING/vetter/src/cli.ts"
+          node "$vetter" check "$VETTING/pr.json" > "$VETTING/pr-check.json"
+          issues=$(tr '\n' ' ' < "$VETTING/issues.txt")
+          if [ -n "$issues" ]; then
+            # shellcheck disable=SC2086 # a list of numbers, split on purpose
+            node "$vetter" vet $issues --json > "$VETTING/issues.json" || true
+            node "$vetter" check "$VETTING/issues.json" > "$VETTING/issues-check.json" || true
+          fi
+          node tools/ci/review-pr-cli.ts keep-vetted
+        env:
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          VETTING: ${{ runner.temp }}/vetting
+          DIR: .review-pr
+          CHECK_FILE: ${{ runner.temp }}/vetting/pr-check.json
+          ISSUES_CHECK_FILE: ${{ runner.temp }}/vetting/issues-check.json
+      - name: Delete the vetter and its output
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/vetting" .vetter
+
       - name: Install Claude Code
+        if: steps.vet.outputs.outcome == 'vetted'
         run: npm install --global @anthropic-ai/claude-code@2.1.355
 
       - name: Review
+        if: steps.vet.outputs.outcome == 'vetted'
         # No Bash, no web tools. Reads stay inside the workspace, and the only file the model
         # may write is the review. This step has no GitHub token.
         run: |
@@ -154,6 +232,7 @@ jobs:
           MODEL: ${{ vars.REVIEW_PR_MODEL || 'claude-opus-5-5' }}
 
       - name: Check that the review does not hold the model key
+        if: steps.vet.outputs.outcome == 'vetted'
         run: |
           test -s .review-pr/review.md
           if grep --quiet --fixed-strings -e "$ANTHROPIC_API_KEY" .review-pr/review.md; then
@@ -164,15 +243,51 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.vet.outputs.outcome == 'vetted'
         with:
           name: review-pr
           path: .review-pr/review.md
           include-hidden-files: true
           if-no-files-found: error
 
+  stop:
+    name: Hand over to a maintainer
+    needs: [gate, review]
+    if: needs.review.outputs.vetting == 'needs-human' || needs.review.outputs.vetting == 'blocked'
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 5
+    concurrency:
+      group: review-pr-post-${{ needs.gate.outputs.pr }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      # Write: to add the label and to comment.
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            .node-version
+            tools/ci
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version-file: '.node-version'
+      - name: Label and tell the maintainers
+        run: node tools/ci/review-pr-cli.ts stop
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR: ${{ needs.gate.outputs.pr }}
+          SHA: ${{ needs.gate.outputs.sha }}
+          OUTCOME: ${{ needs.review.outputs.vetting }}
+          PATHS_ONLY: ${{ needs.review.outputs.paths-only }}
+          MAINTAINERS: ${{ vars.REVIEW_PR_MAINTAINERS }}
+
   post:
     name: Post the review
     needs: [gate, review]
+    if: needs.review.outputs.vetting == 'vetted'
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 5
     # One post at a time per pull request, and none dropped: the later one sees the earlier.

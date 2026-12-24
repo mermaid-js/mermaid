@@ -147,6 +147,7 @@ with a timeout to limit slow diagram and potential DoS (denial-of-service) attac
 | `iconPacks` | Runs the loaders of these registered icon packs. |
 | `math` | `true` loads what a registered math plugin provides, for `$$…$$` labels. |
 | `extensions` | Lazily registered extension plugins, by id. |
+| `embeds` | `true` gets `renderSync` ready for [embedded diagrams](../syntax/embedded-diagrams.md) (`mermaid id { … }`). It loads only the shared code that draws them, not any diagram type: list the outer diagram's type and each embedded type in `types`. |
 
 ```js
 import { createMermaid, NotLoadedError } from 'mermaid';

@@ -183,7 +183,8 @@ describe('MPL-2.0 in layout-tala, conformance/src/tala and tools/tala-oracle onl
 
   it('does not take a symlink to an allowed place for the place', () => {
     const root = workspace(tala());
-    symlinkSync(join(root, 'packages/layout-tala'), join(root, 'packages/alias'));
+    // A directory junction works on Windows without the privilege to create symlinks.
+    symlinkSync(join(root, 'packages/layout-tala'), join(root, 'packages/alias'), 'junction');
     expect(checkLicenses(root)).toEqual([
       `packages/alias/package.json: MPL-2.0 ${OUTSIDE}`,
       code('packages/alias/src/layout.ts'),

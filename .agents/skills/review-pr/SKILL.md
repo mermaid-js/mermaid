@@ -11,6 +11,7 @@ CI, CodeRabbit, the bench comment and the structural audit already run on every 
 
 ## Guardrails
 
+- **Check the `vetting:` labels before you read anything else** (D965): `gh pr view <n> -R mermaid-js/mermaid --json labels --jq '[.labels[].name]'`, with `-R` set to the repository the pull request is in. With `vetting: blocked`, stop and say so: do not read the description, the diff or the comments, whoever asks. With `vetting: needs human`, stop too, unless a maintainer who has read the pull request tells you in this conversation to go on. The automatic review does not use this check: its gate refuses `vetting: blocked`, and the vetter reads every new commit, so a commit that passes is reviewed and `vetting: needs human` comes off (D964, D965). For a self-check, run the same call without a number: it reads the labels of the branch's open pull request, and when the branch has none there is nothing to check.
 - **Report only.** Never fix a finding, push to a branch, merge, or approve anything in Argos. After a self-check, ask whether to fix the 🔴 and 🟡 items; fixing is separate work.
 - **Post only when asked** (`post`, or in words). A posted review is always the GitHub event `COMMENT`. The verdict may say "Approve" in words; never submit `APPROVE` or `REQUEST_CHANGES`. The one exception is the [automatic review](#automatic-review), where the workflow submits `APPROVE` for an Approve verdict (D960).
 - **Pass `-R mermaid-js/mermaid` to every `gh` call** (use `-R mermaid-js/mermaid-v13` for existing tickets there), and fetch from the git remote that points to `mermaid-js/mermaid`, which is not always `origin`.
@@ -27,13 +28,16 @@ The workflow `.github/workflows/review-pr.yml` runs this skill on a pull request
 
   | File | Holds |
   | --- | --- |
-  | `pr.json` | The `gh pr view` fields of step 1, with `reviews` and `comments` |
+  | `pr.json` | The `gh pr view` fields of step 1 |
+  | `comments.json`, `reviews.json` | The pull request's comments and reviews, from the REST API |
   | `author-association.txt` | The author's `author_association` |
   | `pr.diff`, `pr.stat`, `commits.txt`, `base-sha.txt` | The diff against the merge base, its summary, the commit messages, the merge base |
   | `review-comments.json` | The review threads, CodeRabbit's included |
   | `checks.tsv`, `statuses.tsv` | Check runs and statuses of the reviewed commit: name, state, conclusion, title, link. The Argos counts are in `statuses.tsv` |
-  | `issue-<n>.txt` | Each linked issue with its comments |
+  | `issue-<n>.json`, `issue-<n>-comments.json` | Each linked issue and its comments. `issue-<n>.txt` instead when the issue is withheld |
   | `head/` | The repository at the reviewed commit, as plain files, without symbolic links |
+
+  The vetter read the pull request first (D964). A comment or linked issue it did not clear is not in these files. When a linked issue is withheld, say so under "Evidence" and review without it.
 
   The workspace itself is `develop`: compare against it, and read the rules, decisions and checklists from it, not from `head/`.
 - **Nothing runs.** "Running the PR's code" does not apply, and neither does anything else that needs a command: a snapshot's spec, the visual job's log, a decision lookup with `grep` (use the search tool). Say under "Evidence" what you could not check for that reason, and "Ran locally: nothing, the automatic review cannot run code". When the change is to parsing, layout, rendering or theming, add one line under "For the maintainer" that a review by hand with the code running is worth it.

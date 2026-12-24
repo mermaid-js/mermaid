@@ -12,6 +12,8 @@ const MAX_ROUNDS = 3;
 export const BOT = 'github-actions[bot]';
 /** Set on a pull request that the automatic review has handed to a person. */
 export const HAND_OVER_LABEL = 'needs: decision';
+/** Set when the vetter finds an attack (D964). Only a maintainer takes it off. */
+export const BLOCKED_LABEL = 'vetting: blocked';
 const MAX_BODY = 60_000;
 
 export type Verdict = 'Approve' | 'Not ready' | 'Needs maintainer decision';
@@ -32,6 +34,7 @@ export interface PullRequest {
   author: string;
   authorIsBot: boolean;
   headSha: string;
+  labels?: readonly string[];
 }
 
 export interface Gate {
@@ -70,6 +73,7 @@ function refusal(pr: PullRequest, shas: readonly string[]): string | undefined {
   if (pr.draft) return 'the pull request is a draft';
   if (pr.base !== 'develop') return `the base is ${pr.base}, not develop`;
   if (pr.authorIsBot) return `the author ${pr.author} is a bot`;
+  if (pr.labels?.includes(BLOCKED_LABEL)) return `a maintainer has to remove ${BLOCKED_LABEL}`;
   if (shas.includes(pr.headSha)) return 'this commit already has an automatic review';
   if (shas.length >= MAX_ROUNDS) return `the limit of ${MAX_ROUNDS} automatic reviews is reached`;
   return undefined;

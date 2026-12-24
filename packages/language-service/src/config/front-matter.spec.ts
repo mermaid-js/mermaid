@@ -147,6 +147,26 @@ describe('front-matter config warnings equal a render’s', () => {
     ).toEqual(['Unknown config key "minee"; ignored.']);
   });
 
+  it.each([
+    'themee: dark\n  theme: base',
+    '"theme": null\n  themee: dark',
+    'flowchart: {nodeSpacng: 12, nodeSpacing: 20}',
+    'flowchart: [{themee: dark, theme: base}]',
+  ])('warns without suggesting a duplicate key in %s', (body) => {
+    const [doc] = open(`---\nconfig:\n  ${body}\n---\nflowchart TD\n`);
+    const warnings = doc.diagnostics().filter((d) => d.code === 'CONFIG_UNKNOWN_KEY');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]!.message).not.toContain('Did you mean');
+  });
+
+  it('keeps a suggestion when the key occurs in a different mapping', () => {
+    const [doc] = open(
+      '---\nconfig:\n  theme: dark\n  flowchart: {themee: base}\n---\nflowchart TD\n'
+    );
+    const warning = doc.diagnostics().find((d) => d.code === 'CONFIG_UNKNOWN_KEY');
+    expect(warning?.message).toContain('Did you mean "theme"?');
+  });
+
   it('never suggest a key diagram text cannot set', () => {
     const [doc] = open(
       '---\nconfig:\n  securityLevl: x\n  lok: x\n  maxEdgez: 1\n---\nflowchart TD\n'

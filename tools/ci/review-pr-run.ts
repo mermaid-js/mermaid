@@ -27,6 +27,7 @@ export interface ApiPull {
   base: { ref: string };
   head: { sha: string; repo: { full_name: string } | null };
   user: { login: string; type: string };
+  labels?: { name: string }[];
 }
 
 export interface ReviewEvent {
@@ -55,6 +56,7 @@ function toPullRequest(pull: ApiPull): PullRequest {
     author: pull.user.login,
     authorIsBot: pull.user.type === 'Bot',
     headSha: pull.head.sha,
+    labels: (pull.labels ?? []).map((label) => label.name),
   };
 }
 
@@ -113,6 +115,8 @@ export interface Outcome {
   /** For `GITHUB_OUTPUT`. */
   outputs: Record<string, string>;
   failed: boolean;
+  /** `runPost` submitted the review. */
+  posted?: boolean;
 }
 
 /**
@@ -197,5 +201,5 @@ export async function runPost(request: PostRequest, github: GitHub): Promise<Out
     event: plan.event,
     body: plan.body,
   });
-  return done(`Posted ${plan.event} on #${request.pr}: ${plan.verdict}.`);
+  return { ...done(`Posted ${plan.event} on #${request.pr}: ${plan.verdict}.`), posted: true };
 }

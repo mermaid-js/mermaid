@@ -8,6 +8,8 @@ outline: 'deep'
 
 First-party language packages provide live diagnostics, autocomplete, hover docs, go-to-definition, symbol rename, folding, and cursor ↔ SVG mapping across 33 diagram grammars.
 
+For an unknown YAML configuration key, the editor can suggest a spelling correction. If the same mapping already contains `theme`, for example, the editor warns about `themee` without suggesting a duplicate `theme` key.
+
 ## CodeMirror 6 (`@mermaid-js/language-service-codemirror`)
 
 ```bash

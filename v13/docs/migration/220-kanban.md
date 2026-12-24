@@ -84,7 +84,8 @@
 - **Column colours** (D374, D741) come from the `cScale` palette in every theme, lightened by
   10, or darkened under `themeVariables.darkMode` and in `neo-dark`, `redux-dark` and
   `redux-dark-color`. They cycle through the twelve slots, so v12's black columns past the tenth
-  are gone, and those three dark themes darken where v12 left them light
+  are gone. In `neo-dark` and `redux-dark`, default fills that darken to black use `#1a1a1a`.
+  Colours derived from an author's palette or base colours keep the usual darkening
   ([Kanban SVG structure](#kanban-svg-structure)).
 - **Column titles** (D893) are drawn in `textColor` where it reaches
   4.5:1 on the column's fill, and in black or white, whichever reads better, where it does not.

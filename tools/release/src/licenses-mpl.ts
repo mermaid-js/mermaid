@@ -18,7 +18,8 @@
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
+import { licensePath } from './license-path.ts';
 
 // cspell:ignore Terrastruct Moshier
 
@@ -112,7 +113,7 @@ function walk(root: string, dir: string, above: ReadonlySet<string>): string[] {
     if (skip(dir, e.name, root)) return [];
     const path = join(dir, e.name);
     const isDir = e.isDirectory() || (e.isSymbolicLink() && statSync(path).isDirectory());
-    return isDir ? walk(root, path, seen) : [relative(root, path)];
+    return isDir ? walk(root, path, seen) : [licensePath(root, path)];
   });
 }
 
