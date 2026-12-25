@@ -93,9 +93,13 @@ const { start: startLoadTimer, stop: stopLoadTimer } = useTimeoutFn(
   { immediate: false }
 );
 
+// The frame's height includes its top and bottom border (`box-sizing: border-box`). Without
+// this the pane is 2px shorter than its content and shows a scrollbar.
+const FRAME_BORDER = 2;
+
 const frameHeight = computed(() => {
   if (props.fit) return 'var(--v13-fit-height)';
-  const wanted = props.height ?? contentHeight.value;
+  const wanted = (props.height ?? contentHeight.value) + FRAME_BORDER;
   return `${Math.min(props.maxHeight, Math.max(props.minHeight, wanted))}px`;
 });
 
