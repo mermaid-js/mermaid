@@ -31,6 +31,11 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   `__proto__` is reported as a reserved id; the milestone hint appears for a milestone's own `after`/`until`, and when an unknown id is the one a milestone wrote where its duration goes. Also new: `GANTT_UNRESOLVED_TASK` (tasks whose dates could not be worked out, such as a cycle of `after`/`until` references), `GANTT_TICK_INTERVAL_IGNORED` (a `tickInterval` that would draw more than
   10,000 ticks: automatic ticks instead), `GANTT_EXCLUDES_NOT_DRAWN` (a chart over five years
   draws no excluded days, as v12) and `GANTT_CONFIG_IGNORED`.
+- **`inclusiveEndDates` follows `dateFormat` (#2851):** an inclusive end date includes the period
+  its format names: the whole month for `YYYY-MM`, the whole year for `YYYY`, the minute for
+  `YYYY-MM-DD HH:mm`. v12 added one day whatever the format, so a task that ended in `2023-11`
+  stopped on 2 November. Formats that end in a day, and the timestamps `x` and `X`, still add one
+  day.
 - **Forward `after`/`until` dependencies (#4424):** a task listing several ids in `after` or
   `until` waits for every referenced task that is defined later in the chart instead of ignoring
   later ids once an earlier id resolves, and forward-reference chains resolve past v12's 11-pass

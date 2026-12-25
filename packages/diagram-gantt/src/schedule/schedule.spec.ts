@@ -233,6 +233,21 @@ describe('schedule follows v12 getTasks()', () => {
     ]);
   });
 
+  it.each([
+    ['YYYY', '2023', '2024', d(2025, 1, 1)],
+    ['Q YYYY', '1 2023', '4 2023', d(2024, 1, 1)],
+    ['YYYY-MM', '2023-10', '2023-11', d(2023, 12, 1)],
+    ['MMM YYYY', 'Oct 2023', 'Dec 2023', d(2024, 1, 1)],
+    ['DD/MM/YYYY', '01/10/2023', '31/10/2023', d(2023, 11, 1)],
+    ['YYYY-MM-DD HH', '2023-10-01 09', '2023-10-01 16', d(2023, 10, 1, 17)],
+    ['YYYY-MM-DD HH:mm', '2023-10-01 09:00', '2023-10-01 16:59', d(2023, 10, 1, 17)],
+  ])('ends an inclusive date in %s after the period it names (#2851)', (fmt, start, end, want) => {
+    const db = new FixtureDb().setDateFormat(fmt).enableInclusiveEndDates();
+    const s = run(db.addTask('a', `a,${start},${end}`).addTask('b', 'b,after a,1d'));
+    expect(s.tasks[0]!.end).toBe(want);
+    expect(s.tasks[1]!.start).toBe(want);
+  });
+
   it('reads x as milliseconds', () => {
     const s = run(
       new FixtureDb()

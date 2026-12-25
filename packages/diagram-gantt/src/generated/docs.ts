@@ -9,7 +9,7 @@ import { T } from '../parser/tokens.ts';
 export const ganttDocs: Readonly<Partial<Record<number, string>>> = {
   [T.Gantt]: "A gantt chart is `gantt`, then statements.",
   [T.DateFormat]: "`dateFormat <format>`: how the task dates are written, e.g. `YYYY-MM-DD`.",
-  [T.InclusiveEndDates]: "`inclusiveEndDates`: an end date includes its whole day.",
+  [T.InclusiveEndDates]: "`inclusiveEndDates`: an end date includes its whole day, or the month, hour, … `dateFormat` names.",
   [T.TopAxis]: "`topAxis`: draws the date axis above the chart too.",
   [T.AxisFormat]: "`axisFormat <format>`: how the axis labels the dates, e.g. `%Y-%m-%d`.",
   [T.TickInterval]: "`tickInterval <n><unit>`: the axis tick spacing, e.g. `1week`.",

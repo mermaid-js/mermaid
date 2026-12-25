@@ -235,6 +235,30 @@ The following formatting options are supported:
 
 More info in: https://day.js.org/docs/en/parse/string-format/
 
+### Inclusive end dates
+
+By default a task stops at the start of its end date: a task that ends on `2023-11-05` does not cover 5 November. Add `inclusiveEndDates` to include the end date itself. How much is included follows the smallest unit in `dateFormat`:
+
+| `dateFormat`       | End date           | The task ends at the end of |
+| ------------------ | ------------------ | --------------------------- |
+| `YYYY`             | `2023`             | the year 2023               |
+| `YYYY-MM`          | `2023-11`          | November 2023               |
+| `YYYY-MM-DD`       | `2023-11-05`       | 5 November 2023             |
+| `YYYY-MM-DD HH:mm` | `2023-11-05 16:59` | the minute 16:59            |
+
+With the timestamp formats `x` and `X`, one day is added. Durations such as `30d` are not changed.
+
+```mermaid-example
+gantt
+    dateFormat YYYY-MM
+    axisFormat %b %Y
+    tickInterval 1month
+    inclusiveEndDates
+    section Study
+        Research (October and November) :a, 2023-10, 2023-11
+        Report (December)               :b, 2023-12, 2023-12
+```
+
 ### Output date format on the axis
 
 The default output date format is `YYYY-MM-DD`. You can define your custom `axisFormat`, like `2020-Q1` for the first quarter of the year 2020.

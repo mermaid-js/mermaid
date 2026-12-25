@@ -150,7 +150,7 @@ Every rule ignores case: a rule for `ab` also matches `AB` and `aB`.
 | click | click_id | `[^\s\n]*` |  | The task ids after `click`, comma-separated, no blanks. |
 | INITIAL | gantt | `gantt\b` |  | `gantt`: starts a gantt chart. |
 | INITIAL | dateFormat | `dateFormat\s[^#\n;]+` |  | `dateFormat <format>`: how the task dates are written, e.g. `YYYY-MM-DD`. |
-| INITIAL | inclusiveEndDates | `inclusiveEndDates\b` |  | `inclusiveEndDates`: an end date includes its whole day. |
+| INITIAL | inclusiveEndDates | `inclusiveEndDates\b` |  | `inclusiveEndDates`: an end date includes its whole day, or the month, hour, … `dateFormat` names. |
 | INITIAL | topAxis | `topAxis\b` |  | `topAxis`: draws the date axis above the chart too. |
 | INITIAL | axisFormat | `axisFormat\s[^#\n;]+` |  | `axisFormat <format>`: how the axis labels the dates, e.g. `%Y-%m-%d`. |
 | INITIAL | tickInterval | `tickInterval\s[^#\n;]+` |  | `tickInterval <n><unit>`: the axis tick spacing, e.g. `1week`. |

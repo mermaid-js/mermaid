@@ -6,6 +6,8 @@
  * `until` waits for every referenced task's start and takes the earliest (last definition wins).
  * Unknown ids fall back to local midnight of `now`, excluded days push an end out one day each
  * (at most 10,000), and an end written as `YYYY-MM-DD` is never pushed, whatever the format.
+ * Under `inclusiveEndDates` a written end includes the period its format names (#2851); v12
+ * always added a day.
  *
  * Where v12 threw (`Invalid date:`, a TypeError for a first task with no start or for more
  * than three fields, the 10,000-day guard) this throws a {@link ScheduleError} for the task.
@@ -13,6 +15,7 @@
 import {
   add,
   addDays,
+  endOfPeriod,
   format,
   isValid,
   parseDuration,
@@ -306,7 +309,7 @@ class Scheduler {
     }
     const date = readEndDate(str, this.format, this.nowDate);
     if (date !== undefined) {
-      return (this.input.inclusiveEndDates ? add(date, 1, 'd') : date).getTime();
+      return (this.input.inclusiveEndDates ? endOfPeriod(date, this.format) : date).getTime();
     }
     const [value, unit] = parseDuration(str);
     if (Number.isNaN(value)) {
