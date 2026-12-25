@@ -22,7 +22,6 @@ export interface CoreRow {
   readonly number: string;
   readonly isSelf: boolean;
   readonly hasBlock: boolean;
-  readonly assignment: boolean;
   readonly parentBlockKind?: 'sync' | 'create';
   readonly sectionReset?: boolean;
 }
@@ -42,7 +41,6 @@ export interface CoreVerticalLayout {
   readonly totalHeight: number;
   readonly rows: CoreRow[];
   readonly byAst: Map<string, CoreRow>;
-  readonly creationTops: Map<string, number>;
   readonly measureComment: (stmt: ZenumlStatement) => number;
   readonly measureRef: (stmt: ZenumlRef) => number;
   readonly emptyAfter?: ReadonlyMap<string, number>;
@@ -129,7 +127,6 @@ function measureRow(
     number,
     isSelf,
     hasBlock,
-    assignment: 'assignee' in stmt && !!stmt.assignee,
     ...(block.parentBlockKind ? { parentBlockKind: block.parentBlockKind } : {}),
     ...(block.sectionReset && first ? { sectionReset: true } : {}),
   };
@@ -143,7 +140,6 @@ function measureCall(
   isSelf: boolean,
   hasBlock: boolean
 ): number {
-  if (stmt.kind === 'create') layout.creationTops.set(stmt.to, block.top + commentHeight);
   const height = stmt.kind === 'create' ? 40 : coreMessageHeight('sync', isSelf);
   const start = block.top + commentHeight + height;
   const body = hasBlock
@@ -162,8 +158,9 @@ function measureCall(
       2
     : 22;
   const assignment = stmt.assignee && (stmt.kind === 'create' || !isSelf);
-  // A constructor body includes the full return row after the occurrence.
-  const returnHeight = stmt.kind === 'create' && hasBlock ? 16 : 12;
+  // Include the entire assignment row here so sibling separators, nested frames
+  // and subsequent calls all use the same vertical coordinates.
+  const returnHeight = hasBlock ? 16 : 12;
   return commentHeight + height + body + (assignment ? returnHeight : 0);
 }
 
@@ -247,7 +244,6 @@ export function layoutCoreVertical(
   const layout: Placement = {
     rows: [],
     byAst: new Map(),
-    creationTops: new Map(),
     measureComment,
     measureRef,
     emptyAfter,

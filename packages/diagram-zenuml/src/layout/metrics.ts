@@ -23,7 +23,6 @@ export const PARTICIPANT_ICON_ROW_WIDTH = 28;
 export const PARTICIPANT_EMOJI_WIDTH = 22;
 export const STEREOTYPE_BOX_OVERHEAD = 8;
 export const MIN_PARTICIPANT_WIDTH = 80;
-export const PARTICIPANT_MAX_WIDTH = 250;
 export const RETURN_STROKE_OFFSET = 1;
 export const FRAGMENT_PADDING = 10;
 export const LABEL_PADDING = 10;
@@ -40,6 +39,7 @@ export const HEAD_LENGTH = 5.15;
 export const HEAD_HALF_WIDTH = 3.25;
 export const DIVIDER_PADDING_X = 8;
 export const DIVIDER_BOX_HEIGHT = 28;
+export const GROUP_TITLE_FONT_SIZE = 13;
 export const GROUP_BORDER_HALF = 0.5;
 
 const MAX_CONFIG = 1e4;
