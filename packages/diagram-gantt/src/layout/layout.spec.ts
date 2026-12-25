@@ -368,6 +368,24 @@ describe('the time axis', () => {
     expect(every.ticks.at(-1)!.x).toBe(1125);
   });
 
+  it('draws no excluded days for relative dates, with a warning (#2850)', () => {
+    const f = fixture()
+      .setDateFormat('relative day')
+      .setExcludes('weekends')
+      .addTask('a', 'a,0,10');
+    const { layout, warnings } = lay(f);
+    expect(layout.excludes).toEqual([]);
+    expect(warnings.map((w) => w.code)).toEqual(['GANTT_EXCLUDES_IGNORED']);
+  });
+
+  it('falls back to automatic relative ticks when tickInterval overflows (#2850)', () => {
+    const plan = (): LayoutFixture =>
+      fixture().setDateFormat('relative month').addTask('a', 'a,0,36');
+    const auto = lay(plan()).layout.bottomAxis.ticks.map((t) => t.label);
+    const huge = lay(plan().setTickInterval(`${'9'.repeat(309)}month`)).layout.bottomAxis;
+    expect(huge.ticks.map((t) => t.label)).toEqual(auto);
+  });
+
   it('draws no today line for relative dates (#2850)', () => {
     const f = fixture().setDateFormat('relative day').addTask('a', 'a,0,10');
     expect(lay(f, {}, { now: at(2006, 1, 3) }).layout.today).toBeUndefined();

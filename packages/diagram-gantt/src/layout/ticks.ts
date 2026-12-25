@@ -72,6 +72,8 @@ export function relativeTicksOf(
   const match = interval === undefined ? null : RE_TICK_INTERVAL.exec(interval);
   if (!match) return { times: auto() };
   const every = Number(match[1]);
+  // A `tickInterval` with too many digits overflows to Infinity: automatic ticks, as for none.
+  if (!Number.isFinite(every)) return { times: auto() };
   const times = relativeIntervalTicks(start, end, every, UNIT_OF_NAME[match[2]!]!, env.m.maxTicks);
   if (times) return { times };
   const estimate =

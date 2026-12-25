@@ -14,6 +14,7 @@ import {
   add,
   addDays,
   format,
+  isOtherNumber,
   isValid,
   parseDuration,
   parseStrict,
@@ -115,7 +116,8 @@ class Scheduler {
     this.relative = relativeUnit(this.format);
     this.includes = new Set(input.includes);
     this.excludes = new Set(input.excludes);
-    this.hasExcludes = input.excludes.length > 0;
+    // A relative timeline has no weekdays or calendar dates for excludes to name (#2850).
+    this.hasExcludes = input.excludes.length > 0 && this.relative === undefined;
     this.weekendStart = WEEKEND_START_DAY[input.weekend];
   }
 
@@ -287,6 +289,13 @@ class Scheduler {
         table: this.waitEnd,
       });
     }
+    if (this.relative !== undefined && isOtherNumber(str)) {
+      throw new ScheduleError(
+        'invalidDate',
+        i,
+        `Invalid date:${str} (with "${this.format}", a date is a whole or decimal number of units, such as 3 or 1.5).`
+      );
+    }
     const date = this.relativeDate(i, str) ?? readStartDate(str, this.format, this.nowDate);
     if (date === undefined || !isValid(date)) {
       throw new ScheduleError(
@@ -310,9 +319,13 @@ class Scheduler {
         table: this.waitStart,
       });
     }
-    const date = this.relativeDate(i, str) ?? readEndDate(str, this.format, this.nowDate);
+    const inclusive = this.input.inclusiveEndDates;
+    // An inclusive relative end adds one to the offset, so `1.5` months ends at `2.5`.
+    const relative = this.relativeDate(i, str, inclusive ? 1 : 0);
+    if (relative !== undefined) return relative.getTime();
+    const date = readEndDate(str, this.format, this.nowDate);
     if (date !== undefined) {
-      return (this.input.inclusiveEndDates ? add(date, 1, this.relative ?? 'd') : date).getTime();
+      return (inclusive ? add(date, 1, this.relative ?? 'd') : date).getTime();
     }
     const [value, unit] = parseDuration(str);
     if (Number.isNaN(value)) {
@@ -326,11 +339,12 @@ class Scheduler {
   /**
    * A start or end written as a relative number (`dateFormat relative <unit>`, #2850), or
    * undefined when the chart does not use relative dates or `str` is no number. A number too
-   * far out to draw is v12's `Invalid date:` error, as for any other date.
+   * far out to draw is v12's `Invalid date:` error, as for any other date. `shift` is added to
+   * the number first (one for an inclusive end).
    */
-  private relativeDate(i: number, str: string): Date | undefined {
+  private relativeDate(i: number, str: string, shift = 0): Date | undefined {
     if (this.relative === undefined) return undefined;
-    const date = readRelativeDate(str, this.relative);
+    const date = readRelativeDate(str, this.relative, shift);
     if (date === null) {
       throw new ScheduleError(
         'invalidDate',

@@ -20,6 +20,7 @@ import type {
 } from './types.ts';
 
 export const GANTT_EXCLUDES_NOT_DRAWN = 'GANTT_EXCLUDES_NOT_DRAWN';
+export const GANTT_EXCLUDES_IGNORED = 'GANTT_EXCLUDES_IGNORED';
 
 type Warn = (w: Warning) => void;
 
@@ -104,6 +105,14 @@ function spanOf(c: Chart): Domain | undefined {
 export function excludesOf(c: Chart, warn: Warn, steps: Steps): Rect[] {
   const { env, model } = c;
   if (model.excludes.length === 0 && model.includes.length === 0) return [];
+  if (relativeUnit(model.dateFormat) !== undefined) {
+    warn({
+      code: GANTT_EXCLUDES_IGNORED,
+      message:
+        'excludes and includes do not apply to relative dates (a relative timeline has no weekdays or calendar dates), so they are ignored.',
+    });
+    return [];
+  }
   const span = spanOf(c);
   if (!span) return [];
   if (add(new Date(span.start), env.m.excludeSpanMonths, 'M').getTime() <= span.end) {

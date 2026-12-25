@@ -10,7 +10,7 @@ export {
   GANTT_UNRESOLVED_TASK,
   layoutGantt,
 } from './layout.ts';
-export { GANTT_EXCLUDES_NOT_DRAWN } from './parts.ts';
+export { GANTT_EXCLUDES_IGNORED, GANTT_EXCLUDES_NOT_DRAWN } from './parts.ts';
 export { GANTT_CONFIG_IGNORED, type GanttLayoutContext } from './env.ts';
 export { GANTT_TICK_INTERVAL_IGNORED } from './ticks.ts';
 export { GANTT_METRICS, type GanttDefaults, type GanttMetrics } from './metrics.ts';

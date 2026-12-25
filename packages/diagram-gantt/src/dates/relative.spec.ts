@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isOtherNumber,
   numberTicks,
   readRelativeDate,
   relativeAutoTicks,
@@ -49,6 +50,11 @@ describe('relativeDate and relativeOffset', () => {
       expect(relativeOffset(relativeDate(offset, 'M').getTime(), 'M')).toBe(offset);
     }
   });
+
+  it('count months and years from the calendar, also far from the start', () => {
+    expect(relativeOffset(relativeDate(90000, 'M').getTime(), 'M')).toBe(90000);
+    expect(relativeOffset(relativeDate(7000.5, 'y').getTime(), 'y')).toBe(7000.5);
+  });
 });
 
 describe('readRelativeDate', () => {
@@ -62,6 +68,22 @@ describe('readRelativeDate', () => {
 
   it('gives null for a number past the year 10000, as v12 rejects such dates', () => {
     expect(readRelativeDate('100000', 'y')).toBeNull();
+  });
+
+  it('adds a shift to the number before mapping it', () => {
+    expect(readRelativeDate('1.5', 'M', 1)!.getTime()).toBe(relativeDate(2.5, 'M').getTime());
+  });
+});
+
+describe('isOtherNumber', () => {
+  it('is true for numbers JavaScript reads that are not plain relative ones', () => {
+    for (const text of ['+1', '-0.5', '.5', '1e3', ' -1 ']) expect(isOtherNumber(text)).toBe(true);
+  });
+
+  it('is false for plain numbers and for everything else', () => {
+    for (const text of ['3', '1.5', '2006-01-01', '12M', 'after a', 'e3']) {
+      expect(isOtherNumber(text)).toBe(false);
+    }
   });
 });
 
@@ -89,5 +111,18 @@ describe('relative axis', () => {
       0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36,
     ]);
     expect(relativeIntervalTicks(at(2006, 1, 1), at(2009, 1, 1), 1, 'd', 100)).toBeUndefined();
+  });
+
+  it('keeps tick bounds at full precision, inside a chart shorter than a label rounds to', () => {
+    const lo = relativeDate(0.0001, 'd').getTime();
+    const hi = relativeDate(0.0002, 'd').getTime();
+    const ticks = relativeAutoTicks(lo, hi, 'd', 10);
+    expect(ticks.length).toBeGreaterThan(1);
+    for (const t of ticks) expect(t >= lo && t <= hi).toBe(true);
+  });
+
+  it('draws one tick per time when offsets are closer than a millisecond', () => {
+    const ticks = relativeAutoTicks(at(2006, 1, 1), at(2006, 1, 1) + 1, 's', 10);
+    expect(ticks).toEqual([at(2006, 1, 1), at(2006, 1, 1) + 1]);
   });
 });

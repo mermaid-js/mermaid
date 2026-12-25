@@ -317,9 +317,11 @@ gantt
 
 When the start date of a project is not known yet, for example in a research proposal, you can plan in units since the start instead of in calendar dates. Set `dateFormat` to `relative` followed by a unit: `millisecond`, `second`, `minute`, `hour`, `day`, `week`, `month` or `year`. Without a unit, `day` is used.
 
-Task start and end dates are then plain numbers counted from the start of the project, which is `0`. Numbers can have a fraction: `1.5` with `dateFormat relative month` is halfway through the second month. Values with a unit suffix, such as `12M`, are still durations, and `after` and `until` work as usual. With `inclusiveEndDates`, an end date includes its whole unit.
+Task start and end dates are then plain numbers counted from the start of the project, which is `0`. Numbers can have a fraction: `1.5` with `dateFormat relative month` is halfway through the second month. A start written with a sign or an exponent, such as `+1` or `1e3`, is an invalid date. Values with a unit suffix, such as `12M`, are still durations, and `after` and `until` work as usual. With `inclusiveEndDates`, an end date includes its whole unit: `1.5` ends at `2.5`.
 
-On the axis, `%R` is the number of units since the start. It is the default `axisFormat` for relative dates, and you can put text around it, like `M%R`. Use `tickInterval` to place a tick every few units, counted from the start. The today marker is not drawn for relative dates.
+A relative timeline has no weekdays or calendar dates, so `excludes` and `includes` do not apply to it. They are ignored, with a warning.
+
+On the axis, `%R` is the number of units since the start. It is the default `axisFormat` for relative dates, and you can put text around it, like `M%R`. Use `tickInterval` to place a tick every few units, counted from the start. Give it in the same unit as `dateFormat`: the labels count `dateFormat` units, so `tickInterval 1week` with `dateFormat relative month` labels the ticks `0`, `0.226`, `0.452` and so on. The today marker is not drawn for relative dates.
 
 ```mermaid-example
 gantt

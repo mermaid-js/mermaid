@@ -407,6 +407,29 @@ describe('relative dates (#2850)', () => {
     expect(times(s.tasks[0]!)).toEqual([d(2006, 1, 1), d(2006, 1, 22)]);
   });
 
+  it('adds one to a numeric end for inclusiveEndDates, also a fractional one', () => {
+    const s = run(rel('month').enableInclusiveEndDates().addTask('a', 'a,0,1.5'));
+    // Offset 2.5: halfway through March, which has 31 days.
+    expect(times(s.tasks[0]!)).toEqual([d(2006, 1, 1), d(2006, 3, 16, 12)]);
+  });
+
+  it('rejects a signed or other non-plain number as a start, as an invalid date', () => {
+    for (const start of ['+1', '-1', '.5', '1e3']) {
+      let kind: string | undefined;
+      try {
+        run(rel('day').addTask('a', `a,${start},2`));
+      } catch (e) {
+        if (e instanceof ScheduleError) kind = e.kind;
+      }
+      expect(kind, start).toBe('invalidDate');
+    }
+  });
+
+  it('ignores excludes: a relative timeline has no weekdays or calendar dates', () => {
+    const s = run(rel('day').setExcludes('weekends,2006-01-03').addTask('a', 'a,0,5'));
+    expect(times(s.tasks[0]!)).toEqual([d(2006, 1, 1), d(2006, 1, 6)]);
+  });
+
   it('rejects a number too far out to draw, as an invalid date', () => {
     let kind: string | undefined;
     try {
