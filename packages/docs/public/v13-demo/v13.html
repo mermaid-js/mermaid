@@ -244,8 +244,14 @@
       const show = (svg) => {
         outEl.innerHTML = svg;
         showMessage('');
+        // Measure without the frame's scrollbar. With one the pane is narrower and the diagram
+        // is scaled down, so the height would be too small for the pane without it, and the
+        // scrollbar would stay. The body's `overflow` applies to the viewport.
+        document.body.style.overflowY = 'hidden';
         // The body's own height: the document's is never less than the iframe's.
-        return Math.ceil(document.body.getBoundingClientRect().height);
+        const height = Math.ceil(document.body.getBoundingClientRect().height);
+        document.body.style.overflowY = '';
+        return height;
       };
 
       // The AST as plain data: each node's id, type, range and children, nothing else.

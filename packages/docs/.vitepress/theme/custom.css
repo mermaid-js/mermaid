@@ -590,8 +590,10 @@ html.dark .VPLocalSearchBox mark {
   --mmd-tok-macro: #953800;
 }
 
+/* The source box of a live panel (`V13Live`) is dark in both site themes. */
 html.dark,
-.mmd-cm-stage {
+.mmd-cm-stage,
+.v13-live .v13-source-box {
   --mmd-tok-keyword: #ff7b72;
   --mmd-tok-string: #a5d6ff;
   --mmd-tok-operator: #ffa657;
