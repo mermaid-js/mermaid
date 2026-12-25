@@ -1,0 +1,5 @@
+e2e/diagrams/orgchart/nightly-check/dark-theme.mmd 1 74cb8717b691ffe1
+e2e/diagrams/orgchart/nightly-check/hand-drawn.mmd 1 817dc79f89be2fff
+e2e/diagrams/orgchart/nightly-check/label-syntax-compat.mmd 1 db2d3383f1751969
+e2e/diagrams/orgchart/nightly-check/reporting-and-staff.mmd 1 6178b5520c78c667
+e2e/diagrams/orgchart/nightly-check/unbalanced-branches.mmd 1 d92e4499e4339902

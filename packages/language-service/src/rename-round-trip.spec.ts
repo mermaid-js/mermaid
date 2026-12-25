@@ -236,6 +236,18 @@ function freshFor(doc: DocumentSnapshot, kind: string, text: string): string | u
 }
 
 describe('rename, re-parse, same model modulo the name', () => {
+  it.each([
+    ['orgchart\n\u00a0ceo[CEO]', 'ceo'],
+    ['orgchart\nCEO\n  \u00a0\u00a0\u00a0\u00a0\u00a0staff staff[Advisor]', 'staff'],
+  ])('renames an orgchart ID after non-ASCII whitespace: %s', (text, name) => {
+    const doc = service.update('corpus:///orgchart-whitespace', text);
+    const start = text.lastIndexOf(`${name}[`);
+    const range = { start, end: start + name.length };
+    expect(doc.definition(start)).toEqual(range);
+    expect(doc.references(start)).toEqual([range]);
+    expect(doc.rename(start, 'renamed')).toEqual({ edits: [{ range, newText: 'renamed' }] });
+  });
+
   it('over the corpus', () => {
     const problems: string[] = [];
     const refused: string[] = [];

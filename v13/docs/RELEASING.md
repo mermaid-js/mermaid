@@ -28,6 +28,7 @@ How Mermaid v13 packages are versioned and published. A release goes out from `m
 | `@mermaid-js/diagram-json` | The JSON diagram plugin (SVG; `json`, `json-beta`, `yaml`, `yaml-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-kanban` | The kanban board plugin (SVG; `kanban`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-mindmap` | The mindmap plugin (SVG, and text output from `/ascii`; `mindmap`). | with `mermaid/slim` |
+| `@mermaid-js/diagram-orgchart` | The organization chart diagram plugin (SVG and text; `orgchart`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-packet` | The packet diagram plugin (SVG, and text output from `/ascii`; `packet`, `packet-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-pie` | The pie chart plugin (SVG, and text output from `/ascii`; `pie`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-quadrant` | The quadrant chart plugin (SVG, and text output from `/ascii`; `quadrantChart`). | with `mermaid/slim` |

@@ -1394,6 +1394,13 @@ export const configSchema: ConfigSchema = {
         "since": "13.0.0"
       }
     },
+    "orgchart": {
+      "$ref": "#/$defs/OrgChartDiagramConfig",
+      "x-mermaid": {
+        "status": "honoured",
+        "since": "13.0.0"
+      }
+    },
     "dompurifyConfig": {
       "title": "DOM Purify Configuration",
       "description": "Configuration options to pass to the `dompurify` library.",
@@ -7245,6 +7252,41 @@ export const configSchema: ConfigSchema = {
             "status": "honoured",
             "since": "13.0.0",
             "reason": "A value that is not a map falls back to `{}` with one `TREEVIEW_CONFIG_INVALID` warning (D226); an entry whose icon is not a string is skipped."
+          }
+        }
+      }
+    },
+    "OrgChartDiagramConfig": {
+      "title": "Organization Chart Diagram Config",
+      "allOf": [
+        {
+          "$ref": "#/$defs/BaseDiagramConfig"
+        }
+      ],
+      "description": "Configuration for organization chart diagrams.",
+      "type": "object",
+      "properties": {
+        "theme": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
+          "description": "Theme for organization charts. Customize it with `themeVariables` or\n`--mermaid-*` CSS variables set by the host page.\n",
+          "x-mermaid": {
+            "status": "pending"
+          }
+        },
+        "look": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/look",
+          "x-mermaid": {
+            "status": "ignored",
+            "since": "13.0.0",
+            "reason": "`look` is ignored with one `LOOK_REMOVED` warning per render, except `handDrawn` is honoured when the hand-drawn plugin is registered (D153, R-PLUG-8).",
+            "replacement": "`theme`, or the geometry and `dropShadow` theme variables"
+          }
+        },
+        "useMaxWidth": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/useMaxWidth",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0"
           }
         }
       }

@@ -26,6 +26,7 @@ export const LEZER_HIGHLIGHTERS: Readonly<Record<FirstPartyFacetId, () => Promis
   json: () => import('./generated/json.parser.js').then((m) => m.parser),
   kanban: () => import('./generated/kanban.parser.js').then((m) => m.parser),
   mindmap: () => import('./generated/mindmap.parser.js').then((m) => m.parser),
+  orgchart: () => import('./generated/orgchart.parser.js').then((m) => m.parser),
   packet: () => import('./generated/packet.parser.js').then((m) => m.parser),
   pie: () => import('./generated/pie.parser.js').then((m) => m.parser),
   quadrantChart: () => import('./generated/quadrantChart.parser.js').then((m) => m.parser),

@@ -86,6 +86,11 @@
       - any-glob-to-any-file:
           - 'packages/diagram-mindmap/**'
 
+'diagram: orgchart':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-orgchart/**'
+
 'diagram: packet':
   - changed-files:
       - any-glob-to-any-file:

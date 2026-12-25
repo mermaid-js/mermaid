@@ -80,6 +80,8 @@ export const V12_DETECTORS: readonly (readonly [string, string, string])[] = [
   // zenuml: an external package in v12 (`@mermaid-js/mermaid-zenuml`), now a first-party v13
   // diagram package (`@mermaid-js/diagram-zenuml`).
   ['zenuml', '^\\s*zenuml(?![\\w-])', ''],
+  // orgchart is new in v13 and has no v12 oracle.
+  ['orgchart', '^\\s*orgchart(?:-beta)?(?=\\s|%%|$)', ''],
 ];
 
 /** The `mermaid` key of a diagram package's package.json (DESIGN §12.1). */
