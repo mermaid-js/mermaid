@@ -244,9 +244,25 @@ const hex = (n: number): string => n.toString(16).padStart(4, '0');
 const RE_PLACEHOLDER = new RegExp(
   `[\\u${hex(PLACEHOLDER)}-\\u${hex(PLACEHOLDER + MAX_BOXES - 1)}]`
 );
+const RE_IMG_TAG = /<img(?=[\s/>])[^>]*>/gi;
 
 /** How many of `raw`'s spans may be boxed: none in a label that holds a placeholder character. */
 const roomIn = (raw: string): number => (RE_PLACEHOLDER.test(raw) ? 0 : MAX_BOXES);
+
+/** Source ranges of `<img …>` tags when imageLabels is enabled: provider spans inside them are text. */
+function imgTagRanges(raw: string): readonly (readonly [number, number])[] {
+  return Array.from(raw.matchAll(RE_IMG_TAG), (m) => [m.index, m.index + m[0].length] as const);
+}
+
+/** The end of the first tag range that overlaps `[start, next)`, if any. */
+function protectedEnd(
+  start: number,
+  next: number,
+  ranges: readonly (readonly [number, number])[]
+): number | undefined {
+  for (const [from, to] of ranges) if (start < to && next > from) return to;
+  return undefined;
+}
 
 /** A span found from `at`: its owner (`by`), where it starts and ends (`next`), and its `source`. */
 interface Found<P> {
@@ -304,11 +320,15 @@ function warnUncovered(
   raw: string,
   covered: readonly Found<unknown>[],
   spans: InlineSpans,
-  ascii: boolean
+  ascii: boolean,
+  ranges: readonly (readonly [number, number])[] = []
 ): void {
   for (const find of FINDERS)
     for (let s = find(raw, 0); s && !spans.notRendered(s.by.ascii.feature); s = find(raw, s.next))
-      if (!covered.some((c) => c.start <= s.start && s.next <= c.next))
+      if (
+        protectedEnd(s.start, s.next, ranges) === undefined &&
+        !covered.some((c) => c.start <= s.start && s.next <= c.next)
+      )
         spans.warn(ascii ? s.by.ascii : s.by.warning);
 }
 
@@ -391,11 +411,22 @@ export function inlineSpans(
       const room = roomIn(raw);
       const spans: Found<InlineProvider>[] = [];
       const boxes: LabelBoxSpan[] = [];
+      const ranges = self.image ? imgTagRanges(raw) : [];
       let request: InlineRequest | undefined;
       let source = '';
       let at = 0;
-      for (let found = earliest(finders, raw, at); found; found = earliest(finders, raw, at)) {
+      let searchAt = 0;
+      for (
+        let found = earliest(finders, raw, searchAt);
+        found;
+        found = earliest(finders, raw, searchAt)
+      ) {
         const { by, start, next } = found;
+        const skipTo = protectedEnd(start, next, ranges);
+        if (skipTo !== undefined) {
+          searchAt = skipTo;
+          continue;
+        }
         spans.push(found);
         let box: InlineBox | undefined;
         if (boxes.length === room) once(INLINE_LIMIT);
@@ -405,8 +436,9 @@ export function inlineSpans(
           boxes.push(boxSpan(raw.slice(start, next), box));
         } else source += raw.slice(at, next);
         at = next;
+        searchAt = next;
       }
-      warnUncovered(raw, spans, self, ascii);
+      warnUncovered(raw, spans, self, ascii, ranges);
       return boxes.length > 0 ? { source: source + raw.slice(at), boxes } : undefined;
     },
   };
