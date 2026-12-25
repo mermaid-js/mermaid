@@ -165,7 +165,7 @@ describe('preprocess: front matter', () => {
     expect(preprocess('\uFEFF\uFEFF---\ntitle: a\n---\npie\n').frontMatter).toBeUndefined();
     expect(preprocess('\uFEFF\n---\ntitle: a\n---\npie\n').frontMatter?.title).toBe('a');
     expect(preprocess('\uFEFFpie\n  "a" : 1\n')).toEqual({
-      bodyStart: 0,
+      bodyStart: 1,
       directives: [],
       diagnostics: [],
     });
