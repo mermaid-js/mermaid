@@ -213,6 +213,35 @@ describe('the HTML labels extension', () => {
     expect(htmls).toContain('knsv');
     expect(count(r.svg, PLACEHOLDER)).toBe(7);
   });
+
+  it('measures kanban labels with the alignment and word breaking of the SVG labels (mermaid-js/mermaid#9366)', async () => {
+    const { env, calls } = standIn();
+    const source = [
+      'kanban',
+      '  todo[Column]',
+      "    a[Card]@{ ticket: T-1, assigned: 'knsv' }",
+      "    b[knsv]@{ ticket: T-2, assigned: 'Card' }",
+    ].join('\n');
+    await (await api(extensionWith(env))).render('x', source);
+    const alignsOf = (html: string) =>
+      calls.measured.filter((m) => m.html === html).map((m) => m.align);
+    expect(alignsOf('Column')).toEqual([undefined]);
+    expect(alignsOf('T-1')).toEqual(['left']);
+    // The same text is measured once for each side it is aligned to.
+    expect(alignsOf('Card')).toEqual(['left', 'right']);
+    expect(alignsOf('knsv')).toEqual(['right', 'left']);
+    expect(calls.measured.every((m) => m.breakWords === true)).toBe(true);
+  });
+
+  it('asks for no alignment or word breaking where the diagram keeps words whole', async () => {
+    const { env, calls } = standIn();
+    await (await api(extensionWith(env))).render('x', FLOW);
+    expect(calls.measured.length).toBeGreaterThan(0);
+    for (const label of calls.measured) {
+      expect(label).not.toHaveProperty('align');
+      expect(label).not.toHaveProperty('breakWords');
+    }
+  });
 });
 
 describe('the HTML labels extension declines (D697)', () => {
@@ -876,6 +905,7 @@ describe('treemap performance, sanitizer caching and host reuse (#8990)', () => 
         mountedChildren.length = 0;
         mountedChildren.push(...nodes);
       },
+      closest: () => null,
     };
     const root = {
       ownerDocument: {

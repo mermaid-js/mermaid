@@ -762,6 +762,84 @@ test('preserves base bold and italic styles in requirement and state diagrams (#
   expect(stateBy('Crash')?.fontStyle).toBe('italic');
 });
 
+/** The board of mermaid-js/mermaid#9366: labels that wrap, a linked ticket and long words. */
+const BOARD = `---
+config:
+  kanban:
+    ticketBaseUrl: 'https://example.com/browse/#TICKET#'
+---
+kanban
+  todo[Todo]
+    a[Research how other tools draw boards]@{ assigned: 'Bartholomew Montgomery-Smythe the Third' }
+    b[Write the documentation]@{ ticket: 2041 }
+  doing[Pneumonoultramicroscopicsilicovolcanoconiosis]
+    c[Supercalifragilisticexpialidocious]`;
+
+test('kanban labels are aligned, underlined and broken as the SVG labels are (mermaid-js/mermaid#9366)', async ({
+  page,
+}) => {
+  await open(page);
+  await run(page, BOARD);
+  const shown = await page.evaluate(() =>
+    [...document.querySelectorAll('#d g.mermaid-html-label foreignObject')].map((holder) => {
+      const wrapper = holder.firstElementChild as HTMLElement;
+      const range = document.createRange();
+      range.selectNodeContents(wrapper);
+      const lines = [...range.getClientRects()];
+      const frame = holder.closest('g.node, g.cluster')!.querySelector('rect')!;
+      const box = frame.getBoundingClientRect();
+      const spread = (side: 'left' | 'right') => {
+        const at = lines.map((line) => line[side]);
+        return Math.max(...at) - Math.min(...at);
+      };
+      return {
+        text: wrapper.textContent.trim(),
+        lines: lines.length,
+        leftSpread: spread('left'),
+        rightSpread: spread('right'),
+        decoration: getComputedStyle(wrapper).textDecorationLine,
+        inside: lines.every((line) => line.left >= box.left && line.right <= box.right),
+      };
+    })
+  );
+  const by = (text: string) => shown.find((label) => label.text.startsWith(text))!;
+  // A title's lines start at one edge; an assignee's end at one edge.
+  const title = by('Research');
+  expect(title.lines).toBeGreaterThan(1);
+  expect(title.leftSpread).toBeLessThan(1);
+  const assignee = by('Bartholomew');
+  expect(assignee.lines).toBeGreaterThan(1);
+  expect(assignee.rightSpread).toBeLessThan(1);
+  expect(assignee.leftSpread).toBeGreaterThan(1);
+  // Only the ticket is a link.
+  expect(shown.filter((label) => label.decoration !== 'none').map((l) => l.text)).toEqual(['2041']);
+  // A long word breaks inside its column or card (D765).
+  for (const word of ['Pneumono', 'Supercali']) expect(by(word).lines).toBeGreaterThan(1);
+  for (const label of shown) expect(label.inside, label.text).toBe(true);
+});
+
+for (const [normal, hover] of [
+  ['underline', 'none'],
+  ['none', 'underline'],
+] as const) {
+  test(`a mounted kanban ticket changes from ${normal} to ${hover} on hover (#9366)`, async ({
+    page,
+  }) => {
+    await open(page);
+    await page.addStyleTag({
+      content: `.kanban-ticket-link { text-decoration: ${normal} }
+                .kanban-ticket-link:hover { text-decoration: ${hover} }`,
+    });
+    await run(page, BOARD);
+    const ticket = page.locator('#d .kanban-ticket-link foreignObject > :first-child');
+    await expect(ticket).toHaveCSS('text-decoration-line', normal);
+    await ticket.hover();
+    await expect(ticket).toHaveCSS('text-decoration-line', hover);
+    await page.mouse.move(0, 0);
+    await expect(ticket).toHaveCSS('text-decoration-line', normal);
+  });
+}
+
 const REDUX_USECASE = `---
 config:
   theme: redux-color
