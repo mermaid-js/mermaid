@@ -139,7 +139,7 @@ flowchart TD
 | `shared` has no root entry. A diagram imports one subpath, such as `@mermaid-js/shared/svg/route`. | Bundlers split the code by file. A single entry that re-exports everything would make every diagram load all of `shared`. |
 | `mermaid-base` imports only `core` and subpaths of `shared`. | It holds the public API, the registry and the DOM adapter without any diagram type, so an application can install only the diagram packages it needs. |
 | `mermaid` imports only `mermaid-base`, `core` and `diagram-*`, never `shared`. | Code in `shared` must arrive together with a diagram that uses it, not with the entry point. |
-| `mermaid-max` imports only `mermaid`, `mermaid-base`, `plugin-*` and `layout-*`, never `shared`. | It is `mermaid` with the first-party plugins and layouts registered as lazy loaders, and it adds no code of its own to the pipeline. |
+| `mermaid-max` imports only `mermaid`, `mermaid-base`, `plugin-*` and `layout-*`, never `shared`. | It is `mermaid` with the first-party plugins and the layouts `elk`, `tidy-tree` and `grid` registered as lazy loaders, and it adds no code of its own to the pipeline. `layout-tala` is private and not published, so `mermaid-max` does not register it. |
 | A relative import stays inside its package. | A package is used through its public entries. Reaching into another package's `src` would bypass them. |
 | In a diagram package, code that the `./language` entry reaches (`src/parser/`, `src/facet/`, `src/language.ts`) never imports the layout, the renderer or the plugin object. | An editor needs the parser, not the renderer. This keeps the editor bundle small. |
 

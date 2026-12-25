@@ -225,7 +225,7 @@ The port is derived from the path of your checkout, so two checkouts do not coll
   | Check | What it runs |
   | --- | --- |
   | `eslint`, `prettier` | ESLint and Prettier on the changed files |
-  | `cspell` | The spell check on the changed files, or on every file when the spell check's own configuration changed |
+  | `cspell` | The spell check on the changed `.ts` files under `packages/` (not `packages/docs` or a `generated/` folder) and the changed `.ts` and `.js` files under `tools/`. No other changed file is checked. When the spell check's own configuration changed, it runs on all files of that kind |
   | `knip` | The search for unused files, exports and dependencies |
   | `typecheck` | `tsc` for every package, incrementally |
   | `check:deps`, `check:licenses` | What published packages depend on, and the licences of those dependencies |

@@ -131,7 +131,7 @@ A name must be lower case and must not contain `_`. The parser reports any other
 
 The flowchart needs the names nowhere else. Its editor support (completion and hover text) reads `SHAPE_GROUPS`, and the renderer builds its alias lookup from it.
 
-The list is shared with agentflow, which accepts every name in it and draws only some of the shapes. Once your name is in the list, an agentflow diagram that uses it is no longer rejected with `UNKNOWN_SHAPE`. It is drawn with a rounded rectangle in place of the shape, and reported as `SHAPE_UNSUPPORTED`.
+The list is shared with agentflow, which accepts the same names as the flowchart and draws only some of the shapes. Once your name is in the list, an agentflow diagram that uses it is no longer rejected with `UNKNOWN_SHAPE`. It is drawn with a rounded rectangle in place of the shape, and reported as `SHAPE_UNSUPPORTED`.
 
 ### 4. Add it to the flowchart's table
 

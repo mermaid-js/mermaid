@@ -116,7 +116,7 @@ Many `*.spec.ts` files in `packages/mermaid/src/` test a diagram type or a featu
 
 ### examples
 
-[`packages/examples`](../../examples) is `@mermaid-js/examples`, published. It holds example texts for each diagram type, which tools such as [mermaid.live](https://mermaid.live) offer to users as a starting point. The documentation site reads it as well.
+[`packages/examples`](../../examples) is `@mermaid-js/examples`, published. It holds example texts for most diagram types, which tools such as [mermaid.live](https://mermaid.live) offer to users as a starting point. The documentation site reads it as well.
 
 ### The `diagram-*` family
 
