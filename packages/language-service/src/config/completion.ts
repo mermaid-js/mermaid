@@ -446,45 +446,62 @@ function emptyFlowValue(text: string, offset: number, end: number): boolean {
   return i >= end || text.charAt(i) === ',' || text.charAt(i) === '}';
 }
 
-/** The plain value to replace after the colon, or an empty range while typing a flow map. */
+/**
+ * The value to replace, `null` if the tree rules out a plain value, or `undefined`
+ * when an earlier syntax error leaves no key to look up in a block mapping.
+ */
 function colonValue(
   text: string,
   fm: FrontMatterTree,
   offset: number,
   flow: FlowPlace | null | undefined
-): { path: readonly string[]; range: Range } | undefined {
+): { path: readonly string[]; range: Range } | null | undefined {
   const hit = keyBeforeColon(text, fm, offset);
   if (hit) {
     const value = hit.pair.value;
-    if (value?.kind !== 'scalar' || value.style !== 'plain') return undefined;
+    if (value?.kind !== 'scalar' || value.style !== 'plain') return null;
     return { path: hit.path, range: value.range };
   }
   // An unfinished `config: {theme:` may have no tree for the flow mapping yet.
-  if (flow?.kind !== 'value') return undefined;
-  return emptyFlowValue(text, offset, fm.yamlRange.end) ? flow : undefined;
+  if (flow === undefined) return undefined;
+  if (flow?.kind !== 'value') return null;
+  const limit = fm.yamlRange.end;
+  if (emptyFlowValue(text, offset, limit)) return flow;
+  // The cursor may still be in the blanks before a plain value. Only replace
+  // a whole token on this line, leaving a comment or the next entry intact.
+  const start = runEnd(text, offset, limit, /[ \t]/);
+  const end = runEnd(text, start, limit, FLOW_VALUE);
+  return start < end && emptyFlowValue(text, end, limit)
+    ? { path: flow.path, range: { start, end } }
+    : null;
 }
 
 /**
- * At the `:` trigger, `theme:dark` would be a single YAML key. Supply the space, or
- * keep the existing spacing when replacing a plain value on the same line.
+ * After a key, keep the blanks before a plain value and separate a new value
+ * from both the colon and any comment that starts at the cursor.
  */
 function afterColon(
   ctx: DocumentContext,
   fm: FrontMatterTree,
+  colonEnd: number,
   offset: number,
   cursorLineEnd: number,
   flow: FlowPlace | null | undefined
-): CompletionItem[] {
-  const value = colonValue(ctx.text, fm, offset, flow);
+): CompletionItem[] | undefined {
+  const value = colonValue(ctx.text, fm, colonEnd, flow);
+  // After a space the text scanner can still recover a missing block key.
+  if (value === undefined && offset > colonEnd) return undefined;
   if (!value) return [];
   const { start, end } = value.range;
   const empty = start === end;
   if (!empty && end > cursorLineEnd) return [];
-  const spacing = empty ? ' ' : ctx.text.slice(offset, start) || ' ';
+  const blanks = empty ? '' : ctx.text.slice(offset, start);
+  const before = blanks || (offset === colonEnd ? ' ' : '');
+  const after = ctx.text.charAt(offset) === '#' ? ' ' : '';
   const range = { start: offset, end: empty ? offset : end };
   return valueItems(ctx, value.path, range).map((item) => ({
     ...item,
-    insertText: spacing + item.insertText,
+    insertText: before + item.insertText + after,
   }));
 }
 
@@ -500,8 +517,11 @@ export function frontMatterCompletions(
   const cursorLineEnd = runEnd(text, offset, yaml.end, /[^\r\n]/);
   const prefix = text.slice(lineStart, offset);
   const flow = flowPlace(text, fm, offset);
-  if (prefix.endsWith(':') && !inValue(prefix, flow, offset)) {
-    return afterColon(ctx, fm, offset, cursorLineEnd, flow);
+  const separator = /:[ \t]*$/.exec(prefix);
+  if (separator && !inValue(prefix.slice(0, separator.index + 1), flow, offset)) {
+    const colonEnd = lineStart + separator.index + 1;
+    const items = afterColon(ctx, fm, colonEnd, offset, cursorLineEnd, flow);
+    if (items !== undefined) return items;
   }
 
   if (flow === null) return [];

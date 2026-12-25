@@ -343,6 +343,9 @@ describe('completion scoping (D96)', () => {
 describe('completion text', () => {
   it.each([
     ['config: {theme:|}', 'config: {theme: dark}'],
+    ['config:\n  theme: |# note', 'config:\n  theme: dark # note'],
+    ['config: {theme: |# note\n}', 'config: {theme: dark # note\n}'],
+    ['config:\n  theme: |  forest', 'config:\n  theme:   dark'],
     ['config: {theme: forest:|x, darkMode: true}', 'config: {theme: dark, darkMode: true}'],
     ['config:\n  theme: forest:|x', 'config:\n  theme: dark'],
     ['config: {theme :| forest, darkMode: true}', 'config: {theme : dark, darkMode: true}'],
@@ -356,6 +359,36 @@ describe('completion text', () => {
     const edited = doc.text.slice(0, range.start) + insertText + doc.text.slice(range.end);
     expect(edited).toBe(`---\n${expected}\n---\nflowchart LR\n`);
     expect(preprocess(edited).frontMatter?.config?.theme).toBe('dark');
+  });
+
+  it.each([
+    [' |forest', ' dark'],
+    [' | forest', '  dark'],
+    [' | \tforest, darkMode: true', '  \tdark, darkMode: true'],
+    ['|  forest # note', '  dark # note'],
+  ])('replaces a whole plain value in an unfinished flow map with %j', (suffix, expected) => {
+    const prefix = '---\nconfig: {theme:';
+    const [doc, at] = open(prefix + suffix);
+    const item = doc.completions(at).find((i) => i.label === 'dark');
+    expect(item?.range.start).toBe(at);
+    expect(doc.text.slice(0, at) + item!.insertText + doc.text.slice(item!.range.end)).toBe(
+      prefix + expected
+    );
+  });
+
+  it.each([' "forest"', 'forest dark', ' forest\n    dark', ' \n    forest'])(
+    'leaves a quoted or continued value alone after a space in an unfinished flow map with %j',
+    (suffix) => {
+      const [doc, at] = open('---\nconfig: {theme: |' + suffix);
+      expect(doc.completions(at)).toEqual([]);
+    }
+  );
+
+  it('keeps the comment separate in an unfinished flow map', () => {
+    const [doc, at] = open('---\nconfig: {darkMode: |# note');
+    const item = doc.completions(at).find((i) => i.label === 'true');
+    expect(item?.insertText).toBe('true ');
+    expect(item?.range).toEqual({ start: at, end: at });
   });
 
   it('replaces a flow value ending in a colon before the closing brace has been typed', () => {
@@ -383,13 +416,17 @@ describe('completion text', () => {
     }
   );
 
-  it.each(['config: {theme:| "forest"}', 'config:\n  theme:|\n    forest'])(
-    'does not insert a second value before a quoted or continued value in %s',
-    (yaml) => {
-      const [doc, at] = open(`---\n${yaml}\n---\nflowchart LR\n`);
-      expect(doc.completions(at)).toEqual([]);
-    }
-  );
+  it.each([
+    'config: {theme:| "forest"}',
+    'config:\n  theme:|\n    forest',
+    'config:\n  theme: |\n    forest',
+    'config:\n  theme: |# note\n    forest',
+    'config: {theme: |\n  forest}',
+    'config:\n  theme: |"forest"',
+  ])('does not insert a second value before a quoted or continued value in %s', (yaml) => {
+    const [doc, at] = open(`---\n${yaml}\n---\nflowchart LR\n`);
+    expect(doc.completions(at)).toEqual([]);
+  });
 
   it('follows CRLF line ends', () => {
     const [doc, at] = open('---\r\nconfig:\r\n  flowchart:\r\n    |\r\n---\r\nflowchart TD\r\n');
