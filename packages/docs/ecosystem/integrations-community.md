@@ -58,6 +58,7 @@ A ✅ indicates native platform support. See [Building an Integration](#building
 - [Tuleap](https://docs.tuleap.org/user-guide/writing-in-tuleap.html#graphs) ✅
 - [Mermaid Flow Visual Editor](https://www.mermaidflow.app) ✅
 - [Mermaid Studio by webtoolz](https://webtoolz.dev/mermaid) - Browser-based Mermaid editor with live preview, curated themes, and PNG/SVG export
+- [MermaidPen](https://mermaidpen.com) - Browser-based Mermaid editor, cross-platform compatibility checker (GitHub, GitLab, Notion, Obsidian), and syntax repair tool with SVG/PNG export
 - [Mermerd](https://github.com/KarnerTh/mermerd)
 - [Slab](https://slab.com) ✅
 - [Swimm](https://docs.swimm.io/features/diagrams-and-charts) ✅
