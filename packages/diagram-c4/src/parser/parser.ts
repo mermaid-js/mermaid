@@ -34,9 +34,11 @@ import {
   inKindSet,
   Kind,
   kindSet,
+  labelRanges,
   ParseState,
   Probe,
   ProbeCursor,
+  setLabel,
   sourceView,
   TokenCursor,
 } from '@mermaid-js/core/parser-kit';
@@ -65,6 +67,7 @@ import { isMarkdownString } from '../model.ts';
 import type {
   C4BoundaryNode,
   C4Document,
+  C4ElementNode,
   C4RelationNode,
   C4StatementNode,
   C4StyleNode,
@@ -301,6 +304,9 @@ class C4Parser {
   private readonly frames: Frame[] = [];
   /** The source of each statement that failed: an alias in one is not reported unknown. */
   private readonly failed: Range[] = [];
+  /** First AST node per element/boundary alias, so merged statements update `labelSource` (D887). */
+  private readonly firstElements = new Map<string, C4ElementNode>();
+  private readonly firstBoundaries = new Map<string, C4BoundaryNode>();
 
   constructor(
     private readonly src: string,
@@ -704,7 +710,17 @@ class C4Parser {
       case 'element': {
         const { kind, table } = macro;
         const { ast, alias } = b.element({ kind, table, args, parent: this.current() });
-        this.place({ id: ast, type: 'Element', range: at, macro: name, alias, args: written });
+        const node: C4ElementNode = {
+          id: ast,
+          type: 'Element',
+          range: at,
+          macro: name,
+          alias,
+          args: written,
+        };
+        this.applyLabelArg(node, args, 1);
+        this.trackMergedLabel(this.firstElements, alias, node);
+        this.place(node);
         this.st.statement('element', at);
         return DIAGRAM_STATEMENT;
       }
@@ -858,6 +874,8 @@ class C4Parser {
       args: [...args],
       children: [],
     };
+    this.applyLabelArg(node, args, 1);
+    this.trackMergedLabel(this.firstBoundaries, alias, node);
     this.place(node);
     if (c.kind === T.LBrace) {
       const brace = c.range;
@@ -906,9 +924,10 @@ class C4Parser {
   private relation(parts: MacroParts & { kind: C4RelationKind; index: boolean }): void {
     const { name, args, at } = parts;
     this.st.statement('relation', at);
+    const effArgs = parts.index ? args.slice(1) : args;
     const added = this.builder.relation({
       kind: parts.kind,
-      args: parts.index ? args.slice(1) : args,
+      args: effArgs,
       at,
     });
     if (!added) return;
@@ -921,7 +940,48 @@ class C4Parser {
       to: added.to,
       args: [...args],
     };
+    this.applyLabelArg(node, effArgs, 2);
     this.place(node);
+  }
+
+  /**
+   * Set `labelRange` / `labelTextRange` from the winning label argument: the last `$label="…"`
+   * named argument, else positional slot `slot` when non-empty (D887).
+   */
+  private applyLabelArg(
+    node: C4ElementNode | C4BoundaryNode | C4RelationNode,
+    args: readonly Arg[],
+    slot: number
+  ): void {
+    let chosen: Arg | undefined;
+    for (const a of args) {
+      if (a.name === 'label') chosen = a;
+    }
+    if (!chosen) {
+      const pos = args[slot];
+      if (pos && pos.name === undefined) chosen = pos;
+    }
+    if (!chosen) return;
+    let raw = chosen.range;
+    if (chosen.name !== undefined) {
+      const open = this.src.indexOf('"', raw.start);
+      if (open < 0 || open >= raw.end) return;
+      raw = { start: open, end: raw.end };
+    }
+    if (raw.end <= raw.start) return;
+    setLabel(node, labelRanges(this.src, raw, { quotes: 'double', markdown: true, trim: true }));
+  }
+
+  /** Record the first node per alias and point its `labelSource` to later labeled mentions (D887). */
+  private trackMergedLabel<N extends C4ElementNode | C4BoundaryNode>(
+    firsts: Map<string, N>,
+    alias: string,
+    node: N
+  ): void {
+    if (alias === '') return;
+    const first = firsts.get(alias);
+    if (!first) firsts.set(alias, node);
+    else if (node.labelRange) first.labelSource = node.id;
   }
 
   // ---- end of the text ------------------------------------------------------------------

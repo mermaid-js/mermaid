@@ -28,7 +28,10 @@ import {
   formatExpected,
   Kind,
   kindSet,
+  labelRanges,
   LBRACKET,
+  setLabel,
+  trimmedRange,
 } from '@mermaid-js/core/parser-kit';
 import type { AstId, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
@@ -579,7 +582,10 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
     const id = this.id(`group:${name.value}`);
     const node: ArchitectureGroupNode = { id, type: 'Group', range, name };
     if (icon) node.icon = icon;
-    if (label) node.label = label;
+    if (label) {
+      node.label = label;
+      this.applyBracketLabel(node, label.range);
+    }
     if (parent) node.parent = parent;
     this.declare(node, 'group');
     this.groups.push(node);
@@ -603,7 +609,10 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
     const node: ArchitectureServiceNode = { id, type: 'Service', range, name };
     if (iconText) node.iconText = iconText;
     if (icon) node.icon = icon;
-    if (label) node.label = label;
+    if (label) {
+      node.label = label;
+      this.applyBracketLabel(node, label.range);
+    }
     if (parent) node.parent = parent;
     this.declare(node, 'service');
     this.services.push(node);
@@ -681,7 +690,10 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
       lhs: end(lhsName, lhsSide, lhsInto, lhsGroup),
       rhs: end(rhsName, rhsSide, rhsInto, rhsGroup),
     };
-    if (label) node.label = label;
+    if (label) {
+      node.label = label;
+      this.applyBracketLabel(node, label.range);
+    }
     this.ids.push({ name: lhsName }, { name: rhsName });
     this.children.push(node);
     this.edges.push(node);
@@ -738,8 +750,26 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
     const text = (this.texts[word] = textValue(type, image));
     const id = this.id(word);
     if (type === 'Title') this.titleAstId = id;
-    this.children.push({ id, type, range, text });
+    const node: ArchitectureStatementNode = { id, type, range, text };
+    if (type === 'Title') {
+      const lr = trimmedRange(this.src, { start: range.start + 'title'.length, end: range.end });
+      if (lr) setLabel(node, lr);
+    }
+    this.children.push(node);
     this.st.statement(word, range);
+  }
+
+  /** Set `labelRange` / `labelTextRange` from a `[…]` label token range (D887). */
+  private applyBracketLabel(
+    node: ArchitectureGroupNode | ArchitectureServiceNode | ArchitectureEdgeNode,
+    bracketRange: Range
+  ): void {
+    const inner = trimmedRange(this.src, {
+      start: bracketRange.start + 1,
+      end: bracketRange.end - 1,
+    });
+    if (inner)
+      setLabel(node, labelRanges(this.src, inner, { quotes: 'both', markdown: true, trim: true }));
   }
 
   // ---- the model ----------------------------------------------------------------------

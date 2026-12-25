@@ -2,7 +2,8 @@
  * Value conversion for the block parser (parser-method §3): v12 `blockDB.ts`'s shape and edge
  * decoding and `addStyleClass`, and AST id escaping (D448).
  */
-import { AT, CR, GT, HASH, isSpace, LF, PERCENT, TAB } from '@mermaid-js/core/parser-kit';
+import { AT, CR, GT, HASH, isSpace, Kind, LF, PERCENT, TAB } from '@mermaid-js/core/parser-kit';
+import type { AstNode, Range, TokenStream } from '@mermaid-js/core/parser-kit';
 import { ID_CONTROL, ID_RESERVED, idEscaper } from '@mermaid-js/shared/parser/support';
 import type { BlockArrowType, BlockType } from '../model.ts';
 
@@ -63,6 +64,72 @@ export function arrowStart(link: string): BlockArrowType {
   const n = link.length;
   while (s < n && isSpace(link.charCodeAt(s))) s++;
   return s < n ? arrowStartCode(link.charCodeAt(s)) : 'arrow_open';
+}
+
+/** Outer (`labelRange`, quotes included) and inner (`labelTextRange`) spans of a block label token (D887). */
+export function labelSpan(
+  t: TokenStream,
+  tok: number,
+  openKind: number,
+  closeKind: number
+): { labelRange: Range; labelTextRange: Range } {
+  const textRange: Range = { start: t.start[tok] ?? 0, end: t.end[tok] ?? 0 };
+  let open = tok - 1;
+  while (open >= 0) {
+    const k = t.kind[open] ?? 0;
+    if (k === openKind) break;
+    if (k !== Kind.Comment && k !== Kind.Directive && k !== Kind.Space) {
+      open = -1;
+      break;
+    }
+    open--;
+  }
+  let close = tok + 1;
+  while (close < t.length) {
+    const k = t.kind[close] ?? 0;
+    if (k === closeKind) break;
+    if (k !== Kind.Comment && k !== Kind.Directive && k !== Kind.Space) {
+      close = -1;
+      break;
+    }
+    close++;
+  }
+  const start = open >= 0 ? (t.start[open] ?? textRange.start) : textRange.start;
+  const end = close >= 0 && close < t.length ? (t.end[close] ?? textRange.end) : textRange.end;
+  return { labelRange: { start, end }, labelTextRange: textRange };
+}
+
+/** `prefix:key`, then `prefix:key@2`, `@3`, … (D448, pitfall 9): each mention's AST id. */
+export class MentionIds {
+  private readonly seen = new Map<string, number>();
+
+  next(prefix: string, key: string): { id: string; n: number } {
+    const id = `${prefix}:${key}`;
+    const n = (this.seen.get(id) ?? 0) + 1;
+    this.seen.set(id, n);
+    return { id: n === 1 ? id : `${id}@${n}`, n };
+  }
+}
+
+/** Track first block node per name and update `labelSource` on merged labeled mentions (D887). */
+export function trackBlockLabel<N extends AstNode>(
+  firsts: Map<string, N>,
+  name: string,
+  node: N,
+  n: number,
+  label: string | undefined,
+  allowEmpty: boolean
+): void {
+  if (n === 1) firsts.set(name, node);
+  else if (
+    node.labelRange &&
+    label !== undefined &&
+    label !== name &&
+    (allowEmpty || label !== '')
+  ) {
+    const first = firsts.get(name);
+    if (first) first.labelSource = node.id;
+  }
 }
 
 /** v12 `edgeStrToThickness`. */
@@ -176,4 +243,58 @@ function needsEsc(name: string): boolean {
 /** An id as it goes into an AST id. */
 export function esc(name: string): string {
   return needsEsc(name) ? slowEsc(name) : name;
+}
+
+/** Outer (`labelRange`, quotes included) and inner (`labelTextRange`) spans of a block label token (D887). */
+export function labelSpan(
+  t: TokenStream,
+  tok: number,
+  openKind: number,
+  closeKind: number
+): { labelRange: Range; labelTextRange: Range } {
+  const textRange: Range = { start: t.start[tok] ?? 0, end: t.end[tok] ?? 0 };
+  let open = tok - 1;
+  while (open >= 0) {
+    const k = t.kind[open] ?? 0;
+    if (k === openKind) break;
+    if (k !== Kind.Comment && k !== Kind.Directive && k !== Kind.Space) {
+      open = -1;
+      break;
+    }
+    open--;
+  }
+  let close = tok + 1;
+  while (close < t.length) {
+    const k = t.kind[close] ?? 0;
+    if (k === closeKind) break;
+    if (k !== Kind.Comment && k !== Kind.Directive && k !== Kind.Space) {
+      close = -1;
+      break;
+    }
+    close++;
+  }
+  const start = open >= 0 ? (t.start[open] ?? textRange.start) : textRange.start;
+  const end = close >= 0 && close < t.length ? (t.end[close] ?? textRange.end) : textRange.end;
+  return { labelRange: { start, end }, labelTextRange: textRange };
+}
+
+/** Track first block node per name and update `labelSource` on merged labeled mentions (D887). */
+export function trackBlockLabel<N extends AstNode>(
+  firsts: Map<string, N>,
+  name: string,
+  node: N,
+  isFirst: boolean,
+  label: string | undefined,
+  allowEmpty: boolean
+): void {
+  if (isFirst) firsts.set(name, node);
+  else if (
+    node.labelRange &&
+    label !== undefined &&
+    label !== name &&
+    (allowEmpty || label !== '')
+  ) {
+    const first = firsts.get(name);
+    if (first) first.labelSource = node.id;
+  }
 }

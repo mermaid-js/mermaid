@@ -340,6 +340,7 @@ class UsecaseParser extends ItemReader {
     }
     if (tail.arrow.labelRange && tail.arrow.type === 'association') {
       node.labelRange = tail.arrow.labelRange;
+      if (tail.arrow.labelTextRange) node.labelTextRange = tail.arrow.labelTextRange;
     }
     this.st.statement(p.statement, range);
     return node;
@@ -390,7 +391,10 @@ class UsecaseParser extends ItemReader {
       kind: 'usecase',
       declares,
     };
-    if (it.labelRange) node.labelRange = it.labelRange;
+    if (it.labelRange) {
+      node.labelRange = it.labelRange;
+      if (it.labelTextRange) node.labelTextRange = it.labelTextRange;
+    }
     return node;
   }
 
@@ -421,6 +425,10 @@ class UsecaseParser extends ItemReader {
       nameRange: name?.range ?? keyword,
       children: [],
     };
+    if (name?.labelRange) {
+      node.labelRange = name.labelRange;
+      if (name.labelTextRange) node.labelTextRange = name.labelTextRange;
+    }
     if (name) this.mentions.push({ node, kind: 'boundary' });
     const body = this.boundaryBody(name && { id: name.id, range: name.range }, keyword);
     node.children = body.members;
@@ -554,7 +562,16 @@ class UsecaseParser extends ItemReader {
     this.builder.addNote(id, target, this.range(t), read.label);
     this.occurrences.push({ id: target, range: this.range(t) });
     this.st.statement('note', range);
-    return { id, type: 'Note', range, target, targetRange: this.range(t) };
+    const node: UsecaseNoteNode = {
+      id,
+      type: 'Note',
+      range,
+      target,
+      targetRange: this.range(t),
+      labelRange: read.range,
+      ...(read.textRange ? { labelTextRange: read.textRange } : {}),
+    };
+    return node;
   }
 
   /** `JSON_DECLARATION_START JSON_OBJECT classSuffix? lineEnd` */

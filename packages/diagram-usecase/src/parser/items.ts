@@ -44,6 +44,8 @@ export interface NameRead {
   generated: boolean;
   /** A `(…)` / `[…]` label. */
   labelRange?: Range;
+  /** The inner editable text of `labelRange` when quoted or Markdown (D887). */
+  labelTextRange?: Range;
 }
 
 /** `entityName` / `actorItem`: a name and its suffixes. */
@@ -63,6 +65,7 @@ export interface ArrowRead {
   arrowType: UsecaseArrowType;
   label?: LabelDraft;
   labelRange?: Range;
+  labelTextRange?: Range;
   minlen: number;
   range: Range;
 }
@@ -103,14 +106,15 @@ export abstract class ItemReader extends UsecaseReader {
 
   // ---- rules: names and items ---------------------------------------------------------
 
-  /** A quoted or Markdown token's label: the text between the quotes. */
-  protected quotedLabel(j: number): { label: LabelDraft; range: Range } {
+  /** A quoted or Markdown token's label: the text between the quotes, and the full token span. */
+  protected quotedLabel(j: number): { label: LabelDraft; range: Range; rawRange: Range } {
     const markdown = this.kind(j) === T.MarkdownString;
     const trim = markdown ? 2 : 1;
     const r = this.range(j);
     return {
       label: { raw: this.raw(j, trim), type: markdown ? 'markdown' : 'text' },
       range: { start: r.start + trim, end: Math.max(r.start + trim, r.end - trim) },
+      rawRange: r,
     };
   }
 
@@ -135,6 +139,7 @@ export abstract class ItemReader extends UsecaseReader {
           written: range,
           generated: false,
           labelRange: read.range,
+          ...(read.textRange ? { labelTextRange: read.textRange } : {}),
           shape: open === T.LParen ? 'ellipse' : 'rect',
         };
       }
@@ -152,13 +157,13 @@ export abstract class ItemReader extends UsecaseReader {
    * `nodeLabel: STR | MD | LABEL_TEXT+` before `close`. An unquoted label is the text from its
    * first token to its last, blanks between them included.
    */
-  protected nodeLabel(close: number): { label: LabelDraft; range: Range } {
+  protected nodeLabel(close: number): { label: LabelDraft; range: Range; textRange?: Range } {
     this.tested(P_LABEL);
     const k = this.kind();
     if (k === T.PlainString || k === T.MarkdownString) {
       const read = this.quotedLabel(this.i);
       this.i++;
-      return read;
+      return { label: read.label, range: read.rawRange, textRange: read.range };
     }
     if (LABEL_TEXT[k] !== 1) this.fail([...NAMES, T.Number, close]);
     const first = this.i;
@@ -362,7 +367,14 @@ export abstract class ItemReader extends UsecaseReader {
     const last = this.expectOne(AFTER_DASH_LABEL_SET, AFTER_DASH_LABEL);
     const arrowType = CLOSED_BY[this.kind(last)] ?? 'line';
     const minlen = arrowType === 'point' || arrowType === 'line' ? this.minlen(last) : 1;
-    return { type: 'association', arrowType, label: read.label, labelRange: read.range, minlen };
+    return {
+      type: 'association',
+      arrowType,
+      label: read.label,
+      labelRange: read.range,
+      ...(read.textRange ? { labelTextRange: read.textRange } : {}),
+      minlen,
+    };
   }
 
   /** `<--` (`<---`, …), `o--`, `x--`; exactly `<--`, `o--` or `x--` may take a label and `--`. */
@@ -376,7 +388,14 @@ export abstract class ItemReader extends UsecaseReader {
     const read = this.nodeLabel(T.MarkerlessSolid);
     const last = this.expect(T.MarkerlessSolid);
     const minlen = solid ? this.minlen(last) : 1;
-    return { type: 'association', arrowType, label: read.label, labelRange: read.range, minlen };
+    return {
+      type: 'association',
+      arrowType,
+      label: read.label,
+      labelRange: read.range,
+      ...(read.textRange ? { labelTextRange: read.textRange } : {}),
+      minlen,
+    };
   }
 
   protected arrowHint(): string | undefined {

@@ -157,12 +157,19 @@ export function labelRanges(
 
 /**
  * Assign `labelRange` and optional `labelTextRange` on `node`, omitting `labelTextRange`
- * whenever it equals `labelRange`.
+ * whenever it equals `labelRange`. Accepts either the result of {@link labelRanges} or an
+ * explicit `range` and optional `textRange`.
  */
-export function setLabel(node: AstNode, range: Range, textRange?: Range): void {
+export function setLabel(
+  node: AstNode,
+  label: Range | { readonly labelRange: Range; readonly labelTextRange?: Range },
+  textRange?: Range
+): void {
+  const range = 'labelRange' in label ? label.labelRange : label;
+  const text = 'labelRange' in label ? label.labelTextRange : textRange;
   node.labelRange = range;
-  if (textRange && (textRange.start !== range.start || textRange.end !== range.end)) {
-    node.labelTextRange = textRange;
+  if (text && (text.start !== range.start || text.end !== range.end)) {
+    node.labelTextRange = text;
   } else {
     delete node.labelTextRange;
   }

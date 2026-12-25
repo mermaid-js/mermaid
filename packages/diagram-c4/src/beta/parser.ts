@@ -21,14 +21,17 @@ import {
   ExpectedTable,
   isBlank,
   Kind,
+  labelRanges,
   LF,
   LPAREN,
   PERCENT,
   RPAREN,
   ParseState,
   Probe,
+  setLabel,
   significantTokens,
   skipTo,
+  trimmedRange,
   kindSet,
 } from '@mermaid-js/core/parser-kit';
 import { eofNote, foundText, Stop, STOP } from '@mermaid-js/shared/parser/support';
@@ -489,7 +492,11 @@ class C4BetaParser extends OffsetTokenParser {
     const first = this.range(this.i++);
     const idAt = this.idToken();
     const name = this.raw(idAt);
-    const label = this.quoted(`an element has a name in quotes, as in \`${kind} ${name} "Name"\``);
+    const labelAt = this.expect(
+      BETA.String,
+      `an element has a name in quotes, as in \`${kind} ${name} "Name"\``
+    );
+    const label = this.unquote(labelAt);
     const node: C4BetaElementNode = {
       id: this.ids.next(`element:${name}`),
       type: 'Element',
@@ -501,6 +508,7 @@ class C4BetaParser extends OffsetTokenParser {
       tags: [],
       children: [],
     };
+    setLabel(node, labelRanges(this.src, this.range(labelAt), { quotes: 'both', markdown: true }));
     marked(node, 'label', label);
     this.fields(node);
     node.range.end = this.range(this.i - 1).end;
@@ -616,11 +624,12 @@ class C4BetaParser extends OffsetTokenParser {
   private labels(node: C4BetaRelationNode): void {
     if (this.kind() === BETA.Colon) {
       this.i++;
-      node.description = marked(
-        node,
-        'description',
-        this.quoted('a relation label is quoted, as in `a --> b : "Uses"`')
+      const descAt = this.expect(
+        BETA.String,
+        'a relation label is quoted, as in `a --> b : "Uses"`'
       );
+      node.description = marked(node, 'description', this.unquote(descAt));
+      setLabel(node, labelRanges(this.src, this.range(descAt), { quotes: 'both', markdown: true }));
       this.tested(lists.AFTER_LABEL_LIST);
       if (this.kind() === BETA.String) {
         node.technology = marked(node, 'technology', this.unquote(this.i++));
@@ -640,7 +649,12 @@ class C4BetaParser extends OffsetTokenParser {
     const range = this.range(j);
     const text = textValue(type, this.raw(j));
     const word = type.charAt(0).toLowerCase() + type.slice(1);
-    this.children.push({ id: this.ids.next(word), type, range, text });
+    const node: C4BetaTextNode = { id: this.ids.next(word), type, range, text };
+    if (type === 'Title') {
+      const lr = trimmedRange(this.src, { start: range.start + 'title'.length, end: range.end });
+      if (lr) setLabel(node, lr);
+    }
+    this.children.push(node);
     this.state.statement(word, range);
     this.eol();
   }

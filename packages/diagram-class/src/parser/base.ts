@@ -1,18 +1,22 @@
 import {
+  COLON,
   Kind,
+  labelRanges,
   ParseState,
   Probe,
   inKindSet,
   isLineEnd,
   isSpace,
   nodeId,
+  setLabel,
   significantTokens,
   skipTo,
+  trimmedRange,
 } from '@mermaid-js/core/parser-kit';
 
 import { quoteFound, TokenParser } from '@mermaid-js/shared/parser/document';
 import { eofNote } from '@mermaid-js/shared/parser/support';
-import type { AstId, Range, TokenView } from '@mermaid-js/core/parser-kit';
+import type { AstId, AstNode, Range, TokenView } from '@mermaid-js/core/parser-kit';
 import { DEFAULT_LIMITS, checkLimit } from '@mermaid-js/core/limits';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
@@ -68,7 +72,7 @@ import type { ClassParseOptions } from './parser.ts';
  */
 /** A class mention whose AST id is set when the parse ends. */
 interface Mention {
-  node: { id: string };
+  node: AstNode;
   classId: string;
   made: boolean;
 }
@@ -229,6 +233,49 @@ export abstract class ParserBase extends TokenParser {
   /** The text of a token with its range (quotes included). */
   protected textNode(j: number): ClassTextNode {
     return { text: this.val(j), range: this.range(j) };
+  }
+
+  /** First AST node per qualified namespace name, for `labelSource` on reopened namespaces (D887). */
+  protected readonly firstNamespaces = new Map<string, AstNode>();
+
+  /** Set `labelRange`/`labelTextRange` from a `["…"]` bracket label range and assign `node.label` (D887). */
+  protected setBracketLabel(node: AstNode & { label?: ClassTextNode }, label: ClassTextNode): void {
+    node.label = label;
+    const { range: r } = label;
+    const inner: Range = { start: r.start + 1, end: Math.max(r.start + 1, r.end - 1) };
+    setLabel(node, labelRanges(this.src, inner, { quotes: 'double', markdown: true, trim: true }));
+  }
+
+  /** Set `labelRange`/`labelTextRange` from a quoted string range (D887). */
+  protected setQuotedLabel(node: AstNode, r: Range): void {
+    setLabel(node, labelRanges(this.src, r, { quotes: 'double', markdown: true }));
+  }
+
+  /** Set `labelRange` after an optional leading `:` and assign `node.label` (D887). */
+  protected setColonLabel(node: AstNode & { label?: ClassTextNode }, label: ClassTextNode): void {
+    node.label = label;
+    const { range: r } = label;
+    const start = r.start < r.end && this.src.charCodeAt(r.start) === COLON ? r.start + 1 : r.start;
+    const lr = trimmedRange(this.src, { start, end: r.end });
+    if (lr) setLabel(node, lr);
+  }
+
+  /** Record first namespace node and point its `labelSource` to reopened labeled mentions (D887). */
+  protected trackNamespace(qualified: string, node: AstNode): void {
+    const first = this.firstNamespaces.get(qualified);
+    if (!first) this.firstNamespaces.set(qualified, node);
+    else if (node.labelRange && first !== node) first.labelSource = node.id;
+  }
+
+  /** Build a simple statement node and record its span. */
+  protected makeSimple<K extends string>(
+    kind: K,
+    from: number,
+    refs: string[]
+  ): { id: AstId; type: K; range: Range; refs: string[] } {
+    const range = this.span(from);
+    this.st.statement(kind.charAt(0).toLowerCase() + kind.slice(1), range);
+    return { id: this.ids.statement('st'), type: kind, range, refs };
   }
 
   // ---- errors and recovery ------------------------------------------------------------
@@ -500,14 +547,15 @@ export abstract class ParserBase extends TokenParser {
   }
 
   /** Record a mention of class `classId`; `made`: the mention made the class. */
-  protected mention<N extends { id: string }>(node: N, classId: string, made: boolean): N {
+  protected mention<N extends AstNode>(node: N, classId: string, made: boolean): N {
     this.mentions.push({ node, classId, made });
     return node;
   }
 
   /**
    * The mention ids, once every mention is known: the one that made class `A` is `n:A`, the
-   * others `n:A@2`, `n:A@3`, … in source order (`n:A` first when none made it).
+   * others `n:A@2`, `n:A@3`, … in source order (`n:A` first when none made it). Also links
+   * `labelSource` on `n:A` to the last mention carrying an explicit label (D887).
    */
   protected mentionIds(): void {
     const byName = new Map<string, Mention[]>();
@@ -520,7 +568,14 @@ export abstract class ParserBase extends TokenParser {
       const base = nodeId(name);
       const maker = list.find((m) => m.made) ?? list[0];
       let k = 1;
-      for (const m of list) m.node.id = m === maker ? base : `${base}@${++k}`;
+      let lastLabeled: AstNode | undefined;
+      for (const m of list) {
+        m.node.id = m === maker ? base : `${base}@${++k}`;
+        if (m.node.labelRange) lastLabeled = m.node;
+      }
+      if (maker && lastLabeled && lastLabeled !== maker.node) {
+        maker.node.labelSource = lastLabeled.id;
+      }
     }
   }
 

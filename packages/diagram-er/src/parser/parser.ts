@@ -58,6 +58,7 @@ import type {
   ErRelationship,
 } from './model.ts';
 import { T } from './tokens.ts';
+import { setErLabel, trackErFirst, wordAt } from './view.ts';
 
 /**
  * The caps, each core's `DEFAULT_LIMITS` value when unset: relationships (`maxEdges`), entities
@@ -566,16 +567,23 @@ class ErParser {
     return n;
   }
 
+  /** First AST node per entity name, so later aliased mentions set `labelSource` (D887). */
+  private readonly firstEntities = new Map<string, ErEntityNode>();
+  /** First AST node per subgraph name, for `labelSource` on reopened subgraphs (D887). */
+  private readonly firstSubgraphs = new Map<string, ErSubgraphNode>();
+
   private mention(n: Name, start = n.range.start): ErEntityNode {
     const id = this.st.ids.node(n.name);
     this.st.symbol(n.name, 'entity', n.range, id === nodeId(n.name) ? 'def' : 'ref');
-    return {
+    const node: ErEntityNode = {
       id,
       type: 'Entity',
       name: n.name,
       nameRange: n.range,
       range: { start, end: n.range.end },
     };
+    trackErFirst(this.firstEntities, n.name, node);
+    return node;
   }
 
   /** `:::a,b`: class names (jison `idList`). */
@@ -608,6 +616,7 @@ class ErParser {
       this.take([T.Sqe]);
       node.alias = alias.name;
       node.aliasRange = alias.range;
+      setErLabel(node, this.src, alias.range, this.firstEntities, node.name);
       node.range.end = c.tokens.end[c.pos - 1] ?? node.range.end;
       this.reach(node);
       let classes: string[] | undefined;
@@ -704,6 +713,7 @@ class ErParser {
       labelRange: role.range,
       children: [a, b],
     };
+    setErLabel(node, this.src, role.range);
     this.body.push(node);
   }
 
@@ -797,21 +807,14 @@ class ErParser {
     if (k === T.Style) {
       this.db.addCssStyles(names, styles);
       for (const n of ids) this.st.symbol(n.name, 'entity', n.range, 'ref');
-      this.items?.push(this.word(start));
+      this.items?.push(wordAt(this.src, start));
       this.simple('Style', 'style', range, names);
     } else {
       this.db.addClass(names, styles);
       for (const n of ids) this.st.symbol(n.name, 'class', n.range, 'def');
-      this.items?.push(this.word(start));
+      this.items?.push(wordAt(this.src, start));
       this.simple('ClassDef', 'classDef', range, names);
     }
-  }
-
-  /** The keyword at `start` as written (v12's `$$ = $STYLE`). */
-  private word(start: number): string {
-    let e = start;
-    while (e < this.src.length && /[A-Za-z]/.test(this.src[e] ?? '')) e++;
-    return this.src.slice(start, e);
   }
 
   private classStatement(): void {
@@ -829,7 +832,7 @@ class ErParser {
     );
     for (const n of ids) this.st.symbol(n.name, 'entity', n.range, 'ref');
     for (const n of classes) this.st.symbol(n.name, 'class', n.range, 'ref');
-    this.items?.push(this.word(start));
+    this.items?.push(wordAt(this.src, start));
     this.simple('Class', 'class', range, [...names, ...classes.map((n) => n.name)]);
   }
 
@@ -884,6 +887,10 @@ class ErParser {
         // A title of several names is a markdown string only when it is one.
         titleMarkdown = parts.length === 1 && parts[0]!.markdown === true;
         node.title = title;
+        setErLabel(node, this.src, {
+          start: parts[0]!.range.start,
+          end: parts[parts.length - 1]!.range.end,
+        });
       }
       this.take(SEPARATOR);
       frame.name = node.name;
@@ -893,6 +900,7 @@ class ErParser {
     } finally {
       node.id =
         frame.name !== undefined ? st.ids.subgraph(frame.name) : st.ids.statement('subgraph');
+      if (frame.name !== undefined) trackErFirst(this.firstSubgraphs, frame.name, node);
     }
   }
 
