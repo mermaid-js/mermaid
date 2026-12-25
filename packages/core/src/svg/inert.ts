@@ -201,15 +201,15 @@ function gradientRef(name: string, value: string, g: GradientScan): boolean {
 
 const RE_NUMBER = /^-?\d{1,21}(?:\.\d{1,16})?(?:e[-+]?\d{1,3})?$/;
 const RE_PERCENT = /^\d{1,15}(?:\.\d{1,15})?%$/;
-const RE_NUMBER_LIST = /^[\d\s,.eE+-]*$/;
+const RE_NUMBER_LIST = /^[\d \t\r\n,.eE+-]*$/;
 // cspell:disable-next-line
-const RE_PATH = /^[MLHVCSQTAZmlhvcsqtaz\d\s,.eE+-]*$/;
+const RE_PATH = /^[mlhvcsqtaz\d \t\r\n,.e+-]*$/i;
 const RE_ALIAS_REF = /^var\(--_[A-Za-z0-9_-]{1,64}\)$/;
 // A palette slot as `AllowedAttr['data-color-id']` types it, `color-<n>`.
 const RE_COLOR_ID = /^color-\d{1,3}$/;
 const RE_POS_INT = /^[1-9]\d{0,15}$/;
 const ANIM_TAGS: ReadonlySet<string> = new Set(['animate', 'animateMotion']);
-const RE_TRANSFORM_CHARS = /^[a-zA-Z(),.\d\s+-]*$/;
+const RE_TRANSFORM_CHARS = /^[a-z(),.\d \t\r\n+-]*$/i;
 const TRANSFORMS: ReadonlySet<string> = new Set(
   'translate rotate scale matrix skewX skewY e'.split(' ')
 );
