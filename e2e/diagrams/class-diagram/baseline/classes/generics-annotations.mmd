@@ -11,4 +11,5 @@ classDiagram
   <<abstract>> Shape
   Shape : +area() double
   class Cache~K, V~
+  Cache : +loadAll(keys) Map~K, List~V~~
   Repository~T~ <|.. Cache~K, V~
