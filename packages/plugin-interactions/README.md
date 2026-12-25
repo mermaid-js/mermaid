@@ -31,3 +31,20 @@ JSON diagrams get a fold toggle: a click on a summary row (`{3 keys}`, `[2 items
 Binding is keyed on content: calling `bindFunctions` again with the same interactions adds nothing, and calling it with different ones replaces what was bound for that svg. `mount()` rebinds on every render. When one element holds several diagrams, each render binds only its own svg.
 
 Install with `npm install @mermaid-js/plugin-interactions`.
+
+### Flowchart highlighting and dragging
+
+Register the plugin, then opt in from the host (not from diagram front matter):
+
+```js
+mermaid.initialize({ interactions: { flowchartGestures: true } });
+await mermaid.registerPlugins([interactions]);
+```
+
+Click a node, or focus it and press Enter/Space, to toggle its incident-edge highlight. Press Escape
+or tap the diagram background to clear it. For small flat flowcharts with orthogonal edge endpoints,
+dragging keeps incident paths, arrowheads and labels attached without redoing the full layout.
+Unsupported or crowded diagrams remain highlight-only, and an unroutable drag stops at the last
+valid position. Nodes with existing links or callbacks keep their existing behavior. The browser
+edits are temporary; the source and serialized SVG are unchanged. The highlight follows the
+diagram's text color, or set `--mermaid-flowchartHighlightColor` on the host for a custom accent.
