@@ -11,7 +11,10 @@ const F = FIRST_DIAGRAM_KIND;
 export const T = {
   /** `xychart` or `xychart-beta` (keywords: a trailing `\b`). */
   XyChart: F,
-  /** `vertical` or `horizontal`, with no `\b`: `verticalx` is this and `x`. */
+  /**
+   * `vertical` or `horizontal`, with no `\b` (`xychart verticalx` is this and `x`), right after
+   * `xychart` and its blanks: anywhere else the words are text (#8529).
+   */
   ChartOrientation: F + 1,
   /** `title` (a keyword: `title\b`). Its text is lexed as ordinary tokens. */
   Title: F + 2,
