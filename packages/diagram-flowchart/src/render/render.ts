@@ -455,7 +455,7 @@ export function renderFlowchart(
     'stroke-width': scene.paint.node.strokeWidth,
     'stroke-linecap': 'round',
   });
-  for (const e of flow.edges) drawEdge(scene, e);
+  for (const e of flow.edges) if (!e.note || !isNextTo(layout, flow, e)) drawEdge(scene, e);
   w.close();
   w.open('g', { class: 'edgeLabels' });
   if (scene.paint.edgeLabel) for (const e of flow.edges) drawEdgeLabel(scene, e);
@@ -625,6 +625,36 @@ function precomputeEdgePaths(
     out.set(e.id, { path, points: r.points });
   }
   return out;
+}
+
+/** The gap between two boxes in whole px, less than 0 where they overlap. */
+function gapOf(a: LayoutModelNode, b: LayoutModelNode): number {
+  const dx = Math.abs(a.x - b.x) - (a.width + b.width) / 2;
+  const dy = Math.abs(a.y - b.y) - (a.height + b.height) / 2;
+  return Math.round(dx > 0 && dy > 0 ? Math.hypot(dx, dy) : Math.max(dx, dy));
+}
+
+/** Whether nothing but its target, and other notes on it, is as near to a note (D966). */
+function isNextTo(
+  { nodes, groups }: LayoutModel,
+  { views }: Prepared,
+  { note, source, target }: EdgeView
+): boolean {
+  const on = source === note ? target : source;
+  const from = nodes.get(note!);
+  const own = nodes.get(on) ?? groups.get(on);
+  if (!from || !own) return false;
+  const near = gapOf(from, own);
+  if (near < 0) return false;
+  for (const [id, box] of nodes) {
+    if (id !== on && views.get(id)?.note?.target !== on && gapOf(from, box) <= near) return false;
+  }
+  for (const [id, box] of groups) {
+    const gap = gapOf(from, box);
+    // A group that overlaps the note is one that the note is in.
+    if (id !== on && gap >= 0 && gap <= near) return false;
+  }
+  return true;
 }
 
 function drawEdge(

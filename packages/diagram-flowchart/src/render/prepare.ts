@@ -113,8 +113,8 @@ export interface EdgeView {
   start: string;
   end: string;
   curve: CurveKind;
-  /** The dashed line between a note and its node, which no statement of its own wrote. */
-  note?: true;
+  /** The note's id, on the dashed line to its target, which no statement of its own wrote. */
+  note?: string;
   /** Pre-layout half-width of the step number badge when `stepNumbers` is enabled (R-ARCH-3). */
   stepBadgeHalfWidth?: number;
 }
@@ -577,7 +577,7 @@ function addNotes(
       start: 'none',
       end: 'none',
       curve: m.curveOf(configCurve(model, m.ctx.config)),
-      note: true,
+      note: id,
     });
   }
 }

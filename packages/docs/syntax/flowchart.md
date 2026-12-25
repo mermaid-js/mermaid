@@ -1089,7 +1089,9 @@ flowchart TB
     note bottom of D: At most twice
 ```
 
-The text can be a [Markdown string](#markdown-strings).
+The text can be a [Markdown string](#markdown-strings). The text of a note on one line runs to the end of the line, also after a `;`.
+
+A dashed line joins a note to its node or subgraph where another box is as near to the note.
 
 A node can still be called `note`: only `note`, a side and `of` at the start of a statement make a note.
 

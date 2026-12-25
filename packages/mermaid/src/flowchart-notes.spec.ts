@@ -45,13 +45,32 @@ describe('flowchart notes', () => {
     }
   });
 
-  it('are drawn in the theme’s note colours, tied to their node by a line with no head', async () => {
+  it('are drawn in the theme’s note colours', async () => {
     const m = createMermaid();
     m.initialize({ themeVariables: { noteBkgColor: '#abcdef', noteTextColor: '#123456' } });
     const { svg } = await m.render('notes', 'flowchart TB\n  A\n  note right of A: hello');
     expect(svg).toContain('#abcdef');
     expect(svg).toContain('#123456');
-    expect(svg).toMatch(/note-edge"[^>]*><path [^>]*stroke-dasharray="5"[^>]*\/><\/g>/);
+  });
+
+  it('are tied to their node by a dashed line with no head where another box is as near', async () => {
+    const line = /note-edge"[^>]*><path [^>]*stroke-dasharray="5"[^>]*\/><\/g>/;
+    for (const [dir, before, across, after] of [
+      ['TB', 'top', 'right', 'bottom'],
+      ['RL', 'right', 'top', 'left'],
+    ]) {
+      const flow = [`flowchart ${dir}`, '  subgraph S', '    A', '  end', '  S --> B'];
+      expect(await draw(...flow, `  note ${after} of S: as near to B`)).toMatch(line);
+      expect(await draw(...flow, `  note ${before} of B: as near to S`)).toMatch(line);
+      const beside = [`  note ${across} of B: text`, `  note ${after} of S: as near to it`];
+      expect(await draw(...flow, ...beside)).toMatch(line);
+      const sides = [`${before} of S`, `${across} of A`, `${after} of B`];
+      const notes = [...sides, `${across} of B`, `${across} of B`];
+      const near = await draw(...flow, ...notes.map((at) => `  note ${at}: text`));
+      expect(near).not.toContain('note-edge');
+    }
+    const close = ['---', 'config: { flowchart: { nodeSpacing: 10 } }', '---', 'flowchart TB'];
+    expect(await draw(...close, '  A', '  B', '  note right of A: nearer to B')).toMatch(line);
   });
 
   it('leave a node called `note` a node', async () => {
