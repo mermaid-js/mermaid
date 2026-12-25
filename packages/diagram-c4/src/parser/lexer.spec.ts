@@ -1,19 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { Kind, sourceView } from '@mermaid-js/core/parser-kit';
-import { preprocess } from '@mermaid-js/core/preprocess';
+import { Kind } from '@mermaid-js/core/parser-kit';
+import { bodyView } from '@mermaid-js/shared/parser/seen-tokens';
 import { c4Tokens, JISON_NAMES } from './index.ts';
-import { lex } from './lexer.ts';
+import { C4_SOURCE_VIEW_OPTIONS, lex } from './lexer.ts';
 import { T } from './tokens.ts';
 
 /** The full stream (trivia and the final `Kind.EOF` included). */
 const stream = (src: string) => {
-  const pre = preprocess(src);
-  const view = sourceView(
-    src,
-    pre.bodyStart,
-    pre.directives.map((d) => d.range)
-  );
-  const s = lex(src, pre.bodyStart, view);
+  const { bodyStart, view } = bodyView(src, C4_SOURCE_VIEW_OPTIONS);
+  const s = lex(src, bodyStart, view);
   return Array.from({ length: s.length }, (_, j) => ({
     kind: s.kind[j] ?? Kind.EOF,
     start: s.start[j] ?? 0,
