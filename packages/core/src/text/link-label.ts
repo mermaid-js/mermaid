@@ -8,7 +8,7 @@ import type { InlineSpans, LinkLabelConfig } from './inline.ts';
 /** ASCII punctuation escapable by `\` in Markdown labels (shared with `label.ts` & `image-label.ts`). */
 export const RE_ESCAPABLE = /[!-/:-@[-`{-~]/;
 /** One HTML attribute: its name, and its value double-quoted, single-quoted or bare. */
-export const RE_ATTR = /([a-zA-Z_:][\w:.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+)))?/g;
+export const RE_ATTR = /([a-zA-Z_:][\w:.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s<>]+)))?/g;
 const RE_A_OPEN = /<a(?=[\s>])/iy;
 const RE_A_CLOSE = /<\/a\s*>/iy;
 const RE_HTML_TAG = /<[a-zA-Z][\w:-]*(?=[\s/>])/y;
@@ -67,6 +67,21 @@ export function nestedLinkWarn(
   );
 }
 
+function isHtmlSpace(ch: string): boolean {
+  return ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f';
+}
+
+// state: '' = outside value, '"'/"'" = inside quote, '=' = awaiting value, 'u' = unquoted value
+function nextTagState(state: string, ch: string): string {
+  if (state === '"' || state === "'") return ch === state ? '' : state;
+  if (state === '=') {
+    if (ch === '"' || ch === "'") return ch;
+    return isHtmlSpace(ch) ? '=' : 'u';
+  }
+  if (state === 'u') return isHtmlSpace(ch) ? '' : 'u';
+  return ch === '=' ? '=' : '';
+}
+
 /** Index right after the closing `>` of a tag starting at `at`, or -1 if unclosed. */
 export function tagEnd(
   source: string,
@@ -76,18 +91,14 @@ export function tagEnd(
   stopAt?: string
 ): number {
   if (at >= (marks.lastGt ??= source.lastIndexOf('>'))) return -1;
-  let quote = '';
+  let state = '';
   for (let i = bodyStart; i < source.length; i++) {
     const ch = source[i] as string;
-    if (quote) {
-      if (ch === quote) quote = '';
-    } else if (ch === '"' || ch === "'") {
-      quote = ch;
-    } else if (ch === '>') {
-      return i + 1;
-    } else if (ch === '<' || ch === stopAt) {
-      return -1;
+    if (state !== '"' && state !== "'") {
+      if (ch === '>') return i + 1;
+      if (ch === '<' || ch === stopAt) return -1;
     }
+    state = nextTagState(state, ch);
   }
   return -1;
 }
@@ -96,8 +107,7 @@ export function tagEnd(
 export function parseTagAttrs(body: string): Record<string, string | undefined> {
   const attrs = Object.create(null) as Record<string, string | undefined>;
   for (const m of body.matchAll(RE_ATTR)) {
-    const raw = m[2] ?? m[3] ?? m[4];
-    if (raw !== undefined) attrs[(m[1] as string).toLowerCase()] ??= raw;
+    attrs[(m[1] as string).toLowerCase()] ??= m[2] ?? m[3] ?? m[4] ?? '';
   }
   return attrs;
 }

@@ -111,7 +111,7 @@ function pastDrawn(source: string, from: number, n: number): number {
 
 /**
  * The span of `raw`, an `<img>` tag, that holds the payload of a `data:` URI in its `src` (the
- * first one with a value, as `parseTagAttrs` reads it), read with its character references
+ * first one with a value), read with its character references
  * decoded. The payload has no break opportunity, so a label that drew it was as wide as the URI
  * (#9282, D934).
  */

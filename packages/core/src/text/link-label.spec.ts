@@ -198,6 +198,11 @@ describe('inline HTML <a> links in layoutLabel', () => {
     expect(svg).not.toContain('<a ');
     expect(svg).not.toContain('&lt;');
     expect(svg).toContain('Hi plain end');
+
+    const dup = renderLabel('Hi <a href href="https://example.com">plain</a> end');
+    expect(dup.warnings).toEqual([]);
+    expect(dup.svg).not.toContain('<a ');
+    expect(dup.svg).toContain('Hi plain end');
   });
 
   it('supports formatting tags and <img> inside <a> and preserves open <a> across <br>', () => {
