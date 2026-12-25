@@ -377,3 +377,66 @@ describe('scheduling work (D542)', () => {
     expect((error as Error).message).toMatch(/gantt chart's schedule needs more than 50 steps/);
   });
 });
+
+describe('relative dates (#2850)', () => {
+  const rel = (unit: string) => new FixtureDb().setDateFormat(`relative ${unit}`);
+
+  it('reads plain numbers as units since the start, durations and after as usual', () => {
+    const s = run(
+      rel('month')
+        .addTask('a', 'wp1,0,36')
+        .addTask('b', 'wp2,0,18')
+        .addTask('c', 'wp3,after wp2,12M')
+        .addTask('d', 'm1,1.5,0d')
+    );
+    expect(s.tasks.map(times)).toEqual([
+      [d(2006, 1, 1), d(2009, 1, 1)],
+      [d(2006, 1, 1), d(2007, 7, 1)],
+      [d(2007, 7, 1), d(2008, 7, 1)],
+      [d(2006, 2, 15), d(2006, 2, 15)],
+    ]);
+  });
+
+  it('counts in days when no unit is given, and ignores now', () => {
+    const s = run(new FixtureDb().setDateFormat('relative').addTask('a', 'a,2,5'), 0);
+    expect(times(s.tasks[0]!)).toEqual([d(2006, 1, 3), d(2006, 1, 6)]);
+  });
+
+  it('adds one unit, not one day, for inclusiveEndDates', () => {
+    const s = run(rel('weeks').enableInclusiveEndDates().addTask('a', 'a,0,2'));
+    expect(times(s.tasks[0]!)).toEqual([d(2006, 1, 1), d(2006, 1, 22)]);
+  });
+
+  it('adds one to a numeric end for inclusiveEndDates, also a fractional one', () => {
+    const s = run(rel('month').enableInclusiveEndDates().addTask('a', 'a,0,1.5'));
+    // Offset 2.5: halfway through March, which has 31 days.
+    expect(times(s.tasks[0]!)).toEqual([d(2006, 1, 1), d(2006, 3, 16, 12)]);
+  });
+
+  it('rejects a signed or other non-plain number as a start, as an invalid date', () => {
+    for (const start of ['+1', '-1', '.5', '1e3']) {
+      let kind: string | undefined;
+      try {
+        run(rel('day').addTask('a', `a,${start},2`));
+      } catch (e) {
+        if (e instanceof ScheduleError) kind = e.kind;
+      }
+      expect(kind, start).toBe('invalidDate');
+    }
+  });
+
+  it('ignores excludes: a relative timeline has no weekdays or calendar dates', () => {
+    const s = run(rel('day').setExcludes('weekends,2006-01-03').addTask('a', 'a,0,5'));
+    expect(times(s.tasks[0]!)).toEqual([d(2006, 1, 1), d(2006, 1, 6)]);
+  });
+
+  it('rejects a number too far out to draw, as an invalid date', () => {
+    let kind: string | undefined;
+    try {
+      run(rel('year').addTask('a', 'a,0,100000'));
+    } catch (e) {
+      if (e instanceof ScheduleError) kind = `${e.kind} ${e.message}`;
+    }
+    expect(kind).toMatch(/^invalidDate Invalid date:100000/);
+  });
+});

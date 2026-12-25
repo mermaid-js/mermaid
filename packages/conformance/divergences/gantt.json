@@ -22,5 +22,13 @@
     "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
     "owner": "D561",
     "since": "2026-11-13"
+  },
+  {
+    "id": "e2e/diagrams/gantt/baseline/features/relative-dates.mmd",
+    "inputHash": "sha256:a865b26de87d2710",
+    "kind": "accept",
+    "reason": "`dateFormat relative <unit>` (mermaid-js/mermaid#2850) is new in v13: v12 reads `relative month` as a dayjs format, cannot parse the numeric task dates and rejects the text; v13 counts them from the project start.",
+    "owner": "mermaid-js/mermaid#2850",
+    "since": "2026-12-25"
   }
 ]

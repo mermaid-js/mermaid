@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { preprocess } from '@mermaid-js/core/preprocess';
-import { parseGantt, schedule, ScheduleError } from '@mermaid-js/diagram-gantt/testing';
+import {
+  parseGantt,
+  relativeUnit,
+  schedule,
+  ScheduleError,
+} from '@mermaid-js/diagram-gantt/testing';
 import type { GanttModel, GanttTask, ScheduleErrorKind } from '@mermaid-js/diagram-gantt/testing';
 import { layoutV12 } from '../layout-capture.ts';
 import {
@@ -29,7 +34,9 @@ import type { V12Task } from './v12-schedule.ts';
  * A reference to an id the text never declares compares with the today fallback, not with
  * v12's stale `taskDb` (`v12-schedule.ts` flushes it).
  *
- * Listed: `topAxis` (D273), which v12's grammar rejects and v13 draws; and `#4424`'s multi-id
+ * Listed: `topAxis` (D273), which v12's grammar rejects and v13 draws; relative dates
+ * (mermaid-js/mermaid#2850),
+ * which v12 cannot parse and v13 counts from the project start; and `#4424`'s multi-id
  * forward-reference fixture, whose `node2`/`id2` dates are adjusted to the fixed values while all
  * other tasks and fields are still compared against v12.
  */
@@ -111,6 +118,10 @@ const ISSUE_4424_FIXTURE =
 function listed(v12: GanttV12, v13: V13Schedule): string | undefined {
   // v12's grammar threw on `topAxis` before scheduling; v13 schedules (and may reject) it.
   if (!v12.ok && v12.error.includes('TopAxis') && v13.model?.topAxis) return 'topAxis (D273)';
+  // v12 has no relative dates: it reads `dateFormat relative <unit>` as a dayjs format and
+  // rejects the numeric task dates; v13 must schedule them, counted from the project start.
+  if (!v12.ok && v13.ok && relativeUnit(v13.model.dateFormat) !== undefined)
+    return 'relative dates (mermaid-js/mermaid#2850)';
   return undefined;
 }
 

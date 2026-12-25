@@ -2317,6 +2317,10 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
 - **`topAxis` works (D273):** v12's grammar called a DB function that does not exist, so any
   text with the `topAxis` statement failed. v13 accepts it and draws the top axis, as
   `gantt.topAxis` does. A listed parity divergence; nothing that rendered in v12 changes.
+- **Relative dates (mermaid-js/mermaid#2850):** with `dateFormat relative <unit>`, task dates are
+  numbers of units counted from the start of the project, and `%R` in `axisFormat` labels the
+  axis with them. v12 read `relative month` as a dayjs format and rejected the numeric dates. A
+  listed parity divergence; nothing that rendered in v12 changes.
 
 ### Text
 

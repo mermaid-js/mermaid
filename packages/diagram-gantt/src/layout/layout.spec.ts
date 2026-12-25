@@ -349,6 +349,48 @@ describe('the time axis', () => {
     ]);
   });
 
+  it('labels relative dates with %R, on whole numbers or every tickInterval units (#2850)', () => {
+    const plan = (): LayoutFixture =>
+      fixture().setDateFormat('relative month').addTask('a', 'a,0,36');
+    const auto = lay(plan()).layout.bottomAxis.ticks.map((t) => t.label);
+    expect(auto).toEqual(['0', '5', '10', '15', '20', '25', '30', '35']);
+    const every = lay(plan().setTickInterval('6month').setAxisFormat('M%R')).layout.bottomAxis;
+    expect(every.ticks.map((t) => t.label)).toEqual([
+      'M0',
+      'M6',
+      'M12',
+      'M18',
+      'M24',
+      'M30',
+      'M36',
+    ]);
+    expect(every.ticks[0]!.x).toBe(75);
+    expect(every.ticks.at(-1)!.x).toBe(1125);
+  });
+
+  it('draws no excluded days for relative dates, with a warning (#2850)', () => {
+    const f = fixture()
+      .setDateFormat('relative day')
+      .setExcludes('weekends')
+      .addTask('a', 'a,0,10');
+    const { layout, warnings } = lay(f);
+    expect(layout.excludes).toEqual([]);
+    expect(warnings.map((w) => w.code)).toEqual(['GANTT_EXCLUDES_IGNORED']);
+  });
+
+  it('falls back to automatic relative ticks when tickInterval overflows (#2850)', () => {
+    const plan = (): LayoutFixture =>
+      fixture().setDateFormat('relative month').addTask('a', 'a,0,36');
+    const auto = lay(plan()).layout.bottomAxis.ticks.map((t) => t.label);
+    const huge = lay(plan().setTickInterval(`${'9'.repeat(309)}month`)).layout.bottomAxis;
+    expect(huge.ticks.map((t) => t.label)).toEqual(auto);
+  });
+
+  it('draws no today line for relative dates (#2850)', () => {
+    const f = fixture().setDateFormat('relative day').addTask('a', 'a,0,10');
+    expect(lay(f, {}, { now: at(2006, 1, 3) }).layout.today).toBeUndefined();
+  });
+
   it('starts week ticks on the weekday statement, then gantt.weekday, then Sunday (D279)', () => {
     const f = (): LayoutFixture =>
       fixture().addTask('a', 'a,2014-01-01,30d').setTickInterval('1week');
