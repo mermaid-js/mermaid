@@ -1064,6 +1064,8 @@ id). When a subgraph is collapsed:
 - Edges that cross the subgraph boundary are **redirected to the collapsed node**.
 - Edges that are entirely internal to the collapsed subgraph are dropped (they
   would otherwise become self-loops on the collapsed node).
+- [Notes](#notes) on the nodes inside are hidden with them. A note on the
+  subgraph stays.
 - For nested subgraphs, a collapse resolves to the **outermost** collapsed
   ancestor, so an edge pointing at a deeply nested node lands on the outermost
   collapsed group.

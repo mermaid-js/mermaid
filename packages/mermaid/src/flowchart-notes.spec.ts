@@ -73,6 +73,15 @@ describe('flowchart notes', () => {
     expect(await draw(...close, '  A', '  B', '  note right of A: nearer to B')).toMatch(line);
   });
 
+  it('are hidden with the nodes of a collapsed subgraph', async () => {
+    const flow = ['flowchart TB', '  A --> B', '  subgraph S', '    B', '  end'];
+    const notes = ['  note right of S: on the subgraph', '  note right of B: on the node'];
+    expect(await draw(...flow, ...notes)).toContain('on the node');
+    const collapsed = await draw(...flow, ...notes, '  S@{ view: collapsed }');
+    expect(collapsed).toContain('on the subgraph');
+    expect(collapsed).not.toContain('on the node');
+  });
+
   it('leave a node called `note` a node', async () => {
     const svg = await draw('flowchart TB', '  note["I am a note"]', '  note --> A');
     expect(svg).toContain('data-ast="n:note"');
