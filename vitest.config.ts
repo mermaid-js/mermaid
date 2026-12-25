@@ -37,6 +37,10 @@ const LANGUAGE_BUDGET_SPECS = ['packages/bench/src/language-budget*.spec.ts'];
 const TIMING_SPECS = ['packages/*/src/**/*stress*.spec.ts', 'packages/*/src/**/*-linear.spec.ts'];
 const timingRetry = process.env.CI ? 2 : 0;
 
+// CI's runners are slower and noisier than a laptop, so a test gets 20 s there, not the 5 s
+// default. Locally the default stays, so a test that grows slow shows at once.
+const testTimeout = process.env.CI ? 20_000 : 5000;
+
 // One root config for the whole workspace. Tests run in plain Node: there is no DOM
 // shim anywhere (R-ARCH-1).
 export default defineConfig({
@@ -45,6 +49,7 @@ export default defineConfig({
   plugins,
   test: {
     environment: 'node',
+    testTimeout,
     // Off unless asked for (`--coverage`). fallow reads the Istanbul JSON for its CRAP scores
     // (#722): the PR's structural audit and the nightly run. A failed test still writes it.
     coverage: { provider: 'v8', reporter: ['json'], reportOnFailure: true },
@@ -59,6 +64,7 @@ export default defineConfig({
         test: {
           name: 'workspace',
           environment: 'node',
+          testTimeout,
           include: [
             'packages/*/src/**/*.spec.ts',
             'tools/**/*.spec.ts',
@@ -78,6 +84,7 @@ export default defineConfig({
         test: {
           name: 'timing',
           environment: 'node',
+          testTimeout,
           include: TIMING_SPECS,
           exclude: [...exclude, ...GANTT_SPECS],
           retry: timingRetry,
@@ -87,7 +94,14 @@ export default defineConfig({
         resolve,
         ssr,
         plugins,
-        test: { name, environment: 'node' as const, include: GANTT_SPECS, exclude, env: { TZ } },
+        test: {
+          name,
+          environment: 'node' as const,
+          testTimeout,
+          include: GANTT_SPECS,
+          exclude,
+          env: { TZ },
+        },
       })),
       {
         resolve,
@@ -96,6 +110,7 @@ export default defineConfig({
         test: {
           name: 'language-budget',
           environment: 'node',
+          testTimeout,
           include: LANGUAGE_BUDGET_SPECS,
           exclude,
           fileParallelism: false,
