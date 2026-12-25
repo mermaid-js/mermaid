@@ -6,7 +6,7 @@ description: 'Which folder is what in the Mermaid repository: the top-level fold
 
 This page says where each thing lives in the Mermaid repository. Read it when you have cloned the repository and need to find the code for a diagram type, a test, a generator or a check. How the pieces work together is explained in [Architecture](./architecture.md).
 
-The repository is a [pnpm](https://pnpm.io) workspace. Every package is a folder under `packages/`. The file `pnpm-workspace.yaml` lists the workspace members.
+The repository is a [pnpm](https://pnpm.io) workspace. Every package is a folder under `packages/`. The file `pnpm-workspace.yaml` lists the workspace members, which are the packages, the tools in `tools/` and the example projects of the language packages. It also holds the pnpm settings.
 
 ## Top level
 
@@ -31,7 +31,7 @@ The repository is a [pnpm](https://pnpm.io) workspace. Every package is a folder
 | `tsconfig.json` | The TypeScript settings that every package extends. |
 | `.prettierrc.json`, `.prettierignore`, `.editorconfig` | Formatting. |
 | `knip.json`, `.fallowrc.json`, `.fallowrc.pr.json`, `.fallow-baseline/` | Configuration for the checks that find unused code, duplicated code and overly complex functions. |
-| `.node-version`, `.npmrc`, `pnpm-lock.yaml`, `renovate.json` | The Node version that CI uses, the pnpm settings, the lockfile and the dependency update bot's settings. |
+| `.node-version`, `.npmrc`, `pnpm-lock.yaml`, `renovate.json` | The Node version that CI uses, the npm registry, the lockfile and the dependency update bot's settings. |
 | `README.md`, `README.zh-CN.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `LICENSE`, `CITATION.cff`, `FUNDING.json` | The project's front page and its policies. |
 
 ## Package families
@@ -44,12 +44,15 @@ flowchart LR
   packages --> optional["Optional, loaded on demand"]
   packages --> editor["Editor tooling"]
   packages --> private["Private, not published"]
+  packages --> examples["examples"]
   runtime --> core["core"]
   runtime --> shared["shared"]
   runtime --> diagrams["diagram-*"]
+  runtime --> base["mermaid-base"]
   runtime --> mermaid["mermaid"]
+  runtime --> max["mermaid-max"]
   optional --> plugins["plugin-*"]
-  optional --> layouts["layout-elk, layout-tala"]
+  optional --> layouts["layout-elk, layout-grid, layout-tidy-tree, layout-tala"]
   editor --> ls["language-service"]
   editor --> lsp["language-server"]
   editor --> adapters["language-service-codemirror, language-service-monaco"]
@@ -71,7 +74,7 @@ A package is published to npm unless its `package.json` says `"private": true`. 
 | `config/` | The config types and defaults, and the function that merges all config sources into one frozen object. The files in `config/generated/` are generated from `packages/core/schema/config.schema.yaml`. |
 | `parser-kit/` | The building blocks for hand-written lexers and parsers: tokens, source positions, diagnostics, error recovery, the AST node type and the result types. |
 | `text/` | Text measurement and label layout: the `Measurer` interface, the font tables, line wrapping and Markdown in labels. |
-| `layout/` | The layout contract for graph diagrams (`LayoutGraph`, `LayoutModel`) and the layout engines that ship with Mermaid: `layered/`, `tree/`, `grid/`, `compass/`, `swimlane/`. |
+| `layout/` | The layout contract for graph diagrams (`LayoutGraph`, `LayoutModel`) and the layout engines that ship with Mermaid: `layered/`, `tree/`, `compass/`, `swimlane/`. |
 | `svg/` | The `SvgWriter`, the list of allowed elements and attributes, escaping, and the checks for colours, URLs and styles. |
 | `theme/` | The theme variables, the rules that derive one colour from another, and one file per theme in `theme/specs/`. |
 | `ascii/` | The drawing kit for text output in character cells. |
@@ -110,6 +113,10 @@ Many `*.spec.ts` files in `packages/mermaid/src/` test a diagram type or a featu
 ### mermaid-max
 
 [`packages/mermaid-max`](../../mermaid-max) is `@mermaid-js/mermaid-max`, published: `mermaid` with every browser-compatible first-party plugin and layout pre-registered as lazy loaders.
+
+### examples
+
+[`packages/examples`](../../examples) is `@mermaid-js/examples`, published. It holds example texts for most diagram types, which tools such as [mermaid.live](https://mermaid.live) offer to users as a starting point. The documentation site reads it as well.
 
 ### The `diagram-*` family
 
@@ -157,11 +164,13 @@ The [Plugin maker's guide](./plugin-makers-guide.md) explains how to write one.
 
 ### Layout engines
 
-A layout engine places the nodes and routes the edges of a graph diagram. The default engine and a few others are part of core (`packages/core/src/layout/`). Two engines are packages of their own:
+A layout engine places the nodes and routes the edges of a graph diagram. The default engine and a few others are part of core (`packages/core/src/layout/`). Four engines are packages of their own:
 
 | Package | What it does | Published |
 | --- | --- | --- |
 | [`layout-elk`](../../layout-elk) | The ELK layouts (`layout: elk` and the `elk.*` names), built on elkjs. | Yes |
+| [`layout-grid`](../../layout-grid) | The grid layout (`layout: grid`): nodes in rows and columns, with edges routed at right angles. | Yes |
+| [`layout-tidy-tree`](../../layout-tidy-tree) | The tidy tree layout (`layout: tidy-tree`). | Yes |
 | [`layout-tala`](../../layout-tala) | The TALA layout (`layout: tala`). | No, the package is private |
 
 The [Layout maker's guide](./layout-makers-guide.md) explains how to write one.
@@ -217,14 +226,14 @@ Each folder in [`tools/`](../../../tools) is one tool.
 | Folder | What it holds |
 | --- | --- |
 | `diagrams/` | The fixtures: one `.mmd` file per diagram. See below. |
-| `rendering/` | `mmd-snapshots.spec.ts`, which takes a screenshot of every fixture, and specs per diagram type. |
+| `rendering/` | `mmd-snapshots.spec.ts`, which takes a screenshot of every fixture. The folders per diagram type beside it hold the Mermaid 12 specs. They are parked: the Playwright configuration does not run them. |
 | `browser/` | Specs for behaviour that depends on a real browser, such as the canvas text measurer and themes. |
 | `dom/` | Specs for the DOM adapter and for the plugins that work on a mounted diagram. They have their own Playwright configuration and run with `pnpm e2e:dom`. |
 | `dev/` | Specs for the dev server and its diagram explorer. |
 | `language/` | Specs for the CodeMirror and Monaco adapters. |
 | `platform/` | Specs that build `mermaid` with different bundlers and load it from the CDN bundle. |
 | `smoke/` | A short render test that runs in several browsers. |
-| `other/` | Specs that are not about one diagram type, such as configuration and security. |
+| `other/` | Mermaid 12 specs that are not about one diagram type, such as configuration and security. They are parked as well. |
 | `helpers/` | Code that the specs share. |
 
 ### Fixtures
