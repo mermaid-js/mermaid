@@ -154,7 +154,7 @@ interface ExtensionPlugin<El = unknown, R = unknown> {
 
 | Part | Use it to | What it costs on every render |
 | --- | --- | --- |
-| `postParse(ast, ctx)` | Read what the diagram text says, for example click callbacks. Return the AST for the next extension's hook | The full parse, for a diagram plugin that sets `leanParse`: without an extension that has this hook, its draws skip the AST and `data-ast`. No first-party diagram sets it, so by default those build the AST and write `data-ast` on drawn elements with or without this hook |
+| `postParse(ast, ctx)` | Read what the diagram text says, for example click callbacks. Return the AST for the next extension's hook | The full parse, for a diagram plugin that sets `leanParse`: without an extension that has this hook, its draws skip the AST and, by default, `data-ast` (`output.dataAst: true` writes `data-ast` and keeps the parse lean). No first-party diagram sets it, so by default those build the AST and write `data-ast` on drawn elements with or without this hook |
 | `postLayout(laidOut, ctx)` | Read or adjust positions. Check `laidOut.kind` and `laidOut.diagram` first | Little |
 | `postRender(tree, ctx)` | Edit the drawn SVG as a tree (`find`, `getAttr`, `setAttr`, `append`, `remove`) | The tree writer. Without this hook the writer streams a string. With it, every render builds a tree, and core checks the whole output again afterwards |
 | `afterMount(el, result, state, mount)` | Bind handlers or add DOM once the SVG is in the page | Nothing until the diagram is mounted |
@@ -282,8 +282,8 @@ const other = createMermaid();
 | A `LazyDiagram`: `{ id, detector, loader, formats? }` | It has `loader` and an `id` | `loader()` runs on the first render of that type |
 | A `FirstPartyDiagramLoader`: `{ id, loader, ascii? }` | It has `loader` and a first-party `id` (on `@mermaid-js/mermaid-base` / `mermaid/slim`, D925) | `loader()` runs on the first render of that type; `ascii()` only on `format: 'ascii'` |
 | A `LayoutLoader`: `{ name, loader, config?, extension?, supports? }` | It has `name` and `loader` and no `id` | When a diagram names the layout |
+| A `LazyExtension`: `{ id, needs, load, config?, claims? }` | It has `load` and no `manifest` | `load()` runs in the first `prepare()` or `render()` for which `needs()` returns true, or in `preload({ extensions: ['id'] })` |
 | An `ExtensionPlugin` object | None of the above and no `manifest` | It is already loaded |
-| A `LazyExtension`: `{ id, needs, load, config?, claims? }` | It has `load` and no `manifest` | `load()` runs on the first render for which `needs()` returns true |
 | A `ManifestPlugin`: `{ manifest, load, detector?, loadAscii?, config?, extension? }` | It has `manifest` | A diagram loads on first use, an extension at registration, a layout when a diagram names it |
 
 Tag a plugin with its kind so Mermaid checks it as that kind instead of guessing from its members (D920). `defineDiagram` (for a `DiagramPlugin` or a `LazyDiagram`) and `defineExtension` from `@mermaid-js/core` return the plugin tagged; a layout loader takes `kind: 'layout'`. A tagged plugin that does not meet its kind's contract, or an unknown kind, throws `TypeError` at registration. An untagged object with any diagram member is held to the diagram contract, so a diagram that forgets its detector throws instead of registering as an extension that never runs. The helpers copy the plugin's own properties, so pass a plain object: methods defined on a class, and getters, are not copied.
@@ -321,6 +321,7 @@ When loaders run:
 
 - A diagram loader runs in `prepare()` or `render()` for the first text its detector claims, or in `preload({ types: ['hello'] })`.
 - A layout loader runs in `prepare()` or `render()` for the first graph diagram whose config names the layout, or in `preload({ layouts: ['name'] })`.
+- A lazy extension's `load` runs in `prepare()` or `render()` for the first text for which its `needs()` returns true, or in `preload({ extensions: ['id'] })`.
 - An extension's `resources.load` runs in `prepare()` or `render()` when `missing()` reports the resource.
 
 `renderSync()` loads nothing. If something is missing it throws `NotLoadedError`, whose `missing` array lists each resource as `{ kind, name }`. With `{ placeholders: true }` it draws instead and adds one `PLACEHOLDER` warning: an unloaded layout is drawn by the built-in engine, an unloaded math engine leaves the TeX as written, and an unloaded diagram gives an error image.
