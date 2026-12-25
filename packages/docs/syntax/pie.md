@@ -26,20 +26,19 @@ Drawing a pie chart is really simple in mermaid.
 - Followed by dataSet. Pie slices will be ordered clockwise in the same order as the labels.
   - `label` for a section in the pie diagram within `" "` quotes.
   - Followed by `:` colon as separator
-  - Followed by `positive numeric value` (supported up to two decimal places)
+  - Followed by a non-negative number. Values can have more than two decimal places, such as `0.125`. Negative values cause a parse error.
 
-**Note:**
+Sections below 1% of the total appear in the legend but have no slice. If all values are zero, the legend still appears, but there are no slices.
 
-> Pie chart values must be **positive numbers greater than zero**.
-> **Negative values are not allowed** and will result in an error.
+In this example, the values add up to 100. **Completed** and **Pending** have slices. The legend shows all four values because `showData` is set.
 
-[pie] [showData] (OPTIONAL)
-[title] [titlevalue] (OPTIONAL)
-"[datakey1]" : [dataValue1]
-"[datakey2]" : [dataValue2]
-"[datakey3]" : [dataValue3]
-.
-.
+```mermaid-example
+pie showData
+    "Completed" : 98.875
+    "Pending" : 1
+    "Failed" : 0.125
+    "Skipped" : 0
+```
 
 ## Donut chart diagram (v11.16.0+)
 
