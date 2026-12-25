@@ -59,6 +59,7 @@ const RE_STANDALONE_END = /^\.\.\.(?:\s+(?:#.*)?)?$/;
 const RE_HEADER = /^yaml(?:-beta)?$/;
 const NO_TAG = 'Invalid YAML: tags (`!`) are not supported.';
 const NO_COMPLEX_KEY = 'Invalid YAML: complex (`?`) mapping keys are not supported.';
+const NO_DIRECTIVE = 'Invalid YAML: directives (`%YAML`, `%TAG`) are not supported.';
 const SECOND_DOC = 'Invalid YAML: a YAML diagram holds a single document.';
 const INLINE_DOC_START = 'Invalid YAML: start the YAML document on the next line after `---`.';
 const INLINE_DOC_END = 'Invalid YAML: unexpected content after `...`.';
@@ -487,6 +488,24 @@ function indicatorOnLine(line: BodyLine, indent: string): Diagnostic | undefined
   return val === undefined ? undefined : check(val);
 }
 
+/**
+ * The directive a body starts with. A directive stands before the document's first content
+ * (YAML 1.2, 6.8), so only the first line that is not blank or a comment can be one: a later line
+ * that starts with `%` is content, the rest of a quoted value for example.
+ */
+function directiveAtStart(slice: BodySlice): Diagnostic | undefined {
+  for (let i = slice.contentIdx; i < slice.lines.length; i++) {
+    const line = slice.lines[i]!;
+    const text = unindent(line.text, slice.indent);
+    const trimmed = text.trim();
+    if (trimmed === '' || trimmed.startsWith('#')) continue;
+    if (!text.startsWith('%')) return undefined;
+    const start = line.start + (line.text.length - text.length);
+    return makeError(YAML_SYNTAX, NO_DIRECTIVE, { start, end: start + trimmed.length });
+  }
+  return undefined;
+}
+
 function findErrorLineIndex(slice: BodySlice, pos: number): number {
   let errIdx = -1;
   for (let i = slice.contentIdx; i < slice.lines.length; i++) {
@@ -539,6 +558,8 @@ function indicatorBeforeError(slice: BodySlice, err: Diagnostic): Diagnostic | u
   ) {
     return undefined;
   }
+  const directive = directiveAtStart(slice);
+  if (directive) return directive;
   const errIdx = findErrorLineIndex(slice, err.range.start);
   if (errIdx < 0) return undefined;
   const errIndent = leadingSpaces(unindent(slice.lines[errIdx]!.text, slice.indent)).length;
