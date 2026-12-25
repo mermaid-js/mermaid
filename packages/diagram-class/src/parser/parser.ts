@@ -475,8 +475,9 @@ class ClassParser extends ParserBase {
     };
     out.push(node);
     const errors = st.diagnostics.list.length;
+    let target: Name;
     try {
-      this.clickStatement(node);
+      target = this.clickStatement(node);
     } finally {
       let r = this.span(from);
       if (st.diagnostics.list.length > errors || this.runsToEnd(from)) {
@@ -485,6 +486,7 @@ class ClassParser extends ParserBase {
       node.range = r;
       st.statement('click', r);
     }
+    this.checkClickTarget(target);
   }
 
   /** One statement at the top level (jison `statement`). */

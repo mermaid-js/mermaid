@@ -592,8 +592,8 @@ export abstract class ParserBase extends TokenParser {
     }
   }
 
-  /** `callback`, `link` and `click` statements, read into their AST node. */
-  protected clickStatement(node: ClassSimpleStmt): void {
+  /** `callback`, `link` and `click` statements, read into their AST node. Returns the class name. */
+  protected clickStatement(node: ClassSimpleStmt): Name {
     const { db } = this;
     const from = this.i;
     const k = this.kind();
@@ -610,7 +610,7 @@ export abstract class ParserBase extends TokenParser {
     } else if (k === T.Link) {
       node.url = this.str().text;
       this.link(name, node);
-      return;
+      return name;
     } else {
       this.tested(CLICK_ACTION);
       const a = this.kind();
@@ -618,7 +618,7 @@ export abstract class ParserBase extends TokenParser {
         this.i++;
         node.url = this.str().text;
         this.link(name, node);
-        return;
+        return name;
       }
       if (a !== T.CallbackName) this.fail(CLICK_ACTION);
       const fn = this.val(this.i++);
@@ -633,6 +633,20 @@ export abstract class ParserBase extends TokenParser {
       db.setClickEvent(name.raw, fn, this.span(from), args);
     }
     if (node.tooltip !== undefined) db.setTooltip(name.raw, node.tooltip);
+    return name;
+  }
+
+  /**
+   * Warns that a `callback`, `link` or `click` names a class no statement above it made: like
+   * v12, the builder then drops the action and makes no class (#2234).
+   */
+  protected checkClickTarget(name: Name): void {
+    if (this.db.has(name.id)) return;
+    this.st.diagnostics.warning(
+      'UNKNOWN_CLASS',
+      `Unknown class \`${name.id}\`: this link or callback is ignored, because it does not create the class. Declare the class above it (for example \`class ${name.id}\`).`,
+      name.range
+    );
   }
 
   /** After a link's URL: `[ "tooltip" ] [ target ]`. */
