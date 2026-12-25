@@ -5,6 +5,7 @@
  * date, so durations, `after`, `until`, excludes and the time scale keep working unchanged, and
  * mapped back to numbers for the axis labels (`%R` in `axisFormat`).
  */
+import { tickStep } from './axis.ts';
 import { add, isValid, type Unit } from './dates.ts';
 
 const RE_RELATIVE_FORMAT =
@@ -81,13 +82,9 @@ export function relativeFormat(format: string, time: number, unit: Unit): string
 }
 
 function tickSpec(start: number, stop: number, count: number): [number, number, number] {
-  const step = (stop - start) / Math.max(0, count);
+  const step = tickStep(start, stop, count);
   const power = Math.floor(Math.log10(step));
-  const error = step / Math.pow(10, power);
-  let factor = 1;
-  if (error >= Math.sqrt(50)) factor = 10;
-  else if (error >= Math.sqrt(10)) factor = 5;
-  else if (error >= Math.SQRT2) factor = 2;
+  const factor = Math.round(step / Math.pow(10, power));
   if (power < 0) {
     const inc = Math.pow(10, -power) / factor;
     const i1 = Math.round(start * inc);
