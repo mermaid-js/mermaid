@@ -94,7 +94,14 @@ class XPass {
         const r: Reach = { from: Infinity, to: -Infinity, width: 0 };
         this.reach.set(s, r);
         this.stack.push(r);
-        for (const section of s.sections) this.visit(section.statements);
+        const snapshot = s.fragment === 'alt' ? [...this.open] : undefined;
+        s.sections.forEach((section, i) => {
+          if (i > 0 && snapshot) {
+            this.open.length = 0;
+            this.open.push(...snapshot);
+          }
+          this.visit(section.statements);
+        });
         this.stack.pop();
       } else if (s.kind === 'rect') this.visit(s.statements);
       else if (s.kind === 'activation') {
