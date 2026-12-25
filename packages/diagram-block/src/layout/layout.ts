@@ -1,7 +1,7 @@
 /**
  * The block custom layout (spec #521 T3, `layoutKind: 'custom'`): `BlockModel` in, `BlockLayout`
  * out. Every label is measured first, through the injected measurer in the font it is drawn in
- * (pitfall 16), and never wrapped (v12 passed `wrappingWidth: Infinity`); a leaf's natural size
+ * (pitfall 16). Only markdown node labels wrap automatically. A leaf's natural size
  * is its label plus its shape's padding (the theme's rows over `block.padding`, D152). The grid
  * is v12's (`grid.ts`), linear in blocks and depth. Then each block gets its outline (filling
  * its cell or keeping its size, spec #521 §Stretch; `kinds.ts`), edges are clipped at the
@@ -35,7 +35,7 @@ import { textStyle } from '@mermaid-js/shared/svg/graph';
 
 /** What the layout reads from the render context (`warn` for `BLOCK_CONFIG_INVALID`). */
 export type BlockLayoutContext = Pick<RenderContext, 'config' | 'measurer' | 'theme'> &
-  Partial<Pick<RenderContext, 'inline' | 'warn'>>;
+  Partial<Pick<RenderContext, 'inline' | 'warn' | 'units'>>;
 
 /** A measured label before it is placed. */
 type Measured = Omit<PlacedLabel, 'x' | 'y'>;
@@ -156,11 +156,17 @@ function prepare(model: BlockModel, ctx: BlockLayoutContext) {
   const pads = themePads(ctx.theme, padding);
   const font = fonts(model, ctx);
   const inline = ctx.inline ? { inline: ctx.inline } : {};
+  const units = ctx.units ?? pxProfile;
   const measure: Measure = (item, f, style, role) => {
     const source = blockLabelSource(item, ctx);
-    const t = layoutLabel(source.text, f, Infinity, ctx.measurer, {
+    const wrap =
+      role === 'node' && source.markup === 'markdown' && ctx.config.markdownAutoWrap !== false;
+    // The ASCII renderer measures its own grid at natural width. Keep postLayout in sync.
+    const width = wrap && units.id !== 'cell' ? units.builder.wrapWidth : Infinity;
+    const t = layoutLabel(source.text, f, width, ctx.measurer, {
       ...source,
       ...inline,
+      keepWords: units.id !== 'cell',
       style,
       role,
     });
