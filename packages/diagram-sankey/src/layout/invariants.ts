@@ -110,11 +110,32 @@ function columns({ layout, config, tol, out }: Check): void {
 }
 
 /**
+ * Fixed-scale links preserve absolute flow widths without
+ * the minimum stroke width used in automatic mode.
+ */
+function checkLinkScale(
+  link: { width: number; flow: number; strokeWidth: number },
+  index: number,
+  scale: number | undefined,
+  tol: number,
+  out: string[]
+): void {
+  if (scale !== undefined && Math.abs(link.width - link.flow * scale) > tol)
+    out.push(`link ${index} does not match flowScale`);
+
+  const expectedStroke =
+    scale === undefined ? Math.max(SANKEY_METRICS.minLinkWidth, link.width) : link.width;
+
+  if (link.strokeWidth !== expectedStroke)
+    out.push(`link ${index} is stroked ${link.strokeWidth} wide`);
+}
+
+/**
  * A node's height is proportional to its value, a link's width to its flow, and the widths at
  * a node sum to its height (the larger side does): values worked here from the flows, divided
  * by the largest so that no sum overflows.
  */
-function proportions({ model, layout, tol, out }: Check): void {
+function proportions({ model, layout, config, tol, out }: Check): void {
   const { nodes, links } = layout;
   let top = 0;
   for (const l of model.links) top = Math.max(top, l.flow);
@@ -150,8 +171,7 @@ function proportions({ model, layout, tol, out }: Check): void {
   links.forEach((l, i) => {
     if (Math.abs(l.width - unit(model.links[i]?.flow ?? 0) * k) > tol)
       out.push(`link ${i} is ${l.width} wide`);
-    if (l.strokeWidth !== Math.max(SANKEY_METRICS.minLinkWidth, l.width))
-      out.push(`link ${i} is stroked ${l.strokeWidth} wide`);
+    checkLinkScale(l, i, config.flowScale, tol, out);
   });
 }
 

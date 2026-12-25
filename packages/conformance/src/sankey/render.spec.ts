@@ -77,8 +77,9 @@ beforeAll(async () => {
 
 describe('sankey render properties over the parsed corpus', () => {
   it('renders the corpus in every theme, every linkColor mode and both label styles', () => {
-    // The 18 restored fixtures, the 9 baselines (#503), D690's, and #1368's two label fixtures.
-    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(30);
+    // The 18 restored fixtures, the 9 baselines (#503), D690's, #1368's two label fixtures,
+    // and two fixed flow scale fixtures.
+    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(32);
     expect([...rejected].filter((id) => id.startsWith('e2e/'))).toEqual([]);
     expect(rejected.size).toBeLessThan(corpus.length / 2);
     expect(cases.length).toBeGreaterThan(80 * (THEMES.length + CONFIGS.length));
