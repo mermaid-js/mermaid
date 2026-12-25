@@ -68,7 +68,7 @@ interface DiagramPlugin<M = unknown, L = unknown> {
 
 ## One render call
 
-The public API is in the `mermaid` package. `render()` has two halves. The first half, `prepare()`, is asynchronous: it loads whatever the text needs. The second half, `renderSync()`, is synchronous: it draws with what is loaded. An application that must draw without waiting can call `prepare()` or `preload()` ahead of time and `renderSync()` later.
+The public API is in the `@mermaid-js/mermaid-base` package. The `mermaid` package is that API with every first-party diagram type registered. `render()` has two halves. The first half, `prepare()`, is asynchronous: it loads whatever the text needs. The second half, `renderSync()`, is synchronous: it draws with what is loaded. An application that must draw without waiting can call `prepare()` or `preload()` ahead of time and `renderSync()` later.
 
 ```mermaid
 sequenceDiagram
@@ -115,14 +115,19 @@ The code for this section is in [`mermaid-base/src/api.ts`](../../mermaid-base/s
 
 ## Packages and import rules
 
-The pipeline is spread over four kinds of package. Each may import only from the ones below it.
+The pipeline is spread over six kinds of package. Each may import only from the ones below it.
 
 ```mermaid
 flowchart TD
-  mermaid["mermaid"] --> core["core"]
+  max["mermaid-max"] --> mermaid["mermaid"]
+  max --> base["mermaid-base"]
+  mermaid --> base
+  mermaid --> core["core"]
   mermaid --> diagram["diagram-*"]
+  base --> core
+  base --> shared["shared"]
   diagram --> core
-  diagram --> shared["shared"]
+  diagram --> shared
   shared --> core
 ```
 
@@ -132,13 +137,15 @@ flowchart TD
 | `shared` imports only `core`. | `shared` holds helpers for diagram packages. It sits between them and core and depends on nothing else. |
 | A `diagram-*` package imports only `@mermaid-js/core` and subpaths of `@mermaid-js/shared`. It never imports another diagram package or a package from npm. | Each diagram type is a separate download. If one diagram package imported another, rendering one type would load two. Code that two types need moves to `shared`, or to `core` when every type needs it. |
 | `shared` has no root entry. A diagram imports one subpath, such as `@mermaid-js/shared/svg/route`. | Bundlers split the code by file. A single entry that re-exports everything would make every diagram load all of `shared`. |
-| `mermaid` imports only `core` and `diagram-*`, never `shared`. | Code in `shared` must arrive together with a diagram that uses it, not with the entry point. |
+| `mermaid-base` imports only `core` and subpaths of `shared`. | It holds the public API, the registry and the DOM adapter without any diagram type, so an application can install only the diagram packages it needs. |
+| `mermaid` imports only `mermaid-base`, `core` and `diagram-*`, never `shared`. | Code in `shared` must arrive together with a diagram that uses it, not with the entry point. |
+| `mermaid-max` imports only `mermaid`, `mermaid-base`, `plugin-*` and `layout-*`, never `shared`. | It is `mermaid` with the first-party plugins and layouts registered as lazy loaders, and it adds no code of its own to the pipeline. |
 | A relative import stays inside its package. | A package is used through its public entries. Reaching into another package's `src` would bypass them. |
 | In a diagram package, code that the `./language` entry reaches (`src/parser/`, `src/facet/`, `src/language.ts`) never imports the layout, the renderer or the plugin object. | An editor needs the parser, not the renderer. This keeps the editor bundle small. |
 
 The ESLint rule `mermaid/import-boundaries` in [`tools/eslint-plugin/index.ts`](../../../tools/eslint-plugin/index.ts) enforces every row of this table. A forbidden import is a lint error, with the reason in the message.
 
-The optional packages (`plugin-*`, `layout-elk`, `layout-tala`) build on core's types and are registered by the application, so nothing in the four packages above imports them.
+The optional packages (`plugin-*`, `layout-elk`, `layout-grid`, `layout-tidy-tree`, `layout-tala`) build on core's types and are registered by the application. Of the packages above, only `mermaid-max` imports them.
 
 ## No DOM, no clock, no global config
 
@@ -210,7 +217,7 @@ interface Measurer {
 There are two implementations:
 
 - **The table measurer** is in core. It adds up character widths from tables that were generated from font files and are stored in the source ([`core/src/text/metrics.ts`](../../core/src/text/metrics.ts)). It needs nothing from its environment. It is used in Node and in workers, and everywhere when the application sets `deterministic: true`.
-- **The canvas measurer** is in the `mermaid` package ([`mermaid-base/src/measurer.ts`](../../mermaid-base/src/measurer.ts)). In a browser it measures with the canvas `measureText` function, so it gives the true width in the font the page uses. It still does not insert anything into the page.
+- **The canvas measurer** is in the `mermaid-base` package ([`mermaid-base/src/measurer.ts`](../../mermaid-base/src/measurer.ts)). In a browser it measures with the canvas `measureText` function, so it gives the true width in the font the page uses. It still does not insert anything into the page.
 
 An application can also pass its own measurer.
 
@@ -230,8 +237,8 @@ flowchart LR
   model["Model"] --> build["Diagram layout step<br/>measures every box"]
   build -- "LayoutGraph" --> engine{"ctx.layout"}
   engine --> layered["layered<br/>built into core"]
-  engine --> lazy["tree, compass, swimlane, grid<br/>core, loaded on first use"]
-  engine --> ext["elk, tala<br/>separate packages, registered"]
+  engine --> lazy["tree, compass, swimlane<br/>core, loaded on first use"]
+  engine --> ext["elk, grid, tidy-tree, tala<br/>separate packages, registered"]
   layered -- "LayoutModel" --> draw["Render"]
   lazy -- "LayoutModel" --> draw
   ext -- "LayoutModel" --> draw
@@ -244,8 +251,8 @@ flowchart LR
 Which engine `ctx.layout` calls is decided by the `layout` config key, or by the diagram type's own default (`layoutEngine` on its plugin object) when the key is not set.
 
 - `layered` is the default. It is part of core and is always available.
-- `tree`, `compass`, `swimlane` and `grid` are also in core ([`core/src/layout`](../../core/src/layout)), but each is a separate chunk that is loaded the first time a diagram uses it.
-- `elk` and `tala` are packages of their own, [`layout-elk`](../../layout-elk) and [`layout-tala`](../../layout-tala). The application registers them with `registerLayoutLoaders()`. An engine like ELK is large, so it is downloaded only when a diagram names it. If a diagram names an engine that is not registered, the default engine draws it and the result carries a warning.
+- `tree`, `compass` and `swimlane` are also in core ([`core/src/layout`](../../core/src/layout)), but each is a separate chunk that is loaded the first time a diagram uses it.
+- `elk`, `grid`, `tidy-tree` and `tala` are packages of their own: [`layout-elk`](../../layout-elk), [`layout-grid`](../../layout-grid), [`layout-tidy-tree`](../../layout-tidy-tree) and [`layout-tala`](../../layout-tala). The application registers them with `registerLayoutLoaders()`. An engine like ELK is large, so it is downloaded only when a diagram names it. If a diagram names an engine that is not registered, the default engine draws it and the result carries a warning.
 
 Because the contract is data on both sides, an engine can be tested without a diagram, and a new engine works for every graph diagram. The [Layout maker's guide](./layout-makers-guide.md) shows how to write one.
 
