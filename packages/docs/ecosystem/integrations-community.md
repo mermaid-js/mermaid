@@ -27,6 +27,7 @@ A ✅ indicates native platform support. See [Building an Integration](#building
   - [Mermaid Charts & Diagrams for Jira](https://marketplace.atlassian.com/apps/1224537/)
   - [Mermaid for Jira Cloud - Draw UML diagrams easily](https://marketplace.atlassian.com/apps/1223053/mermaid-for-jira-cloud-draw-uml-diagrams-easily?hosting=cloud&tab=overview)
   - [CloudScript.io Mermaid Addon](https://marketplace.atlassian.com/apps/1219878/cloudscript-io-mermaid-addon?hosting=cloud&tab=overview)
+  - [Hashmark – Markdown Editor with Mermaid for Jira](https://marketplace.atlassian.com/apps/2547402511/hashmark-markdown-editor-with-mermaid?hosting=cloud&tab=overview)
   - [Mermaid plus for Confluence](https://marketplace.atlassian.com/apps/1236814/mermaid-plus-for-confluence?hosting=cloud&tab=overview)
 - <span id="platform-azuredevops"></span>[Azure Devops](https://learn.microsoft.com/en-us/azure/devops/project/wiki/markdown-guidance?view=azure-devops#add-mermaid-diagrams-to-a-wiki-page) ✅
 - [Deepdwn](https://billiam.itch.io/deepdwn) ✅
@@ -284,4 +285,4 @@ Communication tools and platforms
 - **MIME type:** `text/vnd.mermaid`
 - **List your integration:** Open a pull request on [`mermaid-js/mermaid`](https://github.com/mermaid-js/mermaid) or share in `#showcase` on [Discord](https://discord.gg/sKeNQX4Wtj).
 
-<!--- cspell:ignore Blazorade markdownview --->
+<!--- cspell:ignore Blazorade Hashmark markdownview --->
