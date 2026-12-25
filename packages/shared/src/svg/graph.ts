@@ -59,16 +59,17 @@ export function edgeLabel(
 
 /** The bold and italic `Style` bits a checked style's text declarations ask for. */
 export function emphasisBits(style: CheckedStyle): number {
-  const t = style.text;
-  const weight = t['font-weight'];
-  const bold = weight === 'bold' || weight === 'bolder' || Number(weight) >= 600;
-  return (bold ? Style.Bold : 0) | (t['font-style'] === 'italic' ? Style.Italic : 0);
+  const { 'font-weight': weight, 'font-style': fontStyle } = style.text;
+  return (
+    (weight === 'bold' || weight === 'bolder' || Number(weight) >= 600 ? Style.Bold : 0) |
+    (fontStyle && fontStyle !== 'normal' ? Style.Italic : 0)
+  );
 }
 
 /** Whether `label` has bold or italic text beyond what `style` asks for. */
 export function addsEmphasis(label: MeasuredLabel, style: CheckedStyle): boolean {
   const mask = (Style.Bold | Style.Italic) & ~emphasisBits(style);
-  return label.lines.some((line) => line.some((run) => (run.style & mask) !== 0));
+  return label.lines.flat().some((run) => run.style & mask);
 }
 
 /**
@@ -76,9 +77,6 @@ export function addsEmphasis(label: MeasuredLabel, style: CheckedStyle): boolean
  * (above 0 and below 1000 px) over `font`'s, and its bold and italic bits.
  */
 export function textStyle(style: CheckedStyle, font: FontKey): [FontKey, number] {
-  const size = fontSizePx(style.text['font-size'], font.size);
-  return [
-    size !== undefined && size > 0 && size < 1000 ? { ...font, size } : font,
-    emphasisBits(style),
-  ];
+  const size = fontSizePx(style.text['font-size'], font.size) ?? 0;
+  return [size > 0 && size < 1000 ? { ...font, size } : font, emphasisBits(style)];
 }

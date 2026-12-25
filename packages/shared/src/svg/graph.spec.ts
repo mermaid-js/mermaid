@@ -163,6 +163,7 @@ describe('emphasisBits, addsEmphasis and textStyle', () => {
     expect(emphasisBits(styleOf('font-weight:600'))).toBe(Style.Bold);
     expect(emphasisBits(styleOf('font-weight:500'))).toBe(0);
     expect(emphasisBits(styleOf('font-style:italic'))).toBe(Style.Italic);
+    expect(emphasisBits(styleOf('font-style:oblique'))).toBe(Style.Italic);
     expect(emphasisBits(styleOf('font-weight:700', 'font-style:italic'))).toBe(
       Style.Bold | Style.Italic
     );

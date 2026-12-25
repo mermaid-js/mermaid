@@ -138,6 +138,45 @@ describe('the HTML labels extension', () => {
     expect(byHtml('Crash')?.style).toBe(Style.Bold | Style.Italic);
   });
 
+  it('forwards base StyleBits for flowchart and ER classDef and inline styles (#9364)', async () => {
+    const { env, calls } = standIn();
+    const m = await api(extensionWith(env));
+    await m.render(
+      'flow',
+      [
+        'flowchart LR',
+        'classDef cool fill:#9cf,font-weight:bold,font-style:italic',
+        'A[plain] --> B[cool]:::cool',
+        'style C font-weight:bold',
+        'C[styled]',
+      ].join('\n')
+    );
+    const byHtml = (html: string) => calls.measured.find((c) => c.html === html);
+    expect(byHtml('cool')?.style).toBe(Style.Bold | Style.Italic);
+    expect(byHtml('styled')?.style).toBe(Style.Bold);
+    expect(byHtml('plain')?.style).toBeUndefined();
+
+    calls.measured.length = 0;
+    await m.render(
+      'er',
+      [
+        'erDiagram',
+        'classDef cool font-weight:bold,font-style:italic',
+        'CUSTOMER:::cool {',
+        '  string name',
+        '}',
+      ].join('\n')
+    );
+    expect(byHtml('CUSTOMER')?.style).toBe(Style.Bold | Style.Italic);
+
+    calls.measured.length = 0;
+    await m.render(
+      'oblique',
+      ['flowchart LR', 'classDef slanted font-style:oblique', 'A[slanted]:::slanted'].join('\n')
+    );
+    expect(byHtml('slanted')?.style).toBe(Style.Italic);
+  });
+
   it('measures the same text separately when base StyleBits differ', async () => {
     const { env, calls } = standIn();
     const m = await api(extensionWith(env));
