@@ -1,0 +1,13 @@
+---
+description: dateFormat relative month (#2850) reads task dates as months counted from the project start, and %R labels the axis with that count, here every 3 months
+---
+gantt
+  title Relative dates
+  dateFormat relative month
+  axisFormat M%R
+  tickInterval 3month
+  section Work packages
+    Management :wp1, 0, 36
+    Research   :wp2, 0, 18
+    Pilot      :wp3, after wp2, 12M
+    Review     :milestone, 18, 0d
