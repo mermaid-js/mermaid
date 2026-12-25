@@ -1,0 +1,4 @@
+title -> 2:10-2:20 "Sales 2025" (raw 2:9-2:21 "\"Sales 2025\"")
+x-axis -> 3:11-3:18 "Quarter" (raw 3:10-3:19 "\"Quarter\"")
+y-axis -> 4:11-4:14 "USD" (raw 4:10-4:15 "\"USD\"")
+plot:1 -> 5:8-5:15 "Revenue" (raw 5:7-5:16 "\"Revenue\"")

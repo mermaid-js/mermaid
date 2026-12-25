@@ -225,7 +225,8 @@ export interface ParticipantData {
 export function participantData(text: string, lean = false): ParticipantData {
   const multiline = text.includes('\n');
   const wrapped = multiline ? `${text}\n` : `{\n${text}\n}`;
-  const result = parseYaml(wrapped, lean ? undefined : { tree: true });
+  const treeResult = lean ? undefined : parseYaml(wrapped, { tree: true });
+  const result = treeResult ?? parseYaml(wrapped);
   const error = result.diagnostics.find((d) => d.severity === 'error');
   if (error) return { error: error.message };
   const value = result.value;
@@ -240,9 +241,9 @@ export function participantData(text: string, lean = false): ParticipantData {
   }
   if (typeof alias === 'string' && alias !== '') {
     out.alias = alias;
-    if (result.root?.kind === 'map') {
+    if (treeResult?.root?.kind === 'map') {
       const shift = multiline ? 0 : 2;
-      for (const pair of result.root.pairs) {
+      for (const pair of treeResult.root.pairs) {
         if (pair.key === 'alias' && pair.value) {
           const start = pair.value.range.start - shift;
           const end = pair.value.range.end - shift;

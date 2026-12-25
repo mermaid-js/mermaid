@@ -595,7 +595,7 @@ In the tokenizer, each statement is one token from the keyword to the end of the
 
 **Comments, directives and front matter.** `%% …` comments and `%%{ … }%%` directives may stand on any line. The tokenizer emits them as trivia tokens and the parser skips them. Core reads the front matter and the directives before your parser runs; you never parse config yourself.
 
-**`data-ast` on drawn elements.** Write the AST id of a statement on the element drawn for it. Editors and live views use it to connect a shape to its source line.
+**`data-ast` and editable labels on drawn elements.** Write the AST id of a statement on the element drawn for it, and populate `labelRange` (plus `labelTextRange` when wrapped in quotes or Markdown delimiters, and `labelSource` when a later mention provides the rendered label) on AST nodes with an editable display label via `labelRanges` and `setLabel` from `@mermaid-js/core/parser-kit`. Editors and live views use `data-ast` together with `DocumentSnapshot.labelOf(id)` to select or edit a shape's label directly in code.
 
 **`useMaxWidth`.** The option decides whether the SVG scales to its container. Pass it to `openSvgRoot` as `maxWidth`.
 
@@ -622,7 +622,7 @@ In the tokenizer, each statement is one token from the keyword to the end of the
 | Fixtures | `e2e/diagrams/tally/<tier>/*.mmd` | One diagram per file. Every fixture is rendered by the corpus tests and photographed by the visual tests. |
 | Grammar agreement | `packages/conformance/src/tally/grammar/` | The parser and the grammar file accept the same texts. |
 | Highlighting agreement | `tools/gen-grammar/src/tally-agreement.spec.ts` | The token categories and the three generated highlighters agree. |
-| Language goldens | `packages/language-service/goldens/tally/<feature>/` | One or more cases for each of: `diagnostics`, `definition`, `references`, `rename`, `astAt`, `folding`, `semanticTokens`, `completions`, `hover`. |
+| Language goldens | `packages/language-service/goldens/tally/<feature>/` | One or more cases for each of: `diagnostics`, `definition`, `references`, `rename`, `astAt`, `labelOf`, `folding`, `semanticTokens`, `completions`, `hover`. |
 
 Render specs use a harness that runs the plugin's own `parse`, `layout` and `render` with a real config, theme and writer, and also returns the model and the layout:
 

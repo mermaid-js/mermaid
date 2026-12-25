@@ -1,0 +1,4 @@
+title -> 2:9-2:24 "Payment Context"
+element:u -> 3:13-3:21 "Customer" (raw 3:12-3:22 "\"Customer\"")
+element:s -> 4:21-4:29 "Payments" (raw 4:20-4:30 "\"Payments\"")
+rel:u->s -> 5:14-5:23 "Pays with" (raw 5:13-5:24 "\"Pays with\"")

@@ -1,0 +1,5 @@
+title -> 2:9-2:15 "Skills"
+axis:a -> 3:11-3:23 "Architecture" (raw 3:10-3:24 "\"Architecture\"")
+axis:b -> 3:30-3:37 "Backend" (raw 3:29-3:38 "\"Backend\"")
+axis:c -> 3:44-3:52 "Frontend" (raw 3:43-3:53 "\"Frontend\"")
+curve:t1 -> 4:13-4:19 "Team A" (raw 4:12-4:20 "\"Team A\"")

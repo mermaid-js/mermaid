@@ -1,0 +1,11 @@
+requirementDiagram
+  requirement auth_req {
+    id: 1
+    text: "Users must authenticate"
+    risk: high
+    verifymethod: test
+  }
+  element auth_svc {
+    type: service
+  }
+  auth_svc - satisfies -> auth_req

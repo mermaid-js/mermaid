@@ -1,0 +1,7 @@
+actor:U -> 2:12-2:20 "End User" (raw 2:11-2:21 "\"End User\"")
+rel:U->Login -> 3:8-3:12 "uses"
+usecase:Login -> 4:10-4:17 "Sign In" (raw 4:9-4:18 "\"Sign In\"") via usecase:Login@2
+usecase:Login@2 -> 4:10-4:17 "Sign In" (raw 4:9-4:18 "\"Sign In\"")
+boundary:Auth -> 5:24-5:35 "Auth System" (raw 5:23-5:36 "\"Auth System\"")
+usecase:Logout -> 6:13-6:21 "Sign Out" (raw 6:12-6:22 "\"Sign Out\"")
+note:1 -> 8:15-8:28 "Primary actor" (raw 8:14-8:29 "\"Primary actor\"")

@@ -1,0 +1,5 @@
+n:todo -> 6:8-6:15 "Backlog" via n:todo@2
+n:t1 -> 3:8-3:18 "Write plan"
+n:Bare task -> 4:5-4:14 "Bare task"
+n:t2 -> 5:18-5:27 "From data" (raw 5:17-5:28 "\"From data\"")
+n:todo@2 -> 6:8-6:15 "Backlog"

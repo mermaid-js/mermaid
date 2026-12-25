@@ -1,0 +1,6 @@
+erDiagram
+  CUSTOMER["Customer Account"]
+  CUSTOMER \|\|--o{ ORDER : "places order"
+  subgraph Billing["Billing System"]
+    INVOICE
+  end

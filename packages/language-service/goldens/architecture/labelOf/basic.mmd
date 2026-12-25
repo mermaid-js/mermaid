@@ -1,0 +1,6 @@
+architecture-beta
+  title Cloud Infra
+  group api(cloud)["API Tier"]
+  service web(server)[Web] in api
+  service db(database)["`**Database**`"] in api
+  web:R -[HTTPS]- L:db

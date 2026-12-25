@@ -185,6 +185,7 @@ export const REQUIRED_FEATURES: readonly string[] = Object.freeze([
   'references',
   'rename',
   'astAt',
+  'labelOf',
   'folding',
   'semanticTokens',
   'completions',

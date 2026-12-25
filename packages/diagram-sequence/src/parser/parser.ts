@@ -315,7 +315,7 @@ class SequenceParser extends TokenRules {
     if (kw !== T.Destroy) parts.kind = keyword as ParticipantKind;
     if (alias) parts.description = parseMessage(alias.text);
     const dataAliasRange = data
-      ? readParticipantData(data, st.diagnostics, parts, this.options.lean === true)
+      ? readParticipantData(data, st.diagnostics, parts, st.lean)
       : undefined;
     applyParticipantLabel({
       node,
