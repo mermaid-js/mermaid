@@ -134,7 +134,9 @@ note "n"`);
       ['A', 'f', ['A']],
       ['A', 'h', ['']],
     ]);
-    expect(parseClass('classDiagram\nclass A\nclick Z call foo()').diagnostics).toEqual([]);
+    const unknown = parseClass('classDiagram\nclass A\nclick Z call foo()');
+    expect(unknown.model.callbacks).toEqual([]);
+    expect(unknown.diagnostics.map((d) => d.code)).toEqual(['UNKNOWN_CLASS']);
   });
 
   it('gives each opening of a namespace its own id; the model keeps the first', () => {
@@ -169,6 +171,29 @@ note "n"`);
     expect(
       parseClass('classDiagram\nclass A\ncallback A "f"', { claims: ['callbacks'] }).diagnostics
     ).toEqual([]);
+  });
+
+  it.each([
+    'link Animal "u"',
+    'click Animal href "u"',
+    'callback Animal "f"',
+    'click Animal call f()',
+  ])('warns that `%s` is ignored when no statement above it makes the class (#2234)', (line) => {
+    const src = `classDiagram\n${line}`;
+    const { diagnostics, model } = parseClass(src);
+    expect(diagnostics.map((d) => [d.severity, d.code])).toEqual([['warning', 'UNKNOWN_CLASS']]);
+    const { start, end } = diagnostics[0]!.range;
+    expect(src.slice(start, end)).toBe('Animal');
+    expect(model.classes).toEqual([]);
+
+    const below = parseClass(`${src}\nclass Animal`);
+    expect(below.diagnostics.map((d) => d.code)).toEqual(['UNKNOWN_CLASS']);
+    expect(below.model.classes[0]).not.toHaveProperty('link');
+
+    const above = parseClass(`classDiagram\nAnimal <|-- Duck\n${line}`, {
+      claims: ['callbacks'],
+    });
+    expect(above.diagnostics).toEqual([]);
   });
 
   it('lays out namespaces both ways (class.hierarchicalNamespaces)', () => {
