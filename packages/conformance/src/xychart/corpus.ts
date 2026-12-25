@@ -166,15 +166,31 @@ export function spacedWords(source: string): boolean {
 }
 
 /**
+ * Whether v13 accepts `source` and its last header gives `horizontal` in other than lower case:
+ * v12 lexed `xychart HORIZONTAL` but drew it vertical; v13 turns it (#8528). The sources are
+ * listed divergences (`divergences/xychart.json`); their generated variants and statement orders
+ * are left out of the parity corpus, and the sources out of layout parity.
+ */
+export function casedOrientation(source: string): boolean {
+  if (parseXyChart(source).diagnostics.some((d) => d.severity === 'error')) return false;
+  const orientations = xyChartTokens(source).filter((t) => t.kind === T.ChartOrientation);
+  const last = orientations.at(-1)?.text;
+  return last !== undefined && last !== 'horizontal' && last.toLowerCase() === 'horizontal';
+}
+
+/**
  * The generated variants for model parity (#508): every item of {@link xyChartGateCorpus} the
  * parity suite's corpus dirs and files do not list already, with ids `xychart-gate/<id>`, and
- * the statement orders of {@link xyChartOrderCorpus}; none with {@link spacedWords}. Those with
+ * the statement orders of {@link xyChartOrderCorpus}; none with {@link spacedWords} or
+ * {@link casedOrientation}. Those with
  * an unclosed `%%{` directive are in: core cuts one as v12's directive regex did (D884).
  */
 export async function xyChartParityCorpus(): Promise<CorpusItem[]> {
   const listed = [...(await xyChartCorpus()), ...xyChartCases()];
   const gate = gateVariants(await xyChartGateCorpus(), listed, 'xychart');
-  return [...gate, ...(await xyChartOrderCorpus())].filter((item) => !spacedWords(item.source));
+  return [...gate, ...(await xyChartOrderCorpus())].filter(
+    (item) => !spacedWords(item.source) && !casedOrientation(item.source)
+  );
 }
 
 /** Sources with at most this many statement lines get every order of them. */
