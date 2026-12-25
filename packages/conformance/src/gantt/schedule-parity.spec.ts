@@ -29,7 +29,8 @@ import type { V12Task } from './v12-schedule.ts';
  * A reference to an id the text never declares compares with the today fallback, not with
  * v12's stale `taskDb` (`v12-schedule.ts` flushes it).
  *
- * Listed: `topAxis` (D273), which v12's grammar rejects and v13 draws; and `#4424`'s multi-id
+ * Listed: `topAxis` (D273), which v12's grammar rejects and v13 draws; relative dates (#2850),
+ * which v12 cannot parse and v13 counts from the project start; and `#4424`'s multi-id
  * forward-reference fixture, whose `node2`/`id2` dates are adjusted to the fixed values while all
  * other tasks and fields are still compared against v12.
  */
@@ -111,6 +112,10 @@ const ISSUE_4424_FIXTURE =
 function listed(v12: GanttV12, v13: V13Schedule): string | undefined {
   // v12's grammar threw on `topAxis` before scheduling; v13 schedules (and may reject) it.
   if (!v12.ok && v12.error.includes('TopAxis') && v13.model?.topAxis) return 'topAxis (D273)';
+  // v12 has no relative dates: it reads `dateFormat relative <unit>` as a dayjs format and
+  // rejects the numeric task dates; v13 counts them from the project start (#2850).
+  if (!v12.ok && /^relative\b/i.test(v13.model?.dateFormat.trim() ?? ''))
+    return 'relative dates (#2850)';
   return undefined;
 }
 
