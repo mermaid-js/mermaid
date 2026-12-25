@@ -196,6 +196,7 @@ describe('js-yaml parity found by fuzzing (#17)', () => {
       { description: 'first line less indented', config: 1 },
     ],
     ['top\n less\n', 'top less'],
+    [' --\n ""\n', '-- ""'],
     // A plain key may hold `:` (not followed by a blank) and `#` (not after a blank).
     [
       'co%0ajavascript:alert(1)nfig:\n  layout: dagre\n',
@@ -322,6 +323,8 @@ describe('js-yaml parity found by fuzzing (#17)', () => {
     ['- a\n\t- b\n', 'tab characters must not be used in indentation', '2:1'],
     ['  hello\n\tworld\n', 'tab characters must not be used in indentation', '2:1'],
     [' \thello\nworld\n', 'end of the stream or a document separator is expected', '2:1'],
+    [' --\n""\n', 'end of the stream or a document separator is expected', '2:1'],
+    ['  --\n ""\n', 'end of the stream or a document separator is expected', '2:2'],
     ['\thello\n\tk: v\n', 'bad indentation of a mapping entry', '2:2'],
     // An indented `---` is text, not a document marker.
     ['config:\n  a:\n    b: 1\n ---\n', 'bad indentation of a mapping entry', '4:2'],
