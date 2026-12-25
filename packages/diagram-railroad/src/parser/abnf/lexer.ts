@@ -53,8 +53,8 @@ const isBase = (c: number) => {
 };
 
 /** Lex the ABNF body `src[from…]`. `view` comes from `sourceView` (default options). */
-export function lexAbnf(src: string, from: number, view: SourceView): TokenStream {
-  return new AbnfLexer(src, from, view).run();
+export function lexAbnf(src: string, from: number, view: SourceView, titles = false): TokenStream {
+  return new AbnfLexer(src, from, view, titles).run();
 }
 
 class AbnfLexer extends RailroadLexer {

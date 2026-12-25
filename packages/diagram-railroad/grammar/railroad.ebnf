@@ -16,66 +16,73 @@ as `='x'`; `%%` comment lines removed and leading blanks trimmed; on a line with
 opaque text; and a line break appended. Keywords are case-sensitive.
 
 A keyword followed by more name characters is a name (`sequenceX`), but a keyword alone is
-never a name, so no rule can be called `choice` (D513). A name that starts with `title` reads
-as a `title` line. Line breaks are blanks: a rule may span lines, and ends at its `;`. *)
+never a name, so no rule can be called `choice` (D513). Before the first `=`, a name that starts
+with `title` reads as a `title` line (D513); from it on, `title` is a name (D967). Line breaks
+are blanks: a rule may span lines, and ends at its `;`. *)
 
 @lexer
 
+(** The lexer starts in `INITIAL`, where `title` starts a `title` line. The first `=` starts
+the rules and mode `rules`, where there is no `title` line: `title` and the names that start
+with it are names (D967). *)
+@modes rules ;
+
 (** `railroad` (or its alias `railroad-beta`): starts a railroad diagram in the IR notation,
 followed by a blank, a line break or `%%`. *)
-HEADER                    /railroad-beta(?:(?=%%)|(?!\S))/ :keyword ;
+<*> HEADER                /railroad-beta(?:(?=%%)|(?!\S))/ :keyword ;
 (** `railroad`: starts a railroad diagram in the IR notation. After the start it is a rule name (D946). *)
-HEADER_BARE               /railroad(?:(?=%%)|(?!\S))/      :keyword ;
+<*> HEADER_BARE           /railroad(?:(?=%%)|(?!\S))/      :keyword ;
 (** `nonterminal("name")`: a reference to the rule `name`, drawn in a square box. *)
-KW_NONTERMINAL            /nonterminal(?![\w-])/          :keyword ;
+<*> KW_NONTERMINAL        /nonterminal(?![\w-])/          :keyword ;
 (** `zeroOrMore(e)`: `e` any number of times, or not at all: a loop below and a bypass
 above. *)
-KW_ZERO_OR_MORE           /zeroOrMore(?![\w-])/           :keyword ;
+<*> KW_ZERO_OR_MORE       /zeroOrMore(?![\w-])/           :keyword ;
 (** `oneOrMore(e)`: `e` once or more: a loop below. *)
-KW_ONE_OR_MORE            /oneOrMore(?![\w-])/            :keyword ;
+<*> KW_ONE_OR_MORE        /oneOrMore(?![\w-])/            :keyword ;
 (** `sequence(a, b, …)`: the expressions one after another. *)
-KW_SEQUENCE               /sequence(?![\w-])/             :keyword ;
+<*> KW_SEQUENCE           /sequence(?![\w-])/             :keyword ;
 (** `optional(e)`: `e` or nothing: a bypass above. *)
-KW_OPTIONAL               /optional(?![\w-])/             :keyword ;
+<*> KW_OPTIONAL           /optional(?![\w-])/             :keyword ;
 (** `terminal("text")`: literal text, drawn in a rounded box. *)
-KW_TERMINAL               /terminal(?![\w-])/             :keyword ;
+<*> KW_TERMINAL           /terminal(?![\w-])/             :keyword ;
 (** `special("text")`: a description, drawn in a dashed box. *)
-KW_SPECIAL                /special(?![\w-])/              :keyword ;
+<*> KW_SPECIAL            /special(?![\w-])/              :keyword ;
 (** `choice(a, b, …)`: one of the expressions: branches stacked around the track. *)
-KW_CHOICE                 /choice(?![\w-])/               :keyword ;
+<*> KW_CHOICE             /choice(?![\w-])/               :keyword ;
 (** `=` between a rule's name and its definition. *)
-EQUALS                    /=/                              :operator ;
+EQUALS                    /=/                              push(rules) :operator ;
+<rules> EQUALS            /=/                              :operator ;
 (** `;` at the end of a rule. *)
-SEMI                      /;/                              :punctuation ;
-LPAREN                    /\(/                             :punctuation ;
-COMMA                     /,/                              :punctuation ;
-RPAREN                    /\)/                             :punctuation ;
+<*> SEMI                  /;/                              :punctuation ;
+<*> LPAREN                /\(/                             :punctuation ;
+<*> COMMA                 /,/                              :punctuation ;
+<*> RPAREN                /\)/                             :punctuation ;
 (** `title …`: the diagram's title, the rest of the line (quotes around it are dropped). It is
 not drawn. *)
 TITLE                     /title(?:[\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|)/ :keyword ;
 (** `accTitle: …`: the accessible title of the diagram, the rest of the line. *)
-ACC_TITLE                 /accTitle[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/ :keyword ;
+<*> ACC_TITLE             /accTitle[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/ :keyword ;
 (** `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible
 description of the diagram. mermaid@12's one rule, as two tried in order; the block's
 `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read the block as one span. *)
-ACC_DESCR                 /accDescr[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/ :keyword ;
-ACC_DESCR                 /accDescr\s*\{[\s\S]*?\}/        :keyword ;
+<*> ACC_DESCR             /accDescr[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/ :keyword ;
+<*> ACC_DESCR             /accDescr\s*\{[\s\S]*?\}/        :keyword ;
 (** A rule's name: a letter or `_`, then letters, digits, `_` and `-`. *)
-ID                        /[A-Z_a-z][\w-]*/                :variable ;
+<*> ID                    /[A-Z_a-z][\w-]*/                :variable ;
 (** `"…"` or `'…'`: `\n`, `\r` and `\t` are a line feed, a carriage return and a tab, and `\`
 before any other character is that character. A string may span lines. *)
-STRING                    /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/ :string ;
--                         /[\t \r\n]+/ ;
+<*> STRING                /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/ :string ;
+<*> -                     /[\t \r\n]+/ ;
 (** A `---` … `---` block inside the body: skipped. *)
-YAML                      /---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S))/ :meta ;
+<*> YAML                  /---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S))/ :meta ;
 (** A `%%{…}%%` left in the text the lexer reads: skipped. *)
-DIRECTIVE                 /%%\{[\S\s]*?\}%%(?:\r?\n|(?!\S))/ :meta ;
+<*> DIRECTIVE             /%%\{[\S\s]*?\}%%(?:\r?\n|(?!\S))/ :meta ;
 (** `%%` to the end of the line, after other text: a comment. *)
-COMMENT                   /%%[^\n\r]*/                    :comment ;
+<*> COMMENT               /%%[^\n\r]*/                    :comment ;
 (** `/* … */`: a comment, over lines. *)
-BLOCK_COMMENT             /\/\*[\s\S]*?\*\//               :comment ;
+<*> BLOCK_COMMENT         /\/\*[\s\S]*?\*\//               :comment ;
 (** The end of the text. *)
-EOF                       /$/ ;
+<*> EOF                   /$/ ;
 
 @trivia
 

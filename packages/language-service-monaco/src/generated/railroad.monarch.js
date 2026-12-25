@@ -21,7 +21,7 @@ export default {
         }
       ]
     ],
-    "spanRule18": [
+    "spanRule19": [
       [
         "\\}",
         {
@@ -36,7 +36,7 @@ export default {
         }
       ]
     ],
-    "spanRule25": [
+    "spanRule26": [
       [
         "\\*\\/",
         {
@@ -52,6 +52,180 @@ export default {
       ]
     ],
     "root": [
+      [
+        "^[^\\S\\n]*%%(?!\\{)[^\\n]+",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\S\\n]*%%\\{",
+        {
+          "token": "annotation",
+          "next": "@spanTrivia1"
+        }
+      ],
+      [
+        "railroad-beta(?:(?=%%)|(?!\\S))",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "railroad(?:(?=%%)|(?!\\S))",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "nonterminal(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "zeroOrMore(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "oneOrMore(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "sequence(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "optional(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "terminal(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "special(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "choice(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "=",
+        {
+          "token": "operator",
+          "next": "@rules"
+        }
+      ],
+      [
+        ";",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\(",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        ",",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\)",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "title(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accTitle[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accDescr[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accDescr\\s*\\{",
+        {
+          "token": "keyword",
+          "next": "@spanRule19"
+        }
+      ],
+      [
+        "[A-Z_a-z][\\w-]*",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'",
+        {
+          "token": "string"
+        }
+      ],
+      [
+        "[\\t \\r\\n]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "---[\\t ]*\\r?\\n(?:[\\S\\s]*?\\r?\\n)?---(?:\\r?\\n|(?!\\S))",
+        {
+          "token": "annotation"
+        }
+      ],
+      [
+        "%%\\{[\\S\\s]*?\\}%%(?:\\r?\\n|(?!\\S))",
+        {
+          "token": "annotation"
+        }
+      ],
+      [
+        "%%[^\\n\\r]*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "\\/\\*",
+        {
+          "token": "comment",
+          "next": "@spanRule26"
+        }
+      ]
+    ],
+    "rules": [
       [
         "^[^\\S\\n]*%%(?!\\{)[^\\n]+",
         {
@@ -156,12 +330,6 @@ export default {
         }
       ],
       [
-        "title(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)",
-        {
-          "token": "keyword"
-        }
-      ],
-      [
         "accTitle[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
         {
           "token": "keyword"
@@ -177,7 +345,7 @@ export default {
         "accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule18"
+          "next": "@spanRule19"
         }
       ],
       [
@@ -220,7 +388,7 @@ export default {
         "\\/\\*",
         {
           "token": "comment",
-          "next": "@spanRule25"
+          "next": "@spanRule26"
         }
       ]
     ],

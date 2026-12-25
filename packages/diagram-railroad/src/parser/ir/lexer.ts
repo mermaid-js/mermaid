@@ -28,8 +28,8 @@ const KEYWORDS: readonly (readonly [word: string, kind: number])[] = [
 ];
 
 /** Lex the IR body `src[from…]`. `view` comes from `sourceView` (default options). */
-export function lexIr(src: string, from: number, view: SourceView): TokenStream {
-  return new IrLexer(src, from, view).run();
+export function lexIr(src: string, from: number, view: SourceView, titles = false): TokenStream {
+  return new IrLexer(src, from, view, titles).run();
 }
 
 class IrLexer extends RailroadLexer {

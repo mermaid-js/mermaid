@@ -6,9 +6,15 @@ import { lexIr } from './ir/lexer.ts';
 import { lexPeg } from './peg/lexer.ts';
 import type { RailroadNotation } from './tokens.ts';
 
-/** Each notation's lexer: `lex(src, from, view)` over the body `src[from…]`. */
+/**
+ * Each notation's lexer: `lex(src, from, view)` over the body `src[from…]`, with `titles` true
+ * for v12's tokens (see `RailroadLexer`).
+ */
 export const LEXERS: Readonly<
-  Record<RailroadNotation, (src: string, from: number, view: SourceView) => TokenStream>
+  Record<
+    RailroadNotation,
+    (src: string, from: number, view: SourceView, titles?: boolean) => TokenStream
+  >
 > = {
   railroad: lexIr,
   railroadEbnf: lexEbnf,

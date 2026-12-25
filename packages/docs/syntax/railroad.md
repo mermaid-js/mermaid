@@ -31,7 +31,7 @@ digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
 All four diagram types share the same outer structure:
 
 - Start with the diagram-type keyword on the first line (for example `railroad-ebnf`).
-- Optionally add a `title` followed by a string.
+- Optionally add a `title` followed by a string, before the first rule. After that, `title` is an ordinary name that a rule can use. The first rule's name cannot start with `title`.
 - Optionally add `accTitle:` and `accDescr:` for accessibility metadata.
 - Define one grammar rule per statement; each rule ends with a semicolon (`;`).
 

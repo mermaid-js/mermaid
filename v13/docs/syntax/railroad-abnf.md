@@ -21,8 +21,9 @@ opaque text; and a line break appended. Keywords are case-sensitive.
 
 `;` ends a rule only at the end of its line: followed by anything else on its line, a blank
 too, it starts a comment to the line end, as in mermaid@12 (D513). A name is letters, digits
-and `-` (no `_`), and a string has no escapes. A name that starts with `title` reads as a
-`title` line. Line breaks are blanks.
+and `-` (no `_`), and a string has no escapes. Before the first `=`, a name that starts with
+`title` reads as a `title` line (D513); from it on, `title` is a name (D967). Line breaks are
+blanks.
 
 ## Grammar
 
@@ -103,34 +104,35 @@ AccDescr @AccDescr = ACC_DESCR ;
 
 The lexer works in modes (`INITIAL` and the ones below). In each mode it tries the rules in this order and takes the first that matches; a rule may push a mode or pop back to the previous one. Rules without a token emit nothing.
 
-Modes: `INITIAL`.
+Modes: `INITIAL`, `rules`.
 
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
-| INITIAL | HEADER | `railroad-abnf-beta(?:(?=%%)\|(?!\S))` |  | `railroad-abnf` (or its alias `railroad-abnf-beta`): starts a railroad diagram in the ABNF notation, followed by a blank, a line break or `%%`. |
-| INITIAL | HEADER_BARE | `railroad-abnf(?:(?=%%)\|(?!\S))` |  | `railroad-abnf`: starts a railroad diagram in the ABNF notation. After the start it is a rule name (D946). |
-| INITIAL | EQUALS | `=` |  | `=` between a rule's name and its definition. |
-| INITIAL | SEMI_COMMENT | `;[^\n\r]+` |  | `;` and the rest of its line, when the line goes on: a comment. mermaid@12 tries it as the longer alternative of `;`, so it is listed first. |
-| INITIAL | SEMI | `;` |  | `;` at the end of a line: the end of a rule. |
-| INITIAL | SLASH | `\/` |  | `a / b`: one of the alternatives. |
-| INITIAL | LPAREN | `\(` |  | `( … )`: a group, drawn as its contents. |
-| INITIAL | RPAREN | `\)` |  |  |
-| INITIAL | LBRACKET | `\[` |  | `[ … ]`: optional contents: a bypass above. |
-| INITIAL | RBRACKET | `\]` |  |  |
+| * | HEADER | `railroad-abnf-beta(?:(?=%%)\|(?!\S))` |  | `railroad-abnf` (or its alias `railroad-abnf-beta`): starts a railroad diagram in the ABNF notation, followed by a blank, a line break or `%%`. |
+| * | HEADER_BARE | `railroad-abnf(?:(?=%%)\|(?!\S))` |  | `railroad-abnf`: starts a railroad diagram in the ABNF notation. After the start it is a rule name (D946). |
+| INITIAL | EQUALS | `=` | push(rules) | `=` between a rule's name and its definition. |
+| rules | EQUALS | `=` |  |  |
+| * | SEMI_COMMENT | `;[^\n\r]+` |  | `;` and the rest of its line, when the line goes on: a comment. mermaid@12 tries it as the longer alternative of `;`, so it is listed first. |
+| * | SEMI | `;` |  | `;` at the end of a line: the end of a rule. |
+| * | SLASH | `\/` |  | `a / b`: one of the alternatives. |
+| * | LPAREN | `\(` |  | `( … )`: a group, drawn as its contents. |
+| * | RPAREN | `\)` |  |  |
+| * | LBRACKET | `\[` |  | `[ … ]`: optional contents: a bypass above. |
+| * | RBRACKET | `\]` |  |  |
 | INITIAL | TITLE | `title(?:[\t ][^\n\r]*?(?=%%)\|[\t ][^\n\r]*\|)` |  | `title …`: the diagram's title, the rest of the line (quotes around it are dropped). It is not drawn. |
-| INITIAL | ACC_TITLE | `accTitle[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accTitle: …`: the accessible title of the diagram, the rest of the line. |
-| INITIAL | ACC_DESCR | `accDescr[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible description of the diagram. mermaid@12's one rule, as two tried in order; the block's `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read the block as one span. |
-| INITIAL | ACC_DESCR | `accDescr\s*\{[\s\S]*?\}` |  |  |
-| INITIAL | ID | `[A-Za-z][A-Za-z0-9-]*` |  | A rule's name: a letter, then letters, digits and `-`. A name in an expression is a reference to that rule, drawn in a square box. |
-| INITIAL | STRING | `"[^"]*"` |  | `"…"`: literal text, drawn in a rounded box as written (no escapes). |
-| INITIAL | NUM_VAL | `%[xXdDbB][0-9A-Fa-f]+(?:[-.][0-9A-Fa-f]+)*` |  | `%x41`, `%d65-90`, `%b1.0.1`: a value in hexadecimal, decimal or binary, with a range or a list, drawn as written. |
-| INITIAL | REPEAT | `[0-9]*\*[0-9]*` |  | `n*m` before an element: `n` to `m` times (`*` alone: any number, `1*`: once or more, `*1`: at most once). Only whether `n` is 0 shows in the drawing. |
-| INITIAL | EXACT_REPEAT | `[0-9]+` |  | `n` before an element: exactly `n` times. |
-| INITIAL | — | `[\t \r\n]+` |  |  |
-| INITIAL | YAML | `---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n\|(?!\S))` |  | A `---` … `---` block inside the body: skipped. |
-| INITIAL | DIRECTIVE | `%%\{[\S\s]*?\}%%(?:\r?\n\|(?!\S))` |  | A `%%{…}%%` left in the text the lexer reads: skipped. |
-| INITIAL | COMMENT | `%%[^\n\r]*` |  | `%%` to the end of the line, after other text: a comment. |
-| INITIAL | EOF | `$` |  | The end of the text. |
+| * | ACC_TITLE | `accTitle[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accTitle: …`: the accessible title of the diagram, the rest of the line. |
+| * | ACC_DESCR | `accDescr[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible description of the diagram. mermaid@12's one rule, as two tried in order; the block's `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read the block as one span. |
+| * | ACC_DESCR | `accDescr\s*\{[\s\S]*?\}` |  |  |
+| * | ID | `[A-Za-z][A-Za-z0-9-]*` |  | A rule's name: a letter, then letters, digits and `-`. A name in an expression is a reference to that rule, drawn in a square box. |
+| * | STRING | `"[^"]*"` |  | `"…"`: literal text, drawn in a rounded box as written (no escapes). |
+| * | NUM_VAL | `%[xXdDbB][0-9A-Fa-f]+(?:[-.][0-9A-Fa-f]+)*` |  | `%x41`, `%d65-90`, `%b1.0.1`: a value in hexadecimal, decimal or binary, with a range or a list, drawn as written. |
+| * | REPEAT | `[0-9]*\*[0-9]*` |  | `n*m` before an element: `n` to `m` times (`*` alone: any number, `1*`: once or more, `*1`: at most once). Only whether `n` is 0 shows in the drawing. |
+| * | EXACT_REPEAT | `[0-9]+` |  | `n` before an element: exactly `n` times. |
+| * | — | `[\t \r\n]+` |  |  |
+| * | YAML | `---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n\|(?!\S))` |  | A `---` … `---` block inside the body: skipped. |
+| * | DIRECTIVE | `%%\{[\S\s]*?\}%%(?:\r?\n\|(?!\S))` |  | A `%%{…}%%` left in the text the lexer reads: skipped. |
+| * | COMMENT | `%%[^\n\r]*` |  | `%%` to the end of the line, after other text: a comment. |
+| * | EOF | `$` |  | The end of the text. |
 
 Removed before lexing (highlighted only):
 

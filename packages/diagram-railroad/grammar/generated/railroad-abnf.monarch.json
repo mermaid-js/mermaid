@@ -19,7 +19,7 @@
         }
       ]
     ],
-    "spanRule13": [
+    "spanRule14": [
       [
         "\\}",
         {
@@ -35,6 +35,161 @@
       ]
     ],
     "root": [
+      [
+        "^[^\\S\\n]*%%(?!\\{)[^\\n]+",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\S\\n]*%%\\{",
+        {
+          "token": "annotation",
+          "next": "@spanTrivia1"
+        }
+      ],
+      [
+        "railroad-abnf-beta(?:(?=%%)|(?!\\S))",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "railroad-abnf(?:(?=%%)|(?!\\S))",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "=",
+        {
+          "token": "operator",
+          "next": "@rules"
+        }
+      ],
+      [
+        ";[^\\n\\r]+",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        ";",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\/",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "\\(",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\)",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\[",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\]",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "title(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accTitle[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accDescr[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accDescr\\s*\\{",
+        {
+          "token": "keyword",
+          "next": "@spanRule14"
+        }
+      ],
+      [
+        "[A-Za-z][A-Za-z0-9-]*",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "\"[^\"]*\"",
+        {
+          "token": "string"
+        }
+      ],
+      [
+        "%[xXdDbB][0-9A-Fa-f]+(?:[-.][0-9A-Fa-f]+)*",
+        {
+          "token": "number"
+        }
+      ],
+      [
+        "[0-9]*\\*[0-9]*",
+        {
+          "token": "number"
+        }
+      ],
+      [
+        "[0-9]+",
+        {
+          "token": "number"
+        }
+      ],
+      [
+        "[\\t \\r\\n]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "---[\\t ]*\\r?\\n(?:[\\S\\s]*?\\r?\\n)?---(?:\\r?\\n|(?!\\S))",
+        {
+          "token": "annotation"
+        }
+      ],
+      [
+        "%%\\{[\\S\\s]*?\\}%%(?:\\r?\\n|(?!\\S))",
+        {
+          "token": "annotation"
+        }
+      ],
+      [
+        "%%[^\\n\\r]*",
+        {
+          "token": "comment"
+        }
+      ]
+    ],
+    "rules": [
       [
         "^[^\\S\\n]*%%(?!\\{)[^\\n]+",
         {
@@ -109,12 +264,6 @@
         }
       ],
       [
-        "title(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)",
-        {
-          "token": "keyword"
-        }
-      ],
-      [
         "accTitle[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
         {
           "token": "keyword"
@@ -130,7 +279,7 @@
         "accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule13"
+          "next": "@spanRule14"
         }
       ],
       [

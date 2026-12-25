@@ -11,10 +11,10 @@
  * the name is defined again, and also while the rule fails to parse) and referred to by every
  * nonterminal naming it; a nonterminal
  * naming no rule is an unresolved reference, with a warning. Rename refuses a name no notation
- * reads as one name or one starting with `title` (`isValidId`), a name the notation's lexer
- * reads otherwise (an ABNF name with `_`, an IR keyword: the read-back check), an existing
- * rule name (the clash check), and any rename while a broken rule holds a name the parser
- * cannot place (`keepFailedRules`). D513's hints are `info` diagnostics (`facet/parse.ts`).
+ * reads as one name (`isValidId`), a name the notation's lexer reads otherwise (the first
+ * rule's name starting with `title`, an ABNF name with `_`, an IR keyword: the read-back check),
+ * an existing rule name (the clash check), and any rename while a broken rule holds a name the
+ * parser cannot place (`keepFailedRules`). D513's hints are `info` diagnostics (`facet/parse.ts`).
  */
 import type { LanguageFacet } from '@mermaid-js/core/parser-kit';
 import { railroadCompletions } from './facet/completions.ts';

@@ -4,7 +4,8 @@
  */
 import { diagramStart, preprocess } from '@mermaid-js/core/preprocess';
 import type { GrammarCapture, SentenceRun } from '../../grammar-capture.ts';
-import { notationOf, railroadGateCorpus } from '../corpus.ts';
+import type { CorpusItem } from '../../types.ts';
+import { notationOf, railroadGateCorpus, titlesAsNames } from '../corpus.ts';
 import { NOTATIONS } from './railroad-grammar.ts';
 import type { RailroadNotation } from '@mermaid-js/diagram-railroad/testing';
 import {
@@ -45,7 +46,28 @@ function asV12Header(source: string): string {
   return `${source.slice(0, at)}${match[1]}-beta${source.slice(at + match[1]!.length)}`;
 }
 
+/**
+ * The text whose v12 verdict says whether D967 alone explains a difference: the `-beta` header,
+ * and each `title` after the first `=` as a name (`titlesAsNames`).
+ */
+export function asV12Names(source: string): string | undefined {
+  const text = asV12Header(source);
+  const notation = notationOf(text);
+  return notation && titlesAsNames(notation, text);
+}
+
 export const grammarCapture = {
   sentences: () => Promise.all(NOTATIONS.map(railroadSentences)),
-  v12: { v12Header: { text: asV12Header } },
+  v12: { v12Header: { text: asV12Header }, titleAsName: { text: asV12Names } },
 } satisfies GrammarCapture;
+
+/**
+ * Whether D967 alone explains why v12 rejected `item`: `titleAsName` is v12's verdict on
+ * {@link asV12Names}, and v12 accepts it.
+ */
+export function d952Explains(
+  item: CorpusItem,
+  titleAsName: (item: CorpusItem) => { accepted: boolean }
+): boolean {
+  return asV12Names(item.source) !== undefined && titleAsName(item).accepted;
+}

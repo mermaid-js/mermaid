@@ -10,8 +10,18 @@ import { grammarTokens, NOTATIONS, railroadGrammar } from './railroad-grammar.ts
  * `@mermaid-js/parser@2.0.1`'s Chevrotain tokens for that notation (names and images,
  * unnormalised, and the hidden ones) on the text v12's parser received, over the lexer gates'
  * corpus routed to the notation. On a lexer error both are compared up to it, and it must be at
- * the same offset (D220).
+ * the same offset (D220). Where v12 reads a `title` line after the first `=`, the grammar's
+ * `rules` mode reads a name (D967): the tokens before that `title` are compared.
  */
+/** v12's tokens that start the rules: a rule's `=`, EBNF's `::=` and PEG's `<-`. */
+const RULES_START = ['=', '::=', '<-'];
+
+/** The index of v12's first `title` line after the first `=`, or -1 (D967). */
+function firstTitleInRules(tokens: readonly LangiumToken[]): number {
+  const start = tokens.findIndex(([name]) => RULES_START.includes(name));
+  return start < 0 ? -1 : tokens.findIndex(([name], j) => j > start && name === 'TITLE');
+}
+
 describe.each(NOTATIONS)('railroad grammar lexer (%s)', (notation) => {
   it('builds the lexer input v12 lexed', async () => {
     const oracle = capturedLangiumLexer('railroad', { lexer: notation });
@@ -49,9 +59,12 @@ describe.each(NOTATIONS)('railroad grammar lexer (%s)', (notation) => {
         const pair: LangiumToken = [names[t.name] ?? t.name, t.text];
         (hiddenNames.has(t.name) ? hidden : tokens).push(pair);
       }
+      const cut = firstTitleInRules(v12.tokens);
       const same =
-        JSON.stringify([tokens, hidden, ours.error]) ===
-        JSON.stringify([v12.tokens, v12.hidden, v12.errorAt]);
+        cut < 0
+          ? JSON.stringify([tokens, hidden, ours.error]) ===
+            JSON.stringify([v12.tokens, v12.hidden, v12.errorAt])
+          : JSON.stringify(tokens.slice(0, cut)) === JSON.stringify(v12.tokens.slice(0, cut));
       if (!same) {
         diffs.push(
           `${item.id}\n  v12  ${JSON.stringify([v12.tokens, v12.hidden, v12.errorAt])}\n  ours ${JSON.stringify([tokens, hidden, ours.error])}`

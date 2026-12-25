@@ -44,8 +44,8 @@ const PUNCTUATION: Readonly<Record<number, number>> = {
 };
 
 /** Lex the PEG body `src[from…]`. `view` comes from `sourceView` (default options). */
-export function lexPeg(src: string, from: number, view: SourceView): TokenStream {
-  return new PegLexer(src, from, view).run();
+export function lexPeg(src: string, from: number, view: SourceView, titles = false): TokenStream {
+  return new PegLexer(src, from, view, titles).run();
 }
 
 class PegLexer extends RailroadLexer {

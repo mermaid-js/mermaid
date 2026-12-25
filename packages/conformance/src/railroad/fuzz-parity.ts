@@ -5,12 +5,15 @@
  * capture can hold (decision 1 of the #1044 review).
  */
 import { preprocess } from '@mermaid-js/core/preprocess';
+import { CAPTURERS } from '../capture/capture.ts';
+import { grammarV12 } from '../grammar-capture.ts';
 import { runParity } from '../runner.ts';
 import type { RunParityOptions } from '../runner.ts';
 import { hasUnknownEntityName } from '../v12-entities.ts';
 import type { CorpusItem } from '../types.ts';
 import { railroadCorpus } from './corpus.ts';
 import { fuzzItems } from './fuzz.ts';
+import { asV12Names, grammarCapture } from './grammar/capture.ts';
 import type { FuzzNotation } from './fuzz.ts';
 import { RAILROAD_ADAPTERS } from './v13.ts';
 
@@ -71,11 +74,27 @@ export async function railroadFuzzParity(
     else items.push(item);
   }
   const report = await runParity({ adapters: RAILROAD_ADAPTERS, ...v12, corpus: items });
-  const show = (id: string) => JSON.stringify(items.find((i) => i.id === id)?.source);
+  const source = (id: string) => items.find((i) => i.id === id)?.source ?? '';
+  // D967: v13 reads `title` after the first `=` as a name, where v12 read a `title` line and
+  // rejected the text. That is the difference only where v12 accepts the text with those
+  // `title`s as names.
+  const names = v12.oracle ? undefined : grammarV12('railroad', grammarCapture.v12);
+  const explained = new Set<string>();
+  for (const d of report.unlisted) {
+    const text = d.kind === 'accept' ? asV12Names(source(d.id)) : undefined;
+    if (text === undefined) continue;
+    const item = { id: d.id, source: source(d.id) };
+    const verdict = v12.oracle
+      ? await CAPTURERS.parse({ id: d.id, source: text }, v12.oracle, { adapters: [] })
+      : names!.verdict(item, 'titleAsName');
+    if (verdict.accepted) explained.add(d.id);
+  }
   return {
     inputs: items.length,
     accepted: report.results.filter((r) => r.oracleAccepted).length,
     core,
-    diverging: report.unlisted.map((d) => `${d.id} ${d.kind}: ${show(d.id)} (${d.detail})`),
+    diverging: report.unlisted
+      .filter((d) => !explained.has(d.id))
+      .map((d) => `${d.id} ${d.kind}: ${JSON.stringify(source(d.id))} (${d.detail})`),
   };
 }

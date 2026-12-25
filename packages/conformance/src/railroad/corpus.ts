@@ -1,3 +1,4 @@
+// cspell:words xitle
 /**
  * The railroad corpora (#526): the e2e fixtures and the harvested v12 spec strings, and the
  * gates' set, which adds the hand-written cases of `corpus/railroad-cases.json` (the spec's
@@ -6,6 +7,7 @@
  * One corpus holds all four notations (D511); {@link notationOf} routes each source.
  */
 import { preprocess } from '@mermaid-js/core/preprocess';
+import { RailroadTokenKind as T, railroadTokens } from '@mermaid-js/diagram-railroad/testing';
 import type { RailroadNotation } from '@mermaid-js/diagram-railroad/testing';
 import { corpusJson, fixturesAndSpecs } from '../corpus.ts';
 import { commented } from '../sequence/corpus.ts';
@@ -70,4 +72,42 @@ export function notationOf(source: string): RailroadNotation | undefined {
     text = next;
   }
   return DETECTORS.find(([, re]) => re.test(text))?.[0];
+}
+
+/** The tokens that start the rules: a rule's `=`, EBNF's `::=` and PEG's `<-`. */
+const RULES_START: readonly number[] = [T.Equals, T.Define, T.Arrow];
+
+/**
+ * Whether v12's lexer reads a `title` line in `source` after the first `=` (`::=`, `<-`), where
+ * v13 and the grammar files read `title` as a name (D967). v12 rejects every such text: no
+ * `title` line can follow a rule's `=`.
+ */
+export function titleInRules(notation: RailroadNotation, source: string): boolean {
+  let rules = false;
+  for (const { kind } of railroadTokens(notation, source)) {
+    if (rules && kind === T.Title) return true;
+    if (RULES_START.includes(kind)) rules = true;
+  }
+  return false;
+}
+
+/**
+ * `source` with each `title` line v12 reads after the first `=` starting `xitle` instead, which
+ * v12 reads as a name, as v13 reads `title` there (D967); undefined unless
+ * {@link titleInRules}. Where v12 accepts this text, the `title` reading alone is why it
+ * rejected `source`: the gates that compare with v12 take that difference, and no other, as
+ * D967's.
+ */
+export function titlesAsNames(notation: RailroadNotation, source: string): string | undefined {
+  if (!titleInRules(notation, source)) return undefined;
+  let text = source;
+  // One `title` at a time: a `title` line can hold the next `title` (`a = title | titles ;`).
+  while (titleInRules(notation, text)) {
+    const tokens = railroadTokens(notation, text);
+    const start = tokens.findIndex((t) => RULES_START.includes(t.kind));
+    const at = tokens.find((t, j) => j > start && t.kind === T.Title)?.range.start ?? -1;
+    if (!text.startsWith('title', at)) return undefined;
+    text = `${text.slice(0, at)}x${text.slice(at + 1)}`;
+  }
+  return text;
 }
