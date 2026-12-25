@@ -455,7 +455,7 @@ export function renderFlowchart(
     'stroke-width': scene.paint.node.strokeWidth,
     'stroke-linecap': 'round',
   });
-  for (const e of flow.edges) if (!e.note || !isNextTo(layout, flow, e)) drawEdge(scene, e);
+  for (const e of flow.edges) if (!e.note || !isNextTo(layout, flow, e.note)) drawEdge(scene, e);
   w.close();
   w.open('g', { class: 'edgeLabels' });
   if (scene.paint.edgeLabel) for (const e of flow.edges) drawEdgeLabel(scene, e);
@@ -631,30 +631,44 @@ function precomputeEdgePaths(
 function gapOf(a: LayoutModelNode, b: LayoutModelNode): number {
   const dx = Math.abs(a.x - b.x) - (a.width + b.width) / 2;
   const dy = Math.abs(a.y - b.y) - (a.height + b.height) / 2;
-  return Math.round(dx > 0 && dy > 0 ? Math.hypot(dx, dy) : Math.max(dx, dy));
+  return Math.round(Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) || Math.max(dx, dy));
+}
+
+/** Whether a box that `counts` accepts is at most `near` px from a note. */
+function hasBoxWithin(
+  near: number,
+  note: LayoutModelNode,
+  boxes: ReadonlyMap<string, LayoutModelNode>,
+  counts: (id: string, gap: number) => boolean
+): boolean {
+  for (const [id, box] of boxes) {
+    const gap = gapOf(note, box);
+    if (gap <= near && counts(id, gap)) return true;
+  }
+  return false;
 }
 
 /** Whether nothing but its target, and other notes on it, is as near to a note (D966). */
-function isNextTo(
+function isNextTo(layout: LayoutModel, { views }: Prepared, id: string): boolean {
+  const on = views.get(id)!.note!.target;
+  const note = layout.nodes.get(id);
+  const target = layout.nodes.get(on) ?? layout.groups.get(on);
+  return !!note && !!target && isNearest(layout, views, on, note, gapOf(note, target));
+}
+
+function isNearest(
   { nodes, groups }: LayoutModel,
-  { views }: Prepared,
-  { note, source, target }: EdgeView
+  views: Prepared['views'],
+  on: string,
+  note: LayoutModelNode,
+  near: number
 ): boolean {
-  const on = source === note ? target : source;
-  const from = nodes.get(note!);
-  const own = nodes.get(on) ?? groups.get(on);
-  if (!from || !own) return false;
-  const near = gapOf(from, own);
-  if (near < 0) return false;
-  for (const [id, box] of nodes) {
-    if (id !== on && views.get(id)?.note?.target !== on && gapOf(from, box) <= near) return false;
-  }
-  for (const [id, box] of groups) {
-    const gap = gapOf(from, box);
+  return (
+    near >= 0 &&
+    !hasBoxWithin(near, note, nodes, (id) => (views.get(id)?.note?.target ?? id) !== on) &&
     // A group that overlaps the note is one that the note is in.
-    if (id !== on && gap >= 0 && gap <= near) return false;
-  }
-  return true;
+    !hasBoxWithin(near, note, groups, (id, gap) => id !== on && gap >= 0)
+  );
 }
 
 function drawEdge(
