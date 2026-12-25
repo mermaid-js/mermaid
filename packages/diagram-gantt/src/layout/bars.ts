@@ -180,14 +180,21 @@ export function barsOf(c: Chart): GanttBar[] {
     const kind = kindOf(t);
     const row = c.rows.of.get(t.index);
     if (kind !== 'vert' && row === undefined) continue;
+    const start = c.scale(t.start!);
+    const renderedUntil = t.renderEnd ?? t.end!;
+    const renderEnd = c.scale(renderedUntil);
+    // A real interval can disappear when both ends round to the same pixel.
+    const needsVisibleWidth =
+      kind === 'bar' && renderEnd === start && renderedUntil > t.start! && c.plotWidth >= 1;
+    const drawnStart = needsVisibleWidth ? Math.min(start, c.plotWidth - 1) : start;
     const span: Span = {
       t,
       kind,
       milestone: t.task.tags.includes('milestone'),
       row: row ?? 0,
-      start: c.scale(t.start!),
+      start: drawnStart,
       end: c.scale(t.end!),
-      renderEnd: c.scale(t.renderEnd ?? t.end!),
+      renderEnd: needsVisibleWidth ? drawnStart + 1 : renderEnd,
       clickable: clicks.tasks.has(t.index),
     };
     const rect = rectOf(c, span);
