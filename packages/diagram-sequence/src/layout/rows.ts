@@ -55,6 +55,8 @@ interface OpenBar {
   readonly depth: number;
   readonly ast?: AstId;
   readonly message?: AstId;
+  /** Opened by a central connection `()`, which has no matching deactivate statement. */
+  readonly central?: true;
   /** Start order: bars are listed in it. */
   readonly seq: number;
 }
@@ -151,7 +153,7 @@ export class Rows {
     }
   }
 
-  private activate(actor: string, ast?: AstId, message?: AstId): void {
+  private activate(actor: string, ast?: AstId, message?: AstId, central = false): void {
     const c = this.env.columns.get(actor);
     if (!c) return;
     const depth = this.open.filter((a) => a.actor === actor).length;
@@ -164,19 +166,26 @@ export class Rows {
       depth,
       ...(ast !== undefined ? { ast } : {}),
       ...(message !== undefined ? { message } : {}),
+      ...(central ? { central: true } : {}),
       seq: this.started++,
     });
   }
 
   private deactivate(actor: string): void {
-    const { m } = this.env;
     const i = this.open.map((a) => a.actor).lastIndexOf(actor);
     if (i < 0) return;
+    this.closeBar(i, this.b.y, false);
+  }
+
+  private closeBar(i: number, endY: number, exact: boolean): void {
+    const { m } = this.env;
     const [a] = this.open.splice(i, 1) as [OpenBar];
-    let end = this.b.y;
-    if (a.y + m.activationMin > end) {
+    let end = endY;
+    if (!exact && a.y + m.activationMin > end) {
       a.y = end - m.activationShortLead;
       end += m.activationShortTail;
+    } else if (end < a.y) {
+      end = a.y;
     }
     // Listed in start order, though a bar is only known when it ends.
     let at = this.barStarts.length;
@@ -193,6 +202,37 @@ export class Rows {
       depth: a.depth,
     });
     this.b.insert(a.startx, end - m.activationRise, a.stopx, end);
+  }
+
+  /** Restores open activations at an `alt` branch divider, ending branch-local bars there. */
+  private restoreOpen(snapshot: OpenBar[]): void {
+    const keep = new Set(snapshot);
+    const alive = new Set<OpenBar>();
+    for (let i = this.open.length - 1; i >= 0; i--) {
+      const bar = this.open[i] as OpenBar;
+      if (keep.has(bar)) alive.add(bar);
+      else if (bar.central) this.open.splice(i, 1);
+      else this.closeBar(i, this.b.y, true);
+    }
+    this.open.length = 0;
+    for (let k = 0; k < snapshot.length; k++) {
+      const bar = snapshot[k] as OpenBar;
+      if (alive.has(bar)) {
+        this.open.push(bar);
+      } else {
+        const next: OpenBar = {
+          actor: bar.actor,
+          startx: bar.startx,
+          stopx: bar.stopx,
+          y: this.b.y,
+          depth: bar.depth,
+          ...(bar.central ? { central: true } : {}),
+          seq: this.started++,
+        };
+        snapshot[k] = next;
+        this.open.push(next);
+      }
+    }
   }
 
   /**
@@ -430,8 +470,8 @@ export class Rows {
     }
     if (s.activation === 'activate') this.activate(s.to, undefined, s.ast);
     else if (s.activation === 'deactivate') this.deactivate(s.from);
-    if (s.central === 'to' || s.central === 'both') this.activate(s.to, undefined, s.ast);
-    if (s.central === 'from' || s.central === 'both') this.activate(s.from, undefined, s.ast);
+    if (s.central === 'to' || s.central === 'both') this.activate(s.to, undefined, s.ast, true);
+    if (s.central === 'from' || s.central === 'both') this.activate(s.from, undefined, s.ast, true);
   }
 
   private selfLoop(g: MessageX, lineY: number): SelfLoop {
@@ -556,9 +596,11 @@ export class Rows {
     const index = this.fragments.length;
     this.fragments.length++;
     const sections: { ast?: AstId; y: number; text?: MeasuredLabel }[] = [];
+    const entryOpen = s.fragment === 'alt' ? [...this.open] : undefined;
     s.sections.forEach((section, i) => {
       if (i > 0) {
         b.bump(m.boxMargin.y + m.boxTextMargin.y);
+        if (entryOpen) this.restoreOpen(entryOpen);
         const text = this.titleOf(section.label, s);
         sections.push({ ...(section.ast !== undefined ? { ast: section.ast } : {}), y: b.y, text });
         b.bump(m.boxMargin.y + titleRoom(text));
