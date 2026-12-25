@@ -319,7 +319,8 @@ LinkStyle @LinkStyle = LINKSTYLE SPACE ( DEFAULT | numList ) SPACE
   ( styles | INTERPOLATE SPACE alphaNum [ SPACE styles ] ) ;
 numList = NUM { COMMA NUM } ;
 styles = style { COMMA style } ;
-style = ( NUM | NODE_STRING | COLON | SPACE | BRKT | STYLE )+ ;
+style = ( NUM | NODE_STRING | COLON | SPACE | BRKT | STYLE | styleParen )+ ;
+styleParen = PS { textToken | styleParen } PE ;
 
 (** `click id callback`, `click id call fn(args)`, `click id "url"`, `click id href "url"`,
 each with an optional tooltip; urls take an optional target. *)
