@@ -462,16 +462,33 @@ export abstract class FlowParser<
 
   // ---- other statements ---------------------------------------------------------------
 
+  private isStylePart(): boolean {
+    const k = this.kind();
+    return inKindSet(this.tb.STYLE_PART, k) || k === this.T.PS;
+  }
+
+  /** A parenthesized CSS function call inside a style value (e.g. `rgb(255, 0, 0)`). */
+  private styleParen(): void {
+    const { T, tb } = this;
+    this.open('style function', '`)`');
+    while (this.kind() !== T.PE) {
+      if (this.kind() === T.PS) this.styleParen();
+      else if (inKindSet(tb.TEXT_PART, this.kind())) this.i++;
+      else this.closer(T.PE);
+    }
+    this.closer(T.PE);
+  }
+
   private style(): string {
     const { tb } = this;
     this.tested(tb.STYLE_WANT);
-    if (!inKindSet(tb.STYLE_PART, this.kind())) this.fail([this.T.NodeString]);
-    const from = this.i++;
-    for (;;) {
+    if (!this.isStylePart()) this.fail([this.T.NodeString]);
+    const from = this.i;
+    do {
+      if (this.kind() === this.T.PS) this.styleParen();
+      else this.i++;
       this.tested(tb.STYLE_WANT);
-      if (!inKindSet(tb.STYLE_PART, this.kind())) break;
-      this.i++;
-    }
+    } while (this.isStylePart());
     return this.runText(from, this.i);
   }
 

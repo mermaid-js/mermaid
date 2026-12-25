@@ -259,7 +259,11 @@ styles = style { COMMA style } ;
 ```
 
 ```ebnf
-style = ( NUM | NODE_STRING | COLON | SPACE | BRKT | STYLE )+ ;
+style = ( NUM | NODE_STRING | COLON | SPACE | BRKT | STYLE | styleParen )+ ;
+```
+
+```ebnf
+styleParen = PS { textToken | styleParen } PE ;
 ```
 
 `click id callback`, `click id call fn(args)`, `click id "url"`, `click id href "url"`,
