@@ -43,6 +43,7 @@ A ✅ indicates native platform support. See [Building an Integration](#building
   - [SVG diagram generator](https://github.com/SimonKenyonShepard/mermaidjs-github-svg-generator)
 - <span id="platform-gitlab"></span>[GitLab](https://docs.gitlab.com/ee/user/markdown.html#diagrams-and-flowcharts) ✅
 - [Glim](https://github.com/NeoPanic/Glim) - macOS Markdown reader with built-in Mermaid diagram rendering. ✅
+- [Markio](https://markio.korchasa.dev/) - Native macOS Markdown viewer that draws over twenty Mermaid diagram types with its own renderer, without a web view, and previews `.md` files in Finder Quick Look. ✅
 - [GNU Octave](https://octave.org/) ✅
   - [octave_mermaid_js](https://github.com/CNOCTAVE/octave_mermaid_js) ✅
 - [HackMD](https://hackmd.io/c/tutorials/%2F%40docs%2Fflowchart-en#Create-more-complex-flowcharts) ✅
