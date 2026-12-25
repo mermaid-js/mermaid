@@ -24,9 +24,12 @@ export type Words<S extends string, A = never> = S extends `${infer W} ${infer R
  * - `EmbedOpen`: the `{` ending a block's opening line.
  * - `EmbedBody`: a block's body, verbatim: from the line after the opener to its closing line.
  * - `EmbedEnd`: the `}` that closes a block, first on its line.
+ * - `Note`: `note right of`, `left of`, `top of` or `bottom of`, only at the start of a statement.
+ * - `NoteText`: a note's text, verbatim: its `:` and the rest of the line, or the lines up to its
+ *   `end note` (`NoteEnd`).
  */
 const NAMES =
-  'AccTitle AccTitleValue AccDescr AccDescrValue AccDescrMultilineValue ShapeData CallbackName CallbackArgs MdStr Str Style Default LinkStyle Interpolate ClassDef Class Href Click Graph Subgraph End LinkTarget NoDir Dir DirectionTB DirectionBT DirectionRL DirectionLR DirectionTD LinkId Num Brkt StyleSeparator Colon Amp Semi Comma Mult Link StartLink EdgeText EllipseEnd Text EllipseStart StadiumEnd StadiumStart SubroutineEnd SubroutineStart VertexWithPropsStart TagEnd CylinderEnd CylinderStart DoubleCircleEnd DoubleCircleStart TrapEnd InvTrapEnd TrapStart InvTrapStart TagStart Up Sep Down NodeString Minus UnicodeText Pipe PE PS SQE SQS DiamondStop DiamondStart Space Eof ShapeDataEnd ClickKeyword Embed EmbedOpen EmbedBody EmbedEnd';
+  'AccTitle AccTitleValue AccDescr AccDescrValue AccDescrMultilineValue ShapeData CallbackName CallbackArgs MdStr Str Style Default LinkStyle Interpolate ClassDef Class Href Click Graph Subgraph End LinkTarget NoDir Dir DirectionTB DirectionBT DirectionRL DirectionLR DirectionTD LinkId Num Brkt StyleSeparator Colon Amp Semi Comma Mult Link StartLink EdgeText EllipseEnd Text EllipseStart StadiumEnd StadiumStart SubroutineEnd SubroutineStart VertexWithPropsStart TagEnd CylinderEnd CylinderStart DoubleCircleEnd DoubleCircleStart TrapEnd InvTrapEnd TrapStart InvTrapStart TagStart Up Sep Down NodeString Minus UnicodeText Pipe PE PS SQE SQS DiamondStop DiamondStart Space Eof ShapeDataEnd ClickKeyword Embed EmbedOpen EmbedBody EmbedEnd Note NoteText NoteEnd';
 
 export const T = Object.fromEntries(NAMES.split(' ').map((n, i) => [n, F + i])) as Readonly<
   Record<Words<typeof NAMES>, number>

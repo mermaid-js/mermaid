@@ -14,6 +14,10 @@ export const KEYWORDS = /* @__PURE__ */ flowKeywordItems(T, [
   { kind: T.Graph, label: 'flowchart-elk' },
   { kind: T.Graph, label: 'swimlane' },
   { kind: T.Subgraph, label: 'subgraph' },
+  { kind: T.Note, label: 'note left of' },
+  { kind: T.Note, label: 'note right of' },
+  { kind: T.Note, label: 'note top of' },
+  { kind: T.Note, label: 'note bottom of' },
 ]);
 
 /** Arrow forms offered where a link may start. */

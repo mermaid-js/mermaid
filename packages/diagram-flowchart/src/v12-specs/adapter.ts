@@ -50,6 +50,7 @@ const EMPTY: FlowModel = {
   tooltips: [],
   links: [],
   callbacks: [],
+  notes: [],
   accTitle: '',
   accDescr: '',
   warnings: [],

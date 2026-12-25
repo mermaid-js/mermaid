@@ -1,0 +1,16 @@
+---
+description: Several notes on one side of a node, notes beside a self-loop and notes in a left-to-right flowchart (mermaid-js/mermaid#821, D966)
+---
+flowchart LR
+  A[Queue] --> B[Worker]
+  B --> B
+  B --> C[(Results)]
+  note top of A: First in, first out
+  note bottom of A: One queue per region
+  note bottom of A
+    Messages are dropped
+    after 7 days
+  end note
+  note top of B: Tries three times
+  note right of C: Read only
+  note left of A: Filled by the API

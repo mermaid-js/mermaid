@@ -3,7 +3,7 @@
 // src/diagrams/flowchart/graph.ts
 // @ 3a2f075), and measures every label
 // before layout (DESIGN §6.1).
-import type { Dir, LayoutGraph, LayoutGroup } from '@mermaid-js/core/layout';
+import type { Dir, LayoutGraph, LayoutGroup, Side } from '@mermaid-js/core/layout';
 import { fromPx, pxProfile } from '@mermaid-js/core/layout';
 import { layoutNode, withConfigPins } from '@mermaid-js/shared/layout/pin';
 import {
@@ -29,7 +29,7 @@ import {
   type LabelOptions,
   type MeasuredLabel,
 } from '@mermaid-js/core/text';
-import type { FlowModel, FlowModelEdge, FlowVertex } from '../parser/index.ts';
+import type { FlowModel, FlowModelEdge, FlowNote, FlowVertex } from '../parser/index.ts';
 import { configLengths, type ConfigLength } from './config-length.ts';
 import type { FlowRenderContext } from './context.ts';
 import { curveResolver, curveRouting, LEAD, type CurveKind } from '@mermaid-js/shared/svg/route';
@@ -83,6 +83,7 @@ export interface NodeView {
   classes: string[];
   parent?: string;
   vertex?: FlowVertex;
+  note?: FlowNote;
   /** An embedded diagram block (ADR-15), drawn in its frame or folded (#670); absent otherwise. */
   block?: 'embed' | 'folded';
   /** An unfolded block: what it holds, `null` for a stand-in frame. */
@@ -112,6 +113,8 @@ export interface EdgeView {
   start: string;
   end: string;
   curve: CurveKind;
+  /** The note's id, on the dashed line to its target, which no statement of its own wrote. */
+  note?: string;
   /** Pre-layout half-width of the step number badge when `stepNumbers` is enabled (R-ARCH-3). */
   stepBadgeHalfWidth?: number;
 }
@@ -251,6 +254,7 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
   const nest = nesting(model, rootDir);
   const { views, groups, nodes } = nodeViews(model, nest, m);
   const edges = edgeViews(model, nest.collapsedInto, views, m);
+  addNotes(model, nest, { views, nodes, edges }, m);
   const graph = withConfigPins(
     layoutGraph(model, rootDir, nest, { groups, nodes, edges }, m, length),
     ctx.config,
@@ -267,7 +271,7 @@ function nodeViews(
   model: FlowModel,
   nest: Nesting,
   m: Measure
-): Pick<Prepared, 'views' | 'groups' | 'nodes'> {
+): Pick<Prepared, 'groups' | 'nodes'> & { views: Map<string, NodeView> } {
   const { collapsedInto, subgraphs } = nest;
   const views = new Map<string, NodeView>();
   const groups: NodeView[] = [];
@@ -367,7 +371,7 @@ const keepsWidth = (shape: string): boolean =>
  */
 function widenedTo(view: NodeView, m: Measure, v?: FlowVertex): number | undefined {
   // A folded block (`view.fold`) is a `view.block` too.
-  if (m.cells || view.block || v?.img || v?.icon || m.minWidth <= 0) return undefined;
+  if (m.cells || view.block || view.note || v?.img || v?.icon || m.minWidth <= 0) return undefined;
   return shapeHasLabel(view.shape) && !keepsWidth(view.shape) ? m.minWidth : undefined;
 }
 
@@ -431,7 +435,7 @@ function measureNode(
   else
     s = shapeSize(
       view.shape,
-      lw > 0 && has && !keepsWidth(view.shape) ? Math.max(lw, m.minWidth) : lw,
+      lw > 0 && has && !view.note && !keepsWidth(view.shape) ? Math.max(lw, m.minWidth) : lw,
       lh,
       m.pads
     );
@@ -470,8 +474,7 @@ function edgeViews(
     const target = collapsedInto.get(e.end) ?? e.end;
     if (!views.has(source) || !views.has(target)) continue;
     if (source === target && (collapsedInto.has(e.start) || collapsedInto.has(e.end))) continue;
-    let id = e.id;
-    for (let n = 2; ids.has(id); n++) id = `${e.id}#${n}`;
+    const id = freeId(e.id, (taken) => ids.has(taken));
     ids.add(id);
     const [start, end] = arrows(e.type, e.stroke);
     const style = m.styleOf(
@@ -498,6 +501,85 @@ function edgeViews(
     });
   }
   return edges;
+}
+
+/** `id`, or `id#2`, `id#3`, … where it is taken. */
+function freeId(id: string, taken: (id: string) => boolean): string {
+  let free = id;
+  for (let n = 2; taken(free); n++) free = `${id}#${n}`;
+  return free;
+}
+
+/** Whether a note on `side` comes before its node where the flow runs along that side's axis. */
+const comesFirst = (side: Side, flow: Dir): boolean =>
+  ({ left: flow !== 'RL', right: flow === 'RL', top: flow !== 'BT', bottom: flow === 'BT' })[side];
+
+/**
+ * A node for every note whose target is drawn, and a headless edge between the two, so a layout
+ * that knows nothing of notes places it in the rank before or after the target (D966).
+ */
+function addNotes(
+  model: FlowModel,
+  nest: Nesting,
+  { views, nodes, edges }: { views: Map<string, NodeView>; nodes: NodeView[]; edges: EdgeView[] },
+  m: Measure
+): void {
+  if (model.notes.length === 0) return;
+  const style = m.styleOf([]);
+  // The dashes of a state diagram's note line.
+  const line = m.styleOf([], ['stroke-dasharray:5']);
+  const label = m.label('', false, m.font, 0);
+  const edgeIds = new Set(edges.map((e) => e.id));
+  for (const note of model.notes) {
+    const { ast, target, side } = note;
+    if (!views.has(target)) continue;
+    const id = freeId(ast, (taken) => views.has(taken));
+    const view: NodeView = {
+      id,
+      ast,
+      group: false,
+      shape: 'rect',
+      label,
+      w: 0,
+      h: 0,
+      dy: 0,
+      dx: 0,
+      style,
+      classes: [],
+      parent: nest.parentOf.get(target),
+      depth: nest.depthOf(target),
+      note,
+    };
+    measureNode(view, note.text, note.labelType === 'markdown', m);
+    views.set(id, view);
+    nodes.push(view);
+    const [source, end] = comesFirst(side, nest.flowDir(target)) ? [id, target] : [target, id];
+    const edgeId = freeId(`${id}-${target}`, (taken) => edgeIds.has(taken));
+    edgeIds.add(edgeId);
+    edges.push({
+      edge: {
+        id: edgeId,
+        ast,
+        isUserDefinedId: false,
+        start: source,
+        end,
+        type: 'arrow_open',
+        stroke: 'dotted',
+        text: '',
+        labelType: 'text',
+        classes: ['note-edge'],
+      },
+      id: edgeId,
+      source,
+      target: end,
+      label,
+      style: line,
+      start: 'none',
+      end: 'none',
+      curve: m.curveOf(configCurve(model, m.ctx.config)),
+      note: id,
+    });
+  }
 }
 
 /** The graph the layout engine gets, every length from the unit profile. */
@@ -537,17 +619,19 @@ function layoutGraph(
     : groupTitlePositions(m.ctx.config, SUBGRAPH_TITLES, (w) => m.ctx.warn(w));
   const graph: LayoutGraph = {
     direction: rootDir,
-    nodes: nodes.map((n) =>
-      layoutNode(
+    nodes: nodes.map((n) => {
+      const node = layoutNode(
         n,
-        // A text-form box leaves the span to the engine's `corner` metric.
-        !m.cells && n.shape !== 'img' && n.shape !== 'icon'
+        // A text-form box and a note leave the span to the engine's `corner` metric.
+        !m.cells && !n.note && n.shape !== 'img' && n.shape !== 'icon'
           ? shapeSpan(n.shape, n.w, n.h, sideways(nest.flowDir(n.id)))
           : undefined,
         m.cells ? undefined : n.vertex?.pin,
         n.vertex?.metadata
-      )
-    ),
+      );
+      if (n.note) node.beside = { id: n.note.target, side: n.note.side };
+      return node;
+    }),
     groups: groups.map((g): LayoutGroup => {
       const titled = g.label.height > 0;
       // Text output keeps the title on the top border (D82).

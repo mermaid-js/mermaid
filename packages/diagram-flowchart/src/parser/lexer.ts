@@ -12,6 +12,7 @@
 // cspell:words invis
 import {
   closingLine,
+  COLON,
   CR,
   DASH,
   DOT,
@@ -23,9 +24,11 @@ import {
   isSpace,
   Kind,
   LF,
+  lineEnd,
   LOWER_O,
   LOWER_X,
   LT,
+  newlineAt,
   openerBrace,
   RBRACE,
   RPAREN,
@@ -65,7 +68,11 @@ const RE_DOTTED_LINK = /\s*[xo<]?-?\.+-[xo>]?\s*/y;
 const RE_DOTTED_START = /\s*[xo<]?-\.\s*/y;
 const RE_INVIS_LINK = /\s*~~~+\s*/y;
 
+const RE_NOTE = /note[^\S\n\r]+(?:left|right|top|bottom)[^\S\n\r]+of(?=\s|$)/iy;
+const RE_NOTE_END = /^[^\S\n\r]*(end[^\S\n\r]+note)(?=[^\S\n\r]*(?:;|$))/gim;
+
 const LOWER_M = 0x6d;
+const LOWER_N = 0x6e;
 
 const KEYWORDS = /* @__PURE__ */ flowKeywords([
   ['style', T.Style],
@@ -120,7 +127,7 @@ class FlowchartLexer extends FlowLexer {
     this.from = this.p;
   }
 
-  /** The family's rules, after the embedded block's: its `{` and body, and its `mermaid`. */
+  /** The family's rules, after the embedded block's (its `{` and body, its `mermaid`) and the note's. */
   protected override initial(c: number): boolean {
     if (this.embedBrace >= 0 && this.p >= this.embedBrace) {
       if (this.p === this.embedBrace) return this.embedBody();
@@ -131,24 +138,33 @@ class FlowchartLexer extends FlowLexer {
       return this.graph(8);
     }
     if (c === LOWER_M && this.embedOpener()) return true;
+    if ((c | 0x20) === LOWER_N && this.note()) return true;
     return super.initial(c);
   }
 
   // --- Embedded diagram blocks (ADR-15) ------------------------------------------------------
+
+  /** Whether the cursor is first on its line, or after `;`, but for blanks. */
+  private atStatement(): boolean {
+    const { text } = this;
+    let b = this.p - 1;
+    while (b >= this.from && isBlank(text.charCodeAt(b))) b--;
+    return b < this.from || isNl(text.charCodeAt(b)) || text.charCodeAt(b) === SEMI;
+  }
+
+  /** The start of the line after the one `q` is on, or the end of the text. */
+  private nextLine(q: number): number {
+    const e = lineEnd(this.text, q);
+    return Math.min(e + newlineAt(this.text, e), this.len);
+  }
 
   /**
    * `mermaid` opening a block: first on its line (or after `;`), then a blank, and the line
    * ends in `{`. Anything else (`mermaid`, `mermaid["T"]`, `mermaid --> B`) is a node id.
    */
   private embedOpener(): boolean {
-    const p = this.p;
-    const { text } = this;
-    let b = p - 1;
-    while (b >= this.from && isBlank(text.charCodeAt(b))) b--;
-    if (b >= this.from && !isNl(text.charCodeAt(b)) && text.charCodeAt(b) !== SEMI) return false;
-    let e = p;
-    while (e < this.n && !isNl(text.charCodeAt(e))) e++;
-    const brace = openerBrace(text, p, e);
+    if (!this.atStatement()) return false;
+    const brace = openerBrace(this.text, this.p, lineEnd(this.text, this.p));
     if (brace < 0) return false;
     this.embedBrace = brace;
     return this.token(T.Embed, 7);
@@ -164,16 +180,53 @@ class FlowchartLexer extends FlowLexer {
     const p = this.p;
     this.embedBrace = -1;
     this.emit(T.EmbedOpen, p, p + 1);
-    let s = p + 1;
-    while (s < this.len && !isNl(text.charCodeAt(s))) s++;
-    if (text.charCodeAt(s) === CR && text.charCodeAt(s + 1) === LF) s++;
-    s = Math.min(s + 1, this.len);
+    const s = this.nextLine(p + 1);
     const line = closingLine(text, s, this.len);
     this.emit(T.EmbedBody, s, line < 0 ? this.len : line);
     if (line < 0) return true;
     const a = scanWhile(text, line, isBlank);
     this.emit(T.EmbedEnd, a, a + 1);
     return true;
+  }
+
+  // --- Notes (D966) --------------------------------------------------------------------------
+
+  /**
+   * `note right of A: text`, or `note right of A`, the lines after it and `end note`, as in state
+   * diagrams. Only the whole `note <side> of` at the start of a statement opens one: v12 rejects
+   * it, so a node called `note` stays a node.
+   */
+  private note(): boolean {
+    const { text } = this;
+    // An id such as `n1` is not worth the pattern.
+    if ((text.charCodeAt(this.p + 1) | 0x20) !== LOWER_O) return false;
+    const e = this.reAt(RE_NOTE, this.p);
+    if (e < 0 || !this.atStatement()) return false;
+    this.emit(T.Note, this.p, e);
+    const id = scanWhile(text, e, isBlank);
+    const to = scanWhile(text, id, (c) => !isSpace(c) && c !== COLON && c !== SEMI);
+    if (to === id) {
+      this.p = id;
+      return true;
+    }
+    this.emit(T.NodeString, id, to);
+    const colon = scanWhile(text, to, isBlank);
+    const hasColon = text.charCodeAt(colon) === COLON;
+    const at = hasColon ? scanWhile(text, colon + 1, isBlank) : colon;
+    if (at === text.length || newlineAt(text, at)) this.noteLines(at);
+    else if (hasColon) this.emit(T.NoteText, colon, lineEnd(text, at));
+    return true;
+  }
+
+  /** The lines of a note from the line break at `s` as one token, then its `end note`. */
+  private noteLines(s: number): void {
+    RE_NOTE_END.lastIndex = s;
+    const end = RE_NOTE_END.exec(this.text);
+    if (!end) return this.emit(T.NoteText, s, this.len, this.n);
+    this.emit(T.NoteText, s, end.index);
+    const e = RE_NOTE_END.lastIndex;
+    this.emit(T.NoteEnd, e - end[1]!.length, e);
+    this.p = scanWhile(this.text, e, isBlank);
   }
 
   /** The character a link pattern at q turns on: after blanks and one optional `x`, `o` or `<`. */

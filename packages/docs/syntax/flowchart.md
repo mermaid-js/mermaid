@@ -1064,12 +1064,38 @@ id). When a subgraph is collapsed:
 - Edges that cross the subgraph boundary are **redirected to the collapsed node**.
 - Edges that are entirely internal to the collapsed subgraph are dropped (they
   would otherwise become self-loops on the collapsed node).
+- [Notes](#notes) on the nodes inside are hidden with them. A note on the
+  subgraph stays.
 - For nested subgraphs, a collapse resolves to the **outermost** collapsed
   ancestor, so an edge pointing at a deeply nested node lands on the outermost
   collapsed group.
 
 `view: expanded` is the default and renders the subgraph normally, so omitting the
 metadata (or setting `view: expanded`) keeps the existing behavior.
+
+## Notes
+
+A note goes beside a node or a subgraph: `right of`, `left of`, `top of` or `bottom of` its id. The side is the same whichever way the flowchart runs. Only the default `layered` layout keeps the side: with another layout, a note is placed like any other node.
+
+```mermaid-example
+flowchart TB
+    A[Cart] --> B{Paid?}
+    B -->|yes| C[Ship]
+    B -->|no| D[Remind]
+
+    note right of A
+        Items are kept
+        for 30 days
+    end note
+    note left of B: Paid is final
+    note bottom of D: At most twice
+```
+
+The text can be a [Markdown string](#markdown-strings). The text of a note on one line runs to the end of the line, also after a `;`.
+
+A dashed line joins a note to its node or subgraph where another box is as near to the note.
+
+A node can still be called `note`: only `note`, a side and `of` at the start of a statement make a note.
 
 ## Markdown strings
 

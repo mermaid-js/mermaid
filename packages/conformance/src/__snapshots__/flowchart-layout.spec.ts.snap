@@ -319,6 +319,8 @@ exports[`layered over parser-produced flowchart graphs > lays out every corpus g
   "flowchart/nightly-check/layout-tala-subgraphs.mmd": 0,
   "flowchart/nightly-check/layout-tidy-tree-wbs.mmd": 0,
   "flowchart/nightly-check/misspelt-style-colour.mmd": 0,
+  "flowchart/nightly-check/notes/four-sides.mmd": 0,
+  "flowchart/nightly-check/notes/stacked-left-to-right.mmd": 0,
   "flowchart/nightly-check/redux-color-subgraphs/01-should-render-subgraphs-subgraph-containers.mmd": 0,
   "flowchart/nightly-check/redux-color-subgraphs/02-should-render-nested-subgraph-containers.mmd": 0,
   "flowchart/nightly-check/redux-color-subgraphs/03-should-render-collapsed-subgraph-containers.mmd": 0,

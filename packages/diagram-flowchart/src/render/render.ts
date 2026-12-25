@@ -240,6 +240,7 @@ export interface Paints {
   readonly folded?: { readonly ink: Color; readonly muted: Color };
   /** Open embedded blocks (ADR-15): the opaque canvas panel fill (`embedBkg`). */
   readonly embedBkg?: Color;
+  readonly note?: { shape: Attrs; text: Color };
   /** An embedded diagram's frame fill where the theme sets one (D909); else the node's fill. */
   readonly embedFrame?: Color;
   /** A subgraph's palette slot from its source order (a lane's too, the default lane's included). */
@@ -290,6 +291,12 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
     embeds && theme.value('flowchartEmbedFrameBkg') !== UNSET
       ? theme.color('flowchartEmbedFrameBkg')
       : undefined;
+  const note = flow.nodes.some((v) => v.note)
+    ? {
+        shape: { fill: theme.color('noteBkgColor'), stroke: theme.outline('noteBorderColor') },
+        text: theme.color('noteTextColor'),
+      }
+    : undefined;
   const slot = paletteSlots(theme);
   const slotOf = (view: Pick<NodeView, 'order'>): PaletteTint | undefined =>
     view.order === undefined ? undefined : slot(view.order);
@@ -326,6 +333,7 @@ function paints(theme: ThemeOf, flow: Prepared, lanes: boolean): Paints {
     folded,
     embedBkg,
     embedFrame,
+    note,
     slotOf,
     edgeLabel: labelPaint,
   };
@@ -447,7 +455,7 @@ export function renderFlowchart(
     'stroke-width': scene.paint.node.strokeWidth,
     'stroke-linecap': 'round',
   });
-  for (const e of flow.edges) drawEdge(scene, e);
+  for (const e of flow.edges) if (!e.note || !isNextTo(layout, flow, e.note)) drawEdge(scene, e);
   w.close();
   w.open('g', { class: 'edgeLabels' });
   if (scene.paint.edgeLabel) for (const e of flow.edges) drawEdgeLabel(scene, e);
@@ -619,6 +627,50 @@ function precomputeEdgePaths(
   return out;
 }
 
+/** The gap between two boxes in whole px, less than 0 where they overlap. */
+function gapOf(a: LayoutModelNode, b: LayoutModelNode): number {
+  const dx = Math.abs(a.x - b.x) - (a.width + b.width) / 2;
+  const dy = Math.abs(a.y - b.y) - (a.height + b.height) / 2;
+  return Math.round(Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) || Math.max(dx, dy));
+}
+
+/** Whether a box that `counts` accepts is at most `near` px from a note. */
+function hasBoxWithin(
+  near: number,
+  note: LayoutModelNode,
+  boxes: ReadonlyMap<string, LayoutModelNode>,
+  counts: (id: string, gap: number) => boolean
+): boolean {
+  for (const [id, box] of boxes) {
+    const gap = gapOf(note, box);
+    if (gap <= near && counts(id, gap)) return true;
+  }
+  return false;
+}
+
+/** Whether nothing but its target, and other notes on it, is as near to a note (D966). */
+function isNextTo(layout: LayoutModel, { views }: Prepared, id: string): boolean {
+  const on = views.get(id)!.note!.target;
+  const note = layout.nodes.get(id);
+  const target = layout.nodes.get(on) ?? layout.groups.get(on);
+  return !!note && !!target && isNearest(layout, views, on, note, gapOf(note, target));
+}
+
+function isNearest(
+  { nodes, groups }: LayoutModel,
+  views: Prepared['views'],
+  on: string,
+  note: LayoutModelNode,
+  near: number
+): boolean {
+  return (
+    near >= 0 &&
+    !hasBoxWithin(near, note, nodes, (id) => (views.get(id)?.note?.target ?? id) !== on) &&
+    // A group that overlaps the note is one that the note is in.
+    !hasBoxWithin(near, note, groups, (id, gap) => id !== on && gap >= 0)
+  );
+}
+
 function drawEdge(
   { w, layout, flow, paint, stepCount, stepDuration, stepScope, edgePaths }: Scene,
   e: EdgeView
@@ -627,7 +679,12 @@ function drawEdge(
   const path = edgePaths
     ? edgePaths.get(e.id)?.path
     : computeEdgePath(w, layout, flow, paint.heads, e);
-  w.open('g', { class: edgeClass(edge), 'data-id': edge.id, 'data-ast': edge.ast });
+  // The note itself carries the AST id of its statement.
+  w.open('g', {
+    class: edgeClass(edge),
+    'data-id': edge.id,
+    'data-ast': e.note ? undefined : edge.ast,
+  });
   if (path) {
     const style = e.style.shape;
     w.outline('edge', 'path', edgeLine(edge, path.d, style, animateEdge(w, edge)));
@@ -686,18 +743,21 @@ function drawEdgeLabel({ w, layout, ctx, paint }: Scene, e: EdgeView): void {
   });
 }
 
-/** A node's own classes: a collapsed subgraph's card, a block (ADR-15), or a plain node. */
+/** A node's own classes: a collapsed subgraph's card, a note, a block (ADR-15), or a plain node. */
 function nodeClass(view: NodeView): string {
   if (view.shape === 'collapsedGroup') return 'node cluster collapsed';
+  if (view.note) return 'node flowchart-note';
   if (!view.block) return 'node default';
   return view.block === 'folded' ? 'node embed folded' : 'node embed';
 }
 
 /**
- * What the theme gives this node in place of the node paint (D909): the line colour as the
- * outline of a solid symbol, the panel's colour as the fill of an embedded diagram's frame.
+ * What the theme gives this node in place of the node paint: a note's own colours, and (D909) the
+ * line colour as the outline of a solid symbol, the panel's colour as the fill of an embedded
+ * diagram's frame.
  */
 function themeOwn(paint: Scene['paint'], view: NodeView): Attrs | undefined {
+  if (view.note) return paint.note!.shape;
   if (paint.symbol && isSolid(view.shape)) return { stroke: paint.symbol };
   if (paint.embedFrame && view.block === 'embed') return { fill: paint.embedFrame };
   return undefined;
@@ -836,6 +896,7 @@ function drawFoldedNode({ w, paint }: Scene, view: NodeView): void {
 }
 
 function nodeLabelAttrs(scene: Scene, view: NodeView): Attrs | undefined {
+  if (view.note) return { fill: scene.paint.note!.text };
   const v = view.vertex;
   const fill = view.style.shape.fill;
   const ink =

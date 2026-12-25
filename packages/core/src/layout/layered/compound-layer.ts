@@ -13,6 +13,7 @@ import {
   type Level,
   type PortEdge,
 } from './compound-state.ts';
+import type { GridHooks } from './grid.ts';
 import {
   Kind,
   layered,
@@ -64,10 +65,13 @@ function biasAcross(node: CNode, vertical: boolean): number {
 }
 
 // The layout node for the room laid out for `node` in a level, across the flow first: its box
-// with any room kept round it (`loopW`, `loopH`), and the bias of its middle.
-function roomNode(node: CNode, vertical: boolean): LNode {
-  const sw = node.w + node.loopW;
-  const sh = node.h + node.loopH;
+// with any room kept round it (`loopW`, `loopH`), at least `leastW` by `leastH`, and the bias of
+// its middle.
+function roomNode(node: CNode, vertical: boolean, hooks: GridHooks | undefined): LNode {
+  const least = (min: number, size: number) =>
+    min > size ? (hooks?.centred(min, size) ?? min) : size;
+  const sw = least(node.leastW, node.w + node.loopW);
+  const sh = least(node.leastH, node.h + node.loopH);
   const ln = lnode(vertical ? sw : sh, vertical ? sh : sw);
   ln.bias = biasAcross(node, vertical);
   return ln;
@@ -80,7 +84,7 @@ function layerNodes(c: Compound, level: Level, sized: boolean): LNode[] {
   level.items.forEach((item, i) => {
     local[item] = i;
     const node = nodes[item]!;
-    const ln = sized ? roomNode(node, vertical) : lnode(0, 0);
+    const ln = sized ? roomNode(node, vertical, hooks) : lnode(0, 0);
     // On the grid a group's ends may use its whole side off the corners, which it grows for.
     const inset = hooks ? M.corner : node.padX;
     ln.span = node.isGroup
