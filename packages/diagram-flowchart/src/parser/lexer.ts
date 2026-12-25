@@ -73,7 +73,6 @@ const RE_NOTE_END = /^[^\S\n\r]*(end[^\S\n\r]+note)(?=[^\S\n\r]*(?:;|$))/gim;
 
 const LOWER_M = 0x6d;
 const LOWER_N = 0x6e;
-const UPPER_N = 0x4e;
 
 const KEYWORDS = /* @__PURE__ */ flowKeywords([
   ['style', T.Style],
@@ -139,7 +138,7 @@ class FlowchartLexer extends FlowLexer {
       return this.graph(8);
     }
     if (c === LOWER_M && this.embedOpener()) return true;
-    if ((c === LOWER_N || c === UPPER_N) && this.note()) return true;
+    if ((c | 0x20) === LOWER_N && this.note()) return true;
     return super.initial(c);
   }
 
@@ -199,6 +198,8 @@ class FlowchartLexer extends FlowLexer {
    */
   private note(): boolean {
     const { text } = this;
+    // An id such as `n1` is not worth the pattern.
+    if ((text.charCodeAt(this.p + 1) | 0x20) !== LOWER_O) return false;
     const e = this.reAt(RE_NOTE, this.p);
     if (e < 0 || !this.atStatement()) return false;
     this.emit(T.Note, this.p, e);
