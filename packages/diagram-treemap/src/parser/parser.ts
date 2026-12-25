@@ -28,9 +28,12 @@ import {
   isSpace,
   Kind,
   kindSet,
+  labelRanges,
   localOffset,
   PERCENT,
   SEMI,
+  setLabel,
+  trimmedRange,
   TRIVIA,
 } from '@mermaid-js/core/parser-kit';
 import {
@@ -454,7 +457,12 @@ class TreemapParser extends RuleParser<PreprocessResult> {
     if (type === 'Title') this.titleAstId = id;
     if (!this.lean) {
       const range = withoutIndent(this.src, this.range(j));
-      this.children.push({ id, type, range, text });
+      const node: TreemapStatementNode = { id, type, range, text };
+      if (type === 'Title') {
+        const lr = trimmedRange(this.src, { start: range.start + 'title'.length, end: range.end });
+        if (lr) setLabel(node, lr);
+      }
+      this.children.push(node);
       this.st.statement(word, range);
     }
     this.sameLine.reset();
@@ -555,6 +563,9 @@ class TreemapParser extends RuleParser<PreprocessResult> {
           depth: 0,
         } satisfies TreemapSectionNode);
     if (markdownName(image)) node.markdown = true;
+    if (!this.lean) {
+      setLabel(node, labelRanges(this.src, nameRange, { quotes: 'both', markdown: true }));
+    }
     this.readClassSelector(node);
     this.recordRow(node, leaf, name, nameRange);
   }

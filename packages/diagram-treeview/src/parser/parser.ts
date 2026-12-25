@@ -28,10 +28,13 @@ import {
   isSpace,
   Kind,
   kindSet,
+  labelRanges,
   ParseState,
   PERCENT,
   Probe,
+  setLabel,
   sourceView,
+  trimmedRange,
 } from '@mermaid-js/core/parser-kit';
 import {
   abortStatement,
@@ -473,11 +476,14 @@ class TreeViewParser extends TokenParser<LineTokenView> {
     const text = value(image);
     const id = this.id(word);
     this.texts[type] = text;
+    const node: TreeViewStatementNode = { id, type, range, text };
     if (type === 'Title') {
       this.titleAstId = id;
       if (image.trim() === TITLE) this.titleTrap(j);
+      const lr = trimmedRange(this.src, { start: range.start + TITLE.length, end: range.end });
+      if (lr) setLabel(node, lr);
     }
-    this.children.push({ id, type, range, text });
+    this.children.push(node);
     this.st.statement(word, range);
     this.sameLine.reset();
   }
@@ -537,6 +543,10 @@ class TreeViewParser extends TokenParser<LineTokenView> {
       level,
       depth: 0,
     };
+    setLabel(
+      node,
+      quoted ? labelRanges(this.src, nameRange, { quotes: 'both', markdown: true }) : nameRange
+    );
     for (;;) {
       this.tested(ANNOTATION);
       const a = this.kind();

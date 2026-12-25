@@ -18,7 +18,7 @@
  */
 import { checkLimit } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
-import { ExpectedTable, Kind, kindSet } from '@mermaid-js/core/parser-kit';
+import { ExpectedTable, Kind, kindSet, labelRanges, setLabel } from '@mermaid-js/core/parser-kit';
 import { ID_CONTROL, ID_RESERVED, idEscaper, STOP } from '@mermaid-js/shared/parser/support';
 import {
   RuleParser,
@@ -212,6 +212,7 @@ class PieParser extends RuleParser<PreprocessResult> {
     const base = `slice:${esc(label)}`;
     const id = this.id(base);
     const node: PieSliceNode = { id, type: 'Slice', range, label, labelRange, value, valueRange };
+    setLabel(node, labelRanges(this.src, labelRange, { quotes: 'both', markdown: true }));
     this.children.push(node);
     this.st.statement('slice', range);
     checkLimit(

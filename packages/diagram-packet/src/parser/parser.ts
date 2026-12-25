@@ -19,7 +19,7 @@
  * Fields are split into rows as v12 split them, up to its 10,000-row cap (D342).
  */
 import { checkLimit } from '@mermaid-js/core/limits';
-import { ExpectedTable, Kind, kindSet } from '@mermaid-js/core/parser-kit';
+import { ExpectedTable, Kind, kindSet, labelRanges, setLabel } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import {
   isMarkdownString,
@@ -324,7 +324,7 @@ class PacketParser extends RuleParser<PreprocessResult> {
     };
     let dropped = error;
     if (!dropped && !this.place(field, range)) dropped = { reason: 'rowCap' };
-    this.children.push({
+    const node: PacketStatementNode = {
       id: astId,
       type: 'Field',
       range,
@@ -334,7 +334,9 @@ class PacketParser extends RuleParser<PreprocessResult> {
       labelRange,
       bitsRange: written.range,
       ...(dropped ? { dropped } : {}),
-    });
+    };
+    setLabel(node, labelRanges(this.src, labelRange, { quotes: 'both', markdown: true }));
+    this.children.push(node);
     this.st.statement('field', range);
     checkLimit(
       this.st.diagnostics,

@@ -1,3 +1,4 @@
+import { labelRanges, setLabel } from '@mermaid-js/core/parser-kit';
 import type { ParseState } from '@mermaid-js/core/parser-kit';
 import { JSON_DUPLICATE_KEY } from '../codes.ts';
 import type { JsonMember, JsonObject, JsonScalar, JsonValue } from '../model.ts';
@@ -39,6 +40,8 @@ function buildScalar(node: YamlScalarNode, src: string, { path, ast }: Place): B
       node: { id: ast, type: 'Number', range },
     };
   }
+  const strNode: JsonValueNode = { id: ast, type: 'String', range };
+  setLabel(strNode, labelRanges(src, range, { quotes: 'both', trim: true }));
   return {
     value: {
       type: 'string',
@@ -48,7 +51,7 @@ function buildScalar(node: YamlScalarNode, src: string, { path, ast }: Place): B
       ast,
       range,
     },
-    node: { id: ast, type: 'String', range },
+    node: strNode,
   };
 }
 
@@ -109,13 +112,15 @@ function buildMap(
     const ast = n === 1 ? id : `${id}@${n}`;
     const child = buildNode(pair.value, src, { path, ast }, st, builtNodes);
     members.push({ key: pair.key, keyRange: pair.keyRange, value: child.value });
-    children.push({
+    const memberNode: JsonMemberNode = {
       id: `key:${ast}`,
       type: 'Member',
       range: { start: pair.keyRange.start, end: child.node.range.end },
       keyRange: pair.keyRange,
       children: [child.node],
-    });
+    };
+    setLabel(memberNode, labelRanges(src, pair.keyRange, { quotes: 'both', trim: true }));
+    children.push(memberNode);
   }
   st.endStatement(span, node.range.end);
   return {

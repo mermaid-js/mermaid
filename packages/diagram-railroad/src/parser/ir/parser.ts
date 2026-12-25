@@ -87,7 +87,12 @@ export class IrParser extends RailroadParser {
       const value = (c: string) => stringValue('railroad', c);
       const text = type === 'special' ? value(this.raw(s)) : this.written(s, value);
       if (type === 'nonterminal') this.reference(text, inside(this.range(s)));
-      return leaf(type, text, this.span(kw, close));
+      return leaf(
+        type,
+        text,
+        this.span(kw, close),
+        type === 'nonterminal' ? undefined : this.range(s)
+      );
     }
     if (WRAPS.includes(k)) {
       const inner = this.nested(at, () => this.expression());

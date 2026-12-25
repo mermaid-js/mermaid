@@ -55,7 +55,15 @@ import type {
   WardleyStage,
   WardleyStatementNode,
 } from './ast.ts';
-import { displayText, linkLabelValue, quotedLabel, stringValue } from './convert.ts';
+import {
+  displayText,
+  linkLabelValue,
+  quotedLabel,
+  setWardleyLinkLabel,
+  setWardleyQuotedLabel,
+  setWardleyTitleLabel,
+  stringValue,
+} from './convert.ts';
 import { astName, childId, linkName } from './ids.ts';
 import { lex } from './lexer.ts';
 import {
@@ -588,8 +596,18 @@ class WardleyParser extends RuleParser<PreprocessResult> {
     this.tested(AFTER_TO);
     if (this.kind() === T.LinkPort) node.toPort = this.displayed(this.i++);
     this.tested(node.toPort ? AFTER_TO_PORT : AFTER_TO);
-    if (this.kind() === T.LinkLabel) node.linkLabel = linkLabelValue(this.displayed(this.i++));
+    let linkLabelTok: number | undefined;
+    if (this.kind() === T.LinkLabel) {
+      linkLabelTok = this.i++;
+      node.linkLabel = linkLabelValue(this.displayed(linkLabelTok));
+    }
     this.drawnLinkLabel(node, arrow);
+    setWardleyLinkLabel(
+      node,
+      this.src,
+      arrow === undefined ? undefined : this.range(arrow),
+      linkLabelTok === undefined ? undefined : this.range(linkLabelTok)
+    );
     node.range.end = this.end();
     if (node.linkLabel !== undefined) this.eol();
     else this.eol(node.toPort ? AFTER_TO_PORT : AFTER_TO);
@@ -813,12 +831,22 @@ class WardleyParser extends RuleParser<PreprocessResult> {
     if (this.kind() !== T.String) {
       this.fail([T.String], undefined, ['a text in quotes, such as `"Note"`']);
     }
-    const drawn = this.quoted(this.i);
-    const text = stringValue(this.displayed(this.i++));
+    const textTok = this.i++;
+    const drawn = this.quoted(textTok);
+    const text = stringValue(this.displayed(textTok));
     const at = this.coordinates();
     const range = { start, end: this.end() };
     this.eol();
-    this.done({ id: `note:${++this.notes}`, type: 'Note', range, text, drawn, ...at }, 'note');
+    const node: WardleyStatementNode = {
+      id: `note:${++this.notes}`,
+      type: 'Note',
+      range,
+      text,
+      drawn,
+      ...at,
+    };
+    setWardleyQuotedLabel(node, this.src, this.range(textTok));
+    this.done(node, 'note');
   }
 
   /** `Annotations: "annotations" "[" C "," C "]" EOL` */
@@ -854,15 +882,24 @@ class WardleyParser extends RuleParser<PreprocessResult> {
     if (this.kind() !== T.String) {
       this.fail([T.String], undefined, ['a text in quotes, such as `"Annotation"`']);
     }
-    const drawn = this.quoted(this.i);
-    const text = stringValue(this.displayed(this.i++));
+    const textTok = this.i++;
+    const drawn = this.quoted(textTok);
+    const text = stringValue(this.displayed(textTok));
     const range = { start, end: this.end() };
     this.eol();
     const id = this.id(astName('annotation', String(number.value)));
-    this.done(
-      { id, type: 'Annotation', range, number, visibility, evolution, text, drawn },
-      'annotation'
-    );
+    const node: WardleyStatementNode = {
+      id,
+      type: 'Annotation',
+      range,
+      number,
+      visibility,
+      evolution,
+      text,
+      drawn,
+    };
+    setWardleyQuotedLabel(node, this.src, this.range(textTok));
+    this.done(node, 'annotation');
   }
 
   /** `(Accelerator | Deaccelerator): kw Name "[" WN "," WN "]" EOL` */
@@ -890,8 +927,10 @@ class WardleyParser extends RuleParser<PreprocessResult> {
       this.titleAstId = id;
       this.drawnTitle = { text: textValue(type, this.cooked(j)) };
     }
+    const node: WardleyStatementNode = { id, type, range, text };
+    if (type === 'Title') setWardleyTitleLabel(node, this.src);
     this.eol(LINE_END, '`title`, `accTitle` and `accDescr` end their line');
-    this.done({ id, type, range, text }, word);
+    this.done(node, word);
   }
 
   /** D427, after the parse: a node declared after a link still resolves it (`symbols.ts`). */

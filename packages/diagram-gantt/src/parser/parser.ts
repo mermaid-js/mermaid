@@ -61,7 +61,7 @@ import type {
 import { lex } from './lexer.ts';
 import { checkNodes } from './limits.ts';
 import type { GanttParseOptions, GanttParseResult } from './options.ts';
-import { TaskIds } from './task-ids.ts';
+import { setGanttLabel, TaskIds } from './task-ids.ts';
 import { T } from './tokens.ts';
 
 export type { GanttParseOptions, GanttParseResult } from './options.ts';
@@ -605,6 +605,7 @@ class GanttParser {
       range: this.range(j),
       text: this.raw(j).slice(TITLE_PREFIX),
     };
+    setGanttLabel(node, this.src, node.range, TITLE_PREFIX);
     this.draft.title = node.text;
     this.draft.titleAst = node.id;
     this.add(node, 'title');
@@ -671,7 +672,9 @@ class GanttParser {
     const ast = this.st.ids.subgraph(text.trim());
     this.sections.push({ ast, text });
     checkNodes(this.st, this.sections.length + this.tasks.length, this.options.maxNodes, range);
-    this.children.push({ id: ast, type: 'Section', range, text });
+    const secNode: GanttStatementNode = { id: ast, type: 'Section', range, text };
+    setGanttLabel(secNode, this.src, range, SECTION_PREFIX);
+    this.children.push(secNode);
     this.openSection = this.st.beginStatement('section', range.start);
     this.openSection.range.end = range.end;
   }
@@ -708,6 +711,7 @@ class GanttParser {
     const data = this.raw(dataAt);
     const range = this.span(textAt, dataAt);
     const node: GanttTaskNode = { id: '', type: 'Task', range, text, data };
+    setGanttLabel(node, this.src, this.range(textAt));
     const parsed = splitData(data);
     if (!parsed) {
       // v12's `addTask` threw a TypeError here; the statement still stands in the AST.

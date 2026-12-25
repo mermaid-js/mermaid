@@ -22,7 +22,14 @@
  * parser does not stop at the first error: it reports it, skips to the next line break and
  * carries on (R-PARSE-4). A statement with a syntax error changes nothing.
  */
-import { ExpectedTable, Kind, kindSet } from '@mermaid-js/core/parser-kit';
+import {
+  ExpectedTable,
+  Kind,
+  kindSet,
+  labelRanges,
+  setLabel,
+  trimmedRange,
+} from '@mermaid-js/core/parser-kit';
 import { ID_CONTROL, ID_RESERVED, idEscaper } from '@mermaid-js/shared/parser/support';
 import {
   RuleParser,
@@ -434,6 +441,7 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
       tags,
       ...(commitType ? { commitType } : {}),
     };
+    if (tags[0]) setLabel(node, labelRanges(this.src, tags[0].range, { quotes: 'double' }));
     this.children.push(node);
     this.st.statement('commit', range);
     if (commitId) this.st.symbol(commitId.value, 'commit', commitId.range, 'def');
@@ -507,6 +515,7 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
       tags,
       ...(commitType ? { commitType } : {}),
     };
+    if (tags[0]) setLabel(node, labelRanges(this.src, tags[0].range, { quotes: 'double' }));
     this.children.push(node);
     this.st.statement('merge', range);
     this.st.symbol(branch.value, 'branch', branch.range, 'ref');
@@ -562,14 +571,16 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
     while (/[\t ]/.test(this.src.charAt(gap))) gap++;
     this.eol(T.CherryPick, PICK_OPTIONS);
     const astId = this.ordinal(`cp:${esc(commitId?.value ?? '')}`);
-    this.children.push({
+    const cpNode: GitStatementNode = {
       id: astId,
       type: 'CherryPick',
       range,
       ...(commitId ? { commitId } : {}),
       ...(parent ? { parent } : {}),
       tags,
-    });
+    };
+    if (tags[0]) setLabel(cpNode, labelRanges(this.src, tags[0].range, { quotes: 'double' }));
+    this.children.push(cpNode);
     this.st.statement('cherryPick', range);
     if (commitId) this.st.symbol(commitId.value, 'commit', commitId.range, 'ref');
     if (parent) this.st.symbol(parent.value, 'commit', parent.range, 'ref');
@@ -592,7 +603,12 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
     const range = withoutIndent(this.src, this.range(j));
     this.eol(k, []);
     const text = (this.texts[word] = textValue(type, image));
-    this.children.push({ id: this.line(), type, range, text });
+    const node: GitStatementNode = { id: this.line(), type, range, text };
+    if (type === 'Title') {
+      const lr = trimmedRange(this.src, { start: range.start + 'title'.length, end: range.end });
+      if (lr) setLabel(node, lr);
+    }
+    this.children.push(node);
     this.st.statement(word, range);
   }
 }

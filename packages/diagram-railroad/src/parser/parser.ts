@@ -18,7 +18,7 @@
  * left out of the model.
  */
 import { DEFAULT_LIMITS, LIMIT_CODES } from '@mermaid-js/core/limits';
-import { Kind, kindSet } from '@mermaid-js/core/parser-kit';
+import { Kind, kindSet, setLabel, trimmedRange } from '@mermaid-js/core/parser-kit';
 import type { ExpectedTable, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
@@ -493,6 +493,13 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
     else text = this.texts.accDescr = accDescrValue(image);
     const word = TEXTS[k]?.word ?? 'title';
     const node: RailroadTextNode = { id: this.id(word), type, range, text };
+    if (type === 'Title') {
+      const kw = this.src.indexOf('title', range.start);
+      if (kw >= 0 && kw + 5 <= range.end) {
+        const lr = trimmedRange(this.src, { start: kw + 5, end: range.end });
+        if (lr) setLabel(node, lr);
+      }
+    }
     this.children.push(node);
     this.st.statement(word, range);
   }
@@ -566,7 +573,7 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
       );
     }
     const astId = count === 1 ? `rule:${name}` : `rule:${name}@${count}`;
-    const [definition, expression] = build(draft, `${astId}/0`);
+    const [definition, expression] = build(draft, `${astId}/0`, this.src);
     this.rules.push(Object.freeze({ name, astId, definition, range }));
     this.children.push({ id: astId, type: 'Rule', range, name, nameRange, children: [expression] });
   }

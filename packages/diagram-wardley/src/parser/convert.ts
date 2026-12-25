@@ -7,6 +7,8 @@
  * The scans are linear (R-PARSE-7, pitfall 5): v12's `/\s+$/gm` backtracks over a long blank
  * run inside a line, so it is written out by hand here.
  */
+import { labelRanges, SEMI, setLabel, trimmedRange } from '@mermaid-js/core/parser-kit';
+import type { AstNode, Range } from '@mermaid-js/core/parser-kit';
 import { stringValue } from '@mermaid-js/shared/parser/rule';
 import type { WardleyLabel } from '../model.ts';
 
@@ -57,4 +59,50 @@ export function toPercent(value: number): Percent {
   return percent < 0 || percent > 100
     ? { percent: 100, fraction, inRange: false }
     : { percent, fraction, inRange: true };
+}
+
+/** Set `labelRange`/`labelTextRange` from a Wardley quoted string token (D887). */
+export function setWardleyQuotedLabel(node: AstNode, src: string, range: Range): void {
+  setLabel(node, labelRanges(src, range, { quotes: 'both', markdown: true }));
+}
+
+/** Set `labelRange`/`labelTextRange` on a Wardley link from its arrow `+'…'` or `; label` (D887). */
+export function setWardleyLinkLabel(
+  node: AstNode,
+  src: string,
+  arrowRange: Range | undefined,
+  linkLabelRange: Range | undefined
+): void {
+  if (arrowRange) {
+    const raw = src.slice(arrowRange.start, arrowRange.end);
+    const open = raw.indexOf("'");
+    const close = raw.lastIndexOf("'");
+    if (open >= 0 && close > open) {
+      setLabel(
+        node,
+        labelRanges(
+          src,
+          { start: arrowRange.start + open, end: arrowRange.start + close + 1 },
+          { quotes: 'single' }
+        )
+      );
+      return;
+    }
+  }
+  if (!linkLabelRange) return;
+  const start =
+    linkLabelRange.start < linkLabelRange.end && src.charCodeAt(linkLabelRange.start) === SEMI
+      ? linkLabelRange.start + 1
+      : linkLabelRange.start;
+  const lr = trimmedRange(src, { start, end: linkLabelRange.end });
+  if (lr) setLabel(node, lr);
+}
+
+/** Set `labelRange` on a Wardley `Title` node (D887). */
+export function setWardleyTitleLabel(node: AstNode, src: string): void {
+  const lr = trimmedRange(src, {
+    start: Math.min(node.range.start + 'title'.length, node.range.end),
+    end: node.range.end,
+  });
+  if (lr) setLabel(node, lr);
 }

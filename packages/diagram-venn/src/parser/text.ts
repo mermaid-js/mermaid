@@ -2,6 +2,8 @@
  * Value conversion for the venn parser (parser-method §4): v12's `normalizeText`, D416's title
  * quotes, AST id escaping (D418), and how messages write ids and lists.
  */
+import { labelRanges, setLabel, trimmedRange } from '@mermaid-js/core/parser-kit';
+import type { AstNode, Range } from '@mermaid-js/core/parser-kit';
 import { ID_CONTROL, ID_RESERVED, idEscaper } from '@mermaid-js/shared/parser/support';
 
 /**
@@ -50,4 +52,25 @@ export function isBareId(name: string): boolean {
 /** An id as a message writes it in a statement: bare when it lexes as an id, else quoted. */
 export function idText(name: string): string {
   return isBareId(name) ? name : `"${name}"`;
+}
+
+/** Set `labelRange`/`labelTextRange` from a `[…]` venn label token range (D887). */
+export function setVennBracketLabel(
+  node: AstNode,
+  src: string,
+  bracketRange: Range | undefined
+): void {
+  if (!bracketRange || bracketRange.end - bracketRange.start < 2) return;
+  const inner = trimmedRange(src, { start: bracketRange.start + 1, end: bracketRange.end - 1 });
+  if (inner)
+    setLabel(node, labelRanges(src, inner, { quotes: 'double', markdown: true, trim: true }));
+}
+
+/** Set `labelRange`/`labelTextRange` on a venn `title` node (D416 strips outer `"`, D887). */
+export function setVennTitleLabel(node: AstNode, src: string): void {
+  const r = trimmedRange(src, {
+    start: Math.min(node.range.start + 6, node.range.end),
+    end: node.range.end,
+  });
+  if (r) setLabel(node, labelRanges(src, r, { quotes: 'double' }));
 }

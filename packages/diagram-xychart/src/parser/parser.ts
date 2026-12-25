@@ -16,7 +16,7 @@
  */
 import { checkLimit } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
-import { Kind, kindSet, PERCENT } from '@mermaid-js/core/parser-kit';
+import { Kind, kindSet, labelRanges, PERCENT, setLabel } from '@mermaid-js/core/parser-kit';
 import { finishDocument } from '@mermaid-js/shared/parser/document';
 import type { ParseOptions, ParseResult, ParseState } from '@mermaid-js/core/parser-kit';
 import { outerRanges } from '@mermaid-js/shared/parser/table';
@@ -311,6 +311,10 @@ class XyChartParser extends TableParser<XyChartStatementNode, XyChartLex> {
       range: this.span(first),
       text: text.text.trim(),
     };
+    setLabel(
+      node,
+      labelRanges(this.src, text.range, { quotes: 'double', markdown: true, trim: true })
+    );
     this.end();
     this.add(node, 'title');
   }
@@ -369,7 +373,13 @@ class XyChartParser extends TableParser<XyChartStatementNode, XyChartLex> {
       axis: x ? 'x' : 'y',
     };
     const data = x ? [CATEGORIES, RANGE] : [RANGE];
-    if (this.in(TEXT_START)) node.title = this.text([]);
+    if (this.in(TEXT_START)) {
+      node.title = this.text([]);
+      setLabel(
+        node,
+        labelRanges(this.src, node.title.range, { quotes: 'double', markdown: true, trim: true })
+      );
+    }
     if (x && this.in([T.SquareBracesStart])) this.band(node);
     else if (this.in([T.NumberWithDecimal])) {
       if (node.title && !node.title.quoted) this.hint = DIGITS_HINT;
@@ -433,6 +443,10 @@ class XyChartParser extends TableParser<XyChartStatementNode, XyChartLex> {
     };
     if (name) {
       node.name = name;
+      setLabel(
+        node,
+        labelRanges(this.src, name.range, { quotes: 'double', markdown: true, trim: true })
+      );
       this.st.symbol(name.text.trim(), 'plot', name.range, 'def');
     }
     this.end();

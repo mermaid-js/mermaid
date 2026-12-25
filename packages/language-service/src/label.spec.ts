@@ -426,4 +426,257 @@ describe('DocumentSnapshot.labelOf (D887)', () => {
       nodeId: 'requirement:auth_req',
     });
   });
+
+  it('selects pie, packet, and cynefin labels with quotes in range and inner text in textRange', () => {
+    const pie = 'pie\n  title Pets\n  "Dogs" : 42\n  "`**Cats**`" : 10';
+    expect(textOf(pie, 'title')).toEqual({ text: 'Pets', raw: 'Pets', nodeId: 'title' });
+    expect(textOf(pie, 'slice:Dogs')).toEqual({
+      text: 'Dogs',
+      raw: '"Dogs"',
+      nodeId: 'slice:Dogs',
+    });
+    expect(textOf(pie, 'slice:`**Cats**`')).toEqual({
+      text: '**Cats**',
+      raw: '"`**Cats**`"',
+      nodeId: 'slice:`**Cats**`',
+    });
+
+    const packet = 'packet-beta\n  title Header\n  0-15: "Source Port"';
+    expect(textOf(packet, 'title')).toEqual({ text: 'Header', raw: 'Header', nodeId: 'title' });
+    expect(textOf(packet, 'field:0-15')).toEqual({
+      text: 'Source Port',
+      raw: '"Source Port"',
+      nodeId: 'field:0-15',
+    });
+
+    const cyn =
+      'cynefin-beta\n  title Sense\n  complex\n    "Probe"\n  complex --> clear : "Simplify"';
+    expect(textOf(cyn, 'title')).toEqual({ text: 'Sense', raw: 'Sense', nodeId: 'title' });
+    expect(textOf(cyn, 'i:complex/Probe')).toEqual({
+      text: 'Probe',
+      raw: '"Probe"',
+      nodeId: 'i:complex/Probe',
+    });
+    expect(textOf(cyn, 't:complex>clear')).toEqual({
+      text: 'Simplify',
+      raw: '"Simplify"',
+      nodeId: 't:complex>clear',
+    });
+  });
+
+  it('selects gantt, timeline, journey, and ishikawa literal text labels', () => {
+    const gantt = 'gantt\n  title Roadmap\n  section Phase 1\n  Design :a1, 2024-01-01, 3d';
+    expect(textOf(gantt, 'st:2')).toEqual({ text: 'Roadmap', raw: 'Roadmap', nodeId: 'st:2' });
+    expect(textOf(gantt, 's:Phase 1')).toEqual({
+      text: 'Phase 1',
+      raw: 'Phase 1',
+      nodeId: 's:Phase 1',
+    });
+    expect(textOf(gantt, 't:a1')).toEqual({ text: 'Design', raw: 'Design', nodeId: 't:a1' });
+
+    const tl = 'timeline\n  title History\n  section Web\n  2004 : Launch';
+    expect(textOf(tl, 'st:2')).toEqual({ text: 'History', raw: 'History', nodeId: 'st:2' });
+    expect(textOf(tl, 'sec:1')).toEqual({ text: 'Web', raw: 'Web', nodeId: 'sec:1' });
+    expect(textOf(tl, 'per:1')).toEqual({ text: '2004', raw: '2004', nodeId: 'per:1' });
+    expect(textOf(tl, 'ev:1.1')).toEqual({ text: 'Launch', raw: 'Launch', nodeId: 'ev:1.1' });
+
+    const journey = 'journey\n  title My Day\n  section Morning\n  Make tea: 5: Me';
+    expect(textOf(journey, 'st:2')).toEqual({ text: 'My Day', raw: 'My Day', nodeId: 'st:2' });
+    expect(textOf(journey, 's:Morning')).toEqual({
+      text: 'Morning',
+      raw: 'Morning',
+      nodeId: 's:Morning',
+    });
+    expect(textOf(journey, 't:1')).toEqual({
+      text: 'Make tea',
+      raw: 'Make tea',
+      nodeId: 't:1',
+    });
+
+    const ish = 'ishikawa-beta\n  Defect\n    Process\n      Training';
+    expect(textOf(ish, 'effect')).toEqual({ text: 'Defect', raw: 'Defect', nodeId: 'effect' });
+    expect(textOf(ish, 'cause:1')).toEqual({ text: 'Process', raw: 'Process', nodeId: 'cause:1' });
+    expect(textOf(ish, 'cause:1.1')).toEqual({
+      text: 'Training',
+      raw: 'Training',
+      nodeId: 'cause:1.1',
+    });
+  });
+
+  it('selects quadrant, xychart, radar, treemap, and treeView labels', () => {
+    const quad = [
+      'quadrantChart',
+      '  title Reach vs Engagement',
+      '  x-axis Low --> High',
+      '  quadrant-1 Expand',
+      '  "Campaign A": [0.3, 0.6]',
+    ].join('\n');
+    expect(textOf(quad, 'st:2')).toEqual({
+      text: 'Reach vs Engagement',
+      raw: 'Reach vs Engagement',
+      nodeId: 'st:2',
+    });
+    expect(textOf(quad, 'ax:x')).toEqual({ text: 'Low', raw: 'Low', nodeId: 'ax:x' });
+    expect(textOf(quad, 'ax:x/end')).toEqual({ text: 'High', raw: 'High', nodeId: 'ax:x/end' });
+    expect(textOf(quad, 'q:1')).toEqual({ text: 'Expand', raw: 'Expand', nodeId: 'q:1' });
+    expect(textOf(quad, 'pt:Campaign A')).toEqual({
+      text: 'Campaign A',
+      raw: '"Campaign A"',
+      nodeId: 'pt:Campaign A',
+    });
+
+    const xy = [
+      'xychart-beta',
+      '  title "Sales 2025"',
+      '  x-axis "Quarter" [Q1, Q2]',
+      '  bar "Revenue" [10, 20]',
+    ].join('\n');
+    expect(textOf(xy, 'title')).toEqual({
+      text: 'Sales 2025',
+      raw: '"Sales 2025"',
+      nodeId: 'title',
+    });
+    expect(textOf(xy, 'x-axis')).toEqual({
+      text: 'Quarter',
+      raw: '"Quarter"',
+      nodeId: 'x-axis',
+    });
+    expect(textOf(xy, 'plot:1')).toEqual({
+      text: 'Revenue',
+      raw: '"Revenue"',
+      nodeId: 'plot:1',
+    });
+
+    const radar = [
+      'radar-beta',
+      '  title Skills',
+      '  axis a["Architecture"], b["Backend"]',
+      '  curve c["Team A"]{5, 4}',
+    ].join('\n');
+    expect(textOf(radar, 'title')).toEqual({ text: 'Skills', raw: 'Skills', nodeId: 'title' });
+    expect(textOf(radar, 'axis:a')).toEqual({
+      text: 'Architecture',
+      raw: '"Architecture"',
+      nodeId: 'axis:a',
+    });
+    expect(textOf(radar, 'curve:c')).toEqual({
+      text: 'Team A',
+      raw: '"Team A"',
+      nodeId: 'curve:c',
+    });
+
+    const tm = 'treemap-beta\n"Root"\n  "Leaf": 10';
+    expect(textOf(tm, 'node:Root')).toEqual({ text: 'Root', raw: '"Root"', nodeId: 'node:Root' });
+    expect(textOf(tm, 'node:Root/Leaf')).toEqual({
+      text: 'Leaf',
+      raw: '"Leaf"',
+      nodeId: 'node:Root/Leaf',
+    });
+
+    const tv = 'treeView-beta\n  title Repo\n  "my app/"\n    index.ts';
+    expect(textOf(tv, 'title')).toEqual({ text: 'Repo', raw: 'Repo', nodeId: 'title' });
+    expect(textOf(tv, 'node:my app')).toEqual({
+      text: 'my app/',
+      raw: '"my app/"',
+      nodeId: 'node:my app',
+    });
+    expect(textOf(tv, 'node:my app/index.ts')).toEqual({
+      text: 'index.ts',
+      raw: 'index.ts',
+      nodeId: 'node:my app/index.ts',
+    });
+  });
+
+  it('selects venn, wardley, eventmodeling, gitGraph, railroad, json, yaml, and info labels', () => {
+    const venn = [
+      'venn-beta',
+      '  title "Overlap"',
+      '  set A["Alpha"]: 10',
+      '  set B: 10',
+      '  union A,B["Both"]: 3',
+    ].join('\n');
+    expect(textOf(venn, 'title')).toEqual({
+      text: 'Overlap',
+      raw: '"Overlap"',
+      nodeId: 'title',
+    });
+    expect(textOf(venn, 'set:A')).toEqual({
+      text: 'Alpha',
+      raw: '"Alpha"',
+      nodeId: 'set:A',
+    });
+    expect(textOf(venn, 'union:A+B')).toEqual({
+      text: 'Both',
+      raw: '"Both"',
+      nodeId: 'union:A+B',
+    });
+
+    const wardley = [
+      'wardley-beta',
+      '  title Tea Shop',
+      '  component Cup [0.8, 0.5]',
+      '  component Tea [0.6, 0.7]',
+      '  Cup -> Tea ; needs',
+      '  note "Fresh" [0.5, 0.5]',
+      '  annotation 1, [0.4, 0.4] "Hot"',
+    ].join('\n');
+    expect(textOf(wardley, 'title')).toEqual({
+      text: 'Tea Shop',
+      raw: 'Tea Shop',
+      nodeId: 'title',
+    });
+    expect(textOf(wardley, 'link:Cup->Tea')).toEqual({
+      text: 'needs',
+      raw: 'needs',
+      nodeId: 'link:Cup->Tea',
+    });
+    expect(textOf(wardley, 'note:1')).toEqual({
+      text: 'Fresh',
+      raw: '"Fresh"',
+      nodeId: 'note:1',
+    });
+    expect(textOf(wardley, 'annotation:1')).toEqual({
+      text: 'Hot',
+      raw: '"Hot"',
+      nodeId: 'annotation:1',
+    });
+
+    const em = 'eventmodeling\n  tf 01 evt OrderPlaced\n  note 01 {\n    Important note\n}';
+    expect(textOf(em, 'frame:01')).toEqual({
+      text: 'OrderPlaced',
+      raw: 'OrderPlaced',
+      nodeId: 'frame:01',
+    });
+    expect(textOf(em, 'note:01')).toEqual({
+      text: 'Important note',
+      raw: 'Important note',
+      nodeId: 'note:01',
+    });
+
+    const git = 'gitGraph\n  title Releases\n  commit id: "c1" tag: "v1.0"';
+    expect(textOf(git, 'st:2')).toEqual({ text: 'Releases', raw: 'Releases', nodeId: 'st:2' });
+    expect(textOf(git, 'c:c1')).toEqual({ text: 'v1.0', raw: '"v1.0"', nodeId: 'c:c1' });
+
+    const rr = 'railroad-ebnf-beta\n  title Grammar\n  expr = "hello" ;';
+    expect(textOf(rr, 'title')).toEqual({ text: 'Grammar', raw: 'Grammar', nodeId: 'title' });
+    expect(textOf(rr, 'rule:expr/0')).toEqual({
+      text: 'hello',
+      raw: '"hello"',
+      nodeId: 'rule:expr/0',
+    });
+
+    const js = 'json\n{\n  "name": "Alice"\n}';
+    expect(textOf(js, 'name')).toEqual({ text: 'Alice', raw: '"Alice"', nodeId: 'name' });
+    expect(textOf(js, 'key:name')).toEqual({
+      text: 'name',
+      raw: '"name"',
+      nodeId: 'key:name',
+    });
+
+    const yml = 'yaml\nname: "Bob"';
+    expect(textOf(yml, 'name')).toEqual({ text: 'Bob', raw: '"Bob"', nodeId: 'name' });
+
+    const info = 'info\n  title About';
+    expect(textOf(info, 'title')).toEqual({ text: 'About', raw: 'About', nodeId: 'title' });
+  });
 });

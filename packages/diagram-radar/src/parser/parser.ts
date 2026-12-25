@@ -31,6 +31,9 @@ import {
   formatExpected,
   Kind,
   kindSet,
+  labelRanges,
+  setLabel,
+  trimmedRange,
 } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import {
@@ -370,16 +373,18 @@ class RadarParser extends RuleParser<PreprocessResult> {
     this.i++;
   }
 
-  /** `("[" STRING "]")?`: the label and its markdown-string mark, or nothing. */
-  private label(): Pick<RadarAxisNode, 'label' | 'markdown'> {
+  /** `("[" STRING "]")?`: the label, its markdown-string mark, and raw label ranges, or nothing. */
+  private label(): Pick<RadarAxisNode, 'label' | 'markdown' | 'labelRange' | 'labelTextRange'> {
     this.tested([T.LBracket]);
     if (this.kind() !== T.LBracket) return {};
     this.i++;
-    const raw = this.raw(this.expect(T.String));
+    const strTok = this.expect(T.String);
+    const raw = this.raw(strTok);
+    const ranges = labelRanges(this.src, this.range(strTok), { quotes: 'both', markdown: true });
     this.expect(T.RBracket);
     return isMarkdownString(raw)
-      ? { label: labelValue(raw), markdown: true }
-      : { label: labelValue(raw) };
+      ? { label: labelValue(raw), markdown: true, ...ranges }
+      : { label: labelValue(raw), ...ranges };
   }
 
   /** One more axis or curve, against the node cap. */
@@ -527,7 +532,12 @@ class RadarParser extends RuleParser<PreprocessResult> {
     const text = (this.texts[kind] = textValue(type, this.raw(j)));
     const id = this.id(kind);
     if (type === 'Title') this.titleAstId = id;
-    this.children.push({ id, type, range, text });
+    const node: RadarStatementNode = { id, type, range, text };
+    if (type === 'Title') {
+      const lr = trimmedRange(this.src, { start: range.start + 'title'.length, end: range.end });
+      if (lr) setLabel(node, lr);
+    }
+    this.children.push(node);
     this.st.statement(kind, range);
     this.eol();
   }

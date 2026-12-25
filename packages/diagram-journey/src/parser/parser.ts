@@ -26,9 +26,11 @@ import {
   ParseState,
   Probe,
   ProbeCursor,
+  setLabel,
   sourceView,
   syncTo,
   TokenCursor,
+  trimmedRange,
 } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import { OffsetTokenParser, quoteFound } from '@mermaid-js/shared/parser/document';
@@ -274,7 +276,16 @@ class JourneyParser extends OffsetTokenParser {
   /** `title <text>`: v12 `substr(6)`, untrimmed. */
   private title(): void {
     const j = this.c.next();
-    this.text('Title', this.span(j), this.raw(j).slice(6), 'title');
+    const range = this.span(j);
+    const node: JourneyTextStatementNode = {
+      id: this.st.ids.statement('st'),
+      type: 'Title',
+      range,
+      text: this.raw(j).slice(6),
+    };
+    const lr = trimmedRange(this.src, { start: range.start + 6, end: range.end });
+    if (lr) setLabel(node, lr);
+    this.add(node, 'title');
   }
 
   private text(
@@ -336,12 +347,15 @@ class JourneyParser extends OffsetTokenParser {
   private section(): void {
     const j = this.c.next();
     const name = this.raw(j).slice(8);
+    const range = this.span(j);
     const node: JourneySectionNode = {
       id: this.st.ids.subgraph(name),
       type: 'Section',
-      range: this.span(j),
+      range,
       name,
     };
+    const lr = trimmedRange(this.src, { start: range.start + 8, end: range.end });
+    if (lr) setLabel(node, lr);
     this.add(node, 'section');
     this.counted(node.range);
   }
@@ -366,6 +380,8 @@ class JourneyParser extends OffsetTokenParser {
       people,
       children: this.actors(j, people),
     };
+    const lr = trimmedRange(this.src, this.span(first));
+    if (lr) setLabel(node, lr);
     this.add(node, 'task');
     this.counted(node.range);
   }

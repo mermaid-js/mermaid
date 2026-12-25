@@ -27,8 +27,10 @@
 import {
   Kind,
   kindSet,
+  labelRanges,
   ParseState,
   ProbeCursor,
+  setLabel,
   STOP,
   TokenCursor,
 } from '@mermaid-js/core/parser-kit';
@@ -214,10 +216,9 @@ class JsonParser {
         return this.array(place);
       case T.String: {
         const value = this.string();
-        return {
-          value: { type: 'string', value, path, ast, range },
-          node: { id: ast, type: 'String', range },
-        };
+        const node: JsonValueNode = { id: ast, type: 'String', range };
+        setLabel(node, labelRanges(this.src, range, { quotes: 'double' }));
+        return { value: { type: 'string', value, path, ast, range }, node };
       }
       case T.Number: {
         const text = c.text;
@@ -332,15 +333,17 @@ class JsonParser {
     const id = keyPath(place.ast, key);
     const ast = n === 1 ? id : `${id}@${n}`;
     const read = this.value({ path, ast, depth: place.depth + 1 });
+    const memberNode: JsonMemberNode = {
+      id: `key:${ast}`,
+      type: 'Member',
+      range: { start: keyRange.start, end: read.node.range.end },
+      keyRange,
+      children: [read.node],
+    };
+    setLabel(memberNode, labelRanges(this.src, keyRange, { quotes: 'double' }));
     return {
       member: { key, keyRange, value: read.value },
-      node: {
-        id: `key:${ast}`,
-        type: 'Member',
-        range: { start: keyRange.start, end: read.node.range.end },
-        keyRange,
-        children: [read.node],
-      },
+      node: memberNode,
     };
   }
 

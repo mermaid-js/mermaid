@@ -5,7 +5,8 @@
  * `getStartDate`), its end field `until <ids>` (`getEndDate`); a `click` names ids split on `,`
  * (`setLink`, `setClickEvent`).
  */
-import type { ParseState } from '@mermaid-js/core/parser-kit';
+import { setLabel, trimmedRange } from '@mermaid-js/core/parser-kit';
+import type { AstNode, ParseState, Range } from '@mermaid-js/core/parser-kit';
 import { NEVER_STORED, RE_AFTER as AFTER, RE_UNTIL as UNTIL } from '../ids.ts';
 
 /** A task-id occurrence; `start` is relative to its token until it is recorded. */
@@ -15,6 +16,15 @@ interface Mention {
   role: 'def' | 'ref';
   /** A click's id: it names a task only if one with the id is written before it (`ids.ts`). */
   click?: true;
+}
+
+/** Set a gantt node's `labelRange` to the trimmed span starting `prefix` chars into `range` (D887). */
+export function setGanttLabel(node: AstNode, src: string, range: Range, prefix = 0): void {
+  const lr = trimmedRange(src, {
+    start: Math.min(range.start + prefix, range.end),
+    end: range.end,
+  });
+  if (lr) setLabel(node, lr);
 }
 
 /** Whether `name` is `task<n>`, an id v12 gave one of the first `count` tasks without one. */

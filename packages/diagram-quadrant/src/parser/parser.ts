@@ -15,7 +15,7 @@
  */
 import { checkLimit } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
-import { Kind, kindSet } from '@mermaid-js/core/parser-kit';
+import { Kind, kindSet, labelRanges, setLabel, trimmedRange } from '@mermaid-js/core/parser-kit';
 import type {
   ParseOptions,
   ParseResult,
@@ -347,9 +347,14 @@ class QuadrantParser extends TableParser<QuadrantStatementNode, QuadrantLex> {
   private textStatement([type, kind]: TextStatement): void {
     const first = this.c.pos;
     this.take();
+    const valAt = this.c.pos;
     // The value always follows: its rule matches the empty rest of a line too.
     const text = this.take().trim();
     const node: QuadrantTextStatementNode = { id: '', type, range: this.span(first), text };
+    if (type === 'Title') {
+      const lr = trimmedRange(this.src, this.span(valAt));
+      if (lr) setLabel(node, lr);
+    }
     this.eol();
     this.add(node, kind);
   }
@@ -392,6 +397,10 @@ class QuadrantParser extends TableParser<QuadrantStatementNode, QuadrantLex> {
       if (this.in(LABEL_START)) {
         const endLabel = this.text();
         end = { id: '', type: 'AxisEnd', range: endLabel.range, label: endLabel };
+        setLabel(
+          end,
+          labelRanges(this.src, endLabel.range, { quotes: 'double', markdown: true, trim: true })
+        );
       }
       this.eol(end ? [] : LABEL);
     } else this.eol(['`-->` and an end label']);
@@ -403,6 +412,10 @@ class QuadrantParser extends TableParser<QuadrantStatementNode, QuadrantLex> {
       label,
       arrow,
     };
+    setLabel(
+      node,
+      labelRanges(this.src, label.range, { quotes: 'double', markdown: true, trim: true })
+    );
     if (end) node.children = [end];
     this.add(node, 'axis');
   }
@@ -422,6 +435,10 @@ class QuadrantParser extends TableParser<QuadrantStatementNode, QuadrantLex> {
       quadrant,
       label,
     };
+    setLabel(
+      node,
+      labelRanges(this.src, label.range, { quotes: 'double', markdown: true, trim: true })
+    );
     this.add(node, 'quadrant');
   }
 
@@ -453,6 +470,10 @@ class QuadrantParser extends TableParser<QuadrantStatementNode, QuadrantLex> {
       y,
       styles,
     };
+    setLabel(
+      node,
+      labelRanges(this.src, label.range, { quotes: 'double', markdown: true, trim: true })
+    );
     if (className !== undefined && classRange !== undefined) {
       node.className = className;
       node.classRange = classRange;

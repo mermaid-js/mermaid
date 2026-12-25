@@ -84,7 +84,14 @@ import type {
 } from './ast.ts';
 import { lex } from './lexer.ts';
 import type { Lexed } from './lexer.ts';
-import { esc, idText, normalizeText, titleText } from './text.ts';
+import {
+  esc,
+  idText,
+  normalizeText,
+  setVennBracketLabel,
+  setVennTitleLabel,
+  titleText,
+} from './text.ts';
 import { T } from './tokens.ts';
 import { warnVenn } from './warnings.ts';
 import type { Sourced } from './warnings.ts';
@@ -194,6 +201,7 @@ const LAST_ASCII = 0x7f;
 /** The optional `[label]` and `: size` after the ids of a `set` or `union`, and where they end. */
 interface Tail {
   label?: string;
+  labelTokenRange?: Range;
   /** Set when the label is a markdown string (`["`…`"]`, #1368). */
   markdown?: true;
   size?: number;
@@ -561,7 +569,12 @@ class VennParser {
   }
 
   /** `[ label ]`: the label as v12's DB kept it (an empty one is none), and where it ends. */
-  private label(end: number): { label?: string; markdown?: true; end: number } {
+  private label(end: number): {
+    label?: string;
+    labelTokenRange?: Range;
+    markdown?: true;
+    end: number;
+  } {
     this.tested(P_LABEL);
     if (!this.is(LABEL_KINDS)) return { end };
     const raw = this.raw();
@@ -569,7 +582,9 @@ class VennParser {
     // `["`…`"]`: a markdown string (#1368), its quotes inside the brackets.
     const quoted = this.src.slice(range.start + 1, range.end - 1);
     const mark = isMarkdownString(quoted) ? { markdown: true as const } : {};
-    return raw ? { label: normalizeText(raw), ...mark, end: range.end } : { end: range.end };
+    return raw
+      ? { label: normalizeText(raw), labelTokenRange: range, ...mark, end: range.end }
+      : { end: range.end };
   }
 
   /** `[ label ] [ ":" NUMERIC ]` after the ids ending at `end`; the size as v12's `parseFloat`. */
@@ -591,6 +606,7 @@ class VennParser {
     const text = this.raw(this.i++).slice(6);
     this.title = text;
     const node: VennTitleNode = { id: this.id('title'), type: 'Title', range, text };
+    setVennTitleLabel(node, this.src);
     this.children.push(node);
     this.st.statement('title', range);
     return node;
@@ -609,6 +625,7 @@ class VennParser {
       name,
       ...optional(tail),
     };
+    setVennBracketLabel(node, this.src, tail.labelTokenRange);
     this.children.push(node);
     this.symbol('set', name);
     this.knownSets.add(name.name);
@@ -632,6 +649,7 @@ class VennParser {
       members,
       ...optional(tail),
     };
+    setVennBracketLabel(node, this.src, tail.labelTokenRange);
     this.children.push(node);
     for (const m of members) this.symbol('set', m, 'ref');
     this.block = this.st.statement('union', { ...range });
@@ -692,7 +710,9 @@ class VennParser {
     if (!number && !this.is(ID_KINDS)) this.fail(TEXT_ID, indented ? undefined : TEXT_HINT);
     const name = this.name(this.i++);
     // A number id takes no label (v12's grammar).
-    const { label, end, markdown } = number ? { end: name.range.end } : this.label(name.range.end);
+    const { label, labelTokenRange, end, markdown } = number
+      ? { end: name.range.end }
+      : this.label(name.range.end);
     const drawn = label === undefined ? !number && this.markdownId(name) : markdown === true;
     const range = { start, end };
     const node: VennTextStatementNode = {
@@ -704,6 +724,7 @@ class VennParser {
       name,
       ...(label !== undefined ? { label } : {}),
     };
+    setVennBracketLabel(node, this.src, labelTokenRange);
     this.children.push(node);
     this.symbol('text', name);
     if (indented && this.block) {
