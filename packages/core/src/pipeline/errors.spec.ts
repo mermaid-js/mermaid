@@ -90,7 +90,7 @@ describe('MermaidError.shortMessage (D947, #9346)', () => {
     }
   });
 
-  it('returns the first line of message before any LF, CRLF, or CR when diagnostics is empty', () => {
+  it('returns the first line of message before any LF, CRLF, CR, U+2028 or U+2029 when diagnostics is empty', () => {
     const lf = new MermaidError(
       'UNSUPPORTED_DIAGRAM',
       'No diagram type detected matching given configuration for text: foo\nTo use a plugin, call registerPlugins().'
@@ -108,6 +108,14 @@ describe('MermaidError.shortMessage (D947, #9346)', () => {
     const cr = new MermaidError('INTERNAL', 'Legacy CR line\rSecond line');
     expect(cr.shortMessage).toBe('Legacy CR line');
     expect(cr.shortMessage).not.toMatch(/[\r\n]/);
+
+    for (const separator of ['\u2028', '\u2029']) {
+      const quoted = new MermaidError(
+        'UNSUPPORTED_DIAGRAM',
+        `No diagram type detected for text: foo${separator}bar\nTo use a plugin, call registerPlugins().`
+      );
+      expect(quoted.shortMessage).toBe('No diagram type detected for text: foo');
+    }
 
     const single = new MermaidError('LIMIT', 'Diagram text is over the limit.', {
       cause: new LimitError('maxSourceLength', 50_000, 60_000, 'Diagram text is over the limit.'),
