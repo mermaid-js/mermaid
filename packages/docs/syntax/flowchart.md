@@ -1075,7 +1075,7 @@ metadata (or setting `view: expanded`) keeps the existing behavior.
 
 ## Notes
 
-A note goes beside a node or a subgraph: `right of`, `left of`, `top of` or `bottom of` its id. The side is the same whichever way the flowchart runs.
+A note goes beside a node or a subgraph: `right of`, `left of`, `top of` or `bottom of` its id. The side is the same whichever way the flowchart runs. Only the default `layered` layout keeps the side: with another layout, a note is placed like any other node.
 
 ```mermaid-example
 flowchart TB

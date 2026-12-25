@@ -175,7 +175,7 @@ const fastest = (run: () => unknown): number => {
 
 // R-PARSE-7: edges are indexed by id as lookups need them, each once. Each shape is parsed at
 // n and 4n edges; linear predicts ~4x, quadratic (re-indexing per lookup) ~16x; the bar is 8x.
-describe('edges indexed on lookup stay linear', () => {
+describe('edges indexed on lookup, and notes on one line, stay linear', () => {
   const lines = (n: number, line: (i: number) => string) =>
     Array.from({ length: n }, (_, i) => line(i)).join('\n');
   it.each([
@@ -192,6 +192,7 @@ describe('edges indexed on lookup stay linear', () => {
       'generated ids written as vertices',
       (n: number) => lines(n, (i) => `n${i} --> n${i + 1}\nL_n${i}_n${i + 1}_0`),
     ],
+    ['notes without a text on one line', (n: number) => 'A\n' + 'note right of A;'.repeat(n)],
   ])('%s', (_name, text) => {
     const options = { maxEdges: 1e6, maxNodes: 1e6 };
     const small = 'flowchart LR\n' + text(2_000);

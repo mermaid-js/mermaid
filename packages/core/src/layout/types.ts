@@ -68,8 +68,9 @@ export interface LayoutNode {
    * The node or group this node is a note on, and the side of it the note goes on (D966). The two
    * share a parent, and one edge without a label joins them. `layered` puts a note on a side
    * across the flow in its target's rank, next to it, with that edge straight between them, and
-   * ranks one on a side along the flow on that side, whichever way its edge runs. In another
-   * engine a note is a node like any other, placed by its edge.
+   * ranks one on a side along the flow on that side, whichever way its edge runs. For the edge of
+   * a note across the flow it wins over `ports`. In another engine a note is a node like any
+   * other, placed by its edge.
    */
   beside?: { id: string; side: Side };
   /** Where the author placed the node for the `grid` engine (D879), unchecked. */

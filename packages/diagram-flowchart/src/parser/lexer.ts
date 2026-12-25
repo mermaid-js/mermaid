@@ -210,12 +210,11 @@ class FlowchartLexer extends FlowLexer {
       return true;
     }
     this.emit(T.NodeString, id, to);
-    const eol = lineEnd(text, to);
     const colon = scanWhile(text, to, isBlank);
     const hasColon = text.charCodeAt(colon) === COLON;
     const at = hasColon ? scanWhile(text, colon + 1, isBlank) : colon;
-    if (at === eol) this.noteLines(eol);
-    else if (hasColon) this.emit(T.NoteText, colon, eol);
+    if (at === text.length || newlineAt(text, at)) this.noteLines(at);
+    else if (hasColon) this.emit(T.NoteText, colon, lineEnd(text, at));
     return true;
   }
 
