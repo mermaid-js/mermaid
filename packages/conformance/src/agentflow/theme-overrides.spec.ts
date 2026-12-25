@@ -15,6 +15,7 @@ import { describeDiagramOverrides, type ReferenceTable } from '../override-matri
 const V13: ReferenceTable = {
   default: {
     flowContainerStroke: '#eeeebc',
+    flowContainerBkg: '#3333330d',
     agentflowEdgeLabelBackground: {
       none: '#ffffff',
       'background:light': '#ffd966',
@@ -24,6 +25,7 @@ const V13: ReferenceTable = {
   },
   dark: {
     flowContainerStroke: '#2f2f2f',
+    flowContainerBkg: '#f9fffe0d',
     agentflowEdgeLabelBackground: {
       none: '#333333',
       'background:light': '#ffd966',
@@ -33,6 +35,7 @@ const V13: ReferenceTable = {
   },
   forest: {
     flowContainerStroke: '#b4e599',
+    flowContainerBkg: '#3333330d',
     agentflowEdgeLabelBackground: {
       none: '#ffffff',
       'background:light': '#ffd966',
@@ -42,6 +45,7 @@ const V13: ReferenceTable = {
   },
   neutral: {
     flowContainerStroke: '#e3e3e3',
+    flowContainerBkg: '#3333330d',
     agentflowEdgeLabelBackground: {
       none: '#ffffff',
       'background:light': '#ffd966',
@@ -57,6 +61,13 @@ const V13: ReferenceTable = {
       'secondaryColor:light': '#d9b857',
       'secondaryColor:dark': '#244159',
       darkMode: '#f6e4ff',
+    },
+    flowContainerBkg: {
+      none: '#3333330d',
+      'primaryColor:dark': '#f4f4f40d',
+      'tertiaryColor:dark': '#f4f4f40d',
+      'primaryTextColor:light': '#ffd9660d',
+      'primaryTextColor:dark': '#2a4d690d',
     },
     agentflowEdgeLabelBackground: {
       none: '#f4f4f4',

@@ -15,7 +15,12 @@ import { describe, expect, it } from 'vitest';
 import { agentflow } from '../plugin.ts';
 
 const { theme: table }: Pick<DiagramPlugin, 'id' | 'theme'> = agentflow;
-const OWN = ['flowContainerStroke', 'agentflowEdgeLabelBackground', 'agentflowEdgeLabelColor'];
+const OWN = [
+  'flowContainerStroke',
+  'flowContainerBkg',
+  'agentflowEdgeLabelBackground',
+  'agentflowEdgeLabelColor',
+];
 
 const themed = async (name: string, themeVariables?: Record<string, unknown>) =>
   createTheme(await loadTheme(name as 'default'), {
@@ -28,6 +33,16 @@ describe('the agentflow theme table', () => {
   it('owns its variables; core does not name them', () => {
     expect(Object.keys(table.vars).sort()).toEqual([...OWN].sort());
     for (const name of OWN) expect(THEME_VARIABLES[name], name).toBeUndefined();
+  });
+
+  it('tints a flow frame with 5% of the title ink in every theme (D953)', async () => {
+    for (const name of THEME_NAMES) {
+      const t = await themed(name);
+      const tint = parseColor(t.value('flowContainerBkg'))!;
+      const ink = parseColor(t.value('titleColor'))!;
+      expect(tint.slice(0, 3).map(Math.round), name).toEqual(ink.slice(0, 3).map(Math.round));
+      expect(tint[3], name).toBeCloseTo(0.05, 2);
+    }
   });
 
   it('fills the edge-label tag with edgeLabelBackground and inks it with textColor (#1348, D713, D715)', async () => {

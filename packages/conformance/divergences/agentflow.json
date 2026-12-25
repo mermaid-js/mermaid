@@ -94,5 +94,13 @@
     "reason": "A comment before the header is a comment whatever it holds; mermaid@12.2.0 tried its `direction` and `LINK_ID` rules before `COMMENT`, so it read `LINK_ID` there and rejected the diagram (D691).",
     "owner": "D691",
     "since": "2026-11-24"
+  },
+  {
+    "id": "agentflow-paints/flow-container-fill",
+    "inputHash": "sha256:f2f8d9fdafaf7549",
+    "kind": "model",
+    "reason": "A paint difference, not a parse one: an expanded flow's frame is filled with `flowContainerBkg` (`alpha(titleColor, 5%)`) wherever the theme's palette gives no fill, so nested flows can be told apart; v12 left it unfilled in every theme but `redux-color` (D953). Where no palette fill applies, `flowContainerBkg: transparent` gives the unfilled frame back; a palette's fill (`default`, `redux-color`) is removed with an author style, `fill:none`. Source: `---\\nconfig:\\n  theme: redux\\n---\\nagentflow TB\\n  flow outer\\n    flow inner\\n      a --> b\\n    end\\n  end\\n`. No corpus item has this id, so the parity runner never observes it; `packages/conformance/src/agentflow/theme.spec.ts` checks the frame's fill in every v12 theme (MIGRATION, Agentflow).",
+    "owner": "D953",
+    "since": "2026-12-17"
   }
 ]
