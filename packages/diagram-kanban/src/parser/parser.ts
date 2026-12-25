@@ -32,7 +32,7 @@
  * (`null`), or names a `shape` that is not a lower-case string. Unlike jison the parser does
  * not stop at the first error: it reports it, skips to the next line and carries on.
  */
-import { inKindSet, Kind, kindSet } from '@mermaid-js/core/parser-kit';
+import { inKindSet, Kind, kindSet, labelRanges, setLabel } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import type { ParseOptions, ParseResult, Range, StatementSpan } from '@mermaid-js/core/parser-kit';
 import { holesIn, treeGrammar, TreeParser } from '@mermaid-js/shared/parser/tree';
@@ -169,9 +169,13 @@ interface ItemData {
 /** The parts of an item statement (pitfall 10). */
 interface ItemParts {
   nodeId: string | undefined;
+  /** The `NodeId` token's own range when `nodeId` is present. */
+  idRange?: Range;
   text: string;
   /** Whether the item was written with a shape (`[…]`, `(…)`, etc.). */
   hasShape?: true;
+  /** The `NodeDescr` token index when written with a shape. */
+  textTok?: number;
   /** Whether the shape's text was a markdown string (D712). */
   markdown?: true;
   /** The indent width as written. */
@@ -198,6 +202,8 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
   private readonly columns: { item: number; cards: number[] }[] = [];
   /** Index into {@link columns} of each column id seen so far (D855). */
   private readonly columnsById = new Map<string, number>();
+  /** First AST node of each column (by column index), for `labelSource` on merged columns (D887). */
+  private readonly columnAsts: KanbanItemNode[] = [];
   /** Index into {@link columns} of the column currently open for cards (D855). */
   private activeColumn = -1;
   /** Total item statements parsed (columns, merged redefinitions and cards) for `maxNodes`. */
@@ -369,11 +375,13 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     const first = c.pos;
     this.pendingId = undefined;
     const nodeId = this.nodeId(AFTER_ID);
+    const firstRange = this.range(first);
     const parts: ItemParts = {
       nodeId,
+      ...(nodeId !== undefined ? { idRange: firstRange } : {}),
       text: nodeId ?? '',
       indent,
-      range: this.range(first),
+      range: firstRange,
     };
     // An item that fails inside its shape is still added, with the text read so far, so that
     // the decorations and cards after it see it: one error, one diagnostic.
@@ -396,6 +404,7 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
   private shape(parts: ItemParts): void {
     const { opener, text } = this.shapeOpen(parts);
     parts.hasShape = true;
+    parts.textTok = text;
     parts.text = this.raw(text);
     if (this.c.tokens.kind[text - 1] === T.MdStringStart) parts.markdown = true;
     this.shapeClose(parts, opener, text);
@@ -565,9 +574,21 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     return read.placed ? entitiesBack(text) : text;
   }
 
+  /** Source range of `label` in `data`, when present and truthy (D887). */
+  private dataLabelRange(data: ItemData | undefined): Range | undefined {
+    if (!data || !truthy(data.value.label)) return undefined;
+    const { root, read } = data;
+    if (root?.kind !== 'map') return undefined;
+    let r: Range | undefined;
+    for (const pair of root.pairs) {
+      if (pair.key === 'label' && pair.value) r = pair.value.range;
+    }
+    return r ? this.sourceRangeOf(read, r) : undefined;
+  }
+
   /** v12 `addNode`: the item's column, its data, and the misplaced-indent error. */
   private addItem(parts: ItemParts): void {
-    const { nodeId, text, indent, range, data, value, markdown } = parts;
+    const { nodeId, idRange, text, indent, range, data, value, markdown, textTok } = parts;
     const id = nodeId ?? text;
     const node: KanbanItemNode = {
       id: this.st.ids.node(id.trim()),
@@ -579,6 +600,18 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     };
     if (nodeId !== undefined) node.nodeId = nodeId;
     if (data) node.data = data;
+    const dataLabel = this.dataLabelRange(value);
+    if (dataLabel) {
+      const { labelRange, labelTextRange } = labelRanges(this.src, dataLabel, {
+        quotes: 'both',
+        markdown: true,
+      });
+      setLabel(node, labelRange, labelTextRange);
+    } else if (textTok !== undefined) {
+      this.setShapeLabel(node, textTok);
+    } else if (idRange) {
+      this.setBareLabel(node, idRange);
+    }
     this.children.push(node);
     this.lastAst = node;
     const first = this.nodeCount === 0;
@@ -597,7 +630,7 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     const existing = isColumn ? this.columnsById.get(id) : undefined;
     this.emitIdSymbol(isColumn, existing !== undefined);
     if (existing !== undefined) {
-      this.mergeColumn(existing, parts);
+      this.mergeColumn(existing, parts, node, Boolean(dataLabel));
       return;
     }
     const colIndex = isColumn ? this.columns.length : this.activeColumn;
@@ -619,6 +652,7 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     if (isColumn) {
       this.columnsById.set(id, colIndex);
       this.columns.push({ item: index, cards: [] });
+      this.columnAsts.push(node);
       this.openColumn(colIndex, range);
       return;
     }
@@ -643,12 +677,21 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
   }
 
   /** Redefining or reusing an existing column id updates it in place (D855). */
-  private mergeColumn(colIndex: number, parts: ItemParts): void {
+  private mergeColumn(
+    colIndex: number,
+    parts: ItemParts,
+    node: KanbanItemNode,
+    hasDataLabel: boolean
+  ): void {
     const existing = this.items[this.columns[colIndex]!.item]!;
     if (parts.hasShape) {
       existing.label = parts.text;
       if (parts.markdown) existing.markdown = true;
       else delete existing.markdown;
+    }
+    if ((parts.hasShape || hasDataLabel) && node.labelRange) {
+      const firstAst = this.columnAsts[colIndex];
+      if (firstAst && firstAst !== node) firstAst.labelSource = node.id;
     }
     this.applyItemData(existing, parts.value, parts.data);
     this.last = existing;

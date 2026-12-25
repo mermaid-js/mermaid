@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createLanguageService } from '@mermaid-js/language-service';
 import type {
+  AstLabel,
   CompletionItem,
   DocumentSnapshot,
   DocumentSymbol,
@@ -100,5 +101,51 @@ describe('the public API for adapters', () => {
       'flowchart LR\n  subgraph S\n    A --> B\n  end\n'
     );
     expect(outlineOf(doc)).toEqual(['subgraph S', '  node A', '  node B']);
+  });
+
+  it('exposes labelOf and AstLabel from the package entry (D887)', () => {
+    const labelOf = (doc: DocumentSnapshot, id: string): AstLabel | undefined => doc.labelOf(id);
+    const service = createLanguageService({
+      facets: [
+        {
+          type: 'tiny',
+          id: 'tiny',
+          detector: (t) => t.startsWith('tiny'),
+          facet: {
+            ...tiny,
+            parse: (text) => ({
+              model: { text },
+              ast: {
+                id: 'root',
+                type: 'root',
+                range: { start: 0, end: text.length },
+                children: [
+                  {
+                    id: 'n:A',
+                    type: 'Node',
+                    range: { start: 5, end: 11 },
+                    labelRange: { start: 6, end: 10 },
+                    labelTextRange: { start: 7, end: 9 },
+                  },
+                ],
+              },
+              diagnostics: [],
+              symbols,
+              statements,
+              tokens,
+            }),
+          },
+        },
+      ],
+    });
+    const doc = service.update('file:///label.mmd', 'tiny ["hi"]');
+    const label = labelOf(doc, 'n:A');
+    expect(label).toEqual({
+      range: { start: 6, end: 10 },
+      textRange: { start: 7, end: 9 },
+      nodeId: 'n:A',
+    });
+    expect(Object.isFrozen(label)).toBe(true);
+    expect(Object.isFrozen(label?.textRange)).toBe(true);
   });
 });

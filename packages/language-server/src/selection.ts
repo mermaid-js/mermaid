@@ -21,7 +21,14 @@ export function selectionChain(doc: DocumentSnapshot, offset: number): Range[] {
     if (r && r.start <= offset && offset <= r.end) candidates.push(r);
   };
   for (const r of doc.references(offset)) add(r);
-  for (const id of doc.astAt(offset)) add(doc.rangeOf(id));
+  for (const id of doc.astAt(offset)) {
+    const label = doc.labelOf(id);
+    if (label) {
+      add(label.textRange);
+      add(label.range);
+    }
+    add(doc.rangeOf(id));
+  }
   for (const f of doc.foldingRanges()) add(f.range);
   add({ start: 0, end: doc.text.length });
   candidates.sort((a, b) => a.end - a.start - (b.end - b.start) || a.start - b.start);

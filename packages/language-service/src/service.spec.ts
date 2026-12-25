@@ -361,6 +361,79 @@ describe('astAt and rangeOf (D97)', () => {
     expect(r && src.slice(r.start, r.end)).toBe('A --> B');
     expect(doc.rangeOf('n:nope')).toBeUndefined();
   });
+
+  it('resolves labelOf including labelSource chains and guards bad third-party ASTs (D887)', () => {
+    const text = 'x A B["hi"] C';
+    const custom = createLanguageService({
+      facets: [
+        {
+          type: 'x',
+          id: 'x',
+          detector: (t) => t.startsWith('x'),
+          facet: {
+            ...flowchartLanguage,
+            id: 'x',
+            parse: (src) => ({
+              model: {},
+              ast: {
+                id: 'root',
+                type: 'Document',
+                range: { start: 0, end: src.length },
+                children: [
+                  { id: 'n:A', type: 'Node', range: { start: 2, end: 3 }, labelSource: 'n:B' },
+                  {
+                    id: 'n:B',
+                    type: 'Node',
+                    range: { start: 4, end: 11 },
+                    labelRange: { start: 6, end: 10 },
+                    labelTextRange: { start: 7, end: 9 },
+                  },
+                  {
+                    id: 'n:cycle1',
+                    type: 'Node',
+                    range: { start: 0, end: 1 },
+                    labelSource: 'n:cycle2',
+                  },
+                  {
+                    id: 'n:cycle2',
+                    type: 'Node',
+                    range: { start: 0, end: 1 },
+                    labelSource: 'n:cycle1',
+                  },
+                  {
+                    id: 'n:bad',
+                    type: 'Node',
+                    range: { start: 0, end: 1 },
+                    labelRange: { start: 0, end: 999 },
+                  },
+                ],
+              },
+              diagnostics: [],
+              symbols: [],
+              statements: [],
+              tokens: {
+                source: src,
+                length: 0,
+                kind: new Uint16Array(0),
+                start: new Uint32Array(0),
+                end: new Uint32Array(0),
+              },
+            }),
+          },
+        },
+      ],
+    });
+    const doc = custom.update('file:///labels.mmd', text);
+    expect(doc.labelOf('n:A')).toEqual({
+      range: { start: 6, end: 10 },
+      textRange: { start: 7, end: 9 },
+      nodeId: 'n:B',
+    });
+    expect(doc.labelOf('n:A')).toBe(doc.labelOf('n:A'));
+    expect(doc.labelOf('n:cycle1')).toBeUndefined();
+    expect(doc.labelOf('n:bad')).toBeUndefined();
+    expect(doc.labelOf('n:missing')).toBeUndefined();
+  });
 });
 
 describe('folding ranges: where a fold ends (every diagram type)', () => {

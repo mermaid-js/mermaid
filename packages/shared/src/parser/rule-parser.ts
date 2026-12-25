@@ -20,12 +20,14 @@ import {
   ParseState,
   Probe,
   type Range,
+  setLabel,
   significantTokens,
   skipTo,
   sourceView,
   type SourceView,
   type TokenStream,
   type TokenView,
+  trimmedRange,
 } from '@mermaid-js/core/parser-kit';
 import { unclosedLabel, withoutIndent, textValue } from './rule-text.ts';
 import type { TextStatement, TextValues } from './rule-text.ts';
@@ -315,7 +317,12 @@ export abstract class RuleParser<Pre extends RuleParserPre = RuleParserPre> exte
     const { type, word } = s;
     const range = withoutIndent(this.src, this.range(j));
     const text = (values[word] = textValue(type, this.raw(j)));
-    children.push({ id: this.id(word), type, range, text });
+    const node: TextNode = { id: this.id(word), type, range, text };
+    if (type === 'Title') {
+      const lr = trimmedRange(this.src, { start: range.start + word.length, end: range.end });
+      if (lr) setLabel(node, lr);
+    }
+    children.push(node);
     this.st.statement(word, range);
     this.lineEnd();
   }

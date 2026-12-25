@@ -18,7 +18,10 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { LineIndex } from '@mermaid-js/core/parser-kit';
-import type { Range } from '@mermaid-js/core/parser-kit';
+import type { AstId, Range } from '@mermaid-js/core/parser-kit';
+import { astNodeIds } from '../ast.ts';
+import type { AstLabel } from '../ast.ts';
+import { contextOf } from '../snapshot.ts';
 import type { DocumentSnapshot } from '../snapshot.ts';
 
 export interface Fixture {
@@ -114,6 +117,32 @@ export const FEATURES: Readonly<Record<string, Render>> = {
       return `${id} ${r ? p.range(r) : 'no range'}`;
     });
   }),
+  labelOf: (doc, fixture, p) => {
+    const format = (id: AstId, label: AstLabel | undefined): string => {
+      if (!label) return `${id} -> none`;
+      const sameRange =
+        label.range.start === label.textRange.start && label.range.end === label.textRange.end;
+      const raw = sameRange ? '' : ` (raw ${p.range(label.range)})`;
+      const via = label.nodeId === id ? '' : ` via ${label.nodeId}`;
+      return `${id} -> ${p.range(label.textRange)}${raw}${via}`;
+    };
+    if (fixture.markers.length > 0) {
+      return perMarker((d, at) => {
+        const ids = d.astAt(at);
+        if (!ids.length) return ['none'];
+        return ids.map((id) => format(id, d.labelOf(id)));
+      })(doc, fixture, p);
+    }
+    const lines: string[] = [];
+    const seen = new Set<AstId>();
+    for (const id of astNodeIds(contextOf(doc).result?.ast)) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const label = doc.labelOf(id);
+      if (label) lines.push(format(id, label));
+    }
+    return lines.length ? lines : ['none'];
+  },
   completions: perMarker((doc, at, p) => {
     const items = doc.completions(at);
     return items.length

@@ -47,6 +47,7 @@ export {
   mermaidHover,
   mermaidSemanticTokens,
   selectAst,
+  selectAstLabel,
   semanticTokenRanges,
 } from './features.ts';
 export type { CursorAstListener, DiagnosticsOptions, SemanticTokenRange } from './features.ts';

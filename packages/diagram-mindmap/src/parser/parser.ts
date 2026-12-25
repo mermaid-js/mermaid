@@ -293,6 +293,7 @@ class MindmapParser extends TreeParser<Lexed, PreprocessResult> {
     parts.shape = shapeOf(this.raw(), '');
     const { opener, text } = this.shapeOpen(parts);
     parts.label = this.raw(text);
+    parts.textTok = text;
     if (this.c.tokens.kind[text - 1] === T.MdStringStart) parts.markdown = true;
     const close = this.shapeClose(parts, opener, text);
     parts.shape = shapeOf(opener, this.raw(close));
@@ -300,7 +301,7 @@ class MindmapParser extends TreeParser<Lexed, PreprocessResult> {
 
   /** v12 `addNode`: the node's place in the tree, or the second-root error. */
   private addNode(parts: NodeParts): void {
-    const { nodeId, label, shape, indent, range, markdown } = parts;
+    const { nodeId, label, shape, indent, range, markdown, textTok } = parts;
     const id = nodeId ?? label;
     const node: MindmapNodeNode = {
       id: this.st.ids.node(id.trim()),
@@ -312,6 +313,8 @@ class MindmapParser extends TreeParser<Lexed, PreprocessResult> {
       decorations: [],
     };
     if (nodeId !== undefined) node.nodeId = nodeId;
+    if (textTok !== undefined) this.setShapeLabel(node, textTok);
+    else this.setBareLabel(node, range);
     this.children.push(node);
     this.lastAst = node;
     const first = this.nodes.length === 0;
@@ -462,6 +465,8 @@ interface NodeParts {
   /** The indent width as written. */
   indent: number;
   range: Range;
+  /** The `NodeDescr` token index when the node was written with a shape. */
+  textTok?: number;
   /** The label is a markdown string. */
   markdown?: true;
 }

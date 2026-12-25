@@ -19,6 +19,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { createLanguageService } from './index.ts';
 import { contextOf } from './snapshot.ts';
 import type { DocumentSnapshot } from './index.ts';
@@ -106,6 +107,38 @@ function check(name: string, text: string): string[] {
   run('diagnostics', () => doc.diagnostics());
   run('foldingRanges', () => doc.foldingRanges());
   run('symbols', () => doc.symbols());
+  const root = contextOf(doc).result?.ast;
+  if (root) {
+    const nodes = new Map<string, AstNode>();
+    const walk = (n: AstNode) => {
+      nodes.set(n.id, n);
+      if (n.labelRange) {
+        const lr = n.labelRange;
+        if (lr.start < n.range.start || lr.end > n.range.end || lr.start > lr.end)
+          problems.push(
+            `${name}: ${n.id} labelRange [${lr.start},${lr.end}) outside node range [${n.range.start},${n.range.end})`
+          );
+        if (n.labelTextRange) {
+          const tr = n.labelTextRange;
+          if (tr.start < lr.start || tr.end > lr.end || tr.start > tr.end)
+            problems.push(
+              `${name}: ${n.id} labelTextRange [${tr.start},${tr.end}) outside labelRange [${lr.start},${lr.end})`
+            );
+        }
+      } else if (n.labelTextRange) {
+        problems.push(`${name}: ${n.id} has labelTextRange without labelRange`);
+      }
+      for (const c of n.children ?? []) walk(c);
+    };
+    walk(root);
+    for (const [id, n] of nodes) {
+      if (n.labelSource === undefined) continue;
+      const target = nodes.get(n.labelSource);
+      if (!target) problems.push(`${name}: ${id} labelSource ${n.labelSource} not found in AST`);
+      else if (!target.labelRange)
+        problems.push(`${name}: ${id} labelSource ${n.labelSource} has no labelRange`);
+    }
+  }
   // A query's own result is checked too; it is called again only when it threw, as before.
   const tokens = run('semanticTokens', () => doc.semanticTokens()) ?? doc.semanticTokens();
   for (let i = 1; i < tokens.length; i++) {
@@ -122,6 +155,7 @@ function check(name: string, text: string): string[] {
     run('prepareRename', () => doc.prepareRename(at), at);
     run('rename', () => doc.rename(at, 'renamed1'), at);
     run('astAt', () => doc.astAt(at).map((id) => doc.rangeOf(id)), at);
+    run('labelOf', () => doc.astAt(at).map((id) => doc.labelOf(id)), at);
     const items = run('completions', () => doc.completions(at), at) ?? doc.completions(at);
     const bad = items.find(
       ({ range: r }) => r.start > at || r.end < at || /[\r\n]/.test(doc.text.slice(r.start, r.end))

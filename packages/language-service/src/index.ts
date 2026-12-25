@@ -14,6 +14,7 @@
  */
 export { createLanguageService } from './service.ts';
 export type { LanguageService, LanguageServiceOptions, PreloadRequest } from './service.ts';
+export type { AstLabel } from './ast.ts';
 export type { DocumentSnapshot } from './snapshot.ts';
 export type { FacetEntry } from './facets.ts';
 export type { Annotation, ConfigSchema, SchemaNode } from './config/schema.ts';

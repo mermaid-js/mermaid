@@ -5,7 +5,7 @@ import type * as Monaco from 'monaco-editor';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cursor, fakeMonaco } from './testing/fake-monaco.ts';
 import type { FakeModel, FakeMonaco } from './testing/fake-monaco.ts';
-import { registerMermaid, revealAst, trackAst } from './index.ts';
+import { registerMermaid, revealAst, selectAstLabel, trackAst } from './index.ts';
 import type { MermaidRegistration } from './index.ts';
 
 const TOKEN = {} as Monaco.CancellationToken;
@@ -341,6 +341,8 @@ function fakeEditor(model: FakeModel) {
       for (const l of listeners) l();
     },
     revealPositionInCenterIfOutsideViewport: vi.fn(),
+    setSelection: vi.fn(),
+    revealRangeInCenterIfOutsideViewport: vi.fn(),
     focus: vi.fn(),
     onDidChangeCursorPosition(l: () => void) {
       listeners.add(l);
@@ -422,6 +424,21 @@ describe('preview sync', () => {
     expect(editor.getPosition()).toEqual(pos(3, 11));
     expect(editor.focus).toHaveBeenCalled();
     expect(revealAst(editor as never, reg.service, 'n:nope')).toBe(false);
+  });
+
+  it('selects the editable label text of an AST id without quotes (D887)', () => {
+    const model = fake.createModel('file:///label.mmd', FLOW);
+    const editor = fakeEditor(model);
+    expect(selectAstLabel(editor as never, reg.service, 'n:A')).toBe(true);
+    expect(editor.setSelection).toHaveBeenCalledWith({
+      startLineNumber: 2,
+      startColumn: 6,
+      endLineNumber: 3,
+      endColumn: 4,
+    });
+    expect(editor.revealRangeInCenterIfOutsideViewport).toHaveBeenCalled();
+    expect(editor.focus).toHaveBeenCalled();
+    expect(selectAstLabel(editor as never, reg.service, 'n:B')).toBe(false);
   });
 });
 

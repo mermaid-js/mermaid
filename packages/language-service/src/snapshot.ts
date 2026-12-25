@@ -16,7 +16,8 @@ import type {
   LanguageFacet,
   Range,
 } from '@mermaid-js/core/parser-kit';
-import { astAt, astRanges } from './ast.ts';
+import { astAt, astLabels, astRanges } from './ast.ts';
+import type { AstLabel } from './ast.ts';
 import { completions } from './completion.ts';
 import { configDiagnostics, frontMatterTree } from './config/front-matter.ts';
 import type { FrontMatterTree } from './config/front-matter.ts';
@@ -166,6 +167,8 @@ export interface DocumentSnapshot {
   astAt(offset: number): readonly AstId[];
   /** The source range of an AST id. */
   rangeOf(id: AstId): Range | undefined;
+  /** The editable display label spans of an AST id, if it has one (D887). */
+  labelOf(id: AstId): AstLabel | undefined;
 }
 
 /**
@@ -403,6 +406,13 @@ class Snapshot implements DocumentSnapshot {
   rangeOf(id: AstId): Range | undefined {
     const r = this.#memo('astRanges', () => astRanges(this.#context.result?.ast)).get(id);
     return r && Object.freeze({ start: r.start, end: r.end });
+  }
+
+  /** The editable display label spans of an AST id, if it has one (D887). */
+  labelOf(id: AstId): AstLabel | undefined {
+    return this.#memo('astLabels', () =>
+      astLabels(this.#context.result?.ast, this.text.length)
+    ).get(id);
   }
 }
 

@@ -8,7 +8,7 @@
  * (`src/diagrams/flowchart/parser.ts` at 3a2f075). Changes from the reference implementation are
  * listed in `flow-parser-base.ts`.
  */
-import { inKindSet, Kind, nodeId } from '@mermaid-js/core/parser-kit';
+import { inKindSet, Kind, labelRanges, nodeId, setLabel } from '@mermaid-js/core/parser-kit';
 import { STOP } from './support.ts';
 import type {
   AstCallback,
@@ -119,6 +119,28 @@ export abstract class FlowParser<
    */
   private readonly styledOnly = new Map<string, AstId>();
 
+  /** First AST node per vertex name, so later labeled mentions can set `labelSource` (D887). */
+  private readonly firstNodes = new Map<string, AstNode>();
+
+  /** Record `node` as a mention of vertex `name` and link `labelSource` when it writes a label. */
+  protected trackVertexLabel(name: string, node: AstNode): void {
+    const first = this.firstNodes.get(name);
+    if (!first) {
+      this.firstNodes.set(name, node);
+      return;
+    }
+    if (node.labelRange && first !== node) first.labelSource = node.id;
+  }
+
+  /** Apply a `FlowLabelNode` onto `node` as `labelRange` / `labelTextRange` (D887). */
+  protected applyFlowLabel(node: AstNode, label: FlowLabelNode): void {
+    const { labelRange, labelTextRange } = labelRanges(this.src, label.range, {
+      quotes: 'double',
+      markdown: true,
+    });
+    setLabel(node, labelRange, labelTextRange);
+  }
+
   /** A vertex's AST id is its first mention's: `n:<name>`. */
   protected nodeAst(name: string): AstId {
     return this.db.vertices.get(name)?.ast ?? nodeId(name);
@@ -187,8 +209,12 @@ export abstract class FlowParser<
       this.mentionParts(node, parts, shapeFrom)
     );
     if (parts.type !== undefined) node.shape = parts.type;
-    if (parts.label) node.label = parts.label;
+    if (parts.label) {
+      node.label = parts.label;
+      this.applyFlowLabel(node, parts.label);
+    }
     node.range = this.span(startTok);
+    this.trackVertexLabel(name, node);
     return node;
   }
 
@@ -283,6 +309,14 @@ export abstract class FlowParser<
     );
     node.dataRange = data.range;
     node.range = { start: node.range.start, end: data.range.end };
+    if (data.labelRange) {
+      const { labelRange, labelTextRange } = labelRanges(this.src, data.labelRange, {
+        quotes: 'both',
+        markdown: true,
+      });
+      setLabel(node, labelRange, labelTextRange);
+      this.trackVertexLabel(node.name, node);
+    }
   }
 
   /**
@@ -455,7 +489,10 @@ export abstract class FlowParser<
         edgeId: edge.id,
         linkRange,
       };
-      if (label) ast.label = label;
+      if (label) {
+        ast.label = label;
+        this.applyFlowLabel(ast, label);
+      }
       chain.push(ast);
     }
   }

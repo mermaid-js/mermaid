@@ -14,7 +14,7 @@
  * how it reads `@{ … }`, and the parse.
  */
 // cspell:words LALR
-import { Kind } from '@mermaid-js/core/parser-kit';
+import { Kind, labelRanges, setLabel } from '@mermaid-js/core/parser-kit';
 import { eofNote, STOP } from '@mermaid-js/shared/parser/support';
 import type {
   AstId,
@@ -132,6 +132,9 @@ export function parseFlowchart(src: string, options: FlowParseOptions = {}): Flo
 
 /** One parse: flowchart's own rules. */
 class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnStmt, Frame> {
+  /** First AST node per subgraph id, for `labelSource` on reopened subgraphs (D887). */
+  private readonly firstSubgraphs = new Map<string, FlowSubgraph>();
+
   constructor(src: string, options: FlowParseOptions) {
     super(src, options, DIALECT);
   }
@@ -174,12 +177,14 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
   protected shapeData(): FlowShapeData {
     const block = this.dataBlock();
     const { whole } = block;
-    const result = this.readData(block, block.opener.start + 1);
+    const braceAt = block.opener.start + 1;
+    const result = this.readData(block, braceAt);
     this.reportData(result.diagnostics, block.inPlace, whole);
     if (result.diagnostics.some((d) => d.severity === 'error'))
       return { value: null, range: whole };
-    const value = result.value;
-    return { value: isYamlMap(value) ? value : null, range: whole };
+    const value = isYamlMap(result.value) ? result.value : null;
+    const labelRange = this.readDataLabel(block, braceAt, value);
+    return labelRange ? { value, range: whole, labelRange } : { value, range: whole };
   }
 
   // ---- embedded blocks ----------------------------------------------------------------
@@ -250,7 +255,11 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
       nameRange,
       bodyRange,
     };
-    if (title) stmt.title = title;
+    if (title) {
+      stmt.title = title;
+      this.applyFlowLabel(stmt, title);
+    }
+    this.trackVertexLabel(name, stmt);
     out.push(stmt);
     this.separator();
     return [name];
@@ -352,7 +361,21 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
       name: sgId,
       children: frame.children,
     };
-    if (frame.title) node.title = frame.title;
+    if (frame.title) {
+      node.title = frame.title;
+      // Explicit `[Title]` or an anonymous multi-word title (`subgraph My Title`), not a bare id.
+      if (frame.title !== frame.id || /\s/.test(frame.title.text)) {
+        const { labelRange, labelTextRange } = labelRanges(this.src, frame.title.range, {
+          quotes: 'double',
+          markdown: true,
+          trim: true,
+        });
+        setLabel(node, labelRange, labelTextRange);
+      }
+    }
+    const firstSg = this.firstSubgraphs.get(sgId);
+    if (!firstSg) this.firstSubgraphs.set(sgId, node);
+    else if (node.labelRange && firstSg !== node) firstSg.labelSource = node.id;
     frame.outer.push(node);
     this.body = frame.outer;
     this.list = frame.list;

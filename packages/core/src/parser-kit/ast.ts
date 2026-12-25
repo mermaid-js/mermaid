@@ -16,7 +16,19 @@
  * `%`, `>`, `@` and `#` inside names are percent-encoded (`%25`, `%3E`, `%40`, `%23`).
  * Renderers write the id as `data-ast`.
  */
-import { AT, GT, HASH, PERCENT } from './char-codes.ts';
+import {
+  APOSTROPHE,
+  AT,
+  BACKTICK,
+  CR,
+  DQUOTE,
+  GT,
+  HASH,
+  LF,
+  PERCENT,
+  SPACE,
+  TAB,
+} from './char-codes.ts';
 import type { Range } from './positions.ts';
 
 /** Semantic AST id, e.g. `n:A`, `e:A>B#2`, `st:3`. */
@@ -37,7 +49,123 @@ export interface AstNode<T extends string = string> {
   type: T;
   /** Source span in the original text. */
   range: Range;
+  /**
+   * Full syntactic span of this node's primary display label: excludes structural
+   * wrappers (`[…]`, `(…)`, `{…}`, `|…|`, `: `, `as `, `title `, `label: `), includes
+   * string or Markdown quote delimiters (`"…"`, `'…'`, Markdown backtick strings) when written.
+   * Always lies within {@link range}. Absent when this syntax node writes no editable label.
+   */
+  labelRange?: Range;
+  /**
+   * Editable inner text span of the label (quote/Markdown delimiters excluded; for an
+   * explicit empty quoted label such as `""`, an empty range `{ start, end }` between the
+   * quotes). Always lies within {@link labelRange}. Omitted when identical to
+   * {@link labelRange} (unquoted labels, or diagrams where quotes are literal text).
+   */
+  labelTextRange?: Range;
+  /**
+   * For a primary node whose rendered element (`data-ast`) takes its active display label
+   * from another mention in the same parse (e.g. `n:B` labeled at `n:B@2`), that mention's
+   * {@link AstId}.
+   */
+  labelSource?: AstId;
   children?: AstNode[];
+}
+
+export interface LabelRangeOptions {
+  /** Which outer quote characters are syntactic delimiters to strip for `labelTextRange`. */
+  readonly quotes?: 'double' | 'single' | 'both';
+  /** Whether Markdown string wrappers (double quotes around backticks) are syntactic delimiters (implies double quotes). */
+  readonly markdown?: boolean;
+  /** Trim leading and trailing ASCII whitespace (` `, `\t`, `\r`, `\n`) from `labelRange` first. */
+  readonly trim?: boolean;
+}
+
+const isAsciiSpace = (c: number): boolean => c === SPACE || c === TAB || c === CR || c === LF;
+
+/** Whether `src[start..end)` is wrapped in outer backticks with no backtick inside. */
+function isMarkdownWrapped(src: string, start: number, end: number): boolean {
+  if (
+    end - start < 2 ||
+    src.charCodeAt(start) !== BACKTICK ||
+    src.charCodeAt(end - 1) !== BACKTICK
+  ) {
+    return false;
+  }
+  for (let i = start + 1; i < end - 1; i++) {
+    if (src.charCodeAt(i) === BACKTICK) return false;
+  }
+  return true;
+}
+
+/** Whether `src[start..end)` has matching outer syntactic quotes allowed by `options`. */
+function hasMatchingQuotes(
+  src: string,
+  start: number,
+  end: number,
+  options: LabelRangeOptions
+): boolean {
+  if (end - start < 2) return false;
+  const first = src.charCodeAt(start);
+  const last = src.charCodeAt(end - 1);
+  const allowDouble =
+    options.markdown === true || options.quotes === 'double' || options.quotes === 'both';
+  const allowSingle = options.quotes === 'single' || options.quotes === 'both';
+  return (
+    (allowDouble && first === DQUOTE && last === DQUOTE) ||
+    (allowSingle && first === APOSTROPHE && last === APOSTROPHE)
+  );
+}
+
+/**
+ * Trim leading and trailing ASCII whitespace (` `, `\t`, `\r`, `\n`) from `range` in `src`.
+ * Returns `undefined` when only whitespace remains.
+ */
+export function trimmedRange(src: string, range: Range): Range | undefined {
+  let { start, end } = range;
+  while (start < end && isAsciiSpace(src.charCodeAt(start))) start++;
+  while (end > start && isAsciiSpace(src.charCodeAt(end - 1))) end--;
+  return end > start ? { start, end } : undefined;
+}
+
+/**
+ * Compute `labelRange` (syntactic) and optional `labelTextRange` (inner editable text,
+ * omitted when identical to `labelRange`) for a label at `range` in `src`. For an explicit
+ * empty quoted string (`""`, `''`, or empty Markdown string), `labelTextRange` is an empty range inside
+ * the delimiters.
+ */
+export function labelRanges(
+  src: string,
+  range: Range,
+  options: LabelRangeOptions = {}
+): { labelRange: Range; labelTextRange?: Range } {
+  let { start, end } = range;
+  if (options.trim) {
+    while (start < end && isAsciiSpace(src.charCodeAt(start))) start++;
+    while (end > start && isAsciiSpace(src.charCodeAt(end - 1))) end--;
+  }
+  const labelRange: Range = { start, end };
+  if (!hasMatchingQuotes(src, start, end, options)) return { labelRange };
+  let innerStart = start + 1;
+  let innerEnd = end - 1;
+  if (options.markdown === true && isMarkdownWrapped(src, innerStart, innerEnd)) {
+    innerStart++;
+    innerEnd--;
+  }
+  return { labelRange, labelTextRange: { start: innerStart, end: innerEnd } };
+}
+
+/**
+ * Assign `labelRange` and optional `labelTextRange` on `node`, omitting `labelTextRange`
+ * whenever it equals `labelRange`.
+ */
+export function setLabel(node: AstNode, range: Range, textRange?: Range): void {
+  node.labelRange = range;
+  if (textRange && (textRange.start !== range.start || textRange.end !== range.end)) {
+    node.labelTextRange = textRange;
+  } else {
+    delete node.labelTextRange;
+  }
 }
 
 /**
