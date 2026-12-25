@@ -56,7 +56,7 @@ A diagram that is slow, hangs, or uses too much memory is a normal bug, not a vu
 
 The `limits` config is not a security boundary. If DoS is a risk for you, [render in a Web Worker with a timeout](../config/web-worker.md). In a browser, a slow diagram usually only affects the tab that renders it.
 
-A web worker has no DOM, so Mermaid measures text there with its built-in font tables and not with the fonts of the page. Sizes can differ a little from a render in the page. See the warning at the top of [Rendering in a Web Worker](../config/web-worker.md).
+A web worker has no DOM. Where the worker has `OffscreenCanvas`, Mermaid measures text with it. Where it has not, and under `deterministic: true`, Mermaid measures with its built-in font tables. Either way, sizes can differ from a render in the page. With font tables and a `redux` theme the difference can be large enough for text to overflow its box, unless you pass the Recursive table: see [Fonts](../config/fonts.md). See also the warning at the top of [Rendering in a Web Worker](../config/web-worker.md).
 
 #### Page CSS classes
 
