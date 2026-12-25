@@ -222,6 +222,7 @@ Communication tools and platforms
 - [JSDoc](https://jsdoc.app/)
   - [jsdoc-mermaid](https://github.com/Jellyvision/jsdoc-mermaid)
 - [Madness](https://madness.dannyb.co/)
+- [Markdific](https://markdific.com/docs/markdown/mermaid-diagrams/) ✅ - Desktop Markdown editor that renders Mermaid diagrams in the document and in PDF, Word and HTML exports.
 - [mdBook](https://rust-lang.github.io/mdBook/index.html)
   - [mdbook-mermaid](https://github.com/badboy/mdbook-mermaid)
 - [MkDocs](https://www.mkdocs.org)
@@ -284,4 +285,4 @@ Communication tools and platforms
 - **MIME type:** `text/vnd.mermaid`
 - **List your integration:** Open a pull request on [`mermaid-js/mermaid`](https://github.com/mermaid-js/mermaid) or share in `#showcase` on [Discord](https://discord.gg/sKeNQX4Wtj).
 
-<!--- cspell:ignore Blazorade markdownview --->
+<!--- cspell:ignore Blazorade Markdific markdownview --->
