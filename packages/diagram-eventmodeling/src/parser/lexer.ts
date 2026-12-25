@@ -104,6 +104,8 @@ class EventModelingLexer extends RuleLexer {
   /** Braced group ends by start and depth (`start * 4 + depth`), inline and block. */
   private readonly inlineBraces = new Map<number, number>();
   private readonly blockBraces = new Map<number, number>();
+  /** Quoted unit ends by start and multiline bit (`start * 2 + mode`), avoiding O(n²) `\"` rescans. */
+  private readonly quotedEnds = new Map<number, number>();
   private readonly commentEnds: Found = { from: -1, at: UNSET };
 
   /** The end of the rule that matches at `p` (its kind in {@link kind}), or -1. */
@@ -257,20 +259,36 @@ class EventModelingLexer extends RuleLexer {
    * line end it may not cross comes first. Block data's quoted units may span lines.
    */
   private quotedUnit(p: number, q: number, multiline: boolean): number {
+    const mode = multiline ? 1 : 0;
+    const key = p * 2 + mode;
+    const cached = this.quotedEnds.get(key);
+    if (cached !== undefined) return cached;
     const end = multiline ? this.n : this.dataLineEndOf(p + 1);
+    let skipped: number[] | undefined;
+    let out = -1;
     let j = p + 1;
     while (j < end) {
       const c = this.text.charCodeAt(j);
-      if (c === q) return j + 1;
+      if (c === q) {
+        out = j + 1;
+        break;
+      }
       if (c === BACKSLASH) {
-        if (j + 1 >= end || isLineEnd(this.text.charCodeAt(j + 1))) return -1;
+        if (j + 1 >= end || isLineEnd(this.text.charCodeAt(j + 1))) break;
+        if (this.text.charCodeAt(j + 1) === q) {
+          (skipped ??= []).push(j + 1);
+        }
         j += 2;
         continue;
       }
-      if (c === LBRACE) return -1;
+      if (c === LBRACE) break;
       j++;
     }
-    return -1;
+    this.quotedEnds.set(key, out);
+    if (skipped) {
+      for (const s of skipped) this.quotedEnds.set(s * 2 + mode, out);
+    }
+    return out;
   }
 
   /**
