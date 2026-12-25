@@ -6,6 +6,7 @@ import { cellProfile, pxProfile } from '@mermaid-js/core/layout';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type ThemeSpec } from '@mermaid-js/core/theme';
 import type { SequenceModel, SequenceStatement } from '../model.ts';
+import { parseSequence } from '../parser/index.ts';
 import { FIXTURES, act, frag, model, msg, note, p } from './fixtures.ts';
 import { layoutSequence, type SequenceLayout } from './index.ts';
 import { sequenceLayoutViolations } from './invariants.ts';
@@ -526,6 +527,90 @@ describe('sequence layout, review regressions', () => {
     const [bar] = l.activations;
     expect(bar!.y).toBe(open!.y);
     expect(bar!.y + bar!.height).toBe(close!.y);
+  });
+
+  it('restarts entry-active bars at each alt divider and ends branch-local bars there (#3950)', () => {
+    const src = `sequenceDiagram
+      actor Browser
+      participant Sign Up Service
+      participant User Service
+      participant Kafka
+      Browser ->>+ Sign Up Service: GET /sign_up
+      Sign Up Service ->> Sign Up Service: Validate input
+      alt invalid input
+        Sign Up Service -->>- Browser: Error
+      else valid input
+        Sign Up Service ->>+ User Service: POST /users
+        User Service --) Kafka: User Created Event Published
+        User Service -->>- Sign Up Service: 201 Created (user)
+        Sign Up Service -->>- Browser: 301 Redirect (Login page)
+      end`;
+    const parsed = parseSequence(src);
+    expect(parsed.diagnostics).toEqual([]);
+    for (const cell of [false, true]) {
+      const l = lay(parsed.model, cell);
+      expect(sequenceLayoutViolations(parsed.model, l, {})).toEqual([]);
+      const divider = l.fragments[0]!.sections[0]!.y;
+      const signup = l.activations.filter((a) => a.participant === 'Sign Up Service');
+      const getMsg = l.messages[0]!;
+      const errMsg = l.messages[2]!;
+      const redirectMsg = l.messages[6]!;
+      expect(signup).toHaveLength(2);
+      expect([signup[0]!.y, signup[0]!.y + signup[0]!.height]).toEqual([getMsg.y, errMsg.y]);
+      expect([signup[1]!.y, signup[1]!.y + signup[1]!.height]).toEqual([divider, redirectMsg.y]);
+      expect(signup[1]!.ast).toBeUndefined();
+    }
+    // A bar opened inside one branch closes at the divider and does not leak into the next.
+    const local = parseSequence(`sequenceDiagram
+      alt first
+        A->>+B: open
+      else second
+        A->>B: idle
+      end`);
+    const localLayout = lay(local.model);
+    expect(sequenceLayoutViolations(local.model, localLayout, {})).toEqual([]);
+    const bBars = localLayout.activations.filter((a) => a.participant === 'B');
+    expect(bBars).toHaveLength(1);
+    expect(bBars[0]!.y + bBars[0]!.height).toBe(localLayout.fragments[0]!.sections[0]!.y);
+    // An entry-active bar left open through a branch stays continuous without splitting.
+    const kept = model(
+      [p('A'), p('B')],
+      [
+        act('B', true),
+        frag('alt', ['a', [msg('B', 'A', 'stay')]], ['b', [msg('B', 'A', 'still')]]),
+        act('B', false),
+      ]
+    );
+    expect(lay(kept).activations.filter((a) => a.participant === 'B')).toHaveLength(1);
+    // A reopened bar keeps its ast undefined so SVG data-ast stays unique, and stays unbroken
+    // across later branches that do not close it.
+    const three = model(
+      [p('A'), p('B')],
+      [
+        act('B', true),
+        frag(
+          'alt',
+          ['first', [act('B', false)]],
+          ['second', [msg('B', 'A', 'keep')]],
+          ['third', [act('B', false)]]
+        ),
+      ]
+    );
+    const threeLayout = lay(three);
+    expect(sequenceLayoutViolations(three, threeLayout, {})).toEqual([]);
+    const threeBars = threeLayout.activations.filter((a) => a.participant === 'B');
+    expect(threeBars).toHaveLength(2);
+    expect(threeBars[0]!.ast).toBeDefined();
+    expect(threeBars[1]!.ast).toBeUndefined();
+    expect(threeBars[1]!.y).toBe(threeLayout.fragments[0]!.sections[0]!.y);
+    // Central-connection bars opened inside an alt branch do not materialize at the divider.
+    const central = parseSequence(`sequenceDiagram
+      alt Success
+        C ()<<-->>() A: ok
+      else Failure
+        C ()-x() A: fail
+      end`);
+    expect(lay(central.model).activations).toEqual([]);
   });
 });
 
