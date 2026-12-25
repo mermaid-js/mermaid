@@ -170,8 +170,7 @@ function reorderLayer(
 
   const byLane = nodesByLane(targetLayer, topLaneOf);
   const result = inLaneOrder(laneOrder, byLane, neighborPositions, currIndex);
-  insertNullLaneNodes(result, byLane.get(null), neighborPositions, currIndex);
-  return result;
+  return insertNullLaneNodes(result, byLane.get(null), neighborPositions, currIndex);
 }
 
 /** The nodes of `layer` by their top lane, each lane's in layer order. */
@@ -209,53 +208,32 @@ function inLaneOrder(
 }
 
 /**
- * The null-lane nodes (long-edge dummies without a parent), inserted into `result` in place:
- * sorted by the heuristic, each goes where its barycenter fits among the nodes placed.
+ * Each long-edge dummy used to scan from the start and splice before the first greater
+ * barycenter. That leaves dummies in stable barycenter order, with equal keys in heuristic
+ * order. Merge in that order instead. The lane nodes need not be sorted: once a dummy has
+ * passed a lane node, every later dummy must pass it too. Missing neighbours sort last.
  */
 function insertNullLaneNodes(
-  result: NodeId[],
+  placed: NodeId[],
   nullNodes: NodeId[] | undefined,
   neighborPositions: Map<NodeId, number[]>,
   currIndex: Map<NodeId, number>
-): void {
-  if (!nullNodes || nullNodes.length === 0) {
-    return;
-  }
-  // Sort null-lane nodes by their barycenter across the full layer
+): NodeId[] {
+  if (!nullNodes?.length) return placed;
   const sorted = sortByHeuristic(nullNodes, neighborPositions, currIndex);
-  const barycenterOf = barycenterMemo(neighborPositions);
-
-  // For each null-lane node, find the best insertion position
-  // based on its connections to nodes already in the result
-  for (const nid of sorted) {
-    // Compute the barycenter position of this node's neighbors in the fixed layer
-    const bc = barycenter(neighborPositions.get(nid) ?? []);
-
-    // Find the best insertion point: scan result and insert where the
-    // node's barycenter fits relative to its neighbors
-    result.splice(insertionIndex(bc, result, barycenterOf), 0, nid);
-  }
-}
-
-/**
- * Where a null-lane node with barycenter `bc` goes: before the first node already placed whose
- * fixed-layer neighbour position is greater, or at the end.
- */
-function insertionIndex(
-  bc: number,
-  result: NodeId[],
-  barycenterOf: (id: NodeId) => number
-): number {
-  if (!isFinite(bc)) {
-    return result.length;
-  }
-  for (const [i, rid] of result.entries()) {
-    const rBc = barycenterOf(rid);
-    if (bc < rBc) {
-      return i;
+  const key = barycenterMemo(neighborPositions);
+  sorted.sort((a, b) => key(a) - key(b));
+  const merged: NodeId[] = [];
+  let i = 0;
+  for (const id of sorted) {
+    const bc = key(id);
+    while (i < placed.length && key(placed[i]!) <= bc) {
+      merged.push(placed[i++]!);
     }
+    merged.push(id);
   }
-  return result.length;
+  while (i < placed.length) merged.push(placed[i++]!);
+  return merged;
 }
 
 /**
@@ -356,6 +334,8 @@ function swapPass(
   return improved;
 }
 
+export const SWEEP_PAIRS = 3;
+
 // Sugiyama phase 3: lane-aware median sweeps plus adjacent transpose improvements.
 export interface OrderOptions {
   laneOrder?: string[];
@@ -375,7 +355,7 @@ export function orderLayers(
   const laneOrder = resolveTopLaneOrder(gWithDummies, opts?.laneOrder);
 
   // Perform top-down / bottom-up sweeps
-  for (let s = 0; s < 3; s++) {
+  for (let s = 0; s < SWEEP_PAIRS; s++) {
     // Top-down: reorder layer i based on neighbors in layer i-1
     for (let i = 1; i < layers.length; i++) {
       layers[i] = reorderLayer(layers[i - 1]!, layers[i]!, edges, 'down', topLaneOf, laneOrder);

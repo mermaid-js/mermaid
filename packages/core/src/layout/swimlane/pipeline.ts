@@ -8,12 +8,14 @@ import { assignLayers_Fixed } from './phase2.fixed.ts';
 import { assignLayers_Gravity } from './phase2.gravity.ts';
 import { assignLayers_LaneAwareCompact } from './phase2.laneAwareCompact.ts';
 import { makeProperLayering } from './phase2.dummies.ts';
-import { orderLayers } from './phase3.ordering.ts';
+import { LimitError, MAX_STEPS } from '../../limits/index.ts';
+import { orderLayers, SWEEP_PAIRS } from './phase3.ordering.ts';
 import { assignCoordinates } from './phase4.coordinates.ts';
 import { LAYERING } from './config.ts';
 import { AUTOMATIC_LANE_ORDERING_RESTARTS, optimizeTopLaneOrder } from './laneOrdering.ts';
 
 export interface LayoutOptions {
+  maxLayoutWork?: number;
   // Layering
   compactSingleInput?: boolean; // default true for compact swimlanes
   ignoreCrossLaneEdges?: boolean;
@@ -56,8 +58,41 @@ function assignLayers(gAcyclic: Graph, opts?: LayoutOptions): Layering {
       });
 }
 
+/**
+ * Reserve routing candidates before cycle removal, then charge the exact number of
+ * intermediate ranks crossed before allocating any dummy nodes (D532, D542, #9259).
+ * A route can encounter every obstacle and each other route. Use the directed pairs
+ * as a deterministic estimate, independent of geometry and machine speed.
+ */
+function checkWork(g: Graph, max: number, layering?: Layering): void {
+  // Ranking omits loops and label nodes. Routing sees both, but never the virtual
+  // edges to and from a label. Count the original routes on the complete layout.
+  let edges = 0;
+  for (const edge of g.layout.edges) {
+    if (!edge.isLayoutOnly) edges++;
+  }
+  let work = edges * (g.layout.nodes.length + edges - 1);
+  if (layering) {
+    const { rankOf } = layering;
+    for (const { src, dst } of g.edges) {
+      const span = (rankOf[dst] ?? 0) - (rankOf[src] ?? 0);
+      work += Math.max(0, span - 1) * 2 * SWEEP_PAIRS;
+    }
+  }
+  if (work > max) {
+    throw new LimitError(
+      'maxLayoutWork',
+      max,
+      work,
+      `Swimlane layout needs an estimated ${work} routing candidates and ordering steps, exceeding maxLayoutWork (${max}).`
+    );
+  }
+}
+
 export function sugiyamaLayout(g: Graph, opts?: LayoutOptions): LayoutResult {
   const g0 = normalizeGraph(g);
+  const max = opts?.maxLayoutWork ?? MAX_STEPS;
+  checkWork(g0, max);
   const laneOrder = opts?.automaticLaneOrdering
     ? optimizeTopLaneOrder(g0, { restarts: AUTOMATIC_LANE_ORDERING_RESTARTS })
     : undefined;
@@ -68,6 +103,7 @@ export function sugiyamaLayout(g: Graph, opts?: LayoutOptions): LayoutResult {
 
   // Phase 2: layering
   const layering = assignLayers(gAcyclic, opts);
+  checkWork(gAcyclic, max, layering);
   const { layering: properLayering, graphWithDummies } = makeProperLayering(layering, gAcyclic);
   // Phase 3: ordering
   const ordered = orderLayers(properLayering, graphWithDummies, { laneOrder });

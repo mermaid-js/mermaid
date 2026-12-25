@@ -66,7 +66,8 @@ export function makeProperLayering(
   }
 
   // Build new nodes list (preserve original order, then dummies by creation order)
-  const nodes = [...g.nodes, ...[...dummy].filter((id) => !g.nodes.includes(id))];
+  const original = new Set(g.nodes);
+  const nodes = [...g.nodes, ...[...dummy].filter((id) => !original.has(id))];
   const graphWithDummies: Graph = { nodes, edges: newEdges, layout: g.layout, nodeById };
 
   return { layering: { layers, rankOf, dummy }, graphWithDummies };

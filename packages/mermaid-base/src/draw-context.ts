@@ -300,6 +300,7 @@ function layoutCall(
   plugin: AnyPlugin,
   config: ResolvedConfig,
   width: number | undefined,
+  maxLayoutWork: number,
   warn: (w: Warning) => void
 ): DrawContext['layout'] {
   let elk = elkName;
@@ -337,7 +338,7 @@ function layoutCall(
       width !== undefined && graph.availableWidth === undefined
         ? { ...graph, availableWidth: width }
         : graph,
-      { config, warn }
+      { config, warn, maxLayoutWork }
     );
   };
 }
@@ -418,7 +419,7 @@ export function contextFor(
     iconPacks: packs,
     layoutPart: choice.part,
     layoutFound: choice.found,
-    layout: layoutCall(choice, plugin, config, width, warn),
+    layout: layoutCall(choice, plugin, config, width, s.limits.maxLayoutWork, warn),
     inline,
     icon,
     embed,

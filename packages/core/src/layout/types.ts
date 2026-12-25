@@ -347,6 +347,8 @@ export interface LayoutModel {
 
 /** What an engine gets besides the graph. Engine-specific settings come from the `layout` config. */
 export interface LayoutContext {
+  /** Integrator-supplied work limit for one layout (D542). */
+  readonly maxLayoutWork?: number;
   readonly options?: Readonly<Record<string, unknown>>;
   /**
    * The render's resolved config (`mermaid` always passes it). A layout plugin reads its own

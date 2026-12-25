@@ -40,6 +40,7 @@ export interface SwimlaneInput {
   /** The name and data of box `k`, placed in `rect`. */
   readonly placeText: (k: number, rect: Rect) => Pick<EventModelBoxLayout, 'name' | 'data'>;
   readonly config: ResolvedConfig;
+  readonly maxLayoutWork?: number;
   readonly font: FontKey;
   /** The theme's radii and text settings, passed on to the result. */
   readonly look: EventModelTextLook;
@@ -159,7 +160,10 @@ function frameLayers(sized: readonly SizedBox[]): Record<string, number> {
 /** Lays the event model out with the swimlane engine, frames in time order. */
 export function swimlaneEventModel(input: SwimlaneInput): EventModelLayout {
   const { structure, sized, config, font, look, padding } = input;
-  const model = swimlaneInLayers(graphOf(input), frameLayers(sized), { config });
+  const model = swimlaneInLayers(graphOf(input), frameLayers(sized), {
+    config,
+    maxLayoutWork: input.maxLayoutWork,
+  });
 
   const lanes = lanesOf(input, model);
   const boxes: EventModelBoxLayout[] = sized.map((b, k) => {

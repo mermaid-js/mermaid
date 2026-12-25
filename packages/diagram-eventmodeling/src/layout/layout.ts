@@ -75,7 +75,7 @@ import { growRect } from '@mermaid-js/core/layout';
  * `inline` for the HTML tags its labels lose).
  */
 export type EventModelLayoutContext = Pick<RenderContext, 'config' | 'measurer' | 'theme'> &
-  Partial<Pick<RenderContext, 'warn' | 'inline' | 'units'>>;
+  Partial<Pick<RenderContext, 'warn' | 'inline' | 'units' | 'limits'>>;
 
 interface Env {
   /** A literal data line with its interior spacing preserved. */
@@ -228,6 +228,7 @@ export function layoutEventModel(
       laneLabel: (label) => env.laneLabel(label),
       placeText: (k, rect) => placeText(texts[k] as BoxText, rect),
       config: ctx.config,
+      maxLayoutWork: ctx.limits?.maxLayoutWork,
       font,
       look: env.look,
       padding,
