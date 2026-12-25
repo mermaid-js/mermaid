@@ -25,6 +25,36 @@ function idsByName(root: AstNode): Record<string, string[]> {
 }
 
 describe('flowchart parse', () => {
+  // #8750: v12 ended a shape's label at a pipe, so `A[Low | High]` did not parse.
+  describe('a pipe in a label', () => {
+    it.each([
+      ['a rectangle', 'A[Low | High]', 'Low | High'],
+      ['a round node', 'A(Low | High)', 'Low | High'],
+      ['a diamond', 'A{a|b}', 'a|b'],
+      ['a circle', 'A((a|b))', 'a|b'],
+      ['a stadium', 'A([a | b | c])', 'a | b | c'],
+    ])('is text in the label of %s', (_shape, node, label) => {
+      const r = parse(`flowchart TD\n  ${node}\n`);
+      expect(r.diagnostics).toEqual([]);
+      expect(r.model.vertices[0]?.text).toBe(label);
+    });
+
+    it('still opens and closes an edge label, next to a node label that holds one', () => {
+      const r = parse('flowchart TD\n  A[a|b] -->|x| B[Low | High]\n');
+      expect(r.diagnostics).toEqual([]);
+      expect(r.model.vertices.map((v) => v.text)).toEqual(['a|b', 'Low | High']);
+      expect(r.model.edges.map((e) => e.text)).toEqual(['x']);
+    });
+
+    it('closes an edge label and the label after a props block: quote a pipe there', () => {
+      expect(errors('flowchart TD\n  A -->|x|y| B\n')).not.toEqual([]);
+      expect(errors('flowchart TD\n  B[|borders:lt|Low | High]\n')).not.toEqual([]);
+      const quoted = parse('flowchart TD\n  B[|borders:lt|"Low | High"]\n');
+      expect(quoted.diagnostics).toEqual([]);
+      expect(quoted.model.vertices[0]?.text).toBe('Low | High');
+    });
+  });
+
   it('does not warn STYLE_UNKNOWN_NODE for a style on a subgraph id, defined before or after', () => {
     const codes = (src: string) =>
       parse(src)
