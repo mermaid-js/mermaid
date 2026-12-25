@@ -154,7 +154,7 @@ interface ExtensionPlugin<El = unknown, R = unknown> {
 
 | Part | Use it to | What it costs on every render |
 | --- | --- | --- |
-| `postParse(ast, ctx)` | Read what the diagram text says, for example click callbacks. Return the AST for the next extension's hook | The full parse. Without an extension that has this hook, a draw may parse without building an AST. With one, every render builds the AST and writes `data-ast` on drawn elements |
+| `postParse(ast, ctx)` | Read what the diagram text says, for example click callbacks. Return the AST for the next extension's hook | The full parse, for a diagram plugin that sets `leanParse`: without an extension that has this hook, its draws skip the AST and `data-ast`. No first-party diagram sets it, so by default those build the AST and write `data-ast` on drawn elements with or without this hook |
 | `postLayout(laidOut, ctx)` | Read or adjust positions. Check `laidOut.kind` and `laidOut.diagram` first | Little |
 | `postRender(tree, ctx)` | Edit the drawn SVG as a tree (`find`, `getAttr`, `setAttr`, `append`, `remove`) | The tree writer. Without this hook the writer streams a string. With it, every render builds a tree, and core checks the whole output again afterwards |
 | `afterMount(el, result, state, mount)` | Bind handlers or add DOM once the SVG is in the page | Nothing until the diagram is mounted |
@@ -164,7 +164,7 @@ interface ExtensionPlugin<El = unknown, R = unknown> {
 | `outline` | Draw node, group and edge outlines another way | One `active` call, then one `draw` call for each outline while active |
 | `resources` | Load an engine or data lazily, only for diagrams that need it | One synchronous `missing()` call in `prepare()` and one before each draw |
 | `config` | Own config keys, their defaults, aliases of older keys, and theme variables | Nothing |
-| `claims` | Say that you handle a feature (`callbacks`, `menus`, `icons`, `hover`), so that diagrams do not warn that it is ignored | Nothing |
+| `claims` | Say that you handle a feature (`callbacks`, `menus`, `icons`, `hover`, `html-labels`), so that diagrams do not warn that it is ignored | Nothing |
 
 Hooks get a `HookContext`: the render's `RenderContext` plus two fields.
 
@@ -228,7 +228,7 @@ sequenceDiagram
 The steps, in order:
 
 1. **Registration.** Mermaid checks the plugin's shape once: an extension's `id`, its providers, its `resources` and its config fragment. A plugin with the wrong shape throws `TypeError` at registration. This is the one place a plugin problem is thrown at the caller as a plain error.
-2. **Detect.** Mermaid runs detectors in a fixed order: first-party types, then discovered plugins in package-name order, then plugins you registered, in the order of the calls. The first detector that returns true wins. A detector receives cleaned text and must be fast and pure, because it runs for every text that no earlier detector claimed.
+2. **Detect.** Mermaid runs detectors in a fixed order: first-party types, then plugins from the [CDN queue](#the-cdn-build) in the order the page queued them, then plugins you registered, in the order of the calls. The first detector that returns true wins. A detector receives cleaned text and must be fast and pure, because it runs for every text that no earlier detector claimed.
 3. **Load the diagram.** For a lazy diagram, Mermaid calls its `loader()` once and keeps the result.
 4. **Parse.** `parse(text, ctx)` gets the frozen config, the preprocess result, the integrator's limits and the `claims` of the registered extensions. It returns diagnostics and never throws. A diagnostic with severity `error` rejects the render. One with severity `warning` becomes a warning on the result.
 5. **Load resources.** Mermaid asks each extension's `resources.missing(parse, request)` what this diagram still needs and calls `load` for each answer. It also loads the layout engine the config names and the theme. `missing` is synchronous and must be pure, because it is called again before every draw.
@@ -240,7 +240,7 @@ The steps, in order:
 11. **Result.** `render` resolves with `{ svg, diagramType, width, height, warnings }`. When any extension has `afterMount`, the result also has `bindFunctions`.
 12. **`afterMount`.** `run()`, `mount()` and `result.bindFunctions(el)` call it after the SVG is in the page. `render()` alone never calls it, because `render()` returns a string and touches no DOM.
 
-Hook order between extensions is fixed: discovered extensions by package name and then id, followed by the extensions you registered, in registration order. Registering an id again replaces the earlier extension and keeps its place.
+Hook order between extensions is fixed: extensions from the CDN queue in the order the page queued them, followed by the extensions you registered, in registration order. Registering an id again replaces the earlier extension and keeps its place.
 
 Text output (`format: 'ascii'`) runs `postParse` and `postLayout`, with `laidOut.units === 'cell'`. It never asks `inline`, `label`, `glyphs` or `outline`, and never runs `postRender` or `afterMount`. A layout loader's `extension` never runs for text output.
 
@@ -283,6 +283,7 @@ const other = createMermaid();
 | A `FirstPartyDiagramLoader`: `{ id, loader, ascii? }` | It has `loader` and a first-party `id` (on `@mermaid-js/mermaid-base` / `mermaid/slim`, D925) | `loader()` runs on the first render of that type; `ascii()` only on `format: 'ascii'` |
 | A `LayoutLoader`: `{ name, loader, config?, extension?, supports? }` | It has `name` and `loader` and no `id` | When a diagram names the layout |
 | An `ExtensionPlugin` object | None of the above and no `manifest` | It is already loaded |
+| A `LazyExtension`: `{ id, needs, load, config?, claims? }` | It has `load` and no `manifest` | `load()` runs on the first render for which `needs()` returns true |
 | A `ManifestPlugin`: `{ manifest, load, detector?, loadAscii?, config?, extension? }` | It has `manifest` | A diagram loads on first use, an extension at registration, a layout when a diagram names it |
 
 Tag a plugin with its kind so Mermaid checks it as that kind instead of guessing from its members (D920). `defineDiagram` (for a `DiagramPlugin` or a `LazyDiagram`) and `defineExtension` from `@mermaid-js/core` return the plugin tagged; a layout loader takes `kind: 'layout'`. A tagged plugin that does not meet its kind's contract, or an unknown kind, throws `TypeError` at registration. An untagged object with any diagram member is held to the diagram contract, so a diagram that forgets its detector throws instead of registering as an extension that never runs. The helpers copy the plugin's own properties, so pass a plain object: methods defined on a class, and getters, are not copied.
@@ -314,7 +315,7 @@ await mermaid.registerPlugins([
 ]);
 ```
 
-The loader may resolve to the plugin itself or to a module that holds it as `diagram` or `default`. A bundler puts the imported module in a chunk of its own.
+The loader may resolve to the plugin itself or to a module that holds it as `diagram`. A bundler puts the imported module in a chunk of its own.
 
 When loaders run:
 
@@ -362,7 +363,7 @@ import { autoload } from '@mermaid-js/plugin-autoload';
 const warnings = await autoload(mermaid);
 ```
 
-`autoload` finds the app's `package.json`, looks at the packages it lists as dependencies, and registers each one that has a `mermaid` manifest, in package-name order. It never throws because of a package. A package it cannot use gives one `PLUGIN_SKIPPED` warning that names the package. Every manifest path must resolve inside its own package. The `mermaid` command line uses the same code for `--autoload`, and `--plugin <package>` registers one named package.
+`autoload` finds the app's `package.json`, looks at the packages it lists as dependencies, and registers each one that has a `mermaid` manifest, in package-name order. It never throws because of a package. A package it cannot use gives one `PLUGIN_SKIPPED` warning that names the package. Every manifest path must resolve inside its own package. The `mermaid` command line uses the same code for `--autoload`, and `--plugin <package>` registers one named package. `--plugin` does not take a layout package; use `--autoload` for those.
 
 ### The CDN build
 
@@ -374,7 +375,7 @@ The CDN build (`mermaid.min.js` and `mermaid.esm.min.mjs`) has one extra way in,
 </script>
 ```
 
-Each entry is anything `registerPlugins` accepts, plus a `package` field with the plugin's npm package name. The name decides the detection and hook order, so that a page orders plugins the same way an npm install does. An entry without `package` still registers, with a console warning. A layout package pushes `{ kind: 'layout', package, names, loader, config?, extension?, supports? }`. A bad entry is skipped with a `PLUGIN_SKIPPED` warning on the next render. A draw waits up to five seconds for a registration that is still in progress, then renders without it and adds a `PLUGIN_DISCOVERY_FAILED` warning. See [`packages/mermaid-base/src/plugin-queue.ts`](../../mermaid-base/src/plugin-queue.ts).
+Each entry is anything `registerPlugins` accepts, plus a `package` field with the plugin's npm package name. The name identifies the plugin in warnings. Detection and hook order are the order the page queued the entries in. An entry without `package` still registers, and the plugin's `id` (a layout's `name`) stands in for it. A layout package pushes `{ kind: 'layout', package, names, loader, config?, extension?, supports? }`. A bad entry is skipped with a `PLUGIN_SKIPPED` warning on the next render. A draw waits up to five seconds for a registration that is still in progress, then renders without it and adds a `PLUGIN_SKIPPED` warning. See [`packages/mermaid-base/src/plugin-queue.ts`](../../mermaid-base/src/plugin-queue.ts).
 
 The npm build does not read the queue. There you register in code.
 
@@ -387,7 +388,7 @@ The npm build does not read the queue. There you register in code.
 
 ## Config and theme variables
 
-A render's config is resolved once from four layers: the defaults, `initialize()`, front matter, and directives in the diagram text. The result is frozen and passed to every stage.
+A render's config is resolved once from [six layers](../config/configuration.md): the schema defaults, the diagram type's defaults, `initialize()`, the per-call `{ config }`, front matter, and directives in the diagram text. The result is frozen and passed to every stage.
 
 **A diagram plugin** owns the config section named by its `id` (or `configSection`). Declare the defaults in `configDefaults`. Read the section from `ctx.config`. The type of `ctx.config` knows only core's keys, so narrow it yourself:
 
@@ -491,7 +492,7 @@ What the example shows:
 
 - The hook returns `laidOut` unchanged for a diagram that is not a graph. A hook written for graphs passes other kinds through.
 - The config value is read as `unknown` and checked, because a fragment declares key names only.
-- It has no `postParse` and no `postRender`, so renders keep the lean parse and the streaming writer. With the extension registered and under its limit, the SVG is byte for byte what it is without the extension.
+- It has no `postParse` and no `postRender`, so renders keep the streaming writer, and a diagram that sets `leanParse` keeps its lean parse. With the extension registered and under its limit, the SVG is byte for byte what it is without the extension.
 - It runs for text output too, where `laidOut.units` is `'cell'`.
 
 ## A minimal diagram plugin
@@ -644,7 +645,7 @@ pnpm eslint --quiet packages/plugin-math
 - **Depend on the public packages as peers.** List `mermaid` in `peerDependencies` if you import from it, and `@mermaid-js/core` if you import from it, with the version range you tested. A second copy of either package in an app has its own registry and its own types, so do not bundle them into your plugin. The first-party plugins declare `@mermaid-js/core` as their peer.
 - **Import only public entry points.** Those are the paths in the `exports` field of [`packages/mermaid/package.json`](../../mermaid/package.json) and [`packages/core/package.json`](../../core/package.json). Never import a file path inside a package, such as `mermaid/dist/registry.js` or `@mermaid-js/core/src/…`. The `mermaid-source` export condition is for this workspace only.
 - **Import types with `import type`** where you only need the type. A plugin that uses nothing but types from `mermaid` adds no runtime import.
-- **Publish ES modules.** Every first-party package is `"type": "module"` with `"sideEffects": false`.
+- **Publish ES modules.** Every first-party package is `"type": "module"` with `"sideEffects": false`, except that `mermaid` and `@mermaid-js/mermaid-max` list their CDN bundles in `sideEffects`.
 - **Keep the entry small and load the rest lazily.** A page pays for your entry on every load. Put an engine or a data file behind a `LazyDiagram` loader, a `LayoutLoader` or `resources`.
 - **Add a manifest** (the `mermaid` key in `package.json`) so that `autoload` and the command line can find the plugin. Its paths must point inside your package.
 - **Export the plugin by name** and also as the default export, as the first-party plugins do, so that both `import { math }` and a manifest without `export` work.
@@ -702,7 +703,7 @@ These are things a plugin cannot do with the contract as it is. Each is a fact a
 - `postParse` cannot change what is drawn. Its return value goes to other extensions' hooks only.
 - There is no hook when a render ends and none when a mounted diagram is removed. An extension that adds DOM nodes has to clean them up itself.
 - A `postRender` hook switches every render to the tree writer and a second allow-list check, whether or not the hook changes anything for that diagram.
-- A `postParse` hook switches every render to the full parse.
+- A `postParse` hook switches every render of a diagram that sets `leanParse` to the full parse.
 - Only the first registered extension with an `outline` drawer is asked. Two outline extensions do not combine.
 - A whole-label provider that takes a label hides it from inline providers, and it cannot ask another extension to draw a span inside its label. A provider that cannot draw math or icons has to decline labels that contain them, as `plugin-html-labels` does.
 - Inline and glyph providers do not get the hook context. They cannot read the config or `ctx.state`. They get the label's font, the measurer, the icon packs, a warning function and one scratch object that all extensions share for the render; key what you put there by your extension id. Label providers and outline drawers do get the hook context.
