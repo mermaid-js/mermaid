@@ -25,6 +25,54 @@ textFixtureProperties('gantt', (_source, result, charset, captured) => {
   checkSchedule(result.text, captured.layout as GanttLayout, charset);
 });
 
+it.each([
+  'pr-check/multiple-dependencies-syntax.mmd',
+  'baseline/features/compact.mmd',
+  'baseline/features/top-axis.mmd',
+  'baseline/text/title-and-accessibility.mmd',
+])('labels each axis tick once, at an even pitch, in %s (#9360)', async (name) => {
+  const fixture = readFileSync(
+    new URL(`../../../../e2e/diagrams/gantt/${name}`, import.meta.url),
+    'utf8'
+  );
+  const { text } = await createMermaid().render('chart', fixture, { format: 'ascii', now });
+  const rows = text.split('\n');
+  const axis = rows.findIndex((row) => row.includes('┴'));
+  const tees = [...rows[axis]!.matchAll(/┴/g)].map((match) => match.index);
+  const labels = tees.map((x) => rows[axis - 1]!.slice(x).trim().split(/\s+/)[0]);
+  expect(new Set(labels).size).toBe(labels.length);
+  const gaps = tees.slice(1).map((x, i) => x - tees[i]!);
+  expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThanOrEqual(1);
+  if (name.includes('multiple-dependencies')) {
+    expect(labels).toEqual(
+      ['20', '21', '22', '23', '24', '25', '26', '27', '28'].map((d) => `${d}/07`)
+    );
+  }
+  const gate = rows.find((row) => row.startsWith('Gate'));
+  if (gate) expect(rows[axis - 1]!.indexOf('2024-01-04')).toBe(gate.indexOf('│'));
+});
+
+it.each([
+  [
+    'the 5-years interval fixture',
+    readFileSync(
+      new URL(
+        '../../../../e2e/diagrams/gantt/pr-check/should-render-a-gantt-diagram-with-very-large-intervals-skipping-excludes-if-interval-5-years.mmd',
+        import.meta.url
+      ),
+      'utf8'
+    ),
+  ],
+  [
+    'monthly ticks under %d',
+    'gantt\n  dateFormat YYYY-MM-DD\n  axisFormat %d\n  Long : 2024-01-01, 2025-01-01',
+  ],
+])('keeps a repeated axis label that is on another date, in %s (#9360)', async (_, fixture) => {
+  const { text } = await createMermaid().render('chart', fixture, { format: 'ascii', now });
+  const axis = text.split('\n').find((row) => row.includes('┴'))!;
+  expect(axis.split('┴').length - 1).toBeGreaterThan(1);
+});
+
 it.each(['ascii', 'unicode'] as const)(
   'pins sectioned milestones and vertical markers in %s',
   async (charset) => {
@@ -78,6 +126,19 @@ it('reports the title and task occurrences whose markup cannot be printed', asyn
   expect(styled.warnings.find((w) => w.feature === 'emphasis')?.astIds).toEqual(['t:b']);
   const plain = await m.render('chart', markup, { format: 'ascii', now });
   expect(plain.warnings.find((w) => w.feature === 'emphasis')?.astIds).toEqual(['st:2', 't:b']);
+});
+
+it('reports a todayMarker style that the text output cannot draw', async () => {
+  const marked = (style: string) =>
+    source.replace('tickInterval 1day', `tickInterval 1day\n  todayMarker ${style}`);
+  const m = createMermaid();
+  const lost = async (style: string, styled: boolean) => {
+    const r = await m.render('chart', marked(style), { format: 'ascii', now, styled });
+    return r.warnings.find((w) => w.feature === 'style')?.astIds ?? [];
+  };
+  expect(await lost('stroke:#0000FF', true)).toEqual([]);
+  expect(await lost('stroke:#0000FF', false)).toEqual(['st:5']);
+  expect(await lost('stroke-width:5px,stroke:#0000FF', true)).toEqual(['st:5']);
 });
 
 it('assigns the resolved status colours and derived base theme to the scheduled bars', async () => {
