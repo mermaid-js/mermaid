@@ -49,6 +49,31 @@ function hslChannels(hue: number, s: number, l: number): number[] {
   });
 }
 
+function splitColorArgs(body: string): string[] | undefined {
+  const hasCommas = body.includes(',');
+  const [main, alpha, extra] = hasCommas ? [body] : body.split('/');
+  if (extra !== undefined || main === undefined) return undefined;
+  const list = hasCommas ? main.split(',').map((s) => s.trim()) : main.trim().split(/\s+/);
+  if (hasCommas ? list.length < 3 || list.length > 4 : list.length !== 3) return undefined;
+  if (alpha !== undefined) list.push(alpha);
+  return list;
+}
+
+function parseColorFunction(name: string, body: string): Rgba | undefined {
+  const list = splitColorArgs(body);
+  if (!list) return undefined;
+  const a = list[3] === undefined ? 1 : clamp(part(list[3], 1), 1);
+  const rgb = name.startsWith('rgb')
+    ? list.slice(0, 3).map((c) => clamp(part(c, 255), 255))
+    : hslChannels(
+        (((part(list[0], 0, true) % 360) + 360) % 360) / 30,
+        clamp(part(list[1], 1), 1),
+        clamp(part(list[2], 1), 1)
+      );
+  const out = [rgb[0], rgb[1], rgb[2], a] as [number, number, number, number];
+  return out.some((c) => Number.isNaN(c)) ? undefined : out;
+}
+
 /** A colour's channels, or undefined for anything that only CSS can compute. */
 export function parseColor(value: string): Rgba | undefined {
   const v = value.trim().toLowerCase();
@@ -58,25 +83,7 @@ export function parseColor(value: string): Rgba | undefined {
   const n = namedHex(v);
   if (n) return hex(n);
   const f = RE_FUNC.exec(v);
-  if (!f) return undefined;
-  const body = f[2] as string;
-  const [main, alpha, extra] = body.includes(',') ? [body] : body.split('/');
-  if (extra !== undefined || main === undefined) return undefined;
-  const list = main.trim().split(body.includes(',') ? ',' : /\s+/);
-  if (alpha !== undefined) list.push(alpha);
-  if (list.length < 3 || list.length > 4) return undefined;
-  const a = list[3] === undefined ? 1 : clamp(part(list[3], 1), 1);
-  let rgb: number[];
-  if ((f[1] as string).startsWith('rgb')) {
-    rgb = list.slice(0, 3).map((c) => clamp(part(c, 255), 255));
-  } else {
-    const hue = (((part(list[0], 0, true) % 360) + 360) % 360) / 30;
-    const s = clamp(part(list[1], 1), 1);
-    const l = clamp(part(list[2], 1), 1);
-    rgb = hslChannels(hue, s, l);
-  }
-  const out = [rgb[0], rgb[1], rgb[2], a] as [number, number, number, number];
-  return out.some((c) => Number.isNaN(c)) ? undefined : out;
+  return f ? parseColorFunction(f[1] as string, f[2] as string) : undefined;
 }
 
 /**
