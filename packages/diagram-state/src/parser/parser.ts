@@ -360,22 +360,9 @@ class StateParser extends StateCursor {
     switch (k) {
       case T.Fork:
       case T.Join:
-      case T.Choice: {
-        this.i++;
-        const name = this.text(from).trim();
-        const node = this.stateNode(from, name, this.own(from), scope);
-        node.pseudo = PSEUDO[k];
-        nodes.push(node);
-        this.st.statement('state', node.range);
-        items.push({
-          stmt: 'state',
-          id: this.text(from),
-          type: PSEUDO[k],
-          ast: node.id,
-          range: node.range,
-        });
+      case T.Choice:
+        this.pseudoState(k, scope, doc);
         return true;
-      }
       case T.Concurrent: {
         this.i++;
         const node = this.simple('Divider', from);
@@ -440,6 +427,36 @@ class StateParser extends StateCursor {
         return false;
     }
   }
+
+  private pseudoState(k: number, scope: Scope | undefined, doc: Doc): void {
+    const from = this.i++;
+    const name = this.text(from).trim();
+    // The v12 lexer includes the whole `"description" as id` in the pseudo-state
+    // name. A transition to just the id would then create a second, plain state.
+    const alias = /^"[^"]*"\s*as\s+(\S+)$/i.exec(name);
+    if (alias) {
+      const end = this.range(from).end;
+      const marker = this.src.slice(this.own(from).end, end).trimStart();
+      this.st.diagnostics.error(
+        'DESCRIBED_PSEUDO_STATE',
+        `A ${PSEUDO[k]} state cannot have a quoted description. Write \`state ${alias[1]} ${marker}\` and put the text in a note or on a transition.`,
+        { start: end - marker.length, end }
+      );
+      return;
+    }
+    const node = this.stateNode(from, name, this.own(from), scope);
+    node.pseudo = PSEUDO[k];
+    doc.nodes.push(node);
+    this.st.statement('state', node.range);
+    doc.items.push({
+      stmt: 'state',
+      id: this.text(from),
+      type: PSEUDO[k],
+      ast: node.id,
+      range: node.range,
+    });
+  }
+
   /** Symbols for the ids of `style` / `class` (`A,B`). */
   private refs(j: number): void {
     const r = this.own(j);

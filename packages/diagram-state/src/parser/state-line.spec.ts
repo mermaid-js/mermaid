@@ -91,6 +91,45 @@ describe('a `state` line with several words (#362)', () => {
   });
 });
 
+describe('a quoted description on a pseudo-state (#3170)', () => {
+  it.each(['<<choice>>', '<<fork>>', '<<join>>', '[[Choice]]'])(
+    'points at %s and resumes without a detached node',
+    (marker) => {
+      const src = lines(
+        `  state "Some::call()" as one ${marker}`,
+        '  state "Other::call()" as two',
+        '  one --> two'
+      );
+      const { model, diagnostics } = parseState(src);
+      const start = src.indexOf(marker);
+      expect(diagnostics).toMatchObject([
+        {
+          severity: 'error',
+          code: 'DESCRIBED_PSEUDO_STATE',
+          range: { start, end: start + marker.length },
+        },
+      ]);
+      expect(diagnostics[0]?.message).toContain(`state one ${marker}`);
+      expect(model.states.map((s) => [s.id, s.descriptions])).toEqual([
+        ['two', ['Other::call()']],
+        ['one', []],
+      ]);
+      expect(model.transitions.map((t) => [t.from, t.to])).toEqual([['one', 'two']]);
+    }
+  );
+
+  it('keeps a separate pseudo-state after a quoted alias', () => {
+    const { model, diagnostics } = parseState(
+      lines('  state "Waiting" as W', '  state C <<choice>>', '  W --> C : ready?')
+    );
+    expect(diagnostics).toEqual([]);
+    expect(model.states.map((s) => [s.id, s.kind])).toEqual([
+      ['W', 'plain'],
+      ['C', 'choice'],
+    ]);
+  });
+});
+
 describe('`state` lines that are not affected', () => {
   it('keeps the message for `state A` alone', () => {
     const src = lines('  state A');

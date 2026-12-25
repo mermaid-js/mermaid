@@ -159,6 +159,11 @@ _You cannot define transitions between internal states belonging to different co
 
 Sometimes you need to model a choice between two or more paths, you can do so using &lt;&lt;choice&gt;&gt;.
 
+Use the state ID alone before `<<choice>>`, `<<fork>>` or `<<join>>`. For example, write
+`state check <<choice>>` and label a transition with `check --> Ready : valid`.
+To describe the decision itself, add `note right of check : Validate input` instead of
+putting a quoted description before the ID.
+
 ```mermaid-example
 stateDiagram
     state if_state <<choice>>

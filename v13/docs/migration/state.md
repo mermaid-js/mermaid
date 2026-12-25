@@ -1,5 +1,9 @@
 ## State diagram
 
+- **Quoted descriptions on choice, fork and join states** (#3170): v12 read `"Valid?" as check`
+  in `state "Valid?" as check <<choice>>` as the entire ID, so a transition to `check` created a
+  separate state. v13 reports an error at the marker. Write `state check <<choice>>` and put
+  the text in a note or on a transition.
 - **A comma inside a `style` or `classDef` value** (D706, #1312): `fill:rgb(255, 200, 200)`,
   `stroke:hsl(210, 60%, 40%)` and `font-family:Georgia, "Times New Roman", serif` keep the
   whole value. v12 split the statement at every comma, so the colour was lost and the font list
