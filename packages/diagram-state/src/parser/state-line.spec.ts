@@ -91,6 +91,123 @@ describe('a `state` line with several words (#362)', () => {
   });
 });
 
+// mermaid-js/mermaid#4061: when a `{` follows the line, v12 gives the block to the line's last
+// word, a composite of its own, and leaves the first word out of it. v13 draws the same; the
+// warning says so.
+describe('a `state` line with several words before a `{` (mermaid-js/mermaid#4061)', () => {
+  /** The composites drawn, each as `id [label lines] > its children`. */
+  const composites = (src: string) => {
+    const { states } = parseState(src).model;
+    return states
+      .filter((s) => s.kind === 'composite')
+      .map((c) => {
+        const kids = states.filter((s) => s.parent === c.id).map((s) => s.id);
+        return `${c.id} [${c.descriptions.join('|')}] > ${kids.join(' ')}`;
+      });
+  };
+
+  it('names the composite v12 draws for the issue sample, `{` on the next line', () => {
+    const src = lines(
+      'state s4 : Filling',
+      '{',
+      'p29 : Upload',
+      '}',
+      '[*] --> s4 : Inicial',
+      's4 --> s5 : Upload'
+    );
+    expect(warnings(src)).toEqual(['STATE_NOT_DRAWN: state s4 : Filling']);
+    expect(messages(src)).toEqual([
+      '`state s4 : Filling` does not label `s4`: v12 reads `Filling` as the name of a composite state, so the block belongs to `Filling`, not to `s4` (v13 reads it the same way). Write `state "Filling" as s4 {` to show `Filling` on composite state `s4`.',
+    ]);
+    expect(composites(src)).toEqual(['Filling [] > p29']);
+    expect(drawn(src)).toContain('s4');
+  });
+
+  it('says the same with the `{` on the line, after `s4:`, after a comment and with CRLF', () => {
+    const want = ['STATE_NOT_DRAWN: state s4 : Filling'];
+    expect(warnings(lines('state s4 : Filling {', 'p --> q', '}'))).toEqual(want);
+    expect(warnings(lines('state s4 : Filling', '%% note', '{', 'p --> q', '}'))).toEqual(want);
+    const crlf = lines('state s4 : Filling', '{', 'p --> q', '}').replaceAll('\n', '\r\n');
+    expect(warnings(crlf)).toEqual(want);
+    const tight = lines('state s4: Filling {', 'p --> q', '}');
+    expect(warnings(tight)).toEqual(['STATE_NOT_DRAWN: state s4: Filling']);
+    expect(messages(tight)[0]).toContain('Write `state "Filling" as s4 {`');
+  });
+
+  it('says the same inside a composite', () => {
+    const src = lines('state Outer {', '  state s4 : Filling {', '    p --> q', '  }', '}');
+    expect(warnings(src)).toEqual(['STATE_NOT_DRAWN: state s4 : Filling']);
+    expect(composites(src)).toEqual(['Outer [] > Filling', 'Filling [] > p q']);
+  });
+
+  it.each([
+    [
+      'state s4 : Filling',
+      'Write `state "Filling" as s4 {`',
+      ['state "Filling" as s4 {'],
+      'Filling',
+    ],
+    [
+      'state s4 : Fill it',
+      'Write `state "Fill it" as s4 {`',
+      ['state "Fill it" as s4 {'],
+      'Fill it',
+    ],
+    [
+      'state s4 : a"b"',
+      'Write `s4 : a"b"` on a line of its own, then `state s4 {`,',
+      ['s4 : a"b"', 'state s4 {'],
+      'a"b"',
+    ],
+  ])('for `%s {` suggests a form that labels composite state `s4`', (line, advice, fix, label) => {
+    expect(messages(lines(line, '{', 'p --> q', '}'))[0]).toContain(
+      `${advice} to show \`${label}\` on composite state \`s4\`.`
+    );
+    const fixed = lines(...fix, 'p --> q', '}');
+    expect(warnings(fixed)).toEqual([]);
+    expect(composites(fixed)).toEqual([`s4 [${label}] > p q`]);
+  });
+
+  it('suggests `state s4 {` for `state s4 :` with no text', () => {
+    const src = lines('state s4 :', '{', 'p --> q', '}');
+    expect(warnings(src)).toEqual(['STATE_NOT_DRAWN: state s4 :']);
+    expect(messages(src)[0]).toMatch(/block belongs to `:`, not to `s4`.*Write `state s4 \{`\.$/);
+    expect(composites(src)).toEqual([': [] > p q']);
+  });
+
+  it('names the last word for `state A B` with `{` on the next line', () => {
+    const src = lines('state A B', '{', 'x --> y', '}');
+    expect(warnings(src)).toEqual(['STATE_NOT_DRAWN: state A B']);
+    expect(messages(src)).toEqual([
+      '`state A B` does not open a block for `A`: v12 reads `B` as the name of a composite state, so the block belongs to `B`, not to `A` (v13 reads it the same way). Write one name before the `{`, such as `state A {`.',
+    ]);
+    expect(composites(src)).toEqual(['B [] > x y']);
+  });
+
+  it('asks for a name for `state : text {`, with no state before the colon', () => {
+    // On one line, `Fill it {` is v12's multi-word state error; with the `{` below, it parses.
+    const src = lines('state : Fill it', '{', 'p --> q', '}');
+    expect(parseState(src).diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(warnings(src)).toEqual(['STATE_NOT_DRAWN: state : Fill it']);
+    expect(messages(src)).toEqual([
+      '`state : Fill it` names no state before `:`: v12 reads `it` as the name of a composite state, which holds the block (v13 reads it the same way). Write `state "Fill it" as <id> {` to show `Fill it` on composite state `<id>`.',
+    ]);
+    expect(composites(src)).toEqual(['it [] > p q']);
+  });
+
+  it('quotes the words as written, entities included', () => {
+    const src = lines('state s4 : Fill#59;ing', '{', 'p --> q', '}');
+    expect(messages(src)[0]).toContain(
+      'v12 reads `Fill#59;ing` as the name of a composite state, so the block belongs to `Fill#59;ing`, not to `s4`'
+    );
+  });
+
+  it('keeps the plain message when the `{` opens a later `state` line', () => {
+    const src = lines('state s4 : Filling', 'A --> B', 'state X {', 'p --> q', '}');
+    expect(messages(src)[0]).toContain('is not read');
+  });
+});
+
 describe('`state` lines that are not affected', () => {
   it('keeps the message for `state A` alone', () => {
     const src = lines('  state A');
