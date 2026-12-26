@@ -1,9 +1,9 @@
 /**
  * Event modeling lexer: the token rules of v12's Chevrotain lexer (`@mermaid-js/parser@2.0.1`,
  * built from `event-modeling.langium`, which does not import `common.langium`), in its order, as
- * dumped from the 2.0.1 runtime (parser-method §1, D213):
+ * dumped from the 2.0.1 runtime (parser-method Ãƒâ€šÃ‚Â§1, D213):
  *
- *   the keywords, longest first (`eventmodeling` … `rf`, with `->>`, `[[`, `]]`, the backtick and `.`
+ *   the keywords, longest first (`eventmodeling` ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ `rf`, with `->>`, `[[`, `]]`, the backtick and `.`
  *   among them), EM_ID, EM_FID, EM_DATA_INLINE, EM_DATA_BLOCK, EM_ACC_DESCR, EM_ACC_TITLE,
  *   EM_TITLE, EM_WS (skipped), EM_YAML, EM_DIRECTIVE, EM_SINGLE_LINE_COMMENT, EM_ML_COMMENT,
  *   EM_SL_COMMENT (hidden).
@@ -89,7 +89,7 @@ const OPTIONS: RuleLexerOptions = {
 };
 
 /**
- * Lex the event modeling body `src[from…]`. `view` comes from `eventModelingView` (core's
+ * Lex the event modeling body `src[fromÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦]`. `view` comes from `eventModelingView` (core's
  * view with the comment lines kept).
  */
 export function lex(src: string, from: number, view: SourceView): TokenStream {
@@ -104,7 +104,8 @@ class EventModelingLexer extends RuleLexer {
   /** Braced group ends by start and depth (`start * 4 + depth`), inline and block. */
   private readonly inlineBraces = new Map<number, number>();
   private readonly blockBraces = new Map<number, number>();
-  /** Quoted unit ends by start and multiline bit (`start * 2 + mode`), avoiding O(n²) `\"` rescans. */
+  private readonly failedInline = new Set<number>();
+  /** Quoted unit ends by start and multiline bit (`start * 2 + mode`), avoiding O(nÃƒâ€šÃ‚Â²) `\"` rescans. */
   private readonly quotedEnds = new Map<number, number>();
   private readonly commentEnds: Found = { from: -1, at: UNSET };
 
@@ -136,11 +137,18 @@ class EventModelingLexer extends RuleLexer {
     }
     if (c === BACKTICK) return this.match(T.Backtick, p + 1);
     if (c === DOT) return this.match(T.Dot, p + 1);
-    if (isDigit(c)) {
-      let j = p + 1;
-      while (j < p + 3 && isDigit(text.charCodeAt(j))) j++;
-      return this.match(T.FrameId, j);
-    }
+    if (isDigit(c)) return this.frameId(p);
+    return this.dataSymbol(p, c);
+  }
+
+  private frameId(p: number): number {
+    const { text } = this;
+    let j = p + 1;
+    while (j < p + 3 && isDigit(text.charCodeAt(j))) j++;
+    return this.match(T.FrameId, j);
+  }
+
+  private dataSymbol(p: number, c: number): number {
     if (c === LBRACE) {
       const block = this.block(p);
       return block >= 0 ? block : this.inline(p);
@@ -196,25 +204,31 @@ class EventModelingLexer extends RuleLexer {
   /** A quoted inline value from its opening quote `q`, or -1. */
   private quotedInline(p: number, q: number): number {
     const end = this.dataLineEndOf(p + 1);
+    // A failed suffix stays failed for the same delimiter, including after an escaped quote.
+    const visited: number[] = [];
     let j = p + 1;
     while (j < end) {
       const c = this.text.charCodeAt(j);
       if (c === q) return this.match(T.DataInline, j + 1);
-      if (c === BACKSLASH) {
-        if (j + 1 >= end || isLineEnd(this.text.charCodeAt(j + 1))) return -1;
-        j += 2;
-        continue;
-      }
-      if (c === LBRACE) {
-        const group = this.bracedInline(j, 1);
-        if (group >= 0) {
-          j = group;
-          continue;
-        }
-      }
-      j++;
+      const key = j * 2 + Number(q === DQUOTE);
+      if (this.failedInline.has(key)) break;
+      visited.push(key);
+      j = this.quotedStep(j, c, end);
+      if (j < 0) break;
     }
+    for (const key of visited) this.failedInline.add(key);
     return -1;
+  }
+
+  private quotedStep(j: number, c: number, end: number): number {
+    if (c === BACKSLASH) return this.afterEscape(j, end);
+    if (c !== LBRACE) return j + 1;
+    const group = this.bracedInline(j, 1);
+    return group >= 0 ? group : j + 1;
+  }
+
+  private afterEscape(j: number, end: number): number {
+    return j + 1 >= end || isLineEnd(this.text.charCodeAt(j + 1)) ? -1 : j + 2;
   }
 
   /**
@@ -264,31 +278,30 @@ class EventModelingLexer extends RuleLexer {
     const cached = this.quotedEnds.get(key);
     if (cached !== undefined) return cached;
     const end = multiline ? this.n : this.dataLineEndOf(p + 1);
-    let skipped: number[] | undefined;
-    let out = -1;
-    let j = p + 1;
+    const skipped: number[] = [];
+    const out = this.scanQuotedUnit(p + 1, q, end, skipped);
+    this.quotedEnds.set(key, out);
+    for (const s of skipped) this.quotedEnds.set(s * 2 + mode, out);
+    return out;
+  }
+
+  private scanQuotedUnit(j: number, q: number, end: number, skipped: number[]): number {
     while (j < end) {
       const c = this.text.charCodeAt(j);
-      if (c === q) {
-        out = j + 1;
-        break;
-      }
+      if (c === q) return j + 1;
+      if (c === LBRACE) return -1;
       if (c === BACKSLASH) {
-        if (j + 1 >= end || isLineEnd(this.text.charCodeAt(j + 1))) break;
+        const next = this.afterEscape(j, end);
+        if (next < 0) break;
         if (this.text.charCodeAt(j + 1) === q) {
-          (skipped ??= []).push(j + 1);
+          skipped.push(j + 1);
         }
-        j += 2;
+        j = next;
         continue;
       }
-      if (c === LBRACE) break;
       j++;
     }
-    this.quotedEnds.set(key, out);
-    if (skipped) {
-      for (const s of skipped) this.quotedEnds.set(s * 2 + mode, out);
-    }
-    return out;
+    return -1;
   }
 
   /**

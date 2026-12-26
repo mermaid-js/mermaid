@@ -47,6 +47,16 @@ data D {
     expect(result.lexerErrors.length).toBeGreaterThan(0);
   });
 
+  it('should reject an unclosed quote after repeated braced groups', () => {
+    const result = parse('eventmodeling\ntf 01 cmd AddItem "' + '{x}'.repeat(10000) + '\n');
+    expect(result.lexerErrors.length).toBeGreaterThan(0);
+  });
+
+  it('should reject an unclosed quote containing many escaped quotes', () => {
+    const result = parse('eventmodeling\ntf 01 cmd AddItem "' + '\\"'.repeat(10000) + '\n');
+    expect(result.lexerErrors.length).toBeGreaterThan(0);
+  });
+
   it('should parse a GWT scenario label', () => {
     const result = parse(`eventmodeling
 tf 01 cmd AddItem
