@@ -24,7 +24,6 @@ export interface Fonts {
 export interface Env {
   readonly m: JourneyMetrics;
   readonly fonts: Fonts;
-  readonly warn: JourneyLayoutContext['warn'];
   /**
    * A label wrapped at `max` (`Infinity` breaks at explicit breaks only); with `keepWords`, a word
    * wider than `max` stays whole (#649). Read by core's label handler (#1368), which also warns
@@ -82,7 +81,6 @@ export function envOf(ctx: JourneyLayoutContext): Env {
   return {
     m: journeyMetrics(ctx.config.journey ?? {}, (w) => ctx.warn(w)),
     fonts: fontsOf(ctx, (w) => ctx.warn(w)),
-    warn: (w) => ctx.warn(w),
     measure: (text, font, max, keepWords = false) => {
       const source = readLabel(text, {}, ctx);
       return layoutLabel(source.text, font, max > 0 ? max : 1, ctx.measurer, {
