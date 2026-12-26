@@ -134,4 +134,12 @@ describe('imageUrls (D858)', () => {
     expect(imageUrls(label, 'strict')).toEqual(['https://example.test/a.png', './local.png', png]);
     expect(imageUrls(label, 'stricter')).toEqual(['./local.png', png]);
   });
+
+  it('preserves query parameters whose names start with legacy HTML entities', () => {
+    const label =
+      '<img src="https://example.test/pic.png?a=1&region=us&copy=2&para=3&times=4&lt_min=5&amp;ok=1&#38;n=2&#x26;h=3">';
+    expect(imageUrls(label, 'strict')).toEqual([
+      'https://example.test/pic.png?a=1&region=us&copy=2&para=3&times=4&lt_min=5&ok=1&n=2&h=3',
+    ]);
+  });
 });

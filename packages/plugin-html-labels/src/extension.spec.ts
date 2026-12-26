@@ -607,6 +607,22 @@ describe('HTML label image preloading through resources (#1577, D858)', () => {
       expect(loadedUrls, JSON.stringify({ config, options })).toEqual([]);
     }
   });
+
+  it('preloads and caches image URLs without corrupting query parameters matching legacy HTML entities', async () => {
+    const { env, loadedUrls, seenMaps } = preloadEnv();
+    const m = await api(extensionWith(env));
+    const expectedUrl = 'https://example.test/pic.png?a=1&region=us&copy=2&ok=1';
+    await m.render(
+      'x',
+      'flowchart TD\n  A["<img src=\'https://example.test/pic.png?a=1&region=us&copy=2&amp;ok=1\'>"]'
+    );
+    expect(loadedUrls).toEqual([expectedUrl]);
+    expect(seenMaps[0]?.get(expectedUrl)).toEqual({
+      loaded: true,
+      naturalWidth: 100,
+      naturalHeight: 80,
+    });
+  });
 });
 
 describe('HTML_LABEL_EMPTIED (#8989)', () => {

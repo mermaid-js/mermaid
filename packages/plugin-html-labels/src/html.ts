@@ -8,7 +8,7 @@
  */
 import { checkImageUrl, type SecurityLevel } from '@mermaid-js/core/svg';
 import {
-  decodeEntities,
+  decodeXmlEntities,
   emphasisAt,
   markdownLines,
   Style,
@@ -175,7 +175,7 @@ function imgSrcOf(attrs: string): string | undefined {
   for (const m of attrs.matchAll(RE_ATTR)) {
     if (m[1]!.toLowerCase() === 'src') {
       const raw = m[2] ?? m[3] ?? m[4];
-      return raw === undefined ? undefined : decodeEntities(raw);
+      return raw === undefined ? undefined : decodeXmlEntities(raw);
     }
   }
   return undefined;
