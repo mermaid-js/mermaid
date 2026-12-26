@@ -609,7 +609,7 @@ export class Registry {
     const plugin = await this.#load(typeOrId);
     const more = plugin?.extended;
     if (!more || (text !== undefined && !more.test.test(text))) return plugin;
-    const extended = await more.load();
+    const extended = this.#extended.get(plugin) ?? (await more.load());
     this.#extended.set(plugin, extended);
     return extended;
   }

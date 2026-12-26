@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { DiagramPlugin } from '@mermaid-js/core';
 import { hasAuthoredDiagramOption } from '@mermaid-js/core/ascii';
 import type { SvgWriter } from '@mermaid-js/core/svg';
-import mermaid, { createMermaid, MermaidError } from './index.ts';
+import mermaid, { createMermaid, MermaidError, NotLoadedError } from './index.ts';
 import * as baseExports from './index.ts';
 import { VERSION } from './version.ts';
 
@@ -108,6 +108,24 @@ describe('@mermaid-js/mermaid-base (D925)', () => {
     expect(res.svg).toContain(`data-mermaid-version="${VERSION}"`);
     // Eager registration is immediately ready for renderSync without prepare().
     expect(m.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
+  });
+
+  it('loads an `extended` plugin once, for a text it is for or a preload, and draws with it', async () => {
+    let loads = 0;
+    const load = () => {
+      loads++;
+      return Promise.resolve({ ...fakeDiagram('more'), id: 'flowchart' });
+    };
+    const m = createMermaid();
+    await m.registerPlugins([{ ...flowPlugin, extended: { test: /more/, load } }]);
+    expect((await m.render('s', FLOW)).svg).toContain('class="fake-flowchart"');
+    expect(loads).toBe(0);
+    expect(() => m.renderSync(`${FLOW}more`)).toThrow(NotLoadedError);
+    await m.preload({ types: ['flowchart'] });
+    expect(m.renderSync(`${FLOW}more`).svg).toContain('class="fake-more"');
+    expect((await m.render('s', `${FLOW}more again`)).svg).toContain('class="fake-more"');
+    expect(m.renderSync(`${FLOW}  B --> C`).svg).toContain('class="fake-flowchart"');
+    expect(loads).toBe(1);
   });
 
   it('rejects a first-party type that was not registered with UNSUPPORTED_DIAGRAM', async () => {

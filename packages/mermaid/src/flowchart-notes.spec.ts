@@ -97,6 +97,20 @@ describe('flowchart notes', () => {
     }
   });
 
+  it('do not load with a label that reads as one', async () => {
+    const m = createMermaid();
+    await m.prepare('flowchart TB\n  A --> B');
+    const { svg } = m.renderSync('flowchart TB\n  A["Please note right of way"] --> B');
+    expect(svg).toContain('>of way<');
+  });
+
+  it.each(['A; note right of A: hello', '%%{init: {}}%% note right of A: hello\n  A'])(
+    'load wherever a statement may start: %j',
+    async (body) => {
+      expect(await draw('flowchart TB', body)).toContain('flowchart-note');
+    }
+  );
+
   it('leave a node called `note` a node', async () => {
     const svg = await draw('flowchart TB', '  note["I am a note"]', '  note --> A');
     expect(svg).toContain('data-ast="n:note"');
