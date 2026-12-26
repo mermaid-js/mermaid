@@ -524,6 +524,18 @@ describe('SVG <img> labels in layoutLabel', () => {
     expect(noAlt.warnings).toEqual([]);
     expect(noAlt.svg).not.toContain('<image');
     expect(noAlt.svg).not.toContain('&lt;img');
+
+    const prefix = renderLabel('<img 1src src="https://example.com/a.png" alt="Fallback" />', {
+      image: 'strict',
+    });
+    expect(prefix.warnings).toEqual([]);
+    expect(prefix.svg).toContain('<image href="https://example.com/a.png"');
+
+    const nbsp = renderLabel('<img alt=x\u00A0src="https://example.com/a.png" />', {
+      image: 'strict',
+    });
+    expect(nbsp.warnings).toEqual([]);
+    expect(nbsp.svg).not.toContain('<image');
   });
 
   it('keeps every hostileLabelSources() payload inert across strict, stricter, and loose', () => {

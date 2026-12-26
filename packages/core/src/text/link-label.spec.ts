@@ -203,6 +203,24 @@ describe('inline HTML <a> links in layoutLabel', () => {
     expect(dup.warnings).toEqual([]);
     expect(dup.svg).not.toContain('<a ');
     expect(dup.svg).toContain('Hi plain end');
+
+    const prefix = renderLabel('Hi <a 1href href="https://example.com">link</a> end');
+    expect(prefix.warnings).toEqual([]);
+    expect(prefix.svg).toContain('href="https://example.com"');
+    expect(prefix.svg).toContain('>link</tspan></a>');
+  });
+
+  it('handles unquoted apostrophes inside <a> and HTML tags within Markdown link labels', () => {
+    const anchor = renderLabel('Hi <a title=it\'s href="https://example.com">x</a> end');
+    expect(anchor.warnings).toEqual([]);
+    expect(anchor.svg).toContain('href="https://example.com"');
+    expect(anchor.svg).toContain('>x</tspan></a>');
+
+    const mdBracket = renderLabel("[<span title=it's>x</span>](https://example.com)", {
+      markup: 'markdown',
+    });
+    expect(mdBracket.warnings).toEqual([]);
+    expect(mdBracket.svg).toContain('href="https://example.com"');
   });
 
   it('supports formatting tags and <img> inside <a> and preserves open <a> across <br>', () => {

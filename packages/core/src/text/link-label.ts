@@ -8,7 +8,8 @@ import type { InlineSpans, LinkLabelConfig } from './inline.ts';
 /** ASCII punctuation escapable by `\` in Markdown labels (shared with `label.ts` & `image-label.ts`). */
 export const RE_ESCAPABLE = /[!-/:-@[-`{-~]/;
 /** One HTML attribute: its name, and its value double-quoted, single-quoted or bare. */
-export const RE_ATTR = /([a-zA-Z_:][\w:.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s<>]+)))?/g;
+export const RE_ATTR =
+  /([^ \t\n\f\r/"'>=]+)(?:[ \t\n\f\r]*=[ \t\n\f\r]*(?:"([^"]*)"|'([^']*)'|([^ \t\n\f\r<>]+)))?/g;
 const RE_A_OPEN = /<a(?=[\s>])/iy;
 const RE_A_CLOSE = /<\/a\s*>/iy;
 const RE_HTML_TAG = /<[a-zA-Z][\w:-]*(?=[\s/>])/y;

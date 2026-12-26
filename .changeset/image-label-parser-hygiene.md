@@ -3,4 +3,4 @@
 '@mermaid-js/mermaid-base': patch
 ---
 
-Require strict `imageLabels === true` and align HTML attribute parsing for quotes inside unquoted values and duplicate valueless attributes
+`<img>` in labels is drawn only when `imageLabels` is `true`, and tags with quotes in unquoted attribute values or repeated attributes are read as browsers read them.
