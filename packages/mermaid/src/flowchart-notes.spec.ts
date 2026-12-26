@@ -104,12 +104,13 @@ describe('flowchart notes', () => {
     expect(svg).toContain('>of way<');
   });
 
-  it.each(['A; note right of A: hello', '%%{init: {}}%% note right of A: hello\n  A'])(
-    'load wherever a statement may start: %j',
-    async (body) => {
-      expect(await draw('flowchart TB', body)).toContain('flowchart-note');
-    }
-  );
+  it.each([
+    'A; note right of A: hello',
+    '%%{init: {}}%% note right of A: hello\n  A',
+    'A\n  note %%{init: {}}%%right of A: hello',
+  ])('load wherever a statement may start: %j', async (body) => {
+    expect(await draw('flowchart TB', body)).toContain('flowchart-note');
+  });
 
   it('leave a node called `note` a node', async () => {
     const svg = await draw('flowchart TB', '  note["I am a note"]', '  note --> A');

@@ -43,8 +43,8 @@ export const flowchart = {
   // Lane drawing loads with the swimlane engine, for flowcharts only (spec #528, R-PERF-1).
   layoutParts: new Map([['swimlane', 'flowchartLanes']]) as ReadonlyMap<string, string>,
   extended: {
-    // A note is first on its line, after `;` or after a directive.
-    test: /(?:^|;|}%%)[^\S\n\r]*note\s+\w+\s+of\b/im,
+    // A note is first on its line, after `;` or after a directive, which can also split it.
+    test: /(?:^|;|}%%)[^\S\n\r]*note(?:\s+\w+\s+of\b|[^\n;}]*%%\{)/im,
     load: (): Promise<DiagramPlugin<FlowModel, FlowLayout>> =>
       import('./notes.ts').then((m) =>
         m.withNotes(

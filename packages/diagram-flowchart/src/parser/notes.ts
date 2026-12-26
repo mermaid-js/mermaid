@@ -100,8 +100,7 @@ function notesParser(Parser: typeof FlowchartParser, T: Kinds) {
 
     /** Whether the target of a note is a node or a subgraph of the flowchart. */
     private isDefined({ target }: FlowNote): boolean {
-      const { vertices, subgraphs } = this.db;
-      return vertices.has(target) || subgraphs.some((s) => s.id === target);
+      return this.db.vertices.has(target) || this.db.subgraph(target) !== undefined;
     }
 
     protected override ownStatement(t: number, out: FlowStatementNode[]): FlowDocItem | undefined {
