@@ -70,6 +70,14 @@ describe('invisible characters in messages (#3097)', () => {
     expect(warnings[0]!.related!.map((r) => r.message)).toEqual(['`a<U+200B>` is first used here']);
   });
 
+  it('leaves out one at the cut of a long text, which may shape what follows', async () => {
+    const start = 'x'.repeat(198) + '1';
+    // The whole keycap is `1\ufe0f\u20e3`. The text is cut before its last character.
+    const { shortMessage } = await reject(`${start}\ufe0f\u20e3`);
+    expect(shortMessage).toContain(`text: ${start}`);
+    expect(shortMessage).not.toMatch(/\ufe0f|<U\+/);
+  });
+
   it('keeps the joiner of an emoji', async () => {
     const technologist = '\u{1f469}\u200d\u{1f4bb}';
     const error = await reject(`mindmap\n  root((m))${technologist}\n`);
