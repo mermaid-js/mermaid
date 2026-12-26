@@ -120,7 +120,7 @@ export const DIALECT = {
   dataBlanks: true,
 } satisfies FlowParserDialect<FlowBuilder, FlowParseOptions>;
 
-interface Frame {
+export interface Frame {
   id: FlowLabelNode | undefined;
   title: FlowLabelNode | undefined;
   list: FlowDocItem[];

@@ -213,7 +213,9 @@ export type Extend = (
   flow: Prepared & { views: Map<string, NodeView> },
   model: FlowModel,
   nest: Nesting,
-  m: Measure
+  m: Measure,
+  measure: typeof measureNode,
+  curve: string | undefined
 ) => void;
 
 /**
@@ -279,7 +281,7 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext, extend?: Exten
     pads: m.pads,
     titleTop: m.titleMargin / 2,
   };
-  extend?.(prepared, model, nest, m);
+  extend?.(prepared, model, nest, m, measureNode, configCurve(model, ctx.config));
   return prepared;
 }
 
@@ -417,7 +419,7 @@ function measureCells(view: NodeView, m: Measure, f: FontKey): void {
   view.h = view.label.lines.length + 2 * (pad.y + 1);
 }
 
-export function measureNode(
+function measureNode(
   view: NodeView,
   text: string,
   markdown: boolean,

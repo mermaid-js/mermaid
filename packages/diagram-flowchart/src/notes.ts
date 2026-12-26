@@ -7,23 +7,21 @@ import type { flowchartLabels } from './labels.ts';
 import type { FlowModel } from './parser/index.ts';
 import { notesSyntax } from './parser/notes.ts';
 import type { parseOptions } from './plugin.ts';
-import { layoutWithNotes, renderWithNotes } from './render/notes.ts';
+import { notesDrawing } from './render/notes.ts';
 import type { FlowLayout } from './render/render.ts';
 
-type Plugin = DiagramPlugin<FlowModel, FlowLayout>;
-
-/** `base` with notes. `syntax`: what {@link notesSyntax} takes. */
+/** `base` with notes. `syntax`, `drawing`: what {@link notesSyntax} and {@link notesDrawing} take. */
 export function withNotes(
-  base: Plugin & { labels: typeof flowchartLabels },
+  base: DiagramPlugin<FlowModel, FlowLayout> & { labels: typeof flowchartLabels },
   options: typeof parseOptions,
-  ...syntax: Parameters<typeof notesSyntax>
-): Plugin {
+  syntax: Parameters<typeof notesSyntax>,
+  drawing: Parameters<typeof notesDrawing>
+): DiagramPlugin<FlowModel, FlowLayout> {
   const { parse } = notesSyntax(...syntax);
   return {
     ...base,
     parse: (text, ctx) => parse(text, options(ctx)),
     labels: (model) => [...base.labels(model), ...(model.notes ?? []).map((n) => n.text)],
-    layout: layoutWithNotes,
-    render: renderWithNotes,
+    ...notesDrawing(...drawing),
   };
 }

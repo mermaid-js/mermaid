@@ -37,6 +37,6 @@ export type {
 export {
   layoutWithNotes as layoutFlowchart,
   renderWithNotes as renderFlowchart,
-} from './render/notes.ts';
+} from './render/with-notes.ts';
 export type { FlowLayout } from './render/render.ts';
 export type { FlowRenderContext, FlowWarning } from './render/context.ts';

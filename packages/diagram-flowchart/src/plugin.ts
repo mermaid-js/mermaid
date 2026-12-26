@@ -7,6 +7,7 @@ import type { FlowModel, FlowParseOptions, FlowParseResult } from './parser/inde
 import { FlowchartLexer } from './parser/lexer.ts';
 import { DIALECT, FlowchartParser, TABLE_DIALECT } from './parser/parser.ts';
 import type { FlowRenderContext } from './render/context.ts';
+import { prepare } from './render/prepare.ts';
 import { layoutFlowchart, renderFlowchart, type FlowLayout } from './render/render.ts';
 import { flowchartIcons, flowchartLabels } from './labels.ts';
 import { theme } from './theme/table.ts';
@@ -49,10 +50,8 @@ export const flowchart = {
         m.withNotes(
           flowchart,
           parseOptions,
-          FlowchartLexer,
-          FlowchartParser,
-          DIALECT,
-          TABLE_DIALECT
+          [FlowchartLexer, FlowchartParser, DIALECT, TABLE_DIALECT],
+          [layoutFlowchart, renderFlowchart, prepare]
         )
       ),
   },

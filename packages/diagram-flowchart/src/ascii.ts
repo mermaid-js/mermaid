@@ -12,7 +12,7 @@ import type { AstNode } from '@mermaid-js/core/parser-kit';
 import type { FlowModel } from './parser/index.ts';
 import type { FlowRenderContext } from './render/context.ts';
 import { configCurve } from './render/curve.ts';
-import { layoutWithNotes } from './render/notes.ts';
+import { layoutWithNotes } from './render/with-notes.ts';
 import type { FlowLayout } from './render/render.ts';
 import { drawFlowchart } from './ascii/draw.ts';
 import { asciiWarnings, type AsciiRouteWarning } from './ascii/warnings.ts';
