@@ -164,6 +164,21 @@ const STATE = [
 ].join('\n');
 
 describe('a folded block in a state diagram', () => {
+  it('carries state label colours to the folded title and inner diagram type', async () => {
+    const fixture = STATE + '\n  style login color:red,fill:yellow';
+    const result = await createMermaid().render('host', fixture, { format: 'ascii', styled: true });
+    const coloured = result.styledRows
+      .flat()
+      .filter(
+        (r) =>
+          r.role === 'label' && r.style?.foreground === 'red' && r.style.background === 'yellow'
+      )
+      .map((r) => r.text)
+      .join('');
+    expect(coloured).toContain('Login flow');
+    expect(coloured).toContain('SEQUENCE');
+  });
+
   it('draws the same folded shape, without parsing or loading the inner diagram', async () => {
     const m = createSlim();
     await m.registerPlugins([state]);

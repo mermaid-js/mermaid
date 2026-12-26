@@ -14,12 +14,12 @@ import { theme } from './theme/table.ts';
  * The quadrant chart plugin (DESIGN §12.1, spec #289): `layoutKind: 'custom'` with its own
  * `QuadrantLayout`. `parse` takes the whole source; `layout` places every anchor as v12's
  * builder did, over the resolved `quadrantChart` config, each value checked (`config.ts`, D226); `render` measures the labels and writes
- * the whole `<svg>` document. SVG only: `format: 'ascii'` throws `UnsupportedFormatError`
+ * the whole `<svg>` document. Text output loads separately
  * (D216). #317 registers it through the package's `mermaid` manifest.
  */
 export const quadrant = {
   id: 'quadrantChart',
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'custom' as const,
   configDefaults: quadrantChartConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectQuadrant(text),

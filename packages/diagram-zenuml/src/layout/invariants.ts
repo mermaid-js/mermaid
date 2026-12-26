@@ -6,6 +6,8 @@
  * and valid positive bounds.
  */
 import { EPS, nonFinite, rectsOverlap, within } from '@mermaid-js/shared/testing/layout-invariants';
+
+import { IMPLICIT_STARTER } from '../model.ts';
 import type { ZenumlModel, ZenumlStatement } from '../model.ts';
 import type {
   FragmentLayout,
@@ -44,13 +46,16 @@ function messageBounds(msg: MessageLayout): [Rect, Rect] {
   return [arrowRect, labelRect];
 }
 
-function collectAsts(stmts: readonly ZenumlStatement[], out: string[] = []): string[] {
+function collectStatements(
+  stmts: readonly ZenumlStatement[],
+  out: ZenumlStatement[] = []
+): ZenumlStatement[] {
   for (const s of stmts) {
-    out.push(s.ast);
+    out.push(s);
     if (s.kind === 'sync' || s.kind === 'create') {
-      collectAsts(s.statements, out);
+      collectStatements(s.statements, out);
     } else if (s.kind === 'fragment') {
-      for (const sec of s.sections) collectAsts(sec.statements, out);
+      for (const sec of s.sections) collectStatements(sec.statements, out);
     }
   }
   return out;
@@ -65,7 +70,9 @@ function collectFragments(
       collectFragments(s.statements, out);
     } else if (s.kind === 'fragment') {
       const inner: string[] = [];
-      for (const sec of s.sections) collectAsts(sec.statements, inner);
+      for (const sec of s.sections) {
+        for (const statement of collectStatements(sec.statements)) inner.push(statement.ast);
+      }
       out.push([s.ast, inner]);
       for (const sec of s.sections) collectFragments(sec.statements, out);
     }
@@ -73,11 +80,46 @@ function collectFragments(
   return out;
 }
 
+function undeclaredAliases(model: ZenumlModel): Set<string> {
+  return new Set(model.coreRecovery?.lateAliases.filter((a) => !a.previous).map((a) => a.name));
+}
+
+function referencedIds(layout: ZenumlLayout): Set<string> {
+  const referenced = new Set(layout.messages.flatMap((m) => [m.from, m.to]));
+  for (const ref of layout.refs) for (const id of ref.participants) referenced.add(id);
+  return referenced;
+}
+
+function omittedParticipants(model: ZenumlModel, aliases: ReadonlySet<string>): Set<string> {
+  const omitted = new Set(aliases);
+  for (const p of model.participants) {
+    if (p.createdBy && model.coreRecovery?.creationLabels[p.createdBy] !== undefined && !p.explicit)
+      omitted.add(p.id);
+  }
+  return omitted;
+}
+
 function checkParticipants(model: ZenumlModel, layout: ZenumlLayout, out: string[]): void {
-  const expectedCount = model.participants.length + (model.hasImplicitStarter ? 1 : 0);
+  const svg = layout.units === 'px';
+  const referenced = referencedIds(layout);
+  const visualStarter =
+    model.hasImplicitStarter ||
+    (svg && (model.participants.length === 0 || referenced.has(IMPLICIT_STARTER)));
+  const aliases = undeclaredAliases(model);
+  const omitted = svg ? omittedParticipants(model, aliases) : new Set<string>();
+  const expected = model.participants.filter(
+    (p) => !omitted.has(p.id) || referenced.has(p.id) || (p.explicit && !aliases.has(p.id))
+  );
+  const ids = new Set(layout.participants.map((p) => p.id));
+  for (const p of expected) if (!ids.has(p.id)) out.push('missing participant ' + p.id);
+  const expectedCount = expected.length + (visualStarter ? 1 : 0);
   if (layout.participants.length !== expectedCount) {
     out.push(`expected ${expectedCount} participants, laid out ${layout.participants.length}`);
   }
+  checkLifelines(layout, out);
+}
+
+function checkLifelines(layout: ZenumlLayout, out: string[]): void {
   const sorted = [...layout.participants].sort((a, b) => a.x - b.x);
   for (let i = 1; i < sorted.length; i++) {
     const a = sorted[i - 1]!;
@@ -122,12 +164,12 @@ function checkActivations(
 ): void {
   for (const a of layout.activations) {
     const p = parts.get(a.participant);
-    if (!p) {
+    if (!p && !(a.virtualStarter && a.participant === IMPLICIT_STARTER)) {
       out.push(`activation ${a.ast} references missing participant ${a.participant}`);
       continue;
     }
     if (a.rect.height <= 0) out.push(`activation ${a.ast} has non-positive height`);
-    if (a.depth === 0 && !within(p.centerX, a.rect.x, a.rect.x + a.rect.width)) {
+    if (p && a.depth === 0 && !within(p.centerX, a.rect.x, a.rect.x + a.rect.width)) {
       out.push(`activation ${a.ast} at depth 0 is off lifeline of ${p.id}`);
     }
   }
@@ -137,7 +179,11 @@ function checkFragmentParts(f: FragmentLayout, out: string[]): void {
   if (!rectContains(f.rect, f.tabRect)) out.push(`fragment ${f.ast} does not contain its tab`);
   if (f.guardBox && f.guardX !== undefined && f.guardY !== undefined) {
     const guardLeft = f.guardX - f.guardBox.width / 2;
-    if (guardLeft < f.tabRect.x + f.tabRect.width - EPS) {
+    const guardTop = f.guardY - f.guardBox.height / 2;
+    if (
+      guardLeft < f.tabRect.x + f.tabRect.width - EPS &&
+      guardTop < f.tabRect.y + f.tabRect.height - EPS
+    ) {
       out.push(`fragment ${f.ast} guard overlaps its tab`);
     }
   }
@@ -153,12 +199,27 @@ function checkFrameContainment(
   frame: Rect,
   innerAsts: readonly string[],
   rectsOf: ReadonlyMap<string, Rect[]>,
+  keywordReturns: ReadonlyMap<string, MessageLayout>,
   out: string[]
 ): void {
   for (const childAst of innerAsts) {
     const childRects = rectsOf.get(childAst);
     if (!childRects) continue;
-    const escapedCount = childRects.filter((r) => !rectContains(frame, r)).length;
+    const returned = keywordReturns.get(childAst);
+    // A keyword return can point to a caller outside the fragment's local
+    // participants. Its source and the visible row must still be inside.
+    const canExit =
+      returned &&
+      within(returned.fromX, frame.x, frame.x + frame.width) &&
+      within(returned.y, frame.y, frame.y + frame.height);
+    const escapedCount = childRects.filter((r) => {
+      if (rectContains(frame, r)) return false;
+      return (
+        !canExit ||
+        !within(r.y, frame.y, frame.y + frame.height) ||
+        !within(r.y + r.height, frame.y, frame.y + frame.height)
+      );
+    }).length;
     if (escapedCount > 0) {
       out.push(
         ...Array.from(
@@ -174,11 +235,12 @@ function checkFragments(
   model: ZenumlModel,
   layout: ZenumlLayout,
   rectsOf: ReadonlyMap<string, Rect[]>,
+  keywordReturns: ReadonlyMap<string, MessageLayout>,
   out: string[]
 ): void {
   for (const [ast, inner] of collectFragments(model.statements)) {
     const frame = rectsOf.get(ast)?.[0];
-    if (frame) checkFrameContainment(ast, frame, inner, rectsOf, out);
+    if (frame) checkFrameContainment(ast, frame, inner, rectsOf, keywordReturns, out);
   }
   for (const f of layout.fragments) checkFragmentParts(f, out);
 }
@@ -218,14 +280,21 @@ export function zenumlLayoutViolations(
   for (const r of layout.refs) addRects(r.ast, [r.rect]);
   for (const d of layout.dividers) addRects(d.ast, [d.labelRect]);
 
-  for (const ast of collectAsts(model.statements)) {
-    if (!rectsOf.has(ast)) out.push(`statement ${ast} was not laid out`);
+  const keywordReturnIds = new Set<string>();
+  for (const stmt of collectStatements(model.statements)) {
+    if (!rectsOf.has(stmt.ast)) out.push(`statement ${stmt.ast} was not laid out`);
+    if (layout.units === 'px' && stmt.kind === 'return' && !stmt.explicitArrow) {
+      keywordReturnIds.add(stmt.ast);
+    }
   }
+  const keywordReturns = new Map(
+    layout.messages.filter((msg) => keywordReturnIds.has(msg.ast)).map((msg) => [msg.ast, msg])
+  );
 
   checkParticipants(model, layout, out);
   checkMessages(layout, parts, out);
   checkActivations(layout, parts, out);
-  checkFragments(model, layout, rectsOf, out);
+  checkFragments(model, layout, rectsOf, keywordReturns, out);
   checkComments(layout, out);
 
   return out;

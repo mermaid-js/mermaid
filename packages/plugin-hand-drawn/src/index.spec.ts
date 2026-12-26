@@ -104,6 +104,24 @@ describe('the config fragment (D303)', () => {
     expect(sketched(off.svg)).toBe(false);
   });
 
+  it('blocks diagram text from enabling handDrawn through a secured section or `look` key', async () => {
+    const cases: [string[], string][] = [
+      [['flowchart'], front('  flowchart:\n    look: handDrawn')],
+      [['flowchart'], `%%{init: {"config": {"look": "handDrawn"}}}%%\n${FLOW}`],
+      [['sequence'], front('  sequence:\n    look: handDrawn', 'sequenceDiagram\n  A->>B: hi\n')],
+      [['look'], front('  look: handDrawn')],
+      [['look'], front('  flowchart:\n    look: handDrawn')],
+      [['look'], front('  handDrawn: true')],
+    ];
+    for (const [secure, text] of cases) {
+      const m = await api(handDrawn);
+      m.initialize({ deterministic: true, secure });
+      const r = await m.render('a', text);
+      expect(sketched(r.svg), JSON.stringify({ secure, text })).toBe(false);
+      expect(codes(r.warnings), JSON.stringify({ secure, text })).toEqual(['CONFIG_SECURE_KEY']);
+    }
+  });
+
   it("aliases every section of core's schema that has a look", () => {
     // The sections of core's key tree, and those that declare `look` (all of them, today).
     const keys = readFileSync(

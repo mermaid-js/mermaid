@@ -24,8 +24,8 @@ import type { StateRenderContext } from './context.ts';
 import { STATE_CURVE } from './curve.ts';
 import { stateConfigDefaults } from '../generated/config-defaults.ts';
 import { stateMetrics, type StateMetrics } from './metrics.ts';
-import type { EmbeddedDiagram } from '@mermaid-js/core';
-import { framedSize } from '@mermaid-js/core/svg/framed';
+import type { EmbeddedDiagram, EmbeddedText } from '@mermaid-js/core';
+import { framedSize, embedTextSize } from '@mermaid-js/core/svg/framed';
 import {
   groupTitlePositions,
   titleGroup,
@@ -76,6 +76,7 @@ export interface StateNodeView {
   block?: 'embed' | 'folded';
   /** An unfolded block: what it holds, `null` for a stand-in frame. */
   embed?: EmbeddedDiagram | null;
+  embedText?: EmbeddedText;
   /** A folded block (#670): its inner type (empty when unknown) and that type's label. */
   fold?: { readonly type: string; readonly label: MeasuredLabel };
 }
@@ -165,10 +166,12 @@ interface Measure {
     text: string | Text,
     style: CheckedStyle,
     max: number,
-    role?: LabelRole
+    role?: LabelRole,
+    minWidth?: number
   ) => MeasuredLabel;
   readonly styleOf: (classes: readonly string[], own?: readonly string[]) => CheckedStyle;
   readonly embed: StateRenderContext['embed'];
+  readonly embedText: StateRenderContext['embedText'];
   /** A folded block's type label (#670): small capitals, measured at their size. */
   readonly typeLabel: (type: string) => MeasuredLabel;
   readonly foldedType: StateRenderContext['foldedType'];
@@ -191,7 +194,8 @@ export function prepareState(model: StateModel, ctx: StateRenderContext): StateP
     written: string | Text,
     style: CheckedStyle,
     max: number,
-    role: LabelRole = 'node'
+    role: LabelRole = 'node',
+    minWidth?: number
   ): MeasuredLabel => {
     const { text, markdown } = typeof written === 'string' ? { text: written } : written;
     // A marked markdown string still holds its backticks: the handler takes it without them.
@@ -205,6 +209,7 @@ export function prepareState(model: StateModel, ctx: StateRenderContext): StateP
       // v12's HTML labels kept a long word whole (#649); in cells it is split to fit its box.
       keepWords: units.id !== 'cell',
       role,
+      minWidth,
     });
   };
   const m: Measure = {
@@ -225,6 +230,7 @@ export function prepareState(model: StateModel, ctx: StateRenderContext): StateP
     label: measure,
     styleOf: styleCache(new Map(model.classes.map((c) => [c.id, c.styles])), (w) => ctx.warn(w)),
     embed: ctx.embed,
+    embedText: ctx.embedText,
     typeLabel: (type) =>
       layoutLabel(
         foldedTypeText(type),
@@ -447,6 +453,44 @@ function folded(
   return { ...base, shape: 'embed', block: 'folded', label, fold, w, h };
 }
 
+/**
+ * The width a plain state's box is widened to around its label, `undefined` for none (in cells,
+ * or with no minimum). A whole-label provider is told it, so content sized against the label (an
+ * HTML image at `width: 100%`) fills it, as in v12 (D930).
+ */
+const widenedTo = (m: Measure): number | undefined =>
+  m.cells || m.minWidth <= 0 ? undefined : m.minWidth;
+
+function measureEmbed(
+  base: Pick<StateNodeView, 'id' | 'ast' | 'parent' | 'flow' | 'style' | 'state'>,
+  s: StateNode,
+  style: CheckedStyle,
+  m: Measure
+): StateNodeView {
+  if (s.folded) return folded(base, s, style, m);
+  // The title stays on one line: the strip is as wide as the inner diagram allows.
+  const label = m.label(s.title ?? '', style, Infinity);
+  if (m.cells) {
+    const inner = m.embedText?.(s.id);
+    const box = embedTextSize(
+      inner ?? { text: '', columns: 0, rows: 0 },
+      { width: label.width, rows: label.lines.length },
+      m.units.builder.nodePad
+    );
+    return {
+      ...base,
+      shape: 'embed',
+      block: 'embed',
+      label,
+      ...box,
+      ...(inner && { embedText: inner }),
+    };
+  }
+  const embed = m.embed?.(s.id) ?? null;
+  const { width: w, height: h } = framedSize(embed, label);
+  return { ...base, shape: 'embed', block: 'embed', label, embed, w, h };
+}
+
 function measureState(
   s: StateNode,
   style: CheckedStyle,
@@ -456,6 +500,10 @@ function measureState(
 ): StateNodeView {
   const base = { id: s.id, ast: s.ast, parent, flow, style, state: s };
   const { sm } = m;
+  if (m.cells && (s.kind === 'choice' || s.kind === 'fork' || s.kind === 'join')) {
+    const label = m.label(`${s.kind} ${s.id}`, style, m.wrap);
+    return { ...base, shape: s.kind, label, ...boxOf(label, sm.statePad, m, 0) };
+  }
   switch (s.kind) {
     case 'start':
     case 'end':
@@ -467,14 +515,8 @@ function measureState(
       const [w, h] = sideways(flow) ? [sm.bar.short, sm.bar.long] : [sm.bar.long, sm.bar.short];
       return { ...base, shape: s.kind, label: m.label('', style, 0), w, h };
     }
-    case 'embed': {
-      if (s.folded) return folded(base, s, style, m);
-      // The title stays on one line: the strip is as wide as the inner diagram allows.
-      const label = m.label(s.title ?? '', style, Infinity);
-      const embed = m.embed?.(s.id) ?? null;
-      const { width: w, height: h } = framedSize(embed, label);
-      return { ...base, shape: 'embed', block: 'embed', label, embed, w, h };
-    }
+    case 'embed':
+      return measureEmbed(base, s, style, m);
     case 'plain':
     case 'composite':
       break;
@@ -491,12 +533,13 @@ function measureState(
     const h = tall + sm.descGap + (m.cells ? 2 * (sm.statePad.y + 1) : 2 * sm.statePad.y);
     return { ...base, shape: 'described', label, rows, w: box.w, h };
   }
-  const label = m.label(labelText(s), style, m.wrap);
+  const least = widenedTo(m);
+  const label = m.label(labelText(s), style, m.wrap, 'node', least);
   return {
     ...base,
     shape: 'state',
     label,
-    ...boxOf(label, sm.statePad, m, m.cells ? 0 : m.minWidth),
+    ...boxOf(label, sm.statePad, m, least),
   };
 }
 

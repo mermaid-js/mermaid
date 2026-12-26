@@ -1,0 +1,9 @@
+gantt
+  dateFormat YYYY-MM-DD
+  axisFormat %d
+  tickInterval 1day
+  section Launch
+  Build :done, b, 2025-06-01, 2d
+  Test :crit, t, 2025-06-02, 2d
+  Ship :milestone, s, after t, 0d
+  Gate :vert, g, after t, 0d

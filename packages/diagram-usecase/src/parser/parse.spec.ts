@@ -98,6 +98,14 @@ describe('parseUsecase AST ids (D475)', () => {
       'rel:a_b->B',
     ]);
   });
+
+  it('parses bare `usecase` identically to `usecase-beta` and keeps `usecase` valid as an id (D946)', () => {
+    const body = 'actor User\nusecase(Sign in)\nUser --> usecase\n';
+    const bare = parseUsecase(`usecase\n${body}`);
+    const beta = parseUsecase(`usecase-beta\n${body}`);
+    expect(bare.diagnostics).toEqual([]);
+    expect(bare.model).toEqual(beta.model);
+  });
 });
 
 describe('parseUsecase symbols (D477)', () => {
@@ -204,5 +212,47 @@ describe('parseUsecase diagnostics (D473)', () => {
     for (const src of names.map((n) => testCase(`never-throws-${n}`))) {
       expect(() => parseUsecase(src)).not.toThrow();
     }
+  });
+
+  it('keeps unclosed construct and JSON diagnostic messages location-free', () => {
+    const accDescr = parseUsecase('usecase-beta\naccDescr {\n  missing');
+    expect(accDescr.diagnostics[0]?.message).toBe(
+      'Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.'
+    );
+
+    const boundary = parseUsecase('usecase-beta\nsystemBoundary S\n  Login\n');
+    expect(boundary.diagnostics[0]?.message).toBe(
+      'Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.'
+    );
+    expect(boundary.diagnostics[0]?.related).toHaveLength(1);
+
+    const badJson = parseUsecase('usecase-beta\njson P@{ bad }\n');
+    expect(badJson.diagnostics[0]?.message).toMatch(/^Invalid JSON in `json P`: expected .+\.$/);
+    expect(badJson.diagnostics[0]?.message).not.toMatch(/\bline \d+\b/i);
+
+    const quote = parseUsecase('usecase-beta\nactor "Alice\n');
+    expect(quote.diagnostics[0]?.message).toBe(
+      'Unclosed quote: the `"` has no closing `"` on its line. Add `"` after the text.'
+    );
+
+    const emptyStereo = parseUsecase('usecase-beta\nA <<\n');
+    expect(emptyStereo.diagnostics[0]?.message).toBe(
+      'Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.'
+    );
+
+    const stereo = parseUsecase('usecase-beta\nA <<foo\n');
+    expect(stereo.diagnostics[0]?.message).toBe(
+      'Unclosed stereotype: the `<<` has no `>>` on its line. Write `<<text>>` on one line.'
+    );
+
+    const md = parseUsecase('usecase-beta\nA("`**bold**\n');
+    expect(md.diagnostics[0]?.message).toBe(
+      'Unclosed Markdown text: the quote and backtick have no closing backtick and quote. Close the text with a backtick and a quote.'
+    );
+
+    const unclosedJson = parseUsecase('usecase-beta\njson P@{ "a": 1\n');
+    expect(unclosedJson.diagnostics[0]?.message).toBe(
+      'Unclosed JSON object: the `{` has no closing `}`. Close every `{` and `"` of the object.'
+    );
   });
 });

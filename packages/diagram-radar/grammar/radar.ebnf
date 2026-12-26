@@ -1,4 +1,4 @@
-(** Radar chart syntax (R-PARSE-9, D54): the normative grammar of `radar-beta` diagrams.
+(** Radar chart syntax (R-PARSE-9, D54, D946): the normative grammar of `radar` (alias `radar-beta`) diagrams.
 
 The hand-written parser in `src/parser/` implements it; `tools/gen-grammar` builds a reference
 parser, a sentence generator, highlighters and the syntax reference page from it. mermaid@12
@@ -19,10 +19,12 @@ A word keyword gives way to a longer name (`maxi`, `axisB` and `min-1` are names
 
 @lexer
 
-(** `radar-beta:`: starts a radar chart, as `radar-beta` does. *)
+(** `radar-beta:`: starts a radar chart, as `radar` does. *)
 RADAR_BETA_COLON          /radar-beta:/                    :keyword ;
-(** `radar-beta`: starts a radar chart. `radar-beta:` and `radar-beta :` do too. *)
+(** `radar-beta`: starts a radar chart (alias of `radar`). `radar-beta:` and `radar-beta :` do too. *)
 RADAR_BETA                /radar-beta(?:(?=%%)|(?!\S))/    :keyword ;
+(** `radar`: starts a radar chart (`radar:` and `radar :` do too). After the start it is an id (D946). *)
+RADAR                     /radar(?!-*\w)/                  :keyword ;
 (** `showLegend true|false`: whether the legend lists the curves (default `true`; the last
 one wins, as for every option). *)
 SHOW_LEGEND               /showLegend(?!-*\w)/             :keyword ;
@@ -87,25 +89,27 @@ DIRECTIVE                 /[^\S\n]*%%\{[\s\S]*?\}%%/        :meta ;
 
 @grammar
 
-(** A chart is `radar-beta`, then statements. `title`, `accTitle` and `accDescr` end their line;
+(** A chart is `radar` (or `radar-beta`), then statements. `title`, `accTitle` and `accDescr` end their line;
 the others may share one. The `YAML`, `DIRECTIVE` and `COMMENT` tokens of the lexer are
 skipped before parsing. *)
 radar = { NEWLINE } Header { NEWLINE | list | text NEWLINE } [ text ] EOF ;
-Header @Header = RADAR_BETA_COLON | RADAR_BETA [ COLON ] ;
+Header @Header = RADAR_BETA_COLON | ( RADAR | RADAR_BETA ) [ COLON ] ;
 
 list = AXIS Axis { COMMA Axis } | CURVE Curve { COMMA Curve } | Option { COMMA Option } ;
 text = Title | AccTitle | AccDescr ;
 
+(** An id: an `ID`, or the word `radar`, which is the header only at the start (D946). *)
+id = ID | RADAR ;
 (** `A["Label"]`: an axis, its name and its label (the name when there is none). *)
-Axis @Axis = ID [ LBRACKET STRING RBRACKET ] ;
+Axis @Axis = id [ LBRACKET STRING RBRACKET ] ;
 (** `c["Label"]{1, 2, 3}` or `c{A: 1, B: 2}`: a curve. Its values are all positional, in axis
 order, or all `axis: value` pairs (the `:` is optional); line breaks may follow `{` and `,` and
 come before `}`. *)
-Curve @Curve = ID [ LBRACKET STRING RBRACKET ] LBRACE entries RBRACE ;
+Curve @Curve = id [ LBRACKET STRING RBRACKET ] LBRACE entries RBRACE ;
 entries = { NEWLINE } NumberEntry { COMMA { NEWLINE } NumberEntry } { NEWLINE }
         | { NEWLINE } DetailedEntry { COMMA { NEWLINE } DetailedEntry } { NEWLINE } ;
 NumberEntry @Entry = NUMBER ;
-DetailedEntry @Entry = ID [ COLON ] NUMBER ;
+DetailedEntry @Entry = id [ COLON ] NUMBER ;
 (* An option: the last of each name wins. Each keyword's doc is in the lexer section. *)
 Option @Option = SHOW_LEGEND BOOLEAN | TICKS NUMBER | MAX NUMBER | MIN NUMBER
                | GRATICULE GRATICULE_VALUE ;

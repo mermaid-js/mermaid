@@ -76,7 +76,7 @@ describe('event modeling with layout: swimlane (#1426 prototype)', () => {
       );
     }
     expect({ diagrams: corpus.length, failing: failing.size, shared, rules }).toEqual({
-      diagrams: 75,
+      diagrams: 76,
       failing: 68,
       shared: 0,
       rules: {

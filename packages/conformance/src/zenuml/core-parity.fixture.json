@@ -1,0 +1,1143 @@
+[
+  {
+    "id": "zenuml-parity/cases/01-simple-async",
+    "name": "Simple async messages",
+    "source": "zenuml\nAlice->Bob: Hello Bob\nBob->Alice: Hi Alice",
+    "core": {
+      "accepts": true,
+      "participants": ["Alice", "Bob"],
+      "groups": [],
+      "events": ["async Alice->Bob Hello Bob", "async Bob->Alice Hi Alice"]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/02-sync-nested",
+    "name": "Nested sync calls",
+    "source": "zenuml\nA.method() {\n  B.method() {\n    C.method()\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [],
+      "events": ["call _STARTER_->A method()", "call A->B method()", "call B->C method()"]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/03-long-label-crossing",
+    "name": "Long label crossing a middle participant",
+    "source": "zenuml\nA\nB\nC\nA->C: this is a very long message label that must cross participant B in the middle\nC->A: ok",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [],
+      "events": [
+        "async A->C this is a very long message label that must cross participant B in the middle",
+        "async C->A ok"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/04-new-twice",
+    "name": "Same participant created with new twice",
+    "source": "zenuml\nA.init() {\n  r = new Repo()\n  r.save()\n  r2 = new Repo()\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "r:Repo", "r", "r2:Repo"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->A init()",
+        "create A->r:Repo",
+        "return r:Repo->A r",
+        "call A->r save()",
+        "create A->r2:Repo",
+        "return r2:Repo->A r2"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/05-deep-nesting",
+    "name": "Deep nesting, 5 levels",
+    "source": "zenuml\nA.a() {\n  if(x) {\n    B.b() {\n      loop(i < 3) {\n        C.c() {\n          opt {\n            D.d()\n          }\n        }\n      }\n    }\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C", "D"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->A a()",
+        "fragment alt x",
+        "call A->B b()",
+        "fragment loop i < 3",
+        "call B->C c()",
+        "fragment opt",
+        "call C->D d()"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/06-alt-elseif-else",
+    "name": "alt with else-if and else",
+    "source": "zenuml\nClient->Server.request() {\n  if(cached) {\n    Cache.get()\n  } else if(stale) {\n    Cache.refresh()\n    DB.read()\n  } else {\n    DB.read()\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["Client", "Server", "Cache", "DB"],
+      "groups": [],
+      "events": [
+        "call Client->Server request()",
+        "fragment alt cached",
+        "call Server->Cache get()",
+        "call Server->Cache refresh()",
+        "call Server->DB read()",
+        "call Server->DB read()"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/07-loop-in-par",
+    "name": "Loop inside par",
+    "source": "zenuml\nA.run() {\n  par {\n    loop(more) {\n      B.poll()\n    }\n    C.notify()\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->A run()",
+        "fragment par",
+        "fragment loop more",
+        "call A->B poll()",
+        "call A->C notify()"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/08-nested-self",
+    "name": "Nested self-calls",
+    "source": "zenuml\nA.outer() {\n  A.inner() {\n    A.innermost() {\n      B.call()\n    }\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->A outer()",
+        "self A inner()",
+        "self A innermost()",
+        "call A->B call()"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/09-return-values",
+    "name": "Return values: return, @return, assignment",
+    "source": "zenuml\nClient->Service.get(id) {\n  user = Repo.find(id) {\n    return row\n  }\n  if(user == null) {\n    @return Service->Client: 404\n  }\n  return user\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["Client", "Service", "Repo"],
+      "groups": [],
+      "events": [
+        "call Client->Service get(id)",
+        "call Service->Repo find(id)",
+        "return Repo->Service row",
+        "return Repo->Service user",
+        "fragment alt user == null",
+        "return Service->Client 404",
+        "return Service->Client user"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/10-groups",
+    "name": "Groups",
+    "source": "zenuml\ngroup Frontend {\n  Web\n}\ngroup Backend {\n  API\n  DB\n}\nWeb->API.call() {\n  API->DB.query()\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["Web", "API", "DB"],
+      "groups": [
+        ["Frontend", ["Web"]],
+        ["Backend", ["API", "DB"]]
+      ],
+      "events": ["call Web->API call()", "call API->DB query()"]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/11-many-wide",
+    "name": "Many participants with wide names",
+    "source": "zenuml\nOrderManagementService\nInventoryReservationService\nPaymentAuthorizationGateway\nShippingLogisticsCoordinator\nNotificationDispatcher\nOrderManagementService->InventoryReservationService.reserve()\nOrderManagementService->PaymentAuthorizationGateway.authorize()\nOrderManagementService->ShippingLogisticsCoordinator.schedule()\nShippingLogisticsCoordinator->NotificationDispatcher: shipped",
+    "core": {
+      "accepts": true,
+      "participants": [
+        "OrderManagementService",
+        "InventoryReservationService",
+        "PaymentAuthorizationGateway",
+        "ShippingLogisticsCoordinator",
+        "NotificationDispatcher"
+      ],
+      "groups": [],
+      "events": [
+        "call OrderManagementService->InventoryReservationService reserve()",
+        "call OrderManagementService->PaymentAuthorizationGateway authorize()",
+        "call OrderManagementService->ShippingLogisticsCoordinator schedule()",
+        "async ShippingLogisticsCoordinator->NotificationDispatcher shipped"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/12-chinese",
+    "name": "Chinese labels",
+    "source": "zenuml\ntitle 订单流程\n用户->订单服务.创建订单(商品) {\n  库存服务.扣减库存()\n  if(库存不足) {\n    @return 订单服务->用户: 下单失败\n  }\n  return 订单号\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["用户", "订单服务", "库存服务"],
+      "groups": [],
+      "events": [
+        "call 用户->订单服务 创建订单(商品)",
+        "call 订单服务->库存服务 扣减库存()",
+        "fragment alt 库存不足",
+        "return 订单服务->用户 下单失败",
+        "return 订单服务->用户 订单号"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/13-try-catch-finally",
+    "name": "try / catch / finally",
+    "source": "zenuml\nA.process() {\n  try {\n    B.save()\n  } catch(e) {\n    Logger.error(e)\n  } finally {\n    B.close()\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "Logger"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->A process()",
+        "fragment try",
+        "call A->B save()",
+        "call A->Logger error(e)",
+        "call A->B close()"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/14-critical-section-ref",
+    "name": "critical, section, ref",
+    "source": "zenuml\nA.start() {\n  critical(lock) {\n    B.write()\n  }\n  section(setup) {\n    C.init()\n  }\n  ref(Shared, B)\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->A start()",
+        "fragment critical lock",
+        "call A->B write()",
+        "fragment section setup",
+        "call A->C init()",
+        "ref Shared"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/15-annotations-stereotypes",
+    "name": "Participant annotations, stereotypes, alias, colour",
+    "source": "zenuml\n@Actor Alice\n@Database DB\n<<service>> Svc\n@Boundary \"Web UI\" as UI #FFEE88\nAlice->UI: click\nUI->Svc.handle() {\n  Svc->DB.query()\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["Alice", "DB", "Svc", "UI", "UI"],
+      "groups": [],
+      "events": ["async Alice->UI click", "call UI->Svc handle()", "call Svc->DB query()"]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/16-starter",
+    "name": "@Starter",
+    "source": "zenuml\n@Starter(Client)\nServer.handle() {\n  DB.read()\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["Client", "Server", "DB"],
+      "groups": [],
+      "events": ["call Client->Server handle()", "call Server->DB read()"]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/17-comments-divider",
+    "name": "Comments and dividers",
+    "source": "zenuml\n// call the service\nA->B.request()\n== Phase 2 ==\n// a markdown **comment**\nB->C: forward",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [],
+      "events": ["call A->B request()", "divider Phase 2", "async B->C forward"]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/18-title-async-mix",
+    "name": "Title with sync and async mixed",
+    "source": "zenuml\ntitle Checkout\nA->B: async start\nB.process() {\n  B->C: notify\n  C->B: ack\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [],
+      "events": [
+        "async A->B async start",
+        "call _STARTER_->B process()",
+        "async B->C notify",
+        "async C->B ack"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/19-message-to-self-async",
+    "name": "Async self message",
+    "source": "zenuml\nA->A: self note\nA->B: hi\nB->B: think",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B"],
+      "groups": [],
+      "events": ["self A self note", "async A->B hi", "self B think"]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/20-chained-and-args",
+    "name": "Named args and return types",
+    "source": "zenuml\nReturnType ret = A.method(userId=1, name=\"John\") {\n  B.m(a, b)\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["ReturnType", "A", "B"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->A method(userId=1,name=\"John\")",
+        "call A->B m(a,b)",
+        "return A->_STARTER_ ret"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/21-fragment-at-root-with-returns",
+    "name": "if at root, returns inside",
+    "source": "zenuml\nif(ok) {\n  A->B.call() {\n    return r\n  }\n} else {\n  A->C: fallback\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [],
+      "events": ["fragment alt ok", "call A->B call()", "return B->A r", "async A->C fallback"]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/22-complex-order",
+    "name": "Complex realistic flow",
+    "source": "zenuml\ntitle Place order\n@Actor User\n@Boundary Web\n@Control OrderSvc\n@Database OrderDB\nUser->Web.submit(cart) {\n  Web->OrderSvc.place(cart) {\n    loop(item in cart) {\n      Inventory.check(item)\n    }\n    par {\n      Payment.charge()\n      OrderDB.save()\n    }\n    try {\n      Email.send()\n    } catch(err) {\n      OrderSvc->OrderSvc: log\n    }\n    return orderId\n  }\n  @return Web->User: confirmation\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["User", "Web", "OrderSvc", "OrderDB", "Inventory", "Payment", "Email"],
+      "groups": [],
+      "events": [
+        "call User->Web submit(cart)",
+        "call Web->OrderSvc place(cart)",
+        "fragment loop item in cart",
+        "call OrderSvc->Inventory check(item)",
+        "fragment par",
+        "call OrderSvc->Payment charge()",
+        "call OrderSvc->OrderDB save()",
+        "fragment try",
+        "call OrderSvc->Email send()",
+        "self OrderSvc log",
+        "return OrderSvc->Web orderId",
+        "return Web->User confirmation"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/23-multi-on-line",
+    "name": "Several participants on one line (common ZenUML idiom)",
+    "source": "zenuml\nA B C\nA->B.call() {\n  B->C: forward\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [],
+      "events": ["call A->B call()", "async B->C forward"]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/24-bare-self-block",
+    "name": "Self call written as a bare name with a block",
+    "source": "zenuml\nA.m() {\n  doWork {\n    B.x()\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B"],
+      "groups": [],
+      "events": ["call _STARTER_->A m()", "self A doWork", "call A->B x()"]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/25-emoji",
+    "name": "Emoji participant",
+    "source": "zenuml\n[rocket]Prod->[lock]Auth: validate",
+    "core": {
+      "accepts": true,
+      "participants": ["Prod", "Auth"],
+      "groups": [],
+      "events": ["async Prod->Auth validate"]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/26-incomplete",
+    "name": "Incomplete text while typing",
+    "source": "zenuml\nA->B: hello\nB.process() {\n  if(x",
+    "core": {
+      "accepts": false,
+      "participants": ["A", "B"],
+      "groups": [],
+      "events": ["async A->B hello", "call _STARTER_->B process()", "fragment alt x"]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/c01-smoke",
+    "name": "Corpus: smoke",
+    "source": "zenuml\ntitle ABCD Title\n// Generating Sequence Diagrams from Java code is experimental.\n// Please report errors to https://github.com/ZenUml/jetbrains-zenuml/discussions\nMarkdownJavaFxHtmlPanel\nMarkdownJavaFxHtmlPanel.readFromInputStream(inputStream) {\n  StringBuilder resultStringBuilder = new StringBuilder();\n  try {\n    // String line;\n    while((line = br.readLine()) != null) {\n      resultStringBuilder.append(line);\n    }\n  }\n  catch(IOException) {\n    return \"\";\n  }\n  return \"resultStringBuilder.toString()\";\n}",
+    "core": {
+      "accepts": true,
+      "participants": [
+        "MarkdownJavaFxHtmlPanel",
+        "resultStringBuilder:StringBuilder",
+        "resultStringBuilder"
+      ],
+      "groups": [],
+      "events": [
+        "call _STARTER_->MarkdownJavaFxHtmlPanel readFromInputStream(inputStream)",
+        "create MarkdownJavaFxHtmlPanel->resultStringBuilder:StringBuilder",
+        "return resultStringBuilder:StringBuilder->MarkdownJavaFxHtmlPanel resultStringBuilder",
+        "fragment try",
+        "fragment loop (line = br.readLine()) != null",
+        "call MarkdownJavaFxHtmlPanel->resultStringBuilder append(line)",
+        "return MarkdownJavaFxHtmlPanel->_STARTER_",
+        "return MarkdownJavaFxHtmlPanel->_STARTER_ resultStringBuilder.toString()"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/c02-order-service",
+    "name": "Corpus: order-service",
+    "source": "zenuml\ntitle Order Service\n@Actor Client #FFEBE6\n@Boundary OrderController #0747A6\n@EC2 <<BFF>> OrderService #E3FCEF\ngroup BusinessService {\n  @Lambda PurchaseService\n  @AzureFunction InvoiceService\n}\n@Starter(Client)\n// `POST /orders`\nOrderController.post(payload) {\n  // comment to\n  OrderService.create(payload) {\n    // comment3\n    order = new Order(payload)\n    // comment 4\n    if(order != null) {\n      par {\n        PurchaseService.createPO(order)\n        InvoiceService.createInvoice(order)\n      }\n    }\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": [
+        "Client",
+        "OrderController",
+        "OrderService",
+        "PurchaseService",
+        "InvoiceService",
+        "order:Order"
+      ],
+      "groups": [["BusinessService", ["PurchaseService", "InvoiceService"]]],
+      "events": [
+        "call Client->OrderController post(payload)",
+        "call OrderController->OrderService create(payload)",
+        "create OrderService->order:Order",
+        "return order:Order->OrderService order",
+        "fragment alt order != null",
+        "fragment par",
+        "call OrderService->PurchaseService createPO(order)",
+        "call OrderService->InvoiceService createInvoice(order)"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/c03-demo3-nested-fragments",
+    "name": "Corpus: demo3-nested-fragments",
+    "source": "zenuml\nret = A.methodA() {\n  if (x) {\n    B.methodB()\n    if (y) {\n      C.methodC()\n    }\n  }\n  while (x) {\n    B.methodB()\n    while (y) {\n      C.methodC()\n    }\n  }\n  if (x) {\n    method()\n    if (y) {\n      method2()\n    }\n  }\n  while (x) {\n    method()\n    while (y) {\n      method2()\n    }\n  }\n  while (x) {\n    method()\n    if (y) {\n      method2()\n    }\n  }\n  if (x) {\n    method()\n    while (y) {\n      method2()\n    }\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->A methodA()",
+        "fragment alt x",
+        "call A->B methodB()",
+        "fragment alt y",
+        "call A->C methodC()",
+        "fragment loop x",
+        "call A->B methodB()",
+        "fragment loop y",
+        "call A->C methodC()",
+        "fragment alt x",
+        "self A method()",
+        "fragment alt y",
+        "self A method2()",
+        "fragment loop x",
+        "self A method()",
+        "fragment loop y",
+        "self A method2()",
+        "fragment loop x",
+        "self A method()",
+        "fragment alt y",
+        "self A method2()",
+        "fragment alt x",
+        "self A method()",
+        "fragment loop y",
+        "self A method2()",
+        "return A->_STARTER_ ret"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/c04-async-2",
+    "name": "Corpus: async-2",
+    "source": "zenuml\nA.method {\n  A->A: async\n  A->B: async\n  A->C: async\n  B->B: async\n  B->C: async\n  B->A: async\n  C->C: async\n  C->B: async\n  C->A: async\n  B.method {\n    A->A: async\n    A->B: async\n    A->C: async\n    B->B: async\n    B->C: async\n    B->A: async\n    C->C: async\n    C->B: async\n    C->A: async\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->A method",
+        "self A async",
+        "async A->B async",
+        "async A->C async",
+        "self B async",
+        "async B->C async",
+        "async B->A async",
+        "self C async",
+        "async C->B async",
+        "async C->A async",
+        "call A->B method",
+        "self A async",
+        "async A->B async",
+        "async A->C async",
+        "self B async",
+        "async B->C async",
+        "async B->A async",
+        "self C async",
+        "async C->B async",
+        "async C->A async"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/c05-demo4-fragment-span",
+    "name": "Corpus: demo4-fragment-span",
+    "source": "zenuml\nret = A.methodA() {\n  B.method() {\n    if (X) {\n      C.methodC() {\n        a = A.methodA() {\n          D.method()\n        }\n      }\n    }\n    while (Y) {\n      C.methodC() {\n        A.methodA()\n      }\n    }\n   }\n }",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C", "D"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->A methodA()",
+        "call A->B method()",
+        "fragment alt X",
+        "call B->C methodC()",
+        "call C->A methodA()",
+        "call A->D method()",
+        "return A->C a",
+        "fragment loop Y",
+        "call B->C methodC()",
+        "call C->A methodA()",
+        "return A->_STARTER_ ret"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/c06-nested-outbound",
+    "name": "Corpus: nested-outbound",
+    "source": "zenuml\ntitle Nested Interaction with Outbound Message and Fragment\nA.Read() {\n  B.Submit() {\n    C->B.method {\n      if (true) {\n        ProcessCallback() {\n          A.method\n        }\n      }\n    }\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->A Read()",
+        "call A->B Submit()",
+        "call C->B method",
+        "fragment alt true",
+        "self B ProcessCallback()",
+        "call B->A method"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/c07-repro-alt-nested-tcf",
+    "name": "Corpus: repro-alt-nested-tcf",
+    "source": "zenuml\nif(cond) {\n  A -> B: msg1\n  try {\n    B -> C: tryMsg\n  } catch(e) {\n    C -> B: catchMsg\n  } finally {\n    B -> A: finallyMsg\n  }\n} else if(cond2) {\n  A -> B: elseIfMsg\n} else {\n  A -> B: elseMsg\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [],
+      "events": [
+        "fragment alt cond",
+        "async A->B msg1",
+        "fragment try",
+        "async B->C tryMsg",
+        "async C->B catchMsg",
+        "async B->A finallyMsg",
+        "async A->B elseIfMsg",
+        "async A->B elseMsg"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/c08-repro-icon-stereo-group",
+    "name": "Corpus: repro-icon-stereo-group",
+    "source": "zenuml\n@EC2 <<BFF>> OrderService #E3FCEF\ngroup BusinessService {\n  @Lambda PurchaseService\n  @AzureFunction InvoiceService\n}\nOrderService.handle() {\n  PurchaseService.create()\n  InvoiceService.invoice()\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["OrderService", "PurchaseService", "InvoiceService"],
+      "groups": [["BusinessService", ["PurchaseService", "InvoiceService"]]],
+      "events": [
+        "call _STARTER_->OrderService handle()",
+        "call OrderService->PurchaseService create()",
+        "call OrderService->InvoiceService invoice()"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/c09-defect-406",
+    "name": "Corpus: defect-406",
+    "source": "zenuml\ntitle Title 1\nA.m1 {\n  new B(1,2,3,4) {\n    if(x) {\n      C.m2\n    }\n    while(y) {\n      D.m3\n    }\n    par {\n      E.m4\n      F.m5\n    }\n    opt {\n      G.m6\n    }\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C", "D", "E", "F", "G"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->A m1",
+        "create A->B",
+        "fragment alt x",
+        "call B->C m2",
+        "fragment loop y",
+        "call B->D m3",
+        "fragment par",
+        "call B->E m4",
+        "call B->F m5",
+        "fragment opt",
+        "call B->G m6"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/c10-return-after-block",
+    "name": "Corpus: return-after-block",
+    "source": "zenuml\nA->B.method {\n  B->C.inner {\n    @return C->B: ret_inside\n    C->B.call2\n    B->C.call3 {\n      return ret_nested\n    }\n  }\n  return ret_after\n  @return B->A: ret_annot\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [],
+      "events": [
+        "call A->B method",
+        "call B->C inner",
+        "return C->B ret_inside",
+        "call C->B call2",
+        "call B->C call3",
+        "return C->B ret_nested",
+        "return B->A ret_after",
+        "return B->A ret_annot"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/c11-repro-creation-in-try",
+    "name": "Corpus: repro-creation-in-try",
+    "source": "zenuml\nA.method() {\n  try {\n    b = new B() {\n      B.inner()\n    }\n    A.afterCreation()\n  } catch(Exception) {\n    A.inCatch()\n  } finally {\n    A.inFinally()\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "b:B", "B"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->A method()",
+        "fragment try",
+        "create A->b:B",
+        "call b:B->B inner()",
+        "return b:B->A b",
+        "self A afterCreation()",
+        "self A inCatch()",
+        "self A inFinally()"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/cases/c12-fragments-return",
+    "name": "Corpus: fragments-return",
+    "source": "zenuml\nA.method {\n  if(x) {\n    return x\n  } else {\n    return y\n  }\n  try {\n    return 1\n  } catch {\n    return 2\n  } finally {\n    return 3\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->A method",
+        "fragment alt x",
+        "return A->_STARTER_ x",
+        "return A->_STARTER_ y",
+        "fragment try",
+        "return A->_STARTER_ 1",
+        "return A->_STARTER_ 2",
+        "return A->_STARTER_ 3"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/ordinary/async-3",
+    "name": "async 3",
+    "source": "zenuml\nA B C\nC.method {\n  A->C: async\n  C->A: async\n  C->B: async\n  B->C: async\n  B.method {\n    A->A: async\n    A->B: async\n    A->C: async\n    B->B: async\n    B->C: async\n    B->A: async\n    C->C: async\n    C->B: async\n    C->A: async\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->C method",
+        "async A->C async",
+        "async C->A async",
+        "async C->B async",
+        "async B->C async",
+        "call C->B method",
+        "self A async",
+        "async A->B async",
+        "async A->C async",
+        "self B async",
+        "async B->C async",
+        "async B->A async",
+        "self C async",
+        "async C->B async",
+        "async C->A async"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/ordinary/repro-unnamed-group",
+    "name": "repro unnamed group",
+    "source": "zenuml\ngroup { A B }\ngroup Named { C }\nA->B.call()\nB->C.next()",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [
+        ["", ["A", "B"]],
+        ["Named", ["C"]]
+      ],
+      "events": ["call A->B call()", "call B->C next()"]
+    }
+  },
+  {
+    "id": "zenuml-parity/ordinary/fragment-issue",
+    "name": "fragment issue",
+    "source": "zenuml\n// This sample is carefully crafted. It shows a known issues: fragment stretched to\n// svc (should not), because parser thinks the return statement returns to svc.\ngroup Backend {@VPC svc @RDS rep}\ngroup { Client }\nClient->SGW.\"Get order by id\" {\n  svc.Get(id) {\n    rep.\"load order\" {\n      if(order == null) {\n        @return\n        SGW->Client:401\n      }\n    }\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["svc", "rep", "Client", "SGW"],
+      "groups": [
+        ["Backend", ["svc", "rep"]],
+        ["", ["Client"]]
+      ],
+      "events": [
+        "call Client->SGW Get order by id",
+        "call SGW->svc Get(id)",
+        "call svc->rep load order",
+        "fragment alt order == null",
+        "return SGW->Client 401"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/ordinary/interaction",
+    "name": "interaction",
+    "source": "zenuml\nif(x) {\n  A.method() {\n    B.method() {\n      BSelfMethod00000000000\n      A.method()\n    }\n    ASelf {\n      B->A.method\n    }\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B"],
+      "groups": [],
+      "events": [
+        "fragment alt x",
+        "call _STARTER_->A method()",
+        "call A->B method()",
+        "self B BSelfMethod00000000000",
+        "call B->A method()",
+        "self A ASelf",
+        "call B->A method"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/ordinary/method-chain-flattening",
+    "name": "method chain flattening",
+    "source": "zenuml\nA.m1.m2",
+    "core": {
+      "accepts": true,
+      "participants": ["A"],
+      "groups": [],
+      "events": ["call _STARTER_->A m1.m2"]
+    }
+  },
+  {
+    "id": "zenuml-parity/ordinary/return-assign-ltr",
+    "name": "return assign ltr",
+    "source": "zenuml\nA B C\nA->B.method() {\n  ret0 = B.inner\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [],
+      "events": ["call A->B method()", "self B inner"]
+    }
+  },
+  {
+    "id": "zenuml-parity/ordinary/creation-return",
+    "name": "creation return",
+    "source": "zenuml\nA.method() {\n  b = new B()\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "b:B"],
+      "groups": [],
+      "events": ["call _STARTER_->A method()", "create A->b:B", "return b:B->A b"]
+    }
+  },
+  {
+    "id": "zenuml-parity/ordinary/creation-rtl",
+    "name": "creation rtl",
+    "source": "zenuml\n\"b:B\"\na1 = A.method() {\n  // abcde\n  b = new B()\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["b:B", "A"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->A method()",
+        "create A->b:B",
+        "return b:B->A b",
+        "return A->_STARTER_ a1"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/ordinary/repro-assign-return",
+    "name": "repro assign return",
+    "source": "zenuml\nA->B.method {\n  ret0 = B->C.inner {\n    @return C->B: ret_inside\n  }\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [],
+      "events": [
+        "call A->B method",
+        "call B->C inner",
+        "return C->B ret_inside",
+        "return C->B ret0"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/ordinary/nested-sync",
+    "name": "nested sync",
+    "source": "zenuml\nA.method() {\n  B.method\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B"],
+      "groups": [],
+      "events": ["call _STARTER_->A method()", "call A->B method"]
+    }
+  },
+  {
+    "id": "zenuml-parity/ordinary/tol-28i-ref-multi-line-closed",
+    "name": "tol 28i ref multi line closed",
+    "source": "zenuml\nref(x,\n  A)",
+    "core": {
+      "accepts": true,
+      "participants": ["A"],
+      "groups": [],
+      "events": ["ref x"]
+    }
+  },
+  {
+    "id": "zenuml-parity/ordinary/tol-02-title-no-text",
+    "name": "tol 02 title no text",
+    "source": "zenuml\ntitle",
+    "core": {
+      "accepts": true,
+      "participants": [],
+      "groups": [],
+      "events": []
+    }
+  },
+  {
+    "id": "zenuml-parity/ordinary/repro-return-after-creation",
+    "name": "repro return after creation",
+    "source": "zenuml\nnew B() {\n  return from_creation\n}\nreturn \"back to caller\"",
+    "core": {
+      "accepts": true,
+      "participants": ["B"],
+      "groups": [],
+      "events": [
+        "create _STARTER_->B",
+        "return B->_STARTER_ from_creation",
+        "return _STARTER_->_STARTER_ back to caller"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/emoji/emoji-participant",
+    "name": "emoji participant",
+    "source": "zenuml\n[rocket] Production\nProduction.deploy()",
+    "core": {
+      "accepts": true,
+      "participants": ["Production"],
+      "groups": [],
+      "events": ["call _STARTER_->Production deploy()"]
+    }
+  },
+  {
+    "id": "zenuml-parity/emoji/emoji-multi-participants",
+    "name": "emoji multi participants",
+    "source": "zenuml\n[rocket] Production\n[lock] Auth\n[fire] Cache\nProduction->Auth: validate\nAuth->Cache: lookup",
+    "core": {
+      "accepts": true,
+      "participants": ["Production", "Auth", "Cache"],
+      "groups": [],
+      "events": ["async Production->Auth validate", "async Auth->Cache lookup"]
+    }
+  },
+  {
+    "id": "zenuml-parity/emoji/emoji-with-type",
+    "name": "emoji with type",
+    "source": "zenuml\n@Database [fire] HotDB\n@Actor [eyes] Reviewer\nReviewer->HotDB: query",
+    "core": {
+      "accepts": true,
+      "participants": ["HotDB", "Reviewer"],
+      "groups": [],
+      "events": ["async Reviewer->HotDB query"]
+    }
+  },
+  {
+    "id": "zenuml-parity/emoji/emoji-sync-call",
+    "name": "emoji sync call",
+    "source": "zenuml\n[rocket]A.method() {\n  [database]B.query()\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B"],
+      "groups": [],
+      "events": ["call _STARTER_->A method()", "call A->B query()"]
+    }
+  },
+  {
+    "id": "zenuml-parity/emoji/emoji-async-return",
+    "name": "emoji async return",
+    "source": "zenuml\n[globe]API->[lock]Auth: validate\nAuth->[database]DB: lookup\nDB-->Auth: [check] found\nAuth-->API: [check] authorized",
+    "core": {
+      "accepts": true,
+      "participants": ["API", "Auth", "DB"],
+      "groups": [],
+      "events": [
+        "async API->Auth validate",
+        "async Auth->DB lookup",
+        "return DB->Auth [check] found",
+        "return Auth->API [check] authorized"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/emoji/emoji-group-case",
+    "name": "emoji group case",
+    "source": "zenuml\ngroup Backend {[database]DB [cache]Redis}\n[globe]Gateway->DB.query()\nGateway->Redis.get()",
+    "core": {
+      "accepts": true,
+      "participants": ["DB", "Redis", "Gateway"],
+      "groups": [["Backend", ["DB", "Redis"]]],
+      "events": ["call Gateway->DB query()", "call Gateway->Redis get()"]
+    }
+  },
+  {
+    "id": "zenuml-parity/emoji/emoji-method-name",
+    "name": "emoji method name",
+    "source": "zenuml\nA.[rocket]deploy()\nA.[lock]validate()\nA->[database]B.[fire]save()",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->A [rocket]deploy()",
+        "call _STARTER_->A [lock]validate()",
+        "call A->B [fire]save()"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/emoji/emoji-loop-condition",
+    "name": "emoji loop condition",
+    "source": "zenuml\nwhile([rocket] deploying) {\n  A->[database]B.check()\n  B-->A: [check] status\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B"],
+      "groups": [],
+      "events": [
+        "fragment loop [rocket] deploying",
+        "call A->B check()",
+        "return B->A [check] status"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/emoji/emoji-color",
+    "name": "emoji color",
+    "source": "zenuml\n[rocket] Prod #FF6600\n[lock] Auth #0747A6\nProd->Auth.validate()",
+    "core": {
+      "accepts": true,
+      "participants": ["Prod", "Auth"],
+      "groups": [],
+      "events": ["call Prod->Auth validate()"]
+    }
+  },
+  {
+    "id": "zenuml-parity/emoji/emoji-title",
+    "name": "emoji title",
+    "source": "zenuml\ntitle [rocket] Deploy Pipeline\n[lock]A->[database]B.save()",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B"],
+      "groups": [],
+      "events": ["call A->B save()"]
+    }
+  },
+  {
+    "id": "zenuml-parity/emoji/emoji-divider-case",
+    "name": "emoji divider case",
+    "source": "zenuml\n[rocket]A->[lock]B.start()\n== [fire] Deploy Phase ==\nB->[database]C.migrate()",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B", "C"],
+      "groups": [],
+      "events": ["call A->B start()", "divider [fire] Deploy Phase", "call B->C migrate()"]
+    }
+  },
+  {
+    "id": "zenuml-parity/emoji/emoji-creation-simple",
+    "name": "emoji creation simple",
+    "source": "zenuml\n[rocket]A.init() {\n  new B()\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["A", "B"],
+      "groups": [],
+      "events": ["call _STARTER_->A init()", "create A->B"]
+    }
+  },
+  {
+    "id": "zenuml-parity/incomplete/malformed-half-arrow",
+    "name": "malformed half arrow",
+    "source": "zenuml\nA -",
+    "core": {
+      "accepts": true,
+      "participants": ["A"],
+      "groups": [],
+      "events": []
+    }
+  },
+  {
+    "id": "zenuml-parity/incomplete/malformed-if-unclosed-paren",
+    "name": "malformed if unclosed paren",
+    "source": "zenuml\nif(x",
+    "core": {
+      "accepts": true,
+      "participants": [],
+      "groups": [],
+      "events": ["fragment alt x"]
+    }
+  },
+  {
+    "id": "zenuml-parity/incomplete/tol-03c-group-unclosed",
+    "name": "tol 03c group unclosed",
+    "source": "zenuml\ngroup A {",
+    "core": {
+      "accepts": true,
+      "participants": [],
+      "groups": [],
+      "events": []
+    }
+  },
+  {
+    "id": "zenuml-parity/incomplete/tol-10a-bare-par",
+    "name": "tol 10a bare par",
+    "source": "zenuml\npar",
+    "core": {
+      "accepts": true,
+      "participants": [],
+      "groups": [],
+      "events": ["fragment par"]
+    }
+  },
+  {
+    "id": "zenuml-parity/incomplete/tol-12b-assign-new",
+    "name": "tol 12b assign new",
+    "source": "zenuml\na = new",
+    "core": {
+      "accepts": true,
+      "participants": [],
+      "groups": [],
+      "events": []
+    }
+  },
+  {
+    "id": "zenuml-parity/incomplete/tol-13-assignment-nothing-after",
+    "name": "tol 13 assignment nothing after",
+    "source": "zenuml\nret =",
+    "core": {
+      "accepts": true,
+      "participants": [],
+      "groups": [],
+      "events": []
+    }
+  },
+  {
+    "id": "zenuml-parity/incomplete/tol-14b-target-dot-no-method",
+    "name": "tol 14b target dot no method",
+    "source": "zenuml\nB.",
+    "core": {
+      "accepts": true,
+      "participants": ["B"],
+      "groups": [],
+      "events": ["call _STARTER_->B"]
+    }
+  },
+  {
+    "id": "zenuml-parity/incomplete/tol-17b-half-arrow-no-target",
+    "name": "tol 17b half arrow no target",
+    "source": "zenuml\nA ->",
+    "core": {
+      "accepts": true,
+      "participants": ["A"],
+      "groups": [],
+      "events": []
+    }
+  },
+  {
+    "id": "zenuml-parity/incomplete/tol-22a-if-no-body",
+    "name": "tol 22a if no body",
+    "source": "zenuml\nif(x)",
+    "core": {
+      "accepts": true,
+      "participants": [],
+      "groups": [],
+      "events": ["fragment alt x"]
+    }
+  },
+  {
+    "id": "zenuml-parity/incomplete/tol-22b-if-no-body-siblings",
+    "name": "tol 22b if no body siblings",
+    "source": "zenuml\nBookLibService.Borrow(id) {\n  User = Session.GetUser()\n  if()\n  return receipt\n}",
+    "core": {
+      "accepts": true,
+      "participants": ["BookLibService", "Session"],
+      "groups": [],
+      "events": [
+        "call _STARTER_->BookLibService Borrow(id)",
+        "call BookLibService->Session GetUser()",
+        "return Session->BookLibService User",
+        "fragment alt",
+        "return BookLibService->_STARTER_ receipt"
+      ]
+    }
+  },
+  {
+    "id": "zenuml-parity/incomplete/tol-28b-if-partial-condition",
+    "name": "tol 28b if partial condition",
+    "source": "zenuml\nif(a ==\nA.c()\nA.d()",
+    "core": {
+      "accepts": true,
+      "participants": ["A"],
+      "groups": [],
+      "events": ["fragment alt a ==", "call _STARTER_->A c()", "call _STARTER_->A d()"]
+    }
+  },
+  {
+    "id": "zenuml-parity/incomplete/tol-05a-stereotype-open",
+    "name": "tol 05a stereotype open",
+    "source": "zenuml\n<<",
+    "core": {
+      "accepts": true,
+      "participants": [],
+      "groups": [],
+      "events": []
+    }
+  }
+]

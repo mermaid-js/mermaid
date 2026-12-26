@@ -23,7 +23,7 @@ export interface KeywordItem {
 
 /** The statement keywords, in the order they are offered (all at a line start). */
 export const KEYWORDS: readonly KeywordItem[] = [
-  { kinds: [T.Venn], label: 'venn-beta', item: 'keyword', doc: T.Venn },
+  { kinds: [T.Venn], label: 'venn', item: 'keyword', doc: T.Venn },
   { kinds: [T.Set], label: 'set', item: 'keyword', insert: 'set ', doc: T.Set },
   { kinds: [T.Union], label: 'union', item: 'keyword', insert: 'union ', doc: T.Union },
   {

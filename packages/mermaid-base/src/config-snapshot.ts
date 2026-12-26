@@ -50,11 +50,6 @@ export interface IntegratorOptions {
    * render rejects with `MermaidError { code: 'LIMIT' }`. Diagram text cannot change them.
    */
   limits?: Partial<Limits>;
-  /**
-   * CDN build only (D163): the URL first-party chunks load from. Default: the directory the
-   * mermaid file was loaded from. Read from `initialize()` alone; other builds ignore it.
-   */
-  cdnBase?: string;
 }
 
 /** `initialize()` input: the schema config plus the integrator-only options. */
@@ -67,7 +62,6 @@ const INTEGRATOR_KEYS = [
   'linkSchemes',
   'output',
   'limits',
-  'cdnBase',
 ] as const;
 
 export type Plain = Record<string, unknown>;
@@ -130,8 +124,7 @@ function stableJson(value: unknown): string {
  * `id` of `table`, their table measurer (DESIGN §5.1, D645).
  */
 export function optionsKey(options: Readonly<IntegratorOptions>, table?: Measurer): unknown {
-  // Where chunks load from never changes the output.
-  const { measurer, cdnBase: _cdnBase, fontTables: _fontTables, ...rest } = options;
+  const { measurer, fontTables: _fontTables, ...rest } = options;
   const key: Plain = measurer ? { ...rest, measurer: measurer.id } : rest;
   // No tables, or an empty list, key as before.
   return table && table.id !== 'table' ? { ...key, fontTables: table.id } : key;

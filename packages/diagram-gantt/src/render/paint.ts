@@ -62,7 +62,7 @@ const CLICKABLE = checkColor('#003163')!;
 
 const styled = (slot: number): boolean => slot < GANTT_METRICS.styledSlots;
 
-function barColours(bar: GanttBar): { fill: string; stroke?: string } {
+export function barColours(bar: GanttBar): { fill: string; stroke?: string } {
   const own = styled(bar.slot) ? STATE_PAINT[stateOf(bar)] : undefined;
   // `.vert` comes after the state rules in `styles.js`, so its stroke wins.
   const stroke = bar.kind === 'vert' ? V.vert : own?.stroke;
@@ -77,7 +77,7 @@ function barColours(bar: GanttBar): { fill: string; stroke?: string } {
  * `activeCritText`, the last winning). Then `.taskTextOutside0` over `.taskTextOutsideLeft`, and `.taskText0`.
  */
 /** A theme variable's name, or {@link CLICKABLE}. */
-function labelColour(bar: GanttBar): string {
+export function labelColour(bar: GanttBar): string {
   const own = styled(bar.slot);
   const outside = bar.label.side !== 'inside';
   if (own && outside && bar.done) return V.outside;
@@ -94,6 +94,9 @@ function insideColour(own: boolean, crit: boolean): string {
   if (!own) return V.text;
   return crit ? V.crit : V.inside;
 }
+
+export const bandColour = (slot: number): string => BAND_FILL[slot] ?? V.text;
+export const sectionColour = (slot: number): string => (styled(slot) ? V.title : V.text);
 
 export interface BarPaint {
   readonly fill: Paint;
@@ -133,8 +136,8 @@ export function paints(theme: Theme, layout: GanttLayout): Paints {
       const name = labelColour(b);
       return name === CLICKABLE ? CLICKABLE : c(name);
     }),
-    bands: layout.bands.map((b) => c(BAND_FILL[b.slot] ?? V.text)),
-    sections: layout.sections.map((s) => c(styled(s.slot) ? V.title : V.text)),
+    bands: layout.bands.map((b) => c(bandColour(b.slot))),
+    sections: layout.sections.map((s) => c(sectionColour(s.slot))),
     exclude: when(layout.excludes.length > 0, V.exclude),
     grid: when(ticks, V.grid),
     tickText: when(ticks, V.text),

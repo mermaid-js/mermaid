@@ -1,6 +1,6 @@
 /**
  * RadarLayout: the plain-data result of the radar custom layout (`layoutKind: 'custom'`, spec
- * #422 §Layout). Every length is in px (radar draws SVG only, D320), in the diagram's
+ * #422 §Layout). Lengths are in layout units, in the diagram's
  * coordinates: the renderer draws them as they are, with no group transform of its own (v12
  * translated a group to the centre). Rectangles have their top-left corner at `x`, `y`. Angles
  * are radians clockwise from 3 o'clock (SVG's y points down), so spoke 0 is at `−π/2`.

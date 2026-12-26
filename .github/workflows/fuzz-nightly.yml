@@ -97,16 +97,26 @@ jobs:
             ${{ runner.temp }}/fuzz-current.json
           if-no-files-found: ignore
       - name: Open or update the fuzz issue
-        if: failure() && (github.event_name == 'schedule' || inputs.nightly)
+        # Only develop files the tracker, as in fallow-nightly.yml: a run dispatched on another ref
+        # may carry an older workflow that uses another label name (D954).
+        if: failure() && github.ref_name == 'develop' && (github.event_name == 'schedule' || inputs.nightly)
         env:
           GH_TOKEN: ${{ github.token }}
           SEED: ${{ steps.seed.outputs.seed }}
           REPORT: ${{ runner.temp }}/fuzz-report.json
           CURRENT: ${{ runner.temp }}/fuzz-current.json
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # The tracker's label (D954): the old name until LABELS_LIVE is on. The maintainer sets
+          # LABELS_LIVE only after migration step 2 has renamed the label, so this always finds the
+          # open tracker and never makes a second label.
+          LABEL: "${{ vars.LABELS_LIVE == 'true' && 'ci: fuzz' || 'fuzz' }}"
+          LABEL_COLOUR: "${{ vars.LABELS_LIVE == 'true' && '1d76db' || 'B60205' }}"
+          LABEL_ABOUT: "${{ vars.LABELS_LIVE == 'true' && 'The issue for a failed nightly fuzz run. Owner: fuzz-nightly.yml.' || 'Nightly fuzz failure' }}"
         run: |
           set -euo pipefail
-          gh label create fuzz --color B60205 --description 'Nightly fuzz failure' 2>/dev/null || true
+          # The label is defined in .github/labels.yml (D954); this only covers a repository that
+          # does not have it yet.
+          gh label create "$LABEL" --color "$LABEL_COLOUR" --description "$LABEL_ABOUT" 2>/dev/null || true
           if [ -f "$REPORT" ]; then
             cases=$(jq -r '.failures[:20][] | "- \(.kind) in \(.stage), case \(.index): `FUZZ_SEED=\(.seed) FUZZ_CASE=\(.index)`\n  ```\n  \(.message | split("\n")[0])\n  ```"' "$REPORT")
           elif [ -f "$CURRENT" ]; then
@@ -116,9 +126,9 @@ jobs:
           fi
           # shellcheck disable=SC2016 # backticks are Markdown, not command substitution
           body=$(printf 'The nightly fuzz run with seed `%s` failed.\n\n%s\n\nReplay one case: `FUZZ_SEED=<seed> FUZZ_CASE=<case> pnpm --filter @mermaid-js/conformance fuzz`. Inputs are in the run artifact.\n\nRun: %s\n' "$SEED" "$cases" "$RUN_URL")
-          open=$(gh issue list --state open --label fuzz --limit 1 --json number --jq '.[0].number // empty')
+          open=$(gh issue list --state open --label "$LABEL" --limit 1 --json number --jq '.[0].number // empty')
           if [ -n "$open" ]; then
             gh issue comment "$open" --body "$body"
           else
-            gh issue create --title "Nightly fuzz failure (seed $SEED)" --label fuzz --body "$body"
+            gh issue create --title "Nightly fuzz failure (seed $SEED)" --label "$LABEL" --body "$body"
           fi

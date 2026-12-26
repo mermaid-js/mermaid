@@ -93,17 +93,38 @@ const read = (name: string) => readFile(join(REPO_ROOT, 'e2e/diagrams', name), '
 const given = ({ graph }: Layout) =>
   Object.fromEntries(graph.groups.map((g) => [g.id, g.titlePosition]));
 
-const SUBJECTS: readonly { type: Type; name: string; ids: string[] }[] = [
-  { type: 'state', name: STATE, ids: ['TV', 'Console', 'Playing'] },
-  { type: 'agentflow', name: COLLAPSED[0]!, ids: ['researcher', 'reporter'] },
+const SUBJECTS: readonly { type: Type; name: string; ids: string[]; centred: string[] }[] = [
+  {
+    type: 'state',
+    name: STATE,
+    ids: ['TV', 'Console', 'Playing'],
+    centred: ['TV', 'Console', 'Playing'],
+  },
+  {
+    type: 'agentflow',
+    name: COLLAPSED[0]!,
+    ids: ['researcher', 'reporter'],
+    centred: ['researcher'],
+  },
 ];
 
-describe.each(SUBJECTS)('$type groupTitlePosition', ({ type, name, ids }) => {
+describe.each(SUBJECTS)('$type groupTitlePosition', ({ type, name, ids, centred }) => {
   it('puts each title at the left or the right, inside the frame', async () => {
     const source = await read(name);
     const middle = await render(type, source);
     expect(middle.warnings).toEqual([]);
-    for (const id of ids) expect(middle.titles.get(id)!.across).toBeCloseTo(0.5, 1);
+    // Unset, the engine keeps a title no route crosses in the middle; the D850 pass slides a
+    // crossed one along its band (the agentflow reporter here). Keep the centring regression for
+    // the titles it does not slide, and the D917 invariant plus the frame bounds for all of them.
+    expect(titleCrossings(middle.layouts[0]!.graph, middle.layouts[0]!.model)).toEqual([]);
+    for (const id of centred) {
+      expect(middle.titles.get(id)!.across, `${id} centred`).toBeCloseTo(0.5, 1);
+    }
+    for (const id of ids) {
+      const t = middle.titles.get(id)!;
+      expect(t.left, `${id} left`).toBeGreaterThanOrEqual(t.frameLeft + 12);
+      expect(t.right, `${id} right`).toBeLessThanOrEqual(t.frameRight - 12);
+    }
     for (const [position, test] of [
       ['top-left', (a: number) => a < 0.45],
       ['top-right', (a: number) => a > 0.55],
@@ -293,17 +314,25 @@ describe('agentflow auto and a collapsed flow', () => {
   it.each(COLLAPSED)('has no route through a title under auto: %s', async (name) => {
     const source = await read(name);
     const plain = await render('agentflow', source);
-    // Unset, the middle title is crossed.
-    expect(titleCrossings(plain.layouts[0]!.graph, plain.layouts[0]!.model)).not.toEqual([]);
+    // The D850/D917 pass slides a crossed title along its band, so the plain layout has no
+    // crossing either. Every top step of agentflow's ladder searches the same band and centre
+    // range as the fallback, so no auto step can clear a title the fallback leaves crossed.
+    const plainDrawn = plain.layouts[0]!;
+    expect(titleCrossings(plainDrawn.graph, plainDrawn.model)).toEqual([]);
     const { layouts, warnings, titles } = await render('agentflow', source, {
       agentflow: { groupTitlePosition: 'auto' },
     });
     expect(warnings).toEqual([]);
     const drawn = layouts.at(-1)!;
+    expect(given(drawn)).toEqual({ researcher: 'top-left', reporter: 'top-left' });
     // The top-left route runs 0.5 px inside the title's edge and counts as clear through the
     // slack of `titleCrossings` (T3).
     expect(titleCrossings(drawn.graph, drawn.model)).toEqual([]);
     for (const g of drawn.graph.groups) expect(g.titlePosition).toMatch(/^top-/);
     for (const t of titles.values()) expect(t.down).toBeLessThan(0.3);
+    // `auto` is still applied: the researcher title, centred without the key, is moved left by
+    // its top-left start.
+    expect(plain.titles.get('researcher')!.across).toBeCloseTo(0.5, 2);
+    expect(titles.get('researcher')!.across).toBeLessThan(0.45);
   });
 });

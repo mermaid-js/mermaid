@@ -33,109 +33,113 @@
       "name": "keyword.control.mermaid-radar"
     },
     "rule-2": {
-      "match": "showLegend(?!-*\\w)",
+      "match": "radar(?!-*\\w)",
       "name": "keyword.control.mermaid-radar"
     },
     "rule-3": {
-      "match": "graticule(?!-*\\w)",
+      "match": "showLegend(?!-*\\w)",
       "name": "keyword.control.mermaid-radar"
     },
     "rule-4": {
-      "match": "curve(?!-*\\w)",
+      "match": "graticule(?!-*\\w)",
       "name": "keyword.control.mermaid-radar"
     },
     "rule-5": {
-      "match": "ticks(?!-*\\w)",
+      "match": "curve(?!-*\\w)",
       "name": "keyword.control.mermaid-radar"
     },
     "rule-6": {
-      "match": "axis(?!-*\\w)",
+      "match": "ticks(?!-*\\w)",
       "name": "keyword.control.mermaid-radar"
     },
     "rule-7": {
-      "match": "max(?!-*\\w)",
+      "match": "axis(?!-*\\w)",
       "name": "keyword.control.mermaid-radar"
     },
     "rule-8": {
-      "match": "min(?!-*\\w)",
+      "match": "max(?!-*\\w)",
       "name": "keyword.control.mermaid-radar"
     },
     "rule-9": {
+      "match": "min(?!-*\\w)",
+      "name": "keyword.control.mermaid-radar"
+    },
+    "rule-10": {
       "match": ":",
       "name": "punctuation.definition.mermaid-radar"
     },
-    "rule-10": {
+    "rule-11": {
       "match": ",",
       "name": "punctuation.definition.mermaid-radar"
     },
-    "rule-11": {
+    "rule-12": {
       "match": "\\[",
       "name": "punctuation.definition.mermaid-radar"
     },
-    "rule-12": {
+    "rule-13": {
       "match": "\\]",
       "name": "punctuation.definition.mermaid-radar"
     },
-    "rule-13": {
+    "rule-14": {
       "match": "\\{",
       "name": "punctuation.definition.mermaid-radar"
     },
-    "rule-14": {
+    "rule-15": {
       "match": "\\}",
       "name": "punctuation.definition.mermaid-radar"
     },
-    "rule-15": {
+    "rule-16": {
       "match": "circle|polygon",
       "name": "keyword.control.mermaid-radar"
     },
-    "rule-16": {
+    "rule-17": {
       "match": "true|false",
       "name": "keyword.control.mermaid-radar"
     },
-    "rule-17": {
+    "rule-18": {
       "match": "[\\t ]*accDescr[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
       "name": "keyword.control.mermaid-radar"
     },
-    "rule-18": {
+    "rule-19": {
       "begin": "[\\t ]*accDescr\\s*\\{",
       "end": "\\}",
       "name": "keyword.control.mermaid-radar"
     },
-    "rule-19": {
+    "rule-20": {
       "match": "[\\t ]*accTitle[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
       "name": "keyword.control.mermaid-radar"
     },
-    "rule-20": {
+    "rule-21": {
       "match": "[\\t ]*title(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)",
       "name": "keyword.control.mermaid-radar"
     },
-    "rule-21": {
+    "rule-22": {
       "match": "[0-9]+\\.[0-9]+(?!\\.)|0|[1-9][0-9]*(?!\\.)",
       "name": "constant.numeric.mermaid-radar"
     },
-    "rule-22": {
+    "rule-23": {
       "match": "\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'",
       "name": "string.quoted.mermaid-radar"
     },
-    "rule-23": {
+    "rule-24": {
       "match": "\\w(?:[-\\w]*\\w)?",
       "name": "variable.other.mermaid-radar"
     },
-    "rule-24": {
+    "rule-25": {
       "match": "\\r?\\n"
     },
-    "rule-25": {
+    "rule-26": {
       "match": "[\\t ]+"
     },
-    "rule-26": {
+    "rule-27": {
       "match": "---[\\t ]*\\r?\\n(?:[\\S\\s]*?\\r?\\n)?---(?:\\r?\\n|(?!\\S))",
       "name": "meta.embedded.mermaid-radar"
     },
-    "rule-27": {
+    "rule-28": {
       "match": "[\\t ]*%%\\{[\\S\\s]*?\\}%%(?:\\r?\\n|(?!\\S))",
       "name": "meta.embedded.mermaid-radar"
     },
-    "rule-28": {
+    "rule-29": {
       "match": "[\\t ]*%%[^\\n\\r]*",
       "name": "comment.line.mermaid-radar"
     },
@@ -233,6 +237,9 @@
         },
         {
           "include": "#rule-28"
+        },
+        {
+          "include": "#rule-29"
         }
       ]
     },
@@ -261,7 +268,7 @@
       ]
     },
     "front-matter-yaml": {
-      "begin": "\\G(?<!\\n)(?:([^\\S\\n]*---[^\\S\\n]*$)\\n?)?",
+      "begin": "^(?:([^\\S\\n]*---[^\\S\\n]*$)\\n?|(?=[ \\t\\r]*[^ \\t\\r\\n]))",
       "beginCaptures": {
         "1": {
           "name": "meta.embedded.mermaid-radar"

@@ -1,0 +1,30 @@
+stateDiagram-v2
+    [*] --> Cart
+    Cart --> Checkout : proceed
+    state Checkout {
+        [*] --> Address
+        Address --> Shipping : continue
+        Shipping --> Payment : continue
+        Payment --> Review : continue
+        Review --> [*] : confirm
+    }
+    Checkout --> Cart : cancel
+    Checkout --> Processing : place order
+    state Processing {
+        [*] --> Authorizing
+        Authorizing --> Captured : authorized
+        Authorizing --> Declined : declined
+        Captured --> [*]
+    }
+    Processing --> Confirmed : payment captured
+    Processing --> Failed : payment declined
+    Failed --> Checkout : retry
+    Confirmed --> Packed : pick and pack
+    Packed --> Shipped : hand to carrier
+    Shipped --> Delivered : delivered
+    Shipped --> Returned : refused
+    Delivered --> Returned : return requested
+    Returned --> Refunded : refund
+    Delivered --> [*]
+    Refunded --> [*]
+    note right of Failed : Three retries, then the order is cancelled

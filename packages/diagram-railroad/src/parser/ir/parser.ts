@@ -46,7 +46,7 @@ const KEYWORD: Readonly<Record<number, string>> = {
 };
 
 const EXPECTED = new ExpectedTable([
-  ['`railroad-beta`', [T.Header]],
+  ['`railroad` (or `railroad-beta`)', [T.Header]],
   ['a rule such as `name = terminal("a") ;`', [RULE_START]],
   ['`=`', [T.Equals]],
   ['an expression such as `terminal("a")`, `nonterminal("b")` or `sequence(…)`', EXPRESSION],

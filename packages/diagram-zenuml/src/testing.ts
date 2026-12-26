@@ -3,3 +3,4 @@
  * consumed by conformance suites; never imported by production code.
  */
 export { zenumlLayoutViolations } from './layout/invariants.ts';
+export { resolveEmoji } from './emoji.ts';

@@ -31,7 +31,7 @@ export function domainLine(name: CynefinDomainName): string {
 
 /** Everything completion offers, in the order it is offered. */
 export const ITEMS: readonly KeywordItem[] = [
-  { kind: T.Header, label: 'cynefin-beta', item: 'keyword' },
+  { kind: T.Header, label: 'cynefin', item: 'keyword' },
   ...CYNEFIN_DOMAIN_NAMES.map(
     (name): KeywordItem => ({
       kind: T.DomainName,

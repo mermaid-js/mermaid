@@ -47,18 +47,21 @@ export function bandsOf(c: Chart): GanttBand[] {
 }
 
 /** v12 `vertLabels`: one title per section name, centred on its rows. */
-export function sectionsOf(c: Chart): GanttSectionLabel[] {
+export function sectionsOf(c: Chart, includeMarkerSections: boolean): GanttSectionLabel[] {
   const { env } = c;
   // v12 keyed titles by name: each takes the AST id of the first section with that name that
   // holds a drawn task (tasks are in source order), not of an empty one before it.
+  const counts = new Map(c.rows.sections);
   const asts = new Map<string, string>();
-  for (const t of c.plain) {
+  for (const t of includeMarkerSections ? c.plan.tasks : c.plain) {
     const at = c.model.tasks[t.index]?.section;
     const s = at === undefined ? undefined : c.model.sections[at];
-    if (s && !asts.has(s.text)) asts.set(s.text, s.ast);
+    if (!s || asts.has(s.text)) continue;
+    asts.set(s.text, s.ast);
+    if (!counts.has(s.text)) counts.set(s.text, 0);
   }
   let before = 0;
-  return c.rows.sections.map(([name, n]) => {
+  return [...counts].map(([name, n]) => {
     const y = (n * c.gap) / 2 + before * c.gap + env.topPadding;
     before += n;
     const text = env.sectionLabel(name);

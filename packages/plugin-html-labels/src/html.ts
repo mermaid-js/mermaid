@@ -16,11 +16,19 @@ import {
   type StyleBits,
 } from '@mermaid-js/core/text';
 
-/** The HTML elements a label may hold. The sanitizer allows exactly these. */
+/**
+ * The HTML elements a label may hold. The sanitizer allows exactly these.
+ *
+ * It is DOMPurify's default HTML list without the elements that take input, embed or load
+ * something, affect the root document's landmarks, change size after the label was measured,
+ * or draw nothing in a label.
+ */
 export const ALLOWED_TAGS: readonly string[] = (
-  'a abbr b big blockquote br caption center cite code col colgroup dd del div dl dt em ' +
-  'figcaption figure font h1 h2 h3 h4 h5 h6 hr i img ins kbd li mark ol p pre q s samp small ' +
-  'span strike strong sub sup table tbody td tfoot th thead tr tt u ul'
+  'a abbr acronym address article b bdi bdo big blockquote br caption center cite code ' +
+  'col colgroup data dd del dfn dir div dl dt em figcaption figure font h1 h2 h3 h4 h5 ' +
+  'h6 hgroup hr i img ins kbd li mark menu nobr ol p pre q rp rt ruby s samp ' +
+  'section small span strike strong sub sup table tbody td tfoot th thead time tr tt u ' +
+  'ul var wbr'
 ).split(' ');
 
 const ALLOWED = new Set(ALLOWED_TAGS);

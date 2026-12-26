@@ -2,7 +2,7 @@
   1:1-1:13 "wardley-beta"
   | **`wardley-beta`**
   |
-  | `wardley-beta`: starts a Wardley map.
+  | `wardley` (or its alias `wardley-beta`): starts a Wardley map.
 @ 2:3  ti|tle Tea Shop
   2:1-2:6 "title"
   | **`title`**

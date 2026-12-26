@@ -3,8 +3,7 @@
  * `wardleyRenderer.ts`'s fixed lengths, factors and dash patterns, with its line numbers. No
  * other file in `layout/` writes a length literal
  * (`packages/conformance/src/wardley-layout-literals.spec.ts`); every other length comes from
- * the `wardley-beta` config or a `size` statement. Wardley draws SVG only (D320), so there is no
- * cell set. The renderer (T4) reads the strokes and dashes from here.
+ * the `wardley-beta` config or a `size` statement. The renderer (T4) reads the strokes and dashes from here.
  */
 
 /** The CSS weights wardley text is measured and drawn at. */

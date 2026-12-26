@@ -17,7 +17,7 @@ import {
   type Warning,
 } from '@mermaid-js/core';
 import type { MermaidConfig } from '@mermaid-js/core/config';
-import { resolveFontFamily } from '@mermaid-js/core/text';
+import { resolveFontFamily } from '@mermaid-js/core/text/runtime';
 import type { Prepared, RenderResult, SvgRenderOptions } from './api-types.ts';
 import { isPlain, type InitializeConfig } from './config-snapshot.ts';
 import type { StartOnLoadControl } from './seam.ts';
@@ -67,7 +67,7 @@ export interface Mounted {
 
 /** What the adapter needs from its API object. SVG only (D86): it never asks for text. */
 export interface DomHost {
-  prepare(text: string, options?: SvgRenderOptions): Promise<Prepared>;
+  prepare(text: string, options?: SvgRenderOptions, skipFonts?: boolean): Promise<Prepared>;
   renderSync(text: string, options?: SvgRenderOptions): RenderResult;
   /** The `initialize()` config, read at the start of each call. */
   siteConfig(): Readonly<MermaidConfig>;
@@ -260,8 +260,12 @@ function createStartOnLoad(
 export function createDomAdapter(host: DomHost): DomAdapter {
   let counter = 0;
 
-  async function draw(text: string, options: SvgRenderOptions): Promise<RenderResult> {
-    await host.prepare(text, options);
+  async function draw(
+    text: string,
+    options: SvgRenderOptions,
+    skipFonts?: boolean
+  ): Promise<RenderResult> {
+    await host.prepare(text, options, skipFonts);
     return host.renderSync(text, options);
   }
 
@@ -343,7 +347,9 @@ export function createDomAdapter(host: DomHost): DomAdapter {
       };
       try {
         const drawing = source;
-        const next = await draw(drawing, renderOptions);
+        // `mount()` listens to `document.fonts` and re-renders once late fonts finish loading
+        // (R-TEXT-5, D33), so its first paint does not block on pending font downloads.
+        const next = await draw(drawing, renderOptions, true);
         if (destroyed) return next;
         result = next;
         error = undefined;

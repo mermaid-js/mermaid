@@ -3,6 +3,7 @@
 // stays out of the core budget's closure (R-PERF-8).
 import type { LayoutEngine } from '../types.ts';
 import { layoutCompass } from './compass.ts';
+import { placeOnGrid } from './grid.ts';
 
 /**
  * Grid placement from edge sides (D326, the reference implementation's `placeOnGrid`): `a:R -- L:b`
@@ -13,4 +14,6 @@ import { layoutCompass } from './compass.ts';
  * to top), so any graph lays out (D327). `spacing`, `routing`, `availableWidth` and `grid` are not
  * used; the model's direction is the graph's. Deterministic by construction.
  */
-export const compass: LayoutEngine = (graph) => layoutCompass(graph);
+const layout: LayoutEngine = (graph) => layoutCompass(graph);
+/** The ASCII facet sizes its port-aware boxes from the same integer placement. */
+export const compass = Object.assign(layout, { placeOnGrid });

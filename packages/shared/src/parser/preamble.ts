@@ -6,7 +6,6 @@
  */
 import {
   Kind,
-  LineIndex,
   ParseState,
   Probe,
   ProbeCursor,
@@ -114,7 +113,6 @@ export abstract class TableParser<S extends AstNode, L extends { readonly tokens
   protected last = 0;
   protected hint: string | undefined;
   protected reported = -1;
-  private lines: LineIndex | undefined;
 
   protected constructor(
     protected readonly src: string,
@@ -158,10 +156,6 @@ export abstract class TableParser<S extends AstNode, L extends { readonly tokens
     let j = i + 1;
     while (j < length - 1 && this.cfg.comments[kind[j] ?? 0] === 1) j++;
     return kind[j] ?? Kind.EOF;
-  }
-
-  protected lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
   }
 
   /** The current token's range, without the blanks a padded keyword takes. */

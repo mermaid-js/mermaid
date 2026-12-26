@@ -1,0 +1,14 @@
+---
+description: >-
+  Issue #9335: "until nope" names no task, so Migrate ends at midnight today,
+  before its own start at 15:20. Its bar is 0 wide and its label sits right of
+  it, at 15:20; the chart keeps its 1200 px width instead of stretching to
+  midnight. GANTT_UNKNOWN_TASK still warns.
+---
+gantt
+  dateFormat HH:mm
+  axisFormat %H:%M
+  section Deploy
+    Drain    :a1, 15:00, 20m
+    Migrate  :a2, 15:20, until nope
+    Smoke    :a3, 15:45, 15m

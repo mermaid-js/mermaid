@@ -176,7 +176,10 @@ describe('the c4 facet on c4-beta', () => {
 
   it('hovers a tag and a style target with what they style', () => {
     expect(hover(`${H}person p "P" :::te¦am`)?.[1]).toContain('The tag `team`: 2 elements');
-    expect(hover(`${H}style te¦am fill:#000`)?.[1]).toContain('Styled by `style team` at line 4');
+    expect(hover(`${H}style te¦am fill:#000`)?.[1]).toContain(
+      'Styled by 2 `style team` statements.'
+    );
+    expect(hover(`${H}style te¦am fill:#000`)?.[1]).not.toMatch(/line \d+/);
     expect(hover(`${H}style team fi¦ll:#000`)?.[1]).toContain('The fill colour');
   });
 

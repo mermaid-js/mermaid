@@ -1,8 +1,8 @@
 ## gitGraph syntax and config
 
-- **SVG only:** `gitGraph`, `gitGraph LR:`, `gitGraph TB:` and `gitGraph BT:` are detected by
+- **Output formats:** `gitGraph`, `gitGraph LR:`, `gitGraph TB:` and `gitGraph BT:` are detected by
   v12's case-sensitive `gitGraph` detector, after `timeline` and before `stateDiagram`.
-  `format: 'ascii'` throws `UnsupportedFormatError` (D216).
+  `format: 'ascii'` draws ordered branch lanes (D931).
 - **Commit ids are derived, not random** (D260). A commit with no `id:` is still
   `<seq>-<7 hex digits>`, but the digits come from a fixed hash of the sequence number instead
   of `Math.random`, so the same text gives the same ids and the same SVG on every render. A

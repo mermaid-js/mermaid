@@ -1,0 +1,14 @@
+{
+  "name": "@mermaid-js/labels",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The repository's labels (D954): the labels file, its generated files, the report-only sync and the label workflows' scripts.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "yaml": "^2.9.0"
+  }
+}

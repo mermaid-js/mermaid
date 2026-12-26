@@ -98,8 +98,8 @@ export const VOCABULARY: Readonly<Record<string, ThemeVarEntry>> =
 /**
  * The shared inputs of D332 and D381: v13's, with no v12 counterpart. A theme fills them with
  * v12's values of the diagram variables that read them (`pie1`, `fillType0`, `pieTitleTextColor`,
- * `activationBkgColor`, …), which the oracle specs compare instead, so the neo and neo-dark specs
- * leave these out of their v12 comparison rather than listing them in `DIFFERENCES`. The
+ * `activationBkgColor`, …), which the theme specs compare instead, so the neo and neo-dark specs
+ * leave these out of their comparison. The
  * palettes and inks of T1a; the muted surface, its border, link ink, text on lines, soft border
  * and frame border of T2; the row fills, link label fill and nested body of T3 (read with
  * `inline()`); the badge and callout of T1b, which gitGraph's commit and tag labels read; the

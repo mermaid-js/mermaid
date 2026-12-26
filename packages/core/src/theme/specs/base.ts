@@ -10,7 +10,7 @@ import type { ThemeSpec } from '../spec.ts';
 import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
 import { BASE_PLOT, BASE_SERIES, LABEL_SCALE } from './palettes.ts';
 import { darkenedScale, gitPalettes, gitSources, hueSources } from './scales.ts';
-import { CLASSIC_ARROWHEADS, CLASSIC_PADDING } from './geometry.ts';
+import { CLASSIC_ARROWHEADS, CLASSIC_PADDING } from './classic-geometry.ts';
 
 const SOURCES = hueSources(true);
 const GIT = gitSources('primaryColor', 'secondaryColor', 'tertiaryColor');

@@ -21,7 +21,7 @@ export default {
         }
       ]
     ],
-    "spanRule17": [
+    "spanRule18": [
       [
         "\\}",
         {
@@ -36,7 +36,7 @@ export default {
         }
       ]
     ],
-    "spanRule24": [
+    "spanRule25": [
       [
         "\\*\\/",
         {
@@ -67,6 +67,12 @@ export default {
       ],
       [
         "railroad-beta(?:(?=%%)|(?!\\S))",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "railroad(?:(?=%%)|(?!\\S))",
         {
           "token": "keyword"
         }
@@ -171,7 +177,7 @@ export default {
         "accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule17"
+          "next": "@spanRule18"
         }
       ],
       [
@@ -214,7 +220,7 @@ export default {
         "\\/\\*",
         {
           "token": "comment",
-          "next": "@spanRule24"
+          "next": "@spanRule25"
         }
       ]
     ],
@@ -246,6 +252,12 @@ export default {
         {
           "token": "annotation",
           "switchTo": "@frontMatter"
+        }
+      ],
+      [
+        "[ \\t\\r]*(?:\\n|$)",
+        {
+          "token": ""
         }
       ],
       [

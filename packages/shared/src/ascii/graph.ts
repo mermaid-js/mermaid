@@ -3,8 +3,16 @@
  * D76): group frames with their titles, edge labels, a label centred in its box, and whether a
  * line ends on a group's frame. How a label is written is the diagram's (a parameter).
  */
-import { type Canvas, type CellRect, drawBox, type GlyphSet } from '@mermaid-js/core/ascii';
+import {
+  type Canvas,
+  type CellRect,
+  type Dir,
+  opposite,
+  drawBox,
+  type GlyphSet,
+} from '@mermaid-js/core/ascii';
 import type { LayoutModel, Point } from '@mermaid-js/core/layout';
+import type { CheckedStyle } from '@mermaid-js/core/svg';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import { cellRect, writeLabel } from './diagram.ts';
 
@@ -14,7 +22,8 @@ export type LabelWriter = (
   label: MeasuredLabel,
   x: number,
   y: number,
-  width: number
+  width: number,
+  style?: CheckedStyle
 ) => void;
 
 /** {@link writeLabel} with a list item's marker as the glyph set has it (ASCII has no `•`). */
@@ -27,6 +36,39 @@ export const listWriter =
 export interface Labelled {
   readonly id: string;
   readonly label: MeasuredLabel;
+  readonly style?: CheckedStyle | undefined;
+}
+
+export function groupTitleRect(title: Point, label: MeasuredLabel): CellRect {
+  return cellRect({ ...title, width: label.width, height: Math.max(label.height, 1) });
+}
+
+const CONNECTOR = Object.freeze({ role: 'connector' } as const);
+
+/** A marker reached from inside a frame points back into that frame. */
+export function drawMarkers<
+  E extends {
+    at: string;
+    cell: Point;
+    into: Dir;
+    owner?: NonNullable<Canvas['ownership']>['owner'];
+  },
+>(
+  canvas: Canvas,
+  glyphs: GlyphSet,
+  ends: readonly E[],
+  layout: LayoutModel,
+  gaps: readonly Point[],
+  glyph: (set: GlyphSet, end: E) => string | undefined
+): (end: E) => boolean {
+  clearGaps(canvas, glyphs, gaps);
+  const framed = (end: E) => onFrame(layout, end);
+  for (const end of ends) {
+    const head = glyph(glyphs, framed(end) ? { ...end, into: opposite(end.into) } : end);
+    if (!head) continue;
+    canvas.set(end.cell.x, end.cell.y, head, 1, end.owner ?? CONNECTOR);
+  }
+  return framed;
 }
 
 /**
@@ -49,12 +91,8 @@ export function drawFrames(
     drawBox(canvas, glyphs, cellRect(box));
     if (g.label.width === 0) continue;
     // The repair router walled these cells off: round(x − w/2 + ½) from the title's centre.
-    const at = cellRect({
-      ...box.title,
-      width: g.label.width,
-      height: Math.max(g.label.height, 1),
-    });
-    write(canvas, g.label, at.x, at.y, at.width);
+    const at = groupTitleRect(box.title, g.label);
+    write(canvas, g.label, at.x, at.y, at.width, g.style);
     gaps.push(...gapsOf(g.label, at));
   }
   return gaps;
@@ -70,7 +108,7 @@ function blockGaps(_label: MeasuredLabel, at: CellRect): Point[] {
 
 /** A space either side of a title, where the border is still plain (`┌─ one ───┐`). */
 export function clearGaps(canvas: Canvas, glyphs: GlyphSet, gaps: readonly Point[]): void {
-  for (const { x, y } of gaps) if (canvas.get(x, y) === glyphs.solid.h) canvas.set(x, y, ' ');
+  for (const { x, y } of gaps) if (canvas.get(x, y) === glyphs.solid.h) canvas.clear(x, y);
 }
 
 /** Writes each edge's label where the layout put it, over a blank patch a cell wider each side. */
@@ -86,8 +124,8 @@ export function drawEdgeLabels(
     const r = cellRect({ ...at, width: e.label.width, height: Math.max(e.label.height, 1) });
     // The patch around the text is the edge's own (repair keeps other lines out of it).
     for (let y = r.y; y < r.y + r.height; y++)
-      for (let x = r.x - 1; x <= r.x + r.width; x++) canvas.set(x, y, ' ');
-    write(canvas, e.label, r.x, r.y, r.width);
+      for (let x = r.x - 1; x <= r.x + r.width; x++) canvas.clear(x, y);
+    write(canvas, e.label, r.x, r.y, r.width, e.style);
   }
 }
 
@@ -96,10 +134,11 @@ export function writeBoxLabel(
   canvas: Canvas,
   label: MeasuredLabel,
   r: CellRect,
-  write: LabelWriter
+  write: LabelWriter,
+  style?: CheckedStyle
 ): void {
   const top = r.y + Math.floor((r.height - label.lines.length) / 2);
-  write(canvas, label, r.x + 1, top, r.width - 2);
+  write(canvas, label, r.x + 1, top, r.width - 2, style);
 }
 
 /**

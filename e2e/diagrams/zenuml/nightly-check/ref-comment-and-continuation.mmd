@@ -1,0 +1,7 @@
+zenuml
+Storefront OrderService Stockroom Warehouse Carrier
+Storefront->OrderService: start
+// Fulfil the order
+// Check stock
+ref ("Shipping Flow", OrderService, Warehouse) OrderService->Warehouse.dispatch()
+Warehouse->Carrier: hand off

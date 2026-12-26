@@ -19,7 +19,7 @@ every e2e fixture, the v12 spec strings and the syntax page; grammar in
 | The `treemap` section's `borderWidth`, `valueFontSize` and `labelFontSize` had defaults and were never read | Accepted and ignored, with no warning ([Config](#config)) | |
 | `themeVariables.treemap.*`: of the twelve keys v12's styles read, only `titleColor` and `titleFontSize` took effect (the section and leaf rules never matched, the label and value rules lost to inline attributes) | `titleColor` and `titleFontSize` set `treemapTitleColor` and `treemapTitleFontSize` (also flat; the flat name wins when both are set). `sectionStrokeColor`, `sectionStrokeWidth`, `sectionFillColor`, `leafStrokeColor`, `leafStrokeWidth`, `leafFillColor`, `labelColor`, `labelFontSize`, `valueColor` and `valueFontSize` are accepted and change nothing, as in v12 | D407, D335, D540 |
 | `look: handDrawn` (top level or `treemap.look`): v12 never sketched a treemap | Without `@mermaid-js/plugin-hand-drawn`, `look` is ignored with one `LOOK_REMOVED` warning, as in every section. With the plugin, `look: handDrawn` turns `handDrawn` on with no warning, and the treemap draws exactly as without it: not sketched | D301, D303 |
-| `format: 'ascii'`: no text output | Throws `UnsupportedFormatError` | D320 |
+| `format: 'ascii'` | Draws weighted nested rectangles and keys small tiles | D931 |
 
 ### Treemap theme colours
 
@@ -33,7 +33,7 @@ With each theme's own slots, that is what v12 drew in `base`, `neutral`, `neo`, 
 light branch in the three dark redux and neo themes, and another rule for an author's `cScale<n>`
 in `redux`, `base` and `neo`. `treemapTitleFontSize` is 14 px, as v12's `.treemapTitle`, and
 `treemapTitleColor` follows core's `titleColor`, which differs from v12's in `base`, `redux` and
-`redux-color`. What changed (`packages/conformance/src/treemap/theme.spec.ts` lists each one);
+`redux-color`. What changed (`packages/conformance/src/treemap/theme.spec.ts` holds each value);
 in this table only section outlines and the title change (leaf labels are below):
 
 | Themes | v12 | v13 | Why |

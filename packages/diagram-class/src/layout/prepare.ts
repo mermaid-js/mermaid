@@ -249,7 +249,12 @@ export function prepare(model: ClassModel, ctx: ClassLayoutContext): ClassPrepar
   const padding = length('padding');
   const boxPad = padding ?? BOX_PAD;
   const metrics: BoxMetrics = {
-    pad: { x: build.px(boxPad, 'x'), y: build.px(boxPad, 'y') },
+    pad: units.grid
+      ? units.builder.nodePad
+      : { x: build.px(boxPad, 'x'), y: build.px(boxPad, 'y') },
+    ...(units.grid
+      ? { border: 1, nameStyle: 0, asciiQuotes: ctx.config.ascii?.charset === 'ascii' }
+      : {}),
     rowGap: build.px(ROW_GAP, 'y'),
     hideEmpty: conf.hideEmptyMembersBox === true,
   };
@@ -323,8 +328,12 @@ function noteViews(pad: number, build: Build, edges: ClassEdgeView[]): NoteView[
       id: note.id,
       ast: note.ast,
       note,
-      width: text.width + 2 * build.px(pad, 'x'),
-      height: text.height + 2 * build.px(pad, 'y'),
+      width:
+        text.width +
+        2 * (build.units.grid ? 1 + build.units.builder.nodePad.x : build.px(pad, 'x')),
+      height:
+        text.height +
+        2 * (build.units.grid ? 1 + build.units.builder.nodePad.y : build.px(pad, 'y')),
       label: text,
       ...withParent(build.groupOf(note.parent)),
     };
@@ -359,7 +368,7 @@ function interfaceView(iface: ClassInterface, build: Build): InterfaceView {
     ast: iface.ast,
     iface,
     width: text.width + patch.x,
-    height: text.height + patch.y,
+    height: text.height + (build.units.grid ? 2 : patch.y),
     label: text,
     ...withParent(
       owner === undefined ? undefined : (build.views.get(owner) as ClassBoxView).parent
@@ -440,7 +449,12 @@ function layoutGraph(
   };
   // `class.nodeSpacing` runs across the flow and `class.rankSpacing` along it (v12 fell back
   // to 50 for both).
-  const spacing = graphSpacing(units, direction, configLength);
+  const spacing = graphSpacing(
+    units,
+    direction,
+    configLength,
+    units.grid && parts.edges.some((edge) => edge.startLabel && edge.endLabel) ? 6 : 0
+  );
   const headRoom = b.headRoom;
   // v12 padded namespaces with `class.padding ?? 16` on every side; the title adds its height.
   const groupPx = configLength('padding') ?? GROUP_PAD;
@@ -450,10 +464,11 @@ function layoutGraph(
   const titleAt = groupTitlePositions(ctx.config, { type: 'class', bottom: true }, (w) =>
     ctx.warn?.(w)
   );
-  // Only where end labels are placed in px (class has no text output).
+  // Cell markers occupy one cell next to the endpoint.
   const marker = (type: RelationType): EndMarker | undefined => {
     const length = MARKER_ROOM[type];
-    return units.grid === undefined && length > 0 ? { length, width: MARKER_ACROSS } : undefined;
+    if (!length) return undefined;
+    return units.grid ? { length: 1, width: 1 } : { length, width: MARKER_ACROSS };
   };
   const node = (
     v: { layoutId: string; width: number; height: number; parent?: string },

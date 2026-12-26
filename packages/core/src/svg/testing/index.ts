@@ -9,6 +9,7 @@
  * lists as diagrams to draw.
  */
 
+import type { SvgNode, SvgTree } from '../tree.ts';
 import type { PathBuilder } from '../path.ts';
 import type { Attrs } from '../types.ts';
 import type { OutlineDraw, OutlineRole, OutlineTag, SvgWriter } from '../writer.ts';
@@ -357,4 +358,15 @@ export function outliningEveryLeaf(w: SvgWriter, role: OutlineRole = 'node'): Sv
     linearGradient: (g) => w.linearGradient(g),
     embed: (svg) => w.embed(svg),
   };
+}
+
+/** All descendant character data of a rendered element, in document order. */
+export function svgTextContent(tree: SvgTree, node: SvgNode): string {
+  return (
+    tree.textOf(node) ??
+    tree
+      .children(node)
+      .map((child) => svgTextContent(tree, child))
+      .join('')
+  );
 }

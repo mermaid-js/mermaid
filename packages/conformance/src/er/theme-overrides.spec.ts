@@ -1,39 +1,72 @@
 /**
- * #1037 (spec #1035 T0, D654): er's theme-table colours in the five classic themes against v12
- * 12.2.0 under the override matrix of `override-matrix.ts`. Where a variable matches v12 with no
- * override, it must match under every override; where it differs with no override, it must move
- * under exactly the overrides that move v12's. v12's values are the literals of `V12`, printed by
- * the capture tool (`override-matrix.ts` says how to run it), so the spec runs without v12. Each
- * difference is listed in `DIFFERENCES` as `theme / override / variable`, under the decision that
- * accounts for it (a D-id with a MIGRATION row): an unlisted difference fails, and so does a
- * listed one that has gone.
+ * Er's theme-table colours in the five classic themes under the override matrix of
+ * `override-matrix.ts` (D654, D658): every colour variable that resolves has the value of `V13`
+ * with no override and under each override. `V13` holds v13's own values, printed by the capture
+ * tool (`override-matrix.ts` says how to run it); a value that changes on purpose is pasted again
+ * from the tool.
  */
 
 import { er } from '@mermaid-js/diagram-er';
 import { describe } from 'vitest';
 import { describeTagVariables } from '../edge-label-tag-paint.ts';
-import { describeDiagramOverrides, keys, type ReferenceTable } from '../override-matrix.ts';
+import { describeDiagramOverrides, type ReferenceTable } from '../override-matrix.ts';
 
-/** v12 12.2.0's er colours: `capture-theme-overrides.ts er`. */
-const V12: ReferenceTable = {
+/** v13's er colours: `capture-theme-overrides.ts er`. */
+const V13: ReferenceTable = {
   default: {
     rowOdd: '#ffffff',
     rowEven: { none: '#f1f1ff', 'primaryColor:light': '#ffda6b', 'primaryColor:dark': '#2b506d' },
+    erEdgeLabelBackground: {
+      none: '#ffffff',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    erEdgeLabelColor: { none: '#333333', 'background:dark': '#ffffff' },
+    erMarkerFill: '#ffffff',
+    erRowOddTextColor: '#333333',
+    erRowEvenTextColor: { none: '#333333', 'primaryColor:dark': '#ffffff' },
   },
   dark: {
     rowOdd: '#2c2d2d',
     rowEven: '#060606',
+    erEdgeLabelBackground: {
+      none: '#333333',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    erEdgeLabelColor: { none: '#cccccc', 'background:light': '#000000' },
+    erMarkerFill: '#ffffff',
+    erRowOddTextColor: '#cccccc',
+    erRowEvenTextColor: '#cccccc',
   },
   forest: {
-    rowOdd: '#ffffff',
+    rowOdd: { none: '#ffffff', darkMode: '#d7e9ac' },
     rowEven: { none: '#f4f9e9', 'mainBkg:light': '#fff2cc', 'mainBkg:dark': '#4782b2' },
+    erEdgeLabelBackground: {
+      none: '#ffffff',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    erEdgeLabelColor: { none: '#000000', 'background:dark': '#ffffff' },
+    erMarkerFill: '#ffffff',
+    erRowOddTextColor: '#000000',
+    erRowEvenTextColor: '#000000',
   },
   neutral: {
     rowOdd: '#ffffff',
     rowEven: '#f4f4f4',
+    erEdgeLabelBackground: {
+      none: '#ffffff',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    erEdgeLabelColor: { none: '#000000', 'background:dark': '#ffffff' },
+    erMarkerFill: '#ffffff',
+    erRowOddTextColor: '#000000',
+    erRowEvenTextColor: '#000000',
   },
   base: {
-    rowOdd: { none: '#ffffff', darkMode: '#ffecc3' },
+    rowOdd: { none: '#ffffff', darkMode: '#fffcf6' },
     rowEven: {
       none: '#fffcf6',
       'primaryColor:light': '#ffdf80',
@@ -42,30 +75,35 @@ const V12: ReferenceTable = {
       'mainBkg:dark': '#315a7b',
       darkMode: '#ffe3aa',
     },
+    erEdgeLabelBackground: {
+      none: '#f4f4f4',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    erEdgeLabelColor: {
+      none: '#333333',
+      'background:dark': '#ffffff',
+      'primaryTextColor:light': '#000000',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    erMarkerFill: '#ffffff',
+    erRowOddTextColor: {
+      none: '#333333',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    erRowEvenTextColor: {
+      none: '#333333',
+      'primaryColor:dark': '#f4f4f4',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+      'mainBkg:dark': '#f4f4f4',
+    },
   },
 };
 
-/**
- * Each difference from v12, keyed `theme / override / variable`, grouped by the decision that
- * accounts for it (D654).
- */
-const DIFFERENCES: Readonly<Record<string, readonly string[]>> = {
-  "D571: v13's darkMode switches only the derivation rules, so rowOdd takes the dark rule, as DESIGN §8.1 rule 4 says":
-    [...keys('forest', ['darkMode'], ['rowOdd']), ...keys('base', ['darkMode'], ['rowOdd'])],
-};
-
-/**
- * The variables that differ from v12 with no override, which the type's no-override spec
- * accounts for: each is compared by its response only (D654).
- */
-const RESPONSE_ONLY: readonly string[] = [];
-
-describe('er colours under one override, against v12 12.2.0 (#1037, D654)', () => {
-  describeDiagramOverrides(er.theme, {
-    reference: V12,
-    differences: DIFFERENCES,
-    responseOnly: RESPONSE_ONLY,
-  });
+describe('er colours under one override (D654, D658)', () => {
+  describeDiagramOverrides(er.theme, V13);
 });
 
 describe('the ER relationship-label tag (#1347, D713, D715)', () => {

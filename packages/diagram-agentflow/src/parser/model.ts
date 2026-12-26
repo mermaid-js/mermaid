@@ -6,7 +6,8 @@
  * parse what v12 reported from `getData()` (D461): shapes that are drawn as the default, and
  * the containment that would close a cycle, which it cuts.
  *
- * Kept from v12 (D464), each with one warning per kind: metadata before its `flow` is lost
+ * Kept from v12, each with one warning per kind: a flow hides a labelled node with the same
+ * id (`AGENTFLOW_NODE_DROPPED`, D959). As in D464, metadata before its `flow` is lost
  * (`AGENTFLOW_METADATA_DROPPED`), the `connectors` id is dropped (`AGENTFLOW_RESERVED_ID`),
  * `view` on a vertex is ignored (`AGENTFLOW_VIEW_IGNORED`) and `connector` replaces a vertex
  * (`AGENTFLOW_CONNECTOR_REPLACED`).
@@ -265,6 +266,8 @@ export interface FlowParts {
 interface VertexMarks {
   /** The bracket or `@{ … }` block that set the type last. */
   shape?: Mark;
+  /** Explicit node labels, distinct from bare references to a flow. */
+  labels?: Mark[];
   /** The `@{ … }` blocks that wrote metadata. */
   data: Mark[];
   /** The `@{ … }` block that wrote `view`. */
@@ -277,7 +280,7 @@ const NO_RANGE: Range = { start: 0, end: 0 };
  * Occurrences of one D464 warning: the first is the diagnostic's range, the rest related; every
  * one's AST id is in `astIds`.
  */
-type Occurrences = (Mark & { message: string })[];
+type Occurrences = (Mark & { message: string; extra?: RelatedInfo })[];
 
 /** Collects one parse's model, in v12 AgentFlowDB order. Create one per parse. */
 export class AgentflowBuilder extends FlowBuilderBase<
@@ -347,7 +350,9 @@ export class AgentflowBuilder extends FlowBuilderBase<
       }
     }
 
-    if (this.routed(id, doc, { at, ast: mention })) return;
+    const mark = { at, ast: mention };
+    if (label !== undefined) (this.marksOf(id).labels ??= []).push(mark);
+    if (this.routed(id, doc, mark)) return;
     let vertex = this.vertices.get(id);
     if (vertex === undefined) {
       if (this.atNodeLimit(at)) return;
@@ -382,7 +387,6 @@ export class AgentflowBuilder extends FlowBuilderBase<
 
     vertex.metadata = { ...vertex.metadata, ...doc };
     const marks = this.marksOf(id);
-    const mark = { at, ast: mention };
     marks.data.push(mark);
     if ('view' in doc) marks.view = mark;
     if (doc.shape) this.dataShape(vertex, authored, doc.shape, mark);
@@ -598,13 +602,16 @@ export class AgentflowBuilder extends FlowBuilderBase<
   }
 
   /** Where each D464 kind of silent drop happened, for {@link finish}. */
-  private dropWarnings(lineOf: (at: number) => number): void {
+  private dropWarnings(): void {
     const { options, flowById, vertices } = this;
+    const nodes: Occurrences = [];
     const dropped: Occurrences = [];
     const ignored: Occurrences = [];
     for (const [id, marks] of this.marks) {
-      if (marks.data.length === 0) continue;
       if (flowById.has(id)) {
+        for (const mark of marks.labels ?? []) {
+          nodes.push({ ...mark, message: `The node \`${id}\` has the same id as a flow.` });
+        }
         for (const mark of marks.data) {
           dropped.push({ ...mark, message: `The metadata on \`${id}\` is lost.` });
         }
@@ -615,12 +622,25 @@ export class AgentflowBuilder extends FlowBuilderBase<
     const once = (code: string, list: Occurrences, message: (first: string) => string) => {
       const [first, ...rest] = list;
       if (!first) return;
-      const related = rest.map((o) => ({ message: o.message, range: o.at }));
+      const related: RelatedInfo[] = [];
+      for (const o of list) {
+        if (o.extra) related.push(o.extra);
+      }
+      for (const o of rest) {
+        related.push({ message: o.message, range: o.at });
+      }
       options.warn(code, message(first.message), first.at, {
         ...(related.length ? { related } : {}),
         astIds: list.map((o) => o.ast),
       });
     };
+    nodes.sort((a, b) => a.at.start - b.at.start);
+    once(
+      'AGENTFLOW_NODE_DROPPED',
+      nodes,
+      (m) =>
+        `${m} Only the flow is drawn. Use a different id for the node, or write the flow id alone to link to it.`
+    );
     dropped.sort((a, b) => a.at.start - b.at.start);
     once(
       'AGENTFLOW_METADATA_DROPPED',
@@ -647,7 +667,8 @@ export class AgentflowBuilder extends FlowBuilderBase<
       this.replaced.map(({ at, ast, id, first }) => ({
         at,
         ast,
-        message: `\`connector ${id}\` replaces the node \`${id}\` written at line ${lineOf(first.start)}.`,
+        message: `\`connector ${id}\` replaces the earlier node \`${id}\`.`,
+        extra: { message: `Node \`${id}\` was written here.`, range: first },
       })),
       (m) =>
         `${m.slice(0, -1)}: the node's label, shape and metadata are dropped (as in v12). Declare the connector before using its id, or use another id.`
@@ -662,7 +683,7 @@ export class AgentflowBuilder extends FlowBuilderBase<
    * flow for every assignment and the members of each collapsed flow again for each collapsed
    * flow around it; here both are linear (union-find roots, and redirects between collapses).
    */
-  finish(lineOf: (at: number) => number): void {
+  finish(): void {
     const { flows, flowById, vertices, globalNodes } = this;
     if (globalNodes.size > 0) {
       for (const flow of flows) {
@@ -712,7 +733,7 @@ export class AgentflowBuilder extends FlowBuilderBase<
       this.options.warn(id, message, range, { astIds: [shape?.ast ?? v.ast] });
       this.findings.push({ id, severity: 'warning', message, nodeId: v.id, range });
     }
-    this.dropWarnings(lineOf);
+    this.dropWarnings();
   }
 
   model(warnings: Diagnostic[], title: string | undefined): AgentflowModel {

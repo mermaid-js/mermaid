@@ -66,7 +66,11 @@ export function asciiPaths(bundle: Bundle): { diagram: string; size: SizeSummary
   for (const f of entries) {
     const diagram = diagramOf(bundle.graph[f]!.entryPoint!);
     if (diagram === undefined) continue;
-    const files = closure(bundle, [...shared, f], () => true).filter((x) => ascii.includes(x));
+    // The text loader table dynamically imports one diagram for each render.
+    const files = closure(bundle, [...shared, f], (target) => {
+      const entry = bundle.graph[target]?.entryPoint;
+      return entry === undefined || diagramOf(entry) === undefined || target === f;
+    }).filter((x) => ascii.includes(x));
     out.push({
       diagram,
       size: summarise(

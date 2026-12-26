@@ -121,7 +121,7 @@ Two fixtures whose paths flatten to the same screenshot name, such as `a/b-c.mmd
 
 `e2e/rendering/mmd-snapshots.spec.ts` renders each fixture in Chromium and takes a screenshot of the diagram. In CI the screenshots are uploaded to Argos, a service that compares each image with the one from the base branch and shows the differences on the pull request.
 
-On a pull request, CI does not photograph every fixture. It first renders all fixtures to SVG in Node, once with your change and once without it, and compares a hash of each SVG. Only the fixtures in the `pr-check` and `baseline` tiers whose SVG differs are photographed. Changed fixtures in the other two tiers are listed in the job summary and photographed by the nightly build. All fixtures of the two tiers are photographed when a pull request changes the page that hosts the diagrams, the screenshot code, the Playwright config, the DOM adapter or `package.json`, and when the pull request has the label `visual: full`.
+On a pull request, CI does not photograph every fixture. It first renders all fixtures to SVG in Node, once with your change and once without it, and compares a hash of each SVG. Only the fixtures in the `pr-check` and `baseline` tiers whose SVG differs are photographed. Changed fixtures in the other two tiers are listed in the job summary and photographed by the nightly build. All fixtures of the two tiers are photographed when a pull request changes the page that hosts the diagrams, the screenshot code, the Playwright config, the DOM adapter or `package.json`, and when the pull request has the label `ci: visual full`.
 
 ### Does my change need a new fixture?
 

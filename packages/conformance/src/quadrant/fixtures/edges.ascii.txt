@@ -1,0 +1,21 @@
+Top
++--------------+--------------+
+|Q2            |Q1            |
+|              |             4|
+|              |              |
+|              |              |
+|              |              |
++1-------------+-------------2+
+|Q3            |Q4            |
+|              |              |
+|              |              |
+|              |              |
+|3             |              |
++--------------+--------------+
+Bottom
+Left                      Right
+
+1  A long label on the left edge (0, 0.5)
+2  Right edge with a long label (1, 0.5)
+3  Bottom corner (0, 0)
+4  Top corner (1, 1)

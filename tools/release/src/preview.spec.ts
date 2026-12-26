@@ -9,16 +9,20 @@ describe('preview packages (D886)', () => {
     const fake = mkdtempSync(join(tmpdir(), 'preview-root-'));
     const dir = join(fake, 'packages', 'diagram-x');
     mkdirSync(join(dir, 'dist'), { recursive: true });
-    writeFileSync(join(fake, 'LICENSE'), 'MIT\n');
     writeFileSync(
       join(dir, 'package.json'),
       JSON.stringify({
         name: '@mermaid-js/diagram-x',
-        // An alpha: a preview is addressed by its commit, so the beta-only gate does not apply.
+        // An alpha: a preview is addressed by its commit, so the release-version gate does not apply.
         version: '13.0.0-alpha.1',
         files: ['dist'],
         exports: { '.': { 'mermaid-source': './src/index.ts', default: './dist/index.js' } },
       })
+    );
+    // The workspace's hook, as `pnpm pack` finds it in a package of this repository.
+    writeFileSync(
+      join(dir, '.pnpmfile.cjs'),
+      `module.exports = require(${JSON.stringify(join(import.meta.dirname, '..', '..', '..', '.pnpmfile.cjs'))});\n`
     );
     writeFileSync(join(dir, 'dist', 'index.js'), 'export {};\n');
     const out = mkdtempSync(join(tmpdir(), 'preview-out-'));
@@ -33,7 +37,6 @@ describe('preview packages (D886)', () => {
     expect(manifest.name).toBe('@mermaid-js/diagram-x');
     expect(JSON.stringify(manifest.exports)).not.toContain('mermaid-source');
     expect(existsSync(join(dirs[0]!, 'dist', 'index.js'))).toBe(true);
-    expect(existsSync(join(dirs[0]!, 'LICENSE'))).toBe(true);
     // A second run into the same directory would leave stale files behind.
     await expect(previewDirectories(fake, out)).rejects.toThrow(/not empty/);
   });

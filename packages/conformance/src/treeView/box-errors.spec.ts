@@ -70,6 +70,9 @@ describe('treeView box-mode diagnostics (D486)', () => {
     for (const item of await treeViewGateCorpus()) {
       const { box } = treeViewLex(item.source);
       if (box.kind === 'none') continue;
+      // D946: `commented()` splits `treeView-beta` into `treeView\n-beta`, which enters box mode
+      // in v13 (bare `treeView`) but not in v12, so v12 has no box-mode error to compare against.
+      if (item.id === 'treeView-cases/box-header-indented (commented)') continue;
       unmet.delete(item.id);
       const [hash, v12Error] = V12_BOX_RESULTS[item.id] ?? [];
       if (hash !== inputHash(item.source)) {

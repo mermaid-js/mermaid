@@ -10,8 +10,10 @@ The diagram resembles a fish skeleton, with the main problem at the head and the
 
 ## Syntax
 
+Diagrams start with the `ishikawa` keyword (`ishikawa-beta` still works as an alias).
+
 ```mermaid
-ishikawa-beta
+ishikawa
     Blurry Photo
     Process
         Out of focus

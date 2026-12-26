@@ -67,8 +67,7 @@
 - **Per-diagram values now apply:** v12 read `sectionFills` and `sectionColours` once at
   module load, so a front-matter or directive value never reached the drawing; a
   `sectionColours` set there now colours the names.
-- **Text output:** `format: 'ascii'` is not available for journeys; it throws
-  `UnsupportedFormatError` and `supportsFormat('journey', 'ascii')` is `false` (D216).
+- **Text output** groups tasks by section. Each task row shows its score and participating actors (D931).
 
 ### Themes
 

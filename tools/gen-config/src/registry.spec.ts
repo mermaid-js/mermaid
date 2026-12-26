@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   lazyEngines,
+  ASCII_LOADERS_PATH,
+  generateAsciiLoaders,
   DETECTORS_PATH,
   FACETS_PATH,
   generateDetectors,
@@ -32,7 +34,7 @@ describe('first-party diagram registry (DESIGN §12.4)', () => {
   });
 
   it('loads the ascii entry through its exports subpath, separately (D76)', () => {
-    const out = generateRegistry([
+    const out = generateAsciiLoaders([
       {
         name: '@x/diagram-flowchart',
         exports: { '.': { default: './dist/index.js' }, './ascii': { default: './dist/ascii.js' } },
@@ -47,13 +49,13 @@ describe('first-party diagram registry (DESIGN §12.4)', () => {
       },
     ]);
     expect(out).toContain(
-      "    loadAscii: () => import('@x/diagram-flowchart/ascii').then((m) => m.ascii),"
+      "  'flowchart': () => import('@x/diagram-flowchart/ascii').then((m) => m.ascii),"
     );
   });
 
   it('rejects an ascii entry no exports subpath serves', () => {
     expect(() =>
-      generateRegistry([
+      generateAsciiLoaders([
         {
           name: '@x/diagram-flowchart',
           exports: { '.': { default: './dist/index.js' } },
@@ -82,6 +84,7 @@ describe('first-party diagram registry (DESIGN §12.4)', () => {
   });
 
   it('is up to date (run `pnpm gen:registry`)', () => {
+    expect(readFileSync(ASCII_LOADERS_PATH, 'utf8')).toBe(generateAsciiLoaders(readManifests()));
     expect(readFileSync(REGISTRY_PATH, 'utf8')).toBe(generateRegistry(readManifests()));
   });
 

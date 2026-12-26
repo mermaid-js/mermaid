@@ -16,6 +16,7 @@
  * a use case). Each model element carries the id of its first mention. `%`, `>`, `@` and `#`
  * in names are percent-encoded.
  */
+import type { StyleSource } from '@mermaid-js/shared/parser/document';
 import type { AstNode, Range } from '@mermaid-js/core/parser-kit';
 
 export type UsecaseElementKind = 'actor' | 'usecase' | 'boundary' | 'json' | 'edge';
@@ -83,6 +84,7 @@ export type UsecaseSimpleKind =
 
 /** A statement without children; `refs` are the element names it names. */
 export interface UsecaseSimpleNode extends AstNode<UsecaseSimpleKind> {
+  styleSource?: StyleSource;
   refs: string[];
 }
 

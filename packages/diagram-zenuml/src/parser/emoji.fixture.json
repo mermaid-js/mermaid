@@ -1,0 +1,11 @@
+[
+  "[rocket]Prod->[lock]Auth: go",
+  "[rocket] Production\n[lock] Auth\nProduction->Auth: validate",
+  "@Database [fire] HotDB\n<<service>> [lock] Auth\nAuth->HotDB: query",
+  "group Backend {[database]DB [cache]Redis}\n[globe]Gateway->DB.query()",
+  "[rocket] Prod #FF6600\n[lock] Auth #0747A6\nProd->Auth.validate()",
+  "[rocket]A.[lock]auth().[fire]process()",
+  "while([rocket] deploying) {\n  A->[database]B.check()\n  B-->A: [check] status\n}",
+  "A.m() {\n  return [check] success\n}",
+  "title [rocket] Deploy\n== [fire] Phase ==\n[lock]A->[database]B.save()"
+]

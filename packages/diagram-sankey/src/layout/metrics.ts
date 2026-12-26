@@ -2,8 +2,7 @@
  * The sankey layout's px constants (spec #427 §Layout, pitfall 13): v12 `sankeyRenderer.ts`'s
  * fixed lengths and d3-sankey 0.12.3's tuning constants. No other file in `layout/` writes a
  * length literal (`packages/conformance/src/sankey-layout-literals.spec.ts`); every other
- * length comes from the `sankey` config, whose defaults are the schema's (`config.ts`). Sankey
- * draws SVG only (D320), so there is no cell set.
+ * length comes from the `sankey` config, whose defaults are the schema's (`config.ts`).
  */
 
 /** The sankey layout's fixed lengths and factors. */

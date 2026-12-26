@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_FONT_FAMILY, familyNames, fontSizePx, resolveFontFamily } from './fonts.ts';
+import { DEFAULT_FONT_FAMILY, familyNames, resolveFontFamily } from './fonts.ts';
+import { fontSizePx } from './font-size.ts';
 
 describe('fontSizePx', () => {
   it('resolves units and keywords as the browser draws them', () => {

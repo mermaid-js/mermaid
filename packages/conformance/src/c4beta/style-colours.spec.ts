@@ -25,7 +25,8 @@ describe('#929: c4-beta style colours through render()', () => {
   it('drops a misspelt colour name with C4_COLOR_INVALID, and draws the theme colour', async () => {
     const r = await render('style-colour-misspelt.mmd');
     expect(codes(r)).toEqual(['C4_COLOR_INVALID']);
-    expect(r.warnings[0]?.message).toContain('`fill:lightgren` in `style ledger` at line');
+    expect(r.warnings[0]?.message).toContain('`fill:lightgren` in `style ledger`.');
+    expect(r.warnings[0]?.message).not.toMatch(/at line \d+/);
     expect(r.svg).not.toContain('fill="lightgren"');
     expect(r.svg).toContain('fill="lightgreen"');
   });
@@ -39,7 +40,7 @@ describe('#929: c4-beta style colours through render()', () => {
   it('draws every colour form, and drops only the line it cannot read', async () => {
     const r = await render('style-colour-forms.mmd');
     expect(codes(r)).toEqual(['C4_COLOR_INVALID']);
-    expect(r.warnings[0]?.message).toMatch(/`fill:#12` at line \d+\.$/);
+    expect(r.warnings[0]?.message).toMatch(/: `fill:#12`\.$/);
     expect(r.warnings[0]?.message).toContain('3, 4, 6 or 8 hex digits');
     for (const drawn of [
       'fill="#cf0a"',
@@ -59,6 +60,6 @@ describe('#929: c4-beta style colours through render()', () => {
     const r = await render('style-line-value-ignored.mmd');
     expect(codes(r)).toEqual(['C4BETA_STYLE_IGNORED']);
     expect(r.warnings[0]?.message).toContain('`line` takes `solid`, `dashed` or `dotted`');
-    expect(r.warnings[0]?.message).toContain('`line:#7c3aed` at line');
+    expect(r.warnings[0]?.message).toMatch(/: `line:#7c3aed`\.$/);
   });
 });

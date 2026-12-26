@@ -24,6 +24,7 @@ import {
   FIXTURE_DIAGRAM,
   appEnv,
   assertLoadedOnly,
+  chunkParts,
   FIXTURE_EXTENSION,
   installManifest,
   packageSources,
@@ -314,6 +315,23 @@ describe('assertLoadedOnly and @mermaid-js/shared (D559)', () => {
     ];
     expect(() => assertLoadedOnly(dist, paths, { diagrams: ['flowchart'] })).not.toThrow();
   });
+
+  it.each(['\0rolldown/runtime.js', '\0vite/preload-helper.js'])(
+    'identifies an unmapped bundler helper %s from the complete chunk module list',
+    (id) => {
+      const file = 'runtime.js';
+      writeFileSync(join(dist, file), 'const runtime = {}; export { runtime };');
+      const parts = () => chunkParts(dist, '/' + file);
+      expect(parts).toThrow('has no source map');
+      const modules = join(dist, file + '.modules.json');
+      writeFileSync(modules, '[]');
+      expect(parts).toThrow('has no source map');
+      writeFileSync(modules, JSON.stringify([id]));
+      expect(parts()).toEqual(new Set(['app']));
+      writeFileSync(modules, JSON.stringify([id, flowchart]));
+      expect(parts).toThrow('has no source map');
+    }
+  );
 
   it('refuses shared code when no diagram is allowed', () => {
     const paths = [chunk('a.js', [shared('dist/svg/document.js')])];

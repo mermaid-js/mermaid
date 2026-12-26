@@ -28,7 +28,7 @@ import { ExpectedTable, formatExpected, Kind, kindSet, skipTo } from '@mermaid-j
 import { STOP } from '@mermaid-js/shared/parser/support';
 import { RuleParser, textProbeMode, textStatements } from '@mermaid-js/shared/parser/rule';
 import type { RuleGrammar } from '@mermaid-js/shared/parser/rule';
-import type { ParseOptions, ParseResult } from '@mermaid-js/core/parser-kit';
+import type { ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { EVENTMODELING_DUPLICATE_FRAME } from '../codes.ts';
@@ -209,8 +209,8 @@ class EventModelParser extends RuleParser<PreprocessResult> {
   private readonly stepKinds = new Map<EventModelGwtStepNode, EventModelKind>();
   /** Where the statement being read started (its first token). */
   private from = 0;
-  /** Frame ids read so far (duplicates are v12's thrown error). */
-  private readonly frameIds = new Set<string>();
+  /** Frame ids read so far, mapped to their first declaration range (duplicates are v12's thrown error). */
+  private readonly frameIds = new Map<string, Range>();
   /** Ids of frames that failed after their id was read. */
   private readonly failedIds = new Set<string>();
   /** The id of the frame being read, until it completes. */
@@ -301,12 +301,11 @@ class EventModelParser extends RuleParser<PreprocessResult> {
   private badCharacters(): never {
     const where = this.range();
     const text = this.displayed();
-    const line = this.lineOf(where.start);
     const c = text.charAt(0);
     if (c === '"' || c === "'") {
       this.st.diagnostics.error(
         'UNCLOSED_STRING',
-        `Unclosed quote: the \`${c}\` at line ${line} has no closing \`${c}\` on its line. Inline data in quotes ends on the line it starts.`,
+        `Unclosed quote: the \`${c}\` has no closing \`${c}\` on its line. Inline data in quotes ends on the line it starts.`,
         where,
         { expected: [`\`${c}\``] }
       );
@@ -315,7 +314,7 @@ class EventModelParser extends RuleParser<PreprocessResult> {
     if (c === '{') {
       this.st.diagnostics.error(
         'UNCLOSED_DATA',
-        `Unclosed data: the \`{\` at line ${line} is not closed. Inline data ends with \`}\` on its line; a data block starts a new line after \`{\` and ends with \`}\` on a line of its own.`,
+        'Unclosed data: the `{` is not closed. Inline data ends with `}` on its line; a data block starts a new line after `{` and ends with `}` on a line of its own.',
         where,
         { expected: ['`}`'] }
       );
@@ -496,7 +495,7 @@ class EventModelParser extends RuleParser<PreprocessResult> {
     this.pending = frame.value;
     // Reported when read (a later syntax error in the frame is its own), reserved only once the
     // frame is complete: a frame that fails reaches no model and takes no id.
-    this.duplicate(frame, keyword.range.start);
+    this.duplicate(frame);
     const { text: kindText, kind } = this.kindOf();
     const name = this.qualifiedName();
     const node: EventModelFrameNode = {
@@ -543,7 +542,7 @@ class EventModelParser extends RuleParser<PreprocessResult> {
     node.range.end = this.end();
     node.id = this.id(`frame:${frame.value}`);
     for (const s of node.children) s.id = this.id(`relation:${s.frame.value}->${frame.value}`);
-    this.frameIds.add(frame.value);
+    if (!this.frameIds.has(frame.value)) this.frameIds.set(frame.value, frame.range);
     this.pending = undefined;
     this.frames.push({ node, kind });
     checkLimit(
@@ -558,12 +557,14 @@ class EventModelParser extends RuleParser<PreprocessResult> {
   }
 
   /** v12's thrown error (`db.ts` `setAst`): a frame id read before, tf and rf alike. */
-  private duplicate(frame: EventModelText, start: number): void {
-    if (!this.frameIds.has(frame.value)) return;
+  private duplicate(frame: EventModelText): void {
+    const first = this.frameIds.get(frame.value);
+    if (!first) return;
     this.st.diagnostics.error(
       EVENTMODELING_DUPLICATE_FRAME,
-      `Duplicate event modeling frame ID "${frame.value}" on line ${this.lineOf(start)}`,
-      frame.range
+      `Duplicate event modeling frame ID "${frame.value}". Give each frame its own id.`,
+      frame.range,
+      { related: [{ message: 'First declared here.', range: first }] }
     );
   }
 

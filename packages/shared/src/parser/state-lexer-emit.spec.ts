@@ -25,6 +25,10 @@ class Emitter extends StateLexer {
   get length(): number {
     return this.n;
   }
+
+  nextDotEnd(q: number): number {
+    return this.dotEnd(q);
+  }
 }
 
 const TEXTS = [
@@ -75,5 +79,19 @@ describe('emit', () => {
         }
       }
     }
+  });
+});
+
+describe('dotEnd', () => {
+  it('stops at the earliest LF, U+2028 or U+2029 and caches monotonic scans', () => {
+    const src = 'abc\u2028def\u2029ghi\njkl';
+    const view: SourceView = sourceView(src, 0, []);
+    const lex = new Emitter(src, 0, view, { charsPerToken: 4, crlf: 'raw', dropSpace: false });
+    expect(lex.nextDotEnd(0)).toBe(3);
+    expect(lex.nextDotEnd(3)).toBe(3);
+    expect(lex.nextDotEnd(4)).toBe(7);
+    expect(lex.nextDotEnd(8)).toBe(11);
+    expect(lex.nextDotEnd(12)).toBe(15);
+    expect(lex.nextDotEnd(16)).toBe(lex.length);
   });
 });

@@ -95,4 +95,22 @@ describe('gantt error recovery', () => {
     );
     for (const d of diagnostics) expect(d.message).not.toMatch(/taskTxt|taskData|_|TaskText/);
   });
+
+  it('keeps diagnostic messages free of diagram-relative line numbers', () => {
+    const directive = parseGantt(T + '  %%{ :1d').diagnostics[0];
+    expect(directive?.message).toMatch(/^Unexpected `%%\{`:/);
+
+    const noParen = parseGantt(T + 'click a1 call f\nb :1d').diagnostics[0];
+    expect(noParen?.message).toBe(
+      'The `call` has no `(` after its function name. Write it as `call <function>()`.'
+    );
+
+    const unclosed = parseGantt('gantt\naccDescr {\nx').diagnostics[0];
+    expect(unclosed?.message).toBe(
+      'Unclosed description: the `accDescr {` has no closing `}`. Add `}` after it.'
+    );
+
+    const dangling = parseGantt('gantt\n  click a1 call f() call ').diagnostics.at(-1);
+    expect(dangling?.message).toMatch(/^The `call` runs to the end of the text;/);
+  });
 });

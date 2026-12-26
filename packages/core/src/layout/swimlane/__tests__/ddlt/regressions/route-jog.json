@@ -1,0 +1,190 @@
+{
+  "tuning": {
+    "ignoreCrossLaneEdges": true,
+    "optimizeRanksByCrossings": true,
+    "automaticLaneOrdering": false
+  },
+  "graph": {
+    "direction": "BT",
+    "nodes": [
+      {
+        "id": "n0",
+        "width": 152,
+        "height": 40.1,
+        "shape": "rect",
+        "parent": "L0",
+        "span": 128
+      },
+      {
+        "id": "n2",
+        "width": 152,
+        "height": 40.1,
+        "shape": "rect",
+        "parent": "L0",
+        "span": 128
+      },
+      {
+        "id": "n4",
+        "width": 152,
+        "height": 40.1,
+        "shape": "rect",
+        "parent": "L0",
+        "span": 128
+      },
+      {
+        "id": "n6",
+        "width": 152,
+        "height": 40.1,
+        "shape": "rect",
+        "parent": "L0",
+        "span": 128
+      },
+      {
+        "id": "n1",
+        "width": 152,
+        "height": 40.1,
+        "shape": "rect",
+        "parent": "L1",
+        "span": 128
+      },
+      {
+        "id": "n3",
+        "width": 152,
+        "height": 56.2,
+        "shape": "rect",
+        "parent": "L1",
+        "span": 128
+      },
+      {
+        "id": "n5",
+        "width": 152,
+        "height": 40.1,
+        "shape": "rect",
+        "parent": "L1",
+        "span": 128
+      },
+      {
+        "id": "n7",
+        "width": 152,
+        "height": 40.1,
+        "shape": "rect",
+        "parent": "L1",
+        "span": 128
+      }
+    ],
+    "groups": [
+      {
+        "id": "L0",
+        "padding": {
+          "top": 16,
+          "right": 20,
+          "bottom": 20,
+          "left": 20
+        },
+        "title": {
+          "width": 42.812,
+          "height": 16.1
+        }
+      },
+      {
+        "id": "L1",
+        "padding": {
+          "top": 16,
+          "right": 20,
+          "bottom": 20,
+          "left": 20
+        },
+        "title": {
+          "width": 42.812,
+          "height": 16.1
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "L_n3_n6_0",
+        "source": "n3",
+        "target": "n6",
+        "minLen": 1
+      },
+      {
+        "id": "L_n7_n3_0",
+        "source": "n7",
+        "target": "n3",
+        "minLen": 1,
+        "label": {
+          "width": 37.784,
+          "height": 24.1
+        }
+      },
+      {
+        "id": "L_n7_n2_0",
+        "source": "n7",
+        "target": "n2",
+        "minLen": 1
+      },
+      {
+        "id": "L_n1_n7_0",
+        "source": "n1",
+        "target": "n7",
+        "minLen": 1
+      },
+      {
+        "id": "L_n2_n0_0",
+        "source": "n2",
+        "target": "n0",
+        "minLen": 1
+      },
+      {
+        "id": "L_n4_n3_0",
+        "source": "n4",
+        "target": "n3",
+        "minLen": 1
+      },
+      {
+        "id": "L_n6_n2_0",
+        "source": "n6",
+        "target": "n2",
+        "minLen": 1
+      },
+      {
+        "id": "L_n2_n7_0",
+        "source": "n2",
+        "target": "n7",
+        "minLen": 1
+      }
+    ],
+    "spacing": {
+      "node": 50,
+      "rank": 50,
+      "edge": 20
+    },
+    "diagramPadding": 8,
+    "routing": "stepped",
+    "headRoom": 7,
+    "metrics": {
+      "portPitch": 16,
+      "minPitch": 8,
+      "portSep": 20,
+      "trackMargin": 18,
+      "trackPitch": 10,
+      "trackSpread": 14,
+      "levelMargin": 28,
+      "levelPitch": 12,
+      "levelLead": 12,
+      "levelClear": 8,
+      "levelTouch": 4,
+      "snap": 12,
+      "bendSnap": 24,
+      "leanClear": 40,
+      "fan": 24,
+      "loop": 26,
+      "loopGap": 6,
+      "loopLabel": 28,
+      "corner": 12,
+      "turnBreakpoint": 640,
+      "endLabelAlong": 4,
+      "endLabelAcross": 6
+    }
+  }
+}

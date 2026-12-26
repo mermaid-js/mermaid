@@ -1,0 +1,30 @@
+# Labels and the issue type: .github/labels.yml and D954. The triage bot adds the rest.
+name: Documentation
+description: Something in the docs is wrong, missing or hard to follow.
+type: Task
+labels:
+  - 'area: docs'
+  - 'needs: triage'
+
+body:
+  - type: markdown
+    attributes:
+      value: |-
+        Thanks for helping us improve the docs. If it's a small fix, you're welcome to send a pull request straight away: every page has an "Edit this page" link.
+  - type: input
+    attributes:
+      label: Page
+      description: The link to the page.
+      placeholder: https://mermaid.js.org/syntax/flowchart.html
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What's wrong
+      description: What's wrong, missing or confusing?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Suggestion
+      description: How would you put it?

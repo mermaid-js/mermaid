@@ -6,6 +6,6 @@ import type { ZenUMLDiagramConfig } from '@mermaid-js/core/config';
 export const zenumlConfigDefaults: ZenUMLDiagramConfig = {
   "useMaxWidth": true,
   "mirrorActors": false,
-  "actorMargin": 50,
-  "showSequenceNumbers": false
+  "actorMargin": 20,
+  "showSequenceNumbers": true
 };

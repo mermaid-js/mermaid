@@ -7,7 +7,7 @@ import { T } from '../parser/tokens.ts';
  * docs: the text the syntax reference page shows. Hover reads it.
  */
 export const treeviewDocs: Readonly<Partial<Record<number, string>>> = {
-  [T.TreeViewBeta]: "`treeView-beta`: starts a tree view.",
+  [T.TreeViewBeta]: "`treeView` (or `treeView-beta`): starts a tree view.",
   [T.AccDescr]: "`accDescr: …` or `accDescr { … }`: the accessible description.",
   [T.AccTitle]: "`accTitle: …`: the accessible title.",
   [T.Title]: "`title Files`: the title of the diagram (the last one wins).",

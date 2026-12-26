@@ -1,0 +1,50 @@
+name: Vetting labels
+
+# D964: only the maintainers named in the repository variable REVIEW_PR_MAINTAINERS, and the
+# workflows, add or remove a `vetting:` label. GitHub lets everyone with triage access set any
+# label, so this undoes a change by anyone else: it removes the label again, or puts it back.
+# The workflow token's own changes start no event, so the review's labels never come here.
+# pull_request_target, so it can edit labels on PRs from forks; it checks out the default branch
+# and runs only tools/ci/review-pr-cli.ts from it, never the PR's code.
+on:
+  issues:
+    types: [labeled, unlabeled]
+  pull_request_target:
+    types: [labeled, unlabeled]
+
+permissions: {}
+
+jobs:
+  guard:
+    if: >-
+      vars.LABELS_LIVE == 'true' && startsWith(github.event.label.name, 'vetting: ')
+    # One run at a time per issue or PR; a run is never cut short.
+    concurrency:
+      group: labels-vetting-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write # to edit the labels
+      pull-requests: write # to edit the labels of a PR
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            .node-version
+            tools/ci
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version-file: '.node-version'
+      - name: Undo a change by anyone but a maintainer
+        run: node tools/ci/review-pr-cli.ts guard
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          ACTOR: ${{ github.event.sender.login }}
+          ACTION: ${{ github.event.action }}
+          LABEL: ${{ github.event.label.name }}
+          MAINTAINERS: ${{ vars.REVIEW_PR_MAINTAINERS }}

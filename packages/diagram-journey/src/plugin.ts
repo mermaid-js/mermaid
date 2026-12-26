@@ -20,7 +20,7 @@ const DETECT = /^\s*journey/;
  */
 export const journey = {
   id: 'journey',
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'custom' as const,
   configDefaults: journeyConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => DETECT.test(text),

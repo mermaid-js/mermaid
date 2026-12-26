@@ -5,7 +5,7 @@
  * inner diagram's own `<svg>` at its natural size. Hosts measure the title, lay the box out as
  * a node and draw the title.
  */
-import type { EmbeddedDiagram } from '../pipeline/types.ts';
+import type { EmbeddedDiagram, EmbeddedText } from '../pipeline/types.ts';
 import { translate } from './path.ts';
 import type { Attrs, Paint } from './types.ts';
 import type { SvgWriter } from './writer.ts';
@@ -85,4 +85,22 @@ export function drawFramed(
     w.close();
   }
   return top + s / 2;
+}
+
+/**
+ * A block's box in cells (text output): a border, the title rows and a divider under them when
+ * there is a title, and the inner text with `pad` cells round it. A titled box is tall enough
+ * that its middle row, where a sideways edge meets it, is below the divider.
+ */
+export function embedTextSize(
+  inner: EmbeddedText,
+  title: { width: number; rows: number },
+  pad: { x: number; y: number }
+): { w: number; h: number } {
+  const strip = title.width > 0 ? title.rows + 1 : 0;
+  const h = strip + inner.rows + 2 * (pad.y + 1);
+  return {
+    w: Math.max(inner.columns, title.width) + 2 * (pad.x + 1),
+    h: strip > 0 ? Math.max(h, 2 * strip + 3) : h,
+  };
 }

@@ -1,5 +1,5 @@
 import { describe, it } from 'vitest';
-import { grammarV12 } from '../../grammar-capture.ts';
+import { grammarV12, sentenceItem } from '../../grammar-capture.ts';
 import { checkSentences, v12Differs } from '../../grammar-sentences.ts';
 import { grammarCapture } from './capture.ts';
 import { v12Syntax } from './reference.ts';
@@ -12,8 +12,9 @@ import { v12Syntax } from './reference.ts';
  */
 describe('radar grammar differential (generated sentences)', () => {
   it('agrees on generated sentences', async () => {
-    const v12 = grammarV12('radar');
+    const v12 = grammarV12('radar', grammarCapture.v12);
+    const verdict = (text: string) => v12.verdict(sentenceItem(text), 'v12Header');
     for (const run of await grammarCapture.sentences())
-      await checkSentences({ ...run, v12: v12Differs(v12.sentence, v12Syntax) });
+      await checkSentences({ ...run, v12: v12Differs(verdict, v12Syntax) });
   }, 600_000);
 });

@@ -1,20 +1,11 @@
 # ASCII output
 
-Mermaid v13 can render a diagram as plain text instead of SVG: Unicode box drawing by default, or
-pure ASCII. Text output runs the same parser and the same layout as SVG, laid out in character
-cells instead of pixels, and is drawn by the diagram's own `ascii` entry (DESIGN §6.3, ADR-14).
-
-Only diagram types that declare `ascii` in their manifest support it. In 13.0 those are the
-flowchart (`graph` / `flowchart`), the ER diagram (`erDiagram`): entities are boxed tables,
-relationships carry their cardinality marks at both ends (`||`, `|o`, `}|`, `}o`), the
-sequence diagram (`sequenceDiagram`, [below](#sequence-diagrams)), the packet diagram (`packet`,
-[below](#packet-diagrams)), the kanban board (`kanban`, [below](#kanban-boards)), the C4
-diagram (`C4Context` and the other four headers, [below](#c4-diagrams)), the Ishikawa
-diagram (`ishikawa`, [below](#ishikawa-diagrams)), the usecase
-diagram (`usecase-beta`, [below](#usecase-diagrams)), the block diagram (`block`,
-[below](#block-diagrams)), the agentflow (`agentflow-beta`,
-[below](#agentflow-diagrams)) and `info`. See
-[the format matrix](format-matrix.md) for every type.
+Mermaid v13 renders every built-in diagram type as text. Unicode box-drawing glyphs are the
+default. Select the ASCII charset for ASCII drawing glyphs. Both preserve the author's Unicode
+labels. The diagram's lazy `ascii` entry draws from the parsed model and the cell layout.
+Git graphs show commit ancestry, pie diagrams compare slice lengths, and Venn diagrams show
+membership by column. The generated matrix lists each registered type and its package.
+[Format matrix](format-matrix.md) · [Per-type reading tasks and examples](decisions/D931.md#per-type-contracts)
 
 ```
                ┌───◇────┐            ╭─────────╮
@@ -67,26 +58,46 @@ const { text, columns, rows, warnings } = await mermaid.render('id', source, { f
 - `renderSync(text, { format: 'ascii' })` needs the text entry loaded first. Call
   `await prepare(text, { format: 'ascii' })` (or `render` once). Before that, `renderSync` throws
   `NotLoadedError` for `flowchart/ascii`.
-- Check support up front with `supportsFormat(type, 'ascii')`. Asking for text from a type that
+- Check plugin support up front with `supportsFormat(type, 'ascii')`. Asking for text from a plugin that
   has no text form throws `UnsupportedFormatError` (code `UNSUPPORTED_FORMAT`) from `prepare`,
   `render` and `renderSync`. Mermaid never draws an approximation (D58).
 - Syntax and other errors are the same `MermaidError`s as for SVG. There is no text error image.
 - The DOM helpers (`run`, `mount`) stay SVG-only.
 
-Text needs no theme and no browser: layout measures in cells with a built-in measurer, so the same
-call works in Node, a worker or the browser.
+Text layout measures in cells with a built-in measurer and works in Node, a worker or the browser.
+When the author supplies theme variables, the renderer loads the selected theme to resolve those colors.
 
-Text output always lays out with the built-in `layered` engine, whatever `layout` says (D179):
-no other engine knows cells. A diagram that names another layout (`layout: elk`, `elk.stress`,
+When text layout needs the shared graph engine, it uses the built-in `layered` engine (D179).
+A diagram that names another layout (`layout: elk`, `elk.stress`,
 the `flowchart-elk` header, a registered engine) is drawn as with `layered`, with one
 `ASCII_DROPPED` warning (`feature: 'layout'`). That engine is never loaded for text, and there is
 no `ELK_NOT_INSTALLED`, whether `@mermaid-js/layout-elk` is registered or not.
+Architecture uses its default `compass` placement for text. Mindmap uses its built-in `tree`
+geometry for layout extensions and draws parent-child links as an outline. Both warn when a
+configuration requests a different engine.
+
+### Styled rows
+
+Pass `styled: true` to an ASCII render to receive semantic runs alongside the canonical text. The same option works with `renderSync` after preparation. Both charsets support it.
+
+```js
+import { createMermaid } from 'mermaid';
+
+const m = createMermaid();
+const source = 'flowchart LR\n  A[Start] --> B[Done]\n  style A fill:#cdf,color:#123';
+const plain = await m.render('plain', source, { format: 'ascii' });
+const styled = m.renderSync(source, { format: 'ascii', styled: true });
+console.log(plain.text);
+console.log(styled.styledRows);
+```
+
+A run carries text and may identify a label, border, connector, axis, series or fill. Series indices start at zero. Author foreground, background, bold and italic values take precedence over a viewer's palette. Concatenate each row's run text and join the rows with LF to recover the plain drawing. An empty drawing has zero rows. For a plugin that returns a string without marking its cells, a styled call yields one literal run per nonempty row. The per-diagram sections below describe dropped styles and emphasis in plain output. In styled output, warnings cover only the declarations or parts of declarations the renderer could not represent.
 
 ### Extensions
 
 `postParse` and `postLayout` hooks run for text as for SVG. The layout a `postLayout` hook sees
 has `units: 'cell'` (SVG: `'px'`), so a hook can tell cell coordinates from pixels. `postRender`
-and `afterMount` do not run for text, and there is no text post-processing hook (D86).
+and `afterMount` do not run for text, and there is no text post-processing hook (D86). The drawing receives the layout returned by `postLayout`.
 
 ## CLI
 
@@ -94,7 +105,7 @@ The `mermaid` package ships a zero-dependency `mermaid` command (D85):
 
 ```sh
 mermaid render [file|-] --format ascii|svg [--charset unicode|ascii] [--width N|auto]
-               [--plugin <package>]... [--autoload] [--warnings]
+               [--color never|auto|always] [--plugin <package>]... [--autoload] [--warnings]
 ```
 
 | Option                      | Meaning                                                                    |
@@ -103,6 +114,7 @@ mermaid render [file|-] --format ascii|svg [--charset unicode|ascii] [--width N|
 | `--format ascii\|svg`       | Required. `ascii` for text, `svg` for SVG. Output goes to stdout. Any other value is a usage error. |
 | `--charset unicode\|ascii`  | Glyph set: Unicode box drawing (`unicode`, the default) or pure ASCII.     |
 | `--width N`, `--width auto` | Fit the drawing to `N` columns (`ascii.maxWidth`); `auto` uses the terminal's width (`COLUMNS` off a terminal; no limit when neither is known). |
+| `--color never\|auto\|always` | Select terminal styling for text. The default is `never`. With `auto`, stdout must be a TTY and `NO_COLOR` must be empty or absent. Explicit `always` emits ANSI through a pipe and takes precedence over `NO_COLOR`. |
 | `--plugin <package>`        | Register a plugin package (repeatable), resolved from the current directory: its default export (or its only plugin export) is a lazy diagram, a diagram plugin or an extension. A package that is not installed, or whose export is not a plugin, exits 1 with a message naming it. |
 | `--autoload`                | Register every plugin the current project's `package.json` lists, through `@mermaid-js/plugin-autoload`. The CLI imports that package from your project at run time only when you pass the flag; when it is not installed the command exits 1 and names it. `--plugin` packages register after the autoloaded ones. |
 | `--warnings`                | Print warnings to stderr, the packages `--autoload` skipped included. Without it they are not printed. |
@@ -128,12 +140,10 @@ Errors are printed to stderr with the source line and a caret under the problem 
 | Exit code | When                                                                                   |
 | --------- | -------------------------------------------------------------------------------------- |
 | 0         | Rendered (or `--help`, `--version`).                                                   |
-| 1         | Any error: a usage error (unknown option or command, a `--format` other than `ascii` or `svg`, a bad `--width` or `--charset`), a plugin that cannot be loaded (`--plugin`, `--autoload`), syntax, unknown diagram, unreadable file. |
+| 1         | Any error: a usage error (unknown option or command, a `--format` other than `ascii` or `svg`, an invalid value for `--width`, `--charset` or `--color`), a plugin that cannot be loaded (`--plugin`, `--autoload`), syntax, unknown diagram, unreadable file. |
 | 2         | The API's `UNSUPPORTED_FORMAT`: the diagram type has no form in the asked-for format.  |
 
-Of the diagram types built into 13.0, the flowchart, the ER diagram, the sequence diagram,
-the packet diagram, the kanban board, the C4 diagram, the Ishikawa diagram, the usecase diagram, the block diagram and the agentflow render as SVG and as text; the state diagram has no text form yet, so `--format ascii` on a
-`stateDiagram` exits 2 (D58, D100).
+All built-in types render as text. Exit code 2 applies when a registered external diagram lacks the requested format.
 
 No browser is involved: text is measured in cells, and SVG output measures with the built-in
 font tables. It is not v12's `mmdc` (which renders through a headless browser) nor the
@@ -391,7 +401,8 @@ Rel(web, db, "Reads")
   one has none. The label and `[techn]` sit at or beside the middle of the line. With the root
   `wrap` true, as for the SVG, a label is wrapped narrower when the gap between
   two shapes is smaller than it; otherwise it stays on one line, cut with `…` where it still does
-  not fit.
+  not fit. An `ASCII_DROPPED` warning with `feature: 'relation-label'` names the relations
+  whose text was shortened.
 - The layout is the SVG's: a diagram wider than `ascii.maxWidth` is not folded, only warned about
   with `ASCII_TOO_WIDE`. `ascii.padding: roomy` adds a row round each element's text. A
   `c4ShapePadding` under 16 or a `c4ShapeMargin` under 32 leaves no room on the grid: it is raised,
@@ -786,7 +797,7 @@ ishikawa-beta
 
 ## What gets dropped
 
-Text output is plain: no colour. Features with no text form are left out, with **one**
+Plain output drops color and emphasis. Styled output retains supported declarations. Features a renderer cannot represent produce **one**
 `ASCII_DROPPED` warning per kind. Each warning has `feature` and `astIds`, the AST ids of the
 elements and statements involved, so an editor can point at them (D82, R-ASCII-5).
 
@@ -810,11 +821,9 @@ The other text warnings (`ASCII_SHAPE` is D82's; `ASCII_ROUTE` comes from the re
 
 ## Size
 
-The text entry is loaded only when text is asked for: an SVG render never fetches it. `core/ascii`
-plus one diagram type's text entry (the flowchart's, the ER diagram's, the sequence diagram's, the
-packet diagram's, the kanban board's, the C4 diagram's, the Ishikawa diagram's, the usecase
-diagram's, the block diagram's, the agentflow's or info's)
-have their own budget of 15 KB gzip, East Asian width data included, outside the 80 KB R-PERF-1
-budget for SVG (D87, R-ASCII-9). The 15 KB budget is soft: the bench's `ascii-size` gate measures
-each type's text path and reports the largest (D130), but never fails. That an SVG render loads
-no ascii module is a hard check (`packages/bench/src/ascii-size.spec.ts` in `pnpm test`).
+Dense text grids for architecture, class, Cynefin, event modeling, Gantt, GitGraph, journey, JSON, pie, quadrant, radar, state, timeline, treemap, usecase, Venn, Wardley, XY and ZenUML use one unit of `limits.maxLayoutWork` per cell. Treemap also charges expanded legend prefixes before constructing them, counting each ancestor label by its display width or UTF-16 length, whichever is greater. Mindmap charges the cells in each outline and title row, including indentation, spacing and additional passes for width fitting or styled output. Wardley shares the limit across the plot and its independently sized legend rows. Sankey checks the combined length of the quantity prefixes and suffixes before formatting the links, then counts the rail grid and the cells in each legend row before drawing or styling them. A zero-column grid uses one unit per allocated row. GitGraph also checks the total length of its routes against that limit before tracing them. Exceeding the work limit raises a `LIMIT` error. The final text is independently checked against `limits.maxOutputLength`.
+
+The bundle tests check each built-in diagram's SVG path for accidental imports of text code.
+For text renders, the bench measures the additional gzip size of `core/ascii` and the selected
+diagram's text entry, including East Asian width data. It reports the largest per-type result
+against the 15 KB soft budget (D87, D130, R-ASCII-9). [Bundle tests](../../packages/bench/src/ascii-size.spec.ts)

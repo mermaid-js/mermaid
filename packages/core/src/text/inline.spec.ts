@@ -205,9 +205,15 @@ describe('inline boxes in label layout (D177)', () => {
       node: { tag: 'g' },
       ...(!Number.isFinite(req.maxWidth) && { monotone: true }),
     });
-    const unwrapped = spans.label?.('hello', arial, tableMeasurer, Infinity, 'plain');
+    const unwrapped = spans.label?.('hello', arial, tableMeasurer, {
+      maxWidth: Infinity,
+      markup: 'plain',
+    });
     expect(unwrapped?.boxes[0]?.monotone).toBe(true);
-    const wrapped = spans.label?.('hello', arial, tableMeasurer, 100, 'plain');
+    const wrapped = spans.label?.('hello', arial, tableMeasurer, {
+      maxWidth: 100,
+      markup: 'plain',
+    });
     expect(wrapped?.boxes[0]?.monotone).toBeUndefined();
     expect('monotone' in wrapped!.boxes[0]!).toBe(false);
   });

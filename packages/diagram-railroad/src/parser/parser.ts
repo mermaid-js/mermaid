@@ -151,8 +151,8 @@ function grammar(notation: RailroadNotation): RuleGrammar {
 export abstract class RailroadParser extends RuleParser<PreprocessResult> {
   private readonly children: RailroadStatementNode[] = [];
   private readonly rules: RailroadRule[] = [];
-  /** Rules per name so far, for the ids' `@n` and duplicate warnings, and the first's line. */
-  private readonly named = new Map<string, { count: number; line: number }>();
+  /** Rules per name so far, for the ids' `@n` and duplicate warnings, and the first's range. */
+  private readonly named = new Map<string, { count: number; range: Range }>();
   private readonly maxDepth: number;
   /** Groups and calls open around the current token, for {@link NESTING_GUARD}. */
   private nest = 0;
@@ -187,7 +187,7 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
       grammar(notation),
       options.probe
     );
-    this.headerWord = RAILROAD_HEADERS.find(([n]) => n === notation)?.[1] ?? 'railroad-beta';
+    this.headerWord = RAILROAD_HEADERS.find(([n]) => n === notation)?.[1] ?? 'railroad';
     this.maxDepth = options.maxDepth ?? DEFAULT_LIMITS.maxDepth;
   }
 
@@ -346,13 +346,12 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
   private badCharacters(where: Range): never {
     const { st } = this;
     const text = this.raw();
-    const line = this.lineOf(where.start);
     const q = text[0];
     // ABNF strings take `"` only.
     if (q === '"' || (q === "'" && this.notation !== 'railroadAbnf')) {
       st.diagnostics.error(
         'UNCLOSED_STRING',
-        `Unclosed string: the \`${q}\` at line ${line} has no closing \`${q}\`. Add \`${q}\` after the text.`,
+        `Unclosed string: the \`${q}\` has no closing \`${q}\`. Add \`${q}\` after the text.`,
         where,
         { expected: [`\`${q}\``] }
       );
@@ -362,7 +361,7 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
     if (open === '/*') {
       st.diagnostics.error(
         'UNCLOSED_COMMENT',
-        `Unclosed comment: the \`/*\` at line ${line} has no closing \`*/\`.`,
+        'Unclosed comment: the `/*` has no closing `*/`.',
         where,
         { expected: ['`*/`'] }
       );
@@ -439,11 +438,12 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
     const text = this.raw();
     const found = this.found();
     const where = this.range();
-    if (k === Kind.EOF || text.toLowerCase().startsWith(word)) {
+    const lower = text.toLowerCase();
+    if (k === Kind.EOF || (!this.startsRule() && lower.startsWith(word))) {
       // A header in another case, or glued to more text (`railroad-betax`): skip it.
       if (k !== Kind.EOF) this.i++;
       let why = `put a blank or a line break after \`${word}\``;
-      if (text !== word && text.toLowerCase() === word) {
+      if (this.isWrongCaseHeader(text, lower, word)) {
         why = `mermaid@12 detects the diagram whatever the case, then its parser reads the keyword in lower case only: write \`${word}\``;
       } else if (k === Kind.EOF) why = `a diagram starts with \`${word}\``;
       this.st.diagnostics.error(
@@ -463,6 +463,12 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
       where,
       { expected: [`\`${word}\``] }
     );
+  }
+
+  /** Whether `text` is the header keyword (or its `-beta` alias) written in another case. */
+  private isWrongCaseHeader(text: string, lower: string, word: string): boolean {
+    const beta = `${word}-beta`;
+    return text !== word && text !== beta && (lower === word || lower === beta);
   }
 
   /** `(TITLE | ACC_TITLE | ACC_DESCR)*` after the header. */
@@ -549,14 +555,14 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
     this.st.statement('rule', range);
     const seen = this.named.get(name);
     const count = (seen?.count ?? 0) + 1;
-    const line = this.lineOf(nameRange.start);
-    this.named.set(name, { count, line: seen?.line ?? line });
+    this.named.set(name, { count, range: seen?.range ?? nameRange });
     if (seen) {
       // D517: drawn twice, as in v12, which warned and kept both.
       this.st.diagnostics.warning(
         'RAILROAD_DUPLICATE_RULE',
-        `The rule \`${name}\` is already defined at line ${seen.line}: both definitions are drawn.`,
-        nameRange
+        `The rule \`${name}\` is already defined: both definitions are drawn.`,
+        nameRange,
+        { related: [{ message: 'First defined here.', range: seen.range }] }
       );
     }
     const astId = count === 1 ? `rule:${name}` : `rule:${name}@${count}`;

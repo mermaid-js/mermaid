@@ -4,11 +4,11 @@
   |
   | The tag `team`: 1 element, 1 relation.
   |
-  | Styled by `style team` at line 5.
+  | Styled by 1 `style team` statement.
 @ 4:29  user --> api : "Calls" :::te|am
   4:24-4:31 ":::team"
   | **`:::team`**
   |
   | The tag `team`: 1 element, 1 relation.
   |
-  | Styled by `style team` at line 5.
+  | Styled by 1 `style team` statement.

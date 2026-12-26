@@ -117,6 +117,16 @@ describe('the CDN build (D912, amending D162)', () => {
     expect(read(ESM_PLAIN_FILE).length).toBeGreaterThan(read(ESM_FILE).length);
   });
 
+  it('loads source-preserving tag styling with the treeView text renderer', () => {
+    const hasScanner = (entry: string) =>
+      [...staticClosure(entry)].some((path) =>
+        read(path).includes('// core/src/text/label-tags.ts')
+      );
+    expect(hasScanner(ESM_PLAIN_FILE)).toBe(false);
+    expect(hasScanner('chunks/esm/diagram-treeview.mjs')).toBe(false);
+    expect(hasScanner('chunks/esm/diagram-treeview-ascii.mjs')).toBe(true);
+  });
+
   it('loads every lazy chunk from cdnBase, never relative to the importing file', () => {
     expect(out.files.filter((f) => f.lazy.length > 0)).toEqual([]);
     const entryMin = [...new Set([ESM_FILE, ...(file(ESM_FILE)?.imports ?? [])])]

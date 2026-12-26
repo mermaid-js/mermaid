@@ -15,7 +15,7 @@
  */
 // cspell:words LALR
 import { Kind } from '@mermaid-js/core/parser-kit';
-import { STOP } from '@mermaid-js/shared/parser/support';
+import { eofNote, STOP } from '@mermaid-js/shared/parser/support';
 import type {
   AstId,
   ParseOptions,
@@ -151,6 +151,19 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
     return result;
   }
 
+  // With no opening parenthesis the lexer emits the name up to EOF, then an empty name.
+  protected override fail(want: readonly number[], hint?: string): never {
+    if (this.kind() === T.CallbackName && this.kind(this.i - 1) === T.CallbackName) {
+      const start = this.start(this.i - 1);
+      this.st.diagnostics.error('UNEXPECTED', 'Expected (', {
+        start,
+        end: start + this.src.slice(start).search(/[\s;]|$/),
+      });
+      throw STOP;
+    }
+    super.fail(want, hint);
+  }
+
   /** `end` takes the blanks and line breaks after it: its range is the word. */
   protected override tokEnd(j: number): number {
     if (this.kind(j) === T.End) return this.start(j) + 3;
@@ -204,8 +217,9 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
     if (this.kind() !== T.EmbedEnd) {
       st.diagnostics.error(
         'UNCLOSED',
-        `Unclosed block: the \`mermaid ${name}\` block at line ${this.lineOf(opener.start)} has no closing \`}\`. Add \`}\` on its own line to close it.`,
-        opener
+        `Unclosed block: the \`mermaid ${name}\` block has no closing \`}\`. Add \`}\` on its own line to close it.`,
+        opener,
+        eofNote(this.src)
       );
       throw STOP;
     }
@@ -352,13 +366,9 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
       const frame = frames[frames.length - 1] as Frame;
       st.diagnostics.error(
         'UNCLOSED_SUBGRAPH',
-        `Unclosed subgraph: the subgraph opened at line ${this.lineOf(frame.opener.start)} has no \`end\`. Add \`end\` to close it.`,
+        'Unclosed subgraph: this subgraph has no `end`. Add `end` to close it.',
         frame.opener,
-        {
-          related: [
-            { message: 'The text ends here.', range: { start: src.length, end: src.length } },
-          ],
-        }
+        eofNote(src)
       );
       frames.pop();
       this.closeSubgraph(frame, src.length);

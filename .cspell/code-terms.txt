@@ -207,6 +207,7 @@ pkbw
 pkbz
 pklz
 pktz
+pnpmfile
 rqas
 rqeb
 rqec

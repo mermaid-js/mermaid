@@ -1,0 +1,31 @@
+# Labels and the issue type: .github/labels.yml, D954 and D957. The triage bot adds the rest.
+name: Question
+description: Ask how to do something with Mermaid.
+type: Question
+labels:
+  - 'needs: triage'
+
+body:
+  - type: markdown
+    attributes:
+      value: |-
+        Ask away. The [documentation](https://mermaid.js.org) and the open and closed [questions](https://github.com/mermaid-js/mermaid/issues?q=type%3AQuestion) may already have your answer. If something is broken, please use the bug report form instead.
+  - type: textarea
+    attributes:
+      label: Question
+      description: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Diagram
+      description: The diagram you're working on, if there is one.
+      render: text
+  - type: textarea
+    attributes:
+      label: What you've tried
+      description: What did you try, and what happened?
+  - type: input
+    attributes:
+      label: Where you use Mermaid
+      description: The Live Editor, GitHub, Obsidian, your own site, the CLI, ...

@@ -2,8 +2,7 @@
  * Pack-and-install checks for the editor adapters (#174, D135): run in a consumer directory
  * where `@mermaid-js/language-service-codemirror` and `@mermaid-js/language-service-monaco`
  * were installed from their tarballs, with the files of `fixtures/adapters` beside them.
- * `adapters-pack-cli.ts` runs them against tarballs of the working tree, `rehearse-cli.ts`
- * against a local registry.
+ * `rehearse-cli.ts` runs them against a local registry.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -187,25 +186,4 @@ export function adapterChecks(
     }
   );
   return checks;
-}
-
-/** The workspace packages `names` need: their dependencies and peers, optional ones too. */
-export function workspaceClosure(
-  names: readonly string[],
-  manifests: ReadonlyMap<string, string>
-): string[] {
-  const out = new Set<string>();
-  const visit = (name: string) => {
-    if (out.has(name)) return;
-    const dir = manifests.get(name);
-    if (dir === undefined) return;
-    out.add(name);
-    const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
-      dependencies?: Record<string, string>;
-      peerDependencies?: Record<string, string>;
-    };
-    for (const dep of Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies })) visit(dep);
-  };
-  names.forEach(visit);
-  return [...out];
 }

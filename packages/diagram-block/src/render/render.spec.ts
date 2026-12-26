@@ -60,7 +60,7 @@ describe('block SVG structure (v12 class names)', () => {
       .filter((t) => t.includes('class="label-container"'))
       .map((t) => /^<([a-z]+)/.exec(t)![1]);
     expect(shapes).toEqual([
-      ...['rect', 'rect', 'rect', 'rect', 'path', 'circle', 'circle', 'polygon'],
+      ...['rect', 'rect', 'rect', 'rect', 'path', 'circle', 'circle', 'path'],
       ...['polygon', 'polygon', 'polygon', 'polygon', 'polygon', 'polygon'],
     ]);
     // Round's radius, stadium's half height.
@@ -68,15 +68,17 @@ describe('block SVG structure (v12 class names)', () => {
     expect(attr(rects[1]!, 'rx')).toBe('5');
     expect(Number(attr(rects[2]!, 'rx'))).toBeCloseTo(Number(attr(rects[2]!, 'height')) / 2, 1);
     // The subroutine's frames, the cylinder's rim and the double circle's inner ring.
-    const inner = tags(svg).filter((t) => /^<(path|circle) (d|r)=/.test(t));
+    const inner = tags(svg).filter(
+      (t) => /^<(path|circle) (d|r)=/.test(t) && !t.includes('class="label-container"')
+    );
     expect(inner).toHaveLength(3);
     // A polygon's points are its outline's, in the block's frame.
-    const diamond = layout.blocks.find((b) => b.id === 'h')!;
+    const hexagon = layout.blocks.find((b) => b.id === 'i')!;
     const points = attr(tags(svg).find((t) => t.startsWith('<polygon'))!, 'points');
-    expect(diamond.outline?.kind).toBe('polygon');
-    if (diamond.outline?.kind === 'polygon')
+    expect(hexagon.outline?.kind).toBe('polygon');
+    if (hexagon.outline?.kind === 'polygon')
       expect(points).toBe(
-        diamond.outline.points.map((p) => `${+p.x.toFixed(2)},${+p.y.toFixed(2)}`).join(' ')
+        hexagon.outline.points.map((p) => `${+p.x.toFixed(2)},${+p.y.toFixed(2)}`).join(' ')
       );
   });
 
@@ -485,5 +487,32 @@ describe('composite vertical stretching (#1194)', () => {
     expect(ingestH).toBeGreaterThan(0);
     expect(ingestH).toBeCloseTo(transformH, 2);
     expect(storeH).toBeCloseTo(transformH, 2);
+  });
+});
+
+describe('the rhombus in the default themes (D909, #9356)', () => {
+  const SRC = 'block\n  id1{"This is the text in the box"}\n';
+
+  it('rounds its tips in `default` and `dark`, as flowchart and agentflow, and keeps them sharp elsewhere', async () => {
+    for (const theme of ['default', 'dark']) {
+      const { svg } = await render(SRC, { theme });
+      expect(svg, theme).toMatch(/<path [^>]*d="M[^"]*Q[^"]*"[^>]*class="label-container"/);
+      expect(svg, theme).not.toContain('<polygon');
+    }
+    for (const theme of ['classic', 'redux-color', 'neo']) {
+      const { svg } = await render(SRC, { theme });
+      expect(svg, theme).toContain('<polygon');
+      expect(svg, theme).not.toMatch(/<path [^>]*d="M[^"]*Q/);
+    }
+  });
+
+  it('honours themeVariables.diamondRadius overrides', async () => {
+    const sharp = await render(SRC, { theme: 'default', themeVariables: { diamondRadius: 0 } });
+    expect(sharp.svg).toContain('<polygon');
+    expect(sharp.svg).not.toMatch(/<path [^>]*d="M[^"]*Q/);
+
+    const rounded = await render(SRC, { theme: 'classic', themeVariables: { diamondRadius: 6 } });
+    expect(rounded.svg).toMatch(/<path [^>]*d="M[^"]*Q/);
+    expect(rounded.svg).not.toContain('<polygon');
   });
 });

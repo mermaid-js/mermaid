@@ -77,8 +77,11 @@ HREF                      /href\s/                         :keyword ;
 <click> -                 /\s/                             pop ;
 <click> CLICK             /\S*/                            :variable ;
 
-(** The header keyword; only the first one opens the direction mode. *)
+(** The header keyword; only the first one opens the direction mode. `swimlane-beta` is the
+alias kept from the beta; bare `swimlane` is the header only once and an ordinary word after
+(D946). *)
 GRAPH                     /(?:flowchart-elk|swimlane-beta|graph|flowchart)\b/ push-once(dir) :keyword ;
+GRAPH                     /swimlane(?=[\s;<>^]|$)/         push-once(dir) later-as(NODE_STRING) :keyword ;
 subgraph                  /subgraph\b/                     :keyword ;
 end                       /end\b\s*/                       :keyword ;
 LINK_TARGET               /(?:_self|_blank|_parent|_top)\b/ :constant ;

@@ -25,7 +25,6 @@ import {
   Kind,
   kindSet,
   LF,
-  LineIndex,
   ParseState,
   Probe,
   significantTokens,
@@ -281,7 +280,6 @@ class GanttParser {
   private headerSeen = false;
   /** jison's `EOF` token was read (the text did not end inside a value). */
   private eofSeen = false;
-  private lines: LineIndex | undefined;
   /** The open section's statement span: the statements after it nest in it (folding, D259). */
   private openSection: StatementSpan | undefined;
   /** The first token of the statement being read. */
@@ -391,10 +389,6 @@ class GanttParser {
   }
 
   // ---- errors and recovery ------------------------------------------------------------
-
-  private lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
-  }
 
   /** How an error message names the current token. */
   private found(): string {
@@ -553,7 +547,7 @@ class GanttParser {
     if (this.kind() === Kind.Error) end = Math.max(end, this.t.end[this.next()] ?? 0);
     this.st.diagnostics.error(
       'UNEXPECTED',
-      `Unexpected \`%%{\` at line ${this.lineOf(this.t.start[j] ?? 0)}: ${DIRECTIVE_HINT}, and a comment \`%% …\`.`,
+      `Unexpected \`%%{\`: ${DIRECTIVE_HINT}, and a comment \`%% …\`.`,
       { start: this.t.start[j] ?? 0, end }
     );
     throw STOP;
@@ -835,7 +829,7 @@ class GanttParser {
       this.endReported = true;
       this.st.diagnostics.error(
         'UNCLOSED_CALLBACK',
-        `The \`call\` at line ${this.lineOf(this.t.start[keyword] ?? 0)} has no \`(\` after its function name. Write it as \`call <function>()\`.`,
+        'The `call` has no `(` after its function name. Write it as `call <function>()`.',
         this.firstLine(keyword, nameAt)
       );
       throw STOP;
@@ -876,10 +870,9 @@ class GanttParser {
     open: number
   ): never {
     this.endReported = true;
-    const at = this.t.start[open] ?? 0;
     this.st.diagnostics.error(
       code,
-      `Unclosed ${what}: the \`${opener}\` at line ${this.lineOf(at)} has no closing \`${closer}\`. Add \`${closer}\` after it.`,
+      `Unclosed ${what}: the \`${opener}\` has no closing \`${closer}\`. Add \`${closer}\` after it.`,
       this.range(open)
     );
     throw STOP;
@@ -892,7 +885,6 @@ class GanttParser {
   private endsInValue(): void {
     for (let j = this.t.length - 1; j >= 0; j--) {
       const k = this.kind(j);
-      const at = this.t.start[j] ?? 0;
       if (k === T.AccDescrMultiline)
         return this.reportUnclosed('UNCLOSED_DESCRIPTION', 'description', 'accDescr {', '}', j);
       if (k === T.HrefKeyword)
@@ -904,7 +896,7 @@ class GanttParser {
         this.endReported = true;
         this.st.diagnostics.error(
           'UNEXPECTED',
-          `The \`${k === T.CallKeyword ? 'call' : 'click'}\` at line ${this.lineOf(at)} runs to the end of the text; ${k === T.CallKeyword ? CALL_HINT : CLICK_HINT}.`,
+          `The \`${k === T.CallKeyword ? 'call' : 'click'}\` runs to the end of the text; ${k === T.CallKeyword ? CALL_HINT : CLICK_HINT}.`,
           // Where what it needs belongs.
           this.lineEndIn(j)
         );

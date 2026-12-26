@@ -41,8 +41,10 @@ languageBundle:
     - test-context.ts
     - index.ts
     - testing.ts
+    - ascii.ts
+    - ascii/
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The railroad diagram plugin (SVG, and text output from `/ascii`; `railroad-beta`, `railroad-ebnf-beta`, `railroad-abnf-beta`, `railroad-peg-beta`).'
+  summary: 'The railroad diagram plugin (SVG, and text output from `/ascii`; `railroad`, `railroad-ebnf`, `railroad-abnf`, `railroad-peg` and their `-beta` aliases).'
   install: 'with `mermaid/slim`'

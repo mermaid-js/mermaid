@@ -1,0 +1,10 @@
+C4Context
+Person(p,"Visitor")
+System(a,"Review")
+SystemDb(b,"Review")
+Rel(p,a,"Checks <i>first</i>")
+Rel(a,b,"Checks <b>next</b>")
+UpdateElementStyle(a,$bgColor="#abc",$fontColor="#135",$borderColor="#def")
+UpdateElementStyle(b,$bgColor="#cba",$fontColor="#531",$borderColor="#fed")
+UpdateRelStyle(p,a,$textColor="#123",$lineColor="#345")
+UpdateRelStyle(a,b,$textColor="#321",$lineColor="#543")

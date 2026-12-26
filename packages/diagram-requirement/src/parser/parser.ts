@@ -29,7 +29,6 @@
  */
 import {
   Kind,
-  LineIndex,
   ParseState,
   Probe,
   ProbeCursor,
@@ -175,7 +174,6 @@ class RequirementParser {
   private readonly children: RequirementStatementNode[] = [];
   /** Name and class occurrences in the order read; roles and kinds are settled at the end. */
   private readonly occurrences: Occurrence[] = [];
-  private lines: LineIndex | undefined;
   /** The token after the last one consumed: soft tokens after it are not part of a rule. */
   private mark = 0;
   /** The range of the last token consumed. */
@@ -212,7 +210,7 @@ class RequirementParser {
     const { st, pre, src } = this;
     this.header();
     this.document();
-    const built = this.db.model(pre.frontMatter?.title, (at) => this.lineOf(at));
+    const built = this.db.model(pre.frontMatter?.title);
     st.diagnostics.list.push(...built.warnings);
     // Warnings are made after the statements are read: keep source order.
     st.diagnostics.list.sort((a, b) => a.range.start - b.range.start);
@@ -241,10 +239,6 @@ class RequirementParser {
   private range(j: number): Range {
     const t = this.c.tokens;
     return { start: t.start[j] ?? 0, end: t.end[j] ?? 0 };
-  }
-
-  private lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
   }
 
   /**
@@ -425,7 +419,7 @@ class RequirementParser {
   private unclosedString(open: Range): never {
     this.st.diagnostics.error(
       'UNCLOSED_STRING',
-      `Unclosed string: the \`"\` at line ${this.lineOf(open.start)} has no closing \`"\`. Add \`"\` after the text.`,
+      'Unclosed string: the `"` has no closing `"`. Add `"` after the text.',
       { start: open.start, end: open.start + 1 }
     );
     this.exhausted = true;
@@ -696,7 +690,7 @@ class RequirementParser {
     const what = node.type === 'Requirement' ? 'requirement' : 'element';
     this.st.diagnostics.error(
       'UNCLOSED_BLOCK',
-      `Unclosed ${what}: the \`{\` at line ${this.lineOf(open.start)} has no closing \`}\`${tail}. Add \`}\` on a line of its own after the last field.`,
+      `Unclosed ${what}: the \`{\` has no closing \`}\`${tail}. Add \`}\` on a line of its own after the last field.`,
       open,
       { expected: EXPECTED.names([T.StructStop]) }
     );
@@ -809,7 +803,7 @@ class RequirementParser {
     if (c.kind !== T.AccDescrClose) {
       this.st.diagnostics.error(
         'UNCLOSED_DESCRIPTION',
-        `Unclosed description: the \`accDescr {\` at line ${this.lineOf(open.start)} has no closing \`}\`. Add \`}\` after the description.`,
+        'Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.',
         { start: open.start, end: Math.min(open.end, open.start + 10) }
       );
       this.exhausted = true;

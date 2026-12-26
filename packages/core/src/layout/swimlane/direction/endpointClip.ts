@@ -12,10 +12,10 @@ import {
   sameY,
   simplifyPolyline,
 } from './geometry.ts';
+import { EPS } from './terminalGeometry.ts';
 import type { Point } from '../../types.ts';
 import type { RectBounds } from './geometry.ts';
 
-const EPS = 1e-3;
 const INSIDE_EPS = 0.5;
 /** How far endpoint clipping keeps a terminal leg from a node's corner. */
 export const CORNER_CLEARANCE = 4;

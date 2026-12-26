@@ -1798,6 +1798,39 @@ describe('shortcutRedundantOrthogonalJogs', () => {
     expect(shortcut(from)).toEqual(path([0, -30], [0, 10], [-10, 10], [-10, 40]));
   });
 
+  it('accepts a shortcut whose run along an end box border lies within the run the route already has', () => {
+    // The route runs down the right border of T from (-10, 10) to (-10, -40); the shortcut keeps
+    // the first part of that run, and the other corner is blocked by M.
+    const from = path([-10, 10], [-10, -40], [20, -40], [20, 0]);
+    const nodes = [box('T', -15, -45, -10, 9), box('M', 0, 7, 10, 13)];
+    expect(shortcut(from, { nodes, end: 'T' })).toEqual(path([-10, 10], [-10, 0], [20, 0]));
+  });
+
+  it('accepts the same along a horizontal border, in the same or reversed direction', () => {
+    const nodes = [box('T', -45, -15, 9, -10), box('M', 7, 0, 13, 10)];
+    // Same direction (right to left) along T's bottom border y = -10.
+    const sameDir = path([10, -10], [-40, -10], [-40, 20], [0, 20]);
+    expect(shortcut(sameDir, { nodes, end: 'T' })).toEqual(path([10, -10], [0, -10], [0, 20]));
+    // Reversed direction: first leg runs left to right (-40 -> 10); shortcut runs right to left (10 -> -10).
+    const revNodes = [
+      box('T', -45, -15, 9, -10),
+      box('M1', 7, -5, 13, 5),
+      box('M2', -13, 5, -7, 15),
+      box('M3', -43, 5, -37, 15),
+    ];
+    const reversed = path([-40, -10], [10, -10], [10, 20], [-10, 20], [-10, 0]);
+    expect(shortcut(reversed, { nodes: revNodes, end: 'T' })).toEqual(
+      path([-40, -10], [10, -10], [-10, -10], [-10, 0])
+    );
+  });
+
+  it('refuses a shortcut that runs further along an end box border than the route does', () => {
+    const from = path([-10, -20], [-10, -40], [20, -40], [20, 0]);
+    // M blocks the alternate corner (20, -20), leaving only (-10, 0) which extends along T's border.
+    const nodes = [box('T', -15, -45, -10, 9), box('M', 0, -23, 10, -17)];
+    expect(shortcut(from, { nodes, end: 'T' })).toEqual(from);
+  });
+
   it('takes the other corner when the first one would run through a node', () => {
     expect(shortcut(jog(), { nodes: [box('M', -3, 7, 3, 13)] })).toEqual(viaUpperCorner());
   });

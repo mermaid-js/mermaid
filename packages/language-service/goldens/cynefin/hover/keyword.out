@@ -2,7 +2,7 @@
   1:1-1:13 "cynefin-beta"
   | **`cynefin-beta`**
   |
-  | `cynefin-beta`: starts a cynefin diagram of the five domains.
+  | `cynefin` (or its alias `cynefin-beta`): starts a cynefin diagram of the five domains.
 @ 2:5  ti|tle Incident response
   2:3-2:8 "title"
   | **`title`**

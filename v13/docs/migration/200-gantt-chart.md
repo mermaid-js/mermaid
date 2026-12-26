@@ -40,6 +40,12 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   an empty plot with no ticks; a task in a cycle of `after`/`until` keeps its row but draws no
   bar; an `x`/`X` timestamp past the `Date` range is an invalid date; a bar whose `until` is
   before its start is 0 wide. v12 drew NaN coordinates in each case.
+- **A task that ends before its start keeps the chart's width (D961):** its `until` names an
+  earlier task or no task (then it ends at midnight today), or its end date is before its
+  start. Its bar is 0 wide and its label sits beside it, at the task's start. v12 placed the
+  label at the task's end, left of the chart, where it was cut off, so the task looked dropped.
+  When such a task starts after every other task ends, the time axis now runs to its start;
+  v12's axis ended at the latest end and cut the task off.
 
 ### Syntax
 
@@ -82,12 +88,17 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   1200 px chart down to the container, so a narrow page shows smaller text than v12 did.
 - **`gantt.weekday` (D279):** the day a `week` tick interval starts on, the `weekday`
   statement winning. v12 never read the config key.
+- **`vert` markers in `displayMode: compact` (#9284):** v12 sized a `vert` marker and placed its
+  label from the total task count rather than the compacted row count, then clipped the overflow
+  and label outside its fixed `viewBox`. Under v13's fitted `viewBox` (D224), both use the
+  compacted row count so the marker ends below the compacted rows and its label stays visible
+  inside the chart. Non-compact charts are unchanged.
 - **Checked values:** a length that is not a number of at least 0, a `numberSectionStyles`
   below 1 or a font size that is no CSS size keeps the default, with one `GANTT_CONFIG_IGNORED`
   warning per key. `fontSize` and `sectionFontSize` take a number (px) or a CSS size such as
   `14px`, as v12 wrote them into `font-size`.
-- **Text output:** `format: 'ascii'` is not available for gantt charts; it throws
-  `UnsupportedFormatError` (D216).
+- **Text output** places scheduled tasks, milestones and vertical markers on one dated axis,
+  grouped by section (D931).
 
 ### Themes
 

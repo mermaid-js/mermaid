@@ -60,6 +60,9 @@ export {
   type TextRenderContext,
   type TextRenderOptions,
   type TextRenderResult,
+  type StyledTextRenderResult,
+  type StyledTextRun,
+  type TextRole,
   type Warning,
 } from '@mermaid-js/mermaid-base';
 

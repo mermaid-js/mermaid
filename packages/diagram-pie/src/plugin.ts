@@ -12,13 +12,13 @@ import { theme } from './theme/table.ts';
 /**
  * The pie chart plugin (DESIGN §12.1, spec #288): `layoutKind: 'custom'` with its own
  * `PieLayout`. `parse` takes the whole source; `layout` measures and places everything on
- * v12's canvas; `render` writes the whole `<svg>` document. SVG only (D216). The registry
+ * v12's canvas; `render` writes the whole `<svg>` document. Text output loads separately (D931). The registry
  * loads it from the package's `mermaid` manifest (#325); `configDefaults` are the `pie`
  * section's generated defaults.
  */
 export const pie = {
   id: 'pie',
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'custom' as const,
   configDefaults: pieConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectPie(text),

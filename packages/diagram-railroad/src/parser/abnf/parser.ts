@@ -31,7 +31,7 @@ const ELEMENT = [...REPEATS, ...PRIMARY];
 const AFTER_ELEMENT = [...ELEMENT, T.Slash];
 
 const EXPECTED = new ExpectedTable([
-  ['`railroad-abnf-beta`', [T.Header]],
+  ['`railroad-abnf` (or `railroad-abnf-beta`)', [T.Header]],
   ['a rule such as `name = "a" ;`', [RULE_START]],
   ['`=`', [T.Equals]],
   [

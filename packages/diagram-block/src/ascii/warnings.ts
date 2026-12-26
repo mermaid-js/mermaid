@@ -3,8 +3,11 @@
 // for the edges no free route was found for, each naming AST ids. The composites' palette and
 // every other theme colour are dropped silently (text has no colour, as kanban's columns);
 // `block.padding` is px geometry, ignored with no warning (D449).
+import { partiallyStyled } from '@mermaid-js/shared/ascii/styles';
+import { styleStatementIds } from '@mermaid-js/shared/ascii/styled-graph';
 import type { Warning } from '@mermaid-js/core';
 import type { AstId, AstNode } from '@mermaid-js/core/parser-kit';
+import type { BlockClassDefNode } from '../parser/ast.ts';
 import type { Block, BlockModel } from '../model.ts';
 import { hasTextForm } from './draw.ts';
 import { textLabel, type BlockText, type TextLabelOptions } from './grid.ts';
@@ -36,12 +39,16 @@ const WHAT: Record<AsciiDroppedFeature, string> = {
   emphasis: 'bold and italic text',
 };
 
-function statementIds(ast: AstNode | undefined, types: readonly string[], out: string[]): void {
+function statementIds(
+  ast: AstNode | undefined,
+  matches: (node: AstNode) => boolean,
+  out: string[]
+): void {
   if (!ast) return;
   const stack = [ast];
   while (stack.length > 0) {
     const n = stack.pop()!;
-    if (types.includes(n.type)) out.push(n.id);
+    if (matches(n)) out.push(n.id);
     const kids = n.children ?? [];
     for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]!);
   }
@@ -58,6 +65,44 @@ function blocks(model: BlockModel): Block[] {
   return out;
 }
 
+function reportStyles(
+  model: BlockModel,
+  grid: BlockText,
+  ast: AstNode | undefined,
+  labels: TextLabelOptions,
+  dropped: (feature: AsciiDroppedFeature, astIds: string[]) => void
+): void {
+  const all = blocks(model);
+  const ids: string[] = [];
+  if (labels.styleOf) {
+    const affected = new Set(
+      grid.boxes
+        .filter((box) => box.style && partiallyStyled(box.style, false))
+        .map((box) => box.ast)
+    );
+    ids.push(...affected);
+    if (affected.size) {
+      ids.push(
+        ...styleStatementIds(
+          all.filter((b) => affected.has(b.ast)),
+          false,
+          ast
+        )
+      );
+    }
+    const applied = new Set(all.flatMap((b) => b.classes));
+    statementIds(
+      ast,
+      (n) => n.type === 'ClassDef' && !applied.has((n as BlockClassDefNode).name),
+      ids
+    );
+  } else {
+    for (const b of all) if (b.classes.length || b.styles.length) ids.push(b.ast);
+    statementIds(ast, (n) => ['ClassDef', 'Class', 'Style'].includes(n.type), ids);
+  }
+  if (ids.length) dropped('style', ids);
+}
+
 /** The warnings for one drawing. */
 export function asciiWarnings(
   model: BlockModel,
@@ -69,16 +114,14 @@ export function asciiWarnings(
   const out: AsciiWarning[] = [];
   const dropped = (feature: AsciiDroppedFeature, astIds: string[]): void =>
     void out.push(asciiDropped(feature, astIds, WHAT[feature]));
-  const all = blocks(model);
-  const styled = all.filter((b) => b.classes.length > 0 || b.styles.length > 0).map((b) => b.ast);
-  if (styled.length > 0) {
-    statementIds(ast, ['ClassDef', 'Class', 'Style'], styled);
-    dropped('style', styled);
-  }
+  reportStyles(model, grid, ast, labels, dropped);
   const emphasis = grid.boxes.filter((b) => b.emphasis).map((b) => b.ast);
   for (const e of model.edges)
     if (e.label !== '' && textLabel(e, labels).emphasis) emphasis.push(e.ast);
-  if (emphasis.length > 0) dropped('emphasis', emphasis);
+  if (emphasis.length > 0)
+    out.push(
+      asciiDropped('emphasis', emphasis, labels.styleOf ? 'label formatting' : WHAT.emphasis)
+    );
   const shapes: string[] = [];
   const shaped: string[] = [];
   for (const b of grid.boxes) {

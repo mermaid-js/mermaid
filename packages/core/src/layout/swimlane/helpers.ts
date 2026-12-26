@@ -77,7 +77,8 @@ function nestedSideInset(group: Node): number {
 function insetToLane(
   group: Node,
   byId: ReadonlyMap<string, Node>,
-  isLane: (id: string) => boolean
+  isLane: (id: string) => boolean,
+  insetOf: (group: Node) => number
 ): number | undefined {
   const seen = new Set<string>();
   let inset = 0;
@@ -89,7 +90,7 @@ function insetToLane(
       return undefined;
     }
     seen.add(current.id);
-    inset += nestedSideInset(current);
+    inset += insetOf(current);
     current = current.parentId === undefined ? undefined : byId.get(current.parentId);
   }
   return undefined;
@@ -99,11 +100,15 @@ function insetToLane(
  * How far the deepest group nested in any lane reaches past the nodes it holds, summed over the
  * groups between it and its lane. A group that never reaches a lane counts for nothing.
  */
-function deepestNestedInset(nodes: readonly Node[], isLane: (id: string) => boolean): number {
+function deepestNestedInset(
+  nodes: readonly Node[],
+  isLane: (id: string) => boolean,
+  insetOf: (group: Node) => number
+): number {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const insets = nodes
     .filter((node) => node.isGroup && !isLane(node.id))
-    .map((group) => insetToLane(group, byId, isLane) ?? 0);
+    .map((group) => insetToLane(group, byId, isLane, insetOf) ?? 0);
   return Math.max(0, ...insets);
 }
 
@@ -118,8 +123,19 @@ export function topLaneGap(nodes: readonly Node[], nodeSpacing: number): number 
   const paddings = nodes
     .filter((node) => node.isGroup && model.isLane(node.id))
     .map(topLaneHorizontalPadding);
-  const reach = Math.max(0, ...paddings) + deepestNestedInset(nodes, model.isLane);
+  const reach = Math.max(0, ...paddings) + deepestNestedInset(nodes, model.isLane, nestedSideInset);
   return Math.max(2 * nodeSpacing, 2 * reach);
+}
+
+/**
+ * The gap between the nodes of neighbouring lanes in LR and RL: twice the node spacing, but at
+ * least the reach of nested groups past their nodes, up (with their titles) and down.
+ */
+export function sideLaneGap(nodes: readonly Node[], nodeSpacing: number): number {
+  const { isLane } = buildLaneModel([...nodes]);
+  const up = deepestNestedInset(nodes, isLane, nestedTitleBand);
+  const down = deepestNestedInset(nodes, isLane, (g) => g.paddingBox?.bottom ?? 0);
+  return Math.max(2 * nodeSpacing, up + down);
 }
 
 function assignTopLaneTitleRect(lane: Node): void {
@@ -258,18 +274,36 @@ interface Bounds {
   maxY: number;
 }
 
+/** The space between a nested group's title and its members. */
+const NESTED_TITLE_GAP = 8;
+
+/** The room a nested group keeps beside its members for its title, gap included. */
+export function nestedTitleRoom(group: Node): number {
+  return group.titleSize?.height ? group.titleSize.height + NESTED_TITLE_GAP : 0;
+}
+
+/** The height of a nested group's title band: its top padding and its title room. */
+export function nestedTitleBand(group: Node): number {
+  return (group.paddingBox?.top ?? 0) + nestedTitleRoom(group);
+}
+
 /**
  * Sizes a nested group around its children's bounds. With a `paddingBox` (from `LayoutGroup`)
  * each side grows by its own padding, so the title fits in the top; without one, v12's single
  * `padding` is split between the sides.
  */
-export function applyNestedGroupBounds(group: Node, b: Bounds): void {
+export function applyNestedGroupBounds(
+  group: Node,
+  b: Bounds,
+  titleSide: 'top' | 'bottom' = 'top'
+): void {
   const box = group.paddingBox;
   const pad = group.padding ?? 20;
+  const room = nestedTitleRoom(group);
   const left = b.minX - (box ? box.left : pad / 2);
   const right = b.maxX + (box ? box.right : pad / 2);
-  const top = b.minY - (box ? box.top : pad / 2);
-  const bottom = b.maxY + (box ? box.bottom : pad / 2);
+  const top = b.minY - (box ? box.top : pad / 2) - (titleSide === 'top' ? room : 0);
+  const bottom = b.maxY + (box ? box.bottom : pad / 2) + (titleSide === 'bottom' ? room : 0);
   group.x = (left + right) / 2;
   group.y = (top + bottom) / 2;
   group.width = Math.max(0, right - left);
@@ -469,7 +503,8 @@ export function writeBackToLayoutData(
       group.width = group.width ?? 0;
       group.height = group.height ?? 0;
     } else if (group.parentId) {
-      applyNestedGroupBounds(group, bounds);
+      // BT is mirrored later, so the title room goes below the members until then.
+      applyNestedGroupBounds(group, bounds, layout.direction === 'BT' ? 'bottom' : 'top');
       groupBounds.set(group.id, bounds);
     } else {
       const pad = group.padding ?? 20;

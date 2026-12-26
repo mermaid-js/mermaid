@@ -141,6 +141,11 @@ export function lex(src: string, from: number, view: SourceView, modeAt?: number
 class VennLexer extends StateLexer {
   /** Indent mode: on from a `set` or `union` until a line starts with anything else. */
   private indent = false;
+  /**
+   * Whether anything but blanks, comments and line breaks was scanned: only before that is bare
+   * `venn` lexed as {@link T.Venn} (D946); after it, `venn` is an ordinary `Identifier`.
+   */
+  private started = false;
   /** The next `"` at or after the last lookup (-2: not looked up; -1: none). */
   private nextQuote = -2;
   /** The next `]` or `"` at or after the last lookup (-2: not looked up). */
@@ -158,20 +163,17 @@ class VennLexer extends StateLexer {
   }
 
   run(modeAt?: number): TokenStream {
-    const { text, n } = this;
     this.trim();
-    // Two loops, so a plain lex does no probe work per step.
-    if (modeAt === undefined) while (this.p < n) this.step(text.charCodeAt(this.p));
-    else {
-      while (this.p < n) {
-        const before = this.source(this.p);
-        const state = this.state;
-        this.step(text.charCodeAt(this.p));
-        if (this.mode === undefined && (before >= modeAt || this.source(this.p) > modeAt))
-          this.mode = S_NAMES[state];
-      }
-      this.mode ??= S_NAMES[this.state];
-    }
+    const probe =
+      modeAt === undefined
+        ? undefined
+        : {
+            lexed: (from: number, to: number, name: string): void => {
+              if (this.mode === undefined && (from >= modeAt || to > modeAt)) this.mode = name;
+            },
+          };
+    this.loop(probe, S_NAMES);
+    if (modeAt !== undefined) this.mode ??= S_NAMES[this.state];
     // `<<EOF>>` is in every start condition.
     this.emit(T.Eof, this.len, this.len);
     this.trivia(this.src.length + 1);
@@ -240,6 +242,7 @@ class VennLexer extends StateLexer {
       return;
     }
     if (!this.word(c) && !this.punctuation(c)) this.emit(Kind.Error, p, codePointEnd(text, p));
+    this.started = true;
   }
 
   /** The `<bol>` rules. False when none applies (a line break). */
@@ -304,7 +307,7 @@ class VennLexer extends StateLexer {
       this.emit(T.Title, p, e);
       return true;
     }
-    if (lc === 0x76 && this.keyword('venn-beta', p)) return this.token(T.Venn, 9);
+    if (lc === 0x76 && this.vennHeader(p)) return true;
     if (lc === 0x73 && this.keyword('set', p)) {
       this.indent = true;
       return this.token(T.Set, 3);
@@ -316,6 +319,17 @@ class VennLexer extends StateLexer {
     if (lc === 0x74 && this.keyword('text', p)) return this.token(T.Text, 4);
     if (lc === 0x73 && this.keyword('style', p)) return this.token(T.Style, 5);
     return false;
+  }
+
+  /** `venn-beta`, or bare `venn` before the first non-trivia token (D946). */
+  private vennHeader(p: number): boolean {
+    if (this.keyword('venn-beta', p)) return this.token(T.Venn, 9);
+    return (
+      !this.started &&
+      this.keyword('venn', p) &&
+      this.text.charCodeAt(p + 4) !== DASH &&
+      this.token(T.Venn, 4)
+    );
   }
 
   /** `\[\"[^\"]*\"\]`, then `\[[^\]\"]+\]`, at a `[`. */

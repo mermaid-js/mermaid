@@ -1,0 +1,20 @@
+---
+description: >-
+  Class members written with a space after the private visibility marker
+  (- String id, - List~Item~ items, - recalculate() void) stay literal
+  visibility markers under class.markdownAlwaysOn: false rather than becoming
+  Markdown bullet list items (D938, #9303).
+---
+classDiagram
+  class Order {
+    - String id
+    - List~Item~ items
+    + addItem(item : Item) void
+    - recalculate() void
+    # total() float
+  }
+  class Item {
+    -String sku
+    - int quantity
+  }
+  Order "1" o-- "*" Item : contains

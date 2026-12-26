@@ -1,8 +1,5 @@
 # @mermaid-js/mermaid-max
 
-> [!NOTE]
-> Mermaid v13 is published under the npm tag `v13-beta`.
-
 Mermaid v13 with every public browser-compatible first-party plugin and layout engine pre-registered as a lazy loader:
 
 - `@mermaid-js/plugin-hand-drawn` (`look: handDrawn`)
@@ -15,7 +12,7 @@ Mermaid v13 with every public browser-compatible first-party plugin and layout e
 - `@mermaid-js/layout-grid` (`layout: grid`)
 
 ```bash
-npm install @mermaid-js/mermaid-max@v13-beta --save-exact
+npm install @mermaid-js/mermaid-max
 ```
 
 ```js

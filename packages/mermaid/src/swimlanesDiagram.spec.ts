@@ -47,6 +47,11 @@ describe('swimlanesDiagram', () => {
     // v12 reports the detected type.
     expect(diagramType).toBe('swimlane');
     expect(r.diagramType).toBe('swimlane');
+    // D946: bare `swimlane` renders byte-identically to `swimlane-beta`.
+    const bare = await layoutFor(SWIMLANE.replace('swimlane-beta', 'swimlane'));
+    expect(bare.layout).toBe('swimlane');
+    expect(bare.diagramType).toBe('swimlane');
+    expect(bare.r.svg).toBe(r.svg);
   });
 
   it('leaves plain flowcharts on the global default layout', async () => {

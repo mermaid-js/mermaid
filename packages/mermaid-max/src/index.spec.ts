@@ -419,6 +419,9 @@ describe('@mermaid-js/mermaid-max pre-registered plugins and layouts (D910, D911
     expect((thrown as maxExports.NotLoadedError).missing).toEqual([
       { kind: 'extension', name: 'hand-drawn' },
     ]);
+    expect((thrown as maxExports.NotLoadedError).shortMessage).toBe(
+      (thrown as maxExports.NotLoadedError).message
+    );
 
     await m.prepare(handSrc);
     expect(m.renderSync(handSrc, { id: 'x' }).warnings).toEqual([]);

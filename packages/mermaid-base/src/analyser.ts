@@ -4,6 +4,7 @@
  * place it is cleared from.
  */
 import {
+  clampDiagnosticEof,
   errorFromDiagnostics,
   UnsupportedFormatError,
   type DiagramParseContext,
@@ -19,6 +20,7 @@ import {
   dataAstOf,
   fullParse,
   parseStep,
+  sectionOf,
   type Analysis,
   type Detection,
   type Parsed,
@@ -42,10 +44,7 @@ export interface Found {
 }
 
 /** A type may read its own section on top of its plugin's (`swimlane` over `flowchart`, D534). */
-export function sectionOf(detected: Detected, plugin?: AnyPlugin): string | string[] | undefined {
-  const own = plugin?.configSection ?? plugin?.id ?? detected.id;
-  return detected.section && detected.section !== own ? [detected.section, own!] : own;
-}
+export { sectionOf };
 
 /** Whether `diagnostics` hold an error: only then does `errorFromDiagnostics` make one. */
 function hasError(diagnostics: readonly Diagnostic[]): boolean {
@@ -53,9 +52,13 @@ function hasError(diagnostics: readonly Diagnostic[]): boolean {
   return false;
 }
 
-/** Hands the warnings among `diagnostics` to `warn`. */
-function warnOf(diagnostics: readonly Diagnostic[], warn: (w: Warning) => void): void {
-  for (const d of diagnostics) if (d.severity === 'warning') warn(d);
+/** Hands the warnings among `diagnostics` to `warn`, with EOF ranges clamped against `text`. */
+function warnOf(
+  text: string,
+  diagnostics: readonly Diagnostic[],
+  warn: (w: Warning) => void
+): void {
+  for (const d of diagnostics) if (d.severity === 'warning') warn(clampDiagnosticEof(text, d));
 }
 
 export class Analyser {
@@ -103,7 +106,7 @@ export class Analyser {
       ? resolveText(hit.site, front, directives, { warn, under: host.config })
       : textConfig(this.texts, hit, front, directives, warn);
     if (host) config = host.resolve(config, [section ?? []].flat());
-    return { config, sources: [hit.site.site, front, ...directives] };
+    return { config, secure: hit.site.secure, sources: [hit.site.site, front, ...directives] };
   }
 
   /**
@@ -121,8 +124,8 @@ export class Analyser {
   ): Parsed {
     const warnings: Warning[] = [];
     const warn = (w: Warning): void => void warnings.push(toWarning(w, this.registry.fragments()));
-    warnOf(pre.diagnostics, warn);
-    const { config, sources } = this.layers(pre, snap, plugin, detected, warn, host);
+    warnOf(text, pre.diagnostics, warn);
+    const { config, sources, secure } = this.layers(pre, snap, plugin, detected, warn, host);
     const t = stageStart();
     const claims = this.claims();
     const ctx: DiagramParseContext =
@@ -140,7 +143,7 @@ export class Analyser {
       return this.analyse(text, snap, plugin, { detected, pre: outside }, host, full);
     if (hasError(pre.diagnostics) || hasError(parse.diagnostics))
       throw errorFromDiagnostics(text, [...pre.diagnostics, ...parse.diagnostics])!;
-    warnOf(parse.diagnostics, warn);
+    warnOf(text, parse.diagnostics, warn);
     const analysis: Analysis = {
       detected,
       plugin,
@@ -148,6 +151,7 @@ export class Analyser {
       source: text,
       title: pre.frontMatter?.title,
       sources,
+      secure,
       dataAst,
       full: () => fullParse(plugin, text, ctx),
     };

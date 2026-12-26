@@ -24,6 +24,10 @@ describe('radar parser', () => {
 
   it('accepts the three headers and statements sharing a line', () => {
     for (const src of [
+      'radar',
+      'radar:',
+      ' radar :\naxis A',
+      'radar title Hi\naxis A',
       'radar-beta',
       'radar-beta:',
       ' radar-beta :\naxis A',
@@ -36,6 +40,10 @@ describe('radar parser', () => {
     ]) {
       expect(errors(src), src).toEqual([]);
     }
+    // D946: bare `radar` parses identically to `radar-beta` and stays a valid id after the header.
+    const body = 'axis radar, B\ncurve radar{radar: 1, B: 2}\n';
+    expect(parse(`radar\n${body}`).model).toEqual(parse(`radar-beta\n${body}`).model);
+    expect(errors(`radar\n${body}`)).toEqual([]);
     for (const src of [
       'radar-betax',
       'radar-beta\naxis A,\nB',

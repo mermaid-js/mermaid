@@ -190,6 +190,36 @@ describe('gantt layout follows ganttRenderer.js', () => {
     expect([v.label.x, v.label.y, v.label.anchor]).toEqual([75 + 263, 35 + 48 + 60, 'middle']);
   });
 
+  it('sizes vert markers and their labels to the compacted row count in compact mode (#9284)', () => {
+    const f = fixture()
+      .addSection('Milestones')
+      .addTask('Code freeze', 'vert, v1, 2014-01-03, 0d')
+      .addSection('A')
+      .addTask('a1', 'a1, 2014-01-01, 2d')
+      .addTask('a2', 'a2, 2014-01-02, 2d')
+      .addTask('a3', 'a3, 2014-01-03, 2d')
+      .addSection('B')
+      .addTask('b1', 'b1, 2014-01-01, 1d')
+      .addTask('b2', 'b2, 2014-01-04, 1d');
+
+    const { layout: compact } = lay(f, { displayMode: 'compact' });
+    // Section A packs 3 tasks into 2 overlapping lanes; section B packs 2 tasks into 1 lane;
+    // the vert-only section takes 0 rows -> 3 rows total (5 plain tasks).
+    expect(compact.rows).toBe(3);
+    expect(compact.height).toBe(100 + 3 * 24);
+    const vCompact = compact.bars.find((b) => b.kind === 'vert')!;
+    expect([vCompact.y, vCompact.height]).toEqual([35, 3 * 24 + 40]);
+    expect(vCompact.label.y).toBe(35 + 3 * 24 + 60);
+    expect(compact.bounds.height).toBe(compact.height);
+
+    // Non-compact keeps one row per plain task (5 rows).
+    const { layout: full } = lay(f);
+    expect(full.rows).toBe(5);
+    const vFull = full.bars.find((b) => b.kind === 'vert')!;
+    expect([vFull.y, vFull.height]).toEqual([35, 5 * 24 + 40]);
+    expect(vFull.label.y).toBe(35 + 5 * 24 + 60);
+  });
+
   it('ends a bar where excluded days begin, pushing the end out', () => {
     // 2019-02-01 is a Friday: 1d plus the weekend ends on Monday, the bar on Saturday.
     const { layout } = lay(
@@ -874,5 +904,105 @@ describe('a label wider than its drawn bar (#1249, D729)', () => {
     expect(ganttLayoutViolations({ ...layout, bars: [wide, b!] })).toContain(
       'bar "a" has an inside label wider than its bar'
     );
+  });
+});
+
+describe('a task that ends before its start (#9335, D961)', () => {
+  // v12 drew the bar with a negative width (nothing) and its label from the end, left of the
+  // plot, where its `0 0 w h` viewBox cut it off. The bar is 0 wide here; the label is placed
+  // from that drawn bar too, so the bounds (D224) do not stretch to reach the end.
+  const deploy = (end: string): LayoutFixture =>
+    fixture()
+      .setDateFormat('HH:mm')
+      .addSection('Deploy')
+      .addTask('Drain', 'a1, 15:00, 20m')
+      .addTask('Migrate', `a2, 15:20, ${end}`)
+      .addTask('Smoke', 'a3, 15:45, 15m');
+
+  it.each([
+    ['an unknown until id, which ends it at midnight today', deploy('until nope')],
+    [
+      'an end date before its start',
+      fixture()
+        .addSection('S')
+        .addTask('A', 'a1, 2024-01-10, 3d')
+        .addTask('Migrate', 'a2, 2024-01-12, 2023-06-01'),
+    ],
+  ])('keeps the chart its width, with the label right of the empty bar: %s', (_, f) => {
+    const { layout } = lay(f);
+    expect(layout.bounds).toEqual({ x: 0, y: 0, width: 1200, height: layout.height });
+    const bar = layout.bars.find((b) => b.id === 'a2')!;
+    expect(bar.width).toBe(0);
+    expect([bar.label.side, bar.label.anchor]).toEqual(['right', 'start']);
+    expect(bar.label.x).toBeCloseTo(bar.x + 5, 5);
+  });
+
+  it.each([
+    ['an until naming an earlier task', 'B, a2, 16:00, until a1'],
+    ['an end time before its start', 'B, a2, 16:00, 15:10'],
+  ])('ends the axis at its start when it starts after every other task ends: %s', (_, line) => {
+    // v12's axis ends at the latest end (15:20), so the 16:00 start was right of the plot.
+    const [text, ...data] = line.split(', ');
+    const { layout } = lay(
+      fixture()
+        .setDateFormat('HH:mm')
+        .addTask('A', 'a1, 15:00, 20m')
+        .addTask(text!, data.join(', '))
+    );
+    expect(layout.bounds).toEqual({ x: 0, y: 0, width: 1200, height: layout.height });
+    const bar = layout.bars.find((b) => b.id === 'a2')!;
+    // From A's start, 15:00, to B's start, 16:00.
+    expect(layout.domain!.end - layout.domain!.start).toBe(60 * 60 * 1000);
+    expect([bar.x, bar.width]).toEqual([layout.plot.x + layout.plot.width, 0]);
+    // "B" fits the right padding, so v12's side rule keeps it right of the bar.
+    expect([bar.label.side, bar.label.anchor]).toEqual(['right', 'start']);
+  });
+
+  it('keeps a reversed axis as v12 drew it: every start after every end', () => {
+    const { layout } = lay(fixture().addTask('a', 'a, 2024-01-10, 2024-01-05'));
+    expect(layout.domain).toEqual({ start: at(2024, 1, 10), end: at(2024, 1, 5) });
+    expect(layout.bounds).toEqual({ x: 0, y: 0, width: 1200, height: layout.height });
+  });
+
+  it('runs a reversed axis from the latest start to the earliest end, so every task is inside', () => {
+    // v12's domain would be Jan 10 → Jan 6, which leaves b's Jan 20 start far left of the plot.
+    const { layout } = lay(
+      fixture().addTask('A', 'a, 2024-01-10, 2024-01-05').addTask('B', 'b, 2024-01-20, 2024-01-06')
+    );
+    expect(layout.domain).toEqual({ start: at(2024, 1, 20), end: at(2024, 1, 5) });
+    expect(layout.bounds).toEqual({ x: 0, y: 0, width: 1200, height: layout.height });
+    expect(layout.bars.map((b) => b.id).sort()).toEqual(['a', 'b']);
+    for (const bar of layout.bars) {
+      expect(bar.x).toBeGreaterThanOrEqual(layout.plot.x);
+      expect(bar.x + bar.width).toBeLessThanOrEqual(layout.plot.x + layout.plot.width);
+    }
+  });
+
+  it('keeps the chart its width for an unknown after id too, which starts the task at midnight', () => {
+    // Not a task that ends before its start: it is drawn at midnight today, as in v12, and the
+    // axis runs from there. The chart is crowded but keeps its width (D961).
+    const { layout, warnings } = lay(
+      fixture()
+        .setDateFormat('HH:mm')
+        .addSection('Deploy')
+        .addTask('Drain', 'a1, 15:00, 20m')
+        .addTask('Migrate', 'a2, after nope, 20m')
+    );
+    expect(layout.bounds).toEqual({ x: 0, y: 0, width: 1200, height: layout.height });
+    expect(layout.bars.find((b) => b.id === 'a2')!.x).toBe(layout.plot.x);
+    expect(warnings.map((w) => w.code)).toEqual(['GANTT_UNKNOWN_TASK']);
+  });
+
+  it('still warns about the unknown id, and still ends the task at midnight today', () => {
+    const { layout, warnings } = lay(deploy('until nope'));
+    // `HH:mm` dates fall on the day of NOW (2031-05-06); the end is that day's midnight.
+    const bar = layout.bars.find((b) => b.id === 'a2')!;
+    expect([bar.start, bar.end]).toEqual([at(2031, 5, 6, 15) + 20 * 60 * 1000, at(2031, 5, 6)]);
+    expect(warnings.map((w) => [w.code, w.message])).toEqual([
+      [
+        'GANTT_UNKNOWN_TASK',
+        'No task has the id "nope" (named by "until"): the task ends at midnight today.',
+      ],
+    ]);
   });
 });

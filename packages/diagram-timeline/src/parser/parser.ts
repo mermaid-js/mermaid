@@ -23,7 +23,6 @@ import {
   Kind,
   kindSet,
   LF,
-  LineIndex,
   ParseState,
   Probe,
   ProbeCursor,
@@ -151,7 +150,6 @@ class TimelineParser {
   private endReported = false;
   /** A header was read; a missing one was reported once, so a later one is the header. */
   private headerSeen = false;
-  private lines: LineIndex | undefined;
   /** The open section's statement span: the statements after it nest in it (folding, D259). */
   private openSection: StatementSpan | undefined;
 
@@ -226,10 +224,6 @@ class TimelineParser {
   }
 
   // ---- errors and recovery ------------------------------------------------------------
-
-  private lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
-  }
 
   /** How an error message names the current token. */
   private found(): string {
@@ -364,7 +358,7 @@ class TimelineParser {
     this.endReported = true;
     this.st.diagnostics.error(
       'UNCLOSED_DESCRIPTION',
-      `Unclosed description: the \`accDescr {\` at line ${this.lineOf(at)} has no closing \`}\`. Add \`}\` after the description.`,
+      'Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.',
       { start: at, end: Math.min(this.src.length, at + 'accDescr'.length) }
     );
   }

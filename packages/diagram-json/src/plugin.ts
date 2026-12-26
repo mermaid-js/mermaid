@@ -1,3 +1,8 @@
+import {
+  cellLayout,
+  layoutForUnits,
+  type CellLayoutSource,
+} from '@mermaid-js/core/internal/cell-layout';
 import type { DiagramParseContext, DiagramPlugin, RenderContext } from '@mermaid-js/core';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { jsonConfigDefaults } from './generated/config-defaults.ts';
@@ -24,6 +29,7 @@ export const json = {
   id: 'json',
   aliases: ['yaml'] as readonly string[],
   formats: ['svg', 'ascii'] as const,
+  [cellLayout]: () => import('./ascii.ts').then((entry) => entry.layoutCells),
   layoutKind: 'graph' as const,
   configDefaults: jsonConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectJson(text) || detectYaml(text),
@@ -33,8 +39,9 @@ export const json = {
       ? parseYamlDiagram(text, options)
       : parseJson(text, options);
   },
-  layout: (model: JsonModel, ctx: RenderContext): JsonLayout => layoutJson(model, ctx),
+  layout: (model: JsonModel, ctx: RenderContext): JsonLayout =>
+    layoutForUnits(model, ctx, layoutJson),
   render: (model: JsonModel, layout: JsonLayout, ctx: RenderContext, w: SvgWriter): void =>
     renderJson(model, layout, ctx, w),
   theme,
-} satisfies DiagramPlugin<JsonModel, JsonLayout>;
+} satisfies DiagramPlugin<JsonModel, JsonLayout> & CellLayoutSource<JsonModel, JsonLayout>;

@@ -49,7 +49,9 @@ const isMermaid = (s: string) => s === MERMAID || s.startsWith(`${MERMAID}/`);
 const isDiagram = (s: string) => s.startsWith('@mermaid-js/diagram-');
 const isPlugin = (s: string) => s.startsWith('@mermaid-js/plugin-');
 const isLayout = (s: string) => s.startsWith('@mermaid-js/layout-');
-const isCoreAscii = (s: string) => s === `${CORE}/ascii` || s.startsWith(`${CORE}/ascii/`);
+const asciiEntries = [`${CORE}/ascii`, `${SHARED}/ascii`];
+const isAsciiImport = (s: string) =>
+  asciiEntries.some((entry) => s === entry || s.startsWith(entry + '/'));
 /** ASCII code: a path inside the package with an `ascii` directory or an `ascii.*` file. */
 const isAsciiCode = (dir: string, filename: string) =>
   relative(dir, filename)
@@ -220,11 +222,7 @@ const importBoundaries: Rule.RuleModule = {
       let reason: string | undefined;
       if (specifier.startsWith('.')) {
         reason = relativeImportViolation(pkg, filename, specifier, inTest);
-      } else if (
-        (isCoreAscii(specifier) || specifier === `${SHARED}/ascii`) &&
-        !inTest &&
-        !isAsciiCode(pkg.dir, filename)
-      ) {
+      } else if (isAsciiImport(specifier) && !inTest && !isAsciiCode(pkg.dir, filename)) {
         reason = `only ASCII code imports ${specifier} (DESIGN §6.3)`;
       } else {
         reason = bareImportViolation(

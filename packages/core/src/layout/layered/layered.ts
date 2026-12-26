@@ -2289,18 +2289,50 @@ export function groupArranger(
   GRP: Int32Array | undefined,
   groupParent: Int32Array | undefined
 ): (r: number, key: Float64Array) => void {
+  if (!GRP) return () => undefined;
   const groups = groupParent ? groupParent.length : 0;
   const depth = i32(groups);
   for (let gr = 0; gr < groups; gr++) for (let p = gr; p >= 0; p = groupParent![p]!) depth[gr]!++;
   const groupSum = f64(groups);
   const groupCount = i32(groups);
   const groupFirst = i32(groups);
+  let curKey: Float64Array;
+  let curS = 0;
+  // Compare siblings in their nearest common group; group items use n + group ID.
+  const compare = (a: number, b: number): number => {
+    let ia = a;
+    let ib = b;
+    let ca = GRP[a]!;
+    let cb = GRP[b]!;
+    let da = ca < 0 ? 0 : depth[ca]!;
+    let db = cb < 0 ? 0 : depth[cb]!;
+    for (; da > db; da--) {
+      ia = n + ca;
+      ca = groupParent![ca]!;
+    }
+    for (; db > da; db--) {
+      ib = n + cb;
+      cb = groupParent![cb]!;
+    }
+    while (ca !== cb) {
+      ia = n + ca;
+      ca = groupParent![ca]!;
+      ib = n + cb;
+      cb = groupParent![cb]!;
+    }
+    return (
+      (ia >= n ? groupSum[ia - n]! / groupCount[ia - n]! : curKey[ia]!) -
+        (ib >= n ? groupSum[ib - n]! / groupCount[ib - n]! : curKey[ib]!) ||
+      (ia >= n ? groupFirst[ia - n]! : curS + pos[ia]!) -
+        (ib >= n ? groupFirst[ib - n]! : curS + pos[ib]!)
+    );
+  };
   return (r: number, key: Float64Array): void => {
     const s = layerStart[r]!;
     const e = layerStart[r + 1]!;
     let odd = false;
     for (let i = s; i < e; i++) {
-      for (let gr = GRP![order[i]!]!; gr >= 0; gr = groupParent![gr]!) {
+      for (let gr = GRP[order[i]!]!; gr >= 0; gr = groupParent![gr]!) {
         groupSum[gr] = 0;
         groupCount[gr] = 0;
       }
@@ -2308,39 +2340,14 @@ export function groupArranger(
     for (let i = s; i < e; i++) {
       const v = order[i]!;
       if (key[v]! - key[v]! !== 0) odd = true;
-      for (let gr = GRP![v]!; gr >= 0; gr = groupParent![gr]!) {
+      for (let gr = GRP[v]!; gr >= 0; gr = groupParent![gr]!) {
         if (groupCount[gr]! === 0) groupFirst[gr] = i;
         groupSum[gr]! += key[v]!;
         groupCount[gr]!++;
       }
     }
-    // Compare siblings in their nearest common group; group items use n + group ID.
-    const value = (item: number): number =>
-      item >= n ? groupSum[item - n]! / groupCount[item - n]! : key[item]!;
-    const first = (item: number): number => (item >= n ? groupFirst[item - n]! : s + pos[item]!);
-    const compare = (a: number, b: number): number => {
-      let ia = a;
-      let ib = b;
-      let ca = GRP![a]!;
-      let cb = GRP![b]!;
-      let da = ca < 0 ? 0 : depth[ca]!;
-      let db = cb < 0 ? 0 : depth[cb]!;
-      for (; da > db; da--) {
-        ia = n + ca;
-        ca = groupParent![ca]!;
-      }
-      for (; db > da; db--) {
-        ib = n + cb;
-        cb = groupParent![cb]!;
-      }
-      while (ca !== cb) {
-        ia = n + ca;
-        ca = groupParent![ca]!;
-        ib = n + cb;
-        cb = groupParent![cb]!;
-      }
-      return value(ia) - value(ib) || first(ia) - first(ib);
-    };
+    curKey = key;
+    curS = s;
     // A row that is one wide, or already in the order the sort would give, is left as it is.
     // Non-finite keys always take the sort.
     let k = s + 1;

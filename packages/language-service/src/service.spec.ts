@@ -134,13 +134,44 @@ describe('snapshots', () => {
 });
 
 describe('diagnostics (D91)', () => {
-  it('passes preprocess and parse diagnostics through as they are', async () => {
+  it('passes preprocess and parse diagnostics through, clamping EOF ranges to the last content line (D947)', async () => {
     const doc = await open('---\ntitle: [\n---\nflowchart TD\n  A --> \n');
-    const codes = doc.diagnostics().map((d) => d.code);
-    expect(codes.length).toBeGreaterThanOrEqual(2);
-    expect(doc.diagnostics()).toEqual(
-      flowchartLanguage.parse(doc.text, { keepTokens: true }).diagnostics
+    const diags = doc.diagnostics();
+    expect(diags.length).toBeGreaterThanOrEqual(2);
+    const raw = flowchartLanguage.parse(doc.text, { keepTokens: true }).diagnostics;
+    expect(diags.map((d) => ({ code: d.code, message: d.message }))).toEqual(
+      raw.map((d) => ({ code: d.code, message: d.message }))
     );
+    // The trailing-newline EOF diagnostic clamps to line 5 (end of `  A --> `), not line 6.
+    const eof = diags.at(-1)!;
+    expect(eof.range).toEqual({ start: doc.text.length - 1, end: doc.text.length - 1 });
+    expect(doc.lines().position(eof.range.start)).toEqual({ line: 4, column: 8 });
+  });
+
+  it('clamps EOF diagnostic and related ranges across trailing newlines, blank lines, and whitespace-only inputs', async () => {
+    const trailing = await open('flowchart TD\n  A --> B\n  B -->\n\n  \n');
+    const [eof] = trailing.diagnostics();
+    expect(eof!.range).toEqual({
+      start: 'flowchart TD\n  A --> B\n  B -->'.length,
+      end: 'flowchart TD\n  A --> B\n  B -->'.length,
+    });
+    expect(trailing.lines().position(eof!.range.start)).toEqual({ line: 2, column: 7 });
+
+    const unclosed = await open('flowchart TD\n  A[one\n  B --> C\n');
+    const [d] = unclosed.diagnostics();
+    expect(d!.related).toEqual([
+      {
+        message: 'The text ends here.',
+        range: { start: unclosed.text.length - 1, end: unclosed.text.length - 1 },
+      },
+    ]);
+    expect(unclosed.lines().position(d!.related![0]!.range.start)).toEqual({
+      line: 2,
+      column: 9,
+    });
+
+    const blank = await open('  \n');
+    expect(blank.diagnostics()[0]!.range).toEqual({ start: 0, end: 0 });
   });
 
   it('gives a known type with no facet one info diagnostic on its header', async () => {

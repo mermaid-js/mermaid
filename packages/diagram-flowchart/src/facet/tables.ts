@@ -12,7 +12,7 @@ export const KEYWORDS = /* @__PURE__ */ flowKeywordItems(T, [
   { kind: T.Graph, label: 'flowchart' },
   { kind: T.Graph, label: 'graph' },
   { kind: T.Graph, label: 'flowchart-elk' },
-  { kind: T.Graph, label: 'swimlane-beta' },
+  { kind: T.Graph, label: 'swimlane' },
   { kind: T.Subgraph, label: 'subgraph' },
 ]);
 

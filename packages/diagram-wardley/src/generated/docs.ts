@@ -12,7 +12,7 @@ export const wardleyDocs: Readonly<Partial<Record<number, string>>> = {
   [T.LinkPort]: "`+>`, `+<` or `+<>`: a flow along a link (forward, backward or both ways), after either name.",
   [T.LinkArrow]: "A link's arrow: `-->`, `-.->` (dashed) or `>`, or a labelled flow such as `+'label'>`, `+'label'<` or `+'label'<>`.",
   [T.Strategy]: "`(build)`, `(buy)`, `(outsource)` or `(market)` after a component: how it is sourced.",
-  [T.WardleyBeta]: "`wardley-beta`: starts a Wardley map.",
+  [T.WardleyBeta]: "`wardley` (or its alias `wardley-beta`): starts a Wardley map.",
   [T.Size]: "`size [width, height]`, whole pixels.",
   [T.Evolution]: "`evolution A -> B -> …`: the stage names, each with an optional `@boundary` and `/ name`.",
   [T.Anchor]: "`anchor User [0.95, 0.5]`: a user or need the map starts from, at `[visibility, evolution]`.",

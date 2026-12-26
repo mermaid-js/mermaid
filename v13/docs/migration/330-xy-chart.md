@@ -9,10 +9,10 @@ v12's chart builder to 0.01 px. What changes in config and drawing (spec #426):
 | --- | --- | --- |
 | Unquoted text lost the blanks between its words: `title Sales Report` drew `SalesReport`, `x-axis [jan feb, mar]` a first category `janfeb` | One space wherever blanks separate the words (`Sales Report`, `jan feb`); the ends are trimmed and quoted text is kept as written. A line break after a blank is one of the blanks; without one it still ends the statement | #683, as v12's fix mermaid-js/mermaid#8575 |
 | `xyChart.useMaxWidth: false` was ignored: the chart always scaled to its container | Honoured: `false` writes the canvas's `width` and `height`; the default (`true`) is unchanged | D387 |
-| A `%%{init: {"config": …}}` key went under the detected type, `xychart`, which nothing read | It goes to the `xyChart` section, as `initialize()`, front matter and `%%{init: {"xyChart": …}}` do (the plugin's `configSection`) | Choice, for the maintainer (#513) |
+| A `%%{init: {"config": …}}` key went under the detected type, `xychart`, which nothing read | It goes to the `xyChart` section, as `initialize()`, front matter and `%%{init: {"xyChart": …}}` do (the plugin's `configSection`) | D956 (#513) |
 | A config value of the wrong type was used as it was: `width: "wide"` drew `NaN` sizes, `showDataLabel: "no"` counted as true | A number, or a numeric string as its number, for a number key, and a boolean for a boolean key; anything else draws with the default and one `XYCHART_CONFIG_INVALID` warning per key. Numbers outside the schema's range are still taken, as v12 took them (`plotReservedSpacePercent: 20`, a negative padding) | Choice, for the maintainer (#513), as radar's config row (D356) |
 | A `chartOrientation` other than `horizontal` (`diagonal`, `HORIZONTAL`) drew a vertical chart, silently | The same vertical chart, with one `XYCHART_CONFIG_INVALID` warning | Choice, for the maintainer (#513) |
-| 12.2.0's default config holds a `$ref` key in `xyChart.xAxis` and `yAxis` | Accepted and ignored, with no warning, so a copy of that config still works; the axes' defaults are their keys' own | Choice, for the maintainer (#513) |
+| 12.2.0's default config holds a `$ref` key in `xyChart.xAxis` and `yAxis` | Accepted and ignored, with no warning, so a copy of that config still works; the axes' defaults are their keys' own | D956 (#513) |
 | With `showDataLabel`, every bar plot was labelled with the values of the first plot, so a second bar plot (or a bar plot after a line) showed another plot's numbers; legend swatches got labels too | Each bar plot is labelled with its own values; legend swatches get none | D382 |
 | A band axis with more categories than values wrote `NaN` bars and points | Those bars and points are not drawn, with one `XYCHART_MISSING_VALUE` warning | D383 |
 | A line plot with a missing band value wrote `NaN` into the line's path | The line breaks there (d3's `defined` gap): the parts on either side are drawn, nothing joins them | Choice (#509) |
@@ -32,7 +32,7 @@ v12's chart builder to 0.01 px. What changes in config and drawing (spec #426):
 | The title, axis titles, categories, legend names and line point labels were set with d3 `.text()`: `<br>` and tags printed as written | Core's label layout: `<br>` breaks the line (a legend name of several lines takes as many rows), math and icons work, entities decode; tick numbers and data labels stay plain text. Point labels are author text like the others (a choice, #509; D385 names the rest) | D385 |
 | A quoted markdown string (`` "`**bold** text`" ``) in the title, an axis title, a category, a plot name or a point label was drawn as written, backticks and `**` included; a written `\n` was shown as written | Markdown, without its backticks, in every one of those label kinds: the parser marks the text (`XyChartModel.markdownStrings`; the text keeps its backticks, as v12's DB did). Any other text is plain: `**x**`, `_x_` and a code span are drawn as written, and a written `\n` breaks the line like `<br>`. A bare backtick outside quotes stays a lexical error, as in v12. A plain label with an emphasis pair gives one `MARKDOWN_NOT_READ` warning per render. `markdownAlwaysOn: true` (global or `xyChart.markdownAlwaysOn`) draws every one of those labels as markdown; a number (a numeric category) stays a value | #1368 |
 | Line point labels in the line's colour | The same (near-white on the redux and base palettes, as in v12) | D384 |
-| `format: 'ascii'`: no text output | Throws `UnsupportedFormatError` | D320 |
+| `format: 'ascii'` | Draws the plots on labeled axes with a collision key | D931 |
 
 ### XY chart theme colours
 
@@ -41,7 +41,7 @@ theme-default's block. v13 keeps that nested object and adds a flat name for eac
 (`xyChartBackgroundColor` … `xyChartPlotColorPalette`, CSS `--mermaid-xyChartTitleColor`, …); the
 flat name wins when both are set (D335, D540). `plotColorPalette` takes a comma-separated string, as
 in v12, or an array; each theme's ten colours are v12's (D381). Every other value is v12's in all
-eleven themes, but (`packages/conformance/src/xychart/theme.spec.ts` lists each one):
+eleven themes, but (`packages/conformance/src/xychart/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |

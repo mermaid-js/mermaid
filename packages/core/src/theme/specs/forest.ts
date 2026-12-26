@@ -12,7 +12,7 @@ import {
   gitSources,
   hueSources,
 } from './scales.ts';
-import { CLASSIC_ARROWHEADS, CLASSIC_PADDING } from './geometry.ts';
+import { CLASSIC_ARROWHEADS, CLASSIC_PADDING } from './classic-geometry.ts';
 
 const GIT = gitSources(
   'primaryColor',

@@ -1,7 +1,7 @@
 {
   "name": "vscode-mermaid-lsp",
   "displayName": "Mermaid LSP (dev)",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Minimal VS Code client for @mermaid-js/language-server, for maintainers to try the LSP. Not published.",
   "publisher": "mermaid-js",

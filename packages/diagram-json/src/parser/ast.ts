@@ -20,6 +20,7 @@
  * names the first of a repeated key, so only the later ones take a suffix, and the values under
  * one go through it: `name@2.type`.
  */
+import type { StyleSource } from '@mermaid-js/shared/parser/document';
 import type { Dir } from '@mermaid-js/core/layout';
 import type { AstNode, Range } from '@mermaid-js/core/parser-kit';
 
@@ -32,7 +33,9 @@ export interface JsonDirectionNode extends AstNode<'Direction'> {
 }
 
 /** `classDef hot fill:#f96`, `class fruits[1] hot`, `style $ stroke:#333` (#1525). */
-export type JsonStyleNode = AstNode<'ClassDef' | 'Class' | 'Style'>;
+export interface JsonStyleNode extends AstNode<'ClassDef' | 'Class' | 'Style'> {
+  styleSource: StyleSource;
+}
 
 /** `fruits[2].nutrients@{ view: collapsed }`: folds the value at the path (#1527, D796). */
 export interface JsonFoldNode extends AstNode<'Fold'> {

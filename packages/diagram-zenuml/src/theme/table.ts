@@ -1,18 +1,7 @@
 import type { DiagramThemeTable } from '@mermaid-js/core/theme';
 import { THEME_VARIABLE_TABLE } from './generated/variables.ts';
 
-/** Classic geometry: 3 px participant box corner and no icon glyph band. */
-const CLASSIC = {
-  zenumlActorRadius: 3,
-  zenumlGlyphBand: 0,
-};
-
-/** Redux / neo geometry: 6 px participant box corner and 44 px icon glyph band. */
-const REDUX = {
-  zenumlActorRadius: 6,
-  zenumlGlyphBand: 44,
-};
-
+const geometry = { zenumlActorRadius: 3.5, zenumlGlyphBand: 24, zenumlActorStrokeWidth: 1 };
 /**
  * ZenUML's theme table (`DiagramPlugin.theme`, D331): participant, lifeline, message, activation,
  * fragment, divider and starter colours, plus family geometry. Keyed only by shared variables
@@ -22,6 +11,14 @@ export const theme: DiagramThemeTable = {
   vars: THEME_VARIABLE_TABLE,
   rules: {
     light: {
+      zenumlFrameBkg: 'background',
+      zenumlFrameBorder: 'inline(frameBorder, actorBorder)',
+      zenumlActorBkg: 'actorBkg',
+      zenumlActorBorder: 'actorBorder',
+      zenumlFontFamily: 'fontFamily',
+      zenumlSequenceColor: 'inline(linkInkColor)',
+      zenumlCommentColor: 'inline(linkInkColor)',
+      zenumlDividerTextColor: 'inline(scaleLabelColor)',
       zenumlActorTextColor: 'inline(scaleLabelColor)',
       zenumlLifelineColor: 'actorBorder',
       zenumlMessageColor: 'inline(linkInkColor)',
@@ -37,17 +34,9 @@ export const theme: DiagramThemeTable = {
     },
   },
   families: {
-    classic: {
-      tokens: CLASSIC,
-      dark: { rules: { zenumlActivationBkg: 'lightenHsl(mainBkg, 16%)' } },
-    },
-    redux: {
-      tokens: REDUX,
-      dark: { values: { zenumlMessageColor: '#ffffff' } },
-    },
+    classic: { tokens: geometry },
+    redux: { tokens: geometry },
     indigo: { fallback: 'redux' },
-    neo: {
-      tokens: REDUX,
-    },
+    neo: { tokens: geometry },
   },
 };

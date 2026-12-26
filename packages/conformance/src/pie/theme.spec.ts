@@ -1,9 +1,10 @@
 /**
- * #325: the 21 pie theme variables against v12 12.2.0's resolved `getThemeVariables()` in all
- * eleven themes (D151: v12 is the oracle). Colours compare as hex, sizes as px numbers,
- * `pieOpacity` (kind `opacity`, D221) as a number. The listed exceptions are `DIFFERENCES`: D228
- * (v12 `dark` leaves `pie12` unset, so a twelfth slice drew black; v13 gives it `cScale0`, as
- * `neutral` has) and D333(a)'s rounding artefacts, which v13 derives instead.
+ * #325: the 21 pie theme variables against their expected values, in the eleven themes v12 has
+ * too. The values are the expected values (D658): v12 12.2.0's resolved `getThemeVariables()` as
+ * printed from v12, with v13's value where a decision made v13 differ: D228 (`classic-dark` gives
+ * `pie12` its `cScale0`, as `neutral` has, where v12 leaves it unset) and D333(a) (five slots are
+ * derived from the theme's hex base colour, where v12 has a rounding artefact). Colours compare
+ * as hex, sizes as px numbers, `pieOpacity` (kind `opacity`, D221) as a number.
  */
 import { createTheme, loadTheme, type Theme, type ThemeName } from '@mermaid-js/core/theme';
 import { DIAGRAM_TABLES } from '../diagram-themes.ts';
@@ -12,9 +13,10 @@ import { hex } from '../hex.ts';
 import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.ts';
 
 /**
- * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
- * theme, each value with no override and the overrides that change it (D654’s form); printed once
- * from v12 (#1613, D863).
+ * The expected values of the theme variables this spec reads (D658), per theme, each value with
+ * no override and the overrides that change it (D654’s form): v12 12.2.0's resolved theme
+ * variables (`getConfig().themeVariables`) as printed from v12 (#1613, D863), with v13's value
+ * where D228 or D333(a) made v13 differ.
  */
 const V12_VARS: V12Table = {
   overrides: [
@@ -160,7 +162,7 @@ const V12_VARS: V12Table = {
         '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}': 0.4,
         '{"pieOpacity":"50%"}': '50%',
       }),
-      pie5: 'hsl(180, 1.5873015873%, 18.3529411765%)',
+      pie5: '#2e2f2f',
     },
     'redux-dark-color': {
       pie1: varies({
@@ -252,8 +254,8 @@ const V12_VARS: V12Table = {
         '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}': 0.4,
         '{"pieOpacity":"50%"}': '50%',
       }),
-      pie3: 'hsl(80, 100%, 56.2745098039%)',
-      pie6: 'hsl(80, 100%, 76.2745098039%)',
+      pie3: '#b9ff20',
+      pie6: '#d9ff86',
     },
     dark: {
       pie1: varies({
@@ -296,11 +298,10 @@ const V12_VARS: V12Table = {
         '{"pieOpacity":"50%"}': '50%',
       }),
       pie12: varies({
-        none: undefined,
+        none: '#1f2020',
         '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}':
           '#abcdef',
       }),
-      cScale0: '#1f2020',
     },
     forest: {
       pie1: varies({
@@ -345,7 +346,7 @@ const V12_VARS: V12Table = {
         '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}': 0.4,
         '{"pieOpacity":"50%"}': '50%',
       }),
-      pie6: 'hsl(118.1578947368, 58.4615384615%, 44.5098039216%)',
+      pie6: '#33b52e',
     },
     neutral: {
       pie1: varies({
@@ -392,7 +393,6 @@ const V12_VARS: V12Table = {
         '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}': 0.4,
         '{"pieOpacity":"50%"}': '50%',
       }),
-      cScale0: '#555',
     },
     base: {
       pie1: varies({
@@ -549,7 +549,7 @@ const V12_VARS: V12Table = {
         '{"pie1":"#123456","pie12":"#abcdef","pieStrokeColor":"#ff0000","pieTitleTextSize":"30px","pieOpacity":0.4}': 0.4,
         '{"pieOpacity":"50%"}': '50%',
       }),
-      pie5: 'hsl(180, 1.5873015873%, 18.3529411765%)',
+      pie5: '#2e2f2f',
     },
   },
 };
@@ -598,39 +598,27 @@ const D333A: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'neo-dark': { pie5: 'darkenHsl(secondaryColor, 10%)' },
 };
 
-/** Each pie variable that differs from v12, by theme, with the decision that makes it. */
-const DIFFERENCES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  [D228.theme]: { [D228.name]: 'D228: v12 leaves pie12 unset; v13 gives it cScale0' },
-  ...Object.fromEntries(
-    Object.entries(D333A).map(([theme, slots]) => [
-      theme,
-      Object.fromEntries(Object.keys(slots).map((n) => [n, 'D333(a): the derived value'])),
-    ])
-  ),
-};
-
-describe('pie theme variables against v12 12.2.0 (#325, D221, D228)', () => {
+describe('pie theme variables against their expected values (#325, D221, D228, D333(a), D658)', () => {
   it('covers every pie variable v12 themes set: 12 slots, 3 texts × 2, 2 strokes × 2, opacity', () => {
     expect(PIE_VARIABLES).toHaveLength(23);
   });
 
-  it.each(V12_THEME_NAMES.map((n) => [n]))('%s: every pie variable is v12’s', async (name) => {
-    const old = v12Vars(name);
-    const theme = createTheme(await loadTheme(name), {
-      diagram: DIAGRAM_TABLES.pie,
-      cssVariables: false,
-    });
-    const exception = Object.keys(DIFFERENCES[name] ?? {});
-    const names = PIE_VARIABLES.filter((n) => !exception.includes(n));
-    expect(Object.fromEntries(names.map((n) => [n, now(theme, n)]))).toEqual(
-      Object.fromEntries(names.map((n) => [n, then(old, n)]))
-    );
-    // Each listed difference is one: none is stale.
-    for (const n of exception) expect(now(theme, n), n).not.toBe(then(old, n));
-  });
+  it.each(V12_THEME_NAMES.map((n) => [n]))(
+    '%s: every pie variable is the expected value',
+    async (name) => {
+      const old = v12Vars(name);
+      const theme = createTheme(await loadTheme(name), {
+        diagram: DIAGRAM_TABLES.pie,
+        cssVariables: false,
+      });
+      expect(Object.fromEntries(PIE_VARIABLES.map((n) => [n, now(theme, n)]))).toEqual(
+        Object.fromEntries(PIE_VARIABLES.map((n) => [n, then(old, n)]))
+      );
+    }
+  );
 
   it.each(Object.entries(D333A))(
-    '%s: a v12 rounding artefact is the derived value (D333(a))',
+    '%s: the slots are derived from the theme’s hex base colour (D333(a))',
     async (name, slots) => {
       const spec = await loadTheme(name as ThemeName);
       const theme = createTheme(spec, { diagram: DIAGRAM_TABLES.pie, cssVariables: false });
@@ -650,19 +638,12 @@ describe('pie theme variables against v12 12.2.0 (#325, D221, D228)', () => {
     }
   );
 
-  it('classic-dark: pie12 is cScale0, where v12 leaves it unset (D228)', async () => {
-    const old = v12Vars(D228.theme);
-    expect(old.pie12).toBeUndefined();
+  it('classic-dark: pie12 is cScale0 (D228)', async () => {
     const theme = createTheme(await loadTheme(D228.theme), {
       diagram: DIAGRAM_TABLES.pie,
       cssVariables: false,
     });
-    expect(hex(theme.value('pie12'))).toBe(hex(old[D228.from]));
-  });
-
-  it('neutral: pie12 is cScale0 in v12 already (the shape D228 copies)', () => {
-    const old = v12Vars('neutral');
-    expect(hex(old.pie12)).toBe(hex(old.cScale0));
+    expect(hex(theme.value(D228.name))).toBe(hex(theme.value(D228.from)));
   });
 
   it.each(V12_THEME_NAMES.map((n) => [n]))(
@@ -717,10 +698,8 @@ describe('pie theme variables against v12 12.2.0 (#325, D221, D228)', () => {
         themeVariables,
         cssVariables: false,
       });
-      const exception = Object.keys(DIFFERENCES[name] ?? {});
-      const names = SLOTS.filter((n) => !exception.includes(n));
-      expect(Object.fromEntries(names.map((n) => [n, now(theme, n)]))).toEqual(
-        Object.fromEntries(names.map((n) => [n, then(old, n)]))
+      expect(Object.fromEntries(SLOTS.map((n) => [n, now(theme, n)]))).toEqual(
+        Object.fromEntries(SLOTS.map((n) => [n, then(old, n)]))
       );
     }
   );

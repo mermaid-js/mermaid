@@ -277,4 +277,73 @@ describe('flowchart recovery (R-PARSE-4)', () => {
     if (lines.includes('subgraph S')) expect(r.model.subgraphs.map((g) => g.id)).toEqual(['S']);
     for (const id of keeps ?? []) expect(ids).toContain(id);
   });
+
+  it('emits location-free unclosed diagnostics with fix hints and related locations (D947)', () => {
+    const atEof = 'flowchart TD\nA[one\nB --> C';
+    const [dEof] = parseFlowchart(atEof).diagnostics;
+    expect(dEof).toMatchObject({
+      code: 'UNCLOSED',
+      message: 'Unclosed node label: the `[` has no closing `]`. Add `]` to close it.',
+      related: [
+        { message: 'The text ends here.', range: { start: atEof.length, end: atEof.length } },
+      ],
+    });
+
+    const beforeTok = 'flowchart TD\nA[one\nB[two]';
+    const [dBefore] = parseFlowchart(beforeTok).diagnostics;
+    const secondBracket = beforeTok.indexOf('[', beforeTok.indexOf('B'));
+    expect(dBefore).toMatchObject({
+      code: 'UNCLOSED',
+      message: 'Unclosed node label: the `[` has no closing `]` before `[`. Add `]` to close it.',
+      related: [
+        { message: 'Found here.', range: { start: secondBracket, end: secondBracket + 1 } },
+      ],
+    });
+
+    const str = 'flowchart TD\nA["unclosed\nB --> C';
+    const [dStr] = parseFlowchart(str).diagnostics;
+    expect(dStr).toMatchObject({
+      code: 'UNCLOSED_STRING',
+      message: 'Unclosed string: this string has no closing quote. Add `"` to close it.',
+      related: [{ message: 'The text ends here.', range: { start: str.length, end: str.length } }],
+    });
+
+    const mdStr = 'flowchart TD\nA["`unclosed\nB --> C';
+    const [dMd] = parseFlowchart(mdStr).diagnostics;
+    expect(dMd).toMatchObject({
+      code: 'UNCLOSED_STRING',
+      message:
+        'Unclosed markdown string: this string has no closing backtick and quote. Add a closing backtick and quote.',
+      related: [
+        { message: 'The text ends here.', range: { start: mdStr.length, end: mdStr.length } },
+      ],
+    });
+
+    const unclosedSubgraph = 'flowchart TD\n  subgraph S\n    A --> B';
+    const [dSubgraph] = parseFlowchart(unclosedSubgraph).diagnostics;
+    expect(dSubgraph).toMatchObject({
+      code: 'UNCLOSED_SUBGRAPH',
+      message: 'Unclosed subgraph: this subgraph has no `end`. Add `end` to close it.',
+      related: [
+        {
+          message: 'The text ends here.',
+          range: { start: unclosedSubgraph.length, end: unclosedSubgraph.length },
+        },
+      ],
+    });
+
+    const unclosedBlock = 'flowchart TD\n  mermaid inner {\n    pie\n      "a" : 1';
+    const [dBlock] = parseFlowchart(unclosedBlock).diagnostics;
+    expect(dBlock).toMatchObject({
+      code: 'UNCLOSED',
+      message:
+        'Unclosed block: the `mermaid inner` block has no closing `}`. Add `}` on its own line to close it.',
+      related: [
+        {
+          message: 'The text ends here.',
+          range: { start: unclosedBlock.length, end: unclosedBlock.length },
+        },
+      ],
+    });
+  });
 });

@@ -208,6 +208,8 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+pnpmfileChecksum: sha256-whErC5ZEj992wmd0wfW+X+DY+WiGFi8IAbsxKyPauaA=
+
 patchedDependencies:
   '@changesets/get-github-info@0.7.0': 453438afd8d7394b51b592c2e9cfdfc76e15f0a269b97bc01bbb3e8ebef3bd8f
 
@@ -1889,6 +1891,12 @@ importers:
       '@expo-google-fonts/arimo':
         specifier: 0.4.3
         version: 0.4.3
+
+  tools/labels:
+    devDependencies:
+      yaml:
+        specifier: ^2.9.0
+        version: 2.9.1
 
   tools/release:
     devDependencies:

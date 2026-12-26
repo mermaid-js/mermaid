@@ -1,0 +1,210 @@
+[
+  {
+    "id": "checkout",
+    "source": "zenuml\n  title Order Checkout\n  @Actor Customer as \"Web User\"\n  @Boundary Gateway as \"API Gateway\"\n  group Backend #F5F5F5 {\n    OrderService\n    @Database OrdersDB as \"Orders DB\"\n  }\n  // Place a new order\n  Customer->Gateway: POST /orders\n  Gateway.submit(cart) {\n    OrderService.save(cart) {\n      OrdersDB.insert(cart)\n      return orderId\n    }\n    return receipt\n  }\n  Gateway->Customer: 201 Created\n",
+    "expected": {
+      "participants": [
+        {
+          "id": "Customer",
+          "label": "Web User"
+        },
+        {
+          "id": "Gateway",
+          "label": "API Gateway"
+        },
+        {
+          "id": "OrderService",
+          "label": "OrderService"
+        },
+        {
+          "id": "OrdersDB",
+          "label": "Orders DB"
+        }
+      ],
+      "groups": [
+        {
+          "label": "Backend",
+          "color": "#F5F5F5",
+          "participants": ["OrderService", "OrdersDB"]
+        }
+      ],
+      "statements": [
+        {
+          "kind": "async",
+          "from": "Customer",
+          "to": "Gateway",
+          "label": "POST /orders",
+          "depth": 0,
+          "number": "1",
+          "hasBlock": false
+        },
+        {
+          "kind": "sync",
+          "from": "_STARTER_",
+          "to": "Gateway",
+          "label": "submit(cart)",
+          "depth": 0,
+          "number": "2",
+          "hasBlock": true,
+          "start": 243,
+          "end": 373
+        },
+        {
+          "kind": "sync",
+          "from": "Gateway",
+          "to": "OrderService",
+          "label": "save(cart)",
+          "depth": 1,
+          "number": "2.1",
+          "hasBlock": true,
+          "start": 270,
+          "end": 350
+        },
+        {
+          "kind": "sync",
+          "from": "OrderService",
+          "to": "OrdersDB",
+          "label": "insert(cart)",
+          "depth": 2,
+          "number": "2.1.1",
+          "hasBlock": false,
+          "start": 302,
+          "end": 323
+        },
+        {
+          "kind": "return",
+          "from": "OrderService",
+          "to": "Gateway",
+          "label": "orderId",
+          "depth": 2,
+          "number": "2.1.2",
+          "hasBlock": false
+        },
+        {
+          "kind": "return",
+          "from": "Gateway",
+          "to": "_STARTER_",
+          "label": "receipt",
+          "depth": 1,
+          "number": "2.2",
+          "hasBlock": false
+        },
+        {
+          "kind": "async",
+          "from": "Gateway",
+          "to": "Customer",
+          "label": "201 Created",
+          "depth": 0,
+          "number": "3",
+          "hasBlock": false
+        }
+      ],
+      "pass": true,
+      "diagnostics": []
+    }
+  },
+  {
+    "id": "return-in-call",
+    "source": "zenuml\nA\nB\nA->B: hello\nA.run() {\n B.do()\n return answer\n}",
+    "expected": {
+      "participants": [
+        {
+          "id": "A",
+          "label": "A"
+        },
+        {
+          "id": "B",
+          "label": "B"
+        }
+      ],
+      "groups": [],
+      "statements": [
+        {
+          "kind": "async",
+          "from": "A",
+          "to": "B",
+          "label": "hello",
+          "depth": 0,
+          "number": "1",
+          "hasBlock": false
+        },
+        {
+          "kind": "sync",
+          "from": "_STARTER_",
+          "to": "A",
+          "label": "run()",
+          "depth": 0,
+          "number": "2",
+          "hasBlock": true,
+          "start": 23,
+          "end": 57
+        },
+        {
+          "kind": "sync",
+          "from": "A",
+          "to": "B",
+          "label": "do()",
+          "depth": 1,
+          "number": "2.1",
+          "hasBlock": false,
+          "start": 34,
+          "end": 40
+        },
+        {
+          "kind": "return",
+          "from": "A",
+          "to": "_STARTER_",
+          "label": "answer",
+          "depth": 1,
+          "number": "2.2",
+          "hasBlock": false
+        }
+      ],
+      "pass": true,
+      "diagnostics": []
+    }
+  },
+  {
+    "id": "creation",
+    "source": "zenuml\nA\nA.run() {\n new B()\n}",
+    "expected": {
+      "participants": [
+        {
+          "id": "A",
+          "label": "A"
+        },
+        {
+          "id": "B",
+          "label": "B"
+        }
+      ],
+      "groups": [],
+      "statements": [
+        {
+          "kind": "sync",
+          "from": "_STARTER_",
+          "to": "A",
+          "label": "run()",
+          "depth": 0,
+          "number": "1",
+          "hasBlock": true,
+          "start": 9,
+          "end": 29
+        },
+        {
+          "kind": "creation",
+          "from": "A",
+          "to": "B",
+          "label": "«create»",
+          "depth": 1,
+          "number": "1.1",
+          "hasBlock": false,
+          "start": 20,
+          "end": 27
+        }
+      ],
+      "pass": true,
+      "diagnostics": []
+    }
+  }
+]

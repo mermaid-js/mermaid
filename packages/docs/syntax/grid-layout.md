@@ -1,10 +1,27 @@
-# Grid Layout (v12.3.0+)
+# Grid Layout
 
 ## Introduction
 
 Use `layout: grid` when you want deterministic row and column placement instead of a layout derived mainly from edge direction. You can place every item explicitly, constrain only a row or column, or let Mermaid fill the remaining cells automatically.
 
 Grid layout supports flowchart, agentflow, state, class, entity relationship, requirement, use case, and mindmap diagrams. Flowchart and agentflow support inline `@{ ... }` placement metadata. All supported diagram types can use `config.grid.placements`.
+
+## Install the layout
+
+Grid is an optional layout package. Install `@mermaid-js/layout-grid` and register it once, or use `@mermaid-js/mermaid-max`, which includes it:
+
+```bash
+npm install @mermaid-js/layout-grid
+```
+
+```js
+import mermaid from 'mermaid';
+import gridLayouts from '@mermaid-js/layout-grid';
+
+await mermaid.registerPlugins([gridLayouts]);
+```
+
+Without the package, a diagram that asks for `layout: grid` still renders: it uses the built-in layout and the result carries a `GRID_NOT_INSTALLED` warning. See [Plugins & Layouts](../config/plugins.md#layouts).
 
 ## Enable the layout
 
@@ -29,7 +46,7 @@ The flowchart example above uses inline placement metadata. The following exampl
 config:
   layout: grid
 ---
-agentflow-beta
+agentflow
   request["Receive request"]@{ shape: input, row: 1, column: 1 }
   plan["Plan work"]@{ shape: task, row: 1, column: 2  }
   run["Run tool"]@{ shape: tool, row: 1, column: 3  }
@@ -51,7 +68,7 @@ config:
       Review: { row: 1, column: 2 }
       Published: { row: 2, column: 2 }
 ---
-stateDiagram-v2
+stateDiagram
 
   Draft --> Review
   Review --> Published
@@ -139,7 +156,7 @@ config:
       Checkout: {row: 2, column: 2}
       Track: {row: 3, column: 2}
 ---
-usecase-beta
+usecase
   actor Customer
   Browse("Browse products")
   Checkout("Complete checkout")
@@ -198,8 +215,8 @@ configuration. Strings (including numeric strings), fractional numbers, `null`, 
 numbers, and unsafe integers are rejected without coercion, rounding, or automatic placement.
 Numeric `1.0` is an integer and is accepted.
 
-In flowcharts using grid layout, unrecognized inline node or subgraph metadata keys produce a
-console warning naming the item and key. Parsing still succeeds. For example, `column 2` (missing
+In flowcharts using grid layout, unrecognized inline node or subgraph metadata keys are ignored.
+Parsing still succeeds. For example, `column 2` (missing
 the colon) is an unknown key, not a column coordinate, so that column is placed automatically.
 
 When inline metadata and `config.grid.placements` both set the same property, inline metadata takes precedence.
@@ -244,7 +261,7 @@ Placement-map keys use authored node identifiers when the diagram type provides 
 
 When an authored identifier occurs more than once, use an array to place each occurrence in source
 order. A single placement object is equivalent to an array with one entry. Occurrences without a
-matching entry are placed automatically, and extra entries are ignored with a console warning.
+matching entry are placed automatically, and extra entries are ignored with a `GRID_PLACEMENT_EXTRA` warning on the render result.
 Inline metadata still takes precedence over the matching placement-map entry.
 
 ```mermaid-example
@@ -269,7 +286,7 @@ as a prototype-pollution precaution. For flowchart and agentflow nodes with such
 placement metadata instead. Inline placement metadata is only supported by flowchart and agentflow;
 for other diagram types, use node ids that do not begin with `__`.
 
-Placements for ids that are not present in the diagram are ignored with a console warning. This
+Placements for ids that are not present in the diagram are ignored with a `GRID_PLACEMENT_UNKNOWN_ID` warning on the render result. This
 allows a shared or generated placement map to contain entries for optional nodes.
 
 ## Automatic placement

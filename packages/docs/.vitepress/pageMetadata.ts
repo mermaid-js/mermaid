@@ -1,5 +1,7 @@
+import matter from 'gray-matter';
+import removeMarkdown from 'remove-markdown';
 import type { HeadConfig, PageData } from 'vitepress';
-import { getPageUrl } from './siteUrl.js';
+import { CANONICAL_SITE_URL, getPageUrl } from './siteUrl.js';
 
 const SITE_NAME = 'Mermaid';
 const MAX_DESCRIPTION_LENGTH = 160;
@@ -20,14 +22,8 @@ const unquote = (paragraph: string): string =>
     .join('\n');
 
 const toPlainText = (paragraph: string): string =>
-  paragraph
-    .replace(/!\[[^\]]*]\([^)]*\)/g, '')
-    .replace(/\[([^\]]*)]\([^)]*\)/g, '$1')
+  removeMarkdown(paragraph, { useImgAltText: false })
     .replace(/<[^>]+>/g, '')
-    .replace(/`([^`]*)`/g, '$1')
-    .replace(/(\*\*|__)(.+?)\1/g, '$2')
-    .replace(/(^|\W)[*_](.+?)[*_](?=\W|$)/g, '$1$2')
-    .replace(/\\(.)/g, '$1')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^"([^"]+)".*$/, '$1');
@@ -44,9 +40,8 @@ const truncate = (text: string): string => {
  * The first prose paragraph of a markdown page, as plain text short enough for a meta description.
  */
 export const getPageDescription = (markdown: string): string | undefined => {
-  const body = markdown
-    .replace(/^---\n[\S\s]*?\n---\n/, '')
-    .replace(/^(`{3,}|~{3,})[^\n]*\n[\S\s]*?^\1\s*$/gm, '')
+  const body = matter(markdown)
+    .content.replace(/^(`{3,}|~{3,})[^\n]*\n[\S\s]*?^\1\s*$/gm, '')
     .replace(/^:::[^\n]*\n[\S\s]*?^:::\s*$/gm, '')
     .replace(/<!--[\S\s]*?-->/g, '');
 
@@ -64,7 +59,8 @@ export const getPageDescription = (markdown: string): string | undefined => {
 
 /**
  * VitePress transformPageData hook: fills in the page description from its first paragraph
- * (unless set in frontmatter) and adds per-page Open Graph title, description and URL.
+ * (unless set in frontmatter) and adds per-page Open Graph title, description and URL, plus a
+ * canonical link that stays on mermaid.js.org when the docs are deployed elsewhere.
  */
 export const addPageMetadata = (
   pageData: PageData,
@@ -80,6 +76,7 @@ export const addPageMetadata = (
     ['meta', { property: 'og:title', content: title }],
     ['meta', { property: 'og:description', content: pageData.description || siteDescription }],
     ['meta', { property: 'og:url', content: getPageUrl(pageData.relativePath, siteUrl) }],
+    ['link', { rel: 'canonical', href: getPageUrl(pageData.relativePath, CANONICAL_SITE_URL) }],
   ];
   pageData.frontmatter.head = [...(pageData.frontmatter.head ?? []), ...head];
 };

@@ -163,7 +163,7 @@ export function registerCdnGlobal(api: Mermaid): boolean {
 
 /**
  * Wires a CDN build's ESM entry (D162, D163, D167, D913): sets the default chunk base to
- * `entryUrl`, wraps `mermaid.initialize` with `cdnBase`, registers `globalThis.mermaid` and the
+ * `entryUrl`, wraps `mermaid.initialize` with `withCdnBase` (a pass-through since D945), registers `globalThis.mermaid` and the
  * plugin queue, and returns `{ initialize, createMermaid }` for the entry to re-export.
  */
 export function initCdnEntry<T extends Mermaid>(

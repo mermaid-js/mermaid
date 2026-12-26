@@ -8,6 +8,7 @@ import {
   pool,
   printResult,
   runAll,
+  runProcessSplit,
   staticSteps,
   stepLanes,
   type Task,
@@ -111,6 +112,18 @@ describe('runAll', { timeout: 60_000 }, () => {
     expect(result!.ok).toBe(true);
     expect(result!.output).toBe(`hello|${join(ROOT, 'tools')}`);
   });
+
+  it('captures stdout and stderr separately with runProcessSplit', async () => {
+    const ok = await runProcessSplit(
+      process.execPath,
+      ['-e', 'process.stdout.write("{\\"ok\\":true}"); process.stderr.write("warn\\n")'],
+      ROOT
+    );
+    expect(ok).toEqual({ code: 0, stdout: '{"ok":true}', stderr: 'warn\n' });
+    const missing = await runProcessSplit('no-such-command-anywhere', [], ROOT);
+    expect(missing.code).toBe(1);
+    expect(missing.stderr).not.toBe('');
+  });
 });
 
 describe('parallel-cli', { timeout: 60_000 }, () => {
@@ -170,7 +183,7 @@ describe('pnpm check', () => {
     expect(scripts.test).toBe('vitest run');
   });
 
-  // release-beta.yml runs `pnpm check` on a 4-vCPU runner; the generated-files check runs a
+  // CI runs `pnpm check` on a 4-vCPU runner; the generated-files check runs a
   // vitest spec with a 10 s hook timeout, which must not share it with ESLint and tsc.
   it('runs the static steps one at a time under CI', () => {
     for (const CI of ['true', '1']) expect(stepLanes(6, { CI })).toBe(1);

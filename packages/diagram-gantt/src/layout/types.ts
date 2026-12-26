@@ -40,6 +40,8 @@ export interface GanttBar extends Rect {
   /** The scheduled times (`end` is v12's `endTime`, excludes included). */
   readonly start: number;
   readonly end: number;
+  /** Scheduled drawing end before trailing excluded days, when different from end. */
+  readonly renderEnd?: number;
   readonly active: boolean;
   readonly done: boolean;
   readonly crit: boolean;

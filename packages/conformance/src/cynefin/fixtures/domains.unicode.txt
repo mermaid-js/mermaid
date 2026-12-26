@@ -1,0 +1,19 @@
+Strategy Categorization
+┌──────────────────────────────┬──────────────────────────────┐
+│           Complex            │         Complicated          │
+│   Probe → Sense → Respond    │  Sense → Analyse → Respond   │
+│      Emergent Practices      │        Good Practices        │
+│       Market research        │     Competitive analysis     │
+└────────────────────────┬─────┴─────┬────────────────────────┘
+                         │ Confusion │
+                         │ Disorder  │
+┌────────────────────────┴─────┬─────┴────────────────────────┐
+│           Chaotic            │            Clear             │
+│    Act → Sense → Respond     │ Sense → Categorise → Respond │
+│       Novel Practices        │        Best Practices        │
+│      Crisis management       │       Standard pricing       │
+└──────────────────────────────┴──────────────────────────────┘
+Complex → Complicated  Pattern identified
+Complicated → Clear  Best practice codified
+Clear → Chaotic  Complacency
+Chaotic → Complex  Stabilized

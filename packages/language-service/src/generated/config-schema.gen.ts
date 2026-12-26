@@ -93,7 +93,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "Every theme carries v12's values (D258): derived from `primaryColor`, `secondaryColor` and `tertiaryColor` by hue steps and khroma `darken` in `base` (25, 75 under `darkMode`), `forest` (10), `neo-dark` and `redux-dark` (25), from `mainBkg` in `redux`; fixed lists in `classic`, `classic-dark` (slot 0 is `primaryColor`), `neutral`, `neo` and the colour themes (Tailwind-300 in `default`, `dark`, `redux-color` and `redux-dark-color`). Read as literal colours, not CSS variables. An unsafe colour drops that override with `THEME_VARIABLE_DROPPED`. The timeline paints with it only where `timelineScaleColors` is true and the gradient is off: an override changes nothing in `default` and `dark` (D909), the redux themes, `theme: 'auto'`, `neo` or `neo-dark`, as v12's redux and neo timeline paint ignored it (D227, D257); v12's default theme is v13's `classic`."
+            "reason": "Every theme carries v12's values (D258): derived from `primaryColor`, `secondaryColor` and `tertiaryColor` by hue steps and khroma `darken` in `base` (25, 75 under `darkMode`), `forest` (10), `neo-dark` and `redux-dark` (25), from `mainBkg` in `redux`; fixed lists in `classic`, `classic-dark` (slot 0 is `primaryColor`), `neutral`, `neo` and the colour themes (Tailwind-300 in `default`, `dark`, `redux-color` and `redux-dark-color`). Read as literal colours, not CSS variables. An unsafe colour drops that override with `THEME_VARIABLE_DROPPED`. The timeline paints with it by default where `timelineScaleColors` is true and the gradient is off (classic themes). Under D949, explicit author `cScale` / `cScale<n>` overrides apply in every theme—overriding box fills (and box outlines in outlined families; `neo` keeps its gradient outline), including under `useGradient: true` or a short/empty `borderColorArray`—while untouched slots keep each theme's default paint (D151, D227, D257, D909)."
           }
         },
         "cScaleInv": {
@@ -108,7 +108,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "v12's values in every theme (D258): the inverse of the slot (a half turn of hue in `forest`), fixed in `classic`. Where v12 inverts the slot before it applies an author's `cScale<n>`, so does v13. Read as literal colours, not CSS variables. The timeline draws it only where `timelineScaleColors` is true and the gradient is off: an override changes nothing in `default` and `dark` (D909), the redux themes, `theme: 'auto'`, `neo` or `neo-dark` (v12's redux and neo paint, D227, D257)."
+            "reason": "v12's values in every theme (D258): the inverse of the slot (a half turn of hue in `forest`), fixed in `classic`. Where v12 inverts the slot before it applies an author's `cScale<n>`, so does v13. Read as literal colours, not CSS variables. The timeline draws it on themes that draw a bottom rule (`timelineScaleColors` is true, including explicit author overrides in `neo` and `neo-dark` under a gradient, D949): on themes without bottom rules (`default`, `dark`, `auto`, and the redux themes), numbered `cScaleInv<n>` overrides have no bottom rule to paint and raise `TIMELINE_PALETTE_IGNORED` (D766, D949)."
           }
         },
         "cScaleLabel": {
@@ -123,7 +123,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "v12's values in every theme (D258): `labelTextColor` in most themes, with slots 0 and 3 inverted in `classic`, slots 0 and 2 `cScale1` in `neutral`, black under `darkMode` in `classic-dark` and `neutral`, and each slot darkened by 75 in `redux-dark-color` and `dark`. Read as literal colours, not CSS variables. The timeline reads it only where `timelineScaleColors` is true: an override changes nothing in `default` and `dark` (D909), the redux themes or `theme: 'auto'`; in `neo` and `neo-dark` it is the box text and (slot 11) the axis and connectors (v12's redux and neo paint, D227, D257)."
+            "reason": "v12's values in every theme (D258): `labelTextColor` in most themes, with slots 0 and 3 inverted in `classic`, slots 0 and 2 `cScale1` in `neutral`, black under `darkMode` in `classic-dark` and `neutral`, and each slot darkened by 75 in `redux-dark-color` and `dark`. Read as literal colours, not CSS variables. The timeline reads it by default where `timelineScaleColors` is true (classic themes, and in `neo` and `neo-dark` for box text and slot 11 for the axis and connectors). Under D949, explicit author `cScaleLabel` / `cScaleLabel<n>` overrides override box label text in every theme (including `default`, `dark`, `auto`, and the redux themes, even under `useGradient: true` or a short/empty `borderColorArray`), while untouched slots keep each theme's default label ink."
           }
         },
         "git": {
@@ -1086,15 +1086,6 @@ export const configSchema: ConfigSchema = {
         "reason": "The default changes from `true` to `false` in npm entries so importing `mermaid` registers no `load` listener; CDN builds keep `startOnLoad: true` by default (D913). Call `initialize({ startOnLoad: true })` or `run()` to opt in from npm."
       }
     },
-    "cdnBase": {
-      "description": "CDN build only (D163): the URL first-party chunks (diagrams, their text entries, themes)\nload from. Default: the directory `mermaid.esm.min.mjs` was loaded from. A relative URL\nresolves against `document.baseURI`; query and hash are dropped. A base other than that\ndirectory loads a second copy of the shared core chunks and warns: to move the whole\nbuild, load `mermaid.esm.min.mjs` itself from that mirror instead. Integrator-only: diagram\ntext cannot set it, so no URL in a diagram ever leads to a load (R-PLUG-7).\n",
-      "type": "string",
-      "x-mermaid": {
-        "status": "honoured",
-        "since": "13.0.0",
-        "reason": "New in v13. Integrator-only (`initialize()`); no default. Only a present key changes the base (`undefined` returns to the default); ignored outside the CDN build."
-      }
-    },
     "arrowMarkerAbsolute": {
       "description": "Controls whether or arrow markers in html code are absolute paths or anchors.\nThis matters if you are using base tag settings.\n",
       "type": "boolean",
@@ -1443,7 +1434,7 @@ export const configSchema: ConfigSchema = {
       "x-mermaid": {
         "status": "honoured",
         "since": "13.0.0",
-        "reason": "v13 reads markdown only in a markdown string by default for most diagram types (D799), while seven types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `class`, `state`) default their own section's `markdownAlwaysOn` to `true` (D927). Set to `true`, every label is read as a markdown string is, quoted or not; tags and a written `\\n` are read as without it. A diagram section's `markdownAlwaysOn` wins over this one within a config layer; setting this key in `initialize()` or diagram text overrides a diagram's default."
+        "reason": "v13 reads markdown only in a markdown string by default for most diagram types (D799), while six types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `state`) default their own section's `markdownAlwaysOn` to `true` (D927, amended by D938). Set to `true`, every label is read as a markdown string is, quoted or not; tags and a written `\\n` are read as without it. A diagram section's `markdownAlwaysOn` wins over this one within a config layer; setting this key in `initialize()` or diagram text overrides a diagram's default."
       }
     },
     "suppressErrorRendering": {
@@ -1529,7 +1520,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "New in v13 (D799, amended by D927). Off by default except in the seven diagram types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `class`, `state`), where the section default is `true`. Set in a diagram section, it wins over the top-level key within a config layer, as `theme` does."
+            "reason": "New in v13 (D799, amended by D927 and D938). Off by default except in the six diagram types that read plain labels as markdown in v12 (`er`, `requirement`, `kanban`, `architecture`, `mindmap`, `state`), where the section default is `true`. Set in a diagram section, it wins over the top-level key within a config layer, as `theme` does."
           }
         }
       }
@@ -4872,15 +4863,6 @@ export const configSchema: ConfigSchema = {
       "type": "object",
       "unevaluatedProperties": false,
       "properties": {
-        "markdownAlwaysOn": {
-          "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
-          "default": true,
-          "x-mermaid": {
-            "status": "honoured",
-            "since": "13.0.0",
-            "reason": "Defaults to `true` (D927), matching v12 where class labels, members, methods, notes and relation labels were read as markdown without backticks. Set to `false` (here or at the top level) to require quoted markdown strings (``\"`…`\"``)."
-          }
-        },
         "theme": {
           "$ref": "#/$defs/BaseDiagramConfig/properties/theme",
           "default": "default",
@@ -6456,14 +6438,18 @@ export const configSchema: ConfigSchema = {
               "type": "integer",
               "minimum": 0,
               "x-mermaid": {
-                "status": "pending"
+                "status": "honoured",
+                "since": "13.0.0",
+                "reason": "Draws each subgraph title at the top of its frame this many pixels lower, and grows the frame by as much above its contents (D936, mermaid-js/mermaid#9222). v12.4.1 moved only the title, which in v13's tighter frames would put it behind the first node. A title at the bottom (`groupTitlePosition: bottom-…`, or where `auto` puts it), the titles of a `swimlane` layout and text output do not move. A value that is not a number from 0 up to 10000 draws with 0, with one `FLOWCHART_CONFIG_IGNORED` warning."
               }
             },
             "bottom": {
               "type": "integer",
               "minimum": 0,
               "x-mermaid": {
-                "status": "pending"
+                "status": "ignored",
+                "since": "13.0.0",
+                "reason": "v12.4.1 accepted it and drew nothing differently, so v13 does the same (D936, mermaid-js/mermaid#9222)."
               }
             }
           },
@@ -6472,7 +6458,9 @@ export const configSchema: ConfigSchema = {
             "bottom": 0
           },
           "x-mermaid": {
-            "status": "pending"
+            "status": "honoured",
+            "since": "13.0.0",
+            "reason": "Flowchart reads `top` (D936); `bottom` has no effect, as in v12.4.1. A value that is not an object draws with 0, with one `FLOWCHART_CONFIG_IGNORED` warning."
           }
         },
         "groupTitlePosition": {
@@ -6602,7 +6590,8 @@ export const configSchema: ConfigSchema = {
           "exclusiveMinimum": 0,
           "default": 1,
           "x-mermaid": {
-            "status": "pending"
+            "status": "honoured",
+            "since": "13.0.0"
           }
         },
         "stepNumbers": {
@@ -6610,7 +6599,8 @@ export const configSchema: ConfigSchema = {
           "type": "boolean",
           "default": false,
           "x-mermaid": {
-            "status": "pending"
+            "status": "honoured",
+            "since": "13.0.0"
           }
         },
         "inheritDir": {
@@ -7927,7 +7917,7 @@ export const configSchema: ConfigSchema = {
           "description": "Horizontal margin between participant columns, in px.\n",
           "type": "number",
           "minimum": 10,
-          "default": 50,
+          "default": 20,
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
@@ -7935,13 +7925,13 @@ export const configSchema: ConfigSchema = {
           }
         },
         "showSequenceNumbers": {
-          "description": "Whether to number messages sequentially along the diagram.\n",
+          "description": "Whether to display hierarchical message sequence references.\n",
           "type": "boolean",
-          "default": false,
+          "default": true,
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "When `true`, draws sequential message numbers beside each message arrow."
+            "reason": "When `true`, draws message references such as 1 and 1.2 beside the arrows."
           }
         },
         "markdownAlwaysOn": {

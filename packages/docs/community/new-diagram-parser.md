@@ -541,7 +541,7 @@ Each diagram package exports a `LanguageFacet` from its `./language` subpath. Th
 
 The facet's `parse` gets the whole document and must be pure and synchronous: the same text gives the same result and nothing is kept between calls. Code reachable from `./language` must not import the layout or the renderer. A lint rule and a bundle test enforce that.
 
-For the facet object itself, completion and hover helpers, and the tests it must pass, see [Adding a new diagram type](./new-diagram.md#7-editor-support-the-language-facet).
+For the facet object itself, completion and hover helpers, and the tests it must pass, see [Adding a new diagram type](./new-diagram.md#editor-support-the-language-facet).
 
 ## Performance and safety rules
 

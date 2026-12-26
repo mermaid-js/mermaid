@@ -28,7 +28,7 @@ author's in any theme), an unset slot `k` takes the palette's entry `k − 1`, a
 colour themes filled theirs in v12. `redux`, `redux-dark`, `neo` and `neo-dark` set no slot, so every circle is `primaryColor`,
 as in v12. The title is `vennTitleTextColor` (v12's `titleColor || tertiaryTextColor`), overlap
 labels and text nodes `vennSetTextColor`. What changed
-(`packages/conformance/src/venn/theme.spec.ts` lists each one):
+(`packages/conformance/src/venn/theme.spec.ts` holds each value):
 
 | Themes | v12 | v13 | Why |
 | --- | --- | --- | --- |

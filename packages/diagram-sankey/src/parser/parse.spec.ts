@@ -275,7 +275,7 @@ describe('sankey parse: errors', () => {
       'Expected a comma, got `ü`; sankey text takes printable ASCII characters only.'
     );
     expect(msg('sankey\n"abc,b,1')).toBe(
-      'Unclosed quote: the `"` at line 2 has no closing `"`. Add `"` after the field\'s text.'
+      'Unclosed quote: the `"` has no closing `"`. Add `"` after the field\'s text.'
     );
   });
 });

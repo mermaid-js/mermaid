@@ -215,6 +215,47 @@ describe('@mermaid-js/plugin-math', () => {
     expect(codes(threeRows)).toEqual([]);
     expect(threeRows.height).toBeGreaterThan(twoRows.height);
   });
+
+  it('refuses stateful TeX commands so one render never mutates a later render (#9233, R-ARCH-6)', async () => {
+    const plugin = await freshMath();
+    const m1 = await api(plugin);
+    const m2 = await api(plugin);
+
+    const probes = [
+      {
+        name: '\\DeclareMathOperator',
+        setter: 'flowchart LR\n  A["$$\\DeclareMathOperator{\\sin}{HACKED} x$$"]',
+        probe: 'flowchart LR\n  A["$$\\sin x$$"]',
+      },
+      {
+        name: '\\DeclareMathOperator*',
+        setter: 'flowchart LR\n  A["$$\\DeclareMathOperator*{\\cos}{HACKED} x$$"]',
+        probe: 'flowchart LR\n  A["$$\\cos x$$"]',
+      },
+      {
+        name: '\\definecolor',
+        setter: 'flowchart LR\n  A["$$\\definecolor{red}{rgb}{0,0,1} x$$"]',
+        probe: 'flowchart LR\n  A["$${\\color{red}y}$$"]',
+      },
+      {
+        name: '\\newcolumntype',
+        setter: 'flowchart LR\n  A["$$\\newcolumntype{c}{r} x$$"]',
+        probe: 'flowchart LR\n  A["$$\\begin{array}{c} a \\\\ bbb \\end{array}$$"]',
+      },
+    ];
+
+    for (const { name, setter, probe } of probes) {
+      const before = await m1.render('probe', probe);
+      expect(codes(before), name).toEqual([]);
+
+      const mutated = await m1.render('setter', setter);
+      expect(codes(mutated), name).toEqual(['MATH_ERROR']);
+      expect(mutated.svg, name).toContain('$$');
+
+      expect((await m1.render('probe', probe)).svg, `${name} same instance`).toBe(before.svg);
+      expect((await m2.render('probe', probe)).svg, `${name} second instance`).toBe(before.svg);
+    }
+  });
 });
 
 const DIAGRAMS = fileURLToPath(new URL('../../../e2e/diagrams/', import.meta.url));

@@ -30,6 +30,7 @@ e2e/diagrams/timeline/nightly-check/10-should-render-a-simple-timeline-in-forest
 e2e/diagrams/timeline/nightly-check/11-should-render-timeline-with-many-stacked-events-and-proper-timeline-line-length.mmd 1 edaf02266e2f96f8
 e2e/diagrams/timeline/nightly-check/13-should-render-a-simple-vertical-timeline-with-no-specific-sections.mmd 1 d14e691dd491b3f1
 e2e/diagrams/timeline/nightly-check/9-should-render-a-simple-timeline-in-neutral-theme.mmd 1 c299fccee33b947a
+e2e/diagrams/timeline/nightly-check/cscale-default-theme.mmd 1 ad78b540ddf92014
 e2e/diagrams/timeline/nightly-check/label-markup.mmd 1 adaea1bc3a3c2514
 e2e/diagrams/timeline/nightly-check/label-syntax-compat.mmd 1 bb537d8af01e5267
 e2e/diagrams/timeline/nightly-check/label-syntax.mmd 1 ff2a52d0c689a65d

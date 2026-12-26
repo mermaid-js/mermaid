@@ -17,16 +17,17 @@ import type { JsonModel } from '../model.ts';
 import { alignRanks } from './align.ts';
 import { routeAliases, type AliasEdgeSpec } from './alias-route.ts';
 import { jsonBoxes, type JsonBox, type JsonRow } from './boxes.ts';
-import { JSON_METRICS, type JsonBoxMetrics } from './metrics.ts';
+import { cellMetrics, JSON_METRICS, type JsonBoxMetrics } from './metrics.ts';
 import { wrapped } from './wrap.ts';
 
 /** What the layout and the renderer read from the render context. */
 export type JsonRenderContext = Pick<
   RenderContext,
   'config' | 'measurer' | 'theme' | 'layout' | 'idPrefix' | 'version' | 'warn'
->;
+> &
+  Partial<Pick<RenderContext, 'units'>>;
 
-/** A measured row. Lengths are px, from the box's top-left corner. */
+/** A measured row, in the chosen layout units from the box's top-left corner. */
 export interface RowView {
   readonly row: JsonRow;
   /** The key or the index; absent in a box with no key column. */
@@ -294,8 +295,7 @@ function stylesOf(model: JsonModel, ctx: JsonRenderContext): StyleOf {
 }
 
 /**
- * Measures the model's boxes and builds the graph. `M` is the px table, or the text output's
- * cell table (`ascii/metrics.ts`), which the SVG chunk never loads.
+ * Measures the model's boxes and builds the graph. `M` is the px table, or the cell table in the chosen unit profile.
  */
 export function prepareJson(
   model: JsonModel,
@@ -383,12 +383,12 @@ function aliasSpecsOf(boxes: readonly BoxView[], direction: Dir): AliasEdgeSpec[
 export function layoutJson(
   model: JsonModel,
   ctx: JsonRenderContext,
-  metrics?: JsonBoxMetrics
+  metrics: JsonBoxMetrics = ctx.units?.id === 'cell' ? cellMetrics(ctx.units) : JSON_METRICS
 ): JsonLayout {
   const json = prepareJson(model, ctx, metrics);
   const aligned = alignRanks(ctx.layout(json.graph), json.graph.edges);
   const routed =
-    metrics?.grid === undefined
+    metrics.grid === undefined
       ? routeAliases(
           aligned,
           aliasSpecsOf(json.boxes, model.direction),

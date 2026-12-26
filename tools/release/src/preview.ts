@@ -1,7 +1,7 @@
 /**
  * Preview packages for a pull request (D886): every published package, packed as
- * `release:publish` packs it for npm (exact internal versions, no `mermaid-source` condition, no
- * `workspace:` range, LICENSE added), then unpacked into a directory of its own. pkg-pr-new
+ * `release:check-pack` packs it for npm (exact internal versions, no `mermaid-source` condition, no
+ * `workspace:` range), then unpacked into a directory of its own. pkg-pr-new
  * publishes those directories (`.github/workflows/preview-packages.yml`). It is given
  * directories, not the tarballs, because only for directories does it point the packages'
  * dependencies on each other at their preview builds, so a preview `mermaid` installs this PR's
@@ -26,9 +26,8 @@ export async function previewDirectories(root: string, outDir: string): Promise<
   try {
     // Any version: a preview is addressed by its commit, not by its version.
     const packed = await packAll(root, {
-      target: 'public',
       outDir: tarballs,
-      requirePrerelease: false,
+      requireRelease: false,
     });
     const lanes = Math.max(1, Math.min(availableParallelism(), 8));
     const settled = await pool(

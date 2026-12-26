@@ -7,7 +7,7 @@ import { T } from '../parser/tokens.ts';
  * docs: the text the syntax reference page shows. Hover reads it.
  */
 export const vennDocs: Readonly<Partial<Record<number, string>>> = {
-  [T.Venn]: "`venn-beta`: starts a venn diagram.",
+  [T.Venn]: "`venn` (or its alias `venn-beta`): starts a venn diagram.",
   [T.Title]: "`title <text>`: the diagram title, the rest of the line; one pair of surrounding quotes is removed, as in `title \"Team overlap\"`.",
   [T.Set]: "`set <id>`: a set, with an optional `[label]` and `:size` (10 by default), as in `set A[\"Alpha\"]:20`.",
   [T.Union]: "`union <id>,<id>…`: the overlap of two or more sets declared before it, with an optional `[label]` and `:size` (10 / n² for n sets by default), as in `union A,B[\"Both\"]:2`.",

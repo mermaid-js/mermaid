@@ -13,15 +13,7 @@
  * apart. Each token also keeps its offsets into the text v12 lexed (`ats`, `tos`), which labels
  * and ids are sliced from.
  */
-import {
-  Kind,
-  kindSet,
-  LineIndex,
-  ParseState,
-  Probe,
-  skipTo,
-  sourceView,
-} from '@mermaid-js/core/parser-kit';
+import { Kind, kindSet, ParseState, Probe, skipTo, sourceView } from '@mermaid-js/core/parser-kit';
 import type {
   ParseOptions,
   Range,
@@ -140,7 +132,6 @@ export abstract class UsecaseReader {
   protected readonly st = new ParseState();
   /** Error tokens already reported. */
   private readonly reported = new Set<number>();
-  private lines: LineIndex | undefined;
   /** With `probe` (R-LANG-7): what the rules test at that offset. */
   protected readonly probe: Probe | undefined;
 
@@ -279,10 +270,6 @@ export abstract class UsecaseReader {
 
   // ---- errors and recovery ------------------------------------------------------------
 
-  protected lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
-  }
-
   /** Report what was found where one of `want` was expected, then stop the statement. */
   protected fail(want: readonly number[], hint?: string, names?: string[]): never {
     this.unexpected({ from: this.i, at: this.i, want, hint, names });
@@ -325,7 +312,7 @@ export abstract class UsecaseReader {
       return 'a comment `%%` goes on a line of its own';
     }
     if (k === T.End) return 'this `end` closes no `systemBoundary`';
-    if (k === T.Usecase) return 'a diagram has one `usecase-beta`, at its start';
+    if (k === T.Usecase) return 'a diagram has one `usecase` (or `usecase-beta`), at its start';
     if (k === T.CssIdentifier && wantsId) {
       return 'an id is letters, digits and `_`; write `my_node`, or a label in quotes';
     }
@@ -346,13 +333,12 @@ export abstract class UsecaseReader {
     if (this.reported.has(j)) return;
     this.reported.add(j);
     const where = this.range(j);
-    const line = this.lineOf(where.start);
     const text = this.raw(j);
     if (text.startsWith('"') || text.startsWith("'")) {
       const q = text.charAt(0);
       this.st.diagnostics.error(
         'UNCLOSED_STRING',
-        `Unclosed quote: the \`${q}\` at line ${line} has no closing \`${q}\` on its line. Add \`${q}\` after the text.`,
+        `Unclosed quote: the \`${q}\` has no closing \`${q}\` on its line. Add \`${q}\` after the text.`,
         where,
         { expected: [`\`${q}\``] }
       );
@@ -360,7 +346,7 @@ export abstract class UsecaseReader {
     }
     this.st.diagnostics.error(
       USECASE_UNCLOSED_STEREOTYPE,
-      `Unclosed stereotype: the \`<<\` before line ${line + 1} has no text and \`>>\` on its line. Write \`<<text>>\` on one line.`,
+      'Unclosed stereotype: the `<<` has no text and `>>` on its line. Write `<<text>>` on one line.',
       where,
       { expected: ['`>>`'] }
     );
@@ -370,26 +356,25 @@ export abstract class UsecaseReader {
   protected unclosed(j: number, from: number, what: 'markdown' | 'stereotype' | 'json'): void {
     // From where v12's parser reported it: the token, or the statement a failed choice opened.
     const where = { start: this.range(from).start, end: this.range(j).end };
-    const line = this.lineOf(this.range(j).start);
     const d = this.st.diagnostics;
     if (what === 'markdown') {
       d.error(
         USECASE_UNCLOSED_MARKDOWN,
-        `Unclosed Markdown text: the quote and backtick at line ${line} have no closing backtick and quote. Close the text with a backtick and a quote.`,
+        'Unclosed Markdown text: the quote and backtick have no closing backtick and quote. Close the text with a backtick and a quote.',
         where,
         { expected: ['a backtick and a quote'] }
       );
     } else if (what === 'stereotype') {
       d.error(
         USECASE_UNCLOSED_STEREOTYPE,
-        `Unclosed stereotype: the \`<<\` at line ${line} has no \`>>\` on its line. Write \`<<text>>\` on one line.`,
+        'Unclosed stereotype: the `<<` has no `>>` on its line. Write `<<text>>` on one line.',
         where,
         { expected: ['`>>`'] }
       );
     } else {
       d.error(
         USECASE_UNCLOSED_JSON,
-        `Unclosed JSON object: the \`{\` at line ${line} has no closing \`}\`. Close every \`{\` and \`"\` of the object.`,
+        'Unclosed JSON object: the `{` has no closing `}`. Close every `{` and `"` of the object.',
         where,
         { expected: ['`}`'] }
       );

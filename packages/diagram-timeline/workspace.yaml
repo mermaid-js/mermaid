@@ -48,8 +48,10 @@ languageBundle:
     - plugin.ts
     - index.ts
     - model.ts
+    - ascii.ts
+    - ascii/
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The timeline plugin (SVG; `timeline`, `LR` and `TD`).'
+  summary: 'The timeline plugin (SVG and text; `timeline`, `LR` and `TD`).'
   install: 'with `mermaid/slim`'

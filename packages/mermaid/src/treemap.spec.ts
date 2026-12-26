@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { treemap } from '@mermaid-js/diagram-treemap';
-import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
+import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
@@ -86,13 +86,10 @@ describe('treemaps through the public API (#514)', () => {
     expect(m.renderSync(TEXT).diagramType).toBe('treemap');
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D320)', async () => {
+  it('supports SVG and text (D931)', () => {
     const m = createMermaid();
     expect(m.supportsFormat('treemap', 'svg')).toBe(true);
-    expect(m.supportsFormat('treemap', 'ascii')).toBe(false);
-    const e = await rejection(m.render('t', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('treemap');
+    expect(m.supportsFormat('treemap', 'ascii')).toBe(true);
   });
 
   it('renders through mermaid/slim with the treemap plugin passed in, alike', async () => {

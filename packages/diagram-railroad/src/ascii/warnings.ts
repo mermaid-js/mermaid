@@ -1,3 +1,4 @@
+import { parseColor } from '@mermaid-js/core/theme';
 // What railroad text output cannot show (D82, R-ASCII-5, pitfall 22): one `ASCII_DROPPED`
 // warning per feature kind. `accTitle` and `accDescr` name their statements; the `railroad`
 // colours and font, and the px lengths set to anything but their defaults, are config, with no
@@ -48,9 +49,17 @@ function configKeys(
 export function asciiWarnings(
   model: RailroadModel,
   section: Readonly<Record<string, unknown>>,
-  ast?: AstNode
+  ast?: AstNode,
+  styledOutput = false
 ): AsciiDroppedWarning[] {
   const keys = configKeys(section);
+  if (styledOutput)
+    keys.style = keys.style.filter(
+      (key) =>
+        !(key in RAILROAD_COLOUR_KEYS) ||
+        typeof section[key] !== 'string' ||
+        !parseColor(section[key])
+    );
   const acc: string[] = [];
   statementIds(ast, ['AccTitle', 'AccDescr'], acc);
   const out: AsciiDroppedWarning[] = [];

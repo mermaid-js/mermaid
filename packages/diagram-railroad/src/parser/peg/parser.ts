@@ -29,7 +29,7 @@ const AFTER_PREFIX = [...PREFIX, T.Slash];
 const SUFFIX = [T.Question, T.Star, T.Plus];
 
 const EXPECTED = new ExpectedTable([
-  ['`railroad-peg-beta`', [T.Header]],
+  ['`railroad-peg` (or `railroad-peg-beta`)', [T.Header]],
   ['a rule such as `Name <- "a" ;`', [RULE_START]],
   ['`<-`', [T.Arrow]],
   ['a string in quotes, such as `"a"`, a rule name or `.`', [T.String, T.Id, T.Dot]],

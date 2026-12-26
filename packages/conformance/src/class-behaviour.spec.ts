@@ -3,12 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { DEFAULT_FONT_FAMILY, tableMeasurer } from '@mermaid-js/core/text';
-import {
-  createMermaid,
-  UnsupportedFormatError,
-  type MermaidError,
-  type RenderResult,
-} from 'mermaid';
+import { createMermaid, type RenderResult } from 'mermaid';
 import { REPO_ROOT } from './index.ts';
 import { parseSvg, type SvgElement, type SvgView } from './svg-tree.ts';
 
@@ -36,21 +31,6 @@ const textIn = (t: SvgView, n: SvgElement): string =>
         .children(n)
         .map((c) => textIn(t, c))
         .join('');
-
-describe('class render: formats (D100)', () => {
-  it('draws SVG only', async () => {
-    const m = createMermaid();
-    expect(m.supportsFormat('class', 'svg')).toBe(true);
-    expect(m.supportsFormat('class', 'ascii')).toBe(false);
-    expect(m.supportsFormat('classDiagram', 'ascii')).toBe(false);
-    const e = await m.render('x', 'classDiagram\nclass A', { format: 'ascii' }).then(
-      () => undefined,
-      (x: unknown) => x
-    );
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as MermaidError).code).toBe('UNSUPPORTED_FORMAT');
-  });
-});
 
 describe('class render: structure', () => {
   const src = [

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { MermaidError, UnsupportedFormatError, type ExtensionPlugin, type Mermaid } from 'mermaid';
+import { MermaidError, type ExtensionPlugin, type Mermaid } from 'mermaid';
 import { tableMeasurer } from '@mermaid-js/core/text';
 import { quadrant } from '@mermaid-js/diagram-quadrant';
 import { parseQuadrant } from '@mermaid-js/diagram-quadrant/testing';
@@ -767,14 +767,6 @@ describe('bounding box (D224)', () => {
 });
 
 describe('formats and warnings', () => {
-  it("throws UnsupportedFormatError for format: 'ascii' (D216)", async () => {
-    const e = await api.render('q', 'quadrantChart\nA: [0.5, 0.5]', { format: 'ascii' }).then(
-      () => undefined,
-      (x: unknown) => x
-    );
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-  });
-
   it('leaves out a point that is not in [0, 1], with one warning (D226)', async () => {
     const r = await api.render('q', 'quadrantChart\nA: [0x5, 0.5]\nB: [0.5, 0.5]');
     expect(r.svg).not.toContain('data-id="A"');

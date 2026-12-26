@@ -3,12 +3,13 @@
  * five classic themes, each under no override, under each of `OVERRIDDEN` set alone to the light
  * and the dark test colour, and under `darkMode`.
  *
- * The reference values are literals in each spec (D654): `theme-overrides.spec.ts` for core's
- * shared variables (D568) and `<type>/theme-overrides.spec.ts` for a diagram type's variables.
- * Per classic theme, a reference table holds each variable's v12 12.2.0 value with no override,
- * and only the overrides that change it, with the value they change it to. An override a
- * variable does not list leaves it unchanged. The capture tool prints a table ready to paste,
- * run by hand from the repository root (not part of `pnpm regen`):
+ * The reference values are v13's own (D658), as literals in each spec (D654):
+ * `theme-overrides.spec.ts` for core's shared variables (D568) and
+ * `<type>/theme-overrides.spec.ts` for a diagram type's variables. Per classic theme, a reference
+ * table holds each variable's value with no override, and only the overrides that change it, with
+ * the value they change it to. An override a variable does not list leaves it unchanged. The
+ * capture tool prints a table ready to paste, run by hand from the repository root (not part of
+ * `pnpm regen`):
  *
  * ```bash
  * pnpm --silent --filter @mermaid-js/conformance exec tsx --conditions=mermaid-source src/cli/capture-theme-overrides.ts pie
@@ -17,19 +18,19 @@
  * The argument is a type's folder under `packages/conformance/src/` (`pie`, `gitgraph`,
  * `treeView`), or `shared` for core's shared variables. The tables are found from
  * `packages/diagram-<type>/src/theme/table.ts`. With no argument the tool lists every table and
- * how many of its theme / variable pairs v12 resolves. `--check` compares every pasted table
- * with a fresh capture and fails on any byte that differs, on a type that needs a spec and has
- * none, and on a spec for a table v12 resolves no colour of. `--v13` prints, or checks, v13's
- * own values instead, as `V13`, for the rebase at 13.0 (D658).
+ * how many of its theme / variable pairs resolve to a colour. `--check` compares every pasted
+ * table with a fresh capture and fails on any byte that differs and on a table
+ * with no spec. A table that resolves no colour has a spec too, which holds the empty table.
  *
- * The comparison (D654): a diagram variable that matches the reference with no override must
- * match it under every override; one that differs with no override (listed in the spec's
- * `RESPONSE_ONLY`) must move under exactly the overrides that move the reference. Core's shared
- * variables are compared as values under every override (D568).
+ * The comparison: every variable has the reference's value under every override, and the
+ * reference holds every colour variable that resolves. There is no list of differences: a value
+ * that changes on purpose is pasted again from the tool, and the change is reviewed like any
+ * other change to output (D658).
  */
 import {
   createTheme,
   loadTheme,
+  THEME_VARIABLES,
   type DiagramThemeTable,
   type ThemeName,
 } from '@mermaid-js/core/theme';
@@ -46,8 +47,8 @@ export const THEMES = [
 export type Classic = (typeof THEMES)[number];
 
 /**
- * The v13 theme each of `THEMES` is (D909): the names are v12's, as the references are v12's, and
- * v13 calls v12's `default` and `dark` `classic` and `classic-dark`.
+ * The v13 theme each of `THEMES` is (D909): the tables keep v12's names for the five, and v13
+ * calls v12's `default` and `dark` `classic` and `classic-dark`.
  */
 const V13_THEME: Readonly<Record<Classic, ThemeName>> = {
   default: 'classic',
@@ -86,13 +87,6 @@ export const CASES: Readonly<Record<string, Readonly<Record<string, unknown>>>> 
 /** Every label of `CASES`, `none` first. */
 export const ALL: readonly string[] = Object.keys(CASES);
 
-/** One entry per theme / override / variable: `keys('base', ['primaryColor:dark'], ['mainBkg'])`. */
-export const keys = (
-  theme: Classic,
-  cases: readonly string[],
-  names: readonly string[]
-): string[] => cases.flatMap((c) => names.map((n) => `${theme} / ${c} / ${n}`));
-
 /** A colour as exact hex (D71), or `null` where there is none. */
 export type Colour = string | null;
 
@@ -110,53 +104,6 @@ export type Resolve = (label: string) => Readonly<Record<string, Colour | undefi
 export function referenceAt(ref: Reference, label: string): Colour {
   if (ref === null || typeof ref === 'string') return ref;
   return Object.hasOwn(ref, label) ? ref[label]! : ref.none!;
-}
-
-export interface CompareOptions {
-  /**
-   * D654: where a variable differs from the reference with no override, compare only its
-   * response (whether it moves) under each override. Without it, every value is compared, as
-   * D568 does for the shared variables.
-   */
-  readonly response: boolean;
-}
-
-/**
- * Each `theme / override / variable` of one theme where v13 differs from the reference. With
- * `response`, a variable that differs with no override is reported once, under `none`, and then
- * only where its response differs.
- */
-export function findDifferences(
-  theme: Classic,
-  reference: ThemeReference,
-  resolve: Resolve,
-  { response }: CompareOptions
-): string[] {
-  const at = new Map(ALL.map((label) => [label, resolve(label)]));
-  const out: string[] = [];
-  for (const [name, ref] of Object.entries(reference)) {
-    const now = (label: string): Colour => at.get(label)![name] ?? null;
-    const byResponse = response && now('none') !== referenceAt(ref, 'none');
-    for (const label of ALL) {
-      const differs =
-        byResponse && label !== 'none'
-          ? (now(label) !== now('none')) !== (referenceAt(ref, label) !== referenceAt(ref, 'none'))
-          : now(label) !== referenceAt(ref, label);
-      if (differs) out.push(`${theme} / ${label} / ${name}`);
-    }
-  }
-  return out;
-}
-
-/** The found differences against the listed ones: each found and not listed, each listed and gone. */
-export function reconcile(
-  found: readonly string[],
-  listed: readonly string[]
-): { unlisted: string[]; gone: string[] } {
-  return {
-    unlisted: found.filter((k) => !listed.includes(k)),
-    gone: listed.filter((k) => !found.includes(k)),
-  };
 }
 
 /**
@@ -217,6 +164,11 @@ export const tableColours = (table: DiagramThemeTable): string[] =>
     .filter(([, d]) => d.kind === 'color')
     .map(([name]) => name);
 
+/** Every colour variable in core's vocabulary: the shared variables D568 compares. */
+export const SHARED_COLOURS: readonly string[] = Object.entries(THEME_VARIABLES)
+  .filter(([, d]) => d.kind === 'color')
+  .map(([name]) => name);
+
 /**
  * v13's colours of `names` in one classic theme (named as v12 names it), under each label of
  * `CASES`: core's shared variables, or with `table`, that diagram table's variables.
@@ -243,100 +195,42 @@ export async function v13Resolver(
   return (label) => at.get(label)!;
 }
 
-/**
- * A group's key: the decision that accounts for it, with a MIGRATION row citing it (D654). A
- * ticket's group (`#1035 T<n>`) is not one: spec #1035 closed them all (#1043).
- */
-export const GROUP = /^D\d+\b/;
-
-export interface OverrideSpec {
-  /** The reference values, pasted from the capture tool. */
-  readonly reference: ReferenceTable;
-  /** Each difference from the reference, keyed `theme / override / variable`, grouped (`GROUP`). */
-  readonly differences: Readonly<Record<string, readonly string[]>>;
+/** The tests of D568's spec: core's shared colour variables under every override. */
+export function describeSharedOverrides(reference: ReferenceTable): void {
+  describeOverrides(reference, undefined);
 }
 
-export interface DiagramOverrideSpec extends OverrideSpec {
-  /**
-   * Each variable that differs from the reference with no override, keyed
-   * `theme / none / variable`: a difference the type's no-override spec accounts for, so this
-   * spec compares only the variable's response (D654).
-   */
-  readonly responseOnly: readonly string[];
-}
-
-/**
- * The tests of D568's spec: core's shared variables, each compared as a value under every
- * override.
- */
-export function describeSharedOverrides(spec: OverrideSpec): void {
-  describeOverrides(spec, [], undefined);
-}
-
-/**
- * The tests of a diagram type's override spec (D654): its table's variables, each compared as a
- * value where it matches the reference with no override, and by its response where it does not.
- */
+/** The tests of a diagram type's override spec (D654): its table's colours under every override. */
 export function describeDiagramOverrides(
   table: DiagramThemeTable | undefined,
-  { responseOnly, ...spec }: DiagramOverrideSpec
+  reference: ReferenceTable
 ): void {
   if (!table) throw new Error('the diagram has no theme table');
-  it('lists only differences with no override as compared by their response', () => {
-    for (const key of responseOnly) expect(key.split(' / ')[1], key).toBe('none');
-  });
-  describeOverrides(spec, responseOnly, table);
+  describeOverrides(reference, table);
 }
 
 /**
- * The tests of one override spec: the listed differences are well formed, and in each theme
- * under each override v13 differs from the reference exactly where they say. With a table, a
- * variable that differs with no override is compared by its response.
+ * The tests of one override spec: in each theme the reference holds exactly the colour variables
+ * that resolve, and under each override every one of them has the reference's value.
  */
-function describeOverrides(
-  { reference, differences }: OverrideSpec,
-  responseOnly: readonly string[],
-  table: DiagramThemeTable | undefined
-): void {
-  const response = table !== undefined;
-  const listed = [...Object.values(differences).flat(), ...responseOnly];
-  const colours = table ? tableColours(table) : undefined;
-
-  it('lists each difference once, keyed by a theme, an override and a compared variable', () => {
-    expect(new Set(listed).size).toBe(listed.length);
-    for (const key of listed) {
-      const [theme, label, name] = key.split(' / ');
-      expect(THEMES, key).toContain(theme);
-      expect(ALL, key).toContain(label);
-      if (THEMES.includes(theme as Classic)) {
-        expect(Object.keys(reference[theme as Classic]), key).toContain(name);
-      }
-    }
-  });
-
-  it('names a decision for each group (D568, D654)', () => {
-    for (const why of Object.keys(differences)) expect(why).toMatch(GROUP);
-  });
-
-  if (colours) {
-    it("compares only the table's colour variables", () => {
-      for (const theme of THEMES) {
-        for (const name of Object.keys(reference[theme])) expect(colours, name).toContain(name);
-      }
-    });
-  }
+function describeOverrides(reference: ReferenceTable, table: DiagramThemeTable | undefined): void {
+  const colours = table ? tableColours(table) : SHARED_COLOURS;
 
   describe.each(THEMES)('%s', (theme) => {
-    const names = Object.keys(reference[theme]);
-    let found: Promise<string[]> | undefined;
-    const differing = (): Promise<string[]> =>
-      (found ??= v13Resolver(theme, names, table).then((resolve) =>
-        findDifferences(theme, reference[theme], resolve, { response })
-      ));
-    it.each(ALL)('%s: differs from the reference only where the lists say', async (label) => {
-      const at = (entries: readonly string[]): string[] =>
-        entries.filter((k) => k.startsWith(`${theme} / ${label} / `));
-      expect(reconcile(at(await differing()), at(listed))).toEqual({ unlisted: [], gone: [] });
+    let resolved: Promise<Resolve> | undefined;
+    const resolver = (): Promise<Resolve> => (resolved ??= v13Resolver(theme, colours, table));
+
+    it('holds every colour variable that resolves, and no other', async () => {
+      const now = captureReference(colours, await resolver());
+      expect(Object.keys(reference[theme]).sort()).toEqual(Object.keys(now).sort());
+    });
+
+    it.each(ALL)('%s: every colour has the reference value', async (label) => {
+      const now = (await resolver())(label);
+      const names = Object.keys(reference[theme]);
+      expect(Object.fromEntries(names.map((n) => [n, now[n] ?? null]))).toEqual(
+        Object.fromEntries(names.map((n) => [n, referenceAt(reference[theme][n]!, label)]))
+      );
     });
   });
 }

@@ -5,7 +5,7 @@
  * and no error). They read the model as built, with where each entry came from.
  */
 import { formatList } from '@mermaid-js/core/parser-kit';
-import type { Diagnostics, Range } from '@mermaid-js/core/parser-kit';
+import type { Diagnostics, Range, RelatedInfo } from '@mermaid-js/core/parser-kit';
 import { VENN_DUPLICATE, VENN_EMPTY, VENN_INVALID_SIZE, VENN_UNKNOWN_TARGET } from '../codes.ts';
 import {
   idsKey,
@@ -37,8 +37,6 @@ export interface WarningInput {
   styles: readonly Sourced<VennStyle>[];
   /** Where `VENN_EMPTY` goes: the header, or the start of the body. */
   header: Range;
-  /** The 1-based line of an offset. */
-  lineOf: (at: number) => number;
   /** The source text at a range as a message quotes it. */
   quote: (r: Range) => string;
   /** One `VENN_UNKNOWN_TARGET` per unknown id, for the editor (`VennParseOptions`). */
@@ -47,10 +45,8 @@ export interface WarningInput {
 
 /** Add the D417 warnings of one parse to `d`. */
 export function warnVenn(d: Diagnostics, input: WarningInput): void {
-  const at = (p: Sourced<unknown>) => {
-    const shown = [p.what, p.quote && input.quote(p.quote)].filter(Boolean).join(' ');
-    return `${shown} at line ${input.lineOf(p.range.start)}`;
-  };
+  const at = (p: Sourced<unknown>) =>
+    [p.what, p.quote && input.quote(p.quote)].filter(Boolean).join(' ');
   duplicates(d, input, at);
   sizes(d, input, at);
   unknownTargets(d, input, at);
@@ -67,20 +63,35 @@ type At = (p: Sourced<unknown>) => string;
 
 /** One warning naming every `set` or `union` that repeats an earlier one. */
 function duplicates(d: Diagnostics, { subsets }: WarningInput, at: At): void {
-  const seen = new Set<string>();
-  const repeats = subsets.filter((p) => {
+  const seen = new Map<string, Sourced<VennSubset>>();
+  const firsts: Sourced<VennSubset>[] = [];
+  const addedFirst = new Set<string>();
+  const repeats: Sourced<VennSubset>[] = [];
+  for (const p of subsets) {
     const key = idsKey(p.value.sets);
-    if (seen.has(key)) return true;
-    seen.add(key);
-    return false;
-  });
+    const earlier = seen.get(key);
+    if (earlier) {
+      repeats.push(p);
+      if (!addedFirst.has(key)) {
+        addedFirst.add(key);
+        firsts.push(earlier);
+      }
+    } else {
+      seen.set(key, p);
+    }
+  }
   const first = repeats[0];
   if (!first) return;
   const verb = repeats.length === 1 ? 'repeats an earlier one' : 'repeat earlier ones';
+  const related: RelatedInfo[] = [
+    ...repeats.slice(1).map((p) => ({ message: `Also repeated: ${at(p)}.`, range: p.range })),
+    ...firsts.map((p) => ({ message: `First declared here: ${at(p)}.`, range: p.range })),
+  ];
   d.warning(
     VENN_DUPLICATE,
     `A set or overlap is declared more than once: ${formatList(repeats.map(at))} ${verb}. Each copy is drawn, and the last size counts; declare each once.`,
-    first.range
+    first.range,
+    related.length > 0 ? { related } : undefined
   );
 }
 
@@ -97,10 +108,15 @@ function sizes(d: Diagnostics, { subsets }: WarningInput, at: At): void {
   const use = huge
     ? 'Use a size of 0 or more, with at most 154 digits.'
     : 'Use a size of 0 or more.';
+  const related: RelatedInfo[] = bad.slice(1).map((p) => ({
+    message: `Also laid out as 0: ${at(p)}.`,
+    range: p.range,
+  }));
   d.warning(
     VENN_INVALID_SIZE,
     `${what} is laid out as 0: ${formatList(bad.map(at))}. ${use}`,
-    first.range
+    first.range,
+    related.length > 0 ? { related } : undefined
   );
 }
 
@@ -139,10 +155,15 @@ function unknownTargets(d: Diagnostics, input: WarningInput, at: At): void {
   const first = named[0];
   if (!first) return;
   const verb = named.length === 1 ? 'names' : 'name';
+  const related: RelatedInfo[] = named.slice(1).map((p) => ({
+    message: `Also not drawn: ${at(p)}.`,
+    range: p.range,
+  }));
   d.warning(
     VENN_UNKNOWN_TARGET,
     `Not drawn: ${formatList(named.map(at))} ${verb} no declared set, overlap or text node. Declare it with \`set\` or \`union\`.`,
-    first.range
+    first.range,
+    related.length > 0 ? { related } : undefined
   );
 }
 

@@ -78,6 +78,12 @@
         }
       ],
       [
+        "venn(?![\\w-])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
         "set\\b",
         {
           "token": "keyword",
@@ -271,6 +277,12 @@
       ],
       [
         "venn-beta\\b",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "venn(?![\\w-])",
         {
           "token": "keyword"
         }
@@ -537,6 +549,12 @@
         {
           "token": "annotation",
           "switchTo": "@frontMatter"
+        }
+      ],
+      [
+        "[ \\t\\r]*(?:\\n|$)",
+        {
+          "token": ""
         }
       ],
       [

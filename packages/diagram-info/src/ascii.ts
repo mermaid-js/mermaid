@@ -10,8 +10,9 @@ import type { InfoLayout } from './layout.ts';
 import type { InfoModel } from './model.ts';
 
 /** The info diagram's `ascii` hook (DESIGN §12.1): `v<version>`, no trailing spaces. */
-export function ascii(_model: InfoModel, layout: InfoLayout, _ctx: TextRenderContext): string {
-  const canvas = new Canvas();
+export function ascii(_model: InfoModel, layout: InfoLayout, ctx: TextRenderContext): string {
+  const canvas = new Canvas(0, 0, ctx.styleCells);
   drawText(canvas, 0, 0, layout.text);
+  canvas.ownership?.finish(0, 0, []);
   return canvas.toString();
 }

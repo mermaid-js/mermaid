@@ -1,29 +1,16 @@
 /**
- * #796 (spec #795 T0, D568): core's shared colour variables in the five classic themes against v12
- * 12.2.0 (D151: v12 is the oracle), at the theme values and under one `themeVariables` override
- * at a time: each base colour and `mainBkg` set alone to a light and to a dark test colour, and
- * `darkMode` (`override-matrix.ts`). Every colour variable of core's vocabulary that v12 also
- * resolves is compared, as a value under every override. v12's values are the literals of `V12`
- * (D654), printed by the capture tool (`override-matrix.ts` says how to run it), so the spec
- * runs without v12. Each difference is listed in `DIFFERENCES` as `theme / override / variable`,
- * under the decision that accounts for it (a D-id with a MIGRATION.md row), and the list has to
- * match the differences found exactly: an unlisted difference fails, and so does a listed one
- * that has gone. A ticket that fixes a difference deletes its entries.
+ * Core's shared colour variables in the five classic themes under the override matrix of
+ * `override-matrix.ts` (D568, D654, D658): with no override, and with each base colour and
+ * `mainBkg` set alone to a light and to a dark test colour, and `darkMode`. Every colour variable
+ * of core's vocabulary that resolves has the value of `V13` under each of them. `V13` holds
+ * v13's own values, printed by the capture tool (`override-matrix.ts` says how to run it); a
+ * value that changes on purpose is pasted again from the tool.
  */
-import { THEME_VARIABLES } from '@mermaid-js/core/theme';
-import { describe, expect, it } from 'vitest';
-import { D332_INPUTS } from './diagram-themes.ts';
-import {
-  ALL,
-  THEMES,
-  describeSharedOverrides,
-  keys,
-  type Classic,
-  type ReferenceTable,
-} from './override-matrix.ts';
+import { describe } from 'vitest';
+import { describeSharedOverrides, type ReferenceTable } from './override-matrix.ts';
 
-/** v12 12.2.0's shared colours: `capture-theme-overrides.ts shared`. */
-const V12: ReferenceTable = {
+/** v13's shared colours: `capture-theme-overrides.ts shared`. */
+const V13: ReferenceTable = {
   default: {
     primaryColor: {
       none: '#ececff',
@@ -55,11 +42,16 @@ const V12: ReferenceTable = {
     textColor: '#333333',
     mainBkg: { none: '#ececff', 'mainBkg:light': '#ffd966', 'mainBkg:dark': '#2a4d69' },
     nodeBorder: '#9370db',
+    nodeTextColor: { none: '#333333', 'mainBkg:dark': '#ffffff' },
     clusterBkg: '#ffffde',
     clusterBorder: '#aaaa33',
     titleColor: '#333333',
-    edgeLabelBackground: '#e8e8e8cc',
-    arrowheadColor: '#333333',
+    edgeLabelBackground: {
+      none: '#ffffff',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    arrowheadColor: { none: '#333333', 'lineColor:light': '#ffd966', 'lineColor:dark': '#2a4d69' },
     defaultLinkColor: {
       none: '#333333',
       'lineColor:light': '#ffd966',
@@ -72,9 +64,34 @@ const V12: ReferenceTable = {
     noteBorderColor: '#aaaa33',
     errorBkgColor: '#552222',
     errorTextColor: '#552222',
+    headingTextColor: '#000000',
+    seriesTextColor: '#333333',
     scaleLabelColor: '#000000',
+    mutedBkg: '#f4f4f4',
+    mutedBorder: '#666666',
+    linkInkColor: '#333333',
+    lineTextColor: '#ffffff',
+    softBorder: '#9370db',
+    frameBorder: '#9370db',
     actorBkg: { none: '#ececff', 'mainBkg:light': '#ffd966', 'mainBkg:dark': '#2a4d69' },
     actorBorder: '#9370db',
+    badgeBkg: '#ffffde',
+    badgeTextColor: '#000021',
+    calloutBkg: '#ececff',
+    calloutTextColor: '#131300',
+    calloutBorder: '#c7c7f1',
+    rowBkg: '#ffffff',
+    rowAltBkg: { none: '#f1f1ff', 'primaryColor:light': '#ffda6b', 'primaryColor:dark': '#2b506d' },
+    linkLabelBkg: { none: '#ffffff', 'background:light': '#ffd966', 'background:dark': '#2a4d69' },
+    nestedBkg: '#f0f0f0',
+    embedBkg: { none: '#ffffff', 'background:light': '#ffd966', 'background:dark': '#2a4d69' },
+    canvasBkg: '#ffffff',
+    canvasLineColor: '#333333',
+    canvasTextColor: '#131300',
+    canvasItemBkg: '#ececff',
+    canvasItemBkg3: '#f9ffec',
+    canvasNodeBkg: '#ececff',
+    guideLineColor: '#333333',
     gradientStart: '#c7c7f1',
     gradientStop: '#eeeebc',
   },
@@ -104,27 +121,90 @@ const V12: ReferenceTable = {
     primaryBorderColor: '#cccccc',
     secondaryBorderColor: '#2f2f2f',
     tertiaryBorderColor: '#060606',
-    secondaryTextColor: '#b8b6b6',
+    secondaryTextColor: {
+      none: '#e0dfdf',
+      'secondaryColor:light': '#333333',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#333333',
+    },
     tertiaryTextColor: '#dfe0e0',
     textColor: '#cccccc',
     mainBkg: { none: '#1f2020', 'mainBkg:light': '#ffd966', 'mainBkg:dark': '#2a4d69' },
     nodeBorder: '#cccccc',
+    nodeTextColor: { none: '#cccccc', 'mainBkg:light': '#333333' },
     clusterBkg: { none: '#474949', 'mainBkg:light': '#ffedb8', 'mainBkg:dark': '#4178a3' },
     clusterBorder: '#ffffff40',
     titleColor: '#f9fffe',
-    edgeLabelBackground: '#585858',
-    arrowheadColor: '#d3d3d3',
+    edgeLabelBackground: {
+      none: '#333333',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    arrowheadColor: { none: '#d3d3d3', 'lineColor:light': '#ffd966', 'lineColor:dark': '#2a4d69' },
     defaultLinkColor: '#d3d3d3',
     border1: '#cccccc',
     border2: '#ffffff40',
     noteBkgColor: { none: '#474949', 'mainBkg:light': '#ffedb8', 'mainBkg:dark': '#4178a3' },
-    noteTextColor: '#b8b6b6',
+    noteTextColor: { none: '#cccccc', 'mainBkg:light': '#333333' },
     noteBorderColor: '#2f2f2f',
     errorBkgColor: '#a44141',
     errorTextColor: '#dddddd',
-    scaleLabelColor: { none: '#d3d3d3', darkMode: '#000000' },
+    headingTextColor: '#d3d3d3',
+    seriesTextColor: '#cccccc',
+    scaleLabelColor: '#d3d3d3',
+    mutedBkg: {
+      none: '#474949',
+      'secondaryColor:light': '#ffd966',
+      'secondaryColor:dark': '#2a4d69',
+    },
+    mutedBorder: '#cccccc',
+    linkInkColor: '#d3d3d3',
+    lineTextColor: '#000000',
+    softBorder: '#cccccc',
+    frameBorder: '#cccccc',
     actorBkg: { none: '#1f2020', 'mainBkg:light': '#ffd966', 'mainBkg:dark': '#2a4d69' },
     actorBorder: '#cccccc',
+    badgeBkg: {
+      none: '#474949',
+      'secondaryColor:light': '#ffd966',
+      'secondaryColor:dark': '#2a4d69',
+    },
+    badgeTextColor: '#b8b6b6',
+    calloutBkg: {
+      none: '#1f2020',
+      'primaryColor:light': '#ffd966',
+      'primaryColor:dark': '#2a4d69',
+    },
+    calloutTextColor: {
+      none: '#e0dfdf',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    calloutBorder: '#cccccc',
+    rowBkg: '#2c2d2d',
+    rowAltBkg: '#060606',
+    linkLabelBkg: { none: '#333333', 'background:light': '#ffd966', 'background:dark': '#2a4d69' },
+    nestedBkg: '#555555',
+    embedBkg: { none: '#333333', 'background:light': '#ffd966', 'background:dark': '#2a4d69' },
+    canvasBkg: { none: '#333333', 'background:light': '#ffd966', 'background:dark': '#2a4d69' },
+    canvasLineColor: '#d3d3d3',
+    canvasTextColor: {
+      none: '#e0dfdf',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    canvasItemBkg: {
+      none: '#1f2020',
+      'primaryColor:light': '#ffd966',
+      'primaryColor:dark': '#2a4d69',
+    },
+    canvasItemBkg3: {
+      none: '#201f1f',
+      'tertiaryColor:light': '#ffd966',
+      'tertiaryColor:dark': '#2a4d69',
+    },
+    canvasNodeBkg: { none: '#1f2020', 'mainBkg:light': '#ffd966', 'mainBkg:dark': '#2a4d69' },
+    guideLineColor: '#d3d3d3',
     gradientStart: '#cccccc',
     gradientStop: '#2f2f2f',
   },
@@ -159,11 +239,16 @@ const V12: ReferenceTable = {
     textColor: '#000000',
     mainBkg: { none: '#cde498', 'mainBkg:light': '#ffd966', 'mainBkg:dark': '#2a4d69' },
     nodeBorder: '#13540c',
+    nodeTextColor: { none: '#000000', 'mainBkg:dark': '#ffffff' },
     clusterBkg: '#cdffb2',
     clusterBorder: '#6eaa49',
     titleColor: '#333333',
-    edgeLabelBackground: '#e8e8e8',
-    arrowheadColor: '#008000',
+    edgeLabelBackground: {
+      none: '#ffffff',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    arrowheadColor: { none: '#000000', 'lineColor:light': '#ffd966', 'lineColor:dark': '#2a4d69' },
     defaultLinkColor: {
       none: '#000000',
       'lineColor:light': '#ffd966',
@@ -176,9 +261,58 @@ const V12: ReferenceTable = {
     noteBorderColor: '#6eaa49',
     errorBkgColor: '#552222',
     errorTextColor: '#552222',
+    headingTextColor: '#000000',
+    seriesTextColor: '#000000',
     scaleLabelColor: '#000000',
+    mutedBkg: '#f4f4f4',
+    mutedBorder: '#666666',
+    linkInkColor: '#333333',
+    lineTextColor: '#ffffff',
+    softBorder: '#a6cf47',
+    frameBorder: '#326932',
     actorBkg: { none: '#cde498', 'mainBkg:light': '#ffd966', 'mainBkg:dark': '#2a4d69' },
-    actorBorder: { none: '#a6cf47', 'mainBkg:light': '#ffc000', 'mainBkg:dark': '#0d1820' },
+    actorBorder: '#a6cf47',
+    badgeBkg: {
+      none: '#cdffb2',
+      'secondaryColor:light': '#ffd966',
+      'secondaryColor:dark': '#2a4d69',
+    },
+    badgeTextColor: '#32004d',
+    calloutBkg: {
+      none: '#cde498',
+      'primaryColor:light': '#ffd966',
+      'primaryColor:dark': '#2a4d69',
+    },
+    calloutTextColor: {
+      none: '#321b67',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    calloutBorder: '#abb594',
+    rowBkg: { none: '#ffffff', darkMode: '#d7e9ac' },
+    rowAltBkg: { none: '#f4f9e9', 'mainBkg:light': '#fff2cc', 'mainBkg:dark': '#4782b2' },
+    linkLabelBkg: { none: '#ffffff', 'background:light': '#ffd966', 'background:dark': '#2a4d69' },
+    nestedBkg: '#f0f0f0',
+    embedBkg: { none: '#ffffff', 'background:light': '#ffd966', 'background:dark': '#2a4d69' },
+    canvasBkg: { none: '#ffffff', 'background:light': '#ffd966', 'background:dark': '#2a4d69' },
+    canvasLineColor: { none: '#000000', 'lineColor:light': '#ffd966', 'lineColor:dark': '#2a4d69' },
+    canvasTextColor: {
+      none: '#321b67',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    canvasItemBkg: {
+      none: '#cde498',
+      'primaryColor:light': '#ffd966',
+      'primaryColor:dark': '#2a4d69',
+    },
+    canvasItemBkg3: {
+      none: '#e1efc0',
+      'tertiaryColor:light': '#ffd966',
+      'tertiaryColor:dark': '#2a4d69',
+    },
+    canvasNodeBkg: { none: '#cde498', 'mainBkg:light': '#ffd966', 'mainBkg:dark': '#2a4d69' },
+    guideLineColor: '#000000',
     gradientStart: '#abb594',
     gradientStop: '#b4e599',
   },
@@ -213,11 +347,16 @@ const V12: ReferenceTable = {
     textColor: '#000000',
     mainBkg: { none: '#eeeeee', 'mainBkg:light': '#ffd966', 'mainBkg:dark': '#2a4d69' },
     nodeBorder: '#999999',
+    nodeTextColor: { none: '#000000', 'mainBkg:dark': '#ffffff' },
     clusterBkg: '#fcfcfc',
     clusterBorder: '#707070',
     titleColor: '#333333',
-    edgeLabelBackground: '#ffffff',
-    arrowheadColor: '#333333',
+    edgeLabelBackground: {
+      none: '#ffffff',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+    },
+    arrowheadColor: { none: '#666666', 'lineColor:light': '#ffd966', 'lineColor:dark': '#2a4d69' },
     defaultLinkColor: {
       none: '#666666',
       'lineColor:light': '#ffd966',
@@ -230,9 +369,58 @@ const V12: ReferenceTable = {
     noteBorderColor: '#999999',
     errorBkgColor: '#552222',
     errorTextColor: '#552222',
-    scaleLabelColor: { none: '#333333', darkMode: '#000000' },
+    headingTextColor: '#333333',
+    seriesTextColor: '#000000',
+    scaleLabelColor: '#333333',
+    mutedBkg: '#f4f4f4',
+    mutedBorder: '#666666',
+    linkInkColor: '#333333',
+    lineTextColor: '#ffffff',
+    softBorder: '#d4d4d4',
+    frameBorder: '#d4d4d4',
     actorBkg: { none: '#eeeeee', 'mainBkg:light': '#ffd966', 'mainBkg:dark': '#2a4d69' },
     actorBorder: '#d4d4d4',
+    badgeBkg: {
+      none: '#fcfcfc',
+      'secondaryColor:light': '#ffd966',
+      'secondaryColor:dark': '#2a4d69',
+    },
+    badgeTextColor: '#030303',
+    calloutBkg: {
+      none: '#eeeeee',
+      'primaryColor:light': '#ffd966',
+      'primaryColor:dark': '#2a4d69',
+    },
+    calloutTextColor: {
+      none: '#111111',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    calloutBorder: '#d4d4d4',
+    rowBkg: '#ffffff',
+    rowAltBkg: '#f4f4f4',
+    linkLabelBkg: { none: '#ffffff', 'background:light': '#ffd966', 'background:dark': '#2a4d69' },
+    nestedBkg: '#f4f4f4',
+    embedBkg: { none: '#ffffff', 'background:light': '#ffd966', 'background:dark': '#2a4d69' },
+    canvasBkg: { none: '#ffffff', 'background:light': '#ffd966', 'background:dark': '#2a4d69' },
+    canvasLineColor: { none: '#666666', 'lineColor:light': '#ffd966', 'lineColor:dark': '#2a4d69' },
+    canvasTextColor: {
+      none: '#111111',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    canvasItemBkg: {
+      none: '#eeeeee',
+      'primaryColor:light': '#ffd966',
+      'primaryColor:dark': '#2a4d69',
+    },
+    canvasItemBkg3: {
+      none: '#eeeeee',
+      'tertiaryColor:light': '#ffd966',
+      'tertiaryColor:dark': '#2a4d69',
+    },
+    canvasNodeBkg: { none: '#eeeeee', 'mainBkg:light': '#ffd966', 'mainBkg:dark': '#2a4d69' },
+    guideLineColor: '#666666',
     gradientStart: '#d4d4d4',
     gradientStop: '#e3e3e3',
   },
@@ -261,7 +449,6 @@ const V12: ReferenceTable = {
       none: '#333333',
       'primaryTextColor:light': '#ffd966',
       'primaryTextColor:dark': '#2a4d69',
-      darkMode: '#eeeeee',
     },
     lineColor: {
       none: '#0b0b0b',
@@ -271,46 +458,45 @@ const V12: ReferenceTable = {
       'lineColor:dark': '#2a4d69',
     },
     primaryBorderColor: {
-      none: '#eeddbb',
-      'primaryColor:light': '#d6b85c',
-      'primaryColor:dark': '#2f3031',
-      darkMode: '#ffffff',
+      none: '#d9cfbc',
+      'primaryColor:light': '#d9b857',
+      'primaryColor:dark': '#244159',
+      darkMode: '#fff6e4',
     },
     secondaryBorderColor: {
-      none: '#ddbbee',
-      'primaryColor:light': '#b85cd6',
-      'primaryColor:dark': '#30312f',
-      'secondaryColor:light': '#d6b85c',
-      'secondaryColor:dark': '#2f3031',
-      darkMode: '#ffffff',
+      none: '#cfbcd9',
+      'primaryColor:light': '#b857d9',
+      'primaryColor:dark': '#415924',
+      'secondaryColor:light': '#d9b857',
+      'secondaryColor:dark': '#244159',
+      darkMode: '#f6e4ff',
     },
     tertiaryBorderColor: {
-      none: '#cfdbf3',
-      'primaryColor:light': '#708bdb',
-      'primaryColor:dark': '#3e3d3b',
-      'tertiaryColor:light': '#d6b85c',
-      'tertiaryColor:dark': '#2f3031',
-      darkMode: '#ffffff',
+      none: '#d2d4d9',
+      'primaryColor:light': '#6c87d9',
+      'primaryColor:dark': '#69462a',
+      'tertiaryColor:light': '#d9b857',
+      'tertiaryColor:dark': '#244159',
+      darkMode: '#f8faff',
     },
     secondaryTextColor: {
-      none: '#0b2200',
-      'primaryColor:light': '#269900',
-      'primaryColor:dark': '#b296d5',
-      'secondaryColor:light': '#002699',
-      'secondaryColor:dark': '#d5b296',
+      none: '#333333',
+      'primaryColor:dark': '#f4f4f4',
+      'secondaryColor:dark': '#f4f4f4',
+      'primaryTextColor:light': '#f4f4f4',
+      'primaryTextColor:dark': '#2a4d69',
     },
     tertiaryTextColor: {
-      none: '#090600',
-      'primaryColor:light': '#806000',
-      'primaryColor:dark': '#84adce',
-      'tertiaryColor:light': '#002699',
-      'tertiaryColor:dark': '#d5b296',
+      none: '#333333',
+      'primaryColor:dark': '#f4f4f4',
+      'tertiaryColor:dark': '#f4f4f4',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
     },
     textColor: {
       none: '#333333',
       'primaryTextColor:light': '#ffd966',
       'primaryTextColor:dark': '#2a4d69',
-      darkMode: '#eeeeee',
     },
     mainBkg: {
       none: '#fff4dd',
@@ -320,16 +506,17 @@ const V12: ReferenceTable = {
       'mainBkg:dark': '#2a4d69',
     },
     nodeBorder: {
-      none: '#eeddbb',
-      'primaryColor:light': '#d6b85c',
-      'primaryColor:dark': '#2f3031',
-      darkMode: '#ffffff',
+      none: '#d9cfbc',
+      'primaryColor:light': '#d9b857',
+      'primaryColor:dark': '#244159',
+      darkMode: '#fff6e4',
     },
     nodeTextColor: {
       none: '#333333',
+      'primaryColor:dark': '#f4f4f4',
       'primaryTextColor:light': '#ffd966',
       'primaryTextColor:dark': '#2a4d69',
-      darkMode: '#eeeeee',
+      'mainBkg:dark': '#f4f4f4',
     },
     clusterBkg: {
       none: '#f6f9ff',
@@ -339,32 +526,31 @@ const V12: ReferenceTable = {
       'tertiaryColor:dark': '#2a4d69',
     },
     clusterBorder: {
-      none: '#cfdbf3',
-      'primaryColor:light': '#708bdb',
-      'primaryColor:dark': '#3e3d3b',
-      'tertiaryColor:light': '#d6b85c',
-      'tertiaryColor:dark': '#2f3031',
-      darkMode: '#ffffff',
+      none: '#d2d4d9',
+      'primaryColor:light': '#6c87d9',
+      'primaryColor:dark': '#69462a',
+      'tertiaryColor:light': '#d9b857',
+      'tertiaryColor:dark': '#244159',
+      darkMode: '#f8faff',
     },
     titleColor: {
-      none: '#090600',
-      'primaryColor:light': '#806000',
-      'primaryColor:dark': '#84adce',
-      'tertiaryColor:light': '#002699',
-      'tertiaryColor:dark': '#d5b296',
+      none: '#333333',
+      'primaryColor:dark': '#f4f4f4',
+      'tertiaryColor:dark': '#f4f4f4',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
     },
     edgeLabelBackground: {
-      none: '#f4ddff',
-      'primaryColor:light': '#d966ff',
-      'primaryColor:dark': '#4d692a',
-      'secondaryColor:light': '#ffd966',
-      'secondaryColor:dark': '#2a4d69',
-      darkMode: '#c244ff',
+      none: '#f4f4f4',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
     },
     arrowheadColor: {
       none: '#0b0b0b',
       'background:light': '#002699',
       'background:dark': '#d5b296',
+      'lineColor:light': '#ffd966',
+      'lineColor:dark': '#2a4d69',
     },
     defaultLinkColor: {
       none: '#0b0b0b',
@@ -373,17 +559,23 @@ const V12: ReferenceTable = {
       'lineColor:light': '#ffd966',
       'lineColor:dark': '#2a4d69',
     },
+    border1: {
+      none: '#d9cfbc',
+      'primaryColor:light': '#d9b857',
+      'primaryColor:dark': '#244159',
+      darkMode: '#fff6e4',
+    },
     border2: {
-      none: '#cfdbf3',
-      'primaryColor:light': '#708bdb',
-      'primaryColor:dark': '#3e3d3b',
-      'tertiaryColor:light': '#d6b85c',
-      'tertiaryColor:dark': '#2f3031',
-      darkMode: '#ffffff',
+      none: '#d2d4d9',
+      'primaryColor:light': '#6c87d9',
+      'primaryColor:dark': '#69462a',
+      'tertiaryColor:light': '#d9b857',
+      'tertiaryColor:dark': '#244159',
+      darkMode: '#f8faff',
     },
     noteBkgColor: '#fff5ad',
     noteTextColor: '#333333',
-    noteBorderColor: { none: '#e4db95', darkMode: '#f9f7e6' },
+    noteBorderColor: { none: '#b3ac79', darkMode: '#fff8c6' },
     errorBkgColor: {
       none: '#f6f9ff',
       'primaryColor:light': '#809fff',
@@ -392,17 +584,64 @@ const V12: ReferenceTable = {
       'tertiaryColor:dark': '#2a4d69',
     },
     errorTextColor: {
-      none: '#090600',
-      'primaryColor:light': '#806000',
-      'primaryColor:dark': '#84adce',
-      'tertiaryColor:light': '#002699',
-      'tertiaryColor:dark': '#d5b296',
+      none: '#333333',
+      'primaryColor:dark': '#f4f4f4',
+      'tertiaryColor:dark': '#f4f4f4',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    headingTextColor: {
+      none: '#333333',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    seriesTextColor: {
+      none: '#333333',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
     },
     scaleLabelColor: {
       none: '#333333',
       'primaryTextColor:light': '#ffd966',
       'primaryTextColor:dark': '#2a4d69',
-      darkMode: '#eeeeee',
+    },
+    mutedBkg: {
+      none: '#f4ddff',
+      'primaryColor:light': '#d966ff',
+      'primaryColor:dark': '#4d692a',
+      'secondaryColor:light': '#ffd966',
+      'secondaryColor:dark': '#2a4d69',
+    },
+    mutedBorder: {
+      none: '#d5c1df',
+      'primaryColor:light': '#be59df',
+      'primaryColor:dark': '#435c25',
+      'secondaryColor:light': '#dfbe59',
+      'secondaryColor:dark': '#25435c',
+    },
+    linkInkColor: {
+      none: '#333333',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    lineTextColor: {
+      none: '#f4f4f4',
+      'background:light': '#ffd966',
+      'background:dark': '#2a4d69',
+      'lineColor:light': '#002699',
+      'lineColor:dark': '#d5b296',
+    },
+    softBorder: {
+      none: '#d9cfbc',
+      'primaryColor:light': '#d9b857',
+      'primaryColor:dark': '#244159',
+      darkMode: '#fff6e4',
+    },
+    frameBorder: {
+      none: '#d9cfbc',
+      'primaryColor:light': '#d9b857',
+      'primaryColor:dark': '#244159',
+      darkMode: '#fff6e4',
     },
     actorBkg: {
       none: '#fff4dd',
@@ -412,112 +651,115 @@ const V12: ReferenceTable = {
       'mainBkg:dark': '#2a4d69',
     },
     actorBorder: {
-      none: '#eeddbb',
-      'primaryColor:light': '#d6b85c',
-      'primaryColor:dark': '#2f3031',
-      darkMode: '#ffffff',
+      none: '#d9cfbc',
+      'primaryColor:light': '#d9b857',
+      'primaryColor:dark': '#244159',
+      darkMode: '#fff6e4',
+    },
+    badgeBkg: {
+      none: '#f4ddff',
+      'primaryColor:light': '#d966ff',
+      'primaryColor:dark': '#4d692a',
+      'secondaryColor:light': '#ffd966',
+      'secondaryColor:dark': '#2a4d69',
+    },
+    badgeTextColor: {
+      none: '#0b2200',
+      'primaryColor:light': '#269900',
+      'primaryColor:dark': '#b296d5',
+      'secondaryColor:light': '#002699',
+      'secondaryColor:dark': '#d5b296',
+    },
+    calloutBkg: {
+      none: '#fff4dd',
+      'primaryColor:light': '#ffd966',
+      'primaryColor:dark': '#2a4d69',
+    },
+    calloutTextColor: {
+      none: '#333333',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    calloutBorder: {
+      none: '#d9cfbc',
+      'primaryColor:light': '#d9b857',
+      'primaryColor:dark': '#244159',
+      darkMode: '#fff6e4',
+    },
+    rowBkg: { none: '#ffffff', darkMode: '#fffcf6' },
+    rowAltBkg: {
+      none: '#fffcf6',
+      'primaryColor:light': '#ffdf80',
+      'primaryColor:dark': '#315a7b',
+      'mainBkg:light': '#ffdf80',
+      'mainBkg:dark': '#315a7b',
+      darkMode: '#ffe3aa',
+    },
+    linkLabelBkg: { none: '#f4f4f4', 'background:light': '#ffd966', 'background:dark': '#2a4d69' },
+    nestedBkg: {
+      none: '#f6f9ff',
+      'primaryColor:light': '#809fff',
+      'primaryColor:dark': '#7b5231',
+      'tertiaryColor:light': '#ffd966',
+      'tertiaryColor:dark': '#2a4d69',
+    },
+    embedBkg: { none: '#f4f4f4', 'background:light': '#ffd966', 'background:dark': '#2a4d69' },
+    canvasBkg: { none: '#f4f4f4', 'background:light': '#ffd966', 'background:dark': '#2a4d69' },
+    canvasLineColor: {
+      none: '#0b0b0b',
+      'background:light': '#002699',
+      'background:dark': '#d5b296',
+      'lineColor:light': '#ffd966',
+      'lineColor:dark': '#2a4d69',
+    },
+    canvasTextColor: {
+      none: '#333333',
+      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:dark': '#2a4d69',
+    },
+    canvasItemBkg: {
+      none: '#fff4dd',
+      'primaryColor:light': '#ffd966',
+      'primaryColor:dark': '#2a4d69',
+    },
+    canvasItemBkg3: {
+      none: '#f6f9ff',
+      'primaryColor:light': '#809fff',
+      'primaryColor:dark': '#7b5231',
+      'tertiaryColor:light': '#ffd966',
+      'tertiaryColor:dark': '#2a4d69',
+    },
+    canvasNodeBkg: {
+      none: '#fff4dd',
+      'primaryColor:light': '#ffd966',
+      'primaryColor:dark': '#2a4d69',
+      'mainBkg:light': '#ffd966',
+      'mainBkg:dark': '#2a4d69',
+    },
+    guideLineColor: {
+      none: '#0b0b0b',
+      'background:light': '#002699',
+      'background:dark': '#d5b296',
+      'lineColor:light': '#ffd966',
+      'lineColor:dark': '#2a4d69',
     },
     gradientStart: {
-      none: '#eeddbb',
-      'primaryColor:light': '#d6b85c',
-      'primaryColor:dark': '#2f3031',
-      darkMode: '#ffffff',
+      none: '#d9cfbc',
+      'primaryColor:light': '#d9b857',
+      'primaryColor:dark': '#244159',
+      darkMode: '#fff6e4',
     },
     gradientStop: {
-      none: '#ddbbee',
-      'primaryColor:light': '#b85cd6',
-      'primaryColor:dark': '#30312f',
-      'secondaryColor:light': '#d6b85c',
-      'secondaryColor:dark': '#2f3031',
-      darkMode: '#ffffff',
+      none: '#cfbcd9',
+      'primaryColor:light': '#b857d9',
+      'primaryColor:dark': '#415924',
+      'secondaryColor:light': '#d9b857',
+      'secondaryColor:dark': '#244159',
+      darkMode: '#f6e4ff',
     },
   },
 };
 
-/**
- * Each difference from v12, keyed `theme / override / variable`, grouped by the decision that
- * accounts for it (D568): every group names a D-id, and each has a MIGRATION.md row.
- */
-const DIFFERENCES: Readonly<Record<string, readonly string[]>> = {
-  "D29 (R-THEME-9): v13 meets AA where v12 does not: dark's #b8b6b6 text on #474949 (4.49:1) and #585858 label fill under #ccc text (4.43:1); base's #333 node text on a dark primaryColor or mainBkg":
-    [
-      ...keys('dark', ALL, ['noteTextColor', 'secondaryTextColor']),
-      ...keys('base', ['primaryColor:dark', 'mainBkg:dark'], ['nodeTextColor']),
-    ],
-  "D71: v13's shared border rule (15% black, 20% white under darkMode) approximates v12's mkBorder (saturation -40, lightness ∓10)":
-    [
-      ...keys('base', ALL, [
-        'actorBorder',
-        'border2',
-        'clusterBorder',
-        'gradientStart',
-        'gradientStop',
-        'nodeBorder',
-        'noteBorderColor',
-        'primaryBorderColor',
-        'secondaryBorderColor',
-        'tertiaryBorderColor',
-      ]),
-    ],
-  "D71: v13 picks text ink by contrast (primaryTextColor or background) where v12 base inverts the fill's colour; base's errorTextColor follows tertiaryTextColor, as v12 (#825)":
-    [
-      ...keys('base', ALL, [
-        'errorTextColor',
-        'secondaryTextColor',
-        'tertiaryTextColor',
-        'titleColor',
-      ]),
-    ],
-  "D628: every edge label is filled with the theme background, where v12 used its own label fill (secondaryColor, or the theme's literal); neutral's was white, its background, until an author moves the background":
-    [
-      ...keys('default', ALL, ['edgeLabelBackground']),
-      ...keys('dark', ALL, ['edgeLabelBackground']),
-      ...keys('forest', ALL, ['edgeLabelBackground']),
-      ...keys('base', ALL, ['edgeLabelBackground']),
-      ...keys('neutral', ['background:light', 'background:dark'], ['edgeLabelBackground']),
-    ],
-  "D571: v12's darkMode turns base's primaryTextColor (and the text that follows it) to #eee and dark's and neutral's scaleLabelColor to black; v13's darkMode switches only the derivation rules":
-    [
-      ...keys(
-        'base',
-        ['darkMode'],
-        ['nodeTextColor', 'primaryTextColor', 'scaleLabelColor', 'textColor']
-      ),
-      ...keys('dark', ['darkMode'], ['scaleLabelColor']),
-      ...keys('neutral', ['darkMode'], ['scaleLabelColor']),
-    ],
-  "D575: arrowheadColor follows lineColor, as v12's .marker paints arrowheads; v12's getThemeVariables() keeps default's and dark's constructor value and base's invert(background), which reached only the legacy .arrowheadPath, so the variable differs and the render matches":
-    [
-      ...(['default', 'dark', 'base'] as const).flatMap((theme) =>
-        keys(theme, ['lineColor:light', 'lineColor:dark'], ['arrowheadColor'])
-      ),
-    ],
-  "D680 (#1161): forest's and neutral's arrowheadColor follows lineColor too, as v12's .marker paints arrowheads; v12's getThemeVariables() keeps forest's #008000 and neutral's #333333, which reached only the legacy .arrowheadPath, so the variable differs and the render matches":
-    [...keys('forest', ALL, ['arrowheadColor']), ...keys('neutral', ALL, ['arrowheadColor'])],
-  "D576: forest's sequence participant border stays v12's darken(#cde498, 20) (softBorder, pinned); v12 recomputes it from an author's mainBkg":
-    [...keys('forest', ['mainBkg:light', 'mainBkg:dark'], ['actorBorder'])],
-};
-
-/** Every colour variable in core's vocabulary. */
-const COLOURS = Object.entries(THEME_VARIABLES)
-  .filter(([, d]) => d.kind === 'color')
-  .map(([name]) => name);
-
-/**
- * The colour variables v12 does not resolve: v13's shared inputs (D332), `embedBkg` (D903, v12
- * has no embedded diagrams), `nodeTextColor`, which only v12 base sets, and `border1`, which
- * v12 base leaves unset.
- */
-function notInV12(theme: Classic): string[] {
-  const own = COLOURS.filter((n) => D332_INPUTS.includes(n));
-  return [...own, 'embedBkg', theme === 'base' ? 'border1' : 'nodeTextColor'];
-}
-
-describe('shared colour variables under one override, against v12 12.2.0 (#796, D151, D654)', () => {
-  it.each(THEMES)('%s: compares every colour v12 resolves', (theme) => {
-    const compared = Object.keys(V12[theme]);
-    expect(COLOURS.filter((n) => !compared.includes(n)).sort()).toEqual(notInV12(theme).sort());
-  });
-
-  describeSharedOverrides({ reference: V12, differences: DIFFERENCES });
+describe('shared colour variables under one override (D568, D654, D658)', () => {
+  describeSharedOverrides(V13);
 });

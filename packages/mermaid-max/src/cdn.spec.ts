@@ -1,7 +1,7 @@
 /**
  * The max CDN entry (`packages/mermaid-max/src/cdn.ts`; D910, D911, D913, D163, D167):
  * sets `globalThis.mermaid`, connects `globalThis.mermaidPlugins`, defaults `startOnLoad` to
- * `true`, and wires `initialize({ cdnBase })` without modifying plain `mermaid`.
+ * `true`, and ignores `initialize({ cdnBase })` (D945) without modifying plain `mermaid`.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { cdnUrl } from '@mermaid-js/mermaid-base/internal';
@@ -63,7 +63,7 @@ describe('mermaid-max CDN entry (D910, D911, D913)', () => {
     }
   });
 
-  it('wires initialize({ cdnBase }) on default and createMermaid() instances', async () => {
+  it('ignores initialize({ cdnBase }) on default and createMermaid() instances (D945)', async () => {
     const g = globalThis as { mermaid?: unknown; mermaidPlugins?: unknown };
     const prevMermaid = g.mermaid;
     const prevPlugins = g.mermaidPlugins;
@@ -77,16 +77,11 @@ describe('mermaid-max CDN entry (D910, D911, D913)', () => {
       const base = await import('@mermaid-js/mermaid-base/internal');
       expect(base.cdnUrl('chunks/x.mjs')).toBe(`${here}chunks/x.mjs`);
 
-      cdn.initialize({ cdnBase: 'https://cdn.example/mermaid-max/dist?v=1#top' });
-      expect(base.cdnUrl('chunks/x.mjs')).toBe('https://cdn.example/mermaid-max/dist/chunks/x.mjs');
-
-      const api = cdn.createMermaid();
-      api.initialize({ cdnBase: undefined });
+      cdn.initialize({ cdnBase: 'https://cdn.example/mermaid-max/dist?v=1#top' } as never);
       expect(base.cdnUrl('chunks/x.mjs')).toBe(`${here}chunks/x.mjs`);
 
-      // Invalid cdnBase warns and leaves base unchanged.
-      expect(() => cdn.initialize({ cdnBase: 42 as never })).not.toThrow();
-      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/cdnBase ignored/));
+      const api = cdn.createMermaid();
+      api.initialize({ cdnBase: 'https://cdn.example/other/' } as never);
       expect(base.cdnUrl('chunks/x.mjs')).toBe(`${here}chunks/x.mjs`);
       // Make sure top-level import is exercised for typecheck sanity.
       expect(typeof cdnUrl).toBe('function');

@@ -266,24 +266,33 @@ export class StatementParser {
       const names = this.classNames(T.ClassNames);
       const styles = this.styleList();
       this.styles.define(names, styles);
-      this.endStyleStatement('ClassDef', 'classDef', start);
+      this.endStyleStatement('ClassDef', 'classDef', start, {
+        classes: names,
+        declarations: styles,
+      });
       return;
     }
     const paths = this.paths(kind === T.Class ? T.Paths : T.Path);
+    const targets = paths.map((p) => p.path);
     if (kind === T.Class) {
       const [className] = this.classNames(T.ClassName);
       for (const p of paths) this.styles.name({ ...p, className: className! });
-      this.endStyleStatement('Class', 'class', start);
+      this.endStyleStatement('Class', 'class', start, { targets, classes: [className!] });
     } else {
       const styles = this.styleList();
       for (const p of paths) this.styles.name({ ...p, styles });
-      this.endStyleStatement('Style', 'style', start);
+      this.endStyleStatement('Style', 'style', start, { targets, declarations: styles });
     }
   }
 
-  private endStyleStatement(type: JsonStyleNode['type'], kind: string, start: number): void {
+  private endStyleStatement(
+    type: JsonStyleNode['type'],
+    kind: string,
+    start: number,
+    styleSource: JsonStyleNode['styleSource']
+  ): void {
     const range = { start, end: this.lastEnd };
-    this.children.push({ id: this.ids.statement(kind), type, range });
+    this.children.push({ id: this.ids.statement(kind), type, range, styleSource });
     this.st.statement(kind, range);
   }
 

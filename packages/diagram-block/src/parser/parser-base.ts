@@ -5,17 +5,9 @@
  */
 import { DEFAULT_LIMITS } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
-import {
-  cook,
-  firstHole,
-  isSpace,
-  Kind,
-  kindSet,
-  LineIndex,
-  ParseState,
-} from '@mermaid-js/core/parser-kit';
+import { cook, firstHole, isSpace, Kind, kindSet, ParseState } from '@mermaid-js/core/parser-kit';
 import { bodySourceView, parsePreamble } from '@mermaid-js/shared/parser/preamble';
-import { STOP } from '@mermaid-js/shared/parser/support';
+import { eofNote, STOP } from '@mermaid-js/shared/parser/support';
 import type {
   Hole,
   LeanParseOptions,
@@ -170,7 +162,6 @@ export class BlockParserBase {
   private nextHole = 0;
   private nextCr = -2;
   private nextHash = -2;
-  private lines: LineIndex | undefined;
   /** From this token on, the stream holds only what the lexer reads inside a construct. */
   private insideFrom: number | undefined;
 
@@ -343,10 +334,6 @@ export class BlockParserBase {
     return h && h.start <= at ? h : undefined;
   }
 
-  protected lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
-  }
-
   /** `text` trimmed, and where it starts in `text`. */
   protected static trimmed(text: string): [value: string, at: number] {
     const value = text.trim();
@@ -440,11 +427,8 @@ export class BlockParserBase {
     if (k === T.BlockArrowStart) this.unclosed(tokens, OPEN_ARROW, j);
     if (k === T.StartLink) {
       const at = { start: tokens.start[j] ?? 0, end: tokens.end[j] ?? 0 };
-      const message = unfinishedEdgeMessage(
-        this.tokenText(tokens, j).trim(),
-        this.lineOf(at.start)
-      );
-      this.st.diagnostics.error('UNCLOSED_LABEL', message, at);
+      const message = unfinishedEdgeMessage(this.tokenText(tokens, j).trim());
+      this.st.diagnostics.error('UNCLOSED_LABEL', message, at, eofNote(this.src));
       throw STOP;
     }
   }
@@ -502,7 +486,7 @@ export class BlockParserBase {
 
   private unclosed(tokens: TokenStream, what: Unclosed, j: number): never {
     const at = { start: tokens.start[j] ?? 0, end: tokens.end[j] ?? 0 };
-    this.st.diagnostics.error(what.code, unclosedMessage(what, this.lineOf(at.start)), at);
+    this.st.diagnostics.error(what.code, unclosedMessage(what), at, eofNote(this.src));
     throw STOP;
   }
 

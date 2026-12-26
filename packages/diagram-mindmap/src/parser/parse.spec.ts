@@ -321,6 +321,15 @@ describe('mindmap parser: AST, statements, syntax', () => {
     expect(errors('mindmap\n  root\n    a(b\n')).toEqual(['UNCLOSED_SHAPE']);
     expect(errors('mindmap\n  root\n    a["b\n')).toEqual(['UNCLOSED_STRING']);
     expect(errors('mindmap\n  root\n  ::icon(x\n')).toEqual(['UNCLOSED_ICON']);
+
+    const shapeSrc = 'mindmap\n  root\n    a(b\n';
+    expect(parseMindmap(shapeSrc).diagnostics[0]).toMatchObject({
+      code: 'UNCLOSED_SHAPE',
+      message: 'Unclosed shape: the `(` has no closing `)`. Add `)` after its text.',
+      related: [
+        { message: 'The text ends here.', range: { start: shapeSrc.length, end: shapeSrc.length } },
+      ],
+    });
   });
 
   it('is plain, serialisable data', () => {

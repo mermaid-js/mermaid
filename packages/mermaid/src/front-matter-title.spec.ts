@@ -234,10 +234,11 @@ describe('the front-matter title follows the label rule (#1368, #1406, D927)', (
 
   it('prints the drawn words in text output, a line for each drawn line', async () => {
     const plain = await textOf('conf-and-directives/nightly-check/label-syntax-title.mmd');
-    expect(codes(plain.warnings)).toEqual([MARKDOWN_NOT_READ.code]);
+    const emphasis = { code: 'ASCII_DROPPED', feature: 'emphasis', astIds: [] };
+    expect(plain.warnings).toMatchObject([MARKDOWN_NOT_READ, emphasis]);
     expect(firstLines(plain.text)).toEqual(['Title **bold** _ital_', 'next tag H2O']);
     const on = await textOf('conf-and-directives/nightly-check/label-syntax-title-compat.mmd');
-    expect(on.warnings).toEqual([]);
+    expect(on.warnings).toMatchObject([emphasis]);
     expect(firstLines(on.text)).toEqual(['Title bold ital', 'next tag H2O']);
   });
 });

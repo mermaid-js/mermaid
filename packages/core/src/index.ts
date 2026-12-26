@@ -15,10 +15,11 @@ export {
 export { renderErrorSvg, type ErrorSvgContext } from './pipeline/error-svg.ts';
 /** The block nesting limit (ADR-15), shared with the editor through the parser kit. */
 export { MAX_BLOCK_DEPTH, openerRange, tooDeep } from './parser-kit/embed-depth.ts';
+/** EOF diagnostic range clamping (D947), already pulled in by `pipeline/errors.ts`. */
+export { clampDiagnosticEof } from './parser-kit/diagnostics.ts';
 export {
   drawDiagram,
   drawText,
-  type AsciiHook,
   type DrawHooks,
   type Drawn,
   type EdgeStep,
@@ -70,6 +71,9 @@ export type {
   EmbeddedDiagram,
   EmbeddedText,
   RenderContext,
+  AsciiHook,
   TextRenderContext,
+  StyledTextRun,
+  TextRole,
   Warning,
 } from './pipeline/types.ts';

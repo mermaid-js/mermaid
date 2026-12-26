@@ -17,6 +17,7 @@ import {
   DOT,
   DQUOTE,
   EQUALS,
+  GT,
   hasClass,
   isBlank,
   isSpace,
@@ -58,13 +59,11 @@ export function flowSourceView(
 }
 
 const RE_LINK = /\s*[xo<]?--+[-xo>]\s*/y;
-const RE_START_LINK = /\s*[xo<]?--\s*/y;
 const RE_THICK_LINK = /\s*[xo<]?==+[=xo>]\s*/y;
 const RE_THICK_START = /\s*[xo<]?==\s*/y;
 const RE_DOTTED_LINK = /\s*[xo<]?-?\.+-[xo>]?\s*/y;
 const RE_DOTTED_START = /\s*[xo<]?-\.\s*/y;
 const RE_INVIS_LINK = /\s*~~~+\s*/y;
-const RE_SPACE = /[^\S\n\r]+/y;
 
 const LOWER_M = 0x6d;
 
@@ -126,6 +125,10 @@ class FlowchartLexer extends FlowLexer {
     if (this.embedBrace >= 0 && this.p >= this.embedBrace) {
       if (this.p === this.embedBrace) return this.embedBody();
       this.embedBrace = -1;
+    }
+    // Bare `swimlane` is the header only once (before a direction state); after, node text (D946).
+    if (this.firstGraph && /^swimlane(?=[\s;<>^]|$)/.test(this.text.slice(this.p, this.p + 9))) {
+      return this.graph(8);
     }
     if (c === LOWER_M && this.embedOpener()) return true;
     return super.initial(c);
@@ -192,22 +195,40 @@ class FlowchartLexer extends FlowLexer {
     return true;
   }
 
+  private dashLink(p: number, k: number): boolean {
+    const { text, n } = this;
+    let dashes = k + 1;
+    while (dashes < n && text.charCodeAt(dashes) === DASH) dashes++;
+    const len = dashes - k;
+    if (len >= 2) {
+      const tail = text.charCodeAt(dashes);
+      if (tail === GT || tail === LOWER_X || tail === LOWER_O)
+        return this.linkToken(p, this.skipWs(dashes + 1));
+      if (len >= 3) return this.linkToken(p, this.skipWs(dashes));
+      return this.startLink(S.edgeText, p, this.skipWs(dashes));
+    }
+    let e: number;
+    if ((e = this.reAt(RE_DOTTED_LINK, p)) >= 0) return this.linkToken(p, e);
+    if ((e = this.reAt(RE_DOTTED_START, p)) >= 0) return this.startLink(S.dottedEdgeText, p, e);
+    return false;
+  }
+
   protected link(c: number): boolean {
     const p = this.p;
-    const d = this.linkChar(p);
+    const { text } = this;
+    let k = this.skipWs(p);
+    const first = text.charCodeAt(k);
+    if (first === LOWER_X || first === LOWER_O || first === LT) k++;
+    const d = text.charCodeAt(k);
+    if (d === DASH) return this.dashLink(p, k);
     let e: number;
-    if (d === DASH) {
-      if ((e = this.reAt(RE_LINK, p)) >= 0) return this.linkToken(p, e);
-      if ((e = this.reAt(RE_START_LINK, p)) >= 0) return this.startLink(S.edgeText, p, e);
-      if ((e = this.reAt(RE_DOTTED_LINK, p)) >= 0) return this.linkToken(p, e);
-      if ((e = this.reAt(RE_DOTTED_START, p)) >= 0) return this.startLink(S.dottedEdgeText, p, e);
-    } else if (d === EQUALS) {
+    if (d === EQUALS) {
       if ((e = this.reAt(RE_THICK_LINK, p)) >= 0) return this.linkToken(p, e);
       if ((e = this.reAt(RE_THICK_START, p)) >= 0) return this.startLink(S.thickEdgeText, p, e);
     } else if (d === DOT && (e = this.reAt(RE_DOTTED_LINK, p)) >= 0) {
       return this.linkToken(p, e);
     }
-    return c !== DASH && c !== EQUALS && c !== DOT && this.invisLink();
+    return first === TILDE && c !== DASH && c !== EQUALS && c !== DOT && this.invisLink();
   }
 
   private linkToken(s: number, e: number): true {
@@ -242,11 +263,14 @@ class FlowchartLexer extends FlowLexer {
       this.emit(Kind.Newline, this.p, e);
       return true;
     }
-    if ((e = this.reAt(RE_SPACE, this.p)) >= 0) {
-      this.emit(T.Space, this.p, e);
-      return true;
+    e = this.p + 1;
+    while (e < this.n) {
+      const ch = this.text.charCodeAt(e);
+      if (!isSpace(ch) || isNl(ch)) break;
+      e++;
     }
-    return false;
+    this.emit(T.Space, this.p, e);
+    return true;
   }
 
   /** An invisible link (`~~~`) inside a label or after the header keyword. */

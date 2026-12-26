@@ -34,6 +34,11 @@ const ENTITY_NAMES: ReadonlyMap<string, RegExp> = new Map([
   ['radar-cases/entities-semicolon', /^axes\[0\]\.label$/],
 ]);
 
+/** Bare `radar` accepted by v13 where v12 required `radar-beta` (D946). */
+const BARE_HEADER: ReadonlyMap<string, RegExp> = new Map([
+  ['radar-cases/not-radar-word', /^No diagram type detected/],
+]);
+
 async function* each(items: CorpusItem[]): AsyncGenerator<CorpusItem> {
   yield* items;
 }
@@ -62,9 +67,9 @@ describe('radar oracle parity with mermaid@12', () => {
     });
   }, 300_000);
 
-  it('differs only in core, where the list says (indented front matter, unknown entity names)', async () => {
+  it('differs only in core or D946 bare-header acceptance, where the list says', async () => {
     const report = await run();
-    const prefixes = [...CORE.keys(), ...ENTITY_NAMES.keys()];
+    const prefixes = [...CORE.keys(), ...ENTITY_NAMES.keys(), ...BARE_HEADER.keys()];
     for (const prefix of prefixes) {
       expect(
         report.expected.some((d) => d.id.startsWith(prefix)),
@@ -75,8 +80,9 @@ describe('radar oracle parity with mermaid@12', () => {
       const prefix = prefixes.find((p) => d.id.startsWith(p));
       expect(prefix, d.id).toBeDefined();
       const core = CORE.get(prefix ?? '');
-      expect(d.kind, d.id).toBe(core ? 'reject' : 'model');
-      expect(d.detail, d.id).toMatch(core ?? ENTITY_NAMES.get(prefix ?? '') ?? /^$/);
+      const bare = BARE_HEADER.get(prefix ?? '');
+      expect(d.kind, d.id).toBe(core ? 'reject' : bare ? 'accept' : 'model');
+      expect(d.detail, d.id).toMatch(core ?? bare ?? ENTITY_NAMES.get(prefix ?? '') ?? /^$/);
     }
   }, 300_000);
 });

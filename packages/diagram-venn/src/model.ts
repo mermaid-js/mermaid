@@ -27,6 +27,8 @@ export interface VennSubset {
   readonly sets: readonly string[];
   /** As written, or `10 / n²` for `n` ids written. */
   readonly size: number;
+  /** The source omitted its size and used the Venn default. */
+  readonly defaultSize?: true;
   /** The `[…]` label, when written and not empty. */
   readonly label?: string;
   /**

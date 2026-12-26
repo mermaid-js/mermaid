@@ -1,0 +1,345 @@
+/**
+ * Mindmap's theme-table colours in the five classic themes under the override matrix of
+ * `override-matrix.ts` (D654, D658): every colour variable that resolves has the value of `V13`
+ * with no override and under each override. `V13` holds v13's own values, printed by the capture
+ * tool (`override-matrix.ts` says how to run it); a value that changes on purpose is pasted again
+ * from the tool.
+ */
+
+import { mindmap } from '@mermaid-js/diagram-mindmap';
+import { describe } from 'vitest';
+import { describeDiagramOverrides, type ReferenceTable } from '../override-matrix.ts';
+
+/** v13's mindmap colours: `capture-theme-overrides.ts mindmap`. */
+const V13: ReferenceTable = {
+  default: {
+    mindmapSectionFill1: '#ffff78',
+    mindmapSectionFill2: '#d7ff86',
+    mindmapSectionFill3: '#c286ff',
+    mindmapSectionFill4: '#ff86ff',
+    mindmapSectionFill5: '#ff86c2',
+    mindmapSectionFill6: '#ff8686',
+    mindmapSectionFill7: '#ffc286',
+    mindmapSectionFill8: '#c2ff86',
+    mindmapSectionFill9: '#86ffc2',
+    mindmapSectionFill10: '#86ffff',
+    mindmapSectionFill11: '#86c2ff',
+    mindmapSectionBorder1: '#ffff78',
+    mindmapSectionBorder2: '#d7ff86',
+    mindmapSectionBorder3: '#c286ff',
+    mindmapSectionBorder4: '#ff86ff',
+    mindmapSectionBorder5: '#ff86c2',
+    mindmapSectionBorder6: '#ff8686',
+    mindmapSectionBorder7: '#ffc286',
+    mindmapSectionBorder8: '#c2ff86',
+    mindmapSectionBorder9: '#86ffc2',
+    mindmapSectionBorder10: '#86ffff',
+    mindmapSectionBorder11: '#86c2ff',
+  },
+  dark: {
+    mindmapSectionFill1: '#0b0000',
+    mindmapSectionFill2: '#4d1037',
+    mindmapSectionFill3: '#3f5258',
+    mindmapSectionFill4: '#4f2f1b',
+    mindmapSectionFill5: '#6e0a0a',
+    mindmapSectionFill6: '#3b0048',
+    mindmapSectionFill7: '#995a01',
+    mindmapSectionFill8: '#154706',
+    mindmapSectionFill9: '#161722',
+    mindmapSectionFill10: '#00296f',
+    mindmapSectionFill11: '#01629c',
+    mindmapSectionBorder1: '#0b0000',
+    mindmapSectionBorder2: '#4d1037',
+    mindmapSectionBorder3: '#3f5258',
+    mindmapSectionBorder4: '#4f2f1b',
+    mindmapSectionBorder5: '#6e0a0a',
+    mindmapSectionBorder6: '#3b0048',
+    mindmapSectionBorder7: '#995a01',
+    mindmapSectionBorder8: '#154706',
+    mindmapSectionBorder9: '#161722',
+    mindmapSectionBorder10: '#00296f',
+    mindmapSectionBorder11: '#01629c',
+  },
+  forest: {
+    mindmapSectionFill1: {
+      none: '#acff7f',
+      'secondaryColor:light': '#ffcc33',
+      'secondaryColor:dark': '#1b3245',
+    },
+    mindmapSectionFill2: {
+      none: '#cde498',
+      'tertiaryColor:light': '#ffcc33',
+      'tertiaryColor:dark': '#1b3245',
+    },
+    mindmapSectionFill3: {
+      none: '#84d970',
+      'primaryColor:light': '#ccff33',
+      'primaryColor:dark': '#1b1e45',
+    },
+    mindmapSectionFill4: {
+      none: '#70d990',
+      'primaryColor:light': '#66ff33',
+      'primaryColor:dark': '#2e1b45',
+    },
+    mindmapSectionFill5: {
+      none: '#70d9c5',
+      'primaryColor:light': '#33ff66',
+      'primaryColor:dark': '#421b45',
+    },
+    mindmapSectionFill6: {
+      none: '#70b9d9',
+      'primaryColor:light': '#33ffcc',
+      'primaryColor:dark': '#451b32',
+    },
+    mindmapSectionFill7: {
+      none: '#7084d9',
+      'primaryColor:light': '#33ccff',
+      'primaryColor:dark': '#451b1e',
+    },
+    mindmapSectionFill8: {
+      none: '#c570d9',
+      'primaryColor:light': '#6633ff',
+      'primaryColor:dark': '#45421b',
+    },
+    mindmapSectionFill9: {
+      none: '#d97084',
+      'primaryColor:light': '#ff33cc',
+      'primaryColor:dark': '#1e451b',
+    },
+    mindmapSectionFill10: {
+      none: '#d99070',
+      'primaryColor:light': '#ff3366',
+      'primaryColor:dark': '#1b452e',
+    },
+    mindmapSectionFill11: {
+      none: '#d9c570',
+      'primaryColor:light': '#ff6633',
+      'primaryColor:dark': '#1b4542',
+    },
+    mindmapSectionBorder1: {
+      none: '#acff7f',
+      'secondaryColor:light': '#ffcc33',
+      'secondaryColor:dark': '#1b3245',
+    },
+    mindmapSectionBorder2: {
+      none: '#cde498',
+      'tertiaryColor:light': '#ffcc33',
+      'tertiaryColor:dark': '#1b3245',
+    },
+    mindmapSectionBorder3: {
+      none: '#84d970',
+      'primaryColor:light': '#ccff33',
+      'primaryColor:dark': '#1b1e45',
+    },
+    mindmapSectionBorder4: {
+      none: '#70d990',
+      'primaryColor:light': '#66ff33',
+      'primaryColor:dark': '#2e1b45',
+    },
+    mindmapSectionBorder5: {
+      none: '#70d9c5',
+      'primaryColor:light': '#33ff66',
+      'primaryColor:dark': '#421b45',
+    },
+    mindmapSectionBorder6: {
+      none: '#70b9d9',
+      'primaryColor:light': '#33ffcc',
+      'primaryColor:dark': '#451b32',
+    },
+    mindmapSectionBorder7: {
+      none: '#7084d9',
+      'primaryColor:light': '#33ccff',
+      'primaryColor:dark': '#451b1e',
+    },
+    mindmapSectionBorder8: {
+      none: '#c570d9',
+      'primaryColor:light': '#6633ff',
+      'primaryColor:dark': '#45421b',
+    },
+    mindmapSectionBorder9: {
+      none: '#d97084',
+      'primaryColor:light': '#ff33cc',
+      'primaryColor:dark': '#1e451b',
+    },
+    mindmapSectionBorder10: {
+      none: '#d99070',
+      'primaryColor:light': '#ff3366',
+      'primaryColor:dark': '#1b452e',
+    },
+    mindmapSectionBorder11: {
+      none: '#d9c570',
+      'primaryColor:light': '#ff6633',
+      'primaryColor:dark': '#1b4542',
+    },
+  },
+  neutral: {
+    mindmapSectionFill1: '#f4f4f4',
+    mindmapSectionFill2: '#555555',
+    mindmapSectionFill3: '#bbbbbb',
+    mindmapSectionFill4: '#777777',
+    mindmapSectionFill5: '#999999',
+    mindmapSectionFill6: '#dddddd',
+    mindmapSectionFill7: '#ffffff',
+    mindmapSectionFill8: '#dddddd',
+    mindmapSectionFill9: '#bbbbbb',
+    mindmapSectionFill10: '#999999',
+    mindmapSectionFill11: '#777777',
+    mindmapSectionBorder1: '#f4f4f4',
+    mindmapSectionBorder2: '#555555',
+    mindmapSectionBorder3: '#bbbbbb',
+    mindmapSectionBorder4: '#777777',
+    mindmapSectionBorder5: '#999999',
+    mindmapSectionBorder6: '#dddddd',
+    mindmapSectionBorder7: '#ffffff',
+    mindmapSectionBorder8: '#dddddd',
+    mindmapSectionBorder9: '#bbbbbb',
+    mindmapSectionBorder10: '#999999',
+    mindmapSectionBorder11: '#777777',
+  },
+  base: {
+    mindmapSectionFill1: {
+      none: '#cb5dff',
+      'primaryColor:light': '#ad00e6',
+      'primaryColor:dark': '#0a0e06',
+      'secondaryColor:light': '#e6ad00',
+      'secondaryColor:dark': '#060a0e',
+      darkMode: '#3f005d',
+    },
+    mindmapSectionFill2: {
+      none: '#77a3ff',
+      'primaryColor:light': '#003fff',
+      'primaryColor:dark': '#20150d',
+      'tertiaryColor:light': '#e6ad00',
+      'tertiaryColor:dark': '#060a0e',
+      darkMode: '#002677',
+    },
+    mindmapSectionFill3: {
+      none: '#e3ff5d',
+      'primaryColor:light': '#ace600',
+      'primaryColor:dark': '#06060e',
+      darkMode: '#4d5d00',
+    },
+    mindmapSectionFill4: {
+      none: '#92ff5d',
+      'primaryColor:light': '#39e600',
+      'primaryColor:dark': '#09060e',
+      darkMode: '#1e5d00',
+    },
+    mindmapSectionFill5: {
+      none: '#5dff7a',
+      'primaryColor:light': '#00e63a',
+      'primaryColor:dark': '#0d060e',
+      darkMode: '#005d10',
+    },
+    mindmapSectionFill6: {
+      none: '#5dffcb',
+      'primaryColor:light': '#00e6ad',
+      'primaryColor:dark': '#0e060a',
+      darkMode: '#005d3f',
+    },
+    mindmapSectionFill7: {
+      none: '#5de3ff',
+      'primaryColor:light': '#00ace6',
+      'primaryColor:dark': '#0e0606',
+      darkMode: '#004d5d',
+    },
+    mindmapSectionFill8: {
+      none: '#9680ff',
+      'primaryColor:light': '#a080ff',
+      'primaryColor:dark': '#dbd8a4',
+      darkMode: '#160080',
+    },
+    mindmapSectionFill9: {
+      none: '#ff5de3',
+      'primaryColor:light': '#e600ac',
+      'primaryColor:dark': '#060e06',
+      darkMode: '#5d004d',
+    },
+    mindmapSectionFill10: {
+      none: '#ff5d92',
+      'primaryColor:light': '#e60039',
+      'primaryColor:dark': '#060e09',
+      darkMode: '#5d001e',
+    },
+    mindmapSectionFill11: {
+      none: '#ff7a5d',
+      'primaryColor:light': '#e63a00',
+      'primaryColor:dark': '#060e0d',
+      darkMode: '#5d1000',
+    },
+    mindmapSectionBorder1: {
+      none: '#cb5dff',
+      'primaryColor:light': '#ad00e6',
+      'primaryColor:dark': '#0a0e06',
+      'secondaryColor:light': '#e6ad00',
+      'secondaryColor:dark': '#060a0e',
+      darkMode: '#3f005d',
+    },
+    mindmapSectionBorder2: {
+      none: '#77a3ff',
+      'primaryColor:light': '#003fff',
+      'primaryColor:dark': '#20150d',
+      'tertiaryColor:light': '#e6ad00',
+      'tertiaryColor:dark': '#060a0e',
+      darkMode: '#002677',
+    },
+    mindmapSectionBorder3: {
+      none: '#e3ff5d',
+      'primaryColor:light': '#ace600',
+      'primaryColor:dark': '#06060e',
+      darkMode: '#4d5d00',
+    },
+    mindmapSectionBorder4: {
+      none: '#92ff5d',
+      'primaryColor:light': '#39e600',
+      'primaryColor:dark': '#09060e',
+      darkMode: '#1e5d00',
+    },
+    mindmapSectionBorder5: {
+      none: '#5dff7a',
+      'primaryColor:light': '#00e63a',
+      'primaryColor:dark': '#0d060e',
+      darkMode: '#005d10',
+    },
+    mindmapSectionBorder6: {
+      none: '#5dffcb',
+      'primaryColor:light': '#00e6ad',
+      'primaryColor:dark': '#0e060a',
+      darkMode: '#005d3f',
+    },
+    mindmapSectionBorder7: {
+      none: '#5de3ff',
+      'primaryColor:light': '#00ace6',
+      'primaryColor:dark': '#0e0606',
+      darkMode: '#004d5d',
+    },
+    mindmapSectionBorder8: {
+      none: '#9680ff',
+      'primaryColor:light': '#a080ff',
+      'primaryColor:dark': '#dbd8a4',
+      darkMode: '#160080',
+    },
+    mindmapSectionBorder9: {
+      none: '#ff5de3',
+      'primaryColor:light': '#e600ac',
+      'primaryColor:dark': '#060e06',
+      darkMode: '#5d004d',
+    },
+    mindmapSectionBorder10: {
+      none: '#ff5d92',
+      'primaryColor:light': '#e60039',
+      'primaryColor:dark': '#060e09',
+      darkMode: '#5d001e',
+    },
+    mindmapSectionBorder11: {
+      none: '#ff7a5d',
+      'primaryColor:light': '#e63a00',
+      'primaryColor:dark': '#060e0d',
+      darkMode: '#5d1000',
+    },
+  },
+};
+
+describe('mindmap colours under one override (D654, D658)', () => {
+  describeDiagramOverrides(mindmap.theme, V13);
+});

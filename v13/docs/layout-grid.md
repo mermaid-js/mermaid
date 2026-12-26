@@ -2,7 +2,7 @@
 
 `layout: grid` puts each node and group in the row and column you give it, and fills the rest
 of the grid in a fixed order. Edges are routed at right angles around nodes, groups and their
-titles. It is the grid layout of Mermaid 12.3, designed and built by timmy-wright, re-implemented
+titles. It is the grid layout of Mermaid 12.4, designed and built by timmy-wright, re-implemented
 for v13 as an optional layout plugin, `@mermaid-js/layout-grid` (D879, D877, D878, spec
 mermaid-js/mermaid-v13#1704). Register it with `mermaid.registerLayoutLoaders(gridLayouts)` (or use
 `@mermaid-js/mermaid-max`, which registers it automatically); without it, `layout: grid` falls back

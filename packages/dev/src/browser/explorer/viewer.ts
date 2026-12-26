@@ -10,10 +10,9 @@
 import { LitElement, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { eventPathToFile, listFiles, parentDir, readFile, saveFile } from './api.ts';
 import { waitForFonts } from '../fonts.ts';
-import { loadMermaid, renderText, type RenderOutcome } from './render.ts';
+import { loadMermaid, renderAscii, renderText, type RenderOutcome } from './render.ts';
 import {
   HTML_LABELS_OPTIONS,
-  UNSET,
   VIEWER_TABS,
   arrowAction,
   isSaveKey,
@@ -29,11 +28,13 @@ import {
   type ViewerTab,
 } from './settings.ts';
 import './save-dialog.ts';
+import { settingSelect } from './setting-select.ts';
 import type { ViewerContext } from './tabs/context.ts';
 import './tabs/diagram.ts';
 import './tabs/editor.ts';
 import './tabs/profile.ts';
 import './tabs/compare.ts';
+import './tabs/ascii.ts';
 
 export interface ServerEvent {
   readonly seq: number;
@@ -54,6 +55,7 @@ const TAB_LABELS: Readonly<Record<ViewerTab, { label: string; icon: string }>> =
   editor: { label: 'Editor', icon: 'code-square' },
   profile: { label: 'Profile', icon: 'speedometer2' },
   compare: { label: 'Compare', icon: 'layout-split' },
+  ascii: { label: 'ASCII', icon: 'type' },
 };
 
 const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -383,6 +385,10 @@ export class DevDiagramViewer extends LitElement {
         await this.#ready;
         return renderText(text, settings, this.build);
       },
+      renderAscii: async (text, ascii, settings = this.settings) => {
+        await this.#ready;
+        return renderAscii(text, settings, ascii, this.build);
+      },
       mermaid: () => loadMermaid(this.build),
       siblings: async () =>
         this.temp
@@ -442,19 +448,12 @@ export class DevDiagramViewer extends LitElement {
     return html`
       <div class="control">
         <span class="label">${label}</span>
-        <sl-select
-          size="small"
-          data-setting=${name}
-          value=${this.settings[name] ?? UNSET}
-          @sl-change=${(e: Event) => {
-            const value = (e.target as HTMLSelectElement).value;
-            if (value !== UNSET && !options.includes(value)) return;
-            this.#setSettings({ ...this.settings, [name]: value === UNSET ? undefined : value });
-          }}
-        >
-          <sl-option value=${UNSET}>— not set —</sl-option>
-          ${options.map((o) => html`<sl-option value=${o}>${o}</sl-option>`)}
-        </sl-select>
+        ${settingSelect({
+          setting: name,
+          value: this.settings[name],
+          options,
+          onChange: (value) => this.#setSettings({ ...this.settings, [name]: value }),
+        })}
       </div>
     `;
   }
@@ -550,6 +549,9 @@ export class DevDiagramViewer extends LitElement {
         </sl-tab-panel>
         <sl-tab-panel name="compare" ?active=${this.tab === 'compare'}>
           <dev-tab-compare .ctx=${ctx} .active=${this.tab === 'compare'}></dev-tab-compare>
+        </sl-tab-panel>
+        <sl-tab-panel name="ascii" ?active=${this.tab === 'ascii'}>
+          <dev-tab-ascii .ctx=${ctx} .active=${this.tab === 'ascii'}></dev-tab-ascii>
         </sl-tab-panel>
       </sl-tab-group>
     </div>`;

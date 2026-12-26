@@ -167,7 +167,7 @@ class UsecaseParser extends ItemReader {
     this.expect(T.Usecase);
     const range = this.range(this.i - 1);
     this.st.statement('header', range);
-    this.lineEnd([], 'a diagram starts with `usecase-beta` on a line of its own');
+    this.lineEnd([], 'a diagram starts with `usecase` (or `usecase-beta`) on a line of its own');
     return { id: 'usecase', type: 'Header', range };
   }
 
@@ -220,7 +220,7 @@ class UsecaseParser extends ItemReader {
       // No `}` after it: v12's lexer read no description, and its lines are no statements.
       this.st.diagnostics.error(
         USECASE_UNCLOSED_ACC_DESCR,
-        `Unclosed accessible description: the \`accDescr {\` at line ${this.lineOf(this.range(s).start)} has no closing \`}\`. Write \`accDescr { … }\` or \`accDescr: …\`.`,
+        'Unclosed accessible description: the `accDescr {` has no closing `}`. Write `accDescr { … }` or `accDescr: …`.',
         { start: this.range(s).start, end: this.range(s + 1).end },
         { expected: ['`}`'] }
       );
@@ -518,7 +518,7 @@ class UsecaseParser extends ItemReader {
   private unclosedBoundary(keyword: Range): void {
     this.st.diagnostics.error(
       USECASE_UNCLOSED_BOUNDARY,
-      `Unclosed \`systemBoundary\`: the one at line ${this.lineOf(keyword.start)} has no \`end\`. Add a line with \`end\` after its elements.`,
+      'Unclosed `systemBoundary`: the `systemBoundary` has no `end`. Add a line with `end` after its elements.',
       this.range(),
       { expected: ['`end`'], related: [{ message: 'the `systemBoundary`', range: keyword }] }
     );
@@ -576,7 +576,7 @@ class UsecaseParser extends ItemReader {
       const at = this.input.start((this.ats[body] ?? 0) + parsed.offset);
       this.st.diagnostics.error(
         USECASE_INVALID_JSON,
-        `Invalid JSON in \`json ${id}\`: expected ${parsed.expected} at line ${this.lineOf(at)}.`,
+        `Invalid JSON in \`json ${id}\`: expected ${parsed.expected}.`,
         { start: at, end: Math.min(at + 1, bodyRange.end) },
         { expected: [parsed.expected] }
       );
@@ -614,7 +614,10 @@ class UsecaseParser extends ItemReader {
     const range = { start, end: this.end() };
     this.lineEnd([T.Comma]);
     this.builder.addClassDef(ids, styles);
-    return this.simple('ClassDef', range, []);
+    return {
+      ...this.simple('ClassDef', range, []),
+      styleSource: { classes: ids, declarations: styles },
+    };
   }
 
   /** `'class' ID (',' ID)* ID (',' ID)* lineEnd`: the targets, then the class names. */
@@ -627,11 +630,8 @@ class UsecaseParser extends ItemReader {
     this.lineEnd([T.Comma]);
     this.builder.addClassAssignment(targets, classes);
     this.occurrences.push(...targets);
-    return this.simple(
-      'Class',
-      range,
-      targets.map((t) => t.id)
-    );
+    const refs = targets.map((t) => t.id);
+    return { ...this.simple('Class', range, refs), styleSource: { targets: refs, classes } };
   }
 
   /** `'style' ID styles lineEnd` */
@@ -644,7 +644,11 @@ class UsecaseParser extends ItemReader {
     const target = { id: this.raw(t), range: this.range(t) };
     this.builder.addStyle(target.id, target.range, styles);
     this.occurrences.push(target);
-    return this.simple('Style', range, [target.id]);
+    const refs = [target.id];
+    return {
+      ...this.simple('Style', range, refs),
+      styleSource: { targets: refs, declarations: styles },
+    };
   }
 
   /** `(WORD | CSS_IDENTIFIER | '--' WORD) ':' styleComponent+`, as written (`\,` read as `,`). */

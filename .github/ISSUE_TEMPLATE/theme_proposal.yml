@@ -1,8 +1,10 @@
-name: Theme Proposal
+# Labels and the issue type: .github/labels.yml and D954. The triage bot adds the rest.
+name: Theme proposal
 description: Suggest a new theme to add to Mermaid.js.
+type: Feature
 labels:
-  - 'Status: Triage'
-  - 'Type: Enhancement'
+  - 'area: theming'
+  - 'needs: triage'
 
 body:
   - type: markdown

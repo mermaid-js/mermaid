@@ -354,7 +354,7 @@ describe('license check (R-REL-4)', () => {
     ]);
   });
 
-  it('requires the d3, venn.js and fmin notices in mermaid, whose CDN build bundles diagram-sankey, diagram-treemap and diagram-venn', () => {
+  it('requires the bundled diagram credits in Mermaid CDN notices', () => {
     const bsd = (name: string, copyright: string) =>
       `${name}\n----\nBSD 3-Clause License\n\n${copyright}\n\nRedistribution and use in source and binary forms, with or without modification,\n`;
     const isc = (name: string, copyright: string) =>
@@ -365,6 +365,10 @@ describe('license check (R-REL-4)', () => {
         files: ['dist', 'THIRD_PARTY_NOTICES'],
       }),
     };
+    const withZenUml = (notices: readonly string[]) =>
+      [...notices, 'ZenUML Core\n-----------\nMIT License\n\nCopyright (c) 2022 Peng Xiao\n'].join(
+        '\n'
+      );
     const d3 = [
       bsd('d3-sankey', 'Copyright 2015, Mike Bostock'),
       bsd('d3-array', 'Copyright 2010-2020 Mike Bostock'),
@@ -375,13 +379,13 @@ describe('license check (R-REL-4)', () => {
       bsd('fmin', 'Copyright 2016, Ben Frederickson'),
     ];
     expect(
-      checkLicenses(workspace({ ...files, 'packages/mermaid/THIRD_PARTY_NOTICES': d3.join('\n') }))
+      checkLicenses(workspace({ ...files, 'packages/mermaid/THIRD_PARTY_NOTICES': withZenUml(d3) }))
     ).toEqual([]);
     expect(
       checkLicenses(
         workspace({
           ...files,
-          'packages/mermaid/THIRD_PARTY_NOTICES': [...d3.slice(0, 2), ...d3.slice(3)].join('\n'),
+          'packages/mermaid/THIRD_PARTY_NOTICES': withZenUml([...d3.slice(0, 2), ...d3.slice(3)]),
         })
       )
     ).toEqual([
@@ -391,7 +395,7 @@ describe('license check (R-REL-4)', () => {
       checkLicenses(
         workspace({
           ...files,
-          'packages/mermaid/THIRD_PARTY_NOTICES': [...d3.slice(0, 4), ...d3.slice(5)].join('\n'),
+          'packages/mermaid/THIRD_PARTY_NOTICES': withZenUml([...d3.slice(0, 4), ...d3.slice(5)]),
         })
       )
     ).toEqual([
@@ -401,7 +405,7 @@ describe('license check (R-REL-4)', () => {
       checkLicenses(
         workspace({
           ...files,
-          'packages/mermaid/THIRD_PARTY_NOTICES': d3.slice(0, 5).join('\n'),
+          'packages/mermaid/THIRD_PARTY_NOTICES': withZenUml(d3.slice(0, 5)),
         })
       )
     ).toEqual([
@@ -409,7 +413,7 @@ describe('license check (R-REL-4)', () => {
       'packages/mermaid/THIRD_PARTY_NOTICES: must contain the BSD-3-Clause License text with "Copyright 2016, Ben Frederickson"',
     ]);
     expect(checkLicenses(workspace(files))).toEqual([
-      'packages/mermaid: bundles code ported from d3-sankey, d3-array, d3-shape, d3-hierarchy, d3-format, venn.js, fmin but has no THIRD_PARTY_NOTICES',
+      'packages/mermaid: bundles code ported from d3-sankey, d3-array, d3-shape, d3-hierarchy, d3-format, venn.js, fmin, ZenUML Core but has no THIRD_PARTY_NOTICES',
     ]);
   });
 

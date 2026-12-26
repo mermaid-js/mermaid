@@ -4,9 +4,8 @@
  * railroad's tokens). Its own chunk, so the diagrams that do not draw codes this way do not
  * load it.
  */
-import { AMP, cook, HASH } from '@mermaid-js/core/parser-kit';
+import { AMP, cook, decodeEntities, HASH } from '@mermaid-js/core/parser-kit';
 import type { SourceView } from '@mermaid-js/core/parser-kit';
-import { decodeEntities } from '@mermaid-js/core/text';
 
 /**
  * An `&` the author wrote, held back while the codes are decoded: U+FDD0, a code point Unicode

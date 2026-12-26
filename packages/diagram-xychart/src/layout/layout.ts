@@ -59,7 +59,7 @@ import type {
   XyText,
 } from './types.ts';
 import { Legend } from './legend.ts';
-import { clamp, spansZero, visitDrawn, type UnboundedLayout } from './walk.ts';
+import { clamp, finiteValue, spansZero, visitDrawn, type UnboundedLayout } from './walk.ts';
 
 /** What the layout reads from the render context. */
 export type XyChartLayoutContext = Pick<RenderContext, 'config' | 'measurer' | 'theme'> &
@@ -77,11 +77,7 @@ const {
   dataLabelStart,
   dataLabelStep,
   dataLabelMinSize,
-  valueLimit,
 } = XYCHART_METRICS;
-
-/** `v` held to ±`valueLimit` (a 309-digit value is Infinity). */
-const finiteValue = (v: number): number => clamp(v, -valueLimit, valueLimit);
 
 /** Lays out an XY chart in px. */
 export function layoutXyChart(model: XyChartModel, ctx: XyChartLayoutContext): XyChartLayout {

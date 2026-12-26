@@ -68,7 +68,10 @@ export type BoxReference =
 
 export function boxReference(input: string): BoxReference {
   const lines = input.split('\n');
-  const keywordIdx = lines.findIndex((line) => line.trim() === 'treeView-beta');
+  const keywordIdx = lines.findIndex((line) => {
+    const trimmed = line.trim();
+    return trimmed === 'treeView-beta' || trimmed === 'treeView';
+  });
   if (keywordIdx === -1) return { kind: 'none' };
   const contentLineTexts: string[] = [];
   for (let i = keywordIdx + 1; i < lines.length; i++) {

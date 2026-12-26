@@ -375,22 +375,33 @@ export class ClassBuilder {
     return id;
   }
 
+  private cssTarget(part: string): ClassNode | undefined {
+    const lookup = /^\d/.test(part) ? CLASS_ID_PREFIX + part : part;
+    return this.classes.get(splitClassName(lookup).id);
+  }
+
   /**
    * `setCssClass`: ids are comma-separated. v12 looked up an id that starts with a digit as
    * `classId-<id>`, so such classes never get the class.
    */
-  setCssClass(ids: string, cls: string): void {
+  setCssClass(ids: string, cls: string): string[] {
+    const applied: string[] = [];
     for (const part of ids.split(',')) {
-      const lookup = /^\d/.test(part) ? CLASS_ID_PREFIX + part : part;
-      this.classes.get(splitClassName(lookup).id)?.classes.push(cls);
+      const node = this.cssTarget(part);
+      if (node) {
+        node.classes.push(cls);
+        applied.push(node.id);
+      }
     }
+    return applied;
   }
 
   /**
    * `defineClass`. As in v12, the styles also go to every class whose CSS class list, as one
    * string, contains the name (so `classDef a` reaches every class through `default`).
    */
-  defineClass(ids: readonly string[], styles: readonly string[]): void {
+  defineClass(ids: readonly string[], styles: readonly string[]): string[] {
+    const copied = new Set<string>();
     for (const id of ids) {
       let sc = this.styleClasses.get(id);
       if (!sc) {
@@ -403,10 +414,12 @@ export class ClassBuilder {
       }
       for (const node of this.classes.values()) {
         if (node.classes.join(' ').includes(id)) {
+          copied.add(node.id);
           for (const s of styles) node.styles.push(...s.split(','));
         }
       }
     }
+    return [...copied];
   }
 
   setTooltip(ids: string, tooltip: string): void {
@@ -419,8 +432,7 @@ export class ClassBuilder {
   setLink(ids: string, url: string, target = '_blank'): void {
     const trimmed = url.trim();
     for (const part of ids.split(',')) {
-      const lookup = /^\d/.test(part) ? CLASS_ID_PREFIX + part : part;
-      const node = this.classes.get(splitClassName(lookup).id);
+      const node = this.cssTarget(part);
       if (!node) continue;
       if (trimmed) node.link = trimmed;
       else delete node.link;
@@ -441,10 +453,11 @@ export class ClassBuilder {
   }
 
   /** `setCssStyle` (`style id …`): the id is looked up as written. */
-  setCssStyle(id: string, styles: readonly string[]): void {
+  setCssStyle(id: string, styles: readonly string[]): string[] {
     const node = this.classes.get(id);
-    if (!node) return;
+    if (!node) return [];
     for (const s of styles) node.styles.push(...s.split(','));
+    return [node.id];
   }
 
   setDirection(dir: Dir): void {

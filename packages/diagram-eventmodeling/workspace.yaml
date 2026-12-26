@@ -18,6 +18,7 @@ languageBundle:
     - layout/
     - theme/
     - v12-specs/
+    - ascii.ts
     - plugin.ts
     - index.ts
     - config.ts
@@ -26,5 +27,5 @@ languageBundle:
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The event modeling plugin (SVG; `eventmodeling`).'
+  summary: 'The event modeling plugin (SVG and text; `eventmodeling`).'
   install: 'with `mermaid/slim`'

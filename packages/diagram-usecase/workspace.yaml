@@ -28,5 +28,5 @@ languageBundle:
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The usecase diagram plugin (SVG; `usecase-beta`).'
+  summary: 'The usecase diagram plugin (SVG; `usecase`, alias `usecase-beta`).'
   install: 'with `mermaid/slim`'

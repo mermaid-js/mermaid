@@ -48,6 +48,15 @@ describe('public API types against the mermaid@12 .d.ts (R-COMPAT-5)', () => {
     expectTypeOf(startOnLoad).toEqualTypeOf<boolean>();
   });
 
+  it('narrows text render results for callers that request styled rows (D931)', () => {
+    const sync = (t: string) => v13.renderSync(t, { format: 'ascii', styled: true });
+    const asyncText = (t: string) => v13.render('id', t, { format: 'ascii', styled: true });
+    const plain = (t: string) => v13.renderSync(t, { format: 'ascii', styled: false });
+    expectTypeOf(sync).returns.toEqualTypeOf<v13.StyledTextRenderResult>();
+    expectTypeOf(asyncText).returns.resolves.toEqualTypeOf<v13.StyledTextRenderResult>();
+    expectTypeOf(plain).returns.toEqualTypeOf<v13.TextRenderResult>();
+  });
+
   it("render and renderSync are typed by format: TextRenderResult for 'ascii' (D80)", () => {
     const text = (t: string) => v13.renderSync(t, { format: 'ascii' });
     expectTypeOf(text).returns.toEqualTypeOf<v13.TextRenderResult>();

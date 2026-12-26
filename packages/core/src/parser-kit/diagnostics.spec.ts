@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clampDiagnosticEof,
+  clampEofRange,
   Diagnostics,
   ExpectedTable,
   FIRST_DIAGRAM_KIND,
@@ -7,6 +9,7 @@ import {
   formatList,
   Kind,
 } from './index.ts';
+import type { Diagnostic } from './index.ts';
 
 const T = {
   Id: FIRST_DIAGRAM_KIND,
@@ -122,5 +125,99 @@ describe('Expected', () => {
     expect(formatList(['a'])).toBe('a');
     expect(formatList(['a', 'b'])).toBe('a and b');
     expect(formatList(['`a`', '`b`', '`c`', '`d`'])).toBe('`a`, `b`, `c` and `d`');
+  });
+});
+
+describe('clampEofRange and clampDiagnosticEof', () => {
+  it('clamps a single trailing newline to the end of the last content line', () => {
+    const src = 'flowchart TD\n  A --> B\n  B -->\n';
+    expect(clampEofRange(src, { start: src.length, end: src.length })).toEqual({
+      start: src.length - 1,
+      end: src.length - 1,
+    });
+  });
+
+  it('clamps multiple trailing line breaks (LF, CRLF, CR) and blank/whitespace lines', () => {
+    const crlf = 'flowchart TD\r\n  B -->\r\n';
+    expect(clampEofRange(crlf, { start: crlf.length, end: crlf.length })).toEqual({
+      start: crlf.indexOf('\r\n  B -->') + '\r\n  B -->'.length,
+      end: crlf.indexOf('\r\n  B -->') + '\r\n  B -->'.length,
+    });
+
+    const cr = 'flowchart TD\r  B -->\r';
+    expect(clampEofRange(cr, { start: cr.length, end: cr.length })).toEqual({
+      start: cr.length - 1,
+      end: cr.length - 1,
+    });
+
+    const multi = 'flowchart TD\n  B -->\n\n   \n\t \r\n';
+    expect(clampEofRange(multi, { start: multi.length, end: multi.length })).toEqual({
+      start: 'flowchart TD\n  B -->'.length,
+      end: 'flowchart TD\n  B -->'.length,
+    });
+
+    const trailingSpacesOnContent = 'flowchart TD\n  B -->  \n  \n';
+    expect(
+      clampEofRange(trailingSpacesOnContent, {
+        start: trailingSpacesOnContent.length,
+        end: trailingSpacesOnContent.length,
+      })
+    ).toEqual({
+      start: 'flowchart TD\n  B -->  '.length,
+      end: 'flowchart TD\n  B -->  '.length,
+    });
+
+    const trailingWhitespaceLineNoNl = 'flowchart TD\n  B -->\n   ';
+    expect(
+      clampEofRange(trailingWhitespaceLineNoNl, {
+        start: trailingWhitespaceLineNoNl.length,
+        end: trailingWhitespaceLineNoNl.length,
+      })
+    ).toEqual({
+      start: 'flowchart TD\n  B -->'.length,
+      end: 'flowchart TD\n  B -->'.length,
+    });
+  });
+
+  it('clamps empty and whitespace-only inputs to 0..0', () => {
+    for (const src of ['', '\n', '  \n', '   ', '\r\n\t \n']) {
+      expect(clampEofRange(src, { start: src.length, end: src.length })).toEqual({
+        start: 0,
+        end: 0,
+      });
+    }
+  });
+
+  it('leaves inputs without a trailing line break unchanged', () => {
+    for (const src of ['flowchart TD\n  B -->', 'flowchart TD\n  B -->  ', 'A']) {
+      const range = { start: src.length, end: src.length };
+      expect(clampEofRange(src, range)).toBe(range);
+    }
+  });
+
+  it('leaves non-EOF and non-zero-width ranges unchanged', () => {
+    const src = 'flowchart TD\n  B -->\n';
+    const mid = { start: 5, end: 5 };
+    const span = { start: src.length - 2, end: src.length };
+    expect(clampEofRange(src, mid)).toBe(mid);
+    expect(clampEofRange(src, span)).toBe(span);
+  });
+
+  it('clamps both primary range and related ranges on a diagnostic without mutating the input', () => {
+    const src = 'flowchart TD\n  A[one\n  B --> C\n';
+    const input: Diagnostic = {
+      severity: 'error',
+      code: 'UNCLOSED',
+      message: 'Unclosed node label.',
+      range: { start: 16, end: 17 },
+      related: [{ message: 'The text ends here.', range: { start: src.length, end: src.length } }],
+    };
+    const clamped = clampDiagnosticEof(src, input);
+    expect(clamped.range).toEqual({ start: 16, end: 17 });
+    expect(clamped.related).toEqual([
+      { message: 'The text ends here.', range: { start: src.length - 1, end: src.length - 1 } },
+    ]);
+    // Input is untouched.
+    expect(input.related![0]!.range).toEqual({ start: src.length, end: src.length });
   });
 });

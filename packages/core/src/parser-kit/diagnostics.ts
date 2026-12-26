@@ -1,9 +1,10 @@
 /**
- * Diagnostics and the `Expected` grouping table (DESIGN §4.2, R-ERR-2, R-ERR-5).
+ * Diagnostics (DESIGN §4.2, R-ERR-2, R-ERR-5).
  * Ranges are offsets into the original source.
  */
 import type { Range } from './positions.ts';
-import type { TokenKind } from './tokens.ts';
+import { lineEnd } from './scanner.ts';
+import { isSpace } from './word-space.ts';
 
 export type Severity = 'error' | 'warning' | 'info';
 
@@ -20,7 +21,7 @@ export interface Diagnostic {
   /** Human message in Mermaid terms; never a token kind or grammar rule name (R-ERR-5). */
   message: string;
   range: Range;
-  /** At most 5 human names of what would have been accepted here (from an {@link ExpectedTable}). */
+  /** At most 5 human names of what would have been accepted here (from an `ExpectedTable`). */
   expected?: string[];
   related?: RelatedInfo[];
 }
@@ -79,45 +80,6 @@ export class Diagnostics {
   }
 }
 
-/** Maximum number of names in an "expected" list (R-ERR-2). */
-export const MAX_EXPECTED = 5;
-
-/**
- * Per-diagram table that groups raw token kinds under human names, e.g.
- * `['an arrow such as \`-->\`', [T.Arrow, T.ThickArrow]]`. Every token kind a parser can
- * expect should appear in exactly one group. Order matters: names come out in table order.
- */
-export class ExpectedTable {
-  private readonly byKind = new Map<TokenKind, number>();
-  private readonly groups: readonly string[];
-
-  constructor(groups: readonly (readonly [name: string, kinds: readonly TokenKind[]])[]) {
-    this.groups = groups.map(([name]) => name);
-    groups.forEach(([, kinds], i) => {
-      for (const k of kinds) if (!this.byKind.has(k)) this.byKind.set(k, i);
-    });
-  }
-
-  /** Human names for `kinds`, deduplicated, in table order, at most {@link MAX_EXPECTED}. */
-  names(kinds: Iterable<TokenKind>): string[] {
-    const hit = new Set<number>();
-    for (const k of kinds) {
-      const g = this.byKind.get(k);
-      if (g !== undefined) hit.add(g);
-    }
-    return [...hit]
-      .sort((a, b) => a - b)
-      .slice(0, MAX_EXPECTED)
-      .map((g) => this.groups[g] ?? '');
-  }
-
-  /** Human name of one kind, for "got …"; `unexpected text` when it is not in the table. */
-  name(kind: TokenKind): string {
-    const g = this.byKind.get(kind);
-    return g === undefined ? 'unexpected text' : (this.groups[g] ?? '');
-  }
-}
-
 /** `a`, `a or b`, `a, b or c`. */
 export function formatExpected(names: readonly string[]): string {
   if (names.length < 2) return names[0] ?? 'something else';
@@ -128,4 +90,50 @@ export function formatExpected(names: readonly string[]): string {
 export function formatList(names: readonly string[]): string {
   if (names.length < 2) return names.join('');
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/**
+ * Normalise a zero-width EOF range (`start === src.length && end === src.length`) so an
+ * end-of-text diagnostic lands at the end of the last line containing non-whitespace content
+ * (immediately before its line break) instead of phantom line `N + 1`, column `1` (D947).
+ * Empty or whitespace-only inputs clamp to `{ start: 0, end: 0 }`. Inputs without a trailing
+ * line break are already on the last content line and stay unchanged.
+ */
+export function clampEofRange(src: string, range: Range): Range {
+  if (range.start !== src.length || range.end !== src.length) return range;
+  let i = src.length - 1;
+  while (i >= 0 && isSpace(src.charCodeAt(i))) i--;
+  if (i < 0) return range.start === 0 ? range : { start: 0, end: 0 };
+  const end = lineEnd(src, i + 1);
+  return end === src.length ? range : { start: end, end };
+}
+
+function clampRelated(
+  src: string,
+  related: readonly RelatedInfo[] | undefined
+): RelatedInfo[] | undefined {
+  if (!related) return undefined;
+  let next: RelatedInfo[] | undefined;
+  for (let i = 0; i < related.length; i++) {
+    const r = related[i]!;
+    const clamped = clampEofRange(src, r.range);
+    if (clamped !== r.range) {
+      next ??= related.slice(0, i);
+      next.push({ ...r, range: clamped });
+    } else if (next) {
+      next.push(r);
+    }
+  }
+  return next;
+}
+
+/**
+ * Clamp any zero-width EOF range on `d.range` and `d.related` against `src` (D947).
+ * Returns `d` unchanged when no range needed clamping.
+ */
+export function clampDiagnosticEof(src: string, d: Diagnostic): Diagnostic {
+  const range = clampEofRange(src, d.range);
+  const related = clampRelated(src, d.related);
+  if (range === d.range && related === undefined) return d;
+  return related === undefined ? { ...d, range } : { ...d, range, related };
 }

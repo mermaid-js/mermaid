@@ -1923,11 +1923,6 @@
         "count": 1
       }
     },
-    "tools/release/src/public-gate.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
     "tools/release/src/publish.ts": {
       "complexity_moderate": {
         "count": 1

@@ -18,8 +18,9 @@ languageBundle:
     - dates/
     - plugin.ts
     - index.ts
+    - ascii.ts
 
 # release: the package's row in v13/docs/RELEASING.md (`pnpm regen`).
 release:
-  summary: 'The gantt chart plugin (SVG; `gantt`).'
+  summary: 'The gantt chart plugin (SVG and text; `gantt`).'
   install: 'with `mermaid/slim`'

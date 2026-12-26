@@ -1,8 +1,7 @@
 /**
  * The pie layout's lengths (spec #288 §Layout, pitfall 13): v12 `pieRenderer.ts`'s constants in
  * px, and every length derived from them. No other file in `layout/` writes a length literal
- * (`packages/conformance/src/pie-layout-literals.spec.ts`). Pie draws SVG only (D216), so there
- * is no cell set.
+ * (`packages/conformance/src/pie-layout-literals.spec.ts`).
  */
 
 /** v12's fixed canvas and legend constants (`pieRenderer.ts` :38-42, :157-251). */

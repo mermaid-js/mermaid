@@ -2,7 +2,7 @@
  * The mindmap layout's metrics table (D108, pitfall 13): every length the builder uses, in px,
  * as v12 wrote them. With the cloud and bang outlines (`outline.ts`), it is the only file in
  * `layout/` that holds a length literal; the builder converts each through the render's unit
- * profile. Mindmap has no text output (D216), so there is one set.
+ * profile.
  */
 
 /**

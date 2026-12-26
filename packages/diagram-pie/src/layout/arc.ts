@@ -24,10 +24,13 @@ export function pieAngles(values: readonly number[]): PieAngles[] {
   let sum = 0;
   for (const v of values) if (v > 0) sum += v;
   const k = sum ? TAU / sum : 0;
+  // A tiny positive sum can overflow the scale. Keep d3's rounding when it fits.
+  const finiteScale = Number.isFinite(k);
   const out: PieAngles[] = [];
   let a0 = 0;
   for (const v of values) {
-    const a1 = a0 + (v > 0 ? v * k : 0);
+    const angle = finiteScale ? v * k : (v / sum) * TAU;
+    const a1 = a0 + (v > 0 ? angle : 0);
     out.push({ startAngle: a0, endAngle: a1 });
     a0 = a1;
   }

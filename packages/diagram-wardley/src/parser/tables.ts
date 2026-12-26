@@ -83,7 +83,7 @@ export const PROBE_FOLLOWS = kindSet(
 
 /** Human names for what the parser expects (R-ERR-2, R-ERR-5). */
 export const EXPECTED = new ExpectedTable([
-  ['`wardley-beta`', [T.WardleyBeta]],
+  ['`wardley` (or `wardley-beta`)', [T.WardleyBeta]],
   ['a statement such as `component Tea [0.5, 0.5]` or `A -> B`', KEYWORD_STARTS],
   ['`title`, `accTitle:` or `accDescr`', TEXT],
   ['a name such as `Tea` or `"Hot water"`', NAMES],

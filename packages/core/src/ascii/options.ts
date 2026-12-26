@@ -40,3 +40,21 @@ export function asciiOptions(
     maxWidth: typeof width === 'number' && width >= 1 ? Math.floor(width) : undefined,
   };
 }
+
+/** Non-enumerable provenance on a text render's config copy, scoped to the diagram section. */
+const authoredOption = Symbol('authored diagram option');
+interface Provenance {
+  readonly [authoredOption]?: (key: string) => boolean;
+}
+
+export function withAuthoredDiagramOptions<T extends object>(
+  config: T,
+  wasSet: (key: string) => boolean
+): Readonly<T> {
+  return Object.freeze(Object.defineProperty(config, authoredOption, { value: wasSet }));
+}
+
+/** Whether an author supplied this resolved scalar diagram option, even when it equals the default. */
+export function hasAuthoredDiagramOption(config: object, key: string): boolean {
+  return (config as Provenance)[authoredOption]?.(key) ?? false;
+}

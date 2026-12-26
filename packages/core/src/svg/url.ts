@@ -9,9 +9,15 @@
  */
 import { LINK_TARGETS } from './allowlist.ts';
 import type { LinkTarget, SafeUrl, Warn } from './types.ts';
-
-/** The three v13 security levels (D854). */
-export type SecurityLevel = 'loose' | 'strict' | 'stricter';
+import {
+  DEFAULT_SCHEMES,
+  RE_MARKUP,
+  RE_NETWORK_PATH,
+  RE_SCHEME,
+  decodePercent,
+  isImageDataUrl,
+  type SecurityLevel,
+} from './url-policy.ts';
 
 export interface UrlOptions {
   /** `strict` / `loose`: http, https, mailto and relative. `stricter`: relative only. */
@@ -19,26 +25,6 @@ export interface UrlOptions {
   /** Integrator-only replacement for the default scheme list (lowercase, without `:`). */
   readonly linkSchemes?: readonly string[];
   readonly warn?: Warn;
-}
-
-export const DEFAULT_SCHEMES: readonly string[] = ['http', 'https', 'mailto'];
-const RETIRED_LEVELS: ReadonlySet<string> = new Set(['antiscript', 'sandbox', 'default']);
-
-/**
- * Maps a configured `securityLevel` to one of the three v13 levels (D854). `strict` is the
- * default; `loose` and `stricter` resolve as themselves with no warning. Legacy `antiscript`,
- * `sandbox`, retired `default`, and unknown values resolve to `strict` with a warning.
- */
-export function resolveSecurityLevel(value: unknown, warn?: Warn): SecurityLevel {
-  if (value === undefined || value === 'strict') return 'strict';
-  if (value === 'loose' || value === 'stricter') return value;
-  warn?.({
-    code: 'SECURITY_LEVEL',
-    message: RETIRED_LEVELS.has(String(value))
-      ? `securityLevel "${String(value)}" is no longer supported and is treated as "strict".`
-      : `Unknown securityLevel ${JSON.stringify(value)}; using "strict".`,
-  });
-  return 'strict';
 }
 
 // C0/C1 controls, spaces that render as nothing (U+2000-U+200D), BOM, lone surrogates and
@@ -70,19 +56,9 @@ const NAMED: Readonly<Record<string, string>> = {
 const RE_MERMAID_ENTITY = /#(?:([a-zA-Z]{2,8})|(\d{1,10}));/g;
 // `\n`, `\t`, `\r` written as backslash escapes, raw or percent-encoded.
 const RE_WS_ESCAPE = /(?:\\|%5[cC])(?:%(?:6[eE]|72|74)|[nrt])/g;
-export const RE_SCHEME = /^([a-zA-Z][a-zA-Z0-9+.-]*):/;
-export const RE_NETWORK_PATH = /^[\\/]{2}/;
 
 function codePoint(n: number): string {
   return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '';
-}
-
-export function decodePercent(uri: string): string {
-  try {
-    return decodeURIComponent(uri);
-  } catch {
-    return uri;
-  }
 }
 
 function decodeOnce(text: string, mermaid: boolean): string {
@@ -113,8 +89,6 @@ function unwrap(url: string, deep: boolean): string | undefined {
   return undefined;
 }
 
-// Never part of a real URL; refusing them keeps markup-looking text out of links.
-const RE_MARKUP = /[<>]/;
 // Schemes that can execute script or access local files; refused even if listed in `linkSchemes`.
 const RE_FORBIDDEN_SCHEME = /^(?:javascript|vbscript|data|file)$/i;
 
@@ -149,14 +123,6 @@ export function checkUrl(url: string, options: UrlOptions): SafeUrl | undefined 
     }.`,
   });
   return undefined;
-}
-
-// Raster images as data URLs (R-SEC-2's allow-listed image types). Never SVG: it can script.
-const RE_DATA_IMAGE = /^data:image\/(?:png|jpeg|gif|webp)(?:;base64)?,/i;
-
-/** Whether `url` is a data URL of an allowed raster image type. */
-export function isImageDataUrl(url: string): boolean {
-  return RE_DATA_IMAGE.test(url) && !RE_MARKUP.test(url);
 }
 
 /**

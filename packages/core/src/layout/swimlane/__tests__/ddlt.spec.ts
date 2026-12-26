@@ -50,10 +50,14 @@ const V13_ONLY: readonly string[] = [
   // mermaid-js/mermaid#8698
   'regressions/same-lane-back-edge-lr',
   'regressions/same-lane-detour-tb',
+  'regressions/label-clear-of-bend',
+  // mermaid-js/mermaid#9208
+  'regressions/route-jog',
   // mermaid-js/mermaid#8693
   'regressions/terminal-lanes-keep-straight-connector',
   // mermaid-js/mermaid#8695
   'regressions/edge-end-on-box',
+  'regressions/edge-end-crop',
   // mermaid-js/mermaid#8754
   'regressions/tb-empty-lane',
   // mermaid-js/mermaid#8770

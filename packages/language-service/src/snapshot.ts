@@ -30,7 +30,7 @@ import { lineFoldingRanges, lineSemanticTokens } from './lines.ts';
 import { outline } from './outline.ts';
 import type { DocumentSymbol } from './outline.ts';
 import type { LineFoldingRange, LineSemanticToken } from './lines.ts';
-import { LineIndex, tooDeep } from '@mermaid-js/core/parser-kit';
+import { clampDiagnosticEof, LineIndex, tooDeep } from '@mermaid-js/core/parser-kit';
 import { noDiagramType } from '@mermaid-js/core/parser-kit/embed-type';
 import { semanticTokens, withBlockTokens } from './semantic-tokens.ts';
 import type { SemanticToken } from './semantic-tokens.ts';
@@ -286,7 +286,8 @@ class Snapshot implements DocumentSnapshot {
         while (i < own.length && own[i]!.range.start <= w.range.start) out.push(own[i++]!);
         out.push(w);
       }
-      return withBlocks(this.text, [...out, ...own.slice(i)], this.#context.embeds);
+      const clamped = [...out, ...own.slice(i)].map((d) => clampDiagnosticEof(this.text, d));
+      return withBlocks(this.text, clamped, this.#context.embeds);
     });
   }
 

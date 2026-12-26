@@ -62,6 +62,23 @@ describe('clipOutline', () => {
       y: 0,
     });
   });
+
+  it('clips edges on the rounded diamond outline when diamondR > 0 (D909)', () => {
+    const rounded = leafOutline({
+      shape: 'diam',
+      width: 100,
+      height: 100,
+      pads: { ...PADS, diamondR: 4 },
+      rx: 0,
+    });
+    expect(rounded.kind).toBe('polygon');
+    if (rounded.kind !== 'polygon') return;
+    expect(rounded.r).toBe(4);
+    expect(rounded.rounded?.length).toBeGreaterThan(4);
+    const top = clipOutline(rounded, 0, -1);
+    expect(top.y).toBeCloseTo(-50 + 4 * Math.SQRT1_2 * 0.5, 6);
+    expect(outlineDistance(rounded, top)).toBeLessThan(1e-9);
+  });
 });
 
 const SHAPES: LeafShape[] = [

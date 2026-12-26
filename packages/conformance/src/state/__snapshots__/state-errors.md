@@ -190,7 +190,7 @@ Expecting 'SPACE', 'NL', 'HIDE_EMPTY', 'scale', 'COMPOSIT_STATE', 'STRUCT_STOP',
 v13:
 
 ```text
-Error at line 2, column 15: Unclosed composite state: the `{` of `Outer` at line 2 has no closing `}`. Add `}` after its last statement.
+Error at line 2, column 15: Unclosed composite state: the `{` of `Outer` has no closing `}`. Add `}` after its last statement.
 2 |   state Outer {
   |               ^
 Expected: `}`
@@ -346,7 +346,7 @@ Lexical error on line 2. Unrecognized text.
 v13:
 
 ```text
-Error at line 2, column 3: Unclosed note: the note on `A` at line 2 has no text. Write it after `:` on the same line, or on the lines after it and end it with `end note`.
+Error at line 2, column 3: Unclosed note: the note on `A` has no text. Write it after `:` on the same line, or on the lines after it and end it with `end note`.
 2 |   note left of A
   |   ^^^^
 Note at line 2, column 17: The text ends here.

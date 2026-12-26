@@ -1,35 +1,32 @@
 /**
- * #497: wardley's thirteen theme variables (its own `DiagramPlugin.theme` table, D322, D331)
- * against v12 12.2.0 in all eleven themes (D151: v12 is the oracle). v12's renderer read each
- * colour as `themeVariables.wardley?.<key> ?? <fallback>` (`wardleyRenderer.ts:31-50`), and only
- * the five classic themes set a `wardley` block (`theme-default.js:356-371`, …), so the redux and
- * neo themes drew with the renderer's fallbacks: `background` and `primaryTextColor`, else black
- * strokes, white fills, a translucent grey grid and `#dc3545` trends. `wardleyEvolutionColor` is
- * v12's flat variable, which only the classic blocks read; where a theme sets none, its v12 value
- * is the `#dc3545` the trends fell back to. Colours compare as hex.
+ * #497: wardley's thirteen theme variables (its own `DiagramPlugin.theme` table, D322, D331) in
+ * all eleven themes, against the expected values (D658): v12 12.2.0's, with v13's value where a
+ * decision made v13 differ. v12's renderer read each colour as
+ * `themeVariables.wardley?.<key> ?? <fallback>` (`wardleyRenderer.ts:31-50`), and only the five
+ * classic themes set a `wardley` block (`theme-default.js:356-371`, …), so a key the table leaves
+ * `undefined` takes the renderer's fallback: `background` and `primaryTextColor`, else black
+ * strokes, white fills and `#dc3545` trends. `wardleyEvolutionColor` is v12's flat variable, which
+ * only the classic blocks read; where the table sets none, its value is the `#dc3545` the trends
+ * fell back to. Colours compare as hex.
  *
- * The three annotation variables are compared as v12 resolved them, not as v12 drew them: v12's
- * renderer read `annotationStroke`, `annotationTextColor` and `annotationFill` and never used
- * them, drawing the markers and box with literal `white` and the axis colours in every theme.
- * What v13 draws there instead (D426) is the "D426 colours" test below; the render spec
- * (`render.spec.ts`, paints) checks the drawn attributes.
+ * The three annotation variables are compared as resolved, not as v12 drew them: v12's renderer
+ * read `annotationStroke`, `annotationTextColor` and `annotationFill` and never used them, drawing
+ * the markers and box with literal `white` and the axis colours in every theme. What v13 draws
+ * there instead (D426) is the "D426 colours" test below; the render spec (`render.spec.ts`,
+ * paints) checks the drawn attributes.
  *
- * Every value that differs is in `DIFFERENCES` with its decision, and the list must match the
- * differences found exactly:
- * - D333(b), one entry per redux/neo theme: v12 sets no `wardley` block there, so v13 takes the
- *   family's rules (`lineColor`, `background`, `mainBkg` under the `dark` trait, `#ff6b6b` trends
- *   in a dark theme) where v12 drew its fallbacks;
- * - neutral's grid (orchestrator choice, GAPS #430): `wardleyGridColor` is gantt's literal
- *   `lightgrey` in every theme, v12's own in default, base, dark and forest; neutral's v12 grid is
- *   its `gridColor`, `lighten(border1, 30)`.
+ * The decisions:
+ * - D333(b): the redux and neo themes, for which v12 set no `wardley` block, take the family's
+ *   rules: a `lightgrey` grid, and in the dark ones `lineColor` strokes, `mainBkg` fills (the
+ *   annotation fill too, D426) and `#ff6b6b` trends;
+ * - GAPS #430: `wardleyGridColor` is gantt's literal `lightgrey` in every theme, neutral included;
+ * - D571: base's `primaryTextColor` is fixed, so `darkMode` leaves the three text colours;
+ * - R-THEME-4: an author's `wardleyEvolutionColor` moves the trends in `classic` as in the other
+ *   themes.
  *
- * Under author overrides of shared variables, each of `OVERRIDES` lists in `differs`, as exactly,
- * where core's own derivations (not wardley's table) give another colour than v12's (GAPS, the T4
- * review): base's `primaryTextColor` is fixed where v12 derived it from `darkMode` (D571), and
- * v12's `default` built its `wardley` block in its constructor, before an author's
- * `wardleyEvolutionColor` was applied, so it ignored it. Its `background` it ignored too, and
- * v13's `default` pins `canvasBkg` (D656). Base's `lineColor` follows `background` (#797) and
- * dark's `mainBkg` is pinned (#798), both as in v12.
+ * `OVERRIDES` are author overrides of shared variables, compared as exactly as the rest.
+ * `classic` ignores an author's `background`, since it pins `canvasBkg` (D656). Base's `lineColor`
+ * follows `background` (#797) and dark's `mainBkg` is pinned (#798), both as in v12.
  */
 import { wardley } from '@mermaid-js/diagram-wardley';
 import { createTheme, loadTheme, type Theme, type ThemeName } from '@mermaid-js/core/theme';
@@ -40,7 +37,10 @@ import { v12Table, varies, type V12Table, V12_THEME_NAMES } from '../v12-calls.t
 /**
  * v12 12.2.0's resolved theme variables (`getConfig().themeVariables`) that this spec reads, per
  * theme, each value with no override and the overrides that change it (D654’s form); printed once
- * from v12 (#1613, D863).
+ * from v12 (#1613, D863). The entries a decision made v13 resolve otherwise hold v13's colour
+ * (D658): in the redux and neo themes the grid, and in the dark ones the strokes, fills and trends
+ * too (D333(b), D426); neutral's grid (GAPS #430); base's text colours under `darkMode` (D571);
+ * `default`'s trends under an author's `wardleyEvolutionColor` (R-THEME-4).
  */
 const V12_VARS: V12Table = {
   overrides: [
@@ -83,6 +83,20 @@ const V12_VARS: V12Table = {
             annotationTextColor: '#131300',
             annotationFill: '#654321',
           },
+        '{"wardleyEvolutionColor":"#00ff00"}': {
+          backgroundColor: 'white',
+          axisColor: '#333333',
+          axisTextColor: '#131300',
+          gridColor: 'lightgrey',
+          componentFill: 'white',
+          componentStroke: '#333333',
+          componentLabelColor: '#131300',
+          linkStroke: '#333333',
+          evolutionStroke: '#00ff00',
+          annotationStroke: '#333333',
+          annotationTextColor: '#131300',
+          annotationFill: 'white',
+        },
       }),
       wardleyEvolutionColor: varies({
         none: '#dc3545',
@@ -91,7 +105,20 @@ const V12_VARS: V12Table = {
     },
     'redux-color': {
       wardley: varies({
-        none: undefined,
+        none: {
+          backgroundColor: undefined,
+          axisColor: undefined,
+          axisTextColor: undefined,
+          gridColor: '#d3d3d3',
+          componentFill: undefined,
+          componentStroke: undefined,
+          componentLabelColor: undefined,
+          linkStroke: undefined,
+          evolutionStroke: undefined,
+          annotationStroke: undefined,
+          annotationTextColor: undefined,
+          annotationFill: undefined,
+        },
         '{"wardley":{"axisColor":"#123456","gridColor":"#abcdef","componentFill":"#fedcba","evolutionStroke":"#00ff00","annotationFill":"#654321"}}':
           {
             backgroundColor: undefined,
@@ -114,7 +141,20 @@ const V12_VARS: V12Table = {
     },
     redux: {
       wardley: varies({
-        none: undefined,
+        none: {
+          backgroundColor: undefined,
+          axisColor: undefined,
+          axisTextColor: undefined,
+          gridColor: '#d3d3d3',
+          componentFill: undefined,
+          componentStroke: undefined,
+          componentLabelColor: undefined,
+          linkStroke: undefined,
+          evolutionStroke: undefined,
+          annotationStroke: undefined,
+          annotationTextColor: undefined,
+          annotationFill: undefined,
+        },
         '{"wardley":{"axisColor":"#123456","gridColor":"#abcdef","componentFill":"#fedcba","evolutionStroke":"#00ff00","annotationFill":"#654321"}}':
           {
             backgroundColor: undefined,
@@ -137,7 +177,20 @@ const V12_VARS: V12Table = {
     },
     'redux-dark': {
       wardley: varies({
-        none: undefined,
+        none: {
+          backgroundColor: undefined,
+          axisColor: '#cccccc',
+          axisTextColor: undefined,
+          gridColor: '#d3d3d3',
+          componentFill: '#111113',
+          componentStroke: '#cccccc',
+          componentLabelColor: undefined,
+          linkStroke: '#cccccc',
+          evolutionStroke: '#ff6b6b',
+          annotationStroke: '#cccccc',
+          annotationTextColor: undefined,
+          annotationFill: '#111113',
+        },
         '{"wardley":{"axisColor":"#123456","gridColor":"#abcdef","componentFill":"#fedcba","evolutionStroke":"#00ff00","annotationFill":"#654321"}}':
           {
             backgroundColor: undefined,
@@ -145,22 +198,35 @@ const V12_VARS: V12Table = {
             axisTextColor: undefined,
             gridColor: '#abcdef',
             componentFill: '#fedcba',
-            componentStroke: undefined,
+            componentStroke: '#cccccc',
             componentLabelColor: undefined,
-            linkStroke: undefined,
+            linkStroke: '#cccccc',
             evolutionStroke: '#00ff00',
-            annotationStroke: undefined,
+            annotationStroke: '#cccccc',
             annotationTextColor: undefined,
             annotationFill: '#654321',
           },
       }),
       background: '#333',
       primaryTextColor: '#e0dfdf',
-      wardleyEvolutionColor: undefined,
+      wardleyEvolutionColor: '#ff6b6b',
     },
     'redux-dark-color': {
       wardley: varies({
-        none: undefined,
+        none: {
+          backgroundColor: undefined,
+          axisColor: '#cccccc',
+          axisTextColor: undefined,
+          gridColor: '#d3d3d3',
+          componentFill: '#111113',
+          componentStroke: '#cccccc',
+          componentLabelColor: undefined,
+          linkStroke: '#cccccc',
+          evolutionStroke: '#ff6b6b',
+          annotationStroke: '#cccccc',
+          annotationTextColor: undefined,
+          annotationFill: '#111113',
+        },
         '{"wardley":{"axisColor":"#123456","gridColor":"#abcdef","componentFill":"#fedcba","evolutionStroke":"#00ff00","annotationFill":"#654321"}}':
           {
             backgroundColor: undefined,
@@ -168,18 +234,18 @@ const V12_VARS: V12Table = {
             axisTextColor: undefined,
             gridColor: '#abcdef',
             componentFill: '#fedcba',
-            componentStroke: undefined,
+            componentStroke: '#cccccc',
             componentLabelColor: undefined,
-            linkStroke: undefined,
+            linkStroke: '#cccccc',
             evolutionStroke: '#00ff00',
-            annotationStroke: undefined,
+            annotationStroke: '#cccccc',
             annotationTextColor: undefined,
             annotationFill: '#654321',
           },
       }),
       background: '#333',
       primaryTextColor: '#e0dfdf',
-      wardleyEvolutionColor: undefined,
+      wardleyEvolutionColor: '#ff6b6b',
     },
     dark: {
       wardley: varies({
@@ -269,7 +335,7 @@ const V12_VARS: V12Table = {
           backgroundColor: '#ffffff',
           axisColor: '#666',
           axisTextColor: '#111111',
-          gridColor: 'hsl(0, 0%, 90%)',
+          gridColor: '#d3d3d3',
           componentFill: '#ffffff',
           componentStroke: '#666',
           componentLabelColor: '#111111',
@@ -298,7 +364,7 @@ const V12_VARS: V12Table = {
           backgroundColor: '#ffffff',
           axisColor: '#ff00ff',
           axisTextColor: '#111111',
-          gridColor: 'hsl(0, 0%, 90%)',
+          gridColor: '#d3d3d3',
           componentFill: '#ffffff',
           componentStroke: '#ff00ff',
           componentLabelColor: '#111111',
@@ -359,15 +425,15 @@ const V12_VARS: V12Table = {
         '{"darkMode":true}': {
           backgroundColor: '#f4f4f4',
           axisColor: '#0b0b0b',
-          axisTextColor: '#eee',
+          axisTextColor: '#333333',
           gridColor: 'lightgrey',
           componentFill: '#f4f4f4',
           componentStroke: '#0b0b0b',
-          componentLabelColor: '#eee',
+          componentLabelColor: '#333333',
           linkStroke: '#0b0b0b',
           evolutionStroke: '#dc3545',
           annotationStroke: '#0b0b0b',
-          annotationTextColor: '#eee',
+          annotationTextColor: '#333333',
           annotationFill: '#f4f4f4',
         },
       }),
@@ -375,7 +441,20 @@ const V12_VARS: V12Table = {
     },
     neo: {
       wardley: varies({
-        none: undefined,
+        none: {
+          backgroundColor: undefined,
+          axisColor: undefined,
+          axisTextColor: undefined,
+          gridColor: '#d3d3d3',
+          componentFill: undefined,
+          componentStroke: undefined,
+          componentLabelColor: undefined,
+          linkStroke: undefined,
+          evolutionStroke: undefined,
+          annotationStroke: undefined,
+          annotationTextColor: undefined,
+          annotationFill: undefined,
+        },
         '{"wardley":{"axisColor":"#123456","gridColor":"#abcdef","componentFill":"#fedcba","evolutionStroke":"#00ff00","annotationFill":"#654321"}}':
           {
             backgroundColor: undefined,
@@ -398,7 +477,20 @@ const V12_VARS: V12Table = {
     },
     'neo-dark': {
       wardley: varies({
-        none: undefined,
+        none: {
+          backgroundColor: undefined,
+          axisColor: '#cccccc',
+          axisTextColor: undefined,
+          gridColor: '#d3d3d3',
+          componentFill: '#2a2020',
+          componentStroke: '#cccccc',
+          componentLabelColor: undefined,
+          linkStroke: '#cccccc',
+          evolutionStroke: '#ff6b6b',
+          annotationStroke: '#cccccc',
+          annotationTextColor: undefined,
+          annotationFill: '#2a2020',
+        },
         '{"wardley":{"axisColor":"#123456","gridColor":"#abcdef","componentFill":"#fedcba","evolutionStroke":"#00ff00","annotationFill":"#654321"}}':
           {
             backgroundColor: undefined,
@@ -406,18 +498,18 @@ const V12_VARS: V12Table = {
             axisTextColor: undefined,
             gridColor: '#abcdef',
             componentFill: '#fedcba',
-            componentStroke: undefined,
+            componentStroke: '#cccccc',
             componentLabelColor: undefined,
-            linkStroke: undefined,
+            linkStroke: '#cccccc',
             evolutionStroke: '#00ff00',
-            annotationStroke: undefined,
+            annotationStroke: '#cccccc',
             annotationTextColor: undefined,
             annotationFill: '#654321',
           },
       }),
       background: '#333',
       primaryTextColor: '#e0dfdf',
-      wardleyEvolutionColor: undefined,
+      wardleyEvolutionColor: '#ff6b6b',
     },
   },
 };
@@ -446,7 +538,10 @@ const FALLBACK: Readonly<Record<string, (vars: Vars) => unknown>> = {
 const VARS = wardley.theme.vars;
 const NAMES = Object.keys(VARS);
 
-/** The colour v12 drew for each flat variable in `theme` with author `themeVariables`. */
+/**
+ * The expected colour of each flat variable in `theme` with author `themeVariables`: the table's,
+ * or the renderer's fallback for a key the table leaves unset.
+ */
 function v12Wardley(theme: string, themeVariables?: object): Record<string, string | undefined> {
   const vars = v12Vars(theme, themeVariables);
   const block = (vars.wardley ?? {}) as Block;
@@ -471,58 +566,22 @@ const v13Wardley = async (name: ThemeName, themeVariables?: Vars) => {
   return Object.fromEntries(NAMES.map((n) => [n, hex(theme.value(n))]));
 };
 
-/** The variables whose v13 colour is not v12's, in one theme. */
+/** The variables whose v13 colour is not the expected one, in one theme. */
 async function differing(name: ThemeName, themeVariables?: Vars): Promise<string[]> {
   const old = v12Wardley(name, themeVariables);
   const now = await v13Wardley(name, themeVariables);
   return NAMES.filter((n) => now[n] !== old[n]);
 }
 
-const D333B_LIGHT =
-  'D333(b): v12 sets no wardley block here and drew a translucent grey grid; v13 takes the family rule, lightgrey';
-const D333B_DARK =
-  'D333(b): v12 sets no wardley block here and drew black strokes, white component fills and #dc3545 trends on the dark page; v13 takes the dark rules (lineColor, mainBkg, #ff6b6b)';
-const D333B_DARK_ANNOTATION =
-  'D333(b), D426: v12’s annotationFill resolved to the page background (#333333), and v12 drew the markers and box white whatever it was; v13 draws them in this variable, the dark rule mainBkg';
-const NEUTRAL_GRID =
-  'GAPS #430: wardleyGridColor is gantt’s literal lightgrey in every theme; v12 neutral’s grid was its gridColor, lighten(border1, 30)';
-
-const LIGHT_UNTHEMED: readonly ThemeName[] = ['redux', 'redux-color', 'neo'];
-const DARK_UNTHEMED: readonly ThemeName[] = ['redux-dark', 'redux-dark-color', 'neo-dark'];
-const UNTHEMED: readonly ThemeName[] = [...LIGHT_UNTHEMED, ...DARK_UNTHEMED];
-
-/** What a dark theme without a v12 block draws otherwise. */
-const DARK_DIFFERS = [
-  'wardleyAxisColor',
-  'wardleyGridColor',
-  'wardleyComponentFill',
-  'wardleyComponentStroke',
-  'wardleyLinkStroke',
-  'wardleyEvolutionStroke',
-  'wardleyAnnotationStroke',
-  'wardleyEvolutionColor',
+/** The themes for which v12 set no `wardley` block: v13 draws them with the family rules. */
+const UNTHEMED: readonly ThemeName[] = [
+  'redux',
+  'redux-color',
+  'neo',
+  'redux-dark',
+  'redux-dark-color',
+  'neo-dark',
 ];
-
-const each = (names: readonly string[], why: string): Record<string, string> =>
-  Object.fromEntries(names.map((n) => [n, why]));
-
-/** Theme → variable → the decision that makes v13 draw it otherwise than v12. */
-const DIFFERENCES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  ...Object.fromEntries(LIGHT_UNTHEMED.map((t) => [t, each(['wardleyGridColor'], D333B_LIGHT)])),
-  ...Object.fromEntries(
-    DARK_UNTHEMED.map((t) => [
-      t,
-      {
-        ...each(DARK_DIFFERS, D333B_DARK),
-        ...each(['wardleyAnnotationFill'], D333B_DARK_ANNOTATION),
-      },
-    ])
-  ),
-  neutral: each(['wardleyGridColor'], NEUTRAL_GRID),
-};
-
-const listedIn = (name: string): string[] =>
-  NAMES.filter((n) => DIFFERENCES[name]?.[n] !== undefined);
 
 const STROKES = [
   'wardleyAxisColor',
@@ -530,98 +589,60 @@ const STROKES = [
   'wardleyLinkStroke',
   'wardleyAnnotationStroke',
 ];
-const TEXTS = ['wardleyAxisTextColor', 'wardleyComponentLabelColor', 'wardleyAnnotationTextColor'];
 
 /** An author override of a shared variable, in one theme. */
 interface Override {
   readonly label: string;
   readonly theme: ThemeName;
   readonly vars: Vars;
-  /** Beyond the theme's own `DIFFERENCES`: variable → why v13 differs from v12. */
-  readonly differs: Readonly<Record<string, string>>;
 }
 
 const OVERRIDES: readonly Override[] = [
-  {
-    label: 'base + background',
-    theme: 'base',
-    vars: { background: '#abcdef' },
-    // base derives lineColor as invert(background), as v12 does (#797).
-    differs: {},
-  },
-  {
-    label: 'base + darkMode',
-    theme: 'base',
-    vars: { darkMode: true },
-    differs: each(
-      TEXTS,
-      'core: base’s primaryTextColor is its own #333333, where v12 switched it to #eeeeee under darkMode (core behaviour for every type, as quadrant’s MIGRATION row says)'
-    ),
-  },
+  // base derives lineColor as invert(background), as v12 does (#797).
+  { label: 'base + background', theme: 'base', vars: { background: '#abcdef' } },
+  // base's primaryTextColor is its own #333333 under darkMode too (D571).
+  { label: 'base + darkMode', theme: 'base', vars: { darkMode: true } },
   // dark pins v12's mainBkg #1f2020 (#798), so primaryColor leaves the fills as v12 did.
-  {
-    label: 'dark + primaryColor',
-    theme: 'classic-dark',
-    vars: { primaryColor: '#123456' },
-    differs: {},
-  },
+  { label: 'dark + primaryColor', theme: 'classic-dark', vars: { primaryColor: '#123456' } },
   // default pins canvasBkg, so background leaves the canvas and fills as v12 did (D656).
-  { label: 'default + background', theme: 'classic', vars: { background: '#abcdef' }, differs: {} },
+  { label: 'default + background', theme: 'classic', vars: { background: '#abcdef' } },
+  // The trends follow an author's wardleyEvolutionColor (R-THEME-4).
   {
     label: 'default + wardleyEvolutionColor',
     theme: 'classic',
     vars: { wardleyEvolutionColor: '#00ff00' },
-    differs: each(
-      ['wardleyEvolutionStroke'],
-      'v12 default built its wardley block before the author’s wardleyEvolutionColor was applied, so its trends stayed #dc3545; v13 follows it'
-    ),
   },
   // Shared overrides v12 followed as v13 does.
-  { label: 'forest + background', theme: 'forest', vars: { background: '#abcdef' }, differs: {} },
-  { label: 'neutral + lineColor', theme: 'neutral', vars: { lineColor: '#ff00ff' }, differs: {} },
+  { label: 'forest + background', theme: 'forest', vars: { background: '#abcdef' } },
+  { label: 'neutral + lineColor', theme: 'neutral', vars: { lineColor: '#ff00ff' } },
 ];
 
-describe('wardley theme variables against v12 12.2.0 (#497, D333(b), D335, D426, D540)', () => {
+describe('wardley theme variables against the expected values (#497, D333(b), D335, D426, D540)', () => {
   it("covers v12's twelve wardley keys, each nested under `wardley`, and the flat evolution colour", () => {
     const keys = Object.keys(v12Vars('default').wardley as Block).sort();
     const nested = NAMES.map((n) => VARS[n]!.nested).filter((k) => k !== undefined);
     expect(nested.sort()).toEqual(keys);
     expect(Object.keys(FALLBACK).sort()).toEqual(keys);
     expect(NAMES.filter((n) => VARS[n]!.nested === undefined)).toEqual(['wardleyEvolutionColor']);
-    expect(v12Vars('default').wardleyEvolutionColor).toBe('#dc3545');
     expect(wardley.theme.section).toBe('wardley');
   });
 
   it.each(V12_THEME_NAMES.map((n) => [n]))(
-    '%s: every wardley colour is v12’s, apart from the listed differences',
+    '%s: every wardley colour is the expected one',
     async (name) => {
-      expect(await differing(name)).toEqual(listedIn(name));
-      const old = v12Wardley(name);
-      const now = await v13Wardley(name);
-      const same = NAMES.filter((n) => !listedIn(name).includes(n));
-      expect(Object.fromEntries(same.map((n) => [n, now[n]]))).toEqual(
-        Object.fromEntries(same.map((n) => [n, old[n]]))
-      );
+      expect(await differing(name)).toEqual([]);
+      expect(await v13Wardley(name)).toEqual(v12Wardley(name));
     }
   );
 
-  it.each(UNTHEMED.map((n) => [n]))(
-    '%s: v12 has no wardley block; v13 draws with the family rules (D333(b))',
-    async (name) => {
-      expect(v12Vars(name).wardley).toBeUndefined();
-      const theme = await v13Theme(name);
-      const spec = await loadTheme(name);
-      for (const n of STROKES) expect(hex(theme.value(n)), n).toBe(hex(theme.value('lineColor')));
-      expect(hex(theme.value('wardleyGridColor'))).toBe('#d3d3d3');
-      const fill = spec.dark ? 'mainBkg' : 'background';
-      expect(hex(theme.value('wardleyComponentFill'))).toBe(hex(theme.value(fill)));
-      expect(hex(theme.value('wardleyEvolutionStroke'))).toBe(spec.dark ? '#ff6b6b' : '#dc3545');
-    }
-  );
-
-  it('lists one D333(b) entry for each redux and neo theme, and neutral’s grid', () => {
-    expect(Object.keys(DIFFERENCES).sort()).toEqual([...UNTHEMED, 'neutral'].sort());
-    expect(hex(v12Wardley('neutral').wardleyGridColor)).toBe('#e6e6e6');
+  it.each(UNTHEMED.map((n) => [n]))('%s: draws with the family rules (D333(b))', async (name) => {
+    const theme = await v13Theme(name);
+    const spec = await loadTheme(name);
+    for (const n of STROKES) expect(hex(theme.value(n)), n).toBe(hex(theme.value('lineColor')));
+    expect(hex(theme.value('wardleyGridColor'))).toBe('#d3d3d3');
+    const fill = spec.dark ? 'mainBkg' : 'background';
+    expect(hex(theme.value('wardleyComponentFill'))).toBe(hex(theme.value(fill)));
+    expect(hex(theme.value('wardleyEvolutionStroke'))).toBe(spec.dark ? '#ff6b6b' : '#dc3545');
   });
 
   // D426: anchor labels, stage dividers and the annotation markers and box, v12's literals
@@ -655,9 +676,7 @@ describe('wardley theme variables against v12 12.2.0 (#497, D333(b), D335, D426,
     async (name) => {
       const set = NAMES.filter((n) => Object.hasOwn(NESTED, VARS[n]!.nested ?? ''));
       expect(set).toHaveLength(Object.keys(NESTED).length);
-      expect(await differing(name, { wardley: NESTED })).toEqual(
-        listedIn(name).filter((n) => !set.includes(n))
-      );
+      expect(await differing(name, { wardley: NESTED })).toEqual([]);
       const theme = await v13Theme(name, { wardley: NESTED });
       expect(hex(theme.value('wardleyAxisColor'))).toBe('#123456');
       expect(hex(theme.value('wardleyEvolutionStroke'))).toBe('#00ff00');
@@ -677,12 +696,9 @@ describe('wardley theme variables against v12 12.2.0 (#497, D333(b), D335, D426,
   );
 
   it.each(OVERRIDES.map((o) => [o.label, o]))(
-    '%s: differs from v12 only where core’s derivation or v12’s order says so',
+    '%s: every wardley colour is the expected one under the override',
     async (_label, o) => {
-      const expected = NAMES.filter(
-        (n) => DIFFERENCES[o.theme]?.[n] !== undefined || o.differs[n] !== undefined
-      );
-      expect(await differing(o.theme, o.vars)).toEqual(expected);
+      expect(await differing(o.theme, o.vars)).toEqual([]);
     }
   );
 });

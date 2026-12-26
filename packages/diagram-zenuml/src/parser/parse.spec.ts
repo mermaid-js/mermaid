@@ -75,11 +75,11 @@ BookLibService.Borrow(id) {
       'BookLibService',
       'Session',
       'BookRepository',
-      'Receipt',
+      'receipt:Receipt',
       'ErrorService',
       'Connection',
     ]);
-    const receiptParticipant = res.model.participants.find((p) => p.id === 'Receipt');
+    const receiptParticipant = res.model.participants.find((p) => p.id === 'receipt:Receipt');
     expect(receiptParticipant?.createdBy).toBeDefined();
 
     const borrow = res.model.statements[0]!;
@@ -106,7 +106,7 @@ BookLibService.Borrow(id) {
     expect(tryFrag.sections[0]!.statements[1]).toMatchObject({
       kind: 'create',
       from: 'BookLibService',
-      to: 'Receipt',
+      to: 'receipt:Receipt',
       args: 'id, dueDate',
       assignee: 'receipt',
     });
@@ -206,6 +206,16 @@ BookLibService.Borrow(id) {
     });
     expect(byId.get('DB2')?.groupId).toBe('g:1');
     expect(byId.get('Worker')?.groupId).toBe('g:1');
+  });
+
+  it('ends the declaration head at an explicit parenthesized starter', () => {
+    const { model, diagnostics } = parseZenuml('zenuml\n@Starter(User)\nGateway\nGateway.submit()');
+    expect(diagnostics).toEqual([]);
+    expect(model.participants.map((p) => p.id)).toEqual(['User', 'Gateway']);
+    expect(model.statements).toMatchObject([
+      { kind: 'sync', from: 'User', to: 'User', method: 'Gateway' },
+      { kind: 'sync', from: 'User', to: 'Gateway', method: 'submit' },
+    ]);
   });
 
   it('supports explicit @Starter(User) and @Starter User declarations', () => {
@@ -352,7 +362,7 @@ zenuml
   // **Markdown** supported
   BookService.getBook()
   == Checkout ==
-  ref (BookService, Payment) "Payment Flow"`;
+  ref ("Payment Flow", BookService, Payment)`;
     const res = parseZenuml(src);
     expect(res.diagnostics).toEqual([]);
     expect(res.model.title).toBe('Front Matter Title');

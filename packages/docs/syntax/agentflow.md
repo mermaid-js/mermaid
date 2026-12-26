@@ -31,75 +31,6 @@ agentflow TB
   end
 ```
 
-## Default theme, look and layout (v12.0.0+)
-
-Agentflow diagrams use the `default` theme and the `neo` look by default, and are laid out by [ELK](https://www.eclipse.org/elk/) rather than Dagre. Every diagram type
-draws in the `default` theme — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for
-the order in which Mermaid decides.
-
-For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
-
-The same diagram, drawn both ways:
-
-### With the defaults
-
-```mermaid-example
-agentflow TB
-  brief["Release brief"]@{ shape: input }
-  flow writer["Drafting Agent"]
-    draft["Draft the notes"]@{ shape: task }
-    lookup["changelog_search"]@{ shape: tool }
-    guide["Tone of voice"]@{ shape: refdoc }
-    draft --> lookup
-    draft -.- guide
-  end
-  flow reviewer["Review Agent"]
-    check["Check the claims"]@{ shape: task }
-    ok["Accurate?"]@{ shape: decision }
-    check --> ok
-  end
-  publish["Publish"]@{ shape: action }
-  brief --> writer
-  writer --> reviewer
-  ok --> publish
-```
-
-### The previous appearance
-
-Both are only defaults, so anything you set yourself wins. Naming the previous theme and look
-in a diagram's front matter draws it the way Mermaid did before:
-
-```mermaid-example
----
-config:
-  theme: classic
-  look: classic
-  layout: dagre
----
-agentflow TB
-  brief["Release brief"]@{ shape: input }
-  flow writer["Drafting Agent"]
-    draft["Draft the notes"]@{ shape: task }
-    lookup["changelog_search"]@{ shape: tool }
-    guide["Tone of voice"]@{ shape: refdoc }
-    draft --> lookup
-    draft -.- guide
-  end
-  flow reviewer["Review Agent"]
-    check["Check the claims"]@{ shape: task }
-    ok["Accurate?"]@{ shape: decision }
-    check --> ok
-  end
-  publish["Publish"]@{ shape: action }
-  brief --> writer
-  writer --> reviewer
-  ok --> publish
-```
-
-Passing the same three keys to `mermaid.initialize()` —
-`mermaid.initialize({ layout: 'dagre', theme: 'classic', look: 'classic' })` — does it for
-every diagram on the page.
-
 ## Declaring a diagram
 
 Every diagram starts with the `agentflow` keyword, optionally followed by a direction — `TB`, `TD`, `BT`, `LR`, or `RL`.
@@ -117,6 +48,8 @@ Nodes are declared exactly as in a flowchart: an id, optionally followed by a la
 ```txt
 research["Research the topic"]
 ```
+
+Give a labelled node a different id from a flow. If they share an id, Mermaid draws only the flow and warns at the node declaration. You can still use the flow id on its own in a link or a style.
 
 The shape is chosen with the `shape` key in an `@{ … }` block. Agentflow provides domain-facing aliases on top of the standard Mermaid shape names:
 
@@ -354,7 +287,7 @@ agentflow diagram uses the standard node, edge, and cluster theme variables.
 
 ### Layout
 
-Agentflow renders through the unified renderer, so it works with any registered layout engine. ELK is the default, and an individual container can also select its own ELK algorithm:
+Agentflow renders through the unified renderer, so it works with any registered layout engine. The built-in `layered` engine is the default. With `@mermaid-js/layout-elk` registered, `layout: elk` lays out the whole diagram with ELK:
 
 ```mermaid
 ---
@@ -366,7 +299,6 @@ agentflow TB
     a["a"]@{ shape: tool }
     b["b"]@{ shape: tool }
   end
-  tools@{ algorithm: "elk.rectpacking" }
 ```
 
 ## For tool builders

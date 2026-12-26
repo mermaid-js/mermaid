@@ -64,7 +64,7 @@ const statement = (kind: number, label: string, insert: string): Item => ({
 const ITEMS: readonly Item[] = [
   {
     kinds: [T.TreeViewBeta],
-    label: 'treeView-beta',
+    label: 'treeView',
     item: 'keyword',
     place: 'header',
     doc: T.TreeViewBeta,

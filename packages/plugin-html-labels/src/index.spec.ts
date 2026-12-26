@@ -43,6 +43,15 @@ describe('@mermaid-js/plugin-html-labels in Node', () => {
     expect(warnings[0]!.message).toContain('register @mermaid-js/plugin-html-labels');
   });
 
+  it('mountHtmlLabels does nothing under securityLevel stricter', () => {
+    const element = {
+      get ownerDocument(): never {
+        throw new Error('read the document');
+      },
+    } as unknown as Element;
+    expect(mountHtmlLabels(element, { securityLevel: 'stricter' })).toBe(0);
+  });
+
   it('mountHtmlLabels does nothing for an element without a window', () => {
     const element = { ownerDocument: { defaultView: null } } as unknown as Element;
     expect(mountHtmlLabels(element)).toBe(0);

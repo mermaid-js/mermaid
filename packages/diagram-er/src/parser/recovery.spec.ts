@@ -206,4 +206,38 @@ describe('ER recovery set', () => {
     const src = 'erDiagram\n  A ||--o{ B : x\n  A { string id PK }\n  subgraph G\n    B\n  end';
     expect(parseEr(src).diagnostics).toEqual([]);
   });
+
+  it('emits location-free unclosed diagnostics with related locations (D947)', () => {
+    const block = 'erDiagram\n  CUSTOMER {\n    string id';
+    const [dBlock] = parseEr(block).diagnostics;
+    expect(dBlock).toMatchObject({
+      code: 'UNCLOSED_BLOCK',
+      message:
+        'Unclosed attribute block: the `{` has no closing `}`. Add `}` after the last attribute.',
+      related: [
+        { message: 'The text ends here.', range: { start: block.length, end: block.length } },
+      ],
+    });
+
+    const subgraph = 'erDiagram\n  subgraph G\n    CUSTOMER';
+    const [dSubgraph] = parseEr(subgraph).diagnostics;
+    expect(dSubgraph).toMatchObject({
+      code: 'UNCLOSED_SUBGRAPH',
+      message: 'Unclosed subgraph: this subgraph has no `end`. Add `end` after its last statement.',
+      related: [
+        { message: 'The text ends here.', range: { start: subgraph.length, end: subgraph.length } },
+      ],
+    });
+
+    const descr = 'erDiagram\n  accDescr {\n    missing close';
+    const [dDescr] = parseEr(descr).diagnostics;
+    expect(dDescr).toMatchObject({
+      code: 'UNCLOSED_DESCRIPTION',
+      message:
+        'Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.',
+      related: [
+        { message: 'The text ends here.', range: { start: descr.length, end: descr.length } },
+      ],
+    });
+  });
 });

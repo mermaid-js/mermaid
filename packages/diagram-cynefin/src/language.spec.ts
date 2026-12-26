@@ -74,9 +74,9 @@ describe('cynefin language facet', () => {
 });
 
 describe('cynefin completions (D95)', () => {
-  it('offers `cynefin-beta` in an empty text', () => {
-    expect(complete('¦')).toEqual(['cynefin-beta']);
-    expect(complete('cyn¦')).toEqual(['cynefin-beta']);
+  it('offers `cynefin` in an empty text', () => {
+    expect(complete('¦')).toEqual(['cynefin']);
+    expect(complete('cyn¦')).toEqual(['cynefin']);
   });
 
   it('offers the domains and the statements at the start of a line', () => {
@@ -158,13 +158,18 @@ describe('cynefin hover (D93)', () => {
 
   it('says when a block is replaced by a later one (D364)', () => {
     expect(hover(`${H}comp¦lex "a"\ncomplex "b"`)).toMatch(
-      /Replaced: only the last `complex` block \(line 3\) is drawn\.$/
+      /Replaced: only the last `complex` block is drawn\.$/
     );
     expect(hover(`${H}complex "a"\ncomp¦lex "b"`)).not.toMatch(/Replaced/);
   });
 
   it('shows the keyword docs of the grammar file', () => {
-    expect(hover('cynefin-¦beta')).toMatch(/^\*\*`cynefin-beta`\*\*\n\n`cynefin-beta`: starts/);
+    expect(hover('cynefin-¦beta')).toMatch(
+      /^\*\*`cynefin-beta`\*\*\n\n`cynefin` \(or its alias `cynefin-beta`\): starts/
+    );
+    expect(hover('cyn¦efin')).toMatch(
+      /^\*\*`cynefin`\*\*\n\n`cynefin` \(or its alias `cynefin-beta`\): starts/
+    );
     expect(hover(`${H}complex -¦-> clear`)).toMatch(/a transition from one domain to another/);
     expect(hover(`${H}  tit¦le Incident`)).toMatch(/title drawn above the diagram/);
     expect(hover(`${H}  title Inc¦ident`)).toBeUndefined();

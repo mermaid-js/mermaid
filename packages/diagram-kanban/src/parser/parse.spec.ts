@@ -391,9 +391,25 @@ describe('kanban parser: syntax v12 rejects', () => {
     expect(r.model.items.map((i) => i.id)).toEqual(['a', 'd']);
     const [line] = parseKanban('kanban\n  a[x}y]').diagnostics;
     expect(line?.message).toMatch(/runs on to the end of its line\./);
-    const closed = parseKanban('kanban\n  a(b}c\n  e)\n  f');
-    expect(closed.diagnostics[0]?.message).toMatch(/the closer on line 3, taking in the items/);
+    const closedSrc = 'kanban\n  a(b}c\n  e)\n  f';
+    const closed = parseKanban(closedSrc);
+    expect(closed.diagnostics[0]?.message).toMatch(/a later closer, taking in the items/);
+    expect(closed.diagnostics[0]?.message).not.toMatch(/on line \d+/);
+    expect(closed.diagnostics[0]?.related).toEqual([
+      {
+        message: 'the closer that ends the text',
+        range: { start: closedSrc.indexOf(')'), end: closedSrc.indexOf(')') + 1 },
+      },
+    ]);
     expect(closed.model.items.map((i) => i.id)).toEqual(['a', 'f']);
+  });
+
+  it('reports an unclosed accDescr block without a diagram-relative line number (D947)', () => {
+    const [d] = parseKanban('kanban\n  a\naccDescr {\n  still open').diagnostics;
+    expect(d?.code).toBe('UNCLOSED_DESCRIPTION');
+    expect(d?.message).toBe(
+      'Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.'
+    );
   });
 
   it('names no token in messages', () => {

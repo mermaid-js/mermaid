@@ -1,8 +1,8 @@
 ## Mindmap
 
-- **SVG only:** `mindmap` is detected by v12's case-sensitive `mindmap` detector, second after
-  `flowchart-elk` as in v12, where it shipped only in the large-feature build. `format: 'ascii'`
-  throws `UnsupportedFormatError` (D216). The language service, CodeMirror and Monaco know it.
+- **Detection.** v12's case-sensitive `mindmap` detector runs second, after `flowchart-elk`, as in
+  v12's large-feature build. Text output draws a rooted outline in sibling order (D931).
+  The language service, CodeMirror and Monaco know it.
   For `renderSync`, `preload({ types: ['mindmap'] })` (or `prepare()`) also loads the `tree`
   engine; `layouts` is needed only for another engine, such as `tidy-tree` or an `elk.*` one.
 - **Syntax** is v12's: a differential test runs v12 and v13 over every e2e fixture and the v12

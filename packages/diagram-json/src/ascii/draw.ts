@@ -1,3 +1,4 @@
+import type { TextRenderContext } from '@mermaid-js/core';
 /**
  * Draws a JSON layout in cells onto the text grid (#1532, DESIGN §6.3, D76): each box a frame
  * with its header and a rule under it, then one line per row, keys and values in two aligned
@@ -13,9 +14,10 @@ import {
   type CellRect,
   type GlyphSet,
 } from '@mermaid-js/core/ascii';
+import { boxOwnership, ownerFor } from '@mermaid-js/shared/ascii/styles';
 import { cellsOf, drawLineCells, drawRule, finish, tee, textOf } from '@mermaid-js/shared/ascii';
 import type { BoxView, JsonPrepared, RowView } from '../layout/layout.ts';
-import { FOLD_MARKER } from './metrics.ts';
+import { FOLD_MARKER } from '../layout/metrics.ts';
 import { middle, type CellDrawing } from './route.ts';
 
 /**
@@ -25,6 +27,7 @@ import { middle, type CellDrawing } from './route.ts';
  */
 function drawRow(canvas: Canvas, view: BoxView, row: RowView, r: CellRect): void {
   const y = r.y + row.y;
+  rowOwnership(canvas, view, row, r, y);
   if (row.key) drawText(canvas, r.x + view.keyX, y + middle(row), textOf(row.key));
   if (row.row.folded) drawText(canvas, r.x + view.valueX, y + middle(row), FOLD_MARKER.trimEnd());
   row.value.lines.forEach((_, i) =>
@@ -32,7 +35,36 @@ function drawRow(canvas: Canvas, view: BoxView, row: RowView, r: CellRect): void
   );
 }
 
+/** A scalar row shares its frame's left and right sides. */
+function rowOwnership(
+  canvas: Canvas,
+  view: BoxView,
+  row: RowView,
+  rect: CellRect,
+  y: number
+): void {
+  const owners = canvas.ownership;
+  if (!owners) return;
+  const style = row.style;
+  const labelStyle = style
+    ? { text: style.text, shape: { ...view.style?.shape, ...style.shape } }
+    : view.style;
+  owners.label = ownerFor('label', labelStyle);
+  if (!style) return;
+  const border = ownerFor('border', style);
+  const fill = ownerFor('fill', style);
+  for (let i = 0; i < row.height; i++) {
+    if (style.shape.stroke) {
+      owners.mark(rect.x, y + i, 1, border);
+      owners.mark(rect.x + rect.width - 1, y + i, 1, border);
+    }
+    if (style.shape.fill) owners.mark(rect.x + 1, y + i, rect.width - 2, fill);
+  }
+}
+
 function drawJsonBox(canvas: Canvas, glyphs: GlyphSet, view: BoxView, r: CellRect): void {
+  boxOwnership(canvas, view.style, r);
+  if (canvas.ownership) canvas.ownership.label = ownerFor('label', view.style);
   drawBox(canvas, glyphs, r);
   if (view.header) {
     // A stub (D834) is its header after the folded marker, and no rule under it.
@@ -53,10 +85,12 @@ function drawJsonBox(canvas: Canvas, glyphs: GlyphSet, view: BoxView, r: CellRec
 export function drawJson(
   json: JsonPrepared,
   { rects, routes }: CellDrawing,
-  glyphs: GlyphSet
+  glyphs: GlyphSet,
+  ctx: TextRenderContext
 ): string {
-  const canvas = new Canvas();
+  const canvas = new Canvas(0, 0, ctx.styleCells, ctx.limits.maxLayoutWork);
   const ends: { cell: { x: number; y: number }; into: (typeof INTO)[keyof typeof INTO] }[] = [];
+  if (canvas.ownership) canvas.ownership.owner = { role: 'connector' };
   for (const route of routes.values()) {
     const cells = cellsOf(route.points);
     if (cells.length === 0) continue;
@@ -69,6 +103,7 @@ export function drawJson(
     const r = rects.get(view.id);
     if (r) drawJsonBox(canvas, glyphs, view, r);
   }
+  if (canvas.ownership) canvas.ownership.owner = { role: 'connector' };
   for (const end of ends) tee(canvas, glyphs.tee, glyphs.name === 'unicode', end);
   // The root's header is the front-matter title (D793): it is not printed again above.
   return finish(canvas, undefined);

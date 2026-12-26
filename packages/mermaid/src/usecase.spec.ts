@@ -69,17 +69,28 @@ describe('usecase diagrams through the public API (#567)', () => {
     expect(m.renderSync(TEXT).diagramType).toBe('usecase');
   });
 
-  it('keeps v12’s detector pattern and place, last of v12’s types, after cynefin', () => {
+  it('detects bare `usecase` and `usecase-beta`, last of v12’s types, after cynefin (D946)', async () => {
     const types = DETECTORS.map((d) => d.type);
     // Only `json`, `yaml` (D793, D868) and `zenuml` (external in v12) come after it.
     expect(types.slice(types.indexOf('usecase'))).toEqual(['usecase', 'json', 'yaml', 'zenuml']);
     expect(types.indexOf('usecase')).toBe(types.indexOf('cynefin') + 1);
     const m = createMermaid();
-    // Case-sensitive, ending at a blank or the end, as v12's `/^\s*usecase-beta(?:\s|$)/`.
     expect(m.detectType('  usecase-beta\n  actor A')).toBe('usecase');
     expect(m.detectType('usecase-beta')).toBe('usecase');
-    for (const text of ['usecase-betax\n  actor A', 'USECASE-BETA\n  actor A', 'usecase\n'])
+    expect(m.detectType('  usecase\n  actor A')).toBe('usecase');
+    expect(m.detectType('usecase')).toBe('usecase');
+    for (const text of [
+      'usecase-betax\n  actor A',
+      'usecases\n  actor A',
+      'USECASE-BETA\n  actor A',
+      'USECASE\n  actor A',
+    ]) {
       expect(() => m.detectType(text), text).toThrow();
+    }
+    const beta = await m.render('u1', TEXT);
+    const bare = await m.render('u1', TEXT.replace('usecase-beta', 'usecase'));
+    expect(bare.diagramType).toBe('usecase');
+    expect(bare.svg).toBe(beta.svg);
   });
 
   it('rejects what v12 rejects, and an undetected header as UNSUPPORTED_DIAGRAM', async () => {
@@ -92,7 +103,7 @@ describe('usecase diagrams through the public API (#567)', () => {
       expect(e, text).toBeInstanceOf(MermaidError);
       expect((e as MermaidError).code, text).toBe('SYNTAX');
     }
-    const e = await rejection(m.render('u3', 'usecase\n  actor A\n'));
+    const e = await rejection(m.render('u3', 'usecases\n  actor A\n'));
     expect((e as MermaidError).code).toBe('UNSUPPORTED_DIAGRAM');
   });
 

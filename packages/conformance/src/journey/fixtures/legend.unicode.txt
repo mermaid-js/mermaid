@@ -1,0 +1,7 @@
+Legend
+
+Everyone
+Meet   5  ●●●●●  Ann, Bob, Cid, Dee, 42, 7
+Talk   3  ●●●  Eve, Ann
+Leave  4  ●●●●  An unusually long participant name,
+  Supercalifragilisticexpialidocious

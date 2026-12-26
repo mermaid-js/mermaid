@@ -1,7 +1,13 @@
 name: Apply labels to PR
+
+# D954: sets the `diagram:`, `plugin:` and `area:` labels of a PR from the files it changes, by
+# the rules in .github/labeler.yml (generated from .github/labels.yml), then applies the family
+# limit. Labels added with this workflow's token start no other workflow, so the limit runs here
+# and not only in labels-limit.yml. PRs carry no type label: the title, the changeset and the
+# linked issue say what kind of change it is.
 on:
   pull_request_target:
-    # required for pr-labeler to support PRs from forks
+    # required for the labeler to support PRs from forks
     # ===================== ⛔ ☢️ 🚫 ⚠️ Warning ⚠️ 🚫 ☢️ ⛔ =======================
     # Be very careful what you put in this GitHub Action workflow file to avoid
     # malicious PRs from getting access to the Mermaid-js repo.
@@ -9,6 +15,8 @@ on:
     # Please read the following first before reviewing/merging:
     # - https://docs.github.com/en/actions/using-workflows/events-that-trigger-workflows#pull_request_target
     # - https://securitylab.github.com/research/github-actions-preventing-pwn-requests/
+    #
+    # The checkout below is the base branch, never the PR's code.
     types: [opened, reopened, synchronize]
 
 permissions:
@@ -17,18 +25,43 @@ permissions:
 jobs:
   pr-labeler:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read # read permission is required to read config file
       pull-requests: write # write permission is required to label PRs
+      issues: write # the limit step edits labels through the issues API
     steps:
-      - name: Label PR
-        uses: release-drafter/release-drafter@267d2e0268deae5d44f3ba5029dd4d6e85f9d52d # v6.1.1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          config-name: pr-labeler.yml
-          disable-autolabeler: false
-          disable-releaser: true
+          sparse-checkout: |
+            .github/labeler.yml
+            .node-version
+            tools/labels/src
+          sparse-checkout-cone-mode: false
+
+      # The path labels are off until the repository variable LABELS_LIVE is true. The maintainer
+      # sets it only after migration step 2 has applied the renames and creates (D954): set
+      # before, the labeler would create `diagram: flowchart` bare and block the rename of
+      # `Graph: Flow` onto it. The sponsored label below runs as before.
+      - name: Label PR by path
+        if: vars.LABELS_LIVE == 'true'
+        uses: actions/labeler@634933edcd8ababfe52f92936142cc22ac488b1b # v6.0.1
+        with:
+          configuration-path: .github/labeler.yml
+          sync-labels: false
+
+      # Node from .node-version runs the TypeScript file as it is; nothing is installed.
+      - uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version-file: '.node-version'
+
+      - name: Apply the family limit
+        if: vars.LABELS_LIVE == 'true'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: node tools/labels/src/limit-cli.ts "$NUMBER"
 
       - name: Add "Sponsored by MermaidChart" label
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1

@@ -10,7 +10,7 @@ import {
   type Measurer,
   type StyleBits,
   type VerticalMetrics,
-} from '@mermaid-js/core/text';
+} from '@mermaid-js/core/text/runtime';
 
 interface Context2D {
   font: string;

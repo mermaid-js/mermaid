@@ -155,24 +155,63 @@ describe('swimlane DDLT regressions', () => {
 
   // mermaid-js/mermaid#8695: the router ran "B2 -> A2" on through A2 and started "B3 -> A1" inside
   // B3. Each edge is cut where it meets its box, so no route runs on inside a box at either end.
-  it('#684: no route of edge-end-on-box runs inside the box at either of its ends', () => {
-    const { graph, model, issues } = layOut('regressions/edge-end-on-box');
+  it.each(['edge-end-on-box', 'edge-end-crop'])(
+    '#684: no route of %s runs inside the box at either of its ends',
+    (name) => {
+      const { graph, model, issues } = layOut(`regressions/${name}`);
+      expect(issues.map((i) => i.message)).toEqual([]);
+      const runsInside: string[] = [];
+      for (const e of graph.edges) {
+        const points = model.edges.get(e.id)!.points;
+        for (const end of [e.source, e.target]) {
+          const r = box(model.nodes.get(end)!);
+          const deepest = Math.max(
+            0,
+            ...points.slice(1).map((p, i) => lengthInside(points[i]!, p, r))
+          );
+          if (deepest >= TOUCH_LENGTH)
+            runsInside.push(`${e.id} runs ${deepest.toFixed(1)} px inside ${end}`);
+        }
+      }
+      expect(graph.edges.length).toBeGreaterThan(0);
+      expect(runsInside).toEqual([]);
+    }
+  );
+
+  // mermaid-js/mermaid#8698: "n7 -->|yes| n3" left n7 on a 20 px stub and its label sat on the
+  // first bend. A label keeps clear of every rounded corner (`drawRoute` uses a 5 px arc;
+  // `labelAnchoring` uses `CORNER_RADIUS * sqrt(2)` as v12's margin).
+  it('mermaid-js/mermaid#9253: no label of label-clear-of-bend sits on a bend of its edge', () => {
+    const { graph, model, issues } = layOut('regressions/label-clear-of-bend');
     expect(issues.map((i) => i.message)).toEqual([]);
-    const runsInside: string[] = [];
-    for (const e of graph.edges) {
-      const points = model.edges.get(e.id)!.points;
-      for (const end of [e.source, e.target]) {
-        const r = box(model.nodes.get(end)!);
-        const deepest = Math.max(
-          0,
-          ...points.slice(1).map((p, i) => lengthInside(points[i]!, p, r))
-        );
-        if (deepest >= TOUCH_LENGTH)
-          runsInside.push(`${e.id} runs ${deepest.toFixed(1)} px inside ${end}`);
+    const labelled = graph.edges.filter((e) => e.label);
+    const tooClose: string[] = [];
+    for (const e of labelled) {
+      const modelEdge = model.edges.get(e.id)!;
+      const label = box({ ...modelEdge.label!, ...e.label! });
+      const { points } = modelEdge;
+      for (let i = 1; i < points.length - 1; i++) {
+        const turns =
+          points[i - 1]!.x !== points[i + 1]!.x && points[i - 1]!.y !== points[i + 1]!.y;
+        const near = gap(points[i]!, points[i]!, label);
+        if (turns && near < EDGE_ROUTING.CORNER_RADIUS)
+          tooClose.push(`${e.id}: label ${near.toFixed(1)} px from the bend at ${i}`);
       }
     }
-    expect(graph.edges.length).toBeGreaterThan(0);
-    expect(runsInside).toEqual([]);
+    expect(labelled.length).toBeGreaterThan(0);
+    expect(tooClose).toEqual([]);
+  });
+
+  // "n7 --> n3" ran up to a rail above n7, over and down again, only to part from a line 3 px
+  // beside it. It now moves over by the shortest way: out of n7, down beside it, back into n3.
+  it('mermaid-js/mermaid#9208: n7 --> n3 of route-jog takes two bends, not a hook up and over', () => {
+    const { model, issues } = layOut('regressions/route-jog');
+    expect(issues.map((i) => i.message)).toEqual([]);
+    const points = model.edges.get('L_n7_n3_0')!.points;
+    const up = points.slice(1).some((p, i) => p.x === points[i]!.x && p.y < points[i]!.y);
+    const down = points.slice(1).some((p, i) => p.x === points[i]!.x && p.y > points[i]!.y);
+    expect(points).toHaveLength(4);
+    expect(up && down).toBe(false);
   });
 
   // mermaid-js/mermaid#8770: ids are ordered by code unit, so the layout is the same for a reader

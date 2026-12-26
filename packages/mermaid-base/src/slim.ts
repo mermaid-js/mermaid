@@ -341,14 +341,15 @@ export function createBase(
     k.analyser.invalidate();
     try {
       // Commit all synchronous slot fills before any `await` so concurrent registrations see them.
-      const eagerLoads: string[] = [];
+      const eagerLoads: (() => Promise<unknown>)[] = [];
       for (const fill of fills) {
         applySlot(k.registry.entries, rows, fill);
         filled.add(fill.id);
-        k.registry.reset(fill.id);
-        if (!('eager' in fill) && !lazyLoad) eagerLoads.push(fill.id);
+        const text = k.registry.reset(fill.id);
+        if (text) eagerLoads.push(() => text);
+        else if (!('eager' in fill) && !lazyLoad) eagerLoads.push(() => k.registry.load(fill.id));
       }
-      for (const id of eagerLoads) await k.registry.load(id);
+      for (const load of eagerLoads) await load();
       if (rest.length > 0) {
         const release = replace ? trackReplacing(replacing, index, rest) : undefined;
         try {

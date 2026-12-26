@@ -35,7 +35,7 @@ flowchart TD
 | Stage | Input | Output | Owner |
 | --- | --- | --- | --- |
 | Preprocess | The diagram text | A `PreprocessResult`: where the diagram body starts, the front matter, the `%%{init}%%` directives and any diagnostics | `preprocess()` in [`core/src/preprocess`](../../core/src/preprocess) |
-| Detect | The text and the `PreprocessResult` | A `Detected`: the diagram type and the id of the plugin that draws it | `Registry.detect()` in [`mermaid/src/registry.ts`](../../mermaid/src/registry.ts) |
+| Detect | The text and the `PreprocessResult` | A `Detected`: the diagram type and the id of the plugin that draws it | `Registry.detect()` in [`mermaid-base/src/registry.ts`](../../mermaid-base/src/registry.ts) |
 | Resolve config | The config sources | A `ResolvedConfig`, frozen | [`core/src/config`](../../core/src/config) |
 | Parse | The whole text and a `DiagramParseContext` | A `ParseResult`: the model, the AST, diagnostics and symbols | `parse` of the diagram's `DiagramPlugin` |
 | Layout | The model and a `RenderContext` | The layout: every size and position, as plain data | `layout` of the diagram's `DiagramPlugin`, often with a layout engine from core |
@@ -109,9 +109,9 @@ What to know about this flow:
 - **The context is made per render.** Before the draw, `mermaid` builds one `RenderContext` with the config, the theme, the text measurer, the layout engine, the id prefix and the warning sink. Layout and render receive nothing else.
 - **`RenderResult` is plain data:** `svg`, `diagramType`, `width`, `height` and `warnings`.
 
-The DOM is touched only at the edge. `mermaid.run()` and `mermaid.mount()` are the DOM adapter ([`mermaid/src/dom.ts`](../../mermaid/src/dom.ts)). They find the diagram elements in a page, call `prepare()` and `renderSync()`, and insert the string.
+The DOM is touched only at the edge. `mermaid.run()` and `mermaid.mount()` are the DOM adapter ([`mermaid-base/src/dom.ts`](../../mermaid-base/src/dom.ts)). They find the diagram elements in a page, call `prepare()` and `renderSync()`, and insert the string.
 
-The code for this section is in [`mermaid/src/api.ts`](../../mermaid/src/api.ts), [`prepare.ts`](../../mermaid/src/prepare.ts) and [`draw.ts`](../../mermaid/src/draw.ts) in the same folder, and [`core/src/pipeline/draw.ts`](../../core/src/pipeline/draw.ts).
+The code for this section is in [`mermaid-base/src/api.ts`](../../mermaid-base/src/api.ts), [`prepare.ts`](../../mermaid-base/src/prepare.ts) and [`draw.ts`](../../mermaid-base/src/draw.ts) in the same folder, and [`core/src/pipeline/draw.ts`](../../core/src/pipeline/draw.ts).
 
 ## Packages and import rules
 
@@ -210,7 +210,7 @@ interface Measurer {
 There are two implementations:
 
 - **The table measurer** is in core. It adds up character widths from tables that were generated from font files and are stored in the source ([`core/src/text/metrics.ts`](../../core/src/text/metrics.ts)). It needs nothing from its environment. It is used in Node and in workers, and everywhere when the application sets `deterministic: true`.
-- **The canvas measurer** is in the `mermaid` package ([`mermaid/src/measurer.ts`](../../mermaid/src/measurer.ts)). In a browser it measures with the canvas `measureText` function, so it gives the true width in the font the page uses. It still does not insert anything into the page.
+- **The canvas measurer** is in the `mermaid` package ([`mermaid-base/src/measurer.ts`](../../mermaid-base/src/measurer.ts)). In a browser it measures with the canvas `measureText` function, so it gives the true width in the font the page uses. It still does not insert anything into the page.
 
 An application can also pass its own measurer.
 

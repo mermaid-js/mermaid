@@ -31,7 +31,7 @@
     Name: STRING | ID | NAME_WITH_SPACES     WN: WARDLEY_NUMBER     C: WN | INT
 */
 import { formatExpected, Kind } from '@mermaid-js/core/parser-kit';
-import { foundText, STOP } from '@mermaid-js/shared/parser/support';
+import { eofRelated, foundText, STOP } from '@mermaid-js/shared/parser/support';
 import {
   accessibilityAsName,
   RuleParser,
@@ -271,12 +271,11 @@ class WardleyParser extends RuleParser<PreprocessResult> {
   private badCharacters(where: Range): never {
     const { st } = this;
     const text = this.displayed();
-    const line = this.lineOf(where.start);
     if (text.startsWith('"') || text.startsWith("'")) {
       const q = text[0] ?? '"';
       st.diagnostics.error(
         'UNCLOSED_STRING',
-        `Unclosed quote: the \`${q}\` at line ${line} has no closing \`${q}\`. Add \`${q}\` after the text.`,
+        `Unclosed quote: the \`${q}\` has no closing \`${q}\`. Add \`${q}\` after the text.`,
         where,
         { expected: [`\`${q}\``] }
       );
@@ -300,7 +299,7 @@ class WardleyParser extends RuleParser<PreprocessResult> {
     const where = this.range(this.stmt);
     const block = word === 'accDescr' && this.kind(this.stmt + 1) === T.LBrace;
     if (block) this.description = true;
-    accessibilityAsName(this.st.diagnostics, word, block, this.lineOf(where.start), where);
+    accessibilityAsName(this.st.diagnostics, word, block, where);
     throw STOP;
   }
 
@@ -328,7 +327,7 @@ class WardleyParser extends RuleParser<PreprocessResult> {
     if (want.includes(T.Int) && !want.includes(T.Decimal) && k === T.Decimal) {
       return 'this is a whole number, without a `.`';
     }
-    if (k === T.WardleyBeta) return 'a map has one `wardley-beta`, at its start';
+    if (k === T.WardleyBeta) return 'a map has one `wardley` (or `wardley-beta`), at its start';
     if (this.inPipeline) return pipelineHint(k, want);
     if (want.includes(Kind.Newline) && KEYWORD_LINE[k] === 1) {
       return 'each statement goes on a line of its own';
@@ -400,15 +399,15 @@ class WardleyParser extends RuleParser<PreprocessResult> {
 
   // ---- rules --------------------------------------------------------------------------
 
-  /** `NEWLINE* "wardley-beta"` */
+  /** `NEWLINE* ("wardley" | "wardley-beta")` */
   private header(): void {
     this.skipNewlines(HEAD);
     const k = this.kind();
     if (k !== T.WardleyBeta) {
       const raw = k === T.Name ? this.displayed() : '';
-      const hint = raw.toLowerCase().startsWith('wardley-beta')
-        ? 'a Wardley map starts with `wardley-beta`, in lower case'
-        : 'a Wardley map starts with `wardley-beta`';
+      const hint = raw.toLowerCase().startsWith('wardley')
+        ? 'a Wardley map starts with `wardley` (or `wardley-beta`), in lower case'
+        : 'a Wardley map starts with `wardley` (or `wardley-beta`)';
       this.fail([T.WardleyBeta], hint);
     }
     const range = this.range(this.i++);
@@ -791,11 +790,19 @@ class WardleyParser extends RuleParser<PreprocessResult> {
   /** A pipeline's `{` with no `}` before the end or before a line that starts a statement. */
   private unclosed(parent: WardleyName | undefined, brace: Range): void {
     const of = parent ? ` of \`pipeline ${parent.value}\`` : '';
+    const atEnd = this.kind() === Kind.EOF;
     this.st.diagnostics.error(
       'UNCLOSED_PIPELINE',
-      `Unclosed pipeline: the \`{\`${of} at line ${this.lineOf(brace.start)} has no \`}\`. Add a line with \`}\` after its components.`,
+      `Unclosed pipeline: the \`{\`${of} has no \`}\`. Add a line with \`}\` after its components.`,
       brace,
-      { expected: ['`}`'] }
+      {
+        expected: ['`}`'],
+        related: [
+          atEnd
+            ? eofRelated(this.src, this.range())
+            : { message: 'The next statement starts here.', range: this.range() },
+        ],
+      }
     );
   }
 

@@ -1,18 +1,6 @@
 /**
- * Syntax pages for diagrams whose keyword must end in `-beta`.
- * Shown with a Beta badge in the sidebar; `betaDiagrams.spec.ts` checks this against the pages.
+ * Syntax pages for diagrams that are in beta.
+ * Shown with a Beta badge in the sidebar; `betaDiagrams.spec.ts` checks this list against each
+ * page's beta notice.
  */
-export const betaSyntaxPages = new Set([
-  'architecture',
-  'cynefin',
-  'radar',
-  'railroad',
-  'swimlanes',
-  'treeView',
-  'usecase',
-  'venn',
-  'wardley',
-]);
-
-/** Syntax pages whose examples use the `-beta` keyword, although the plain keyword works too. */
-export const optionalBetaKeywordPages = new Set(['ishikawa', 'treemap']);
+export const betaSyntaxPages = new Set(['json']);

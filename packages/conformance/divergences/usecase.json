@@ -126,5 +126,45 @@
     "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
     "owner": "D561",
     "since": "2026-11-13"
+  },
+  {
+    "id": "usecase-cases/header-not-usecase",
+    "inputHash": "sha256:90d9bd1ce7d34107",
+    "kind": "accept",
+    "reason": "D946: v13 accepts bare `usecase` alongside `usecase-beta`; v12 required `usecase-beta`.",
+    "owner": "D946",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "usecase-cases/header-not-usecase (CRLF)",
+    "inputHash": "sha256:85ee6a35cfdbde6d",
+    "kind": "accept",
+    "reason": "D946: v13 accepts bare `usecase` alongside `usecase-beta`; v12 required `usecase-beta`.",
+    "owner": "D946",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "usecase-cases/header-not-usecase (commented)",
+    "inputHash": "sha256:5dbfb01df0fc58b8",
+    "kind": "accept",
+    "reason": "D946: v13 accepts bare `usecase` alongside `usecase-beta`; v12 required `usecase-beta`.",
+    "owner": "D946",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "usecase-cases/header-not-usecase (CR cut)",
+    "inputHash": "sha256:6f35ea1fa3ac42aa",
+    "kind": "accept",
+    "reason": "D946: v13 accepts bare `usecase` alongside `usecase-beta`; v12 required `usecase-beta`.",
+    "owner": "D946",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "usecase-cases/header-not-usecase (CR cut by a directive)",
+    "inputHash": "sha256:9ad2104d03f0d677",
+    "kind": "accept",
+    "reason": "D946: v13 accepts bare `usecase` alongside `usecase-beta`; v12 required `usecase-beta`.",
+    "owner": "D946",
+    "since": "2026-12-16"
   }
 ]

@@ -43,12 +43,11 @@ export function layoutState(model: StateModel, ctx: StateRenderContext): Complet
   const prepared = prepareState(model, ctx);
   const nodes = new Map(prepared.nodes.map((n) => [n.id, n]));
   const ends = new Map(prepared.edges.map((e) => [e.id, e]));
-  const laid = endsOnPseudoStates(
-    (ctx.layout ?? layered)(prepared.graph),
-    nodes,
-    ends,
-    ctx.theme.number('stateChoiceRadius')
-  );
+  const placed = (ctx.layout ?? layered)(prepared.graph);
+  const laid =
+    ctx.units?.grid === undefined
+      ? endsOnPseudoStates(placed, nodes, ends, ctx.theme.number('stateChoiceRadius'))
+      : placed;
   const groups = new Map(laid.groups);
   const units = ctx.units ?? pxProfile;
   if (units.grid === undefined) seatTitles(prepared, groups, units.builder);

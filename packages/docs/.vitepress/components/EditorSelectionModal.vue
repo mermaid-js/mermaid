@@ -1,29 +1,52 @@
 <script setup lang="ts">
-import { withSiteBase } from '../theme/siteBase.js';
-import { onMounted, onUnmounted, ref } from 'vue';
+import type { Component } from 'vue';
+import { onKeyStroke, useEventListener } from '@vueuse/core';
+import { useFocusTrap } from '@vueuse/integrations/useFocusTrap';
+import { nextTick, ref, watch } from 'vue';
+import IconMaterialChatOutline from '~icons/material-symbols/chat-outline';
+import IconMaterialFolderOutline from '~icons/material-symbols/folder-outline';
+import IconMaterialHistory from '~icons/material-symbols/history';
+import IconMaterialInkHighlighterOutline from '~icons/material-symbols/ink-highlighter-outline';
+import IconMaterialPsychologyOutline from '~icons/material-symbols/psychology-outline';
+import IconMaterialPublic from '~icons/material-symbols/public';
+import IconMaterialSmartDisplayOutline from '~icons/material-symbols/smart-display-outline';
+import IconMaterialTerminal from '~icons/material-symbols/terminal';
+import IconMdiArrowRight from '~icons/mdi/arrow-right';
+import IconMdiOpenSourceInitiative from '~icons/mdi/open-source-initiative';
 import { trackPlausibleEvent } from '../theme/plausible.js';
 
 interface Feature {
-  iconUrl: string;
+  icon: Component;
   featureName: string;
 }
 
 const mermaidPlusFeatures: Feature[] = [
-  { iconUrl: '/icons/whiteboard.svg', featureName: 'Visual editor' },
-  { iconUrl: '/icons/ai-diagram.svg', featureName: '300 AI credits' },
-  { iconUrl: '/icons/folder.svg', featureName: 'Unlimited diagram storage' },
-  { iconUrl: '/icons/presentation.svg', featureName: 'Limitless diagram size' },
-  { iconUrl: '/icons/comment.svg', featureName: 'View & comment collaboration' },
+  { icon: IconMaterialInkHighlighterOutline, featureName: 'Visual editor' },
+  { icon: IconMaterialPsychologyOutline, featureName: '300 AI credits' },
+  { icon: IconMaterialFolderOutline, featureName: 'Unlimited diagram storage' },
+  { icon: IconMaterialSmartDisplayOutline, featureName: 'Limitless diagram size' },
+  { icon: IconMaterialChatOutline, featureName: 'View & comment collaboration' },
 ];
 
 const openSourceFeatures: Feature[] = [
-  { iconUrl: '/icons/public.svg', featureName: 'Diagram stored in URL' },
-  { iconUrl: '/icons/terminal.svg', featureName: 'Code editor' },
-  { iconUrl: '/icons/open-source.svg', featureName: 'Open source' },
-  { iconUrl: '/icons/version-history.svg', featureName: 'Version history' },
+  { icon: IconMaterialPublic, featureName: 'Diagram stored in URL' },
+  { icon: IconMaterialTerminal, featureName: 'Code editor' },
+  { icon: IconMdiOpenSourceInitiative, featureName: 'Open source' },
+  { icon: IconMaterialHistory, featureName: 'Version history' },
 ];
 
 const isVisible = ref(false);
+const modalEl = ref<HTMLElement | null>(null);
+const { activate, deactivate } = useFocusTrap(modalEl);
+
+watch(isVisible, async (visible) => {
+  if (visible) {
+    await nextTick();
+    activate();
+  } else {
+    deactivate();
+  }
+});
 
 const close = () => {
   isVisible.value = false;
@@ -34,14 +57,15 @@ const handleStartTrial = () => {
   close();
   window.open(
     'https://mermaid.ai/app/sign-up?utm_source=mermaid_js&utm_medium=2_editor_selection&utm_campaign=start_plus&redirect=%2Fapp%2Fuser%2Fbilling%2Fcheckout%3FisFromMermaid%3Dtrue%26tier%3Dplus',
-    '_blank'
+    '_blank',
+    'noopener,noreferrer'
   );
 };
 
 const handleStartFree = () => {
   void trackPlausibleEvent('editor-pick', { props: { choice: 'open-source' } });
   close();
-  window.open('https://mermaid.live/edit', '_blank');
+  window.open('https://mermaid.live/edit', '_blank', 'noopener,noreferrer');
 };
 
 const handleMouseDown = (e: MouseEvent) => {
@@ -56,12 +80,14 @@ const handleMouseDown = (e: MouseEvent) => {
   }
 };
 
-onMounted(() => {
-  document.addEventListener('click', handleMouseDown);
-});
+useEventListener(
+  () => (typeof document !== 'undefined' ? document : null),
+  'click',
+  handleMouseDown
+);
 
-onUnmounted(() => {
-  document.removeEventListener('click', handleMouseDown);
+onKeyStroke('Escape', () => {
+  if (isVisible.value) close();
 });
 </script>
 
@@ -72,6 +98,10 @@ onUnmounted(() => {
     @click.self="close"
   >
     <div
+      ref="modalEl"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Choose your editor"
       class="flex max-w-2xl flex-col gap-6 bg-[#FFF1F2] p-6 rounded-3xl shadow overflow-y-auto max-h-full"
     >
       <!-- Header -->
@@ -113,15 +143,11 @@ onUnmounted(() => {
 
             <ul class="space-y-3 text-sm text-[#1E1A2E]">
               <li
-                v-for="{ iconUrl, featureName } in mermaidPlusFeatures"
+                v-for="{ icon, featureName } in mermaidPlusFeatures"
                 :key="featureName"
                 class="flex items-center gap-2"
               >
-                <img
-                  :src="withSiteBase(iconUrl)"
-                  :alt="featureName"
-                  class="size-4 shrink-0 opacity-60"
-                />
+                <component :is="icon" class="size-4 shrink-0 opacity-60" aria-hidden="true" />
                 {{ featureName }}
               </li>
             </ul>
@@ -141,23 +167,17 @@ onUnmounted(() => {
               @click="handleStartFree"
             >
               Continue to mermaid.live
-              <svg class="size-4" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z" />
-              </svg>
+              <IconMdiArrowRight class="size-4" aria-hidden="true" />
             </button>
           </div>
 
           <ul class="space-y-3 text-sm text-[#1E1A2E]">
             <li
-              v-for="{ iconUrl, featureName } in openSourceFeatures"
+              v-for="{ icon, featureName } in openSourceFeatures"
               :key="featureName"
               class="flex items-center gap-2"
             >
-              <img
-                :src="withSiteBase(iconUrl)"
-                :alt="featureName"
-                class="size-4 shrink-0 opacity-60"
-              />
+              <component :is="icon" class="size-4 shrink-0 opacity-60" aria-hidden="true" />
               {{ featureName }}
             </li>
           </ul>
@@ -169,6 +189,7 @@ onUnmounted(() => {
         <a
           href="https://mermaid.ai/privacy-policy"
           target="_blank"
+          rel="noopener noreferrer"
           class="text-sm text-[#1E1A2E] underline hover:text-[#E0095F]"
         >
           mermaid.ai Privacy Policy

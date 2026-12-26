@@ -1,6 +1,6 @@
 /**
  * XyChartLayout: the plain-data result of the XY chart custom layout (`layoutKind: 'custom'`,
- * spec #426 §Layout). Every length is in px (XY charts draw SVG only, D320), in the canvas's
+ * spec #426 §Layout). Lengths are in layout units, in the canvas's
  * coordinates (`0 0 width height`, v12's viewBox), with nothing left for the renderer to compute
  * but SVG syntax. Rectangles have their top-left corner at `x`, `y`.
  *

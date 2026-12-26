@@ -302,5 +302,61 @@
     "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
     "owner": "D561",
     "since": "2026-11-13"
+  },
+  {
+    "id": "venn-cases/header-no-suffix",
+    "inputHash": "sha256:6451cf2ed63748f4",
+    "kind": "accept",
+    "reason": "D946: v13 accepts bare `venn` as the canonical header keyword alongside `venn-beta`; v12 only detected `venn-beta` (MIGRATION.md).",
+    "owner": "D946",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "venn-gate/venn-cases/header-no-suffix (commented)",
+    "inputHash": "sha256:a82c6313b4d3921c",
+    "kind": "accept",
+    "reason": "D946: v13 accepts bare `venn` as the canonical header keyword alongside `venn-beta`; v12 only detected `venn-beta` (MIGRATION.md).",
+    "owner": "D946",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "venn-gate/venn-cases/header-no-suffix (CR cut)",
+    "inputHash": "sha256:0951158b91732675",
+    "kind": "accept",
+    "reason": "D946: v13 accepts bare `venn` as the canonical header keyword alongside `venn-beta`; v12 only detected `venn-beta` (MIGRATION.md).",
+    "owner": "D946",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "venn-gate/venn-cases/header-no-suffix (CR cut by a directive)",
+    "inputHash": "sha256:a37fe870867e8f01",
+    "kind": "accept",
+    "reason": "D946: v13 accepts bare `venn` as the canonical header keyword alongside `venn-beta`; v12 only detected `venn-beta` (MIGRATION.md).",
+    "owner": "D946",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "venn-gate/venn-cases/header-no-suffix (CRLF)",
+    "inputHash": "sha256:94967defb210e222",
+    "kind": "accept",
+    "reason": "D946: v13 accepts bare `venn` as the canonical header keyword alongside `venn-beta`; v12 only detected `venn-beta` (MIGRATION.md).",
+    "owner": "D946",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "venn-gate/venn-cases/header-no-suffix (tabs)",
+    "inputHash": "sha256:28cb87e94bba11da",
+    "kind": "accept",
+    "reason": "D946: v13 accepts bare `venn` as the canonical header keyword alongside `venn-beta`; v12 only detected `venn-beta` (MIGRATION.md).",
+    "owner": "D946",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "venn-gate/venn-cases/header-no-suffix (dedented)",
+    "inputHash": "sha256:775e8a4b681bcd08",
+    "kind": "accept",
+    "reason": "D946: v13 accepts bare `venn` as the canonical header keyword alongside `venn-beta`; v12 only detected `venn-beta` (MIGRATION.md).",
+    "owner": "D946",
+    "since": "2026-12-16"
   }
 ]

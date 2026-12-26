@@ -1,6 +1,6 @@
 /**
  * VennLayout: the plain-data result of the venn custom layout (`layoutKind: 'custom'`, spec
- * #429 §Layout, D224). Every length is in px (venn draws SVG only, D320). Two frames, as v12
+ * #429 §Layout, D224). Lengths are in layout units. Two frames, as v12
  * drew: the title and `bounds` are in the diagram's coordinates; areas, text areas and debug
  * shapes are in the chart's, the group v12 translated down by the title row (`offset`).
  * Rectangles have their top-left corner at `x`, `y`; circles are `{ x, y, radius }` about their

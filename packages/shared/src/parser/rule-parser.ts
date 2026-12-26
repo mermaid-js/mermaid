@@ -243,7 +243,7 @@ export abstract class RuleParser<Pre extends RuleParserPre = RuleParserPre> exte
 
   /** Report `this.raw()` as an unclosed string at `where` if it starts with a quote, then stop. */
   protected unclosedString(where: Range, noun?: string): void {
-    if (unclosedLabel(this.st.diagnostics, this.raw(), this.lineOf(where.start), where, noun)) {
+    if (unclosedLabel(this.st.diagnostics, this.raw(), where, noun)) {
       throw STOP;
     }
   }

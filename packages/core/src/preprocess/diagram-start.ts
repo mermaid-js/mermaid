@@ -5,7 +5,7 @@
  * the detectors see (#8985). Parsers still start at `bodyStart`: the Langium types hide that
  * block as YAML, which is how v12 parsed it, and its keys are not read.
  */
-import { isSpace } from '../parser-kit/chars.ts';
+import { isSpace } from '../parser-kit/word-space.ts';
 import { closedFrontMatterEnd } from './frontmatter.ts';
 import type { PreprocessResult } from './preprocess.ts';
 

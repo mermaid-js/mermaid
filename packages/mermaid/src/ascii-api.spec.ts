@@ -101,6 +101,41 @@ describe('formats and loading (R-ASCII-5, D80)', () => {
     expect(r).toMatchObject({ text: '[tiny]', columns: 6, rows: 1, diagramType: 'tiny' });
   });
 
+  it('adapts legacy hooks to styled rows in async and prepared sync renders (D931)', async () => {
+    const m = createMermaid();
+    await m.registerPlugins([{ ...tiny(['svg', 'ascii']), ascii: () => '漢字\n\né' }]);
+    const options = { format: 'ascii', styled: true } as const;
+    const asyncResult = await m.render('t', 'tiny', options);
+    expect(asyncResult.styledRows).toEqual([[{ text: '漢字' }], [], [{ text: 'é' }]]);
+    expect(m.renderSync('tiny', options)).toEqual(asyncResult);
+    expect(m.renderSync('tiny', { format: 'ascii' })).not.toHaveProperty('styledRows');
+  });
+
+  it('retains the owner of whole graphemes and accepts only literal author colors', async () => {
+    const m = createMermaid();
+    await m.registerPlugins([
+      {
+        ...tiny(['svg', 'ascii']),
+        ascii: (_model, _layout, ctx) => {
+          ctx.styleCells?.(1, 0, 2, {
+            role: 'label',
+            style: { background: '  red\r\n', foreground: 'var(--mermaid-color)' },
+          });
+          ctx.styleCells?.(3, 0, 1, { role: 'fill', style: {} });
+          return 'A漢\u200b!';
+        },
+      },
+    ]);
+    const options = { format: 'ascii', styled: true } as const;
+    expect((await m.render('t', 'tiny', options)).styledRows).toEqual([
+      [
+        { text: 'A' },
+        { text: '漢\u200b', role: 'label', style: { background: 'red' } },
+        { text: '!', role: 'fill' },
+      ],
+    ]);
+  });
+
   it('throws NotLoadedError from renderSync until prepare loads the ascii entry', async () => {
     const m = createMermaid();
     await m.preload({ types: ['flowchart-v2'] });

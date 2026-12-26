@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { xychart } from '@mermaid-js/diagram-xychart';
-import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
+import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
@@ -88,13 +88,10 @@ describe('XY charts through the public API (#513)', () => {
     expect(m.renderSync(TEXT).diagramType).toBe('xychart');
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D320)', async () => {
+  it('supports both output formats (D931)', () => {
     const m = createMermaid();
     expect(m.supportsFormat('xychart', 'svg')).toBe(true);
-    expect(m.supportsFormat('xychart', 'ascii')).toBe(false);
-    const e = await rejection(m.render('x', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('xychart');
+    expect(m.supportsFormat('xychart', 'ascii')).toBe(true);
   });
 
   it('renders through mermaid/slim with the xychart plugin passed in, alike', async () => {

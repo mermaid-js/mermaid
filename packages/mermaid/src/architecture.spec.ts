@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { architecture } from '@mermaid-js/diagram-architecture';
 import { ARCHITECTURE_SETTINGS_IGNORED } from '@mermaid-js/diagram-architecture/testing';
-import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
+import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
@@ -230,12 +230,9 @@ describe('architecture diagrams through the public API (#618)', () => {
     expect(w!.message).toContain('themeVariables.fontSize');
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D320, R-ASCII-5)', async () => {
+  it('advertises SVG and the lazy text entry (D931)', () => {
     const m = createMermaid();
     expect(m.supportsFormat('architecture', 'svg')).toBe(true);
-    expect(m.supportsFormat('architecture', 'ascii')).toBe(false);
-    const e = await rejection(m.render('a8', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('architecture');
+    expect(m.supportsFormat('architecture', 'ascii')).toBe(true);
   });
 });

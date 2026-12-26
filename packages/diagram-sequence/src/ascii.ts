@@ -11,7 +11,7 @@ import { cellProfile } from '@mermaid-js/core/layout';
 import type { SequenceModel } from './model.ts';
 import { layoutSequence, type SequenceLayout } from './layout/index.ts';
 import { drawSequence, type Align } from './ascii/draw.ts';
-import { asciiWarnings } from './ascii/warnings.ts';
+import { asciiWarnings, bold } from './ascii/warnings.ts';
 import { glyphSetOf } from '@mermaid-js/shared/ascii';
 
 export type {
@@ -43,13 +43,26 @@ export function ascii(
   const laid = layout.units === 'cell' ? layout : layoutAscii(model, ctx);
   const glyphs = glyphSetOf(ctx.config);
   const config = (ctx.config.sequence ?? {}) as Readonly<Record<string, unknown>>;
-  const warnings = asciiWarnings(model, laid, { ast: ctx.ast, charset: glyphs.name, config });
+  const warnings = asciiWarnings(model, laid, {
+    ast: ctx.ast,
+    charset: glyphs.name,
+    config,
+    styled: !!ctx.styleCells,
+  });
   for (const w of warnings) ctx.warn(w);
   // The diagram's own `title` statement is laid out; else the front-matter title goes on top.
   const seq = ctx.config.sequence ?? {};
   const align = (v: unknown): Align | undefined =>
     v === 'left' || v === 'center' || v === 'right' ? v : undefined;
   return drawSequence(laid, glyphs, {
+    ...(ctx.styleCells && {
+      styleCells: ctx.styleCells,
+      weights: {
+        actor: bold(seq.actorFontWeight),
+        message: bold(seq.messageFontWeight),
+        note: bold(seq.noteFontWeight),
+      },
+    }),
     ...(laid.title || ctx.title === undefined ? {} : { title: ctx.title }),
     ...(align(seq.messageAlign) ? { messageAlign: align(seq.messageAlign) } : {}),
     ...(align(seq.noteAlign) ? { noteAlign: align(seq.noteAlign) } : {}),

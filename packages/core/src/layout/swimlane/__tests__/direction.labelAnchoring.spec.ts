@@ -4,11 +4,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Point } from '../../types.ts';
 import type { Edge, Node } from '../layoutData.ts';
+import { EDGE_ROUTING } from '../config.ts';
 import { anchorLabelsToPolyline } from '../direction/labelAnchoring.ts';
 import { node } from './internalData.ts';
 
 /** `LABEL_ENDPOINT_CLEARANCE` in labelAnchoring.ts: free run kept between a label and a route end. */
 const END_GAP = 12;
+/** `LABEL_BEND_CLEARANCE` in labelAnchoring.ts: v12's corner margin (`CORNER_RADIUS * sqrt(2)`). */
+const CORNER_REACH = EDGE_ROUTING.CORNER_RADIUS * Math.SQRT2;
 /** `LABEL_PLACEMENT_BUFFER`: margin around a label inside which a foreign node or edge blocks it. */
 const BUFFER = 3;
 /** The label sizes the cases use: wide (long axis horizontal), tall, and square. */
@@ -131,8 +134,8 @@ describe('anchorLabelsToPolyline: which leg hosts the label', () => {
     expect(anchoredOn(c.steps)).toEqual(c.expected);
   });
 
-  // Neither horizontal leg is as long as the 40-wide label: both are 39 and 41, within the 2
-  // units of slack the label is allowed, and the longer one still wins.
+  // Neither horizontal middle leg is as long as the 40-wide label, so neither can hold it clear of
+  // its two bends: the label goes to the last leg, whichever order the short legs come in.
   it.each([
     {
       name: 'the shorter leg first',
@@ -146,7 +149,7 @@ describe('anchorLabelsToPolyline: which leg hosts the label', () => {
         [140, 80],
         [300, 80]
       ),
-      expected: inLane(119.5, 60),
+      expected: inLane(220, 80),
     },
     {
       name: 'the longer leg first',
@@ -160,14 +163,15 @@ describe('anchorLabelsToPolyline: which leg hosts the label', () => {
         [140, 80],
         [300, 80]
       ),
-      expected: inLane(80.5, 40),
+      expected: inLane(220, 80),
     },
-  ])('takes the longer of two horizontal legs that are both shorter than the label: $name', (c) => {
+  ])('leaves two horizontal legs too short for the label clear of their bends: $name', (c) => {
     expect(anchoredOn(c.steps)).toEqual(c.expected);
   });
 
-  it('takes the first of two horizontal legs that are equally long, each just long enough', () => {
-    // 42 is the label's 40 plus the 2 units of slack it needs to count as fitting.
+  it('leaves two equally long horizontal legs that cannot hold the label clear of their bends', () => {
+    // 42 is the label's 40 plus the 2 units of slack it needs to count as fitting, short of the
+    // 54 it needs with room for the rounded corner at either end.
     const steps = route(
       [20, 20],
       [60, 20],
@@ -178,22 +182,22 @@ describe('anchorLabelsToPolyline: which leg hosts the label', () => {
       [144, 80],
       [300, 80]
     );
-    expect(anchoredOn(steps)).toEqual(inLane(81, 40));
+    expect(anchoredOn(steps)).toEqual(inLane(222, 80));
   });
 
   it.each([
     {
       name: 'the shorter leg first',
       steps: route([20, 20], [60, 20], [60, 40], [100, 40], [100, 70], [300, 70]),
-      expected: inLane(100, 55),
+      expected: inLane(80, 40),
     },
     {
       name: 'the longer leg first',
       steps: route([20, 20], [60, 20], [60, 50], [100, 50], [100, 70], [300, 70]),
-      expected: inLane(60, 35),
+      expected: inLane(80, 50),
     },
   ])(
-    'takes the longer of two vertical legs that are both shorter than a tall label: $name',
+    'takes a horizontal leg when neither vertical leg holds a tall label clear of its bends: $name',
     (c) => {
       expect(anchoredOn(c.steps, TALL)).toEqual(c.expected);
     }
@@ -226,15 +230,16 @@ describe('anchorLabelsToPolyline: which leg hosts the label', () => {
 });
 
 describe('anchorLabelsToPolyline: where along the leg', () => {
-  const vertical = route([20, 50], [150, 50], [150, 150], [380, 150]);
+  // The middle leg is 160 long: the positions near its ends are within the bend clearance.
+  const vertical = route([20, 20], [150, 20], [150, 180], [380, 180]);
   const across = (y: number) => bare(route([100, y], [200, y]), `F${y}`);
 
   it.each([
     { blockedAt: [], expectedY: 100 },
-    { blockedAt: [100], expectedY: 75 },
-    { blockedAt: [100, 75], expectedY: 125 },
-    { blockedAt: [100, 75, 125], expectedY: 55 },
-    { blockedAt: [100, 75, 125, 55], expectedY: 145 },
+    { blockedAt: [100], expectedY: 60 },
+    { blockedAt: [100, 60], expectedY: 140 },
+    { blockedAt: [100, 60, 140], expectedY: 44 },
+    { blockedAt: [100, 60, 140, 44], expectedY: 156 },
   ])('walks the leg in a fixed order of positions: blocked at $blockedAt', (c) => {
     expect(anchoredOn(vertical, WIDE, { edges: c.blockedAt.map(across) })).toEqual(
       inLane(150, c.expectedY)
@@ -258,7 +263,11 @@ describe('anchorLabelsToPolyline: where along the leg', () => {
       const firstLeg = (length: number) => route([20, 100], [20 + length, 100], [20 + length, 180]);
       // The midpoint of a leg of exactly `exact` is just far enough; one unit shorter is not.
       expect(anchoredOn(firstLeg(exact))).toEqual(inLane(20 + exact / 2, 100));
-      expect(anchoredOn(firstLeg(exact - 2))).toEqual(inLane(20 + (exact - 2) * 0.75, 100));
+      // Two units shorter, the midpoint no longer clears the start; the one stretch that clears
+      // both the start and the bend is sampled instead.
+      const short = anchoredOn(firstLeg(exact - 2));
+      expect(short.y).toBe(100);
+      expect(short.x).toBeCloseTo(20 + (END_GAP + exact - 2 - CORNER_REACH) / 2, 6);
     });
 
     it('measures the last leg the same way: a leg of exactly that length is just enough', () => {
@@ -267,21 +276,29 @@ describe('anchorLabelsToPolyline: where along the leg', () => {
       );
     });
 
-    it('does the same at the end of a horizontal last leg', () => {
-      expect(anchoredOn(route([20, 20], [20, 100], [80, 100]))).toEqual(inLane(35, 100));
+    it('takes the one stretch of a short last leg that clears its bend and its end', () => {
+      const label = anchoredOn(route([20, 20], [20, 100], [80, 100]));
+      expect(label.y).toBe(100);
+      expect(label.x).toBeCloseTo(20 + (CORNER_REACH + 60 - END_GAP) / 2, 6);
     });
 
     it('measures a vertical first leg by the label height', () => {
-      expect(anchoredOn(route([100, 20], [100, 80], [300, 80]), TALL)).toEqual(inLane(100, 65));
+      const exactTall = TALL.height + 2 * END_GAP;
+      expect(
+        anchoredOn(route([100, 20], [100, 20 + exactTall], [300, 20 + exactTall]), TALL)
+      ).toEqual(inLane(100, 20 + exactTall / 2));
     });
 
     it('measures a vertical last leg by the label height', () => {
-      expect(anchoredOn(route([20, 100], [150, 100], [150, 160]), TALL)).toEqual(inLane(150, 115));
+      const exactTall = TALL.height + 2 * END_GAP;
+      expect(anchoredOn(route([20, 100], [150, 100], [150, 100 + exactTall]), TALL)).toEqual(
+        inLane(150, 100 + exactTall / 2)
+      );
     });
 
     it('counts the first leg that is drawn when the route starts with a repeated point', () => {
-      expect(anchoredOn(route([20, 100], [20, 100], [80, 100], [80, 180]))).toEqual(
-        inLane(65, 100)
+      expect(anchoredOn(route([20, 100], [20, 100], [20 + exact, 100], [20 + exact, 180]))).toEqual(
+        inLane(20 + exact / 2, 100)
       );
     });
 
@@ -300,20 +317,21 @@ describe('anchorLabelsToPolyline: arrowhead room at the route ends', () => {
     {
       name: 'start, pointing right',
       steps: route([20, 100], [45, 100], [45, 130], [150, 130]),
-      expected: inLane(45, 122.5),
+      expected: inLane(97.5, 130),
     },
     {
       name: 'start, pointing left',
       steps: route([200, 100], [175, 100], [175, 130], [70, 130]),
-      expected: inLane(175, 122.5),
+      expected: inLane(122.5, 130),
     },
     {
       name: 'end, reached going left',
       steps: route([150, 130], [45, 130], [45, 100], [20, 100]),
-      expected: inLane(45, 122.5),
+      expected: inLane(97.5, 130),
     },
-  ])('moves a label off the horizontal arrowhead room at the $name', (c) => {
-    // The middle leg is short: the midpoint and the quarter point both touch the arrowhead box.
+  ])('takes the far leg when the leg beside a horizontal end is too short, at the $name', (c) => {
+    // The middle leg is too short to hold the label clear of its bends, and its midpoint and quarter
+    // point both touch the arrowhead box: the label takes the far leg.
     expect(anchoredOn(c.steps, BOX)).toEqual(c.expected);
   });
 
@@ -321,19 +339,19 @@ describe('anchorLabelsToPolyline: arrowhead room at the route ends', () => {
     {
       name: 'start, pointing down',
       steps: route([100, 20], [100, 45], [130, 45], [130, 150]),
-      expected: inLane(122.5, 45),
+      expected: inLane(130, 97.5),
     },
     {
       name: 'start, pointing up',
       steps: route([100, 180], [100, 155], [130, 155], [130, 50]),
-      expected: inLane(122.5, 155),
+      expected: inLane(130, 102.5),
     },
     {
       name: 'end, reached going up',
       steps: route([130, 150], [130, 45], [100, 45], [100, 20]),
-      expected: inLane(122.5, 45),
+      expected: inLane(130, 97.5),
     },
-  ])('moves a label off the vertical arrowhead room at the $name', (c) => {
+  ])('takes the far leg when the leg beside a vertical end is too short, at the $name', (c) => {
     expect(anchoredOn(c.steps, BOX_TALL)).toEqual(c.expected);
   });
 
@@ -342,24 +360,42 @@ describe('anchorLabelsToPolyline: arrowhead room at the route ends', () => {
       name: 'start, pointing right, leg turning up',
       steps: route([20, 100], [45, 100], [45, 70], [150, 70]),
       size: BOX,
-      expected: inLane(45, 77.5),
+      expected: inLane(97.5, 70),
     },
     {
       name: 'start, pointing down, leg turning left',
       steps: route([150, 20], [150, 45], [120, 45], [120, 150]),
       size: BOX_TALL,
-      expected: inLane(127.5, 45),
+      expected: inLane(120, 97.5),
     },
-  ])('keeps clear of the whole arrowhead box, not a line through it: $name', (c) => {
+  ])('keeps off the bends beside an end leg: $name', (c) => {
     expect(anchoredOn(c.steps, c.size)).toEqual(c.expected);
+  });
+
+  // A leg beside an end already keeps its label further from the tip than the arrowhead reaches,
+  // so these routes come back past their start.
+  it('moves a label off the arrowhead room where a later horizontal leg passes it', () => {
+    const back = route([200, 100], [260, 100], [260, 115], [150, 115]);
+    expect(anchoredOn(back, BOX)).toEqual(inLane(232.5, 115));
+  });
+
+  it('moves a label off the arrowhead room where a later vertical leg passes it', () => {
+    const back = route([200, 40], [200, 100], [215, 100], [215, -10]);
+    expect(anchoredOn(back, BOX_TALL).x).toBe(215);
+    expect(anchoredOn(back, BOX_TALL).y).not.toBeCloseTo(45, 6);
   });
 
   describe('a slanted end leg: the box around its tip and inner point is arrowhead room', () => {
     // The only straight leg starts where the slanted one ends and doubles back along it, so
     // the one spot that clears both ends sits over the slant's bounding box.
-    it('beside the leg, where the slant tip is wider than the label', () => {
+    it('beside the leg, where the slant tip is wider than the label: the label goes below it', () => {
       const spike = route([80, 130], [50, 100], [50, 190]);
-      expect(where(anchor([lane0(), labelBox(TALL)], [labelled(spike)]))).toEqual(stays);
+      const label = where(anchor([lane0(), labelBox(TALL)], [labelled(spike)]));
+      // Clear of the box around the slant (down to y 130) and of 12 units before the end at y 190.
+      expect(label.x).toBe(50);
+      expect(label.y).toBeDefined();
+      expect(label.y! - TALL.height / 2).toBeGreaterThanOrEqual(130);
+      expect(label.y! + TALL.height / 2).toBeLessThanOrEqual(190 - END_GAP);
     });
 
     it('below the leg, where the slant tip is taller than the label', () => {
@@ -370,18 +406,18 @@ describe('anchorLabelsToPolyline: arrowhead room at the route ends', () => {
 });
 
 describe('anchorLabelsToPolyline: other nodes and edges', () => {
-  const vertical = route([20, 50], [150, 50], [150, 150], [380, 150]);
+  const vertical = route([20, 20], [150, 20], [150, 180], [380, 180]);
   const labelLeft = 150 + WIDE.width / 2;
 
   it('keeps off a node that covers the midpoint and its neighbours on the leg', () => {
-    expect(anchoredOn(vertical, WIDE, { nodes: [block('N', 135, 85, 165, 115)] })).toEqual(
-      inLane(150, 55)
+    expect(anchoredOn(vertical, WIDE, { nodes: [block('N', 135, 70, 165, 130)] })).toEqual(
+      inLane(150, 44)
     );
   });
 
   it.each([
     { gap: BUFFER, expected: inLane(150, 100) },
-    { gap: BUFFER - 1, expected: inLane(150, 75) },
+    { gap: BUFFER - 1, expected: inLane(150, 60) },
   ])('keeps $gap units clear of a node beside the label, no more and no less', (c) => {
     const beside = block('N', labelLeft + c.gap, 90, labelLeft + c.gap + 20, 110);
     expect(anchoredOn(vertical, WIDE, { nodes: [beside] })).toEqual(c.expected);
@@ -495,10 +531,12 @@ describe('anchorLabelsToPolyline: when the usual spots are all taken', () => {
   });
 
   it('takes a spot clear of foreign edges, even close to a route end, before one that is not', () => {
-    // The long first leg is blocked along its whole length. The short last leg has no position
-    // far enough from the end, except by giving that up; its midpoint is free of the edge.
-    const withTail = route([50, 100], [350, 100], [350, 138]);
-    expect(anchoredOn(withTail, WIDE, { edges: [hugging] })).toEqual(inLane(350, 119));
+    // The long first leg is blocked along its whole length, and the upper stretch of the short
+    // tail (where full endpoint clearance holds) is also blocked by the foreign edge. Relaxing
+    // endpoint clearance lets the tail's midpoint (y 118.5) clear the bend, marker and edge.
+    const withTail = route([50, 100], [350, 100], [350, 137]);
+    const lowerHugging = bare(route([30, 107], [370, 107]));
+    expect(anchoredOn(withTail, WIDE, { edges: [lowerHugging] })).toEqual(inLane(350, 118.5));
   });
 
   it('walks every leg when the middle legs are blocked, not only the midpoints', () => {
@@ -597,7 +635,7 @@ describe('anchorLabelsToPolyline: lanes', () => {
     {
       name: 'below',
       lanes: [lane('W', 0, 0, 400, 100), lane('R', 0, 100, 400, 400)],
-      steps: route([50, 360], [150, 360], [150, 420], [300, 420]),
+      steps: route([50, 330], [150, 330], [150, 450], [300, 450]),
       size: TALL,
       expected: { x: 150, y: 379, ...side('R') },
     },
@@ -655,5 +693,217 @@ describe('anchorLabelsToPolyline: lanes', () => {
     },
   ])('leaves a label that cannot fit in a lane $name', (c) => {
     expect(placedIn(c.lanes, c.steps)).toEqual(stays);
+  });
+});
+
+describe('anchorLabelsToPolyline: clear of the bends', () => {
+  const LABEL = { width: 10, height: 21 };
+  const box = (id: string, x: number, y: number) =>
+    node({ id, parentId: 'L', x, y, width: 36, height: 45 });
+
+  /** Anchors the label of an edge with `points` and returns where it lands. */
+  const anchored = (
+    points: [number, number][],
+    size: { width: number; height: number } = LABEL
+  ) => {
+    const label = node({
+      id: 'label',
+      isEdgeLabel: true,
+      parentId: 'L',
+      x: 0,
+      y: 0,
+      ...size,
+    });
+    const nodes = [
+      node({ id: 'L', isGroup: true, x: 200, y: 330, width: 400, height: 600 }),
+      box('I', 192, 212.5),
+      box('K', 192, 455.5),
+      label,
+    ];
+    const edge: Edge = {
+      id: 'L_I_K_0',
+      start: 'I',
+      end: 'K',
+      labelNodeId: 'label',
+      points: points.map(([x, y]): Point => ({ x, y })),
+    };
+    anchorLabelsToPolyline([edge], new Map(nodes.map((n) => [n.id, n])));
+    return { x: label.x ?? Number.NaN, y: label.y ?? Number.NaN };
+  };
+
+  it('puts the label on the long middle leg, not on the short stub before the first bend', () => {
+    // The renderer's pins repeat each end point, as they do after endpoint preparation.
+    const label = anchored([
+      [210, 212.5],
+      [210, 212.5],
+      [232.8, 212.5],
+      [232.8, 455.5],
+      [212.8, 455.5],
+      [212.8, 455.5],
+    ]);
+
+    expect(label.x).toBe(232.8);
+    expect(label.y).toBeGreaterThan(212.5 + LABEL.height / 2 + EDGE_ROUTING.CORNER_RADIUS);
+  });
+
+  it('keeps a label on a leg long enough to hold it clear of the bend', () => {
+    const wide = { ...LABEL, width: 30 };
+    const label = anchored(
+      [
+        [210, 212.5],
+        [360, 212.5],
+        [360, 455.5],
+      ],
+      wide
+    );
+    const bendClearance = wide.width / 2 + EDGE_ROUTING.CORNER_RADIUS * Math.SQRT2;
+
+    expect(label.y).toBe(212.5);
+    expect(label.x).toBeLessThanOrEqual(360 - bendClearance);
+  });
+
+  it('keeps a label clear of a bend after pulling it back inside the lane', () => {
+    // The leg from (360, 300) to (430, 300) leaves the lane at x 400. Its midpoint, 35 from the
+    // bend, is clear of it, but a label 40 wide centred there sticks out of the lane, and pulling
+    // it back in puts its centre 19 from the bend.
+    const wide = { ...LABEL, width: 40 };
+    const legs: [number, number][] = [
+      [210, 212.5],
+      [360, 212.5],
+      [360, 300],
+      [430, 300],
+      [430, 455.5],
+      [210, 455.5],
+    ];
+    const label = anchored(legs, wide);
+
+    // The label starts at (0, 0), which clears every bend: it must have been placed.
+    expect(label).not.toEqual({ x: 0, y: 0 });
+    for (const [x, y] of legs.slice(1, -1)) {
+      const clearX =
+        Math.abs(label.x - x) >= wide.width / 2 + EDGE_ROUTING.CORNER_RADIUS * Math.SQRT2;
+      const clearY =
+        Math.abs(label.y - y) >= wide.height / 2 + EDGE_ROUTING.CORNER_RADIUS * Math.SQRT2;
+      expect(clearX || clearY).toBe(true);
+    }
+  });
+
+  it('places a label on a straight leg that arrives split into short collinear pieces', () => {
+    // The middle leg runs straight from y 212.5 to 455.5, but every 20 px it carries a point
+    // where it does not turn. None of those points is a bend.
+    const joins = Array.from({ length: 11 }, (_, i): [number, number] => [232.8, 232.5 + 20 * i]);
+    const label = anchored([
+      [210, 212.5],
+      [232.8, 212.5],
+      ...joins,
+      [232.8, 455.5],
+      [212.8, 455.5],
+    ]);
+
+    expect(label.x).toBe(232.8);
+    expect(label.y).toBeGreaterThan(212.5 + LABEL.height / 2 + EDGE_ROUTING.CORNER_RADIUS);
+    expect(label.y).toBeLessThan(455.5 - LABEL.height / 2 - EDGE_ROUTING.CORNER_RADIUS);
+  });
+
+  it('leaves the label where it is when no leg can hold it clear of its bends', () => {
+    // The middle leg is 30 long; a label 21 high needs 10.5 + 5 * sqrt(2) clear of each bend.
+    const label = anchored([
+      [210, 212.5],
+      [232.8, 212.5],
+      [232.8, 242.5],
+      [212.8, 242.5],
+    ]);
+
+    expect(label).toEqual({ x: 0, y: 0 });
+  });
+
+  it('keeps a later label off the box of one that stayed where it was', () => {
+    // No leg of the first route can hold its label clear of the bends, so it keeps its place.
+    const stuck = route([300, 150], [322.8, 150], [322.8, 180], [302.8, 180]);
+    const second = route([50, 100], [350, 100]);
+    const first = { ...labelBox(WIDE, 'L1'), x: 200, y: 100, parentId: 'lane' };
+    const byId = anchor(
+      [lane0(), first, labelBox(WIDE, 'L2')],
+      [labelled(stuck, 'e1', 'L1'), labelled(second, 'e2', 'L2')]
+    );
+
+    expect(where(byId, 'L1')).toEqual(inLane(200, 100));
+    const { x, y } = where(byId, 'L2');
+    expect(Math.abs(x! - 200) >= WIDE.width || Math.abs(y! - 100) >= WIDE.height).toBe(true);
+  });
+
+  it('places a label on a straight leg whose collinear points are repeated', () => {
+    const joins = Array.from({ length: 11 }, (_, i): [number, number] => [232.8, 232.5 + 20 * i]);
+    const label = anchored([
+      [210, 212.5],
+      [232.8, 212.5],
+      ...joins.flatMap((j): [number, number][] => [j, j]),
+      [232.8, 455.5],
+      [212.8, 455.5],
+    ]);
+
+    expect(label.x).toBe(232.8);
+    expect(label.y).toBeGreaterThan(212.5 + LABEL.height / 2 + EDGE_ROUTING.CORNER_RADIUS);
+    expect(label.y).toBeLessThan(455.5 - LABEL.height / 2 - EDGE_ROUTING.CORNER_RADIUS);
+  });
+
+  it('finds the one place on a first leg that clears both its start and its bend', () => {
+    // A 40 wide label needs 32 from the start and 27.07 from the bend: only x 52 to 52.129.
+    const wide = { width: 40, height: 16 };
+    const label = anchored(
+      [
+        [20, 100],
+        [79.2, 100],
+        [79.2, 120],
+      ],
+      wide
+    );
+
+    expect(label.y).toBe(100);
+    expect(label.x).toBeGreaterThanOrEqual(52);
+    expect(label.x).toBeLessThanOrEqual(52.13);
+  });
+
+  it('tries the whole clear stretch of a leg, not only its middle, when a node blocks the middle', () => {
+    // The label fits between x 52 and 62.9 on the first leg; a node near the start blocks the
+    // middle of that stretch, and only its far end is free.
+    const label = anchoredOn(
+      route([20, 100], [90, 100], [90, 135]),
+      { width: 40, height: 40 },
+      { nodes: [block('N', 33, 85, 35, 87)] }
+    );
+
+    expect(label.y).toBe(100);
+    expect(label.x).toBeGreaterThanOrEqual(52);
+    expect(label.x).toBeLessThanOrEqual(62.94);
+  });
+});
+
+describe('anchorLabelsToPolyline: the last fallbacks and nearly straight runs', () => {
+  it('finds a place off the middle of a leg when only that place clears the bend and the marker', () => {
+    const label = anchoredOn(route([20, 100], [78, 100], [78, 120]));
+    expect(label.y).toBe(100);
+    expect(label.x).toBeGreaterThanOrEqual(50);
+    expect(label.x).toBeLessThanOrEqual(78 - CORNER_REACH - WIDE.width / 2 + 0.001);
+  });
+
+  it('reads a leg with a hair of jitter as one straight leg', () => {
+    const jittered = route([10, 50], [30, 50], [30, 100], [80, 100.0002], [130, 100], [130, 120]);
+    expect(anchoredOn(jittered).y).toBeCloseTo(100, 2);
+  });
+
+  it('keeps middle-leg preference when endpoint pins repeat and a collinear join is stripped', () => {
+    const pinned = route(
+      [20, 50],
+      [20, 50],
+      [120, 50],
+      [120, 100],
+      [120, 180],
+      [350, 180],
+      [350, 180]
+    );
+    const plain = route([20, 50], [120, 50], [120, 180], [350, 180]);
+    expect(anchoredOn(pinned, TALL)).toEqual(inLane(120, 115));
+    expect(anchoredOn(pinned, TALL)).toEqual(anchoredOn(plain, TALL));
   });
 });

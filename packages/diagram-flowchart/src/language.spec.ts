@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { describeLink } from './facet/tables.ts';
 import { flowchartLanguage, language } from './language.ts';
 
 describe('flowchart language facet: isValidId (rename, D92)', () => {
@@ -80,5 +81,15 @@ describe('flowchart language facet: isValidId by symbol kind', () => {
 
   it('is exported under the fixed name `language`', () => {
     expect(language).toBe(flowchartLanguage);
+  });
+
+  it('describes link heads, strokes, bidirectionality and length', () => {
+    expect(describeLink('arrow_point', 'normal')).toBe('normal line with an arrow head');
+    expect(describeLink('double_arrow_circle', 'thick', 3)).toBe(
+      'thick line with a circle head at both ends, length 3'
+    );
+    expect(describeLink('arrow_cross', 'dotted', 1)).toBe('dotted line with a cross head');
+    expect(describeLink('arrow_open', 'invisible')).toBe('invisible link with no head');
+    expect(describeLink('custom_head', 'normal', 2)).toBe('normal line with custom_head, length 2');
   });
 });

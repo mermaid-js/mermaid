@@ -4,9 +4,10 @@
  * is not in v12's `defaultConfig`, so its sanitiser dropped it from front matter and `%%{init}`
  * (the spec's Q1). v13 honours the section from every source, as for every other type: the
  * plugin's `configSection` is v12's name, so `configDefaults`, front matter, `%%{init}` and an
- * init `config` key all land in `wardley-beta`, which the layout reads. What v12's DB returned
- * for each source is a literal, printed once from 12.2.0 (D863, #1614). The schema's defaults
- * are v12's renderer defaults (`wardleyRenderer.ts:52-65`). Out-of-range values
+ * init `config` key all land in `wardley-beta`, which the layout reads. Each source's literal
+ * is the expected value (D658): what v12's DB returned for `initialize()`, printed once from
+ * 12.2.0 (D863, #1614), and v13's section for the sources v12 dropped (D421). The schema's
+ * defaults are v12's renderer defaults (`wardleyRenderer.ts:52-65`). Out-of-range values
  * (`WARDLEY_CONFIG_INVALID`, D424) are gated by `packages/mermaid/src/wardley.spec.ts`.
  */
 import { readFileSync } from 'node:fs';
@@ -21,25 +22,35 @@ const json = JSON.stringify(SECTION);
 
 /**
  * Each source a document or site can set the section from, as site config and text, with the
- * `getConfig()` 12.2.0's DB returned for it (`undefined` where v12 dropped the section).
+ * expected section (D658): the `getConfig()` 12.2.0's DB returned for `initialize()`, and the
+ * same keys of v13's section for the sources v12 dropped (D421).
  */
-const SOURCES: readonly (readonly [string, Record<string, unknown>, string, object | undefined])[] =
+const SOURCES: readonly (readonly [string, Record<string, unknown>, string, object])[] = [
   [
-    [
-      'initialize()',
-      { 'wardley-beta': SECTION },
-      BODY,
-      { width: 400, padding: 20, showGrid: true, useMaxWidth: false },
-    ],
-    [
-      'front matter',
-      {},
-      `---\nconfig:\n  wardley-beta:\n    width: 400\n    padding: 20\n    showGrid: true\n    useMaxWidth: false\n---\n${BODY}`,
-      undefined,
-    ],
-    ['%%{init} section', {}, `%%{init: {"wardley-beta": ${json}}}%%\n${BODY}`, undefined],
-    ['%%{init} config key', {}, `%%{init: {"config": ${json}}}%%\n${BODY}`, undefined],
-  ];
+    'initialize()',
+    { 'wardley-beta': SECTION },
+    BODY,
+    { width: 400, padding: 20, showGrid: true, useMaxWidth: false },
+  ],
+  [
+    'front matter',
+    {},
+    `---\nconfig:\n  wardley-beta:\n    width: 400\n    padding: 20\n    showGrid: true\n    useMaxWidth: false\n---\n${BODY}`,
+    { width: 400, padding: 20, showGrid: true, useMaxWidth: false },
+  ],
+  [
+    '%%{init} section',
+    {},
+    `%%{init: {"wardley-beta": ${json}}}%%\n${BODY}`,
+    { width: 400, padding: 20, showGrid: true, useMaxWidth: false },
+  ],
+  [
+    '%%{init} config key',
+    {},
+    `%%{init: {"config": ${json}}}%%\n${BODY}`,
+    { width: 400, padding: 20, showGrid: true, useMaxWidth: false },
+  ],
+];
 
 /** The `wardley-beta` section v13's layout is handed for `text` under `site` config. */
 async function v13Config(
@@ -93,22 +104,12 @@ describe('the wardley-beta config section against v12 12.2.0 (#497, D421)', () =
     expect(await v13Config({}, BODY)).toEqual(wardley.configDefaults);
   });
 
-  it('v12 took the section from initialize() only; front matter and %%{init} were dropped', () => {
-    expect(SOURCES.map(([label, , , v12]) => [label, v12 !== undefined])).toEqual([
-      ['initialize()', true],
-      ['front matter', false],
-      ['%%{init} section', false],
-      ['%%{init} config key', false],
-    ]);
-  });
-
   it.each(SOURCES.map(([label, site, text, v12]) => [label, site, text, v12]))(
     '%s: reaches the layout as v12’s initialize() gave it',
     async (_label, site, text, v12) => {
       const now = await v13Config(site, text);
       expect(now).toEqual({ ...wardley.configDefaults, ...SECTION });
-      // Where v12 read the section, v13 hands the layout what v12's DB returned.
-      if (v12) expect(now).toMatchObject(v12);
+      expect(now).toMatchObject(v12);
     }
   );
 });

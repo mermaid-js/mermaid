@@ -11,7 +11,7 @@ import type {
   Side,
 } from '../types.ts';
 import { checkGraph, checkGroupTitle, checkLabelSizes } from '../check.ts';
-import { topLaneHorizontalPadding, topLaneTitleBandHeight } from './helpers.ts';
+import { nestedTitleBand, topLaneHorizontalPadding, topLaneTitleBandHeight } from './helpers.ts';
 import { isPlaced, shiftBeyond } from './laneFit.ts';
 import type { LayoutData, Node, SwimlaneTuning } from './layoutData.ts';
 import { buildLaneModel } from './lanes.ts';
@@ -191,7 +191,7 @@ function titleOf(g: Node, isLane: boolean): Point {
   const r = g.groupTitleRect;
   if (r) return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
   const top = (g.y ?? 0) - (g.height ?? 0) / 2;
-  const band = isLane ? topLaneTitleBandHeight(g) : (g.paddingBox?.top ?? 0);
+  const band = isLane ? topLaneTitleBandHeight(g) : nestedTitleBand(g);
   return { x: g.x ?? 0, y: top + band / 2 };
 }
 

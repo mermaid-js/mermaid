@@ -46,6 +46,20 @@ describe('tags labels do not draw (R-TEXT-3, #1440)', () => {
     expect(out.warned).toEqual(['HTML_NOT_RENDERED']);
   });
 
+  it('draws an <img> data URI shortened to its media type, so the node keeps its size (#9282)', async () => {
+    const out = await draw('flowchart/nightly-check/html-dropped-img-data-uri.mmd');
+    const label = out.labels.join(' ').replace(/\s+/g, '');
+    expect(label).toBe("<imgsrc='data:image/png;base64,…'width='40'height='40'/>StorageReader");
+    expect(out.svg).not.toContain('iVBORw0KGgo');
+    expect(out.text).not.toContain('iVBORw0KGgo');
+    // The text output wraps the tag in its box.
+    expect(out.text.replace(/[\s│]/g, '')).toContain("src='data:image/png;base64,…'");
+    const width = Number(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+)/.exec(out.svg)?.[1]);
+    expect(width).toBeLessThan(800);
+    noElement(out.svg, 'img');
+    expect(out.warned).toEqual(['HTML_NOT_RENDERED']);
+  });
+
   it('draws <a> as SVG inline links in SVG and as plain text with ASCII_DROPPED in text output (#354, #9154)', async () => {
     const out = await draw('flowchart/nightly-check/html-dropped-links.mmd');
     const labels = out.labels.join('|').replace(/\s+/g, '');

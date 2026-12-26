@@ -5,7 +5,7 @@ import { createMermaid, type RenderResult } from 'mermaid';
  * Mindmap label syntax through the public `render()` (#1368, ticket #1391, D927): mindmap
  * defaults `markdownAlwaysOn` to `true`, so every label of every node form is markdown with no
  * warning; setting `markdownAlwaysOn: false` (globally or in `mindmap`) draws plain `**x**` as
- * written with one `MARKDOWN_NOT_READ` warning per render. Mindmap has no text output (D216).
+ * written with one `MARKDOWN_NOT_READ` warning per render.
  */
 const render = async (source: string, config = {}): Promise<RenderResult> => {
   const m = createMermaid();

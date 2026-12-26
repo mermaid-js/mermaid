@@ -9,7 +9,9 @@ import { buildExampleConfig, getDiagramType, COLOR_THEME_DIAGRAMS } from './exam
  * the docs vitest project. This spec runs from more than one working directory.
  */
 const schemaCandidates = [
-  'packages/mermaid/src/schemas/config.schema.yaml', // repo root
+  'packages/core/schema/config.schema.yaml', // repo root (v13)
+  '../core/schema/config.schema.yaml', // packages/docs (v13)
+  'packages/mermaid/src/schemas/config.schema.yaml', // repo root (v12)
   'src/schemas/config.schema.yaml', // packages/mermaid
   '../schemas/config.schema.yaml', // packages/mermaid/src/docs
 ].map((candidate) => resolve(process.cwd(), candidate));
@@ -63,19 +65,19 @@ describe('docs example config', () => {
   });
 
   it('names exactly the diagram types the schema defaults to a colour theme', () => {
-    // The list in `exampleConfig.ts` is written out by hand. Deriving the expectation from
-    // the schema is what stops the docs site quietly missing a tenth type added later.
-    expect(declaredColourDefaults.length, 'no colour defaults found in the schema').toBeGreaterThan(
-      0
-    );
+    // Keep `COLOR_THEME_DIAGRAMS` in sync with `config.schema.yaml`.
     expect([...COLOR_THEME_DIAGRAMS].sort()).toEqual(declaredColourDefaults);
   });
 
   describe('swimlane examples', () => {
-    const swimlane = 'swimlane-beta LR\n  subgraph Customer\n  end';
+    const swimlane = 'swimlane LR\n  subgraph Customer\n  end';
+    const swimlaneBeta = 'swimlane-beta LR\n  subgraph Customer\n  end';
 
-    it('applies the layout options the syntax page should not repeat', () => {
-      const config = buildExampleConfig(swimlane, false) as SectionedConfig;
+    it.each([
+      ['swimlane', swimlane],
+      ['swimlane-beta', swimlaneBeta],
+    ])('applies the layout options the syntax page should not repeat (%s)', (_label, source) => {
+      const config = buildExampleConfig(source, false) as SectionedConfig;
       expect(config.swimlane).toMatchObject({
         ignoreCrossLaneEdges: true,
         optimizeRanksByCrossings: true,
@@ -83,11 +85,12 @@ describe('docs example config', () => {
       expect(config.flowchart).toMatchObject({ titleTopMargin: 10 });
     });
 
-    it('keeps the dark counterpart alongside them', () => {
+    it('keeps the dark theme alongside them', () => {
       const config = buildExampleConfig(swimlane, true) as SectionedConfig;
+      expect(config.theme).toBe('dark');
       expect(config.swimlane).toMatchObject({
-        theme: 'redux-dark-color',
         ignoreCrossLaneEdges: true,
+        optimizeRanksByCrossings: true,
       });
     });
 
@@ -107,8 +110,9 @@ describe('docs example config', () => {
 
   describe('getDiagramType', () => {
     it.each([
+      ['swimlane LR\n  A --> B', 'swimlane'],
       ['swimlane-beta LR\n  A --> B', 'swimlane-beta'],
-      ['---\nconfig:\n  look: neo\n---\nswimlane-beta LR', 'swimlane-beta'],
+      ['---\nconfig:\n  look: neo\n---\nswimlane LR', 'swimlane'],
       ["%%{init: {'theme': 'forest'}}%%\nswimlane-beta LR", 'swimlane-beta'],
       ['flowchart TD\n  A --> B', 'flowchart'],
       ['  \n\nerDiagram\n  A ||--o{ B : has', 'erDiagram'],

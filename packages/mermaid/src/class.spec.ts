@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { layered, type LayoutEngine } from '@mermaid-js/core/layout';
 import { assertInert } from '@mermaid-js/core/svg';
 import { classDiagram } from '@mermaid-js/diagram-class';
-import { createMermaid, MermaidError, UnsupportedFormatError } from './index.ts';
+import { createMermaid, MermaidError } from './index.ts';
 import { createMermaid as createSlim } from './slim.ts';
 
 // Class is a first-party type (#157): both v12 keywords go to `@mermaid-js/diagram-class`
@@ -77,14 +77,12 @@ describe('class diagrams through the public API (#157)', () => {
     expect((e as MermaidError).line).toBeGreaterThan(1);
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D100)', async () => {
+  it('discovers the lazy text entry for class and classDiagram (D931)', () => {
     const m = createMermaid();
-    expect(m.supportsFormat('classDiagram', 'svg')).toBe(true);
-    expect(m.supportsFormat('class', 'svg')).toBe(true);
-    expect(m.supportsFormat('class', 'ascii')).toBe(false);
-    const e = await rejection(m.render('c', V1, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('classDiagram');
+    for (const id of ['class', 'classDiagram']) {
+      expect(m.supportsFormat(id, 'svg')).toBe(true);
+      expect(m.supportsFormat(id, 'ascii')).toBe(true);
+    }
   });
 
   it('reads the class section: useMaxWidth, rankSpacing, hideEmptyMembersBox', async () => {

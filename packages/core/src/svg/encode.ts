@@ -50,15 +50,58 @@ export function formatValue(tag: string, name: string, value: unknown): string |
   return formatChecked(name, value);
 }
 
+function formatFixed(value: number, digits: number): string {
+  if (!Number.isFinite(value)) throw new RangeError(`Cannot write the number ${value} into SVG`);
+  if (value === 0) return '0';
+  const raw = value.toFixed(digits);
+  if (raw.includes('e')) return raw;
+  let end = raw.length;
+  while (end > 0 && raw[end - 1] === '0') end--;
+  if (end > 0 && raw[end - 1] === '.') end--;
+  const s = raw.slice(0, end);
+  return s === '-0' || s === '' ? '0' : s;
+}
+
+/**
+ * Formats a semicolon-separated timing/value list: 6 decimals by default, falling back to 16
+ * decimals whenever rounding would collapse two distinct consecutive numbers or push an interior
+ * `(0, 1)` boundary onto `0` or `1` (e.g. step 1 or step 3,000,000 of 3,000,000), keeping pure
+ * decimal SVG animation syntax without scientific notation.
+ */
+function formatKeyList(numbers: readonly number[]): string {
+  const short = numbers.map((n) => formatFixed(n, 6));
+  for (let i = 0; i < numbers.length; i++) {
+    const n = numbers[i]!;
+    const s = short[i]!;
+    const boundaryCollapsed = (n !== 0 && s === '0') || (n !== 1 && s === '1');
+    const pairCollapsed = i > 0 && n !== numbers[i - 1] && s === short[i - 1];
+    if (boundaryCollapsed || pairCollapsed) {
+      return numbers.map((v) => formatFixed(v, 16)).join(';');
+    }
+  }
+  return short.join(';');
+}
+
+/** Formats a positive SVG animation duration, preserving small decimals like `0.003` and large safe integers. */
+export function formatDuration(value: number): string {
+  if (!Number.isFinite(value) || value <= 0)
+    throw new RangeError(`Cannot write duration ${value} into SVG`);
+  if (value >= 1e21) return String(value);
+  const short = formatFixed(value, 6);
+  return short === '0' ? formatFixed(value, 16) : short;
+}
+
 /** `formatValue` for a defined value whose name has passed the name checks. */
 export function formatChecked(name: string, value: unknown): string {
-  if (typeof value === 'number') return num(value);
+  if (typeof value === 'number') return name === 'dur' ? formatDuration(value) : num(value);
   if (typeof value === 'string') return value;
   if (Array.isArray(value)) {
     const list = value as readonly unknown[];
     for (const v of list) if (typeof v !== 'number') throw new TypeError(`${name} takes numbers`);
     const numbers = list as readonly number[];
     if (name === 'viewBox') return numbers.map(num).join(' ');
+    if (name === 'values' || name === 'keyTimes' || name === 'keyPoints')
+      return formatKeyList(numbers);
     if (name === 'points') {
       let out = '';
       for (let i = 0; i + 1 < numbers.length; i += 2) {

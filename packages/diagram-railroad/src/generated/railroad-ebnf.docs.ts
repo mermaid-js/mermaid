@@ -7,7 +7,7 @@ import { EbnfKind } from '../parser/tokens.ts';
  * docs: the text the syntax reference page shows. Hover reads it.
  */
 export const railroadEbnfDocs: Readonly<Partial<Record<number, string>>> = {
-  [EbnfKind.Header]: "A diagram is `railroad-ebnf-beta`, then `title`, `accTitle` and `accDescr` lines, then rules. The `YAML`, `DIRECTIVE`, `COMMENT`, `BLOCK_COMMENT` and `ISO_COMMENT` tokens of the lexer are skipped before parsing.",
+  [EbnfKind.Header]: "A diagram is `railroad-ebnf` (or `railroad-ebnf-beta`), then `title`, `accTitle` and `accDescr` lines, then rules. The `YAML`, `DIRECTIVE`, `COMMENT`, `BLOCK_COMMENT` and `ISO_COMMENT` tokens of the lexer are skipped before parsing.",
   [EbnfKind.Define]: "`::=` between a rule's name and its definition, as `=`.",
   [EbnfKind.Equals]: "`=` between a rule's name and its definition.",
   [EbnfKind.Pipe]: "`a | b`: one of the alternatives.",

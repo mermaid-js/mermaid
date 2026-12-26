@@ -16,7 +16,7 @@ import {
   RBRACKET,
   UNDERSCORE,
 } from './char-codes.ts';
-import { isBlank, isDigit, isLetter } from './chars.ts';
+import { isBlank, isDigit, isLetter } from './word-space.ts';
 import { lineEnd, newlineAt, scanWhile } from './scanner.ts';
 
 const DOLLAR = 0x24;

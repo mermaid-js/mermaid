@@ -51,13 +51,13 @@ export default {
         }
       ],
       [
-        "cynefin-beta:",
+        "cynefin(?:-beta)?:",
         {
           "token": "keyword"
         }
       ],
       [
-        "cynefin-beta(?:(?=%%)|(?!\\S))",
+        "cynefin(?:-beta)?(?:(?=%%)|(?!\\S))",
         {
           "token": "keyword"
         }
@@ -170,6 +170,12 @@ export default {
         {
           "token": "annotation",
           "switchTo": "@frontMatter"
+        }
+      ],
+      [
+        "[ \\t\\r]*(?:\\n|$)",
+        {
+          "token": ""
         }
       ],
       [

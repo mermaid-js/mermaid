@@ -2,11 +2,13 @@
 config:
   gantt:
     displayMode: compact
-description: displayMode compact puts tasks that do not overlap on one row
+description: displayMode compact puts tasks that do not overlap on one row and sizes vert markers to the compacted rows
 ---
 gantt
   title Compact rows
   dateFormat YYYY-MM-DD
+  section Milestones
+    Gate  :vert, g1, 2024-01-04, 0d
   section A
     One   :a1, 2024-01-02, 2d
     Two   :a2, 2024-01-05, 2d

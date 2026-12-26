@@ -208,6 +208,7 @@ describe('quadrant recovery set', () => {
     expect(got).toEqual(errors);
     for (const d of result.diagnostics) {
       expect(d.message).not.toMatch(BANNED);
+      expect(d.message).not.toMatch(/\b(?:at|on|before)\s+line\s+\d+\b/i);
       // A message quotes at most one line of the source.
       expect(d.message).not.toMatch(/[\n\r\u2028\u2029]/);
       for (const e of d.expected ?? []) expect(e).not.toMatch(BANNED);

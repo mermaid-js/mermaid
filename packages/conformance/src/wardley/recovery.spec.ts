@@ -60,6 +60,7 @@ describe('wardley recovery (R-PARSE-4)', () => {
       for (const k of c.keeps ?? []) expect(ids).toContain(k);
       for (const d of diagnostics) {
         for (const name of INTERNAL) expect(d.message, d.message).not.toContain(name);
+        expect(d.message, d.message).not.toMatch(/\b(?:at|on|before)\s+line\s+\d+\b/i);
       }
     });
   }

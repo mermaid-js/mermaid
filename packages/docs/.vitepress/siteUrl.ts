@@ -1,6 +1,7 @@
 type Env = Record<string, string | undefined>;
 
-const DEFAULT_SITE_URL = 'https://mermaid.js.org/';
+/** The site search engines should index, whichever deployment serves the page. */
+export const CANONICAL_SITE_URL = 'https://mermaid.js.org/';
 
 /**
  * The public URL the docs are deployed at, including any base path, e.g.
@@ -8,7 +9,7 @@ const DEFAULT_SITE_URL = 'https://mermaid.js.org/';
  * the sitemap, robots.txt and absolute links such as `og:url`.
  */
 export const getSiteUrl = (env: Env = process.env): string => {
-  const value = env.DOCS_SITE_URL?.length ? env.DOCS_SITE_URL : DEFAULT_SITE_URL;
+  const value = env.DOCS_SITE_URL?.length ? env.DOCS_SITE_URL : CANONICAL_SITE_URL;
   let url: URL;
   try {
     url = new URL(value);

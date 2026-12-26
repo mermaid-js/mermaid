@@ -25,82 +25,13 @@ Rendering requirements is straightforward.
     test_entity - satisfies -> test_req
 ```
 
-## Default theme, look and layout (v12.0.0+)
-
-Requirement diagrams use the `default` theme and the `neo` look by default, and are laid out by [ELK](https://www.eclipse.org/elk/) rather than Dagre. Every diagram type
-draws in the `default` theme — see [Per-diagram defaults](../config/theming.md#per-diagram-defaults) for
-the order in which Mermaid decides.
-
-For deterministic row and column placement, use the [grid layout](/syntax/grid-layout.html).
-
-The same diagram, drawn both ways:
-
-### With the defaults
-
-```mermaid-example
-requirementDiagram
-  requirement checkout_req {
-    id: 1
-    text: Orders must be payable online.
-    risk: high
-    verifymethod: test
-  }
-  functionalRequirement payment_req {
-    id: 1.1
-    text: Card payments must be authorised.
-    risk: high
-    verifymethod: test
-  }
-  element checkout_service {
-    type: service
-  }
-  checkout_req - contains -> payment_req
-  checkout_service - satisfies -> payment_req
-```
-
-### The previous appearance
-
-Both are only defaults, so anything you set yourself wins. Naming the previous theme and look
-in a diagram's front matter draws it the way Mermaid did before:
-
-```mermaid-example
----
-config:
-  theme: classic
-  look: classic
-  layout: dagre
----
-requirementDiagram
-  requirement checkout_req {
-    id: 1
-    text: Orders must be payable online.
-    risk: high
-    verifymethod: test
-  }
-  functionalRequirement payment_req {
-    id: 1.1
-    text: Card payments must be authorised.
-    risk: high
-    verifymethod: test
-  }
-  element checkout_service {
-    type: service
-  }
-  checkout_req - contains -> payment_req
-  checkout_service - satisfies -> payment_req
-```
-
-Passing the same three keys to `mermaid.initialize()` —
-`mermaid.initialize({ layout: 'dagre', theme: 'classic', look: 'classic' })` — does it for
-every diagram on the page.
-
 ## Syntax
 
 There are three types of components to a requirement diagram: requirement, element, and relationship.
 
-The grammar for defining each is defined below. Words denoted in angle brackets, such as `<word>`, are enumerated keywords that have options elaborated in a table. `user_defined_...` is use in any place where user input is expected.
+The grammar for defining each is defined below. Words denoted in angle brackets, such as `<word>`, are enumerated keywords that have options elaborated in a table. `user_defined_...` is used in any place where user input is expected.
 
-An important note on user text: all input can be surrounded in quotes or not. For example, both `id: "here is an example"` and `id: here is an example` are both valid. However, users must be careful with unquoted input. The parser will fail if another keyword is detected.
+An important note on user text: all input can be surrounded in quotes or not. For example, both `id: "here is an example"` and `id: here is an example` are valid. However, users must be careful with unquoted input. The parser will fail if another keyword is detected.
 
 ### Requirement
 

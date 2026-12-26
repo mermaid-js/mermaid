@@ -1,0 +1,15 @@
+---
+description: A nested subgraph's title has room above its nodes, clear of the incoming edge (#9277).
+---
+swimlane-beta TB
+  subgraph Sales
+    a[Quote]
+    subgraph Review
+      b[Check]
+      c[Approve]
+    end
+  end
+  subgraph Ops
+    d[Ship]
+  end
+  a --> b --> c --> d

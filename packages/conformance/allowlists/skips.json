@@ -33,8 +33,7 @@
     "architecture group edges: a {group} end meets the service, not the group (D789)": "D789"
   },
   "packages/core/src/layout/swimlane/__tests__/terminalGeometry.spec.ts": {
-    "8-query-process-2: \"No\" leaves the diamond vertex and enters the middle of Investigate": "#677",
-    "8-query-process-2: \"No\" from \"Knows which team?\" runs straight down into the diamond below it": "#677"
+    "8-query-process-2: \"No\" leaves the diamond vertex and enters the middle of Investigate": "#677"
   },
   "packages/diagram-agentflow/src/v12-specs/agentflow-attachment-mapping.spec.ts": {
     "issue #75: standalone `id@{ ... }` attachment mappings": "D465",

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseTreeView } from '@mermaid-js/diagram-treeview/testing';
 import type { Mermaid, TextRenderResult } from 'mermaid';
@@ -235,4 +236,13 @@ describe('what text cannot show (R-ASCII-5, D82)', () => {
     expect(out.warnings.map((w) => w.code)).toContain('ASCII_TOO_WIDE');
     expect((await draw(PROJECT, { maxWidth: 26 })).warnings).toEqual([]);
   });
+});
+
+it('keeps a leading zero-width space on the root name', async () => {
+  const src = readFileSync(new URL('./fixtures/leading-zero-width.mmd', import.meta.url), 'utf8');
+  const result = await api.render('root', src, {
+    format: 'ascii',
+    styled: true,
+  });
+  expect(result.styledRows[0]).toEqual([{ role: 'label', text: '\u200bRoot' }]);
 });

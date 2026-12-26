@@ -1,3 +1,4 @@
+import type { MeasuredComment, MeasuredFragmentText } from './measure.ts';
 /**
  * Plain-data layout result for `@mermaid-js/diagram-zenuml` (`layoutKind: 'custom'`).
  * Every length is in the active unit profile's units (`px` for SVG, `cell` for ASCII).
@@ -8,6 +9,16 @@ import type { Rect } from '@mermaid-js/shared/layout';
 import type { ZenumlFragmentKind, ZenumlParticipantKind } from '../model.ts';
 
 export type { Rect };
+
+export interface CoreReturnAnchor {
+  readonly position: number;
+  readonly layers: number;
+}
+
+export interface RowPlacement {
+  readonly startY: number;
+  readonly emptyAfter?: ReadonlyMap<string, number>;
+}
 
 /** Laid-out participant column (including the optional implicit `_STARTER_` on the far left). */
 export interface ParticipantLayout {
@@ -37,7 +48,10 @@ export interface ParticipantLayout {
   readonly createdY?: number;
   /** Theme glyph band height (`zenumlGlyphBand`) when active for figure/database symbols. */
   readonly glyphBand?: number;
+  readonly reservedIcon?: true;
   readonly labelBox: MeasuredLabel;
+  readonly emoji?: string;
+  readonly labelWidth?: number;
   readonly stereotypeBox?: MeasuredLabel;
   /** Badge line for `@Cloud` or custom `@Annotator` labels rendered above the participant name. */
   readonly badgeBox?: MeasuredLabel;
@@ -71,6 +85,15 @@ export interface MessageLayout {
   readonly fromX: number;
   readonly toX: number;
   readonly y: number;
+  /** Core's self-call element starts above its visible arrow. */
+  readonly coreSelfTop?: number;
+  readonly coreReturnBottomPad?: number;
+  readonly returnType?: string;
+  readonly selfAssignment?: {
+    readonly name: string;
+    readonly equalsX: number;
+    readonly signatureX: number;
+  };
   readonly selfLoop?: SelfLoopLayout;
   readonly label: string;
   readonly labelBox: MeasuredLabel;
@@ -81,12 +104,15 @@ export interface MessageLayout {
   readonly dashed: boolean;
   readonly arrowHead: 'filled' | 'open';
   readonly sequenceNumber?: number;
+  /** Position and formatted reference of the visible SVG badge. */
+  readonly sequenceBadge?: { readonly rect: Rect; readonly text: string };
   /** True when emitted automatically for an assignment call with no explicit `return`. */
   readonly implicitReturn?: boolean;
 }
 
 /** Laid-out activation bar stacked on a participant lifeline. */
 export interface ActivationLayout {
+  readonly virtualStarter?: true;
   readonly participant: string;
   readonly depth: number;
   readonly rect: Rect;
@@ -97,8 +123,10 @@ export interface ActivationLayout {
 export interface CommentLayout {
   readonly ast: AstId;
   readonly rect: Rect;
-  readonly labelBox: MeasuredLabel;
+  readonly labelBox: MeasuredComment;
   readonly text: string;
+  readonly baseline?: number;
+  readonly lineHeight?: number;
   readonly participant?: string;
 }
 
@@ -109,6 +137,10 @@ export interface FragmentSectionLayout {
   readonly y: number;
   readonly label?: string;
   readonly labelBox?: MeasuredLabel;
+  readonly contentInsetLeft?: number;
+  readonly condition?: string;
+  readonly conditionWidth?: number;
+  readonly keyword?: MeasuredFragmentText;
   readonly labelX?: number;
   readonly labelY?: number;
 }
@@ -116,13 +148,22 @@ export interface FragmentSectionLayout {
 /** Laid-out control-flow fragment frame (`alt`, `loop`, `opt`, `par`, `try`, `critical`, `section`). */
 export interface FragmentLayout {
   readonly ast: AstId;
-  readonly fragment: ZenumlFragmentKind;
+  readonly fragment: ZenumlFragmentKind | 'ref';
+  readonly number?: string;
+  readonly numberWidth?: number;
   readonly depth: number;
   readonly rect: Rect;
+  readonly headerY?: number;
   readonly tabRect: Rect;
   readonly tabLabel: string;
+  readonly customTitle?: true;
+  readonly svgTabLabel?: MeasuredFragmentText;
+  readonly refTitle?: MeasuredLabel;
+  readonly refContentInset?: number;
   readonly tabBox: MeasuredLabel;
   readonly guardLabel?: string;
+  readonly guardHeading?: MeasuredFragmentText;
+  readonly guardCondition?: string;
   readonly guardBox?: MeasuredLabel;
   readonly guardX?: number;
   readonly guardY?: number;
@@ -131,6 +172,7 @@ export interface FragmentLayout {
 
 /** Laid-out `ref` interaction frame spanning its participants. */
 export interface RefLayout {
+  readonly coreFragment?: FragmentLayout;
   readonly ast: AstId;
   readonly participants: readonly string[];
   readonly rect: Rect;
@@ -153,6 +195,7 @@ export interface DividerLayout {
 
 /** Laid-out diagram title above the header row. */
 export interface TitleLayout {
+  readonly tabRect?: Rect;
   readonly text: string;
   readonly box: MeasuredLabel;
   readonly x: number;

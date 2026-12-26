@@ -51,7 +51,6 @@ import {
   Kind,
   kindSet,
   LBRACKET,
-  LineIndex,
   ParseState,
   significantTokens,
   skipTo,
@@ -165,7 +164,7 @@ function valueMode(src: string, tokens: TokenStream, o: number): string | undefi
 }
 
 // What the parser expects, in Mermaid terms (R-ERR-2, R-ERR-5).
-const HEADER = ['`venn-beta`'];
+const HEADER = ['`venn` (or `venn-beta`)'];
 const STATEMENT = ['`set`', '`union`', '`text`', '`style`', '`title`'];
 const SET_ID = ['a set id such as `A` or `"A b"`'];
 const SIZE = ['a size such as `10`'];
@@ -175,8 +174,8 @@ const STYLE_KEY = ['a style such as `fill: #f00`'];
 const COLON = ['`:`'];
 const STYLE_VALUE = ['a value such as `red`, `#f00`, `2px` or `"…"`'];
 
-const HEADER_HINT = 'a venn diagram starts with `venn-beta`';
-const ONE_HEADER = '`venn-beta` starts the diagram and comes only once';
+const HEADER_HINT = 'a venn diagram starts with `venn` (or `venn-beta`)';
+const ONE_HEADER = '`venn` (or `venn-beta`) starts the diagram and comes only once';
 const ONE_SET = 'a `set` names one set; write an overlap as `union A,B`';
 const LABEL_HINT = 'a label goes right after its id, as in `set A["Alpha"]`';
 const NUMBER_LABEL = 'a text node whose id is a number takes no label; quote the id, as in `"12"`';
@@ -230,7 +229,6 @@ class VennParser {
   private i = 0;
   private readonly st = new ParseState();
   private readonly probe: Probe | undefined;
-  private lines: LineIndex | undefined;
   private readonly children: VennStatementNode[] = [];
   /** Mentions per id base, for the `@n` suffixes. */
   private readonly mentions = new Map<string, number>();
@@ -285,7 +283,6 @@ class VennParser {
       textNodes: this.textNodes,
       styles: this.styles,
       header: this.headerRange ?? { start: pre.bodyStart, end: pre.bodyStart },
-      lineOf: (at) => this.lineOf(at),
       quote: (r) => this.shown(r),
       perOccurrence: this.options.perOccurrence === true,
     });
@@ -342,10 +339,6 @@ class VennParser {
     if (k === Kind.EOF || k === T.Eof) return true;
     const r = this.range(i);
     return k === Kind.Newline && r.start === r.end;
-  }
-
-  private lineOf(at: number): number {
-    return (this.lines ??= new LineIndex(this.src)).position(at).line + 1;
   }
 
   /** `base`, then `base@2`, `base@3`, … */
@@ -427,13 +420,12 @@ class VennParser {
     }
     const { src } = this;
     const text = src.slice(at.start, end);
-    const line = this.lineOf(at.start);
     const d = this.st.diagnostics;
     const first = text.charAt(0);
     if (first === '"') {
       d.error(
         'UNCLOSED_STRING',
-        `Unclosed string: the \`"\` at line ${line} has no closing \`"\`. Add \`"\` after the text.`,
+        'Unclosed string: the `"` has no closing `"`. Add `"` after the text.',
         at
       );
       return;
@@ -457,7 +449,7 @@ class VennParser {
       } else {
         d.error(
           'UNCLOSED_LABEL',
-          `Unclosed label: the \`[\` at line ${line} has no closing \`]\`. Add \`]\` after the label.`,
+          'Unclosed label: the `[` has no closing `]`. Add `]` after the label.',
           at
         );
       }
@@ -806,6 +798,7 @@ class VennParser {
       ast,
       sets,
       size: tail.size ?? 10 / Math.pow(written, 2),
+      ...(tail.size === undefined && { defaultSize: true }),
       ...(tail.label !== undefined ? { label: tail.label } : {}),
       ...(drawn ? { markdown: true as const } : {}),
     };

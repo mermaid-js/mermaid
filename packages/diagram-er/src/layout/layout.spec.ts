@@ -24,7 +24,8 @@ const theme = createTheme(await loadTheme('redux'), { diagram: diagramTheme });
 function lay(
   src: string,
   units: UnitProfile = cellProfile(),
-  init?: MermaidConfig
+  init?: MermaidConfig,
+  warnings: string[] = []
 ): { graph: LayoutGraph; layout: ErLayout } {
   const { model, diagnostics } = parseEr(src);
   expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
@@ -34,7 +35,7 @@ function lay(
     measurer: units.id === 'cell' ? cellMeasurer : tableMeasurer,
     units,
     theme,
-    warn: () => {},
+    warn: (w) => warnings.push(w.message),
     layout: (g) => {
       graph = g;
       return layered(g);
@@ -222,20 +223,33 @@ describe('entity tables in px', () => {
     expect(big.height).toBeGreaterThan(plain.height);
   });
 
-  it('takes er.nodeSpacing and er.rankSpacing as px config, else the profile spacing', () => {
-    expect(lay('erDiagram\n  A ||--o{ B : x\n', pxProfile).graph.spacing).toEqual(
-      pxProfile.builder.spacing
-    );
-    const g = lay('erDiagram\n  A ||--o{ B : x\n', pxProfile, {
-      er: { nodeSpacing: 140, rankSpacing: 80 },
+  it("takes er.nodeSpacing and er.rankSpacing as px config; unset, v12's node gap (D921)", () => {
+    expect(lay('erDiagram\n  A ||--o{ B : x\n', pxProfile).graph.spacing).toEqual({
+      ...pxProfile.builder.spacing,
+      node: 40,
     });
-    expect(g.graph.spacing).toMatchObject({ node: 140, rank: 80 });
+    const g = lay('erDiagram\n  A ||--o{ B : x\n', pxProfile, {
+      er: { nodeSpacing: 160, rankSpacing: 96 },
+    });
+    expect(g.graph.spacing).toMatchObject({ node: 160, rank: 96 });
     // In cells an authored value converts (D118). TB: node along x (160/8 → 20), rank along y
     // (96/16 → 6).
     const c = lay('erDiagram\n  A ||--o{ B : x\n', cellProfile(), {
       er: { nodeSpacing: 160, rankSpacing: 96 },
     });
     expect(c.graph.spacing).toMatchObject({ node: 20, rank: 6 });
+  });
+
+  it('names the gap it draws when er.nodeSpacing is not a valid length', () => {
+    const warnings: string[] = [];
+    const { graph } = lay(
+      'erDiagram\n  A ||--o{ B : x\n',
+      pxProfile,
+      { er: { nodeSpacing: -1 } },
+      warnings
+    );
+    expect(graph.spacing).toMatchObject({ node: 40 });
+    expect(warnings).toEqual([expect.stringContaining('using 40')]);
   });
 
   it("keeps the cell profile's spacing and width for v12's px defaults (D118, D124)", () => {
@@ -252,8 +266,10 @@ describe('entity tables in px', () => {
     expect(lay(src, cellProfile(), { er: { minEntityWidth: 120 } }).graph.nodes[0]).toMatchObject({
       width: 15,
     });
-    // In px the defaults count.
-    expect(lay(src, pxProfile, defaults).graph.spacing).toMatchObject({ node: 140, rank: 80 });
+    // In px the defaults count, but nodeSpacing 140 is not set and draws v12's 40 (D921).
+    const px = lay(src, pxProfile, defaults).graph;
+    expect(px.spacing).toMatchObject({ node: 40, rank: 80 });
+    expect(px.nodes[0]).toMatchObject({ width: 100 });
     // D124's corner case: in cells, writing exactly the default draws as not writing it; one
     // px more converts.
     expect(lay(src, cellProfile(), { er: { minEntityWidth: 100 } }).graph.nodes[0]).toMatchObject({

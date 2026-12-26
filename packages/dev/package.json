@@ -11,6 +11,7 @@
     "gallery": "tsx --conditions=mermaid-source src/cli/gallery.ts",
     "visual:hashes": "tsx --conditions=mermaid-source src/cli/visual-hashes.ts",
     "visual:scope": "tsx --conditions=mermaid-source src/cli/visual-scope.ts",
+    "visual:nightly-scope": "tsx --conditions=mermaid-source src/cli/visual-nightly-scope.ts",
     "visual:replay": "tsx src/cli/visual-replay.ts",
     "typecheck": "tsc -p tsconfig.json && tsc -p ../../e2e/tsconfig.json",
     "smoke:build": "tsx src/smoke/build.ts",

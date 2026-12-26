@@ -12,8 +12,7 @@ import { wardleyBetaConfigDefaults } from './generated/config-defaults.ts';
 /**
  * The Wardley map plugin (DESIGN §12.1, spec #430): `layoutKind: 'custom'` with its own
  * `WardleyLayout`. `parse` takes the whole source; `layout` measures and places everything on
- * v12's canvas; `render` writes the whole `<svg>` document. SVG only (D320): `ascii` throws
- * `UnsupportedFormatError`. Every text is one literal line (v12's `.text()`), so no label
+ * v12's canvas; `render` writes the whole `<svg>` document. Text output loads separately (D931). Every text is one literal line (v12's `.text()`), so no label
  * extension reads it and there is no `labels` hook.
  *
  * `theme` is wardley's own table (`theme/table.ts`, D322, D331) over the thirteen `wardley*`
@@ -23,7 +22,7 @@ import { wardleyBetaConfigDefaults } from './generated/config-defaults.ts';
  */
 export const wardley = {
   id: 'wardley',
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'custom' as const,
   configSection: WARDLEY_SECTION,
   configDefaults: wardleyBetaConfigDefaults as Readonly<Record<string, unknown>>,

@@ -13,6 +13,7 @@
  * the API's UNSUPPORTED_FORMAT. `--charset` and `--width` are explicit text options
  * (`TextRenderOptions.ascii`): they win over the diagram's own `ascii` config.
  */
+import { ansiRows, printable } from './cli-color.ts';
 import { autoloadPlugins, registerPlugin } from './cli-plugins.ts';
 import type { Brotli } from './font-table/sfnt.ts';
 import {
@@ -21,6 +22,7 @@ import {
   type InitializeConfig,
   type Mermaid,
   type RenderResult,
+  type StyledTextRenderResult,
   type TextRenderOptions,
   type TextRenderResult,
 } from './index.ts';
@@ -30,6 +32,7 @@ import { VERSION } from './version.ts';
 export const RENDER_OPTIONS = {
   format: { type: 'string' },
   charset: { type: 'string' },
+  color: { type: 'string' },
   width: { type: 'string' },
   warnings: { type: 'boolean', default: false },
   plugin: { type: 'string', multiple: true, default: [] as string[] },
@@ -54,6 +57,7 @@ export interface RenderArgs {
   values: {
     format?: string;
     charset?: string;
+    color?: string;
     width?: string;
     warnings: boolean;
     plugin: string[];
@@ -87,6 +91,8 @@ export interface CliIo {
   readonly readBytes: (file: string) => Promise<Uint8Array>;
   readonly writeText: (file: string, text: string) => Promise<void>;
   /** The terminal's width in columns, from the stream or `COLUMNS`, if known. */
+  readonly isTTY?: boolean;
+  readonly noColor?: string;
   readonly columns: () => number | undefined;
   /** Where plugins are looked up from. */
   readonly cwd: string;
@@ -133,6 +139,7 @@ and writes it to stdout.
 Options:
   --format ascii|svg       Output format (required). ascii is text in character cells.
   --charset unicode|ascii  Text glyph set: unicode box drawing (default) or pure ascii.
+  --color never|auto|always Terminal color for text. Defaults to never. Auto respects NO_COLOR and pipes.
   --width N|auto           Fit text output into N columns; auto uses the terminal's width.
   --plugin <package>       Register a Mermaid plugin package (repeatable). The package is
                            looked up from the current directory: its default export (or its
@@ -166,6 +173,7 @@ class UsageError extends Error {}
 interface Command {
   file: string | undefined;
   format: 'ascii' | 'svg';
+  styled: boolean;
   /** `--charset` and `--width`: explicit, so they win over the diagram's own `ascii` config. */
   ascii: NonNullable<TextRenderOptions['ascii']>;
   warnings: boolean;
@@ -210,6 +218,13 @@ function outputFormat(value: string | undefined): Command['format'] {
   return value;
 }
 
+function useColor(value: string | undefined, io: CliIo): boolean {
+  if (value === undefined || value === 'never') return false;
+  if (value === 'always') return true;
+  if (value === 'auto') return Boolean(io.isTTY && !io.noColor);
+  throw new UsageError(`--color must be never, auto or always, got "${value}"`);
+}
+
 function command(argv: string[], io: CliIo): Command | 'help' | 'version' {
   const { values, positionals } = parsed(io.parse.render, argv);
   if (values.help) return 'help';
@@ -225,6 +240,7 @@ function command(argv: string[], io: CliIo): Command | 'help' | 'version' {
   return {
     file: file === '-' ? undefined : file,
     format,
+    styled: useColor(values.color, io),
     ascii: {
       ...(charset === undefined ? {} : { charset }),
       ...(width === undefined ? {} : { maxWidth: width }),
@@ -363,14 +379,17 @@ async function render(
   mermaid: Mermaid,
   cmd: Command,
   text: string
-): Promise<RenderResult | TextRenderResult> {
-  const options = {
-    format: cmd.format,
-    config: CONFIG,
-    ascii: cmd.ascii,
-  } as unknown as TextRenderOptions;
+): Promise<RenderResult | TextRenderResult | StyledTextRenderResult> {
+  const options = { format: cmd.format, config: CONFIG };
   await mermaid.prepare(text, options);
-  return mermaid.renderSync(text, options);
+  return cmd.format === 'svg'
+    ? mermaid.renderSync(text, { ...options, format: 'svg' })
+    : mermaid.renderSync(text, {
+        ...options,
+        format: 'ascii',
+        ascii: cmd.ascii,
+        styled: cmd.styled,
+      });
 }
 
 /** Writes `text` as a line. */
@@ -379,7 +398,8 @@ function line(write: (text: string) => void, text: string): void {
 }
 
 function warn(io: CliIo, prefix: string, warnings: Warnings): void {
-  for (const w of warnings) line(io.stderr, `${prefix}: warning ${w.code}: ${w.message}`);
+  for (const w of warnings)
+    line(io.stderr, printable(`${prefix}: warning ${w.code}: ${w.message}`));
 }
 
 /** `mermaid render` once its input and plugins are in hand: errors here are the diagram's. */
@@ -394,11 +414,12 @@ async function draw(
   if (cmd.warnings) warn(io, 'mermaid', plugins.warnings);
   try {
     const result = await render(plugins.mermaid, cmd, text);
-    line(io.stdout, 'format' in result ? result.text : result.svg);
+    if ('styledRows' in result) line(io.stdout, ansiRows(result.styledRows));
+    else line(io.stdout, 'format' in result ? printable(result.text) : result.svg);
     if (cmd.warnings) warn(io, name, result.warnings);
     return 0;
   } catch (e) {
-    line(io.stderr, `${name}: ${e instanceof Error ? e.message : String(e)}`);
+    line(io.stderr, printable(`${name}: ${e instanceof Error ? e.message : String(e)}`));
     return e instanceof MermaidError && e.code === 'UNSUPPORTED_FORMAT'
       ? EXIT_UNSUPPORTED
       : EXIT_ERROR;
@@ -431,7 +452,7 @@ export async function run(argv: string[], io: CliIo): Promise<number> {
     return await renderCommand(cmd, io);
   } catch (e) {
     const hint = e instanceof UsageError ? "\nRun 'mermaid --help' for usage." : '';
-    line(io.stderr, `mermaid: ${(e as Error).message}${hint}`);
+    line(io.stderr, printable(`mermaid: ${(e as Error).message}${hint}`));
     return EXIT_ERROR;
   }
 }

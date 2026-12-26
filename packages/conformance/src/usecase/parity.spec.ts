@@ -40,6 +40,8 @@ const LISTED: ReadonlyMap<string, { kind: string; detail: RegExp }> = new Map([
     'e2e/baseline/text/entity-names.mmd',
     { kind: 'model', detail: /^useCases\[1\]\.label, useCases\[2\]\.label$/ },
   ],
+  // D946: v13 accepts bare `usecase` alongside `usecase-beta`.
+  ['usecase-cases/header-not-usecase', { kind: 'accept', detail: /^No diagram type detected/ }],
 ]);
 
 /**

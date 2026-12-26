@@ -66,7 +66,11 @@ describe('cynefin fuzzing against mermaid@12', () => {
       const source = byId.get(id)?.source ?? '';
       return coreDirective(source) || hasUnknownEntityName(source);
     };
-    const unexpected = report.unlisted.filter((d) => !core(d.id));
+    // D946: v13 accepts bare `cynefin` (e.g. when a mutant inserts `%% c` before `-beta`), which
+    // v12 rejected with `No diagram type detected`.
+    const bareHeader = (d: (typeof report.unlisted)[number]) =>
+      d.kind === 'accept' && /^No diagram type detected.*:\s*cynefin(?:[\s:]|$)/s.test(d.detail);
+    const unexpected = report.unlisted.filter((d) => !core(d.id) && !bareHeader(d));
     const compared = report.results.filter((r) => r.status !== 'skipped');
     const accepted = compared.filter((r) => r.oracleAccepted).length;
     process.stdout.write(

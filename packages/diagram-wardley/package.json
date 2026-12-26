@@ -1,6 +1,6 @@
 {
   "name": "@mermaid-js/diagram-wardley",
-  "version": "13.0.0-beta.5",
+  "version": "13.0.0",
   "description": "Wardley map plugin for Mermaid: parser, layout and SVG renderer.",
   "type": "module",
   "license": "MIT",
@@ -18,6 +18,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./ascii": {
+      "mermaid-source": "./src/ascii.ts",
+      "types": "./dist/ascii.d.ts",
+      "default": "./dist/ascii.js"
+    },
     "./language": {
       "mermaid-source": "./src/language.ts",
       "types": "./dist/language.d.ts",
@@ -30,6 +35,9 @@
   },
   "typesVersions": {
     "*": {
+      "ascii": [
+        "./dist/ascii.d.ts"
+      ],
       "language": [
         "./dist/language.d.ts"
       ]
@@ -61,10 +69,12 @@
       "wardley"
     ],
     "formats": [
-      "svg"
+      "svg",
+      "ascii"
     ],
     "export": "wardley",
     "language": "./dist/language.js",
-    "section": "wardley-beta"
+    "section": "wardley-beta",
+    "ascii": "./dist/ascii.js"
   }
 }

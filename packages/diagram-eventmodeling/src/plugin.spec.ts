@@ -6,7 +6,7 @@ describe('eventmodeling plugin (spec #527 T4)', () => {
   it('is a custom-layout SVG plugin', () => {
     expect(eventmodeling.id).toBe('eventmodeling');
     expect(eventmodeling.layoutKind).toBe('custom');
-    expect(eventmodeling.formats).toEqual(['svg']);
+    expect(eventmodeling.formats).toEqual(['svg', 'ascii']);
   });
 
   it('hands extensions no label text: data is plain, so `$$` loads no engine (D523, D176)', () => {

@@ -19,7 +19,7 @@
         }
       ]
     ],
-    "spanRule15": [
+    "spanRule16": [
       [
         "\\}",
         {
@@ -50,6 +50,12 @@
       ],
       [
         "railroad-peg-beta(?:(?=%%)|(?!\\S))",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "railroad-peg(?:(?=%%)|(?!\\S))",
         {
           "token": "keyword"
         }
@@ -142,7 +148,7 @@
         "accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule15"
+          "next": "@spanRule16"
         }
       ],
       [
@@ -216,6 +222,12 @@
         {
           "token": "annotation",
           "switchTo": "@frontMatter"
+        }
+      ],
+      [
+        "[ \\t\\r]*(?:\\n|$)",
+        {
+          "token": ""
         }
       ],
       [

@@ -1,19 +1,15 @@
 /**
  * The capture tool's parts (`cli/capture-theme-overrides.ts`, D654): where the diagram theme
- * tables are, how v12's value of a variable is read, and how a pasted table is checked against a
- * fresh capture. `override-matrix.ts` says how to run the tool.
+ * tables are, and how a pasted table is checked against a fresh capture. `override-matrix.ts`
+ * says how to run the tool.
  */
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import type { DiagramThemeTable } from '@mermaid-js/core/theme';
-import { v12Value } from './diagram-themes.ts';
-import { hex } from './hex.ts';
 import {
   THEMES,
   captureReference,
   formatReference,
   type Classic,
-  type Colour,
   type ReferenceTable,
   type Resolve,
   type ThemeReference,
@@ -48,17 +44,8 @@ export function findTables(src: string, packages: string): TableFile[] {
     }));
 }
 
-/**
- * v12's colour of a variable in its resolved theme variables, as `diagram-themes.ts` `v12Value()`
- * reads it from `table`: the flat name, or the variable's nested key in the table's `section`.
- */
-export function v12Colour(
-  old: Readonly<Record<string, unknown>>,
-  name: string,
-  table?: DiagramThemeTable
-): Colour {
-  return hex(v12Value(old, name, table === undefined ? [] : [table]), () => null);
-}
+/** The name of the literal a reference table is pasted as: v13's values (D658). */
+export const REFERENCE_NAME = 'V13';
 
 /** A reference table of `names`, from a resolver per classic theme. */
 export async function captureTable(
@@ -71,19 +58,17 @@ export async function captureTable(
 }
 
 /**
- * One type's spec against a fresh capture, printed as `name`: a problem, or undefined when the
- * spec holds the table byte for byte, or when there is no colour to compare and no spec.
+ * One type's spec against a fresh capture: a problem, or undefined when the spec holds the table
+ * byte for byte. Every table has a spec (`override-matrix.spec.ts` requires one too), also a
+ * table that resolves no colour: its spec holds the empty table the tool prints.
  */
 export function checkPasted(
   type: string,
   table: ReferenceTable,
-  spec: string | undefined,
-  name: string
+  spec: string | undefined
 ): string | undefined {
-  const empty = THEMES.every((t) => Object.keys(table[t]).length === 0);
-  if (empty) return spec === undefined ? undefined : `${type}: no colour to compare, but a spec`;
   if (spec === undefined) return `${type}: no spec`;
-  return spec.includes(formatReference(name, table))
+  return spec.includes(formatReference(REFERENCE_NAME, table))
     ? undefined
-    : `${type}: the pasted ${name} differs from a fresh capture`;
+    : `${type}: the pasted ${REFERENCE_NAME} differs from a fresh capture`;
 }

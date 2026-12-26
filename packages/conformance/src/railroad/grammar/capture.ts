@@ -2,6 +2,7 @@
  * What the railroad grammar specs compare with v12, for the capture (`grammar-capture.ts`): the
  * sentences `sentences.spec.ts` generates, one run per notation.
  */
+import { diagramStart, preprocess } from '@mermaid-js/core/preprocess';
 import type { GrammarCapture, SentenceRun } from '../../grammar-capture.ts';
 import { notationOf, railroadGateCorpus } from '../corpus.ts';
 import { NOTATIONS } from './railroad-grammar.ts';
@@ -36,6 +37,15 @@ async function railroadSentences(notation: RailroadNotation): Promise<SentenceRu
   };
 }
 
+/** Rewrite a leading bare railroad header to its `-beta` alias so v12 checks the syntax (D946). */
+function asV12Header(source: string): string {
+  const at = diagramStart(source, preprocess(source));
+  const match = /^(railroad(?:-(?:ebnf|abnf|peg))?)(?![\w-])/.exec(source.slice(at));
+  if (!match) return source;
+  return `${source.slice(0, at)}${match[1]}-beta${source.slice(at + match[1]!.length)}`;
+}
+
 export const grammarCapture = {
   sentences: () => Promise.all(NOTATIONS.map(railroadSentences)),
+  v12: { v12Header: { text: asV12Header } },
 } satisfies GrammarCapture;

@@ -8,7 +8,55 @@ import { fromPx, type UnitProfile } from '@mermaid-js/core/layout';
 import type { Theme } from '@mermaid-js/core/theme';
 import { configNumber } from '@mermaid-js/shared/config/readers';
 
+export const FRAGMENT_TAB_HEIGHT = 25;
+export const FRAME_TAB_CUT = 10;
+export const REF_BODY_PADDING = 8;
+export const COMMENT_CODE_PADDING = 2;
+export const COMMENT_LINE_HEIGHT = 20;
+export const COMMENT_FONT_ASCENT = 15;
+export const LIFELINE_STROKE = 1;
+export const FRAME_STROKE = 1;
+
+/** Pixel geometry shared by the SVG placement and painting passes. Cell rows use CELL below. */
+export const PARTICIPANT_BOX_PADDING = 16;
+export const PARTICIPANT_ICON_ROW_WIDTH = 28;
+export const PARTICIPANT_EMOJI_WIDTH = 22;
+export const STEREOTYPE_BOX_OVERHEAD = 8;
+export const MIN_PARTICIPANT_WIDTH = 80;
+export const PARTICIPANT_MAX_WIDTH = 250;
+export const RETURN_STROKE_OFFSET = 1;
+export const FRAGMENT_PADDING = 10;
+export const LABEL_PADDING = 10;
+export const CORE_STATEMENT_MARGIN = 16;
+export const CORE_OCCURRENCE_BORDER_BOTTOM = 2;
+export const CORE_FRAGMENT_GUARD = 28;
+export const FRAGMENT_PAD_BOTTOM = 10;
+export const CORE_FRAGMENT_HEADER = FRAGMENT_TAB_HEIGHT + FRAME_STROKE;
+export const CORE_FRAGMENT_SECTION_SEPARATOR = 9;
+export const CORE_TRY_SECTION_LABEL = 20;
+export const CORE_FRAGMENT_BOTTOM = FRAGMENT_PAD_BOTTOM + FRAME_STROKE;
+export const MESSAGE_STROKE = 1;
+export const HEAD_LENGTH = 5.15;
+export const HEAD_HALF_WIDTH = 3.25;
+export const DIVIDER_PADDING_X = 8;
+export const DIVIDER_BOX_HEIGHT = 28;
+export const GROUP_BORDER_HALF = 0.5;
+
 const MAX_CONFIG = 1e4;
+
+/** Header and inset measured from the Core frame and participant border boxes. */
+export const CORE_FRAME_HEADER = 34;
+export const CORE_PARTICIPANT_INSET_TOP = 28;
+
+/** ZenUML Core ref border, padding, margins and 20px text line. */
+export const CORE_REF_HEIGHT = 74;
+
+/** Core HTML self-call offsets from the message row top, in CSS pixels. */
+export const CORE_SELF_CALL = {
+  // The activation starts at row top + 29px. Its top stroke is inset 0.5px.
+  sync: { height: 31, labelBaseline: 13, arrowTop: 15 },
+  async: { height: 44, labelBaseline: 15, arrowTop: 20 },
+} as const;
 
 /** Unit-profile lengths used by the ZenUML layout and renderer. */
 export interface ZenumlMetrics {
@@ -84,37 +132,37 @@ type BaseMetrics = Omit<
 };
 
 const PX: BaseMetrics = {
-  defaultActorMargin: 50,
-  minActorMargin: 16,
-  participantMinWidth: 110,
-  participantMinHeight: 44,
-  participantPadX: 18,
-  participantPadY: 10,
+  defaultActorMargin: 20,
+  minActorMargin: 10,
+  participantMinWidth: 80,
+  participantMinHeight: 40,
+  participantPadX: 8,
+  participantPadY: 2,
   participantLineGap: 4,
-  starterWidth: 40,
-  starterRadius: 10,
-  glyphClassicHeight: 42,
+  starterWidth: 80,
+  starterRadius: 5,
+  glyphClassicHeight: 24,
   glyphLabelGap: 6,
-  groupPadX: 16,
+  groupPadX: 10,
   groupPadTop: 12,
   groupPadBottom: 16,
   groupLabelGap: 8,
-  firstRowGap: 30,
-  messageRowGap: 26,
-  messageLabelGap: 8,
-  messageLabelPadX: 20,
-  selfLoopReach: 44,
-  selfLoopDrop: 24,
+  firstRowGap: 4,
+  messageRowGap: 16.5,
+  messageLabelGap: 0.5,
+  messageLabelPadX: 25,
+  selfLoopReach: 29,
+  selfLoopDrop: 13,
   selfLoopAfterGap: 14,
-  activationWidth: 12,
-  activationStepX: 5,
+  activationWidth: 15,
+  activationStepX: 7,
   activationMinHeight: 24,
   activationPadBottom: 12,
   commentPadX: 12,
   commentPadY: 8,
   commentGapY: 14,
   commentMaxWidth: 260,
-  fragmentPadX: 18,
+  fragmentPadX: 10,
   fragmentPadTop: 10,
   fragmentPadBottom: 14,
   fragmentNestStepX: 12,
@@ -131,12 +179,12 @@ const PX: BaseMetrics = {
   dividerPadY: 6,
   dividerGapY: 18,
   titleGapY: 18,
-  diagramMarginX: 36,
-  diagramMarginY: 24,
-  footerGapY: 28,
+  diagramMarginX: 21,
+  diagramMarginY: 12,
+  footerGapY: 16,
   numberRadius: 9,
   numberOffsetX: 14,
-  arrowGap: 2,
+  arrowGap: 0,
   emptyWidth: 200,
   emptyHeight: 80,
 };

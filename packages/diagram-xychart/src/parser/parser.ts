@@ -347,7 +347,7 @@ class XyChartParser extends TableParser<XyChartStatementNode, XyChartLex> {
         const at = this.outerStart[first] ?? 0;
         this.st.diagnostics.warning(
           XYCHART_UNCLOSED_DESCRIPTION,
-          `Unclosed description: the \`accDescr {\` at line ${this.lineOf(at)} has no closing \`}\`, so the chart has no description. Add \`}\` after the description.`,
+          'Unclosed description: the `accDescr {` has no closing `}`, so the chart has no description. Add `}` after the description.',
           { start: at, end: Math.min(this.src.length, at + 'accDescr'.length) }
         );
       }
@@ -491,7 +491,7 @@ class XyChartParser extends TableParser<XyChartStatementNode, XyChartLex> {
     const quote = this.outerStart[p] ?? this.c.start;
     this.st.diagnostics.error(
       'UNCLOSED_STRING',
-      `Unclosed string: the \`"\` at line ${this.lineOf(quote)} has no closing \`"\`. Add it after the text.`,
+      'Unclosed string: the `"` has no closing `"`. Add it after the text.',
       { start: quote, end: quote + 1 }
     );
     return true;

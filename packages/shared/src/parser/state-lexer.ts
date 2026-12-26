@@ -178,7 +178,7 @@ export abstract class StateLexer {
    * start condition (its name in `names`) it was read in: an opener's text is read in the state
    * before it, a closer's in the one it leaves. Two loops, so a plain lex does no probe work.
    */
-  protected loop(probe: Probe | undefined, names: readonly string[]): void {
+  protected loop(probe: Pick<Probe, 'lexed'> | undefined, names: readonly string[]): void {
     const { text, n } = this;
     if (probe === undefined) while (this.p < n) this.step(text.charCodeAt(this.p));
     else {

@@ -12,6 +12,7 @@
 // cspell:words LALR
 import { Kind, inKindSet, isLineEnd, isSpace, nodeId } from '@mermaid-js/core/parser-kit';
 import type { ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
+import { eofNote } from '@mermaid-js/shared/parser/support';
 import { LIMIT_CODES, checkLimit } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
 import type {
@@ -344,16 +345,9 @@ class ClassParser extends ParserBase {
         const r = this.range(open);
         this.st.diagnostics.error(
           'UNCLOSED_BODY',
-          `Unclosed class body: the \`{\` of class \`${name.id}\` at line ${this.lineOf(r.start)} has no closing \`}\`. Add \`}\` to close it.`,
+          `Unclosed class body: the \`{\` of class \`${name.id}\` has no closing \`}\`. Add \`}\` to close it.`,
           r,
-          {
-            related: [
-              {
-                message: 'The text ends here.',
-                range: { start: this.src.length, end: this.src.length },
-              },
-            ],
-          }
+          eofNote(this.src)
         );
         this.addMembers(name, node, lines);
         node.bodyRange = { start: r.start, end: this.src.length };
@@ -383,7 +377,7 @@ class ClassParser extends ParserBase {
     const at = trimmed(this.src, this.range(j));
     this.st.diagnostics.error(
       'UNCLOSED_BODY',
-      `Unclosed class body: the \`{\` of class \`${name.id}\` at line ${this.lineOf(r.start)} has no closing \`}\`. Add \`}\` before line ${this.lineOf(at.start)}.`,
+      `Unclosed class body: the \`{\` of class \`${name.id}\` has no closing \`}\`. Add \`}\` before the next statement.`,
       r,
       { related: [{ message: 'The body runs on to here.', range: at }] }
     );
@@ -531,8 +525,9 @@ class ClassParser extends ParserBase {
         const id = this.val(this.expect(T.Alpha, ALPHA));
         st.symbol(id, 'class', r, 'ref');
         refs.push(id);
-        db.setCssStyle(id, this.stylesOpt());
-        out.push(this.simple('Style', from, refs));
+        const declarations = this.stylesOpt();
+        const targets = db.setCssStyle(id, declarations);
+        out.push({ ...this.simple('Style', from, refs), styleSource: { targets, declarations } });
         return;
       }
       case T.CssClass: {
@@ -544,8 +539,11 @@ class ClassParser extends ParserBase {
         this.listRefs(list, this.range(j), 'class', refs);
         st.symbol(cls, 'cssClass', r, 'ref');
         refs.push(cls);
-        db.setCssClass(list, cls);
-        out.push(this.simple('CssClass', from, refs));
+        const targets = db.setCssClass(list, cls);
+        out.push({
+          ...this.simple('CssClass', from, refs),
+          styleSource: { targets, classes: [cls] },
+        });
         return;
       }
       case T.ClassDef: {
@@ -561,8 +559,12 @@ class ClassParser extends ParserBase {
           this.i++;
         }
         refs.push(...ids);
-        db.defineClass(ids, this.stylesOpt());
-        out.push(this.simple('ClassDef', from, refs));
+        const declarations = this.stylesOpt();
+        const targets = db.defineClass(ids, declarations);
+        out.push({
+          ...this.simple('ClassDef', from, refs),
+          styleSource: { classes: ids, targets, declarations },
+        });
         return;
       }
       case T.DirectionTB:
@@ -774,16 +776,9 @@ class ClassParser extends ParserBase {
     if (frame) {
       this.st.diagnostics.error(
         'UNCLOSED_NAMESPACE',
-        `Unclosed namespace: the \`{\` of namespace \`${frame.id}\` at line ${this.lineOf(frame.opener.start)} has no closing \`}\`. Add \`}\` to close it.`,
+        `Unclosed namespace: the \`{\` of namespace \`${frame.id}\` has no closing \`}\`. Add \`}\` to close it.`,
         frame.opener,
-        {
-          related: [
-            {
-              message: 'The text ends here.',
-              range: { start: this.src.length, end: this.src.length },
-            },
-          ],
-        }
+        eofNote(this.src)
       );
     }
     while (this.frames.length > 0) this.closeFrame(this.src.length);

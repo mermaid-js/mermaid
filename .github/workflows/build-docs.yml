@@ -1,0 +1,60 @@
+name: Build Vitepress docs
+
+on:
+  push:
+    branches:
+      - develop
+    paths:
+      - 'packages/docs/**'
+      - '.github/workflows/build-docs.yml'
+      - '.github/workflows/publish-docs.yml'
+  pull_request:
+    paths:
+      - 'packages/docs/**'
+      - '.github/workflows/build-docs.yml'
+      - '.github/workflows/publish-docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          cache: pnpm
+          node-version-file: '.node-version'
+
+      - name: Install root packages
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace packages
+        run: pnpm build
+
+      - name: Install docs packages
+        run: pnpm -C packages/docs install --frozen-lockfile
+
+      - name: Typecheck docs
+        run: pnpm -C packages/docs run typecheck
+
+      - name: Test docs
+        run: pnpm -C packages/docs run test
+
+      - name: Build docs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DOCS_CONTRIBUTORS_OPTIONAL: '1'
+        run: pnpm -C packages/docs run build

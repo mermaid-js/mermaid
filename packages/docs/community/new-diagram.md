@@ -303,7 +303,7 @@ export function renderTally(
 }
 ```
 
-`openSvgRoot` from `@mermaid-js/shared/svg/document` writes the root element the way every diagram has it: the class `mermaid mermaid-<name>`, the view box, the size, the accessibility attributes, the title and description, and the theme's CSS variables.
+`openSvgRoot` from `@mermaid-js/shared/svg/document` writes the root element the way every diagram has it: the integrator's render id (`ctx.rootId`, when one was given), the class `mermaid mermaid-<name>`, the view box, the size, the accessibility attributes, the title and description, and the theme's CSS variables.
 
 Colours come from `ctx.theme`. `tallyBarColor` is a theme variable of this type; [Theme variables](#theme-variables) shows how to declare it.
 
@@ -399,7 +399,7 @@ const { svg, diagramType } = await createMermaid().render('t1', 'tally\n  apples
 
 Add a first fixture, `e2e/diagrams/tally/pr-check/basic.mmd`, and start `pnpm dev` to see it in the diagram explorer.
 
-### 7. Editor support: the language facet
+### 7. Editor support: the language facet {#editor-support-the-language-facet}
 
 Every diagram package exports a `LanguageFacet` under the name `language` from its `./language` subpath. The language service loads it for diagnostics, highlighting, completion, hover, folding, the outline, go to definition and rename. The facet is built from what the parser returns. Code reachable from it must not import the layout, the renderer, `plugin.ts` or `index.ts`, so that an editor loads the parser without the drawing code. The lint rule `mermaid/import-boundaries` and a bundle test enforce this.
 
@@ -677,7 +677,7 @@ Before you open the pull request, run the full gate once: `pnpm check`. It adds 
 ## Documentation and a changeset
 
 - **Syntax page.** Add `packages/docs/syntax/tally.md` for users: what the diagram is for, a first example, then each statement with an example, the config options and the theme variables. Use fenced `mermaid` code blocks for the examples.
-- **Package README.** `packages/diagram-tally/README.md`: one paragraph on what the package is, and how to use it with `mermaid/slim`. Copy the README of `packages/diagram-info`.
+- **Package README.** `packages/diagram-tally/README.md`: one paragraph on what the package is, and how to use it with `@mermaid-js/mermaid-base`. Copy the README of `packages/diagram-info`.
 - **Grammar comments.** The `(** … *)` comments in the grammar file become the hover texts in editors and the syntax reference. Write them for users.
 - **Changeset.** Every pull request that changes a published package adds a changeset. Run `pnpm changeset`, select the new package and every other published package you changed (`mermaid` gains the type, so select it too), choose `patch`, and write one line for users that says what they can now do. Never edit a `version` field or a `CHANGELOG.md` by hand.
 

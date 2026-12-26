@@ -1,20 +1,17 @@
 /**
- * #1037 (spec #1035 T0, D654): journey's theme-table colours in the five classic themes against v12
- * 12.2.0 under the override matrix of `override-matrix.ts`. Where a variable matches v12 with no
- * override, it must match under every override; where it differs with no override, it must move
- * under exactly the overrides that move v12's. v12's values are the literals of `V12`, printed by
- * the capture tool (`override-matrix.ts` says how to run it), so the spec runs without v12. Each
- * difference is listed in `DIFFERENCES` as `theme / override / variable`, under the decision that
- * accounts for it (a D-id with a MIGRATION row): an unlisted difference fails, and so does a
- * listed one that has gone.
+ * Journey's theme-table colours in the five classic themes under the override matrix of
+ * `override-matrix.ts` (D654, D658): every colour variable that resolves has the value of `V13`
+ * with no override and under each override. `V13` holds v13's own values, printed by the capture
+ * tool (`override-matrix.ts` says how to run it); a value that changes on purpose is pasted again
+ * from the tool.
  */
 
 import { journey } from '@mermaid-js/diagram-journey';
 import { describe } from 'vitest';
 import { describeDiagramOverrides, type ReferenceTable } from '../override-matrix.ts';
 
-/** v12 12.2.0's journey colours: `capture-theme-overrides.ts journey`. */
-const V12: ReferenceTable = {
+/** v13's journey colours: `capture-theme-overrides.ts journey`. */
+const V13: ReferenceTable = {
   default: {
     fillType0: { none: '#ececff', 'primaryColor:light': '#ffd966', 'primaryColor:dark': '#2a4d69' },
     fillType1: {
@@ -40,6 +37,7 @@ const V12: ReferenceTable = {
       'secondaryColor:light': '#66ffed',
       'secondaryColor:dark': '#692a45',
     },
+    faceColor: '#fff8dc',
   },
   dark: {
     fillType0: { none: '#1f2020', 'primaryColor:light': '#ffd966', 'primaryColor:dark': '#2a4d69' },
@@ -66,6 +64,7 @@ const V12: ReferenceTable = {
       'secondaryColor:light': '#66ffed',
       'secondaryColor:dark': '#692a45',
     },
+    faceColor: '#fff8dc',
   },
   forest: {
     fillType0: { none: '#cde498', 'primaryColor:light': '#ffd966', 'primaryColor:dark': '#2a4d69' },
@@ -92,6 +91,7 @@ const V12: ReferenceTable = {
       'secondaryColor:light': '#66ffed',
       'secondaryColor:dark': '#692a45',
     },
+    faceColor: '#fff8dc',
   },
   neutral: {
     fillType0: { none: '#eeeeee', 'primaryColor:light': '#ffd966', 'primaryColor:dark': '#2a4d69' },
@@ -118,6 +118,7 @@ const V12: ReferenceTable = {
       'secondaryColor:light': '#66ffed',
       'secondaryColor:dark': '#692a45',
     },
+    faceColor: '#fff8dc',
   },
   base: {
     fillType0: { none: '#fff4dd', 'primaryColor:light': '#ffd966', 'primaryColor:dark': '#2a4d69' },
@@ -152,25 +153,10 @@ const V12: ReferenceTable = {
       'secondaryColor:light': '#66ffed',
       'secondaryColor:dark': '#692a45',
     },
+    faceColor: '#fff8dc',
   },
 };
 
-/**
- * Each difference from v12, keyed `theme / override / variable`, grouped by the decision that
- * accounts for it (D654).
- */
-const DIFFERENCES: Readonly<Record<string, readonly string[]>> = {};
-
-/**
- * The variables that differ from v12 with no override, which the type's no-override spec
- * accounts for: each is compared by its response only (D654).
- */
-const RESPONSE_ONLY: readonly string[] = [];
-
-describe('journey colours under one override, against v12 12.2.0 (#1037, D654)', () => {
-  describeDiagramOverrides(journey.theme, {
-    reference: V12,
-    differences: DIFFERENCES,
-    responseOnly: RESPONSE_ONLY,
-  });
+describe('journey colours under one override (D654, D658)', () => {
+  describeDiagramOverrides(journey.theme, V13);
 });

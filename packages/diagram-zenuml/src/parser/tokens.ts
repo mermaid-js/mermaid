@@ -4,6 +4,7 @@
  * are banned).
  */
 import { FIRST_DIAGRAM_KIND, Kind, kindSet } from '@mermaid-js/core/parser-kit';
+import type { TokenStream } from '@mermaid-js/core/parser-kit';
 
 const F = FIRST_DIAGRAM_KIND;
 
@@ -102,7 +103,38 @@ export const T = {
   Number: F + 45,
   /** Identifier (participant, method, variable, type). */
   Ident: F + 46,
+  /** `[rocket]` emoji shortcode before a name (skipped as trivia; the parser looks it up). */
+  Emoji: F + 47,
 } as const;
 
 /** Trivia skipped automatically by the ZenUML parser (`%%` comments, block comments, directives, spaces). */
-export const ZENUML_TRIVIA = /* @__PURE__ */ kindSet(Kind.Comment, Kind.Directive, Kind.Space);
+export const ZENUML_TRIVIA = /* @__PURE__ */ kindSet(
+  Kind.Comment,
+  Kind.Directive,
+  Kind.Space,
+  T.Emoji
+);
+
+const ROOT_BOUNDARIES = /* @__PURE__ */ kindSet(T.Catch, T.Finally, T.RBrace);
+
+/** Unpaired braces and exception boundaries, excluding tokens inside arguments. */
+export function unmatchedClosingBraces(tokens: TokenStream, start: number): number[] {
+  const closers: number[] = [];
+  let depth = 0,
+    parens = 0;
+  for (let index = start; index < tokens.length; index++) {
+    const kind = tokens.kind[index]!;
+    if (kind === T.LParen) parens++;
+    if (parens > 0) {
+      if (kind === T.RParen) parens--;
+      continue;
+    }
+    if (depth === 0 && ROOT_BOUNDARIES[kind] === 1) {
+      closers.push(index);
+      continue;
+    }
+    if (kind === T.LBrace) depth++;
+    if (kind === T.RBrace) depth--;
+  }
+  return closers;
+}

@@ -6,7 +6,7 @@ import type { ThemeSpec } from '../spec.ts';
 import { DEFAULT_FONT_FAMILY } from '../../text/fonts.ts';
 import { INVERTED_SCALE, paletteSlots, series, SERIES_TINTS } from './palettes.ts';
 import { classicGitLabels, darkModeLabels, fixedGit, gitLabelRules } from './scales.ts';
-import { CLASSIC_ARROWHEADS, CLASSIC_PADDING } from './geometry.ts';
+import { CLASSIC_ARROWHEADS, CLASSIC_PADDING } from './classic-geometry.ts';
 
 const theme: ThemeSpec = {
   name: 'classic-dark',

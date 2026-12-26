@@ -23,7 +23,7 @@ import { theme } from './theme/table.ts';
 export const state = {
   id: 'state',
   aliases: ['stateDiagram', 'stateDiagram-v2'] as readonly string[],
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'graph' as const,
   configDefaults: stateConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectState(text),

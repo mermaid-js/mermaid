@@ -13,8 +13,7 @@ import { theme } from './theme/table.ts';
 /**
  * The venn plugin (DESIGN §12.1, spec #429): `layoutKind: 'custom'` with its own `VennLayout`.
  * `parse` takes the whole source; `layout` solves the circles once (D412) and measures every
- * text; `render` writes the whole `<svg>` document. SVG only (D320: no `ascii` hook, so core
- * throws `UnsupportedFormatError` for `format: 'ascii'`). `theme` is the diagram's own table
+ * text; `render` writes the whole `<svg>` document. Text output loads separately (D931). `theme` is the diagram's own table
  * (`theme/table.ts`, D331). The registry loads it from the package's `mermaid` manifest (#501).
  * `configDefaults` are the `venn` section's generated defaults without `padding`
  * (`vennPluginDefaults`, D412), so a padding the layout sees is an author's; they carry v12's
@@ -22,7 +21,7 @@ import { theme } from './theme/table.ts';
  */
 export const venn = {
   id: 'venn',
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'custom' as const,
   configDefaults: vennPluginDefaults(vennConfigDefaults as Readonly<Record<string, unknown>>),
   detector: (text: string): boolean => detectVenn(text),

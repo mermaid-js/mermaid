@@ -363,7 +363,7 @@ class QuadrantParser extends TableParser<QuadrantStatementNode, QuadrantLex> {
       const at = this.outerStart[first] ?? 0;
       this.st.diagnostics.error(
         'UNCLOSED_DESCRIPTION',
-        `Unclosed description: the \`accDescr {\` at line ${this.lineOf(at)} has no closing \`}\`. Add \`}\` after the description.`,
+        'Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.',
         { start: at, end: Math.min(this.src.length, at + 'accDescr'.length) }
       );
       throw STOP;
@@ -555,7 +555,7 @@ class QuadrantParser extends TableParser<QuadrantStatementNode, QuadrantLex> {
     const at = { start: quote, end: quote + mark.length };
     this.st.diagnostics.error(
       'UNCLOSED_STRING',
-      `Unclosed string: the \`${mark}\` at line ${this.lineOf(quote)} has no closing \`${k === T.Str ? '"' : '`"'}\`. Add it after the text.`,
+      `Unclosed string: the \`${mark}\` has no closing \`${k === T.Str ? '"' : '`"'}\`. Add it after the text.`,
       at
     );
     return true;
@@ -569,8 +569,9 @@ type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 /** `pt:<name>`-style id part: `%`, `>`, `@` and `#` percent-encoded. */
 const esc = /* @__PURE__ */ idEscaper();
 
-const label = (t: QuadrantTextNode, suffix = ''): QuadrantText => ({
-  text: (t.text + suffix).trim(),
+const label = (t: QuadrantTextNode, trailingArrow = false): QuadrantText => ({
+  text: (trailingArrow ? t.text + ' ⟶' : t.text).trim(),
+  ...(trailingArrow && { trailingArrow: true }),
   markdown: t.markdown,
 });
 
@@ -650,7 +651,7 @@ function buildModel(
     } else if (n.type === 'Axis') {
       const end = n.children?.[0];
       const axis = (axes[n.axis] ??= { ast: `ax:${n.axis}` });
-      axis.start = label(n.label, n.arrow && !end ? ' ⟶ ' : '');
+      axis.start = label(n.label, n.arrow && !end);
       if (end) axis.end = label(end.label);
     } else if (n.type === 'Point') points.push(pointOf(n));
     else if (n.type === 'ClassDef') {

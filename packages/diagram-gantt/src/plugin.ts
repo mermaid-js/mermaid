@@ -15,13 +15,13 @@ export type GanttPlugin = DiagramPlugin<GanttModel, GanttLayout>;
 /**
  * The gantt plugin (DESIGN §12.1, spec #293): `layoutKind: 'custom'` with its own
  * `GanttLayout`. `parse` keeps the raw model (D274); `layout` schedules it at `ctx.now` and
- * places everything; `render` writes the whole `<svg>` document. SVG only (D216). The registry
+ * places everything; `render` writes the whole `<svg>` document. Text output loads separately (D931). The registry
  * loads it from the package's `mermaid` manifest (#385). No `configDefaults`: the layout's
  * metrics hold v12's lengths, so an unset key takes v12's effective value.
  */
 export const gantt = {
   id: 'gantt',
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'custom' as const,
   detector: (text: string): boolean => detectGantt(text),
   parse: (text: string, ctx: DiagramParseContext) =>

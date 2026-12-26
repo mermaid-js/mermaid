@@ -118,6 +118,41 @@ describe('gantt bars and labels keep v12 classes', () => {
     expect(attr(tree, label, 'fill')).toBe('var(--_gvl)');
   });
 
+  it('sizes a vert marker and canvas to compacted rows with displayMode compact (#9284)', async () => {
+    const sections = ['Design', 'Build', 'Test', 'Ship'].map((name, s) => {
+      const tasks = Array.from({ length: 8 }, (_, i) => {
+        const day = s * 21 + i * 9;
+        const d = new Date(Date.UTC(2026, 0, 5 + day)).toISOString().slice(0, 10);
+        return `    ${name} ${i + 1} :t${s}_${i}, ${d}, 7d`;
+      });
+      return `  section ${name}\n${tasks.join('\n')}`;
+    });
+    const source = [
+      '---',
+      'displayMode: compact',
+      '---',
+      'gantt',
+      '  title Release plan',
+      '  dateFormat YYYY-MM-DD',
+      '  axisFormat %b %d',
+      '  section Milestones',
+      '    Code freeze :vert, v1, 2026-03-01, 0d',
+      ...sections,
+    ].join('\n');
+    const m = createMermaid();
+    m.initialize({ deterministic: true, theme: 'classic' });
+    const { svg } = await m.render('g', source, { now: NOW });
+    const tree = parseSvg(svg);
+    const root = tree.find({ tag: 'svg' })[0]!;
+    const [, , , vh] = attr(tree, root, 'viewBox')!.split(' ').map(Number);
+    expect(vh).toBe(196);
+    const vert = byClass(tree, 'rect', 'vert')[0];
+    expect(attr(tree, vert, 'y')).toBe('35');
+    expect(attr(tree, vert, 'height')).toBe('136');
+    const label = byClass(tree, 'text', 'vertText')[0];
+    expect(attr(tree, label, 'y')).toBe('191');
+  });
+
   it('keeps both vert and milestone on one task, as v12 did', async () => {
     const { tree } = await render('T :t, 2014-01-01, 4d\nW :milestone, vert, w, 2014-01-03, 0d');
     const [bar] = byClass(tree, 'rect', 'vert');

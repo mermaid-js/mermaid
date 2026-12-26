@@ -6,6 +6,6 @@ zenuml
     }
     Receipt r = Payment.charge(inv)
     == Fulfilment ==
-    ref (OrderService, Warehouse) "Shipping Flow"
+    ref("Shipping Flow", OrderService, Warehouse)
     return r
   }

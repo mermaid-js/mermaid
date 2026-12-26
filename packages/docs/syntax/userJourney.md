@@ -20,6 +20,9 @@ journey
       Sit down: 5: Me
 ```
 
+Use `<br>` to split a title across lines, as in `title My working day<br>at home`.
+The sections move down if the title needs more room.
+
 Each user journey is split into sections, these describe the part of the task
 the user is trying to complete.
 

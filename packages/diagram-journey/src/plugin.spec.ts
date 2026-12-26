@@ -5,10 +5,10 @@ import { FIXTURES } from './layout/fixtures.ts';
 import { journey } from './plugin.ts';
 
 describe('journey plugin (spec #290)', () => {
-  it('is a custom-layout SVG plugin for the journey config section', () => {
+  it('is a custom-layout SVG and text plugin for the journey config section', () => {
     expect(journey.id).toBe('journey');
     expect(journey.layoutKind).toBe('custom');
-    expect(journey.formats).toEqual(['svg']);
+    expect(journey.formats).toEqual(['svg', 'ascii']);
   });
 
   it("carries v12's journey defaults, minus the keys that follow the theme (D225, D132, D248)", () => {

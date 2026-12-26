@@ -1,0 +1,150 @@
+{
+  "tuning": {
+    "ignoreCrossLaneEdges": true,
+    "optimizeRanksByCrossings": true,
+    "automaticLaneOrdering": false
+  },
+  "graph": {
+    "direction": "TB",
+    "nodes": [
+      {
+        "id": "n4",
+        "width": 152,
+        "height": 40.1,
+        "shape": "rect",
+        "parent": "L0",
+        "span": 128
+      },
+      {
+        "id": "n6",
+        "width": 152,
+        "height": 40.1,
+        "shape": "rect",
+        "parent": "L0",
+        "span": 128
+      },
+      {
+        "id": "n8",
+        "width": 152,
+        "height": 40.1,
+        "shape": "rect",
+        "parent": "L0",
+        "span": 128
+      },
+      {
+        "id": "n1",
+        "width": 152,
+        "height": 40.1,
+        "shape": "rect",
+        "parent": "L1",
+        "span": 128
+      },
+      {
+        "id": "n7",
+        "width": 152,
+        "height": 40.1,
+        "shape": "rect",
+        "parent": "L1",
+        "span": 128
+      },
+      {
+        "id": "n9",
+        "width": 152,
+        "height": 40.1,
+        "shape": "rect",
+        "parent": "L1",
+        "span": 128
+      }
+    ],
+    "groups": [
+      {
+        "id": "L0",
+        "padding": {
+          "top": 16,
+          "right": 20,
+          "bottom": 20,
+          "left": 20
+        },
+        "title": {
+          "width": 42.812,
+          "height": 16.1
+        }
+      },
+      {
+        "id": "L1",
+        "padding": {
+          "top": 16,
+          "right": 20,
+          "bottom": 20,
+          "left": 20
+        },
+        "title": {
+          "width": 42.812,
+          "height": 16.1
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "L_n8_n9_0",
+        "source": "n8",
+        "target": "n9",
+        "minLen": 1,
+        "label": {
+          "width": 37.784,
+          "height": 24.1
+        }
+      },
+      {
+        "id": "L_n7_n8_0",
+        "source": "n7",
+        "target": "n8",
+        "minLen": 1
+      },
+      {
+        "id": "L_n9_n4_0",
+        "source": "n9",
+        "target": "n4",
+        "minLen": 1
+      },
+      {
+        "id": "L_n7_n6_0",
+        "source": "n7",
+        "target": "n6",
+        "minLen": 1
+      }
+    ],
+    "spacing": {
+      "node": 50,
+      "rank": 50,
+      "edge": 20
+    },
+    "diagramPadding": 8,
+    "routing": "stepped",
+    "headRoom": 7,
+    "metrics": {
+      "portPitch": 16,
+      "minPitch": 8,
+      "portSep": 20,
+      "trackMargin": 18,
+      "trackPitch": 10,
+      "trackSpread": 14,
+      "levelMargin": 28,
+      "levelPitch": 12,
+      "levelLead": 12,
+      "levelClear": 8,
+      "levelTouch": 4,
+      "snap": 12,
+      "bendSnap": 24,
+      "leanClear": 40,
+      "fan": 24,
+      "loop": 26,
+      "loopGap": 6,
+      "loopLabel": 28,
+      "corner": 12,
+      "turnBreakpoint": 640,
+      "endLabelAlong": 4,
+      "endLabelAcross": 6
+    }
+  }
+}

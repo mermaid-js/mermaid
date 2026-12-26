@@ -3,7 +3,7 @@
  * the placeholders of a mounted diagram for the HTML (D697). Only `index.ts` decides whether
  * there is a DOM to use.
  */
-import type { FontKey } from '@mermaid-js/core/text';
+import { Style, type FontKey, type StyleBits } from '@mermaid-js/core/text';
 import type { Sanitize } from './sanitize.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -24,8 +24,16 @@ export interface LabelSource {
   readonly font: FontKey;
   /** The width the label wraps at, in px; `Infinity` for none. */
   readonly maxWidth: number;
+  /**
+   * The width the diagram widens the label's shape to, in px (D930). The label is laid out at
+   * least this wide, up to `maxWidth`, as v12's were, so an image at `width: 100%` fills it.
+   * Absent for none.
+   */
+  readonly minWidth?: number;
   /** The wrapper's classes: `html-label`, and v12's class for the label's role (D699). */
   readonly className: string;
+  /** Base style bits for the label (`Style.Bold`, `Style.Italic`, etc.). */
+  readonly style?: StyleBits;
 }
 
 /** A measured label: its size in px and the HTML to mount, wrapper included. */
@@ -42,8 +50,21 @@ export interface Measured {
   readonly hasStyle?: boolean;
 }
 
-// Elements that draw without text, and table parts, whose empty cells are normal.
-const DRAWS_EMPTY = new Set(['br', 'hr', 'img', 'col', 'colgroup', 'td', 'th', 'tr']);
+// Elements that draw without text or are meant to hold none (`wbr`), and table and ruby parts,
+// whose empty cells and annotations are normal.
+const DRAWS_EMPTY = new Set([
+  'br',
+  'hr',
+  'img',
+  'wbr',
+  'col',
+  'colgroup',
+  'td',
+  'th',
+  'tr',
+  'rp',
+  'rt',
+]);
 
 const isEmpty = (el: Element): boolean =>
   el.textContent.trim() === '' && el.querySelector('img, br, hr') === null;
@@ -113,6 +134,19 @@ export function hasTextBesidesImages(node: Node): boolean {
   return false;
 }
 
+/**
+ * Centres `img` in its label, as the label's text is centred (D930): `display: flex` makes it a
+ * block, which `text-align` does not move. An author's horizontal margin is kept, physical or
+ * logical: a later `margin-left` would override `margin-inline-start` in left-to-right text.
+ */
+function centre(img: HTMLImageElement): void {
+  const { style } = img;
+  const { marginLeft, marginRight, marginInlineStart, marginInlineEnd } = style;
+  if (marginLeft || marginRight || marginInlineStart || marginInlineEnd) return;
+  style.marginLeft = 'auto';
+  style.marginRight = 'auto';
+}
+
 /** Whether the author gave `img` an explicit width via attribute or inline style. */
 function hasExplicitWidth(img: HTMLImageElement): boolean {
   return img.hasAttribute('width') || img.style.width !== '' || img.style.minWidth !== '';
@@ -132,6 +166,7 @@ export function styleLabelImages(wrapper: HTMLElement, fontSize: number): HTMLIm
   for (const img of images) {
     if (!img.style.display) img.style.display = 'flex';
     if (!img.style.flexDirection) img.style.flexDirection = 'column';
+    centre(img);
     if (hasExplicitWidth(img)) continue;
     if (imageOnly) {
       if (img.style.maxWidth !== '') {
@@ -175,9 +210,14 @@ function stampMissingSide(img: HTMLImageElement, nw: number, nh: number): void {
   scaleMissingAttr(img, given, missing, ratio);
 }
 
-/** Stamps cached intrinsic dimensions onto one unloaded `<img>` while measuring. */
+/** Applies the cached dimensions or failure fallback to an unloaded `<img>` while measuring. */
 function applyIntrinsicSize(img: HTMLImageElement, info: LoadedImage): void {
+  if (!info.loaded) {
+    measureFailedImage(img);
+    return;
+  }
   const { naturalWidth: nw, naturalHeight: nh } = info;
+  if (!(nw > 0 && nh > 0)) return;
   if (!img.style.aspectRatio) img.style.aspectRatio = `${nw} / ${nh}`;
   if (!img.hasAttribute('width') && !img.hasAttribute('height')) {
     stampIntrinsicSize(img, nw, nh);
@@ -186,19 +226,16 @@ function applyIntrinsicSize(img: HTMLImageElement, info: LoadedImage): void {
   stampMissingSide(img, nw, nh);
 }
 
-function isUsableLoadedImage(info: LoadedImage | undefined): info is LoadedImage {
-  if (!info) return false;
-  return info.loaded && info.naturalWidth > 0 && info.naturalHeight > 0;
-}
-
-function lookupLoadedImage(
-  img: HTMLImageElement,
-  loadedImages: ReadonlyMap<string, LoadedImage>
-): LoadedImage | undefined {
-  const src = img.getAttribute('src');
-  if (src === null) return undefined;
-  const info = loadedImages.get(src);
-  return isUsableLoadedImage(info) ? info : undefined;
+// A fresh element can still have zero height while the browser schedules its error
+// event. Reserve the broken-image icon or a line of alt text during measurement
+// only. An explicit empty alt hides the icon (#9223).
+function measureFailedImage(img: HTMLImageElement): void {
+  const { style } = img;
+  const alt = img.getAttribute('alt');
+  if (alt === '' || img.hasAttribute('height')) return;
+  if (style.height && style.height !== 'auto') return;
+  if (style.minHeight && style.minHeight !== 'auto') return;
+  style.minHeight = alt ? 'max(16px, 1lh)' : '16px';
 }
 
 function applyImageFromCache(
@@ -206,7 +243,9 @@ function applyImageFromCache(
   loadedImages: ReadonlyMap<string, LoadedImage>
 ): void {
   if (img.complete && img.naturalWidth > 0) return;
-  const info = lookupLoadedImage(img, loadedImages);
+  const src = img.getAttribute('src');
+  if (src === null) return;
+  const info = loadedImages.get(src);
   if (info) applyIntrinsicSize(img, info);
 }
 
@@ -232,6 +271,29 @@ export function createMeasureHost(document: Document): HTMLElement {
 }
 
 /**
+ * The least width of a label's wrapper in px, `undefined` for none: its `minWidth`, but never
+ * more than its `maxWidth`. CSS lets `min-width` win over `max-width`; v12 set `width` under its
+ * `max-width`, so `wrappingWidth` still capped a label that `minNodeWidth` widened (D930).
+ */
+function leastWidth(minWidth: number | undefined, maxWidth: number): number | undefined {
+  if (minWidth === undefined || !Number.isFinite(minWidth)) return undefined;
+  const least = Math.min(minWidth, maxWidth);
+  return least > 0 ? least : undefined;
+}
+
+/** Applies the font and base `StyleBits` to the label wrapper before measurement. */
+function applyTextStyle(style: CSSStyleDeclaration, font: FontKey, bits: StyleBits): void {
+  style.fontFamily = bits & Style.Mono ? 'monospace' : font.family;
+  style.fontSize = `${font.size}px`;
+  style.fontWeight = bits & Style.Bold ? 'bold' : String(font.weight);
+  if (bits & Style.Italic) style.fontStyle = 'italic';
+  const dec: string[] = [];
+  if (bits & Style.Underline) dec.push('underline');
+  if (bits & Style.Strike) dec.push('line-through');
+  if (dec.length > 0) style.textDecoration = dec.join(' ');
+}
+
+/**
  * Lays `label` out in `document` as the mounted label will be: in a wrapper with the label's
  * font, centred, wrapped at its `maxWidth`, with a word wider than that kept whole as v12's HTML
  * labels kept it (#649). The wrapper's own HTML is what is mounted. When `sharedHost` is given,
@@ -244,7 +306,7 @@ export function measure(
   loadedImages?: ReadonlyMap<string, LoadedImage>,
   sharedHost?: HTMLElement
 ): Measured {
-  const { font, maxWidth } = label;
+  const { font, maxWidth, minWidth, style: bits = 0 } = label;
   const wrapper = document.createElement('div');
   wrapper.className = label.className;
   const { style } = wrapper;
@@ -253,10 +315,10 @@ export function measure(
   style.textAlign = 'center';
   style.lineHeight = '1.5';
   style.whiteSpace = 'normal';
-  style.fontFamily = font.family;
-  style.fontSize = `${font.size}px`;
-  style.fontWeight = String(font.weight);
+  applyTextStyle(style, font, bits);
   if (Number.isFinite(maxWidth)) style.maxWidth = `${maxWidth}px`;
+  const least = leastWidth(minWidth, maxWidth);
+  if (least !== undefined) style.minWidth = `${least}px`;
   wrapper.append(sanitize(label.html));
   // Check before `styleLabelImages`, which writes inline styles onto `<img>` elements.
   const hasStyle = wrapper.querySelectorAll('[style]').length > 0;
@@ -325,6 +387,9 @@ export function mountLabels(root: Element, sanitize: Sanitize): number {
     const wrapper = content.firstElementChild as HTMLElement | null;
     const color = textColor(view, g);
     if (wrapper) {
+      // The <foreignObject> inherits the page's font and line height. An inline-block on the
+      // baseline of a line taller than the label's would drop, and its bottom be clipped (#9341).
+      wrapper.style.verticalAlign = 'top';
       if (color !== undefined) wrapper.style.color = color;
       if (g.classList.contains(CLIP_CLASS)) clipWrapper(wrapper);
     }

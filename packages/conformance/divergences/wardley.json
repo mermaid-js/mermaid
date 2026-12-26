@@ -54,5 +54,21 @@
     "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
     "owner": "D561",
     "since": "2026-11-13"
+  },
+  {
+    "id": "wardley-cases/not-wardley-bare",
+    "inputHash": "sha256:a843a01bcf0889d6",
+    "kind": "accept",
+    "reason": "D946: v13 accepts bare `wardley` alongside `wardley-beta`; v12 required `wardley-beta`.",
+    "owner": "D946",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "wardley-cases/not-wardley-bare (CRLF)",
+    "inputHash": "sha256:acbba00c11a7211c",
+    "kind": "accept",
+    "reason": "D946: v13 accepts bare `wardley` alongside `wardley-beta`; v12 required `wardley-beta`.",
+    "owner": "D946",
+    "since": "2026-12-16"
   }
 ]

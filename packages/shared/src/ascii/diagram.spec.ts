@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Canvas, drawText } from '@mermaid-js/core/ascii';
 import type { Warning } from '@mermaid-js/core';
-import { asciiDropped, asciiRoute, droppedFeatures, trimmed } from './diagram.ts';
+import {
+  asciiDropped,
+  asciiRoute,
+  centredTitleLines,
+  droppedFeatures,
+  trimmed,
+} from './diagram.ts';
 import type { AsciiDroppedWarning, AsciiRouteWarning } from './diagram.ts';
 
 const WHAT = { style: 'colours and styles', curve: 'edge curves', accessibility: 'accTitle' };
@@ -92,6 +98,12 @@ describe('the ASCII warning types', () => {
 });
 
 describe('trimmed', () => {
+  it('trims ASCII margins while preserving full-width spaces and their cell positions', () => {
+    const canvas = new Canvas(5, 1);
+    drawText(canvas, 1, 0, '\u3000X');
+    expect(trimmed(canvas)).toEqual({ text: '\u3000X', left: 1, top: 0 });
+  });
+
   it('drops the blank rows at the ends and the common left margin, and says how many', () => {
     const canvas = new Canvas();
     drawText(canvas, 4, 2, 'ab');
@@ -106,4 +118,23 @@ describe('trimmed', () => {
   it('gives the empty string for an empty drawing', () => {
     expect(trimmed(new Canvas()).text).toBe('');
   });
+});
+
+it('centers each multiline title row independently in display cells', () => {
+  expect(centredTitleLines(['Planning notes', '界', '', 'A'], 6)).toEqual([
+    'Planning notes',
+    '  界',
+    '',
+    '  A',
+  ]);
+});
+
+it('keeps zero-width spaces at title boundaries without allocating cells (D646)', () => {
+  expect(centredTitleLines(['\u200b界', '\u200b', 'abc\u200bdef'], 4, 4)).toEqual([
+    ' \u200b界',
+    '\u200b',
+    'abc\u200b',
+    'def',
+  ]);
+  expect(centredTitleLines(['\u0301A  ', '\u200d', 'B'], 3)).toEqual(['A', '', ' B']);
 });

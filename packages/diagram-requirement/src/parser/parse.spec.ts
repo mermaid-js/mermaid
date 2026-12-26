@@ -186,30 +186,32 @@ describe('D432: direction', () => {
 
 describe('D433: styling lost to the order of the text', () => {
   it('warns once, listing each lost statement with its AST id', () => {
-    const w = warning(
-      'style a fill:red\nclass a c\na:::c\nstyle x,b fill:red\nrequirement a {\n}\nrequirement b {\n}',
-      'REQUIREMENT_STYLE_DROPPED'
-    );
+    const body =
+      'style a fill:red\nclass a c\na:::c\nstyle x,b fill:red\nrequirement a {\n}\nrequirement b {\n}';
+    const w = warning(body, 'REQUIREMENT_STYLE_DROPPED');
     expect(w?.astIds).toEqual(['style:1', 'class:1', 'class:2', 'style:2']);
     expect(w?.related?.map((r) => r.message)).toEqual([
-      'The style for "a" is lost: "a" is defined only later, at line 6. Move the statement after the definition.',
-      'The class for "a" is lost: "a" is defined only later, at line 6. Move the statement after the definition.',
-      'The class for "a" is lost: "a" is defined only later, at line 6. Move the statement after the definition.',
+      'The style for "a" is lost: "a" is defined only later. Move the statement after the definition.',
+      'The class for "a" is lost: "a" is defined only later. Move the statement after the definition.',
+      'The class for "a" is lost: "a" is defined only later. Move the statement after the definition.',
       'The style for "x" is lost: no requirement or element is named "x". The name after it gets no style either.',
+      '"a" is defined here.',
     ]);
-    expect(w?.message).toMatch(/^4 styling statements are lost/);
+    expect(w?.message).toBe(
+      '4 styling statements are lost to the order of the text: `style`, `class` and `:::` reach only the boxes defined before them.'
+    );
     expect(parse('style a fill:red\nrequirement a {\n}').model.warnings).toHaveLength(1);
   });
 
   it('lists a `classDef default` that boxes are defined after', () => {
-    const w = warning(
-      'requirement a {\n}\nclassDef default fill:red\nrequirement b {\n}\nelement c {\n}',
-      'REQUIREMENT_STYLE_DROPPED'
-    );
+    const body =
+      'requirement a {\n}\nclassDef default fill:red\nrequirement b {\n}\nelement c {\n}';
+    const w = warning(body, 'REQUIREMENT_STYLE_DROPPED');
     expect(w?.astIds).toEqual(['classDef:default']);
     expect(w?.message).toBe(
-      'The default class reaches only the boxes defined before it: "b" (line 5) and 1 more get none of its styles. Move the `classDef default` after the last definition.'
+      'The default class reaches only the boxes defined before it: "b" and 1 more get none of its styles. Move the `classDef default` after the last definition.'
     );
+    expect(w?.related?.map((r) => r.message)).toContain('"b" is defined here.');
     expect(
       warning('requirement a {\n}\nclassDef default fill:red', 'REQUIREMENT_STYLE_DROPPED')
     ).toBe(undefined);
@@ -241,8 +243,9 @@ describe('D434: unknown ends, duplicates and shared names', () => {
     expect(r.model.requirements).toMatchObject([{ requirementId: '1', classes: ['default', 'c'] }]);
     const w = r.model.warnings.find((x) => x.code === 'REQUIREMENT_DUPLICATE');
     expect(w?.message).toBe(
-      'The requirement "a" is defined again: the definition at line 2 is kept, and this one is left out.'
+      'The requirement "a" is defined again: the earlier definition is kept, and this one is left out.'
     );
+    expect(w?.related?.map((x) => x.message)).toContain('Earlier definition of "a".');
     expect(w?.astIds).toEqual(['requirement:a@2']);
   });
 
@@ -252,6 +255,25 @@ describe('D434: unknown ends, duplicates and shared names', () => {
     expect(r.model.elements[0]?.styles).toEqual([]);
     expect(r.model.relations[0]).toMatchObject({ from: 'requirement:a', to: 'requirement:a' });
     const w = r.model.warnings.find((x) => x.code === 'REQUIREMENT_SHARED_NAME');
+    expect(w?.message).toBe(
+      'A requirement and an element are both named "a": both are drawn, and relations, `style` and `class` naming "a" reach the requirement.'
+    );
+    expect(w?.related?.map((x) => x.message)).toContain('Other definition of "a".');
     expect(w?.astIds).toEqual(['requirement:a']);
+  });
+
+  it('keeps unclosed construct diagnostics location-free', () => {
+    const str = parse('requirement "unclosed\n');
+    expect(str.diagnostics[0]?.message).toBe(
+      'Unclosed string: the `"` has no closing `"`. Add `"` after the text.'
+    );
+    const body = parse('requirement a {\n  id: 1\n');
+    expect(body.diagnostics[0]?.message).toBe(
+      'Unclosed requirement: the `{` has no closing `}`. Add `}` on a line of its own after the last field.'
+    );
+    const desc = parse('accDescr {\n  missing closer');
+    expect(desc.diagnostics[0]?.message).toBe(
+      'Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.'
+    );
   });
 });

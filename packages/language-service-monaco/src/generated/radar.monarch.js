@@ -21,7 +21,7 @@ export default {
         }
       ]
     ],
-    "spanRule18": [
+    "spanRule19": [
       [
         "\\}",
         {
@@ -58,6 +58,12 @@ export default {
       ],
       [
         "radar-beta(?:(?=%%)|(?!\\S))",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "radar(?!-*\\w)",
         {
           "token": "keyword"
         }
@@ -162,7 +168,7 @@ export default {
         "[\\t ]*accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule18"
+          "next": "@spanRule19"
         }
       ],
       [
@@ -254,6 +260,12 @@ export default {
         {
           "token": "annotation",
           "switchTo": "@frontMatter"
+        }
+      ],
+      [
+        "[ \\t\\r]*(?:\\n|$)",
+        {
+          "token": ""
         }
       ],
       [

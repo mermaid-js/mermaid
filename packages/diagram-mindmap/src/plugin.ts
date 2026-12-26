@@ -1,9 +1,13 @@
-import type { DiagramParseContext, DiagramPlugin } from '@mermaid-js/core';
+import type { DiagramParseContext, DiagramPlugin, RenderContext } from '@mermaid-js/core';
 import { resolveLimits } from '@mermaid-js/core/limits';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import { mindmapConfigDefaults } from './generated/config-defaults.ts';
 import { mindmapIcons } from './icons.ts';
-import type { MindmapLayoutContext } from './layout/context.ts';
+import {
+  cellLayout,
+  layoutForUnits,
+  type CellLayoutSource,
+} from '@mermaid-js/core/internal/cell-layout';
 import { layoutMindmap, type MindmapLayout } from './layout/layout.ts';
 import type { MindmapModel } from './model.ts';
 import { detectMindmap, parseMindmap, type MindmapParseResult } from './parser/index.ts';
@@ -17,14 +21,15 @@ import { theme } from './theme/table.ts';
  * maps to it silently (D282, amended by D888 so `tidy-tree` resolves to
  * `@mermaid-js/layout-tidy-tree`). `parse` takes the whole source and the integrator's node and
  * depth limits (R-SEC-5); `layout` measures and calls `ctx.layout()` only, so no engine is
- * bundled here; `render` writes the whole `<svg>` document. SVG only (D216). The registry loads
+ * bundled here; `render` writes the whole `<svg>` document. Text output is a separate lazy entry (D931). The registry loads
  * it from the package's `mermaid` manifest (#390); `configDefaults` are the `mindmap` section's
  * v12 defaults.
  */
 export const mindmap = {
   id: 'mindmap',
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'graph' as const,
+  [cellLayout]: () => import('./ascii.ts').then((entry) => entry.layoutCells),
   layoutEngine: { default: 'tree', aliases: { 'cose-bilkent': 'tree' } },
   configDefaults: mindmapConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectMindmap(text),
@@ -39,8 +44,8 @@ export const mindmap = {
   },
   labels: (model: MindmapModel): readonly string[] => model.nodes.map((n) => n.label),
   icons: mindmapIcons,
-  layout: (model: MindmapModel, ctx: MindmapLayoutContext): MindmapLayout =>
-    layoutMindmap(model, ctx),
+  layout: (model: MindmapModel, ctx: RenderContext): MindmapLayout =>
+    layoutForUnits(model, ctx, layoutMindmap),
   render: (
     model: MindmapModel,
     layout: MindmapLayout,
@@ -48,4 +53,5 @@ export const mindmap = {
     w: SvgWriter
   ): void => renderMindmap(model, layout, ctx, w),
   theme,
-} satisfies DiagramPlugin<MindmapModel, MindmapLayout>;
+} satisfies DiagramPlugin<MindmapModel, MindmapLayout> &
+  CellLayoutSource<MindmapModel, MindmapLayout>;

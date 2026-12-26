@@ -43,6 +43,7 @@ export function ascii(
     layout?.units === 'cell'
       ? layout
       : layoutInCells(model, { ...ctx, measurer: cellMeasurer, units });
-  for (const w of asciiWarnings(model, railroadSection(ctx), ctx.ast)) ctx.warn(w);
-  return drawRailroad(laid, charset === 'ascii' ? asciiGlyphs : unicode);
+  for (const w of asciiWarnings(model, railroadSection(ctx), ctx.ast, Boolean(ctx.styleCells)))
+    ctx.warn(w);
+  return drawRailroad(laid, charset === 'ascii' ? asciiGlyphs : unicode, ctx.styleCells);
 }

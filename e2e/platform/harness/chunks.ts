@@ -17,6 +17,8 @@ import { REPO_ROOT } from './pack.ts';
  */
 export type ChunkPart = string;
 
+const BUNDLER_HELPERS = new Set(['\0rolldown/runtime.js', '\0vite/preload-helper.js']);
+
 const NODE_MODULES = /(?:^|[/\\])node_modules[/\\]/g;
 
 /** `export {…} from '…'`, `export * from '…'` and `import '…'`, the statements of a facade. */
@@ -74,6 +76,16 @@ export function chunkSources(dist: string, path: string): string[] {
     // Rolldown (Vite) writes no map for a facade chunk: re-exports of other chunks, which
     // the browser requests (and the recorder records) on their own.
     if (code.replace(FACADE_STATEMENT, '').trim() === '') return [];
+    const inventory = file + '.modules.json';
+    if (existsSync(inventory)) {
+      const ids: unknown = JSON.parse(readFileSync(inventory, 'utf8'));
+      if (
+        Array.isArray(ids) &&
+        ids.length > 0 &&
+        ids.every((id): id is string => typeof id === 'string' && BUNDLER_HELPERS.has(id))
+      )
+        return ids;
+    }
     throw new Error(`${path} has no source map: build the app with source maps on`);
   }
   const map = JSON.parse(readFileSync(mapFile, 'utf8')) as { sources: string[] };

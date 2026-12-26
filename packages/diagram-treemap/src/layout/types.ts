@@ -1,6 +1,6 @@
 /**
  * TreemapLayout: the plain-data result of the treemap custom layout (`layoutKind: 'custom'`,
- * spec #428 §Layout). Every length is in px (treemap draws SVG only, D320), in the diagram's
+ * spec #428 §Layout). Every length is in layout units, in the diagram's
  * coordinates: v12 translated its container down by the title band, here every box already
  * is. Rectangles have their top-left corner at `x`, `y`.
  */

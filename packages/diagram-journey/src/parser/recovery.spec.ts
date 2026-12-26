@@ -74,7 +74,7 @@ describe('journey errors: one diagnostic per mistake, the rest still read (R-PAR
       [
         'UNCLOSED_DESCRIPTION',
         'accDescr {',
-        'Unclosed description: the `accDescr {` at line 3 has no closing `}`. Add `}` after the description.',
+        'Unclosed description: the `accDescr {` has no closing `}`. Add `}` after the description.',
       ],
     ]);
     expect(errors('journey\naccDescr {').map((e) => e[0])).toEqual(['UNCLOSED_DESCRIPTION']);

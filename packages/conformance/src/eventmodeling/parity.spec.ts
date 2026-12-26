@@ -108,24 +108,27 @@ describe('event modeling oracle parity with mermaid@12', () => {
     ]);
   }, 60_000);
 
-  it("reports the duplicate frame id v12's DB threw, word for word, as an error", async () => {
+  it("reports the duplicate frame id v12's DB threw, location-free, at v12's line", async () => {
     const missing: string[] = [];
     let thrown = 0;
     for (const item of await eventModelingGateCorpus()) {
       const v12 = capture.get(item, 'parse');
       if (v12.accepted || NOT_THROWN.test(v12.error)) continue;
       thrown++;
-      // v12 counted lines after the front matter, v13 from the source's first line (#527).
+      // v12 counted lines after the front matter, v13 from the source's first line (#527, D947).
       const pre = preprocess(item.source);
-      const lines = new LineIndex(item.source).position(pre.bodyStart).line;
-      const expected = v12.error.replace(
-        / on line (\d+)$/,
-        (_, n: string) => ` on line ${Number(n) + lines}`
+      const index = new LineIndex(item.source);
+      const lines = index.position(pre.bodyStart).line;
+      const match = /^(.*) on line (\d+)$/.exec(v12.error);
+      const expectedMessage = match ? `${match[1]}. Give each frame its own id.` : v12.error;
+      const expectedLine = match ? Number(match[2]) + lines : undefined;
+      const errors = parseEventModel(item.source).diagnostics.filter((d) => d.severity === 'error');
+      const matched = errors.some(
+        (d) =>
+          d.message === expectedMessage &&
+          (expectedLine === undefined || index.position(d.range.start).line + 1 === expectedLine)
       );
-      const errors = parseEventModel(item.source)
-        .diagnostics.filter((d) => d.severity === 'error')
-        .map((d) => d.message);
-      if (!errors.includes(expected)) missing.push(`${item.id}: ${v12.error}`);
+      if (!matched) missing.push(`${item.id}: ${v12.error}`);
     }
     expect(thrown).toBeGreaterThan(15);
     expect(missing).toEqual([]);

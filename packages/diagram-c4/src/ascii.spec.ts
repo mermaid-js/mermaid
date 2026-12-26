@@ -3,6 +3,7 @@ import type { Warning } from '@mermaid-js/core';
 import { DEFAULT_LIMITS } from '@mermaid-js/core/limits';
 import { cellMeasurer, unicode } from '@mermaid-js/core/ascii';
 import { cellProfile } from '@mermaid-js/core/layout';
+import { Style } from '@mermaid-js/core/text';
 import { createTheme, loadTheme, type Theme } from '@mermaid-js/core/theme';
 import { ascii } from './ascii.ts';
 import { c4CellRect, drawC4 } from './ascii/draw.ts';
@@ -159,6 +160,69 @@ describe('the C4 ascii hook (#545)', () => {
     // The root `wrap` true, which wins over `c4.wrap` (#683): wrapped narrower to stay by its line.
     expect(label({ wrap: true }).height).toBeGreaterThan(1);
     expect(label({ wrap: true, c4: { wrap: false } }).height).toBeGreaterThan(1);
+  });
+
+  it('re-wraps and cuts crowded relation labels narrower with styled cell ownership', () => {
+    const src = [
+      'C4Context',
+      'System_Boundary(box, "Box") {',
+      '  System(a, "A")',
+      '  System(b, "B")',
+      '}',
+      'Rel(a, b, "Sends")',
+    ].join('\n');
+    const { parsed, ctx } = context(src, [], {
+      wrap: true,
+      c4: { c4ShapeMargin: 80, c4ShapePadding: 16, width: 64 },
+    });
+    const laid = layoutC4(parsed.model, { ...ctx, measurer: cellMeasurer, units: cellProfile() });
+    // Widen the relation label past the 20-cell gap between `a` and `b` so `placeLabel` must
+    // re-wrap it narrower (and cut an overlong word) while preserving styled ownership.
+    const withLabel = (runs: { text: string; style?: number }[]): C4Layout => ({
+      ...laid,
+      relations: laid.relations.map((rel, i) =>
+        i === 0 && rel.label
+          ? {
+              ...rel,
+              label: {
+                ...rel.label,
+                text: {
+                  ...rel.label.text,
+                  lines: [
+                    runs.map((r) => ({
+                      text: r.text,
+                      style: r.style ?? 0,
+                      width: r.text.length * 8,
+                    })),
+                  ],
+                },
+              },
+            }
+          : rel
+      ),
+    });
+    const owned: Parameters<NonNullable<Parameters<typeof drawC4>[3]>>[] = [];
+    const wrappedDrawing = drawC4(
+      withLabel([
+        { text: 'Sends ' },
+        { text: 'monthly', style: Style.Bold },
+        { text: ' statements' },
+      ]),
+      unicode,
+      undefined,
+      (...span) => owned.push(span)
+    );
+    expect(wrappedDrawing.labels[0]!.height).toBe(2);
+    expect(wrappedDrawing.text).toContain('Sends monthly');
+    expect(wrappedDrawing.text).toContain('statements');
+    expect(owned.some(([, , , owner]) => owner.style?.bold === true)).toBe(true);
+
+    // An overlong word is cut with `…` without emitting a blank leading row.
+    const cutFirst = drawC4(withLabel([{ text: 'superlongword1234567890 ok' }]), unicode);
+    expect(cutFirst.labels[0]!.height).toBe(2);
+    expect(cutFirst.labels[0]!.truncated).toBe(true);
+    expect(cutFirst.text).toContain('…');
+    expect(cutFirst.text).toContain('ok');
   });
 
   it('charges label places to the drawing budget: with none left, a label sits at its middle', () => {

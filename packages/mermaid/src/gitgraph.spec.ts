@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
-import { createMermaid, UnsupportedFormatError } from './index.ts';
+import { createMermaid } from './index.ts';
 import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // gitGraph is a first-party type (#374): `gitGraph` goes to `@mermaid-js/diagram-gitgraph`
@@ -16,12 +16,6 @@ const TEXT = [
   '  merge develop id: "M"',
   '',
 ].join('\n');
-
-const rejection = (p: Promise<unknown>): Promise<unknown> =>
-  p.then(
-    () => undefined,
-    (x: unknown) => x
-  );
 
 const count = (svg: string, re: RegExp): number => svg.match(re)?.length ?? 0;
 
@@ -81,13 +75,8 @@ describe('git graphs through the public API (#374)', () => {
     expect(() => m.detectType('gitgraph\n  commit')).toThrow();
   });
 
-  it('supports svg only: ascii is refused with UnsupportedFormatError (D216)', async () => {
-    const m = createMermaid();
-    expect(m.supportsFormat('gitGraph', 'svg')).toBe(true);
-    expect(m.supportsFormat('gitGraph', 'ascii')).toBe(false);
-    const e = await rejection(m.render('g2', TEXT, { format: 'ascii' }));
-    expect(e).toBeInstanceOf(UnsupportedFormatError);
-    expect((e as UnsupportedFormatError).diagramType).toBe('gitGraph');
+  it('advertises the gitGraph text entry (D931)', () => {
+    expect(createMermaid().supportsFormat('gitGraph', 'ascii')).toBe(true);
   });
 });
 

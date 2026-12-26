@@ -1,46 +1,32 @@
 /**
- * A release versions what is pending (R-REL-2, D28, D886). Changesets only versions
- * packages that have a pending changeset, so a merge without one gets a `mermaid` patch
- * changeset here; in pre mode that becomes the next `13.0.0-beta.N`.
+ * The changesets the next `changeset version` applies.
  *
- * In pre mode changeset files stay in `.changeset/` after `changeset version`; the ones already
- * applied are listed in `pre.json` `changesets`.
+ * Outside pre mode that is every changeset file. `.changeset/pre.json` exists only until the
+ * first release after the betas: in mode `exit` it consumes every file too, the ones the betas
+ * already applied included, and `changeset version` then deletes it. In mode `pre` the files stay
+ * after a version, and the ones already applied are listed in `pre.json` `changesets`.
  */
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PRERELEASE } from './manifest.ts';
 
-interface PreState {
+export interface PreState {
   mode: 'pre' | 'exit';
   tag: string;
   changesets: string[];
 }
 
-const preState = (root: string) =>
-  JSON.parse(readFileSync(join(root, '.changeset', 'pre.json'), 'utf8')) as PreState;
+/** `.changeset/pre.json`, or undefined when Changesets is not in (or leaving) pre mode. */
+export function preState(root: string): PreState | undefined {
+  const file = join(root, '.changeset', 'pre.json');
+  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as PreState) : undefined;
+}
 
 export function pendingChangesets(root: string): string[] {
-  const consumed = new Set(preState(root).changesets);
+  const pre = preState(root);
+  const consumed = new Set(pre?.mode === 'pre' ? pre.changesets : []);
   return readdirSync(join(root, '.changeset'))
     .filter((f) => f.endsWith('.md') && f !== 'README.md')
     .map((f) => f.slice(0, -3))
     .filter((id) => !consumed.has(id))
     .sort();
-}
-
-/** Writes `beta-<sha12>.md` when nothing is pending; returns its id, or undefined. */
-export function ensureChangeset(root: string, sha: string): string | undefined {
-  const pre = preState(root);
-  if (pre.mode !== 'pre' || pre.tag !== PRERELEASE)
-    throw new Error(
-      `.changeset/pre.json is not in pre mode with tag ${PRERELEASE}; refusing to add a changeset`
-    );
-  if (pendingChangesets(root).length > 0) return undefined;
-  const short = sha.slice(0, 12);
-  const id = `${PRERELEASE}-${short}`;
-  writeFileSync(
-    join(root, '.changeset', `${id}.md`),
-    `---\n'mermaid': patch\n---\n\nchore: ${PRERELEASE} build of ${short}\n`
-  );
-  return id;
 }

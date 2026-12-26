@@ -192,9 +192,8 @@ class PacketParser extends RuleParser<PreprocessResult> {
   protected override unmatched(where: Range, want: readonly number[]): never {
     const { st } = this;
     const text = this.raw();
-    const line = this.lineOf(where.start);
-    if (unclosedLabel(st.diagnostics, text, line, where)) throw STOP;
-    if (unreadAccessibility(st.diagnostics, text, line, where)) throw STOP;
+    if (unclosedLabel(st.diagnostics, text, where)) throw STOP;
+    if (unreadAccessibility(st.diagnostics, text, where)) throw STOP;
     const shown = text.length > 24 ? `${text.slice(0, 24)}…` : text;
     let why = '';
     if (want.includes(T.String)) why = '; a label goes in quotes, such as `"Source Port"`';

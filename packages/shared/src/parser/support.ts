@@ -2,7 +2,12 @@
  * Small pieces every hand-written parser repeats: the statement-level stop sentinel, the
  * "got …" text of an unexpected token, and the escaping of names inside AST ids.
  */
-import { Kind } from '@mermaid-js/core/parser-kit';
+import {
+  Kind,
+  type DiagnosticExtra,
+  type Range,
+  type RelatedInfo,
+} from '@mermaid-js/core/parser-kit';
 
 /**
  * Thrown inside a parser after a diagnostic is recorded; caught at statement level. One
@@ -46,4 +51,17 @@ export function foundText(kind: number, raw: string): string {
   const text = raw.trim();
   const line = text.split('\n', 1)[0] ?? '';
   return line.length > 24 || line !== text ? `\`${line.slice(0, 24)}…\`` : `\`${line}\``;
+}
+
+/** A `related` entry marking the end of the text for an unclosed construct. */
+export function eofRelated(
+  src: string,
+  range: Range = { start: src.length, end: src.length }
+): RelatedInfo {
+  return { message: 'The text ends here.', range };
+}
+
+/** Diagnostic `extra` holding an end-of-text `related` note for an unclosed construct. */
+export function eofNote(src: string, range?: Range): DiagnosticExtra {
+  return { related: [eofRelated(src, range)] };
 }

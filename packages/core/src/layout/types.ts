@@ -196,6 +196,13 @@ export interface LayoutGroup {
   padding: Box;
   title?: Size;
   /**
+   * Room above a title at the top, in layout units (flowchart `subGraphTitleMargin.top`, D936).
+   * `ctx.layout` adds it to `title.height` when the title is at the top or has no position, and
+   * drops it when the title is at the bottom, `auto` titles included, before the engine runs
+   * (`withTitleRoom`). A diagram sets it; an engine never receives it.
+   */
+  titleRoom?: number;
+  /**
    * Where the title sits. Without it the engine places the title as it always did: `layered`,
    * `tree` and ELK at the top in the middle, `compass` at the top left. `swimlane` ignores it.
    */

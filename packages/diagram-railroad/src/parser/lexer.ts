@@ -46,7 +46,7 @@ import {
 import type { SourceView } from '@mermaid-js/core/parser-kit';
 import { RuleLexer, SKIP } from '@mermaid-js/shared/parser/rule';
 import type { RuleLexerOptions } from '@mermaid-js/shared/parser/rule';
-import { T } from './tokens.ts';
+import { RAILROAD_TRIVIA, T } from './tokens.ts';
 
 /** The shared terminals' kinds; about one token per four characters of railroad text. */
 const OPTIONS: RuleLexerOptions = {
@@ -55,6 +55,7 @@ const OPTIONS: RuleLexerOptions = {
   title: T.Title,
   string: T.String,
   yaml: T.Yaml,
+  trivia: RAILROAD_TRIVIA,
   charsPerToken: 4,
 };
 
@@ -76,8 +77,17 @@ export abstract class RailroadLexer extends RuleLexer {
 
   // --- Rules every grammar has --------------------------------------------------------------
 
-  /** The header keyword `word(?:(?=%%)|(?!\S))`, as {@link T.Header}. */
-  protected header(word: string, p: number): number {
+  /**
+   * The header keyword `${bare}-beta(?:(?=%%)|(?!\S))`, or bare `bare(?:(?=%%)|(?!\S))` at the
+   * diagram start only (D946), as {@link T.Header}.
+   */
+  protected header(bare: string, p: number): number {
+    const beta = this.headerWord(`${bare}-beta`, p);
+    if (beta >= 0) return beta;
+    return this.seenToken ? -1 : this.headerWord(bare, p);
+  }
+
+  private headerWord(word: string, p: number): number {
     if (!this.text.startsWith(word, p)) return -1;
     const q = p + word.length;
     const c = this.text.charCodeAt(q);

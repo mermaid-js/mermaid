@@ -1,7 +1,7 @@
 /**
  * The contract between the viewer shell (`../viewer.ts`) and its tabs. Each tab is one custom
  * element in its own file in this folder (`dev-tab-<name>` in `<name>.ts`), extending
- * `ViewerTabElement`. The shell imports all four and renders each in its `sl-tab-panel`:
+ * `ViewerTabElement`. The shell imports every tab and renders each in its `sl-tab-panel`:
  *
  *     <dev-tab-editor .ctx=${ctx} .active=${tab === 'editor'}></dev-tab-editor>
  *
@@ -14,16 +14,16 @@
  * - Tabs render into their own shadow root with Lit `static styles` (the Shoelace dark theme's
  *   CSS variables inherit into it), so no tab edits the shell's `www/dev/styles.css`.
  * - Every tab stays mounted; `active` says whether its panel is showing. Do expensive work
- *   (Compare's iframes, Profile's runs) only while active.
+ *   (Compare's iframes, Profile's runs, ASCII's text render) only while active.
  * - The shell owns ←/→ (prev/next file) and skips key events from inputs, Shoelace controls,
  *   contenteditable and `.cm-editor` (`arrowAction`). A tab's own shortcuts (Compare's D) are a
  *   `document` keydown listener added in `connectedCallback` that checks `active`.
  */
 import { LitElement } from 'lit';
-import type { DevMermaid, RenderOutcome } from '../render.ts';
-import type { RenderSettings, ViewerTab } from '../settings.ts';
+import type { AsciiOutcome, AsciiRenderOptions, DevMermaid, RenderOutcome } from '../render.ts';
+import { effectiveTheme, isDarkTheme, type RenderSettings, type ViewerTab } from '../settings.ts';
 
-export type { DevMermaid, RenderOutcome } from '../render.ts';
+export type { AsciiOutcome, AsciiRenderOptions, DevMermaid, RenderOutcome } from '../render.ts';
 export type { RenderSettings, ViewerTab } from '../settings.ts';
 
 export interface ViewerContext {
@@ -64,6 +64,16 @@ export interface ViewerContext {
 
   /** Renders any text with the current build (default settings: `ctx.settings`). Never throws. */
   render(text: string, settings?: RenderSettings): Promise<RenderOutcome>;
+  /**
+   * Renders any text as text output (`format: 'ascii'`) with the explicit `ascii` options and
+   * the current build (default settings: `ctx.settings`). Never throws: a type without text
+   * output comes back as a failed outcome (`UNSUPPORTED_FORMAT`), like any other error.
+   */
+  renderAscii(
+    text: string,
+    ascii: AsciiRenderOptions,
+    settings?: RenderSettings
+  ): Promise<AsciiOutcome>;
   /** The current dev build: `module` (the whole public API, `@mermaid-js/core/timing` …) and a
    * ready `createMermaid()` instance. */
   mermaid(): Promise<DevMermaid>;
@@ -112,6 +122,21 @@ function mountCanvas(
 ): void {
   const bind = outcome.result.bindFunctions;
   if (bind) bind(canvas, { source: ctx.text, rerender: (text) => ctx.setText(text) });
+}
+
+/**
+ * What a tab's `.canvas` shows: the shell's latest SVG (empty after a failure), and whether its
+ * theme is dark, for the canvas background.
+ */
+export function canvasOf(ctx: Pick<ViewerContext, 'outcome' | 'settings' | 'text'> | undefined): {
+  svg: string;
+  dark: boolean;
+} {
+  if (!ctx) return { svg: '', dark: false };
+  return {
+    svg: ctx.outcome?.ok ? ctx.outcome.result.svg : '',
+    dark: isDarkTheme(effectiveTheme(ctx.settings.theme, ctx.text)),
+  };
 }
 
 /**

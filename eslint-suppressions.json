@@ -215,11 +215,6 @@
       "count": 1
     }
   },
-  "packages/core/src/parser-kit/diagnostics.ts": {
-    "tsdoc/syntax": {
-      "count": 2
-    }
-  },
   "packages/core/src/parser-kit/tiny-grammar.spec.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
@@ -288,9 +283,6 @@
     }
   },
   "packages/core/src/svg/url.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 2
-    },
     "tsdoc/syntax": {
       "count": 2
     }
@@ -630,16 +622,6 @@
   "tools/gen-grammar/src/highlight.ts": {
     "tsdoc/syntax": {
       "count": 1
-    }
-  },
-  "tools/release/src/public-gate.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    }
-  },
-  "tools/release/src/publish.ts": {
-    "tsdoc/syntax": {
-      "count": 2
     }
   }
 }

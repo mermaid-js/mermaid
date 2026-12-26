@@ -25,11 +25,11 @@
       "name": "meta.embedded.mermaid-cynefin"
     },
     "rule-0": {
-      "match": "cynefin-beta:",
+      "match": "cynefin(?:-beta)?:",
       "name": "keyword.control.mermaid-cynefin"
     },
     "rule-1": {
-      "match": "cynefin-beta(?:(?=%%)|(?!\\S))",
+      "match": "cynefin(?:-beta)?(?:(?=%%)|(?!\\S))",
       "name": "keyword.control.mermaid-cynefin"
     },
     "rule-2": {
@@ -163,7 +163,7 @@
       ]
     },
     "front-matter-yaml": {
-      "begin": "\\G(?<!\\n)(?:([^\\S\\n]*---[^\\S\\n]*$)\\n?)?",
+      "begin": "^(?:([^\\S\\n]*---[^\\S\\n]*$)\\n?|(?=[ \\t\\r]*[^ \\t\\r\\n]))",
       "beginCaptures": {
         "1": {
           "name": "meta.embedded.mermaid-cynefin"

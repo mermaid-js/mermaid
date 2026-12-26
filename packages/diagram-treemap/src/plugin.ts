@@ -17,7 +17,7 @@ import { treemapConfigDefaults } from './generated/config-defaults.ts';
 /**
  * The treemap plugin (DESIGN §12.1, spec #428): `layoutKind: 'custom'` with its own
  * `TreemapLayout`. `parse` takes the whole source; `layout` tiles, fits and measures everything
- * on v12's canvas; `render` writes the whole `<svg>` document. SVG only (D320).
+ * on v12's canvas; `render` writes the whole `<svg>` document. Text output loads separately (D931).
  *
  * `theme` is treemap's own table (`theme/table.ts`, D322, D331, D406, D407). Treemap labels follow
  * the common label handler (#1368) and lay out through core's `layoutLabel`, so whole-label and
@@ -27,7 +27,7 @@ import { treemapConfigDefaults } from './generated/config-defaults.ts';
  */
 export const treemap = {
   id: 'treemap',
-  formats: ['svg'] as const,
+  formats: ['svg', 'ascii'] as const,
   layoutKind: 'custom' as const,
   configDefaults: treemapConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectTreemap(text),

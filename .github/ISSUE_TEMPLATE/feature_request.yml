@@ -1,0 +1,32 @@
+# Labels and the issue type: .github/labels.yml and D954. The triage bot adds the rest.
+name: Feature request
+description: Ask for something Mermaid doesn't do yet.
+type: Feature
+labels:
+  - 'needs: triage'
+
+body:
+  - type: markdown
+    attributes:
+      value: |-
+        Thanks for the idea. If you want new syntax, a new theme or a whole new diagram type, the proposal forms ask the questions that matter. If you're not sure yet what you need, [GitHub Discussions](https://github.com/mermaid-js/mermaid/discussions) is a good place to think it through first.
+  - type: textarea
+    attributes:
+      label: Proposal
+      description: What should Mermaid do?
+      placeholder: Mermaid should ... because ...
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Use case
+      description: What would you use it for? A real example helps us more than anything.
+  - type: textarea
+    attributes:
+      label: Example
+      description: If it changes how you write a diagram, show us what you'd write.
+      render: text
+  - type: textarea
+    attributes:
+      label: Screenshots
+      description: If it helps, a sketch or a screenshot of how it could look.

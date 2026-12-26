@@ -1,8 +1,9 @@
 <template>
   <div
+    ref="floating"
     class="mermaid-chart-tooltip"
     :class="{ showing: isVisible, hiding: !isVisible }"
-    :style="tooltipStyle"
+    :style="floatingStyles"
   >
     <span class="mdi mdi-open-in-new"></span>
     Opens in mermaid.ai
@@ -10,58 +11,54 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue';
+import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue';
+import { useEventListener } from '@vueuse/core';
+import { ref } from 'vue';
 
 const isVisible = ref(false);
 const currentTarget = ref<HTMLElement | null>(null);
-const tooltipStyle = ref({});
+const floating = ref<HTMLElement | null>(null);
 
-const showTooltip = (target: HTMLElement) => {
-  currentTarget.value = target;
-  const rect = target.getBoundingClientRect();
-  tooltipStyle.value = {
-    left: `${rect.left + rect.width / 2}px`,
-    top: `${rect.bottom}px`,
-  };
-  isVisible.value = true;
-};
-
-const hideTooltip = () => {
-  currentTarget.value = null;
-  isVisible.value = false;
-};
+const { floatingStyles } = useFloating(currentTarget, floating, {
+  placement: 'bottom',
+  strategy: 'fixed',
+  whileElementsMounted: autoUpdate,
+  middleware: [offset(8), flip(), shift({ padding: 8 })],
+});
 
 const handleMouseOver = (e: MouseEvent) => {
-  const target = e.target as HTMLElement;
+  const target = e.target as HTMLElement | null;
   if (
+    target &&
     (target.matches('a[href*="mermaid.ai"]') || target.matches('button[onclick*="mermaid.ai"]')) &&
     !target.matches('.no-tooltip') &&
     !target.matches('.VPSocialLink')
   ) {
-    showTooltip(target);
+    currentTarget.value = target;
+    isVisible.value = true;
   }
 };
 
 const handleMouseOut = (e: MouseEvent) => {
-  if (!currentTarget.value?.contains(e.relatedTarget as HTMLElement)) {
-    hideTooltip();
+  if (!currentTarget.value?.contains(e.relatedTarget as Node | null)) {
+    isVisible.value = false;
   }
 };
 
-onMounted(() => {
-  document.addEventListener('mouseover', handleMouseOver);
-  document.addEventListener('mouseout', handleMouseOut);
-});
-
-onUnmounted(() => {
-  document.removeEventListener('mouseover', handleMouseOver);
-  document.removeEventListener('mouseout', handleMouseOut);
-});
+useEventListener(
+  () => (typeof document !== 'undefined' ? document : null),
+  'mouseover',
+  handleMouseOver
+);
+useEventListener(
+  () => (typeof document !== 'undefined' ? document : null),
+  'mouseout',
+  handleMouseOut
+);
 </script>
 
 <style>
 .mermaid-chart-tooltip {
-  position: fixed;
   background: black;
   color: white;
   padding: 0.25rem 0.5rem;
@@ -72,41 +69,34 @@ onUnmounted(() => {
   z-index: 1000;
   text-align: center;
   opacity: 0;
-  pointer-events: none;
-  transform: translateX(-50%);
-  margin-top: -0.5rem;
   display: flex;
   align-items: center;
   gap: 0.375rem;
 }
 
 .mermaid-chart-tooltip.showing {
-  animation: tooltipFadeIn 0.3s ease 0.4s forwards;
+  animation: tooltipFadeIn 0.25s ease 0.4s forwards;
 }
 
 .mermaid-chart-tooltip.hiding {
-  animation: tooltipFadeOut 0.3s ease forwards;
+  animation: tooltipFadeOut 0.2s ease forwards;
 }
 
 @keyframes tooltipFadeIn {
   from {
     opacity: 0;
-    transform: translate(-50%, 5px);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, 10px);
   }
 }
 
 @keyframes tooltipFadeOut {
   from {
     opacity: 1;
-    transform: translate(-50%, 10px);
   }
   to {
     opacity: 0;
-    transform: translate(-50%, 5px);
   }
 }
 </style>

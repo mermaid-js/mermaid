@@ -29,7 +29,7 @@ import { textStyle } from '@mermaid-js/shared/svg/graph';
 import {
   layoutLabel,
   type FontKey,
-  type LabelRole,
+  type LabelOptions,
   type MeasuredLabel,
 } from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
@@ -148,7 +148,8 @@ interface Measure {
     f: FontKey,
     max: number,
     bits?: number,
-    role?: LabelRole
+    /** The label's role (default `node`), and the width its shape is widened to (D930). */
+    how?: Pick<LabelOptions, 'role' | 'minWidth'>
   ) => MeasuredLabel;
   readonly styleOf: (classes: readonly string[], own?: readonly string[]) => CheckedStyle;
 }
@@ -199,7 +200,7 @@ export function prepareAgentflow(
     // Read by core's label handler (#1368, #1396), which gives the render its one warning for
     // markdown outside a markdown string. v12's HTML labels kept a long word whole (#649); in
     // cells it is split to fit.
-    label: (text, markdown, f, max, bits = 0, role = 'node') => {
+    label: (text, markdown, f, max, bits = 0, { role = 'node', minWidth } = {}) => {
       const source = readLabel(text, { markdown }, ctx);
       return layoutLabel(source.text, f, max, measurer, {
         ...source,
@@ -207,6 +208,7 @@ export function prepareAgentflow(
         inline,
         keepWords: units.id !== 'cell',
         role,
+        minWidth,
       });
     },
     styleOf: styleCache(new Map(model.classes.map((c) => [c.id, c.styles])), (w) => ctx.warn(w)),
@@ -329,7 +331,9 @@ function nodeViews(model: AgentflowModel, rootDir: Dir, m: Measure): Views {
   for (const g of groups) {
     g.depth = depthOf(g.id) - 1;
     const [f, bits] = textStyle(g.style, m.font);
-    g.label = m.label(g.flow.title, g.flow.labelType === 'markdown', f, Infinity, bits, 'group');
+    g.label = m.label(g.flow.title, g.flow.labelType === 'markdown', f, Infinity, bits, {
+      role: 'group',
+    });
   }
   groups.sort((a, b) => a.depth - b.depth);
   return { views, groups, nodes, flowDir };
@@ -339,7 +343,11 @@ function measureNode(view: AgentflowNodeView, m: Measure): void {
   const [f, bits] = textStyle(view.style, m.font);
   const text = view.vertex?.text ?? view.flow?.title ?? '';
   const markdown = (view.vertex?.labelType ?? view.flow?.labelType) === 'markdown';
-  view.label = m.label(text, markdown, f, m.wrap, bits);
+  // v12 widens a vertex label to `agentflow.minNodeWidth`; a collapsed card keeps its own. A
+  // whole-label provider is told the width, so an HTML image at `width: 100%` fills it (D930).
+  const keep = view.shape === 'collapsedGroup';
+  const least = m.cells || keep || m.minWidth <= 0 ? undefined : m.minWidth;
+  view.label = m.label(text, markdown, f, m.wrap, bits, { minWidth: least });
   const lw = view.label.width;
   if (m.cells) {
     // A text-form box (D469): the label, the profile's padding and a border cell on each side;
@@ -351,8 +359,6 @@ function measureNode(view: AgentflowNodeView, m: Measure): void {
     view.dy = 0;
     return;
   }
-  // v12 widens a vertex label to `agentflow.minNodeWidth`; a collapsed card keeps its own.
-  const keep = view.shape === 'collapsedGroup';
   const s = shapeSize(
     view.shape,
     lw > 0 && !keep ? Math.max(lw, m.minWidth) : lw,
@@ -398,7 +404,7 @@ function edgeViews(
       id,
       source,
       target,
-      label: m.label(e.text, e.labelType === 'markdown', f, m.edgeWrap, bits, 'edge'),
+      label: m.label(e.text, e.labelType === 'markdown', f, m.edgeWrap, bits, { role: 'edge' }),
       style,
       start,
       end,

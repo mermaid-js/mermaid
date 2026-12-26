@@ -8,7 +8,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { firstPartyFacets } from '../../../packages/language-service/src/generated/facets.gen.ts';
 import { FACET_PEERS } from './adapters-check.ts';
-import { withDependents } from './preflight.ts';
+import { withDependents } from './dependents.ts';
 import { publishedPackages } from './publish.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');

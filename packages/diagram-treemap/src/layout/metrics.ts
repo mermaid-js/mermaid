@@ -3,7 +3,7 @@
  * The treemap layout's px constants (spec #428 "Package and contract", pitfall 13): v12
  * `renderer.ts`'s fixed lengths, font sizes and fitting thresholds. No other file in `layout/`
  * writes a length literal (`packages/conformance/src/treemap-layout-literals.spec.ts`); every
- * other length comes from the `treemap` config. Treemap draws SVG only (D320).
+ * other length comes from the `treemap` config.
  */
 
 /** v12's leaf label fitting constants (`:316-322`), one set per treemap size. */

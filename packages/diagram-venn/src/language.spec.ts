@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { lineTokens, setsByName } from './facet/tables.ts';
 import { vennCategories } from './generated/categories.ts';
 import { language, vennLanguage } from './language.ts';
 import { fixtureSource } from './layout/mmd.fixtures.ts';
@@ -91,5 +92,20 @@ describe('the venn language facet', () => {
     // A line start (the indent) is v12's `bol`; past it, `INITIAL`.
     expect(modeAt('set Backend', 0)).toBe('bol');
     expect(modeAt('set Backend', 2)).toBe('INITIAL');
+  });
+
+  it('indexes sets by name and collects significant tokens on a line', () => {
+    const src =
+      'venn\n  title Demo\n  set A\n  set B["Beta"]\n  set A : 5\n  %% note\n  union A, B\n';
+    const parsed = vennLanguage.parse(src, { keepTokens: true });
+    const all = setsByName(parsed.ast);
+    expect(all.get('A')).toHaveLength(2);
+    expect(all.get('B')).toHaveLength(1);
+    const secondA = src.indexOf('set A : 5');
+    expect(setsByName(parsed.ast, secondA).get('A')).toHaveLength(1);
+    const unionLineEnd = src.indexOf('union A, B') + 'union A, B'.length;
+    const toks = lineTokens(src, parsed.tokens!, unionLineEnd);
+    expect(toks.length).toBeGreaterThanOrEqual(3);
+    expect(lineTokens(src, parsed.tokens!, 0)).toEqual([]);
   });
 });

@@ -93,6 +93,18 @@ describe('the allowed tags', () => {
     for (const tag of ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'svg'])
       expect(ALLOWED_TAGS).not.toContain(tag);
   });
+
+  it('hold the ruby elements', () => {
+    for (const tag of ['ruby', 'rt', 'rp']) expect(ALLOWED_TAGS).toContain(tag);
+    const ruby =
+      '<ruby>漢<rp>(</rp><rt>かん</rt><rp>)</rp>字<rp>(</rp><rt>じ</rt><rp>)</rp></ruby>';
+    expect(labelHtml(ruby, 'plain')).toBe(ruby);
+    expect(labelHtml(ruby, 'markdown')).toBe(ruby);
+    // The deprecated ruby elements are not allowed, so they are shown as written.
+    expect(labelHtml('<ruby><rb>東京</rb><rtc><rt>とうきょう</rt></rtc></ruby>', 'plain')).toBe(
+      '<ruby>&lt;rb&gt;東京&lt;/rb&gt;&lt;rtc&gt;<rt>とうきょう</rt>&lt;/rtc&gt;</ruby>'
+    );
+  });
 });
 
 describe('imageUrls (D858)', () => {

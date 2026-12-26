@@ -3,10 +3,10 @@
 // box drawn on the line's baseline. Math (`$$…$$`) is the first user; icons (`fa:fa-car`) the next.
 import type { Resource } from '../pipeline/errors.ts';
 import type { IconPacks } from '../pipeline/icon-packs.ts';
-import type { SecurityLevel } from '../svg/url.ts';
+import type { SecurityLevel } from '../svg/url-policy.ts';
 import type { InlineBox, LabelBoxSpan } from '../svg/writer.ts';
 import type { LabelMarkup, LabelRole } from './label.ts';
-import type { FontKey, Measurer, VerticalMetrics } from './measurer.ts';
+import type { FontKey, Measurer, StyleBits, VerticalMetrics } from './measurer.ts';
 
 /** What a provider gets with each span: the label's font and how to size against it. */
 export interface InlineRequest {
@@ -78,7 +78,22 @@ export interface LabelRequest extends InlineRequest {
    * `undefined` says nothing about the label.
    */
   readonly role?: LabelRole;
+  /**
+   * The width the diagram widens the label's shape to, in px, when the label is narrower:
+   * `LabelOptions.minWidth`, when the diagram set it (D930). A provider whose content is sized
+   * against the label, such as an HTML image at `width: 100%`, lays the label out at least this
+   * wide, as v12's HTML labels were. `undefined` asks for no minimum.
+   */
+  readonly minWidth?: number;
+  /**
+   * Style bits every run starts from (`LabelOptions.style`, e.g. `Style.Bold | Style.Italic`).
+   * Absent or 0 for plain text.
+   */
+  readonly style?: StyleBits;
 }
+
+/** How label layout asks {@link InlineSpans.label} for a whole label: the request's own fields. */
+export type LabelHow = Pick<LabelRequest, 'maxWidth' | 'markup' | 'role' | 'minWidth' | 'style'>;
 
 /** One render's whole-label providers as one function: the first box, or `undefined`. */
 export type LabelBoxer = (raw: string, request: LabelRequest) => InlineBox | undefined;
@@ -129,14 +144,7 @@ export interface InlineSpans {
    * output and a label that holds a placeholder character get `undefined`. Optional, so spans
    * made by hand (a test's) need not have it.
    */
-  label?(
-    raw: string,
-    font: FontKey,
-    measurer: Measurer,
-    maxWidth: number,
-    markup: LabelMarkup,
-    role?: LabelRole
-  ): LabelBoxes | undefined;
+  label?(raw: string, font: FontKey, measurer: Measurer, how: LabelHow): LabelBoxes | undefined;
   /** The render's whole-label providers (D695). The hook run sets it when an extension has one. */
   boxer?: LabelBoxer;
   /**
@@ -364,13 +372,15 @@ export function inlineSpans(
       ascii,
     },
     notRendered: (feature) => notDrawn.has(feature),
-    label(raw, font, measurer, maxWidth, markup, role) {
+    label(raw, font, measurer, { maxWidth, markup, role, minWidth, style }) {
       if (ascii || !self.boxer || RE_PLACEHOLDER.test(raw)) return undefined;
       const box = self.boxer(raw, {
         ...requestFor(font, measurer),
         maxWidth,
         markup,
         role,
+        ...(minWidth !== undefined && { minWidth }),
+        ...(style ? { style } : {}),
       });
       if (!box) return undefined;
       return { source: String.fromCharCode(PLACEHOLDER), boxes: [boxSpan(raw, box)] };

@@ -19,7 +19,7 @@
         }
       ]
     ],
-    "spanRule18": [
+    "spanRule19": [
       [
         "\\}",
         {
@@ -56,6 +56,12 @@
       ],
       [
         "radar-beta(?:(?=%%)|(?!\\S))",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "radar(?!-*\\w)",
         {
           "token": "keyword"
         }
@@ -160,7 +166,7 @@
         "[\\t ]*accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule18"
+          "next": "@spanRule19"
         }
       ],
       [
@@ -252,6 +258,12 @@
         {
           "token": "annotation",
           "switchTo": "@frontMatter"
+        }
+      ],
+      [
+        "[ \\t\\r]*(?:\\n|$)",
+        {
+          "token": ""
         }
       ],
       [

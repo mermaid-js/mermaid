@@ -27,6 +27,7 @@ languageBundle:
     - plugin.ts
     - index.ts
     - labels.ts
+    - ascii.ts
 
 # theme: what the theme specs need from this package (tools/gen-config/src/theme-packages.ts):
 # dynamicReads: names the sources build at run time, which the usedBy scan for literals

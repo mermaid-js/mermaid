@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { declaredOf } from './facet/tables.ts';
 import { usecaseCategories } from './generated/categories.ts';
 import { language, usecaseLanguage } from './language.ts';
+import type { UsecaseModel } from './model.ts';
 
 /**
  * The usecase language facet (#568) at its own seam: its shape, the name rules rename uses
@@ -82,5 +84,44 @@ describe('the usecase language facet', () => {
     expect(modeAt('Reset password', 2)).toBe('string');
     expect(modeAt('"a"', 0)).toBe('jsonBody');
     expect(modeAt('Login', 2)).toBe('default');
+  });
+
+  it('lists declared actors, use cases, boundaries, JSON tables and explicit edges', () => {
+    const src = [
+      'usecase',
+      '  actor User',
+      '  actor "End User"',
+      '  systemBoundary Shop',
+      '    Login(Sign in)',
+      '    "Reset password"',
+      '  end',
+      '  json Data@{ "a": 1 }',
+      '  User e1@--> Login',
+      '  User --> Reset_password',
+    ].join('\n');
+    const model = usecaseLanguage.parse(src, { keepTokens: true }).model as UsecaseModel;
+    const declared = declaredOf(model);
+    expect(declared).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'User', kind: 'actor', name: 'User' }),
+        expect.objectContaining({
+          id: 'End_User',
+          kind: 'actor',
+          name: 'End User',
+          label: 'End User',
+        }),
+        expect.objectContaining({ id: 'Login', kind: 'usecase', name: 'Login', label: 'Sign in' }),
+        expect.objectContaining({
+          id: 'Reset_password',
+          kind: 'usecase',
+          name: 'Reset password',
+          label: 'Reset password',
+        }),
+        expect.objectContaining({ id: 'Shop', kind: 'boundary', name: 'Shop' }),
+        expect.objectContaining({ id: 'Data', kind: 'json', name: 'Data' }),
+        expect.objectContaining({ id: 'e1', kind: 'edge', name: 'e1' }),
+      ])
+    );
+    expect(declared.filter((d) => d.kind === 'edge')).toHaveLength(1);
   });
 });

@@ -29,7 +29,7 @@ const POSTFIX = [T.Question, T.Star, T.Plus, T.Minus];
 const AFTER_TERM = [...POSTFIX, T.Comma, ...PRIMARY, T.Pipe];
 
 const EXPECTED = new ExpectedTable([
-  ['`railroad-ebnf-beta`', [T.Header]],
+  ['`railroad-ebnf` (or `railroad-ebnf-beta`)', [T.Header]],
   ['a rule such as `name = "a" ;`', [RULE_START]],
   ['`=` or `::=`', [T.Equals, T.Define]],
   ['a string in quotes, such as `"a"`, or a rule name', [T.String, T.Id]],

@@ -101,6 +101,7 @@
       "project": ["src/**/*.ts"]
     }
   },
+  "ignoreBinaries": ["vitepress"],
   "ignore": [
     ".claude/**",
     "tools/**/fixtures/**",

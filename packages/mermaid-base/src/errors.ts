@@ -65,6 +65,25 @@ function hint(w: Warning, fragments: readonly ConfigFragment[], registered?: boo
 }
 
 /**
+ * A deep copy of a warning with only the `Warning` keys (`range`, `related`, `shapes`, `astIds`
+ * copied so callers cannot mutate cached analyses).
+ */
+export function cloneWarning(w: Warning): Warning {
+  const out: Plain = { code: w.code, message: w.message };
+  if (w.range !== undefined) out.range = { start: w.range.start, end: w.range.end };
+  if (w.related !== undefined)
+    out.related = w.related.map((r) => ({
+      message: r.message,
+      range: { start: r.range.start, end: r.range.end },
+    }));
+  for (const k of WARNING_KEYS) {
+    const v = w[k];
+    if (v !== undefined) out[k] = Array.isArray(v) ? [...(v as unknown[])] : v;
+  }
+  return out as unknown as Warning;
+}
+
+/**
  * A copy of a warning with only the `Warning` keys (text output adds `feature`, `shapes`, `astIds`),
  * its message ending with the package it is about ({@link hint}).
  */
@@ -73,12 +92,8 @@ export const toWarning = (
   fragments: readonly ConfigFragment[],
   registered?: boolean
 ): Warning => {
-  const out: Plain = { code: w.code, message: w.message + hint(w, fragments, registered) };
-  for (const k of WARNING_KEYS) {
-    const v = w[k];
-    if (v !== undefined) out[k] = Array.isArray(v) ? [...(v as unknown[])] : v;
-  }
-  return out as unknown as Warning;
+  const suffix = hint(w, fragments, registered);
+  return cloneWarning(suffix ? { ...w, message: w.message + suffix } : w);
 };
 
 /** A draw's context as the API builds it: the render's inline spans are always there. */

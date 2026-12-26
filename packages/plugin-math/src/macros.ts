@@ -4,7 +4,7 @@
 // cspell:words horizontalstrike medspace thickspace raisebox utilde underset widetilde
 // cspell:words xtwoheadrightarrow xtwoheadleftarrow xlongequal xtofrom widecheck Overrightarrow
 // cspell:words overgroup undergroup overlinesegment underlinesegment overbracket underbracket
-// cspell:words mathtools mathtoolsset newtagform renewtagform usetagform
+// cspell:words mathtools mathtoolsset newtagform renewtagform usetagform definecolor newcolumntype
 // cspell:words notag nonumber textit boldsymbol mathbf mathopen mathclose ddag mathring
 // cspell:words mathbin scriptstyle Aboxed extpfeil Newextarrow mathaccent mathaccents
 import { Configuration } from '@mathjax/src/js/input/tex/Configuration.js';
@@ -146,10 +146,18 @@ export const KATEX_MACROS: Readonly<Record<string, string | readonly [string, nu
 };
 
 /**
- * Stateful `mathtools` commands that mutate MathJax's shared command/tag tables across calls.
- * Blocked so one formula cannot change a later formula (R-ARCH-6).
+ * Stateful commands from loaded TeX packages (`ams`, `base`, `color`, `mathtools`) that mutate
+ * MathJax's shared command, colour, column-type, or tag tables across calls. Blocked so one
+ * formula cannot change a later formula (#9094, #9233, R-ARCH-6).
  */
-export const BLOCKED_MATHTOOLS = [
+export const BLOCKED_STATEFUL_COMMANDS = [
+  // ams
+  'DeclareMathOperator',
+  // color
+  'definecolor',
+  // base
+  'newcolumntype',
+  // mathtools
   'DeclarePairedDelimiter',
   'DeclarePairedDelimiterX',
   'DeclarePairedDelimiterXPP',
@@ -189,7 +197,7 @@ function overUnder(
 
 /**
  * Registers the `mermaid-katex` TeX package, loaded last so KaTeX aliases and R-ARCH-6 blocks
- * take precedence over built-in packages (`ams`, `mathtools`).
+ * take precedence over built-in packages (`base`, `ams`, `color`, `mathtools`).
  */
 export function registerKatexPackage(): void {
   const entries: Record<string, unknown> = {
@@ -209,7 +217,7 @@ export function registerKatexPackage(): void {
     entries[name] =
       typeof def === 'string' ? [BaseMethods.Macro, def] : [BaseMethods.Macro, ...def];
   }
-  for (const name of BLOCKED_MATHTOOLS) {
+  for (const name of BLOCKED_STATEFUL_COMMANDS) {
     entries[name] = refuseCommand;
   }
   new CommandMap('mermaid-katex-macros', entries as ConstructorParameters<typeof CommandMap>[1]);

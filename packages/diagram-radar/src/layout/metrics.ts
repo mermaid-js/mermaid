@@ -2,7 +2,7 @@
  * The radar layout's px constants (spec #422 §Layout, pitfall 13): v12 `renderer.ts`'s fixed
  * lengths and thresholds. No other file in `layout/` writes a length literal
  * (`packages/conformance/src/radar-layout-literals.spec.ts`); every other length comes from the
- * `radar` config or a theme variable. Radar draws SVG only (D320), so there is no cell set.
+ * `radar` config or a theme variable.
  */
 
 /** The radar layout's fixed lengths and factors. */

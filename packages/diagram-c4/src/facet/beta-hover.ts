@@ -16,8 +16,6 @@ import { c4betaDocs } from '../generated/c4beta.docs.ts';
 import { short } from './hover.ts';
 import { DIAGRAM_KIND_DOCS, ELEMENT_INFO, STYLE_KEY_DOCS } from './beta-tables.ts';
 
-const lineOf = (text: string, at: number) => text.slice(0, at).split(/\r\n|\r|\n/).length;
-
 function elementFacts(model: C4BetaModel, e: C4BetaElement): string {
   const facts = [`**${e.kind}** ${code(e.id)}`, `Name: ${code(short(e.name))}`];
   if (e.description !== '') facts.push(`Description: ${code(short(e.description))}`);
@@ -39,7 +37,7 @@ function idHover(doc: DocumentView<C4BetaDocument>, range: Range, id: string): H
   return { range, contents };
 }
 
-/** What a tag, or an element kind, a `style` or a `:::` names styles: how many, and where. */
+/** What a tag, or an element kind, a `style` or a `:::` names styles: how many, and whether styled. */
 function tagFacts(doc: DocumentView<C4BetaDocument>, name: string, kind: boolean): string {
   const model = doc.result.model as C4BetaModel;
   const elements = model.elements.filter((e) => (kind ? e.kind === name : e.tags.includes(name)));
@@ -49,11 +47,10 @@ function tagFacts(doc: DocumentView<C4BetaDocument>, name: string, kind: boolean
   const styles = doc.result.ast.children.filter(
     (n): n is C4BetaStyleNode => n.type === 'Style' && n.target === name
   );
-  const styled = styles.map((s) => `line ${lineOf(doc.text, s.range.start)}`);
   const lines = [`${kind ? `Every ${code(name)}` : `The tag ${code(name)}`}: ${parts.join(', ')}.`];
   lines.push(
-    styled.length > 0
-      ? `Styled by ${code(`style ${name}`)} at ${styled.join(', ')}.`
+    styles.length > 0
+      ? `Styled by ${plural(styles.length, `${code(`style ${name}`)} statement`)}.`
       : `No ${code(`style ${name}`)} statement styles it.`
   );
   return lines.join('\n\n');

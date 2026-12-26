@@ -33,7 +33,7 @@ export interface TextMeasure {
 export type LabelReader = (text: string, options: LabelSourceOptions) => LabelSource;
 
 /** A number as a category or label: a value, never markdown (`1.` is no list item). */
-const RE_NUMBER = /^[-+]?(?:\d+\.?\d*|\.\d+)$/;
+const RE_NUMBER = /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/;
 
 /**
  * Measures labels through the render's measurer and label handler (#1368): a text the parser

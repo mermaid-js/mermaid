@@ -28,6 +28,7 @@
 import type { RenderContext } from '@mermaid-js/core';
 import {
   layoutLabel,
+  layoutLiteralLine,
   Style,
   type FontKey,
   type LabelRole,
@@ -74,11 +75,11 @@ import { growRect } from '@mermaid-js/core/layout';
  * `inline` for the HTML tags its labels lose).
  */
 export type EventModelLayoutContext = Pick<RenderContext, 'config' | 'measurer' | 'theme'> &
-  Partial<Pick<RenderContext, 'warn' | 'inline'>>;
+  Partial<Pick<RenderContext, 'warn' | 'inline' | 'units'>>;
 
 interface Env {
-  /** `text` through core's label layout in the layout's font, wrapped at `wrap`. */
-  label(text: string, wrap: number, style: number, role?: LabelRole): MeasuredLabel;
+  /** A literal data line with its interior spacing preserved. */
+  data(text: string, wrap: number): MeasuredLabel;
   /** A box name: `text` in the name's weight, wrapped at `wrap`. */
   name(text: string, wrap: number): MeasuredLabel;
   /** A lane label: `text` in the lane label font, not wrapped, its letter spacing in its width. */
@@ -119,7 +120,10 @@ function spaced(label: MeasuredLabel, spacing: number): MeasuredLabel {
 }
 
 /** The label and width measurements of one layout, in its font and the theme's text settings. */
-function environment(font: FontKey, { measurer, inline, theme }: EventModelLayoutContext): Env {
+function environment(
+  font: FontKey,
+  { measurer, inline, theme, units, config }: EventModelLayoutContext
+): Env {
   // No inline boxes here.
   const options = { inline: tagsOnly(inline) };
   const label = (
@@ -139,12 +143,10 @@ function environment(font: FontKey, { measurer, inline, theme }: EventModelLayou
   };
   const laneSpacing = theme.number('emSwimlaneLabelLetterSpacing');
   return {
-    label: (text, wrap, style, role) =>
-      layoutLabel(text, font, wrap, measurer, {
-        ...options,
-        style,
-        ...(role ? { role } : {}),
-      }),
+    data:
+      units?.id === 'cell' && config.ascii?.charset === 'ascii'
+        ? (text, wrap) => layoutLiteralLine(text, font, wrap, measurer, Style.Mono)
+        : (text, wrap) => label(literal(text), wrap, font, Style.Mono, 'node'),
     name: (text, wrap) => label(text, wrap, nameFont, name.style, 'node'),
     laneLabel: (text) => spaced(label(text, Infinity, laneFont, lane.style, 'group'), laneSpacing),
     monoWidth: (text) => measurer.width(text, font, Style.Mono),
@@ -389,7 +391,7 @@ function dataLabel(env: Env, text: string): MeasuredLabel {
     const body = source.trimStart();
     const lead = source.slice(0, source.length - body.length);
     const indent = lead === '' ? 0 : Math.min(env.monoWidth(lead), M.textWrap / 2);
-    const label = env.label(literal(body), M.textWrap - indent, Style.Mono, 'node');
+    const label = env.data(body, M.textWrap - indent);
     lineHeight = label.lineHeight;
     baseline = label.baseline;
     if (label.lines.length === 0) {

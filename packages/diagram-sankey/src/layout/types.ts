@@ -1,6 +1,6 @@
 /**
  * SankeyLayout: the plain-data result of the sankey custom layout (`layoutKind: 'custom'`, spec
- * #427 §Layout). Every length is in px (sankey draws SVG only, D320), in the diagram's
+ * #427 §Layout). The glyph renderer uses the resolved labels, layers and connections (D931). SVG uses the diagram's
  * coordinates: d3-sankey's extent `[[0, 0], [width, height]]`, drawn as it is. Fields marked
  * "Not drawn" are read only by the invariants (`invariants.ts`) and the specs.
  */

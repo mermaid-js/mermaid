@@ -2,7 +2,7 @@
   1:1-1:14 "treeView-beta"
   | **`treeView-beta`**
   |
-  | `treeView-beta`: starts a tree view.
+  | `treeView` (or `treeView-beta`): starts a tree view.
 @ 2:5  ti|tle Files
   2:3-2:8 "title"
   | **`title`**

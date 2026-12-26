@@ -10,7 +10,6 @@ import {
 import type { EventModel } from '@mermaid-js/diagram-eventmodeling/testing';
 import {
   MermaidError,
-  UnsupportedFormatError,
   type Mermaid,
   type MermaidConfig,
   type Prepared,
@@ -674,11 +673,5 @@ describe('event modeling render: what is drawn', () => {
     expect(attr(r.tree, r.tree.find({ tag: 'svg' })[0], 'width')).toBe('100%');
     const invalid = r.warnings.filter((x) => x.code === 'EVENTMODELING_CONFIG_INVALID');
     expect(invalid.map((x) => x.path)).toEqual(['eventmodeling.useMaxWidth']);
-  });
-
-  it('draws SVG only: ascii is UnsupportedFormatError (D320)', async () => {
-    await expect(
-      api.render('x', fixture('pr-check/state-change-pattern.mmd'), { format: 'ascii' })
-    ).rejects.toBeInstanceOf(UnsupportedFormatError);
   });
 });

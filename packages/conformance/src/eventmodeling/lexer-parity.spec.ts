@@ -184,7 +184,7 @@ describe('event modeling lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)
     expect(headerKept).toEqual([]);
     // Every e2e fixture reaches the lexer: 25 through #604, 8 baselines from #611, the later
     // ones, #1035's override fixture and the dark theme's baseline (D909).
-    expect(e2e).toBe(49);
+    expect(e2e).toBe(50);
     expect(compared).toBe(items.length - NOT_REACHED.size);
   }, 300_000);
 });

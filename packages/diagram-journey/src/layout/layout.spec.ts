@@ -332,6 +332,18 @@ describe('journey layout: labels (D225)', () => {
     expect(layout.bounds.y).toBeCloseTo(title.y - 10);
   });
 
+  it('moves the rows down instead of lifting an oversized title off its baseline (D615)', () => {
+    const model = fixture('line-breaks');
+    const layout = lay(model, { titleFontSize: '150px' });
+    const title = layout.title!;
+    expect(title.y + title.text.lineHeight + title.text.baseline).toBeCloseTo(25);
+    const drop = layout.bands[0]!.y - 50;
+    expect(drop).toBeGreaterThan(0);
+    expect(layout.legend[0]!.dot.cy).toBeCloseTo(60 + drop);
+    expect(layout.tasks[0]!.y).toBeCloseTo(110 + drop);
+    expect(journeyLayoutViolations(model, layout)).toEqual([]);
+  });
+
   it('keeps a five-line band clear of the task row and a seven-line task clear of the arrow', () => {
     const layout = lay(fixture('tall-labels'));
     const band = layout.bands[0]!;

@@ -1,4 +1,4 @@
-(** Use case diagram syntax (R-PARSE-9, D54): the normative grammar of `usecase-beta` diagrams.
+(** Use case diagram syntax (R-PARSE-9, D54, D946): the normative grammar of `usecase` (alias `usecase-beta`) diagrams.
 
 The hand-written parser in `src/parser/` implements it; `tools/gen-grammar` builds a reference
 parser, a sentence generator, highlighters and the syntax reference page from it. mermaid@12
@@ -41,131 +41,134 @@ or more after a `,`, or three, start another property, as in mermaid@12). *)
 
 @lexer
 
-@modes comment acc jsonBody stereotype ;
+@modes body comment acc jsonBody stereotype ;
 
 (** At a line start, a `%%` line that comment removal left (`%%` alone): its blanks are skipped
 and the comment read in its own mode, so only a whole-line `%%` is a comment. *)
--                         /(?<=^|\n)[\t ]*(?=%%)/          push(comment) ;
+<INITIAL,body> -          /(?<=^|\n)[\t ]*(?=%%)/          push(comment) ;
 (** At a line start, `accTitle:`, `accDescr:` or `accDescr { … }`: read in their own mode. *)
--                         /(?<=^|\n)[\t ]*(?=accTitle[\t ]*:|accDescr[\t ]*(?::|\{[^}]*\}))/ push(acc) ;
--                         /[\t ]+/ ;
+<INITIAL,body> -          /(?<=^|\n)[\t ]*(?=accTitle[\t ]*:|accDescr[\t ]*(?::|\{[^}]*\}))/ push(acc) ;
+<INITIAL,body> -          /[\t ]+/ ;
 (** A Markdown text: a quote and a backtick, to a backtick and a quote; it may span lines. *)
-MARKDOWN_STRING           /"`[\s\S]*?`"/                   :string ;
+<INITIAL,body> MARKDOWN_STRING /"`[\s\S]*?`"/              :string ;
 (** A Markdown text never closed: the rest of the text. *)
-UNCLOSED_MARKDOWN_STRING  /"`[\s\S]*/                      :string ;
+<INITIAL,body> UNCLOSED_MARKDOWN_STRING /"`[\s\S]*/        :string ;
 (** A line break. *)
-NEWLINE                   /\n/ ;
+<INITIAL,body> NEWLINE    /\n/ ;
 (** `json Id@{ … }`: a JSON object drawn as a table of its keys and values, read with
 `JSON.parse` (a repeated key keeps its last value and its first place). *)
-JSON_DECLARATION_START    /json[\t ]+\w+[\t ]*@[\t ]*(?=\{)/ push(jsonBody) :keyword ;
-(** `usecase-beta`: starts a use case diagram. *)
-USECASE                   /usecase-beta(?!\w)/             :keyword ;
+<INITIAL,body> JSON_DECLARATION_START /json[\t ]+\w+[\t ]*@[\t ]*(?=\{)/ push(jsonBody) :keyword ;
+(** `usecase` (or its alias `usecase-beta`): starts a use case diagram. *)
+USECASE                   /usecase-beta(?!\w)/             push(body) :keyword ;
+<body> USECASE            /usecase-beta(?!\w)/             :keyword ;
+(** `usecase`: starts a use case diagram. After the header it is an ordinary identifier (D946). *)
+USECASE_BARE              /usecase(?![\w-])/               push(body) :keyword ;
 (** `actor User`, `actor A, B`, `actor User --> Login`: actors, or one actor and a relation. *)
-ACTOR                     /actor(?!\w)/                    :keyword ;
+<INITIAL,body> ACTOR      /actor(?!\w)/                    :keyword ;
 (** `systemBoundary Shop … end`: a frame around the actors and use cases declared in it, one
 per line; `@{ type: package }` draws it as a package. Boundaries do not nest and hold no
 relations. *)
-SYSTEM_BOUNDARY           /systemBoundary(?!\w)/           :keyword ;
+<INITIAL,body> SYSTEM_BOUNDARY /systemBoundary(?!\w)/      :keyword ;
 (** `end`: closes a `systemBoundary`. *)
-END                       /end(?!\w)/                      :keyword ;
+<INITIAL,body> END        /end(?!\w)/                      :keyword ;
 (** `direction LR`: the direction of the layout (the last one wins; `LR` by default). *)
-DIRECTION                 /direction(?!\w)/                :keyword ;
+<INITIAL,body> DIRECTION  /direction(?!\w)/                :keyword ;
 (** `TD`: top to bottom (the same as `TB`). *)
-TD                        /TD(?!\w)/                       :keyword ;
+<INITIAL,body> TD         /TD(?!\w)/                       :keyword ;
 (** `TB`: top to bottom. *)
-TB                        /TB(?!\w)/                       :keyword ;
+<INITIAL,body> TB         /TB(?!\w)/                       :keyword ;
 (** `BT`: bottom to top. *)
-BT                        /BT(?!\w)/                       :keyword ;
+<INITIAL,body> BT         /BT(?!\w)/                       :keyword ;
 (** `LR`: left to right. *)
-LR                        /LR(?!\w)/                       :keyword ;
+<INITIAL,body> LR         /LR(?!\w)/                       :keyword ;
 (** `RL`: right to left. *)
-RL                        /RL(?!\w)/                       :keyword ;
+<INITIAL,body> RL         /RL(?!\w)/                       :keyword ;
 (** `note for Login "text"`: a note attached to an actor or use case. *)
-NOTE                      /note(?!\w)/                     :keyword ;
+<INITIAL,body> NOTE       /note(?!\w)/                     :keyword ;
 (** `for`: in `note for`. *)
-FOR                       /for(?!\w)/                      :keyword ;
+<INITIAL,body> FOR        /for(?!\w)/                      :keyword ;
 (** `json`: a JSON table, `json Id@{ … }`. *)
-JSON                      /json(?!\w)/                     :keyword ;
+<INITIAL,body> JSON       /json(?!\w)/                     :keyword ;
 (** `classDef hot fill:#f96`: a class of styles (`default` applies to every element). *)
-CLASS_DEF                 /classDef(?!\w)/                 :keyword ;
+<INITIAL,body> CLASS_DEF  /classDef(?!\w)/                 :keyword ;
 (** `class A, B hot`: adds class names to elements or relations with ids. *)
-CLASS                     /class(?!\w)/                    :keyword ;
+<INITIAL,body> CLASS      /class(?!\w)/                    :keyword ;
 (** `style A fill:#f96`: styles one element or relation with an id. *)
-STYLE                     /style(?!\w)/                    :keyword ;
+<INITIAL,body> STYLE      /style(?!\w)/                    :keyword ;
 (** `include` (any case): in `A ..> : include B`, a use case includes another. *)
-INCLUDE                   /[Ii][Nn][Cc][Ll][Uu][Dd][Ee](?!\w)/  :keyword ;
+<INITIAL,body> INCLUDE    /[Ii][Nn][Cc][Ll][Uu][Dd][Ee](?!\w)/  :keyword ;
 (** `extend` (any case): in `A ..> : extend B`, a use case extends another. *)
-EXTEND                    /[Ee][Xx][Tt][Ee][Nn][Dd](?!\w)/   :keyword ;
+<INITIAL,body> EXTEND     /[Ee][Xx][Tt][Ee][Nn][Dd](?!\w)/   :keyword ;
 (** `true`: a metadata value. *)
-TRUE                      /true(?!\w)/                     :constant ;
+<INITIAL,body> TRUE       /true(?!\w)/                     :constant ;
 (** `false`: a metadata value. *)
-FALSE                     /false(?!\w)/                    :constant ;
+<INITIAL,body> FALSE      /false(?!\w)/                    :constant ;
 (** A word that starts with a keyword and goes on (`actors`, `notes-x` is `notes`, `-`, `x`):
 an id. *)
-IDENTIFIER                /(?:actor|systemBoundary|end|direction|TD|TB|BT|LR|RL|note|for|json|classDef|class|style|[Ii][Nn][Cc][Ll][Uu][Dd][Ee]|[Ee][Xx][Tt][Ee][Nn][Dd]|true|false)\w+/ :variable ;
+<INITIAL,body> IDENTIFIER /(?:actor|systemBoundary|end|direction|TD|TB|BT|LR|RL|note|for|json|classDef|class|style|[Ii][Nn][Cc][Ll][Uu][Dd][Ee]|[Ee][Xx][Tt][Ee][Nn][Dd]|true|false)\w+/ :variable ;
 (** `--|>`: generalization, between two actors or two use cases. *)
-GENERALIZATION            /--\|>/                          :operator ;
+<INITIAL,body> GENERALIZATION /--\|>/                      :operator ;
 (** `..>`: include or extend, `..> : include`. *)
-DEPENDENCY_ARROW          /\.\.>/                          :operator ;
+<INITIAL,body> DEPENDENCY_ARROW /\.\.>/                    :operator ;
 (** `<<`: a stereotype, `<<Human>>`, on its line. *)
-STEREOTYPE_START          /<</                             push(stereotype) :punctuation ;
+<INITIAL,body> STEREOTYPE_START /<</                       push(stereotype) :punctuation ;
 (** `:::`: class names after an element, `A:::hot,big`. *)
-CLASS_SEPARATOR           /:::/                            :punctuation ;
+<INITIAL,body> CLASS_SEPARATOR /:::/                       :punctuation ;
 (** `-->` (and more dashes): an association with a point at the end. *)
-FORWARD_SOLID             /--+>/                           :operator ;
+<INITIAL,body> FORWARD_SOLID /--+>/                        :operator ;
 (** `<--`: an association with a point at the start; exactly `<--` may take a label. *)
-BACKWARD_LABEL_SOLID      /<--(?!-)/                       :operator ;
+<INITIAL,body> BACKWARD_LABEL_SOLID /<--(?!-)/             :operator ;
 (** `<---` and more dashes: a longer association with a point at the start. *)
-BACKWARD_SOLID            /<--+/                           :operator ;
+<INITIAL,body> BACKWARD_SOLID /<--+/                       :operator ;
 (** `--o`: an association with a circle at the end. *)
-FORWARD_CIRCLE            /--o/                            :operator ;
+<INITIAL,body> FORWARD_CIRCLE /--o/                        :operator ;
 (** `o--`: an association with a circle at the start; it may take a label. *)
-BACKWARD_CIRCLE           /o--/                            :operator ;
+<INITIAL,body> BACKWARD_CIRCLE /o--/                       :operator ;
 (** `--x`: an association with a cross at the end. *)
-FORWARD_CROSS             /--x/                            :operator ;
+<INITIAL,body> FORWARD_CROSS /--x/                         :operator ;
 (** `x--`: an association with a cross at the start; it may take a label. *)
-BACKWARD_CROSS            /x--/                            :operator ;
+<INITIAL,body> BACKWARD_CROSS /x--/                        :operator ;
 (** `--`: an association without markers; exactly `--` may start a label. *)
-LABEL_SOLID               /--(?!-)/                        :operator ;
+<INITIAL,body> LABEL_SOLID /--(?!-)/                       :operator ;
 (** `---` and more dashes: a longer association without markers. *)
-MARKERLESS_SOLID          /--+/                            :operator ;
+<INITIAL,body> MARKERLESS_SOLID /--+/                      :operator ;
 (** `@{`: metadata, `A@{ type: hollow }`. *)
-METADATA_START            /@\{/                            :punctuation ;
+<INITIAL,body> METADATA_START /@\{/                        :punctuation ;
 (** `@`: after a relation's id, `A e1@--> B`. *)
-AT                        /@/                              :punctuation ;
-LBRACE                    /\{/                             :punctuation ;
-RBRACE                    /\}/                             :punctuation ;
-LBRACKET                  /\[/                             :punctuation ;
-RBRACKET                  /\]/                             :punctuation ;
-LPAREN                    /\(/                             :punctuation ;
-RPAREN                    /\)/                             :punctuation ;
-COMMA                     /,/                              :punctuation ;
-COLON                     /:/                              :punctuation ;
+<INITIAL,body> AT         /@/                              :punctuation ;
+<INITIAL,body> LBRACE     /\{/                             :punctuation ;
+<INITIAL,body> RBRACE     /\}/                             :punctuation ;
+<INITIAL,body> LBRACKET   /\[/                             :punctuation ;
+<INITIAL,body> RBRACKET   /\]/                             :punctuation ;
+<INITIAL,body> LPAREN     /\(/                             :punctuation ;
+<INITIAL,body> RPAREN     /\)/                             :punctuation ;
+<INITIAL,body> COMMA      /,/                              :punctuation ;
+<INITIAL,body> COLON      /:/                              :punctuation ;
 (** A colour such as `#f96`. *)
-HASH_COLOR                /#[0-9A-Fa-f]+/                  :constant ;
+<INITIAL,body> HASH_COLOR /#[0-9A-Fa-f]+/                  :constant ;
 (** A text in quotes, `"…"` or `'…'`, on one line, without escapes. *)
-PLAIN_STRING              /"[^\n"]*"|'[^\n']*'/            :string ;
+<INITIAL,body> PLAIN_STRING /"[^\n"]*"|'[^\n']*'/          :string ;
 (** A word and one or more `-` words, such as `stroke-width`: a CSS name, not an id. *)
-CSS_IDENTIFIER            /[A-Z_a-z]\w*(?:-\w+)+/          :variable ;
+<INITIAL,body> CSS_IDENTIFIER /[A-Z_a-z]\w*(?:-\w+)+/      :variable ;
 (** A decimal before a name could take its digits: `1.5px`. *)
-NUMBER                    /\d+\.\d+[A-Za-z]*/              :number ;
+<INITIAL,body> NUMBER     /\d+\.\d+[A-Za-z]*/              :number ;
 (** A PlantUML word, which no statement starts with: an id elsewhere. *)
-PLANTUML                  /(?:[Aa][Ll][Ll][Oo][Ww][Mm][Ii][Xx][Ii][Nn][Gg]|[Nn][Ee][Ww][Pp][Aa][Gg][Ee]|[Pp][Aa][Cc][Kk][Aa][Gg][Ee]|[Rr][Ee][Cc][Tt][Aa][Nn][Gg][Ll][Ee]|[Ss][Kk][Ii][Nn][Pp][Aa][Rr][Aa][Mm])(?!\w)/ :variable ;
+<INITIAL,body> PLANTUML   /(?:[Aa][Ll][Ll][Oo][Ww][Mm][Ii][Xx][Ii][Nn][Gg]|[Nn][Ee][Ww][Pp][Aa][Gg][Ee]|[Pp][Aa][Cc][Kk][Aa][Gg][Ee]|[Rr][Ee][Cc][Tt][Aa][Nn][Gg][Ll][Ee]|[Ss][Kk][Ii][Nn][Pp][Aa][Rr][Aa][Mm])(?!\w)/ :variable ;
 (** An id: ASCII letters, digits and `_`. *)
-IDENTIFIER                /\w+/                            :variable ;
+<INITIAL,body> IDENTIFIER /\w+/                            :variable ;
 (** A number such as `.5` or `.5em`. *)
-NUMBER                    /\.\d+[A-Za-z]*/                 :number ;
+<INITIAL,body> NUMBER     /\.\d+[A-Za-z]*/                 :number ;
 (** `\,`: a comma inside a style value. *)
-CSS_ESCAPED_COMMA         /\\,/                            :punctuation ;
-DASH                      /-/                              :punctuation ;
-DOT                       /\./                             :punctuation ;
-PERCENT                   /%/                              :punctuation ;
-CSS_PUNCTUATION           /[!#$&*+\/=?^_|~]/               :punctuation ;
-LABEL_PUNCTUATION         /[;<>\\`]/                       :punctuation ;
+<INITIAL,body> CSS_ESCAPED_COMMA /\\,/                     :punctuation ;
+<INITIAL,body> DASH       /-/                              :punctuation ;
+<INITIAL,body> DOT        /\./                             :punctuation ;
+<INITIAL,body> PERCENT    /%/                              :punctuation ;
+<INITIAL,body> CSS_PUNCTUATION /[!#$&*+\/=?^_|~]/          :punctuation ;
+<INITIAL,body> LABEL_PUNCTUATION /[;<>\\`]/                :punctuation ;
 (** Text outside printable ASCII, such as `日本語`: only in labels. *)
-LABEL_SYMBOL              /[^\t\n\r -~]+/ ;
+<INITIAL,body> LABEL_SYMBOL /[^\t\n\r -~]+/ ;
 (** The end of the text. *)
-EOF                       /$/ ;
+<INITIAL,body> EOF        /$/ ;
 
 (** A whole-line `%%` comment. *)
 <comment> COMMENT         /%%[^\n]*/                       pop :comment ;
@@ -200,10 +203,10 @@ DIRECTIVE                 /[^\S\n]*%%\{[\s\S]*?\}%%/        :meta ;
 
 @grammar
 
-(** A diagram is `usecase-beta` on its own line, then statements, each on a line of its own,
+(** A diagram is `usecase` (or `usecase-beta`) on its own line, then statements, each on a line of its own,
 blank lines and whole-line `%%` comments. *)
 usecase = Header NEWLINE { line } EOF ;
-Header @Header = USECASE ;
+Header @Header = USECASE | USECASE_BARE ;
 line = NEWLINE | COMMENT NEWLINE | statement NEWLINE ;
 statement = AccTitle | AccDescr | Direction | actorStatement | Boundary | Note | Json
           | ClassDef | Class | Style | Metadata | entityStatement ;

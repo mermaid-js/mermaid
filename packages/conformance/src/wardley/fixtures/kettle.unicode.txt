@@ -1,0 +1,33 @@
+Kettle Evolution Pipeline
+Visibility
+│
+│                         3─┐
+│                           │
+│                           │
+│                           ▼
+│                 4────►1◄──5───────6
+│                                   │
+│                                   │
+│                                   │
+│                                   │
+│                                   ▼
+│                                   2
+│
+└──────────────────────────────────────────────────►
+Evolution
+0%-25%  Genesis
+25%-50%  Custom Built
+50%-75%  Product
+75%-100%  Commodity
+1  [57, 45]  Kettle  (component)
+2  [10, 70]  Power  (component)
+3  [95, 50]  User  (component)
+4  [57, 35]  Campfire Kettle  (pipeline-component)
+5  [57, 53]  Electric Kettle  (pipeline-component)
+6  [57, 72]  Smart Kettle  (pipeline-component)
+1 -> 2
+3 -> 5
+4 -> 1
+5 -> 1
+6 -> 1
+Pipeline 1  4 Campfire Kettle, 5 Electric Kettle, 6 Smart Kettle

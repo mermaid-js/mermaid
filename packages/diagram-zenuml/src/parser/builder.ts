@@ -10,6 +10,7 @@ import { ZENUML_DUPLICATE_STARTER, ZENUML_PARSE } from '../codes.ts';
 import { IMPLICIT_STARTER } from '../model.ts';
 import type {
   ZenumlGroup,
+  ZenumlLateAlias,
   ZenumlModel,
   ZenumlParticipant,
   ZenumlParticipantKind,
@@ -124,8 +125,18 @@ export class ZenumlBuilder {
   starter: string | undefined;
   hasImplicitStarter = false;
 
+  readonly lateAliases: ZenumlLateAlias[] = [];
+  readonly creationLabels = new Map<AstId, string>();
+
+  participantBeforeDeclaration(id: string): ZenumlParticipant | undefined {
+    const previous = this.byId.get(id);
+    const emoji = this.emojiById.get(id);
+    return previous && { ...previous, ...(emoji === undefined ? {} : { emoji }) };
+  }
+
   private readonly participantList: MutableParticipant[] = [];
   private readonly byId = new Map<string, MutableParticipant>();
+  private readonly emojiById = new Map<string, string>();
   private readonly groupList: ZenumlGroup[] = [];
   private readonly participantMentions = new Map<string, number>();
   private readonly edgeCounts = new Map<string, number>();
@@ -227,6 +238,11 @@ export class ZenumlBuilder {
     return ast;
   }
 
+  /** Record the `[emoji]` written before a participant name; the first one wins. */
+  noteEmoji(id: string, emoji: string): void {
+    if (!this.emojiById.has(id)) this.emojiById.set(id, emoji);
+  }
+
   /** Declare or enrich a participant explicitly. */
   declareParticipant(info: ParticipantDeclInfo): { readonly ast: AstId; readonly label: string } {
     const ast = this.participantAstId(info.id);
@@ -317,6 +333,7 @@ export class ZenumlBuilder {
       ...(p.annotator !== undefined ? { annotator: p.annotator } : {}),
       ...(p.stereotype !== undefined ? { stereotype: p.stereotype } : {}),
       ...(p.color !== undefined ? { color: p.color } : {}),
+      ...(this.emojiById.has(p.id) ? { emoji: this.emojiById.get(p.id) } : {}),
       ...(p.width !== undefined ? { width: p.width } : {}),
       ...(p.groupId !== undefined ? { groupId: p.groupId } : {}),
       ...(p.isStarter !== undefined ? { isStarter: p.isStarter } : {}),
@@ -329,6 +346,14 @@ export class ZenumlBuilder {
       ...(title !== undefined ? { title } : {}),
       ...(this.starter !== undefined ? { starter: this.starter } : {}),
       hasImplicitStarter: this.hasImplicitStarter,
+      ...(this.lateAliases.length || this.creationLabels.size
+        ? {
+            coreRecovery: {
+              lateAliases: this.lateAliases,
+              creationLabels: Object.fromEntries(this.creationLabels),
+            },
+          }
+        : {}),
       participants,
       groups: this.groupList,
       statements,

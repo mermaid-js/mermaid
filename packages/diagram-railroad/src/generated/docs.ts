@@ -7,7 +7,7 @@ import { IrKind } from '../parser/tokens.ts';
  * docs: the text the syntax reference page shows. Hover reads it.
  */
 export const railroadDocs: Readonly<Partial<Record<number, string>>> = {
-  [IrKind.Header]: "A diagram is `railroad-beta`, then `title`, `accTitle` and `accDescr` lines, then rules. The `YAML`, `DIRECTIVE`, `COMMENT` and `BLOCK_COMMENT` tokens of the lexer are skipped before parsing.",
+  [IrKind.Header]: "A diagram is `railroad` (or `railroad-beta`), then `title`, `accTitle` and `accDescr` lines, then rules. The `YAML`, `DIRECTIVE`, `COMMENT` and `BLOCK_COMMENT` tokens of the lexer are skipped before parsing.",
   [IrKind.KwNonterminal]: "`nonterminal(\"name\")`: a reference to the rule `name`, drawn in a square box.",
   [IrKind.KwZeroOrMore]: "`zeroOrMore(e)`: `e` any number of times, or not at all: a loop below and a bypass above.",
   [IrKind.KwOneOrMore]: "`oneOrMore(e)`: `e` once or more, drawn with a loop below.",

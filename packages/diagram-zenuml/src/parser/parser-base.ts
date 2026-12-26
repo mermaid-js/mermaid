@@ -10,7 +10,13 @@ import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { accDescrValue, accTitleValue } from '@mermaid-js/shared/parser/common-values';
 import { parsePreamble, tokenCursor } from '@mermaid-js/shared/parser/preamble';
 import { foundText } from '@mermaid-js/shared/parser/support';
-import { ZENUML_INVALID_WIDTH, ZENUML_PARSE, ZENUML_UNCLOSED_BLOCK } from '../codes.ts';
+import {
+  ZENUML_INCOMPLETE,
+  ZENUML_INVALID_WIDTH,
+  ZENUML_PARSE,
+  ZENUML_INVALID_GROUP_COLOR,
+  ZENUML_UNCLOSED_BLOCK,
+} from '../codes.ts';
 import type { ZenumlDivider, ZenumlParticipantKind, ZenumlStatement } from '../model.ts';
 import type {
   ZenumlDividerNode,
@@ -64,6 +70,7 @@ export const STMT_START = [
   T.Try,
   T.Critical,
   T.Section,
+  T.LBrace,
   T.Ref,
   T.Return,
   T.New,
@@ -87,6 +94,9 @@ const PROBE_FOLLOWS = /* @__PURE__ */ kindSet(
   T.Arrow,
   T.ReturnArrow
 );
+
+/** Tokens that start a participant declaration: several may share a line (`A B C`). */
+const PARTICIPANT_START = /* @__PURE__ */ kindSet(T.Ident, T.String, T.Annotator, T.Stereotype);
 
 export const STMT_END = /* @__PURE__ */ kindSet(
   Kind.Newline,
@@ -200,6 +210,17 @@ export abstract class ZenumlParserBase {
     this.st.diagnostics.error(code, message, range);
   }
 
+  /** Whether the current statement reaches the end, allowing trailing blank lines. */
+  protected atEditableEnd(pos = this.c.pos): boolean {
+    const { tokens } = this.c;
+    for (let i = pos; i < tokens.length; i++) {
+      const kind = tokens.kind[i] ?? Kind.EOF;
+      if (kind === Kind.EOF) return true;
+      if (kind !== Kind.Newline && ZENUML_TRIVIA[kind] !== 1) return false;
+    }
+    return true;
+  }
+
   protected fail(message: string, range: Range = this.c.range, code = ZENUML_PARSE): never {
     this.error(message, range, code);
     throw STOP;
@@ -268,16 +289,43 @@ export abstract class ZenumlParserBase {
     return { name: decoded.value, range };
   }
 
-  protected readName(what: string): NameRead {
-    const { c } = this;
-    if (c.at(T.Ident)) {
-      const range = c.range;
-      const name = c.text;
-      c.next();
-      return { name, range };
+  /** The `[emoji]` token right before the current token (spaces allowed between), as written. */
+  protected emojiBefore(): string | undefined {
+    const { tokens, pos } = this.c;
+    let idx = pos - 1;
+    while (idx >= 0 && tokens.kind[idx] === Kind.Space) idx--;
+    if (idx < 0 || tokens.kind[idx] !== T.Emoji) return undefined;
+    return tokens.source.slice(tokens.start[idx] ?? 0, tokens.end[idx] ?? 0);
+  }
+
+  /** Preserves source shortcodes skipped as trivia without adding skipped comments to a label. */
+  protected leadingLabelEmoji(): string {
+    const { tokens, pos } = this.c;
+    const glyphs: string[] = [];
+    for (let i = pos - 1; i >= 0 && ZENUML_TRIVIA[tokens.kind[i]!] === 1; i--) {
+      if (tokens.kind[i] === T.Emoji) {
+        glyphs.push(this.src.slice(tokens.start[i], tokens.end[i]));
+      }
     }
-    if (c.at(T.String)) return this.readStringToken();
-    return this.fail(`Expected ${what}, got ${this.found()}.`);
+    return glyphs.reverse().join(' ');
+  }
+
+  /** Reads a name; a `[emoji]` before it is recorded for a participant unless `participant` is false. */
+  protected readName(what: string, participant = true): NameRead {
+    const { c } = this;
+    const emoji = this.emojiBefore();
+    let read: NameRead;
+    if (c.at(T.Ident)) {
+      read = { name: c.text, range: c.range };
+      c.next();
+    } else if (c.at(T.String)) {
+      read = this.readStringToken();
+    } else {
+      return this.fail(`Expected ${what}, got ${this.found()}.`);
+    }
+    if (participant && emoji !== undefined)
+      this.builder.noteEmoji(read.name, emoji.slice(1, -1).trim());
+    return read;
   }
 
   protected readMethodName(): string {
@@ -285,38 +333,69 @@ export abstract class ZenumlParserBase {
     if (METHOD_NAME_ALLOWED[c.kind] !== 1) {
       this.fail(`Expected a method name after \`.\`, got ${this.found()}.`);
     }
-    if (c.at(T.String)) return this.readStringToken().name;
+    const emoji = this.emojiBefore() ?? '';
+    if (c.at(T.String)) return emoji + this.readStringToken().name;
     const name = c.text;
     c.next();
-    return name;
+    return emoji + name;
   }
 
-  protected readParenText(what: string): { readonly text: string; readonly end: number } {
+  private matchedParens?: Set<number>;
+  private hasClosingParen(open: number): boolean {
+    if (!this.matchedParens) {
+      const stack: number[] = [];
+      this.matchedParens = new Set();
+      const { tokens } = this.c;
+      for (let i = open; i < tokens.length; i++) {
+        if (tokens.kind[i] === T.LParen) stack.push(i);
+        if (tokens.kind[i] === T.RParen && stack.length) this.matchedParens.add(stack.pop()!);
+      }
+    }
+    return this.matchedParens.has(open);
+  }
+  protected readParenText(
+    what: string,
+    rejectOpenAtEof = false
+  ): { readonly text: string; readonly end: number } {
     const { c } = this;
     if (!c.at(T.LParen)) this.fail(`Expected \`(\` for ${what}, got ${this.found()}.`);
+    const matched = this.hasClosingParen(c.pos);
     const openEnd = c.end;
     const openRange = c.range;
     c.next();
     let depth = 1;
+    let firstLineBreak: number | undefined;
     while (!c.at(Kind.EOF) && depth > 0) {
-      if (c.at(T.LParen)) {
-        depth++;
-      } else if (c.at(T.RParen)) {
-        depth--;
-        if (depth === 0) {
-          const closeStart = c.start;
-          const closeEnd = c.end;
-          c.next();
-          return { text: this.src.slice(openEnd, closeStart).trim(), end: closeEnd };
-        }
-      } else if (c.at(T.String)) {
-        const decoded = decodeString(c.text);
-        if (decoded.unclosed) this.builder.reportUnclosedString(c.range);
+      if (c.at(Kind.Newline) && !matched) {
+        firstLineBreak = c.pos;
+        break;
       }
+      if (c.at(T.RParen) && depth === 1) {
+        const closeStart = c.start;
+        const closeEnd = c.end;
+        c.next();
+        return { text: this.src.slice(openEnd, closeStart).trim(), end: closeEnd };
+      }
+      depth += this.argumentParenDelta();
       c.next();
     }
-    this.error(`Unclosed \`(\` in ${what}; expected \`)\`.`, openRange);
+    // A missing closing parenthesis cannot consume all subsequent statements.
+    if (firstLineBreak !== undefined) c.pos = firstLineBreak;
+    const message = `Unclosed \`(\` in ${what}; expected \`)\`.`;
+    if (rejectOpenAtEof && firstLineBreak === undefined) {
+      this.error(message, openRange);
+    } else {
+      this.st.diagnostics.warning(ZENUML_INCOMPLETE, message, openRange);
+    }
     return { text: this.src.slice(openEnd, c.start).trim(), end: c.start };
+  }
+
+  private argumentParenDelta(): number {
+    const { c } = this;
+    if (c.at(T.LParen)) return 1;
+    if (c.at(T.RParen)) return -1;
+    if (c.at(T.String) && decodeString(c.text).unclosed) this.builder.reportUnclosedString(c.range);
+    return 0;
   }
 
   protected readAsyncLabel(): { readonly label: string; readonly end: number } {
@@ -471,8 +550,10 @@ export abstract class ZenumlParserBase {
     const start = c.start;
     c.next(); // @Starter
     c.next(); // (
+    this.skipNewlines();
     const target = this.readName('a starter participant name');
     let end = target.range.end;
+    this.skipNewlines();
     if (c.at(T.RParen)) {
       end = c.end;
       c.next();
@@ -536,17 +617,30 @@ export abstract class ZenumlParserBase {
 
   protected parseParticipantDecl(
     groupId: string | undefined,
-    outAst: ZenumlStatementNode[]
+    outAst: ZenumlStatementNode[],
+    allowAnonymousSection = false
   ): string {
     this.clearComments();
     const start = this.c.start;
     const prefixes = this.readParticipantPrefixes();
     const nameRead = this.readName('a participant name');
-    const aliasRead = this.c.eat(T.As) ? this.readAlias() : undefined;
+    const aliasRead = this.c.eat(T.As) ? this.readAliasOrIncomplete() : undefined;
     const { style, end } = this.readParticipantStyle(aliasRead?.end ?? nameRead.range.end);
 
-    this.assertStmtEnd('participant declaration');
+    if (this.c.text === '-' && this.atEditableEnd(this.c.pos + 1)) {
+      this.st.diagnostics.warning(ZENUML_INCOMPLETE, 'Incomplete message arrow.', this.c.range);
+      this.c.next();
+    }
+    if (PARTICIPANT_START[this.c.kind] !== 1 && !(allowAnonymousSection && this.c.at(T.LBrace))) {
+      this.assertStmtEnd('participant declaration');
+    }
     const attrs = { ...prefixes, ...style };
+    const after =
+      groupId === undefined && outAst === this.topAst ? this.topStmts.at(-1) : undefined;
+    const lateAlias =
+      after && aliasRead && !attrs.isStarter && Object.keys(style).length === 0
+        ? { after: after.ast, previous: this.builder.participantBeforeDeclaration(nameRead.name) }
+        : undefined;
     const decl = this.builder.declareParticipant({
       id: nameRead.name,
       ...(aliasRead !== undefined ? { label: aliasRead.text } : {}),
@@ -566,8 +660,27 @@ export abstract class ZenumlParserBase {
       ...attrs,
     };
     outAst.push(node);
+    if (lateAlias && aliasRead) {
+      this.builder.lateAliases.push({
+        ...lateAlias,
+        ast: decl.ast,
+        name: nameRead.name,
+        label: aliasRead.text,
+      });
+    }
     this.st.statement('participant', range);
     return nameRead.name;
+  }
+
+  /** `A as` at the end of the text: the alias is still being typed, so `A` is declared as is. */
+  private readAliasOrIncomplete(): { readonly text: string; readonly end: number } | undefined {
+    if (!this.atEditableEnd()) return this.readAlias();
+    this.st.diagnostics.warning(
+      ZENUML_INCOMPLETE,
+      `Expected a participant alias after \`as\`, got ${this.found()}.`,
+      this.c.range
+    );
+    return undefined;
   }
 
   private readAlias(): { readonly text: string; readonly end: number } {
@@ -579,59 +692,116 @@ export abstract class ZenumlParserBase {
     if (!c.at(T.Ident)) {
       this.fail(`Expected a participant alias after \`as\`, got ${this.found()}.`);
     }
-    const start = c.start;
-    let end = c.end;
+    const text = c.text;
+    const end = c.end;
     c.next();
-    while (c.at(T.Ident)) {
-      end = c.end;
-      c.next();
-    }
-    return { text: this.src.slice(start, end).trim(), end };
+    return { text, end };
   }
 
   private readGroupHeader(): { readonly label?: string; readonly color?: string } {
     const { c } = this;
     const header: { label?: string; color?: string } = {};
-    while (c.at(T.Ident) || c.at(T.String) || c.at(T.Color)) {
-      if (c.at(T.Color)) {
-        header.color = c.text;
-        c.next();
+    while (c.at(T.Ident) || c.at(T.String) || c.at(T.Color) || c.text === '#') {
+      if (c.at(T.Color) || c.text === '#') {
+        const color = this.readGroupColor();
+        if (color !== undefined) header.color = color;
       } else {
-        const read = this.readName('a group name');
-        header.label = header.label === undefined ? read.name : `${header.label} ${read.name}`;
+        const emoji = this.emojiBefore();
+        const read = this.readName('a group name', false);
+        const part = emoji === undefined ? read.name : `${emoji} ${read.name}`;
+        header.label = header.label === undefined ? part : `${header.label} ${part}`;
       }
     }
     return header;
   }
 
+  private readGroupColor(): string | undefined {
+    const { c } = this;
+    const start = c.start;
+    let end = c.end;
+    c.next();
+    while (c.start === end && (c.at(T.Ident) || c.at(T.Number))) {
+      end = c.end;
+      c.next();
+    }
+    const color = this.src.slice(start, end);
+    if (/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(color)) {
+      return color;
+    }
+    this.st.diagnostics.warning(
+      ZENUML_INVALID_GROUP_COLOR,
+      'invalid group color: expected a CSS hex color',
+      { start, end }
+    );
+    return undefined;
+  }
+
   private parseGroupBody(
     groupId: string,
-    openRange: Range
+    openRange: Range,
+    depth: number,
+    recovered: ZenumlStatementNode[]
   ): {
     readonly participants: string[];
     readonly children: ZenumlParticipantNode[];
     readonly end: number;
+    readonly closed: boolean;
   } {
     const { c } = this;
     const participants: string[] = [];
     const children: ZenumlParticipantNode[] = [];
+    const nested = this.parseGroupMembers(groupId, depth, recovered, participants, children);
+    if (c.at(T.RBrace)) {
+      if (nested)
+        this.st.diagnostics.warning(
+          ZENUML_INCOMPLETE,
+          'Participant groups cannot nest. Recovered the nested declaration as a separate group.',
+          c.range
+        );
+      const end = c.end;
+      c.next();
+      return { participants, children, end, closed: !nested };
+    }
+    this.st.diagnostics.warning(
+      ZENUML_INCOMPLETE,
+      'Unclosed `group` block; expected `}`.',
+      openRange
+    );
+    return { participants, children, end: c.start, closed: false };
+  }
+
+  private parseGroupMembers(
+    groupId: string,
+    depth: number,
+    recovered: ZenumlStatementNode[],
+    participants: string[],
+    children: ZenumlParticipantNode[]
+  ): boolean {
+    const { c } = this;
+    let nested = false;
     for (;;) {
       this.skipSeparators(false);
       if (c.at(Kind.EOF) || c.at(T.RBrace)) break;
+      const group = c.at(T.Group);
+      nested ||= group;
       try {
-        participants.push(this.parseParticipantDecl(groupId, children as ZenumlStatementNode[]));
+        if (group) this.parseGroup(depth + 1, recovered);
+        else this.addGroupParticipant(nested ? undefined : groupId, children, participants);
       } catch (err) {
         if (err !== STOP) throw err;
         this.recoverStatement();
       }
     }
-    if (c.at(T.RBrace)) {
-      const end = c.end;
-      c.next();
-      return { participants, children, end };
-    }
-    this.error('Unclosed `group` block; expected `}`.', openRange, ZENUML_UNCLOSED_BLOCK);
-    return { participants, children, end: c.start };
+    return nested;
+  }
+
+  private addGroupParticipant(
+    groupId: string | undefined,
+    children: ZenumlParticipantNode[],
+    participants: string[]
+  ): void {
+    const id = this.parseParticipantDecl(groupId, children);
+    if (groupId !== undefined) participants.push(id);
   }
 
   protected parseGroup(depth: number, outAst: ZenumlStatementNode[]): void {
@@ -653,9 +823,17 @@ export abstract class ZenumlParserBase {
       this.st.endStatement(span, this.skipBalancedBlock());
       return;
     }
-    const { participants, children, end } = this.parseGroupBody(groupId, openRange);
+    const recovered: ZenumlStatementNode[] = [];
+    const { participants, children, end, closed } = this.parseGroupBody(
+      groupId,
+      openRange,
+      depth,
+      recovered
+    );
     this.st.endStatement(span, end);
-    this.builder.addGroup({ id: groupId, ...header, participants, ast: groupId });
+    if (closed || participants.length > 0) {
+      this.builder.addGroup({ id: groupId, ...header, participants, ast: groupId });
+    }
     const node: ZenumlGroupNode = {
       id: groupId,
       type: 'ZenumlGroup',
@@ -663,6 +841,7 @@ export abstract class ZenumlParserBase {
       ...header,
       children,
     };
-    outAst.push(node);
+    if (closed || participants.length > 0) outAst.push(node);
+    outAst.push(...recovered);
   }
 }

@@ -56,6 +56,25 @@ const FIXTURES: [string, string][] = [
   ['marker crlf', "---\r\n---\r\ntitle: it's\r\n---\r\nflowchart LR\r\n  A --> B\r\n"],
   ['marker indented', "  ---\n  ---\n  title: it's (open\n  ---\nflowchart LR\n  A --> B\n"],
   ['marker after a blank line', "\n---\n---\ntitle: it's (open\n---\nflowchart LR\n  A --> B\n"],
+  // Blank lines between the opening fence and the document marker (D940).
+  [
+    'marker after blank line inside',
+    "---\n\n---\ntitle: it's (open\n---\nflowchart LR\n  A --> B\n",
+  ],
+  [
+    'marker after spaces and tabs inside',
+    "---\n  \n\t\n---\ntitle: it's (open\n---\nflowchart LR\n  A --> B\n",
+  ],
+  [
+    'marker after crlf blank line',
+    "---\r\n\r\n---\r\ntitle: it's\r\n---\r\nflowchart LR\r\n  A --> B\r\n",
+  ],
+  [
+    'marker after blank line indented',
+    "  ---\n  \n  ---\n  title: it's (open\n  ---\nflowchart LR\n  A --> B\n",
+  ],
+  // Non-ASCII space is not a YAML blank (#8986, D940), so the second fence closes.
+  ['nbsp before second fence', '---\n\u00A0\n---\nflowchart LR\n  A --> B\n'],
 ];
 
 const blank = (src: string, end: number) => src.slice(0, end).replace(/[^\n]/g, ' ');
@@ -95,9 +114,19 @@ describe.each(HIGHLIGHTERS)('%s front matter', (_name, highlight) => {
     expect(cats.slice(8, 13)).toEqual(Array(5).fill('Variable'));
     expect(cats.slice(17, 20)).toEqual(['Meta', 'Meta', 'Meta']);
     expect(cats[src.indexOf('flowchart')]).toBe('Keyword');
-    // Only the line after the opener: a fence after a YAML line closes.
+    // Only after at most blank lines: a fence after a YAML line or comment closes (D894, D940).
+    const withBlank = '---\n\n---\ntitle: x\n---\nflowchart LR\n';
+    const blankCats = highlight(withBlank);
+    expect(blankCats.slice(5, 8)).toEqual(['Meta', 'Meta', 'Meta']);
+    expect(blankCats.slice(9, 14)).toEqual(Array(5).fill('Variable'));
+    expect(blankCats.slice(18, 21)).toEqual(['Meta', 'Meta', 'Meta']);
+    expect(blankCats[withBlank.indexOf('flowchart')]).toBe('Keyword');
     const later = '---\na: 1\n---\nflowchart LR\n';
     expect(highlight(later)[later.indexOf('flowchart')]).toBe('Keyword');
+    const commented = '---\n# note\n---\nflowchart LR\n';
+    expect(highlight(commented)[commented.indexOf('flowchart')]).toBe('Keyword');
+    const nbsp = '---\n\u00A0\n---\nflowchart LR\n';
+    expect(highlight(nbsp)[nbsp.indexOf('flowchart')]).toBe('Keyword');
   });
 
   it('reads `---` only on the first line as an opening fence', () => {

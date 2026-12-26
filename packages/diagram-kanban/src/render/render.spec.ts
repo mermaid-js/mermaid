@@ -279,6 +279,14 @@ describe('colours (v12 styles.ts, D374)', () => {
     expect(svg).not.toMatch(/#000000|black/);
   });
 
+  it('keeps the dark column fallback and the host CSS override in the SVG (#9441)', async () => {
+    for (const theme of ['neo-dark', 'redux-dark'] as const) {
+      const { svg } = await renderKanbanForTest(BOARD, { config: { theme }, cssVariables: true });
+      expect(elements(svg, 'rect')[0]!.fill).toBe('var(--_kbc2)');
+      expect(svg).toContain('--_kbc2:var(--mermaid-kanbanColumn2,#1a1a1a)');
+    }
+  });
+
   it('recolours columns from a cScale override, fill and stroke alike', async () => {
     const { svg } = await renderKanbanForTest('kanban\n  todo\n', {
       config: { theme: 'classic', themeVariables: { cScale2: RED } },

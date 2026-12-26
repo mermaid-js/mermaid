@@ -24,8 +24,9 @@
  * conformance suite's TALA folder only (D818, `licenses-mpl.ts`).
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { workspaceDiagrams } from '../../workspace/diagrams.ts';
+import { licensePath } from './license-path.ts';
 import { checkMpl } from './licenses-mpl.ts';
 
 interface Upstream {
@@ -221,7 +222,7 @@ function derivedFiles(root: string, dir: string, problems: string[]): Derived[] 
   const derived: Derived[] = [];
   for (const file of sourceFiles(dir)) {
     const header = leadingComment(readFileSync(file, 'utf8'));
-    const rel = relative(root, file);
+    const rel = licensePath(root, file);
     for (const name of REQUIRED_CREDITS[rel] ?? []) {
       const upstream = UPSTREAMS.find((u) => u.name === name)!;
       if (!header.includes(upstream.marker))
@@ -235,7 +236,7 @@ function derivedFiles(root: string, dir: string, problems: string[]): Derived[] 
         problems.push(
           `${rel}: ${upstream.name}-derived header must name the ${license} license and ${quoted(holders)}`
         );
-      derived.push({ file: relative(dir, file), upstream });
+      derived.push({ file: licensePath(dir, file), upstream });
     }
   }
   return derived;
@@ -269,7 +270,7 @@ export function checkLicenses(root: string): string[] {
       private?: boolean;
       files?: string[];
     };
-    const pkg = relative(root, pkgDir);
+    const pkg = licensePath(root, pkgDir);
     const noticesPath = join(pkgDir, NOTICES);
     // A private package is checked when it holds a file that must credit an upstream.
     const required = Object.keys(REQUIRED_CREDITS).some((f) => f.startsWith(`${pkg}/`));

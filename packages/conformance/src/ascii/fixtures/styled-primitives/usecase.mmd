@@ -1,0 +1,10 @@
+usecase-beta
+  direction LR
+  actor Buyer("Visitor"):::person
+  A("Review"):::first
+  B("Review"):::second
+  Buyer --> A
+  A --> B
+  classDef person fill:#eee,stroke:#a02,color:#304050
+  classDef first fill:#abc,stroke:#def,color:#135
+  classDef second fill:#cba,stroke:#fed,color:#531
