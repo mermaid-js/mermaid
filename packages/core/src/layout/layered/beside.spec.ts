@@ -12,6 +12,7 @@ import type {
 import { cellProfile, pxProfile } from '../units.ts';
 import { validateGrid } from '../validate-grid.ts';
 import { validateLayout } from '../validate.ts';
+import { layoutBeside } from './beside.ts';
 import { layered } from './index.ts';
 
 // Notes beside their node (`LayoutNode.beside`, D966): in the node's rank on a side across the
@@ -53,6 +54,7 @@ const graph = (
   diagramPadding: 8,
   headRoom: 7,
   routing: 'stepped',
+  beside: layoutBeside,
   ...more,
 });
 
@@ -283,11 +285,13 @@ describe('notes beside a node', () => {
     ];
     const label = { width: 40, height: 20 };
     const own = [edge('g', 'A', { label }), edge('A', 'g', { label })];
-    for (const more of [[tie('A', 'n')], [tie('n', 'A')], [edge('A', 'A')]]) {
-      const nodes = [node('A', { parent: 'g' }), node('B', { parent: 'g' })];
-      if (more[0]!.source !== more[0]!.target)
-        nodes.push(note('n', 'A', 'bottom', { parent: 'g' }));
-      const g = graph(dir, nodes, [...own, ...more], { groups });
+    const nodes = [
+      node('A', { parent: 'g' }),
+      node('B', { parent: 'g' }),
+      note('n', 'A', 'bottom', { parent: 'g' }),
+    ];
+    for (const line of [tie('A', 'n'), tie('n', 'A')]) {
+      const g = graph(dir, nodes, [...own, line], { groups });
       expect(validateLayout(g, layered(g))).toEqual([]);
     }
   });

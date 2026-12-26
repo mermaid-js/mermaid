@@ -13,27 +13,50 @@ import type {
   LayoutNode,
   RoutePoint,
 } from '../types.ts';
-import type { LayoutMetrics } from '../units.ts';
+import { pxProfile, type LayoutMetrics } from '../units.ts';
 import type { CNode } from './compound.ts';
 import { floorTo } from './grid-layout.ts';
 
 /** The names of the two axes, and of a box's sizes along them, where the flow runs down or across. */
 const DOWN = { across: 'x', along: 'y', wide: 'width', long: 'height' } as const;
 const SIDEWAYS = { across: 'y', along: 'x', wide: 'height', long: 'width' } as const;
-export type Axes = typeof DOWN | typeof SIDEWAYS;
+type Axes = typeof DOWN | typeof SIDEWAYS;
 
-export interface Held {
+/** What the layered engine asks about the notes held out of its graph while it lays that out. */
+export interface HeldNotes {
+  /** Grows the room of each target. `index`: the place of each id among `nodes`. */
+  reserve(nodes: readonly CNode[], index: ReadonlyMap<string, number>): void;
+  /** Runs the ends of the route `points` of `e` on from the room of a target to its box. */
+  reach(
+    points: RoutePoint[],
+    e: LayoutEdge,
+    source: LayoutModelNode,
+    target: LayoutModelNode
+  ): void;
+}
+
+/**
+ * `LayoutGraph.beside`: lays `graph` out with `run`, which lays out a graph without notes on a side
+ * across the flow. `flowAt`: which way the graph flows at an id.
+ */
+export type LayoutBeside = (
+  graph: LayoutGraph,
+  flowAt: (id: string) => Dir,
+  run: (graph: LayoutGraph & { notes: HeldNotes }) => LayoutModel
+) => LayoutModel;
+
+interface Held {
   note: LayoutNode;
   edge: LayoutEdge;
 }
 
 /** The notes on one target: those before it across the flow, and those after. */
-export interface Room {
+interface Room {
   axes: Axes;
   stacks: readonly [Held[], Held[]];
 }
 
-export interface Notes {
+interface Notes {
   /** The graph without the notes in `rooms`. */
   graph: LayoutGraph;
   /** By the target's id. */
@@ -43,7 +66,7 @@ export interface Notes {
 }
 
 /** Takes the notes on a side across the flow out of `graph`; `flowAt`: which way it flows at an id. */
-export function holdNotes(graph: LayoutGraph, flowAt: (id: string) => Dir): Notes {
+function holdNotes(graph: LayoutGraph, flowAt: (id: string) => Dir): Notes {
   const edgesOf = new Map<string, LayoutEdge[]>();
   for (const n of graph.nodes) if (n.beside) edgesOf.set(n.id, []);
   for (const e of graph.edges) {
@@ -76,7 +99,7 @@ export function holdNotes(graph: LayoutGraph, flowAt: (id: string) => Dir): Note
   const edges = graph.edges
     .filter((e) => !held.has(e.source) && !held.has(e.target))
     .map((e) => (turned.has(e.id) ? { ...e, source: e.target, target: e.source } : e));
-  return { graph: { ...graph, nodes, edges }, rooms, turned };
+  return { graph: { ...graph, nodes, edges, beside: undefined }, rooms, turned };
 }
 
 /** The same route from its other end. A point's axis is that of the run into it. */
@@ -95,38 +118,38 @@ function lengthOf(axes: Axes, stack: readonly Held[], M: LayoutMetrics): number 
   return stack.reduce((sum, { note }) => sum + note[axes.long] + M.loopGap, -M.loopGap);
 }
 
-/**
- * Grows the room laid out for `c`, the target, to hold its notes. As for self-loops
- * (`reserveLoop`), a group, and on the grid (`cell`) every node, keeps the size of its own box.
- */
-export function reserveNotes(c: CNode, room: Room, cell: number, M: LayoutMetrics): void {
-  const { axes, stacks } = room;
+/** Grows the room kept round `c`, the target, to hold its notes. */
+function reserveNotes(c: CNode, { axes, stacks }: Room, cell: number, M: LayoutMetrics): void {
   const [before, after] = stacks.map((stack) =>
     stack.reduce((most, { note }) => Math.max(most, note[axes.wide] + M.loop), 0)
   ) as [number, number];
+  const [across, along, size, bias] =
+    axes === DOWN
+      ? (['loopW', 'loopH', 'h', 'biasX'] as const)
+      : (['loopH', 'loopW', 'w', 'biasY'] as const);
   // On the grid both sides get the same room, so the target stays on whole cells.
-  const across = cell > 0 ? 2 * Math.max(before, after) : before + after;
-  const bias = cell > 0 ? 0 : (after - before) / 2;
+  c[across] += cell > 0 ? 2 * Math.max(before, after) : before + after;
+  if (cell === 0) c[bias] += (after - before) / 2;
   const least = Math.max(...stacks.map((stack) => lengthOf(axes, stack, M)));
-  const round = cell > 0 || c.isGroup;
-  if (axes === DOWN) {
-    c[round ? 'loopW' : 'w'] += across;
-    c.biasX += bias;
-    c.leastH = least;
-  } else {
-    c[round ? 'loopH' : 'h'] += across;
-    c.biasY += bias;
-    c.leastW = least;
-  }
+  const round = c[along];
+  // The size of a group is known only when its members are laid out.
+  Object.defineProperty(c, along, {
+    get(): number {
+      const more = least - c[size];
+      if (more <= round) return round;
+      return cell > 0 && Math.round((more - round) / cell) % 2 !== 0 ? more + cell : more;
+    },
+  });
 }
 
 /** Runs a route that stops at the room of a target, short of its box `b`, on to the box. */
-export function reachTarget(
+function reachTarget(
   points: RoutePoint[],
   end: 0 | 1,
   b: LayoutModelNode,
-  room: Room
+  room: Room | undefined
 ): void {
+  if (!room) return;
   const { along, long } = room.axes;
   const p = points[end * (points.length - 1)]!;
   const off = p[along] - b[along];
@@ -138,7 +161,7 @@ export function reachTarget(
 }
 
 /** Puts the notes back next to their targets, each with its edge. */
-export function putNotes(notes: Notes, laid: LayoutModel, cell: number, M: LayoutMetrics): void {
+function putNotes(notes: Notes, laid: LayoutModel, cell: number, M: LayoutMetrics): void {
   for (const id of notes.turned) laid.edges.set(id, reversed(laid.edges.get(id)!));
   const loops = notes.graph.edges.filter((e) => e.source === e.target);
   const endsOn = new Map<string, RoutePoint[]>([...notes.rooms.keys()].map((id) => [id, []]));
@@ -294,3 +317,37 @@ function tie(
   const ports = sign > 0 ? { source: last, target: first } : { source: first, target: last };
   return outward ? { points, ports } : reversed({ points, ports });
 }
+
+/** Checks the target of each note: a node or group of the graph with the same parent. */
+function checkTargets({ nodes, groups }: LayoutGraph): void {
+  const parents = new Map([...nodes, ...groups].map((n) => [n.id, n.parent]));
+  for (const { id, beside, parent } of nodes) {
+    if (!beside) continue;
+    if (!parents.has(beside.id))
+      throw new Error(`layout: node '${id}' is beside unknown node '${beside.id}'`);
+    if (parents.get(beside.id) !== parent)
+      throw new Error(`layout: node '${id}' is beside '${beside.id}' of another group`);
+  }
+}
+
+/** Places the nodes with a `beside` (`LayoutGraph.beside`). */
+export const layoutBeside: LayoutBeside = (graph, flowAt, run) => {
+  checkTargets(graph);
+  const notes = holdNotes(graph, flowAt);
+  const { rooms } = notes;
+  const cell = graph.grid ?? 0;
+  const M = graph.metrics ?? pxProfile.engine;
+  const laid = run({
+    ...notes.graph,
+    notes: {
+      reserve: (nodes, index) =>
+        rooms.forEach((room, id) => reserveNotes(nodes[index.get(id)!]!, room, cell, M)),
+      reach: (points, e, source, target) => {
+        reachTarget(points, 0, source, rooms.get(e.source));
+        reachTarget(points, 1, target, rooms.get(e.target));
+      },
+    },
+  });
+  putNotes(notes, laid, cell, M);
+  return laid;
+};

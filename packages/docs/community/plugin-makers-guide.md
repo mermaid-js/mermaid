@@ -49,6 +49,7 @@ interface DiagramPlugin<M = unknown, L = unknown> {
   readonly layoutEngine?: { readonly default: string; readonly aliases?: Readonly<Record<string, string>> };
   readonly configDefaults?: Readonly<Record<string, unknown>>;
   readonly theme?: DiagramThemeTable;
+  readonly extended?: { readonly test: RegExp; load(): Promise<DiagramPlugin<M, L>> };
   parse(text: string, ctx: DiagramParseContext): ParseResult<M, AstNode> | LeanParseResult<M>;
   readonly leanParse?: boolean;
   resources?(parse: ParseOutput<M>, config: ResolvedConfig): readonly Resource[];
@@ -74,6 +75,7 @@ interface DiagramPlugin<M = unknown, L = unknown> {
 | `configSection` | no | The config section, when it is not `id` |
 | `layoutEngine` | no | For a graph diagram: the engine it uses when no config sets `layout`, and aliases that map other `layout` names to engines |
 | `theme` | no | The plugin's own theme variables, as plain data |
+| `extended` | no | The same plugin with syntax that few texts use. Mermaid loads it, and draws with it, for a text that `test` matches. `test` may also match a text without that syntax |
 | `resources(parse, config)` | no | Other things `prepare()` must load for this diagram. Mermaid loads the `diagram`, `layout` and `theme` kinds it returns |
 | `labels(model)`, `icons(model)` | no | Every label text and icon name the layout will draw. Extensions read these to decide what to load. Without `labels`, an extension has to scan every string in the model |
 | `leanParse` | no | Says that `parse` honours `ctx.lean` and returns a `LeanParseResult` without an AST when only the drawing reads the result |

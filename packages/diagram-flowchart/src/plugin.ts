@@ -3,7 +3,9 @@ import type { SvgWriter } from '@mermaid-js/core/svg';
 import { resolveLimits, type Limits } from '@mermaid-js/core/limits';
 import { flowchartConfigDefaults } from './generated/config-defaults.ts';
 import { detectFlowchart, parseFlowchart } from './parser/index.ts';
-import type { FlowModel, FlowParseResult } from './parser/index.ts';
+import type { FlowModel, FlowParseOptions, FlowParseResult } from './parser/index.ts';
+import { FlowchartLexer } from './parser/lexer.ts';
+import { DIALECT, FlowchartParser, TABLE_DIALECT } from './parser/parser.ts';
 import type { FlowRenderContext } from './render/context.ts';
 import { layoutFlowchart, renderFlowchart, type FlowLayout } from './render/render.ts';
 import { flowchartIcons, flowchartLabels } from './labels.ts';
@@ -12,6 +14,19 @@ import { theme } from './theme/table.ts';
 /** The pipeline's limits, or the ones the integrator config implies (`maxEdges`). */
 const limits = (ctx: DiagramParseContext): Readonly<Limits> =>
   ctx.limits ?? resolveLimits(ctx.config);
+
+/** The parse options of `ctx`. */
+export function parseOptions(ctx: DiagramParseContext): FlowParseOptions {
+  const caps = limits(ctx);
+  return {
+    preprocessed: ctx.preprocessed,
+    maxEdges: caps.maxEdges,
+    maxNodes: caps.maxNodes,
+    maxDepth: caps.maxDepth,
+    inheritDir: ctx.config.flowchart?.inheritDir,
+    claims: ctx.claims,
+  };
+}
 
 /**
  * The flowchart diagram plugin (DESIGN §12.1). `parse` takes the whole source (front matter
@@ -26,19 +41,24 @@ export const flowchart = {
   layoutKind: 'graph' as const,
   // Lane drawing loads with the swimlane engine, for flowcharts only (spec #528, R-PERF-1).
   layoutParts: new Map([['swimlane', 'flowchartLanes']]) as ReadonlyMap<string, string>,
+  extended: {
+    test: /\bnote\s+\w+\s+of\b/i,
+    load: (): Promise<DiagramPlugin<FlowModel, FlowLayout>> =>
+      import('./notes.ts').then((m) =>
+        m.withNotes(
+          flowchart,
+          parseOptions,
+          FlowchartLexer,
+          FlowchartParser,
+          DIALECT,
+          TABLE_DIALECT
+        )
+      ),
+  },
   configDefaults: flowchartConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectFlowchart(text) !== undefined,
-  parse: (text: string, ctx: DiagramParseContext): FlowParseResult => {
-    const caps = limits(ctx);
-    return parseFlowchart(text, {
-      preprocessed: ctx.preprocessed,
-      maxEdges: caps.maxEdges,
-      maxNodes: caps.maxNodes,
-      maxDepth: caps.maxDepth,
-      inheritDir: ctx.config.flowchart?.inheritDir,
-      claims: ctx.claims,
-    });
-  },
+  parse: (text: string, ctx: DiagramParseContext): FlowParseResult =>
+    parseFlowchart(text, parseOptions(ctx)),
   labels: flowchartLabels,
   icons: flowchartIcons,
   theme,

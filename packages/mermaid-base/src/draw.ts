@@ -36,7 +36,7 @@ function analysisFor(
   const hit = analyser.cache.get(text, s);
   if (hit) return { analysis: hit };
   const f = analyser.detectSupported(text, s, ascii);
-  const plugin = k.registry.plugin(f.detected.id);
+  const plugin = k.registry.plugin(f.detected.id, text);
   if (plugin) return analyser.analysisOf(text, s, f, plugin, ascii);
   const missing = new NotLoadedError([{ kind: 'diagram', name: f.detected.id }]);
   if (ascii || !options?.placeholders) throw missing;

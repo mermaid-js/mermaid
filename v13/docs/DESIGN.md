@@ -728,6 +728,7 @@ interface DiagramPlugin<M = unknown, L = LayoutModel> {
   configSection?: string;                       // M5a (#497): its config section when not `id` (wardley's v12 `wardley-beta`, D421); the manifest's `section` says the same for the language service
   configDefaults?: object;                      // its schema section defaults
   theme?: DiagramThemeTable;                    // M5a (D331): its own theme variables, rules and family entries (§8.1)
+  extended?: { test: RegExp; load(): Promise<DiagramPlugin<M, L>> };   // D966: the plugin with syntax that few texts use, loaded for a text that `test` matches (flowchart's notes)
 }
 // e.g. DiagramPlugin<SankeyModel, SankeyLayout>: columns, node bands, link ribbons
 ```

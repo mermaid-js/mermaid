@@ -277,6 +277,18 @@ describe('stable core chunking (D313, R-PERF-8)', () => {
     expect(diagramsLoading(stable, path)).toEqual(['architecture']);
   });
 
+  // D966: a flowchart without notes loads none of their code (R-PERF-1).
+  it('keeps the notes of flowcharts out of core and out of the flowchart chunks', () => {
+    const isNotes = (input: string) =>
+      /(?:core\/src\/layout\/layered\/beside|diagram-flowchart\/src\/(?:\w+\/)?notes)\.ts$/.test(
+        input
+      );
+    const loaded = flowchartClosureSize(stable.bundle).files.map((f) => f.path);
+    const files = Object.entries(stable.bundle.graph).filter(([, f]) => f.inputs.some(isNotes));
+    expect(files.flatMap(([, f]) => f.inputs.filter(isNotes))).toHaveLength(4);
+    for (const [path] of files) expect(loaded).not.toContain(path);
+  });
+
   // #818 (D559): `@mermaid-js/shared/parser/common-values` is lazy, out of core, and loaded by the
   // diagrams ported from a langium grammar, by kanban, for its `accTitle` and `accDescr`
   // (D742), and by json for the same statements (#1519), and by no other diagram. Kanban loads no `@mermaid-js/shared/parser/rule`, so esbuild

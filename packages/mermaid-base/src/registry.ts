@@ -438,6 +438,8 @@ export class Registry {
   readonly #plugins = new Map<string, AnyPlugin>();
   readonly #loading = new Map<string, Promise<AnyPlugin>>();
   readonly #asciiHooks = new Map<string, { hook?: AnyAsciiHook }>();
+  /** The `extended` plugin of each loaded plugin that has one, once loaded. */
+  readonly #extended = new WeakMap<AnyPlugin, AnyPlugin>();
   /** Private cell placement of each loaded plugin object, scoped to this registry. */
   readonly cellLayouts = new WeakMap<AnyPlugin, NonNullable<AnyPlugin['layout']>>();
   /** Explicitly registered layouts by name, with their extension (D174) and supports (D784). */
@@ -583,9 +585,10 @@ export class Registry {
     return this.entries.find((x) => x.type === type)?.layout;
   }
 
-  /** The loaded plugin for a detected type, if any. */
-  plugin(id: string): AnyPlugin | undefined {
-    return this.#plugins.get(id);
+  /** The loaded plugin for a detected type, if any: its `extended` one where `text` asks for it. */
+  plugin(id: string, text: string): AnyPlugin | undefined {
+    const plugin = this.#plugins.get(id);
+    return plugin?.extended?.test.test(text) ? this.#extended.get(plugin) : plugin;
   }
 
   #entryFor(typeOrId: string): Entry | undefined {
@@ -598,8 +601,20 @@ export class Registry {
     return this.replaced.get(typeOrId) ?? this.#discoveredFor(match);
   }
 
-  /** Loads the plugin `id` (a plugin id or v12 type); undefined if it has no package. */
-  async load(typeOrId: string): Promise<AnyPlugin | undefined> {
+  /**
+   * Loads the plugin `id` (a plugin id or v12 type); undefined if it has no package. For `text`,
+   * the plugin that draws it ({@link plugin}); without one, the one that draws every text.
+   */
+  async load(typeOrId: string, text?: string): Promise<AnyPlugin | undefined> {
+    const plugin = await this.#load(typeOrId);
+    const more = plugin?.extended;
+    if (!more || (text !== undefined && !more.test.test(text))) return plugin;
+    const extended = await more.load();
+    this.#extended.set(plugin, extended);
+    return extended;
+  }
+
+  async #load(typeOrId: string): Promise<AnyPlugin | undefined> {
     const entry = this.#entryFor(typeOrId);
     const id = entry?.id;
     if (!entry || id === undefined || !entry.load) return undefined;
@@ -627,7 +642,7 @@ export class Registry {
     const slot = this.#asciiHooks.get(entry.id) ?? {};
     this.#asciiHooks.set(entry.id, slot);
     const [plugin, { loadAscii }] = await Promise.all([
-      this.load(entry.id),
+      this.#load(entry.id),
       import('./ascii/load-hook.ts'),
     ]);
     return plugin && loadAscii(plugin, entry, slot, this.cellLayouts);

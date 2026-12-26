@@ -7,7 +7,8 @@
 export { JISON_NAMES } from './parser/jison-names.ts';
 export { shapeNames } from './parser/shapes.ts';
 export { flowchartConfigDefaults } from './generated/config-defaults.ts';
-export { detectFlowchart, flowchartTokens, FlowTokenKind, parseFlowchart } from './parser/index.ts';
+export { detectFlowchart, flowchartTokens, FlowTokenKind } from './parser/index.ts';
+export { parseWithNotes as parseFlowchart } from './parser/with-notes.ts';
 export type {
   FlowParseOptions,
   FlowParseResult,
@@ -33,6 +34,9 @@ export type {
   FlowStatementNode,
   FlowSubgraph,
 } from './parser/index.ts';
-export { layoutFlowchart, renderFlowchart } from './render/render.ts';
+export {
+  layoutWithNotes as layoutFlowchart,
+  renderWithNotes as renderFlowchart,
+} from './render/notes.ts';
 export type { FlowLayout } from './render/render.ts';
 export type { FlowRenderContext, FlowWarning } from './render/context.ts';

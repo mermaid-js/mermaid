@@ -1,8 +1,9 @@
-// The layout contract for graph diagrams (DESIGN §6.1, D70). Both sides are plain data: the
-// diagram measures every box before layout, the engine never measures, and every backend
-// (SVG now, ASCII later) reads the same LayoutModel (R-ARCH-3).
+// The layout contract for graph diagrams (DESIGN §6.1, D70). Both sides are plain data, but for
+// `LayoutGraph.beside`: the diagram measures every box before layout, the engine never measures,
+// and every backend (SVG now, ASCII later) reads the same LayoutModel (R-ARCH-3).
 
 import type { ResolvedConfig } from '../config/resolve.ts';
+import type { LayoutBeside } from './layered/beside.ts';
 import type { LayoutMetrics } from './units.ts';
 
 /** Flow direction: top to bottom, bottom to top, left to right, right to left. */
@@ -70,7 +71,7 @@ export interface LayoutNode {
    * across the flow in its target's rank, next to it, with that edge straight between them, and
    * ranks one on a side along the flow on that side, whichever way its edge runs. For the edge of
    * a note across the flow it wins over `ports`. In another engine a note is a node like any
-   * other, placed by its edge.
+   * other, placed by its edge, and so it is in `layered` without `LayoutGraph.beside`.
    */
   beside?: { id: string; side: Side };
   /** Where the author placed the node for the `grid` engine (D879), unchecked. */
@@ -288,6 +289,11 @@ export interface LayoutGraph {
    * once the sides have grown (D140, the model reports grown sizes).
    */
   grid?: number;
+  /**
+   * How `layered` places the nodes with a `beside`: `layoutBeside`, which has a subpath of its own
+   * (`@mermaid-js/core/layout/beside`), so only a diagram with notes loads it (R-PERF-1).
+   */
+  beside?: LayoutBeside;
   /**
    * Nodes the author asked to share a row or a column, in order (D501, architecture's
    * `align row|column`). Only `compass` reads it.

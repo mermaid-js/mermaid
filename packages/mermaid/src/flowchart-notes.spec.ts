@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMermaid } from './index.ts';
+import { createMermaid, NotLoadedError } from './index.ts';
 
 // Notes beside flowchart nodes (D966) through the public API.
 
@@ -80,6 +80,21 @@ describe('flowchart notes', () => {
     const collapsed = await draw(...flow, ...notes, '  S@{ view: collapsed }');
     expect(collapsed).toContain('on the subgraph');
     expect(collapsed).not.toContain('on the node');
+  });
+
+  it('load with a text that has them, also in a block, or with a preload of the type', async () => {
+    const plain = 'flowchart TB\n  A --> B';
+    const noted = `${plain}\n  note right of A: hello`;
+    const block = `flowchart TB\n  mermaid x["Block"] {\n${noted}\n  }`;
+    for (const text of [noted, block]) {
+      const { svg } = await createMermaid().render('notes', text);
+      expect(svg).toContain('hello');
+      const m = createMermaid();
+      await m.prepare(plain);
+      expect(() => m.renderSync(text)).toThrow(NotLoadedError);
+      await m.preload({ types: ['flowchart'], embeds: true });
+      expect(m.renderSync(text, { id: 'notes' }).svg).toBe(svg);
+    }
   });
 
   it('leave a node called `note` a node', async () => {

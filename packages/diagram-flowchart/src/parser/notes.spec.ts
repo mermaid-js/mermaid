@@ -42,7 +42,7 @@ describe('flowchart notes', () => {
       'end note ; B --> C'
     );
     expect(r.diagnostics).toEqual([]);
-    expect(r.model.notes.map((n) => n.text)).toEqual([
+    expect(r.model.notes?.map((n) => n.text)).toEqual([
       'at 10:30; then B --> C',
       ': end\nsubgraph x\nC{{"D"}} --> E; %% no comment\nend notes are fine\nend note: also\nend note is no end',
       '',
@@ -54,7 +54,7 @@ describe('flowchart notes', () => {
     const lines = ['flowchart TD', 'A --> B', 'note left of A: one', 'note right of A'];
     const r = parseFlowchart([...lines, 'two', 'end note', 'B --> C'].join(br));
     expect(r.diagnostics).toEqual([]);
-    expect(r.model.notes.map((n) => n.text)).toEqual(['one', 'two']);
+    expect(r.model.notes?.map((n) => n.text)).toEqual(['one', 'two']);
     expect(r.model.edges).toHaveLength(2);
   });
 
@@ -66,7 +66,7 @@ describe('flowchart notes', () => {
       'note top of A: `code`',
       'note bottom of A: "a" and "b"'
     );
-    expect(r.model.notes.map((n) => [n.text, n.labelType])).toEqual([
+    expect(r.model.notes?.map((n) => [n.text, n.labelType])).toEqual([
       ['quoted', 'text'],
       ['**bold**', 'markdown'],
       ['`code`', 'text'],
@@ -77,7 +77,7 @@ describe('flowchart notes', () => {
   it('is found before its node, after `;`, in any case, and with an id of any characters', () => {
     const r = parse('Note Right Of a-1.b: early', 'a-1.b --> é; note left of é: late');
     expect(r.diagnostics).toEqual([]);
-    expect(r.model.notes.map((n) => [n.target, n.side])).toEqual([
+    expect(r.model.notes?.map((n) => [n.target, n.side])).toEqual([
       ['a-1.b', 'right'],
       ['é', 'left'],
     ]);
@@ -94,7 +94,7 @@ describe('flowchart notes', () => {
     );
     expect(r.diagnostics).toEqual([]);
     expect(r.model.subgraphs[0]!.nodes).toEqual(['B', 'A']);
-    expect(r.model.notes.map((n) => n.target)).toEqual(['A', 'one']);
+    expect(r.model.notes?.map((n) => n.target)).toEqual(['A', 'one']);
   });
 
   it('leaves nodes called `note` as they were', () => {

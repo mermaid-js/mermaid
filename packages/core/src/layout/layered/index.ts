@@ -17,7 +17,6 @@ import type {
   RoutePoint,
   Side,
 } from '../types.ts';
-import { holdNotes, putNotes, reachTarget, reserveNotes, type Notes } from './beside.ts';
 import {
   cnode,
   compoundLayout,
@@ -39,6 +38,7 @@ import {
   type PortPlan,
   type Sides,
 } from './ports.ts';
+import type { HeldNotes } from './beside.ts';
 import { clearTitles } from './titles.ts';
 import { pxProfile, type LayoutMetrics } from '../units.ts';
 
@@ -120,14 +120,13 @@ function finite(value: number, what: string): void {
 }
 
 function check(graph: LayoutGraph): void {
-  /** The parent of each node and group. */
-  const ids = new Map<string, string | undefined>();
-  const add = (id: string, what: string, parent: string | undefined): void => {
+  const ids = new Set<string>();
+  const add = (id: string, what: string): void => {
     if (ids.has(id)) throw new Error(`layout: duplicate ${what} id '${id}'`);
-    ids.set(id, parent);
+    ids.add(id);
   };
   for (const n of graph.nodes) {
-    add(n.id, 'node', n.parent);
+    add(n.id, 'node');
     finite(n.width, `width of node '${n.id}'`);
     finite(n.height, `height of node '${n.id}'`);
     if (n.span !== undefined) finite(n.span, `span of node '${n.id}'`);
@@ -136,20 +135,13 @@ function check(graph: LayoutGraph): void {
       throw new RangeError(`layout: anchorY of node '${n.id}' lies below its box`);
   }
   for (const g of graph.groups) {
-    add(g.id, 'group', g.parent);
+    add(g.id, 'group');
     const { top, right, bottom, left } = g.padding;
     for (const v of [top, right, bottom, left]) finite(v, `padding of group '${g.id}'`);
     if (g.title) {
       finite(g.title.width, `title width of group '${g.id}'`);
       finite(g.title.height, `title height of group '${g.id}'`);
     }
-  }
-  for (const { id, beside, parent } of graph.nodes) {
-    if (!beside) continue;
-    if (!ids.has(beside.id))
-      throw new Error(`layout: node '${id}' is beside unknown node '${beside.id}'`);
-    if (ids.get(beside.id) !== parent)
-      throw new Error(`layout: node '${id}' is beside '${beside.id}' of another group`);
   }
   const edges = new Set<string>();
   for (const e of graph.edges) {
@@ -180,9 +172,9 @@ function check(graph: LayoutGraph): void {
 // edge-end labels.
 function grown(graph: LayoutGraph, dir: Dir, tight: boolean): LayoutModel {
   const hooks = gridHooks(graph.grid);
-  const first = runWithNotes(graph, dir, tight, hooks);
+  const first = run(graph, dir, tight, hooks);
   if (!hooks) return endLabels(graph, clearTitles(graph, first), 0);
-  const done = hooks.grow(graph, first, (g) => runWithNotes(g, dir, tight, hooks));
+  const done = hooks.grow(graph, first, (g) => run(g, dir, tight, hooks));
   return endLabels(done.graph, done.model, hooks.cell);
 }
 
@@ -443,35 +435,15 @@ function compoundRoute(route: readonly number[], pad: number): RoutePoint[] {
   return points;
 }
 
-// `run`, with the notes that go beside their node held out of the graph while it is laid out.
-function runWithNotes(
-  graph: LayoutGraph,
-  rootDir: Dir,
-  tight: boolean,
-  hooks: GridHooks | undefined
-): LayoutModel {
-  if (!graph.nodes.some((n) => n.beside)) return run(graph, rootDir, tight, hooks);
-  const { cnodes, index } = compoundNodes(graph, false, (v) => v, 0);
-  inheritCrossedDirections(
-    cnodes,
-    graph.edges.map((e) => [index.get(e.source)!, index.get(e.target)!] as const)
-  );
-  const notes = holdNotes(graph, (id) => directionOf(cnodes, index.get(id)!) ?? rootDir);
-  const laid = run(notes.graph, rootDir, tight, hooks, undefined, notes.rooms);
-  putNotes(notes, laid, hooks?.cell ?? 0, graph.metrics ?? pxProfile.engine);
-  return laid;
-}
-
 // `again`: the sides of the facing ports (D794) when a layout put one on the wrong side, and how
 // many more times the graph may be laid out again for that (D841, 4 at first). Off the grid, edge
 // ports widen the nodes they are held past, and the drawing grows for routes past its margin.
 function run(
-  graph: LayoutGraph,
+  graph: LayoutGraph & { readonly notes?: HeldNotes },
   rootDir: Dir,
   tight: boolean,
   hooks?: GridHooks,
-  again?: Again,
-  rooms?: Notes['rooms']
+  again?: Again
 ): LayoutModel {
   const M = graph.metrics ?? pxProfile.engine;
   const scaled: Scaled = (v, scale) => (hooks && scale !== 1 ? hooks.scale(v, scale) : v * scale);
@@ -485,14 +457,18 @@ function run(
   inheritCrossedDirections(cnodes, ends);
 
   const dirOf = (i: number): Dir => directionOf(cnodes, i) ?? rootDir;
+  if (graph.beside) {
+    const plain = (g: LayoutGraph): LayoutModel => run(g, rootDir, tight, hooks);
+    return graph.beside(graph, (id) => dirOf(index.get(id)!), plain);
+  }
   const sideways = (i: number): boolean => runsAcross(dirOf(i));
   const widen = widener(cnodes, graph, sideways); // a node grows for the ports held past it
   const plans = hooks ? undefined : planPorts(graph, ends, dirOf, M, widen, again?.sides);
   graph.nodes.forEach((n, i) => {
     const side = sideways(i) ? n.height : n.width;
     // A longer `span` was measured for a direction the group does not keep.
-    const fits = n.span !== undefined && n.span <= side;
-    cnodes[i]!.span = fits ? n.span! : Math.max(0, side - 2 * M.corner);
+    const { span = Infinity } = n;
+    cnodes[i]!.span = span <= side ? span : Math.max(0, side - 2 * M.corner);
   });
 
   // A self-loop sits beside its node, across the flow; the box laid out grows to hold it. The
@@ -512,7 +488,7 @@ function run(
     return toCEdge(graph, e, [src, dst], e.label ? M.endLabelAlong : 0, plans?.[k]);
   });
 
-  rooms?.forEach((room, id) => reserveNotes(cnodes[index.get(id)!]!, room, cell, M));
+  graph.notes?.reserve(cnodes, index);
 
   const opt = layeredOptions(graph, tight, scaled, M, hooks);
   const total = compoundLayout(cnodes, cedges, rootDir, opt);
@@ -538,10 +514,7 @@ function run(
       return;
     }
     const points = compoundRoute(ce.route, pad);
-    const rs = rooms?.get(e.source);
-    const rt = rooms?.get(e.target);
-    if (rs) reachTarget(points, 0, boxes[src]!, rs);
-    if (rt) reachTarget(points, 1, boxes[dst]!, rt);
+    graph.notes?.reach(points, e, boxes[src]!, boxes[dst]!);
     // On the grid an edge between a group and its own member runs down from the group's top
     // border into the member's top (compound.ts), whatever side the ends lie nearest.
     const own = hooks?.isOwnEdge(cnodes, src, dst) === true;
@@ -566,7 +539,7 @@ function run(
   };
   const tries = again?.tries ?? 4;
   const sides = plans && tries > 0 && misfits(graph, plans, ends, dirOf, (i) => boxes[i]!);
-  if (sides) return run(graph, rootDir, tight, hooks, { sides, tries: tries - 1 }, rooms);
+  if (sides) return run(graph, rootDir, tight, hooks, { sides, tries: tries - 1 });
   if (plans) grow(laid, routePoints(laid), margin);
   // Named sides are not read here: `honourSides` (`@mermaid-js/core/layout/sides`) draws them
   // on the model, called by the diagram that names them, and places the end labels again (D718).

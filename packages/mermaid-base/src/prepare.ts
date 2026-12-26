@@ -62,7 +62,7 @@ export async function prepareWith(
   if (hit) parsed = { analysis: hit, full: full ? hit.full() : undefined };
   else {
     const f = analyser.detectSupported(text, s, ascii);
-    const plugin = await registry.load(f.detected.id);
+    const plugin = await registry.load(f.detected.id, text);
     parsed = analyser.analysisOf(text, s, f, plugin, full || ascii);
   }
   const { analysis } = parsed;
@@ -97,7 +97,7 @@ export async function parseText(
   try {
     const f = analyser.detectSupported(text, s, false);
     const { detected, pre } = f;
-    const plugin = await k.registry.load(detected.id);
+    const plugin = await k.registry.load(detected.id, text);
     // A lean parse: what `parse` returns reads no AST (DESIGN §4.2).
     const a = analyser.cache.get(text, s) ?? analyser.analysisOf(text, s, f, plugin).analysis;
     const inBlocks = await (

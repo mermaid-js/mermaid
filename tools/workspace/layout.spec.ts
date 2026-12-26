@@ -59,6 +59,7 @@ describe('workspace layout (DESIGN §2)', () => {
         './ascii',
         './config',
         './layout',
+        './layout/beside',
         './layout/box-exit',
         './layout/compass',
         './internal/cell-layout',

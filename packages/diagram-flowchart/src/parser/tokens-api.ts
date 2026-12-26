@@ -1,7 +1,8 @@
 import { preprocess } from '@mermaid-js/core/preprocess';
 import { COMMENTS, cooked, keptTokens } from '@mermaid-js/shared/parser/seen-tokens';
 import type { SeenToken } from '@mermaid-js/shared/parser/seen-tokens';
-import { flowSourceView, lex } from './lexer.ts';
+import { flowSourceView } from './lexer.ts';
+import { lexWithNotes } from './with-notes.ts';
 
 /**
  * A token of this diagram: its `kind` is a `T` kind or a shared `Kind`, its `text` as v12's
@@ -20,6 +21,6 @@ export function flowchartTokens(src: string): FlowToken[] {
     pre.bodyStart,
     pre.directives.map((d) => d.range)
   );
-  const stream = lex(src, pre.bodyStart, view);
+  const stream = lexWithNotes(src, pre.bodyStart, view);
   return keptTokens(stream, COMMENTS, cooked(src, stream, view), { eof: true });
 }
