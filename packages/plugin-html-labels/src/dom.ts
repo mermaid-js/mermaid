@@ -3,6 +3,7 @@
  * the placeholders of a mounted diagram for the HTML (D697). Only `index.ts` decides whether
  * there is a DOM to use.
  */
+import { checkColor } from '@mermaid-js/core/svg';
 import { Style, type FontKey, type StyleBits } from '@mermaid-js/core/text';
 import type { Sanitize } from './sanitize.ts';
 
@@ -345,9 +346,20 @@ export function measure(
 }
 
 /** The colour a label's text takes: the fill its placeholder inherits, when that is a colour. */
-function textColor(view: Window, g: Element): string | undefined {
+function applyTextColor(view: Window, g: Element, wrapper: HTMLElement): void {
+  // Keep the SVG's theme reference live when the host changes its CSS variables (R-THEME-3).
+  const paint = g.closest('[fill]')?.getAttribute('fill');
+  const ref = paint?.startsWith('var(') && checkColor(paint);
+  if (ref) wrapper.style.color = ref;
+
+  // A page rule can override a presentation attribute. Compare the two in the mounted DOM
+  // so the wrapper resolves the variable in the same context as the SVG label.
   const fill = view.getComputedStyle(g).fill;
-  return fill && fill !== 'none' && !fill.startsWith('url(') ? fill : undefined;
+  if (!fill || fill === 'none' || fill.startsWith('url(')) {
+    if (ref) wrapper.style.removeProperty('color');
+  } else if (!ref || view.getComputedStyle(wrapper).color !== fill) {
+    wrapper.style.color = fill;
+  }
 }
 
 /** Allowed block-level text containers that need ellipsis styles alongside the wrapper when clipped. */
@@ -385,12 +397,10 @@ export function mountLabels(root: Element, sanitize: Sanitize): number {
     if (!rect || !desc) continue;
     const content = sanitize(desc.textContent);
     const wrapper = content.firstElementChild as HTMLElement | null;
-    const color = textColor(view, g);
     if (wrapper) {
       // The <foreignObject> inherits the page's font and line height. An inline-block on the
       // baseline of a line taller than the label's would drop, and its bottom be clipped (#9341).
       wrapper.style.verticalAlign = 'top';
-      if (color !== undefined) wrapper.style.color = color;
       if (g.classList.contains(CLIP_CLASS)) clipWrapper(wrapper);
     }
     const holder = document.createElementNS(SVG_NS, 'foreignObject');
@@ -398,6 +408,7 @@ export function mountLabels(root: Element, sanitize: Sanitize): number {
     holder.setAttribute('height', rect.getAttribute('height') ?? '0');
     holder.append(content);
     g.replaceChildren(holder);
+    if (wrapper) applyTextColor(view, g, wrapper);
     mounted++;
   }
   return mounted;
