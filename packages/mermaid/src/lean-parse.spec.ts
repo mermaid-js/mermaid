@@ -122,6 +122,14 @@ describe('lean parses for a draw (DESIGN §4.2)', () => {
 });
 
 describe('full parses', () => {
+  it('reuses the prepared parse and keeps data-ast when only cssVariables is overridden', async () => {
+    const { m, lean } = await api({ output: { dataAst: true } });
+    await m.prepare('lean', { config: { output: { cssVariables: false } } });
+    const { svg } = m.renderSync('lean', { config: { output: { cssVariables: false } } });
+    expect(lean.calls).toEqual([fullCall]);
+    expect(svg).toMatch(AST_ATTR);
+  });
+
   it('hands prepare() a full parse on every call, and draws after it without parsing', async () => {
     const { m, lean } = await api();
     const first = await m.prepare('lean');
