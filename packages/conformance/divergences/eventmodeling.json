@@ -59,17 +59,9 @@
     "id": "eventmodeling-cases/inline-dquote-greedy",
     "inputHash": "sha256:49cb63c439c30b40",
     "kind": "model",
-    "reason": "Data text (D523): v12 sliced inline data with an off-by-one (`{a:1}` showed `a:`) and showed quoted inline data (`\"…\"`, `'…'`) as an empty box; v13 shows the text between the braces or quotes, dedented and trimmed (the reference implementation's `blockText`). Only box data text differs; listed in `DIFFERENCES` (T5).",
-    "owner": "#602",
-    "since": "2026-11-09"
-  },
-  {
-    "id": "eventmodeling-cases/inline-quote-run",
-    "inputHash": "sha256:711011e616e95cb6",
-    "kind": "model",
-    "reason": "Data text (D523): v12 sliced inline data with an off-by-one (`{a:1}` showed `a:`) and showed quoted inline data (`\"…\"`, `'…'`) as an empty box; v13 shows the text between the braces or quotes, dedented and trimmed (the reference implementation's `blockText`). Only box data text differs; listed in `DIFFERENCES` (T5).",
-    "owner": "#602",
-    "since": "2026-11-09"
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
   },
   {
     "id": "eventmodeling-cases/inline-typed-all",
@@ -139,17 +131,9 @@
     "id": "eventmodeling-cases/inline-dquote-greedy (CRLF)",
     "inputHash": "sha256:bc5558bd51272582",
     "kind": "model",
-    "reason": "Data text (D523): v12 sliced inline data with an off-by-one (`{a:1}` showed `a:`) and showed quoted inline data (`\"…\"`, `'…'`) as an empty box; v13 shows the text between the braces or quotes, dedented and trimmed (the reference implementation's `blockText`). Only box data text differs; listed in `DIFFERENCES` (T5).",
-    "owner": "#602",
-    "since": "2026-11-09"
-  },
-  {
-    "id": "eventmodeling-cases/inline-quote-run (CRLF)",
-    "inputHash": "sha256:d850889f186d2b28",
-    "kind": "model",
-    "reason": "Data text (D523): v12 sliced inline data with an off-by-one (`{a:1}` showed `a:`) and showed quoted inline data (`\"…\"`, `'…'`) as an empty box; v13 shows the text between the braces or quotes, dedented and trimmed (the reference implementation's `blockText`). Only box data text differs; listed in `DIFFERENCES` (T5).",
-    "owner": "#602",
-    "since": "2026-11-09"
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
   },
   {
     "id": "eventmodeling-cases/inline-typed-all (CRLF)",
@@ -200,14 +184,6 @@
     "since": "2026-11-09"
   },
   {
-    "id": "eventmodeling-cases/inline-quote-run (commented)",
-    "inputHash": "sha256:607eb615b55b010a",
-    "kind": "model",
-    "reason": "Data text (D523): v12 sliced inline data with an off-by-one (`{a:1}` showed `a:`) and showed quoted inline data (`\"…\"`, `'…'`) as an empty box; v13 shows the text between the braces or quotes, dedented and trimmed (the reference implementation's `blockText`). Only box data text differs; listed in `DIFFERENCES` (T5).",
-    "owner": "#602",
-    "since": "2026-11-09"
-  },
-  {
     "id": "eventmodeling-cases/inline-typed-all (commented)",
     "inputHash": "sha256:30ac7d6fff26b3c2",
     "kind": "model",
@@ -246,5 +222,189 @@
     "reason": "One lane per namespace (D522): v12 built each swimlane without its namespace, so every namespaced frame opened a new lane (`cmd Inv.A`, `cmd Inv.C` gave two lanes both labelled `C/RM: Inv`); v13 keeps one lane per band and namespace, as the syntax page promises. Lane indices of later namespace lanes, and an inferred relation that now finds its source in the same lane, follow from it; listed in `DIFFERENCES` (T5).",
     "owner": "#602",
     "since": "2026-11-09"
+  },
+  {
+    "id": "eventmodeling-cases/inline-greedy",
+    "inputHash": "sha256:d291edab71c8e0d2",
+    "kind": "model",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/inline-greedy (CRLF)",
+    "inputHash": "sha256:9d6562f19eb66d26",
+    "kind": "model",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/inline-greedy (commented)",
+    "inputHash": "sha256:e291426a84a21364",
+    "kind": "model",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/inline-quote-run",
+    "inputHash": "sha256:711011e616e95cb6",
+    "kind": "reject",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/inline-quote-run (CRLF)",
+    "inputHash": "sha256:d850889f186d2b28",
+    "kind": "reject",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/inline-quote-run (commented)",
+    "inputHash": "sha256:607eb615b55b010a",
+    "kind": "reject",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/inline-line-separator",
+    "inputHash": "sha256:94eabd40b5384831",
+    "kind": "accept",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/inline-line-separator (CRLF)",
+    "inputHash": "sha256:d91d5f6376fc5b26",
+    "kind": "accept",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/inline-line-separator (commented)",
+    "inputHash": "sha256:ce102ec9fbb55b9e",
+    "kind": "accept",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/inline-paragraph-separator",
+    "inputHash": "sha256:7a2399c7c44c52e2",
+    "kind": "accept",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/inline-paragraph-separator (CRLF)",
+    "inputHash": "sha256:7d82e8b14ba23040",
+    "kind": "accept",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/inline-paragraph-separator (commented)",
+    "inputHash": "sha256:55c53f0bf473b16d",
+    "kind": "accept",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/block-closer-indented",
+    "inputHash": "sha256:8f7bf794bb953f29",
+    "kind": "accept",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/block-closer-indented (CRLF)",
+    "inputHash": "sha256:f0afb6518188bfbd",
+    "kind": "accept",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/block-closer-indented (commented)",
+    "inputHash": "sha256:1a67b320d52917e3",
+    "kind": "accept",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/parser-gwt-qualified-step",
+    "inputHash": "sha256:4f9e4d9d03ec741b",
+    "kind": "accept",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/parser-gwt-qualified-step (CRLF)",
+    "inputHash": "sha256:a575d59c404f5a8c",
+    "kind": "accept",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/parser-gwt-qualified-step (commented)",
+    "inputHash": "sha256:344320e5db4d47ea",
+    "kind": "accept",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/block-group-first",
+    "inputHash": "sha256:9f4555ea21cd38b3",
+    "kind": "reject",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/block-group-first (CRLF)",
+    "inputHash": "sha256:266aa027c9ea530a",
+    "kind": "reject",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/block-closer-followed",
+    "inputHash": "sha256:d54159bb37a93b08",
+    "kind": "reject",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/block-closer-followed (CRLF)",
+    "inputHash": "sha256:b9fab528b9368499",
+    "kind": "reject",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
+  },
+  {
+    "id": "eventmodeling-cases/block-closer-followed (commented)",
+    "inputHash": "sha256:661936e5bd82c2db",
+    "kind": "reject",
+    "reason": "#8653 balanced data and GWT grammar: v12 took inline data greedily to the last closer, let an early closing line swallow later frames, rejected indented block closers, and rejected qualified GWT names; v13 closes braced and quoted data at their balanced closer and accepts the GWT forms #8653 added.",
+    "owner": "#8653",
+    "since": "2026-12-21"
   }
 ]

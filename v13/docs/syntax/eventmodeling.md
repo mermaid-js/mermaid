@@ -102,14 +102,15 @@ Data @Data = DATA ID [ dataType ] DATA_BLOCK ;
 Note @Note = NOTE FRAME_ID [ dataType ] DATA_BLOCK ;
 ```
 
-`gwt 01 given <kind> <Name> … [when …] then …`: each part lists one or more steps.
+`gwt 01 [label] given <kind> <Name> [data] … [when …] then …`: each part lists one or
+more steps. A step's entity may be qualified and may carry inline or block data.
 
 ```ebnf
-Gwt @Gwt = GWT FRAME_ID GIVEN step { step } [ WHEN step { step } ] THEN step { step } ;
+Gwt @Gwt = GWT FRAME_ID [ DATA_INLINE ] GIVEN step { step } [ WHEN step { step } ] THEN step { step } ;
 ```
 
 ```ebnf
-step = kind ID ;
+step = kind qualifiedName [ [ dataType ] ( DATA_INLINE | DATA_BLOCK ) ] ;
 ```
 
 `title …`: the title, after another token on its line (the last one wins).
@@ -174,8 +175,8 @@ Modes: `INITIAL`.
 | INITIAL | DOT | `\.` |  | `.` in a qualified name: `Inventory.ItemAdded` puts the frame in the lane of its namespace. |
 | INITIAL | ID | `[_a-zA-Z][\w_]*` |  | A name: ASCII letters, digits and `_`, starting with a letter or `_`. |
 | INITIAL | FRAME_ID | `\d{1,3}` |  | A frame id: one to three digits (`0`, `00` and `01` are three ids). |
-| INITIAL | DATA_INLINE | `\{(.*)\}\|"(.*)"\|'(.*)'` |  | Inline data: `{` to the last `}` on its line, or `"…"` or `'…'` to the last quote of its kind on the line. |
-| INITIAL | DATA_BLOCK | `\{[\t ]*\r?\n(?:[\S\s]*?\r?\n)?\}(?:\r?\n\|(?!\S))` |  | A data block: `{` at the end of its line, the lines of data, then `}` on a line of its own. |
+| INITIAL | DATA_BLOCK | `\{[\t ]*\r?\n(?:(?:"(?:\\.\|[^"\\{])*"\|'(?:\\.\|[^'\\{])*'\|\{(?:"(?:\\.\|[^"\\{]…` |  | A data block: `{` at the end of its line, balanced data over lines, then `}` as the first non-blank character of its line. Braces nest as in inline data. |
+| INITIAL | DATA_INLINE | `\{(?:"(?:\\.\|[^"\\{\r\n])*"\|'(?:\\.\|[^'\\{\r\n])*'\|\{(?:"(?:\\.\|[^"\\{\r\n])*…` |  | Inline data: balanced braced data on one line, or `"…"` or `'…'` to its closing quote. Braced data nests to two inner levels; quotes inside braces are indivisible units that may not contain `{`, and standalone quoted data takes valid balanced `{…}` groups as units. |
 | INITIAL | ACC_DESCR | `[\t ]*accDescr[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accDescr: …` to `%%` or the line end, or `accDescr { … }`: the accessible description, after another token on its line. mermaid@12's one rule, as two tried in order; the block's `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read the block as one span. |
 | INITIAL | ACC_DESCR | `[\t ]*accDescr\s*\{[\s\S]*?\}` |  |  |
 | INITIAL | ACC_TITLE | `[\t ]*accTitle[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accTitle: …` to `%%` or the line end: the accessible title, after another token on its line. |

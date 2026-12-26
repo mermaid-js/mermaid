@@ -1,9 +1,9 @@
 /**
  * Event modeling lexer: the token rules of v12's Chevrotain lexer (`@mermaid-js/parser@2.0.1`,
  * built from `event-modeling.langium`, which does not import `common.langium`), in its order, as
- * dumped from the 2.0.1 runtime (parser-method §1, D213):
+ * dumped from the 2.0.1 runtime (parser-method Ãƒâ€šÃ‚Â§1, D213):
  *
- *   the keywords, longest first (`eventmodeling` … `rf`, with `->>`, `[[`, `]]`, the backtick and `.`
+ *   the keywords, longest first (`eventmodeling` ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ `rf`, with `->>`, `[[`, `]]`, the backtick and `.`
  *   among them), EM_ID, EM_FID, EM_DATA_INLINE, EM_DATA_BLOCK, EM_ACC_DESCR, EM_ACC_TITLE,
  *   EM_TITLE, EM_WS (skipped), EM_YAML, EM_DIRECTIVE, EM_SINGLE_LINE_COMMENT, EM_ML_COMMENT,
  *   EM_SL_COMMENT (hidden).
@@ -16,11 +16,13 @@
  * match only where blanks start them: `title` after a line break (which EM_WS takes, with the
  * blanks after it) is a name, `title` after a blank on its line is EM_TITLE, which takes
  * `title` alone before any other character (`a titleBar` is `a`, ` title`, `Bar`). Blanks
- * before `%%`, `/*` and `//` are EM_WS's, so those images never start with blanks. EM_DATA_INLINE
- * is greedy to the last closer on its line (regex `.`: LF, CR, U+2028 and U+2029 end it) and
- * comes before EM_DATA_BLOCK; EM_DATA_BLOCK's optional body is tried first, so the first
- * closing `}` after a line break in the body wins, and only without one does a `}` right after
- * the opening line break close it. `\s` is JS's; `\w` is ASCII. Where no rule matches it writes
+ * before `%%`, `/*` and `//` are EM_WS's, so those images never start with blanks. #8653
+ * replaces the two data rules ahead of the oracle bump: braced inline data balances nested
+ * groups (two inner levels at most), quotes inside braces are indivisible when they close
+ * without a `{`, and standalone quoted data ends at its closing quote, taking valid braced
+ * groups as units. A data block balances the same way and its outer `}` is the first
+ * non-blank character of its line. LF and CR end inline data; U+2028 and U+2029 are ordinary
+ * characters in its negated classes. `\s` is JS's; `\w` is ASCII. Where no rule matches it writes
  * one `Error` token over the characters up to the next offset where one does, as Chevrotain
  * skips them.
  *
@@ -30,16 +32,16 @@
  * rewritten, and each removed span is a trivia token in source order. v12 turned CRLF and CR
  * into LF; here a CRLF is one line break and a lone CR is one, as LF would be.
  *
- * Every scan is linear in the text (R-PARSE-7, pitfall 5). In v12, lines of unclosed `{`, of
- * unclosed `/*`, of unclosed `accDescr {` and of unclosed `%%{` each rescan to the end, and a
- * line of `{`, `"` or `'` with no closer rescans the line from each; here each search for a
- * closer serves every later start before what it found, and a line's last closer of each kind
- * is found once.
+ * Every scan is linear in the text (R-PARSE-7, pitfall 5). Braced groups are memoized by
+ * start and nesting depth, so overlapping data scans do not recurse over the same group twice;
+ * comment and line-end searches serve every later start before what they found.
  */
 // cspell:words accdescr acctitle eventmodeling
 import {
   APOSTROPHE,
+  BACKSLASH,
   BACKTICK,
+  CR,
   DASH,
   DOT,
   DQUOTE,
@@ -52,6 +54,7 @@ import {
   Kind,
   LBRACE,
   LBRACKET,
+  LF,
   PERCENT,
   RBRACE,
   RBRACKET,
@@ -59,27 +62,19 @@ import {
   STAR,
   UNDERSCORE,
 } from '@mermaid-js/core/parser-kit';
-import { isBreak, RuleLexer, SKIP, UNSET } from '@mermaid-js/shared/parser/rule';
+import { RuleLexer, SKIP, UNSET } from '@mermaid-js/shared/parser/rule';
 import type { RuleLexerOptions } from '@mermaid-js/shared/parser/rule';
 import type { SourceView, TokenStream } from '@mermaid-js/core/parser-kit';
 import { KEYWORDS, T } from './tokens.ts';
 
 const HEADER = 'eventmodeling';
-/** EM_DATA_INLINE's openers and their closers, by memo index. */
-const OPENERS: readonly number[] = [LBRACE, DQUOTE, APOSTROPHE];
-const CLOSERS: readonly number[] = [RBRACE, DQUOTE, APOSTROPHE];
+/** Braced data nests to two inner levels, as #8653's terminal regexes cap it. */
+const MAX_DATA_NESTING = 3;
 
 /** A first-match search memo: the search from `from` found `at` (-1: none). */
 interface Found {
   from: number;
   at: number;
-}
-
-/** The last of one inline closer on the line ending at `end`, after `from` (-1: none). */
-interface LastOnLine {
-  end: number;
-  from: number;
-  last: number;
 }
 
 /** The shared terminals' kinds, and about how many characters one token takes. */
@@ -94,7 +89,7 @@ const OPTIONS: RuleLexerOptions = {
 };
 
 /**
- * Lex the event modeling body `src[from…]`. `view` comes from `eventModelingView` (core's
+ * Lex the event modeling body `src[fromÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦]`. `view` comes from `eventModelingView` (core's
  * view with the comment lines kept).
  */
 export function lex(src: string, from: number, view: SourceView): TokenStream {
@@ -104,14 +99,14 @@ export function lex(src: string, from: number, view: SourceView): TokenStream {
 /** One lex. Offsets are into {@link text}; {@link emit} maps them to the source. */
 class EventModelingLexer extends RuleLexer {
   // Memos that keep failed or repeated scans linear.
-  private readonly lineEnds: Found = { from: -1, at: UNSET };
-  /** By closer, as {@link CLOSERS}. */
-  private readonly lastOnLine: LastOnLine[] = [0, 1, 2].map(() => ({
-    end: -1,
-    from: -1,
-    last: -1,
-  }));
-  private readonly blockClosers: Found = { from: -1, at: UNSET };
+  /** Inline data's lines end only at LF or CR: its regex classes take U+2028 and U+2029. */
+  private readonly dataLineEnds: Found = { from: -1, at: UNSET };
+  /** Braced group ends by start and depth (`start * 4 + depth`), inline and block. */
+  private readonly inlineBraces = new Map<number, number>();
+  private readonly blockBraces = new Map<number, number>();
+  private readonly failedInline = new Set<number>();
+  /** Quoted unit ends by start and multiline bit (`start * 2 + mode`), avoiding O(nÃƒâ€šÃ‚Â²) `\"` rescans. */
+  private readonly quotedEnds = new Map<number, number>();
   private readonly commentEnds: Found = { from: -1, at: UNSET };
 
   /** The end of the rule that matches at `p` (its kind in {@link kind}), or -1. */
@@ -142,15 +137,23 @@ class EventModelingLexer extends RuleLexer {
     }
     if (c === BACKTICK) return this.match(T.Backtick, p + 1);
     if (c === DOT) return this.match(T.Dot, p + 1);
-    if (isDigit(c)) {
-      let j = p + 1;
-      while (j < p + 3 && isDigit(text.charCodeAt(j))) j++;
-      return this.match(T.FrameId, j);
+    if (isDigit(c)) return this.frameId(p);
+    return this.dataSymbol(p, c);
+  }
+
+  private frameId(p: number): number {
+    const { text } = this;
+    let j = p + 1;
+    while (j < p + 3 && isDigit(text.charCodeAt(j))) j++;
+    return this.match(T.FrameId, j);
+  }
+
+  private dataSymbol(p: number, c: number): number {
+    if (c === LBRACE) {
+      const block = this.block(p);
+      return block >= 0 ? block : this.inline(p);
     }
-    const closer = OPENERS.indexOf(c);
-    if (closer < 0) return UNSET;
-    const e = this.inline(p, closer);
-    return e >= 0 || c !== LBRACE ? e : this.block(p);
+    return c === DQUOTE || c === APOSTROPHE ? this.inline(p) : UNSET;
   }
 
   /** The hidden rules after EM_WS: EM_YAML is {@link symbol}'s, then `%%` and `/` comments. */
@@ -185,58 +188,173 @@ class EventModelingLexer extends RuleLexer {
   }
 
   /**
-   * EM_DATA_INLINE from `p`: `\{(.*)\}`, `"(.*)"` or `'(.*)'`, to the last closer of its kind
-   * on the line (`which`: its index in {@link CLOSERS}).
+   * EM_DATA_INLINE: balanced braced data, or a quoted value, on one line. Quotes inside
+   * braces are indivisible when they close, and a valid braced group inside a quoted value
+   * hides its quotes (#8653).
    */
-  private inline(p: number, which: number): number {
-    const end = this.lineEndOf(p + 1);
-    const memo = this.lastOnLine[which];
-    if (!memo) return -1;
-    if (memo.end !== end || p < memo.from) {
-      const closer = CLOSERS[which];
-      let last = -1;
-      for (let j = end - 1; j > p; j--) {
-        if (this.text.charCodeAt(j) === closer) {
-          last = j;
-          break;
-        }
-      }
-      memo.end = end;
-      memo.from = p;
-      memo.last = last;
+  private inline(p: number): number {
+    const c = this.text.charCodeAt(p);
+    if (c === LBRACE) {
+      const end = this.bracedInline(p, 1);
+      return end < 0 ? -1 : this.match(T.DataInline, end);
     }
-    return memo.last > p ? this.match(T.DataInline, memo.last + 1) : -1;
+    return this.quotedInline(p, c);
+  }
+
+  /** A quoted inline value from its opening quote `q`, or -1. */
+  private quotedInline(p: number, q: number): number {
+    const end = this.dataLineEndOf(p + 1);
+    // A failed suffix stays failed for the same delimiter, including after an escaped quote.
+    const visited: number[] = [];
+    let j = p + 1;
+    while (j < end) {
+      const c = this.text.charCodeAt(j);
+      if (c === q) return this.match(T.DataInline, j + 1);
+      const key = j * 2 + Number(q === DQUOTE);
+      if (this.failedInline.has(key)) break;
+      visited.push(key);
+      j = this.quotedStep(j, c, end);
+      if (j < 0) break;
+    }
+    for (const key of visited) this.failedInline.add(key);
+    return -1;
+  }
+
+  private quotedStep(j: number, c: number, end: number): number {
+    if (c === BACKSLASH) return this.afterEscape(j, end);
+    if (c !== LBRACE) return j + 1;
+    const group = this.bracedInline(j, 1);
+    return group >= 0 ? group : j + 1;
+  }
+
+  private afterEscape(j: number, end: number): number {
+    return j + 1 >= end || isLineEnd(this.text.charCodeAt(j + 1)) ? -1 : j + 2;
   }
 
   /**
-   * EM_DATA_BLOCK: `\{[\t ]*\r?\n(?:[\S\s]*?\r?\n)?\}(?:\r?\n|(?!\S))`. The optional group is
-   * tried first: the first `}` after a line break inside the body that closes; failing that, a
-   * `}` that starts the body.
+   * The end of the balanced braced group at `p` (`depth` is its nesting level), before the
+   * line end, or -1. Nested groups are memoized and skipped whole, so overlapping scans stay
+   * linear. A quote closes as a unit only when it has no `{`; otherwise it is a literal.
+   */
+  private bracedInline(p: number, depth: number): number {
+    const key = p * 4 + depth;
+    const cached = this.inlineBraces.get(key);
+    if (cached !== undefined) return cached;
+    const end = this.dataLineEndOf(p + 1);
+    let out = -1;
+    let j = p + 1;
+    while (j < end) {
+      const c = this.text.charCodeAt(j);
+      if (c === RBRACE) {
+        out = j + 1;
+        break;
+      }
+      const next = this.inlineUnit(j, depth);
+      if (next < 0) break;
+      j = next;
+    }
+    this.inlineBraces.set(key, out);
+    return out;
+  }
+
+  /** The next offset after one inline-data unit at `p`, or -1 when its group is unclosed. */
+  private inlineUnit(p: number, depth: number): number {
+    const c = this.text.charCodeAt(p);
+    if (c === DQUOTE || c === APOSTROPHE) {
+      const quoted = this.quotedUnit(p, c, false);
+      return quoted >= 0 ? quoted : p + 1;
+    }
+    if (c !== LBRACE) return p + 1;
+    return depth >= MAX_DATA_NESTING ? -1 : this.bracedInline(p, depth + 1);
+  }
+
+  /**
+   * A quoted unit inside braced data: the first unescaped matching quote, unless a `{` or a
+   * line end it may not cross comes first. Block data's quoted units may span lines.
+   */
+  private quotedUnit(p: number, q: number, multiline: boolean): number {
+    const mode = multiline ? 1 : 0;
+    const key = p * 2 + mode;
+    const cached = this.quotedEnds.get(key);
+    if (cached !== undefined) return cached;
+    const end = multiline ? this.n : this.dataLineEndOf(p + 1);
+    const skipped: number[] = [];
+    const out = this.scanQuotedUnit(p + 1, q, end, skipped);
+    this.quotedEnds.set(key, out);
+    for (const s of skipped) this.quotedEnds.set(s * 2 + mode, out);
+    return out;
+  }
+
+  private scanQuotedUnit(j: number, q: number, end: number, skipped: number[]): number {
+    while (j < end) {
+      const c = this.text.charCodeAt(j);
+      if (c === q) return j + 1;
+      if (c === LBRACE) return -1;
+      if (c === BACKSLASH) {
+        const next = this.afterEscape(j, end);
+        if (next < 0) break;
+        if (this.text.charCodeAt(j + 1) === q) {
+          skipped.push(j + 1);
+        }
+        j = next;
+        continue;
+      }
+      j++;
+    }
+    return -1;
+  }
+
+  /**
+   * EM_DATA_BLOCK: `{`, blanks and a line break, then balanced data whose outer `}` is the
+   * first non-blank character of its line. The closer's line break is part of the token.
    */
   private block(p: number): number {
     const b = this.blanks(p + 1);
-    const nl = this.newline(b);
-    if (nl === 0) return -1;
-    const body = b + nl;
-    const q = this.blockCloser(body + 1);
-    if (q >= 0) return this.match(T.DataBlock, this.closer(q + 1));
-    if (this.text.charCodeAt(body) !== RBRACE) return -1;
-    const e = this.closer(body + 1);
-    return e < 0 ? -1 : this.match(T.DataBlock, e);
+    if (this.newline(b) === 0) return -1;
+    const end = this.bracedBlock(p, 1);
+    if (end < 0) return -1;
+    const close = this.closer(end);
+    return close < 0 ? -1 : this.match(T.DataBlock, close);
   }
 
-  /**
-   * The first `}` at or after `q` that follows a line break and is followed by a line break, a
-   * `\s` character or the end, or -1. One search serves every start before what it found.
-   */
-  private blockCloser(q: number): number {
-    return this.search(this.blockClosers, q, (from) => {
-      const { text } = this;
-      for (let k = text.indexOf('}', from); k !== -1; k = text.indexOf('}', k + 1)) {
-        if (isBreak(text.charCodeAt(k - 1)) && this.closer(k + 1) >= 0) return k;
+  /** The end of the balanced braced block group at `p` (`depth` is its nesting level), or -1. */
+  private bracedBlock(p: number, depth: number): number {
+    const key = p * 4 + depth;
+    const cached = this.blockBraces.get(key);
+    if (cached !== undefined) return cached;
+    let out = -1;
+    let lineBlank = false;
+    let j = p + 1;
+    while (j < this.n) {
+      const c = this.text.charCodeAt(j);
+      if (c === RBRACE) {
+        if (depth === 1 && !lineBlank) break;
+        out = j + 1;
+        break;
       }
-      return -1;
-    });
+      if (c === LF || c === CR) lineBlank = true;
+      else if (!isBlank(c)) {
+        const next = this.blockUnit(j, depth);
+        if (next < 0) break;
+        j = next;
+        lineBlank = false;
+        continue;
+      }
+      j++;
+    }
+    this.blockBraces.set(key, out);
+    return out;
+  }
+
+  /** The next offset after one block-data unit at `p`, or -1 when its group is unclosed. */
+  private blockUnit(p: number, depth: number): number {
+    const c = this.text.charCodeAt(p);
+    if (c === DQUOTE || c === APOSTROPHE) {
+      const quoted = this.quotedUnit(p, c, true);
+      return quoted >= 0 ? quoted : p + 1;
+    }
+    if (c !== LBRACE) return p + 1;
+    return depth >= MAX_DATA_NESTING ? -1 : this.bracedBlock(p, depth + 1);
   }
 
   /** EM_ML_COMMENT: `/\*[\s\S]*?\*\/` from `p`. */
@@ -259,11 +377,14 @@ class EventModelingLexer extends RuleLexer {
     return memo.at;
   }
 
-  /** The first line terminator of regex `.` (LF, CR, U+2028, U+2029) at or after `q`. */
-  private lineEndOf(q: number): number {
-    return this.search(this.lineEnds, q, (from) => {
+  private dataLineEndOf(q: number): number {
+    return this.search(this.dataLineEnds, q, (from) => {
       let j = from;
-      while (j < this.n && !isLineEnd(this.text.charCodeAt(j))) j++;
+      while (j < this.n) {
+        const c = this.text.charCodeAt(j);
+        if (c === LF || c === CR) break;
+        j++;
+      }
       return j;
     });
   }

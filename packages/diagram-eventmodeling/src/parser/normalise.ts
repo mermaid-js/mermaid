@@ -109,9 +109,11 @@ export function normalise(
           kind: parsed.stepKinds.get(s) ?? 'evt',
           keyword: s.kind.value,
           name: s.name.value,
+          ...(s.data && { data: data(s.data) }),
         }));
       gwts.push({
         frame: node.frame.value,
+        ...(node.label && { label: node.label.value }),
         given: steps(node.given),
         when: steps(node.when),
         then: steps(node.then),
