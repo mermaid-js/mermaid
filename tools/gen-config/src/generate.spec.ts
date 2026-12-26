@@ -95,7 +95,14 @@ describe('gen-config', () => {
       `${head}## L\n\n[a](./ascii.md#l) [b](../../x.md) [c](./y.md)\n`
     );
     // A link in a code example is not a link, so it stays as written.
-    const code = '```md\n[a](../ascii.md)\n```\n\n`[b](../ascii.md)`';
+    const link = '[a](../ascii.md)';
+    const code = [
+      `\`\`\`md\n${link}\n\`\`\``,
+      // The closing fence may be indented differently or longer; a shorter run does not close.
+      `\`\`\`\`md\n\`\`\`\n${link}\n  \`\`\`\`\``,
+      `~~~md\n\`\`\`\n${link}\n~~~`,
+      `\`${link}\` and \`\`\`${link}\`\`\``,
+    ].join('\n\n');
     const examples = { name: 'e.md', text: `## E\n\n${code} [c](../ascii.md)\n` };
     expect(assembleMigration(head, [examples])).toBe(`${head}## E\n\n${code} [c](./ascii.md)\n`);
     // The first time, the sections go after the doc.

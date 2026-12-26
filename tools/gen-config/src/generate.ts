@@ -497,6 +497,40 @@ function findKey(root: RootSchema, path: string): SchemaNode {
 }
 
 /**
+ * A fragment as it reads one folder up, in the assembled guide: its `../x.md` links become
+ * `./x.md`. Fenced blocks and code spans stay as written.
+ */
+function relinkFragment(text: string): string {
+  let fence = '';
+  const lines = text.split('\n').map((line) => {
+    const trimmed = line.trim();
+    const marker = /^(?:`{3,}|~{3,})/.exec(trimmed)?.[0] ?? '';
+    if (fence) {
+      // Only a bare run of the same character, at least as long, closes the block.
+      if (marker === trimmed && marker.startsWith(fence)) {
+        fence = '';
+      }
+      return line;
+    }
+    if (marker && !(marker.startsWith('`') && trimmed.slice(marker.length).includes('`'))) {
+      fence = marker;
+      return line;
+    }
+    // Text at even indexes, the runs of backticks between it at odd ones.
+    const parts = line.split(/(`+)/);
+    for (let i = 0; i < parts.length; i += 2) {
+      parts[i] = parts[i]!.replace(/]\(\.\.\/(?!\.\.\/)/g, '](./');
+      const close = parts.indexOf(parts[i + 1]!, i + 2);
+      if (close !== -1) {
+        i = close - 1;
+      }
+    }
+    return parts.join('');
+  });
+  return lines.join('\n');
+}
+
+/**
  * MIGRATION.md's per-diagram sections, assembled from `v13/docs/migration/*.md` so diagram
  * ports do not conflict there: everything from the first fragment's heading on is replaced by the fragments in
  * order, so a port adds its own file and a conflict in MIGRATION.md is resolved by regenerating.
@@ -525,13 +559,7 @@ export function assembleMigration(
         `${MIGRATION_DOC}: fragment ${fragments[i]!.name}'s "${h}" is also above them`
       );
   // One blank line between sections, one newline at the end, as prettier writes them.
-  const texts = fragments.map((f) =>
-    // Fenced blocks and code spans match first and stay as written.
-    `${f.text.trimEnd()}\n`.replace(
-      /^( *)(`{3,}|~{3,})[^]*?^\1\2|(`+)[^\n`]+\3|\]\(\.\.\/(?!\.\.\/)/gm,
-      (match: string) => (match === '](../' ? '](./' : match)
-    )
-  );
+  const texts = fragments.map((f) => `${relinkFragment(f.text.trimEnd())}\n`);
   return head + texts.join('\n');
 }
 
