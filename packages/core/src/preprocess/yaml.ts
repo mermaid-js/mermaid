@@ -553,9 +553,6 @@ export class YamlReader {
 
   blockScalar(header: string, parentIndent: number): string {
     const folded = header.startsWith('>');
-    let chomp = '';
-    if (header.includes('-')) chomp = '-';
-    else if (header.includes('+')) chomp = '+';
     const explicit = RE_INDENT_DIGIT.exec(header);
     let indent = explicit ? parentIndent + Number(explicit[0]) : -1;
     const out: string[] = [];
@@ -582,6 +579,8 @@ export class YamlReader {
       out.pop();
       trailing++;
     }
+    // Only the synthetic line starts at the range end. A line of fence indent starts earlier.
+    if (trailing > 0 && this.raw[this.i - 1] === this.end) trailing--;
     let text: string;
     if (folded) {
       text = '';
@@ -599,10 +598,9 @@ export class YamlReader {
     } else {
       text = out.join('\n');
     }
-    if (out.length === 0) return chomp === '+' ? '\n'.repeat(trailing) : '';
-    if (chomp === '-') return text;
-    if (chomp === '+') return text + '\n'.repeat(trailing + 1);
-    return text + '\n';
+    if (header.includes('-')) return text;
+    if (out.length > 0) text += '\n';
+    return header.includes('+') ? text + '\n'.repeat(trailing) : text;
   }
 
   /**

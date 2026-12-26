@@ -27,6 +27,15 @@ const tspansOf = (svg: string, cls: string): string[] => {
 };
 
 describe('YAML block scalars and values (#1629, D869)', () => {
+  it('renders a final |+ value without an extra blank line (#9560)', async () => {
+    const { model, layout, svg } = await renderJsonForTest('yaml\nhello: |+\n  world\n', LITERAL);
+    expect.soft(model.root).toMatchObject({
+      members: [{ key: 'hello', value: { type: 'string', value: 'world\n' } }],
+    });
+    expect(layout.json!.boxes[0]!.rows[0]!.value.lines).toHaveLength(1);
+    expect(svg).toContain('>world</text>');
+  });
+
   it('draws literal block scalars (|, |-, |+) with their line breaks in their row', async () => {
     const src = [
       'yaml',
