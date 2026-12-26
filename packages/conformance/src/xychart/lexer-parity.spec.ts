@@ -13,8 +13,8 @@ import { XYCHART_VARIANTS, xyChartGateCorpus } from './corpus.ts';
  * terminals, with the same images, as mermaid 12.2.0's `xychart.jison` lexer on the text v12
  * lexed (`capturedJisonLexer('xychart')`, from the capture).
  *
- * Corpus (`corpus.ts`, {@link xyChartGateCorpus}): the 62 e2e fixtures (the 11 baselines included), the 70 harvested v12
- * spec and syntax-page strings and the 141 cases of `corpus/xychart-cases.json` (the spec's
+ * Corpus (`corpus.ts`, {@link xyChartGateCorpus}): the 68 e2e fixtures (the 11 baselines included), the 70 harvested v12
+ * spec and syntax-page strings and the 143 cases of `corpus/xychart-cases.json` (the spec's
  * quirks: uppercase keywords, `xychartx`, `barchart`, unquoted text, the unreachable `MD_STR`,
  * glued comments, number forms, both orientations, `;`, plot before axis, missing band values,
  * duplicate categories, reversed ranges, `accTitle`/`accDescr`; unclosed and odd directives,
@@ -101,7 +101,7 @@ describe('xychart lexer parity with mermaid@12 (jison)', () => {
     // Every e2e fixture, harvested string and case reaches the lexer, but the listed cases.
     expect(e2e).toBe(68);
     expect(specs).toBe(70);
-    expect(cases).toBe(141);
+    expect(cases).toBe(143);
     expect(undetected.sort()).toEqual([...NOT_DETECTED.keys()].sort());
     expect(compared).toBe(items.length - NOT_DETECTED.size);
     expect(diffs).toEqual([]);

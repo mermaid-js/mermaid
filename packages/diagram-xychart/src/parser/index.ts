@@ -11,6 +11,7 @@ import type { XyChartLex } from './lexer.ts';
 import { v12Text } from './v12-text.ts';
 
 export {
+  XYCHART_ERRORBAR,
   parseXyChart,
   XYCHART_NO_PLOT,
   XYCHART_PLOT_BEFORE_AXIS,

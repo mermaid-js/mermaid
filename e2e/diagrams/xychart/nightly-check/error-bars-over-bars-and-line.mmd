@@ -1,0 +1,18 @@
+---
+description: >-
+  Two overlapping bar plots and a line with point labels, each with error bars,
+  data labels on: no bar may hide a whisker, and labels are drawn over them.
+config:
+  xyChart:
+    showDataLabel: true
+---
+xychart
+  title "Median task time (minutes)"
+  x-axis [v0.1, v0.2, v0.3]
+  y-axis "Minutes" 0 --> 50
+  bar [40, 30, 25]
+  errorbar: [8, 24 --> 44, 3]
+  bar [20, 16, 18]
+  errorbar: [2, 2, 2]
+  line [8 "low", 12, 10]
+  errorbar: [1, 2, 1]

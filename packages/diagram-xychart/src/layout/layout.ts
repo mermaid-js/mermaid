@@ -28,6 +28,7 @@ import type { RenderContext, Warning } from '@mermaid-js/core';
 import type { Size } from '@mermaid-js/core/layout';
 import type { AstId } from '@mermaid-js/core/parser-kit';
 import type { FontKey } from '@mermaid-js/core/text';
+import { errorBars } from './error-bars.ts';
 import { RectUnion } from '@mermaid-js/shared/layout';
 import type { Sides } from '@mermaid-js/shared/layout/segment-clip';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
@@ -352,7 +353,22 @@ function barPlot(
       bars.push({ datum, value, x, y: Math.min(base, end), width, height: Math.abs(base - end) });
     }
   });
-  return { kind: 'bar', index: plot.index, ast: plot.ast, bars, dataLabels: [] };
+  const whiskers = errorBars(plot, {
+    box,
+    horizontal,
+    band: size,
+    along: (x) => xAxis.scale(x),
+    across: (y) => yAxis.scale(y),
+    domain: yAxis.domain(),
+  });
+  return {
+    kind: 'bar',
+    index: plot.index,
+    ast: plot.ast,
+    bars,
+    dataLabels: [],
+    ...(whiskers.length > 0 ? { errorBars: whiskers, errorBarsAst: plot.errorBarsAst } : {}),
+  };
 }
 
 /**
@@ -504,6 +520,14 @@ function linePlot(
     if (!text) continue;
     pendingLabels.push({ point, measured: labels.texts.label(text, labels.font) });
   }
+  const whiskers = errorBars(plot, {
+    box,
+    horizontal,
+    band: xAxis.tickDistance(),
+    along: (x) => xAxis.scale(x),
+    across: (y) => yAxis.scale(y),
+    domain: yAxis.domain(),
+  });
   return {
     plot: {
       kind: 'line',
@@ -514,6 +538,7 @@ function linePlot(
       path: runs.map(linePath).join(''),
       strokeWidth: labels.lineWidth,
       pointLabels: [],
+      ...(whiskers.length > 0 ? { errorBars: whiskers, errorBarsAst: plot.errorBarsAst } : {}),
     },
     obstacles: lineObstacles(runs, labels.lineWidth),
     pendingLabels,

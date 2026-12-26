@@ -42,4 +42,19 @@ describe('xychart grammar differential', () => {
     expect(compared).toBeGreaterThan(1400);
     expect(diffs.slice(0, 20)).toEqual([]);
   }, 300_000);
+
+  it.each([
+    'xychart\n bar [1]\n errorbar: [1]',
+    'xychart\n bar [5, 6] errorbar: [1, 2 --> 9];line [1]',
+    'xychart\n errorbar: [1]\n bar [1]',
+    'xychart\n bar [1]\n errorbar: [1, 2]',
+    'xychart\n bar [1]\n errorbar: [-1]',
+    'xychart\n bar [1]\n errorbar: [1]\n errorbar: [1]',
+  ])('agrees on %j, where only the grammar is checked', (source) => {
+    const ref = referenceVerdict(source);
+    const hand = handWrittenVerdict(source);
+    expect(ref.accepted).toBe(true);
+    expect(hand.accepted).toBe(true);
+    if (!hand.semanticError) expect(hand.ast).toEqual(ref.ast);
+  });
 });

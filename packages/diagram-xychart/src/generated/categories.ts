@@ -46,4 +46,5 @@ export const xychartCategories = /* @__PURE__ */ kindCategories(T, {
   Blanks: 'Other',
   Semi: 'Other',
   Eof: 'Other',
+  ErrorBar: 'Keyword',
 });
