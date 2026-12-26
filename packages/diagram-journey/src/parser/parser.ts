@@ -22,10 +22,12 @@ import {
   firstHole,
   Kind,
   kindSet,
+  localOffset,
   nodeId,
   ParseState,
   Probe,
   ProbeCursor,
+  SourceOffsets,
   sourceView,
   syncTo,
   TokenCursor,
@@ -38,12 +40,14 @@ import type {
   ParseOptions,
   ParseResult,
   Range,
+  RelatedInfo,
   SourceView,
   TokenStream,
 } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import type { JourneyModel, JourneySection, JourneyTask } from '../model.ts';
+import { SCORE, scoreRange } from '../score.ts';
 import type {
   JourneyActorNode,
   JourneyDocument,
@@ -103,6 +107,7 @@ class JourneyParser extends OffsetTokenParser {
   /** Only in a probe parse (R-LANG-7, D95). */
   private readonly probe: Probe | undefined;
   private readonly children: JourneyStatementNode[] = [];
+  private readonly badScores: RelatedInfo[] = [];
   /** Mentions per actor name, for `a:<name>@<n>`. */
   private readonly mentions = new Map<string, number>();
   /** The sections and tasks read so far (the node cap counts them). */
@@ -136,6 +141,7 @@ class JourneyParser extends OffsetTokenParser {
   parse(): JourneyParseResult {
     this.header();
     this.document();
+    this.warnScores();
     const warnings = this.st.diagnostics.list.filter((d) => d.severity === 'warning');
     const model = buildModel(this.children, warnings, this.pre.frontMatter?.title);
     const ast: JourneyDocument = {
@@ -366,8 +372,42 @@ class JourneyParser extends OffsetTokenParser {
       people,
       children: this.actors(j, people),
     };
+    if (Number.isNaN(node.score) || node.score < SCORE.min || node.score > SCORE.max) {
+      this.badScores.push({
+        message: `${JSON.stringify(name.trim())} (${node.score})`,
+        range: this.badScoreRange(j),
+      });
+    }
     this.add(node, 'task');
     this.counted(node.range);
+  }
+
+  /** Find the score after removing directives, then map its first and last characters back. */
+  private badScoreRange(j: number): Range {
+    const view = this.view;
+    const data = span(localOffset(view, this.start(j)), localOffset(view, this.end(j)));
+    const score = scoreRange(view.text, data);
+    if (!view.runs) return score;
+    const offsets = new SourceOffsets(view.runs, score.start);
+    return span(offsets.source(score.start), offsets.source(score.end - 1) + 1);
+  }
+
+  /** D226, D947: name up to five tasks in one warning, but keep every score's location. */
+  private warnScores(): void {
+    const bad = this.badScores;
+    const first = bad[0];
+    if (!first) return;
+    const shown = bad
+      .slice(0, 5)
+      .map((s) => s.message)
+      .join(', ');
+    const more = bad.length > 5 ? ` and ${bad.length - 5} more` : '';
+    this.st.diagnostics.warning(
+      'JOURNEY_SCORE',
+      `Journey scores are drawn from ${SCORE.min} to ${SCORE.max}: ${shown}${more}. A score that is not a number is drawn at ${SCORE.mid}, others at the nearest end.`,
+      first.range,
+      bad.length > 1 ? { related: bad.slice(1) } : undefined
+    );
   }
 
   /** Why the task name at token `first` has no data after it. */

@@ -19,7 +19,7 @@ import type { JourneyModel, JourneySection, JourneyTask } from '../model.ts';
 import { envOf, type Env, type JourneyLayoutContext } from './env.ts';
 import { drawnRects, union } from './extent.ts';
 import { faceOf, lineEnd } from './faces.ts';
-import { drawnScore, SCORE, SECTION_SLOTS } from './metrics.ts';
+import { drawnScore, SECTION_SLOTS } from './metrics.ts';
 import type {
   ActivityLine,
   ActorDot,
@@ -79,24 +79,6 @@ function legendOf(
     y += Math.max(m.legendRow, bottom - top);
   }
   return { legend, widest };
-}
-
-const badScore = (score: number): boolean =>
-  Number.isNaN(score) || score < SCORE.min || score > SCORE.max;
-
-/** D226: one `JOURNEY_SCORE` warning per render, naming the tasks drawn at another score. */
-function warnScores(env: Env, tasks: readonly JourneyTask[]): void {
-  const bad = tasks.filter((t) => badScore(t.score));
-  if (bad.length === 0) return;
-  const shown = bad
-    .slice(0, 5)
-    .map((t) => `${JSON.stringify(t.name.trim())} (${t.score})`)
-    .join(', ');
-  const more = bad.length > 5 ? ` and ${bad.length - 5} more` : '';
-  env.warn({
-    code: 'JOURNEY_SCORE',
-    message: `Journey scores are drawn from ${SCORE.min} to ${SCORE.max}: ${shown}${more}. A score that is not a number is drawn at ${SCORE.mid}, others at the nearest end.`,
-  });
 }
 
 /**
@@ -281,7 +263,6 @@ function titleOf(model: JourneyModel, env: Env): Omit<PlacedLabel, 'x'> | undefi
 export function layoutJourney(model: JourneyModel, ctx: JourneyLayoutContext): JourneyLayout {
   const env = envOf(ctx);
   const { m } = env;
-  warnScores(env, model.tasks);
   const slots = actorSlots(model);
   const title = titleOf(model, env);
   const titleDrop = title ? Math.max(0, title.y + title.height + m.boxStroke / 2 - m.bandTop) : 0;

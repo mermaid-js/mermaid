@@ -153,9 +153,31 @@ describe('user journeys through the public API (#327)', () => {
     expect(legend).toEqual(['a:A&amp;amp;B', 'a:x&lt;br&gt;y']);
   });
 
-  it('warns once for scores outside 0-5 (D226)', async () => {
-    const { warnings } = await createMermaid().render('j', 'journey\n  A: 7: Me\n  B: x: Me\n');
-    expect(warnings.map((w) => w.code)).toEqual(['JOURNEY_SCORE']);
+  it('points JOURNEY_SCORE at the score alone (#3261)', async () => {
+    const source = 'journey\n  title T\n  section S\n    Do it: 9: Me\n';
+    const { warnings } = await createMermaid().render('j', source);
+    const start = source.indexOf('9');
+    expect(warnings).toMatchObject([{ code: 'JOURNEY_SCORE', range: { start, end: start + 1 } }]);
+    expect(warnings[0]!.related).toBeUndefined();
+  });
+
+  it('warns once and links the other invalid scores in source order (D226, D947)', async () => {
+    const source = 'journey\r\n  A: 7: Me\r\n  B: 5: Me\r\n  A: x: Me\r\n  C: -2\r\n';
+    const m = createMermaid();
+    const { warnings } = await m.render('j', source);
+    const rangeOf = (score: string) => {
+      const start = source.indexOf(score);
+      return { start, end: start + score.length };
+    };
+    expect(warnings).toMatchObject([
+      {
+        code: 'JOURNEY_SCORE',
+        range: rangeOf('7'),
+        related: [{ range: rangeOf('x') }, { range: rangeOf('-2') }],
+      },
+    ]);
+    expect((await m.parse(source)).warnings).toEqual(warnings);
+    expect(m.renderSync(source).warnings).toEqual(warnings);
   });
 
   it('keeps tall labels clear of the rows below them (D615, #769)', async () => {
