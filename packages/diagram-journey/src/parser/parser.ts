@@ -47,7 +47,7 @@ import type {
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import type { JourneyModel, JourneySection, JourneyTask } from '../model.ts';
-import { SCORE, scoreRange } from '../score.ts';
+import { SCORE } from '../score.ts';
 import type {
   JourneyActorNode,
   JourneyDocument,
@@ -385,8 +385,10 @@ class JourneyParser extends OffsetTokenParser {
   /** Find the score after removing directives, then map its first and last characters back. */
   private badScoreRange(j: number): Range {
     const view = this.view;
-    const data = span(localOffset(view, this.start(j)), localOffset(view, this.end(j)));
-    const score = scoreRange(view.text, data);
+    const start = localOffset(view, this.start(j)) + 1;
+    const end = localOffset(view, this.end(j));
+    const colon = view.text.indexOf(':', start);
+    const score = trimmed(view.text, span(start, colon < 0 ? end : Math.min(colon, end)));
     if (!view.runs) return score;
     const offsets = new SourceOffsets(view.runs, score.start);
     return span(offsets.source(score.start), offsets.source(score.end - 1) + 1);

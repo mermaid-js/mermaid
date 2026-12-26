@@ -10,7 +10,6 @@ import { journeyDocs } from '../generated/docs.ts';
 import type { JourneyModel, JourneyTask } from '../model.ts';
 import type { JourneyDocument, JourneyTaskNode } from '../parser/ast.ts';
 import { T } from '../parser/tokens.ts';
-import { scoreRange } from '../score.ts';
 import { code, meanScore, names, plural, scoreFace, span } from './tables.ts';
 import { inside } from '@mermaid-js/shared/parser/facet';
 
@@ -75,6 +74,16 @@ function taskHover(task: JourneyTask): string {
   const actors = named(task.people);
   const who = actors.length === 0 ? '' : `\n\nActors: ${names(actors)}`;
   return `**task** ${code(task.name.trim())}\n\n${facts.join(' · ')}${who}`;
+}
+
+/** The score's range in the data token at `data`: its first `:` piece, blanks off. */
+function scoreRange(text: string, data: Range): Range {
+  let start = data.start + 1;
+  const colon = text.indexOf(':', start);
+  let end = colon >= 0 && colon < data.end ? colon : data.end;
+  while (start < end && /\s/.test(text.charAt(start))) start++;
+  while (end > start && /\s/.test(text.charAt(end - 1))) end--;
+  return span(start, end);
 }
 
 export function journeyHover(
