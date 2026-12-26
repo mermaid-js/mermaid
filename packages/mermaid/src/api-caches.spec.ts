@@ -9,6 +9,38 @@ const TITLED = 'flowchart LR\n  accTitle: T\n  A --> B';
 const ids = (svg: string) => [...svg.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
 
 describe('per-call config snapshots', () => {
+  it('adds data-ast for one render without switching literal colours back to CSS variables', async () => {
+    const m = createMermaid();
+    m.initialize({ output: { cssVariables: false, dataAst: false } });
+    const baseline = await m.render('qa', FLOW);
+    expect(baseline.svg).not.toContain('var(--_');
+    expect(baseline.svg).not.toContain('data-ast=');
+
+    const { svg } = await m.render('qa', FLOW, { config: { output: { dataAst: true } } });
+    expect(svg).toContain('data-ast=');
+    expect(svg).not.toContain('var(--_');
+    expect((await m.render('qa', FLOW)).svg).toBe(baseline.svg);
+  });
+
+  it('gives partial and explicit output options the same SVG and generated title id', async () => {
+    const m = createMermaid();
+    m.initialize({ output: { cssVariables: false } });
+    const partial = { config: { output: { dataAst: true } } };
+    await m.prepare(TITLED, partial);
+    const { svg } = m.renderSync(TITLED, partial);
+    expect(svg).toContain('data-ast=');
+    expect(svg).not.toContain('var(--_');
+    const both = { cssVariables: false, dataAst: true };
+    expect(svg).toBe(m.renderSync(TITLED, { config: { output: both } }).svg);
+  });
+
+  it('lets an explicit per-call cssVariables setting override the initialized one', async () => {
+    const m = createMermaid();
+    m.initialize({ output: { cssVariables: false } });
+    const { svg } = await m.render('qa', FLOW, { config: { output: { cssVariables: true } } });
+    expect(svg).toContain('var(--_');
+  });
+
   it('follows what a reused config object holds, not its identity', async () => {
     const m = createMermaid();
     const config: InitializeConfig = { theme: 'classic-dark' };

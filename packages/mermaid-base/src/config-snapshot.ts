@@ -99,15 +99,21 @@ export interface Snapshot {
   readonly limits: Readonly<Limits>;
 }
 
-function withLimits(
-  config: Readonly<MermaidConfig>,
-  options: Readonly<IntegratorOptions>
-): Snapshot {
-  return { config, options, limits: resolveLimits(config, options.limits) };
+/** Only output and limits merge by field. Measurers and arrays keep their identity. */
+function mergeOptions(
+  { output, limits, ...rest }: IntegratorOptions,
+  base: Readonly<IntegratorOptions> = {}
+): Readonly<IntegratorOptions> {
+  const options = { ...base, ...rest };
+  if (isPlain(output)) options.output = freeze(mergeInto({ ...base.output }, output));
+  if (isPlain(limits)) options.limits = freeze(mergeInto({ ...base.limits }, limits));
+  return Object.freeze(options);
 }
 
 /** Keys sorted, so equal configs serialise equally whatever their key order. */
 function stableJson(value: unknown): string {
+  // JSON.stringify maps Infinity (an explicit unlimited cap) to the same key as undefined below.
+  if (typeof value === 'number') return String(value);
   if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
   if (value && typeof value === 'object') {
     const entries = Object.keys(value)
@@ -152,8 +158,8 @@ export function defaultIdPrefix(
   return `mermaid-${(h >>> 0).toString(36)}`;
 }
 
-/** The frozen snapshot of an `initialize()` config; non-plain inputs initialize with defaults. */
-export function snapshot(input?: InitializeConfig): Snapshot {
+/** The frozen snapshot of an `initialize()` config or a per-call config over it. */
+export function snapshot(input?: InitializeConfig, base?: Snapshot): Snapshot {
   const config: Plain = {};
   const options: Plain = {};
   if (isPlain(input))
@@ -168,19 +174,13 @@ export function snapshot(input?: InitializeConfig): Snapshot {
     if (vars.fontFamily === undefined)
       merged.themeVariables = { ...vars, fontFamily: merged.fontFamily };
   }
-  return withLimits(freeze(merged), Object.freeze(options) as IntegratorOptions);
-}
-
-function overlay(base: Snapshot, extra: InitializeConfig): Snapshot {
-  const next = snapshot(extra);
-  const limits =
-    base.options.limits || next.options.limits
-      ? { ...base.options.limits, ...next.options.limits }
-      : undefined;
-  return withLimits(
-    freeze(mergeInto(mergeInto({}, base.config as Plain), next.config as Plain)),
-    Object.freeze({ ...base.options, ...next.options, ...(limits ? { limits } : {}) })
-  );
+  const resolved = freeze(base ? mergeInto({ ...base.config }, merged as Plain) : merged);
+  const integrator = mergeOptions(options, base?.options);
+  return {
+    config: resolved,
+    options: integrator,
+    limits: resolveLimits(resolved, integrator.limits),
+  };
 }
 
 const OVERLAY_CACHE_SIZE = 16;
@@ -208,7 +208,7 @@ export class Overlays {
     if (s) {
       this.snapshots.delete(key);
     } else {
-      s = overlay(site, extra);
+      s = snapshot(extra, site);
       if (this.snapshots.size >= OVERLAY_CACHE_SIZE)
         this.snapshots.delete(this.snapshots.keys().next().value!);
     }
