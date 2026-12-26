@@ -257,10 +257,12 @@ Communication tools and platforms
 
 ### Other
 
+- [ArabyBot Chatbot Flowchart Maker](https://arabybot.com/tools/chatbot-flowchart?lang=en) - Plan a chatbot conversation on a board in the browser and copy it as a Mermaid flowchart, in English, French or right-to-left Arabic
 - [Bisheng](https://www.npmjs.com/package/bisheng)
   - [bisheng-plugin-mermaid](https://github.com/yct21/bisheng-plugin-mermaid)
 - [Blazorade Mermaid: Render Mermaid diagrams in Blazor applications](https://github.com/Blazorade/Blazorade-Mermaid/wiki)
 - [Codemia: A tool to practice system design problems](https://codemia.io) ✅
+- [DNS Mapper](https://arabyhost.com/en/tools/dns-map/) - Draws a domain's DNS records, or a whole zone file, and copies the map as a Mermaid flowchart
 - [ExDoc](https://github.com/elixir-lang/ex_doc)
   - [Rendering Mermaid graphs](https://github.com/elixir-lang/ex_doc#rendering-mermaid-graphs)
 - [MarkChart: Preview Mermaid diagrams on macOS](https://markchart.app/)
@@ -284,4 +286,4 @@ Communication tools and platforms
 - **MIME type:** `text/vnd.mermaid`
 - **List your integration:** Open a pull request on [`mermaid-js/mermaid`](https://github.com/mermaid-js/mermaid) or share in `#showcase` on [Discord](https://discord.gg/sKeNQX4Wtj).
 
-<!--- cspell:ignore Blazorade markdownview --->
+<!--- cspell:ignore ArabyBot Blazorade markdownview --->
