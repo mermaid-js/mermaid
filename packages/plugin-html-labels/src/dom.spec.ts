@@ -37,6 +37,7 @@ function placeholder(opts: {
   rect?: Record<string, string> | null;
   desc?: string | null;
   fill?: string;
+  fillAttribute?: string;
   classes?: readonly string[];
 }) {
   const rect = opts.rect === null ? null : part(opts.rect ?? { width: '40', height: '20' });
@@ -44,6 +45,8 @@ function placeholder(opts: {
   const classSet = new Set(opts.classes ?? []);
   const g = {
     fill: opts.fill ?? 'rgb(1, 2, 3)',
+    closest: (sel: string) =>
+      sel === '[fill]' && opts.fillAttribute ? part({ fill: opts.fillAttribute }) : null,
     children: [rect, desc] as unknown[],
     classList: { contains: (cls: string) => classSet.has(cls) },
     querySelector: (sel: string) => (sel === ':scope > rect' ? rect : desc),
@@ -53,7 +56,12 @@ function placeholder(opts: {
 }
 
 function rootOf(gs: ReturnType<typeof placeholder>[], withView = true) {
-  const view = { getComputedStyle: (g: { fill: string }) => ({ fill: g.fill }) };
+  const view = {
+    getComputedStyle: (element: { fill?: string }) => ({
+      fill: element.fill,
+      color: 'rgb(1, 2, 3)',
+    }),
+  };
   const document = {
     defaultView: withView ? view : null,
     createElementNS: (ns: string, tag: string) => holderOf(ns, tag),
@@ -86,6 +94,22 @@ describe('mountLabels', () => {
     expect(holder.children[0].firstElementChild).toEqual({
       html: '<b>x</b>',
       style: { verticalAlign: 'top', color: 'rgb(1, 2, 3)' },
+    });
+  });
+
+  it('preserves the inherited theme reference instead of freezing its computed colour (#9551)', () => {
+    const g = placeholder({ fillAttribute: 'var(--_pt)' });
+    mountLabels(rootOf([g]), sanitize);
+    expect(mounted(g).children[0].firstElementChild).toMatchObject({
+      style: { color: 'var(--_pt)' },
+    });
+  });
+
+  it('keeps the computed colour for references outside the Mermaid theme', () => {
+    const g = placeholder({ fillAttribute: 'var(--other)' });
+    mountLabels(rootOf([g]), sanitize);
+    expect(mounted(g).children[0].firstElementChild).toMatchObject({
+      style: { color: 'rgb(1, 2, 3)' },
     });
   });
 

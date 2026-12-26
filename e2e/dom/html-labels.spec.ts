@@ -98,6 +98,40 @@ test('run() mounts each label as HTML of the size it was measured at', async ({ 
   await expect(page.locator('#d text')).toHaveCount(0);
 });
 
+test('mounted HTML labels follow primaryTextColor without a re-render (#9551)', async ({
+  page,
+}) => {
+  await open(page);
+  await run(page, 'usecase-beta\nactor Customer');
+  await page.addStyleTag({ content: '#d { --mermaid-primaryTextColor: #ab3210 }' });
+  expect(await labels(page)).toMatchObject([
+    { fill: 'rgb(171, 50, 16)', color: 'rgb(171, 50, 16)' },
+  ]);
+});
+
+test('flowchart HTML labels keep their own theme variables and explicit colours (#9551)', async ({
+  page,
+}) => {
+  await open(page);
+  await run(page, FLOW + '\n  style B color:#123456');
+  await page.addStyleTag({
+    content: '#d { --mermaid-nodeTextColor: #ab3210; --mermaid-flowchartEdgeLabelColor: #234567 }',
+  });
+  expect(await labels(page)).toMatchObject([
+    { color: 'rgb(35, 69, 103)' },
+    { color: 'rgb(171, 50, 16)' },
+    { color: 'rgb(18, 52, 86)' },
+  ]);
+});
+
+test('a page rule overriding an SVG fill still sets the HTML text colour', async ({ page }) => {
+  await open(page);
+  await page.addStyleTag({ content: '#d g.mermaid-html-label { fill: #123456 }' });
+  await run(page, FLOW);
+  const mounted = await labels(page);
+  expect(mounted.map((label) => label.color)).toEqual(Array(3).fill('rgb(18, 52, 86)'));
+});
+
 for (const fixture of ['baseline/text/labels', 'nightly-check/title-styling']) {
   test(`journey title stays above the first section: ${fixture}`, async ({ page }) => {
     await open(page);
