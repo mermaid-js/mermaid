@@ -210,6 +210,7 @@ Communication tools and platforms
   - [Adding diagrams to your Astro site with MermaidJS and Playwright](https://agramont.net/blog/diagraming-with-mermaidjs-astro/)
 - [Codedoc](https://codedoc.cc/)
   - [codedoc-mermaid-plugin](https://www.npmjs.com/package/codedoc-mermaid-plugin)
+- [Cropmark](https://cropmark.app/mermaid-to-pdf/) ✅ - Converts Markdown to PDF online and renders Mermaid diagrams, kept whole on the page.
 - [Docsy Hugo Theme](https://www.docsy.dev/docs/content/diagrams-and-formulae/) ✅
 - <span id="platform-docusaurus"></span>[Docusaurus](https://docusaurus.io/docs/markdown-features/diagrams) ✅
 - [Fullbleed](https://docs.fullbleed.dev/guides/markdown-pdf/#print-mermaid-diagrams-from-markdown) - Converts Markdown to PDF with a subset of Mermaid syntax via `beautiful-mermaid`.
