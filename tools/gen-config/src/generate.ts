@@ -526,7 +526,11 @@ export function assembleMigration(
       );
   // One blank line between sections, one newline at the end, as prettier writes them.
   const texts = fragments.map((f) =>
-    `${f.text.trimEnd()}\n`.replace(/\]\(\.\.\/(?!\.\.\/)/g, '](./')
+    // Fenced blocks and code spans match first and stay as written.
+    `${f.text.trimEnd()}\n`.replace(
+      /^( *)(`{3,}|~{3,})[^]*?^\1\2|(`+)[^\n`]+\3|\]\(\.\.\/(?!\.\.\/)/gm,
+      (match: string) => (match === '](../' ? '](./' : match)
+    )
   );
   return head + texts.join('\n');
 }
