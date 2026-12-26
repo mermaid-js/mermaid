@@ -70,12 +70,14 @@ describe('invisible characters in messages (#3097)', () => {
     expect(warnings[0]!.related!.map((r) => r.message)).toEqual(['`a<U+200B>` is first used here']);
   });
 
-  it('leaves out one at the cut of a long text, which may shape what follows', async () => {
-    const start = 'x'.repeat(198) + '1';
-    // The whole keycap is `1\ufe0f\u20e3`. The text is cut before its last character.
-    const { shortMessage } = await reject(`${start}\ufe0f\u20e3`);
-    expect(shortMessage).toContain(`text: ${start}`);
-    expect(shortMessage).not.toMatch(/\ufe0f|<U\+/);
+  it.each([
+    ['a keycap', '1\ufe0f', '\u20e3', '1'],
+    ['a zero-width space', 'x\u200b', '\u20e3', 'x<U+200B>'],
+    ['a joiner before a letter', 'x\u200d', 'y', 'x<U+200D>'],
+  ])('reads past the cut of a long text for %s', async (_what, end, rest, shown) => {
+    const start = 'x'.repeat(198);
+    const { shortMessage } = await reject(start + end + rest);
+    expect(shortMessage).toMatch(new RegExp(`text: ${start}${shown.replace('+', '\\+')}$`));
   });
 
   it('keeps the joiner of an emoji', async () => {

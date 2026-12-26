@@ -391,16 +391,6 @@ function checkLayoutExtension(value: unknown): ExtensionPlugin {
   return p;
 }
 
-/**
- * The start of `text` for a message. An invisible character at the cut is left out: it may shape
- * the text after it, which is not shown.
- */
-function excerpt(text: string): string {
-  let end = Math.min(200, text.length);
-  if (end < text.length) while (/\p{DI}/u.test(text.charAt(end - 1))) end--;
-  return text.slice(0, end);
-}
-
 /** The order entries were handed over in, whichever finished registering first. */
 const bySeq = (a: { readonly seq: number }, b: { readonly seq: number }): number => a.seq - b.seq;
 
@@ -581,7 +571,7 @@ export class Registry {
     }
     throw new MermaidError(
       'UNSUPPORTED_DIAGRAM',
-      `No diagram type detected matching given configuration for text: ${nameInvisible(excerpt(body))}${unregisteredPluginHint()}`,
+      `No diagram type detected matching given configuration for text: ${nameInvisible(body.slice(0, 200), body.slice(200, 202))}${unregisteredPluginHint()}`,
       { source: src, offset: start }
     );
   }

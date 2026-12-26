@@ -126,10 +126,16 @@ const codePoint = (c: string): string =>
 
 /**
  * `text` for a message, with each {@link BLANK} or {@link INVISIBLE} character as its code point:
- * `<U+200B>`. Blanks go first, so that a joiner beside one is named in the same call.
+ * `<U+200B>`. Blanks go first, so that a joiner beside one is named in the same call. If `text` was
+ * cut, `rest` is what follows it. A character at the cut that may shape `rest` is left out.
  */
-export function nameInvisible(text: string): string {
-  return text.replace(BLANK, codePoint).replace(INVISIBLE, (run) => run.replace(/./gu, codePoint));
+export function nameInvisible(text: string, rest = ''): string {
+  const shapesRest = /^\P{ASCII}/u.test(rest);
+  return text
+    .replace(BLANK, codePoint)
+    .replace(INVISIBLE, (run: string, at: number, whole: string) =>
+      shapesRest && at + run.length === whole.length ? '' : run.replace(/./gu, codePoint)
+    );
 }
 
 function clampRelated(
