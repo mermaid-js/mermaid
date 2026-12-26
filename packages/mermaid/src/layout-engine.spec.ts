@@ -11,8 +11,10 @@ import { swimlane } from '@mermaid-js/core/layout/swimlane';
 import { tree } from '@mermaid-js/core/layout/tree';
 import type { DiagramPlugin, RenderContext } from '@mermaid-js/core';
 import type { SvgWriter } from '@mermaid-js/core/svg';
+import { addDiscovered } from '@mermaid-js/mermaid-base/internal';
 import { describe, expect, it } from 'vitest';
 import { createMermaid, NotLoadedError, type MermaidError } from './index.ts';
+import { createMermaid as createSlim } from './slim.ts';
 
 const EDGES = ['r>a', 'r>b', 'r>c', 'a>d'];
 
@@ -86,6 +88,63 @@ function thrown(f: () => unknown): MermaidError {
   }
   throw new Error('expected a throw');
 }
+
+describe('synchronous layout once a graph plugin is available (R-API-2, D173)', () => {
+  it('keeps the built-in stand-in when a loader already owns the layered name', async () => {
+    const m = createMermaid();
+    m.registerLayoutLoaders([{ name: 'layered', loader: async () => tree }]);
+    await m.registerPlugins([probe()]);
+    const result = m.renderSync(TEXT, { placeholders: true });
+    expect(result.warnings.map((w) => w.code)).toEqual(['PLACEHOLDER']);
+    expect(desc(result.svg)).toBe(BY_LAYERED);
+    await m.preload({ layouts: ['layered'] });
+    expect(desc(m.renderSync(TEXT).svg)).toBe(BY_TREE);
+    expect(desc(m.renderSync(withLayout('dagre')).svg)).toBe(BY_LAYERED);
+  });
+
+  it('can draw a lazy graph immediately after parse, without prepare', async () => {
+    const m = createMermaid();
+    const plugin = probe();
+    await m.registerPlugins([
+      { id: plugin.id, detector: plugin.detector, loader: async () => plugin },
+    ]);
+    await m.parse(TEXT);
+    expect(desc(m.renderSync(TEXT).svg)).toBe(BY_LAYERED);
+  });
+
+  it('can draw an eager graph as soon as discovery settles', async () => {
+    const m = createMermaid();
+    await addDiscovered(m, [{ kind: 'plugin', package: 'pkg-probe', plugin: probe() }]);
+    expect(desc(m.renderSync(TEXT).svg)).toBe(BY_LAYERED);
+  });
+
+  it('can draw an eager graph in an empty slim slot through its built-in detector (D925)', async () => {
+    const m = createSlim();
+    await m.registerPlugins([{ ...probe(), id: 'flowchart' }]);
+    expect(desc(m.renderSync(TEXT.replace('probe', 'flowchart TD')).svg)).toBe(BY_LAYERED);
+  });
+
+  it('keeps an eager replacement when a previous slim slot finishes loading (D925)', async () => {
+    const m = createSlim();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const id = 'flowchart';
+    await m.registerPlugins([
+      {
+        id,
+        loader: async () => {
+          await gate;
+          return { ...probe(MINDMAP_LIKE), id };
+        },
+      },
+    ]);
+    const loading = m.preload({ types: [id] });
+    await m.registerPlugins([{ ...probe(), id }], { replace: true });
+    release();
+    await loading;
+    expect(desc(m.renderSync(TEXT).svg)).toBe(BY_LAYERED);
+  });
+});
 
 describe('a plugin’s layout engine (D284)', () => {
   it('lays out with the plugin’s default when no config layer sets `layout`', async () => {

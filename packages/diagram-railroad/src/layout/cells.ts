@@ -5,7 +5,7 @@
  * SVG path carries none of this. A point is a cell's centre; `../ascii/draw.ts` draws each
  * primitive in the cells it passes through.
  */
-import { cellProfile, type UnitProfile } from '@mermaid-js/core/layout';
+import { cellProfile, type UnitProfile } from '@mermaid-js/core/layout/runtime';
 import type { Measurer } from '@mermaid-js/core/text';
 import type { RailroadModel } from '../model.ts';
 import {

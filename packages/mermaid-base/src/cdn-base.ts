@@ -29,6 +29,18 @@ export function cdnUrl(path: string): string {
 }
 
 /**
+ * CDN builds supply the static dependencies of this diagram from the same build. Start them
+ * together so the browser need not download the diagram before discovering its layout engine.
+ */
+export function importDiagram(url: string, dependencies: readonly string[]): Promise<unknown> {
+  const diagram: Promise<unknown> = import(url);
+  // A cached entry may list old hashes after a deploy. Only the diagram's own imports can
+  // determine success. A failure to load one of its actual dependencies still rejects it.
+  for (const path of dependencies) void import(new URL(path, url).href).catch(() => undefined);
+  return diagram;
+}
+
+/**
  * Used to wrap `initialize()` so it also accepted `cdnBase`. The option is disabled (D945,
  * replacing D163): `initialize()` is returned as it is, so the base is always the default, and
  * `cdnBase` is an unknown config key like any other. Kept until the feature is deleted.

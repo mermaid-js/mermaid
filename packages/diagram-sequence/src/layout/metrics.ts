@@ -10,7 +10,7 @@
  * kept at least at the profile's minimum, as the flowchart builder does (`fromPx`).
  */
 import type { SequenceDiagramConfig } from '@mermaid-js/core/config';
-import { fromPx, type Point, type UnitProfile } from '@mermaid-js/core/layout';
+import { fromPx, type Point, type UnitProfile } from '@mermaid-js/core/layout/runtime';
 import type { Theme } from '@mermaid-js/core/theme';
 import type { ParticipantKind } from '../model.ts';
 import { configNumber } from '@mermaid-js/shared/config/readers';

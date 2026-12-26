@@ -1,3 +1,4 @@
+import { graphLayout } from '@mermaid-js/core/layout';
 import {
   cellLayout,
   layoutForUnits,
@@ -34,7 +35,7 @@ export const architecture = {
   id: 'architecture',
   formats: ['svg', 'ascii'] as const,
   [cellLayout]: () => import('./ascii.ts').then((entry) => entry.layoutCells),
-  layoutKind: 'graph' as const,
+  ...graphLayout,
   layoutEngine: architectureLayoutEngine,
   configDefaults: architectureConfigDefaults as Readonly<Record<string, unknown>>,
   detector: (text: string): boolean => detectArchitecture(text),

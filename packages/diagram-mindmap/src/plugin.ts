@@ -1,3 +1,4 @@
+import { graphLayout } from '@mermaid-js/core/layout';
 import type { DiagramParseContext, DiagramPlugin, RenderContext } from '@mermaid-js/core';
 import { resolveLimits } from '@mermaid-js/core/limits';
 import type { SvgWriter } from '@mermaid-js/core/svg';
@@ -28,7 +29,7 @@ import { theme } from './theme/table.ts';
 export const mindmap = {
   id: 'mindmap',
   formats: ['svg', 'ascii'] as const,
-  layoutKind: 'graph' as const,
+  ...graphLayout,
   [cellLayout]: () => import('./ascii.ts').then((entry) => entry.layoutCells),
   layoutEngine: { default: 'tree', aliases: { 'cose-bilkent': 'tree' } },
   configDefaults: mindmapConfigDefaults as Readonly<Record<string, unknown>>,

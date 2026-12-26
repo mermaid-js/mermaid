@@ -15,7 +15,7 @@
  */
 import type { TextRenderContext } from '@mermaid-js/core';
 import { ascii as asciiGlyphs, asciiOptions, cellMeasurer, unicode } from '@mermaid-js/core/ascii';
-import { cellProfile } from '@mermaid-js/core/layout';
+import { cellProfile } from '@mermaid-js/core/layout/runtime';
 import { railroadSection } from './config.ts';
 import { layoutInCells } from './layout/cells.ts';
 import type { RailroadLayout } from './layout/index.ts';

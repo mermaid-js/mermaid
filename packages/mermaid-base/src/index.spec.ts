@@ -1,11 +1,13 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DiagramPlugin } from '@mermaid-js/core';
+import { cellLayout } from '@mermaid-js/core/internal/cell-layout';
 import { hasAuthoredDiagramOption } from '@mermaid-js/core/ascii';
 import type { SvgWriter } from '@mermaid-js/core/svg';
 import mermaid, { createMermaid, MermaidError } from './index.ts';
 import * as baseExports from './index.ts';
+import { addDiscovered } from './discovery.ts';
 import { VERSION } from './version.ts';
 
 const FLOW = 'flowchart LR\n  A[Start] --> B(End)\n';
@@ -51,6 +53,143 @@ function fakeDiagram(
       : {}),
   };
 }
+
+it.each(['layered', 'dagre'])('can register a graph offline after preloading %s', async (name) => {
+  const m = createMermaid();
+  await m.preload({ layouts: [name] });
+  vi.doMock('./layered.ts', () => {
+    throw new Error('offline');
+  });
+  try {
+    await m.registerPlugins([{ ...fakeDiagram('external'), layoutKind: 'graph' }]);
+    expect(m.renderSync('external').svg).toContain('class="fake-external"');
+  } finally {
+    vi.doUnmock('./layered.ts');
+  }
+});
+
+it('can retry the same eager first-party graph after its engine failed to load', async () => {
+  const m = createMermaid();
+  const graph = { ...fakeDiagram('flowchart'), layoutKind: 'graph' as const };
+  vi.doMock('./layered.ts', () => {
+    throw new Error('offline');
+  });
+  try {
+    await expect(m.registerPlugins([graph])).rejects.toThrow();
+  } finally {
+    vi.doUnmock('./layered.ts');
+  }
+  await m.registerPlugins([graph]);
+  expect(m.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
+  await expect(m.registerPlugins([graph])).rejects.toThrow(/replace: true/);
+});
+
+it('can retry a first-party loader requested during registration', async () => {
+  const m = createMermaid();
+  let offline = true;
+  const loader = async () => {
+    if (offline) throw new Error('offline');
+    return fakeDiagram('flowchart');
+  };
+  const register = () => m.registerPlugins([{ id: 'flowchart', loader }], { lazyLoad: false });
+  await expect(register()).rejects.toThrow('offline');
+  offline = false;
+  await register();
+  expect(m.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
+});
+
+it('keeps a replacement when the earlier first-party load fails later', async () => {
+  const m = createMermaid();
+  let fail!: (e: Error) => void;
+  const pending = new Promise<never>((_, reject) => (fail = reject));
+  const first = m.registerPlugins([{ id: 'flowchart', loader: () => pending }], {
+    lazyLoad: false,
+  });
+  const replacement = fakeDiagram('flowchart');
+  await m.registerPlugins([replacement], { replace: true });
+  fail(new Error('offline'));
+  await expect(first).rejects.toThrow('offline');
+  expect(m.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
+  await expect(m.registerPlugins([replacement])).rejects.toThrow(/replace: true/);
+});
+
+it.each(['external', 'registerPlugins', 'registerExternalDiagrams'] as const)(
+  'preserves explicit detector order while a graph loads through %s',
+  async (path) => {
+    const m = createMermaid();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    vi.doMock('./layered.ts', async (original) => {
+      await gate;
+      return original();
+    });
+    try {
+      const first =
+        path === 'external'
+          ? m.registerPlugins([{ ...fakeDiagram('first'), layoutKind: 'graph' }])
+          : m[path]([{ ...fakeDiagram('flowchart'), layoutKind: 'graph' }, fakeDiagram('first')]);
+      await m.registerPlugins([fakeDiagram('second')]);
+      expect(m.detectType('shared input')).toBe('second');
+      release();
+      await first;
+      expect(m.detectType('shared input')).toBe('first');
+    } finally {
+      release();
+      vi.doUnmock('./layered.ts');
+    }
+  }
+);
+
+it.each(['external', 'flowchart'])(
+  'keeps the newer registration of %s when a graph finishes late',
+  async (id) => {
+    const m = createMermaid();
+    const options = { replace: true };
+    const old = { ...fakeDiagram('old'), id, layoutKind: 'graph' as const };
+    const latest = { ...fakeDiagram('latest'), id };
+    await Promise.all([
+      m.registerPlugins([old], options),
+      m.registerPlugins([fakeDiagram('middle'), latest], options),
+    ]);
+    expect(m.renderSync(id === 'flowchart' ? FLOW : 'shared input').svg).toContain(
+      'class="fake-latest"'
+    );
+  }
+);
+
+it('keeps the previous diagram and skips discovery if the graph engine fails to load', async () => {
+  const m = createMermaid();
+  await m.registerPlugins([fakeDiagram('flowchart')]);
+  const graph = (id: string) => ({ ...fakeDiagram(id), layoutKind: 'graph' as const });
+  vi.doMock('./layered.ts', () => {
+    throw new Error('unavailable engine');
+  });
+  try {
+    await expect(m.registerPlugins([graph('flowchart')], { replace: true })).rejects.toThrow();
+    expect(m.renderSync(FLOW).svg).toContain('class="fake-flowchart"');
+    const warnings = await addDiscovered(m, [
+      { kind: 'plugin', package: 'external', plugin: graph('external') },
+    ]);
+    expect(warnings).toMatchObject([{ code: 'PLUGIN_SKIPPED', package: 'external' }]);
+    expect(() => m.detectType('unknown text')).toThrow();
+  } finally {
+    vi.doUnmock('./layered.ts');
+  }
+});
+
+it('handles every eager import failure and reports the first one in registration order', async () => {
+  const m = createMermaid();
+  const failed = (id: string) => ({
+    ...fakeDiagram(id, { ascii: true }),
+    [cellLayout]: async () => {
+      throw new Error(`unavailable ${id}`);
+    },
+  });
+  await expect(m.registerPlugins([failed('flowchart'), failed('er')])).rejects.toThrow(
+    'unavailable flowchart'
+  );
+  await m.registerPlugins([fakeDiagram('flowchart'), fakeDiagram('er')]);
+});
 
 async function rejection(p: Promise<unknown>): Promise<MermaidError> {
   try {
