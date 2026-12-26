@@ -76,7 +76,7 @@ describe('gen-config', () => {
     // The numbered fragments keep the old order; a port's `<type>.md` sorts after them.
     expect(found.map((f) => f.name)).toEqual([...found.map((f) => f.name)].sort());
     const doc = read('v13/docs/MIGRATION.md')!;
-    expect(doc.endsWith(found.map((f) => f.text).join('\n'))).toBe(true);
+    expect(assembleMigration(doc, found)).toBe(doc);
     const head = '# Migrating\n\nIntro.\n\n';
     const a = { name: '010-a.md', text: '## A\n\nOne.\n' };
     const b = { name: '020-b.md', text: '## B\n\nTwo.\n' };
@@ -86,6 +86,25 @@ describe('gen-config', () => {
     expect(assembleMigration(doc2, [a, b, usecase])).toBe(`${doc2}\n${usecase.text}`);
     const edited = { ...a, text: '## A\n\nOne, edited.\n' };
     expect(assembleMigration(doc2, [edited, b])).toBe(`${head}${edited.text}\n${b.text}`);
+    // A link to a page beside MIGRATION.md is rewritten for its folder; other links stay.
+    const links = {
+      name: 'l.md',
+      text: '## L\n\n[a](../ascii.md#l) [b](../../x.md) [c](./y.md)\n',
+    };
+    expect(assembleMigration(head, [links])).toBe(
+      `${head}## L\n\n[a](./ascii.md#l) [b](../../x.md) [c](./y.md)\n`
+    );
+    // A link in a code example is not a link, so it stays as written.
+    const link = '[a](../ascii.md)';
+    const code = [
+      `\`\`\`md\n${link}\n\`\`\``,
+      // The closing fence may be indented differently or longer; a shorter run does not close.
+      `\`\`\`\`md\n\`\`\`\n${link}\n  \`\`\`\`\``,
+      `~~~md\n\`\`\`\n${link}\n~~~`,
+      `\`${link}\` and \`\`\`${link}\`\`\``,
+    ].join('\n\n');
+    const examples = { name: 'e.md', text: `## E\n\n${code} [c](../ascii.md)\n` };
+    expect(assembleMigration(head, [examples])).toBe(`${head}## E\n\n${code} [c](./ascii.md)\n`);
     // The first time, the sections go after the doc.
     expect(assembleMigration('# Migrating\n', [b])).toBe('# Migrating\n\n' + b.text);
     expect(assembleMigration(head, [])).toBe(head);
