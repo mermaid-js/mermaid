@@ -82,7 +82,8 @@ const noteEdge = (
 /** A node for every note whose target is drawn, and a headless edge between the two. */
 const addNotes: Extend = ({ graph, views, nodes, edges }, model, nest, m, measureNode, curve) => {
   const notes = (model.notes ?? []).filter((n) => views.has(n.target));
-  if (notes.length > 0) graph.beside = layoutBeside;
+  if (notes.length === 0) return;
+  graph.beside = layoutBeside;
   const label = m.label('', false, m.font, 0);
   const box = { label, style: m.styleOf([]) };
   // The dashes of a state diagram's note line.

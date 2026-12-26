@@ -97,6 +97,14 @@ describe('flowchart notes', () => {
     }
   });
 
+  it('change nothing for a label that reads as one and loads them', async () => {
+    const { warnings } = await createMermaid().render(
+      'd',
+      '%%{init: {"flowchart": {"curve": "unknown"}}}%%\nflowchart TB\n  A["before; note right of way"] --> B\n  linkStyle default interpolate linear'
+    );
+    expect(warnings).toEqual([]);
+  });
+
   it('do not load with a label that reads as one', async () => {
     const m = createMermaid();
     await m.prepare('flowchart TB\n  A --> B');
