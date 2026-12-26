@@ -276,6 +276,7 @@ Communication tools and platforms
 - [Schema3D](https://schema3d.com) - Browser-only 3D visualizer for Mermaid ER diagrams (also SQL / DrawDB); shareable URL, no live DB
 - [speccharts: Turn your test suites into specification diagrams](https://github.com/arnaudrenaud/speccharts)
 - [termaid: Render Mermaid diagrams as Unicode art in the terminal](https://github.com/fasouto/termaid)
+- [VeloUtils: Edit and preview Mermaid diagrams offline on macOS](https://veloutils.app) ✅
 - [Vitepress Plugin](https://github.com/sametcn99/vitepress-mermaid-renderer)
 
 ## Building an Integration {#building-an-integration}
@@ -284,4 +285,4 @@ Communication tools and platforms
 - **MIME type:** `text/vnd.mermaid`
 - **List your integration:** Open a pull request on [`mermaid-js/mermaid`](https://github.com/mermaid-js/mermaid) or share in `#showcase` on [Discord](https://discord.gg/sKeNQX4Wtj).
 
-<!--- cspell:ignore Blazorade markdownview --->
+<!--- cspell:ignore Blazorade markdownview VeloUtils --->
