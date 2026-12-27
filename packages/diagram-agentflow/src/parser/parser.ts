@@ -265,6 +265,17 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
     return t === T.Connector ? this.connectorStatement(out) : undefined;
   }
 
+  /**
+   * Skips the spaces and tabs between a header's title or metadata and its line end. v12 lexed
+   * them as SPACE, which the header rules don't take there, so it failed on the line. Other
+   * blanks (U+2028, U+2029) still fail, as in v12.
+   */
+  private lineEndBlanks(): void {
+    let j = this.i;
+    while (this.kind(j) === T.Space && /^[\t ]$/.test(this.raw(j))) j++;
+    if (j > this.i && inKindSet(LINE_END_SET, this.kind(j))) this.i = j;
+  }
+
   /** `connector id`, `connector id[title]`, each with optional metadata: its id. */
   private connectorStatement(out: AgentflowStatementNode[]): FlowDocItem {
     const { db, st } = this;
@@ -282,6 +293,7 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
     }
     this.tested(AFTER_TITLE);
     const data = this.kind() === T.ShapeData ? this.shapeData() : undefined;
+    this.lineEndBlanks();
     this.tested(LINE_END);
     if (!inKindSet(LINE_END_SET, this.kind()))
       this.fail(data || title ? LINE_END : [...LINE_END, T.SQS, T.ShapeData]);
@@ -351,6 +363,7 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
         }
         this.tested(AFTER_TITLE);
         if (this.kind() === T.ShapeData) data = this.shapeData();
+        this.lineEndBlanks();
         this.tested(LINE_END);
         if (!inKindSet(LINE_END_SET, this.kind()))
           this.fail(data || title ? LINE_END : [...LINE_END, T.SQS, T.ShapeData]);

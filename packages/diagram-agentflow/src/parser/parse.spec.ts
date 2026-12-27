@@ -25,6 +25,33 @@ const warnings = (src: string) => {
 };
 
 describe('agentflow model', () => {
+  // mermaid-js/mermaid#8765: v12 failed on blanks after a `flow` or `connector` title.
+  it.each([
+    ['spaces', '  '],
+    ['a tab', '\t'],
+    ['spaces before CRLF', '  \r'],
+  ])('reads lines that end with %s', (_, ws) => {
+    const lines = [
+      ' connector llm["LLM API"]',
+      ' flow reviewer["Review Agent"]',
+      '   changes["Gather changes"]@{ shape: input }',
+      '   lint["run_linter"]@{ shape: tool }',
+      '   changes --> lint',
+      ' end',
+      ' flow audit["Audit"]@{ view: "collapsed" }',
+      '   record',
+      ' end',
+    ];
+    const src = af(...lines.map((line) => line + ws));
+    expect(errors(src)).toEqual([]);
+    const { model } = parse(src);
+    expect(model).toEqual(parse(af(...lines)).model);
+    expect(model.flows.map((f) => [f.id, f.title, f.nodes])).toEqual([
+      ['reviewer', 'Review Agent', ['changes', 'lint']],
+      ['audit', 'Audit', ['record']],
+    ]);
+  });
+
   it('reads kinds from the vertex record and draws the six shapes', () => {
     const { model } = parse(
       af(
