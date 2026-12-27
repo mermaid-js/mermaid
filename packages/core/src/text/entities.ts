@@ -83,28 +83,50 @@ const LEGACY = new Set(Object.keys(NAMED).slice(0, 20));
 const RE_ENTITY = /&(?:#(\d+)|#[xX]([\da-fA-F]+)|([A-Za-z][A-Za-z\d]*))(;?)/y;
 
 /**
- * Decodes the character reference starting at `at`, if there is one, as HTML does in text
- * (D709): a numeric reference or a legacy name needs no `;`. With `xml`, as XML does: every
- * reference needs its `;` and a name is read whole. Returns the text and the length it replaces.
+ * Decodes the character reference starting at `at`, if there is one. By default (or with `'text'`),
+ * follows HTML text rules (D709): a numeric reference or a legacy name needs no `;`. With
+ * `'attribute'`, follows HTML attribute rules: a numeric reference needs no `;`, and a legacy name
+ * without `;` decodes only when not followed by `=` or an ASCII alphanumeric. With `true` or
+ * `'xml'`, follows XML rules: every reference needs its `;` and a name is read whole. Returns the
+ * text and the length it replaces.
  */
-export function entityAt(source: string, at: number, xml?: boolean): [string, number] | undefined {
+export function entityAt(
+  source: string,
+  at: number,
+  mode?: boolean | 'text' | 'attribute' | 'xml'
+): [string, number] | undefined {
   RE_ENTITY.lastIndex = at;
   const m = RE_ENTITY.exec(source);
+  const xml = mode === true || mode === 'xml';
   if (!m || (xml && !m[4])) return undefined;
   const [all, dec, hex, name, semi] = m;
-  if (name !== undefined) return namedAt(name, all.length, semi !== '', xml);
+  if (name !== undefined) {
+    let kind: 'text' | 'attribute' | 'xml' = 'text';
+    if (xml) kind = 'xml';
+    else if (mode === 'attribute') kind = 'attribute';
+    return namedAt(name, all.length, semi !== '', kind, source[at + all.length]);
+  }
   return [numeric(dec !== undefined ? parseInt(dec, 10) : parseInt(hex as string, 16)), all.length];
 }
 
-/** A named reference: the whole name with its `;`, or else the longest legacy name it starts with. */
+/** A named reference: the whole name with its `;`, or else a legacy name allowed by `mode`. */
 function namedAt(
   name: string,
   length: number,
   semi: boolean,
-  xml: boolean | undefined
+  mode: 'text' | 'attribute' | 'xml',
+  next: string | undefined
 ): [string, number] | undefined {
   if (semi && Object.hasOwn(NAMED, name)) return [NAMED[name] as string, length];
-  for (let n = xml ? 0 : name.length; n > 1; n--) {
+  if (mode === 'xml') return undefined;
+  if (mode === 'attribute') {
+    // HTML attribute rules: without `;`, a legacy name decodes only when the next character
+    // is neither `=` nor an ASCII alphanumeric. `RE_ENTITY` greedily consumes `[A-Za-z\d]*`,
+    // so any strict prefix is followed by an alphanumeric and only an exact, semicolon-less
+    // legacy match not followed by `=` decodes.
+    return !semi && LEGACY.has(name) && next !== '=' ? [NAMED[name] as string, length] : undefined;
+  }
+  for (let n = name.length; n > 1; n--) {
     const legacy = name.slice(0, n);
     if (LEGACY.has(legacy)) return [NAMED[legacy] as string, n + 1];
   }
@@ -117,9 +139,9 @@ const numeric = (code: number): string =>
     code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff) ? code : 0xfffd
   );
 
-function decode(text: string, xml: boolean): string {
-  return text.replace(/&[#\w]+;?/g, (all) => {
-    const entity = entityAt(all, 0, xml);
+function decode(text: string, mode: 'text' | 'attribute' | 'xml'): string {
+  return text.replace(/&[#\w]+;?/g, (all, offset: number) => {
+    const entity = entityAt(text, offset, mode);
     return entity ? entity[0] + all.slice(entity[1]) : all;
   });
 }
@@ -129,7 +151,15 @@ function decode(text: string, xml: boolean): string {
  * A reference `entityAt` does not know stays as written.
  */
 export function decodeEntities(text: string): string {
-  return decode(text, false);
+  return decode(text, 'text');
+}
+
+/**
+ * `text` with character references decoded by HTML attribute rules, matching `getAttribute()`
+ * on URLs and preserving query parameters such as `&region=` or `&copy=`.
+ */
+export function decodeAttributeEntities(text: string): string {
+  return decode(text, 'attribute');
 }
 
 /**
@@ -137,5 +167,5 @@ export function decodeEntities(text: string): string {
  * parameters whose names start with legacy HTML entities (such as `&region=` or `&copy=`).
  */
 export function decodeXmlEntities(text: string): string {
-  return decode(text, true);
+  return decode(text, 'xml');
 }

@@ -137,9 +137,20 @@ describe('imageUrls (D858)', () => {
 
   it('preserves query parameters whose names start with legacy HTML entities', () => {
     const label =
-      '<img src="https://example.test/pic.png?a=1&region=us&copy=2&para=3&times=4&lt_min=5&amp;ok=1&#38;n=2&#x26;h=3">';
+      '<img src="https://example.test/pic.png?a=1&region=us&copy=2&para=3&times=4&lt=5&lt2=5&amp;ok=1&amp;copy=2&#38;n=2&#x26;h=3">';
     expect(imageUrls(label, 'strict')).toEqual([
-      'https://example.test/pic.png?a=1&region=us&copy=2&para=3&times=4&lt_min=5&ok=1&n=2&h=3',
+      'https://example.test/pic.png?a=1&region=us&copy=2&para=3&times=4&lt=5&lt2=5&ok=1&copy=2&n=2&h=3',
     ]);
+  });
+
+  it('decodes semicolon-less numeric and legacy references using HTML attribute rules', () => {
+    expect(
+      imageUrls('<img src="https://example.test/pic.png?a=1&#38b=2&amp/b&copy">', 'strict')
+    ).toEqual(['https://example.test/pic.png?a=1&b=2&/b©']);
+    // `&lt_min` decodes to `<_min` in attribute mode (underscore is not alphanumeric), which
+    // checkImageUrl rejects because URLs must not contain `<`.
+    expect(imageUrls('<img src="https://example.test/pic.png?a=1&lt_min=5">', 'strict')).toEqual(
+      []
+    );
   });
 });
