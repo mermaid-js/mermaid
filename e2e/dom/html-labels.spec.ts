@@ -142,6 +142,20 @@ test('a page fill wins even when it initially matches the node theme (#9551)', a
   expect(await labels(page)).toMatchObject(fixed);
 });
 
+test('page fills selected by the original placeholder children survive mounting (#9551)', async ({
+  page,
+}) => {
+  await open(page);
+  await page.addStyleTag({
+    content: '#d g.mermaid-html-label:has(> desc) { fill: #123456 }',
+  });
+  await run(page, FLOW);
+  const colours = async () => (await labels(page)).map((label) => label.color);
+  expect(await colours()).toEqual(Array(3).fill('rgb(18, 52, 86)'));
+  await page.addStyleTag({ content: '#d { --mermaid-nodeTextColor: #ab3210 }' });
+  expect(await colours()).toEqual(Array(3).fill('rgb(18, 52, 86)'));
+});
+
 test('a nested fill overridden by inherit follows only the outer theme (#9551)', async ({
   page,
 }) => {

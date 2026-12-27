@@ -345,15 +345,15 @@ export function measure(
   }
 }
 
-interface MountedLabel {
+interface LabelTarget {
   readonly g: Element;
   readonly wrapper: HTMLElement;
 }
 
-type ThemeFills = Map<Element, { paint: string; labels: MountedLabel[] }>;
+type ThemeFills = Map<Element, { paint: string; labels: LabelTarget[] }>;
 
 /** A page rule such as fill: inherit can make an outer attribute supply the label's colour. */
-function collectThemeFills(root: Element, label: MountedLabel, sources: ThemeFills): void {
+function collectThemeFills(root: Element, label: LabelTarget, sources: ThemeFills): void {
   let source = label.g.closest('[fill]');
   while (source && root.contains(source)) {
     const paint = source.getAttribute('fill');
@@ -384,19 +384,13 @@ function probeThemeFills(view: Window, sources: ThemeFills): Map<HTMLElement, st
 }
 
 /** Keep a theme reference live only when its presentation attribute controls the fill (R-THEME-3). */
-function applyTextColors(root: Element, view: Window, labels: MountedLabel[]): void {
-  const sources: ThemeFills = new Map();
+function applyThemeColors(view: Window, themed: Map<HTMLElement, string>): void {
   const fallback = new Map<HTMLElement, string>();
-  for (const label of labels) {
-    const fill = view.getComputedStyle(label.g).fill;
-    if (!fill || fill === 'none' || fill.startsWith('url(')) continue;
-    fallback.set(label.wrapper, fill);
-    collectThemeFills(root, label, sources);
-  }
-
   try {
-    const themed = probeThemeFills(view, sources);
-    for (const [wrapper, paint] of themed) wrapper.style.color = paint;
+    for (const [wrapper, paint] of themed) {
+      fallback.set(wrapper, wrapper.style.color);
+      wrapper.style.color = paint;
+    }
     // Keep all fallbacks until every style read succeeds, including the wrapper checks.
     const matches = [...themed.keys()].filter(
       (wrapper) => view.getComputedStyle(wrapper).color === fallback.get(wrapper)
@@ -426,6 +420,25 @@ function clipWrapper(wrapper: HTMLElement): void {
   }
 }
 
+function prepareLabel(g: Element, sanitize: Sanitize, document: Document) {
+  const rect = g.querySelector(':scope > rect');
+  const desc = g.querySelector(':scope > desc');
+  if (!rect || !desc) return;
+  const content = sanitize(desc.textContent);
+  const wrapper = content.firstElementChild as HTMLElement | null;
+  if (wrapper) {
+    // The <foreignObject> inherits the page's font and line height. An inline-block on the
+    // baseline of a line taller than the label's would drop, and its bottom be clipped (#9341).
+    wrapper.style.verticalAlign = 'top';
+    if (g.classList.contains(CLIP_CLASS)) clipWrapper(wrapper);
+  }
+  const holder = document.createElementNS(SVG_NS, 'foreignObject');
+  holder.setAttribute('width', rect.getAttribute('width') ?? '0');
+  holder.setAttribute('height', rect.getAttribute('height') ?? '0');
+  holder.append(content);
+  return { holder, wrapper };
+}
+
 /**
  * Swaps every label placeholder under `root` for its HTML, sanitized again, in a
  * `<foreignObject>` of the placeholder's size. A placeholder already swapped is left alone, so
@@ -435,28 +448,30 @@ export function mountLabels(root: Element, sanitize: Sanitize): number {
   const document = root.ownerDocument;
   const view = document.defaultView;
   if (!view) return 0;
-  const labels: MountedLabel[] = [];
-  let mounted = 0;
-  for (const g of root.querySelectorAll(`g.${PLACEHOLDER_CLASS}`)) {
-    const rect = g.querySelector(':scope > rect');
-    const desc = g.querySelector(':scope > desc');
-    if (!rect || !desc) continue;
-    const content = sanitize(desc.textContent);
-    const wrapper = content.firstElementChild as HTMLElement | null;
-    if (wrapper) {
-      // The <foreignObject> inherits the page's font and line height. An inline-block on the
-      // baseline of a line taller than the label's would drop, and its bottom be clipped (#9341).
-      wrapper.style.verticalAlign = 'top';
-      if (g.classList.contains(CLIP_CLASS)) clipWrapper(wrapper);
+  const ready = new Map<Element, SVGForeignObjectElement>();
+  const sources: ThemeFills = new Map();
+  let themed;
+  try {
+    // Page selectors can depend on the original <rect> and <desc>. Keep them in place
+    // until both the computed colours and their sources have been read.
+    for (const g of root.querySelectorAll(`g.${PLACEHOLDER_CLASS}`)) {
+      const label = prepareLabel(g, sanitize, document);
+      if (!label) continue;
+      const { wrapper, holder } = label;
+      if (wrapper) {
+        const fill = view.getComputedStyle(g).fill;
+        if (fill && fill !== 'none' && !fill.startsWith('url(')) {
+          wrapper.style.color = fill;
+          collectThemeFills(root, { g, wrapper }, sources);
+        }
+      }
+      ready.set(g, holder);
     }
-    const holder = document.createElementNS(SVG_NS, 'foreignObject');
-    holder.setAttribute('width', rect.getAttribute('width') ?? '0');
-    holder.setAttribute('height', rect.getAttribute('height') ?? '0');
-    holder.append(content);
-    g.replaceChildren(holder);
-    if (wrapper) labels.push({ g, wrapper });
-    mounted++;
+    themed = probeThemeFills(view, sources);
+  } finally {
+    // On failure, mount only the completed labels, already carrying their fallback colours.
+    for (const [g, holder] of ready) g.replaceChildren(holder);
   }
-  applyTextColors(root, view, labels);
-  return mounted;
+  applyThemeColors(view, themed);
+  return ready.size;
 }

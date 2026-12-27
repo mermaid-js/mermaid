@@ -130,6 +130,22 @@ describe('mountLabels', () => {
     });
   });
 
+  it('keeps earlier colours and propagates a failure reading the next placeholder', () => {
+    const first = placeholder({ fill: 'rgb(2, 4, 6)' });
+    const error = new Error('placeholder style read failed');
+    const second = placeholder({
+      get fill(): string {
+        throw error;
+      },
+    });
+    const original = second.children;
+    expect(() => mountLabels(rootOf([first, second]), sanitize)).toThrow(error);
+    expect(second.children).toBe(original);
+    expect(mounted(first).children[0].firstElementChild).toMatchObject({
+      style: { color: 'rgb(2, 4, 6)' },
+    });
+  });
+
   it('restores SVG fills and all computed colours if reading a label style throws', () => {
     const other = part({ fill: 'var(--_nt)' });
     const source = part({ fill: 'var(--_pt)' });
