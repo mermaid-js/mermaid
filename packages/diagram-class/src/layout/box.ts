@@ -15,6 +15,7 @@ import {
 } from '@mermaid-js/core/text';
 import type { ClassMember, ClassNode } from '../parser/model.ts';
 import { memberLabel } from '../parser/member.ts';
+import { parseGenericTypes, REFERENCES } from '@mermaid-js/shared/parser/generic-types';
 
 /**
  * Reads one label of a class box as written, with core's label handler (#1368): `markdown`
@@ -94,9 +95,10 @@ const CLASSIFIER_STYLE: Readonly<Record<string, StyleBits>> = {
 /**
  * The name row's text as the label layout reads it: the label, then `&lt;type&gt;` for a
  * generic class (v12 `ClassNode.text`), so `B~U~` draws `B<U>`, not `B` underlined (D619).
+ * Nested generics keep their tildes in `type` (`List~T~`), so they are formatted here.
  */
 export const classTitle = (node: ClassNode): string =>
-  node.type ? `${node.label}&lt;${node.type}&gt;` : node.label;
+  node.type ? `${node.label}&lt;${parseGenericTypes(node.type, REFERENCES)}&gt;` : node.label;
 
 /** The name row as read: a label marked as a markdown string is read without its backticks. */
 const readTitle = (node: ClassNode, read: ReadLabel): LabelSource =>

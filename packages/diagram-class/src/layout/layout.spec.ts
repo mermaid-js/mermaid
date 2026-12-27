@@ -265,6 +265,13 @@ describe('generic types named like HTML tags (#756, D619)', () => {
     ['classDiagram\nclass B~B~', 'B', 'B<B>'],
     ['classDiagram\nclass C~I~', 'C', 'C<I>'],
     ['classDiagram\nclass List~Data~', 'List', 'List<Data>'],
+    ['classDiagram\nclass Foo~List~T~~', 'Foo', 'Foo<List<T>>'],
+    ['classDiagram\nclass People~List~List~Person~~~', 'People', 'People<List<List<Person>>>'],
+    [
+      'classDiagram\nclass C1~List~T~~["Class 1 with text label"]',
+      'C1',
+      'Class 1 with text label<List<T>>',
+    ],
   ])('draws the title of %j as written', async (src, id, text) => {
     const box = await boxOf(src, id);
     expect(shown(box.name)).toEqual({ text, styles: [1] });

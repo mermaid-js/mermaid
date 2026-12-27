@@ -217,8 +217,8 @@ function markMarkdown(target: { markdown?: true }, text: string): void {
 export function splitClassName(raw: string): { id: string; type: string } {
   const at = raw.indexOf('~');
   if (at <= 0) return { id: raw, type: '' };
-  const parts = raw.split('~');
-  return { id: parts[0] ?? '', type: parts[1] ?? '' };
+  const last = raw.lastIndexOf('~');
+  return { id: raw.slice(0, at), type: last > at ? raw.slice(at + 1, last) : raw.slice(at + 1) };
 }
 
 const escMember = /* @__PURE__ */ idEscaper();

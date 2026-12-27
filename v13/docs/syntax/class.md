@@ -271,7 +271,8 @@ Modes: `INITIAL`, `string`, `bqstring`, `generic`, `callback_name`, `callback_ar
 | * | ANNOTATION_START | `<<` |  |  |
 | * | ANNOTATION_END | `>>` |  |  |
 | * | HREF | `href\b` |  |  |
-| generic | — | `~` | pop | Generic types `~T~` and backtick-quoted names `` `A::B` ``. |
+| generic | — | `~` | pop | Generic types `~T~` and backtick-quoted names `` `A::B` ``. Nested generics (`~List~T~~`) keep their inner tildes in GENERICTYPE; the type ends at the last `~` before the statement ends, and an unclosed `~` still runs to the first `~` as in mermaid 12. |
+| generic | GENERICTYPE | `(?:[^~{}\n\r\u2028\u2029"`<>:\-.]\|::(?!:)\|-(?!-)\|\.(?!\.)\|~)*(?=~)` |  |  |
 | generic | GENERICTYPE | `[^~]*` |  |  |
 | * | — | `~` | push(generic) |  |
 | bqstring | — | ``` | pop |  |

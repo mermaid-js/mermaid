@@ -88,6 +88,7 @@ export interface Rule {
   readonly state: number;
 }
 
+const CARRIAGE_RETURN = 0x0d;
 const LINE_SEPARATOR = 0x2028;
 const PARAGRAPH_SEPARATOR = 0x2029;
 const isLineSep = (c: number) => c === LF || c === LINE_SEPARATOR || c === PARAGRAPH_SEPARATOR;
@@ -118,6 +119,47 @@ const until =
     const end = i < 0 ? x.text.length : i;
     return end - p >= min ? end : -1;
   };
+/** Whether the generic type opened before `i` ends at `i` (the rest of the line is no longer its type). */
+function genericEndsAt(t: string, i: number): boolean {
+  const c = t.charCodeAt(i);
+  if (isLineSep(c) || c === CARRIAGE_RETURN) return true;
+  switch (c) {
+    case LBRACE:
+    case RBRACE:
+    case DQUOTE:
+    case BACKTICK:
+    case LT:
+    case GT:
+      return true;
+    case COLON:
+      // `Foo::Bar` is a scoped type; a single `:` or `:::` ends it.
+      return t.charCodeAt(i + 1) !== COLON || t.charCodeAt(i + 2) === COLON;
+    case DASH:
+      return t.charCodeAt(i + 1) === DASH;
+    case DOT:
+      return t.charCodeAt(i + 1) === DOT;
+    default:
+      return false;
+  }
+}
+
+/**
+ * The generic type after its opening `~`: v12's `[^~]*`. A `~` inside opens a nested type, so
+ * the type ends at the last `~` before the statement ends (`Foo~List~T~~` is `List~T~`,
+ * `A~T~ -- B~U~` is two types). When no `~` closes it before then, the first `~` later closes
+ * it as in v12; with none, the rest of the text is the type.
+ */
+const generic = (x: Scan, p: number): number => {
+  const t = x.text;
+  const first = t.indexOf('~', p);
+  if (first < 0) return t.length;
+  let stop = p;
+  while (stop < t.length && !genericEndsAt(t, stop)) stop++;
+  if (first >= stop) return first;
+  let last = first;
+  for (let i = first + 1; i < stop; i++) if (t.charCodeAt(i) === TILDE) last = i;
+  return last;
+};
 /** `\s*` then `rest` (greedy `\s*` gives nothing back: `rest` never starts with a blank). */
 const blanksThen = (rest: Matcher) =>
   startsWith(
@@ -314,7 +356,7 @@ export const RULES: readonly Rule[] = [
   r(lit('click'), T.Click), r(lit('note for'), T.NoteFor), r(lit('note'), T.Note),
   r(two(LT, LT), T.AnnotationStart), r(two(GT, GT), T.AnnotationEnd), r(lit('href'), T.Href),
   // 59
-  r(ch(TILDE), -1, A.pop), r(until('~'), T.GenericType), r(ch(TILDE), -1, A.begin, S.generic),
+  r(ch(TILDE), -1, A.pop), r(generic, T.GenericType), r(ch(TILDE), -1, A.begin, S.generic),
   r(ch(BACKTICK), -1, A.pop), r(until('`', 1), T.BquoteStr),
   r(ch(BACKTICK), -1, A.begin, S.bqstring),
   // 65
