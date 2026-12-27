@@ -78,33 +78,33 @@ The HTML labels plugin is pre-registered, but only the integrator can turn it on
 | :--- | :--- | :--- | :--- | :---: | :---: |
 | `@mermaid-js/diagram-flowchart` | `flowchart` | `flowchart` | `flowchart`, `flowchart-elk`, `graph`, `swimlane`, `swimlane-beta` | Yes | Yes |
 | `@mermaid-js/diagram-sequence` | `sequence` | `sequence` | `sequenceDiagram` | Yes | Yes |
-| `@mermaid-js/diagram-class` | `class` | `classDiagram` | `classDiagram`, `classDiagram-v2` | — | Yes |
-| `@mermaid-js/diagram-state` | `state` | `state` | `stateDiagram`, `stateDiagram-v2` | — | Yes |
+| `@mermaid-js/diagram-class` | `class` | `classDiagram` | `classDiagram`, `classDiagram-v2` | Yes | Yes |
+| `@mermaid-js/diagram-state` | `state` | `state` | `stateDiagram`, `stateDiagram-v2` | Yes | Yes |
 | `@mermaid-js/diagram-er` | `er` | `er` | `erDiagram` | Yes | Yes |
-| `@mermaid-js/diagram-gantt` | `gantt` | `gantt` | `gantt` | — | Yes |
-| `@mermaid-js/diagram-journey` | `journey` | `journey` | `journey` | — | Yes |
-| `@mermaid-js/diagram-gitgraph` | `gitGraph` | `gitGraph` | `gitGraph` | — | Yes |
-| `@mermaid-js/diagram-pie` | `pie` | `pie` | `pie` | — | Yes |
-| `@mermaid-js/diagram-mindmap` | `mindmap` | `mindmap` | `mindmap` | — | Yes |
-| `@mermaid-js/diagram-timeline` | `timeline` | `timeline` | `timeline` | — | Yes |
-| `@mermaid-js/diagram-zenuml` | `zenuml` | `zenuml` | `zenuml` | — | — |
-| `@mermaid-js/diagram-sankey` | `sankey` | `sankey` | `sankey`, `sankey-beta` | — | Yes |
-| `@mermaid-js/diagram-quadrant` | `quadrantChart` | `quadrant` | `quadrantChart` | — | Yes |
-| `@mermaid-js/diagram-xychart` | `xychart` | `xychart` | `xychart`, `xychart-beta` | — | Yes |
+| `@mermaid-js/diagram-gantt` | `gantt` | `gantt` | `gantt` | Yes | Yes |
+| `@mermaid-js/diagram-journey` | `journey` | `journey` | `journey` | Yes | Yes |
+| `@mermaid-js/diagram-gitgraph` | `gitGraph` | `gitGraph` | `gitGraph` | Yes | Yes |
+| `@mermaid-js/diagram-pie` | `pie` | `pie` | `pie` | Yes | Yes |
+| `@mermaid-js/diagram-mindmap` | `mindmap` | `mindmap` | `mindmap` | Yes | Yes |
+| `@mermaid-js/diagram-timeline` | `timeline` | `timeline` | `timeline` | Yes | Yes |
+| `@mermaid-js/diagram-zenuml` | `zenuml` | `zenuml` | `zenuml` | Yes | — |
+| `@mermaid-js/diagram-sankey` | `sankey` | `sankey` | `sankey`, `sankey-beta` | Yes | Yes |
+| `@mermaid-js/diagram-quadrant` | `quadrantChart` | `quadrant` | `quadrantChart` | Yes | Yes |
+| `@mermaid-js/diagram-xychart` | `xychart` | `xychart` | `xychart`, `xychart-beta` | Yes | Yes |
 | `@mermaid-js/diagram-requirement` | `requirement` | `requirement` | `requirement`, `requirementDiagram` | Yes | Yes |
 | `@mermaid-js/diagram-c4` | `c4` | `c4` | `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment`, `c4-beta` | Yes | Yes |
 | `@mermaid-js/diagram-block` | `block` | `block` | `block`, `block-beta` | Yes | Yes |
 | `@mermaid-js/diagram-packet` | `packet` | `packet` | `packet`, `packet-beta` | Yes | Yes |
 | `@mermaid-js/diagram-kanban` | `kanban` | `kanban` | `kanban` | Yes | Yes |
-| `@mermaid-js/diagram-architecture` | `architecture` | `architecture` | `architecture`, `architecture-beta` | — | Yes |
-| `@mermaid-js/diagram-radar` | `radar` | `radar` | `radar`, `radar-beta` | — | Yes |
-| `@mermaid-js/diagram-treemap` | `treemap` | `treemap` | `treemap`, `treemap-beta` | — | Yes |
-| `@mermaid-js/diagram-venn` | `venn` | `venn` | `venn`, `venn-beta` | — | Yes |
+| `@mermaid-js/diagram-architecture` | `architecture` | `architecture` | `architecture`, `architecture-beta` | Yes | Yes |
+| `@mermaid-js/diagram-radar` | `radar` | `radar` | `radar`, `radar-beta` | Yes | Yes |
+| `@mermaid-js/diagram-treemap` | `treemap` | `treemap` | `treemap`, `treemap-beta` | Yes | Yes |
+| `@mermaid-js/diagram-venn` | `venn` | `venn` | `venn`, `venn-beta` | Yes | Yes |
 | `@mermaid-js/diagram-ishikawa` | `ishikawa` | `ishikawa` | `ishikawa`, `ishikawa-beta` | Yes | Yes |
-| `@mermaid-js/diagram-wardley` | `wardley` | `wardley` | `wardley`, `wardley-beta` | — | Yes |
-| `@mermaid-js/diagram-cynefin` | `cynefin` | `cynefin` | `cynefin`, `cynefin-beta` | — | Yes |
+| `@mermaid-js/diagram-wardley` | `wardley` | `wardley` | `wardley`, `wardley-beta` | Yes | Yes |
+| `@mermaid-js/diagram-cynefin` | `cynefin` | `cynefin` | `cynefin`, `cynefin-beta` | Yes | Yes |
 | `@mermaid-js/diagram-treeview` | `treeView` | `treeView` | `treeView`, `treeView-beta` | Yes | Yes |
-| `@mermaid-js/diagram-eventmodeling` | `eventmodeling` | `eventmodeling` | `eventmodeling` | — | Yes |
+| `@mermaid-js/diagram-eventmodeling` | `eventmodeling` | `eventmodeling` | `eventmodeling` | Yes | Yes |
 | `@mermaid-js/diagram-usecase` | `usecase` | `usecase` | `usecase`, `usecase-beta` | Yes | Yes |
 | `@mermaid-js/diagram-railroad` | `railroad` | `railroad` | `railroad`, `railroad-beta`, `railroad-ebnf`, `railroad-ebnf-beta`, `railroad-abnf`, `railroad-abnf-beta`, `railroad-peg`, `railroad-peg-beta` | Yes | Yes |
 | `@mermaid-js/diagram-agentflow` | `agentflow` | `agentflow` | `agentflow`, `agentflow-beta` | Yes | Yes |
