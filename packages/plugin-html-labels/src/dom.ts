@@ -345,21 +345,51 @@ export function measure(
   }
 }
 
-/** The colour a label's text takes: the fill its placeholder inherits, when that is a colour. */
-function applyTextColor(view: Window, g: Element, wrapper: HTMLElement): void {
-  // Keep the SVG's theme reference live when the host changes its CSS variables (R-THEME-3).
-  const paint = g.closest('[fill]')?.getAttribute('fill');
-  const ref = paint?.startsWith('var(') && checkColor(paint);
-  if (ref) wrapper.style.color = ref;
+interface MountedLabel {
+  readonly g: Element;
+  readonly wrapper: HTMLElement;
+}
 
-  // A page rule can override a presentation attribute. Compare the two in the mounted DOM
-  // so the wrapper resolves the variable in the same context as the SVG label.
-  const fill = view.getComputedStyle(g).fill;
-  if (!fill || fill === 'none' || fill.startsWith('url(')) {
-    if (ref) wrapper.style.removeProperty('color');
-  } else if (!ref || view.getComputedStyle(wrapper).color !== fill) {
-    wrapper.style.color = fill;
+function themeFill(root: Element, g: Element) {
+  const source = g.closest('[fill]');
+  if (!source || !root.contains(source)) return;
+  const paint = source.getAttribute('fill');
+  if (paint?.startsWith('var(') && checkColor(paint)) return { source, paint };
+}
+
+/** Keep a theme reference live only when its presentation attribute controls the fill (R-THEME-3). */
+function applyTextColors(root: Element, view: Window, labels: MountedLabel[]): void {
+  const sources = new Map<Element, string>();
+  const fallback = new Map<HTMLElement, string>();
+  const themed = [];
+  for (const { g, wrapper } of labels) {
+    const fill = view.getComputedStyle(g).fill;
+    if (!fill || fill === 'none' || fill.startsWith('url(')) continue;
+    fallback.set(wrapper, fill);
+    const theme = themeFill(root, g);
+    if (theme) {
+      sources.set(theme.source, theme.paint);
+      themed.push({ g, wrapper, paint: theme.paint });
+    }
   }
+
+  // A page rule can match the theme by coincidence. Temporarily set each shared fill to
+  // 'none' once, then read all labels together. Only labels inheriting that fill follow it.
+  for (const { wrapper, paint } of themed) wrapper.style.color = paint;
+  try {
+    for (const source of sources.keys()) source.setAttribute('fill', 'none');
+    for (const { g, wrapper } of themed) {
+      if (
+        view.getComputedStyle(g).fill === 'none' &&
+        view.getComputedStyle(wrapper).color === fallback.get(wrapper)
+      ) {
+        fallback.delete(wrapper);
+      }
+    }
+  } finally {
+    for (const [source, paint] of sources) source.setAttribute('fill', paint);
+  }
+  for (const [wrapper, color] of fallback) wrapper.style.color = color;
 }
 
 /** Allowed block-level text containers that need ellipsis styles alongside the wrapper when clipped. */
@@ -390,6 +420,7 @@ export function mountLabels(root: Element, sanitize: Sanitize): number {
   const document = root.ownerDocument;
   const view = document.defaultView;
   if (!view) return 0;
+  const labels: MountedLabel[] = [];
   let mounted = 0;
   for (const g of root.querySelectorAll(`g.${PLACEHOLDER_CLASS}`)) {
     const rect = g.querySelector(':scope > rect');
@@ -408,8 +439,9 @@ export function mountLabels(root: Element, sanitize: Sanitize): number {
     holder.setAttribute('height', rect.getAttribute('height') ?? '0');
     holder.append(content);
     g.replaceChildren(holder);
-    if (wrapper) applyTextColor(view, g, wrapper);
+    if (wrapper) labels.push({ g, wrapper });
     mounted++;
   }
+  applyTextColors(root, view, labels);
   return mounted;
 }

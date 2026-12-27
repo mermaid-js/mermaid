@@ -124,12 +124,22 @@ test('flowchart HTML labels keep their own theme variables and explicit colours 
   ]);
 });
 
-test('a page rule overriding an SVG fill still sets the HTML text colour', async ({ page }) => {
+test('a page fill wins even when it initially matches the node theme (#9551)', async ({ page }) => {
   await open(page);
-  await page.addStyleTag({ content: '#d g.mermaid-html-label { fill: #123456 }' });
+  // The override matches the nodes but differs from the edge when the labels mount.
+  await page.addStyleTag({
+    content: `
+      #d { --mermaid-nodeTextColor: #123456; --mermaid-flowchartEdgeLabelColor: #234567 }
+      #d g.mermaid-html-label { fill: #123456 }
+    `,
+  });
   await run(page, FLOW);
-  const mounted = await labels(page);
-  expect(mounted.map((label) => label.color)).toEqual(Array(3).fill('rgb(18, 52, 86)'));
+  const fixed = Array(3).fill({ color: 'rgb(18, 52, 86)', fill: 'rgb(18, 52, 86)' });
+  expect(await labels(page)).toMatchObject(fixed);
+  await page.addStyleTag({
+    content: '#d { --mermaid-nodeTextColor: #ab3210; --mermaid-flowchartEdgeLabelColor: #abcdef }',
+  });
+  expect(await labels(page)).toMatchObject(fixed);
 });
 
 for (const fixture of ['baseline/text/labels', 'nightly-check/title-styling']) {
