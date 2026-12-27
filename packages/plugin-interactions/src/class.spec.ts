@@ -67,6 +67,18 @@ describe('class interactions (#158, D105)', () => {
     expect(result.bindFunctions).toBeUndefined();
   });
 
+  it('binds a callback written above its class, without a warning (#2234)', async () => {
+    const m = await mermaid();
+    const result = await m.render('d', 'classDiagram\ncallback Animal "cb"\nclass Animal\n');
+    expect(result.warnings).toEqual([]);
+    const calls: unknown[][] = [];
+    g.cb = (...args: unknown[]) => calls.push(args);
+    const dom = mounted(result.svg);
+    result.bindFunctions!(dom.el);
+    box(dom.root, 'Animal').click();
+    expect(calls).toEqual([['Animal']]);
+  });
+
   it('binds `callback` once per class box, with the class id as the argument', async () => {
     const m = await mermaid();
     const result = await m.render(

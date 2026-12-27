@@ -77,6 +77,8 @@ interface Mention {
 const PLAIN_NAME = /^[\p{L}\p{N}_-]+$/u;
 
 export abstract class ParserBase extends TokenParser {
+  /** The class names of `callback` and `click … call`, for {@link checkCallbackTargets}. */
+  protected readonly callbackNames: Name[] = [];
   /** Class mentions in source order; their ids are set at the end ({@link mentionIds}). */
   protected readonly mentions: Mention[] = [];
   private readonly interfaces = new Map<string, number>();
@@ -637,15 +639,33 @@ export abstract class ParserBase extends TokenParser {
   }
 
   /**
-   * Warns that a `callback`, `link` or `click` names a class no statement above it made: like
-   * v12, the builder then drops the action and makes no class (#2234).
+   * Warns about each class a `link` or `click … href` names that no statement above it made: like
+   * v12, the builder then drops the link and makes no class (#2234). The names are split at commas
+   * as `setLink` splits them.
    */
-  protected checkClickTarget(name: Name): void {
-    if (this.db.has(name.id)) return;
+  protected checkLinkTargets(name: Name): void {
+    for (const part of name.raw.split(',')) {
+      const { id } = splitClassName(part);
+      if (id !== '' && !this.db.has(id))
+        this.unknownTarget(id, 'link', 'Declare the class above it.', name.range);
+    }
+  }
+
+  /**
+   * Warns about each `callback` or `click … call` on a class the diagram never makes. Checked at
+   * the end: the interactions plugin binds callbacks to the drawn classes, so one written above its
+   * class works.
+   */
+  protected checkCallbackTargets(): void {
+    for (const { id, range } of this.callbackNames)
+      if (!this.db.has(id)) this.unknownTarget(id, 'callback', 'Declare the class.', range);
+  }
+
+  private unknownTarget(id: string, action: string, fix: string, range: Range): void {
     this.st.diagnostics.warning(
       'UNKNOWN_CLASS',
-      `Unknown class \`${name.id}\`: this link or callback is ignored, because it does not create the class. Declare the class above it (for example \`class ${name.id}\`).`,
-      name.range
+      `Unknown class \`${id}\`: this ${action} is ignored, because it does not create the class. ${fix}`,
+      range
     );
   }
 

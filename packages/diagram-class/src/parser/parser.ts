@@ -96,6 +96,7 @@ class ClassParser extends ParserBase {
     this.header();
     this.document();
     this.mentionIds();
+    this.checkCallbackTargets();
     const warnings = st.diagnostics.list.filter((d) => d.severity === 'warning');
     const model = db.model(warnings);
     const title = this.pre.frontMatter?.title;
@@ -486,7 +487,8 @@ class ClassParser extends ParserBase {
       node.range = r;
       st.statement('click', r);
     }
-    this.checkClickTarget(target);
+    if (node.url !== undefined) this.checkLinkTargets(target);
+    else this.callbackNames.push(target);
   }
 
   /** One statement at the top level (jison `statement`). */

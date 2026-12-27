@@ -173,27 +173,39 @@ note "n"`);
     ).toEqual([]);
   });
 
-  it.each([
-    'link Animal "u"',
-    'click Animal href "u"',
-    'callback Animal "f"',
-    'click Animal call f()',
-  ])('warns that `%s` is ignored when no statement above it makes the class (#2234)', (line) => {
-    const src = `classDiagram\n${line}`;
-    const { diagnostics, model } = parseClass(src);
-    expect(diagnostics.map((d) => [d.severity, d.code])).toEqual([['warning', 'UNKNOWN_CLASS']]);
-    const { start, end } = diagnostics[0]!.range;
-    expect(src.slice(start, end)).toBe('Animal');
-    expect(model.classes).toEqual([]);
+  const ANIMAL_LINKS = ['link Animal "u"', 'click Animal href "u"'];
+  const ANIMAL_CALLBACKS = ['callback Animal "f"', 'click Animal call f()'];
+  const codes = (src: string) =>
+    parseClass(`classDiagram\n${src}`, { claims: ['callbacks'] }).diagnostics.map((d) => d.code);
 
-    const below = parseClass(`${src}\nclass Animal`);
-    expect(below.diagnostics.map((d) => d.code)).toEqual(['UNKNOWN_CLASS']);
-    expect(below.model.classes[0]).not.toHaveProperty('link');
+  it.each([...ANIMAL_LINKS, ...ANIMAL_CALLBACKS])(
+    'warns that `%s` is ignored when nothing makes the class (#2234)',
+    (line) => {
+      const src = `classDiagram\n${line}`;
+      const { diagnostics, model } = parseClass(src);
+      expect(diagnostics.map((d) => [d.severity, d.code])).toEqual([['warning', 'UNKNOWN_CLASS']]);
+      const { start, end } = diagnostics[0]!.range;
+      expect(src.slice(start, end)).toBe('Animal');
+      expect(model.classes).toEqual([]);
+      expect(codes(`Animal <|-- Duck\n${line}`)).toEqual([]);
+    }
+  );
 
-    const above = parseClass(`classDiagram\nAnimal <|-- Duck\n${line}`, {
-      claims: ['callbacks'],
-    });
-    expect(above.diagnostics).toEqual([]);
+  it('warns about a link above its class, which is lost, but not about a callback (#2234)', () => {
+    for (const line of ANIMAL_LINKS) {
+      expect(codes(`${line}\nclass Animal`)).toEqual(['UNKNOWN_CLASS']);
+      const { model } = parseClass(`classDiagram\n${line}\nclass Animal`);
+      expect(model.classes[0]).not.toHaveProperty('link');
+    }
+    for (const line of ANIMAL_CALLBACKS) expect(codes(`${line}\nclass Animal`)).toEqual([]);
+  });
+
+  it('checks each class of a comma-separated link (#2234)', () => {
+    expect(codes('class A\nclass B\nlink `A,B` "u"')).toEqual([]);
+    const { diagnostics } = parseClass('classDiagram\nclass A\nlink `A,Line item` "u"');
+    expect(diagnostics.map((d) => d.message)).toEqual([
+      'Unknown class `Line item`: this link is ignored, because it does not create the class. Declare the class above it.',
+    ]);
   });
 
   it('lays out namespaces both ways (class.hierarchicalNamespaces)', () => {
