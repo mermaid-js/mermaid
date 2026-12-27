@@ -30,10 +30,17 @@ function holderOf(ns: string, tag: string): Holder & Record<string, unknown> {
 }
 
 function part(attrs: Record<string, string> = {}, text = '') {
+  let probing = false;
   return {
     textContent: text,
     getAttribute: (name: string) => attrs[name] ?? null,
-    setAttribute: (name: string, value: string) => void (attrs[name] = value),
+    get probing() {
+      return probing;
+    },
+    animate(frames: Record<string, string[]>) {
+      probing = Object.values(frames)[0]?.[0] === 'none';
+      return { cancel: () => void (probing = false) };
+    },
   };
 }
 
@@ -50,12 +57,15 @@ function placeholder(opts: {
   const g = {
     get fill() {
       // A page rule wins over the shared group's presentation attribute.
-      return opts.fill ?? (opts.source?.getAttribute('fill') === 'none' ? 'none' : 'rgb(1, 2, 3)');
+      return opts.fill ?? (opts.source?.probing ? 'none' : 'rgb(1, 2, 3)');
     },
     closest: (sel: string) => (sel === '[fill]' ? (opts.source ?? null) : null),
     children: [rect, desc] as unknown[],
     classList: { contains: (cls: string) => classSet.has(cls) },
-    querySelector: (sel: string) => (sel === ':scope > rect' ? rect : desc),
+    querySelector: (sel: string) => {
+      const child = sel === ':scope > rect' ? rect : desc;
+      return g.children.includes(child) ? child : null;
+    },
     replaceChildren: (...nodes: unknown[]) => void (g.children = nodes),
   };
   return g;
@@ -133,16 +143,27 @@ describe('mountLabels', () => {
   it('keeps earlier colours and propagates a failure reading the next placeholder', () => {
     const first = placeholder({ fill: 'rgb(2, 4, 6)' });
     const error = new Error('placeholder style read failed');
+    let fail = true;
     const second = placeholder({
       get fill(): string {
-        throw error;
+        if (fail) throw error;
+        return 'rgb(3, 6, 9)';
       },
     });
     const original = second.children;
-    expect(() => mountLabels(rootOf([first, second]), sanitize)).toThrow(error);
+    const root = rootOf([first, second]);
+    expect(() => mountLabels(root, sanitize)).toThrow(error);
     expect(second.children).toBe(original);
-    expect(mounted(first).children[0].firstElementChild).toMatchObject({
+    const holder = mounted(first);
+    expect(holder.children[0].firstElementChild).toMatchObject({
       style: { color: 'rgb(2, 4, 6)' },
+    });
+    fail = false;
+    expect(mountLabels(root, sanitize)).toBe(1);
+    expect(first.children).toHaveLength(1);
+    expect(mounted(first)).toBe(holder);
+    expect(mounted(second).children[0].firstElementChild).toMatchObject({
+      style: { color: 'rgb(3, 6, 9)' },
     });
   });
 
@@ -152,12 +173,14 @@ describe('mountLabels', () => {
     const g = placeholder({
       source,
       get fill() {
-        if (source.getAttribute('fill') === 'none') throw new Error('style read failed');
+        if (source.probing) throw new Error('style read failed');
         return 'rgb(1, 2, 3)';
       },
     });
     const labels = [placeholder({ source: other }), placeholder({}), g];
     expect(() => mountLabels(rootOf(labels), sanitize)).toThrow('style read failed');
+    expect(other.probing).toBe(false);
+    expect(source.probing).toBe(false);
     expect(other.getAttribute('fill')).toBe('var(--_nt)');
     expect(source.getAttribute('fill')).toBe('var(--_pt)');
     for (const label of labels) {

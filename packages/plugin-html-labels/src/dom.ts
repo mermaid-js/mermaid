@@ -350,17 +350,18 @@ interface LabelTarget {
   readonly wrapper: HTMLElement;
 }
 
-type ThemeFills = Map<Element, { paint: string; labels: LabelTarget[] }>;
+type ThemeFills = Map<Element, { paint: string; variable: string; labels: LabelTarget[] }>;
 
 /** A page rule such as fill: inherit can make an outer attribute supply the label's colour. */
 function collectThemeFills(root: Element, label: LabelTarget, sources: ThemeFills): void {
   let source = label.g.closest('[fill]');
   while (source && root.contains(source)) {
     const paint = source.getAttribute('fill');
-    if (paint?.startsWith('var(') && checkColor(paint)) {
+    const variable = paint && /^var\(\s*(--[\w-]+)\s*[,)]/.exec(paint)?.[1];
+    if (paint && variable && checkColor(paint)) {
       const group = sources.get(source);
       if (group) group.labels.push(label);
-      else sources.set(source, { paint, labels: [label] });
+      else sources.set(source, { paint, variable, labels: [label] });
     }
     source = source.parentElement?.closest('[fill]') ?? null;
   }
@@ -368,16 +369,17 @@ function collectThemeFills(root: Element, label: LabelTarget, sources: ThemeFill
 
 function probeThemeFills(view: Window, sources: ThemeFills): Map<HTMLElement, string> {
   const themed = new Map<HTMLElement, string>();
-  for (const [source, { paint, labels }] of sources) {
-    // Changing nested fills together would hide which one the label inherits. Probe each
-    // shared source once and restore it synchronously before touching the next one.
+  for (const [source, { paint, variable, labels }] of sources) {
+    // A zero-duration effect changes only this variable, leaving selectors on [fill] and
+    // [style] intact. Cancel it before painting or probing another (possibly nested) source.
+    if (typeof source.animate !== 'function') continue;
+    const probe = source.animate({ [variable]: ['none', 'none'] }, { fill: 'both' });
     try {
-      source.setAttribute('fill', 'none');
       for (const { g, wrapper } of labels) {
         if (view.getComputedStyle(g).fill === 'none') themed.set(wrapper, paint);
       }
     } finally {
-      source.setAttribute('fill', paint);
+      probe.cancel();
     }
   }
   return themed;
@@ -436,7 +438,7 @@ function prepareLabel(g: Element, sanitize: Sanitize, document: Document) {
   holder.setAttribute('width', rect.getAttribute('width') ?? '0');
   holder.setAttribute('height', rect.getAttribute('height') ?? '0');
   holder.append(content);
-  return { holder, wrapper };
+  return { g, holder, wrapper };
 }
 
 /**
@@ -448,16 +450,19 @@ export function mountLabels(root: Element, sanitize: Sanitize): number {
   const document = root.ownerDocument;
   const view = document.defaultView;
   if (!view) return 0;
-  const ready = new Map<Element, SVGForeignObjectElement>();
+  // Sanitizing a later label can call the host's warning handler and change an earlier fill.
+  const prepared = [];
+  for (const g of root.querySelectorAll(`g.${PLACEHOLDER_CLASS}`)) {
+    const label = prepareLabel(g, sanitize, document);
+    if (label) prepared.push(label);
+  }
+  let ready = 0;
   const sources: ThemeFills = new Map();
   let themed;
   try {
     // Page selectors can depend on the original <rect> and <desc>. Keep them in place
     // until both the computed colours and their sources have been read.
-    for (const g of root.querySelectorAll(`g.${PLACEHOLDER_CLASS}`)) {
-      const label = prepareLabel(g, sanitize, document);
-      if (!label) continue;
-      const { wrapper, holder } = label;
+    for (const { g, wrapper } of prepared) {
       if (wrapper) {
         const fill = view.getComputedStyle(g).fill;
         if (fill && fill !== 'none' && !fill.startsWith('url(')) {
@@ -465,13 +470,13 @@ export function mountLabels(root: Element, sanitize: Sanitize): number {
           collectThemeFills(root, { g, wrapper }, sources);
         }
       }
-      ready.set(g, holder);
+      ready++;
     }
     themed = probeThemeFills(view, sources);
   } finally {
     // On failure, mount only the completed labels, already carrying their fallback colours.
-    for (const [g, holder] of ready) g.replaceChildren(holder);
+    for (const { g, holder } of prepared.slice(0, ready)) g.replaceChildren(holder);
   }
   applyThemeColors(view, themed);
-  return ready.size;
+  return ready;
 }
