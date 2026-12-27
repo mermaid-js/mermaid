@@ -61,11 +61,15 @@ function placeholder(opts: {
   return g;
 }
 
-function rootOf(gs: ReturnType<typeof placeholder>[], withView = true) {
+function rootOf(
+  gs: ReturnType<typeof placeholder>[],
+  withView = true,
+  wrapperColor = 'rgb(1, 2, 3)'
+) {
   const view = {
     getComputedStyle: (element: { fill?: string }) => ({
       fill: element.fill,
-      color: 'rgb(1, 2, 3)',
+      color: wrapperColor,
     }),
   };
   const document = {
@@ -118,7 +122,16 @@ describe('mountLabels', () => {
     });
   });
 
-  it('restores the original SVG fill if reading a label style throws', () => {
+  it('uses the SVG colour when the same reference resolves differently on the wrapper', () => {
+    const g = placeholder({ source: part({ fill: 'var(--_pt)' }) });
+    mountLabels(rootOf([g], true, 'rgb(4, 5, 6)'), sanitize);
+    expect(mounted(g).children[0].firstElementChild).toMatchObject({
+      style: { color: 'rgb(1, 2, 3)' },
+    });
+  });
+
+  it('restores SVG fills and all computed colours if reading a label style throws', () => {
+    const other = part({ fill: 'var(--_nt)' });
     const source = part({ fill: 'var(--_pt)' });
     const g = placeholder({
       source,
@@ -127,8 +140,15 @@ describe('mountLabels', () => {
         return 'rgb(1, 2, 3)';
       },
     });
-    expect(() => mountLabels(rootOf([g]), sanitize)).toThrow('style read failed');
+    const labels = [placeholder({ source: other }), placeholder({}), g];
+    expect(() => mountLabels(rootOf(labels), sanitize)).toThrow('style read failed');
+    expect(other.getAttribute('fill')).toBe('var(--_nt)');
     expect(source.getAttribute('fill')).toBe('var(--_pt)');
+    for (const label of labels) {
+      expect(mounted(label).children[0].firstElementChild).toMatchObject({
+        style: { color: 'rgb(1, 2, 3)' },
+      });
+    }
   });
 
   it('keeps the computed colour for references outside the Mermaid theme', () => {

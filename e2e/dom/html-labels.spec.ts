@@ -142,6 +142,40 @@ test('a page fill wins even when it initially matches the node theme (#9551)', a
   expect(await labels(page)).toMatchObject(fixed);
 });
 
+test('a nested fill overridden by inherit follows only the outer theme (#9551)', async ({
+  page,
+}) => {
+  await open(page);
+  await page.addStyleTag({
+    content: `
+      #d { --mermaid-nodeTextColor: #123456; --mermaid-primaryTextColor: #123456 }
+      #d .inner { fill: inherit }
+    `,
+  });
+  await page.evaluate(async (src) => {
+    await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
+    const { svg } = await window.mermaid.render('d1', src);
+    const el = document.createElement('div');
+    el.id = 'd';
+    el.innerHTML = svg;
+    // Both nodes share the outer fill. Give just the first label an inner presentation attribute.
+    const inner = el.querySelector('.nodes g.mermaid-html-label')!;
+    inner.setAttribute('fill', 'var(--mermaid-primaryTextColor)');
+    inner.classList.add('inner');
+    document.body.appendChild(el);
+    window.mermaidHtmlLabels.mountHtmlLabels(el);
+  }, FLOW);
+  const nodes = async () => (await labels(page)).slice(1);
+  const initial = Array(2).fill({ color: 'rgb(18, 52, 86)', fill: 'rgb(18, 52, 86)' });
+  expect(await nodes()).toMatchObject(initial);
+  await page.addStyleTag({ content: '#d { --mermaid-primaryTextColor: #ab3210 }' });
+  expect(await nodes()).toMatchObject(initial);
+  await page.addStyleTag({ content: '#d { --mermaid-nodeTextColor: #234567 }' });
+  expect(await nodes()).toMatchObject(
+    Array(2).fill({ color: 'rgb(35, 69, 103)', fill: 'rgb(35, 69, 103)' })
+  );
+});
+
 for (const fixture of ['baseline/text/labels', 'nightly-check/title-styling']) {
   test(`journey title stays above the first section: ${fixture}`, async ({ page }) => {
     await open(page);
