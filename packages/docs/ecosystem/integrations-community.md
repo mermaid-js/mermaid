@@ -213,6 +213,7 @@ Communication tools and platforms
 - [Cropmark](https://cropmark.app/mermaid-to-pdf/) ✅ - Converts Markdown to PDF online and renders Mermaid diagrams, kept whole on the page.
 - [Docsy Hugo Theme](https://www.docsy.dev/docs/content/diagrams-and-formulae/) ✅
 - <span id="platform-docusaurus"></span>[Docusaurus](https://docusaurus.io/docs/markdown-features/diagrams) ✅
+- [FlowDeck](https://getflowdeck.xyz/mermaid-to-pptx.html) - Converts Mermaid flowcharts locally in the browser into native editable PowerPoint (`.pptx`) shapes, Draw.io XML, and SVG.
 - [Fullbleed](https://docs.fullbleed.dev/guides/markdown-pdf/#print-mermaid-diagrams-from-markdown) - Converts Markdown to PDF with a subset of Mermaid syntax via `beautiful-mermaid`.
 - [Gatsby](https://www.gatsbyjs.com/)
   - [gatsby-remark-mermaid](https://github.com/remcohaszing/gatsby-remark-mermaid)
