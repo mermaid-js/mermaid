@@ -49,6 +49,7 @@ libavoid
 mathml
 matplotlib
 mdbook
+mercat
 Mermerd
 mkdocs
 monocart
