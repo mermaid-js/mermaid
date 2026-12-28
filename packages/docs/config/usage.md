@@ -149,7 +149,10 @@ with a timeout to limit slow diagram and potential DoS (denial-of-service) attac
 | `extensions` | Lazily registered extension plugins, by id. |
 | `embeds` | `true` gets `renderSync` ready for [embedded diagrams](../syntax/embedded-diagrams.md) (`mermaid id { … }`). It loads only the shared code that draws them, not any diagram type: list the outer diagram's type and each embedded type in `types`. |
 
+In `markdown-it`, save the original fence rule and pass it all five arguments when falling back. This preserves the formatting of ordinary code blocks and diagrams that need resources you did not preload.
+
 ```js
+import MarkdownIt from 'markdown-it';
 import { createMermaid, NotLoadedError } from 'mermaid';
 
 const m = createMermaid();
@@ -159,13 +162,17 @@ await m.preload({
   themes: ['dark', 'forest', 'neutral'],
 });
 
-md.renderer.rules.fence = (tokens, idx) => {
-  if (tokens[idx].info.trim() !== 'mermaid') return defaultFence(tokens, idx);
+const md = new MarkdownIt();
+const defaultFence = md.renderer.rules.fence;
+md.renderer.rules.fence = (...args) => {
+  const [tokens, idx] = args;
+  const token = tokens[idx];
+  if (token.info.trim() !== 'mermaid') return defaultFence(...args);
   try {
-    return m.renderSync(tokens[idx].content).svg;
+    return m.renderSync(token.content).svg;
   } catch (err) {
     // A diagram type, theme or layout that was not preloaded.
-    if (err instanceof NotLoadedError) return defaultFence(tokens, idx);
+    if (err instanceof NotLoadedError) return defaultFence(...args);
     throw err;
   }
 };
