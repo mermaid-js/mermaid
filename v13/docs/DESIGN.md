@@ -682,7 +682,7 @@ Integrators should not need a sanitizer either (R-SEC-1, D61): the output is mea
 class MermaidError extends Error {
   code: 'SYNTAX' | 'SEMANTIC' | 'UNSUPPORTED_DIAGRAM' | 'UNSUPPORTED_FORMAT' | 'NOT_LOADED' | 'LIMIT' | 'INTERNAL';
   message: string;                                                // multi-line formatted code frame (or full error text)
-  readonly shortMessage: string;                                  // single-line summary: diagnostics[0].message or first line of message (D947)
+  readonly shortMessage: string;                                  // single-line summary: diagnostics[0].message with its line breaks as spaces, or first line of message (D947)
   line: number; column: number; offset: number; length: number;   // original source, 1-based line/col (EOF clamped, D947)
   expected?: string[]; diagnostics: Diagnostic[];                 // all diagnostics, first is primary
   limit?: 'maxSourceLength' | 'maxEdges' | 'maxNodes' | 'maxDepth' | 'maxOutputLength' | 'maxLayoutWork'; // code LIMIT
@@ -695,7 +695,7 @@ class MermaidError extends Error {
 
 - They name the construct in Mermaid terms ("Unclosed node label: the `[` has no closing `]`."), never a token kind or grammar rule and never a diagram-relative line number (D947). The `Expected` table (§4.2) maps every token kind to a human name, and tests fail if a message contains a raw token/rule name or an embedded line number. Secondary locations (such as an earlier duplicate declaration or where an unclosed construct ends) are carried in `Diagnostic.related` instead.
 - They add a fix hint where the cause is clear ("Add `end` after the last statement.").
-- `MermaidError.message` keeps the multi-line formatted code frame (snippet with a caret, at most 5 grouped expectations, and related notes; D85, D947), while `MermaidError.shortMessage` always returns a single-line summary (`diagnostics[0].message` when diagnostics exist, otherwise the first line of `message`; D947).
+- `MermaidError.message` keeps the multi-line formatted code frame (snippet with a caret, at most 5 grouped expectations, and related notes; D85, D947), while `MermaidError.shortMessage` always returns a single-line summary (`diagnostics[0].message` when diagnostics exist, with any line break it holds as a space, otherwise the first line of `message`; D947).
 - Zero-width EOF ranges (`src.length..src.length`) on diagnostics and `related` notes are clamped at diagnostic boundaries to the end of the last non-whitespace content line (or `0..0` for empty/whitespace-only input) so trailing newlines never land past the diagram or onto a closing Markdown fence, while `LineIndex` and completion probing (`probe: offset`) stay exact (D947).
 - Non-fatal warnings returned in `parse()`, `render()` and `renderSync()` `warnings` preserve optional UTF-16 `range` and `related` fields from preprocessing and parsing (defensively copied and shifted for embedded `mermaid id { ... }` blocks; D947).
 - The error corpus in `packages/conformance/src/<type>/__snapshots__/<type>-errors.md` is snapshotted with v12's message next to v13's, and reviewed; the bar is "clearly better than v12".
