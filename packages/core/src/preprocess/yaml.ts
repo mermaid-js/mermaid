@@ -22,7 +22,7 @@
 import { CR, LF, NUL, SPACE, TAB } from '../parser-kit/char-codes.ts';
 import { Diagnostics } from '../parser-kit/diagnostics.ts';
 import { YamlError, flowCollection, isYamlMap } from './yaml-nodes.ts';
-import { plainNumber, unescapeDouble } from './yaml-scalar.ts';
+import { plainNumber, scalarParent, unescapeDouble } from './yaml-scalar.ts';
 import type {
   FlowCollection,
   YamlMap,
@@ -673,7 +673,8 @@ export class YamlReader {
         this.i = j;
         continue;
       }
-      if (leading(line) <= indent) break;
+      // A tab line under a space-indented root scalar is still a tab error (#1604).
+      if (leading(line) <= indent && !(depth === 0 && !tabs && line.startsWith('\t'))) break;
       const from = this.lineRange(this.i)[0];
       if (line[leading(line)] === '#') {
         commented = true;
@@ -776,11 +777,8 @@ export class YamlReader {
 
     if (splitKey(line) === null) {
       this.i++;
-      // A plain scalar continues on any line indented more than its parent node. After a tab
-      // in the indent, js-yaml takes the spaces before the tab as the indent: a later line
-      // continues the value only when it has at least as many.
-      const min = Math.max(minIndent, raw.slice(0, indent).indexOf('\t'));
-      return this.inlineValue(trimBlanks(line), lineAt, min - 1, depth);
+      const parent = scalarParent(raw, indent, minIndent, depth === 0);
+      return this.inlineValue(trimBlanks(line), lineAt, parent, depth);
     }
 
     const out: YamlMap = {};

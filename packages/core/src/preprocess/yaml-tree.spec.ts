@@ -357,8 +357,9 @@ describe('parseYaml tree mode: root flow documents (#169)', () => {
     const r = parseYaml(src, { tree: true });
     expect(where(src, r)).toEqual(['2:1 YAML_SYNTAX']);
     expect(r.value).toEqual({ title: 'T', config: { theme: 'classic-dark' } });
-    // An indented `---` is text, not a marker.
-    expect(parseYaml(' ---\n{a: 1}', { tree: true }).value).not.toEqual({ a: 1 });
+    // An indented `---` is text, not a marker: it is a scalar and line 2 is a second node.
+    const indented = ' ---\n{a: 1}';
+    expect(where(indented, parseYaml(indented, { tree: true }))).toEqual(['2:1 YAML_SYNTAX']);
   });
 
   it('ends an unclosed root flow collection at the end of the text, with one error', () => {

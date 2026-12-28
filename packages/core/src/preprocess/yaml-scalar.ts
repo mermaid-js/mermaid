@@ -1,6 +1,6 @@
 /**
- * Plain-scalar numbers and double-quoted unescaping for the YAML subset (yaml.ts). Pure: errors
- * go to the caller's `fail`, which throws.
+ * Plain-scalar helpers for the YAML subset (yaml.ts): continuation indent, numbers, and
+ * double-quoted unescaping. Pure: errors go to the caller's `fail`, which throws.
  */
 import { ESCAPES, HEX_ESCAPE_LENGTH, fold, lf } from './yaml-text.ts';
 
@@ -23,6 +23,23 @@ export function plainNumber(s: string): number | undefined {
   if (RE_INF.test(s)) return s.startsWith('-') ? -Infinity : Infinity;
   if (RE_NAN.test(s)) return NaN;
   return undefined;
+}
+
+/**
+ * The indent of a block plain scalar's first line that a continuation line must exceed. A
+ * plain scalar continues on any line indented more than its parent node. After a tab in the
+ * indent, js-yaml takes the spaces before the tab as the indent: a later line continues the
+ * value only when it has at least as many. At the root without a tab, js-yaml takes the
+ * scalar's own indent instead: ` --\n""` ends before the column-0 line.
+ */
+export function scalarParent(
+  raw: string,
+  indent: number,
+  minIndent: number,
+  root: boolean
+): number {
+  const tab = raw.slice(0, indent).indexOf('\t');
+  return root && tab < 0 ? indent - 1 : Math.max(minIndent, tab) - 1;
 }
 
 /** The value of a double-quoted scalar's body: folded, with escapes resolved. */
