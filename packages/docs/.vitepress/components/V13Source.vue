@@ -16,6 +16,8 @@ const props = withDefaults(
     contextRange?: { from: number; to: number } | null;
     rows?: number;
     numbered?: boolean;
+    /** The box is dark in both site themes, and so is the highlighting. */
+    dark?: boolean;
   }>(),
   { label: 'Source', highlightLine: undefined, highlightRange: null, contextRange: null, rows: 10 }
 );
@@ -29,6 +31,7 @@ const emit = defineEmits<{ cursor: [offset: number] }>();
     <label v-if="props.label" class="v13-label" :for="props.id">{{ props.label }}</label>
     <div
       class="v13-source-box"
+      :class="{ 'v13-source-dark': props.dark, 'mmd-tok-dark': props.dark }"
       :style="{ minHeight: `${Math.max(4, props.rows) * 1.5 + 1.5}rem` }"
     >
       <MermaidCodeEditor
@@ -63,6 +66,12 @@ const emit = defineEmits<{ cursor: [offset: number] }>();
   background: var(--vp-c-bg-soft);
   color: var(--vp-c-text-1);
   overflow: hidden;
+}
+
+.v13-source-dark {
+  background: #1c1d26;
+  color: #f1eff9;
+  border-color: transparent;
 }
 
 .v13-source-box:focus-within {

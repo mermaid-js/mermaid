@@ -106,7 +106,7 @@ onMounted(render);
     </div>
 
     <div class="v13-grid" :class="`v13-grid-${columns}`">
-      <V13Source v-if="props.editable" :id="`${props.id}-source`" v-model="source" numbered />
+      <V13Source v-if="props.editable" :id="`${props.id}-source`" v-model="source" numbered dark />
 
       <div v-for="side in props.sides" :key="side" class="v13-col">
         <span class="v13-label">Mermaid {{ props.data.versions[side] }}</span>
@@ -146,10 +146,7 @@ onMounted(render);
 }
 
 .v13-live :deep(.v13-source-box) {
-  background: #1c1d26;
-  color: #f1eff9;
   border-radius: 12px;
-  border-color: transparent;
 }
 
 .v13-live-text {
