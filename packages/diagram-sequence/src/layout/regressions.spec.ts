@@ -66,6 +66,19 @@ describe('sequence layout, review regressions', () => {
     expect(violations(FIXTURES.lifecycle!, false, { height: 98 })).toEqual([]);
   });
 
+  it('leaves lifeline between a destroyed box and the row above when the message has no text (#5415)', () => {
+    const m = model(
+      [p('A'), p('B', 'participant', { destroyedBy: 'm:A>B#d' })],
+      [msg('B', 'A', 'Time has passed'), { ...msg('A', 'B', ''), ast: 'm:A>B#d' }]
+    );
+    for (const cell of [false, true]) {
+      expect(violations(m, cell)).toEqual([]);
+      const l = lay(m, cell);
+      const bottom = l.participants.find((x) => x.id === 'B')!.bottom!;
+      expect(bottom).toBeGreaterThan(l.messages[0]!.y);
+    }
+  });
+
   it('a frame holds a message label wider than its line', () => {
     const long = 'a very very long message label that is much wider than the span of the columns';
     const m = model([p('A'), p('B'), p('C')], [frag('loop', ['L', [msg('A', 'C', long)]])]);

@@ -349,6 +349,17 @@ export class Rows {
     return undefined;
   }
 
+  /**
+   * The room above the line of a message for the box centred on it: half the box. The text of a
+   * message keeps a destroyed participant's box off the row above; without text `boxMargin`
+   * does, so that the lifeline shows between them (#5415).
+   */
+  private boxRoom(s: SequenceMessage, box: Column, text: boolean): number {
+    const { m } = this.env;
+    const half = m.half(box.height);
+    return !text && this.destroyedBy.get(s.ast) === box ? half + m.boxMargin.y : half;
+  }
+
   /** v12 `adjustCreatedDestroyedData`: a creating or destroying message ends at the symbol. */
   private lifecycle(s: SequenceMessage, g: MessageX, starty: number, lineY: number): void {
     const { env, b } = this;
@@ -404,7 +415,7 @@ export class Rows {
     const [starty, lineY] = this.boundMessage(
       g,
       self,
-      Math.max(box ? m.half(box.height) : 0, lifted)
+      Math.max(box ? this.boxRoom(s, box, label.lines.length > 0) : 0, lifted)
     );
     this.lifecycle(s, g, starty, lineY);
     const layout: MessageLayout = {
