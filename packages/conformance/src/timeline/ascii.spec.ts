@@ -165,6 +165,26 @@ it('resolves a whole author palette at its actual length and keeps the selected 
   expect(shortBorder).toMatchObject({ background: '#123456', foreground: '#abcdef' });
 });
 
+it('draws the connectors in an author’s lineColor in every theme family (#4263)', async () => {
+  const connectors = async (
+    theme: 'default' | 'base' | 'redux' | 'neo',
+    cScaleLabel11?: string
+  ) => {
+    const m = createMermaid();
+    m.initialize({
+      theme,
+      themeVariables: { lineColor: '#ee11aa', ...(cScaleLabel11 && { cScaleLabel11 }) },
+    });
+    const r = await m.render('time', source, { format: 'ascii', styled: true });
+    const runs = r.styledRows.flat().filter((run) => run.role === 'connector');
+    return new Set(runs.map((run) => run.style?.foreground));
+  };
+  for (const theme of ['default', 'base', 'redux', 'neo'] as const) {
+    expect(await connectors(theme), theme).toEqual(new Set(['#ee11aa']));
+    expect(await connectors(theme, '#123456'), theme).toEqual(new Set(['#ee11aa']));
+  }
+});
+
 it('stacks TD events one cell below their exact inline width', async () => {
   const fixture = readFileSync(new URL('./fixtures/width-boundary.mmd', import.meta.url), 'utf8');
   const m = createMermaid();

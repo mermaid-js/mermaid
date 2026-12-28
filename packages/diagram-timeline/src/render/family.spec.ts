@@ -424,6 +424,71 @@ describe('neo themes (D227: classic geometry, gradient outlines, mainBkg fill)',
   });
 });
 
+describe('an author’s lineColor (#4263)', () => {
+  /** The paint of the axis, the connectors and their arrowheads, not the rules under boxes. */
+  const linePaints = (d: Awaited<ReturnType<typeof draw>>) => {
+    const lines = d.els.filter((e) => e.tag === 'line' && !e.attrs.class);
+    const heads = d.els.filter((e) => e.attrs.class === 'arrowhead');
+    expect(lines.length).toBe(d.r.layout.connectors.length + 1);
+    expect(heads.length).toBe(lines.length);
+    return new Set([...lines.map((e) => e.attrs.stroke), ...heads.map((e) => e.attrs.fill)]);
+  };
+  const THEMES = [
+    ...['default', 'dark', 'classic', 'classic-dark', 'base', 'forest', 'neutral'],
+    ...['redux', 'redux-dark', 'redux-color', 'redux-dark-color', 'neo', 'neo-dark'],
+  ];
+
+  it.each(THEMES)(
+    '%s: colours the axis, connectors and arrowheads, and only those',
+    async (theme) => {
+      for (const model of [fx.simple, fx.verticalSimple]) {
+        const base = await draw(model, { theme }, false);
+        const d = await draw(model, { theme, themeVariables: { lineColor: '#ff0000' } }, false);
+        expect(linePaints(d)).toEqual(new Set(['#ff0000']));
+        const boxes = (x: typeof d) =>
+          x.els.filter((e) => e.tag === 'text' || e.attrs.class?.startsWith('node-'));
+        expect(boxes(d)).toEqual(boxes(base));
+      }
+    }
+  );
+
+  it.each(['base', 'redux'])('%s: is a live variable, declared on the root', async (theme) => {
+    const d = await draw(fx.simple, { theme, themeVariables: { lineColor: '#ff0000' } });
+    expect(linePaints(d)).toEqual(new Set(['var(--_l)']));
+    expect(d.r.svg).toContain('--_l:var(--mermaid-lineColor,#ff0000)');
+    // Every alias drawn with is declared, nodeBorder's too.
+    for (const [, alias] of d.r.svg.matchAll(/="var\((--_\w+)\)"/g))
+      expect(d.r.svg).toContain(`${alias}:`);
+  });
+
+  it('colours the lines under theme auto, also without the tinted boxes', async () => {
+    for (const extra of [{}, { timelineTintedBoxes: false }, { timelineScaleColors: true }]) {
+      const themeVariables = { ...extra, lineColor: '#ff0000' };
+      const d = await draw(fx.simple, { theme: 'auto', themeVariables });
+      expect(linePaints(d)).toEqual(new Set(['var(--_l)']));
+      const declared = [...d.r.svg.matchAll(/--_l:([^;}"]*)/g)].map((m) => m[1]);
+      expect(declared.length).toBeGreaterThan(0);
+      for (const value of declared) expect(value).toBe('var(--mermaid-lineColor,#ff0000)');
+    }
+  });
+
+  it('wins over cScaleLabel11, which keeps colouring the text in slot 11', async () => {
+    const twelve = fx.timeline(Array.from({ length: 12 }, (_, i) => [`${2000 + i}`] as const));
+    const themeVariables = { lineColor: '#ff0000', cScaleLabel11: '#123456' };
+    const d = await draw(twelve, { theme: 'classic', themeVariables }, false);
+    expect(linePaints(d)).toEqual(new Set(['#ff0000']));
+    expect(d.part('per:12', 'text')!.attrs.fill).toBe('#123456');
+  });
+
+  it('changes nothing for a lineColor the theme derives or drops', async () => {
+    const plain = await draw(fx.simple, { theme: 'base' }, false);
+    for (const themeVariables of [{ background: '#222222' }, { lineColor: 'not-a-color' }]) {
+      const d = await draw(fx.simple, { theme: 'base', themeVariables }, false);
+      expect(linePaints(d)).toEqual(linePaints(plain));
+    }
+  });
+});
+
 describe('events (v12 .eventWrapper { filter: brightness(120%) })', () => {
   it('computes 120% brightness into the event colours', async () => {
     const d = await draw(fx.simple, { theme: 'classic' });
