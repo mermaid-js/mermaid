@@ -54,6 +54,8 @@ If the title is a single word one no need to use `"`, but if it has space `"` is
 
 The x-axis primarily serves as a categorical value, although it can also function as a numeric range value when needed.
 
+For a categorical x-axis, enclose labels that contain spaces or accented letters in double quotes. For example, `x-axis [Paris, "Montréal", "New York"]` defines three categories.
+
 #### Example
 
 1. `x-axis title min --> max` x-axis will function as numeric with the given range
