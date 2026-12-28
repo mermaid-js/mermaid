@@ -106,6 +106,46 @@ describe('tableMeasurer', () => {
     expect(tableMeasurer.width('Ω', arial, 0)).toBeCloseTo(7.824, 9); // Arial a–z mean 489
   });
 
+  describe('Cyrillic', () => {
+    // At 1000px a width is the sum of the advances in thousandths of an em.
+    const width = (text: string, style = 0): number =>
+      tableMeasurer.width(text, font('Arial', 1000), style);
+
+    it.each([
+      ['small letters like n', 'дйнояіґћѝұ', 556, 611],
+      ['capitals like N', 'ДЙНОЯЄҐЋЍҰ', 722, 722],
+      ['wide letters like m', 'жмфшщыюљњЖМФШЩЫЮЉЊ', 833, 889],
+    ])('measures %s', (_, letters, regular, bold) => {
+      for (const letter of letters) {
+        expect(width(letter), letter).toBe(regular);
+        expect(width(letter, Style.Bold), letter).toBe(bold);
+        expect(width(letter, Style.Mono), letter).toBe(600);
+      }
+    });
+
+    it('keeps the mean for the characters next to the Cyrillic blocks', () => {
+      expect(width('\u03ff')).toBe(489);
+      expect(width('\u0530')).toBe(489);
+    });
+
+    // The last two numbers are what Arimo and Liberation Sans, regular and bold, draw it at.
+    it.each([
+      ['Russian', 'Проверка подключения', 10928, 11835],
+      ['Ukrainian', 'Перевірка підключення', 10809, 11714],
+      ['Serbian', 'Повезивање уређаја', 9614, 10248],
+      ['Bulgarian', 'Свързване с устройство', 11317, 12328],
+      ['capitals', 'ШИРОКОПОЛОСНЫЙ МАРШРУТИЗАТОР', 19742, 20204],
+    ])('gives text the room it is drawn in: %s', (_, text, regular, bold) => {
+      for (const [measured, drawn] of [
+        [width(text), regular],
+        [width(text, Style.Bold), bold],
+      ] as const) {
+        expect(measured).toBeGreaterThanOrEqual(drawn);
+        expect(measured).toBeLessThan(drawn * 1.11);
+      }
+    });
+  });
+
   it('measures Mono text at 0.6 em, wide characters at 1.2 em', () => {
     expect(tableMeasurer.width('abc', arial, Style.Mono)).toBeCloseTo(28.8, 9);
     expect(tableMeasurer.width('中', arial, Style.Mono)).toBeCloseTo(19.2, 9);

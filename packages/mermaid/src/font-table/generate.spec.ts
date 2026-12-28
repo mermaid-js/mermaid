@@ -158,7 +158,7 @@ describe('font-table from a variable font (D895)', () => {
 });
 
 describe('font-table --ranges (format 2, D895)', () => {
-  it('measures Greek and Cyrillic as the font does; format 1 uses the average', () => {
+  it('measures Greek and Cyrillic as the font does; format 1 by rule', () => {
     const two = make('fixture-sans.ttf', { ranges: ['greek', 'cyrillic'] }).table;
     expect(two).toMatchObject({ format: 2 });
     expect(two.ranges?.map((r) => [r.from, r.to])).toEqual([
@@ -170,7 +170,9 @@ describe('font-table --ranges (format 2, D895)', () => {
     const one = make('fixture-sans.ttf').table;
     expect(one.format).toBe(1);
     const mean = widths(one, 'abcdefghijklmnopqrstuvwxyz').reduce((a, b) => a + b) / 26;
-    for (const w of widths(one, GREEK + CYRILLIC)) expect(w).toBe(Math.round(mean));
+    for (const w of widths(one, GREEK)) expect(w).toBe(Math.round(mean));
+    // Cyrillic is measured like Latin letters: the wide Ж as m, the others as n.
+    expect(widths(one, CYRILLIC)).toEqual(widths(one, 'mnnnn'));
     // Characters outside the ranges measure as in format 1.
     expect(widths(two, LATIN)).toEqual(widths(one, LATIN));
   });

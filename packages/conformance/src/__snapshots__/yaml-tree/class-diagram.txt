@@ -32,7 +32,7 @@ e2e/diagrams/class-diagram/baseline/styles/hide-empty-members.mmd 1 5b0591c99bd0
 e2e/diagrams/class-diagram/baseline/text/emphasis-beside-code-span.mmd 1 2db8384b427bd65e
 e2e/diagrams/class-diagram/baseline/text/labels-and-markdown.mmd 1 e9338c0254852fb2
 e2e/diagrams/class-diagram/baseline/text/list-markers-backticks-and-entities.mmd 1 d21982596c4ff33e
-e2e/diagrams/class-diagram/baseline/text/unicode.mmd 1 2bd40d344c34833b
+e2e/diagrams/class-diagram/baseline/text/unicode.mmd 1 2a0c39ba5a1bfe26
 e2e/diagrams/class-diagram/baseline/themes/base.mmd 1 24e34fda7b0a85d7
 e2e/diagrams/class-diagram/baseline/themes/classic-dark.mmd 1 595224de345ccb4f
 e2e/diagrams/class-diagram/baseline/themes/classic.mmd 1 aa09d112448e7e01

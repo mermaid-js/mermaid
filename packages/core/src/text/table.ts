@@ -101,6 +101,8 @@ const VS16 = 0xfe0f;
 const KEYCAP = 0x20e3;
 // A keycap's key: a digit, `#` or `*`.
 const RE_KEY = /[\d#*]/;
+// The wide letters of the Slavic Cyrillic alphabets, small or capital.
+const RE_WIDE_CYRILLIC = /[жмфшщыюљњ]/i;
 
 /** The advance units of a wide glyph: one em, or two monospace cells. */
 const wideUnits = (mono: boolean): number => (mono ? 1200 : 1000);
@@ -270,10 +272,25 @@ function glyphsUnits(a: Advances, mono: boolean, text: string, from: number, to:
   return units;
 }
 
+/** Whether `c` is in the Cyrillic or Cyrillic Supplement block. */
+const isCyrillic = (c: number): boolean => c >= 0x400 && c <= 0x52f;
+
+/**
+ * The Latin letter whose advance the Cyrillic letter `c` is measured with where no range has it:
+ * `m` for a wide letter, else `n` or `N`. The mean a–z advance is too small for Cyrillic, which
+ * has hardly any letters as narrow as `i`, `j` and `l`.
+ */
+function latinLike(c: number): number {
+  const letter = String.fromCharCode(c);
+  if (RE_WIDE_CYRILLIC.test(letter)) return 0x6d;
+  return letter === letter.toLowerCase() ? 0x6e : 0x4e;
+}
+
 /** The advance units of `c`, outside printable ASCII, on its own. */
 function charAdvance(c: number, mono: boolean, { table, other, ranges }: Advances): number {
   if (isWide(c)) return wideUnits(mono);
   if (mono) return 600;
+  if (isCyrillic(c)) return ranges?.get(c) ?? table[latinLike(c) - SPACE] ?? other;
   if (c < ASCII_MAX) return table[c - 0x20] ?? other;
   if (c <= LATIN1_MAX) return table[c - 0xa0 + LATIN1_AT] ?? other;
   return ranges?.get(c) ?? other;
