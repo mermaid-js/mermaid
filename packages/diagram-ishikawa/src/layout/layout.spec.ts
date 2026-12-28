@@ -398,4 +398,23 @@ describe('ishikawa layout: sub-cause labels clear each other (#9578)', () => {
     expect(second!.label.y + second!.label.height).toBeLessThanOrEqual(first!.label.y);
     expect(process.box.y + process.box.height).toBeLessThanOrEqual(second!.label.y);
   });
+
+  it('shifts the next pair left when its cause box would hit a stretched sub-cause label', () => {
+    const source = [
+      'ishikawa',
+      '  E',
+      '  A',
+      '  B',
+      '    x',
+      '    x<br>x<br>x<br>x<br>x<br>x<br>x',
+      '    label<br>label<br>label<br>label<br>label<br>label<br>label<br>label',
+      '    x',
+      '  C',
+      '  A long cause B',
+      '    x',
+    ].join('\n');
+    const { model } = parsedIshikawa(source);
+    const layout = layoutIshikawa(model, ishikawaTestContext(classic, {}, [], roundMeasurer));
+    expect(ishikawaLabelOverlaps(layout)).toEqual([]);
+  });
 });
