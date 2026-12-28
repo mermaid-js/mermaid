@@ -126,6 +126,12 @@ const RE_MARKDOWN_STRING = /^`[^`]*`$/;
 /** Whether the quoted description `descr`, without its quotes, was written as a markdown string. */
 const markdownString = (descr: string): boolean => RE_MARKDOWN_STRING.test(descr.trim());
 
+// `X : entry / …`, `do / …` or `exit / …`: an action of the state, the keyword in any case
+// (mermaid-js/mermaid#2899). The quoted name in `state "…" as X` is never one.
+const RE_ACTION = /^(?:entry|do|exit)\s*\/\s*\S/i;
+/** Whether `line`, written after a state's `:`, is one of its actions. */
+const isAction = (line: string): boolean => RE_ACTION.test(line.trim());
+
 class StateParser extends StateCursor {
   private readonly pre: PreprocessResult;
   private readonly ids: ParseState['ids'];
@@ -527,6 +533,7 @@ class StateParser extends StateCursor {
     if (this.kind() === T.Descr) {
       const d = this.i++;
       item.description = trimColon(this.text(d));
+      if (isAction(item.description)) item.action = true;
       node.description = item.description;
       node.range = this.span(from);
       doc.items.push(item);
@@ -598,6 +605,7 @@ class StateParser extends StateCursor {
       range: node.range,
     };
     if (markdownString(descr)) item.markdown = true;
+    if (Array.isArray(description) && isAction(description[1]!)) item.action = true;
     doc.items.push(item);
   }
 

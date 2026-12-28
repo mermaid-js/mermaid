@@ -24,6 +24,12 @@
   state with several description lines break only at a written `\n`, never at
   `state.wrappingWidth`, and the box grows to the longest line. This holds in cells too. v12 built
   these labels with an infinite width. A state with one description wraps as before.
+- **`entry /`, `do /` and `exit /` lines are actions** (mermaid-js/mermaid#2899): in a state that is
+  not a composite, `Active : entry / openValve` is listed below the state's title, which stays the
+  id, the quoted name (`state "…" as Active`) or the description. v12 drew the first such line as
+  the title, so a state with nothing else lost its name. A quoted name is never read as an action.
+  A state whose name or description is already written above its actions is drawn as before; a
+  description written after an action moves above it.
 - **Room below a composite's title** (D732, #1301, #1307): the first state or start dot in a
   titled composite sits 20 px below the line under the title, the same room as on the other
   three sides, at every nesting level. v12 left about 8 to 12 px there. The concurrency regions
