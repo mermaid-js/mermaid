@@ -2,6 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { checkColor, checkLength, embeddedSvg, streamWriter } from './index.ts';
 import { drawFramed, framedSize, titleStrip } from './framed.ts';
 
+describe('embeddedSvg', () => {
+  const NS = 'xmlns="http://www.w3.org/2000/svg"';
+
+  it('accepts a self-closing root, even with ">" in an attribute value', () => {
+    expect(embeddedSvg(`<svg ${NS}/>`)).toBe(`<svg ${NS}/>`);
+    expect(embeddedSvg(`<svg ${NS} aria-label="a>b"/>`)).toBe(`<svg ${NS} aria-label="a>b"/>`);
+  });
+
+  it.each([`<svg ${NS}/><svg ${NS}/>`, `<svg ${NS}/><g/>`, `<svg ${NS}></svg><svg ${NS}/>`])(
+    'rejects more than one root: %s',
+    (svg) => {
+      expect(() => embeddedSvg(svg)).toThrow();
+    }
+  );
+});
+
 const INNER = {
   width: 200,
   height: 100,
