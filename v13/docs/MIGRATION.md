@@ -2339,6 +2339,10 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   it from the drawn bar, so a label wider than the drawn bar but not than the span was centred on
   the bar's end, across the bar. v13 chooses the side from the drawn bar: such a label goes right
   of the bar, or left near the chart's edge. Labels that fit are unchanged.
+- **Excluded days at the end of the chart get their band (#5666):** v12 drew a run of excluded
+  days only when a day after it was not excluded, so a chart that ended on a weekend left that
+  weekend plain. v13 draws the run up to the end of the plot, also where the chart ends partway
+  through an excluded day.
 
 ### Config
 

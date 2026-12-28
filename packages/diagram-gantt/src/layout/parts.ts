@@ -100,6 +100,34 @@ function spanOf(c: Chart): Domain | undefined {
   return start === undefined || end === undefined ? undefined : { start, end };
 }
 
+/** The runs of excluded days in `span`, each from the start of its first day to the end of its last. */
+function excludedRuns({ model }: Chart, span: Domain, steps: Steps): Domain[] {
+  const includes = new Set(model.includes);
+  const excludes = new Set(model.excludes);
+  const weekend = WEEKEND_START_DAY[model.weekend];
+  const cost = dayCost(model.dateFormat);
+  const runs: { start: number; end: number }[] = [];
+  let open = false;
+  // Days step from the first task's time of day, so the last day is the one that holds `span.end`,
+  // even where its step is past it.
+  for (let d = new Date(span.start); dayStart(d) <= span.end; d = addDays(d, 1)) {
+    steps.take(cost);
+    if (!isExcluded(d, model.dateFormat, includes, excludes, weekend)) {
+      open = false;
+      continue;
+    }
+    // Kept from its first day on: v12 kept a run only when a day after it was not excluded, so it
+    // left out the one the chart ends in (#5666).
+    if (!open) runs.push({ start: dayStart(d), end: 0 });
+    runs.at(-1)!.end = dayEnd(d);
+    open = true;
+  }
+  return runs;
+}
+
+const dayStart = (d: Date): number => new Date(d).setHours(0, 0, 0, 0);
+const dayEnd = (d: Date): number => new Date(d).setHours(23, 59, 59, 999);
+
 /** v12 `drawExcludeDays`: runs of excluded days over the tasks, none past five years. */
 export function excludesOf(c: Chart, warn: Warn, steps: Steps): Rect[] {
   const { env, model } = c;
@@ -114,34 +142,17 @@ export function excludesOf(c: Chart, warn: Warn, steps: Steps): Rect[] {
     });
     return [];
   }
-  const includes = new Set(model.includes);
-  const excludes = new Set(model.excludes);
-  const weekend = WEEKEND_START_DAY[model.weekend];
   const x = (t: number): number => c.scale(t) + env.leftPadding;
   const y = env.gridLineStartPadding;
   const height = c.h - env.topPadding - env.gridLineStartPadding;
   const plotLeft = env.leftPadding;
   const plotRight = env.leftPadding + c.plotWidth;
   const out: Rect[] = [];
-  let run: [Date, Date] | undefined;
-  const cost = dayCost(model.dateFormat);
-  for (let d = new Date(span.start); d.getTime() <= span.end; d = addDays(d, 1)) {
-    steps.take(cost);
-    if (isExcluded(d, model.dateFormat, includes, excludes, weekend)) {
-      run = [run ? run[0] : d, d];
-      continue;
-    }
-    if (!run) continue;
-    // v12 pushes a run only when a day after it is not excluded: a run open at the end is dropped.
-    const from = new Date(run[0]);
-    from.setHours(0, 0, 0, 0);
-    const to = new Date(run[1]);
-    to.setHours(23, 59, 59, 999);
-    run = undefined;
+  for (const run of excludedRuns(c, span, steps)) {
     // Clamped to the plot: v12 draws a run that starts before the first task outside its
     // viewBox, where it is clipped; growing the bounds to it would shift the chart.
-    const left = Math.max(x(from.getTime()), plotLeft);
-    const right = Math.min(x(to.getTime()), plotRight);
+    const left = Math.max(x(run.start), plotLeft);
+    const right = Math.min(x(run.end), plotRight);
     if (right <= left) continue;
     const r = { x: left, y, width: right - left, height };
     c.bounds.add(r);
