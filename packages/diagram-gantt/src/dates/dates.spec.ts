@@ -355,6 +355,70 @@ describe('v12 quirks kept (spec #293, "Dates and axis")', () => {
   });
 });
 
+describe('dates written with a UTC offset (#7026)', () => {
+  const ZZ = 'YYYY-MM-DD HH:mm ZZ';
+  const Z = 'YYYY-MM-DD HH:mm Z';
+
+  it('takes an offset that is not the host zone, where v12 took only the host offset', () => {
+    expect(parse('2025-10-16 00:00 -0800', ZZ)).toBeUndefined();
+    expect(readStartDate('2025-10-16 00:00 -0800', ZZ, NOW)).toEqual(
+      new Date(Date.UTC(2025, 9, 16, 8))
+    );
+    expect(readEndDate('2025-10-17 12:00 -0800', ZZ, NOW)).toEqual(
+      new Date(Date.UTC(2025, 9, 17, 20))
+    );
+    expect(readEndDate('2025-10-16 00:00 +0530', ZZ, NOW)).toEqual(
+      new Date(Date.UTC(2025, 9, 15, 18, 30))
+    );
+  });
+
+  it('takes an offset written with a colon, of a few minutes, or as "Z"', () => {
+    expect(readEndDate('2025-10-16T00:00:00-08:00', 'YYYY-MM-DDTHH:mm:ssZ', NOW)).toEqual(
+      new Date(Date.UTC(2025, 9, 16, 8))
+    );
+    expect(readEndDate('2025-10-16T12:00:00Z', 'YYYY-MM-DDTHH:mm:ssZ', NOW)).toEqual(
+      new Date(Date.UTC(2025, 9, 16, 12))
+    );
+    expect(readEndDate('2025-10-16 12:00 Z', ZZ, NOW)).toEqual(new Date(Date.UTC(2025, 9, 16, 12)));
+    expect(readEndDate('2025-10-16 00:00 +00:15', Z, NOW)).toEqual(
+      new Date(Date.UTC(2025, 9, 15, 23, 45))
+    );
+    expect(readEndDate('2025-10-16 00:00 -00:15', Z, NOW)).toEqual(
+      new Date(Date.UTC(2025, 9, 16, 0, 15))
+    );
+  });
+
+  it('reads "Z" as the offset, not a literal "Z" earlier in the format', () => {
+    const literal = '[Z] YYYY-MM-DDTHH:mm:ssZ';
+    const noon = new Date(Date.UTC(2025, 9, 16, 12));
+    expect(readEndDate('Z 2025-10-16T12:00:00Z', literal, NOW)).toEqual(noon);
+    expect(readEndDate('Z 2025-10-16T12:00:00+00:00', literal, NOW)).toEqual(noon);
+  });
+
+  it('still takes the host offset, and a date with no offset in its format', () => {
+    const local = new Date(2025, 9, 16, 9, 30);
+    expect(readEndDate('2025-10-16 09:30 ' + zone(local, false), ZZ, NOW)).toEqual(local);
+    expect(readEndDate('2025-10-16 09:30', 'YYYY-MM-DD HH:mm', NOW)).toEqual(local);
+  });
+
+  it('rejects a date or an offset that is not in the format', () => {
+    expect(readEndDate('2025-13-16 00:00 -0800', ZZ, NOW)).toBeUndefined();
+    expect(readEndDate('2025-02-30 00:00 -0800', ZZ, NOW)).toBeUndefined();
+    expect(readEndDate('2025-10-16 0:00 -0800', ZZ, NOW)).toBeUndefined();
+    expect(readEndDate('2025-10-16 00:00 -08:00', ZZ, NOW)).toBeUndefined();
+    expect(readEndDate('2025-10-16 00:00 -0800', Z, NOW)).toBeUndefined();
+    expect(readEndDate('2025-10-16 00:00 -0800 x', ZZ, NOW)).toBeUndefined();
+    expect(readEndDate('2025-10-16 00:00', ZZ, NOW)).toBeUndefined();
+  });
+
+  it('rejects an offset of a day or more, or off the quarter hour', () => {
+    expect(readEndDate('2025-10-17 00:00 +25:00', Z, NOW)).toBeUndefined();
+    expect(readEndDate('2025-10-17 00:00 +24:00', Z, NOW)).toBeUndefined();
+    expect(readEndDate('2025-10-17 00:00 +23:75', Z, NOW)).toBeUndefined();
+    expect(readEndDate('2025-10-17 00:00 +00:07', Z, NOW)).toBeUndefined();
+  });
+});
+
 describe('daylight saving time', () => {
   it('adds a calendar day across the end of DST, a 25-hour day in Los Angeles', () => {
     const start = new Date(2020, 10, 1);
