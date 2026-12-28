@@ -80,6 +80,10 @@ In YAML frontmatter, call `doc.completions(offset)` just after the colon in `the
 
 Do not `await` the setup at the top level of a Vite entry: the language chunks import from the entry, so it never finishes loading. Run it from a function, as above.
 
+## Front-matter diagnostics
+
+In YAML front matter, a dot in a key is literal. For example, `flowchart.nodeSpacing` is an unknown key even if the same document sets `nodeSpacing` under `flowchart`. The warning points to the dotted key.
+
 ## Map the diagram to its source (AST)
 
 Every diagram Mermaid parses becomes an abstract syntax tree (AST). Each node in the tree records where it came from in your text (`range`, as UTF-16 offsets) and gets an id built from the names you wrote. The rendered SVG carries the same id in a `data-ast` attribute, so you can go from a clicked shape to its source, or from the cursor to the shape, with a lookup instead of a parser of your own. [Try it live](/v13/#ast).

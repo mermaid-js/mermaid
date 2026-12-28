@@ -221,6 +221,40 @@ function locate(
 }
 
 /**
+ * Core stops at an unknown key, so only the last key in its path can contain dots.
+ * A literal key and a nested key can give identical warnings. Match each non-null
+ * literal once, then leave the remaining warning for the nested key.
+ */
+function locateWarning(root: YamlNode | undefined, warning: ConfigWarning, matched: Set<YamlPair>) {
+  const parts = warning.path.split('.');
+  if (warning.code !== 'CONFIG_UNKNOWN_KEY' || parts.length === 1) return locate(root, parts);
+  let node = root;
+  const parents: string[] = [];
+  for (let i = 0; node && i < parts.length; i++) {
+    if (node.kind === 'seq') {
+      node = node.items[Number(parts[i])];
+      continue;
+    }
+    if (node.kind !== 'map') break;
+    const key = parts.slice(i).join('.');
+    const pair = pairOf(node, key);
+    if (
+      pair &&
+      !matched.has(pair) &&
+      !(pair.value?.kind === 'scalar' && pair.value.value === null)
+    ) {
+      matched.add(pair);
+      const hit = locate(node, [key]);
+      if (hit) hit.keys.unshift(...parents);
+      return hit;
+    }
+    parents.push(parts[i]!);
+    node = pairOf(node, parts[i]!)?.value;
+  }
+  return undefined;
+}
+
+/**
  * The config warnings a render gives for this front matter (core `resolveText`: unknown,
  * removed, moved and secure keys, `look`, unsafe values), each on the key it names, an
  * unknown one with a "did you mean" among the keys diagram text can set. None for an
@@ -257,8 +291,9 @@ export function configDiagnostics(
     }
     return list;
   };
+  const matched = new Set<YamlPair>();
   const out = warnings.map((w): Diagnostic => {
-    const hit = locate(configPair?.value, w.path.split('.'));
+    const hit = locateWarning(configPair?.value, w, matched);
     let message = w.message;
     if (w.code === 'CONFIG_UNKNOWN_KEY' && hit?.parent) {
       const hint = closest(hit.keys.at(-1)!, known(hit.keys.slice(0, -1)));
