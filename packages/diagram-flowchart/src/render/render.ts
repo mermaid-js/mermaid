@@ -341,6 +341,8 @@ export interface Scene {
   readonly warn: Warn;
   /** The lane drawer, on a render the `swimlane` layout laid out (D535, D536). */
   readonly lanes: LaneDrawer | undefined;
+  /** Tooltip by id, of nodes and subgraphs alike. */
+  readonly tips: ReadonlyMap<string, string>;
   /**
    * `theme.ink` by fill, for this render only: nodes styled alike share a fill. It lives and
    * dies with the scene, so nothing in it outlives the render or meets another theme.
@@ -425,6 +427,7 @@ export function renderFlowchart(
     paint,
     warn: (warning) => ctx.warn(warning),
     lanes,
+    tips: model.tooltips.length > 0 ? new Map(model.tooltips) : NO_TIPS,
     inks: new Map(),
     stepCount,
     stepDuration,
@@ -452,9 +455,8 @@ export function renderFlowchart(
   w.open('g', { class: 'edgeLabels' });
   if (scene.paint.edgeLabel) for (const e of flow.edges) drawEdgeLabel(scene, e);
   w.close();
-  const tips = model.tooltips.length > 0 ? new Map(model.tooltips) : NO_TIPS;
   w.open('g', { class: 'nodes', fill: scene.paint.node.text });
-  for (const view of flow.nodes) drawNode(scene, view, tips.get(view.id));
+  for (const view of flow.nodes) drawNode(scene, view, scene.tips.get(view.id));
   w.close();
   drawStepBadges(w, badges);
   if (title && ink) {
@@ -500,6 +502,8 @@ function drawClusters(scene: Scene): void {
       'data-ast': g.ast,
       'data-color-id': slot?.id,
     });
+    const tip = scene.tips.get(g.id);
+    if (tip) textElement(w, 'title', tip);
     // The author's `style` / `classDef` still wins over the palette (spread after).
     w.outline('group', 'rect', {
       x: box.x - box.width / 2,

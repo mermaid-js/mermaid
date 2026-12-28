@@ -261,3 +261,29 @@ describe('the theme’s own paint of solid symbols and embed frames (D909)', () 
     expect(outline(own.svg, 'B').fill).toBe('#abcdef');
   });
 });
+
+describe('tooltips', () => {
+  const groupOf = (svg: string, id: string) =>
+    new RegExp(`<g class="cluster[^"]*" data-id="${id}"[^>]*>(.*?)</g>`, 's').exec(svg)![1]!;
+
+  it('draws the tooltip of a subgraph as its title, first in its group (#2159)', async () => {
+    const { svg } = await renderIn(
+      'classic',
+      [
+        'flowchart LR',
+        '  a --> sg',
+        '  subgraph sg [Loop]',
+        '    d --> e',
+        '  end',
+        '  subgraph other [Other]',
+        '    f',
+        '  end',
+        '  click a callback "tip for a"',
+        '  click sg callback "tip for <sg>"',
+      ].join('\n')
+    );
+    expect(groupOf(svg, 'sg')).toMatch(/^<title>tip for &lt;sg(>|&gt;)<\/title><rect/);
+    expect(groupOf(svg, 'other')).not.toContain('<title>');
+    expect(svg).toContain('<title>tip for a</title>');
+  });
+});

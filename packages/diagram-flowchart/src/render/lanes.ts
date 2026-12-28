@@ -8,6 +8,7 @@
 // imports only types from the renderer: what it draws with comes in the `Scene` and `makeLanes()`.
 import type { LayoutModel, LayoutModelGroup } from '@mermaid-js/core/layout';
 import { rotate, type Attrs } from '@mermaid-js/core/svg';
+import { textElement } from '@mermaid-js/shared/svg/document';
 import type { FlowModel } from '../parser/index.ts';
 import type { FlowWarning } from './context.ts';
 import type { NodeView, Prepared } from './prepare.ts';
@@ -127,7 +128,7 @@ function laneWarnings(
  */
 function drawLane(
   cls: Classes,
-  { w, layout, ctx, paint }: Scene,
+  { w, layout, ctx, paint, tips }: Scene,
   id: string,
   box: LayoutModelGroup,
   view: NodeView | undefined,
@@ -143,6 +144,8 @@ function drawLane(
     'data-ast': view?.ast,
     'data-color-id': slot?.id,
   });
+  const tip = tips.get(id);
+  if (tip) textElement(w, 'title', tip);
   const paintOf = (fill: Attrs['fill']): Attrs => ({
     fill: slot?.fill ?? fill,
     stroke: slot?.stroke ?? paint.laneStroke,
