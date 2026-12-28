@@ -14,7 +14,7 @@ We aim to reply within three working days, probably much sooner.
 
 You should expect a close collaboration as we work to resolve the issue you have reported. Please reach out to <security@mermaid.live> again if you do not receive prompt attention and regular updates.
 
-You may also reach out to the team via our public Discord chat channels; however, please make sure to e-mail <security@mermaid.live> when reporting an issue, and avoid revealing information about vulnerabilities in public as that could that could put users at risk.
+You may also reach out to the team via our public Discord chat channels; however, please make sure to e-mail <security@mermaid.live> when reporting an issue, and avoid revealing information about vulnerabilities in public as that could put users at risk.
 
 ## Best practices
 
@@ -39,7 +39,7 @@ HTML in labels is available through the optional package `@mermaid-js/plugin-htm
 
 ### Vulnerabilities
 
-With `securityLevel: 'strict'` (the default) or `'stricter'`:
+Each of these is a vulnerability when it happens with `securityLevel: 'strict'` (the default) or `'stricter'`:
 
 - **Script execution (XSS).** Diagram text runs JavaScript in the page that renders it or shows the SVG.
 - **CSS injection.** Diagram text adds CSS that applies outside its own diagram.
@@ -56,7 +56,7 @@ A diagram that is slow, hangs, or uses too much memory is a normal bug, not a vu
 
 The `limits` config is not a security boundary. If DoS is a risk for you, [render in a Web Worker with a timeout](../config/web-worker.md). In a browser, a slow diagram usually only affects the tab that renders it.
 
-Running in a web worker without a DOM may cause some differences, please see [Rendering in a Web Worker](../config/web-worker.md) for more details.
+A web worker has no DOM. Where the worker has `OffscreenCanvas`, Mermaid measures text with it by default. Where it has not, and always under `deterministic: true`, Mermaid measures with its built-in font tables. Either way, sizes can differ from a render in the page. With font tables and a `redux` theme the difference can be large enough for text to overflow its box, unless you pass the Recursive table: see [Fonts](../config/fonts.md). See also the warning at the top of [Rendering in a Web Worker](../config/web-worker.md).
 
 #### Page CSS classes
 

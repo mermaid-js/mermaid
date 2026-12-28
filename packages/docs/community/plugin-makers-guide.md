@@ -693,7 +693,7 @@ These are things a plugin cannot do with the contract as it is. Each is a fact a
 - A layout loader's `extension` cannot have `claims`, `inline`, `glyphs` or `resources`. Register a separate extension for those.
 - `supports` has one value, `'pin'`.
 - Only the built-in `layered` engine reads edge ports (`LayoutEdge.ports`). With any other engine, a graph that has them gets a `LAYOUT_PORT_IGNORED` warning.
-- A manifest cannot use the layout names `layered` or `dagre`, and discovery skips a package that names another first-party layout (`tree`, `compass`, `swimlane`, `grid`).
+- A manifest cannot use the layout names `layered` or `dagre`, and discovery skips a package that names another first-party layout (`tree`, `compass`, `swimlane`).
 
 **Extension plugins**
 
