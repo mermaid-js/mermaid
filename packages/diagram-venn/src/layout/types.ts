@@ -142,7 +142,10 @@ export interface VennLayout {
   readonly areas: readonly VennAreaLayout[];
   /** One per area with text nodes, in first-node order (chart frame). */
   readonly textAreas: readonly VennTextArea[];
-  /** Centred on `(width / 2, 32s)`; absent without a title (diagram frame). */
+  /**
+   * Centred on `(width / 2, 32s)`, or for a title of several lines its last line, the rest above it
+   * (as gantt's, D803); absent without a title (diagram frame).
+   */
   readonly title?: PlacedLabel;
   /** Present under `venn.useDebugLayout` (chart frame). */
   readonly debug?: VennDebugShapes;

@@ -106,6 +106,20 @@ describe('venn layout: input v12 drew badly or not at all (D417)', () => {
     expect(layout.offset).toEqual({ x: 0, y: 24 });
   });
 
+  it('grows a title of several lines upward and leaves the chart where it was', () => {
+    const { layout } = laid('nightly-check/multiline-title');
+    const title = layout.title!;
+    const line = title.text.lineHeight;
+    expect(textOf(title)).toEqual(['Team overlap', 'by quarter', '2026']);
+    // The last line sits on a one-line title's centre line (32s); the lines above it rise, and the
+    // title row and the chart keep a one-line title's place.
+    expect(title.y + title.height - line / 2).toBeCloseTo(16);
+    expect(title.y).toBeLessThan(0);
+    expect(layout.titleHeight).toBe(24);
+    expect(layout.offset).toEqual({ x: 0, y: 24 });
+    expect(layout.bounds.y).toBeCloseTo(title.y);
+  });
+
   it('drops a set of size 0 and every overlap with it, with one VENN_ZERO_SET naming it', () => {
     // set Z:0 and set N:-2 beside A and B; N is the parser's VENN_INVALID_SIZE, not a zero set.
     const { layout, warnings } = laid('nightly-check/zero-and-negative-sizes');

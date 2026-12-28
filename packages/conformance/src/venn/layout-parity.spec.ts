@@ -344,8 +344,9 @@ describe('venn layout parity with venn.js 2.0.0 (D411, D412)', () => {
         );
     }
     expect(failures.slice(0, 10)).toEqual([]);
-    // #1368 added the two label-syntax fixtures, D884 the two unclosed-directive cases.
-    expect(compared).toBe(188);
+    // #1368 added the two label-syntax fixtures, D884 the two unclosed-directive cases, and one
+    // fixture a title of several lines.
+    expect(compared).toBe(189);
   }, 120_000);
 
   it('equals venn.js on four to six sets when venn.js draws the same fixed-seed sequence (D413)', () => {

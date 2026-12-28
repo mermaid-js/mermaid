@@ -1,0 +1,14 @@
+---
+description: >-
+  A title broken over three lines with <br>: it grows upward from where a one-line title sits,
+  as gantt's and journey's titles do, so its lines stay clear of the circles, which keep their
+  place.
+---
+venn-beta
+  title Team overlap<br>by quarter<br>2026
+  set Frontend
+  set Backend
+  set Design
+  union Frontend, Backend["APIs"]
+  union Backend, Design
+  union Frontend, Design
