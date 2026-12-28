@@ -252,16 +252,20 @@ const roomIn = (raw: string): number => (RE_PLACEHOLDER.test(raw) ? 0 : MAX_BOXE
 /** Source ranges of `<img …>` tags when imageLabels is enabled: provider spans inside them are text. */
 function imgTagRanges(raw: string): readonly (readonly [number, number])[] {
   const ranges: [number, number][] = [];
+  let cursor = 0;
   for (const m of raw.matchAll(RE_IMG_OPEN)) {
+    if (m.index < cursor) continue;
     let quote = '';
     for (let j = m.index + 4; j < raw.length; j++) {
       const ch = raw[j] as string;
+      if (ch === '\n' || ch === '\r') break;
       if (quote) {
         if (ch === quote) quote = '';
       } else if (ch === '"' || ch === "'") {
         quote = ch;
       } else if (ch === '>') {
         ranges.push([m.index, j + 1]);
+        cursor = j + 1;
         break;
       } else if (ch === '<') {
         break;
@@ -271,19 +275,33 @@ function imgTagRanges(raw: string): readonly (readonly [number, number])[] {
   return ranges;
 }
 
+/** Index of the first tag range that ends after `at`. */
+function rangeAfter(at: number, ranges: readonly (readonly [number, number])[]): number {
+  let lo = 0;
+  let hi = ranges.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    const range = ranges[mid];
+    if (range && range[1] > at) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+
 /** The end of the first tag range that overlaps `[start, next)`, if any. */
 function protectedEnd(
   start: number,
   next: number,
   ranges: readonly (readonly [number, number])[]
 ): number | undefined {
-  for (const [from, to] of ranges) if (start < to && next > from) return to;
-  return undefined;
+  const range = ranges[rangeAfter(start, ranges)];
+  return range && range[0] < next ? range[1] : undefined;
 }
 
 /** Whether `at` lies inside one of `ranges`. */
 function inRanges(at: number, ranges: readonly (readonly [number, number])[]): boolean {
-  return ranges.some(([from, to]) => from <= at && at < to);
+  const range = ranges[rangeAfter(at, ranges)];
+  return range !== undefined && range[0] <= at;
 }
 
 /** Where to resume after a span that overlaps a tag range, if it does. */
