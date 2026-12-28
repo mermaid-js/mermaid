@@ -1,0 +1,12 @@
+bowtie-beta
+%% A synthetic notification example.
+title "Notification barriers"
+accTitle: Supplied notification paths
+hazard H "Time-sensitive notifications"
+topEvent TOP "Notification unavailable at review"
+threat T "Routing mismatch"
+preventiveBarrier P "Validate destination P"
+mitigativeBarrier M "Use an alternative channel"
+consequence C "Delayed simulated review"
+threatPath T --> P --> TOP
+consequencePath TOP --> M --> C

@@ -8,9 +8,11 @@ describe('Bowtie language facet', () => {
     const result = language.parse(text, { keepTokens: true });
     const refs = result.symbols.filter((symbol) => symbol.name === 'P');
     expect(refs.map((symbol) => symbol.role)).toEqual(['def', 'ref']);
-    expect(refs.every((symbol) => text.slice(symbol.range.start, symbol.range.end) === 'P')).toBe(true);
+    expect(refs.every((symbol) => text.slice(symbol.range.start, symbol.range.end) === 'P')).toBe(
+      true
+    );
     let renamed = text;
-    for (const ref of refs.toSorted((a, b) => b.range.start - a.range.start)) {
+    for (const ref of [...refs].sort((a, b) => b.range.start - a.range.start)) {
       renamed = renamed.slice(0, ref.range.start) + 'VALIDATE' + renamed.slice(ref.range.end);
     }
     expect(language.parse(renamed, { keepTokens: true }).diagnostics).toEqual([]);

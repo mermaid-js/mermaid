@@ -267,6 +267,11 @@ const ROWS: readonly FirstPartyEntry[] = [
     load: () => import('@mermaid-js/diagram-zenuml').then((m) => m.zenuml),
     loadAscii: textLoader('zenuml'),
   },
+  {
+    type: 'bowtie',
+    pattern: /^\s*bowtie-beta(?![\w-])/,
+    load: () => import('@mermaid-js/diagram-bowtie').then((m) => m.bowtie),
+  },
 ];
 
 const SVG: readonly string[] = ['svg'];

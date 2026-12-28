@@ -1,0 +1,6 @@
+@ 1:1  |bowtie-beta
+  bowtie-header 1:1-1:12 "bowtie-beta"
+@ 5:19  preventiveBarrier |P "Validate destination P"
+  n:P 5:1-5:45 "preventiveBarrier P \"Validate destination P\""
+@ 8:18  threatPath T --> |P --> TOP
+  e:T>TOP 8:1-8:27 "threatPath T --> P --> TOP"

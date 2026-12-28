@@ -42,7 +42,8 @@ function textStatement(src: string, from: number): Lexeme | undefined {
     return { kind: end < 0 ? Kind.Error : T.AccDescr, end: end < 0 ? src.length : end + 1 };
   }
   if (description === ':') return { kind: T.AccDescr, end: textEnd(src, from) };
-  if (punctuationAfter(src, from, 'accTitle') === ':') return { kind: T.AccTitle, end: textEnd(src, from) };
+  if (punctuationAfter(src, from, 'accTitle') === ':')
+    return { kind: T.AccTitle, end: textEnd(src, from) };
   const afterTitle = src[from + 'title'.length];
   if (src.startsWith('title', from) && (afterTitle === ' ' || afterTitle === '\t')) {
     return { kind: T.Title, end: textEnd(src, from) };

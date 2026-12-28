@@ -5,9 +5,9 @@ declarations and ordered paths, validates their structure, measures a layout and
 renders SVG through `SvgWriter`. The source keyword is `bowtie-beta`.
 
 This is a draft contribution for [proposal #8841](https://github.com/mermaid-js/mermaid/issues/8841).
-It has not been accepted into a Mermaid release. Until the native registry and
-release work is complete, register the plugin explicitly on the instance that
-renders the diagram:
+It has not been accepted into a Mermaid release. This branch includes native
+registry and editor integration. A host using the base API can also register the
+plugin explicitly on the instance that renders the diagram:
 
 ```js
 import mermaid from '@mermaid-js/mermaid-base';
@@ -54,7 +54,7 @@ The package retains **Apache-2.0** and includes `LICENSE` and `THIRD_PARTY_NOTIC
 The final upstream licence/attribution treatment remains for maintainer review;
 this submission does not relicense any existing source or alter a licence gate.
 
-The draft also needs the normal upstream full-toolchain checks, generated native
-registry/dependency integration, language-service golden coverage, bundle checks
-and visual review before it can be marked ready. Focused checks are evidence for
-the package code, not a claim that these upstream gates have already passed.
+The draft also needs the normal upstream full-toolchain checks, bundle checks
+and browser visual review before it can be marked ready. Package tests, public API
+tests, language-service goldens and editor agreement checks cover the bounded
+implementation; they do not establish that every upstream gate has passed.

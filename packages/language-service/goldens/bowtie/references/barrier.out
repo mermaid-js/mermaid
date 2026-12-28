@@ -1,0 +1,6 @@
+@ 5:19  preventiveBarrier |P "Validate destination P"
+  5:19-5:20 "P"
+  8:18-8:19 "P"
+@ 8:18  threatPath T --> |P --> TOP
+  5:19-5:20 "P"
+  8:18-8:19 "P"

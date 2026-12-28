@@ -17,9 +17,12 @@ export const bowtieLanguage: LanguageFacet<BowtieDocument> = {
   categories: bowtieCategories,
   namespaces: [['node']],
   declaredOnly: true,
-  isValidId: (name) => /^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name) &&
-    !Object.hasOwn(KEYWORDS, name) && !['title', 'accTitle', 'accDescr'].includes(name)
-    ? undefined : 'Use a non-keyword identifier of at most 64 letters, digits, underscores or hyphens, starting with a letter.',
+  isValidId: (name) =>
+    /^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name) &&
+    !Object.hasOwn(KEYWORDS, name) &&
+    !['title', 'accTitle', 'accDescr'].includes(name)
+      ? undefined
+      : 'Use a non-keyword identifier of at most 64 letters, digits, underscores or hyphens, starting with a letter.',
   completions: bowtieCompletions,
   hover: bowtieHover,
 };

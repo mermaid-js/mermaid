@@ -254,6 +254,7 @@
 {"id":"detection/8e3c5811e4ccaaa6","hash":"sha256:8e3c5811e4ccaaa6","parse":{"accepted":true,"diagramType":"flowchart-elk"},"grammar":null,"detect":"flowchart-elk"}
 {"id":"detection/8ebcb5ee1e8c633f","hash":"sha256:8ebcb5ee1e8c633f","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: swimlane"},"grammar":null,"detect":null}
 {"id":"detection/8ecaa9ca5e410f15","hash":"sha256:8ecaa9ca5e410f15","parse":{"accepted":true,"diagramType":"flowchart-elk"},"grammar":null,"detect":"flowchart-elk"}
+{"id":"detection/8f76660ebeb5f058","hash":"sha256:8f76660ebeb5f058","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: bowtie-beta\n  x\n"},"grammar":null,"detect":null}
 {"id":"detection/8fd1018c483e5b13","hash":"sha256:8fd1018c483e5b13","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: swimlane-bet\n  x\n"},"grammar":null,"detect":null}
 {"id":"detection/93597f4510f17708","hash":"sha256:93597f4510f17708","parse":{"accepted":false,"error":"No diagram type detected matching given configuration for text: flowy}\n  x\n"},"grammar":null,"detect":null}
 {"id":"detection/94d385292da21c4e","hash":"sha256:94d385292da21c4e","parse":{"accepted":false,"error":"Lexical error on line 1. Unrecognized text.\nflowchart-ely}%%k  x\n---------^"},"grammar":null,"detect":"flowchart-v2"}

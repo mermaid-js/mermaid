@@ -29,7 +29,11 @@ export function validateBowtie(
   }
   for (const node of model.nodes) {
     if (node.kind !== 'hazard' && node.kind !== 'topEvent' && !used.has(node.id)) {
-      diagnostics.error('BOWTIE_ORPHAN', `Place ${node.id} on a complete ordered path.`, range(node.ast));
+      diagnostics.error(
+        'BOWTIE_ORPHAN',
+        `Place ${node.id} on a complete ordered path.`,
+        range(node.ast)
+      );
     }
   }
 }

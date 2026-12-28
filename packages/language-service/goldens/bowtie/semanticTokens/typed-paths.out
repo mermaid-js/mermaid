@@ -1,0 +1,34 @@
+1:1-1:12 "bowtie-beta" keyword
+2:1-2:37 "%% A synthetic notification example." comment
+3:1-3:30 "title \"Notification barriers\"" keyword
+4:1-4:38 "accTitle: Supplied notification paths" keyword
+5:1-5:7 "hazard" keyword
+5:8-5:9 "H" node [declaration, definition]
+5:10-5:40 "\"Time-sensitive notifications\"" string
+6:1-6:9 "topEvent" keyword
+6:10-6:13 "TOP" node [declaration, definition]
+6:14-6:50 "\"Notification unavailable at review\"" string
+7:1-7:7 "threat" keyword
+7:8-7:9 "T" node [declaration, definition]
+7:10-7:28 "\"Routing mismatch\"" string
+8:1-8:18 "preventiveBarrier" keyword
+8:19-8:20 "P" node [declaration, definition]
+8:21-8:45 "\"Validate destination P\"" string
+9:1-9:18 "mitigativeBarrier" keyword
+9:19-9:20 "M" node [declaration, definition]
+9:21-9:49 "\"Use an alternative channel\"" string
+10:1-10:12 "consequence" keyword
+10:13-10:14 "C" node [declaration, definition]
+10:15-10:41 "\"Delayed simulated review\"" string
+11:1-11:11 "threatPath" keyword
+11:12-11:13 "T" node
+11:14-11:17 "-->" operator
+11:18-11:19 "P" node
+11:20-11:23 "-->" operator
+11:24-11:27 "TOP" node
+12:1-12:16 "consequencePath" keyword
+12:17-12:20 "TOP" node
+12:21-12:24 "-->" operator
+12:25-12:26 "M" node
+12:27-12:30 "-->" operator
+12:31-12:32 "C" node

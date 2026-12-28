@@ -35,6 +35,7 @@ export const MONARCH_HIGHLIGHTERS: Readonly<Record<FirstPartyFacetId, MonarchHig
     load: () => import('./generated/architecture.monarch.js').then((m) => m.default),
   },
   block: { load: () => import('./generated/block.monarch.js').then((m) => m.default) },
+  bowtie: { load: () => import('./generated/bowtie.monarch.js').then((m) => m.default) },
   c4: { load: () => import('./generated/c4.monarch.js').then((m) => m.default) },
   class: { load: () => import('./generated/class.monarch.js').then((m) => m.default) },
   cynefin: { load: () => import('./generated/cynefin.monarch.js').then((m) => m.default) },

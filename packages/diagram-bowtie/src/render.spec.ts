@@ -25,8 +25,11 @@ describe('Bowtie layout and SVG', () => {
       expect(box.y + box.height).toBeLessThanOrEqual(layout.height);
       for (const other of layout.boxes) {
         if (other === box) continue;
-        const overlap = box.x < other.x + other.width && other.x < box.x + box.width &&
-          box.y < other.y + other.height && other.y < box.y + box.height;
+        const overlap =
+          box.x < other.x + other.width &&
+          other.x < box.x + box.width &&
+          box.y < other.y + other.height &&
+          other.y < box.y + box.height;
         expect(overlap).toBe(false);
       }
     }
@@ -47,16 +50,21 @@ describe('Bowtie layout and SVG', () => {
   });
 
   it('provides an accessible reading alternative when accessibility text is omitted', async () => {
-    const source = bowtieFixture().replace(/^accTitle:.*\n/m, '').replace(/accDescr \{[^}]*\}\n/, '');
+    const source = bowtieFixture()
+      .replace(/^accTitle:.*\n/m, '')
+      .replace(/accDescr \{[^}]*\}\n/, '');
     const { svg } = await renderBowtieForTest(source);
     expect(svg).toContain('aria-labelledby=');
     expect(svg).toContain('aria-describedby=');
-    expect(svg).toContain('Threat path: Threat (T): Routing mismatch; then Preventive barrier (P): Validate the route; then Top event (TOP): Notification unavailable at review.');
+    expect(svg).toContain(
+      'Threat path: Threat (T): Routing mismatch; then Preventive barrier (P): Validate the route; then Top event (TOP): Notification unavailable at review.'
+    );
     expect(svg).toContain('Preventive barrier (P): Validate the route');
   });
 
   it('uses the reading alternative when supplied accessibility text is whitespace only', async () => {
-    const source = bowtieFixture().replace(/^accTitle:.*\n/m, 'accTitle: "   "\n')
+    const source = bowtieFixture()
+      .replace(/^accTitle:.*\n/m, 'accTitle: "   "\n')
       .replace(/accDescr \{[^}]*\}\n/, 'accDescr: "   "\n');
     const { svg } = await renderBowtieForTest(source);
     expect(svg).toContain('aria-labelledby=');
@@ -65,6 +73,8 @@ describe('Bowtie layout and SVG', () => {
   });
 
   it('does not render structurally invalid input through the render pipeline', async () => {
-    await expect(renderBowtieForTest(bowtieFixture().replace('threatPath T --> P', 'threatPath T --> M'))).rejects.toThrow();
+    await expect(
+      renderBowtieForTest(bowtieFixture().replace('threatPath T --> P', 'threatPath T --> M'))
+    ).rejects.toThrow();
   });
 });

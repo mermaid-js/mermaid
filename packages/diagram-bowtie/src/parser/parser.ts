@@ -56,15 +56,25 @@ class BowtieParser {
     this.pre = options.preprocessed ?? preprocess(src);
     const overLimit = src.length > (options.maxSourceLength ?? DEFAULT_LIMITS.maxSourceLength);
     this.tokens = lexBowtie(src, overLimit ? src.length : this.pre.bodyStart);
-    this.ast = { id: 'bowtie', type: 'Document', range: { start: 0, end: src.length }, children: [] };
+    this.ast = {
+      id: 'bowtie',
+      type: 'Document',
+      range: { start: 0, end: src.length },
+      children: [],
+    };
     this.title = this.pre.frontMatter?.title;
-    this.probe = options.probe === undefined ? undefined : new Probe(src, options.probe, kindSet(T.Arrow));
+    this.probe =
+      options.probe === undefined ? undefined : new Probe(src, options.probe, kindSet(T.Arrow));
     this.probeTarget = this.probe?.targetIn(this.tokens, this.pre.bodyStart, TRIVIA) ?? -1;
     this.probe?.trivia(this.tokens);
     if (this.probe && this.probe.offset < this.pre.bodyStart) this.probe.outside('frontMatter');
     this.state.diagnostics.list.push(...this.pre.diagnostics);
     if (overLimit) {
-      this.state.diagnostics.error('SOURCE_LIMIT', 'The diagram text exceeds the source limit.', this.ast.range);
+      this.state.diagnostics.error(
+        'SOURCE_LIMIT',
+        'The diagram text exceeds the source limit.',
+        this.ast.range
+      );
     }
     this.skipTrivia();
   }
@@ -93,11 +103,18 @@ class BowtieParser {
     return result;
   }
 
-  private kind(): number { return this.tokens.kind[this.index] ?? Kind.EOF; }
-  private range(): Range {
-    return { start: this.tokens.start[this.index] ?? this.src.length, end: this.tokens.end[this.index] ?? this.src.length };
+  private kind(): number {
+    return this.tokens.kind[this.index] ?? Kind.EOF;
   }
-  private raw(): string { return tokenText(this.tokens, this.index); }
+  private range(): Range {
+    return {
+      start: this.tokens.start[this.index] ?? this.src.length,
+      end: this.tokens.end[this.index] ?? this.src.length,
+    };
+  }
+  private raw(): string {
+    return tokenText(this.tokens, this.index);
+  }
   private skipTrivia(): void {
     while (TRIVIA[this.kind()] === 1) this.index++;
   }
@@ -117,7 +134,9 @@ class BowtieParser {
   }
   private lineEnd(): void {
     if (this.kind() === Kind.Newline || this.kind() === Kind.EOF) return;
-    this.error('Put each Bowtie statement on its own line. Attributes are not supported in this first release.');
+    this.error(
+      'Put each Bowtie statement on its own line. Attributes are not supported in this first release.'
+    );
     this.recover();
   }
 
@@ -152,8 +171,14 @@ class BowtieParser {
 
   private identifier(): BowtieReference | undefined {
     this.expect([T.Id]);
-    if (this.kind() !== T.Id || !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(this.raw()) || ['title', 'accTitle', 'accDescr'].includes(this.raw())) {
-      this.error('Use an identifier of at most 64 letters, digits, underscores or hyphens, starting with a letter.');
+    if (
+      this.kind() !== T.Id ||
+      !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(this.raw()) ||
+      ['title', 'accTitle', 'accDescr'].includes(this.raw())
+    ) {
+      this.error(
+        'Use an identifier of at most 64 letters, digits, underscores or hyphens, starting with a letter.'
+      );
       this.recover();
       return undefined;
     }
@@ -177,9 +202,18 @@ class BowtieParser {
   private decode(raw: string, allowEmpty = false): string | undefined {
     try {
       const value: unknown = raw.startsWith('"') ? JSON.parse(raw) : raw;
-      if (typeof value === 'string' && (allowEmpty || value.trim().length > 0) && value.length <= LABEL_LIMIT) return value;
-    } catch { /* Report the original source range below. */ }
-    this.error(`Use a nonempty label of at most ${LABEL_LIMIT} characters, with valid JSON escapes inside quotes.`);
+      if (
+        typeof value === 'string' &&
+        (allowEmpty || value.trim().length > 0) &&
+        value.length <= LABEL_LIMIT
+      )
+        return value;
+    } catch {
+      /* Report the original source range below. */
+    }
+    this.error(
+      `Use a nonempty label of at most ${LABEL_LIMIT} characters, with valid JSON escapes inside quotes.`
+    );
     return undefined;
   }
 
@@ -193,9 +227,14 @@ class BowtieParser {
     if (label === undefined) return;
     const previous = this.definitions.get(ref.name);
     if (previous) {
-      this.state.diagnostics.error('BOWTIE_DUPLICATE_ID', `The identifier ${ref.name} is already declared.`, ref.range, {
-        related: [{ message: 'The first declaration is here.', range: previous }],
-      });
+      this.state.diagnostics.error(
+        'BOWTIE_DUPLICATE_ID',
+        `The identifier ${ref.name} is already declared.`,
+        ref.range,
+        {
+          related: [{ message: 'The first declaration is here.', range: previous }],
+        }
+      );
       return;
     }
     this.definitions.set(ref.name, ref.range);
@@ -205,7 +244,14 @@ class BowtieParser {
     this.ast.children.push({ id: ast, type: 'Node', range, name: ref.name, kind });
     this.state.symbol(ref.name, 'node', ref.range, 'def');
     this.state.statement('declaration', range);
-    checkLimit(this.state.diagnostics, 'maxNodes', this.nodes.length, this.options.maxNodes, 'declarations', range);
+    checkLimit(
+      this.state.diagnostics,
+      'maxNodes',
+      this.nodes.length,
+      this.options.maxNodes,
+      'declarations',
+      range
+    );
   }
 
   private path(): void {
@@ -221,7 +267,14 @@ class BowtieParser {
       if (!next) return;
       references.push(next);
       this.edges++;
-      checkLimit(this.state.diagnostics, 'maxEdges', this.edges, this.options.maxEdges, 'path links', next.range);
+      checkLimit(
+        this.state.diagnostics,
+        'maxEdges',
+        this.edges,
+        this.options.maxEdges,
+        'path links',
+        next.range
+      );
     }
     this.expect([T.Arrow]);
     if (references.length < 2) {
@@ -243,10 +296,14 @@ class BowtieParser {
     const range = this.range();
     const raw = this.raw();
     const block = kind === T.AccDescr && /^accDescr[\t ]*\{/.test(raw);
-    const body = block ? raw.slice(raw.indexOf('{') + 1, -1) : raw.replace(/^(?:title|accTitle[\t ]*:|accDescr[\t ]*:)/, '');
+    const body = block
+      ? raw.slice(raw.indexOf('{') + 1, -1)
+      : raw.replace(/^(?:title|accTitle[\t ]*:|accDescr[\t ]*:)/, '');
     const value = block ? body.trim() : this.decode(body.trim(), true);
     if (value !== undefined) {
-      const type = kind === T.Title ? 'Title' : kind === T.AccTitle ? 'AccTitle' : 'AccDescr';
+      let type: 'Title' | 'AccTitle' | 'AccDescr' = 'AccDescr';
+      if (kind === T.Title) type = 'Title';
+      else if (kind === T.AccTitle) type = 'AccTitle';
       if (type === 'Title') this.title = value;
       else if (type === 'AccTitle') this.accTitle = value;
       else this.accDescr = value;

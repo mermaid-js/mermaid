@@ -35,6 +35,7 @@ Specs and tasks created by `/to-spec` and `/to-tickets` live in `.scratch/`, ski
 | `diagram: agentflow` | The agentflow diagram type | triage agent, PR path labeler |
 | `diagram: architecture` | The architecture diagram type | triage agent, PR path labeler |
 | `diagram: block` | The block diagram type | triage agent, PR path labeler |
+| `diagram: bowtie` | The bowtie diagram type | triage agent, PR path labeler |
 | `diagram: c4` | The c4 diagram type | triage agent, PR path labeler |
 | `diagram: class` | The class diagram type | triage agent, PR path labeler |
 | `diagram: cynefin` | The cynefin diagram type | triage agent, PR path labeler |

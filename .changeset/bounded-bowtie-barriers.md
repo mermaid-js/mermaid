@@ -1,5 +1,13 @@
 ---
-'@mermaid-js/diagram-bowtie': minor
+'@mermaid-js/diagram-bowtie': patch
+'@mermaid-js/mermaid-base': patch
+'@mermaid-js/mermaid-max': patch
+'@mermaid-js/language-service': patch
+'@mermaid-js/language-server': patch
+'@mermaid-js/language-service-codemirror': patch
+'@mermaid-js/language-service-monaco': patch
+'@mermaid-js/plugin-autoload': patch
+'mermaid': patch
 ---
 
-Add an explicitly registered Bowtie diagram plugin for independent preventive and mitigative barrier paths.
+Add a Bowtie diagram plugin and editor support for independent preventive and mitigative barrier paths.

@@ -15,9 +15,18 @@ export const bowtie = {
   detector: (text: string): boolean => detectBowtie(text),
   parse: (text: string, ctx: DiagramParseContext): BowtieParseResult => {
     const limits = ctx.limits ?? resolveLimits(ctx.config);
-    return parseBowtie(text, { preprocessed: ctx.preprocessed, maxNodes: limits.maxNodes, maxEdges: limits.maxEdges, maxSourceLength: limits.maxSourceLength });
+    return parseBowtie(text, {
+      preprocessed: ctx.preprocessed,
+      maxNodes: limits.maxNodes,
+      maxEdges: limits.maxEdges,
+      maxSourceLength: limits.maxSourceLength,
+    });
   },
-  labels: (model: BowtieModel): readonly string[] => [...(model.title ? [model.title] : []), ...model.nodes.map((node) => node.label)],
+  labels: (model: BowtieModel): readonly string[] => [
+    ...(model.title ? [model.title] : []),
+    ...model.nodes.map((node) => node.label),
+  ],
   layout: (model: BowtieModel, ctx: RenderContext): BowtieLayout => layoutBowtie(model, ctx),
-  render: (model: BowtieModel, layout: BowtieLayout, ctx: RenderContext, w: SvgWriter): void => renderBowtie(model, layout, ctx, w),
+  render: (model: BowtieModel, layout: BowtieLayout, ctx: RenderContext, w: SvgWriter): void =>
+    renderBowtie(model, layout, ctx, w),
 } satisfies DiagramPlugin<BowtieModel, BowtieLayout>;

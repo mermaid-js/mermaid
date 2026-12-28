@@ -1,0 +1,12 @@
+@ 9:18  threatPath T --> |P --> TOP
+  prepare: 9:18-9:19 "P"; rename to "ROUTE_CHECK":
+  %% rename-to: ROUTE_CHECK
+  bowtie-beta
+  hazard H "Time-sensitive notifications"
+  topEvent TOP "Notification unavailable at review"
+  threat T "Routing mismatch"
+  preventiveBarrier ROUTE_CHECK "Validate destination P"
+  mitigativeBarrier M "Use an alternative channel"
+  consequence C "Delayed simulated review"
+  threatPath T --> ROUTE_CHECK --> TOP
+  consequencePath TOP --> M --> C

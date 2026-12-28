@@ -1,0 +1,38 @@
+bowtie-beta:keyword
+title "Synthetic service notification":keyword
+accTitle: Notification barriers:keyword
+accDescr {
+  A supplied threat passes through a preventive barrier to a top event.
+  A mitigative barrier lies between that event and a potential consequence.
+  The diagram does not establish control effectiveness.
+}:keyword
+hazard:keyword
+H:variable
+"Time-sensitive notifications":string
+topEvent:keyword
+TOP:variable
+"Notification unavailable at review":string
+threat:keyword
+T:variable
+"Routing mismatch":string
+preventiveBarrier:keyword
+P:variable
+"Validate the route":string
+mitigativeBarrier:keyword
+M:variable
+"Use an alternative channel":string
+consequence:keyword
+C:variable
+"Delayed simulated review":string
+threatPath:keyword
+T:variable
+-->:operator
+P:variable
+-->:operator
+TOP:variable
+consequencePath:keyword
+TOP:variable
+-->:operator
+M:variable
+-->:operator
+C:variable

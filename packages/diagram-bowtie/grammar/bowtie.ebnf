@@ -29,8 +29,9 @@ CONSEQUENCE_PATH /consequencePath(?![\w-])/ :keyword ;
 TITLE /title[\t ]+(?:"(?:[^"\\\r\n]|\\[^\r\n])*"|(?!")(?:(?!%%)[^\r\n])*)[\t ]*/ :keyword ;
 (** `accTitle: …` supplies the accessible title. *)
 ACC_TITLE /accTitle[\t ]*:[\t ]*(?:"(?:[^"\\\r\n]|\\[^\r\n])*"|(?!")(?:(?!%%)[^\r\n])*)[\t ]*/ :keyword ;
-(** `accDescr: …` or `accDescr { … }` supplies the accessible description. *)
-ACC_DESCR /accDescr[\t ]*\{[^}]*\}/ :keyword ;
+(** `accDescr: …` or `accDescr { … }` supplies the accessible description. The lazy
+any-character spelling lets line-based highlighters retain the block's scope. *)
+ACC_DESCR /accDescr[\t ]*\{[\s\S]*?\}/ :keyword ;
 ACC_DESCR /accDescr[\t ]*:[\t ]*(?:"(?:[^"\\\r\n]|\\[^\r\n])*"|(?!")(?:(?!%%)[^\r\n])*)[\t ]*/ :keyword ;
 (** A declaration or reference identifier, at most 64 letters, digits, underscores or hyphens. *)
 ID /[A-Za-z][A-Za-z0-9_-]{0,63}/ :variable ;

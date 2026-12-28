@@ -68,7 +68,7 @@ Modes: `INITIAL`.
 | INITIAL | CONSEQUENCE_PATH | `consequencePath(?![\w-])` |  | `consequencePath TOP --> M --> C` orders mitigative controls between the top event and a consequence. |
 | INITIAL | TITLE | `title[\t ]+(?:"(?:[^"\\\r\n]\|\\[^\r\n])*"\|(?!")(?:(?!%%)[^\r\n])*)[\t ]*` |  | `title …` supplies the visible title; a double-quoted value uses JSON escaping. |
 | INITIAL | ACC_TITLE | `accTitle[\t ]*:[\t ]*(?:"(?:[^"\\\r\n]\|\\[^\r\n])*"\|(?!")(?:(?!%%)[^\r\n])*)[…` |  | `accTitle: …` supplies the accessible title. |
-| INITIAL | ACC_DESCR | `accDescr[\t ]*\{[^}]*\}` |  | `accDescr: …` or `accDescr { … }` supplies the accessible description. |
+| INITIAL | ACC_DESCR | `accDescr[\t ]*\{[\s\S]*?\}` |  | `accDescr: …` or `accDescr { … }` supplies the accessible description. The lazy any-character spelling lets line-based highlighters retain the block's scope. |
 | INITIAL | ACC_DESCR | `accDescr[\t ]*:[\t ]*(?:"(?:[^"\\\r\n]\|\\[^\r\n])*"\|(?!")(?:(?!%%)[^\r\n])*)[…` |  |  |
 | INITIAL | ID | `[A-Za-z][A-Za-z0-9_-]{0,63}` |  | A declaration or reference identifier, at most 64 letters, digits, underscores or hyphens. |
 | INITIAL | STRING | `"(?:[^"\\\x00-\x1f]\|\\["\\\x2fbfnrt]\|\\u[0-9a-fA-F]{4})*"` |  | A nonempty double-quoted label, with JSON escapes. |

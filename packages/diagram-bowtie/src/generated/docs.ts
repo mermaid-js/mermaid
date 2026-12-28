@@ -19,5 +19,5 @@ export const bowtieDocs: Readonly<Partial<Record<number, string>>> = {
   [T.Arrow]: "`-->` means possible progression, with no claim of causation or control effectiveness.",
   [T.Title]: "`title …` supplies the visible title; a double-quoted value uses JSON escaping.",
   [T.AccTitle]: "`accTitle: …` supplies the accessible title.",
-  [T.AccDescr]: "`accDescr: …` or `accDescr { … }` supplies the accessible description.",
+  [T.AccDescr]: "`accDescr: …` or `accDescr { … }` supplies the accessible description. The lazy any-character spelling lets line-based highlighters retain the block's scope.",
 };

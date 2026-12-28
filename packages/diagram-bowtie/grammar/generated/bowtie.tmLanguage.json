@@ -60,7 +60,8 @@
       "name": "keyword.control.mermaid-bowtie"
     },
     "rule-11": {
-      "match": "accDescr[\\t ]*\\{[^}]*\\}",
+      "begin": "accDescr[\\t ]*\\{",
+      "end": "\\}",
       "name": "keyword.control.mermaid-bowtie"
     },
     "rule-12": {

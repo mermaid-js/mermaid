@@ -8,9 +8,12 @@ describe('Bowtie syntax and structure', () => {
     const result = parseBowtie(source);
     expect(result.diagnostics).toEqual([]);
     expect(result.model.nodes).toHaveLength(6);
-    expect(result.model.paths.map((path) => path.nodes)).toEqual([['T', 'P', 'TOP'], ['TOP', 'M', 'C']]);
+    expect(result.model.paths.map((path) => path.nodes)).toEqual([
+      ['T', 'P', 'TOP'],
+      ['TOP', 'M', 'C'],
+    ]);
     expect(result.symbols.filter((symbol) => symbol.role === 'def')).toHaveLength(6);
-    expect(structuredClone(result.model)).toEqual(result.model);
+    expect(JSON.parse(JSON.stringify(result.model))).toEqual(result.model);
     expect(result.model.accDescr).toContain('does not establish control effectiveness');
   });
 
@@ -22,7 +25,9 @@ describe('Bowtie syntax and structure', () => {
   });
 
   it('keeps diagnostic offsets in the CRLF source after front matter', () => {
-    const source = bowtieFixture('independent').replace('--> CHECK -->', '--> UNKNOWN -->').replaceAll('\n', '\r\n');
+    const source = bowtieFixture('independent')
+      .replace('--> CHECK -->', '--> UNKNOWN -->')
+      .replaceAll('\n', '\r\n');
     const result = parseBowtie(source);
     const missing = result.diagnostics.find((item) => item.code === 'BOWTIE_UNKNOWN_ID');
     expect(missing).toBeDefined();
@@ -30,7 +35,9 @@ describe('Bowtie syntax and structure', () => {
   });
 
   it('rejects duplicates with a reference to the first declaration', () => {
-    const result = parseBowtie(bowtieFixture().replace('threatPath T', 'threat T "Other threat"\nthreatPath T'));
+    const result = parseBowtie(
+      bowtieFixture().replace('threatPath T', 'threat T "Other threat"\nthreatPath T')
+    );
     const duplicate = result.diagnostics.find((item) => item.code === 'BOWTIE_DUPLICATE_ID');
     expect(duplicate?.related).toHaveLength(1);
   });
@@ -46,14 +53,19 @@ describe('Bowtie syntax and structure', () => {
   });
 
   it('requires one hazard and reports orphan declarations', () => {
-    const source = bowtieFixture().replace(/^hazard .*\n/m, '').replace('threatPath T --> P --> TOP', 'threatPath T --> TOP');
+    const source = bowtieFixture()
+      .replace(/^hazard .*\n/m, '')
+      .replace('threatPath T --> P --> TOP', 'threatPath T --> TOP');
     const codes = parseBowtie(source).diagnostics.map((item) => item.code);
     expect(codes).toContain('BOWTIE_CARDINALITY');
     expect(codes).toContain('BOWTIE_ORPHAN');
   });
 
   it('recovers at the next line and retains subsequent declarations', () => {
-    const source = bowtieFixture().replace('threat T "Routing mismatch"', 'threat T\nunknown statement');
+    const source = bowtieFixture().replace(
+      'threat T "Routing mismatch"',
+      'threat T\nunknown statement'
+    );
     const result = parseBowtie(source);
     expect(result.diagnostics.filter((item) => item.code === 'BOWTIE_SYNTAX')).toHaveLength(2);
     expect(result.model.nodes.some((node) => node.id === 'C')).toBe(true);
@@ -61,11 +73,20 @@ describe('Bowtie syntax and structure', () => {
 
   it('enforces the supplied node and edge limits', () => {
     const result = parseBowtie(bowtieFixture(), { maxNodes: 3, maxEdges: 2 });
-    expect(result.diagnostics.map((item) => item.code)).toEqual(expect.arrayContaining(['NODE_LIMIT', 'EDGE_LIMIT']));
+    expect(result.diagnostics.map((item) => item.code)).toEqual(
+      expect.arrayContaining(['NODE_LIMIT', 'EDGE_LIMIT'])
+    );
   });
 
   it('keeps state independent between calls', () => {
     parseBowtie(bowtieFixture('independent'));
-    expect(parseBowtie(bowtieFixture()).model.nodes.map((node) => node.id)).toEqual(['H', 'TOP', 'T', 'P', 'M', 'C']);
+    expect(parseBowtie(bowtieFixture()).model.nodes.map((node) => node.id)).toEqual([
+      'H',
+      'TOP',
+      'T',
+      'P',
+      'M',
+      'C',
+    ]);
   });
 });

@@ -4,6 +4,21 @@
   "includeLF": true,
   "start": "frontMatterStart",
   "tokenizer": {
+    "spanRule11": [
+      [
+        "\\}",
+        {
+          "token": "keyword",
+          "next": "@pop"
+        }
+      ],
+      [
+        "(?:(?!\\})[\\s\\S])+",
+        {
+          "token": "keyword"
+        }
+      ]
+    ],
     "spanRule18": [
       [
         "\\}%%",
@@ -87,9 +102,10 @@
         }
       ],
       [
-        "accDescr[\\t ]*\\{[^}]*\\}",
+        "accDescr[\\t ]*\\{",
         {
-          "token": "keyword"
+          "token": "keyword",
+          "next": "@spanRule11"
         }
       ],
       [

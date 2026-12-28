@@ -6,8 +6,9 @@ description: 'Draft Bowtie barrier-analysis syntax for supplied threats, control
 
 This page accompanies a draft v13 diagram plugin for
 [proposal #8841](https://github.com/mermaid-js/mermaid/issues/8841). The type is not
-part of a released Mermaid version. During review, the host must explicitly
-register `@mermaid-js/diagram-bowtie` as described in the package README.
+part of a released Mermaid version. The proposed branch includes native registry
+and editor integration. A base-API host can register `@mermaid-js/diagram-bowtie`
+explicitly as described in the package README.
 
 A Bowtie diagram separates the hazard context, the event at which control is
 lost, threats before that event and potential consequences after it. Preventive
@@ -32,9 +33,9 @@ threatPath T --> P --> TOP
 consequencePath TOP --> M --> C
 ```
 
-The example is a text block while the native registry is pending, so a deployed
-documentation site does not try to render an unavailable type. The same source is
-an executable fixture under `e2e/diagrams/bowtie/pr-check/`.
+The example remains a text block while the proposal is unreleased, so a deployed
+documentation site does not require this draft type. The same source is an
+executable fixture under `e2e/diagrams/bowtie/pr-check/`.
 
 ## Declarations
 

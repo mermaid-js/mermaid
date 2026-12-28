@@ -16,6 +16,7 @@ How Mermaid v13 packages are versioned and published. A release goes out from `m
 | `@mermaid-js/diagram-agentflow` | The agentflow diagram plugin (SVG, and text output from `/ascii`; `agentflow`, alias `agentflow-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-architecture` | The architecture diagram plugin (SVG and text; `architecture-beta`), laid out by `compass`. | with `mermaid/slim` |
 | `@mermaid-js/diagram-block` | The block diagram plugin (SVG, and text output from `/ascii`; `block`, `block-beta`). | with `mermaid/slim` |
+| `@mermaid-js/diagram-bowtie` | The bounded Bowtie barrier-analysis plugin (`bowtie-beta`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-c4` | The C4 diagram plugin (SVG; `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-class` | The class diagram plugin (SVG and text; `classDiagram` and `classDiagram-v2`). | with `mermaid/slim` |
 | `@mermaid-js/diagram-cynefin` | The Cynefin framework plugin (SVG, and text output from `/ascii`; `cynefin`, alias `cynefin-beta`). | with `mermaid/slim` |
