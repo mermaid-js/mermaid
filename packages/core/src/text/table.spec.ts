@@ -216,3 +216,57 @@ describe('wrapping emoji sequences (D895)', () => {
     expect(box.widths).toEqual([30, 20]);
   });
 });
+
+describe('Georgian script in the table measurer (#9234)', () => {
+  it('measures Georgian blocks wider than the mean lower-case Latin advance, per weight', () => {
+    const meanRegular = width('Ω');
+    const meanBold = width('Ω', Style.Bold);
+    // Georgian (Asomtavruli + Mkhedruli + punctuation), Extended (Mtavruli), Supplement (Nuskhuri).
+    for (const ch of ['\u10a0', 'ა', 'ქ', '\u10ff', '\u1c90', 'Ქ', '\u1cbf', '\u2d00', '\u2d2f']) {
+      expect(width(ch), ch).toBeGreaterThan(meanRegular);
+      expect(width(ch), ch).toBeCloseTo(6.8, 9);
+      expect(width(ch, Style.Bold), `${ch} bold`).toBeGreaterThan(meanBold);
+      expect(width(ch, Style.Bold), `${ch} bold`).toBeCloseTo(7.5, 9);
+      expect(
+        tableMeasurer.width(ch, { family: 'Arial', size: 10, weight: 600 }, 0),
+        ch
+      ).toBeCloseTo(7.5, 9);
+      expect(width(ch, Style.Mono), `${ch} mono`).toBeCloseTo(6, 9);
+      expect(width(ch, Style.Sub), `${ch} sub`).toBeCloseTo(6.8 / 1.2, 9);
+    }
+  });
+
+  it('does not apply the Georgian advance outside the Georgian blocks', () => {
+    const meanRegular = width('Ω');
+    for (const ch of ['\u109f', '\u1c8f', '\u1cc0', '\u2cff', '\u2d30'])
+      expect(width(ch), ch).toBeCloseTo(meanRegular, 9);
+    // U+1100 is Hangul Jamo (wide, 1 em), immediately after U+10FF.
+    expect(width('\u1100')).toBe(10);
+  });
+
+  it('preserves slice and unit additivity for mixed Georgian text', () => {
+    const text = 'A: ქართული ᲥᲐ 中 😀';
+    for (const style of [0, Style.Bold, Style.Mono, Style.Sub]) {
+      const cuts = glyphCuts(text);
+      for (const from of cuts) {
+        for (const to of cuts.filter((c) => c >= from)) {
+          const at = JSON.stringify({ from, to, style });
+          expect(slice(text, from, to, style), at).toBe(width(text.slice(from, to), style));
+          for (const mid of cuts.filter((c) => c >= from && c <= to)) {
+            expect(units(text, from, mid, style) + units(text, mid, to, style), at).toBe(
+              units(text, from, to, style)
+            );
+          }
+        }
+      }
+    }
+  });
+
+  it('wraps Georgian labels using the wider advance', () => {
+    const label = 'გრძელი ქართული წარწერა კანბანის ბარათზე';
+    const font: FontKey = { family: 'Arial', size: 14, weight: 400 };
+    const box = layoutLabel(label, font, 165, tableMeasurer);
+    const wrapped = box.lines.map((line) => line.map((r) => r.text).join(''));
+    expect(wrapped).toEqual(['გრძელი ქართული', 'წარწერა კანბანის', 'ბარათზე']);
+  });
+});

@@ -15,10 +15,12 @@ import {
 import { FACES } from './metrics.ts';
 
 /** How a face measures one weight: `table` (printable ASCII and Latin-1), `ranges` past Latin-1
- * (a format 2 table's, D895), and `other`, the mean a–z advance, where neither has it. */
+ * (a format 2 table's, D895), `georgian` for Georgian blocks outside `ranges`, and `other`, the
+ * mean a–z advance, where none of those has it. */
 interface Advances {
   readonly table: Uint16Array;
   readonly other: number;
+  readonly georgian: number;
   readonly ranges: ReadonlyMap<number, number> | undefined;
 }
 
@@ -73,7 +75,7 @@ function meanLower(table: Uint16Array): number {
 function toFace([ascent, descent, lineGap, regular, bold, ranges]: Row): Face {
   const weight = (packed: string, w: 0 | 1): Advances => {
     const table = unpack(packed);
-    return { table, other: meanLower(table), ranges: ranges?.[w] };
+    return { table, other: meanLower(table), georgian: GEORGIAN_UNITS[w], ranges: ranges?.[w] };
   };
   return {
     weights: [weight(regular, 0), weight(bold, 1)],
@@ -104,6 +106,14 @@ const RE_KEY = /[\d#*]/;
 
 /** The advance units of a wide glyph: one em, or two monospace cells. */
 const wideUnits = (mono: boolean): number => (mono ? 1200 : 1000);
+
+/**
+ * Fallback Georgian advance units (thousandths of an em) for regular and bold weights when no
+ * format 2 font table supplies the code point (#9234). The default Latin stack has no Georgian
+ * glyphs, so renderers fall back to system Georgian fonts whose letters are wider than the mean
+ * lower-case Latin advance (~0.49 em).
+ */
+const GEORGIAN_UNITS: readonly [number, number] = [680, 750];
 
 /** Whether `cp` is a regional indicator, half a flag. */
 const isRegional = (cp = 0): boolean => cp >= 0x1f1e6 && cp <= 0x1f1ff;
@@ -173,6 +183,13 @@ function isWide(c: number): boolean {
     (c >= 0xfe30 && c <= 0xfe4f) ||
     (c >= 0xff00 && c <= 0xff60) ||
     (c >= 0xffe0 && c <= 0xffe6)
+  );
+}
+
+/** Whether `c` is in the Georgian, Georgian Extended or Georgian Supplement block (#9234). */
+function isGeorgian(c: number): boolean {
+  return (
+    (c >= 0x10a0 && c <= 0x10ff) || (c >= 0x1c90 && c <= 0x1cbf) || (c >= 0x2d00 && c <= 0x2d2f)
   );
 }
 
@@ -271,12 +288,16 @@ function glyphsUnits(a: Advances, mono: boolean, text: string, from: number, to:
 }
 
 /** The advance units of `c`, outside printable ASCII, on its own. */
-function charAdvance(c: number, mono: boolean, { table, other, ranges }: Advances): number {
+function charAdvance(
+  c: number,
+  mono: boolean,
+  { table, other, georgian, ranges }: Advances
+): number {
   if (isWide(c)) return wideUnits(mono);
   if (mono) return 600;
   if (c < ASCII_MAX) return table[c - 0x20] ?? other;
   if (c <= LATIN1_MAX) return table[c - 0xa0 + LATIN1_AT] ?? other;
-  return ranges?.get(c) ?? other;
+  return ranges?.get(c) ?? (isGeorgian(c) ? georgian : other);
 }
 
 /**

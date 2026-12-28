@@ -224,7 +224,7 @@ npx mermaid font-table Inter-Variable.woff2 \
 
 **Worked example: extra scripts with `--ranges`**
 
-By default, a generated table (`format: 1`) stores printable ASCII (`U+0020–U+007E`) and Latin-1 (`U+00A0–U+00FF`). Letters outside those blocks (and outside CJK/emoji rules) use the font's mean lowercase width. Pass `--ranges` to emit a `format: 2` table with exact widths for extended Latin, Greek, and Cyrillic:
+By default, a generated table (`format: 1`) stores printable ASCII (`U+0020–U+007E`) and Latin-1 (`U+00A0–U+00FF`). Letters outside those blocks (and outside CJK, Georgian, and emoji rules) use the font's mean lowercase width. Pass `--ranges` to emit a `format: 2` table with exact widths for extended Latin, Greek, and Cyrillic:
 
 ```bash
 npx mermaid font-table NotoSans-Regular.ttf \

@@ -215,6 +215,21 @@ describe('format 2 font tables (D895)', () => {
     expect(m.width('ΑΓ', font('Two'), 0)).toBeCloseTo(15.4, 10);
   });
 
+  it('lets a format 2 Georgian range override the built-in Georgian fallback', () => {
+    const georgian = range(0x10d0, 0x10fa, 610, 710);
+    const withRange = createTableMeasurer({
+      faces: [table('Geo', 500, { format: 2, bold: packed(700), ranges: [georgian] })],
+    });
+    const withoutRange = createTableMeasurer({
+      faces: [table('Geo', 500, { bold: packed(700) })],
+    });
+    expect(withRange.width('ქართული', font('Geo'), 0)).toBeCloseTo(7 * 6.1, 10);
+    expect(withRange.width('ქართული', font('Geo'), Style.Bold)).toBeCloseTo(7 * 7.1, 10);
+    expect(withRange.width('ქართული', font('Geo'), Style.Mono)).toBeCloseTo(7 * 6, 10);
+    expect(withoutRange.width('ქართული', font('Geo'), 0)).toBeCloseTo(7 * 6.8, 10);
+    expect(withoutRange.width('ქართული', font('Geo'), Style.Bold)).toBeCloseTo(7 * 7.5, 10);
+  });
+
   it('keys the id on the ranges (R-ARCH-6)', () => {
     const id = (faces: FontTable[]): string => createTableMeasurer({ faces }).id;
     expect(id([table('Two', 500, { format: 2, ranges: [] })])).toBe(id([table('Two', 500)]));
