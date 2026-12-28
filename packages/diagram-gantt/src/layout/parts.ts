@@ -89,17 +89,6 @@ export function sectionsOf(c: Chart, includeMarkerSections: boolean): GanttSecti
   });
 }
 
-/** The span of every task's times (v12 `drawExcludeDays`' own min and max). */
-function spanOf(c: Chart): Domain | undefined {
-  let start: number | undefined;
-  let end: number | undefined;
-  for (const t of c.plan.tasks) {
-    if (t.start !== undefined && (start === undefined || t.start < start)) start = t.start;
-    if (t.end !== undefined && (end === undefined || t.end > end)) end = t.end;
-  }
-  return start === undefined || end === undefined ? undefined : { start, end };
-}
-
 /** The runs of excluded days in `span`, each from the start of its first day to the end of its last. */
 function excludedRuns({ model }: Chart, span: Domain, steps: Steps): Domain[] {
   const includes = new Set(model.includes);
@@ -132,7 +121,7 @@ const dayEnd = (d: Date): number => new Date(d).setHours(23, 59, 59, 999);
 export function excludesOf(c: Chart, warn: Warn, steps: Steps): Rect[] {
   const { env, model } = c;
   if (model.excludes.length === 0 && model.includes.length === 0) return [];
-  const span = spanOf(c);
+  const span = c.domain;
   if (!span) return [];
   if (add(new Date(span.start), env.m.excludeSpanMonths, 'M').getTime() <= span.end) {
     warn({

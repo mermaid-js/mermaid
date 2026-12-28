@@ -985,6 +985,20 @@ describe('a task that ends before its start (#9335, D961)', () => {
     expect([bar.label.side, bar.label.anchor]).toEqual(['right', 'start']);
   });
 
+  it('shades excluded days up to that start (#5666)', () => {
+    // The axis runs from A's start, Mon Jan 1, to B's, Sun Jan 7: Sat Jan 6 is its last day,
+    // 5 of 6 days in. It is after every task's end.
+    const { layout } = lay(
+      fixture()
+        .setExcludes('weekends')
+        .addTask('A', 'a, 2024-01-01, 2024-01-05')
+        .addTask('B', 'b, 2024-01-07, 2024-01-04')
+    );
+    expect(layout.excludes.map(({ x, width }) => ({ x, width }))).toEqual([
+      { x: 75 + 875, width: 1050 - 875 },
+    ]);
+  });
+
   it('keeps a reversed axis as v12 drew it: every start after every end', () => {
     const { layout } = lay(fixture().addTask('a', 'a, 2024-01-10, 2024-01-05'));
     expect(layout.domain).toEqual({ start: at(2024, 1, 10), end: at(2024, 1, 5) });
