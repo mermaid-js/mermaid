@@ -54,6 +54,7 @@ A ✅ indicates native platform support. See [Building an Integration](#building
 - [Joplin](https://joplinapp.org) ✅
 - <span id="platform-linear"></span>[Linear](https://linear.app/docs) ✅
 - [LiveBook](https://livebook.dev) ✅
+- [MarkdownEdit](https://markdownedit.app/en/) - Free online Markdown editor and viewer that renders Mermaid code blocks in the live preview and in PDF, Word and HTML exports. ✅
 - [Slidev](https://sli.dev) ✅
 - [Tuleap](https://docs.tuleap.org/user-guide/writing-in-tuleap.html#graphs) ✅
 - [Mermaid Flow Visual Editor](https://www.mermaidflow.app) ✅
