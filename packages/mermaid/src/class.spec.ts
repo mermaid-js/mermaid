@@ -49,6 +49,13 @@ describe('class diagrams through the public API (#157)', () => {
     expect((await m.render('c', V2)).svg).toBe((await m.render('c', V1)).svg);
   });
 
+  it('makes the box wide enough for a Cyrillic name in Node', async () => {
+    const { svg } = await createMermaid().render('c', 'classDiagram\n  class МАРШРУТИЗАТОР\n');
+    const box = /<rect class="outer-path"[^>]* width="([\d.]+)"/.exec(svg);
+    // Arial Bold draws the name 9.25 em wide, at 14px.
+    expect(Number(box?.[1])).toBeGreaterThan(9.25 * 14);
+  });
+
   it('gives every element its raw data-id; only data-ast is escaped (R-PARSE-8)', async () => {
     const text =
       'classDiagram\nclass `B#2` {\n  +x\n}\nclass `C@x`\n`B#2` --> `C@x`\nnote for `B#2` "n"\n';

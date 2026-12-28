@@ -1,5 +1,5 @@
 ---
-description: CJK, accented and emoji text in class names, members and labels
+description: CJK, accented, Cyrillic and emoji text in class names, members and labels
 ---
 classDiagram
   class 注文 {
@@ -10,3 +10,7 @@ classDiagram
     +crème
   }
   注文 --> Café : 配達 🚚
+  class ШИРОКОПОЛОСНЫЙ_МАРШРУТИЗАТОР {
+    +проверитьПодключение() Boolean
+  }
+  Café --> ШИРОКОПОЛОСНЫЙ_МАРШРУТИЗАТОР : подключается
