@@ -1,3 +1,5 @@
+import { cellProfile } from '@mermaid-js/core/layout';
+import { cellMeasurer } from '@mermaid-js/core/ascii';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Theme } from '@mermaid-js/core/theme';
 import { gridPosition, placeGrid, sizeGrid, type GridNode } from './grid.ts';
@@ -81,7 +83,13 @@ describe('v12 layout.spec.ts, ported', () => {
 });
 
 describe('sizes', () => {
-  it('measures each leaf in the font it is drawn in, never wrapped, plus its padding', () => {
+  it('keeps the cell layout on one line like the ASCII grid', () => {
+    const { model } = parsedBlock('block\na["`a long markdown label beyond twenty five cells`"]');
+    const ctx = { ...blockTestContext(theme, {}, cellMeasurer), units: cellProfile() };
+    expect(layoutBlock(model, ctx).blocks[0]!.label!.text.lines).toHaveLength(1);
+  });
+
+  it('measures plain labels in the font they are drawn in, without wrapping, plus padding', () => {
     const l = lay('block\na bbbbbbbbbb');
     // Every cell is the widest: 100 + 2·16.
     expect(l.blocks.map((b) => b.cell)).toEqual([

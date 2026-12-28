@@ -3,7 +3,7 @@ description: >-
   Every block label kind, each written five ways (#1368, #1401): shapes in the
   first row, block arrows in the second, composites in the third and edge
   labels between the last two rows. Columns, left to right: markdown markers
-  in a plain label (drawn as written), a markdown string (bold and italic), a
+  in a plain label (drawn as written), a markdown string (bold and italic, wrapping in the first row), a
   code span in a plain label (drawn as written), the drawn tags, and a written
   backslash-n (two lines). A label in bare backticks is not quoted, which the
   grammar rejects as v12 did, so it is left out.
@@ -11,7 +11,7 @@ description: >-
 block
   columns 5
   s1["shape **bold** _ital_"]
-  s2["`shape **bold** _ital_`"]
+  s2["`This **bold** shape has a long label with _italic_ words that wrap across several lines`"]
   s3["shape a `code` b"]
   s4["shape <b>bold</b> <i>ital</i><br>next H<sub>2</sub>O"]
   s5["shape one\ntwo"]

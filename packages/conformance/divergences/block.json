@@ -1169,7 +1169,7 @@
   },
   {
     "id": "e2e/diagrams/block/nightly-check/label-syntax.mmd",
-    "inputHash": "sha256:cc1fdcf294f0fa75",
+    "inputHash": "sha256:366a7521bdd25f99",
     "kind": "accept",
     "reason": "A label may be a markdown string, \"`…`\", in a shape, a block arrow, a composite header or an edge: v12's lexer read it but its grammar rejected it with a parse error; v13 takes it and draws it as markdown (D804, spec #1368, ticket #1401; MIGRATION.md).",
     "owner": "D804",
@@ -1201,7 +1201,7 @@
   },
   {
     "id": "block-gate/e2e/nightly-check/label-syntax.mmd (commented)",
-    "inputHash": "sha256:3d8e9da042b03aff",
+    "inputHash": "sha256:9aa64b9fa74bd47e",
     "kind": "accept",
     "reason": "A label may be a markdown string, \"`…`\", in a shape, a block arrow, a composite header or an edge: v12's lexer read it but its grammar rejected it with a parse error; v13 takes it and draws it as markdown (D804, spec #1368, ticket #1401; MIGRATION.md).",
     "owner": "D804",
@@ -1225,7 +1225,7 @@
   },
   {
     "id": "block-gate/e2e/nightly-check/label-syntax.mmd (CR cut)",
-    "inputHash": "sha256:fc95bf2bd23d9079",
+    "inputHash": "sha256:7778d809427eac11",
     "kind": "accept",
     "reason": "A label may be a markdown string, \"`…`\", in a shape, a block arrow, a composite header or an edge: v12's lexer read it but its grammar rejected it with a parse error; v13 takes it and draws it as markdown (D804, spec #1368, ticket #1401; MIGRATION.md).",
     "owner": "D804",
@@ -1257,7 +1257,7 @@
   },
   {
     "id": "block-gate/e2e/nightly-check/label-syntax.mmd (CR cut by a directive)",
-    "inputHash": "sha256:d2f584f593142f23",
+    "inputHash": "sha256:113802c7f04955ca",
     "kind": "accept",
     "reason": "A label may be a markdown string, \"`…`\", in a shape, a block arrow, a composite header or an edge: v12's lexer read it but its grammar rejected it with a parse error; v13 takes it and draws it as markdown (D804, spec #1368, ticket #1401; MIGRATION.md).",
     "owner": "D804",
@@ -1289,7 +1289,7 @@
   },
   {
     "id": "block-gate/e2e/nightly-check/label-syntax.mmd (CRLF)",
-    "inputHash": "sha256:a8a9ddd8e36fde4b",
+    "inputHash": "sha256:78b93ba0f678032e",
     "kind": "accept",
     "reason": "A label may be a markdown string, \"`…`\", in a shape, a block arrow, a composite header or an edge: v12's lexer read it but its grammar rejected it with a parse error; v13 takes it and draws it as markdown (D804, spec #1368, ticket #1401; MIGRATION.md).",
     "owner": "D804",
@@ -1321,7 +1321,7 @@
   },
   {
     "id": "block-gate/e2e/nightly-check/label-syntax.mmd (tabs)",
-    "inputHash": "sha256:1d1ff59e7e02232e",
+    "inputHash": "sha256:567ead64e2ba681d",
     "kind": "accept",
     "reason": "A label may be a markdown string, \"`…`\", in a shape, a block arrow, a composite header or an edge: v12's lexer read it but its grammar rejected it with a parse error; v13 takes it and draws it as markdown (D804, spec #1368, ticket #1401; MIGRATION.md).",
     "owner": "D804",
@@ -1353,7 +1353,7 @@
   },
   {
     "id": "block-gate/e2e/nightly-check/label-syntax.mmd (mid-line directive)",
-    "inputHash": "sha256:3125afd33c1a15e0",
+    "inputHash": "sha256:4b48d54d140e9736",
     "kind": "accept",
     "reason": "A label may be a markdown string, \"`…`\", in a shape, a block arrow, a composite header or an edge: v12's lexer read it but its grammar rejected it with a parse error; v13 takes it and draws it as markdown (D804, spec #1368, ticket #1401; MIGRATION.md).",
     "owner": "D804",
@@ -1385,7 +1385,7 @@
   },
   {
     "id": "e2e/diagrams/block/nightly-check/label-syntax-compat.mmd",
-    "inputHash": "sha256:958315ca45a70ccf",
+    "inputHash": "sha256:10bdb2c67cf7f453",
     "kind": "accept",
     "reason": "A label may be a markdown string, \"`…`\", in a shape, a block arrow, a composite header or an edge: v12's lexer read it but its grammar rejected it with a parse error; v13 takes it and draws it as markdown (D804, spec #1368, ticket #1401; MIGRATION.md).",
     "owner": "D804",
@@ -1393,7 +1393,7 @@
   },
   {
     "id": "block-gate/e2e/nightly-check/label-syntax-compat.mmd (commented)",
-    "inputHash": "sha256:6398e7ba6d609a64",
+    "inputHash": "sha256:dbaa903c08733c7f",
     "kind": "accept",
     "reason": "A label may be a markdown string, \"`…`\", in a shape, a block arrow, a composite header or an edge: v12's lexer read it but its grammar rejected it with a parse error; v13 takes it and draws it as markdown (D804, spec #1368, ticket #1401; MIGRATION.md).",
     "owner": "D804",
@@ -1401,7 +1401,7 @@
   },
   {
     "id": "block-gate/e2e/nightly-check/label-syntax-compat.mmd (CR cut)",
-    "inputHash": "sha256:61a68c413ddc156e",
+    "inputHash": "sha256:09008d9a2e71868e",
     "kind": "accept",
     "reason": "A label may be a markdown string, \"`…`\", in a shape, a block arrow, a composite header or an edge: v12's lexer read it but its grammar rejected it with a parse error; v13 takes it and draws it as markdown (D804, spec #1368, ticket #1401; MIGRATION.md).",
     "owner": "D804",
@@ -1409,7 +1409,7 @@
   },
   {
     "id": "block-gate/e2e/nightly-check/label-syntax-compat.mmd (CR cut by a directive)",
-    "inputHash": "sha256:d8c22f661477e6c2",
+    "inputHash": "sha256:c49cdf01ea482af9",
     "kind": "accept",
     "reason": "A label may be a markdown string, \"`…`\", in a shape, a block arrow, a composite header or an edge: v12's lexer read it but its grammar rejected it with a parse error; v13 takes it and draws it as markdown (D804, spec #1368, ticket #1401; MIGRATION.md).",
     "owner": "D804",
@@ -1417,7 +1417,7 @@
   },
   {
     "id": "block-gate/e2e/nightly-check/label-syntax-compat.mmd (CRLF)",
-    "inputHash": "sha256:e7a4027ee3939177",
+    "inputHash": "sha256:780466d20678ac43",
     "kind": "accept",
     "reason": "A label may be a markdown string, \"`…`\", in a shape, a block arrow, a composite header or an edge: v12's lexer read it but its grammar rejected it with a parse error; v13 takes it and draws it as markdown (D804, spec #1368, ticket #1401; MIGRATION.md).",
     "owner": "D804",
@@ -1425,7 +1425,7 @@
   },
   {
     "id": "block-gate/e2e/nightly-check/label-syntax-compat.mmd (tabs)",
-    "inputHash": "sha256:349f6bf558957ae1",
+    "inputHash": "sha256:bf8a523896043f46",
     "kind": "accept",
     "reason": "A label may be a markdown string, \"`…`\", in a shape, a block arrow, a composite header or an edge: v12's lexer read it but its grammar rejected it with a parse error; v13 takes it and draws it as markdown (D804, spec #1368, ticket #1401; MIGRATION.md).",
     "owner": "D804",
@@ -1433,7 +1433,7 @@
   },
   {
     "id": "block-gate/e2e/nightly-check/label-syntax-compat.mmd (mid-line directive)",
-    "inputHash": "sha256:d051d85edc81c352",
+    "inputHash": "sha256:9c41e0d96ee3b96b",
     "kind": "accept",
     "reason": "A label may be a markdown string, \"`…`\", in a shape, a block arrow, a composite header or an edge: v12's lexer read it but its grammar rejected it with a parse error; v13 takes it and draws it as markdown (D804, spec #1368, ticket #1401; MIGRATION.md).",
     "owner": "D804",

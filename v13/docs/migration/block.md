@@ -23,8 +23,10 @@
   `style a,b …` work; ids that never appear get one `BLOCK_STYLE_UNKNOWN` warning. v12 threw a
   TypeError and rejected the diagram.
 - **Markdown strings** (#1368, #1401): a block's label, a block arrow's and an edge's take
-  `` "`**bold** _italic_`" ``, drawn as markdown without its wrapper, as in flowchart. v12's
-  grammar rejected a markdown string with a parse error, so no v12 diagram holds one. Any other
+  `` "`**bold** _italic_`" ``, drawn as markdown without its wrapper, as in flowchart.
+  In SVG, a Markdown node label wraps at 200 px unless you set `markdownAutoWrap: false`.
+  A long word in one text style can widen the column. As in flowchart, a change of style
+  can break a line. v12 rejected Markdown strings in block diagrams. Any other
   label is plain, as in v12: `**x**`, `_x_` and a code span are drawn as written, the drawn tags
   (`<b>`, `<i>`, `<sub>`, …) and `<br>` draw. A written `\n` breaks the line, where v12 drew
   it as written. A label in bare backticks, `` a[`x`] ``, is not quoted and stays a parse error.

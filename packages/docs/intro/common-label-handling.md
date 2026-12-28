@@ -69,7 +69,7 @@ sequenceDiagram
 
 ### `markdownAutoWrap`
 
-In flowcharts, Markdown labels automatically wrap long lines to fit their container (`markdownAutoWrap: true` by default). Set `markdownAutoWrap: false` to disable automatic wrapping in flowchart Markdown labels so they break only at explicit line breaks (`\n`, `<br>`, or newlines inside the string). Other diagrams that enforce a finite label width (such as mindmap via `mindmap.maxNodeWidth`) continue to wrap at their own width.
+Markdown labels in flowcharts and block diagram nodes automatically wrap long lines (`markdownAutoWrap: true` by default). Set `markdownAutoWrap: false` to break these labels only at explicit line breaks (`\n`, `<br>`, or newlines inside the string). Other diagrams that enforce a finite label width (such as mindmap via `mindmap.maxNodeWidth`) continue to wrap at their own width.
 
 ## Line Breaks & Whitespace
 
@@ -383,7 +383,7 @@ All 41 built-in diagram IDs support `format: 'ascii'`. Pass `styled: true` to re
 | Option | Default | Diagram text / frontmatter? | Purpose |
 | --- | --- | --- | --- |
 | `markdownAlwaysOn` | `false` (`true` for `er`, `requirement`, `kanban`, `architecture`, `mindmap`, `state`) | Yes (global or `<type>.markdownAlwaysOn`) | Read every label as Markdown without `` "`…`" `` wrappers |
-| `markdownAutoWrap` | `true` | Yes | Automatically wrap long lines in flowchart Markdown labels (other diagrams wrap at their own width) |
+| `markdownAutoWrap` | `true` | Yes | Wrap long Markdown labels in flowcharts and block diagram nodes |
 | `imageLabels` | `false` | No (integrator-only) | Enable SVG-native `<img>` and Markdown `![alt](url)` labels |
 | `securityLevel` | `'strict'` | No (integrator-only) | Controls allowed URL schemes (`strict`, `loose`, `stricter`) |
 | `linkSchemes` | `['http', 'https', 'mailto']` | No (integrator-only) | Override allowed URL schemes for links under `strict` / `loose` |
