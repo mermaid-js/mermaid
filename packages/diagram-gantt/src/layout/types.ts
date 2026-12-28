@@ -11,10 +11,11 @@ export type { Rect };
 /** Where a task's label sits, by v12's rule; it gives the text anchor. */
 export type LabelSide = 'inside' | 'right' | 'left';
 
-/** A measured label drawn at (`x`, `y`): `y` is the first baseline, `anchor` the text anchor. */
+/** A measured label drawn at (`x`, `y`): `y` is the first baseline, `centerY` the vertical midpoint when boxed, `anchor` the text anchor. */
 export interface PlacedText {
   readonly x: number;
   readonly y: number;
+  readonly centerY?: number;
   readonly anchor: 'start' | 'middle' | 'end';
   readonly text: MeasuredLabel;
 }
