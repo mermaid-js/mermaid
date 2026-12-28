@@ -567,9 +567,9 @@ class ErParser {
     return n;
   }
 
-  /** First AST node per entity name, so later aliased mentions set `labelSource` (D887). */
+  /** First AST node per entity name, so later aliased mentions set `labelSource` (D966). */
   private readonly firstEntities = new Map<string, ErEntityNode>();
-  /** First AST node per subgraph name, for `labelSource` on reopened subgraphs (D887). */
+  /** First AST node per subgraph name, for `labelSource` on reopened subgraphs (D966). */
   private readonly firstSubgraphs = new Map<string, ErSubgraphNode>();
 
   private mention(n: Name, start = n.range.start): ErEntityNode {

@@ -119,7 +119,7 @@ export abstract class FlowParser<
    */
   private readonly styledOnly = new Map<string, AstId>();
 
-  /** First AST node per vertex name, so later labeled mentions can set `labelSource` (D887). */
+  /** First AST node per vertex name, so later labeled mentions can set `labelSource` (D966). */
   private readonly firstNodes = new Map<string, AstNode>();
 
   /** Record `node` as a mention of vertex `name` and link `labelSource` when it writes a label. */
@@ -132,7 +132,7 @@ export abstract class FlowParser<
     if (node.labelRange && first !== node) first.labelSource = node.id;
   }
 
-  /** Apply a `FlowLabelNode` onto `node` as `labelRange` / `labelTextRange` (D887). */
+  /** Apply a `FlowLabelNode` onto `node` as `labelRange` / `labelTextRange` (D966). */
   protected applyFlowLabel(node: AstNode, label: FlowLabelNode): void {
     const { labelRange, labelTextRange } = labelRanges(this.src, label.range, {
       quotes: 'double',

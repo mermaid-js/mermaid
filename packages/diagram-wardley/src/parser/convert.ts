@@ -61,12 +61,12 @@ export function toPercent(value: number): Percent {
     : { percent, fraction, inRange: true };
 }
 
-/** Set `labelRange`/`labelTextRange` from a Wardley quoted string token (D887). */
+/** Set `labelRange`/`labelTextRange` from a Wardley quoted string token (D966). */
 export function setWardleyQuotedLabel(node: AstNode, src: string, range: Range): void {
   setLabel(node, labelRanges(src, range, { quotes: 'both', markdown: true }));
 }
 
-/** Set `labelRange`/`labelTextRange` on a Wardley link from its arrow `+'…'` or `; label` (D887). */
+/** Set `labelRange`/`labelTextRange` on a Wardley link from its arrow `+'…'` or `; label` (D966). */
 export function setWardleyLinkLabel(
   node: AstNode,
   src: string,
@@ -98,7 +98,7 @@ export function setWardleyLinkLabel(
   if (lr) setLabel(node, lr);
 }
 
-/** Set `labelRange` on a Wardley `Title` node (D887). */
+/** Set `labelRange` on a Wardley `Title` node (D966). */
 export function setWardleyTitleLabel(node: AstNode, src: string): void {
   const lr = trimmedRange(src, {
     start: Math.min(node.range.start + 'title'.length, node.range.end),

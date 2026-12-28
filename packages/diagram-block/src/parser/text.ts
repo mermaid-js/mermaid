@@ -66,72 +66,6 @@ export function arrowStart(link: string): BlockArrowType {
   return s < n ? arrowStartCode(link.charCodeAt(s)) : 'arrow_open';
 }
 
-/** Outer (`labelRange`, quotes included) and inner (`labelTextRange`) spans of a block label token (D887). */
-export function labelSpan(
-  t: TokenStream,
-  tok: number,
-  openKind: number,
-  closeKind: number
-): { labelRange: Range; labelTextRange: Range } {
-  const textRange: Range = { start: t.start[tok] ?? 0, end: t.end[tok] ?? 0 };
-  let open = tok - 1;
-  while (open >= 0) {
-    const k = t.kind[open] ?? 0;
-    if (k === openKind) break;
-    if (k !== Kind.Comment && k !== Kind.Directive && k !== Kind.Space) {
-      open = -1;
-      break;
-    }
-    open--;
-  }
-  let close = tok + 1;
-  while (close < t.length) {
-    const k = t.kind[close] ?? 0;
-    if (k === closeKind) break;
-    if (k !== Kind.Comment && k !== Kind.Directive && k !== Kind.Space) {
-      close = -1;
-      break;
-    }
-    close++;
-  }
-  const start = open >= 0 ? (t.start[open] ?? textRange.start) : textRange.start;
-  const end = close >= 0 && close < t.length ? (t.end[close] ?? textRange.end) : textRange.end;
-  return { labelRange: { start, end }, labelTextRange: textRange };
-}
-
-/** `prefix:key`, then `prefix:key@2`, `@3`, … (D448, pitfall 9): each mention's AST id. */
-export class MentionIds {
-  private readonly seen = new Map<string, number>();
-
-  next(prefix: string, key: string): { id: string; n: number } {
-    const id = `${prefix}:${key}`;
-    const n = (this.seen.get(id) ?? 0) + 1;
-    this.seen.set(id, n);
-    return { id: n === 1 ? id : `${id}@${n}`, n };
-  }
-}
-
-/** Track first block node per name and update `labelSource` on merged labeled mentions (D887). */
-export function trackBlockLabel<N extends AstNode>(
-  firsts: Map<string, N>,
-  name: string,
-  node: N,
-  n: number,
-  label: string | undefined,
-  allowEmpty: boolean
-): void {
-  if (n === 1) firsts.set(name, node);
-  else if (
-    node.labelRange &&
-    label !== undefined &&
-    label !== name &&
-    (allowEmpty || label !== '')
-  ) {
-    const first = firsts.get(name);
-    if (first) first.labelSource = node.id;
-  }
-}
-
 /** v12 `edgeStrToThickness`. */
 export const thickness = (link: string): 'normal' | 'thick' =>
   link.includes('==') ? 'thick' : 'normal';
@@ -245,7 +179,7 @@ export function esc(name: string): string {
   return needsEsc(name) ? slowEsc(name) : name;
 }
 
-/** Outer (`labelRange`, quotes included) and inner (`labelTextRange`) spans of a block label token (D887). */
+/** Outer (`labelRange`, quotes included) and inner (`labelTextRange`) spans of a block label token (D966). */
 export function labelSpan(
   t: TokenStream,
   tok: number,
@@ -278,7 +212,7 @@ export function labelSpan(
   return { labelRange: { start, end }, labelTextRange: textRange };
 }
 
-/** Track first block node per name and update `labelSource` on merged labeled mentions (D887). */
+/** Track first block node per name and update `labelSource` on merged labeled mentions (D966). */
 export function trackBlockLabel<N extends AstNode>(
   firsts: Map<string, N>,
   name: string,

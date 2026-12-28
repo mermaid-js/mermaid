@@ -5,7 +5,7 @@
  */
 import type { AstId, AstNode, Range } from '@mermaid-js/core/parser-kit';
 
-/** Editable label spans of an AST element (D887). */
+/** Editable label spans of an AST element (D966). */
 export interface AstLabel {
   /** Full syntactic span of the label (quotes/Markdown backticks included). */
   readonly range: Range;

@@ -304,7 +304,7 @@ class C4Parser {
   private readonly frames: Frame[] = [];
   /** The source of each statement that failed: an alias in one is not reported unknown. */
   private readonly failed: Range[] = [];
-  /** First AST node per element/boundary alias, so merged statements update `labelSource` (D887). */
+  /** First AST node per element/boundary alias, so merged statements update `labelSource` (D966). */
   private readonly firstElements = new Map<string, C4ElementNode>();
   private readonly firstBoundaries = new Map<string, C4BoundaryNode>();
 
@@ -946,7 +946,7 @@ class C4Parser {
 
   /**
    * Set `labelRange` / `labelTextRange` from the winning label argument: the last `$label="…"`
-   * named argument, else positional slot `slot` when non-empty (D887).
+   * named argument, else positional slot `slot` when non-empty (D966).
    */
   private applyLabelArg(
     node: C4ElementNode | C4BoundaryNode | C4RelationNode,
@@ -972,7 +972,7 @@ class C4Parser {
     setLabel(node, labelRanges(this.src, raw, { quotes: 'double', markdown: true, trim: true }));
   }
 
-  /** Record the first node per alias and point its `labelSource` to later labeled mentions (D887). */
+  /** Record the first node per alias and point its `labelSource` to later labeled mentions (D966). */
   private trackMergedLabel<N extends C4ElementNode | C4BoundaryNode>(
     firsts: Map<string, N>,
     alias: string,

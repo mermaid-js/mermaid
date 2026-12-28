@@ -426,7 +426,7 @@ describe('preview sync', () => {
     expect(revealAst(editor as never, reg.service, 'n:nope')).toBe(false);
   });
 
-  it('selects the editable label text of an AST id without quotes (D887)', () => {
+  it('selects the editable label text of an AST id without quotes (D966)', () => {
     const model = fake.createModel('file:///label.mmd', FLOW);
     const editor = fakeEditor(model);
     expect(selectAstLabel(editor as never, reg.service, 'n:A')).toBe(true);

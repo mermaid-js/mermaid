@@ -23,7 +23,7 @@ export function markdownOf(
   return markdown.length > 0 ? { markdown } : {};
 }
 
-/** Set `labelRange`/`labelTextRange` from the first `text:` field of a requirement body (D887). */
+/** Set `labelRange`/`labelTextRange` from the first `text:` field of a requirement body (D966). */
 export function applyRequirementLabel(
   node: AstNode,
   src: string,

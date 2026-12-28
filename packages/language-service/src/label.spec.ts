@@ -15,7 +15,7 @@ const textOf = (code: string, id: string) => {
   };
 };
 
-describe('DocumentSnapshot.labelOf (D887)', () => {
+describe('DocumentSnapshot.labelOf (D966)', () => {
   it('selects flowchart node, edge, subgraph, embed, empty quoted, and shape-data labels', () => {
     const flow = [
       'flowchart TD',

@@ -24,7 +24,7 @@ export interface Draft {
   height: number;
   /** A special made from tokens (PEG's predicates and `.`), drawn as written (D710). */
   literal?: true;
-  /** Optional raw string span for IR `terminal("…")` / `special("…")` (D887). */
+  /** Optional raw string span for IR `terminal("…")` / `special("…")` (D966). */
   labelRange?: Range;
 }
 

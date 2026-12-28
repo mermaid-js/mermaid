@@ -410,7 +410,7 @@ export function selectAst(view: EditorView, id: AstId): boolean {
 
 /**
  * Select the editable display label of AST node `id` and focus the editor, so typing replaces
- * the label text directly (D887). Returns `false` if the element has no editable label.
+ * the label text directly (D966). Returns `false` if the element has no editable label.
  */
 export function selectAstLabel(view: EditorView, id: AstId): boolean {
   const label = mermaidSnapshot(view.state)?.labelOf(id);

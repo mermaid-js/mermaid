@@ -132,7 +132,7 @@ export function parseFlowchart(src: string, options: FlowParseOptions = {}): Flo
 
 /** One parse: flowchart's own rules. */
 class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnStmt, Frame> {
-  /** First AST node per subgraph id, for `labelSource` on reopened subgraphs (D887). */
+  /** First AST node per subgraph id, for `labelSource` on reopened subgraphs (D966). */
   private readonly firstSubgraphs = new Map<string, FlowSubgraph>();
 
   constructor(src: string, options: FlowParseOptions) {

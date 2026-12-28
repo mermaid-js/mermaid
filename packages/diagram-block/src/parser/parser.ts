@@ -169,7 +169,7 @@ class BlockParser extends BlockParserBase {
   private readonly doc: BlockStatementNode[] = [];
   private readonly frames: Frame[];
   private topFrame: Frame;
-  /** First AST node per block name, so later merged mentions update `labelSource` (D887). */
+  /** First AST node per block name, so later merged mentions update `labelSource` (D966). */
   private readonly firstBlocks = new Map<string, BlockLeafNode | BlockCompositeNode>();
   private depthReported = false;
   private sawEof = false;
@@ -531,7 +531,7 @@ class BlockParser extends BlockParserBase {
     return {
       link: this.raw(close),
       label,
-      ...(spans ? spans : {}),
+      ...spans,
       markdown,
       start,
       end: this.lean ? (this.ends[close] ?? 0) : this.tightEnd(close),

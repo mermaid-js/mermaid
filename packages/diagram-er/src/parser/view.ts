@@ -68,7 +68,7 @@ function trivia(holes: readonly Hole[], directives: readonly Range[]): Trivia[] 
   return out;
 }
 
-/** Set an ER node's `labelRange`/`labelTextRange` and update `firsts` `labelSource` (D887). */
+/** Set an ER node's `labelRange`/`labelTextRange` and update `firsts` `labelSource` (D966). */
 export function setErLabel<N extends AstNode>(
   node: N,
   src: string,
@@ -80,7 +80,7 @@ export function setErLabel<N extends AstNode>(
   if (firsts && key !== undefined) trackErFirst(firsts, key, node);
 }
 
-/** Record first ER node per key and update `labelSource` on later labeled mentions (D887). */
+/** Record first ER node per key and update `labelSource` on later labeled mentions (D966). */
 export function trackErFirst<N extends AstNode>(
   firsts: Map<string, N>,
   key: string,

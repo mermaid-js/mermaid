@@ -202,7 +202,7 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
   private readonly columns: { item: number; cards: number[] }[] = [];
   /** Index into {@link columns} of each column id seen so far (D855). */
   private readonly columnsById = new Map<string, number>();
-  /** First AST node of each column (by column index), for `labelSource` on merged columns (D887). */
+  /** First AST node of each column (by column index), for `labelSource` on merged columns (D966). */
   private readonly columnAsts: KanbanItemNode[] = [];
   /** Index into {@link columns} of the column currently open for cards (D855). */
   private activeColumn = -1;
@@ -574,7 +574,7 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     return read.placed ? entitiesBack(text) : text;
   }
 
-  /** Source range of `label` in `data`, when present and truthy (D887). */
+  /** Source range of `label` in `data`, when present and truthy (D966). */
   private dataLabelRange(data: ItemData | undefined): Range | undefined {
     if (!data || !truthy(data.value.label)) return undefined;
     const { root, read } = data;

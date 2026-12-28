@@ -260,7 +260,7 @@ describe('cursor → AstId', () => {
     expect(cursorAst(state)).toEqual(['n:C', 'e:C>D', 'chain:2', 's:one']);
   });
 
-  it('selects the editable label text of an AST id without quotes (D887)', async () => {
+  it('selects the editable label text of an AST id without quotes (D966)', async () => {
     const text = 'flowchart TD\n  A["Hello"] --> B\n';
     const state = await stateOf(text);
     const dispatch = vi.fn();

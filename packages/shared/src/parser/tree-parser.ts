@@ -665,7 +665,7 @@ export abstract class TreeParser<
 
   /**
    * Assign `labelRange` (quotes/Markdown backticks included) and `labelTextRange` (inner
-   * `NodeDescr` span) from the shape text token `text` onto `node` (D887).
+   * `NodeDescr` span) from the shape text token `text` onto `node` (D966).
    */
   protected setShapeLabel(node: AstNode, text: number): void {
     const { k } = this;
@@ -683,7 +683,7 @@ export abstract class TreeParser<
     setLabel(node, outer, inner);
   }
 
-  /** Assign a bare (shapeless) node's trimmed text range as `labelRange` (D887). */
+  /** Assign a bare (shapeless) node's trimmed text range as `labelRange` (D966). */
   protected setBareLabel(node: AstNode, range: Range): void {
     const trimmed = trimmedRange(this.src, range);
     if (trimmed) setLabel(node, trimmed);

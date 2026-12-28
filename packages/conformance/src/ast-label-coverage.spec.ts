@@ -1,5 +1,5 @@
 /**
- * Cross-diagram AST label coverage gate (D887, R-PARSE-8, R-LANG-6).
+ * Cross-diagram AST label coverage gate (D966, R-PARSE-8, R-LANG-6).
  *
  * Dynamically iterates every first-party diagram with a language facet: renders its
  * `goldens/<id>/labelOf/*.mmd` fixtures through `createMermaid()`, extracts every rendered
@@ -19,7 +19,7 @@ const GOLDENS_ROOT = join(REPO_ROOT, 'packages/language-service/goldens');
 
 /**
  * First-party diagrams whose syntax has no non-identifier editable labels (every name is a
- * cross-referenced symbol handled by `rename` instead of `labelOf`, D887).
+ * cross-referenced symbol handled by `rename` instead of `labelOf`, D966).
  */
 const NO_EDITABLE_LABELS: ReadonlySet<string> = new Set(['sankey']);
 
@@ -58,7 +58,7 @@ const diagramIds = [...new Set(firstPartyFacets.filter((f) => f.load).map((f) =>
 
 beforeAll(() => service.preload(), 60_000);
 
-describe('AST label coverage across all first-party diagrams (D887)', () => {
+describe('AST label coverage across all first-party diagrams (D966)', () => {
   it.each(diagramIds)('%s resolves labelOf on rendered [data-ast] elements', async (id) => {
     const fixtures = labelCases.filter((c) => c.diagram === id);
     expect(fixtures.length).toBeGreaterThan(0);

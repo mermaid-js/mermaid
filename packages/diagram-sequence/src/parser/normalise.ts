@@ -210,7 +210,7 @@ export const KINDS: readonly ParticipantKind[] = PARTICIPANT_KINDS;
 export interface ParticipantData {
   type?: ParticipantKind;
   alias?: string;
-  /** Offset range of the `alias` value within the passed `text` (only when `!lean`, D887). */
+  /** Offset range of the `alias` value within the passed `text` (only when `!lean`, D966). */
   aliasRange?: Range;
   /** The YAML error, when the data is not valid YAML. */
   error?: string;
@@ -255,7 +255,7 @@ export function participantData(text: string, lean = false): ParticipantData {
   return out;
 }
 
-/** Set `labelRange` after an optional leading `:` (D887). */
+/** Set `labelRange` after an optional leading `:` (D966). */
 export function setColonLabel(node: AstNode, src: string, range: Range): void {
   const start =
     range.start < range.end && src.charCodeAt(range.start) === COLON
@@ -276,7 +276,7 @@ export interface ParticipantLabelInput {
   readonly dataAliasRange: Range | undefined;
 }
 
-/** Set `labelRange` on a participant statement and update `firsts` `labelSource` (D887). */
+/** Set `labelRange` on a participant statement and update `firsts` `labelSource` (D966). */
 export function applyParticipantLabel(p: ParticipantLabelInput): void {
   if (p.aliasRange) {
     const lr = trimmedRange(p.src, p.aliasRange);
@@ -290,19 +290,19 @@ export function applyParticipantLabel(p: ParticipantLabelInput): void {
   else if (p.node.labelRange && first !== p.node) first.labelSource = p.node.id;
 }
 
-/** Set `labelRange` on a `Title` statement (after `title:` or `title `), trimmed (D887). */
+/** Set `labelRange` on a `Title` statement (after `title:` or `title `), trimmed (D966). */
 export function setTitleLabel(node: AstNode, src: string, prefixLen: number): void {
   const start = Math.min(node.range.start + prefixLen, node.range.end);
   setTrimmedLabel(node, src, { start, end: node.range.end });
 }
 
-/** Set `labelRange` to the trimmed span of `range` when non-empty (D887). */
+/** Set `labelRange` to the trimmed span of `range` when non-empty (D966). */
 export function setTrimmedLabel(node: AstNode, src: string, range: Range): void {
   const lr = trimmedRange(src, range);
   if (lr) setLabel(node, lr);
 }
 
-/** Parse and apply `@{ … }` participant data, returning any `alias` value source range (D887). */
+/** Parse and apply `@{ … }` participant data, returning any `alias` value source range (D966). */
 export function readParticipantData(
   [text, range, contentRange]: readonly [string, Range, Range | undefined],
   diagnostics: Diagnostics,
@@ -334,7 +334,7 @@ export function readParticipantData(
   return r.start >= range.start && r.end <= range.end ? r : undefined;
 }
 
-/** Set `labelRange` on a box statement from its trailing text (D887). */
+/** Set `labelRange` on a box statement from its trailing text (D966). */
 export function setBoxLabel(
   node: AstNode,
   src: string,

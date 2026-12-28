@@ -215,14 +215,14 @@ interface ParseResult<M> {
 
 Spans cost almost nothing (the research measured 2 bytes gzipped for identifier spans), so they are always produced. Only the token stream, which can be large, is opt-in.
 
-**AST and source ↔ diagram mapping (R-PARSE-8, D53, D887).** `AstNode = { id: AstId, type, range, labelRange?, labelTextRange?, labelSource?, children?, … }`, with one exported type per node kind per diagram (`FlowNodeStmt`, `FlowEdge`, `FlowSubgraph`, …). `AstId` is a short **semantic** id built from the user's own names, not from offsets, so it survives edits elsewhere in the text, including edits to the element's own label:
+**AST and source ↔ diagram mapping (R-PARSE-8, D53, D966).** `AstNode = { id: AstId, type, range, labelRange?, labelTextRange?, labelSource?, children?, … }`, with one exported type per node kind per diagram (`FlowNodeStmt`, `FlowEdge`, `FlowSubgraph`, …). `AstId` is a short **semantic** id built from the user's own names, not from offsets, so it survives edits elsewhere in the text, including edits to the element's own label:
 
 - node: `n:A`; its second mention in the text: `n:A@2`
 - edge: `e:A>B`; a second parallel edge between the same nodes: `e:A>B#2`
 - subgraph: `s:<id>`
 - statements without a user name (`style`, `classDef`, `linkStyle`, …): kind plus ordinal among its siblings, e.g. `st:3`
 
-An id changes only when the element itself is renamed, or when a parallel edge or a same-kind anonymous statement is inserted before it. Both are edits the editor made, so it knows. Ids are computed in the parser with no extra pass. Each diagram defines its scheme in its AST types, and flowchart's is the one above. The model keeps the `AstId` of every vertex, edge and subgraph, and the renderer writes it as `data-ast` on the element it draws (`data-ast` is in the attribute allow-list). An editor maps a cursor to elements with `querySelectorAll('[data-ast="…"]')` and an element back to source through `ast` lookup by id. For a UI edit, such as a label text box or double-clicking a rendered label to select it in code (D887), a node with an editable display label carries `labelRange` (the full syntactic label span, with structural wrappers like `[…]` or `|…|` excluded and quote/Markdown delimiters included), optional `labelTextRange` (the inner editable text span when delimiters are present, empty inside `""` for explicit empty quotes), and optional `labelSource` (the winning mention's `AstId` when a later mention supplies the rendered label). The editor selects or patches at `doc.labelOf(id)` (or `node.range`), re-parses, and gets the same id back, so selection and focus survive. `data-id` (R-SVG-2) stays the user's id, which edges and repeated node mentions don't have uniquely.
+An id changes only when the element itself is renamed, or when a parallel edge or a same-kind anonymous statement is inserted before it. Both are edits the editor made, so it knows. Ids are computed in the parser with no extra pass. Each diagram defines its scheme in its AST types, and flowchart's is the one above. The model keeps the `AstId` of every vertex, edge and subgraph, and the renderer writes it as `data-ast` on the element it draws (`data-ast` is in the attribute allow-list). An editor maps a cursor to elements with `querySelectorAll('[data-ast="…"]')` and an element back to source through `ast` lookup by id. For a UI edit, such as a label text box or double-clicking a rendered label to select it in code (D966), a node with an editable display label carries `labelRange` (the full syntactic label span, with structural wrappers like `[…]` or `|…|` excluded and quote/Markdown delimiters included), optional `labelTextRange` (the inner editable text span when delimiters are present, empty inside `""` for explicit empty quotes), and optional `labelSource` (the winning mention's `AstId` when a later mention supplies the rendered label). The editor selects or patches at `doc.labelOf(id)` (or `node.range`), re-parses, and gets the same id back, so selection and focus survive. `data-id` (R-SVG-2) stays the user's id, which edges and repeated node mentions don't have uniquely.
 
 ### 4.3 Flowchart parser (`diagram-flowchart/src/parser/`)
 
@@ -299,7 +299,7 @@ doc.symbols();                                            // the outline: each s
 doc.foldingRanges(); doc.lineFoldingRanges();             // offsets; by line as editors fold
 doc.semanticTokens(); doc.lineSemanticTokens();           // whole tokens; cut per line
 doc.lines();                                              // the text's LineIndex
-doc.astAt(offset); doc.rangeOf(astId); doc.labelOf(astId); // R-LANG-6, D97, D887
+doc.astAt(offset); doc.rangeOf(astId); doc.labelOf(astId); // R-LANG-6, D97, D966
 ```
 
 `DocumentSnapshot` is an interface: hosts cannot construct one, and the snapshot's parse is not reachable from it. Everything a query returns is frozen; a facet's hover gets a `DocumentView` whose parse is frozen (the result, its diagnostics, the symbol and statement arrays, the token, AST and model objects), and the queries copy what they need out of it before the facet runs (D90).
@@ -319,7 +319,7 @@ All positions are UTF-16 offsets into the full text, as the parser already uses;
 | semantic tokens | `tokens` × facet `categories`, modifiers from symbol roles (D94); `lineSemanticTokens` cuts them per line without continuation indentation, never overlapping |
 | completion | probe (below) × facet `completions` (D95); config keys from the schema (D96) |
 | hover | AST + model via the facet (D93); config keys from the schema |
-| astAt / rangeOf / labelOf | AST ids, source spans and primary label spans (`labelRange`, `labelTextRange`, `labelSource`, R-PARSE-8, D887) |
+| astAt / rangeOf / labelOf | AST ids, source spans and primary label spans (`labelRange`, `labelTextRange`, `labelSource`, R-PARSE-8, D966) |
 
 The service also exports what makes the three adapters show the same thing: `lineFoldingRanges`, `lineSemanticTokens` and `encodeSemanticTokens` (LSP/Monaco data), `diagnosticMessage` (the message with `Expected: …`, as core's `formatDiagnostic` renders it) and `COMPLETION_TRIGGERS`.
 

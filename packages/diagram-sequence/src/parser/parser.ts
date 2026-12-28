@@ -242,7 +242,7 @@ class SequenceParser extends TokenRules {
     return [this.raw(j), this.range(j)];
   }
 
-  /** First AST node per participant name, so later aliases set `labelSource` (D887). */
+  /** First AST node per participant name, so later aliases set `labelSource` (D966). */
   private readonly firstParticipants = new Map<
     string,
     SequenceParticipantRef | SequenceParticipantStmt

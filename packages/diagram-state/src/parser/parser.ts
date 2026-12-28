@@ -474,7 +474,7 @@ class StateParser extends StateCursor {
     this.lastDeclared = j;
   }
 
-  /** Tracks first AST nodes per state/composite for `labelSource` (D887). */
+  /** Tracks first AST nodes per state/composite for `labelSource` (D966). */
   private readonly labels = new StateLabels();
 
   /** A state mention's AST node, `n:<name>` (or the scoped id of `[*]`). */

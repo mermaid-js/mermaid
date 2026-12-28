@@ -759,7 +759,7 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
     this.st.statement(word, range);
   }
 
-  /** Set `labelRange` / `labelTextRange` from a `[…]` label token range (D887). */
+  /** Set `labelRange` / `labelTextRange` from a `[…]` label token range (D966). */
   private applyBracketLabel(
     node: ArchitectureGroupNode | ArchitectureServiceNode | ArchitectureEdgeNode,
     bracketRange: Range

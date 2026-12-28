@@ -103,7 +103,7 @@ describe('the public API for adapters', () => {
     expect(outlineOf(doc)).toEqual(['subgraph S', '  node A', '  node B']);
   });
 
-  it('exposes labelOf and AstLabel from the package entry (D887)', () => {
+  it('exposes labelOf and AstLabel from the package entry (D966)', () => {
     const labelOf = (doc: DocumentSnapshot, id: string): AstLabel | undefined => doc.labelOf(id);
     const service = createLanguageService({
       facets: [

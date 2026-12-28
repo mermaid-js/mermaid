@@ -44,7 +44,7 @@ export interface NameRead {
   generated: boolean;
   /** A `(…)` / `[…]` label. */
   labelRange?: Range;
-  /** The inner editable text of `labelRange` when quoted or Markdown (D887). */
+  /** The inner editable text of `labelRange` when quoted or Markdown (D966). */
   labelTextRange?: Range;
 }
 

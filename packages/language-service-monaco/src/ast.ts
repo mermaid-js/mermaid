@@ -108,7 +108,7 @@ export function revealAst(editor: Editor, service: LanguageService, id: AstId): 
 
 /**
  * Select the editable display label of AST node `id` and focus the editor, so typing replaces
- * the label text directly (D887). Returns `false` if the element has no editable label.
+ * the label text directly (D966). Returns `false` if the element has no editable label.
  */
 export function selectAstLabel(
   editor: SelectLabelEditor,

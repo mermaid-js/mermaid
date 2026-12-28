@@ -18,7 +18,7 @@ interface Mention {
   click?: true;
 }
 
-/** Set a gantt node's `labelRange` to the trimmed span starting `prefix` chars into `range` (D887). */
+/** Set a gantt node's `labelRange` to the trimmed span starting `prefix` chars into `range` (D966). */
 export function setGanttLabel(node: AstNode, src: string, range: Range, prefix = 0): void {
   const lr = trimmedRange(src, {
     start: Math.min(range.start + prefix, range.end),

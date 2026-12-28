@@ -235,10 +235,10 @@ export abstract class ParserBase extends TokenParser {
     return { text: this.val(j), range: this.range(j) };
   }
 
-  /** First AST node per qualified namespace name, for `labelSource` on reopened namespaces (D887). */
+  /** First AST node per qualified namespace name, for `labelSource` on reopened namespaces (D966). */
   protected readonly firstNamespaces = new Map<string, AstNode>();
 
-  /** Set `labelRange`/`labelTextRange` from a `["…"]` bracket label range and assign `node.label` (D887). */
+  /** Set `labelRange`/`labelTextRange` from a `["…"]` bracket label range and assign `node.label` (D966). */
   protected setBracketLabel(node: AstNode & { label?: ClassTextNode }, label: ClassTextNode): void {
     node.label = label;
     const { range: r } = label;
@@ -246,12 +246,12 @@ export abstract class ParserBase extends TokenParser {
     setLabel(node, labelRanges(this.src, inner, { quotes: 'double', markdown: true, trim: true }));
   }
 
-  /** Set `labelRange`/`labelTextRange` from a quoted string range (D887). */
+  /** Set `labelRange`/`labelTextRange` from a quoted string range (D966). */
   protected setQuotedLabel(node: AstNode, r: Range): void {
     setLabel(node, labelRanges(this.src, r, { quotes: 'double', markdown: true }));
   }
 
-  /** Set `labelRange` after an optional leading `:` and assign `node.label` (D887). */
+  /** Set `labelRange` after an optional leading `:` and assign `node.label` (D966). */
   protected setColonLabel(node: AstNode & { label?: ClassTextNode }, label: ClassTextNode): void {
     node.label = label;
     const { range: r } = label;
@@ -260,7 +260,7 @@ export abstract class ParserBase extends TokenParser {
     if (lr) setLabel(node, lr);
   }
 
-  /** Record first namespace node and point its `labelSource` to reopened labeled mentions (D887). */
+  /** Record first namespace node and point its `labelSource` to reopened labeled mentions (D966). */
   protected trackNamespace(qualified: string, node: AstNode): void {
     const first = this.firstNamespaces.get(qualified);
     if (!first) this.firstNamespaces.set(qualified, node);
@@ -555,7 +555,7 @@ export abstract class ParserBase extends TokenParser {
   /**
    * The mention ids, once every mention is known: the one that made class `A` is `n:A`, the
    * others `n:A@2`, `n:A@3`, … in source order (`n:A` first when none made it). Also links
-   * `labelSource` on `n:A` to the last mention carrying an explicit label (D887).
+   * `labelSource` on `n:A` to the last mention carrying an explicit label (D966).
    */
   protected mentionIds(): void {
     const byName = new Map<string, Mention[]>();

@@ -54,7 +54,7 @@ export function idText(name: string): string {
   return isBareId(name) ? name : `"${name}"`;
 }
 
-/** Set `labelRange`/`labelTextRange` from a `[…]` venn label token range (D887). */
+/** Set `labelRange`/`labelTextRange` from a `[…]` venn label token range (D966). */
 export function setVennBracketLabel(
   node: AstNode,
   src: string,
@@ -66,7 +66,7 @@ export function setVennBracketLabel(
     setLabel(node, labelRanges(src, inner, { quotes: 'double', markdown: true, trim: true }));
 }
 
-/** Set `labelRange`/`labelTextRange` on a venn `title` node (D416 strips outer `"`, D887). */
+/** Set `labelRange`/`labelTextRange` on a venn `title` node (D416 strips outer `"`, D966). */
 export function setVennTitleLabel(node: AstNode, src: string): void {
   const r = trimmedRange(src, {
     start: Math.min(node.range.start + 6, node.range.end),

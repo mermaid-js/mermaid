@@ -728,7 +728,7 @@ export abstract class FlowParserBase<
 
   /**
    * Source range of the `label` key's value inside an in-place `@{ … }` block, when `value`
-   * carries a string `label` (for `AstNode.labelRange`, D887).
+   * carries a string `label` (for `AstNode.labelRange`, D966).
    */
   protected readDataLabel(
     block: FlowDataBlock,

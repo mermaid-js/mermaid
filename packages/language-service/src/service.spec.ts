@@ -362,7 +362,7 @@ describe('astAt and rangeOf (D97)', () => {
     expect(doc.rangeOf('n:nope')).toBeUndefined();
   });
 
-  it('resolves labelOf including labelSource chains and guards bad third-party ASTs (D887)', () => {
+  it('resolves labelOf including labelSource chains and guards bad third-party ASTs (D966)', () => {
     const text = 'x A B["hi"] C';
     const custom = createLanguageService({
       facets: [

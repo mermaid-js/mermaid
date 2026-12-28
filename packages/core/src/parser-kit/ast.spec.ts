@@ -69,7 +69,7 @@ describe('AstIds (semantic AST ids, D69)', () => {
   });
 });
 
-describe('labelRanges, trimmedRange and setLabel (D887)', () => {
+describe('labelRanges, trimmedRange and setLabel (D966)', () => {
   it('trims ASCII whitespace and returns undefined for blank spans', () => {
     const src = '  hello \t\r\n';
     expect(trimmedRange(src, { start: 0, end: src.length })).toEqual({ start: 2, end: 7 });

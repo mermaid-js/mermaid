@@ -126,7 +126,7 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
   private offsets: SourceOffsets | undefined;
   /** Directive starts by their end, for ranges over the blanks around them. */
   private directiveAt: Map<number, number> | undefined;
-  /** First AST node per flow id, for `labelSource` on reopened flows (D887). */
+  /** First AST node per flow id, for `labelSource` on reopened flows (D966). */
   private readonly firstFlows = new Map<string, AgentflowFlow>();
 
   constructor(src: string, options: AgentflowParseOptions) {

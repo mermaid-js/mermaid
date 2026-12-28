@@ -167,7 +167,7 @@ export interface DocumentSnapshot {
   astAt(offset: number): readonly AstId[];
   /** The source range of an AST id. */
   rangeOf(id: AstId): Range | undefined;
-  /** The editable display label spans of an AST id, if it has one (D887). */
+  /** The editable display label spans of an AST id, if it has one (D966). */
   labelOf(id: AstId): AstLabel | undefined;
 }
 
@@ -408,7 +408,7 @@ class Snapshot implements DocumentSnapshot {
     return r && Object.freeze({ start: r.start, end: r.end });
   }
 
-  /** The editable display label spans of an AST id, if it has one (D887). */
+  /** The editable display label spans of an AST id, if it has one (D966). */
   labelOf(id: AstId): AstLabel | undefined {
     return this.#memo('astLabels', () =>
       astLabels(this.#context.result?.ast, this.text.length)
