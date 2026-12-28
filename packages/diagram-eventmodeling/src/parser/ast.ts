@@ -33,6 +33,8 @@ export interface EventModelDataNode {
   text: string;
   /** The data token, braces or quotes included. */
   range: Range;
+  /** Whether the token is a multiline data block rather than inline data. */
+  block: boolean;
 }
 
 /** `eventmodeling`. */
@@ -77,15 +79,18 @@ export interface EventModelNoteNode extends AstNode<'Note'> {
   data: EventModelDataNode;
 }
 
-/** `<kind> <Name>` in a `gwt`. */
+/** `<kind> <Name>` and its optional payload in a `gwt`. */
 export interface EventModelGwtStepNode {
   kind: EventModelText;
   name: EventModelText;
+  data?: EventModelDataNode;
 }
 
-/** `gwt 01 given … [when …] then …`. */
+/** `gwt 01 ["label"] given … [when …] then …`. */
 export interface EventModelGwtNode extends AstNode<'Gwt'> {
   frame: EventModelText;
+  /** The scenario label as written, quotes included; absent when none. */
+  label?: EventModelText;
   given: EventModelGwtStepNode[];
   when: EventModelGwtStepNode[];
   then: EventModelGwtStepNode[];

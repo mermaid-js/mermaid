@@ -25,8 +25,9 @@ const capture = loadCapture('eventmodeling');
  *
  * The second test checks they differ only where {@link LISTED} says: the maintainer's fixes
  * D522 (one lane per namespace: lanes, the boxes in them, and an inferred relation that now
- * finds its source in the same lane) and D523 (data text: box text only). The unclosed `%%{`
- * directives of the cases agree: core reads them as v12's directive regex did (D884).
+ * finds its source in the same lane), D523 (data text: box text only), and #8653 (balanced
+ * data and the GWT forms, ahead of the oracle bump). The unclosed `%%{` directives of the
+ * cases agree: core reads them as v12's directive regex did (D884).
  */
 /** A model divergence whose every differing path matches `path`. */
 const only = (path: RegExp) => ({
@@ -34,6 +35,17 @@ const only = (path: RegExp) => ({
   detail: (detail: string) => detail.split(', ').every((p) => path.test(p)),
 });
 const D523 = only(/^boxes\[\d+\]\.text$/);
+/** #8653's closer fix splits one greedy data token into frames, changing only their model rows. */
+const D8653_MODEL = only(
+  /^(?:boxes(?:\.length|\[\d+\]\.text)|frames(?:\.length|\[\d+\]\.data)|lanes\.length)$/
+);
+/** An accept/reject divergence whose detail is an error message. */
+const outcome = (kind: 'accept' | 'reject') => ({
+  kind,
+  detail: (detail: string) => detail.length > 0,
+});
+const D8653_ACCEPT = outcome('accept');
+const D8653_REJECT = outcome('reject');
 /**
  * D523 with tabs: v13 expands them to 4-column tab stops, the reference implementation's
  * `blockText` keeps them.
@@ -41,6 +53,16 @@ const D523 = only(/^boxes\[\d+\]\.text$/);
 const D523_TABS = only(/^(?:boxes|dataBlocks)\[\d+\]\.text$/);
 const D522 = only(/^(?:boxes\[\d+\]\.lane|lanes\b.*|relations\[\d+\]\.source)$/);
 const LISTED: ReadonlyMap<string, { kind: string; detail: (detail: string) => boolean }> = new Map([
+  // The specific `inline-…` cases come before the D523 prefix they would otherwise match.
+  ['eventmodeling-cases/inline-greedy', D8653_MODEL],
+  ['eventmodeling-cases/inline-dquote-greedy', D8653_MODEL],
+  ['eventmodeling-cases/inline-quote-run', D8653_REJECT],
+  ['eventmodeling-cases/inline-line-separator', D8653_ACCEPT],
+  ['eventmodeling-cases/inline-paragraph-separator', D8653_ACCEPT],
+  ['eventmodeling-cases/block-group-first', D8653_REJECT],
+  ['eventmodeling-cases/block-closer-followed', D8653_REJECT],
+  ['eventmodeling-cases/block-closer-indented', D8653_ACCEPT],
+  ['eventmodeling-cases/parser-gwt-qualified-step', D8653_ACCEPT],
   ['eventmodeling-cases/inline-', D523],
   ['e2e/nightly-check/parser-inline-data.mmd', D523],
   ['e2e/nightly-check/layout-data-literal.mmd', D523_TABS],
@@ -81,7 +103,7 @@ describe('event modeling oracle parity with mermaid@12', () => {
     });
   }, 300_000);
 
-  it('differs only where the list says (D522, D523)', async () => {
+  it('differs only where the list says (D522, D523, #8653)', async () => {
     const report = await run();
     const prefixes = [...LISTED.keys()];
     for (const prefix of prefixes) {

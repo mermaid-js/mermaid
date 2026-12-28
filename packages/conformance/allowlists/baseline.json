@@ -206,7 +206,6 @@
     "packages/diagram-er/src/v12-specs/erDiagram.spec.ts": 1,
     "packages/diagram-er/src/v12-specs/subgraph.spec.ts": 1,
     "packages/diagram-eventmodeling/scripts/port-v12-specs.ts": 1,
-    "packages/diagram-eventmodeling/src/v12-specs/adapter.ts": 1,
     "packages/diagram-eventmodeling/src/v12-specs/eventmodeling.spec.ts": 1,
     "packages/diagram-eventmodeling/src/v12-specs/langium-eventmodeling.spec.ts": 1,
     "packages/diagram-eventmodeling/src/v12-specs/parser.spec.ts": 1,

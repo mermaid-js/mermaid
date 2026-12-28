@@ -37,7 +37,7 @@
   4:1-4:4 "gwt"
   | **`gwt`**
   |
-  | `gwt 01 given <kind> <Name> … [when …] then …`: each part lists one or more steps.
+  | `gwt 01 [label] given <kind> <Name> [data] … [when …] then …`: each part lists one or more steps. A step's entity may be qualified and may carry inline or block data.
 @ 4:10  gwt 01 gi|ven evt Added then evt Added
   4:8-4:13 "given"
   | **`given`**

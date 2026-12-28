@@ -80,19 +80,23 @@ export interface EventModelNote {
   readonly astId: AstId;
 }
 
-/** One `<kind> <Name>` line of a `gwt`. */
+/** One `<kind> <Name>` line of a `gwt`, with its optional payload. */
 export interface EventModelGwtStep {
   readonly kind: EventModelKind;
   /** The kind as written. */
   readonly keyword: string;
   /** The entity name as written (an entity may or may not declare it). */
   readonly name: string;
+  /** The payload written after the step; absent when none. */
+  readonly data?: EventModelData;
 }
 
-/** `gwt 01 given … [when …] then …` (D526: kept, not drawn). */
+/** `gwt 01 ["label"] given … [when …] then …` (D526: kept, not drawn). */
 export interface EventModelGwt {
   /** The frame id as written, defined or not. */
   readonly frame: string;
+  /** The scenario label as written, quotes included; absent when none. */
+  readonly label?: string;
   readonly given: readonly EventModelGwtStep[];
   /** Empty when there is no `when`. */
   readonly when: readonly EventModelGwtStep[];

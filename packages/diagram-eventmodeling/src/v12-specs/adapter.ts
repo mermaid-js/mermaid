@@ -22,6 +22,11 @@
 import { LineIndex } from '@mermaid-js/core/parser-kit';
 import { EVENTMODELING_DUPLICATE_FRAME, EVENTMODELING_INVALID_SOURCE } from '../codes.ts';
 import type { EventModel } from '../model.ts';
+import type {
+  EventModelDataNode,
+  EventModelFrameNode,
+  EventModelGwtStepNode,
+} from '../parser/ast.ts';
 import { parseEventModel } from '../parser/index.ts';
 import { eventModelStructure } from '../structure.ts';
 
@@ -99,28 +104,97 @@ export const mermaidAPI = {
 /** The DOM class v12's spec patches; v13 measures no text at parse. */
 export class SVGElement {}
 
+export type Diagnostic = ReturnType<typeof parseEventModel>['diagnostics'][number];
+
+/** Langium's optional data payload fields, widened as its generated types had them. */
+export interface LangiumPayload {
+  dataType?: string;
+  dataInlineValue?: string;
+  dataBlockValue?: string;
+}
+
+export interface LangiumFrame extends LangiumPayload {
+  $type: string;
+  name: string;
+  modelEntityType: string;
+  entityIdentifier: string;
+  sourceFrames: { $refText: string }[];
+  dataReference?: { $refText: string };
+}
+
+export interface LangiumStep extends LangiumPayload {
+  entityIdentifier: { $refText: string };
+}
+
 /** Langium's parse result for the parser package's spec. */
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- test adapter; the ported spec is untyped
-export function eventModelingParse(text: string) {
+export interface LangiumParseResult {
+  lexerErrors: Diagnostic[];
+  parserErrors: Diagnostic[];
+  value: {
+    frames: LangiumFrame[];
+    dataEntities: ({ name: string } & LangiumPayload)[];
+    noteEntities: ({ sourceFrame: { $refText: string } } & LangiumPayload)[];
+    gwtEntities: {
+      sourceFrame: { $refText: string };
+      label?: string;
+      givenStatements: LangiumStep[];
+      whenStatements: LangiumStep[];
+      thenStatements: LangiumStep[];
+    }[];
+    modelEntities: { name: string }[];
+  };
+}
+
+/** Langium's parse result for the parser package's spec. */
+export function eventModelingParse(text: string): LangiumParseResult {
   const result = parseEventModel(text);
   const lexical = new Set(['UNEXPECTED_CHARACTER', 'UNCLOSED_DATA', 'UNCLOSED_STRING']);
   const errors = result.diagnostics.filter((d) => d.severity === 'error');
-  const { model } = result;
+  const nodes = result.ast.children;
+  const raw = (data: EventModelDataNode) => text.slice(data.range.start, data.range.end);
+  const payload = (data: EventModelDataNode): LangiumPayload => ({
+    ...(data.type && { dataType: data.type.value }),
+    ...(data.block ? { dataBlockValue: raw(data) } : { dataInlineValue: raw(data) }),
+  });
+  const step = (node: EventModelGwtStepNode): LangiumStep => ({
+    entityIdentifier: { $refText: node.name.value },
+    ...(node.data ? payload(node.data) : {}),
+  });
+  const frames = nodes.filter((n): n is EventModelFrameNode => n.type === 'Frame');
   return {
     lexerErrors: errors.filter((d) => lexical.has(d.code)),
     parserErrors: errors.filter((d) => !lexical.has(d.code)),
     value: {
-      frames: model.frames.map((f) => ({
-        $type: f.reset ? 'EmResetFrame' : 'EmTimeFrame',
-        name: f.id,
-        modelEntityType: f.keyword,
-        entityIdentifier: f.name,
-        sourceFrames: f.sources.map((s) => ({ $refText: s })),
+      frames: frames.map((node) => ({
+        $type: node.reset ? 'EmResetFrame' : 'EmTimeFrame',
+        name: node.frame.value,
+        modelEntityType: node.kind.value,
+        entityIdentifier: node.name.value,
+        sourceFrames: node.children.map((s) => ({ $refText: s.frame.value })),
+        ...(node.dataRef && { dataReference: { $refText: node.dataRef.value } }),
+        ...(node.data ? payload(node.data) : {}),
       })),
-      dataEntities: model.dataBlocks,
-      noteEntities: model.notes,
-      gwtEntities: model.gwts,
-      modelEntities: model.entities,
+      dataEntities: nodes
+        .filter((n) => n.type === 'Data')
+        .map((node) => ({ name: node.name.value, ...payload(node.data) })),
+      noteEntities: nodes
+        .filter((n) => n.type === 'Note')
+        .map((node) => ({
+          sourceFrame: { $refText: node.frame.value },
+          ...payload(node.data),
+        })),
+      gwtEntities: nodes
+        .filter((n) => n.type === 'Gwt')
+        .map((node) => ({
+          sourceFrame: { $refText: node.frame.value },
+          ...(node.label && { label: node.label.value }),
+          givenStatements: node.given.map(step),
+          whenStatements: node.when.map(step),
+          thenStatements: node.then.map(step),
+        })),
+      modelEntities: nodes
+        .filter((n) => n.type === 'Entity')
+        .map((node) => ({ name: node.name.value })),
     },
   };
 }

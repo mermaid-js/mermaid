@@ -20,7 +20,8 @@
     Entity     : 'entity' QualifiedName
     Data       : 'data' ID ('`' DataType '`')? DATA_BLOCK
     Note       : 'note' FID ('`' DataType '`')? DATA_BLOCK
-    Gwt        : 'gwt' FID 'given' Step+ ('when' Step+)? 'then' Step+       Step: Kind ID
+    Gwt        : 'gwt' FID DATA_INLINE? 'given' Step+ ('when' Step+)? 'then' Step+
+                 Step: Kind QualifiedName (DataInline | DataBlock)?
     QualifiedName : ID ('.' ID)*
 */
 import { checkLimit } from '@mermaid-js/core/limits';
@@ -347,7 +348,6 @@ class EventModelParser extends RuleParser<PreprocessResult> {
     if (k === T.DataInline && want.includes(T.DataBlock)) {
       return 'a block starts a new line after `{`, and its `}` stands on a line of its own';
     }
-    if (k === T.Dot && want.includes(T.Then)) return 'a `gwt` step names an entity without a `.`';
     return undefined;
   }
 
@@ -479,7 +479,11 @@ class EventModelParser extends RuleParser<PreprocessResult> {
       this.expect(T.Backtick);
     }
     const token = this.expectText(kind);
-    const node: EventModelDataNode = { text: dataText(token.value), range: token.range };
+    const node: EventModelDataNode = {
+      text: dataText(token.value),
+      range: token.range,
+      block: kind === T.DataBlock,
+    };
     if (type) node.type = type;
     return node;
   }
@@ -594,10 +598,13 @@ class EventModelParser extends RuleParser<PreprocessResult> {
     this.done({ id: this.id(`note:${frame.value}`), type: 'Note', range, frame, data }, 'note');
   }
 
-  /** `'gwt' FID 'given' Step+ ('when' Step+)? 'then' Step+` */
+  /** `'gwt' FID DATA_INLINE? 'given' Step+ ('when' Step+)? 'then' Step+` */
   private gwt(): void {
     const start = this.range(this.i++).start;
     const frame = this.expectText(T.FrameId);
+    let label: EventModelText | undefined;
+    this.tested([T.DataInline, T.Given]);
+    if (this.kind() === T.DataInline) label = this.text();
     this.expect(T.Given);
     const given = this.steps();
     let when: EventModelGwtStepNode[] = [];
@@ -612,15 +619,27 @@ class EventModelParser extends RuleParser<PreprocessResult> {
     const then = this.steps();
     const range = { start, end: this.end() };
     const node = { id: this.id(`gwt:${frame.value}`), type: 'Gwt' as const, range, frame };
-    this.done({ ...node, given, when, then }, 'gwt');
+    this.done({ ...node, ...(label && { label }), given, when, then }, 'gwt');
   }
 
-  /** `Step+`, `Step: Kind ID` */
+  /** The data token kind after a step name, looking through an optional data type. */
+  private stepDataKind(): number | undefined {
+    const k = this.kind();
+    if (k === T.DataInline || k === T.DataBlock) return k;
+    if (k !== T.Backtick) return undefined;
+    if (DATA_TYPE_SET[this.kind(this.i + 1)] !== 1) return T.DataInline;
+    if (this.kind(this.i + 2) !== T.Backtick) return T.DataInline;
+    return this.kind(this.i + 3) === T.DataBlock ? T.DataBlock : T.DataInline;
+  }
+
+  /** `Step+`, `Step: Kind QualifiedName (DataInline | DataBlock)?` */
   private steps(): EventModelGwtStepNode[] {
     const out: EventModelGwtStepNode[] = [];
     do {
       const { text, kind } = this.kindOf();
-      const step = { kind: text, name: this.expectText(T.Id) };
+      const step: EventModelGwtStepNode = { kind: text, name: this.qualifiedName() };
+      const dataKind = this.stepDataKind();
+      if (dataKind !== undefined) step.data = this.data(dataKind);
       this.stepKinds.set(step, kind);
       out.push(step);
       this.tested(KIND_LIST);

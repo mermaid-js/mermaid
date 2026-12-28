@@ -98,12 +98,13 @@ DOT                       /\./                             :punctuation ;
 ID                        /[_a-zA-Z][\w_]*/                :variable ;
 (** A frame id: one to three digits (`0`, `00` and `01` are three ids). *)
 FRAME_ID                  /\d{1,3}/                        :number ;
-(** Inline data: `{` to the last `}` on its line, or `"…"` or `'…'` to the last quote of its
-kind on the line. *)
-DATA_INLINE               /\{(.*)\}|"(.*)"|'(.*)'/          :string ;
-(** A data block: `{` at the end of its line, the lines of data, then `}` on a line of its
-own. *)
-DATA_BLOCK                /\{[\t ]*\r?\n(?:[\S\s]*?\r?\n)?\}(?:\r?\n|(?!\S))/ :string ;
+(** A data block: `{` at the end of its line, balanced data over lines, then `}` as the first
+non-blank character of its line. Braces nest as in inline data. *)
+DATA_BLOCK                /\{[\t ]*\r?\n(?:(?:"(?:\\.|[^"\\{])*"|'(?:\\.|[^'\\{])*'|\{(?:"(?:\\.|[^"\\{])*"|'(?:\\.|[^'\\{])*'|\{(?:"(?:\\.|[^"\\{])*"|'(?:\\.|[^'\\{])*'|[^{}"']|"(?!(?:\\.|[^"\\{])*")|'(?!(?:\\.|[^'\\{])*'))*\}|[^{}"']|"(?!(?:\\.|[^"\\{])*")|'(?!(?:\\.|[^'\\{])*'))*\}|[^{}"']|"(?!(?:\\.|[^"\\{])*")|'(?!(?:\\.|[^'\\{])*'))*?\r?\n)?[\t ]*\}(?:\r?\n|(?!\S))/ :string ;
+(** Inline data: balanced braced data on one line, or `"…"` or `'…'` to its closing quote.
+Braced data nests to two inner levels; quotes inside braces are indivisible units that may not
+contain `{`, and standalone quoted data takes valid balanced `{…}` groups as units. *)
+DATA_INLINE               /\{(?:"(?:\\.|[^"\\{\r\n])*"|'(?:\\.|[^'\\{\r\n])*'|\{(?:"(?:\\.|[^"\\{\r\n])*"|'(?:\\.|[^'\\{\r\n])*'|\{(?:"(?:\\.|[^"\\{\r\n])*"|'(?:\\.|[^'\\{\r\n])*'|[^{}\r\n"']|"(?!(?:\\.|[^"\\{\r\n])*")|'(?!(?:\\.|[^'\\{\r\n])*'))*\}|[^{}\r\n"']|"(?!(?:\\.|[^"\\{\r\n])*")|'(?!(?:\\.|[^'\\{\r\n])*'))*\}|[^{}\r\n"']|"(?!(?:\\.|[^"\\{\r\n])*")|'(?!(?:\\.|[^'\\{\r\n])*'))*?\}|"(?:\\.|[^"\\{}\r\n]|\{(?:"(?:\\.|[^"\\{\r\n])*"|'(?:\\.|[^'\\{\r\n])*'|\{(?:"(?:\\.|[^"\\{\r\n])*"|'(?:\\.|[^'\\{\r\n])*'|[^{}\r\n"']|"(?!(?:\\.|[^"\\{\r\n])*")|'(?!(?:\\.|[^'\\{\r\n])*'))*\}|[^{}\r\n"']|"(?!(?:\\.|[^"\\{\r\n])*")|'(?!(?:\\.|[^'\\{\r\n])*'))*\}|\{(?!(?:"(?:\\.|[^"\\{\r\n])*"|'(?:\\.|[^'\\{\r\n])*'|\{(?:"(?:\\.|[^"\\{\r\n])*"|'(?:\\.|[^'\\{\r\n])*'|[^{}\r\n"']|"(?!(?:\\.|[^"\\{\r\n])*")|'(?!(?:\\.|[^'\\{\r\n])*'))*\}|[^{}\r\n"']|"(?!(?:\\.|[^"\\{\r\n])*")|'(?!(?:\\.|[^'\\{\r\n])*'))*\})|\})*"|'(?:\\.|[^'\\{}\r\n]|\{(?:"(?:\\.|[^"\\{\r\n])*"|'(?:\\.|[^'\\{\r\n])*'|\{(?:"(?:\\.|[^"\\{\r\n])*"|'(?:\\.|[^'\\{\r\n])*'|[^{}\r\n"']|"(?!(?:\\.|[^"\\{\r\n])*")|'(?!(?:\\.|[^'\\{\r\n])*'))*\}|[^{}\r\n"']|"(?!(?:\\.|[^"\\{\r\n])*")|'(?!(?:\\.|[^'\\{\r\n])*'))*\}|\{(?!(?:"(?:\\.|[^"\\{\r\n])*"|'(?:\\.|[^'\\{\r\n])*'|\{(?:"(?:\\.|[^"\\{\r\n])*"|'(?:\\.|[^'\\{\r\n])*'|[^{}\r\n"']|"(?!(?:\\.|[^"\\{\r\n])*")|'(?!(?:\\.|[^'\\{\r\n])*'))*\}|[^{}\r\n"']|"(?!(?:\\.|[^"\\{\r\n])*")|'(?!(?:\\.|[^'\\{\r\n])*'))*\})|\})*'/          :string ;
 (** `accDescr: …` to `%%` or the line end, or `accDescr { … }`: the accessible description,
 after another token on its line. mermaid@12's one rule, as two tried in order; the block's
 `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read the block as one
@@ -162,9 +163,10 @@ Source @Source = ARROW FRAME_ID ;
 Entity @Entity = ENTITY qualifiedName ;
 Data @Data = DATA ID [ dataType ] DATA_BLOCK ;
 Note @Note = NOTE FRAME_ID [ dataType ] DATA_BLOCK ;
-(** `gwt 01 given <kind> <Name> … [when …] then …`: each part lists one or more steps. *)
-Gwt @Gwt = GWT FRAME_ID GIVEN step { step } [ WHEN step { step } ] THEN step { step } ;
-step = kind ID ;
+(** `gwt 01 [label] given <kind> <Name> [data] … [when …] then …`: each part lists one or
+more steps. A step's entity may be qualified and may carry inline or block data. *)
+Gwt @Gwt = GWT FRAME_ID [ DATA_INLINE ] GIVEN step { step } [ WHEN step { step } ] THEN step { step } ;
+step = kind qualifiedName [ [ dataType ] ( DATA_INLINE | DATA_BLOCK ) ] ;
 (** `title …`: the title, after another token on its line (the last one wins). *)
 Title @Title = TITLE ;
 (** `accTitle: …`: the accessible title. *)

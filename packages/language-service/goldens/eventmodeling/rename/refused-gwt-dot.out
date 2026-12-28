@@ -1,3 +1,7 @@
 @ 4:8  entity |Item
   prepare: 4:8-4:12 "Item"; rename to "Shop.Item":
-  refused: 'Shop.Item' would not read as the same entity id everywhere it is used.
+  %% rename-to: Shop.Item
+  eventmodeling
+  tf 01 ui Screen
+  entity Shop.Item
+  gwt 01 given evt Shop.Item then evt Shop.Item
