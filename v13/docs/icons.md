@@ -23,7 +23,7 @@ flowchart LR
 ## Installing
 
 ```bash
-npm install mermaid@v13-beta @mermaid-js/plugin-icons@v13-beta @iconify-json/logos
+npm install mermaid @mermaid-js/plugin-icons @iconify-json/logos
 ```
 
 Installing the plugin does not turn it on. Register it before the first render:

@@ -8,9 +8,9 @@ How Mermaid v13 packages are versioned and published. A release goes out from `m
 
 | Package | What it is | Users install it… |
 | --- | --- | --- |
-| `@mermaid-js/mermaid-base` | The unified public API (default `mermaid` instance, named methods, zero-arg `createMermaid()`, `registerPlugins()`), registry, detectors and DOM adapter, with no diagram packages bundled (D910, D925). | for small installs: `npm install @mermaid-js/mermaid-base@v13-beta` with the `@mermaid-js/diagram-*` packages they want |
-| `mermaid` | The API (via `@mermaid-js/mermaid-base`), CLI and standard CDN build plus every first-party diagram, each loaded on first use. | for all diagrams: `npm install mermaid@v13-beta` |
-| `@mermaid-js/mermaid-max` | `mermaid` plus every public browser-compatible first-party plugin and layout engine (`hand-drawn`, `html-labels`, `icons`, `interactions`, `math`, `layout-elk`, `layout-tidy-tree`, `layout-grid`) pre-registered as lazy loaders on its own default instance. | for v12 parity and all built-in plugins/layouts: `npm install @mermaid-js/mermaid-max@v13-beta` |
+| `@mermaid-js/mermaid-base` | The unified public API (default `mermaid` instance, named methods, zero-arg `createMermaid()`, `registerPlugins()`), registry, detectors and DOM adapter, with no diagram packages bundled (D910, D925). | for small installs: `npm install @mermaid-js/mermaid-base` with the `@mermaid-js/diagram-*` packages they want |
+| `mermaid` | The API (via `@mermaid-js/mermaid-base`), CLI and standard CDN build plus every first-party diagram, each loaded on first use. | for all diagrams: `npm install mermaid` |
+| `@mermaid-js/mermaid-max` | `mermaid` plus every public browser-compatible first-party plugin and layout engine (`hand-drawn`, `html-labels`, `icons`, `interactions`, `math`, `layout-elk`, `layout-tidy-tree`, `layout-grid`) pre-registered as lazy loaders on its own default instance. | for v12 parity and all built-in plugins/layouts: `npm install @mermaid-js/mermaid-max` |
 | `mermaid/slim` | A subpath of `mermaid`, not a package: exposes the same unified API as `@mermaid-js/mermaid-base` (D925), bundling only the diagrams registered with `registerPlugins()`. | to pick diagrams when `mermaid` is already installed |
 | `@mermaid-js/core` | The DOM-free engine: plugin contract, parser kit, layout, SVG writer, theme, config. | never directly; `@mermaid-js/mermaid-base` brings it |
 | `@mermaid-js/diagram-agentflow` | The agentflow diagram plugin (SVG, and text output from `/ascii`; `agentflow`, alias `agentflow-beta`). | with `mermaid/slim` |
