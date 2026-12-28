@@ -33,7 +33,7 @@ import type { V12Task } from './v12-schedule.ts';
  * forward-reference fixture, whose `node2`/`id2` dates are adjusted to the fixed values while all
  * other tasks and fields are still compared against v12. An end written as a date is not pushed
  * (#2147): v12 only kept one written as `YYYY-MM-DD`, so the dates of the three fixtures it pushed
- * are adjusted too, and v13 may set `manualEnd` where v12 did not.
+ * are adjusted too, and `manualEnd` is expected for every end v12 read as a date.
  */
 /** What is compared of a task. */
 type Times = V12Task;
@@ -158,11 +158,22 @@ function resolveLaterIds(id: string, v12: readonly Times[]): readonly Times[] {
   });
 }
 
+/** An end field that is a duration or an `until`, not a date. */
+const NOT_A_DATE = /^(?:until\s|\d+(?:\.\d+)?(?:ms|[Mdhmswy])$)/;
+
+/**
+ * Whether v12 read an end field as a date. Where it could read neither a date nor a duration, it
+ * ended the task at its start.
+ */
+function endsOnDate(field: string, t: Times): boolean {
+  return !NOT_A_DATE.test(field) && t.end !== t.start;
+}
+
 /** v12's tasks as v13 schedules them: the listed fixes applied, everything else as captured. */
-function expectedTasks(id: string, v12: readonly Times[], v13: readonly Times[]): readonly Times[] {
+function expectedTasks(id: string, v12: readonly Times[], model: GanttModel): readonly Times[] {
   return keepWrittenEnd(id, resolveLaterIds(id, v12)).map((t, i) => ({
     ...t,
-    manualEnd: t.manualEnd || v13[i]?.manualEnd === true,
+    manualEnd: t.manualEnd || endsOnDate(model.tasks[i]!.end, t),
   }));
 }
 
@@ -199,7 +210,7 @@ describe('schedule parity with v12 getTasks()', () => {
         }
         if (!v12.ok || !v13.ok) continue;
         scheduled++;
-        const want = JSON.stringify(expectedTasks(item.id, v12.tasks, v13.tasks));
+        const want = JSON.stringify(expectedTasks(item.id, v12.tasks, v13.model));
         const got = JSON.stringify(v13.tasks);
         if (want !== got) diffs.push(`${at}:\n  v12 ${want}\n  v13 ${got}`);
       }
