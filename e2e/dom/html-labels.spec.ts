@@ -817,6 +817,22 @@ test('centres every line of an edge label that holds a word wider than its wrap 
   expect(Math.abs(middle - line)).toBeLessThan(1.5);
 });
 
+test("a label whose padded block overflows stays as wide as the diagram's minimum (#9367)", async ({
+  page,
+}) => {
+  await open(page);
+  await run(
+    page,
+    'flowchart LR\n  A["<div style=\'box-sizing:content-box;width:100%;padding:0 10px\'>x</div>"]'
+  );
+  const [label] = await labels(page);
+  // The padding was not sanitized away, so the block is wider than its wrapper.
+  expect(label!.html).toContain('padding');
+  // minNodeWidth is 120 px. The block's least content is about 30 px.
+  expect(label!.width).toBeGreaterThanOrEqual(120);
+  expect(label!.contentWidth!).toBeGreaterThanOrEqual(120);
+});
+
 const REDUX_USECASE = `---
 config:
   theme: redux-color
