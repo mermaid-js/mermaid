@@ -41,9 +41,12 @@ export function lanesOf(env: Env, model: GitModel, p: Placed): GitLane[] {
     let box: Rect;
     let textX: number;
     if (dir === 'LR') {
+      // Not v12, which moved the box for rotated ids only: the padding widens it to the right, so
+      // under a theme that sets one the box covered the first commit when the ids are flat.
       const rotated = env.rotateCommitLabel ? bl.rotatedShift : 0;
+      const shift = Math.max(rotated, g.branchLabelPaddingX);
       box = {
-        x: -name.width - bl.boxLeft - rotated + bl.shiftX,
+        x: -name.width - bl.boxLeft - shift + bl.shiftX,
         y: pos + span.start,
         width,
         height,

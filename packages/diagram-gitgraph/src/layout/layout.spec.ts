@@ -181,6 +181,28 @@ describe('branch lines and labels follow drawBranches', () => {
     expect([t.x, t.y + t.baseline]).toEqual([-68, 11]);
   });
 
+  it('LR redux: the box ends where the classic one does when the ids are not rotated', () => {
+    const flat = (o?: Options) =>
+      lay(fx.v12Positions('LR'), { rotateCommitLabel: false }, o).lanes[0]!.label!;
+    const end = ({ box }: ReturnType<typeof flat>) => box.x + box.width;
+    const redux = flat({ redux: true });
+    expect(end(flat())).toBe(-5);
+    expect(end(redux)).toBe(-5);
+    expect([redux.box.x, redux.text.x]).toEqual([-71, -54]);
+    // The first commit's bullet starts right of it.
+    const first = lay(fx.v12Positions('LR'), { rotateCommitLabel: false }, { redux: true });
+    expect(first.commits[0]!.x - reduxGeometry.gitCommitRadius!).toBeGreaterThan(end(redux));
+  });
+
+  it('LR: an author’s wide padding stays off the first commit when the ids are rotated', () => {
+    const { box } = lay(
+      fx.v12Positions('LR'),
+      {},
+      { themeVariables: { gitBranchLabelPaddingX: 60 } }
+    ).lanes[0]!.label!;
+    expect([box.x, box.x + box.width]).toEqual([-115, -5]);
+  });
+
   it('TB and BT: the box above the first commit or below the last, the line 30 to maxPos', () => {
     const tb = lay(fx.v12Positions('TB')).lanes[0]!;
     expect(tb.line).toEqual({ x1: 0, y1: 30, x2: 0, y2: 430 });

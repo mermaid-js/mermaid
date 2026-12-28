@@ -2218,6 +2218,9 @@ where v12 and v13 differ; the other themes keep v12's colour.
 - **Overlapping branch labels are moved apart.** Where v12 drew branch labels over each other
   (TB and BT: a long name after a short one, since v12 spaces lanes by the previous name only;
   LR: names of four or more lines), the lane moves out until the boxes are 10 px apart.
+  With `rotateCommitLabel: false` in LR, v12's redux themes drew the first commit over its branch
+  label; v13 ends the label left of the commit in every built-in theme, as v12's other themes do.
+  A `gitBranchLabelPaddingX` above 30 moves the label further left with rotated ids too.
   Elsewhere every position is v12's. In TB with a redux theme the branch name sits 1 px lower
   than v12's.
 - **Arrows are drawn in commit order**; v12 used its commit map's insertion order, which differs
