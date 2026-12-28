@@ -5,7 +5,7 @@ import type { Resource } from '../pipeline/errors.ts';
 import type { IconPacks } from '../pipeline/icon-packs.ts';
 import type { SecurityLevel } from '../svg/url-policy.ts';
 import type { InlineBox, LabelBoxSpan } from '../svg/writer.ts';
-import type { LabelMarkup, LabelRole } from './label.ts';
+import type { LabelAlign, LabelMarkup, LabelRole } from './label.ts';
 import type { FontKey, Measurer, StyleBits, VerticalMetrics } from './measurer.ts';
 
 /** What a provider gets with each span: the label's font and how to size against it. */
@@ -90,10 +90,23 @@ export interface LabelRequest extends InlineRequest {
    * Absent or 0 for plain text.
    */
   readonly style?: StyleBits;
+  /**
+   * The side the label's lines are aligned to: `LabelOptions.align`, when the diagram set it.
+   * `undefined` for centred lines.
+   */
+  readonly align?: LabelAlign;
+  /**
+   * Break a word wider than `maxWidth` between characters: `LabelOptions.breakWords`, when the
+   * diagram set it. Absent, a provider keeps such a word whole.
+   */
+  readonly breakWords?: true;
 }
 
 /** How label layout asks {@link InlineSpans.label} for a whole label: the request's own fields. */
-export type LabelHow = Pick<LabelRequest, 'maxWidth' | 'markup' | 'role' | 'minWidth' | 'style'>;
+export type LabelHow = Pick<
+  LabelRequest,
+  'maxWidth' | 'markup' | 'role' | 'minWidth' | 'style' | 'align' | 'breakWords'
+>;
 
 /** One render's whole-label providers as one function: the first box, or `undefined`. */
 export type LabelBoxer = (raw: string, request: LabelRequest) => InlineBox | undefined;
@@ -372,15 +385,17 @@ export function inlineSpans(
       ascii,
     },
     notRendered: (feature) => notDrawn.has(feature),
-    label(raw, font, measurer, { maxWidth, markup, role, minWidth, style }) {
+    label(raw, font, measurer, { maxWidth, markup, role, minWidth, style, align, breakWords }) {
       if (ascii || !self.boxer || RE_PLACEHOLDER.test(raw)) return undefined;
       const box = self.boxer(raw, {
         ...requestFor(font, measurer),
         maxWidth,
         markup,
         role,
-        ...(minWidth !== undefined && { minWidth }),
-        ...(style ? { style } : {}),
+        minWidth,
+        style,
+        align,
+        breakWords,
       });
       if (!box) return undefined;
       return { source: String.fromCharCode(PLACEHOLDER), boxes: [boxSpan(raw, box)] };

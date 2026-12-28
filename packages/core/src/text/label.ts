@@ -76,13 +76,18 @@ export type LabelMarkup = 'plain' | 'emphasis' | 'markdown';
  */
 export type LabelRole = 'node' | 'edge' | 'group';
 
+/** The side a label's lines are aligned to, where they are not centred. */
+export type LabelAlign = 'left' | 'right';
+
 /**
  * How `layoutLabel` lays a label out. A label as written is read by the label handler
  * (`labelSource`, D797), whose result gives the text and the `markup`. `minWidth` (D930) is the
  * width the diagram widens the label's shape to when the label is narrower, in px: only a
  * whole-label provider reads it (`LabelRequest.minWidth`), as core's label is as wide as its text.
+ * So are `align` and `breakWords`, which tell the provider what the diagram does with core's
+ * label: the side it draws the lines to, and that it leaves `keepWords` off on purpose.
  */
-export interface LabelOptions extends Pick<LabelHow, 'minWidth'> {
+export interface LabelOptions extends Pick<LabelHow, 'minWidth' | 'align' | 'breakWords'> {
   /** The label's mode. Default `plain`. A markdown string (`"`…`"`) is `markdown`. */
   readonly markup?: LabelMarkup;
   /** Style bits every run starts from. Default 0. */
@@ -159,10 +164,10 @@ const boxesOf = (
   maxWidth: number,
   measurer: Measurer,
   markup: LabelMarkup,
-  { inline: spans, role, minWidth, style }: LabelOptions
+  options: LabelOptions
 ): LabelBoxes | undefined =>
-  spans?.label?.(raw, font, measurer, { maxWidth, markup, role, minWidth, style }) ??
-  spans?.extract(raw, font, measurer);
+  options.inline?.label?.(raw, font, measurer, { ...options, maxWidth, markup }) ??
+  options.inline?.extract(raw, font, measurer);
 
 const { Bold, Italic, Mono, Sub, Sup, Underline, Strike } = Style;
 

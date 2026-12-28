@@ -3,7 +3,7 @@
  * the placeholders of a mounted diagram for the HTML (D697). Only `index.ts` decides whether
  * there is a DOM to use.
  */
-import { Style, type FontKey, type StyleBits } from '@mermaid-js/core/text';
+import { Style, type FontKey, type LabelAlign, type StyleBits } from '@mermaid-js/core/text';
 import type { Sanitize } from './sanitize.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -34,6 +34,10 @@ export interface LabelSource {
   readonly className: string;
   /** Base style bits for the label (`Style.Bold`, `Style.Italic`, etc.). */
   readonly style?: StyleBits;
+  /** The side the label's lines and images are aligned to; centred when absent. */
+  readonly align?: LabelAlign;
+  /** Break a word wider than `maxWidth` between characters; kept whole when absent. */
+  readonly breakWords?: true;
 }
 
 /** A measured label: its size in px and the HTML to mount, wrapper included. */
@@ -135,16 +139,17 @@ export function hasTextBesidesImages(node: Node): boolean {
 }
 
 /**
- * Centres `img` in its label, as the label's text is centred (D930): `display: flex` makes it a
- * block, which `text-align` does not move. An author's horizontal margin is kept, physical or
- * logical: a later `margin-left` would override `margin-inline-start` in left-to-right text.
+ * Centres `img` in its label, as the label's text is centred (D930), or moves it to the side the
+ * text is aligned to: `display: flex` makes it a block, which `text-align` does not move. An
+ * author's horizontal margin is kept, physical or logical: a later `margin-left` would override
+ * `margin-inline-start` in left-to-right text.
  */
-function centre(img: HTMLImageElement): void {
+function alignImage(img: HTMLImageElement, align: LabelAlign | undefined): void {
   const { style } = img;
   const { marginLeft, marginRight, marginInlineStart, marginInlineEnd } = style;
   if (marginLeft || marginRight || marginInlineStart || marginInlineEnd) return;
-  style.marginLeft = 'auto';
-  style.marginRight = 'auto';
+  if (align !== 'left') style.marginLeft = 'auto';
+  if (align !== 'right') style.marginRight = 'auto';
 }
 
 /** Whether the author gave `img` an explicit width via attribute or inline style. */
@@ -158,7 +163,11 @@ function hasExplicitWidth(img: HTMLImageElement): boolean {
  * collapse to 0), and `width: 100%` when there is text beside it — keeping any explicit width
  * the author set.
  */
-export function styleLabelImages(wrapper: HTMLElement, fontSize: number): HTMLImageElement[] {
+export function styleLabelImages(
+  wrapper: HTMLElement,
+  fontSize: number,
+  align?: LabelAlign
+): HTMLImageElement[] {
   const images = [...wrapper.querySelectorAll('img')];
   if (images.length === 0) return images;
   const imageOnly = !hasTextBesidesImages(wrapper);
@@ -166,7 +175,7 @@ export function styleLabelImages(wrapper: HTMLElement, fontSize: number): HTMLIm
   for (const img of images) {
     if (!img.style.display) img.style.display = 'flex';
     if (!img.style.flexDirection) img.style.flexDirection = 'column';
-    centre(img);
+    alignImage(img, align);
     if (hasExplicitWidth(img)) continue;
     if (imageOnly) {
       if (img.style.maxWidth !== '') {
@@ -295,9 +304,10 @@ function applyTextStyle(style: CSSStyleDeclaration, font: FontKey, bits: StyleBi
 
 /**
  * Lays `label` out in `document` as the mounted label will be: in a wrapper with the label's
- * font, centred, wrapped at its `maxWidth`, with a word wider than that kept whole as v12's HTML
- * labels kept it (#649). The wrapper's own HTML is what is mounted. When `sharedHost` is given,
- * it is reused across calls instead of appending and removing a fresh host on `document.body`.
+ * font, centred unless it says `align`, wrapped at its `maxWidth`, with a word wider than that kept
+ * whole as v12's HTML labels kept it (#649), unless it says `breakWords`. The wrapper's own HTML is
+ * what is mounted. When `sharedHost` is given, it is reused across calls instead of appending and
+ * removing a fresh host on `document.body`.
  */
 export function measure(
   document: Document,
@@ -306,15 +316,16 @@ export function measure(
   loadedImages?: ReadonlyMap<string, LoadedImage>,
   sharedHost?: HTMLElement
 ): Measured {
-  const { font, maxWidth, minWidth, style: bits = 0 } = label;
+  const { font, maxWidth, minWidth, style: bits = 0, align } = label;
   const wrapper = document.createElement('div');
   wrapper.className = label.className;
   const { style } = wrapper;
   style.display = 'inline-block';
   style.boxSizing = 'border-box';
-  style.textAlign = 'center';
+  style.textAlign = align ?? 'center';
   style.lineHeight = '1.5';
   style.whiteSpace = 'normal';
+  if (label.breakWords) style.overflowWrap = 'break-word';
   applyTextStyle(style, font, bits);
   if (Number.isFinite(maxWidth)) style.maxWidth = `${maxWidth}px`;
   const least = leastWidth(minWidth, maxWidth);
@@ -322,7 +333,7 @@ export function measure(
   wrapper.append(sanitize(label.html));
   // Check before `styleLabelImages`, which writes inline styles onto `<img>` elements.
   const hasStyle = wrapper.querySelectorAll('[style]').length > 0;
-  const images = styleLabelImages(wrapper, font.size);
+  const images = styleLabelImages(wrapper, font.size, align);
   const emptied = emptiedElements(wrapper);
   const html = wrapper.outerHTML;
   const host = sharedHost ?? createMeasureHost(document);
@@ -350,6 +361,20 @@ function textColor(view: Window, g: Element): string | undefined {
   return fill && fill !== 'none' && !fill.startsWith('url(') ? fill : undefined;
 }
 
+/**
+ * Decorations do not propagate into an inline-block. Inherit through the SVG groups and
+ * foreignObject so the HTML follows the link even when a page changes its style on hover.
+ */
+function inheritLinkDecoration(g: Element, holder: Element, wrapper: HTMLElement): void {
+  const link = g.closest('a[text-decoration]');
+  if (!link) return;
+  for (let node: Element | null = g; node && node !== link; node = node.parentElement) {
+    node.setAttribute('text-decoration', 'inherit');
+  }
+  holder.setAttribute('text-decoration', 'inherit');
+  wrapper.style.textDecorationLine = 'inherit';
+}
+
 /** Allowed block-level text containers that need ellipsis styles alongside the wrapper when clipped. */
 const CLIP_BLOCKS =
   'blockquote, caption, center, dd, div, dt, figcaption, figure, h1, h2, h3, h4, h5, h6, li, p, pre';
@@ -369,6 +394,17 @@ function clipWrapper(wrapper: HTMLElement): void {
   }
 }
 
+/** Gives a label's `wrapper` what it takes from where its placeholder `g` is in the svg. */
+function styleMounted(view: Window, g: Element, wrapper: HTMLElement): void {
+  const { style } = wrapper;
+  // The <foreignObject> inherits the page's font and line height. An inline-block on the
+  // baseline of a line taller than the label's would drop, and its bottom be clipped (#9341).
+  style.verticalAlign = 'top';
+  const color = textColor(view, g);
+  if (color !== undefined) style.color = color;
+  if (g.classList.contains(CLIP_CLASS)) clipWrapper(wrapper);
+}
+
 /**
  * Swaps every label placeholder under `root` for its HTML, sanitized again, in a
  * `<foreignObject>` of the placeholder's size. A placeholder already swapped is left alone, so
@@ -385,17 +421,13 @@ export function mountLabels(root: Element, sanitize: Sanitize): number {
     if (!rect || !desc) continue;
     const content = sanitize(desc.textContent);
     const wrapper = content.firstElementChild as HTMLElement | null;
-    const color = textColor(view, g);
-    if (wrapper) {
-      // The <foreignObject> inherits the page's font and line height. An inline-block on the
-      // baseline of a line taller than the label's would drop, and its bottom be clipped (#9341).
-      wrapper.style.verticalAlign = 'top';
-      if (color !== undefined) wrapper.style.color = color;
-      if (g.classList.contains(CLIP_CLASS)) clipWrapper(wrapper);
-    }
     const holder = document.createElementNS(SVG_NS, 'foreignObject');
     holder.setAttribute('width', rect.getAttribute('width') ?? '0');
     holder.setAttribute('height', rect.getAttribute('height') ?? '0');
+    if (wrapper) {
+      styleMounted(view, g, wrapper);
+      inheritLinkDecoration(g, holder, wrapper);
+    }
     holder.append(content);
     g.replaceChildren(holder);
     mounted++;

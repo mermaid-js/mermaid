@@ -23,6 +23,7 @@ import { fromPx, growRect, type UnitProfile } from '@mermaid-js/core/layout';
 import {
   layoutLabel,
   type FontKey,
+  type LabelAlign,
   type LabelRole,
   type MeasuredLabel,
 } from '@mermaid-js/core/text';
@@ -87,14 +88,17 @@ interface Env {
    * Lays out `text` wrapped at `wrap`; undefined when there is no text. A word wider than `wrap`
    * is split between characters, in px as in cells, so it stays inside its box (D765; v12 let it
    * overflow). Read by core's label handler (#1368): `markdown` marks a markdown string the
-   * parser unwrapped.
+   * parser unwrapped. `role` and `align` are for a whole-label provider, which is also told that
+   * long words break: core's own label is aligned where it is drawn.
    */
-  measure(
-    text: string | undefined,
-    wrap: number,
-    markdown?: true,
-    role?: LabelRole
-  ): MeasuredLabel | undefined;
+  measure(text: string | undefined, wrap: number, how?: MeasureHow): MeasuredLabel | undefined;
+}
+
+interface MeasureHow {
+  readonly markdown?: true;
+  readonly role?: LabelRole;
+  /** The side the renderer aligns the label's lines to; centred when absent. */
+  readonly align?: LabelAlign;
 }
 
 /**
@@ -138,13 +142,15 @@ function envOf(ctx: KanbanLayoutContext): Env {
     size: ctx.theme.number('fontSize'),
     weight: FONT_WEIGHT,
   };
-  const measure: Env['measure'] = (text, wrap, markdown, role) => {
+  const measure: Env['measure'] = (text, wrap, { markdown, role, align } = {}) => {
     if (text === undefined) return undefined;
     const source = readLabel(text, { markdown }, ctx);
     const label = layoutLabel(source.text, font, wrap, ctx.measurer, {
       ...source,
       ...(ctx.inline ? { inline: ctx.inline } : {}),
       ...(role ? { role } : {}),
+      ...(align ? { align } : {}),
+      breakWords: true,
     });
     return label.lines.length === 0 ? undefined : label;
   };
@@ -191,17 +197,18 @@ function measureHeader(
   env: Env,
   source: { readonly title: string; readonly markdown?: true; readonly icon?: string },
   room: number,
-  role: LabelRole
+  how: MeasureHow
 ): MeasuredHeader {
+  const titleHow: MeasureHow = { ...how, markdown: source.markdown };
   if (!env.drawIcons || source.icon === undefined) {
-    const title = env.measure(source.title, room, source.markdown, role);
+    const title = env.measure(source.title, room, titleHow);
     return { ...(title ? { title } : {}), height: heightOf(title) };
   }
   const { iconGap } = env.lengths;
   const slot = env.iconSize + iconGap;
   const beside = room >= slot + env.iconMinTitle;
   const size = beside ? env.iconSize : Math.min(env.iconSize, room);
-  const title = env.measure(source.title, beside ? room - slot : room, source.markdown, role);
+  const title = env.measure(source.title, beside ? room - slot : room, titleHow);
   let height = size;
   if (title) height = beside ? Math.max(title.height, size) : size + iconGap + title.height;
   return {
@@ -248,9 +255,9 @@ function cardOf(
 ): CardLayout {
   const { lengths } = env;
   const wrap = env.sectionWidth - lengths.wrapInset;
-  const header = measureHeader(env, source, wrap, 'node');
-  const ticket = env.measure(source.ticket, wrap, undefined, 'node');
-  const assignee = env.measure(source.assigned, wrap, undefined, 'node');
+  const header = measureHeader(env, source, wrap, { role: 'node', align: 'left' });
+  const ticket = env.measure(source.ticket, wrap, { role: 'node', align: 'left' });
+  const assignee = env.measure(source.assigned, wrap, { role: 'node', align: 'right' });
   const width = env.sectionWidth - lengths.cardInset;
   const left = centre - width / 2;
   // Side by side, the ticket starts and the assignee ends `labelInset` in from the card's edges;
@@ -307,7 +314,9 @@ export function layoutKanban(input: KanbanLayoutInput, ctx: KanbanLayoutContext)
   const { lengths, sectionWidth: W } = env;
   const top = -COLUMN_TOP * W;
   // Headers first: the tallest sets the row every column shares.
-  const headers = input.columns.map((c) => measureHeader(env, c, W - lengths.titleInset, 'group'));
+  const headers = input.columns.map((c) =>
+    measureHeader(env, c, W - lengths.titleInset, { role: 'group' })
+  );
   const titleRow = Math.max(lengths.titleRow, ...headers.map((h) => h.height + env.titleRoom));
   const columns: ColumnLayout[] = [];
   const cards: CardLayout[] = [];
