@@ -41,11 +41,40 @@ function processSet(input: string, [open, close]: Brackets): string {
   return (lead ? '~' : '') + chars.join('');
 }
 
-/** The text split at each comma, the commas kept as sets of their own: `a,b` → `a`, `,`, `b`. */
+/** After a `~` that closes a generic: the end, a blank, or one of these. */
+const AFTER_CLOSE = '~,)[]';
+
+/**
+ * The commas inside a generic, read left to right: a `~` before a type opens one
+ * (`List~`, `Box~(`), any other closes the latest. Empty when that reading does not nest
+ * (a `~` closes nothing, or one stays open): the text is then split as v12 split it.
+ */
+function nestedCommas(input: string): Set<number> {
+  const inside = new Set<number>();
+  let depth = 0;
+  for (let i = 0; i < input.length; i++) {
+    const c = input[i];
+    if (c === ',' && depth > 0) inside.add(i);
+    if (c !== '~') continue;
+    const next = input[i + 1] ?? '';
+    if (next.trim() === '' || AFTER_CLOSE.includes(next)) depth--;
+    else depth++;
+    if (depth < 0) return new Set();
+  }
+  return depth === 0 ? inside : new Set();
+}
+
+/**
+ * The text split at each comma outside a generic, the commas kept as sets of their own:
+ * `a,b` → `a`, `,`, `b`. v12 split at every comma, so a generic with a comma and a nested
+ * generic (`Either~List~Foo~,Pojo~`) lost its brackets (mermaid-js/mermaid#4937).
+ */
 function splitSets(input: string): string[] {
+  const keep = nestedCommas(input);
   const sets: string[] = [];
   let from = 0;
-  for (let at = input.indexOf(','); at !== -1; at = input.indexOf(',', from)) {
+  for (let at = input.indexOf(','); at !== -1; at = input.indexOf(',', at + 1)) {
+    if (keep.has(at)) continue;
     sets.push(input.slice(from, at), ',');
     from = at + 1;
   }
@@ -54,8 +83,9 @@ function splitSets(input: string): string[] {
 }
 
 /**
- * v12 `parseGenericTypes`, with each generic's `~ … ~` as `brackets`. Commas split the text
- * into sets, joined again when the sets on both sides of a comma hold one `~` each.
+ * v12 `parseGenericTypes`, with each generic's `~ … ~` as `brackets`. Commas outside a generic
+ * split the text into sets, joined again when the sets on both sides of a comma hold one `~`
+ * each.
  */
 export function parseGenericTypes(input: string, brackets: Brackets = LITERAL): string {
   const sets = splitSets(input);
