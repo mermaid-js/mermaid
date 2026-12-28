@@ -79,6 +79,22 @@ describe('class interactions (#158, D105)', () => {
     expect(calls).toEqual([['Animal']]);
   });
 
+  it.each(['callback `A,B` "cb"', 'click `A,B` call cb()'])(
+    'binds `%s` to both classes, each with its own id (#2234)',
+    async (line) => {
+      const m = await mermaid();
+      const result = await m.render('d', `classDiagram\nclass A\nclass B\n${line}\n`);
+      expect(result.warnings).toEqual([]);
+      const calls: unknown[][] = [];
+      g.cb = (...args: unknown[]) => calls.push(args);
+      const dom = mounted(result.svg);
+      result.bindFunctions!(dom.el);
+      box(dom.root, 'A').click();
+      box(dom.root, 'B').click();
+      expect(calls).toEqual([['A'], ['B']]);
+    }
+  );
+
   it('binds `callback` once per class box, with the class id as the argument', async () => {
     const m = await mermaid();
     const result = await m.render(

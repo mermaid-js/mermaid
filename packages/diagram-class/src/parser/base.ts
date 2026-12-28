@@ -605,7 +605,7 @@ export abstract class ParserBase extends TokenParser {
     node.refs.push(name.raw);
     if (k === T.Callback) {
       const fn = this.str().text;
-      node.callback = { targets: [name.id], name: fn };
+      node.callback = { targets: this.actionTargets(name), name: fn };
       this.tested(STR);
       if (this.kind() === T.Str) node.tooltip = this.val(this.i++);
       db.setClickEvent(name.raw, fn, this.span(from));
@@ -626,10 +626,8 @@ export abstract class ParserBase extends TokenParser {
       const fn = this.val(this.i++);
       this.tested(CALLBACK_ARGS);
       const args = this.kind() === T.CallbackArgs ? this.val(this.i++) : undefined;
-      node.callback =
-        args === undefined
-          ? { targets: [name.id], name: fn }
-          : { targets: [name.id], name: fn, args };
+      const targets = this.actionTargets(name);
+      node.callback = args === undefined ? { targets, name: fn } : { targets, name: fn, args };
       this.tested(STR);
       if (this.kind() === T.Str) node.tooltip = this.val(this.i++);
       db.setClickEvent(name.raw, fn, this.span(from), args);
@@ -639,34 +637,40 @@ export abstract class ParserBase extends TokenParser {
   }
 
   /**
-   * Warns about each class a `link` or `click … href` names that no statement above it made: like
-   * v12, the builder then drops the link and makes no class (#2234). The names are split at commas
-   * as `setLink` splits them.
+   * The ids of the classes an action names: as in v12, a backtick name can list several, separated
+   * by commas. A comma inside a generic type (`A~K,V~`) separates nothing.
    */
-  protected checkLinkTargets(name: Name): void {
-    for (const part of name.raw.split(',')) {
-      const { id } = splitClassName(part);
-      if (id !== '' && !this.db.has(id))
-        this.unknownTarget(id, 'link', 'Declare the class above it.', name.range);
-    }
+  private actionTargets(name: Name): string[] {
+    const names = name.raw.replace(/(?!^)~[^~]*~?/g, '').split(',');
+    return names.filter((id) => id !== '');
   }
 
   /**
-   * Warns about each `callback` or `click … call` on a class the diagram never makes. Checked at
-   * the end: the interactions plugin binds callbacks to the drawn classes, so one written above its
-   * class works.
+   * Warns about each class a `link` or `click … href` names that no statement above it made: like
+   * v12, the builder then drops the link and makes no class (#2234).
    */
-  protected checkCallbackTargets(): void {
-    for (const { id, range } of this.callbackNames)
-      if (!this.db.has(id)) this.unknownTarget(id, 'callback', 'Declare the class.', range);
+  protected checkLinkTargets(name: Name): void {
+    this.checkTargets(name, 'link', 'Declare the class above it.');
   }
 
-  private unknownTarget(id: string, action: string, fix: string, range: Range): void {
-    this.st.diagnostics.warning(
-      'UNKNOWN_CLASS',
-      `Unknown class \`${id}\`: this ${action} is ignored, because it does not create the class. ${fix}`,
-      range
-    );
+  /**
+   * Warns about each class a `callback` or `click … call` names that the diagram never makes.
+   * Checked at the end: the interactions plugin binds callbacks to the drawn classes, so one
+   * written above its class works.
+   */
+  protected checkCallbackTargets(): void {
+    for (const name of this.callbackNames)
+      this.checkTargets(name, 'callback', 'Declare the class.');
+  }
+
+  private checkTargets(name: Name, action: string, fix: string): void {
+    for (const id of this.actionTargets(name))
+      if (!this.db.has(id))
+        this.st.diagnostics.warning(
+          'UNKNOWN_CLASS',
+          `Unknown class \`${id}\`: this ${action} is not applied to it, because a ${action} does not create the class. ${fix}`,
+          name.range
+        );
   }
 
   /** After a link's URL: `[ "tooltip" ] [ target ]`. */

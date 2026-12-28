@@ -200,12 +200,25 @@ note "n"`);
     for (const line of ANIMAL_CALLBACKS) expect(codes(`${line}\nclass Animal`)).toEqual([]);
   });
 
-  it('checks each class of a comma-separated link (#2234)', () => {
-    expect(codes('class A\nclass B\nlink `A,B` "u"')).toEqual([]);
-    const { diagnostics } = parseClass('classDiagram\nclass A\nlink `A,Line item` "u"');
-    expect(diagnostics.map((d) => d.message)).toEqual([
-      'Unknown class `Line item`: this link is ignored, because it does not create the class. Declare the class above it.',
+  it('checks each class of a comma-separated link or callback (#2234)', () => {
+    const messages = (line: string) =>
+      parseClass(`classDiagram\nclass A\n${line}`, { claims: ['callbacks'] }).diagnostics.map(
+        (d) => d.message
+      );
+    expect(messages('link `A,Line item` "u"')).toEqual([
+      'Unknown class `Line item`: this link is not applied to it, because a link does not create the class. Declare the class above it.',
     ]);
+    for (const line of ['callback `A,Line item` "f"', 'click `A,Line item` call f()'])
+      expect(messages(line)).toEqual([
+        'Unknown class `Line item`: this callback is not applied to it, because a callback does not create the class. Declare the class.',
+      ]);
+    for (const line of ['link `A,B` "u"', 'callback `A,B` "f"', 'click `A,B` call f()'])
+      expect(codes(`class A\nclass B\n${line}`)).toEqual([]);
+  });
+
+  it('does not read a comma in a generic type as a second class (#2234)', () => {
+    for (const line of ['link A~K,V~ "u"', 'callback A~K,V~ "f"', 'callback `A,B`~K,V~ "f"'])
+      expect(codes(`class A~K,V~\nclass B\n${line}`)).toEqual([]);
   });
 
   it('lays out namespaces both ways (class.hierarchicalNamespaces)', () => {
