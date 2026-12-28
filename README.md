@@ -44,6 +44,7 @@ Pull requests go to the `develop` branch, as before. To install v13, see the [`m
 <br>
 <br>
 
+[![Agent Friendly](https://agentfriendlycode.com/api/badge/github/mermaid-js/mermaid.svg)](https://agentfriendlycode.com/repo/23775)
 [![NPM](https://img.shields.io/npm/v/mermaid)](https://www.npmjs.com/package/mermaid)
 [![Build CI Status](https://github.com/mermaid-js/mermaid/actions/workflows/build.yml/badge.svg)](https://github.com/mermaid-js/mermaid/actions/workflows/build.yml)
 [![npm minified gzipped bundle size](https://img.shields.io/bundlephobia/minzip/mermaid)](https://bundlephobia.com/package/mermaid)
