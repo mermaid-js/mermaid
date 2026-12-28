@@ -1,0 +1,10 @@
+---
+description: Nested ELK self-transitions clear one another’s labels (#8706, D719).
+config:
+  layout: elk
+---
+stateDiagram-v2
+  [*] --> Ready
+  Ready --> Ready: send (subscribe)
+  Ready --> Ready: receive + notify observers
+  Ready --> [*]
