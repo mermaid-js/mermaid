@@ -12,12 +12,14 @@ import {
   type SvgWriter,
 } from '@mermaid-js/core/svg';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
+import { composite, contrastRatio, parseColor, type Rgba } from '@mermaid-js/core/theme';
 import { centreX, centreY, openSvgRoot } from '@mermaid-js/shared/svg/document';
 import type { SequenceModel } from '../model.ts';
 import { sequenceMetrics, type SequenceMetrics } from '../layout/index.ts';
 import type {
   BoxLayout,
   FragmentLayout,
+  MessageLayout,
   ParticipantLayout,
   RectLayout,
   SequenceLayout,
@@ -121,6 +123,20 @@ function authorColor(scene: Scene, color: string, ast: string, fallback: Paint):
   return fallback;
 }
 
+/** The alpha channel index in `Rgba` (`[r, g, b, a]`). */
+const ALPHA_INDEX = 3;
+
+/** An opaque fill's channels; translucent and CSS-computed fills keep the theme ink. */
+function opaqueFill(fill: string): Rgba | undefined {
+  const c = parseColor(fill);
+  return c && c[ALPHA_INDEX] === 1 ? c : undefined;
+}
+
+/** `theme.ink` for an opaque fill; translucent and CSS-computed fills keep the theme ink. */
+function opaqueInk(theme: SequenceRenderContext['theme'], fill: string): Paint | undefined {
+  return opaqueFill(fill) ? theme.ink(fill) : undefined;
+}
+
 /** `box` groups behind their participants (v12 `drawBox`). */
 function drawBoxes(scene: Scene): void {
   const { w, layout, paint } = scene;
@@ -132,6 +148,7 @@ function drawBoxes(scene: Scene): void {
 
 function drawBox(scene: Scene, box: BoxLayout, boxPaint: NonNullable<Paints['box']>): void {
   const { w, paint } = scene;
+  const fill = box.color === undefined ? 'none' : authorColor(scene, box.color, box.ast, 'none');
   w.open('g', { class: 'box', 'data-id': box.ast, 'data-ast': box.ast });
   w.leaf('rect', {
     class: 'rect',
@@ -139,7 +156,7 @@ function drawBox(scene: Scene, box: BoxLayout, boxPaint: NonNullable<Paints['box
     y: box.y,
     width: box.width,
     height: box.height,
-    fill: box.color === undefined ? 'none' : authorColor(scene, box.color, box.ast, 'none'),
+    fill,
     stroke: boxPaint.stroke,
     filter: paint.shadow,
   });
@@ -147,7 +164,7 @@ function drawBox(scene: Scene, box: BoxLayout, boxPaint: NonNullable<Paints['box
     w.label(box.label.text, centreX(box.label), centreY(box.label), {
       class: 'text',
       'data-id': box.ast,
-      fill: boxPaint.text,
+      fill: opaqueInk(scene.ctx.theme, fill) || boxPaint.text,
       ...paint.fonts.message,
     });
   w.close();
@@ -362,12 +379,77 @@ function drawNotes(scene: Scene): void {
   w.close();
 }
 
+/**
+ * The fill a `rect` paints, matching `drawRect`: its author colour, else the painted
+ * `paint.rect` fallback (a literal colour or a CSS variable reference). Undefined when it paints
+ * nothing (`none`), so a rect behind it shows through.
+ */
+function rectFill(scene: Scene, r: RectLayout): string | undefined {
+  const author = r.color.trim() === '' ? undefined : checkCssColor(r.color);
+  const fill = author ?? scene.paint.rect ?? 'none';
+  return fill.toLowerCase() === 'none' ? undefined : fill;
+}
+
+const BLACK: Rgba = [0, 0, 0, 1];
+const WHITE: Rgba = [255, 255, 255, 1];
+const AA = 4.5;
+
+/**
+ * `paint` when it reads on an opaque `bg` (AA contrast), else black or white. `resolved` is the
+ * theme's channels for the theme variable `variable` when the paint is a CSS reference. With CSS
+ * variables, the corrected colour stays behind `--mermaid-<variable>` so a readable host override
+ * still wins; without them, the literal ink is written.
+ */
+function readableOn(
+  theme: SequenceRenderContext['theme'],
+  paint: Paint,
+  variable: string,
+  bg: Rgba
+): Paint {
+  // An authored CSS expression (var(), oklch()) has channels JS cannot compute: `theme.rgba`
+  // would hand back the theme's fallback, so keep what the author wrote.
+  const authored = theme.authorColor?.(variable);
+  if (authored !== undefined && parseColor(authored) === undefined) return paint;
+  const c = parseColor(paint) ?? theme.rgba(variable);
+  if (!c || contrastRatio(composite(c, bg), bg) >= AA) return paint;
+  const ink = contrastRatio(BLACK, bg) >= contrastRatio(WHITE, bg) ? '#000000' : '#ffffff';
+  const fallback = checkCssColor(ink) ?? 'currentColor';
+  if (!theme.cssVariables) return fallback;
+  return checkCssColor(`var(--mermaid-${variable},${fallback})`) ?? paint;
+}
+
+/**
+ * The paint of a message that lies over a `rect` fill: its text, line and arrowheads take the
+ * ink that reads on that fill (R-THEME-12). The innermost rect that paints a fill wins. On an
+ * opaque fill each message colour (`signalTextColor`, `signalColor`) is checked against the
+ * fill and swapped for black or white when it does not read; translucent and CSS-computed
+ * fills keep the theme ink.
+ */
+function inkOverRect(scene: Scene, m: MessageLayout, base: MessagePaint): MessagePaint {
+  const { rects } = scene.layout;
+  for (let i = rects.length - 1; i >= 0; i--) {
+    const r = rects[i];
+    if (!r || m.y < r.y || m.y > r.y + r.height) continue;
+    const fill = rectFill(scene, r);
+    if (fill === undefined) continue;
+    const bg = opaqueFill(fill);
+    if (!bg) return base;
+    const { theme } = scene.ctx;
+    return {
+      ...base,
+      line: readableOn(theme, base.line, 'signalColor', bg),
+      text: readableOn(theme, base.text, 'signalTextColor', bg),
+    };
+  }
+  return base;
+}
+
 /** Messages, with their labels, central connections and sequence numbers. */
 function drawMessages(scene: Scene): void {
   const { w, layout, paint, ctx } = scene;
   const rightAngles = ctx.config.sequence?.rightAngles === true;
   const align = ctx.config.sequence?.messageAlign;
-  const mp: MessagePaint = {
+  const base: MessagePaint = {
     line: paint.signal.line,
     text: paint.signal.text,
     number: paint.number,
@@ -375,6 +457,7 @@ function drawMessages(scene: Scene): void {
   w.open('g', { class: 'messages', ...paint.fonts.message });
   for (const m of layout.messages) {
     w.open('g', { class: 'message', 'data-id': m.ast, 'data-ast': m.ast });
+    const mp = inkOverRect(scene, m, base);
     if (m.label)
       w.label(aligned(m.label.text, align), centreX(m.label), centreY(m.label), {
         class: 'messageText',

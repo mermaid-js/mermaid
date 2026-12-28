@@ -228,6 +228,7 @@ e2e/diagrams/sequence/pr-check/should-handle-complex-interactions-between-differ
 e2e/diagrams/sequence/pr-check/should-render-a-sequence-diagram-with-various-participant-types.mmd 9 8200d3f59f2da4a1
 e2e/diagrams/sequence/pr-check/should-render-actor-and-database-aligned-on-neo.mmd 2 b1dfe2854c642dda
 e2e/diagrams/sequence/pr-check/should-render-central-connections-with-loops-and-alternatives.mmd 1 3469051494e5662a
+e2e/diagrams/sequence/pr-check/should-render-ink-on-author-coloured-boxes-and-rects-in-dark-theme.mmd 1 33db49dcec2f0745
 e2e/diagrams/sequence/pr-check/should-render-mixed-central-connections-with-autonumber.mmd 1 ab2caaa4e39174c6
 e2e/diagrams/sequence/pr-check/should-render-rect-around-and-inside-loops.mmd 1 45f515548ea23054
 e2e/diagrams/sequence/pr-check/should-render-sequence-rect-with-theme-aware-default-background-base-theme.mmd 1 218ac057418fce44

@@ -1,0 +1,29 @@
+---
+description: >-
+  Sequence diagram in a dark theme where box labels and messages over rects with
+  author fills take readable ink (issue #9451). Opaque fills switch the ink;
+  translucent fills and default-filled rects nested in an author rect keep the
+  theme ink.
+config:
+  theme: classic-dark
+---
+sequenceDiagram
+  box rgb(219,234,254) Newcomer
+    participant N as New employee
+  end
+  box rgba(255,255,255,0.8) Translucent
+    participant T as Temp
+  end
+  participant H as HR
+  rect rgb(255,237,213)
+    H->>N: Welcome
+  end
+  rect rgba(255,255,255,0.8)
+    H->>N: Translucent
+  end
+  rect rgb(255,255,255)
+    rect
+      H->>N: Default inner
+    end
+  end
+  H->>N: Plain
