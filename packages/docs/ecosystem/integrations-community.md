@@ -49,6 +49,7 @@ A ✅ indicates native platform support. See [Building an Integration](#building
 - <span id="platform-jetbrains"></span>[JetBrains IDEs](https://www.jetbrains.com)
   - [Mermaid Plugin](https://plugins.jetbrains.com/plugin/20146-mermaid)
   - [Mermaid Studio](https://plugins.jetbrains.com/plugin/29870-mermaid-studio)
+- [Mark Pro Editor](https://markproeditor.com/) - Online Markdown editor that renders Mermaid code blocks in its live preview. ✅
 - [markdownview](https://markdownview.net/) - Online Markdown viewer that renders Mermaid code blocks in the browser, with Mermaid to SVG and PNG export. ✅
 - [MonsterWriter](https://www.monsterwriter.com/) ✅
 - [Joplin](https://joplinapp.org) ✅
