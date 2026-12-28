@@ -231,6 +231,8 @@ function openRoot(
     maxWidth: eventModelingUseMaxWidth(config.eventmodeling, ctx.warn),
     title: model.accTitle,
     desc: model.accDescr,
+    // The parser decodes them (`displayText`).
+    decoded: true,
     attrs: { 'font-family': font },
   });
 }

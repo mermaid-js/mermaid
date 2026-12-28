@@ -10,6 +10,7 @@
  * border is, as every edge label's (D630).
  */
 import type { LabelBox, Paint, PathData, SvgWriter } from '@mermaid-js/core/svg';
+import { textElement } from '@mermaid-js/shared/svg/document';
 import { edgeLabel } from '@mermaid-js/shared/svg/graph';
 import { c4RelationPath } from '../layout/path.ts';
 import { labelRoomOf } from '../layout/room.ts';
@@ -33,11 +34,7 @@ export function drawRelation(scene: Scene, rel: C4RelationLayout): void {
   const dataId = `${rel.from}->${rel.to}`;
   w.open('g', { class: 'c4-relation', 'data-id': dataId });
   const descr = view.relationTitle(rel.index);
-  if (descr) {
-    w.open('title');
-    w.text(descr);
-    w.close();
-  }
+  if (descr) textElement(w, 'title', descr);
   // Plain in every look (D301), and where line hops find it (D537, #655).
   w.plainEdge({
     class: `c4-rel c4-rel-${kindOf(rel.kind)}`,

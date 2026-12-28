@@ -250,6 +250,8 @@ function openRoot(model: IshikawaModel, { w, layout }: Scene, ctx: IshikawaRende
     viewBox: layout.bounds,
     maxWidth,
     title,
+    // The effect's text is read from its laid-out label; a front-matter title stays as written.
+    decoded: true,
     attrs: { 'font-family': font },
   });
 }

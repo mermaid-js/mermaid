@@ -169,6 +169,8 @@ export function renderJson(
     maxWidth: ctx.config.json?.useMaxWidth !== false,
     title: model.accTitle,
     desc: model.accDescr,
+    // As written, like the document's own text.
+    decoded: true,
     attrs: { 'font-family': paint.font, 'font-size': paint.fontSize },
   });
   if (paint.edge) drawEdges(w, layout, boxes, paint.edge);

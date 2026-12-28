@@ -87,6 +87,36 @@ describe('openSvgRoot', () => {
   });
 });
 
+describe('openSvgRoot: entity codes in the title and description', () => {
+  const rootOf = (decoded?: boolean): string => {
+    const w = streamWriter();
+    openSvgRoot(
+      w,
+      ctx(() => 'm1'),
+      {
+        name: 'pie',
+        viewBox: [0, 0, 1, 1],
+        maxWidth: false,
+        title: '&#35;1',
+        desc: '&lt;',
+        decoded,
+      }
+    );
+    w.close();
+    return w.finish();
+  };
+
+  it('decodes them', () => {
+    expect(rootOf()).toContain('<title id="m1-title">#1</title><desc id="m1-desc">&lt;</desc>');
+  });
+
+  it('writes text that is already decoded as it is', () => {
+    expect(rootOf(true)).toContain(
+      '<title id="m1-title">&amp;#35;1</title><desc id="m1-desc">&amp;lt;</desc>'
+    );
+  });
+});
+
 describe('textElement', () => {
   it('writes a title with an id, or a desc without one', () => {
     const w = streamWriter();
@@ -95,6 +125,12 @@ describe('textElement', () => {
     textElement(w, 'desc', 'D');
     w.close();
     expect(w.finish()).toBe('<g><title id="x-title">a &lt; b</title><desc>D</desc></g>');
+  });
+
+  it('decodes entity codes once, and keeps a name core does not know', () => {
+    const w = streamWriter();
+    textElement(w, 'title', '&quot;a&quot; &#35;1 &amp;lt; #bogus;');
+    expect(w.finish()).toBe('<title>&quot;a&quot; #1 &amp;lt; #bogus;</title>');
   });
 });
 

@@ -500,6 +500,8 @@ function openRoot(
     maxWidth: wardleyUseMaxWidth(wardleySection(config)),
     title: model.accTitle,
     desc: model.accDescr,
+    // The parser decodes them (`displayText`).
+    decoded: true,
     attrs: { 'font-family': font },
   });
 }
