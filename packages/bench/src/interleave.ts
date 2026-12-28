@@ -86,7 +86,8 @@ export async function reportOnly(
   renderer: RendererId,
   open: () => Promise<Session | RendererRun>,
   fixtures: Fixture[],
-  log: (line: string) => void
+  log: (line: string) => void,
+  version = 'unknown'
 ): Promise<Session | RendererRun> {
   const reason = (e: unknown) => (e instanceof Error ? e.message : String(e)).split('\n')[0]!;
   const failed = (f: Fixture, error: string): DiagramResult => ({
@@ -115,7 +116,7 @@ export async function reportOnly(
     log(`  ${renderer}: did not open: ${error}`);
     return {
       renderer,
-      version: 'unknown',
+      version,
       status: 'init-error',
       error,
       readyAtMs: null,

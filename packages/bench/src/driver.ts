@@ -232,8 +232,30 @@ interface BenchPage {
   ready: ReadyInfo;
 }
 
+/** How long a page may take to load twice and get ready, first open and reopen alike. */
+export const OPEN_TIMEOUT_MS = 60_000;
+
+/** Opens a renderer's page; one that fails, or is not ready in time, is closed and rejected. */
 async function openRunner(o: DriveOptions): Promise<BenchPage> {
   const context = await o.browser.newContext({ viewport: { width: 1600, height: 1000 } });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`${o.renderer} did not open within ${OPEN_TIMEOUT_MS} ms`)),
+      OPEN_TIMEOUT_MS
+    );
+  });
+  try {
+    return await Promise.race([loadRunner(o, context), timeout]);
+  } catch (e) {
+    await context.close().catch(() => undefined);
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function loadRunner(o: DriveOptions, context: BrowserContext): Promise<BenchPage> {
   const page = await context.newPage();
   page.on('pageerror', (e) => o.log(`  [${o.renderer} page error] ${e.message}`));
   const url = `${o.server.origin}/?r=${o.renderer}&liftLimits=${o.liftLimits}`;
@@ -382,7 +404,9 @@ export function driveBrowser(o: BrowserDriveOptions): Promise<RendererRun[]> {
     o.renderers,
     (renderer) => {
       const open = () => openBrowserSession({ ...o, renderer });
-      return renderer === 'v13-base' ? reportOnly(renderer, open, o.fixtures, o.log) : open();
+      return renderer === 'v13-base'
+        ? reportOnly(renderer, open, o.fixtures, o.log, o.site.base?.version)
+        : open();
     },
     o.fixtures,
     o.log,
