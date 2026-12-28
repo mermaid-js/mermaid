@@ -261,3 +261,93 @@ describe('the theme’s own paint of solid symbols and embed frames (D909)', () 
     expect(outline(own.svg, 'B').fill).toBe('#abcdef');
   });
 });
+
+describe('subgraph classes when a vertex shares the subgraph id (#6191)', () => {
+  const clusterOf = (svg: string, id: string) => {
+    const m = new RegExp(`<g class="([^"]*)" data-id="${id}"[^>]*><rect([^>]*)>`).exec(svg);
+    expect(m).not.toBeNull();
+    const attrs = m![2]!;
+    const attr = (name: string) => new RegExp(` ${name}="([^"]*)"`).exec(attrs)?.[1];
+    return {
+      className: m![1]!,
+      fill: attr('fill'),
+      stroke: attr('stroke'),
+      strokeWidth: attr('stroke-width'),
+    };
+  };
+
+  it('keeps classes assigned before the subgraph is linked to another node', async () => {
+    const src = [
+      'flowchart LR',
+      '  classDef person fill:#bbf,stroke-width:4px',
+      '  subgraph mother',
+      '    inner["Inner"]',
+      '  end',
+      '  class mother person',
+      '  class inner person',
+      '  mother --> next',
+    ].join('\n');
+    const { svg } = await renderIn('default', src);
+    expect(clusterOf(svg, 'mother')).toMatchObject({
+      className: 'cluster person',
+      fill: '#bbf',
+      strokeWidth: '4px',
+    });
+  });
+
+  it('keeps classes assigned before an inline style on the subgraph', async () => {
+    const src = [
+      'flowchart LR',
+      '  classDef person fill:#bbf,stroke-width:4px',
+      '  subgraph mother',
+      '    inner["Inner"]',
+      '  end',
+      '  class mother person',
+      '  style mother stroke:#ff0000',
+    ].join('\n');
+    const { svg } = await renderIn('default', src);
+    expect(clusterOf(svg, 'mother')).toMatchObject({
+      className: 'cluster person',
+      fill: '#bbf',
+      stroke: '#ff0000',
+      strokeWidth: '4px',
+    });
+  });
+
+  it('does not duplicate classes when the link precedes the class statement', async () => {
+    const src = [
+      'flowchart LR',
+      '  classDef person fill:#bbf,stroke-width:4px',
+      '  subgraph mother',
+      '    inner["Inner"]',
+      '  end',
+      '  mother --> next',
+      '  class mother person',
+    ].join('\n');
+    const { svg } = await renderIn('default', src);
+    expect(clusterOf(svg, 'mother')).toMatchObject({
+      className: 'cluster person',
+      fill: '#bbf',
+      strokeWidth: '4px',
+    });
+  });
+
+  it('preserves source order when a class is applied both before and after subgraph declaration', async () => {
+    const src = [
+      'flowchart LR',
+      '  classDef early fill:#111,stroke:#222',
+      '  classDef late fill:#333',
+      '  mother:::early --> next',
+      '  subgraph mother',
+      '    inner["Inner"]',
+      '  end',
+      '  class mother late',
+    ].join('\n');
+    const { svg } = await renderIn('default', src);
+    expect(clusterOf(svg, 'mother')).toMatchObject({
+      className: 'cluster early late',
+      fill: '#333',
+      stroke: '#222',
+    });
+  });
+});

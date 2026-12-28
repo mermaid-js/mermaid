@@ -262,6 +262,24 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
 /** The classes every vertex's style starts from. */
 const NODE_CLASSES = ['default', 'node'] as const;
 
+/**
+ * Combines classes attached to a subgraph with classes attached to a vertex sharing its id.
+ * Any class on the vertex not already on the subgraph came before the subgraph was declared,
+ * so it precedes the subgraph's own classes in source order.
+ */
+function mergeSubgraphClasses(
+  subgraphClasses: readonly string[],
+  vertexClasses: readonly string[]
+): string[] {
+  if (subgraphClasses.length === 0) return [...vertexClasses];
+  if (vertexClasses.length === 0) return [...subgraphClasses];
+  const inSubgraph = new Set(subgraphClasses);
+  const beforeSubgraph = vertexClasses.filter((c) => !inSubgraph.has(c));
+  return beforeSubgraph.length === 0
+    ? [...subgraphClasses]
+    : [...beforeSubgraph, ...subgraphClasses];
+}
+
 /** One view per drawn subgraph and vertex, measured; clusters sorted outermost first. */
 function nodeViews(
   model: FlowModel,
@@ -307,9 +325,11 @@ function nodeViews(
     if (collapsedInto.has(v.id)) continue;
     const existing = views.get(v.id);
     if (existing) {
-      // A vertex named like a subgraph styles the subgraph (v12).
-      existing.classes = v.classes;
-      existing.style = m.styleOf(v.classes, v.styles);
+      // A vertex named like a subgraph styles the subgraph (v12); keep classes already on the
+      // subgraph when a later edge or `style` statement introduces the vertex (#6191).
+      const classes = mergeSubgraphClasses(existing.classes, v.classes);
+      existing.classes = classes;
+      existing.style = m.styleOf(classes, v.styles);
       continue;
     }
     const view = blank(v.id, v.ast, false, vertexShape(v));
