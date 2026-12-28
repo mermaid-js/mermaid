@@ -1,0 +1,6 @@
+@ 3:4  c|eo[CEO]
+  prepare: 3:3-3:6 "ceo"; rename to "leader":
+  %% rename-to: leader
+  orgchart-beta
+    leader[CEO]
+      Engineer

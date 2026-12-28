@@ -12,6 +12,7 @@ import { parseGrammar } from './ebnf.ts';
 import { generate, generatedDir, grammarPath } from './generate.ts';
 import { lezerGrammar, lezerTokens } from './highlight.ts';
 import { lezerCategorise } from './highlight-testing.ts';
+import { highlighters } from './agreement-testing.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -42,6 +43,56 @@ const EXPECTED: [string, string][] = [
 ];
 
 describe('generated highlighters', () => {
+  it('highlights a staff node named orgchart-beta and returns to the body', async () => {
+    const source = 'orgchart\n  CEO\n    staff orgchart-beta %% comment\ntitle Team\n';
+    const label = 'orgchart-beta';
+    const offset = source.indexOf(label);
+    const title = source.indexOf('title Team');
+    for (const [name, categorise] of await highlighters('orgchart')) {
+      const categories = categorise(source);
+      expect(categories.slice(offset, offset + label.length), name).toEqual(
+        Array.from({ length: label.length }, () => 'Variable')
+      );
+      expect(categories.slice(title, title + 'title Team'.length), name).toEqual(
+        Array.from({ length: 'title Team'.length }, () => 'Keyword')
+      );
+    }
+  });
+
+  it.each(['staff', 'staff %% waiting'])(
+    'returns to the body after an incomplete %s line',
+    async (line) => {
+      const source = `orgchart\n  CEO\n    ${line}\ntitle Team\n`;
+      const title = source.indexOf('title Team');
+      for (const [name, categorise] of await highlighters('orgchart')) {
+        expect(categorise(source).slice(title, title + 'title Team'.length), name).toEqual(
+          Array.from({ length: 'title Team'.length }, () => 'Keyword')
+        );
+      }
+    }
+  );
+
+  it.each(['orgchart', 'orgchart-beta'])(
+    'highlights orgchart node labels after a %s header',
+    async (header) => {
+      const source = `${header}\n  CEO\n    orgchart\n    staff orgchart\n`;
+      for (const [name, categorise] of await highlighters('orgchart')) {
+        const categories = categorise(source);
+        expect(categories.slice(0, header.length), name).toEqual(
+          Array.from({ length: header.length }, () => 'Keyword')
+        );
+        for (const offset of [
+          source.indexOf('orgchart', header.length),
+          source.lastIndexOf('orgchart'),
+        ]) {
+          expect(categories.slice(offset, offset + 'orgchart'.length), name).toEqual(
+            Array.from({ length: 'orgchart'.length }, () => 'Variable')
+          );
+        }
+      }
+    }
+  );
+
   it('are up to date with the grammar file', () => {
     for (const [path, content] of files) expect(read(path), path).toBe(content);
     expect(files.has('v13/docs/syntax/flowchart.md')).toBe(true);

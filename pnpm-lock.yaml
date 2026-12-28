@@ -367,6 +367,9 @@ importers:
       '@mermaid-js/diagram-mindmap':
         specifier: workspace:^
         version: link:../diagram-mindmap
+      '@mermaid-js/diagram-orgchart':
+        specifier: workspace:^
+        version: link:../diagram-orgchart
       '@mermaid-js/diagram-packet':
         specifier: workspace:^
         version: link:../diagram-packet
@@ -526,6 +529,9 @@ importers:
       '@mermaid-js/diagram-mindmap':
         specifier: workspace:^
         version: link:../diagram-mindmap
+      '@mermaid-js/diagram-orgchart':
+        specifier: workspace:^
+        version: link:../diagram-orgchart
       '@mermaid-js/diagram-packet':
         specifier: workspace:^
         version: link:../diagram-packet
@@ -904,6 +910,15 @@ importers:
         specifier: workspace:^
         version: link:../shared
 
+  packages/diagram-orgchart:
+    devDependencies:
+      '@mermaid-js/core':
+        specifier: workspace:^
+        version: link:../core
+      '@mermaid-js/shared':
+        specifier: workspace:^
+        version: link:../shared
+
   packages/diagram-packet:
     devDependencies:
       '@mermaid-js/core':
@@ -1119,6 +1134,9 @@ importers:
       '@mermaid-js/diagram-mindmap':
         specifier: workspace:*
         version: link:../diagram-mindmap
+      '@mermaid-js/diagram-orgchart':
+        specifier: workspace:*
+        version: link:../diagram-orgchart
       '@mermaid-js/diagram-packet':
         specifier: workspace:*
         version: link:../diagram-packet
@@ -1261,6 +1279,9 @@ importers:
       '@mermaid-js/diagram-mindmap':
         specifier: workspace:*
         version: link:../diagram-mindmap
+      '@mermaid-js/diagram-orgchart':
+        specifier: workspace:*
+        version: link:../diagram-orgchart
       '@mermaid-js/diagram-packet':
         specifier: workspace:*
         version: link:../diagram-packet
@@ -1553,6 +1574,9 @@ importers:
       '@mermaid-js/diagram-mindmap':
         specifier: workspace:*
         version: link:../diagram-mindmap
+      '@mermaid-js/diagram-orgchart':
+        specifier: workspace:*
+        version: link:../diagram-orgchart
       '@mermaid-js/diagram-packet':
         specifier: workspace:*
         version: link:../diagram-packet

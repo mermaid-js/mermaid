@@ -98,7 +98,12 @@ describe('JSON diagrams through the public API (#1521)', () => {
     ]) {
       expect(m.detectType(text), text).toBe('json');
     }
-    expect(DETECTORS.slice(-3).map((d) => d.type)).toEqual(['json', 'yaml', 'zenuml']);
+    const types = DETECTORS.map((d) => d.type);
+    expect(types.slice(types.indexOf('json'), types.indexOf('json') + 3)).toEqual([
+      'json',
+      'yaml',
+      'zenuml',
+    ]);
     expect(DETECTORS.find((d) => d.type === 'json')?.pattern.source).toBe(
       '^\\s*json(?:-beta)?(?![\\w-])'
     );

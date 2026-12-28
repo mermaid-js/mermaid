@@ -1,0 +1,75 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`orgchart diagrams > centers wide labels and secondary labels without breaking box borders 1`] = `
+"      Team
+
+        ┌───────┐
+        │  CEO  │
+        │ Anna  │
+        │       │
+        └───┬───┘
+            │
+            │
+            │
+┌───────┐   │
+│ 漢字  │   │
+│   é   ├───┤
+│       │   │
+└───────┘   │
+            │
+            │
+            │
+        ┌───┴───┐
+        │       │
+        │  R&D  │
+        │       │
+        └───────┘"
+`;
+
+exports[`orgchart diagrams > draws boxed orgcharts using ascii glyphs 1`] = `
+"        +-------+
+        |  CEO  |
+        +---+---+
+            |
+            |
+            |
++-------+   |   +-------+
+|  HR   +---+---+ Legal |
++-------+   |   +-------+
+            |
+      +-----+-----+
+      |           |
+  +---+---+   +---+---+
+  |   A   |   |   B   |
+  +---+---+   +-------+
+      |
+      |
+      |
+  +---+---+
+  |  A1   |
+  +-------+"
+`;
+
+exports[`orgchart diagrams > draws boxed orgcharts using unicode glyphs 1`] = `
+"        ┌───────┐
+        │  CEO  │
+        └───┬───┘
+            │
+            │
+            │
+┌───────┐   │   ┌───────┐
+│  HR   ├───┼───┤ Legal │
+└───────┘   │   └───────┘
+            │
+      ┌─────┴─────┐
+      │           │
+  ┌───┴───┐   ┌───┴───┐
+  │   A   │   │   B   │
+  └───┬───┘   └───────┘
+      │
+      │
+      │
+  ┌───┴───┐
+  │  A1   │
+  └───────┘"
+`;

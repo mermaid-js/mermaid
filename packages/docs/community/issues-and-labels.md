@@ -57,7 +57,7 @@ An issue or pull request can have up to four labels from each of these families.
 
 <!-- Generated from .github/labels.yml by `pnpm gen:labels`. Do not edit by hand. -->
 
-**Diagram types:** one label per diagram type: `diagram: agentflow`, `diagram: architecture`, `diagram: block`, `diagram: c4`, `diagram: class`, `diagram: cynefin`, `diagram: er`, `diagram: eventmodeling`, `diagram: flowchart`, `diagram: gantt`, `diagram: gitgraph`, `diagram: info`, `diagram: ishikawa`, `diagram: journey`, `diagram: json`, `diagram: kanban`, `diagram: mindmap`, `diagram: packet`, `diagram: pie`, `diagram: quadrant`, `diagram: radar`, `diagram: railroad`, `diagram: requirement`, `diagram: sankey`, `diagram: sequence`, `diagram: state`, `diagram: swimlane`, `diagram: timeline`, `diagram: treemap`, `diagram: treeview`, `diagram: usecase`, `diagram: venn`, `diagram: wardley`, `diagram: xychart` and `diagram: zenuml`. We also have:
+**Diagram types:** one label per diagram type: `diagram: agentflow`, `diagram: architecture`, `diagram: block`, `diagram: c4`, `diagram: class`, `diagram: cynefin`, `diagram: er`, `diagram: eventmodeling`, `diagram: flowchart`, `diagram: gantt`, `diagram: gitgraph`, `diagram: info`, `diagram: ishikawa`, `diagram: journey`, `diagram: json`, `diagram: kanban`, `diagram: mindmap`, `diagram: orgchart`, `diagram: packet`, `diagram: pie`, `diagram: quadrant`, `diagram: radar`, `diagram: railroad`, `diagram: requirement`, `diagram: sankey`, `diagram: sequence`, `diagram: state`, `diagram: swimlane`, `diagram: timeline`, `diagram: treemap`, `diagram: treeview`, `diagram: usecase`, `diagram: venn`, `diagram: wardley`, `diagram: xychart` and `diagram: zenuml`. We also have:
 
 | Label | Means |
 | --- | --- |

@@ -36,4 +36,5 @@ export const FIRST_PARTY_IDS: readonly string[] = [
   'usecase',
   'json',
   'zenuml',
+  'orgchart',
 ];

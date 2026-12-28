@@ -67,6 +67,39 @@ describe('the per-type first-paint highlighters (D134)', () => {
       expect(spans(text)).toContain('sequenceDiagram:keyword');
     });
 
+    it.each(['orgchart', 'orgchart-beta'])(
+      'highlights orgchart node labels as variables after %s',
+      (header) => {
+        const text = `${header}\n  CEO\n    orgchart\n    staff orgchart\n`;
+        const result = spans(text);
+        expect(result[0]).toBe(`${header}:keyword`);
+        expect(result.filter((span) => span === 'orgchart:variable')).toHaveLength(2);
+      }
+    );
+
+    it('highlights a staff node named orgchart-beta as a variable', () => {
+      const text = 'orgchart\n  CEO\n    staff orgchart-beta\n    Engineer\n';
+      expect(spans(text)).toContain('orgchart-beta:variable');
+    });
+
+    it('updates orgchart highlighting after editing the header and a node label', () => {
+      let state = EditorState.create({
+        doc: 'orgchart\n  CEO\n    Engineer\n',
+        extensions: mermaidLanguage(),
+      });
+      treeOf(state);
+      const label = state.doc.toString().indexOf('Engineer');
+      state = state.update({
+        changes: { from: label, to: label + 'Engineer'.length, insert: 'orgchart' },
+      }).state;
+      expect(spans(state.doc.toString(), treeOf(state))).toContain('orgchart:variable');
+      state = state.update({
+        changes: { from: 'orgchart'.length, insert: '-beta' },
+      }).state;
+      expect(spans(state.doc.toString(), treeOf(state))).toEqual(spans(state.doc.toString()));
+      expect(spans(state.doc.toString(), treeOf(state))).toContain('orgchart:variable');
+    });
+
     it.each([
       ['a type v12 does not know', 'notADiagram\n  A --> B\n'],
       ['an empty text', ''],

@@ -1,0 +1,23 @@
+# How this package plugs into the shared workspace tools. Not published.
+configDefaults: true
+
+grammars:
+  - type: orgchart
+    title: Organization chart diagram syntax
+    kinds:
+      module: parser/tokens.ts
+      object: T
+
+languageBundle:
+  renderer:
+    - render.ts
+    - layout.ts
+    - diagram-layout.ts
+    - ascii.ts
+    - plugin.ts
+    - index.ts
+    - testing.ts
+
+release:
+  summary: 'The organization chart diagram plugin (SVG and text; `orgchart`).'
+  install: 'with `mermaid/slim`'

@@ -47,6 +47,7 @@ x-mermaid-fragment:
     - { from: wardley-beta.look, when: handDrawn, to: handDrawn, value: true }
     - { from: cynefin.look, when: handDrawn, to: handDrawn, value: true }
     - { from: railroad.look, when: handDrawn, to: handDrawn, value: true }
+    - { from: orgchart.look, when: handDrawn, to: handDrawn, value: true }
 properties:
   handDrawn:
     description: |

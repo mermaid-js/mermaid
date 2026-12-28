@@ -262,6 +262,7 @@ function sidebarSyntax() {
             syntaxItem('Timeline', 'timeline'),
             syntaxItem('Treemap', 'treemap'),
             syntaxItem('TreeView', 'treeView'),
+            syntaxItem('Organization Chart', 'orgchart'),
             syntaxItem('Use Case Diagram', 'usecase'),
             syntaxItem('User Journey', 'userJourney'),
             syntaxItem('Venn', 'venn'),

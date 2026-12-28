@@ -49,3 +49,4 @@ does not support throws `UnsupportedFormatError`. See [ASCII output](ascii.md) f
 | `json` | `@mermaid-js/diagram-json` | yes | yes |
 | `yaml` | `@mermaid-js/diagram-json` | yes | yes |
 | `zenuml` | `@mermaid-js/diagram-zenuml` | yes | yes |
+| `orgchart` | `@mermaid-js/diagram-orgchart` | yes | yes |

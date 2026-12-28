@@ -217,6 +217,12 @@ export const configFragment: ConfigFragment = {
       "when": "handDrawn",
       "to": "handDrawn",
       "value": true
+    },
+    {
+      "from": "orgchart.look",
+      "when": "handDrawn",
+      "to": "handDrawn",
+      "value": true
     }
   ]
 };

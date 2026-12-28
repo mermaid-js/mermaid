@@ -1,0 +1,7 @@
+1:1-1:14 "orgchart-beta" keyword
+2:3-2:6 "ceo" node [declaration, definition]
+2:6-2:11 "[CEO]" variable
+3:5-3:10 "staff" keyword
+3:11-3:18 "Advisor" variable
+4:5-4:13 "Engineer" variable
+4:14-4:24 "%% comment" comment

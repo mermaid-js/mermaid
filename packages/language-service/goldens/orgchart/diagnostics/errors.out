@@ -1,0 +1,2 @@
+4:7-4:13 "Report" error ORGCHART_STAFF: Staff node "Advisor" cannot have reports or staff.
+5:5-5:19 "ceo[Duplicate]" error ORGCHART_DUPLICATE_ID: Duplicate node id "ceo".

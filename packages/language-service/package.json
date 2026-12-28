@@ -61,6 +61,7 @@
     "@mermaid-js/diagram-json": "workspace:*",
     "@mermaid-js/diagram-kanban": "workspace:*",
     "@mermaid-js/diagram-mindmap": "workspace:*",
+    "@mermaid-js/diagram-orgchart": "workspace:*",
     "@mermaid-js/diagram-packet": "workspace:*",
     "@mermaid-js/diagram-pie": "workspace:*",
     "@mermaid-js/diagram-quadrant": "workspace:*",
@@ -128,6 +129,9 @@
       "optional": true
     },
     "@mermaid-js/diagram-mindmap": {
+      "optional": true
+    },
+    "@mermaid-js/diagram-orgchart": {
       "optional": true
     },
     "@mermaid-js/diagram-packet": {
@@ -198,6 +202,7 @@
     "@mermaid-js/diagram-json": "workspace:*",
     "@mermaid-js/diagram-kanban": "workspace:*",
     "@mermaid-js/diagram-mindmap": "workspace:*",
+    "@mermaid-js/diagram-orgchart": "workspace:*",
     "@mermaid-js/diagram-packet": "workspace:*",
     "@mermaid-js/diagram-pie": "workspace:*",
     "@mermaid-js/diagram-quadrant": "workspace:*",

@@ -39,6 +39,7 @@ multigraph
 newpage
 nodesep
 NOTEGROUP
+orgchart
 Pinterest
 procs
 rankdir

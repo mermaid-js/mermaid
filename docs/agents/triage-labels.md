@@ -49,6 +49,7 @@ Specs and tasks created by `/to-spec` and `/to-tickets` live in `.scratch/`, ski
 | `diagram: json` | The json diagram type | triage agent, PR path labeler |
 | `diagram: kanban` | The kanban diagram type | triage agent, PR path labeler |
 | `diagram: mindmap` | The mindmap diagram type | triage agent, PR path labeler |
+| `diagram: orgchart` | The orgchart diagram type | triage agent, PR path labeler |
 | `diagram: packet` | The packet diagram type | triage agent, PR path labeler |
 | `diagram: pie` | The pie diagram type | triage agent, PR path labeler |
 | `diagram: quadrant` | The quadrant diagram type | triage agent, PR path labeler |

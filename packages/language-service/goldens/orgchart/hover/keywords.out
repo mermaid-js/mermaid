@@ -1,0 +1,10 @@
+@ 2:8  title| Organization
+  2:3-2:8 "title"
+  | **`title`**
+  |
+  | The visible chart title.
+@ 4:8  sta|ff Advisor
+  4:5-4:10 "staff"
+  | **`staff`**
+  |
+  | `staff` marks a staff node rather than a reporting node.

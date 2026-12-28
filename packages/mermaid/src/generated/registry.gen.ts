@@ -267,6 +267,12 @@ const ROWS: readonly FirstPartyEntry[] = [
     load: () => import('@mermaid-js/diagram-zenuml').then((m) => m.zenuml),
     loadAscii: textLoader('zenuml'),
   },
+  {
+    type: 'orgchart',
+    pattern: /^\s*orgchart(?:-beta)?(?=\s|%%|$)/,
+    load: () => import('@mermaid-js/diagram-orgchart').then((m) => m.orgchart),
+    loadAscii: textLoader('orgchart'),
+  },
 ];
 
 const SVG: readonly string[] = ['svg'];
