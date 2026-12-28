@@ -43,6 +43,7 @@ import {
   isSeqItem,
   splitKey,
   fold,
+  foldBlock,
   stripComment,
   mappingIndicator,
   nonPrintable,
@@ -64,7 +65,6 @@ const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 const RE_FLOW_KEY_END = /[ \t\n\r,[\]{}]/;
 const RE_FLOW_INDICATOR = /[,[\]{}]/;
-const RE_LEADING_BLANK = /^[ \t]/;
 const RE_BLOCK_HEADER = /^[|>][-+0-9]*[ \t]*(?:#.*)?$/s;
 const RE_INDENT_DIGIT = /[1-9]/;
 const END_EXPECTED = 'end of the stream or a document separator is expected';
@@ -582,23 +582,7 @@ export class YamlReader {
       out.pop();
       trailing++;
     }
-    let text: string;
-    if (folded) {
-      text = '';
-      for (let i = 0; i < out.length; i++) {
-        const cur = out[i] ?? '';
-        if (i > 0) {
-          const prev = out[i - 1] ?? '';
-          if (cur === '') text += '\n';
-          else if (prev !== '') {
-            text += RE_LEADING_BLANK.test(prev) || RE_LEADING_BLANK.test(cur) ? '\n' : ' ';
-          }
-        }
-        text += cur;
-      }
-    } else {
-      text = out.join('\n');
-    }
+    const text = folded ? foldBlock(out) : out.join('\n');
     if (out.length === 0) return chomp === '+' ? '\n'.repeat(trailing) : '';
     if (chomp === '-') return text;
     if (chomp === '+') return text + '\n'.repeat(trailing + 1);

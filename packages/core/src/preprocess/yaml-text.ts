@@ -21,6 +21,7 @@ import {
 } from '../parser-kit/char-codes.ts';
 import { lineEnd } from '../parser-kit/scanner.ts';
 
+const RE_LEADING_BLANK = /^[ \t]/;
 const RE_KEY_START = /[ \t\n\r#:,[\]{}&*!|>'"%@`]/;
 
 export function isSpaceOrBreak(ch: string | undefined): boolean {
@@ -116,6 +117,27 @@ export function fold(raw: string): string {
   return lines
     .join('\n')
     .replace(/\n+/g, (m) => (m.length === 1 ? ' ' : '\n'.repeat(m.length - 1)));
+}
+
+/** The lines of a folded block scalar (`>`), without its trailing blank lines, as one text. */
+export function foldBlock(lines: readonly string[]): string {
+  let text = '';
+  let prev: string | undefined;
+  let blanks = 0;
+  for (const line of lines) {
+    if (line === '') {
+      blanks++;
+      continue;
+    }
+    // A line break next to a more indented line is not folded.
+    const kept = prev !== undefined && (RE_LEADING_BLANK.test(prev) || RE_LEADING_BLANK.test(line));
+    const breaks = blanks + (kept ? 1 : 0);
+    text += prev !== undefined && breaks === 0 ? ' ' : '\n'.repeat(breaks);
+    text += line;
+    prev = line;
+    blanks = 0;
+  }
+  return text;
 }
 
 export function stripComment(s: string): string {
