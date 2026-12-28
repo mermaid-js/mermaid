@@ -249,28 +249,35 @@ const RE_IMG_OPEN = /<img(?=[\s/>])/gi;
 /** How many of `raw`'s spans may be boxed: none in a label that holds a placeholder character. */
 const roomIn = (raw: string): number => (RE_PLACEHOLDER.test(raw) ? 0 : MAX_BOXES);
 
+/** End of the `<img` tag that opens at `start`, or undefined when it is not a tag. */
+function imgTagEnd(raw: string, start: number): number | undefined {
+  let quote = '';
+  for (let j = start + 4; j < raw.length; j++) {
+    const ch = raw[j] as string;
+    if (ch === '\n' || ch === '\r') return undefined;
+    if (quote) {
+      if (ch === quote) quote = '';
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '>') {
+      return j + 1;
+    } else if (ch === '<') {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
 /** Source ranges of `<img …>` tags when imageLabels is enabled: provider spans inside them are text. */
 function imgTagRanges(raw: string): readonly (readonly [number, number])[] {
   const ranges: [number, number][] = [];
   let cursor = 0;
   for (const m of raw.matchAll(RE_IMG_OPEN)) {
     if (m.index < cursor) continue;
-    let quote = '';
-    for (let j = m.index + 4; j < raw.length; j++) {
-      const ch = raw[j] as string;
-      if (ch === '\n' || ch === '\r') break;
-      if (quote) {
-        if (ch === quote) quote = '';
-      } else if (ch === '"' || ch === "'") {
-        quote = ch;
-      } else if (ch === '>') {
-        ranges.push([m.index, j + 1]);
-        cursor = j + 1;
-        break;
-      } else if (ch === '<') {
-        break;
-      }
-    }
+    const end = imgTagEnd(raw, m.index);
+    if (end === undefined) continue;
+    ranges.push([m.index, end]);
+    cursor = end;
   }
   return ranges;
 }
