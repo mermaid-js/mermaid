@@ -20,8 +20,9 @@
  *   (`up`) or below (`down`) their end.
  *
  * Fixed on the way (GAPS #582): a pair whose cause box would reach over the head starts further
- * left, by the overlap, and a cause's bone is long enough that its box clears the spine (v12 drew
- * both boxes over them). {@link layoutIshikawaUnfixed} turns both off, for the parity spec.
+ * left, by the overlap, and a cause's bone is long enough that its box clears the spine and its
+ * sub-cause labels clear each other, the spine and the cause box (v12 drew them overlapping).
+ * {@link layoutIshikawaUnfixed} turns these fixes off, for the parity spec.
  *
  * Every text is measured first through the injected measurer (never `getBBox`) and laid out by
  * core's label layout (D225): the effect at `headFontSize` and `headWeight`, causes and
@@ -145,11 +146,15 @@ function layout(model: IshikawaModel, ctx: IshikawaLayoutContext, fix: boolean):
       if (cause === undefined) return [];
       const side = sideOf(index);
       const text = measure(cause.text, fonts.label, Infinity);
+      const plan = planCause(cause, side, subLabels);
+      const sideLen = fix
+        ? Math.max(sides[side], subCauseClearLen(plan, side, text.height + 2 * m.boxPadY))
+        : sides[side];
       const start = { x: spineX, y: spineY };
-      return [{ cause, index, side, ...causeBone(cause, side, sides[side], text, start, fix) }];
+      return [{ cause, index, side, plan, ...causeBone(cause, side, sideLen, text, start, fix) }];
     });
     const over = fix ? overHead(members, head) : 0;
-    const laid = members.map((member) => placeCause(shifted(member, -over), subLabels));
+    const laid = members.map((member) => placeCause(shifted(member, -over)));
     spineX -= over;
     pairs.push({ x: spineX, causes: laid });
     let left = Infinity;
@@ -266,16 +271,18 @@ interface CauseBone {
   readonly box: Rect;
 }
 
-/** A cause of a pair, with its bone and label. */
+/** A cause of a pair, with its bone, label and measured sub-causes. */
 interface Member extends CauseBone {
   readonly cause: IshikawaCause;
   readonly index: number;
   readonly side: IshikawaSide;
+  readonly plan: CausePlan;
 }
 
 /**
  * A cause's bone from `start` and its boxed label. With `fix`, the bone is long enough that the
- * box clears the spine (v12 drew a tall label on a short bone across it).
+ * box clears the spine and the sub-cause labels clear each other, the spine and the box (v12 drew
+ * a tall label across the spine and long sub-cause labels over each other).
  */
 function causeBone(
   cause: IshikawaCause,
@@ -401,11 +408,56 @@ interface SubLabels {
   readonly measure: Measure;
 }
 
-/** A cause's bone, its boxed label, and its sub-causes (v12 `drawBranch`). */
-function placeCause(member: Member, labels: SubLabels): IshikawaCauseLayout {
-  const { cause, index, side, seg, dy, label, box } = member;
-  const dir = sign(side);
+/** A cause's flattened descendants and their measured labels. */
+interface CausePlan {
+  readonly entries: Entry[];
+  readonly slots: number[];
+  readonly texts: MeasuredLabel[];
+}
+
+function planCause(cause: IshikawaCause, side: IshikawaSide, labels: SubLabels): CausePlan {
   const { entries, slots } = flatten(cause, side);
+  const texts = entries.map((entry) => labels.measure(entry.cause.text, labels.font, labels.wrap));
+  return { entries, slots, texts };
+}
+
+/**
+ * Minimum bone length so sub-cause labels at adjacent slots do not overlap vertically, slot 0
+ * clears the spine, and the last slot clears the cause's box.
+ */
+function subCauseClearLen(plan: CausePlan, side: IshikawaSide, causeBoxHeight: number): number {
+  const n = plan.entries.length;
+  if (n === 0) return 0;
+  const dir = sign(side);
+  const oddKind = side === 'upper' ? 'up' : 'down';
+  const spans = new Array<{ top: number; bottom: number }>(n);
+  for (let i = 0; i < n; i++) {
+    const kind = horizontal(plan.entries[i]!.depth) ? 'align' : oddKind;
+    const placed = placeLabel(plan.texts[i]!, kind, { x: 0, y: 0 });
+    spans[plan.slots[i]!] = { top: placed.y, bottom: placed.y + placed.height };
+  }
+  let minGap = 0;
+  for (let s = 0; s < n - 1; s++) {
+    const near = spans[s]!;
+    const far = spans[s + 1]!;
+    minGap = Math.max(minGap, dir > 0 ? near.bottom - far.top : far.bottom - near.top);
+  }
+  const first = spans[0]!;
+  const last = spans[n - 1]!;
+  const boxEdge = m.labelOffset - causeBoxHeight / 2;
+  minGap = Math.max(
+    minGap,
+    dir > 0 ? -first.top : first.bottom,
+    dir > 0 ? last.bottom - boxEdge : -last.top - boxEdge
+  );
+  return (minGap * (n + 1)) / SIN;
+}
+
+/** A cause's bone, its boxed label, and its sub-causes (v12 `drawBranch`). */
+function placeCause(member: Member): IshikawaCauseLayout {
+  const { cause, index, side, seg, dy, label, box, plan } = member;
+  const dir = sign(side);
+  const { entries, slots, texts } = plan;
   const slotY = (slot: number): number => seg.y1 + dy * ((slot + 1) / (entries.length + 1));
 
   const causeParent: ParentBone = { seg, childCount: cause.causes.length, placed: 0 };
@@ -434,7 +486,6 @@ function placeCause(member: Member, labels: SubLabels): IshikawaCauseLayout {
       kind = oddKind;
     }
     if (childCount > 0) parents.set(i, { seg: sub, childCount, placed: 0 });
-    const text = labels.measure(entry.cause.text, labels.font, labels.wrap);
     return {
       ast: entry.cause.ast,
       parent: entry.parentAst,
@@ -442,7 +493,7 @@ function placeCause(member: Member, labels: SubLabels): IshikawaCauseLayout {
       kind,
       slot,
       bone: bone(sub, entry.depth, side, m.subBoneStroke),
-      label: placeLabel(text, kind, { x: sub.x2, y }),
+      label: placeLabel(texts[i]!, kind, { x: sub.x2, y }),
     };
   });
 

@@ -1,6 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { tableMeasurer } from '@mermaid-js/core/text';
 import type { Theme } from '@mermaid-js/core/theme';
-import { ishikawaTestConfig, ishikawaTestContext, ishikawaTestTheme } from '../test-context.ts';
+import {
+  ishikawaTestConfig,
+  ishikawaTestContext,
+  ishikawaTestTheme,
+  parsedIshikawa,
+} from '../test-context.ts';
+import { ishikawaLabelOverlaps } from './invariants.ts';
 import { layoutIshikawa } from './layout.ts';
 import { fixture, roundMeasurer } from './mmd.fixtures.ts';
 import type { IshikawaLayout } from './types.ts';
@@ -334,5 +341,61 @@ describe('ishikawa layout: label boxes clear the spine (fixed on the way)', () =
   it("keeps v12's length when the box already clears it", () => {
     const cause = laid(`${PR}/4-should-render-with-a-single-cause`).pairs[0]!.causes[0]!;
     expect(cause.bone.y1 - cause.bone.y2).toBeCloseTo(49.513403, 5);
+  });
+});
+
+describe('ishikawa layout: sub-cause labels clear each other (#9578)', () => {
+  it('grows a cause bone so long sub-cause labels do not overlap', () => {
+    const source = [
+      'ishikawa',
+      '  Late delivery',
+      '  People',
+      '    No training',
+      '    Sick leave',
+      '    High turnover',
+      '    Low morale',
+      '    No bonus',
+      '    Bad shifts',
+      '  Process',
+      '    Orders are checked by hand two times before they leave the warehouse',
+      '    No tracking of the parcels after they have left the building on the truck',
+    ].join('\n');
+    const { model } = parsedIshikawa(source);
+    for (const measurer of [roundMeasurer, tableMeasurer]) {
+      const layout = layoutIshikawa(model, ishikawaTestContext(classic, {}, [], measurer));
+      expect(ishikawaLabelOverlaps(layout), measurer.id).toEqual([]);
+      const process = layout.pairs[0]!.causes[1]!;
+      const [first, second] = process.subCauses;
+      expect(first!.label.y + first!.label.height, measurer.id).toBeLessThanOrEqual(
+        second!.label.y
+      );
+      expect(second!.label.y + second!.label.height, measurer.id).toBeLessThanOrEqual(
+        process.box.y
+      );
+    }
+  });
+
+  it('also grows an upper cause bone so long sub-cause labels clear each other and the box', () => {
+    const source = [
+      'ishikawa',
+      '  Late delivery',
+      '  Process',
+      '    Orders are checked by hand two times before they leave the warehouse',
+      '    No tracking of the parcels after they have left the building on the truck',
+      '  People',
+      '    No training',
+      '    Sick leave',
+      '    High turnover',
+      '    Low morale',
+      '    No bonus',
+      '    Bad shifts',
+    ].join('\n');
+    const { model } = parsedIshikawa(source);
+    const layout = layoutIshikawa(model, ishikawaTestContext(classic, {}, [], tableMeasurer));
+    expect(ishikawaLabelOverlaps(layout)).toEqual([]);
+    const process = layout.pairs[0]!.causes[0]!;
+    const [first, second] = process.subCauses;
+    expect(second!.label.y + second!.label.height).toBeLessThanOrEqual(first!.label.y);
+    expect(process.box.y + process.box.height).toBeLessThanOrEqual(second!.label.y);
   });
 });
