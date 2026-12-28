@@ -1,0 +1,144 @@
+import type { RenderContext } from '@mermaid-js/core';
+import { layoutLabel } from '@mermaid-js/core/text';
+import type { FontKey, MeasuredLabel } from '@mermaid-js/core/text';
+import type { BowtieModel, BowtieNode, BowtieNodeKind, BowtiePath } from './model.ts';
+
+export const BOWTIE_METRICS = { padding: 20, inset: 16, gap: 40, rowGap: 32, labelWidth: 220, minWidth: 180 } as const;
+
+export const KIND_LABELS: Readonly<Record<BowtieNodeKind, string>> = {
+  hazard: 'Hazard context',
+  topEvent: 'Top event',
+  threat: 'Threat',
+  preventiveBarrier: 'Preventive barrier',
+  mitigativeBarrier: 'Mitigative barrier',
+  consequence: 'Consequence',
+};
+
+export interface BowtieBox {
+  readonly node: BowtieNode;
+  readonly label: MeasuredLabel;
+  readonly heading: MeasuredLabel;
+  readonly width: number;
+  readonly height: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface BowtieLink {
+  readonly ast: string;
+  readonly from: BowtieBox;
+  readonly to: BowtieBox;
+  readonly bend: number;
+}
+
+export interface BowtieLayout {
+  readonly boxes: readonly BowtieBox[];
+  readonly links: readonly BowtieLink[];
+  readonly hazard: BowtieBox | undefined;
+  readonly top: BowtieBox | undefined;
+  readonly title: MeasuredLabel | undefined;
+  readonly width: number;
+  readonly height: number;
+  readonly font: FontKey;
+  readonly headingFont: FontKey;
+}
+
+export type BowtieLayoutContext = Pick<RenderContext, 'measurer' | 'theme' | 'inline'>;
+type MeasuredNode = Omit<BowtieBox, 'x' | 'y'>;
+
+function measuredNodes(model: BowtieModel, ctx: BowtieLayoutContext, font: FontKey, small: FontKey): Map<string, MeasuredNode> {
+  const nodes = new Map<string, MeasuredNode>();
+  for (const node of model.nodes) {
+    const options = ctx.inline ? { inline: ctx.inline, role: 'node' as const } : { role: 'node' as const };
+    const label = layoutLabel(node.label, font, BOWTIE_METRICS.labelWidth, ctx.measurer, options);
+    const heading = layoutLabel(KIND_LABELS[node.kind], small, BOWTIE_METRICS.labelWidth, ctx.measurer);
+    const width = Math.max(BOWTIE_METRICS.minWidth, Math.max(label.width, heading.width) + 2 * BOWTIE_METRICS.inset);
+    const height = label.height + heading.height + 3 * BOWTIE_METRICS.inset;
+    nodes.set(node.id, { node, label, heading, width, height });
+  }
+  return nodes;
+}
+
+function columnCount(paths: readonly BowtiePath[]): number {
+  let count = 1;
+  for (const path of paths) count = Math.max(count, path.nodes.length - 1);
+  return count;
+}
+
+function sideBoxes(
+  paths: readonly BowtiePath[],
+  measured: ReadonlyMap<string, MeasuredNode>,
+  side: 'left' | 'right',
+  columns: number,
+  place: { readonly startX: number; readonly topY: number; readonly pitch: number; readonly row: number; readonly rows: number; readonly cellWidth: number }
+): BowtieBox[] {
+  const boxes: BowtieBox[] = [];
+  for (const [row, path] of paths.entries()) {
+    const ids = side === 'left' ? path.nodes.slice(0, -1) : path.nodes.slice(1);
+    for (const [index, id] of ids.entries()) {
+      const node = measured.get(id);
+      if (!node) continue;
+      const column = side === 'left'
+        ? (index === 0 ? 0 : columns - ids.length + index)
+        : (index === ids.length - 1 ? columns - 1 : index);
+      const centerY = place.topY + (row + (place.rows - paths.length) / 2 + 0.5) * place.row;
+      boxes.push({ ...node, x: place.startX + column * place.pitch + (place.cellWidth - node.width) / 2, y: centerY - node.height / 2 });
+    }
+  }
+  return boxes;
+}
+
+function pathLinks(paths: readonly BowtiePath[], boxes: ReadonlyMap<string, BowtieBox>, top: BowtieBox | undefined): BowtieLink[] {
+  const links: BowtieLink[] = [];
+  for (const path of paths) {
+    for (let index = 1; index < path.nodes.length; index++) {
+      const from = boxes.get(path.nodes[index - 1] ?? '');
+      const to = boxes.get(path.nodes[index] ?? '');
+      if (!from || !to) continue;
+      const bend = from === top
+        ? from.x + from.width + BOWTIE_METRICS.gap / 2
+        : to.x - BOWTIE_METRICS.gap / 2;
+      links.push({ ast: path.ast, from, to, bend });
+    }
+  }
+  return links;
+}
+
+/** Each independent path has a row; ordered barriers have separate measured columns. */
+export function layoutBowtie(model: BowtieModel, ctx: BowtieLayoutContext): BowtieLayout {
+  const m = BOWTIE_METRICS;
+  const font: FontKey = { family: ctx.theme.value('fontFamily'), size: ctx.theme.number('fontSize'), weight: 400 };
+  const headingFont: FontKey = { ...font, size: font.size * 0.8, weight: 700 };
+  const measured = measuredNodes(model, ctx, font, headingFont);
+  let cellWidth: number = m.minWidth;
+  let maxHeight = 0;
+  for (const node of measured.values()) {
+    cellWidth = Math.max(cellWidth, node.width);
+    maxHeight = Math.max(maxHeight, node.height);
+  }
+  const left = model.paths.filter((path) => path.kind === 'threatPath');
+  const right = model.paths.filter((path) => path.kind === 'consequencePath');
+  const leftColumns = columnCount(left);
+  const rightColumns = columnCount(right);
+  const pitch = cellWidth + m.gap;
+  const width = 2 * m.padding + (leftColumns + rightColumns + 1) * pitch - m.gap;
+  const title = model.title === undefined ? undefined : layoutLabel(model.title, font, width - 2 * m.padding, ctx.measurer);
+  const titleHeight = title ? title.height + m.padding : 0;
+  const context = [...measured.values()].find((node) => node.node.kind === 'hazard');
+  const event = [...measured.values()].find((node) => node.node.kind === 'topEvent');
+  const centerX = m.padding + leftColumns * pitch + cellWidth / 2;
+  const hazard = context && { ...context, x: centerX - context.width / 2, y: m.padding + titleHeight };
+  const topY = m.padding + titleHeight + (context?.height ?? 0) + m.gap;
+  const row = maxHeight + m.rowGap;
+  const rows = Math.max(left.length, right.length, 1);
+  const top = event && { ...event, x: centerX - event.width / 2, y: topY + rows * row / 2 - event.height / 2 };
+  const place = { topY, pitch, row, rows, cellWidth };
+  const boxes = [
+    ...sideBoxes(left, measured, 'left', leftColumns, { ...place, startX: m.padding }),
+    ...(hazard ? [hazard] : []),
+    ...(top ? [top] : []),
+    ...sideBoxes(right, measured, 'right', rightColumns, { ...place, startX: m.padding + (leftColumns + 1) * pitch }),
+  ];
+  return { boxes, links: pathLinks(model.paths, new Map(boxes.map((box) => [box.node.id, box])), top), hazard, top, title,
+    width, height: topY + rows * row + m.padding, font, headingFont };
+}

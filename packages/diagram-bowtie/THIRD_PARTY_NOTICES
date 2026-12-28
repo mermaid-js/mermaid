@@ -1,0 +1,23 @@
+rcagent Bowtie origin and contribution scope
+-------------------------------------------
+
+Source project: https://github.com/edithatogo/rcagent
+Revision: 1d5ae969b39bbcce4831017b4251bc48814a74e2
+Package: packages/mermaid-investigation-diagrams
+Original licence: Apache License, Version 2.0
+
+This package is a fresh v13 implementation of the typed declaration and ordered
+path proposal in https://github.com/mermaid-js/mermaid/issues/8841. Its scope and
+structural rules were informed by the downstream Bowtie implementation and
+documentation. It does not copy the downstream DOM adapter or Chevrotain parser,
+and it does not include downstream canonical case/evidence schemas.
+
+The package retains Apache-2.0 rather than relabelling that origin as MIT. The
+complete Apache License, Version 2.0 is included in LICENSE and both files are
+included in the package's files list. No rights in another contributor's code
+are relicensed by this submission.
+
+Maintainer review is needed for the final upstream licence/attribution treatment.
+The current credits.upstreams checker supports MIT, BSD-3-Clause and ISC source
+credits. This draft does not change that checker or claim that Apache source has
+already been accepted into Mermaid's distribution.

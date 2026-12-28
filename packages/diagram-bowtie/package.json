@@ -1,0 +1,48 @@
+{
+  "name": "@mermaid-js/diagram-bowtie",
+  "version": "13.0.0",
+  "description": "Bounded Bowtie barrier-analysis diagram plugin for Mermaid v13.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mermaid-js/mermaid",
+    "directory": "packages/diagram-bowtie"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "mermaid-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./language": {
+      "mermaid-source": "./src/language.ts",
+      "types": "./dist/language.d.ts",
+      "default": "./dist/language.js"
+    },
+    "./testing": { "mermaid-source": "./src/testing.ts" }
+  },
+  "files": ["dist", "README.md", "LICENSE", "THIRD_PARTY_NOTICES"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@mermaid-js/core": "workspace:*",
+    "@mermaid-js/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@mermaid-js/core": "workspace:^",
+    "@mermaid-js/shared": "workspace:^"
+  },
+  "mermaid": {
+    "plugin": "diagram",
+    "id": "bowtie",
+    "types": ["bowtie"],
+    "formats": ["svg"],
+    "export": "bowtie",
+    "language": "./dist/language.js"
+  }
+}

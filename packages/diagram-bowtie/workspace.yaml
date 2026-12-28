@@ -1,0 +1,18 @@
+# Package-local generator inputs. No runtime dependency or licence gate is changed.
+grammars:
+  - type: bowtie
+    title: Bowtie diagram syntax
+    kinds:
+      module: parser/tokens.ts
+      object: T
+
+languageBundle:
+  renderer:
+    - render.ts
+    - layout.ts
+    - plugin.ts
+    - index.ts
+
+release:
+  summary: 'The bounded Bowtie barrier-analysis plugin (`bowtie-beta`).'
+  install: 'with `mermaid/slim`'

@@ -1,0 +1,222 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "mermaid-bowtie",
+  "scopeName": "source.mermaid-bowtie",
+  "fileTypes": [
+    "mmd",
+    "mermaid"
+  ],
+  "patterns": [
+    {
+      "include": "#front-matter-start"
+    },
+    {
+      "include": "#mode-INITIAL"
+    }
+  ],
+  "repository": {
+    "rule-0": {
+      "match": "bowtie-beta(?![\\w-])",
+      "name": "keyword.control.mermaid-bowtie"
+    },
+    "rule-1": {
+      "match": "hazard(?![\\w-])",
+      "name": "keyword.control.mermaid-bowtie"
+    },
+    "rule-2": {
+      "match": "topEvent(?![\\w-])",
+      "name": "keyword.control.mermaid-bowtie"
+    },
+    "rule-3": {
+      "match": "threat(?![\\w-])",
+      "name": "keyword.control.mermaid-bowtie"
+    },
+    "rule-4": {
+      "match": "preventiveBarrier(?![\\w-])",
+      "name": "keyword.control.mermaid-bowtie"
+    },
+    "rule-5": {
+      "match": "mitigativeBarrier(?![\\w-])",
+      "name": "keyword.control.mermaid-bowtie"
+    },
+    "rule-6": {
+      "match": "consequence(?![\\w-])",
+      "name": "keyword.control.mermaid-bowtie"
+    },
+    "rule-7": {
+      "match": "threatPath(?![\\w-])",
+      "name": "keyword.control.mermaid-bowtie"
+    },
+    "rule-8": {
+      "match": "consequencePath(?![\\w-])",
+      "name": "keyword.control.mermaid-bowtie"
+    },
+    "rule-9": {
+      "match": "title[\\t ]+(?:\"(?:[^\"\\\\\\r\\n]|\\\\[^\\r\\n])*\"|(?!\")(?:(?!%%)[^\\r\\n])*)[\\t ]*",
+      "name": "keyword.control.mermaid-bowtie"
+    },
+    "rule-10": {
+      "match": "accTitle[\\t ]*:[\\t ]*(?:\"(?:[^\"\\\\\\r\\n]|\\\\[^\\r\\n])*\"|(?!\")(?:(?!%%)[^\\r\\n])*)[\\t ]*",
+      "name": "keyword.control.mermaid-bowtie"
+    },
+    "rule-11": {
+      "match": "accDescr[\\t ]*\\{[^}]*\\}",
+      "name": "keyword.control.mermaid-bowtie"
+    },
+    "rule-12": {
+      "match": "accDescr[\\t ]*:[\\t ]*(?:\"(?:[^\"\\\\\\r\\n]|\\\\[^\\r\\n])*\"|(?!\")(?:(?!%%)[^\\r\\n])*)[\\t ]*",
+      "name": "keyword.control.mermaid-bowtie"
+    },
+    "rule-13": {
+      "match": "[A-Za-z][A-Za-z0-9_-]{0,63}",
+      "name": "variable.other.mermaid-bowtie"
+    },
+    "rule-14": {
+      "match": "\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\\\x2fbfnrt]|\\\\u[0-9a-fA-F]{4})*\"",
+      "name": "string.quoted.mermaid-bowtie"
+    },
+    "rule-15": {
+      "match": "-->",
+      "name": "keyword.operator.mermaid-bowtie"
+    },
+    "rule-16": {
+      "match": "\\r\\n|\\n|\\r"
+    },
+    "rule-17": {
+      "match": "[\\t ]+"
+    },
+    "rule-18": {
+      "begin": "%%\\{",
+      "end": "\\}%%",
+      "name": "meta.embedded.mermaid-bowtie"
+    },
+    "rule-19": {
+      "match": "%%[^\\r\\n]*",
+      "name": "comment.line.mermaid-bowtie"
+    },
+    "mode-INITIAL": {
+      "patterns": [
+        {
+          "include": "#rule-0"
+        },
+        {
+          "include": "#rule-1"
+        },
+        {
+          "include": "#rule-2"
+        },
+        {
+          "include": "#rule-3"
+        },
+        {
+          "include": "#rule-4"
+        },
+        {
+          "include": "#rule-5"
+        },
+        {
+          "include": "#rule-6"
+        },
+        {
+          "include": "#rule-7"
+        },
+        {
+          "include": "#rule-8"
+        },
+        {
+          "include": "#rule-9"
+        },
+        {
+          "include": "#rule-10"
+        },
+        {
+          "include": "#rule-11"
+        },
+        {
+          "include": "#rule-12"
+        },
+        {
+          "include": "#rule-13"
+        },
+        {
+          "include": "#rule-14"
+        },
+        {
+          "include": "#rule-15"
+        },
+        {
+          "include": "#rule-16"
+        },
+        {
+          "include": "#rule-17"
+        },
+        {
+          "include": "#rule-18"
+        },
+        {
+          "include": "#rule-19"
+        }
+      ]
+    },
+    "front-matter-start": {
+      "begin": "\\A(?=[^\\S\\n]*(?:---[^\\S\\n]*)?$)",
+      "end": "(?=\\S)",
+      "applyEndPatternLast": 1,
+      "patterns": [
+        {
+          "include": "#front-matter"
+        }
+      ]
+    },
+    "front-matter": {
+      "begin": "(^[^\\S\\n]*---[^\\S\\n]*$)\\n?",
+      "beginCaptures": {
+        "1": {
+          "name": "meta.embedded.mermaid-bowtie"
+        }
+      },
+      "end": "(?!)",
+      "patterns": [
+        {
+          "include": "#front-matter-yaml"
+        }
+      ]
+    },
+    "front-matter-yaml": {
+      "begin": "^(?:([^\\S\\n]*---[^\\S\\n]*$)\\n?|(?=[ \\t\\r]*[^ \\t\\r\\n]))",
+      "beginCaptures": {
+        "1": {
+          "name": "meta.embedded.mermaid-bowtie"
+        }
+      },
+      "end": "(?!)",
+      "patterns": [
+        {
+          "include": "#front-matter-body"
+        },
+        {
+          "match": "#.*",
+          "name": "comment.line.mermaid-bowtie"
+        },
+        {
+          "match": "^[^\\S\\n]*(?:- )?[^\\s#:'\"-][^:#\\n]*(?=:(?:\\s|$))",
+          "name": "variable.other.mermaid-bowtie"
+        }
+      ]
+    },
+    "front-matter-body": {
+      "begin": "^[^\\S\\n]*---[^\\S\\n]*$",
+      "beginCaptures": {
+        "0": {
+          "name": "meta.embedded.mermaid-bowtie"
+        }
+      },
+      "end": "(?!)",
+      "patterns": [
+        {
+          "include": "#mode-INITIAL"
+        }
+      ]
+    }
+  }
+}
