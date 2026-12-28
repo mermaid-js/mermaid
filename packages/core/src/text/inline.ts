@@ -281,6 +281,25 @@ function protectedEnd(
   return undefined;
 }
 
+/** Whether `at` lies inside one of `ranges`. */
+function inRanges(at: number, ranges: readonly (readonly [number, number])[]): boolean {
+  return ranges.some(([from, to]) => from <= at && at < to);
+}
+
+/** Where to resume after a span that overlaps a tag range, if it does. */
+function resumeAfter(
+  start: number,
+  next: number,
+  ranges: readonly (readonly [number, number])[]
+): number | undefined {
+  const end = protectedEnd(start, next, ranges);
+  if (end === undefined) return undefined;
+  return inRanges(start, ranges) ? end : next;
+}
+
+const isCovered = (s: Found<unknown>, covered: readonly Found<unknown>[]): boolean =>
+  covered.some((c) => c.start <= s.start && s.next <= c.next);
+
 /** A span found from `at`: its owner (`by`), where it starts and ends (`next`), and its `source`. */
 interface Found<P> {
   readonly by: P;
@@ -341,16 +360,12 @@ function warnUncovered(
   ranges: readonly (readonly [number, number])[] = []
 ): void {
   for (const find of FINDERS) {
-    for (let s = find(raw, 0); s && !spans.notRendered(s.by.ascii.feature); ) {
-      const protectedTo = protectedEnd(s.start, s.next, ranges);
-      if (protectedTo === undefined) {
-        if (!covered.some((c) => c.start <= s.start && s.next <= c.next))
-          spans.warn(ascii ? s.by.ascii : s.by.warning);
-        s = find(raw, s.next);
-      } else {
-        const openerInTag = ranges.some(([from, to]) => from <= s.start && s.start < to);
-        s = find(raw, openerInTag ? protectedTo : s.next);
-      }
+    let s = find(raw, 0);
+    while (s && !spans.notRendered(s.by.ascii.feature)) {
+      const resume = resumeAfter(s.start, s.next, ranges);
+      if (resume === undefined && !isCovered(s, covered))
+        spans.warn(ascii ? s.by.ascii : s.by.warning);
+      s = find(raw, resume ?? s.next);
     }
   }
 }
@@ -445,10 +460,9 @@ export function inlineSpans(
         found = earliest(finders, raw, searchAt)
       ) {
         const { by, start, next } = found;
-        const skipTo = protectedEnd(start, next, ranges);
-        if (skipTo !== undefined) {
-          const openerInTag = ranges.some(([from, to]) => from <= start && start < to);
-          searchAt = openerInTag ? skipTo : next;
+        const resume = resumeAfter(start, next, ranges);
+        if (resume !== undefined) {
+          searchAt = resume;
           continue;
         }
         spans.push(found);
