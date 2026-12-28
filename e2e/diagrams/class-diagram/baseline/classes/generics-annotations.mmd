@@ -1,7 +1,11 @@
 ---
-description: generic classes, annotations in the body and on their own line
+description: generic classes, one named in a relationship before its `~K~`, annotations in the body and on their own line
 ---
 classDiagram
+  Store <|-- DiskStore
+  class Store~K~ {
+    +has(key K) bool
+  }
   class Repository~T~ {
     <<interface>>
     +find(id) T

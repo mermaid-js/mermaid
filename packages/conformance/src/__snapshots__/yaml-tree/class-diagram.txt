@@ -1,7 +1,7 @@
 e2e/diagrams/class-diagram/baseline/classes/classDiagram-v2-keyword.mmd 1 364feadcab006891
 e2e/diagrams/class-diagram/baseline/classes/clickable.mmd 1 a5be6c080e133422
 e2e/diagrams/class-diagram/baseline/classes/direction-lr.mmd 1 aea4af9f10476d4b
-e2e/diagrams/class-diagram/baseline/classes/generics-annotations.mmd 1 2d5e1ee40a413015
+e2e/diagrams/class-diagram/baseline/classes/generics-annotations.mmd 1 92ecddc8fef9e6f6
 e2e/diagrams/class-diagram/baseline/classes/generics-named-like-html.mmd 1 d8367a5dd3e9548e
 e2e/diagrams/class-diagram/baseline/classes/simple.mmd 1 ea56fdcd132a3f9e
 e2e/diagrams/class-diagram/baseline/classes/visibility.mmd 1 24a5228700e53cc8

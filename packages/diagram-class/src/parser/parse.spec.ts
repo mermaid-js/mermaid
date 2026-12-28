@@ -20,6 +20,22 @@ function ids(nodes: readonly ClassStatementNode[], out: string[] = []): string[]
 }
 
 describe('class parse', () => {
+  it.each([
+    ['a relationship', 'Repo <|-- UserRepo\nclass Repo~T~ {\n  +find() T\n}'],
+    ['a member line', 'Repo : +find() T\nclass Repo~T~'],
+    ['a class statement', 'class Repo\nclass Repo~T~'],
+    ['a namespace', 'namespace Data {\n  class Repo\n}\nclass Repo~T~'],
+    [
+      'a class statement that has it, before plain mentions',
+      'class Repo~T~\nRepo <|-- UserRepo\nclass Repo',
+    ],
+    ['another generic type later', 'class Repo\nclass Repo~T~\nclass Repo~K~'],
+  ])('keeps the first generic type written, after %s', (_, body) => {
+    const { diagnostics, model } = parseClass(`classDiagram\n${body}`);
+    expect(diagnostics).toEqual([]);
+    expect(model.classes.filter((c) => c.id === 'Repo').map((c) => c.type)).toEqual(['T']);
+  });
+
   it('builds the model in insertion order', () => {
     const r = parseClass(`classDiagram
 class Animal~T~ ["An animal"] {

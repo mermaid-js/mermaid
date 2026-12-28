@@ -28,3 +28,13 @@ describe('class generics named like HTML tags (#756, D619)', () => {
     expect(warnings).toEqual([]);
   });
 });
+
+describe('a class named in a relationship before its generic type', () => {
+  it('draws the generic type', async () => {
+    const { svg, warnings } = await svgOf(
+      'class-diagram/baseline/classes/generics-annotations.mmd'
+    );
+    expect(drawn(svg)).toContain('Store<K>');
+    expect(warnings).toEqual([]);
+  });
+});

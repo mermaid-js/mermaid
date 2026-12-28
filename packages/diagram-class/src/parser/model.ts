@@ -254,10 +254,18 @@ export class ClassBuilder {
     return this.classes.get(id);
   }
 
-  /** `addClass`: the first declaration wins. Returns whether it created the class. */
+  /**
+   * `addClass`: the first declaration wins, but a class first named without its generic type
+   * (`Repo <|-- UserRepo`) takes it from the first later class, member or relationship line that
+   * has one (`class Repo~T~`); v12 dropped it. Returns whether it created the class.
+   */
   addClass(raw: string, ast: AstId): boolean {
     const { id, type } = splitClassName(raw);
-    if (this.classes.has(id)) return false;
+    const known = this.classes.get(id);
+    if (known) {
+      known.type ||= type;
+      return false;
+    }
     this.classes.set(id, {
       id,
       ast,
