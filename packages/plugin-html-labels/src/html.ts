@@ -51,9 +51,10 @@ function tagAt(source: string, i: number): Piece | undefined {
   RE_TAG.lastIndex = i;
   const m = RE_TAG.exec(source);
   const name = m?.[1]?.toLowerCase();
-  return m && name !== undefined && (ALLOWED.has(name) || DROPPED.has(name))
-    ? [m[0], m[0].length]
-    : undefined;
+  if (!m || name === undefined || (!ALLOWED.has(name) && !DROPPED.has(name))) return undefined;
+  if (name !== 'hr' || m[0].startsWith('</')) return [m[0], m[0].length];
+  const attributes = m[0].slice(3, -1).replace(/\/$/, '').trim();
+  return [`<hr${attributes ? ` ${attributes} ` : ''}/>`, m[0].length];
 }
 
 /** A backslash escape or an inline code span at `i`, which only markdown has. */
