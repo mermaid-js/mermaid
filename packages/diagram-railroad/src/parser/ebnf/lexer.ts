@@ -52,8 +52,8 @@ const PUNCTUATION: Readonly<Record<number, number>> = {
 };
 
 /** Lex the EBNF body `src[from…]`. `view` comes from `sourceView` (default options). */
-export function lexEbnf(src: string, from: number, view: SourceView): TokenStream {
-  return new EbnfLexer(src, from, view).run();
+export function lexEbnf(src: string, from: number, view: SourceView, titles = false): TokenStream {
+  return new EbnfLexer(src, from, view, titles).run();
 }
 
 class EbnfLexer extends RailroadLexer {

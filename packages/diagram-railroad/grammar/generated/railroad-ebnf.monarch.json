@@ -19,7 +19,7 @@
         }
       ]
     ],
-    "spanRule7": [
+    "spanRule9": [
       [
         "\\*\\)",
         {
@@ -34,7 +34,7 @@
         }
       ]
     ],
-    "spanRule23": [
+    "spanRule25": [
       [
         "\\}",
         {
@@ -49,7 +49,7 @@
         }
       ]
     ],
-    "spanRule29": [
+    "spanRule31": [
       [
         "\\*\\/",
         {
@@ -93,13 +93,15 @@
       [
         "::=",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@rules"
         }
       ],
       [
         "=",
         {
-          "token": "operator"
+          "token": "operator",
+          "next": "@rules"
         }
       ],
       [
@@ -124,7 +126,7 @@
         "\\(\\*",
         {
           "token": "comment",
-          "next": "@spanRule7"
+          "next": "@spanRule9"
         }
       ],
       [
@@ -221,7 +223,7 @@
         "accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule23"
+          "next": "@spanRule25"
         }
       ],
       [
@@ -258,7 +260,199 @@
         "\\/\\*",
         {
           "token": "comment",
-          "next": "@spanRule29"
+          "next": "@spanRule31"
+        }
+      ]
+    ],
+    "rules": [
+      [
+        "^[^\\S\\n]*%%(?!\\{)[^\\n]+",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\S\\n]*%%\\{",
+        {
+          "token": "annotation",
+          "next": "@spanTrivia1"
+        }
+      ],
+      [
+        "railroad-ebnf-beta(?:(?=%%)|(?!\\S))",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "railroad-ebnf(?:(?=%%)|(?!\\S))",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "::=",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "=",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        ";",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\|",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        ",",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\(\\*",
+        {
+          "token": "comment",
+          "next": "@spanRule9"
+        }
+      ],
+      [
+        "\\(",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\)",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\[",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\]",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\{",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\}",
+        {
+          "token": "delimiter"
+        }
+      ],
+      [
+        "\\?\\s*[^?\\s;][^?;]*\\?",
+        {
+          "token": "string"
+        }
+      ],
+      [
+        "\\?",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "\\*",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "\\+",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "---[\\t ]*\\r?\\n(?:[\\S\\s]*?\\r?\\n)?---(?:\\r?\\n|(?!\\S))",
+        {
+          "token": "annotation"
+        }
+      ],
+      [
+        "-",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "accTitle[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accDescr[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "accDescr\\s*\\{",
+        {
+          "token": "keyword",
+          "next": "@spanRule25"
+        }
+      ],
+      [
+        "[A-Z_a-z][\\w-]*",
+        {
+          "token": "variable"
+        }
+      ],
+      [
+        "\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'",
+        {
+          "token": "string"
+        }
+      ],
+      [
+        "[\\t \\r\\n]+",
+        {
+          "token": ""
+        }
+      ],
+      [
+        "%%\\{[\\S\\s]*?\\}%%(?:\\r?\\n|(?!\\S))",
+        {
+          "token": "annotation"
+        }
+      ],
+      [
+        "%%[^\\n\\r]*",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "\\/\\*",
+        {
+          "token": "comment",
+          "next": "@spanRule31"
         }
       ]
     ],

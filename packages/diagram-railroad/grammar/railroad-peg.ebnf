@@ -16,64 +16,71 @@ as `='x'`; `%%` comment lines removed and leading blanks trimmed; on a line with
 opaque text; and a line break appended. Keywords are case-sensitive.
 
 `#` starts a comment to the line end. An element takes at most one `&` or `!` before it and
-one `?`, `*` or `+` after it. A name that starts with `title` reads as a `title` line. Line
-breaks are blanks: a rule may span lines, and ends at its `;`. *)
+one `?`, `*` or `+` after it. Before the first `<-`, a name that starts with `title` reads as a
+`title` line (D513); from it on, `title` is a name (D967). Line breaks are blanks: a rule may
+span lines, and ends at its `;`. *)
 
 @lexer
 
+(** The lexer starts in `INITIAL`, where `title` starts a `title` line. The first `<-` starts
+the rules and mode `rules`, where there is no `title` line: `title` and the names that start
+with it are names (D967). *)
+@modes rules ;
+
 (** `railroad-peg` (or its alias `railroad-peg-beta`): starts a railroad diagram in the PEG
 notation, followed by a blank, a line break or `%%`. *)
-HEADER                    /railroad-peg-beta(?:(?=%%)|(?!\S))/ :keyword ;
+<*> HEADER                /railroad-peg-beta(?:(?=%%)|(?!\S))/ :keyword ;
 (** `railroad-peg`: starts a railroad diagram in the PEG notation. After the start it is a rule name (D946). *)
-HEADER_BARE               /railroad-peg(?:(?=%%)|(?!\S))/  :keyword ;
+<*> HEADER_BARE           /railroad-peg(?:(?=%%)|(?!\S))/  :keyword ;
 (** `<-` between a rule's name and its definition. *)
-ARROW                     /<-/                             :operator ;
+ARROW                     /<-/                             push(rules) :operator ;
+<rules> ARROW             /<-/                             :operator ;
 (** `;` at the end of a rule. *)
-SEMI                      /;/                              :punctuation ;
+<*> SEMI                  /;/                              :punctuation ;
 (** `a / b`: the first alternative that matches. *)
-SLASH                     /\//                             :operator ;
+<*> SLASH                 /\//                             :operator ;
 (** `&e`: `e` must follow, and is not read; drawn as a special labelled `&e`. *)
-AMP                       /&/                              :operator ;
+<*> AMP                   /&/                              :operator ;
 (** `!e`: `e` must not follow; drawn as a special labelled `!e`. *)
-BANG                      /!/                              :operator ;
+<*> BANG                  /!/                              :operator ;
 (** `e?`: `e` or nothing. *)
-QUESTION                  /\?/                             :operator ;
+<*> QUESTION              /\?/                             :operator ;
 (** `e*`: `e` any number of times, or not at all. *)
-STAR                      /\*/                             :operator ;
+<*> STAR                  /\*/                             :operator ;
 (** `e+`: `e` once or more. *)
-PLUS                      /\+/                             :operator ;
+<*> PLUS                  /\+/                             :operator ;
 (** `( … )`: a group, drawn as its contents. *)
-LPAREN                    /\(/                             :punctuation ;
-RPAREN                    /\)/                             :punctuation ;
+<*> LPAREN                /\(/                             :punctuation ;
+<*> RPAREN                /\)/                             :punctuation ;
 (** `.`: any character, drawn as a special. *)
-DOT                       /\./                             :operator ;
+<*> DOT                   /\./                             :operator ;
 (** `title …`: the diagram's title, the rest of the line (quotes around it are dropped). It is
 not drawn. *)
 TITLE                     /title(?:[\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|)/ :keyword ;
 (** `accTitle: …`: the accessible title of the diagram, the rest of the line. *)
-ACC_TITLE                 /accTitle[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/ :keyword ;
+<*> ACC_TITLE             /accTitle[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/ :keyword ;
 (** `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible
 description of the diagram. mermaid@12's one rule, as two tried in order; the block's
 `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read the block as one span. *)
-ACC_DESCR                 /accDescr[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/ :keyword ;
-ACC_DESCR                 /accDescr\s*\{[\s\S]*?\}/        :keyword ;
+<*> ACC_DESCR             /accDescr[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/ :keyword ;
+<*> ACC_DESCR             /accDescr\s*\{[\s\S]*?\}/        :keyword ;
 (** A rule's name: a letter or `_`, then letters, digits, `_` and `-`. A name in an expression
 is a reference to that rule, drawn in a square box. *)
-ID                        /[A-Z_a-z][\w-]*/                :variable ;
+<*> ID                    /[A-Z_a-z][\w-]*/                :variable ;
 (** `"…"` or `'…'`: `\n`, `\r` and `\t` are a line feed, a carriage return and a tab, and `\`
 before any other character is that character. A string may span lines. *)
-STRING                    /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/ :string ;
--                         /[\t \r\n]+/ ;
+<*> STRING                /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/ :string ;
+<*> -                     /[\t \r\n]+/ ;
 (** A `---` … `---` block inside the body: skipped. *)
-YAML                      /---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S))/ :meta ;
+<*> YAML                  /---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S))/ :meta ;
 (** A `%%{…}%%` left in the text the lexer reads: skipped. *)
-DIRECTIVE                 /%%\{[\S\s]*?\}%%(?:\r?\n|(?!\S))/ :meta ;
+<*> DIRECTIVE             /%%\{[\S\s]*?\}%%(?:\r?\n|(?!\S))/ :meta ;
 (** `%%` to the end of the line, after other text: a comment. *)
-COMMENT                   /%%[^\n\r]*/                    :comment ;
+<*> COMMENT               /%%[^\n\r]*/                    :comment ;
 (** `#` to the end of the line: a comment. *)
-HASH_COMMENT              /#[^\n\r]*/                     :comment ;
+<*> HASH_COMMENT          /#[^\n\r]*/                     :comment ;
 (** The end of the text. *)
-EOF                       /$/ ;
+<*> EOF                   /$/ ;
 
 @trivia
 

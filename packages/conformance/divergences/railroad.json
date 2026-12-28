@@ -158,5 +158,29 @@
     "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
     "owner": "D561",
     "since": "2026-11-13"
+  },
+  {
+    "id": "railroad-cases/title-reference-ebnf",
+    "inputHash": "sha256:a3268dad74d3db21",
+    "kind": "accept",
+    "reason": "D967: after the first `=` no `title` line can follow, so v13's parser and the grammar's `rules` mode read `title` and a name that starts with it (`titles`) as a rule name there; v12's lexer split them into a `title` token and the rest and rejected the text. Only text v12 rejects reads differently; before the first `=` they still split (D513).",
+    "owner": "D967",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "railroad-cases/title-reference-ebnf (CRLF)",
+    "inputHash": "sha256:f27ac686b4ea5525",
+    "kind": "accept",
+    "reason": "D967: after the first `=` no `title` line can follow, so v13's parser and the grammar's `rules` mode read `title` and a name that starts with it (`titles`) as a rule name there; v12's lexer split them into a `title` token and the rest and rejected the text. Only text v12 rejects reads differently; before the first `=` they still split (D513).",
+    "owner": "D967",
+    "since": "2026-12-16"
+  },
+  {
+    "id": "railroad-cases/title-reference-ebnf (commented)",
+    "inputHash": "sha256:b5a7dc188e60c848",
+    "kind": "accept",
+    "reason": "D967: after the first `=` no `title` line can follow, so v13's parser and the grammar's `rules` mode read `title` and a name that starts with it (`titles`) as a rule name there; v12's lexer split them into a `title` token and the rest and rejected the text. Only text v12 rejects reads differently; before the first `=` they still split (D513).",
+    "owner": "D967",
+    "since": "2026-12-16"
   }
 ]

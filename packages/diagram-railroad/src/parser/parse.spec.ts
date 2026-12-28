@@ -1,4 +1,4 @@
-// cspell:words nonterminal betax railroadx
+// cspell:words nonterminal betax railroadx titlex
 import { describe, expect, it } from 'vitest';
 import { detectRailroad, parseRailroad, RULE_SYMBOL } from '../testing.ts';
 import type { RailroadNode } from '../testing.ts';
@@ -219,6 +219,62 @@ describe('railroad title and accessibility (D218)', () => {
     const { model } = parseRailroad('railroad-beta\ntitleCase = terminal("x") ;');
     expect(model.rules.map((r) => r.name)).toEqual(['Case']);
     expect(model).not.toHaveProperty('title');
+  });
+
+  /** The names of a rule's nonterminals, depth first. */
+  const refs = (n: RailroadNode): string[] =>
+    n.type === 'nonterminal'
+      ? [n.name]
+      : n.type === 'sequence'
+        ? n.elements.flatMap(refs)
+        : n.type === 'choice'
+          ? n.alternatives.flatMap(refs)
+          : n.type === 'optional' || n.type === 'repetition'
+            ? refs(n.element)
+            : [];
+
+  it('reads `title` and names that start with it as names after the first `=` (D967)', () => {
+    const { model, diagnostics } = parseRailroad(
+      'railroad-ebnf-beta\ntitle "Title bug"\n\nstatement = "TITLE" title;\n' +
+        'b = title | titles , subtitle ;\ntitle = "t" ;\ntitleCase ::= title_x ;'
+    );
+    expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(model.title).toBe('Title bug');
+    expect(model.rules.map((r) => [r.name, refs(r.definition)])).toEqual([
+      ['statement', ['title']],
+      ['b', ['title', 'titles', 'subtitle']],
+      ['title', []],
+      ['titleCase', ['title_x']],
+    ]);
+  });
+
+  it.each([
+    ['railroad-beta', 'a = nonterminal("x") ;\ntitle = terminal("t") ;'],
+    ['railroad-abnf-beta', 'a = title / titlex\n;\ntitle = "t"\n;'],
+    ['railroad-peg-beta', 'a <- title titleX ;\ntitle <- "t" ;'],
+  ])('reads `title` as a name after the first `=` in %s too', (header, body) => {
+    const { model, diagnostics } = parseRailroad(`${header}\ntitle T\n${body}`);
+    expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(model.title).toBe('T');
+    expect(model.rules.map((r) => r.name)).toEqual(['a', 'title']);
+  });
+
+  it('says a first rule cannot start with `title`, and how to fix it', () => {
+    const { diagnostics } = parseRailroad('railroad-ebnf-beta\na titleCase = "x" ;');
+    expect(diagnostics.map((d) => d.message)).toEqual([
+      expect.stringContaining(
+        "cannot be the first rule's name; rename it, or put another rule first"
+      ),
+    ]);
+  });
+
+  it('still says a `title` line goes before the rules', () => {
+    const { diagnostics } = parseRailroad('railroad-ebnf-beta\na = "x" ;\ntitle late');
+    expect(diagnostics.map((d) => d.message)).toEqual([
+      expect.stringContaining(
+        '`title` goes on its own line after `railroad-ebnf`, before the rules'
+      ),
+    ]);
   });
 });
 

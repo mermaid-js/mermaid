@@ -20,8 +20,9 @@ as `='x'`; `%%` comment lines removed and leading blanks trimmed; on a line with
 opaque text; and a line break appended. Keywords are case-sensitive.
 
 `#` starts a comment to the line end. An element takes at most one `&` or `!` before it and
-one `?`, `*` or `+` after it. A name that starts with `title` reads as a `title` line. Line
-breaks are blanks: a rule may span lines, and ends at its `;`.
+one `?`, `*` or `+` after it. Before the first `<-`, a name that starts with `title` reads as a
+`title` line (D513); from it on, `title` is a name (D967). Line breaks are blanks: a rule may
+span lines, and ends at its `;`.
 
 ## Grammar
 
@@ -103,35 +104,36 @@ AccDescr @AccDescr = ACC_DESCR ;
 
 The lexer works in modes (`INITIAL` and the ones below). In each mode it tries the rules in this order and takes the first that matches; a rule may push a mode or pop back to the previous one. Rules without a token emit nothing.
 
-Modes: `INITIAL`.
+Modes: `INITIAL`, `rules`.
 
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
-| INITIAL | HEADER | `railroad-peg-beta(?:(?=%%)\|(?!\S))` |  | `railroad-peg` (or its alias `railroad-peg-beta`): starts a railroad diagram in the PEG notation, followed by a blank, a line break or `%%`. |
-| INITIAL | HEADER_BARE | `railroad-peg(?:(?=%%)\|(?!\S))` |  | `railroad-peg`: starts a railroad diagram in the PEG notation. After the start it is a rule name (D946). |
-| INITIAL | ARROW | `<-` |  | `<-` between a rule's name and its definition. |
-| INITIAL | SEMI | `;` |  | `;` at the end of a rule. |
-| INITIAL | SLASH | `\/` |  | `a / b`: the first alternative that matches. |
-| INITIAL | AMP | `&` |  | `&e`: `e` must follow, and is not read; drawn as a special labelled `&e`. |
-| INITIAL | BANG | `!` |  | `!e`: `e` must not follow; drawn as a special labelled `!e`. |
-| INITIAL | QUESTION | `\?` |  | `e?`: `e` or nothing. |
-| INITIAL | STAR | `\*` |  | `e*`: `e` any number of times, or not at all. |
-| INITIAL | PLUS | `\+` |  | `e+`: `e` once or more. |
-| INITIAL | LPAREN | `\(` |  | `( … )`: a group, drawn as its contents. |
-| INITIAL | RPAREN | `\)` |  |  |
-| INITIAL | DOT | `\.` |  | `.`: any character, drawn as a special. |
+| * | HEADER | `railroad-peg-beta(?:(?=%%)\|(?!\S))` |  | `railroad-peg` (or its alias `railroad-peg-beta`): starts a railroad diagram in the PEG notation, followed by a blank, a line break or `%%`. |
+| * | HEADER_BARE | `railroad-peg(?:(?=%%)\|(?!\S))` |  | `railroad-peg`: starts a railroad diagram in the PEG notation. After the start it is a rule name (D946). |
+| INITIAL | ARROW | `<-` | push(rules) | `<-` between a rule's name and its definition. |
+| rules | ARROW | `<-` |  |  |
+| * | SEMI | `;` |  | `;` at the end of a rule. |
+| * | SLASH | `\/` |  | `a / b`: the first alternative that matches. |
+| * | AMP | `&` |  | `&e`: `e` must follow, and is not read; drawn as a special labelled `&e`. |
+| * | BANG | `!` |  | `!e`: `e` must not follow; drawn as a special labelled `!e`. |
+| * | QUESTION | `\?` |  | `e?`: `e` or nothing. |
+| * | STAR | `\*` |  | `e*`: `e` any number of times, or not at all. |
+| * | PLUS | `\+` |  | `e+`: `e` once or more. |
+| * | LPAREN | `\(` |  | `( … )`: a group, drawn as its contents. |
+| * | RPAREN | `\)` |  |  |
+| * | DOT | `\.` |  | `.`: any character, drawn as a special. |
 | INITIAL | TITLE | `title(?:[\t ][^\n\r]*?(?=%%)\|[\t ][^\n\r]*\|)` |  | `title …`: the diagram's title, the rest of the line (quotes around it are dropped). It is not drawn. |
-| INITIAL | ACC_TITLE | `accTitle[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accTitle: …`: the accessible title of the diagram, the rest of the line. |
-| INITIAL | ACC_DESCR | `accDescr[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible description of the diagram. mermaid@12's one rule, as two tried in order; the block's `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read the block as one span. |
-| INITIAL | ACC_DESCR | `accDescr\s*\{[\s\S]*?\}` |  |  |
-| INITIAL | ID | `[A-Z_a-z][\w-]*` |  | A rule's name: a letter or `_`, then letters, digits, `_` and `-`. A name in an expression is a reference to that rule, drawn in a square box. |
-| INITIAL | STRING | `"(?:[^"\\]\|\\.)*"\|'(?:[^'\\]\|\\.)*'` |  | `"…"` or `'…'`: `\n`, `\r` and `\t` are a line feed, a carriage return and a tab, and `\` before any other character is that character. A string may span lines. |
-| INITIAL | — | `[\t \r\n]+` |  |  |
-| INITIAL | YAML | `---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n\|(?!\S))` |  | A `---` … `---` block inside the body: skipped. |
-| INITIAL | DIRECTIVE | `%%\{[\S\s]*?\}%%(?:\r?\n\|(?!\S))` |  | A `%%{…}%%` left in the text the lexer reads: skipped. |
-| INITIAL | COMMENT | `%%[^\n\r]*` |  | `%%` to the end of the line, after other text: a comment. |
-| INITIAL | HASH_COMMENT | `#[^\n\r]*` |  | `#` to the end of the line: a comment. |
-| INITIAL | EOF | `$` |  | The end of the text. |
+| * | ACC_TITLE | `accTitle[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accTitle: …`: the accessible title of the diagram, the rest of the line. |
+| * | ACC_DESCR | `accDescr[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible description of the diagram. mermaid@12's one rule, as two tried in order; the block's `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read the block as one span. |
+| * | ACC_DESCR | `accDescr\s*\{[\s\S]*?\}` |  |  |
+| * | ID | `[A-Z_a-z][\w-]*` |  | A rule's name: a letter or `_`, then letters, digits, `_` and `-`. A name in an expression is a reference to that rule, drawn in a square box. |
+| * | STRING | `"(?:[^"\\]\|\\.)*"\|'(?:[^'\\]\|\\.)*'` |  | `"…"` or `'…'`: `\n`, `\r` and `\t` are a line feed, a carriage return and a tab, and `\` before any other character is that character. A string may span lines. |
+| * | — | `[\t \r\n]+` |  |  |
+| * | YAML | `---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n\|(?!\S))` |  | A `---` … `---` block inside the body: skipped. |
+| * | DIRECTIVE | `%%\{[\S\s]*?\}%%(?:\r?\n\|(?!\S))` |  | A `%%{…}%%` left in the text the lexer reads: skipped. |
+| * | COMMENT | `%%[^\n\r]*` |  | `%%` to the end of the line, after other text: a comment. |
+| * | HASH_COMMENT | `#[^\n\r]*` |  | `#` to the end of the line: a comment. |
+| * | EOF | `$` |  | The end of the text. |
 
 Removed before lexing (highlighted only):
 

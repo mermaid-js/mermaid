@@ -13,7 +13,7 @@ import { T } from './tokens.ts';
  */
 const stream = (notation: RailroadNotation, src: string) => {
   const { bodyStart, view } = railroadView(src);
-  const s = LEXERS[notation](src, bodyStart, view);
+  const s = LEXERS[notation](src, bodyStart, view, true);
   return Array.from({ length: s.length }, (_, j) => ({
     kind: s.kind[j] ?? Kind.EOF,
     start: s.start[j] ?? 0,

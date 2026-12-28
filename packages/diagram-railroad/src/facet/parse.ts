@@ -97,7 +97,7 @@ function titleHint(
     const word = `title${rest}`;
     return info(
       RAILROAD_TITLE_PREFIX,
-      `A name that starts with \`title\` splits, as in v12: ${code(word)} reads as an empty \`title\` line and then ${code(rest)}. Rename it so it does not start with \`title\`.`,
+      `Before the first rule's ${DEFINES[notation]}, a name that starts with \`title\` splits, as in v12: ${code(word)} reads as an empty \`title\` line and then ${code(rest)}. Rename it, or put another rule first.`,
       { start, end: start + word.length }
     );
   }
@@ -107,7 +107,7 @@ function titleHint(
   if (!define) return undefined;
   return info(
     RAILROAD_TITLE_RULE,
-    `\`title\` followed by ${DEFINES[notation]} is a \`title\` line, as in v12, not a rule named \`title\`: a rule cannot be named \`title\`.`,
+    `\`title\` followed by ${DEFINES[notation]} is a \`title\` line, as in v12, not a rule named \`title\`: the first rule cannot be named \`title\`. Rename it, or put another rule first.`,
     { start, end: start + 'title'.length }
   );
 }

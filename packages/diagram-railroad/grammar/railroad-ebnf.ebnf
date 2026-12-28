@@ -18,78 +18,86 @@ opaque text; and a line break appended. Keywords are case-sensitive.
 Three punctuation characters give way to a longer token that starts with them, as in
 mermaid@12: `(` and `*` open a comment, `? … ?` (no `;` or `?` inside, and something other than
 blanks) is a special sequence, and a `---` line block is skipped. Elsewhere `?` is the
-optional postfix and `-` the exception. A name that starts with `title` reads as a `title`
-line. Line breaks are blanks: a rule may span lines, and ends at its `;`. *)
+optional postfix and `-` the exception. Before the first `=` or `::=`, a name that starts with
+`title` reads as a `title` line (D513); from it on, `title` is a name (D967). Line breaks are
+blanks: a rule may span lines, and ends at its `;`. *)
 
 @lexer
 
+(** The lexer starts in `INITIAL`, where `title` starts a `title` line. The first `=` or `::=` starts
+the rules and mode `rules`, where there is no `title` line: `title` and the names that start
+with it are names (D967). *)
+@modes rules ;
+
 (** `railroad-ebnf` (or its alias `railroad-ebnf-beta`): starts a railroad diagram in the EBNF
 notation, followed by a blank, a line break or `%%`. *)
-HEADER                    /railroad-ebnf-beta(?:(?=%%)|(?!\S))/ :keyword ;
+<*> HEADER                /railroad-ebnf-beta(?:(?=%%)|(?!\S))/ :keyword ;
 (** `railroad-ebnf`: starts a railroad diagram in the EBNF notation. After the start it is a rule name (D946). *)
-HEADER_BARE               /railroad-ebnf(?:(?=%%)|(?!\S))/ :keyword ;
+<*> HEADER_BARE           /railroad-ebnf(?:(?=%%)|(?!\S))/ :keyword ;
 (** `::=` between a rule's name and its definition, as `=`. *)
-DEFINE                    /::=/                            :operator ;
+DEFINE                    /::=/                            push(rules) :operator ;
+<rules> DEFINE            /::=/                            :operator ;
 (** `=` between a rule's name and its definition. *)
-EQUALS                    /=/                              :operator ;
+EQUALS                    /=/                              push(rules) :operator ;
+<rules> EQUALS            /=/                              :operator ;
 (** `;` at the end of a rule. *)
-SEMI                      /;/                              :punctuation ;
+<*> SEMI                  /;/                              :punctuation ;
 (** `a | b`: one of the alternatives. *)
-PIPE                      /\|/                             :operator ;
+<*> PIPE                  /\|/                             :operator ;
 (** `a , b`: one after the other, as `a b`. *)
-COMMA                     /,/                              :punctuation ;
+<*> COMMA                 /,/                              :punctuation ;
 (** An ISO 14977 comment, over lines: from `(` and `*` to the next `*` and `)`. mermaid@12
 tries it as the longer alternative of `(`, so it is listed first. *)
-ISO_COMMENT               /\(\*[\s\S]*?\*\)/               :comment ;
+<*> ISO_COMMENT           /\(\*[\s\S]*?\*\)/               :comment ;
 (** `( … )`: a group, drawn as its contents. *)
-LPAREN                    /\(/                             :punctuation ;
-RPAREN                    /\)/                             :punctuation ;
+<*> LPAREN                /\(/                             :punctuation ;
+<*> RPAREN                /\)/                             :punctuation ;
 (** `[ … ]`: optional contents: a bypass above. *)
-LBRACKET                  /\[/                             :punctuation ;
-RBRACKET                  /\]/                             :punctuation ;
+<*> LBRACKET              /\[/                             :punctuation ;
+<*> RBRACKET              /\]/                             :punctuation ;
 (** `{ … }`: the contents any number of times, or not at all. *)
-LBRACE                    /\{/                             :punctuation ;
-RBRACE                    /\}/                             :punctuation ;
+<*> LBRACE                /\{/                             :punctuation ;
+<*> RBRACE                /\}/                             :punctuation ;
 (** `? … ?`: a special sequence, its text trimmed, drawn in a dashed box. No `;` or `?` inside,
 and something other than blanks; it may span lines. mermaid@12 tries it as the longer
 alternative of `?`, so it is listed first. *)
-SPECIAL                   /\?\s*[^?\s;][^?;]*\?/           :string ;
+<*> SPECIAL               /\?\s*[^?\s;][^?;]*\?/           :string ;
 (** `e?`: `e` or nothing. *)
-QUESTION                  /\?/                             :operator ;
+<*> QUESTION              /\?/                             :operator ;
 (** `e*`: `e` any number of times, or not at all. Postfixes stack: `e?*`. *)
-STAR                      /\*/                             :operator ;
+<*> STAR                  /\*/                             :operator ;
 (** `e+`: `e` once or more. *)
-PLUS                      /\+/                             :operator ;
+<*> PLUS                  /\+/                             :operator ;
 (** A `---` … `---` block inside the body: skipped. mermaid@12 tries it as the longer
 alternative of `-`, so it is listed first. *)
-YAML                      /---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S))/ :meta ;
+<*> YAML                  /---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S))/ :meta ;
 (** `a - b`: `a` except `b`, drawn as `a`, a `-` box and `b`. *)
-MINUS                     /-/                              :operator ;
+<*> MINUS                 /-/                              :operator ;
 (** `title …`: the diagram's title, the rest of the line (quotes around it are dropped). It is
 not drawn. *)
 TITLE                     /title(?:[\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|)/ :keyword ;
 (** `accTitle: …`: the accessible title of the diagram, the rest of the line. *)
-ACC_TITLE                 /accTitle[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/ :keyword ;
+<*> ACC_TITLE             /accTitle[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/ :keyword ;
 (** `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible
 description of the diagram. mermaid@12's one rule, as two tried in order; the block's
 `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read the block as one span. *)
-ACC_DESCR                 /accDescr[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/ :keyword ;
-ACC_DESCR                 /accDescr\s*\{[\s\S]*?\}/        :keyword ;
+<*> ACC_DESCR             /accDescr[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/ :keyword ;
+<*> ACC_DESCR             /accDescr\s*\{[\s\S]*?\}/        :keyword ;
 (** A rule's name: a letter or `_`, then letters, digits, `_` and `-`. A name in an expression
 is a reference to that rule, drawn in a square box. *)
-ID                        /[A-Z_a-z][\w-]*/                :variable ;
+<*> ID                    /[A-Z_a-z][\w-]*/                :variable ;
 (** `"…"` or `'…'`: `\n`, `\r` and `\t` are a line feed, a carriage return and a tab, and `\`
 before any other character is that character. A string may span lines. *)
-STRING                    /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/ :string ;
--                         /[\t \r\n]+/ ;
+<*> STRING                /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/ :string ;
+<*> -                     /[\t \r\n]+/ ;
 (** A `%%{…}%%` left in the text the lexer reads: skipped. *)
-DIRECTIVE                 /%%\{[\S\s]*?\}%%(?:\r?\n|(?!\S))/ :meta ;
+<*> DIRECTIVE             /%%\{[\S\s]*?\}%%(?:\r?\n|(?!\S))/ :meta ;
 (** `%%` to the end of the line, after other text: a comment. *)
-COMMENT                   /%%[^\n\r]*/                    :comment ;
+<*> COMMENT               /%%[^\n\r]*/                    :comment ;
 (** `/* … */`: a comment, over lines. *)
-BLOCK_COMMENT             /\/\*[\s\S]*?\*\//               :comment ;
+<*> BLOCK_COMMENT         /\/\*[\s\S]*?\*\//               :comment ;
 (** The end of the text. *)
-EOF                       /$/ ;
+<*> EOF                   /$/ ;
 
 @trivia
 

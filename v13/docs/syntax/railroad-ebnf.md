@@ -22,8 +22,9 @@ opaque text; and a line break appended. Keywords are case-sensitive.
 Three punctuation characters give way to a longer token that starts with them, as in
 mermaid@12: `(` and `*` open a comment, `? … ?` (no `;` or `?` inside, and something other than
 blanks) is a special sequence, and a `---` line block is skipped. Elsewhere `?` is the
-optional postfix and `-` the exception. A name that starts with `title` reads as a `title`
-line. Line breaks are blanks: a rule may span lines, and ends at its `;`.
+optional postfix and `-` the exception. Before the first `=` or `::=`, a name that starts with
+`title` reads as a `title` line (D513); from it on, `title` is a name (D967). Line breaks are
+blanks: a rule may span lines, and ends at its `;`.
 
 ## Grammar
 
@@ -112,41 +113,43 @@ AccDescr @AccDescr = ACC_DESCR ;
 
 The lexer works in modes (`INITIAL` and the ones below). In each mode it tries the rules in this order and takes the first that matches; a rule may push a mode or pop back to the previous one. Rules without a token emit nothing.
 
-Modes: `INITIAL`.
+Modes: `INITIAL`, `rules`.
 
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
-| INITIAL | HEADER | `railroad-ebnf-beta(?:(?=%%)\|(?!\S))` |  | `railroad-ebnf` (or its alias `railroad-ebnf-beta`): starts a railroad diagram in the EBNF notation, followed by a blank, a line break or `%%`. |
-| INITIAL | HEADER_BARE | `railroad-ebnf(?:(?=%%)\|(?!\S))` |  | `railroad-ebnf`: starts a railroad diagram in the EBNF notation. After the start it is a rule name (D946). |
-| INITIAL | DEFINE | `::=` |  | `::=` between a rule's name and its definition, as `=`. |
-| INITIAL | EQUALS | `=` |  | `=` between a rule's name and its definition. |
-| INITIAL | SEMI | `;` |  | `;` at the end of a rule. |
-| INITIAL | PIPE | `\\|` |  | `a \| b`: one of the alternatives. |
-| INITIAL | COMMA | `,` |  | `a , b`: one after the other, as `a b`. |
-| INITIAL | ISO_COMMENT | `\(\*[\s\S]*?\*\)` |  | An ISO 14977 comment, over lines: from `(` and `*` to the next `*` and `)`. mermaid@12 tries it as the longer alternative of `(`, so it is listed first. |
-| INITIAL | LPAREN | `\(` |  | `( … )`: a group, drawn as its contents. |
-| INITIAL | RPAREN | `\)` |  |  |
-| INITIAL | LBRACKET | `\[` |  | `[ … ]`: optional contents: a bypass above. |
-| INITIAL | RBRACKET | `\]` |  |  |
-| INITIAL | LBRACE | `\{` |  | `{ … }`: the contents any number of times, or not at all. |
-| INITIAL | RBRACE | `\}` |  |  |
-| INITIAL | SPECIAL | `\?\s*[^?\s;][^?;]*\?` |  | `? … ?`: a special sequence, its text trimmed, drawn in a dashed box. No `;` or `?` inside, and something other than blanks; it may span lines. mermaid@12 tries it as the longer alternative of `?`, so it is listed first. |
-| INITIAL | QUESTION | `\?` |  | `e?`: `e` or nothing. |
-| INITIAL | STAR | `\*` |  | `e*`: `e` any number of times, or not at all. Postfixes stack: `e?*`. |
-| INITIAL | PLUS | `\+` |  | `e+`: `e` once or more. |
-| INITIAL | YAML | `---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n\|(?!\S))` |  | A `---` … `---` block inside the body: skipped. mermaid@12 tries it as the longer alternative of `-`, so it is listed first. |
-| INITIAL | MINUS | `-` |  | `a - b`: `a` except `b`, drawn as `a`, a `-` box and `b`. |
+| * | HEADER | `railroad-ebnf-beta(?:(?=%%)\|(?!\S))` |  | `railroad-ebnf` (or its alias `railroad-ebnf-beta`): starts a railroad diagram in the EBNF notation, followed by a blank, a line break or `%%`. |
+| * | HEADER_BARE | `railroad-ebnf(?:(?=%%)\|(?!\S))` |  | `railroad-ebnf`: starts a railroad diagram in the EBNF notation. After the start it is a rule name (D946). |
+| INITIAL | DEFINE | `::=` | push(rules) | `::=` between a rule's name and its definition, as `=`. |
+| rules | DEFINE | `::=` |  |  |
+| INITIAL | EQUALS | `=` | push(rules) | `=` between a rule's name and its definition. |
+| rules | EQUALS | `=` |  |  |
+| * | SEMI | `;` |  | `;` at the end of a rule. |
+| * | PIPE | `\\|` |  | `a \| b`: one of the alternatives. |
+| * | COMMA | `,` |  | `a , b`: one after the other, as `a b`. |
+| * | ISO_COMMENT | `\(\*[\s\S]*?\*\)` |  | An ISO 14977 comment, over lines: from `(` and `*` to the next `*` and `)`. mermaid@12 tries it as the longer alternative of `(`, so it is listed first. |
+| * | LPAREN | `\(` |  | `( … )`: a group, drawn as its contents. |
+| * | RPAREN | `\)` |  |  |
+| * | LBRACKET | `\[` |  | `[ … ]`: optional contents: a bypass above. |
+| * | RBRACKET | `\]` |  |  |
+| * | LBRACE | `\{` |  | `{ … }`: the contents any number of times, or not at all. |
+| * | RBRACE | `\}` |  |  |
+| * | SPECIAL | `\?\s*[^?\s;][^?;]*\?` |  | `? … ?`: a special sequence, its text trimmed, drawn in a dashed box. No `;` or `?` inside, and something other than blanks; it may span lines. mermaid@12 tries it as the longer alternative of `?`, so it is listed first. |
+| * | QUESTION | `\?` |  | `e?`: `e` or nothing. |
+| * | STAR | `\*` |  | `e*`: `e` any number of times, or not at all. Postfixes stack: `e?*`. |
+| * | PLUS | `\+` |  | `e+`: `e` once or more. |
+| * | YAML | `---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n\|(?!\S))` |  | A `---` … `---` block inside the body: skipped. mermaid@12 tries it as the longer alternative of `-`, so it is listed first. |
+| * | MINUS | `-` |  | `a - b`: `a` except `b`, drawn as `a`, a `-` box and `b`. |
 | INITIAL | TITLE | `title(?:[\t ][^\n\r]*?(?=%%)\|[\t ][^\n\r]*\|)` |  | `title …`: the diagram's title, the rest of the line (quotes around it are dropped). It is not drawn. |
-| INITIAL | ACC_TITLE | `accTitle[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accTitle: …`: the accessible title of the diagram, the rest of the line. |
-| INITIAL | ACC_DESCR | `accDescr[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible description of the diagram. mermaid@12's one rule, as two tried in order; the block's `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read the block as one span. |
-| INITIAL | ACC_DESCR | `accDescr\s*\{[\s\S]*?\}` |  |  |
-| INITIAL | ID | `[A-Z_a-z][\w-]*` |  | A rule's name: a letter or `_`, then letters, digits, `_` and `-`. A name in an expression is a reference to that rule, drawn in a square box. |
-| INITIAL | STRING | `"(?:[^"\\]\|\\.)*"\|'(?:[^'\\]\|\\.)*'` |  | `"…"` or `'…'`: `\n`, `\r` and `\t` are a line feed, a carriage return and a tab, and `\` before any other character is that character. A string may span lines. |
-| INITIAL | — | `[\t \r\n]+` |  |  |
-| INITIAL | DIRECTIVE | `%%\{[\S\s]*?\}%%(?:\r?\n\|(?!\S))` |  | A `%%{…}%%` left in the text the lexer reads: skipped. |
-| INITIAL | COMMENT | `%%[^\n\r]*` |  | `%%` to the end of the line, after other text: a comment. |
-| INITIAL | BLOCK_COMMENT | `\/\*[\s\S]*?\*\/` |  | `/* … */`: a comment, over lines. |
-| INITIAL | EOF | `$` |  | The end of the text. |
+| * | ACC_TITLE | `accTitle[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accTitle: …`: the accessible title of the diagram, the rest of the line. |
+| * | ACC_DESCR | `accDescr[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible description of the diagram. mermaid@12's one rule, as two tried in order; the block's `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read the block as one span. |
+| * | ACC_DESCR | `accDescr\s*\{[\s\S]*?\}` |  |  |
+| * | ID | `[A-Z_a-z][\w-]*` |  | A rule's name: a letter or `_`, then letters, digits, `_` and `-`. A name in an expression is a reference to that rule, drawn in a square box. |
+| * | STRING | `"(?:[^"\\]\|\\.)*"\|'(?:[^'\\]\|\\.)*'` |  | `"…"` or `'…'`: `\n`, `\r` and `\t` are a line feed, a carriage return and a tab, and `\` before any other character is that character. A string may span lines. |
+| * | — | `[\t \r\n]+` |  |  |
+| * | DIRECTIVE | `%%\{[\S\s]*?\}%%(?:\r?\n\|(?!\S))` |  | A `%%{…}%%` left in the text the lexer reads: skipped. |
+| * | COMMENT | `%%[^\n\r]*` |  | `%%` to the end of the line, after other text: a comment. |
+| * | BLOCK_COMMENT | `\/\*[\s\S]*?\*\/` |  | `/* … */`: a comment, over lines. |
+| * | EOF | `$` |  | The end of the text. |
 
 Removed before lexing (highlighted only):
 

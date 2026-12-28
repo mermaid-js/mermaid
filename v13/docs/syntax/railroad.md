@@ -20,8 +20,9 @@ as `='x'`; `%%` comment lines removed and leading blanks trimmed; on a line with
 opaque text; and a line break appended. Keywords are case-sensitive.
 
 A keyword followed by more name characters is a name (`sequenceX`), but a keyword alone is
-never a name, so no rule can be called `choice` (D513). A name that starts with `title` reads
-as a `title` line. Line breaks are blanks: a rule may span lines, and ends at its `;`.
+never a name, so no rule can be called `choice` (D513). Before the first `=`, a name that starts
+with `title` reads as a `title` line (D513); from it on, `title` is a name (D967). Line breaks
+are blanks: a rule may span lines, and ends at its `;`.
 
 ## Grammar
 
@@ -142,37 +143,38 @@ AccDescr @AccDescr = ACC_DESCR ;
 
 The lexer works in modes (`INITIAL` and the ones below). In each mode it tries the rules in this order and takes the first that matches; a rule may push a mode or pop back to the previous one. Rules without a token emit nothing.
 
-Modes: `INITIAL`.
+Modes: `INITIAL`, `rules`.
 
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
-| INITIAL | HEADER | `railroad-beta(?:(?=%%)\|(?!\S))` |  | `railroad` (or its alias `railroad-beta`): starts a railroad diagram in the IR notation, followed by a blank, a line break or `%%`. |
-| INITIAL | HEADER_BARE | `railroad(?:(?=%%)\|(?!\S))` |  | `railroad`: starts a railroad diagram in the IR notation. After the start it is a rule name (D946). |
-| INITIAL | KW_NONTERMINAL | `nonterminal(?![\w-])` |  | `nonterminal("name")`: a reference to the rule `name`, drawn in a square box. |
-| INITIAL | KW_ZERO_OR_MORE | `zeroOrMore(?![\w-])` |  | `zeroOrMore(e)`: `e` any number of times, or not at all: a loop below and a bypass above. |
-| INITIAL | KW_ONE_OR_MORE | `oneOrMore(?![\w-])` |  | `oneOrMore(e)`: `e` once or more: a loop below. |
-| INITIAL | KW_SEQUENCE | `sequence(?![\w-])` |  | `sequence(a, b, …)`: the expressions one after another. |
-| INITIAL | KW_OPTIONAL | `optional(?![\w-])` |  | `optional(e)`: `e` or nothing: a bypass above. |
-| INITIAL | KW_TERMINAL | `terminal(?![\w-])` |  | `terminal("text")`: literal text, drawn in a rounded box. |
-| INITIAL | KW_SPECIAL | `special(?![\w-])` |  | `special("text")`: a description, drawn in a dashed box. |
-| INITIAL | KW_CHOICE | `choice(?![\w-])` |  | `choice(a, b, …)`: one of the expressions: branches stacked around the track. |
-| INITIAL | EQUALS | `=` |  | `=` between a rule's name and its definition. |
-| INITIAL | SEMI | `;` |  | `;` at the end of a rule. |
-| INITIAL | LPAREN | `\(` |  |  |
-| INITIAL | COMMA | `,` |  |  |
-| INITIAL | RPAREN | `\)` |  |  |
+| * | HEADER | `railroad-beta(?:(?=%%)\|(?!\S))` |  | `railroad` (or its alias `railroad-beta`): starts a railroad diagram in the IR notation, followed by a blank, a line break or `%%`. |
+| * | HEADER_BARE | `railroad(?:(?=%%)\|(?!\S))` |  | `railroad`: starts a railroad diagram in the IR notation. After the start it is a rule name (D946). |
+| * | KW_NONTERMINAL | `nonterminal(?![\w-])` |  | `nonterminal("name")`: a reference to the rule `name`, drawn in a square box. |
+| * | KW_ZERO_OR_MORE | `zeroOrMore(?![\w-])` |  | `zeroOrMore(e)`: `e` any number of times, or not at all: a loop below and a bypass above. |
+| * | KW_ONE_OR_MORE | `oneOrMore(?![\w-])` |  | `oneOrMore(e)`: `e` once or more: a loop below. |
+| * | KW_SEQUENCE | `sequence(?![\w-])` |  | `sequence(a, b, …)`: the expressions one after another. |
+| * | KW_OPTIONAL | `optional(?![\w-])` |  | `optional(e)`: `e` or nothing: a bypass above. |
+| * | KW_TERMINAL | `terminal(?![\w-])` |  | `terminal("text")`: literal text, drawn in a rounded box. |
+| * | KW_SPECIAL | `special(?![\w-])` |  | `special("text")`: a description, drawn in a dashed box. |
+| * | KW_CHOICE | `choice(?![\w-])` |  | `choice(a, b, …)`: one of the expressions: branches stacked around the track. |
+| INITIAL | EQUALS | `=` | push(rules) | `=` between a rule's name and its definition. |
+| rules | EQUALS | `=` |  |  |
+| * | SEMI | `;` |  | `;` at the end of a rule. |
+| * | LPAREN | `\(` |  |  |
+| * | COMMA | `,` |  |  |
+| * | RPAREN | `\)` |  |  |
 | INITIAL | TITLE | `title(?:[\t ][^\n\r]*?(?=%%)\|[\t ][^\n\r]*\|)` |  | `title …`: the diagram's title, the rest of the line (quotes around it are dropped). It is not drawn. |
-| INITIAL | ACC_TITLE | `accTitle[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accTitle: …`: the accessible title of the diagram, the rest of the line. |
-| INITIAL | ACC_DESCR | `accDescr[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible description of the diagram. mermaid@12's one rule, as two tried in order; the block's `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read the block as one span. |
-| INITIAL | ACC_DESCR | `accDescr\s*\{[\s\S]*?\}` |  |  |
-| INITIAL | ID | `[A-Z_a-z][\w-]*` |  | A rule's name: a letter or `_`, then letters, digits, `_` and `-`. |
-| INITIAL | STRING | `"(?:[^"\\]\|\\.)*"\|'(?:[^'\\]\|\\.)*'` |  | `"…"` or `'…'`: `\n`, `\r` and `\t` are a line feed, a carriage return and a tab, and `\` before any other character is that character. A string may span lines. |
-| INITIAL | — | `[\t \r\n]+` |  |  |
-| INITIAL | YAML | `---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n\|(?!\S))` |  | A `---` … `---` block inside the body: skipped. |
-| INITIAL | DIRECTIVE | `%%\{[\S\s]*?\}%%(?:\r?\n\|(?!\S))` |  | A `%%{…}%%` left in the text the lexer reads: skipped. |
-| INITIAL | COMMENT | `%%[^\n\r]*` |  | `%%` to the end of the line, after other text: a comment. |
-| INITIAL | BLOCK_COMMENT | `\/\*[\s\S]*?\*\/` |  | `/* … */`: a comment, over lines. |
-| INITIAL | EOF | `$` |  | The end of the text. |
+| * | ACC_TITLE | `accTitle[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accTitle: …`: the accessible title of the diagram, the rest of the line. |
+| * | ACC_DESCR | `accDescr[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible description of the diagram. mermaid@12's one rule, as two tried in order; the block's `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read the block as one span. |
+| * | ACC_DESCR | `accDescr\s*\{[\s\S]*?\}` |  |  |
+| * | ID | `[A-Z_a-z][\w-]*` |  | A rule's name: a letter or `_`, then letters, digits, `_` and `-`. |
+| * | STRING | `"(?:[^"\\]\|\\.)*"\|'(?:[^'\\]\|\\.)*'` |  | `"…"` or `'…'`: `\n`, `\r` and `\t` are a line feed, a carriage return and a tab, and `\` before any other character is that character. A string may span lines. |
+| * | — | `[\t \r\n]+` |  |  |
+| * | YAML | `---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n\|(?!\S))` |  | A `---` … `---` block inside the body: skipped. |
+| * | DIRECTIVE | `%%\{[\S\s]*?\}%%(?:\r?\n\|(?!\S))` |  | A `%%{…}%%` left in the text the lexer reads: skipped. |
+| * | COMMENT | `%%[^\n\r]*` |  | `%%` to the end of the line, after other text: a comment. |
+| * | BLOCK_COMMENT | `\/\*[\s\S]*?\*\/` |  | `/* … */`: a comment, over lines. |
+| * | EOF | `$` |  | The end of the text. |
 
 Removed before lexing (highlighted only):
 

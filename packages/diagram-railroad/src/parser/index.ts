@@ -42,5 +42,5 @@ export function railroadView(src: string): RailroadView {
  * and so is the final `EOF`. Whitespace writes no token.
  */
 export function railroadTokens(notation: RailroadNotation, src: string): RailroadToken[] {
-  return bodyTokens(src, LEXERS[notation]);
+  return bodyTokens(src, (text, from, view) => LEXERS[notation](text, from, view, true));
 }

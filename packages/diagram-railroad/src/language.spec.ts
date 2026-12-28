@@ -208,14 +208,12 @@ describe('names', () => {
     ['', 'cannot be empty'],
     ['2x', 'is not a rule name'],
     ['a b', 'is not a rule name'],
-    ['titled', 'starts with `title`'],
-    ['title', 'starts with `title`'],
   ])('refuses %j', (name, reason) => {
     expect(nameReason(name)).toContain(reason);
     expect(language.isValidId(name, 'rule')).toContain(reason);
   });
 
-  it.each(['a', '_a', 'a-b', 'my_rule', 'choice', 'Ti'])('takes %j', (name) => {
+  it.each(['a', '_a', 'a-b', 'my_rule', 'choice', 'Ti', 'title', 'titled'])('takes %j', (name) => {
     expect(language.isValidId(name, 'rule')).toBeUndefined();
   });
 });

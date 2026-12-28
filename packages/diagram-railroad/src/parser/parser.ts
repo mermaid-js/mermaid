@@ -321,7 +321,7 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
       this.kind(this.i + 1) === T.Id &&
       this.range(this.i + 1).start === this.range().end
     ) {
-      return `a name that starts with \`title\` reads as a \`title\` line, so \`${this.raw()}${this.raw(this.i + 1)}\` cannot be a name; rename it`;
+      return `before the first rule, a name that starts with \`title\` reads as a \`title\` line, so \`${this.raw()}${this.raw(this.i + 1)}\` cannot be the first rule's name; rename it, or put another rule first`;
     }
     // Where EBNF, ABNF and PEG expect an element (IR expects a keyword there).
     if (want.includes(T.String) && want.includes(T.Id)) {
@@ -332,8 +332,11 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
         return `a rule needs a definition after \`${this.raw(this.i - 1)}\``;
       if (EMPTY_ENDS.includes(k) || this.startsRule()) return 'an alternative cannot be empty';
     }
-    if (TEXT.includes(k)) {
-      return `\`${TEXTS[k]?.word ?? 'title'}\` goes on its own line after \`${this.headerWord}\`, before the rules`;
+    // After the first `=` `title` is a name (D967): with no `=` after it, a misplaced line.
+    const misplaced = want === this.defines && this.raw(this.i - 1) === 'title';
+    if (TEXT.includes(k) || misplaced) {
+      const word = misplaced ? 'title' : (TEXTS[k]?.word ?? 'title');
+      return `\`${word}\` goes on its own line after \`${this.headerWord}\`, before the rules`;
     }
     if (k === T.Header) return `a diagram has one \`${this.headerWord}\`, at its start`;
     return undefined;

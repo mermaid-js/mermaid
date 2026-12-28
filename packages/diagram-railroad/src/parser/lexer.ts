@@ -70,9 +70,32 @@ export const isIdPart = (c: number): boolean => isWord(c) || c === DASH;
 export abstract class RailroadLexer extends RuleLexer {
   /** A `/*` (`[0]`) or `(*` (`[1]`) comment whose body starts at or after this is never closed. */
   private readonly commentFails = [Infinity, Infinity];
+  /** Whether a rule's `=` (`::=`, `<-`) has been read: the rules have started. */
+  private inRules = false;
 
-  constructor(src: string, from: number, view: SourceView) {
+  /**
+   * @param titles - Read TITLE in the rules too, as v12's lexer did (D513): `railroadTokens`, for
+   *   the lexer gates. By default no `title` line can follow the first `=`, so from there `title`
+   *   and `titleCase` are names (D967), as in the grammar's `rules` mode. Only text v12 rejects
+   *   reads differently.
+   */
+  constructor(
+    src: string,
+    from: number,
+    view: SourceView,
+    private readonly titles = false
+  ) {
     super(src, from, { ...view, text: placeholders(view.text) }, OPTIONS);
+  }
+
+  protected override match(kind: number, end: number): number {
+    if (kind === T.Equals || kind === T.Define || kind === T.Arrow) this.inRules = true;
+    return super.match(kind, end);
+  }
+
+  protected override accessibility(p: number): number {
+    if (this.inRules && !this.titles && this.text.startsWith('title', p)) return -1;
+    return super.accessibility(p);
   }
 
   // --- Rules every grammar has --------------------------------------------------------------
