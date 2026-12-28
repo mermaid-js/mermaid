@@ -140,37 +140,21 @@ function layout(model: IshikawaModel, ctx: IshikawaLayoutContext, fix: boolean):
   const pairs: IshikawaPairLayout[] = [];
   const stretchedLabels: Rect[] = [];
   let spineX = causes.length > 0 ? m.firstPairX : 0;
+  const pairCtx: MemberContext = { sides, subLabels, fix };
   for (let p = 0; p * 2 < causes.length; p++) {
     // Each cause's bone and label first: the pair may start further left, off the head or a
     // stretched sub-cause label from an earlier pair.
+    const start = { x: spineX, y: spineY };
     const members = [p * 2, p * 2 + 1].flatMap((index): Member[] => {
       const cause = causes[index];
-      if (cause === undefined) return [];
-      const side = sideOf(index);
-      const text = measure(cause.text, fonts.label, Infinity);
-      const plan = planCause(cause, side, subLabels);
-      const start = { x: spineX, y: spineY };
-      const initial = causeBone(cause, side, sides[side], text, start, fix);
-      const clearLen = fix ? subCauseClearLen(cause, side, plan, initial) : 0;
-      const stretched = clearLen > sides[side];
-      const placed = stretched ? causeBone(cause, side, clearLen, text, start, fix) : initial;
-      return [{ cause, index, side, plan, stretched, ...placed }];
+      return cause === undefined ? [] : [makeMember(cause, index, start, pairCtx)];
     });
     const over = fix ? Math.max(overHead(members, head), overRects(members, stretchedLabels)) : 0;
     const laid = members.map((member) => placeCause(shifted(member, -over)));
     spineX -= over;
     pairs.push({ x: spineX, causes: laid });
-    for (let i = 0; i < members.length; i++) {
-      if (members[i]!.stretched) {
-        for (const s of laid[i]!.subCauses) stretchedLabels.push(s.label);
-      }
-    }
-    let left = Infinity;
-    for (const c of laid) {
-      left = Math.min(left, c.label.x);
-      for (const s of c.subCauses) left = Math.min(left, s.label.x);
-    }
-    spineX = left;
+    collectStretchedLabels(members, laid, stretchedLabels);
+    spineX = leftmostLabelX(laid);
   }
 
   const spine = { x1: spineX, y1: spineY, x2: 0, y2: spineY, stroke: m.boneStroke };
@@ -332,6 +316,47 @@ function overHead(members: readonly Member[], head: IshikawaHead): number {
   return over;
 }
 
+interface MemberContext {
+  readonly sides: Record<IshikawaSide, number>;
+  readonly subLabels: SubLabels;
+  readonly fix: boolean;
+}
+
+/** Builds one pair member, stretching its bone when sub-cause labels collide. */
+function makeMember(cause: IshikawaCause, index: number, start: Point, ctx: MemberContext): Member {
+  const side = sideOf(index);
+  const text = ctx.subLabels.measure(cause.text, ctx.subLabels.font, Infinity);
+  const plan = planCause(cause, side, ctx.subLabels);
+  const baseLen = ctx.sides[side];
+  const initial = causeBone(cause, side, baseLen, text, start, ctx.fix);
+  const clearLen = ctx.fix ? subCauseClearLen(cause, side, plan, initial) : 0;
+  const stretched = clearLen > baseLen;
+  const placed = stretched ? causeBone(cause, side, clearLen, text, start, ctx.fix) : initial;
+  return { cause, index, side, plan, stretched, ...placed };
+}
+
+/** Appends the placed sub-cause label boxes of any cause whose bone was stretched. */
+function collectStretchedLabels(
+  members: readonly Member[],
+  laid: readonly IshikawaCauseLayout[],
+  out: Rect[]
+): void {
+  for (let i = 0; i < members.length; i++) {
+    if (!members[i]!.stretched) continue;
+    for (const s of laid[i]!.subCauses) out.push(s.label);
+  }
+}
+
+/** The leftmost label x across a pair's causes and sub-causes. */
+function leftmostLabelX(laid: readonly IshikawaCauseLayout[]): number {
+  let left = Infinity;
+  for (const c of laid) {
+    left = Math.min(left, c.label.x);
+    for (const s of c.subCauses) left = Math.min(left, s.label.x);
+  }
+  return left;
+}
+
 /** How far the pair's cause boxes overlap any stretched sub-cause label from an earlier pair. */
 function overRects(members: readonly Member[], obstacles: readonly Rect[]): number {
   let over = 0;
@@ -443,6 +468,53 @@ function planCause(cause: IshikawaCause, side: IshikawaSide, labels: SubLabels):
   return { entries, slots, texts };
 }
 
+interface SlotSpan {
+  readonly x0: number;
+  readonly x1: number;
+  readonly topOff: number;
+  readonly bottomOff: number;
+}
+
+const overlapsX = (a: { x0: number; x1: number }, b: { x0: number; x1: number }): boolean =>
+  a.x0 < b.x1 && b.x0 < a.x1;
+
+/** Each sub-cause's x range at `initial` and its label y offsets from its slot, ordered by slot. */
+function slotSpans(
+  cause: IshikawaCause,
+  side: IshikawaSide,
+  plan: CausePlan,
+  initial: CauseBone
+): SlotSpan[] {
+  const n = plan.entries.length;
+  const oddKind = side === 'upper' ? 'up' : 'down';
+  const { subCauses } = placeCause({ cause, index: 0, side, plan, stretched: false, ...initial });
+  const bySlot = new Array<SlotSpan>(n);
+  for (let i = 0; i < n; i++) {
+    const kind = horizontal(plan.entries[i]!.depth) ? 'align' : oddKind;
+    const offset = placeLabel(plan.texts[i]!, kind, { x: 0, y: 0 });
+    const placed = subCauses[i]!;
+    bySlot[placed.slot] = {
+      x0: placed.label.x,
+      x1: placed.label.x + placed.label.width,
+      topOff: offset.y,
+      bottomOff: offset.y + offset.height,
+    };
+  }
+  return bySlot;
+}
+
+/** Minimum slot gap so adjacent sub-cause labels that overlap in x clear each other in y. */
+function adjacentSlotGap(bySlot: readonly SlotSpan[], dir: 1 | -1): number {
+  let minGap = 0;
+  for (let s = 0; s < bySlot.length - 1; s++) {
+    const near = bySlot[s]!;
+    const far = bySlot[s + 1]!;
+    if (!overlapsX(near, far)) continue;
+    minGap = Math.max(minGap, dir > 0 ? near.bottomOff - far.topOff : far.bottomOff - near.topOff);
+  }
+  return minGap;
+}
+
 /**
  * Minimum bone length so adjacent sub-cause labels that overlap in x clear each other in y, slot 0
  * clears the spine, and the last slot clears the cause's box when they overlap in x.
@@ -456,36 +528,9 @@ function subCauseClearLen(
   const n = plan.entries.length;
   if (n === 0) return 0;
   const dir = sign(side);
-  const oddKind = side === 'upper' ? 'up' : 'down';
-  const { subCauses } = placeCause({ cause, index: 0, side, plan, stretched: false, ...initial });
-  const bySlot = new Array<{
-    x0: number;
-    x1: number;
-    topOff: number;
-    bottomOff: number;
-  }>(n);
-  for (let i = 0; i < n; i++) {
-    const kind = horizontal(plan.entries[i]!.depth) ? 'align' : oddKind;
-    const offset = placeLabel(plan.texts[i]!, kind, { x: 0, y: 0 });
-    const placed = subCauses[i]!;
-    bySlot[placed.slot] = {
-      x0: placed.label.x,
-      x1: placed.label.x + placed.label.width,
-      topOff: offset.y,
-      bottomOff: offset.y + offset.height,
-    };
-  }
-  const overlapsX = (a: { x0: number; x1: number }, b: { x0: number; x1: number }): boolean =>
-    a.x0 < b.x1 && b.x0 < a.x1;
-  let minGap = 0;
-  for (let s = 0; s < n - 1; s++) {
-    const near = bySlot[s]!;
-    const far = bySlot[s + 1]!;
-    if (!overlapsX(near, far)) continue;
-    minGap = Math.max(minGap, dir > 0 ? near.bottomOff - far.topOff : far.bottomOff - near.topOff);
-  }
+  const bySlot = slotSpans(cause, side, plan, initial);
   const first = bySlot[0]!;
-  minGap = Math.max(minGap, dir > 0 ? -first.topOff : first.bottomOff);
+  let minGap = Math.max(adjacentSlotGap(bySlot, dir), dir > 0 ? -first.topOff : first.bottomOff);
   const last = bySlot[n - 1]!;
   const boxSpan = { x0: initial.box.x, x1: initial.box.x + initial.box.width };
   if (overlapsX(last, boxSpan)) {
