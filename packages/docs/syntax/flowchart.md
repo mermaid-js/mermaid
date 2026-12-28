@@ -1133,7 +1133,7 @@ Examples of tooltip usage below:
 </script>
 ```
 
-The tooltip text is surrounded in double quotes. The styles of the tooltip are set by the class `.mermaidTooltip`.
+The tooltip text is surrounded in double quotes. The styles of the tooltip are set by the class `.mermaidTooltip`. Use the id of a subgraph to give the subgraph a tooltip.
 
 ```mermaid-example
 flowchart LR
