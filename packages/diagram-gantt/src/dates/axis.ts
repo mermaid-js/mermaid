@@ -373,3 +373,6 @@ const DIRECTIVES = new Map<string, (d: Date, p: string) => string>([
 function directive(c: string, d: Date, p: string): string {
   return DIRECTIVES.get(c)?.(d, p) ?? c;
 }
+
+/** For relative dates (`relative.ts`), whose ticks use the same nice steps. */
+export { tickStep };
