@@ -110,6 +110,26 @@ describe('parseYaml', () => {
     expect(r.value).toEqual(expected);
   });
 
+  it.each<[string, unknown]>([
+    // A range ending in a line break has a synthetic final empty line; keep chomping must not
+    // count it as a trailing empty line (#9560).
+    ['a: |+\n  x\n', { a: 'x\n' }],
+    ['a: |+\r\n  x\r\n', { a: 'x\n' }],
+    ['a: |+\n  x\n\n', { a: 'x\n\n' }],
+    ['a: |+\n  x\n  \n', { a: 'x\n\n' }],
+    ['a: |+\n  x\n  ', { a: 'x\n\n' }],
+    ['a: |+\n  x', { a: 'x\n' }],
+    ['a: |+\n', { a: '' }],
+    ['a: |+\n\n', { a: '\n' }],
+    ['a: >+\n  x\n', { a: 'x\n' }],
+    ['a: >+\n', { a: '' }],
+    ['a: |+\n  x\n\nb: 1\n', { a: 'x\n\n', b: 1 }],
+  ])('reads keep-chomped block scalars at EOF as js-yaml does: %j', (src, expected) => {
+    const r = parseYaml(src);
+    expect(r.diagnostics).toEqual([]);
+    expect(r.value).toEqual(expected);
+  });
+
   it.each(REJECTED_BY_JS_YAML)('rejects %j like js-yaml, at the offending text', (src, at) => {
     const r = parseYaml(src);
     expect(r.value).toBeNull();

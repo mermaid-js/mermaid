@@ -232,3 +232,33 @@ export function trimBack(s: string, end = s.length, floor = 0): number {
   while (end > floor && isSpaceOrBreak(s[end - 1])) end--;
   return end;
 }
+
+/** What {@link takeTrailingBlankLines} reads from the YAML reader after its block scalar loop. */
+export interface YamlTrailingReader {
+  readonly i: number;
+  readonly lines: readonly string[];
+  readonly raw: readonly number[];
+  readonly end: number;
+}
+
+/**
+ * Remove the empty lines at the end of `out`, returning how many there were. A range that ends
+ * in a line break has a synthetic final empty line at `end`; it is not a trailing empty line
+ * of the scalar (#9560).
+ */
+export function takeTrailingBlankLines(out: string[], reader: YamlTrailingReader): number {
+  let trailing = 0;
+  while (out.at(-1) === '') {
+    out.pop();
+    trailing++;
+  }
+  const last = reader.i - 1;
+  if (
+    reader.i === reader.lines.length &&
+    reader.lines[last] === '' &&
+    reader.raw[last] === reader.end
+  ) {
+    trailing--;
+  }
+  return trailing;
+}

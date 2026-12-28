@@ -77,6 +77,13 @@ describe('preprocess: front matter', () => {
     expect(r.frontMatter?.data).toEqual({ invalid: true, title: 'foo', test: 'bar' });
   });
 
+  it('reads keep-chomped block scalars at the end of front matter without an extra newline (#9560)', () => {
+    const src = '---\ntitle: |+\n  Hello\n\n---\nflowchart TD\n  A --> B\n';
+    const r = preprocess(src);
+    expect(r.diagnostics).toEqual([]);
+    expect(r.frontMatter?.title).toBe('Hello\n');
+  });
+
   it('reads config values with their JSON-schema types', () => {
     const src =
       '---\ntitle: hello\nconfig:\n  graph:\n    string: hello\n    number: 14\n    boolean: false\n    array: [1, 2, 3]\n---\ndiagram';

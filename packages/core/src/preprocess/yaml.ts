@@ -51,6 +51,7 @@ import {
   flowResync,
   trimBack,
   trimBlanks,
+  takeTrailingBlankLines,
 } from './yaml-text.ts';
 
 export { isYamlMap };
@@ -577,11 +578,7 @@ export class YamlReader {
       out.push(line.slice(indent));
       this.i++;
     }
-    let trailing = 0;
-    while (out.at(-1) === '') {
-      out.pop();
-      trailing++;
-    }
+    const trailing = takeTrailingBlankLines(out, this);
     let text: string;
     if (folded) {
       text = '';

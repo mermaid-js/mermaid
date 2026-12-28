@@ -79,6 +79,14 @@ describe('YAML block scalars and values (#1629, D869)', () => {
     assertInert(svg);
   });
 
+  it('draws a keep-chomped block scalar at EOF without an extra blank row (#9560)', async () => {
+    const src = ['yaml', 'hello: |+', '  world', ''].join('\n');
+    const { svg, layout } = await renderJsonForTest(src, LITERAL);
+    expect(layout.json!.boxes[0]!.rows[0]!.value.lines.map((l) => l[0]!.text)).toEqual(['world']);
+    expect(all(svg, /<text class="json-value json-string"[^>]*>.*?<\/text>/g)).toHaveLength(1);
+    assertInert(svg);
+  });
+
   it('wraps each line of a literal block on top of its line breaks at json.maxValueWidth', async () => {
     const longLine = 'the quick brown fox jumps over the lazy dog and keeps running';
     const src = [
