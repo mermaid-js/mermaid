@@ -13,6 +13,8 @@ export interface BowtieNode {
   readonly id: string;
   readonly kind: BowtieNodeKind;
   readonly label: string;
+  /** The parser unwrapped a quoted markdown string. */
+  readonly markdown?: boolean;
   readonly ast: string;
 }
 
@@ -24,6 +26,7 @@ export interface BowtiePath {
 
 export interface BowtieModel {
   readonly title?: string;
+  readonly titleMarkdown?: boolean;
   readonly accTitle: string;
   readonly accDescr: string;
   readonly nodes: readonly BowtieNode[];

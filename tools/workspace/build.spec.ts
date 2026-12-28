@@ -26,9 +26,9 @@ afterEach(() => {
 });
 
 describe('workspace build discovery & DAG', () => {
-  it('discovers all 57 buildable packages under packages/** with accurate DAG and priorities', () => {
+  it('discovers all 58 buildable packages under packages/** with accurate DAG and priorities', () => {
     const pkgs = discoverBuildablePackages(ROOT);
-    expect(pkgs.length).toBe(57);
+    expect(pkgs.length).toBe(58);
     expect(pkgs.some((p) => p.dir === 'packages/mermaid-max')).toBe(true);
     expect(pkgs.some((p) => p.dir === 'packages/language-service/examples/codemirror')).toBe(true);
     expect(pkgs.some((p) => p.dir === 'packages/language-service/examples/monaco')).toBe(true);
@@ -37,6 +37,9 @@ describe('workspace build discovery & DAG', () => {
 
     const core = pkgs.find((p) => p.dir === 'packages/core')!;
     const mermaid = pkgs.find((p) => p.dir === 'packages/mermaid')!;
+    const bowtie = pkgs.find((p) => p.dir === 'packages/diagram-bowtie')!;
+    expect(bowtie.deps).toContain('packages/core');
+    expect(mermaid.deps).toContain('packages/diagram-bowtie');
     expect(core.deps).toEqual([]);
     expect(mermaid.deps).toContain('packages/core');
     expect(mermaid.deps).toContain('packages/shared');

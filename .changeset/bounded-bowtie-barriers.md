@@ -1,4 +1,6 @@
 ---
+'@mermaid-js/core': patch
+'@mermaid-js/examples': patch
 '@mermaid-js/diagram-bowtie': patch
 '@mermaid-js/mermaid-base': patch
 '@mermaid-js/mermaid-max': patch
@@ -10,4 +12,4 @@
 'mermaid': patch
 ---
 
-Add a Bowtie diagram plugin and editor support for independent preventive and mitigative barrier paths.
+Add Bowtie SVG and text output, shared label formatting and editor support for independent preventive and mitigative barrier paths.

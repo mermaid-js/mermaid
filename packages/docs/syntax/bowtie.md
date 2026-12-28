@@ -88,6 +88,19 @@ diagnostics at the original source range and prevent rendering.
 
 ## Labels and accessibility
 
+Node labels and the visible title follow Mermaid's shared label rule. A quoted
+markdown string formats emphasis:
+
+```text
+preventiveBarrier P "`**Confirm** the destination`"
+```
+
+Plain labels keep emphasis marks as written by default and issue the standard
+`MARKDOWN_NOT_READ` warning. Set `markdownAlwaysOn: true` globally or
+`bowtie.markdownAlwaysOn: true` to read all authored labels as markdown. The fixed
+type headings keep their ordinary formatting. JSON `\n` escapes create line
+breaks in both modes.
+
 Use `title …` or front matter `title:` for the visible title, `accTitle: …` for
 the accessible name, and `accDescr: …` or a multiline `accDescr { … }` for the
 accessible description. `%%` comments and configuration directives use Mermaid's
@@ -101,7 +114,8 @@ a title containing its declared type, ID and complete label.
 The layout measures and wraps labels. SVG dimensions remain intrinsic; hosts
 should provide keyboard-accessible horizontal scrolling for a wide diagram.
 Colours and fonts follow Mermaid theme variables. This draft adds no
-diagram-specific configuration keys or theme variables.
+diagram-specific theme variables; its configuration section exposes the shared
+`markdownAlwaysOn` switch.
 
 ## Current limits
 

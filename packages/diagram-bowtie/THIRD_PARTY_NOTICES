@@ -13,8 +13,9 @@ documentation. It does not copy the downstream DOM adapter or Chevrotain parser,
 and it does not include downstream canonical case/evidence schemas.
 
 The package retains Apache-2.0 rather than relabelling that origin as MIT. The
-complete Apache License, Version 2.0 is included in LICENSE and both files are
-included in the package's files list. No rights in another contributor's code
+complete Apache License, Version 2.0 is included in LICENSE, which the package
+manager includes automatically. THIRD_PARTY_NOTICES is explicitly included in
+the package's files list. No rights in another contributor's code
 are relicensed by this submission.
 
 Maintainer review is needed for the final upstream licence/attribution treatment.

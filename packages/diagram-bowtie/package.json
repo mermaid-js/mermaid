@@ -10,11 +10,18 @@
     "directory": "packages/diagram-bowtie"
   },
   "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "mermaid-source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./ascii": {
+      "mermaid-source": "./src/ascii.ts",
+      "types": "./dist/ascii.d.ts",
+      "default": "./dist/ascii.js"
     },
     "./language": {
       "mermaid-source": "./src/language.ts",
@@ -23,12 +30,21 @@
     },
     "./testing": {
       "mermaid-source": "./src/testing.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "ascii": [
+        "./dist/ascii.d.ts"
+      ],
+      "language": [
+        "./dist/language.d.ts"
+      ]
     }
   },
   "files": [
     "dist",
-    "README.md",
-    "LICENSE",
     "THIRD_PARTY_NOTICES"
   ],
   "engines": {
@@ -53,9 +69,11 @@
       "bowtie"
     ],
     "formats": [
-      "svg"
+      "svg",
+      "ascii"
     ],
     "export": "bowtie",
-    "language": "./dist/language.js"
+    "language": "./dist/language.js",
+    "ascii": "./dist/ascii.js"
   }
 }

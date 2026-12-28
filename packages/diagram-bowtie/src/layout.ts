@@ -1,6 +1,7 @@
 import type { RenderContext } from '@mermaid-js/core';
 import { layoutLabel } from '@mermaid-js/core/text';
 import type { FontKey, MeasuredLabel } from '@mermaid-js/core/text';
+import { bowtieLabelSource } from './label-source.ts';
 import type { BowtieModel, BowtieNode, BowtieNodeKind, BowtiePath } from './model.ts';
 
 export const BOWTIE_METRICS = {
@@ -50,7 +51,10 @@ export interface BowtieLayout {
   readonly headingFont: FontKey;
 }
 
-export type BowtieLayoutContext = Pick<RenderContext, 'measurer' | 'theme' | 'inline'>;
+export type BowtieLayoutContext = Pick<
+  RenderContext,
+  'measurer' | 'theme' | 'inline' | 'config' | 'warn'
+>;
 type MeasuredNode = Omit<BowtieBox, 'x' | 'y'>;
 
 function measuredNodes(
@@ -61,10 +65,14 @@ function measuredNodes(
 ): Map<string, MeasuredNode> {
   const nodes = new Map<string, MeasuredNode>();
   for (const node of model.nodes) {
+    const source = bowtieLabelSource(node.label, node.markdown, ctx);
     const options = ctx.inline
       ? { inline: ctx.inline, role: 'node' as const }
       : { role: 'node' as const };
-    const label = layoutLabel(node.label, font, BOWTIE_METRICS.labelWidth, ctx.measurer, options);
+    const label = layoutLabel(source.text, font, BOWTIE_METRICS.labelWidth, ctx.measurer, {
+      ...options,
+      ...source,
+    });
     const heading = layoutLabel(
       KIND_LABELS[node.kind],
       small,
@@ -81,10 +89,28 @@ function measuredNodes(
   return nodes;
 }
 
+function titleLabel(
+  model: BowtieModel,
+  ctx: BowtieLayoutContext,
+  font: FontKey,
+  width: number
+): MeasuredLabel | undefined {
+  if (model.title === undefined) return undefined;
+  const source = bowtieLabelSource(model.title, model.titleMarkdown, ctx);
+  const inline = ctx.inline ? { inline: ctx.inline } : {};
+  return layoutLabel(source.text, font, width, ctx.measurer, { ...source, ...inline });
+}
+
 function columnCount(paths: readonly BowtiePath[]): number {
   let count = 1;
   for (const path of paths) count = Math.max(count, path.nodes.length - 1);
   return count;
+}
+
+/** Keep endpoints at the outside edge and serial barriers next to the top event. */
+function pathColumn(side: 'left' | 'right', columns: number, count: number, index: number): number {
+  if (side === 'left') return index === 0 ? 0 : columns - count + index;
+  return index === count - 1 ? columns - 1 : index;
 }
 
 function sideBoxes(
@@ -104,13 +130,11 @@ function sideBoxes(
   const boxes: BowtieBox[] = [];
   for (const [row, path] of paths.entries()) {
     const ids = side === 'left' ? path.nodes.slice(0, -1) : path.nodes.slice(1);
+    const centerY = place.topY + (row + (place.rows - paths.length) / 2 + 0.5) * place.row;
     for (const [index, id] of ids.entries()) {
       const node = measured.get(id);
       if (!node) continue;
-      let column = index;
-      if (side === 'left') column = index === 0 ? 0 : columns - ids.length + index;
-      else if (index === ids.length - 1) column = columns - 1;
-      const centerY = place.topY + (row + (place.rows - paths.length) / 2 + 0.5) * place.row;
+      const column = pathColumn(side, columns, ids.length, index);
       boxes.push({
         ...node,
         x: place.startX + column * place.pitch + (place.cellWidth - node.width) / 2,
@@ -162,10 +186,7 @@ export function layoutBowtie(model: BowtieModel, ctx: BowtieLayoutContext): Bowt
   const rightColumns = columnCount(right);
   const pitch = cellWidth + m.gap;
   const width = 2 * m.padding + (leftColumns + rightColumns + 1) * pitch - m.gap;
-  const title =
-    model.title === undefined
-      ? undefined
-      : layoutLabel(model.title, font, width - 2 * m.padding, ctx.measurer);
+  const title = titleLabel(model, ctx, font, width - 2 * m.padding);
   const titleHeight = title ? title.height + m.padding : 0;
   const context = [...measured.values()].find((node) => node.node.kind === 'hazard');
   const event = [...measured.values()].find((node) => node.node.kind === 'topEvent');

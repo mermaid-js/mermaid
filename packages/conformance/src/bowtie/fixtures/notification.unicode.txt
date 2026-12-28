@@ -1,0 +1,21 @@
+   Synthetic service notification
+
+Nodes
+hazard H
+  Time-sensitive notifications
+topEvent TOP
+  Notification unavailable at review
+threat T
+  Routing mismatch
+preventiveBarrier P
+  Validate the route
+mitigativeBarrier M
+  Use an alternative channel
+consequence C
+  Delayed simulated review
+
+Supplied paths
+threatPath [e:T>TOP]
+  T → P → TOP
+consequencePath [e:TOP>C]
+  TOP → M → C

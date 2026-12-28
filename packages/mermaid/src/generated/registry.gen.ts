@@ -271,6 +271,7 @@ const ROWS: readonly FirstPartyEntry[] = [
     type: 'bowtie',
     pattern: /^\s*bowtie-beta(?![\w-])/,
     load: () => import('@mermaid-js/diagram-bowtie').then((m) => m.bowtie),
+    loadAscii: textLoader('bowtie'),
   },
 ];
 

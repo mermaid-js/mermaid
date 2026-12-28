@@ -28,19 +28,22 @@ afterEach(() => {
 });
 
 describe('workspace typecheck discovery & config', () => {
-  it('discovers all 65 typechecked workspace packages and 72 total tsc steps', () => {
+  it('discovers all 66 typechecked workspace packages and 73 total tsc steps', () => {
     const pkgs = discoverWorkspacePackages(ROOT);
+    expect(pkgs).toHaveLength(66);
+    expect(pkgs.some((p) => p.dir === 'packages/diagram-bowtie')).toBe(true);
     expect(pkgs.some((p) => p.dir === 'packages/docs')).toBe(false);
     expect(pkgs.some((p) => p.dir === 'packages/mermaid-max')).toBe(true);
     expect(pkgs.some((p) => p.dir === 'packages/language-service/examples/codemirror')).toBe(true);
     expect(pkgs.some((p) => p.dir === 'packages/language-server/examples/vscode')).toBe(true);
 
     const steps = discoverTypecheckSteps(ROOT);
-    expect(steps.length).toBe(72);
+    expect(steps.length).toBe(73);
     expect(steps.every((s) => s.kind === 'tsc')).toBe(true);
+    expect(steps.filter((s) => s.cwd === 'packages/diagram-bowtie')).toHaveLength(1);
 
     const buildInfos = steps.map((s) => (s.kind === 'tsc' ? s.buildInfo : s.label));
-    expect(new Set(buildInfos).size).toBe(72);
+    expect(new Set(buildInfos).size).toBe(73);
     for (const name of buildInfos) {
       expect(name).not.toContain('/');
       expect(name).not.toContain('..');

@@ -27,6 +27,11 @@ const NODE_TYPE: Readonly<Record<number, BowtieNodeKind>> = {
 };
 const LABEL_LIMIT = 2_000;
 
+/** JSON quotes enclose every node label; a sole backtick pair marks its markdown form. */
+function quotedLabel(label: string): Pick<BowtieNode, 'label' | 'markdown'> {
+  return /^`[^`]*`$/.test(label) ? { label: label.slice(1, -1), markdown: true } : { label };
+}
+
 /** No database or module state: all source, symbols and diagnostics belong to this call. */
 export function parseBowtie(src: string, options: BowtieParseOptions = {}): BowtieParseResult {
   return new BowtieParser(src, options).parse();
@@ -44,6 +49,7 @@ class BowtieParser {
   private readonly definitions = new Map<string, Range>();
   private index = 0;
   private title: string | undefined;
+  private titleMarkdown = false;
   private accTitle = '';
   private accDescr = '';
   private edges = 0;
@@ -91,6 +97,7 @@ class BowtieParser {
     if (this.hasHeader && /[\r\n][\t ]*$/.test(this.src)) this.expect(STATEMENT_KINDS);
     const model: BowtieModel = {
       ...(this.title === undefined ? {} : { title: this.title }),
+      ...(this.titleMarkdown ? { titleMarkdown: true } : {}),
       accTitle: this.accTitle,
       accDescr: this.accDescr,
       nodes: this.nodes,
@@ -187,7 +194,7 @@ class BowtieParser {
     return ref;
   }
 
-  private label(): string | undefined {
+  private label(): Pick<BowtieNode, 'label' | 'markdown'> | undefined {
     this.expect([T.String]);
     if (this.kind() !== T.String) {
       this.error('Give the declaration a label in double quotes.');
@@ -195,8 +202,14 @@ class BowtieParser {
       return undefined;
     }
     const value = this.decode(this.raw());
+    const label = value === undefined ? undefined : quotedLabel(value);
+    if (label && label.label.trim().length === 0) {
+      this.error('Give the declaration a nonempty label after its markdown markers.');
+      this.advance();
+      return undefined;
+    }
     this.advance();
-    return value;
+    return label;
   }
 
   private decode(raw: string, allowEmpty = false): string | undefined {
@@ -240,7 +253,7 @@ class BowtieParser {
     this.definitions.set(ref.name, ref.range);
     const ast = this.state.ids.node(ref.name);
     const range = { start, end };
-    this.nodes.push({ id: ref.name, kind, label, ast });
+    this.nodes.push({ id: ref.name, kind, ...label, ast });
     this.ast.children.push({ id: ast, type: 'Node', range, name: ref.name, kind });
     this.state.symbol(ref.name, 'node', ref.range, 'def');
     this.state.statement('declaration', range);
@@ -291,6 +304,12 @@ class BowtieParser {
     for (const ref of references) this.state.symbol(ref.name, 'node', ref.range, 'ref');
   }
 
+  private setTitle(value: string, quoted: boolean): void {
+    const label = quoted ? quotedLabel(value) : { label: value };
+    this.title = label.label;
+    this.titleMarkdown = label.markdown ?? false;
+  }
+
   private text(): void {
     const kind = this.kind();
     const range = this.range();
@@ -304,7 +323,7 @@ class BowtieParser {
       let type: 'Title' | 'AccTitle' | 'AccDescr' = 'AccDescr';
       if (kind === T.Title) type = 'Title';
       else if (kind === T.AccTitle) type = 'AccTitle';
-      if (type === 'Title') this.title = value;
+      if (type === 'Title') this.setTitle(value, body.trim().startsWith('"'));
       else if (type === 'AccTitle') this.accTitle = value;
       else this.accDescr = value;
       this.ast.children.push({ id: this.state.ids.statement(type), type, range });

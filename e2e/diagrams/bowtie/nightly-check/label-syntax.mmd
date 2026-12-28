@@ -1,0 +1,16 @@
+---
+description: >-
+  Bowtie labels: plain emphasis, quoted markdown, a code span, tags and a written
+  newline across the six typed declarations. The title and plain emphasis remain
+  literal in the default mode; only the quoted markdown and tags draw emphasis.
+---
+bowtie-beta
+title title **bold** _ital_
+hazard H "hazard **bold** _ital_"
+topEvent TOP "`top **bold** _ital_`"
+threat T "threat a `code` b"
+preventiveBarrier P "preventive <b>bold</b> <i>ital</i><br>next H<sub>2</sub>O"
+mitigativeBarrier M "mitigative one\ntwo"
+consequence C "consequence **bold** _ital_"
+threatPath T --> P --> TOP
+consequencePath TOP --> M --> C

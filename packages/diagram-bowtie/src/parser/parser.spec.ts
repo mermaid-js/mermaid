@@ -24,6 +24,15 @@ describe('Bowtie syntax and structure', () => {
     expect(result.model.paths.map((path) => path.nodes.length)).toEqual([4, 2, 3, 2]);
   });
 
+  it.each(['``', '` `'])('rejects an empty label inside markdown markers: %s', (label) => {
+    const source = bowtieFixture().replace('"Time-sensitive notifications"', JSON.stringify(label));
+    const result = parseBowtie(source);
+    const error = result.diagnostics.find((item) => item.code === 'BOWTIE_SYNTAX');
+    expect(error).toBeDefined();
+    expect(source.slice(error!.range.start, error!.range.end)).toBe(JSON.stringify(label));
+    expect(result.model.nodes.some((node) => node.id === 'H')).toBe(false);
+  });
+
   it('keeps diagnostic offsets in the CRLF source after front matter', () => {
     const source = bowtieFixture('independent')
       .replace('--> CHECK -->', '--> UNKNOWN -->')

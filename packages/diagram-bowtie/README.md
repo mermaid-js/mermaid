@@ -43,6 +43,43 @@ embedding a wide SVG, provide a focusable scrolling container instead of shrinki
 the text. No control effectiveness, probability, causality or clinical conclusion
 is inferred by drawing a path.
 
+## Text output
+
+The native registry lazily loads `@mermaid-js/diagram-bowtie/ascii` for
+`{ format: 'ascii' }`. Both the `ascii` and `unicode` charsets use a typed node
+inventory followed by the supplied paths. Each node is listed once with its
+source ID and full label. Each path retains its own source AST key and the exact
+ordered node IDs, including repeated references to the single top event.
+The text does not add connections between paths or turn the hazard context into
+a progression edge.
+
+```js
+import { createMermaid } from 'mermaid';
+
+const textMermaid = createMermaid();
+const result = await textMermaid.render('notification-text', source, {
+  format: 'ascii',
+  ascii: { charset: 'unicode', maxWidth: 80 },
+});
+```
+
+For an explicitly registered base instance, import `ascii` from
+`@mermaid-js/diagram-bowtie/ascii` and register `{ ...bowtie, ascii }` instead.
+Native SVG loading does not import the text entry.
+
+Labels wrap without truncation. A path that still exceeds `ascii.maxWidth` is
+returned whole with `ASCII_TOO_WIDE`. Plain text reports omitted label emphasis
+and accessibility metadata through the standard `ASCII_DROPPED` diagnostics;
+`styled: true` preserves supported emphasis and semantic text roles in
+`styledRows`. Reading the text still does not establish probability or control
+effectiveness.
+
+The notification example is pinned as
+[ASCII text](../conformance/src/bowtie/fixtures/notification.ascii.txt) and
+[Unicode text](../conformance/src/bowtie/fixtures/notification.unicode.txt).
+Public API tests cover the existing Bowtie corpus, independent paths, narrow
+output, full Unicode labels and prepared synchronous rendering.
+
 ## Origin and review boundaries
 
 The provisional syntax and structural rules come from #8841 and the downstream

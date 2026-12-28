@@ -68,7 +68,7 @@ function wordEnd(src: string, from: number): number {
   return at;
 }
 
-function next(src: string, from: number): Lexeme {
+function trivia(src: string, from: number): Lexeme | undefined {
   const ch = src[from];
   if (ch === '\r' || ch === '\n') {
     return { kind: Kind.Newline, end: from + (src.startsWith('\r\n', from) ? 2 : 1) };
@@ -83,8 +83,13 @@ function next(src: string, from: number): Lexeme {
     return { kind: Kind.Directive, end: end < 0 ? src.length : end + 3 };
   }
   if (src.startsWith('%%', from)) return { kind: Kind.Comment, end: lineEnd(src, from) };
-  const text = textStatement(src, from);
-  if (text) return text;
+  return undefined;
+}
+
+function next(src: string, from: number): Lexeme {
+  const prefix = trivia(src, from) ?? textStatement(src, from);
+  if (prefix) return prefix;
+  const ch = src[from];
   if (ch === '"') return quoted(src, from);
   if (src.startsWith('-->', from)) return { kind: T.Arrow, end: from + 3 };
   if (isLetter(src.charCodeAt(from))) {

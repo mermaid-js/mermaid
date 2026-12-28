@@ -19,6 +19,7 @@ describe('fixture discovery', () => {
   it('knows which diagram types have a v13 package', () => {
     expect(SUPPORTED_TYPES.has('flowchart-v2')).toBe(true);
     expect(SUPPORTED_TYPES.has('pie')).toBe(true);
+    expect(SUPPORTED_TYPES.has('bowtie')).toBe(true);
     expect(SUPPORTED_TYPES.has('gantt')).toBe(true);
     expect(SUPPORTED_TYPES.has('zenuml')).toBe(true);
     expect(SUPPORTED_TYPES.has('notADiagram')).toBe(false);
@@ -36,6 +37,7 @@ describe('fixture discovery', () => {
     });
     expect(folders).toContain('flowchart');
     expect(folders).toContain('pie');
+    expect(folders).toContain('bowtie');
     expect(folders).toContain('gantt');
     expect(folders).toContain('zenuml');
 
