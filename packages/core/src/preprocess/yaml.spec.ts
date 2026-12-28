@@ -74,6 +74,23 @@ const AGREES_WITH_JS_YAML: [string, unknown][] = [
   ],
   ['{\n a: 1, # comment\n b: 2\n}', { a: 1, b: 2 }],
   ['title: |\n   multi-line string\n   ---\n', { title: 'multi-line string\n---\n' }],
+  // Keep chomping preserves real blank lines, including those before the next key (#9560).
+  ['a: |+', { a: '' }],
+  ['a: |+\n', { a: '' }],
+  ['a: |+\n\n', { a: '\n' }],
+  ['a: |+\n  ', { a: '\n' }],
+  ['a: |+\n  \n', { a: '\n' }],
+  ['a: |+\n  x', { a: 'x\n' }],
+  ['a: |+\n  x\n', { a: 'x\n' }],
+  ['a: |+\n  x\n\n', { a: 'x\n\n' }],
+  ['a: |+\n  x\n\n\n', { a: 'x\n\n\n' }],
+  ['a: |+\n  x\r\n', { a: 'x\n' }],
+  ['a: >+\n', { a: '' }],
+  ['a: >+\n  x\n', { a: 'x\n' }],
+  ['a: >+\n  x\n\n', { a: 'x\n\n' }],
+  ['a: >+\n  x\n  y\n\n\n', { a: 'x y\n\n\n' }],
+  ['a: |+\n  x\n\nb: 1\n', { a: 'x\n\n', b: 1 }],
+  ['a: |+\n\nb: 1\n', { a: '\n', b: 1 }],
   // A document-start marker, also with blanks after it (D894).
   ['---\ntitle: a\n', { title: 'a' }],
   ['--- \t\ntitle: a\n', { title: 'a' }],
@@ -127,6 +144,21 @@ describe('parseYaml', () => {
     expect(parseYaml(src, { start, end, indent: '\t\t' })).toEqual({
       value: { title: 'a', config: { theme: 'classic-dark' } },
       diagnostics: [],
+    });
+  });
+
+  it('counts a final line made up of the fence indent, even when its text is empty', () => {
+    const src = '  a: |+\n    x\n  ';
+    expect(parseYaml(src, { indent: '  ' }).value).toEqual({ a: 'x\n\n' });
+    expect(parseYaml(src, { indent: '  ', end: src.length - 2 }).value).toEqual({ a: 'x\n' });
+  });
+
+  it('keeps trailing breaks in the scalar value but outside its tree range', () => {
+    const { root } = parseYaml('a: |+\n  x\n\n', { tree: true });
+    expect(root).toMatchObject({
+      pairs: [
+        { key: 'a', value: { style: 'literal', value: 'x\n\n', range: { start: 3, end: 9 } } },
+      ],
     });
   });
 

@@ -333,6 +333,15 @@ describe('initialize and concurrency (R-ARCH-4, R-ARCH-5, D72)', () => {
 });
 
 describe('config sources', () => {
+  it.each(['\n', '\n\n'])(
+    'keeps one newline in a final |+ value before %j and the closing fence',
+    async (breaks) => {
+      const src = `---\nconfig:\n  themeVariables:\n    fontFamily: |+\n      Arial${breaks}---\n${FLOW}`;
+      const parsed = await mermaid.parse(src);
+      expect(parsed.config).toEqual({ themeVariables: { fontFamily: 'Arial\n' } });
+    }
+  );
+
   it('moves an init directive `config` key into the diagram section, as v12 did', async () => {
     const svg = (
       await render('x', '%%{init: {"config": {"useMaxWidth": false}}}%%\nflowchart LR\n  A --> B')
