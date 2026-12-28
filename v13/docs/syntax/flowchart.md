@@ -296,7 +296,7 @@ AccDescr @AccDescr = acc_descr acc_descr_value
 
 The lexer works in modes (`INITIAL` and the ones below). In each mode it tries the rules in this order and takes the first that matches; a rule may push a mode or pop back to the previous one. Rules without a token emit nothing.
 
-Modes: `INITIAL`, `string`, `md_string`, `acc_title`, `acc_descr`, `acc_descr_multiline`, `dir`, `text`, `ellipseText`, `trapText`, `edgeText`, `thickEdgeText`, `dottedEdgeText`, `click`, `callbackname`, `callbackargs`, `shapeData`, `shapeDataStr`, `embed`.
+Modes: `INITIAL`, `string`, `md_string`, `acc_title`, `acc_descr`, `acc_descr_multiline`, `dir`, `text`, `ellipseText`, `trapText`, `edgeText`, `thickEdgeText`, `dottedEdgeText`, `click`, `callbackname`, `callbackargs`, `shapeData`, `shapeDataStr`, `embed`, `noteTarget`, `noteText`.
 
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
@@ -317,6 +317,13 @@ Modes: `INITIAL`, `string`, `md_string`, `acc_title`, `acc_descr`, `acc_descr_mu
 | embed | EMBED_OPEN | `\{` |  |  |
 | embed | EMBED_BODY | `[^}]+` |  |  |
 | embed | EMBED_END | `\}` |  |  |
+| INITIAL | NOTE | `(?<=(?:^\|[\n\r;])[\t ]*)(?i:note)[^\S\n\r]+(?i:left\|right\|top\|bottom)[^\S\n\r…` | push(noteTarget) | `note right of A: text`, or `note right of A`, the text on the lines after it, then `end note`: a note beside a node or subgraph, on its `left`, `right`, `top` or `bottom`. |
+| noteTarget | SPACE | `[^\S\n\r]+` |  |  |
+| noteTarget | NODE_STRING | `[^\s:;]+` | pop push(noteText) |  |
+| noteTarget | — | `(?=[\n\r:;]\|$)` | pop |  |
+| noteText | NOTE_TEXT | `[^\S\n\r]*:[^\S\n\r]*\S[^\n\r]*` | pop |  |
+| noteText | NOTE_END | `\n\s*(?i:end)[^\S\n\r]+(?i:note)(?=[^\S\n\r]*(?:[\n\r;]\|$))` | pop | Ends a note of several lines. |
+| noteText | NOTE_TEXT | `[\s\S]*?(?=\n\s*(?i:end)[^\S\n\r]+(?i:note)(?=[^\S\n\r]*(?:[\n\r;]\|$)))` |  |  |
 | INITIAL | — | `call\s+` | push(callbackname) | `call name(args)` after `click <id>`. |
 | callbackname | — | `\(\s*\)` | pop |  |
 | callbackname | — | `\(` | pop push(callbackargs) |  |

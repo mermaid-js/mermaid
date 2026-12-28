@@ -16,7 +16,7 @@ read as `}` and the line break; and a line break appended. *)
 
 @modes string md_string acc_title acc_descr acc_descr_multiline dir text ellipseText trapText
   edgeText thickEdgeText dottedEdgeText click callbackname callbackargs shapeData shapeDataStr
-  embed ;
+  embed noteTarget noteText ;
 
 (** `accTitle: …` and `accDescr: …` take the rest of the line; `accDescr { … }` runs to `}`. *)
 acc_title                 /accTitle\s*:\s*/                push(acc_title) :keyword ;
@@ -44,6 +44,19 @@ start with `}`; this file lists the tokens for their highlight categories only. 
 <embed> EMBED_OPEN        /\{/                             :punctuation ;
 <embed> EMBED_BODY        /[^}]+/                          :meta ;
 <embed> EMBED_END         /\}/                             :punctuation ;
+
+(* Notes are not in mermaid@12, which rejects `note right of`, so `@grammar` does not list them. *)
+(** `note right of A: text`, or `note right of A`, the text on the lines after it, then
+`end note`: a note beside a node or subgraph, on its `left`, `right`, `top` or `bottom`. *)
+NOTE  /(?<=(?:^|[\n\r;])[\t ]*)(?i:note)[^\S\n\r]+(?i:left|right|top|bottom)[^\S\n\r]+(?i:of)(?=\s)/
+                                                           push(noteTarget) :keyword ;
+<noteTarget> SPACE        /[^\S\n\r]+/ ;
+<noteTarget> NODE_STRING  /[^\s:;]+/                       pop push(noteText) :variable ;
+<noteTarget> -            /(?=[\n\r:;]|$)/                 pop ;
+<noteText> NOTE_TEXT      /[^\S\n\r]*:[^\S\n\r]*\S[^\n\r]*/ pop :string ;
+(** Ends a note of several lines. *)
+<noteText> NOTE_END       /\n\s*(?i:end)[^\S\n\r]+(?i:note)(?=[^\S\n\r]*(?:[\n\r;]|$))/ pop :keyword ;
+<noteText> NOTE_TEXT      /[\s\S]*?(?=\n\s*(?i:end)[^\S\n\r]+(?i:note)(?=[^\S\n\r]*(?:[\n\r;]|$)))/ :string ;
 
 (** `call name(args)` after `click <id>`. *)
 -                         /call\s+/                        push(callbackname) :keyword ;

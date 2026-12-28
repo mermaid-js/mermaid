@@ -8,14 +8,16 @@ import type { LanguageFacet } from '@mermaid-js/core/parser-kit';
 import { flowchartCompletions } from './facet/completions.ts';
 import { flowchartHover } from './facet/hover.ts';
 import { flowchartCategories } from './generated/categories.ts';
-import { flowchartTokens, parseFlowchart } from './parser/index.ts';
+import { flowchartTokens } from './parser/index.ts';
 import type { FlowDocument } from './parser/index.ts';
+import { parseWithNotes } from './parser/with-notes.ts';
 import { T } from './parser/tokens.ts';
 import { flowIdCheck } from '@mermaid-js/shared/parser/flow-facet';
 
 export { flowchartCategories } from './generated/categories.ts';
 export { flowchartDocs } from './generated/docs.ts';
-export { detectFlowchart, flowchartTokens, FlowTokenKind, parseFlowchart } from './parser/index.ts';
+export { detectFlowchart, flowchartTokens, FlowTokenKind } from './parser/index.ts';
+export { parseWithNotes as parseFlowchart } from './parser/with-notes.ts';
 export type * from './parser/index.ts';
 
 const HEADER = 'flowchart TD\n';
@@ -41,7 +43,7 @@ const KEYWORDS = new Set<number>([
 const invalidReason = flowIdCheck({
   header: HEADER,
   tokens: flowchartTokens,
-  parse: parseFlowchart,
+  parse: parseWithNotes,
   links: LINKS,
   keywords: KEYWORDS,
 });
@@ -49,7 +51,7 @@ const invalidReason = flowIdCheck({
 /** The flowchart facet. */
 export const flowchartLanguage: LanguageFacet<FlowDocument> = {
   id: 'flowchart',
-  parse: (text, options) => parseFlowchart(text, options),
+  parse: (text, options) => parseWithNotes(text, options),
   categories: flowchartCategories,
   namespaces: [['node', 'subgraph'], ['class'], ['edge']],
   isValidId: invalidReason,

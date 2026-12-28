@@ -685,6 +685,7 @@ These are things a plugin cannot do with the contract as it is. Each is a fact a
 
 - A third-party diagram cannot take a first-party id or type name unless the integrator registers it with `{ replace: true }`.
 - `layoutParts` (a part of a drawing that loads with one layout) works only for Mermaid's own packages. Entries from other packages are ignored.
+- `extended` (a second plugin with syntax that few texts use) is for Mermaid's own packages.
 - The built-in `tree` engine is reached only by a diagram that names it as its `layoutEngine.default`.
 
 **Layout engines**

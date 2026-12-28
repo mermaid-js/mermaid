@@ -110,7 +110,7 @@ export function lex(
 }
 
 /** One lex: flowchart's own rules. */
-class FlowchartLexer extends FlowLexer {
+export class FlowchartLexer extends FlowLexer {
   private readonly from: number;
   /** The `{` ending an embedded block's opening line (ADR-15) while the opener is lexed. */
   private embedBrace = -1;
@@ -136,6 +136,14 @@ class FlowchartLexer extends FlowLexer {
 
   // --- Embedded diagram blocks (ADR-15) ------------------------------------------------------
 
+  /** Whether the cursor is first on its line, or after `;`, but for blanks. */
+  protected atStatement(): boolean {
+    const { text } = this;
+    let b = this.p - 1;
+    while (b >= this.from && isBlank(text.charCodeAt(b))) b--;
+    return b < this.from || isNl(text.charCodeAt(b)) || text.charCodeAt(b) === SEMI;
+  }
+
   /**
    * `mermaid` opening a block: first on its line (or after `;`), then a blank, and the line
    * ends in `{`. Anything else (`mermaid`, `mermaid["T"]`, `mermaid --> B`) is a node id.
@@ -143,9 +151,7 @@ class FlowchartLexer extends FlowLexer {
   private embedOpener(): boolean {
     const p = this.p;
     const { text } = this;
-    let b = p - 1;
-    while (b >= this.from && isBlank(text.charCodeAt(b))) b--;
-    if (b >= this.from && !isNl(text.charCodeAt(b)) && text.charCodeAt(b) !== SEMI) return false;
+    if (!this.atStatement()) return false;
     let e = p;
     while (e < this.n && !isNl(text.charCodeAt(e))) e++;
     const brace = openerBrace(text, p, e);

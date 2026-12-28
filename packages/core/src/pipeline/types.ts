@@ -293,6 +293,16 @@ export interface DiagramPlugin<M = unknown, L = unknown> {
    * `RenderContext.layoutPart`.
    */
   readonly layoutParts?: ReadonlyMap<string, string>;
+  /**
+   * First-party only: the plugin with syntax that few texts use (flowchart's notes, D966), drawn
+   * with in its place. `mermaid` loads it for a text that `test` matches, and with the plugin on
+   * `preload`. `test` may match a text without that syntax, and has no `g` or `y` flag. Text output
+   * takes the hook of the plugin that names it.
+   */
+  readonly extended?: {
+    readonly test: RegExp;
+    load(): Promise<DiagramPlugin<M, L>>;
+  };
   /** Its config section's defaults. */
   readonly configDefaults?: Readonly<Record<string, unknown>>;
   /**

@@ -88,6 +88,11 @@
       "types": "./dist/layout/layered/sides.d.ts",
       "default": "./dist/layout/layered/sides.js"
     },
+    "./layout/beside": {
+      "mermaid-source": "./src/layout/layered/beside.ts",
+      "types": "./dist/layout/layered/beside.d.ts",
+      "default": "./dist/layout/layered/beside.js"
+    },
     "./layout/hops": {
       "mermaid-source": "./src/layout/hops/index.ts",
       "types": "./dist/layout/hops/index.d.ts",
@@ -218,6 +223,9 @@
       ],
       "layout/sides": [
         "./dist/layout/layered/sides.d.ts"
+      ],
+      "layout/beside": [
+        "./dist/layout/layered/beside.d.ts"
       ],
       "layout/hops": [
         "./dist/layout/hops/index.d.ts"

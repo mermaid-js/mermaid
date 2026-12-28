@@ -26,7 +26,12 @@ import type {
 import { LIMIT_CODES } from '@mermaid-js/core/limits';
 import { isYamlMap } from '@mermaid-js/core/preprocess';
 import { flowBuilderLimits, FlowParser, flowTables } from '@mermaid-js/shared/parser/flow';
-import type { FlowDocItem, FlowParserDialect, FlowShapeData } from '@mermaid-js/shared/parser/flow';
+import type {
+  FlowDocItem,
+  FlowParserDialect,
+  FlowShapeData,
+  FlowTablesDialect,
+} from '@mermaid-js/shared/parser/flow';
 import type {
   FlowDocument,
   FlowEmbedStmt,
@@ -56,7 +61,8 @@ export interface FlowParseOptions extends ParseOptions {
 
 export type FlowParseResult = ParseResult<FlowModel, FlowDocument>;
 
-const TABLES = /* @__PURE__ */ flowTables(T, {
+/** What flowchart's tables are made from. */
+export const TABLE_DIALECT = {
   keywords: [T.Subgraph],
   separators: [],
   starts: [T.Embed],
@@ -72,7 +78,8 @@ const TABLES = /* @__PURE__ */ flowTables(T, {
   },
   hints: {},
   linkHint: 'links are written like `-->`, `---`, `-.->`, `==>` or `~~~`',
-});
+} satisfies FlowTablesDialect;
+const TABLES = /* @__PURE__ */ flowTables(T, TABLE_DIALECT);
 const { LINE_END } = TABLES;
 const SUBGRAPH_TITLE = [T.SQS, ...LINE_END];
 const SPACE = [T.Space];
@@ -87,7 +94,7 @@ const EMBED_END = [T.EmbedEnd];
 export const READ_PAST = TABLES.READ_PAST;
 
 /** What the flow family's parser needs of flowchart. */
-const DIALECT: FlowParserDialect<FlowBuilder, FlowParseOptions> = {
+export const DIALECT = {
   kinds: T,
   tables: TABLES,
   view: (src, pre) =>
@@ -111,9 +118,9 @@ const DIALECT: FlowParserDialect<FlowBuilder, FlowParseOptions> = {
   // v12 12.3.0's `node shapeData spaceList` (D621) and 12.4.0's `node SPACE shapeData`
   // (mermaid-js/mermaid#8591); swimlane-beta shares them.
   dataBlanks: true,
-};
+} satisfies FlowParserDialect<FlowBuilder, FlowParseOptions>;
 
-interface Frame {
+export interface Frame {
   id: FlowLabelNode | undefined;
   title: FlowLabelNode | undefined;
   list: FlowDocItem[];
@@ -131,9 +138,13 @@ export function parseFlowchart(src: string, options: FlowParseOptions = {}): Flo
 }
 
 /** One parse: flowchart's own rules. */
-class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnStmt, Frame> {
-  constructor(src: string, options: FlowParseOptions) {
-    super(src, options, DIALECT);
+export class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnStmt, Frame> {
+  constructor(
+    src: string,
+    options: FlowParseOptions,
+    dialect: FlowParserDialect<FlowBuilder, FlowParseOptions> = DIALECT
+  ) {
+    super(src, options, dialect);
   }
 
   parse(): FlowParseResult {

@@ -4,6 +4,7 @@
  * a name (`style:1`, `classDef:2`, …), and a range into the original source.
  */
 import type { AstNode, Range } from '@mermaid-js/core/parser-kit';
+import type { Side } from '@mermaid-js/core/layout';
 import type { FlowLabelNode, FlowStatement } from '@mermaid-js/shared/parser/flow';
 
 // The nodes every flow-family diagram has: labels, node mentions, edges, chains, the one-line
@@ -34,8 +35,16 @@ export interface FlowEmbedStmt extends AstNode<'Embed'> {
   bodyRange: Range;
 }
 
+/** `note right of A: text`, or `note right of A`, its lines and `end note`. */
+export interface FlowNoteStmt extends AstNode<'Note'> {
+  target: string;
+  targetRange: Range;
+  side: Side;
+  text: string;
+}
+
 /** Flowchart's own statements, besides the family's. */
-export type FlowOwnStmt = FlowSubgraph | FlowEmbedStmt;
+export type FlowOwnStmt = FlowSubgraph | FlowEmbedStmt | FlowNoteStmt;
 
 export type FlowStatementNode = FlowStatement<FlowOwnStmt>;
 

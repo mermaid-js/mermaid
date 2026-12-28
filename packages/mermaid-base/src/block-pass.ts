@@ -370,8 +370,8 @@ export interface BlockDeps {
     plugin: AnyPlugin,
     host: BlockHost
   ): Analysis;
-  load(id: string): Promise<AnyPlugin | undefined>;
-  loaded(id: string): AnyPlugin | undefined;
+  load(id: string, text: string): Promise<AnyPlugin | undefined>;
+  loaded(id: string, text: string): AnyPlugin | undefined;
   /** Loads what `a` draws with in `format` (layout, themes, extension resources, text entry). */
   resources(
     a: Analysis,
@@ -597,8 +597,8 @@ export function blockPass(k: Session, rt: BlockRuntime): BlockPass {
     detect: (text, s) => analyser.detect(text, s),
     analyse: (text, s, found, plugin, host) =>
       analyser.analyse(text, s, plugin, found, host).analysis,
-    load: (id) => k.registry.load(id),
-    loaded: (id) => k.registry.plugin(id),
+    load: (id, text) => k.registry.load(id, text),
+    loaded: (id, text) => k.registry.plugin(id, text),
     resources: async (a, format, s, fontBudget) => {
       if (format === 'svg') {
         await rt.loadFor(k, a, false, s);
@@ -692,7 +692,7 @@ function analysesOf(deps: BlockDeps) {
     const f = lookup(h, b);
     if ('prepared' in f) return f;
     const { id } = f.detected;
-    const plugin = id === undefined ? undefined : await deps.load(id);
+    const plugin = id === undefined ? undefined : await deps.load(id, bodyOf(b).text);
     return plugin ? blockOf(h, b, f, plugin) : miss(h, b, f, missing);
   }
 
@@ -701,7 +701,7 @@ function analysesOf(deps: BlockDeps) {
     if ('prepared' in f) return f;
     const { id } = f.detected;
     if (id === undefined) return miss(h, b, f, missing);
-    const plugin = deps.loaded(id);
+    const plugin = deps.loaded(id, bodyOf(b).text);
     // renderSync draws only what prepare loaded (R-API-2).
     if (!plugin) throw new NotLoadedError([{ kind: 'diagram', name: id }]);
     return blockOf(h, b, f, plugin);

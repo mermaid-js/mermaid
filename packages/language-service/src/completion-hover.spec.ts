@@ -25,6 +25,10 @@ const labels = (marked: string) => complete(marked).map((i) => i.label);
 
 const STATEMENT_KEYWORDS = [
   'subgraph',
+  'note left of',
+  'note right of',
+  'note top of',
+  'note bottom of',
   'style',
   'classDef',
   'class',
@@ -108,6 +112,13 @@ describe('completion', () => {
     expect(labels(`${doc}  style |`)).toEqual(['A', 'B']);
     expect(labels(`${doc}  subgraph |`)).toEqual([]);
     expect(labels(`${doc}  click |`)).toEqual(['A', 'B']);
+  });
+
+  it('after `note right of`: node and subgraph ids; nothing in the note’s text', () => {
+    const doc = 'flowchart TD\n  A --> B\n  subgraph S\n    C\n  end\n';
+    expect(labels(`${doc}  note right of |`)).toEqual(['A', 'B', 'C', 'S']);
+    expect(labels(`${doc}  note right of A: B|`)).toEqual([]);
+    expect(labels(`${doc}  note right of A\n    B|\n  end note`)).toEqual([]);
   });
 
   it('after a node: arrows, `&`; mid-arrow: the rest of the arrow', () => {

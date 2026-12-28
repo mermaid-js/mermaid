@@ -6,6 +6,10 @@
   RL constant (right to left) 6:15-6:15 "" -> "RL"
 @ 8:3  |
   subgraph keyword 8:3-8:3 "" -> "subgraph"
+  note left of keyword 8:3-8:3 "" -> "note left of"
+  note right of keyword 8:3-8:3 "" -> "note right of"
+  note top of keyword 8:3-8:3 "" -> "note top of"
+  note bottom of keyword 8:3-8:3 "" -> "note bottom of"
   style keyword 8:3-8:3 "" -> "style"
   classDef keyword 8:3-8:3 "" -> "classDef"
   class keyword 8:3-8:3 "" -> "class"

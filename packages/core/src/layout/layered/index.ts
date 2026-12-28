@@ -38,6 +38,7 @@ import {
   type PortPlan,
   type Sides,
 } from './ports.ts';
+import type { HeldNotes } from './beside.ts';
 import { clearTitles } from './titles.ts';
 import { pxProfile, type LayoutMetrics } from '../units.ts';
 
@@ -438,7 +439,7 @@ function compoundRoute(route: readonly number[], pad: number): RoutePoint[] {
 // many more times the graph may be laid out again for that (D841, 4 at first). Off the grid, edge
 // ports widen the nodes they are held past, and the drawing grows for routes past its margin.
 function run(
-  graph: LayoutGraph,
+  graph: LayoutGraph & { readonly notes?: HeldNotes },
   rootDir: Dir,
   tight: boolean,
   hooks?: GridHooks,
@@ -456,11 +457,18 @@ function run(
   inheritCrossedDirections(cnodes, ends);
 
   const dirOf = (i: number): Dir => directionOf(cnodes, i) ?? rootDir;
+  if (graph.beside) {
+    const plain = (g: LayoutGraph): LayoutModel => run(g, rootDir, tight, hooks);
+    return graph.beside(graph, (id) => dirOf(index.get(id)!), plain);
+  }
   const sideways = (i: number): boolean => runsAcross(dirOf(i));
   const widen = widener(cnodes, graph, sideways); // a node grows for the ports held past it
   const plans = hooks ? undefined : planPorts(graph, ends, dirOf, M, widen, again?.sides);
   graph.nodes.forEach((n, i) => {
-    cnodes[i]!.span = n.span ?? Math.max(0, (sideways(i) ? n.height : n.width) - 2 * M.corner);
+    const side = sideways(i) ? n.height : n.width;
+    // A longer `span` was measured for a direction the group does not keep.
+    const { span = Infinity } = n;
+    cnodes[i]!.span = span <= side ? span : Math.max(0, side - 2 * M.corner);
   });
 
   // A self-loop sits beside its node, across the flow; the box laid out grows to hold it. The
@@ -479,6 +487,8 @@ function run(
     // An end label next to a middle label keeps `endLabelAlong` from it too (D607).
     return toCEdge(graph, e, [src, dst], e.label ? M.endLabelAlong : 0, plans?.[k]);
   });
+
+  graph.notes?.reserve(cnodes, index);
 
   const opt = layeredOptions(graph, tight, scaled, M, hooks);
   const total = compoundLayout(cnodes, cedges, rootDir, opt);
@@ -504,6 +514,7 @@ function run(
       return;
     }
     const points = compoundRoute(ce.route, pad);
+    graph.notes?.reach(points, e, boxes[src]!, boxes[dst]!);
     // On the grid an edge between a group and its own member runs down from the group's top
     // border into the member's top (compound.ts), whatever side the ends lie nearest.
     const own = hooks?.isOwnEdge(cnodes, src, dst) === true;

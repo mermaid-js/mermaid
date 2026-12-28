@@ -1,0 +1,18 @@
+---
+description: Notes on the four sides of a node, on a subgraph, on several lines and in markdown (mermaid-js/mermaid#821, D966)
+---
+flowchart TB
+  A[Cart] --> B{Paid?}
+  B -->|yes| C[Ship]
+  B -->|no| D[Remind]
+  subgraph warehouse [Warehouse]
+    C --> E[Pack]
+  end
+  note left of A: Kept for 30 days
+  note right of A
+    Prices are read again
+    at checkout
+  end note
+  note left of B: "`Paid is **final**`"
+  note top of D: At most twice
+  note right of warehouse: Open on weekdays

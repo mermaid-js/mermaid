@@ -12,7 +12,8 @@ import type { AstNode } from '@mermaid-js/core/parser-kit';
 import type { FlowModel } from './parser/index.ts';
 import type { FlowRenderContext } from './render/context.ts';
 import { configCurve } from './render/curve.ts';
-import { layoutFlowchart, type FlowLayout } from './render/render.ts';
+import { layoutWithNotes } from './render/with-notes.ts';
+import type { FlowLayout } from './render/render.ts';
 import { drawFlowchart } from './ascii/draw.ts';
 import { asciiWarnings, type AsciiRouteWarning } from './ascii/warnings.ts';
 import { prepareTextTitle, asciiRoute, glyphSetOf } from '@mermaid-js/shared/ascii';
@@ -42,7 +43,7 @@ const glyphsFor = (ctx: FlowRenderContext): GlyphSet => glyphSetOf(ctx.config);
  */
 function layoutAscii(model: FlowModel, ctx: FlowRenderContext): FlowLayout {
   const { padding } = asciiOptions(ctx.config);
-  return layoutFlowchart(model, { ...ctx, measurer: cellMeasurer, units: cellProfile(padding) });
+  return layoutWithNotes(model, { ...ctx, measurer: cellMeasurer, units: cellProfile(padding) });
 }
 
 /**

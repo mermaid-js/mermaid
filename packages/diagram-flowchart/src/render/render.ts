@@ -56,7 +56,7 @@ import {
   stepDurationOf,
   type StepEdgeGeometry,
 } from './step.ts';
-import { prepare, type EdgeView, type NodeView, type Prepared } from './prepare.ts';
+import { prepare, type EdgeView, type Extend, type NodeView, type Prepared } from './prepare.ts';
 import {
   drawShape,
   framed,
@@ -122,8 +122,12 @@ function lanesFor(
 }
 
 /** Measures the model and lays it out with `ctx.layout` (default `layered`). */
-export function layoutFlowchart(model: FlowModel, ctx: FlowRenderContext): FlowLayout {
-  const prepared = prepare(model, ctx);
+export function layoutFlowchart(
+  model: FlowModel,
+  ctx: FlowRenderContext,
+  extend?: Extend
+): FlowLayout {
+  const prepared = prepare(model, ctx, extend);
   const laid = (ctx.layout ?? layered)(prepared.graph);
   // Its warnings at layout, as prepare's own: once per layout, also for a host that only lays out.
   const lanes = lanesFor(ctx, model, prepared, laid, (w) => ctx.warn(w));
@@ -688,6 +692,7 @@ function drawEdgeLabel({ w, layout, ctx, paint }: Scene, e: EdgeView): void {
 
 /** A node's own classes: a collapsed subgraph's card, a block (ADR-15), or a plain node. */
 function nodeClass(view: NodeView): string {
+  if (view.own) return view.own;
   if (view.shape === 'collapsedGroup') return 'node cluster collapsed';
   if (!view.block) return 'node default';
   return view.block === 'folded' ? 'node embed folded' : 'node embed';

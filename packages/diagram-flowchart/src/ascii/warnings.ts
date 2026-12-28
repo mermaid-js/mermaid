@@ -79,6 +79,7 @@ function edgeFeatures(
   add: AddFeature
 ): void {
   for (const e of edges) {
+    if (e.note) continue;
     graphStyleDrops(e, e.edge.ast, true, styledOutput, add);
     if ((e.edge.interpolate ?? model.defaultInterpolate) !== undefined) add('curve', e.edge.ast);
     if (e.edge.step !== undefined || e.edge.animate || e.edge.animation !== undefined)

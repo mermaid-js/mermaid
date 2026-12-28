@@ -7,6 +7,7 @@
  * SVG is written), links keep the URL as written (checked at render time), callbacks are
  * recorded instead of bound, and errors are diagnostics instead of exceptions.
  */
+import type { Side } from '@mermaid-js/core/layout';
 import type { AstId, Diagnostic, EmbeddedBlock, Range } from '@mermaid-js/core/parser-kit';
 import { isYamlMap } from '@mermaid-js/core/preprocess';
 import { readPin, type PinValues } from '@mermaid-js/shared/layout/pin';
@@ -98,6 +99,18 @@ export interface FlowModelSubgraph {
   listed?: string[];
 }
 
+/** A note beside a node or a subgraph. */
+export interface FlowNote {
+  /** AST id of the statement, e.g. `note:1`. */
+  ast: AstId;
+  /** Id of the node or subgraph it is attached to. */
+  target: string;
+  /** The side of `target` it is on, whichever way the diagram flows. */
+  side: Side;
+  text: string;
+  labelType: LabelType;
+}
+
 /** A `click … href`/URL statement. */
 export type FlowLink = FlowLinkRecord;
 /** A `click … callback` or `call` statement. */
@@ -114,6 +127,8 @@ export interface FlowModel {
   defaultStyle?: string[];
   classes: FlowClass[];
   subgraphs: FlowModelSubgraph[];
+  /** In source order; absent from a parse without the note syntax (`notes.ts`). */
+  notes?: FlowNote[];
   /** `[id, tooltip]` in the order the ids first got one. */
   tooltips: [string, string][];
   /** `click … href`/URL statements, in source order. */

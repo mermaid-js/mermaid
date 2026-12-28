@@ -96,6 +96,22 @@
     "since": "2026-11-19"
   },
   {
+    "id": "e2e/diagrams/flowchart/nightly-check/notes/four-sides.mmd",
+    "inputHash": "sha256:d1c22b267eb07b23",
+    "kind": "accept",
+    "reason": "v12 rejects `note right of <id>`; v13 draws a note beside the node (D966, mermaid-js/mermaid#821). The fixture has notes on each side of a node, on a subgraph, on several lines and in markdown.",
+    "owner": "D966",
+    "since": "2026-12-24"
+  },
+  {
+    "id": "e2e/diagrams/flowchart/nightly-check/notes/stacked-left-to-right.mmd",
+    "inputHash": "sha256:a015e0dcfc04fd47",
+    "kind": "accept",
+    "reason": "v12 rejects `note right of <id>`; v13 draws a note beside the node (D966, mermaid-js/mermaid#821). The fixture has several notes on one side, and notes beside a self-loop in a left-to-right flowchart.",
+    "owner": "D966",
+    "since": "2026-12-24"
+  },
+  {
     "id": "flowchart-cases/mid-line directive 1",
     "inputHash": "sha256:9e7be88218f6ec1f",
     "kind": "model",

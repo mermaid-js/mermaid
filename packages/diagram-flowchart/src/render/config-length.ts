@@ -15,7 +15,7 @@
 const FLOWCHART_CONFIG_IGNORED = 'FLOWCHART_CONFIG_IGNORED';
 
 /** A whole decimal number, spaces around it allowed: `"20"`, `" 20 "`, `"2.5"`; not `"20px"`. */
-const NUMERIC = /^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*$/i;
+const NUMERIC = /^\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?\s*$/i;
 
 /** Lengths at or above this are not taken: the cap the builder always had. */
 const MAX = 1e4;

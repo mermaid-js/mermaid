@@ -91,6 +91,10 @@ export interface NodeView {
   embedText?: EmbedText;
   /** A folded block (#670): its inner type (empty when unknown) and that type's label. */
   fold?: { readonly type: string; label?: MeasuredLabel };
+  /** A note (`notes.ts`): the id of the node or subgraph it is on. */
+  note?: string;
+  /** Its element's classes, for one that is no node of the model: a note. */
+  own?: string;
   /** Nesting depth of a cluster (0 at the top). */
   depth: number;
   /**
@@ -112,6 +116,8 @@ export interface EdgeView {
   start: string;
   end: string;
   curve: CurveKind;
+  /** The id of the note that this line ties to its target. */
+  note?: string;
   /** Pre-layout half-width of the step number badge when `stepNumbers` is enabled (R-ARCH-3). */
   stepBadgeHalfWidth?: number;
 }
@@ -176,7 +182,7 @@ function arrows(type: string, stroke: string): [string, string] {
 }
 
 /** Everything the views and the graph are measured with. */
-interface Measure {
+export interface Measure {
   readonly ctx: FlowRenderContext;
   readonly font: FontKey;
   readonly pads: Pads;
@@ -202,12 +208,22 @@ interface Measure {
   readonly styleOf: (classes: readonly string[], own?: readonly string[]) => CheckedStyle;
 }
 
+/** Adds what flowchart's own model does not hold to a prepared flowchart: the notes of `notes.ts`. */
+export type Extend = (
+  flow: Prepared & { views: Map<string, NodeView> },
+  model: FlowModel,
+  nest: Nesting,
+  m: Measure,
+  measure: typeof measureNode,
+  curve: string | undefined
+) => void;
+
 /**
  * Measures the model and builds the graph the layout engine gets. Every length comes from the
  * unit profile (D77, R-ARCH-3): px config values are divided by `pxPerUnit`, and the builder's
  * own lengths are `units.builder`. With the px profile the graph is today's, byte for byte.
  */
-export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
+export function prepare(model: FlowModel, ctx: FlowRenderContext, extend?: Extend): Prepared {
   const { theme, measurer, inline } = ctx;
   const units = ctx.units ?? pxProfile;
   const flow = ctx.config.flowchart ?? {};
@@ -256,7 +272,17 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
     ctx.config,
     (w) => ctx.warn(w)
   );
-  return { graph, groups, nodes, edges, views, pads: m.pads, titleTop: m.titleMargin / 2 };
+  const prepared = {
+    graph,
+    groups,
+    nodes,
+    edges,
+    views,
+    pads: m.pads,
+    titleTop: m.titleMargin / 2,
+  };
+  extend?.(prepared, model, nest, m, measureNode, configCurve(model, ctx.config));
+  return prepared;
 }
 
 /** The classes every vertex's style starts from. */
@@ -267,7 +293,7 @@ function nodeViews(
   model: FlowModel,
   nest: Nesting,
   m: Measure
-): Pick<Prepared, 'views' | 'groups' | 'nodes'> {
+): Pick<Prepared, 'groups' | 'nodes'> & { views: Map<string, NodeView> } {
   const { collapsedInto, subgraphs } = nest;
   const views = new Map<string, NodeView>();
   const groups: NodeView[] = [];

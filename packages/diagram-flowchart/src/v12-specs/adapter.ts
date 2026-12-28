@@ -6,7 +6,7 @@
  * The `set…` methods the specs spy on (`setClickEvent`, `setLink`, `setTooltip`) are called
  * after each parse with the arguments v12's grammar passed, from the parsed model.
  */
-import { parseFlowchart } from '../parser/index.ts';
+import { parseWithNotes as parseFlowchart } from '../parser/with-notes.ts';
 import type { FlowModel, FlowParseResult } from '../parser/index.ts';
 
 interface Config {
@@ -50,6 +50,7 @@ const EMPTY: FlowModel = {
   tooltips: [],
   links: [],
   callbacks: [],
+  notes: [],
   accTitle: '',
   accDescr: '',
   warnings: [],
