@@ -1,4 +1,4 @@
-import { MermaidError, type RenderContext, type Warning } from '@mermaid-js/core';
+import { MermaidError, nameInvisible, type RenderContext, type Warning } from '@mermaid-js/core';
 import type { ConfigFragment } from '@mermaid-js/core/config';
 import { asLimitError } from '@mermaid-js/core/limits';
 import type { Plain } from './config-snapshot.ts';
@@ -85,16 +85,15 @@ export function cloneWarning(w: Warning): Warning {
 
 /**
  * A copy of a warning with only the `Warning` keys (text output adds `feature`, `shapes`, `astIds`),
- * its message ending with the package it is about ({@link hint}).
+ * the invisible characters in its message named, and the message ending with the package it is
+ * about ({@link hint}).
  */
 export const toWarning = (
   w: Warning,
   fragments: readonly ConfigFragment[],
   registered?: boolean
-): Warning => {
-  const suffix = hint(w, fragments, registered);
-  return cloneWarning(suffix ? { ...w, message: w.message + suffix } : w);
-};
+): Warning =>
+  cloneWarning({ ...w, message: nameInvisible(w.message) + hint(w, fragments, registered) });
 
 /** A draw's context as the API builds it: the render's inline spans are always there. */
 export type DrawContext = RenderContext & Required<Pick<RenderContext, 'inline'>>;

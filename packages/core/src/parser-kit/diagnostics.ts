@@ -108,6 +108,36 @@ export function clampEofRange(src: string, range: Range): Range {
   return end === src.length ? range : { start: end, end };
 }
 
+/**
+ * Characters that draw nothing and never shape the text beside them: soft hyphen, zero-width
+ * space, word joiner, byte order mark.
+ */
+const BLANK = /[\u00ad\u200b\u2060\ufeff]/g;
+
+/**
+ * The other characters that draw nothing (`DI`: Default_Ignorable_Code_Point). One next to a
+ * non-ASCII character is left out: it may shape the text there, as a joiner does in an emoji or a
+ * Persian word.
+ */
+const INVISIBLE = /(?<!\P{ASCII})\p{DI}+(?!\P{ASCII})/gu;
+
+const codePoint = (c: string): string =>
+  `<U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}>`;
+
+/**
+ * `text` for a message, with each {@link BLANK} or {@link INVISIBLE} character as its code point:
+ * `<U+200B>`. Blanks go first, so that a joiner beside one is named in the same call. If `text` was
+ * cut, `rest` is what follows it. A character at the cut that may shape `rest` is left out.
+ */
+export function nameInvisible(text: string, rest = ''): string {
+  const shapesRest = /^\P{ASCII}/u.test(rest);
+  return text
+    .replace(BLANK, codePoint)
+    .replace(INVISIBLE, (run: string, at: number, whole: string) =>
+      shapesRest && at + run.length === whole.length ? '' : run.replace(/./gu, codePoint)
+    );
+}
+
 function clampRelated(
   src: string,
   related: readonly RelatedInfo[] | undefined
@@ -117,9 +147,10 @@ function clampRelated(
   for (let i = 0; i < related.length; i++) {
     const r = related[i]!;
     const clamped = clampEofRange(src, r.range);
-    if (clamped !== r.range) {
+    const message = nameInvisible(r.message);
+    if (clamped !== r.range || message !== r.message) {
       next ??= related.slice(0, i);
-      next.push({ ...r, range: clamped });
+      next.push({ ...r, message, range: clamped });
     } else if (next) {
       next.push(r);
     }
@@ -128,12 +159,14 @@ function clampRelated(
 }
 
 /**
- * Clamp any zero-width EOF range on `d.range` and `d.related` against `src` (D947).
- * Returns `d` unchanged when no range needed clamping.
+ * Make `d` ready to be read, at a diagnostic boundary (D947): clamp any zero-width EOF range on
+ * `d.range` and `d.related` against `src`, and name the invisible characters in their messages
+ * ({@link nameInvisible}). Returns `d` unchanged when there is nothing to do.
  */
 export function clampDiagnosticEof(src: string, d: Diagnostic): Diagnostic {
   const range = clampEofRange(src, d.range);
   const related = clampRelated(src, d.related);
-  if (range === d.range && related === undefined) return d;
-  return related === undefined ? { ...d, range } : { ...d, range, related };
+  const message = nameInvisible(d.message);
+  if (range === d.range && related === undefined && message === d.message) return d;
+  return related === undefined ? { ...d, message, range } : { ...d, message, range, related };
 }

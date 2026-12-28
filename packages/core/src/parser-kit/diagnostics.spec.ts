@@ -9,6 +9,7 @@ import {
   formatList,
   Kind,
 } from './index.ts';
+import { nameInvisible } from './diagnostics.ts';
 import type { Diagnostic } from './index.ts';
 
 const T = {
@@ -219,5 +220,56 @@ describe('clampEofRange and clampDiagnosticEof', () => {
     ]);
     // Input is untouched.
     expect(input.related![0]!.range).toEqual({ start: src.length, end: src.length });
+  });
+
+  it('names invisible characters in the message and the related notes, and keeps the ranges', () => {
+    const input: Diagnostic = {
+      severity: 'warning',
+      code: 'DUPLICATE_ID',
+      message: '`a\u200b` is already used.',
+      range: { start: 3, end: 5 },
+      related: [
+        { message: 'The list starts here.', range: { start: 0, end: 1 } },
+        { message: '`a\u200b` is first used here.', range: { start: 0, end: 2 } },
+      ],
+    };
+    expect(clampDiagnosticEof('a\u200b a\u200b', input)).toEqual({
+      ...input,
+      message: '`a<U+200B>` is already used.',
+      related: [
+        input.related![0],
+        { message: '`a<U+200B>` is first used here.', range: { start: 0, end: 2 } },
+      ],
+    });
+    const plain = { ...input, message: '`a` is already used.', related: [input.related![0]!] };
+    expect(clampDiagnosticEof('a  a', plain)).toBe(plain);
+  });
+});
+
+describe('nameInvisible (#3097)', () => {
+  it.each([
+    ['a zero-width space', '`\u200b`', '`<U+200B>`'],
+    ['a joiner and a non-joiner', '`\u200d\u200c`', '`<U+200D><U+200C>`'],
+    ['a byte order mark', '`\ufeff`', '`<U+FEFF>`'],
+    ['one inside a word', '`en\u200bd`', '`en<U+200B>d`'],
+    ['a joiner beside a zero-width space', '`é\u200b\u200d`', '`é<U+200B><U+200D>`'],
+    ['one after a Chinese word', '`张三\u200b`', '`张三<U+200B>`'],
+    ['a soft hyphen after an accent', '`é\u00ad`', '`é<U+00AD>`'],
+    ['one above U+FFFF', '`\u{e0041}`', '`<U+E0041>`'],
+  ])('names %s', (_what, text, named) => {
+    expect(nameInvisible(text)).toBe(named);
+    // A message can pass twice: in its diagnostic, then in the error made of it.
+    expect(nameInvisible(named)).toBe(named);
+  });
+
+  it.each([
+    ['an emoji sequence', '`\u{1f469}\u200d\u{1f4bb}`'],
+    ['an emoji variation selector', '`\u2699\ufe0f`'],
+    ['a keycap', '`1\ufe0f\u20e3`'],
+    ['a Persian word', '`\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645`'],
+    ['a Devanagari cluster', '`\u0915\u094d\u200d\u0937`'],
+    ['blanks', '`a b`, `\u00a0`, `\t\n`'],
+  ])('keeps %s as written', (_what, text) => {
+    expect(nameInvisible(text)).toBe(text);
   });
 });
