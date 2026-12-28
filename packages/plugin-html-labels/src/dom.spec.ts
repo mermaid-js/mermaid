@@ -30,36 +30,65 @@ function holderOf(ns: string, tag: string): Holder & Record<string, unknown> {
 }
 
 function part(attrs: Record<string, string> = {}, text = '') {
-  return { textContent: text, getAttribute: (name: string) => attrs[name] ?? null };
+  let probing = false;
+  return {
+    textContent: text,
+    getAttribute: (name: string) => attrs[name] ?? null,
+    get probing() {
+      return probing;
+    },
+    animate(frames: Record<string, string[]>) {
+      probing = Object.values(frames)[0]?.[0] === 'none';
+      return { cancel: () => void (probing = false) };
+    },
+  };
 }
 
 function placeholder(opts: {
   rect?: Record<string, string> | null;
   desc?: string | null;
   fill?: string;
+  source?: ReturnType<typeof part>;
   classes?: readonly string[];
 }) {
   const rect = opts.rect === null ? null : part(opts.rect ?? { width: '40', height: '20' });
   const desc = opts.desc === null ? null : part({}, opts.desc ?? '<b>x</b>');
   const classSet = new Set(opts.classes ?? []);
   const g = {
-    fill: opts.fill ?? 'rgb(1, 2, 3)',
+    get fill() {
+      // A page rule wins over the shared group's presentation attribute.
+      return opts.fill ?? (opts.source?.probing ? 'none' : 'rgb(1, 2, 3)');
+    },
+    closest: (sel: string) => (sel === '[fill]' ? (opts.source ?? null) : null),
     children: [rect, desc] as unknown[],
     classList: { contains: (cls: string) => classSet.has(cls) },
-    querySelector: (sel: string) => (sel === ':scope > rect' ? rect : desc),
+    querySelector: (sel: string) => {
+      const child = sel === ':scope > rect' ? rect : desc;
+      return g.children.includes(child) ? child : null;
+    },
     replaceChildren: (...nodes: unknown[]) => void (g.children = nodes),
   };
   return g;
 }
 
-function rootOf(gs: ReturnType<typeof placeholder>[], withView = true) {
-  const view = { getComputedStyle: (g: { fill: string }) => ({ fill: g.fill }) };
+function rootOf(
+  gs: ReturnType<typeof placeholder>[],
+  withView = true,
+  wrapperColor = 'rgb(1, 2, 3)'
+) {
+  const view = {
+    getComputedStyle: (element: { fill?: string }) => ({
+      fill: element.fill,
+      color: wrapperColor,
+    }),
+  };
   const document = {
     defaultView: withView ? view : null,
     createElementNS: (ns: string, tag: string) => holderOf(ns, tag),
   };
   return {
     ownerDocument: document,
+    contains: (source: unknown) => gs.some((g) => g.closest('[fill]') === source),
     querySelectorAll: (sel: string) => (sel === 'g.mermaid-html-label' ? gs : []),
   } as unknown as Element;
 }
@@ -89,9 +118,89 @@ describe('mountLabels', () => {
     });
   });
 
+  it('distinguishes a shared theme fill from a matching page override (#9551)', () => {
+    const source = part({ fill: 'var(--_pt)' });
+    const inherited = placeholder({ source });
+    const fixed = placeholder({ source, fill: 'rgb(1, 2, 3)' });
+    mountLabels(rootOf([inherited, fixed]), sanitize);
+    expect(source.getAttribute('fill')).toBe('var(--_pt)');
+    expect(mounted(inherited).children[0].firstElementChild).toMatchObject({
+      style: { color: 'var(--_pt)' },
+    });
+    expect(mounted(fixed).children[0].firstElementChild).toMatchObject({
+      style: { color: 'rgb(1, 2, 3)' },
+    });
+  });
+
+  it('uses the SVG colour when the same reference resolves differently on the wrapper', () => {
+    const g = placeholder({ source: part({ fill: 'var(--_pt)' }) });
+    mountLabels(rootOf([g], true, 'rgb(4, 5, 6)'), sanitize);
+    expect(mounted(g).children[0].firstElementChild).toMatchObject({
+      style: { color: 'rgb(1, 2, 3)' },
+    });
+  });
+
+  it('keeps earlier colours and propagates a failure reading the next placeholder', () => {
+    const first = placeholder({ fill: 'rgb(2, 4, 6)' });
+    const error = new Error('placeholder style read failed');
+    let fail = true;
+    const second = placeholder({
+      get fill(): string {
+        if (fail) throw error;
+        return 'rgb(3, 6, 9)';
+      },
+    });
+    const original = second.children;
+    const root = rootOf([first, second]);
+    expect(() => mountLabels(root, sanitize)).toThrow(error);
+    expect(second.children).toBe(original);
+    const holder = mounted(first);
+    expect(holder.children[0].firstElementChild).toMatchObject({
+      style: { color: 'rgb(2, 4, 6)' },
+    });
+    fail = false;
+    expect(mountLabels(root, sanitize)).toBe(1);
+    expect(first.children).toHaveLength(1);
+    expect(mounted(first)).toBe(holder);
+    expect(mounted(second).children[0].firstElementChild).toMatchObject({
+      style: { color: 'rgb(3, 6, 9)' },
+    });
+  });
+
+  it('restores SVG fills and all computed colours if reading a label style throws', () => {
+    const other = part({ fill: 'var(--_nt)' });
+    const source = part({ fill: 'var(--_pt)' });
+    const g = placeholder({
+      source,
+      get fill() {
+        if (source.probing) throw new Error('style read failed');
+        return 'rgb(1, 2, 3)';
+      },
+    });
+    const labels = [placeholder({ source: other }), placeholder({}), g];
+    expect(() => mountLabels(rootOf(labels), sanitize)).toThrow('style read failed');
+    expect(other.probing).toBe(false);
+    expect(source.probing).toBe(false);
+    expect(other.getAttribute('fill')).toBe('var(--_nt)');
+    expect(source.getAttribute('fill')).toBe('var(--_pt)');
+    for (const label of labels) {
+      expect(mounted(label).children[0].firstElementChild).toMatchObject({
+        style: { color: 'rgb(1, 2, 3)' },
+      });
+    }
+  });
+
+  it('keeps the computed colour for references outside the Mermaid theme', () => {
+    const g = placeholder({ source: part({ fill: 'var(--other)' }) });
+    mountLabels(rootOf([g]), sanitize);
+    expect(mounted(g).children[0].firstElementChild).toMatchObject({
+      style: { color: 'rgb(1, 2, 3)' },
+    });
+  });
+
   it('gives the HTML no colour when the placeholder has none to inherit', () => {
     for (const fill of ['none', 'url(#gradient)', '']) {
-      const g = placeholder({ fill });
+      const g = placeholder({ fill, source: part({ fill: 'var(--_pt)' }) });
       mountLabels(rootOf([g]), sanitize);
       expect(mounted(g).children[0].firstElementChild).toEqual({
         html: '<b>x</b>',

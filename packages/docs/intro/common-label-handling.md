@@ -130,6 +130,8 @@ When your site registers [`@mermaid-js/plugin-html-labels`](../config/plugins.md
 - **Block & structural markup:** `<address>`, `<article>`, `<blockquote>`, `<div>`, `<dl>` / `<dt>` / `<dd>`, `<figure>` / `<figcaption>`, `<h1>`–`<h6>`, `<hgroup>`, `<hr>`, `<menu>`, `<ol>` / `<ul>` / `<li>`, `<p>`, `<pre>`, `<section>`
 - **Tables:** `<table>`, `<caption>`, `<col>`, `<colgroup>`, `<thead>`, `<tbody>`, `<tfoot>`, `<tr>`, `<th>`, `<td>`
 
+HTML labels follow the same [theme variables](../config/theming.md) as SVG text. For example, changing `--mermaid-nodeTextColor` on a flowchart's container updates its node labels without rendering the diagram again. Nodes with an explicit text color keep it.
+
 Unsafe or layout-breaking elements (such as `<script>`, `<style>`, `<iframe>`, `<form>`, `<input>`, `<svg>`, `<video>`, `<audio>`, `<details>`, and document landmarks like `<main>`/`<nav>`) remain disallowed: `<script>` and `<style>` are stripped by DOMPurify, and other disallowed tag-like text (such as `List<T>` or deprecated `<rb>`/`<rtc>`) stays escaped as visible text.
 
 ```mermaid-example

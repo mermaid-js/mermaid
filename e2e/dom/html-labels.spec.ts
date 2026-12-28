@@ -98,6 +98,144 @@ test('run() mounts each label as HTML of the size it was measured at', async ({ 
   await expect(page.locator('#d text')).toHaveCount(0);
 });
 
+test('mounted HTML labels follow primaryTextColor without a re-render (#9551)', async ({
+  page,
+}) => {
+  await open(page);
+  await run(page, 'usecase-beta\nactor Customer');
+  await page.addStyleTag({ content: '#d { --mermaid-primaryTextColor: #ab3210 }' });
+  expect(await labels(page)).toMatchObject([
+    { fill: 'rgb(171, 50, 16)', color: 'rgb(171, 50, 16)' },
+  ]);
+});
+
+test('flowchart HTML labels keep their own theme variables and explicit colours (#9551)', async ({
+  page,
+}) => {
+  await open(page);
+  await run(page, FLOW + '\n  style B color:#123456');
+  await page.addStyleTag({
+    content: '#d { --mermaid-nodeTextColor: #ab3210; --mermaid-flowchartEdgeLabelColor: #234567 }',
+  });
+  expect(await labels(page)).toMatchObject([
+    { color: 'rgb(35, 69, 103)' },
+    { color: 'rgb(171, 50, 16)' },
+    { color: 'rgb(18, 52, 86)' },
+  ]);
+});
+
+test('a page fill wins even when it initially matches the node theme (#9551)', async ({ page }) => {
+  await open(page);
+  // The override matches the nodes but differs from the edge when the labels mount.
+  await page.addStyleTag({
+    content: `
+      #d { --mermaid-nodeTextColor: #123456; --mermaid-flowchartEdgeLabelColor: #234567 }
+      #d g.mermaid-html-label { fill: #123456 }
+    `,
+  });
+  await run(page, FLOW);
+  const fixed = Array(3).fill({ color: 'rgb(18, 52, 86)', fill: 'rgb(18, 52, 86)' });
+  expect(await labels(page)).toMatchObject(fixed);
+  await page.addStyleTag({
+    content: '#d { --mermaid-nodeTextColor: #ab3210; --mermaid-flowchartEdgeLabelColor: #abcdef }',
+  });
+  expect(await labels(page)).toMatchObject(fixed);
+});
+
+test('page fills selected by the original placeholder children survive mounting (#9551)', async ({
+  page,
+}) => {
+  await open(page);
+  await page.addStyleTag({
+    content: '#d g.mermaid-html-label:has(> desc) { fill: #123456 }',
+  });
+  await run(page, FLOW);
+  const colours = async () => (await labels(page)).map((label) => label.color);
+  expect(await colours()).toEqual(Array(3).fill('rgb(18, 52, 86)'));
+  await page.addStyleTag({ content: '#d { --mermaid-nodeTextColor: #ab3210 }' });
+  expect(await colours()).toEqual(Array(3).fill('rgb(18, 52, 86)'));
+});
+
+test('a page selector on the fill attribute keeps its matching override (#9551)', async ({
+  page,
+}) => {
+  await open(page);
+  await page.addStyleTag({
+    content: `
+      #d { --mermaid-nodeTextColor: #123456 }
+      #d .nodes[fill^="var("] { fill: #123456 }
+    `,
+  });
+  await run(page, FLOW);
+  await page.addStyleTag({ content: '#d { --mermaid-nodeTextColor: #ab3210 }' });
+  expect((await labels(page)).slice(1)).toMatchObject(
+    Array(2).fill({ color: 'rgb(18, 52, 86)', fill: 'rgb(18, 52, 86)' })
+  );
+});
+
+async function insertFlow(page: Page) {
+  await page.evaluate(async (src) => {
+    await window.mermaid.registerPlugins([window.mermaidHtmlLabels.htmlLabels]);
+    const { svg } = await window.mermaid.render('d1', src);
+    const el = document.createElement('div');
+    el.id = 'd';
+    el.innerHTML = svg;
+    document.body.appendChild(el);
+  }, FLOW);
+}
+
+test('a mount warning callback can change a shared fill before colours are read (#9551)', async ({
+  page,
+}) => {
+  await open(page);
+  await insertFlow(page);
+  const fill = await page.evaluate(() => {
+    const el = document.querySelector('#d')!;
+    const nodes = el.querySelector('.nodes')!;
+    const descriptions = nodes.querySelectorAll('g.mermaid-html-label > desc');
+    descriptions[1]!.textContent = '<div><a href="https://example.com">Beta</a></div>';
+    window.mermaidHtmlLabels.mountHtmlLabels(el, {
+      linkSchemes: [],
+      warn: () => nodes.setAttribute('fill', '#123456'),
+    });
+    return nodes.getAttribute('fill');
+  });
+  expect(fill).toBe('#123456');
+  expect((await labels(page)).slice(1)).toMatchObject(
+    Array(2).fill({ color: 'rgb(18, 52, 86)', fill: 'rgb(18, 52, 86)' })
+  );
+});
+
+test('a nested fill overridden by inherit follows only the outer theme (#9551)', async ({
+  page,
+}) => {
+  await open(page);
+  await page.addStyleTag({
+    content: `
+      #d { --mermaid-nodeTextColor: #123456; --mermaid-primaryTextColor: #123456 }
+      #d .inner { fill: inherit }
+    `,
+  });
+  await insertFlow(page);
+  await page.evaluate(() => {
+    const el = document.querySelector('#d')!;
+    // Both nodes share the outer fill. Give just the first label an inner presentation attribute.
+    const inner = el.querySelector('.nodes g.mermaid-html-label')!;
+    inner.setAttribute('fill', 'var(--mermaid-primaryTextColor)');
+    inner.classList.add('inner');
+    window.mermaidHtmlLabels.mountHtmlLabels(el);
+  });
+  const nodes = async () => (await labels(page)).slice(1);
+  const initial = Array(2).fill({ color: 'rgb(18, 52, 86)', fill: 'rgb(18, 52, 86)' });
+  expect(await nodes()).toMatchObject(initial);
+  await page.addStyleTag({ content: '#d { --mermaid-primaryTextColor: #ab3210 }' });
+  expect(await nodes()).toMatchObject(initial);
+  await page.addStyleTag({ content: '#d { --mermaid-nodeTextColor: #234567 }' });
+  expect(await nodes()).toMatchObject(
+    Array(2).fill({ color: 'rgb(35, 69, 103)', fill: 'rgb(35, 69, 103)' })
+  );
+});
+
 for (const fixture of ['baseline/text/labels', 'nightly-check/title-styling']) {
   test(`journey title stays above the first section: ${fixture}`, async ({ page }) => {
     await open(page);

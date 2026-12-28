@@ -871,6 +871,7 @@ describe('treemap performance, sanitizer caching and host reuse (#8990)', () => 
     const mountedChildren: unknown[] = [];
     const g = {
       classList: { contains: (c: string) => classSet.has(c) },
+      closest: () => null,
       querySelector: (s: string) => (s === ':scope > rect' ? rect : desc),
       replaceChildren: (...nodes: unknown[]) => {
         mountedChildren.length = 0;
