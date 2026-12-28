@@ -324,7 +324,7 @@ export abstract class FlowLexer extends StateLexer {
   private opener(c: number): boolean {
     if (c === LPAREN) return this.parenOpener(this.text.charCodeAt(this.p + 1));
     if (c === LBRACKET) return this.bracketOpener(this.text.charCodeAt(this.p + 1));
-    if (c === PIPE) return this.open(S.text, this.T.Pipe, 1);
+    if (c === PIPE) return this.open(S.pipeText, this.T.Pipe, 1);
     if (c === LBRACE) return this.open(S.text, this.T.DiamondStart, 1);
     return false;
   }
@@ -418,6 +418,7 @@ export abstract class FlowLexer extends StateLexer {
       case S.dir:
         return this.dir(c);
       case S.text:
+      case S.pipeText:
         return this.textState(c);
       case S.ellipseText:
         return this.ellipseText(c);
@@ -806,6 +807,8 @@ export abstract class FlowLexer extends StateLexer {
           return this.token(T.DoubleCircleEnd, 3);
         return this.token(T.PE, 1);
       case PIPE:
+        // A pipe closes only the label a pipe opened; in a shape's label it is text (#8750).
+        if (this.state === S.text) return this.token(T.Text, 1);
         this.popState();
         return this.token(T.Pipe, 1);
       case RBRACE:

@@ -400,7 +400,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -818,7 +818,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -955,7 +955,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -1080,7 +1080,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -1199,7 +1199,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -1318,7 +1318,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -1443,7 +1443,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -1569,7 +1569,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -1708,6 +1708,179 @@ export default {
       [
         "\\|",
         {
+          "token": "string"
+        }
+      ],
+      [
+        "\\|",
+        {
+          "token": "delimiter",
+          "next": "@pipeText"
+        }
+      ],
+      [
+        "\\)",
+        {
+          "token": "delimiter",
+          "next": "@pop"
+        }
+      ],
+      [
+        "\\(",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\]",
+        {
+          "token": "delimiter",
+          "next": "@pop"
+        }
+      ],
+      [
+        "\\[",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\}",
+        {
+          "token": "delimiter",
+          "next": "@pop"
+        }
+      ],
+      [
+        "\\{",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "[^[\\](){}|\"]+",
+        {
+          "token": "string"
+        }
+      ]
+    ],
+    "pipeText": [
+      [
+        "^[^\\S\\n]*%%(?!\\{)[^\\n]+",
+        {
+          "token": "comment"
+        }
+      ],
+      [
+        "[^\\S\\n]*%%\\{",
+        {
+          "token": "annotation",
+          "next": "@spanTrivia1"
+        }
+      ],
+      [
+        "\"`",
+        {
+          "token": "string",
+          "next": "@md_string"
+        }
+      ],
+      [
+        "\"",
+        {
+          "token": "string",
+          "next": "@string"
+        }
+      ],
+      [
+        "\\s*~~~+\\s*",
+        {
+          "token": "operator"
+        }
+      ],
+      [
+        "\\(-",
+        {
+          "token": "delimiter",
+          "next": "@ellipseText"
+        }
+      ],
+      [
+        "\\]\\)",
+        {
+          "token": "delimiter",
+          "next": "@pop"
+        }
+      ],
+      [
+        "\\(\\[",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\]\\]",
+        {
+          "token": "delimiter",
+          "next": "@pop"
+        }
+      ],
+      [
+        "\\[\\[",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\)\\]",
+        {
+          "token": "delimiter",
+          "next": "@pop"
+        }
+      ],
+      [
+        "\\[\\(",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\)\\)\\)",
+        {
+          "token": "delimiter",
+          "next": "@pop"
+        }
+      ],
+      [
+        "\\(\\(\\(",
+        {
+          "token": "delimiter",
+          "next": "@text"
+        }
+      ],
+      [
+        "\\[\\/",
+        {
+          "token": "delimiter",
+          "next": "@trapText"
+        }
+      ],
+      [
+        "\\[\\\\",
+        {
+          "token": "delimiter",
+          "next": "@trapText"
+        }
+      ],
+      [
+        "\\|",
+        {
           "token": "delimiter",
           "next": "@pop"
         }
@@ -1716,7 +1889,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -1868,7 +2041,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -2000,7 +2173,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -2125,7 +2298,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -2250,7 +2423,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -2375,7 +2548,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -2500,7 +2673,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -2632,7 +2805,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -2757,7 +2930,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -2889,7 +3062,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -3014,7 +3187,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [
@@ -3150,7 +3323,7 @@ export default {
         "\\|",
         {
           "token": "delimiter",
-          "next": "@text"
+          "next": "@pipeText"
         }
       ],
       [

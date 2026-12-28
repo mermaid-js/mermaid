@@ -261,6 +261,7 @@ class AgentflowLexer extends FlowLexer {
   protected labelToken(c: number): boolean | undefined {
     switch (this.state) {
       case S.text:
+      case S.pipeText:
       case S.trapText:
         if (c !== PERCENT || this.text.charCodeAt(this.p + 1) !== PERCENT) return undefined;
         return this.labelComment();
