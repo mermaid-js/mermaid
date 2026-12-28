@@ -36,6 +36,10 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   later ids once an earlier id resolves, and forward-reference chains resolve past v12's 11-pass
   limit. A circular reference such as `a : a, after x b, 1d` with `b : b, after a, 1d` stays
   unresolved and emits `GANTT_UNRESOLVED_TASK` instead of silently ignoring `b`.
+- **An end written as a date is kept (#2147):** with `excludes`, v12 kept such an end only when it
+  was written as `YYYY-MM-DD`. In any other `dateFormat`, one with a time included, it pushed the
+  end out one day for each excluded day, and the tasks after it too. v13 keeps the written end in
+  every format. A duration and an `until` are still pushed, as in v12.
 - **Nothing at NaN (D277, R-LAYOUT-3):** a chart with nothing to schedule draws its title and
   an empty plot with no ticks; a task in a cycle of `after`/`until` keeps its row but draws no
   bar; an `x`/`X` timestamp past the `Date` range is an invalid date; a bar whose `until` is

@@ -31,7 +31,9 @@ import type { V12Task } from './v12-schedule.ts';
  *
  * Listed: `topAxis` (D273), which v12's grammar rejects and v13 draws; and `#4424`'s multi-id
  * forward-reference fixture, whose `node2`/`id2` dates are adjusted to the fixed values while all
- * other tasks and fields are still compared against v12.
+ * other tasks and fields are still compared against v12. An end written as a date is not pushed
+ * (#2147): v12 only kept one written as `YYYY-MM-DD`, so the dates of the three fixtures it pushed
+ * are adjusted too, and `manualEnd` is expected for every end v12 read as a date.
  */
 /** What is compared of a task. */
 type Times = V12Task;
@@ -114,11 +116,32 @@ function listed(v12: GanttV12, v13: V13Schedule): string | undefined {
   return undefined;
 }
 
+/** Fixtures with excluded days whose task `a1` ends at a date and a time (#2147). */
+const ISSUE_2147_FIXTURES = [
+  'e2e/nightly-check/should-render-a-gantt-diagram-excluding-friday-and-saturday-in-yyyy-mm-dd-hh-mm-ss-format.mmd',
+  'e2e/pr-check/should-render-a-gantt-diagram-excluding-a-specific-date-in-yyyy-mm-dd-hh-mm-ss-format.mmd',
+  'e2e/pr-check/should-render-a-gantt-diagram-excluding-saturday-and-sunday-in-yyyy-mm-dd-hh-mm-ss-format.mmd',
+];
+
+/**
+ * Adjusts v12's captured tasks for `#2147`'s fixtures: `a1` ends where it says, at
+ * `2025-07-08 10:30:30`, and the 20 hours of `task1` follow it.
+ */
+function keepWrittenEnd(id: string, v12: readonly Times[]): readonly Times[] {
+  if (!ISSUE_2147_FIXTURES.some((fixture) => id.startsWith(fixture))) return v12;
+  const end = new Date(2025, 6, 8, 10, 30, 30).getTime();
+  return v12.map(({ renderEnd, ...t }) => {
+    if (t.id === 'a1') return { ...t, end };
+    if (t.id === 'task1') return { ...t, start: end, end: end + 20 * 3_600_000 };
+    return { ...t, ...(renderEnd !== undefined ? { renderEnd } : {}) };
+  });
+}
+
 /**
  * Adjusts v12's captured tasks for `#4424`'s regression fixture, where v12 ignored the later-defined
  * `after`/`until` ids (`node3`, `id3`). Every variant and every other task/field is still compared.
  */
-function expectedTasks(id: string, v12: readonly Times[]): readonly Times[] {
+function resolveLaterIds(id: string, v12: readonly Times[]): readonly Times[] {
   if (!id.startsWith(ISSUE_4424_FIXTURE)) return v12;
   const byId = new Map(v12.map((t) => [t.id, t]));
   const node3 = byId.get('node3');
@@ -133,6 +156,25 @@ function expectedTasks(id: string, v12: readonly Times[]): readonly Times[] {
     if (t.id === 'id2') return { ...t, end: id2End };
     return t;
   });
+}
+
+/** An end field that is a duration or an `until`, not a date. */
+const NOT_A_DATE = /^(?:until\s|\d+(?:\.\d+)?(?:ms|[Mdhmswy])$)/;
+
+/**
+ * Whether v12 read an end field as a date. Where it could read neither a date nor a duration, it
+ * ended the task at its start.
+ */
+function endsOnDate(field: string, t: Times): boolean {
+  return !NOT_A_DATE.test(field) && t.end !== t.start;
+}
+
+/** v12's tasks as v13 schedules them: the listed fixes applied, everything else as captured. */
+function expectedTasks(id: string, v12: readonly Times[], model: GanttModel): readonly Times[] {
+  return keepWrittenEnd(id, resolveLaterIds(id, v12)).map((t, i) => ({
+    ...t,
+    manualEnd: t.manualEnd || endsOnDate(model.tasks[i]!.end, t),
+  }));
 }
 
 describe('schedule parity with v12 getTasks()', () => {
@@ -168,7 +210,7 @@ describe('schedule parity with v12 getTasks()', () => {
         }
         if (!v12.ok || !v13.ok) continue;
         scheduled++;
-        const want = JSON.stringify(expectedTasks(item.id, v12.tasks));
+        const want = JSON.stringify(expectedTasks(item.id, v12.tasks, v13.model));
         const got = JSON.stringify(v13.tasks);
         if (want !== got) diffs.push(`${at}:\n  v12 ${want}\n  v13 ${got}`);
       }

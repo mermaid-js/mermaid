@@ -5,7 +5,8 @@
  * fixed pass cap, #4424). `after` waits for every referenced task's end and takes the latest;
  * `until` waits for every referenced task's start and takes the earliest (last definition wins).
  * Unknown ids fall back to local midnight of `now`, excluded days push an end out one day each
- * (at most 10,000), and an end written as `YYYY-MM-DD` is never pushed, whatever the format.
+ * (at most 10,000), and an end written as a date is never pushed. v12 pushed one that was not
+ * written as `YYYY-MM-DD` (#2147).
  *
  * Where v12 threw (`Invalid date:`, a TypeError for a first task with no start or for more
  * than three fields, the 10,000-day guard) this throws a {@link ScheduleError} for the task.
@@ -200,7 +201,6 @@ class Scheduler {
     if (end === undefined) return;
     s.end = end;
     s.processed = true;
-    s.manualEnd = parseStrict(task.end, MANUAL_END_FORMAT, this.nowDate) !== undefined;
     if (this.hasExcludes && !s.manualEnd) this.pushEnd(i, s);
     this.wake(i, this.waitEnd);
   }
@@ -306,8 +306,11 @@ class Scheduler {
     }
     const date = readEndDate(str, this.format, this.nowDate);
     if (date !== undefined) {
+      this.state[i]!.manualEnd = true;
       return (this.input.inclusiveEndDates ? add(date, 1, 'd') : date).getTime();
     }
+    // As in v12, also one `dateFormat` does not read.
+    this.state[i]!.manualEnd = parseStrict(str, MANUAL_END_FORMAT, this.nowDate) !== undefined;
     const [value, unit] = parseDuration(str);
     if (Number.isNaN(value)) {
       this.noteBadDuration(i, str);
