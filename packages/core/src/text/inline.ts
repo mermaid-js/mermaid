@@ -244,14 +244,31 @@ const hex = (n: number): string => n.toString(16).padStart(4, '0');
 const RE_PLACEHOLDER = new RegExp(
   `[\\u${hex(PLACEHOLDER)}-\\u${hex(PLACEHOLDER + MAX_BOXES - 1)}]`
 );
-const RE_IMG_TAG = /<img(?=[\s/>])[^>]*>/gi;
+const RE_IMG_OPEN = /<img(?=[\s/>])/gi;
 
 /** How many of `raw`'s spans may be boxed: none in a label that holds a placeholder character. */
 const roomIn = (raw: string): number => (RE_PLACEHOLDER.test(raw) ? 0 : MAX_BOXES);
 
 /** Source ranges of `<img …>` tags when imageLabels is enabled: provider spans inside them are text. */
 function imgTagRanges(raw: string): readonly (readonly [number, number])[] {
-  return Array.from(raw.matchAll(RE_IMG_TAG), (m) => [m.index, m.index + m[0].length] as const);
+  const ranges: [number, number][] = [];
+  for (const m of raw.matchAll(RE_IMG_OPEN)) {
+    let quote = '';
+    for (let j = m.index + 4; j < raw.length; j++) {
+      const ch = raw[j] as string;
+      if (quote) {
+        if (ch === quote) quote = '';
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === '>') {
+        ranges.push([m.index, j + 1]);
+        break;
+      } else if (ch === '<') {
+        break;
+      }
+    }
+  }
+  return ranges;
 }
 
 /** The end of the first tag range that overlaps `[start, next)`, if any. */
@@ -323,13 +340,19 @@ function warnUncovered(
   ascii: boolean,
   ranges: readonly (readonly [number, number])[] = []
 ): void {
-  for (const find of FINDERS)
-    for (let s = find(raw, 0); s && !spans.notRendered(s.by.ascii.feature); s = find(raw, s.next))
-      if (
-        protectedEnd(s.start, s.next, ranges) === undefined &&
-        !covered.some((c) => c.start <= s.start && s.next <= c.next)
-      )
-        spans.warn(ascii ? s.by.ascii : s.by.warning);
+  for (const find of FINDERS) {
+    for (let s = find(raw, 0); s && !spans.notRendered(s.by.ascii.feature); ) {
+      const protectedTo = protectedEnd(s.start, s.next, ranges);
+      if (protectedTo === undefined) {
+        if (!covered.some((c) => c.start <= s.start && s.next <= c.next))
+          spans.warn(ascii ? s.by.ascii : s.by.warning);
+        s = find(raw, s.next);
+      } else {
+        const openerInTag = ranges.some(([from, to]) => from <= s.start && s.start < to);
+        s = find(raw, openerInTag ? protectedTo : s.next);
+      }
+    }
+  }
 }
 
 const boxSpan = (
@@ -424,7 +447,8 @@ export function inlineSpans(
         const { by, start, next } = found;
         const skipTo = protectedEnd(start, next, ranges);
         if (skipTo !== undefined) {
-          searchAt = skipTo;
+          const openerInTag = ranges.some(([from, to]) => from <= start && start < to);
+          searchAt = openerInTag ? skipTo : next;
           continue;
         }
         spans.push(found);
