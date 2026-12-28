@@ -146,6 +146,7 @@ flags and opacities, which are read literally.
 | Variable | Nested | Kind | default | dark | redux-color | redux | redux-dark | redux-dark-color | classic | classic-dark | forest | neutral | base | neo | neo-dark |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `flowContainerStroke` | | color | `#adadad` | `#2f2f2f` | `#adadad` | `#adadad` | `#2f2f2f` | `#2f2f2f` | `#eeeebc` | `#2f2f2f` | `#b4e599` | `#e3e3e3` | `#cfbcd9` | `#b3b3b3` | `#6c6d6d` |
+| `flowContainerBkg` | | color | `#1f22400d` | `#e8e9f70d` | `#28253d0d` | `#28253d0d` | `#dfe0e00d` | `#dfe0e00d` | `#3333330d` | `#f9fffe0d` | `#3333330d` | `#3333330d` | `#3333330d` | `#0000000d` | `#dfe0e00d` |
 | `agentflowEdgeLabelBackground` | | color | `#ffffff` | `#13141f` | `#ffffff` | `#ffffff` | `#333333` | `#333333` | `#ffffff` | `#333333` | `#ffffff` | `#ffffff` | `#f4f4f4` | `#ffffff` | `#333333` |
 | `agentflowEdgeLabelColor` | | color | `#1f2240` | `#e8e9f7` | `#28253d` | `#28253d` | `#cccccc` | `#cccccc` | `#333333` | `#cccccc` | `#000000` | `#000000` | `#333333` | `#333333` | `#cccccc` |
 

@@ -11,7 +11,9 @@
  * - D183: `neo-dark` draws 2 wide, as `neo`, and derives `secondaryBorderColor` with the dark
  *   rules;
  * - D152, D301, D302: the hand-drawn hook gets the paint v13 draws without the plugin, where v12
- *   sketched frames and cards as paths its stylesheet missed.
+ *   sketched frames and cards as paths its stylesheet missed;
+ * - D953: a flow's frame is filled `flowContainerBkg` (`titleColor` at 5%) where no palette slot
+ *   fills it, where v12 left it unfilled.
  *
  * The v13 side is read off the render: the task's and the frame's stroke (`gradient` for the
  * neo gradient), fill, width and shadow, the separator's and the dots' colours, resolved through
@@ -41,7 +43,7 @@ interface Paint {
   readonly fill: string;
   readonly width: number;
   readonly shadow: boolean;
-  /** The frame's stroke and fill (`none`). */
+  /** The frame's stroke and fill. */
   readonly frame: string;
   readonly frameFill: string;
   readonly separator: string;
@@ -55,8 +57,8 @@ interface Paint {
 
 /**
  * The expected paints (D658): 12.2.0's computed styles (Chromium), with v13's value where a
- * decision made v13 differ (D152, D153, D227, D71, D331, D183); redux-color's frame is the first
- * flow's slot. The keys are v12's theme names: its `default` and `dark` are v13's `classic` and
+ * decision made v13 differ (D152, D153, D227, D71, D331, D183, D953); redux-color's frame is the
+ * first flow's slot. The keys are v12's theme names: its `default` and `dark` are v13's `classic` and
  * `classic-dark` (D909).
  */
 const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
@@ -66,7 +68,7 @@ const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
     width: 1,
     shadow: false,
     frame: '#9370db',
-    frameFill: 'none',
+    frameFill: '#3333330d',
     separator: '#eeeebc',
     dots: '#9370db',
   },
@@ -76,7 +78,7 @@ const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
     width: 1,
     shadow: false,
     frame: '#cccccc',
-    frameFill: 'none',
+    frameFill: '#f9fffe0d',
     separator: '#2f2f2f',
     dots: '#cccccc',
   },
@@ -86,7 +88,7 @@ const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
     width: 1,
     shadow: false,
     frame: '#13540c',
-    frameFill: 'none',
+    frameFill: '#3333330d',
     separator: '#b4e599',
     dots: '#13540c',
   },
@@ -96,7 +98,7 @@ const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
     width: 1,
     shadow: false,
     frame: '#999999',
-    frameFill: 'none',
+    frameFill: '#3333330d',
     separator: '#e3e3e3',
     dots: '#999999',
   },
@@ -106,7 +108,7 @@ const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
     width: 1,
     shadow: false,
     frame: '#d9cfbc',
-    frameFill: 'none',
+    frameFill: '#3333330d',
     separator: '#cfbcd9',
     dots: '#d9cfbc',
   },
@@ -116,7 +118,7 @@ const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
     width: 2,
     shadow: true,
     frame: '#28253d',
-    frameFill: 'none',
+    frameFill: '#28253d0d',
     separator: '#adadad',
     dots: '#28253d',
   },
@@ -126,7 +128,7 @@ const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
     width: 2,
     shadow: true,
     frame: '#ffffff',
-    frameFill: 'none',
+    frameFill: '#dfe0e00d',
     separator: '#2f2f2f',
     dots: '#ffffff',
   },
@@ -146,7 +148,7 @@ const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
     width: 2,
     shadow: true,
     frame: '#facc15',
-    frameFill: 'none',
+    frameFill: '#dfe0e00d',
     separator: '#2f2f2f',
     dots: '#ffffff',
   },
@@ -156,7 +158,7 @@ const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
     width: 2,
     shadow: true,
     frame: 'gradient',
-    frameFill: 'none',
+    frameFill: '#0000000d',
     separator: '#b3b3b3',
     dots: '#000000',
   },
@@ -166,7 +168,7 @@ const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
     width: 2,
     shadow: true,
     frame: 'gradient',
-    frameFill: 'none',
+    frameFill: '#dfe0e00d',
     separator: '#6c6d6d',
     dots: '#cccccc',
   },
@@ -174,21 +176,22 @@ const V12: Readonly<Record<string, Omit<Paint, 'handDrawn'>>> = {
 
 /**
  * What the hand-drawn hook gets for the frame and the card in each theme (D152, D301, D302): the
- * paint they have without the plugin (`nodeBorder` or their palette slot, the card filled, the
- * shadow where the theme has one).
+ * paint they have without the plugin (`nodeBorder` or their palette slot, the frame filled
+ * `flowContainerBkg` where no slot fills it (D953), the card filled, the shadow where the theme
+ * has one).
  */
 const V12_HAND_DRAWN: Readonly<Record<string, string>> = {
-  default: 'frame #9370db none -; card #9370db #ececff',
-  dark: 'frame #cccccc none -; card #cccccc #1f2020',
-  forest: 'frame #13540c none -; card #13540c #cde498',
-  neutral: 'frame #999999 none -; card #999999 #eeeeee',
-  base: 'frame #d9cfbc none -; card #d9cfbc #fff4dd',
-  redux: 'frame #28253d none F; card #28253d #ffffff',
-  'redux-dark': 'frame #ffffff none F; card #ffffff #111113',
+  default: 'frame #9370db #3333330d -; card #9370db #ececff',
+  dark: 'frame #cccccc #f9fffe0d -; card #cccccc #1f2020',
+  forest: 'frame #13540c #3333330d -; card #13540c #cde498',
+  neutral: 'frame #999999 #3333330d -; card #999999 #eeeeee',
+  base: 'frame #d9cfbc #3333330d -; card #d9cfbc #fff4dd',
+  redux: 'frame #28253d #28253d0d F; card #28253d #ffffff',
+  'redux-dark': 'frame #ffffff #dfe0e00d F; card #ffffff #111113',
   'redux-color': 'frame #facc15 #fefce8 F; card #818cf8 #eef2ff',
-  'redux-dark-color': 'frame #facc15 none F; card #818cf8 #111113',
-  neo: 'frame gradient none F; card gradient #ffffff',
-  'neo-dark': 'frame gradient none F; card gradient #2a2020',
+  'redux-dark-color': 'frame #facc15 #dfe0e00d F; card #818cf8 #111113',
+  neo: 'frame gradient #0000000d F; card gradient #ffffff',
+  'neo-dark': 'frame gradient #dfe0e00d F; card gradient #2a2020',
 };
 
 /** The start-tag attributes of the first `<tag>` in `svg` from the tag that holds `from` on. */

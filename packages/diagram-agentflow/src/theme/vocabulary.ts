@@ -8,6 +8,8 @@ import type { DiagramThemeVarDef } from '@mermaid-js/core/theme';
  */
 export const THEME_VARIABLES: Readonly<Record<string, DiagramThemeVarDef>> = {
   flowContainerStroke: { alias: 'afc', kind: 'color', usedBy: ['agentflow'] },
+  // An expanded flow's fill where no palette slot fills it (D953).
+  flowContainerBkg: { alias: 'afb', kind: 'color', usedBy: ['agentflow'] },
   // An edge label's tag (#1348): its fill (edgeLabelBackground unless set, D715) and its ink
   // (textColor where it reads on the fill, D713).
   agentflowEdgeLabelBackground: { alias: 'aeb', kind: 'color', usedBy: ['agentflow'] },

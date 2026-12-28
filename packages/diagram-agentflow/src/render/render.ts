@@ -143,8 +143,9 @@ function flowSlot({ paint, order }: Scene, id: string): PaletteTint | undefined 
 }
 
 /**
- * Each expanded flow, outermost first: v12's `flowGroup` frame (rx 10, 0.75 px, unfilled), its
- * stroke `nodeBorder` and the shadow as v12's neo rule drew it, or its palette slot; the title
+ * Each expanded flow, outermost first: v12's `flowGroup` frame (rx 10, 0.75 px), filled
+ * `flowContainerBkg` (D953), its stroke `nodeBorder` and the shadow as v12's neo rule drew it, or
+ * its palette slot (a slot without a fill keeps `flowContainerBkg`); the title
  * `subGraphTitleMargin.top` below the frame's top (D466).
  */
 function drawFrames(scene: Scene, frame: FramePaint): void {
@@ -169,7 +170,7 @@ function drawFrames(scene: Scene, frame: FramePaint): void {
       width: box.width,
       height: box.height,
       rx: AGENTFLOW_METRICS.flowRadius,
-      fill: slot?.fill ?? 'none',
+      fill: slot?.fill ?? frame.fill,
       stroke: slot?.stroke ?? frame.stroke,
       'stroke-width': FRAME_WIDTH,
       filter: paint.node.shadow,
