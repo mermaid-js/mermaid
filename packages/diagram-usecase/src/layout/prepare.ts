@@ -12,6 +12,7 @@ import { labelledEdge } from '@mermaid-js/shared/layout';
 import { curveResolver, curveRouting, type CurveKind } from '@mermaid-js/shared/svg/route';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { styleCache } from '@mermaid-js/shared/svg/document';
+import { emphasisBits } from '@mermaid-js/shared/svg/graph';
 import type { ResolvedConfig } from '@mermaid-js/core/config';
 import {
   fontSizePx,
@@ -297,8 +298,7 @@ function fontOf(font: ConfigFont, family: string): FontKey {
 }
 
 /** Text style bits a style sets (italics; weight and size go in the font). */
-const styleBits = (style: CheckedStyle): number =>
-  style.text['font-style'] === 'italic' ? Style.Italic : 0;
+const styleBits = (style: CheckedStyle): number => emphasisBits(style) & Style.Italic;
 
 /** The handler's options for a label of `type`: the parser's mark for a markdown string. */
 const optionsOf = (type: UsecaseLabelType) => ({ markdown: type === 'markdown' });

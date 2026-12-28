@@ -396,6 +396,15 @@ describe('styled labels', () => {
     expect(warnings).toEqual([]);
   });
 
+  it('measures an oblique classDef label with the italic bit (#9364)', async () => {
+    const { out } = await lay(
+      'usecase-beta\nA\nclassDef slanted font-style:oblique\nclass A slanted'
+    );
+    const v = out.usecase!.nodes.get('usecase:A')!;
+    if (v.kind !== 'usecase') throw new Error(v.kind);
+    expect(v.label.lines[0]![0]!.style & Style.Italic).toBe(Style.Italic);
+  });
+
   it('warns once per font-size it cannot measure, and measures at the own size', async () => {
     const { out, warnings } = await lay(
       'usecase-beta\nA\nB\nstyle A font-size:10vw\nstyle B font-size:10vw'

@@ -229,6 +229,7 @@ e2e/diagrams/flowchart/nightly-check/elk-fan-in-arrowheads-top-down.mmd 1 280c36
 e2e/diagrams/flowchart/nightly-check/elk-fan-in-circle-markers.mmd 1 243c7370b64c8113
 e2e/diagrams/flowchart/nightly-check/elk-fan-in-open-link.mmd 1 d59d541c3b8d4298
 e2e/diagrams/flowchart/nightly-check/elk-self-loops.mmd 1 d01a2e903eb7b068
+e2e/diagrams/flowchart/nightly-check/elk-stress-radial/elk-radial-forest-in-subgraphs-falls-back.mmd 1 ea8326f9c4392c16
 e2e/diagrams/flowchart/nightly-check/elk-stress-radial/elk-radial-keeps-a-gap.mmd 1 14e54cb23a499ae5
 e2e/diagrams/flowchart/nightly-check/elk-stress-radial/elk-stress-keeps-a-gap.mmd 1 3cfb7873c4a2ad23
 e2e/diagrams/flowchart/nightly-check/embedded/987-unmentioned-node.mmd 1 46eef9d45edd129b
@@ -401,6 +402,7 @@ e2e/diagrams/flowchart/nightly-check/shape-themes/37-connect-all-shapes-with-eac
 e2e/diagrams/flowchart/nightly-check/shape-themes/38-connect-all-shapes-with-each-other.mmd 6 3487525dcd78cd93
 e2e/diagrams/flowchart/nightly-check/shape-themes/39-connect-all-shapes-with-each-other.mmd 6 a531b1e9377163b8
 e2e/diagrams/flowchart/nightly-check/shape-themes/40-connect-all-shapes-with-each-other.mmd 6 0db334bae05462f4
+e2e/diagrams/flowchart/nightly-check/step-animation-badges.mmd 6 2e636f04d40496f0
 e2e/diagrams/flowchart/nightly-check/style-comma-values.mmd 1 d583f59853db024e
 e2e/diagrams/flowchart/nightly-check/subgraph-containment-cycle.mmd 1 14bb0c34296a2401
 e2e/diagrams/flowchart/nightly-check/title-position-auto.mmd 1 f01d8204e81a1b39
@@ -500,7 +502,7 @@ e2e/diagrams/flowchart/visual-check/62-should-render-styled-subgraphs.mmd 1 621d
 e2e/diagrams/flowchart/visual-check/63-title-on-subgraphs-should-be-themeable.mmd 1 e52d23d29743645d
 e2e/diagrams/flowchart/visual-check/6369-edge-color-should-affect-arrow-head.mmd 1 5aeca839bb37a238
 e2e/diagrams/flowchart/visual-check/65-1-text-color-from-classes.mmd 1 abc66d9c8e23f119
-e2e/diagrams/flowchart/visual-check/65-2-bold-text-from-classes.mmd 1 b14437aeb6492e45
+e2e/diagrams/flowchart/visual-check/65-2-bold-text-from-classes.mmd 1 cebef495e9f675f4
 e2e/diagrams/flowchart/visual-check/65-3-bigger-font-from-classes.mmd 1 a9fd052a46275560
 e2e/diagrams/flowchart/visual-check/66-apply-class-called-default-on-node-called-default.mmd 1 807068849fb6d222
 e2e/diagrams/flowchart/visual-check/66-more-nested-subgraph-cases-tb.mmd 1 e2d179faeedc0cbf

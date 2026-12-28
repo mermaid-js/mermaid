@@ -9,6 +9,10 @@ import { parseColor } from '@mermaid-js/core/theme';
 const color = (value: unknown) =>
   typeof value === 'string' && parseColor(value) ? value : undefined;
 
+function slanted(checked: CheckedStyle | undefined, bits: number): boolean {
+  return Boolean(bits & Style.Italic) || (checked?.text['font-style'] ?? 'normal') !== 'normal';
+}
+
 export function ownerFor(
   role: TextRole,
   checked?: CheckedStyle,
@@ -21,8 +25,7 @@ export function ownerFor(
   const weight = checked?.text['font-weight'];
   const bold =
     label && (Boolean(bits & Style.Bold) || weight === 'bold' || String(weight) === '700');
-  const italic =
-    label && (Boolean(bits & Style.Italic) || checked?.text['font-style'] === 'italic');
+  const italic = label && slanted(checked, bits);
   return {
     role,
     ...(foreground || background || bold || italic
@@ -47,7 +50,7 @@ export function droppedStyleKeys(checked: CheckedStyle, edge: boolean): string[]
     if (key === 'fill') return !color(value);
     return !(
       (key === 'font-weight' && ['bold', 'normal', '400', '700'].includes(String(value))) ||
-      (key === 'font-style' && ['italic', 'normal'].includes(String(value)))
+      (key === 'font-style' && ['italic', 'oblique', 'normal'].includes(String(value)))
     );
   });
   return [...shape.map(([key]) => 'shape.' + key), ...text.map(([key]) => 'text.' + key)];

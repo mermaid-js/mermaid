@@ -703,7 +703,7 @@ test('text shaped like an allowed tag that draws nothing warns HTML_LABEL_EMPTIE
   ]);
 });
 
-test('preserves base bold and italic styles in requirement and state diagrams (#9369)', async ({
+test('preserves base bold and italic styles in flowchart, requirement and state diagrams (#9364)', async ({
   page,
 }) => {
   const styles = () =>
@@ -760,6 +760,25 @@ test('preserves base bold and italic styles in requirement and state diagrams (#
   expect(stateBy('Moving')).toMatchObject({ fontWeight: 400, fontStyle: 'italic' });
   expect(stateBy('Crash')?.fontWeight).toBeGreaterThanOrEqual(700);
   expect(stateBy('Crash')?.fontStyle).toBe('italic');
+
+  await page.evaluate(() => document.querySelector('#d')!.remove());
+  await run(
+    page,
+    [
+      'flowchart LR',
+      'classDef cool fill:#9cf,font-weight:bold,font-style:italic',
+      'A[plain] --> B[cool]:::cool',
+      'style C font-weight:bold',
+      'C[styled]',
+    ].join('\n')
+  );
+  const flow = await styles();
+  const flowBy = (t: string) => flow.find((r) => r.text === t);
+  expect(flowBy('plain')).toMatchObject({ fontWeight: 400, fontStyle: 'normal' });
+  expect(flowBy('cool')?.fontWeight).toBeGreaterThanOrEqual(700);
+  expect(flowBy('cool')?.fontStyle).toBe('italic');
+  expect(flowBy('styled')?.fontWeight).toBeGreaterThanOrEqual(700);
+  expect(flowBy('styled')?.fontStyle).toBe('normal');
 });
 
 const REDUX_USECASE = `---

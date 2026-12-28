@@ -1,7 +1,8 @@
 ---
 description:
   Verifies that a classDef's font-weight:bold property, assigned to a node via
-  the `:::className` shorthand, makes the node's label text render in bold.
+  the `:::className` shorthand, makes the node's label text render in bold,
+  and that font-style:oblique renders the label text oblique.
 config:
   htmlLabels: true
   flowchart:
@@ -10,4 +11,6 @@ config:
 ---
 flowchart
   classDef cat fill:#f9d5e5, stroke:#233d4d,stroke-width:2px, font-weight:bold;
+  classDef slanted font-style:oblique;
   CS(A long bold text to be viewed):::cat
+  OB(A long oblique text to be viewed):::slanted
