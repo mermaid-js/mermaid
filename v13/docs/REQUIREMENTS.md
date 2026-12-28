@@ -51,7 +51,6 @@ v13 closes the gap on **size, speed, theming and security** while keeping Mermai
 - A bridge that delegates to v12 renderers.
 - Zoom/pan in core.
 - Pixel parity with v12.
-- zenuml: it renders HTML through `@zenuml/core`. v13 reports `UNSUPPORTED_DIAGRAM` for it (D317).
 
 **Glossary:** [GLOSSARY.md](GLOSSARY.md).
 
