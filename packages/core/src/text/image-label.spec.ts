@@ -483,6 +483,61 @@ describe('SVG <img> labels in layoutLabel', () => {
     expect(shared.warnings.map((w) => w.code)).toEqual(['INLINE_LIMIT']);
   });
 
+  it('handles unquoted attribute values containing quotes and apostrophes', () => {
+    const apos = renderLabel(
+      `<img alt=it's src="https://example.com/a.png" width="24" height="24">`,
+      {
+        image: 'strict',
+      }
+    );
+    expect(apos.warnings).toEqual([]);
+    expect(apos.svg).toContain(
+      '<image href="https://example.com/a.png" width="24" height="24" preserveAspectRatio="xMidYMid meet" aria-label="it\'s"/>'
+    );
+
+    const dbl = renderLabel(
+      `<img alt=a"b src="https://example.com/a.png" width="24" height="24">`,
+      {
+        image: 'strict',
+      }
+    );
+    expect(dbl.warnings).toEqual([]);
+    expect(dbl.svg).toContain(
+      '<image href="https://example.com/a.png" width="24" height="24" preserveAspectRatio="xMidYMid meet" aria-label="a&quot;b"/>'
+    );
+
+    const shortenedAfterApos = drawnText(`<img alt=it's src='data:image/png;base64,${B64}'>`);
+    expect(shortenedAfterApos).toBe(`<img alt=it's src='data:image/png;base64,…'>`);
+  });
+
+  it('uses the first src attribute even when it is valueless (HTML5 first-attribute-wins)', () => {
+    const withAlt = renderLabel('<img src src="https://example.com/a.png" alt="Fallback" />', {
+      image: 'strict',
+    });
+    expect(withAlt.warnings).toEqual([]);
+    expect(withAlt.svg).not.toContain('<image');
+    expect(withAlt.svg).toContain('Fallback');
+
+    const noAlt = renderLabel('<img src src="https://example.com/a.png" />', {
+      image: 'strict',
+    });
+    expect(noAlt.warnings).toEqual([]);
+    expect(noAlt.svg).not.toContain('<image');
+    expect(noAlt.svg).not.toContain('&lt;img');
+
+    const prefix = renderLabel('<img 1src src="https://example.com/a.png" alt="Fallback" />', {
+      image: 'strict',
+    });
+    expect(prefix.warnings).toEqual([]);
+    expect(prefix.svg).toContain('<image href="https://example.com/a.png"');
+
+    const nbsp = renderLabel('<img alt=x\u00A0src="https://example.com/a.png" />', {
+      image: 'strict',
+    });
+    expect(nbsp.warnings).toEqual([]);
+    expect(nbsp.svg).not.toContain('<image');
+  });
+
   it('keeps every hostileLabelSources() payload inert across strict, stricter, and loose', () => {
     const hostile = hostileLabelSources();
     expect(hostile.length).toBeGreaterThan(0);

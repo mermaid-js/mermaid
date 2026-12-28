@@ -30,6 +30,15 @@ describe('imageLabels (SVG <img> in labels, D904)', () => {
     assertInert(svg);
   });
 
+  it('requires strict boolean true for imageLabels (ignores non-boolean truthy values)', async () => {
+    const m = createMermaid();
+    m.initialize({ imageLabels: 'false' as unknown as boolean });
+    const { svg } = await m.render('img-str-false', STANDALONE_FLOW);
+    expect(svg).not.toContain('<image');
+    expect(svg).toContain('&lt;img');
+    assertInert(svg);
+  });
+
   it('renders standalone <img> node label as inert SVG <image> when imageLabels: true', async () => {
     const m = createMermaid();
     m.initialize({ imageLabels: true });

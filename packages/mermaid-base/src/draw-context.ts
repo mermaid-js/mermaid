@@ -383,7 +383,7 @@ export function contextFor(
   // ASCII_DROPPED once per feature (D179). Glyphs (D293) are SVG only too, absent without an
   // extension that has them, and share the inline spans' once-per-render warnings (D291).
   const inline = inlineSpans(providers, warn, textOutput ? 'ascii' : 'svg', packs, standIns, {
-    image: config.imageLabels ? securityLevel : undefined,
+    image: config.imageLabels === true ? securityLevel : undefined,
     securityLevel,
     linkSchemes: s.options.linkSchemes,
   });
