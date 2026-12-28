@@ -455,13 +455,6 @@ mermaid.ganttConfig = {
 };
 ```
 
-### Possible configuration params:
-
-| Param           | Description                                                                                                                                | Default value |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
-| mirrorActor     | Turns on/off the rendering of actors below the diagram as well as above it                                                                 | false         |
-| bottomMarginAdj | Adjusts how far down the graph ended. Wide borders styles with css could generate unwanted clipping which is why this config param exists. | 1             |
-
 ## Interaction
 
 Clicking a task bar or its label can open a link or run a JavaScript callback. Callbacks require the interactions plugin and `securityLevel: 'loose'`. They also work when the HTML labels plugin displays the task label.
