@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Fixture } from './fixtures.ts';
 import type { Session } from './interleave.ts';
-import { interleave, rotation, runAll } from './interleave.ts';
+import { interleave, reportOnly, rotation, runAll } from './interleave.ts';
 import type { DiagramResult, RendererId, RendererRun } from './report.ts';
 import { emptyStages } from './report.ts';
 
@@ -116,5 +116,39 @@ describe('runAll', () => {
       'v13-stages:ready',
     ]);
     expect(calls).toEqual(['x:v13', 'x:v13-stages', 'y:v13-stages', 'y:v13']);
+  });
+});
+
+describe('reportOnly', () => {
+  const fixtures = ['x', 'y'].map(fixture);
+  const run = (base: () => Promise<Session | RendererRun>) =>
+    runAll(
+      ['v13', 'v13-base'],
+      (r) =>
+        r === 'v13-base'
+          ? reportOnly(r, base, fixtures, () => {})
+          : Promise.resolve(fakeSession(r, [], [])),
+      fixtures,
+      () => {},
+      'test'
+    );
+
+  it('reports a renderer whose page does not open, and still measures the others', async () => {
+    const [v13, base] = await run(() => Promise.reject(new Error('goto failed\ncall log')));
+    expect(v13!.results.map((r) => r.status)).toEqual(['ok', 'ok']);
+    expect(base).toMatchObject({ status: 'init-error', error: 'goto failed' });
+    expect(base!.results.map((r) => `${r.id}:${r.status}`)).toEqual(['x:error', 'y:error']);
+  });
+
+  it('reports a renderer that fails while measuring or closing', async () => {
+    const [v13, base] = await run(() =>
+      Promise.resolve({
+        ...fakeSession('v13-base', [], []),
+        measure: () => Promise.reject(new Error('could not reopen')),
+        close: () => Promise.reject(new Error('already closed')),
+      })
+    );
+    expect(v13!.results.map((r) => r.status)).toEqual(['ok', 'ok']);
+    expect(base!.results.map((r) => r.error)).toEqual(['could not reopen', 'could not reopen']);
   });
 });

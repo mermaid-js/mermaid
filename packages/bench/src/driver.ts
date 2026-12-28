@@ -19,7 +19,7 @@ import type { Fixture } from './fixtures.ts';
 import { compareIdentity } from './identity.ts';
 import type { IdentityOutcome, IdentityPair, IdentityResult } from './identity.ts';
 import type { Session } from './interleave.ts';
-import { runAll } from './interleave.ts';
+import { reportOnly, runAll } from './interleave.ts';
 import { stripMermaidOnlyConfig } from './normalize.ts';
 import { flowchartClosureSize } from './size-budget.ts';
 import { emptyStages, STAGES } from './report.ts';
@@ -380,7 +380,10 @@ export type BrowserDriveOptions = Omit<DriveOptions, 'renderer'> & { renderers: 
 export function driveBrowser(o: BrowserDriveOptions): Promise<RendererRun[]> {
   return runAll(
     o.renderers,
-    (renderer) => openBrowserSession({ ...o, renderer }),
+    (renderer) => {
+      const open = () => openBrowserSession({ ...o, renderer });
+      return renderer === 'v13-base' ? reportOnly(renderer, open, o.fixtures, o.log) : open();
+    },
     o.fixtures,
     o.log,
     'browser'
