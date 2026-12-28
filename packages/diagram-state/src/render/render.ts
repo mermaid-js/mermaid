@@ -19,6 +19,7 @@ import {
   type SafeValue,
   type SvgWriter,
 } from '@mermaid-js/core/svg';
+import { decodeEntities } from '@mermaid-js/core/text';
 import {
   cls,
   openSvgRoot,
@@ -483,7 +484,7 @@ function nodeClass(view: StateNodeView): string {
 /** A block is one image to assistive technology, named by its title (ADR-15). */
 function blockAria(view: StateNodeView): Attrs {
   if (!view.block) return {};
-  return { role: 'img', 'aria-label': view.state?.title || view.id };
+  return { role: 'img', 'aria-label': decodeEntities(view.state?.title || view.id) };
 }
 
 /**

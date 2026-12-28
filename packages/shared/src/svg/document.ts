@@ -23,7 +23,12 @@ import type {
   ThemeRef,
   Warn,
 } from '@mermaid-js/core/svg';
-import { layoutLabel, type MeasuredLabel, type Measurer } from '@mermaid-js/core/text';
+import {
+  decodeEntities,
+  layoutLabel,
+  type MeasuredLabel,
+  type Measurer,
+} from '@mermaid-js/core/text';
 import { readLabel, type MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
 import { tagsOnly } from '@mermaid-js/core/text/tags-only';
 
@@ -66,16 +71,27 @@ export interface RootOptions {
   /** The accessible title and description, written trimmed; a blank one is not written. */
   readonly title?: string | undefined;
   readonly desc?: string | undefined;
+  /** The title and description are the text to show: no entity code is decoded in them. */
+  readonly decoded?: boolean;
   /** Attributes the drawing inherits (font, fill…), written after `style`. */
   readonly attrs?: Attrs;
   /** Emits the scoped reduced-motion `<style>` rule for step-animated edges (D948). */
   readonly reducedMotion?: boolean;
 }
 
-/** A `<title>` or `<desc>` holding `text`. */
-export function textElement(w: SvgWriter, tag: 'title' | 'desc', text: string, id?: string): void {
+/**
+ * A `<title>` or `<desc>` holding `text`, its entity codes decoded as in a label (D563) unless
+ * it is `decoded` already.
+ */
+export function textElement(
+  w: SvgWriter,
+  tag: 'title' | 'desc',
+  text: string,
+  id?: string,
+  decoded?: boolean
+): void {
   w.open(tag, id === undefined ? undefined : { id });
-  w.text(text);
+  w.text(decoded ? text : decodeEntities(text));
   w.close();
 }
 
@@ -126,8 +142,8 @@ export function openSvgRoot(w: SvgWriter, ctx: RootContext, o: RootOptions): voi
     ...o.attrs,
   });
   writeRootStyle(w, auto, reduced, scope);
-  if (title) textElement(w, 'title', title, `${prefix()}-title`);
-  if (desc) textElement(w, 'desc', desc, `${prefix()}-desc`);
+  if (title) textElement(w, 'title', title, `${prefix()}-title`, o.decoded);
+  if (desc) textElement(w, 'desc', desc, `${prefix()}-desc`, o.decoded);
 }
 
 /** Class names as a suffix for a `class` attribute: each stripped to `[\w-]`, led by a space. */

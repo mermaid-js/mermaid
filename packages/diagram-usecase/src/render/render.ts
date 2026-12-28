@@ -82,6 +82,8 @@ function openRoot({ w, layout, p, ctx, paint, model }: Scene): { width: number; 
     maxWidth,
     title: model.accTitle,
     desc: model.accDescr,
+    // The parser decodes them.
+    decoded: true,
     attrs: {
       'font-family': paint.font,
       'font-size': paint.fontSize,

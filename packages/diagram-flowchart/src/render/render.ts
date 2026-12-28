@@ -20,6 +20,7 @@ import {
   type SafeValue,
   type SvgWriter,
 } from '@mermaid-js/core/svg';
+import { decodeEntities } from '@mermaid-js/core/text';
 import {
   ANIMATED_DASH,
   animateEdge,
@@ -860,7 +861,7 @@ function drawNode(scene: Scene, view: NodeView, tip?: string): void {
     transform: translate(box.x, box.y),
     // A block is one image to assistive technology, named by its title (ADR-15).
     role: block ? 'img' : undefined,
-    'aria-label': block ? v?.text || view.id : undefined,
+    'aria-label': block ? decodeEntities(v?.text || view.id) : undefined,
     cursor: clickCursor(view.classes),
   });
   if (tip) textElement(w, 'title', tip);
