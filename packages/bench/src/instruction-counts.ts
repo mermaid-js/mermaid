@@ -20,7 +20,7 @@ import { join } from 'node:path';
 import type { DynamoRioCounter } from './dr-counter.ts';
 import { countInstructionsWithDynamoRio, findDynamoRio } from './dr-counter.ts';
 import type { Site } from './driver.ts';
-import { SITE_DIR, nodeEntry, versionOf } from './driver.ts';
+import { SITE_DIR, nodeEntry, workingTreeVersion } from './driver.ts';
 import type { Fixture } from './fixtures.ts';
 import { rotation } from './interleave.ts';
 import { stripMermaidOnlyConfig } from './normalize.ts';
@@ -30,18 +30,17 @@ const DIR = join(SITE_DIR, 'instructions');
 const CHILD = join(DIR, 'render-n.mjs');
 
 // The counted process: plain JS, so only Node and the renderer run. Limits are lifted as in the
-// bench adapters. v13 takes `render(id, text)`, compare `render(text, options)`.
+// bench adapters.
 const CHILD_SOURCE = `import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-const [kind, entry, file, count] = process.argv.slice(2);
+const [entry, file, count] = process.argv.slice(2);
 const mod = await import(pathToFileURL(entry).href);
 const src = readFileSync(file, 'utf8');
 const lifted = { maxTextSize: 10000000, maxEdges: 1000000 };
-if (kind === 'v13' && typeof mod.initialize === 'function') mod.initialize(lifted);
-const compare = { limit: lifted.maxTextSize, maxEdges: lifted.maxEdges, outputLimit: Number.MAX_SAFE_INTEGER };
+if (typeof mod.initialize === 'function') mod.initialize(lifted);
 for (let i = 0; i < Number(count); i++) {
   const text = src + '\\n%% run ' + i + '\\n';
-  const r = kind === 'compare' ? mod.render(text, compare) : await mod.render('d' + i, text);
+  const r = await mod.render('d' + i, text);
   if (!String(r.svg ?? r).includes('<svg')) throw new Error('no svg');
 }
 `;
@@ -122,8 +121,8 @@ export function nodeInstructions(perf: string, args: readonly string[]): number 
 }
 
 /** Instructions of one fresh process rendering `file` `n` times. */
-function count(perf: string, kind: string, entry: string, file: string, n: number): number {
-  return nodeInstructions(perf, [CHILD, kind, entry, file, String(n)]);
+function count(perf: string, entry: string, file: string, n: number): number {
+  return nodeInstructions(perf, [CHILD, entry, file, String(n)]);
 }
 
 /** A diagram of the PR check, with the name the comment shows for it. */
@@ -157,7 +156,7 @@ export interface InstructionRun {
 export interface InstructionOptions {
   counter: InstructionCounter;
   site: Site;
-  /** Node-capable renderers (v13 first is expected; v13-base and compare are compared with it). */
+  /** Node-capable renderers (v13 first is expected; v13-base is compared with it). */
   renderers: RendererId[];
   diagrams: { diagram: NamedDiagram; fixture: Fixture }[];
   repeats: number;
@@ -178,7 +177,7 @@ function missingBaseInfo(site: Site): InstructionRenderer {
 }
 
 function rendererVersion(site: Site, r: RendererId): string {
-  return r === 'v13-base' ? site.base!.version : versionOf(r);
+  return r === 'v13-base' ? site.base!.version : workingTreeVersion();
 }
 
 function addRendererEntry(
@@ -215,7 +214,6 @@ function countWithPerf(
 ): InstructionRun {
   mkdirSync(DIR, { recursive: true });
   writeFileSync(CHILD, CHILD_SOURCE);
-  const kindOf = (r: RendererId) => (r === 'compare' ? 'compare' : 'v13');
   const active = o.renderers.filter((r) => entries.has(r));
   o.log(
     `Counting instructions of ${active.join(', ')} in Node on ${o.diagrams.length} diagrams, ${o.repeats} repeats`
@@ -229,9 +227,7 @@ function countWithPerf(
     writeFileSync(file, stripMermaidOnlyConfig(fixture.source).source);
     const per = (r: RendererId, m: number) => {
       const e = entries.get(r)!;
-      return (
-        (count(perf, kindOf(r), e, file, o.warm + m) - count(perf, kindOf(r), e, file, o.warm)) / m
-      );
+      return (count(perf, e, file, o.warm + m) - count(perf, e, file, o.warm)) / m;
     };
     let measured = MIN_MEASURED;
     try {

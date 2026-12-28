@@ -19,38 +19,32 @@ const ok = (id: string, warmMs: number): DiagramResult => ({
   samples: 10,
   stages: emptyStages(),
 });
-const run = (renderer: 'v13' | 'v12-frozen', factor: number, gzip?: number): RendererRun => ({
+const run = (renderer: 'v13' | 'v13-base', factor: number, gzip?: number): RendererRun => ({
   renderer,
-  version: renderer === 'v13' ? '13.0.0-alpha.0' : '12.2.0',
+  version: renderer === 'v13' ? '13.0.0-alpha.0' : '13.0.0-alpha.0 (abc123456)',
   status: 'ready',
   readyAtMs: renderer === 'v13' ? 7.46 : 12,
   initMs: 1,
   size: gzip === undefined ? null : { raw: 0, gzip, brotli: 0, source: 'loaded', files: [] },
   results: PR_DIAGRAMS.map((d, i) => ok(d.id, (i + 1) * factor)),
 });
-const counted = (
-  base: number,
-  v13: number[],
-  baseCounts: number[],
-  compare: number
-): InstructionDiagram => ({
+const counted = (v13: number[], baseCounts: number[]): InstructionDiagram => ({
   id: '',
   label: '',
   measured: 20,
-  counts: { v13, 'v13-base': baseCounts, compare: [compare, compare, compare] },
+  counts: { v13, 'v13-base': baseCounts },
 });
 const instructions: InstructionRun = {
   repeats: 3,
   renderers: [
     { renderer: 'v13', version: '13.0.0-alpha.0' },
     { renderer: 'v13-base', version: '13.0.0-alpha.0 (abc123456)' },
-    { renderer: 'compare', version: '1.13.0' },
   ],
   diagrams: PR_DIAGRAMS.map((d, i) => {
     const n = (i + 1) * 1e7;
     // The fourth diagram (subgraphs) needs 5% more instructions than the base.
     const v13 = i === 3 ? [n * 1.05, n * 1.051, n * 1.049] : [n * 1.002, n, n * 0.999];
-    return { ...counted(n, v13, [n, n, n], n / 2), id: d.id, label: d.label };
+    return { ...counted(v13, [n, n, n]), id: d.id, label: d.label };
   }),
 };
 const report: PrReport = {
@@ -65,7 +59,7 @@ const report: PrReport = {
   staticGzip: { v13: 70 * 1024, base: 70 * 1024 - 12 },
   asciiSize: null,
   asciiSizeByType: {},
-  renderers: [run('v13', 0.5, 70 * 1024), run('v12-frozen', 25)],
+  renderers: [run('v13', 0.5, 70 * 1024), run('v13-base', 0.4)],
   corpus: { ok: 158, total: 158, failures: [] },
   instructions,
 };
@@ -84,7 +78,7 @@ const outcomeOf = (r: PrReport, mode: 'report' | 'enforce' = 'enforce') =>
     mode,
     corpusSize: 158,
     corpusOk: r.corpus.ok,
-    skip: { speed: 'nightly', 'stage-regression': 'nightly' },
+    skip: { 'stage-regression': 'nightly' },
   });
 
 describe('PR comment', () => {
@@ -98,18 +92,16 @@ describe('PR comment', () => {
     expect(lines[0]).toBe(COMMENT_MARKER);
     expect(lines[1]).toBe('### Bench: gates pass · `abcdef1` vs `develop` (`abc123456`)');
     expect(comment).toContain(
-      '| Diagram | v13 instructions | vs base | vs compare | v13 in browser | vs mermaid@12 |'
+      '| Diagram | Instructions | vs base | In browser | Base in browser |'
     );
     expect(lines.filter((l) => l.startsWith('| ') && !l.startsWith('| Diagram'))).toHaveLength(6);
     expect(comment).toContain('[this run](https://ci.example/run/1)');
     expect(lines.length).toBeLessThan(20);
   });
 
-  it('shows instruction changes as percentages, bold from 2%', () => {
-    expect(comment).toContain('| Small (7 nodes) | 10 M | +0.0% | 2× more | 0.5 ms | 50× faster |');
-    expect(comment).toContain(
-      '| Subgraphs and edge labels | 42 M | **+5.0%** | 2.1× more | 2 ms | 50× faster |'
-    );
+  it('shows instruction changes as percentages, bold from 2%, and both browser times', () => {
+    expect(comment).toContain('| Small (7 nodes) | 10 M | +0.0% | 0.5 ms | 0.4 ms |');
+    expect(comment).toContain('| Subgraphs and edge labels | 42 M | **+5.0%** | 2 ms | 1.6 ms |');
   });
 
   it('puts size, Ready at and the corpus count on one line', () => {
@@ -134,7 +126,7 @@ describe('PR comment', () => {
     const { instructions: _, ...rest } = report;
     const noPerf: PrReport = { ...rest, instructionsSkipped: 'no perf here' };
     const c = formatPrComment(noPerf, outcomeOf(noPerf));
-    expect(c).toContain('| Small (7 nodes) | – | – | – | 0.5 ms | 50× faster |');
+    expect(c).toContain('| Small (7 nodes) | – | – | 0.5 ms | 0.4 ms |');
     expect(c).toContain('Instruction counts not measured: no perf here.');
   });
 
@@ -153,8 +145,11 @@ describe('PR gates', () => {
     const outcome = outcomeOf(report);
     const byId = new Map(outcome.gates.map((g) => [g.id, g]));
     expect(byId.get('ok-count')?.status).toBe('pass');
-    expect(byId.get('speed')).toMatchObject({ status: 'skip', enforced: false, detail: 'nightly' });
-    expect(byId.get('stage-regression')?.status).toBe('skip');
+    expect(byId.get('stage-regression')).toMatchObject({
+      status: 'skip',
+      enforced: false,
+      detail: 'nightly',
+    });
     expect(outcome.exitCode).toBe(0);
   });
 });

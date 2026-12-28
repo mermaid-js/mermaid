@@ -30,18 +30,6 @@ const report: CodeSizeReport = {
     total: 400_000,
     files: 90,
   },
-  compare: {
-    version: '1.13.0',
-    core: 19_221,
-    diagrams: [
-      { diagram: 'flowchart', closure: 48_494 },
-      { diagram: 'gitGraph', closure: 7000 },
-      { diagram: 'mindmap', closure: 12_000 },
-      { diagram: 'swimlane', closure: 3000 },
-    ],
-    total: 313_373,
-    files: 122,
-  },
 };
 
 describe('codeSizeLines', () => {
@@ -78,20 +66,17 @@ describe('codeSizeLines', () => {
     expect(md).toContain('| diagram-pie | 700 | 400 | – | 300 | – |');
   });
 
-  it('puts each diagram next to the compare entry of the same type', () => {
-    expect(md).toMatch(
-      /\| Diagram \| v13 chunk \| v13 static closure \| v13 default layout \| v13 render \| compare 1\.13\.0 \|/
-    );
-    expect(md).toContain('| core | 100,000 |  |  |  | 19,221 |');
-    expect(md).toContain('| core + flowchart (loaded) | 140,000 |  |  |  | 67,715 |');
-    expect(md).toContain('| flowchart | 30,000 | 40,000 | – | 40,000 | 48,494 |');
-    expect(md).toContain('| gitgraph | 9,000 | 9,500 | – | 9,500 | 7,000 |');
-    expect(md).toContain('| swimlane (compare only) | – | – | – | – | 3,000 |');
-    expect(md).toContain('| all files | 400,000 (90 files) |  |  |  | 313,373 (122 files) |');
+  it('gives core, loaded and total figures and a row per diagram', () => {
+    expect(md).toContain('| Diagram | Chunk | Static closure | Default layout | Render |');
+    expect(md).toContain('| core | 100,000 |  |  |  |');
+    expect(md).toContain('| core + flowchart (loaded) | 140,000 |  |  |  |');
+    expect(md).toContain('| flowchart | 30,000 | 40,000 | – | 40,000 |');
+    expect(md).toContain('| gitgraph | 9,000 | 9,500 | – | 9,500 |');
+    expect(md).toContain('| all files | 400,000 (90 files) |  |  |  |');
   });
 
   it('adds the default layout chunk the registry loads to the render figure', () => {
-    expect(md).toContain('| mindmap | 8,000 | 8,500 | tree 3,407 | 11,907 | 12,000 |');
+    expect(md).toContain('| mindmap | 8,000 | 8,500 | tree 3,407 | 11,907 |');
   });
 
   it('prints distribution-tier and layout package sizes when measured (#1720)', () => {

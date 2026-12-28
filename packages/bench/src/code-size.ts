@@ -1,16 +1,13 @@
 /**
  * The size report (#814, spec #813): lines by package and category, and gzip bytes per diagram
- * chunk for v13 and for the pinned compare build. Other tickets of spec #813 quote its numbers.
+ * chunk. Other tickets of spec #813 quote its numbers.
  *
  * Lines are counted by `code-lines.ts` and sorted by `code-categories.ts`. Bytes come from the
  * bench's production build (`build.ts`, the bundle `measureCoreSize` makes), so the core and
  * loaded figures are the ones the size gates check.
  */
-import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, normalize, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Bundle } from './build.ts';
-import { sizeOf } from './build.ts';
 import { categoryOf } from './code-categories.ts';
 import { countFileLines, listSourceFiles } from './code-lines.ts';
 import { chunkOf, closureSize, flowchartClosureSize } from './size-budget.ts';
@@ -76,9 +73,8 @@ export function measureLines(root: string): LineCounts {
 /** The size report: the `codeSize` field of a bench report, and `size-report`'s output. */
 export interface CodeSizeReport {
   lines: LineCounts;
-  /** Absent, with `compare` and `tiers`, when only lines were measured (`size-report --root`). */
+  /** Absent, with `tiers`, when only lines were measured (`size-report --root`). */
   chunks?: ChunkSizes;
-  compare?: CompareChunks;
   /** Distribution tiers and optional layout packages (gzip-9 bytes, #1720). */
   tiers?: TierSizes;
 }
@@ -95,7 +91,6 @@ export async function measureCodeSize(root: string, bundle: Bundle): Promise<Cod
   return {
     lines: measureLines(root),
     chunks,
-    compare: compareChunks(),
     tiers: await measureTierSizes(chunks.core),
   };
 }
@@ -200,61 +195,4 @@ export function diagramChunks(
     total: b.files.reduce((a, f) => a + f.gzip, 0),
     files: b.files.length,
   };
-}
-
-/** Gzip-9 bytes of the published compare build, each file on its own (as spec #813 measured it). */
-export interface CompareChunks {
-  version: string;
-  /** `pele/core`: `dist/esm/core.js` and its static imports. */
-  core: number;
-  /** Each `pele/diagrams/<name>` entry: what it loads beyond core. */
-  diagrams: { diagram: string; closure: number }[];
-  /** Every file under `dist/esm`. */
-  total: number;
-  files: number;
-}
-
-/** Static `import`/`export … from` specifiers of an ES module (not `import()`). */
-const STATIC_IMPORT = /\b(?:import|export)\s*(?:[\w$*{}\s,]*?\bfrom\s*)?["'](\.{1,2}\/[^"']+)["']/g;
-
-/** The compare package the bench depends on (`packages/bench/node_modules/pele`). */
-const COMPARE_DIR = fileURLToPath(new URL('../node_modules/pele/', import.meta.url));
-
-/** Gzip bytes of the compare renderer's published ESM build, per diagram entry beyond core. */
-export function compareChunks(dir: string = COMPARE_DIR): CompareChunks {
-  const esm = join(dir, 'dist', 'esm');
-  const files = new Map<string, Buffer>();
-  const walk = (d: string): void => {
-    for (const e of readdirSync(d, { withFileTypes: true })) {
-      if (e.isDirectory()) walk(join(d, e.name));
-      else if (e.name.endsWith('.js'))
-        files.set(relative(esm, join(d, e.name)), readFileSync(join(d, e.name)));
-    }
-  };
-  walk(esm);
-  const gzip = new Map([...files].map(([p, bytes]) => [p, sizeOf(p, bytes).gzip]));
-  const closure = (root: string): Set<string> => {
-    const seen = new Set<string>();
-    const visit = (p: string): void => {
-      if (seen.has(p) || !files.has(p)) return;
-      seen.add(p);
-      for (const m of files.get(p)!.toString('utf8').matchAll(STATIC_IMPORT))
-        visit(normalize(join(dirname(p), m[1]!)));
-    };
-    visit(root);
-    return seen;
-  };
-  const sum = (paths: Iterable<string>) => [...paths].reduce((a, p) => a + gzip.get(p)!, 0);
-  const core = closure('core.js');
-  const diagrams = [...files.keys()]
-    .filter((p) => /^diagrams\/[^/]+\.js$/.test(p))
-    .map((p) => ({
-      diagram: p.slice('diagrams/'.length, -'.js'.length),
-      closure: sum([...closure(p)].filter((f) => !core.has(f))),
-    }))
-    .sort((x, y) => (x.diagram < y.diagram ? -1 : 1));
-  const version = (
-    JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { version: string }
-  ).version;
-  return { version, core: sum(core), diagrams, total: sum(files.keys()), files: files.size };
 }

@@ -4,13 +4,13 @@
  * - Size (R-PERF-1, R-ASCII-9): from the build and the browser run.
  * - Corpus renders (R-PERF-4): every corpus diagram rendered once in Node by the production
  *   bundle (v13 is DOM-free), no timing.
- * - v13 against its base branch and compare: CPU instruction counts in Node (`instruction-counts.ts`),
+ * - v13 against its base branch: CPU instruction counts in Node (`instruction-counts.ts`),
  *   steady to about 1% on a shared runner, where times vary by ±10-40%. Reported, never gating.
- * - A small browser run: v13 and Mermaid 12 on the same 5 diagrams, one session each, for
- *   "Ready at" (R-PERF-9) and an indicative speed against Mermaid 12.
+ * - A small browser run: v13 and its base on the same 5 diagrams, one session each, for
+ *   "Ready at" (R-PERF-9) and indicative times.
  *
- * The full browser timing bench (corpus speed against Mermaid 12 for R-PERF-3, compare, stages)
- * runs nightly and at release (`cli/bench.ts`).
+ * The full browser timing bench (corpus and stages) runs nightly and at release
+ * (`cli/bench.ts`).
  */
 import { pathToFileURL } from 'node:url';
 import type { Fixture } from './fixtures.ts';
@@ -75,7 +75,7 @@ export interface PrReport {
   asciiSize: SizeSummary | null;
   /** Gzip bytes of each diagram type's text path. */
   asciiSizeByType: Readonly<Record<string, number>>;
-  /** Browser runs of v13 and Mermaid 12 on the PR diagrams. */
+  /** Browser runs of v13 and its base on the PR diagrams. */
   renderers: RendererRun[];
   corpus: CorpusCheck;
   /** Absent when this machine cannot count instructions; then `instructionsSkipped` says why. */

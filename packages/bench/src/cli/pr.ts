@@ -1,12 +1,12 @@
 // cspell:ignore dynamorio drrun
 /*
  * The PR check (`pr-check.ts`): sizes, one Node render of the corpus, instruction counts of v13
- * against its base and compare, the size and instruction counts of `layout: tala` (D787), and a
- * small browser run of v13 and mermaid@12. Writes
- * dist/reports/pr.{json,md} and comment.md (the PR comment), and applies the gates.
+ * against its base, the size and instruction counts of `layout: tala` (D787), and a small
+ * browser run of both. Writes dist/reports/pr.{json,md} and comment.md (the PR comment), and
+ * applies the gates.
  *
  *   pnpm --filter @mermaid-js/bench pr [--base <ref>] [--mode auto|report|enforce]
- *     [--report-only speed,...] [--headed]
+ *     [--report-only size,...] [--headed]
  *
  * `--base` defaults to BENCH_BASE_REF, else origin/develop (CI passes HEAD^1). Instruction
  * counts use Linux `perf` (BENCH_PERF) or DynamoRIO (BENCH_DRRUN + BENCH_DR_CLIENT, D856);
@@ -80,13 +80,13 @@ const staticGzip = (b: Bundle) => closureSize(b).gzip;
 const corpusCheck = await corpusInNode(nodeEntry(site, 'v13')!, corpus);
 log(`Corpus in Node: ${corpusCheck.ok}/${corpusCheck.total} rendered`);
 
-// 2. Instruction counts of v13, v13-base and compare (reported, never gating).
+// 2. Instruction counts of v13 and v13-base (reported, never gating).
 const counter = findInstructionCounter();
 const instructions = counter
   ? await countInstructions({
       counter,
       site,
-      renderers: ['v13', 'v13-base', 'compare'],
+      renderers: ['v13', 'v13-base'],
       diagrams,
       ...INSTRUCTION_DEFAULTS,
       log,
@@ -117,7 +117,7 @@ const talaCounts =
     : undefined;
 if (counter && !runTalaInstructions) log(`TALA instruction counts: ${TALA_SKIP_UNRELATED}`);
 
-// 3. A small browser run: v13 and mermaid@12 on the PR diagrams (size, Ready at, speed).
+// 3. A small browser run: v13 and v13-base on the PR diagrams (size, Ready at, speed).
 const server = await serve(site);
 const browser = await chromium.launch({ headless: !args.flag('headed') });
 let renderers: BenchReport['renderers'];
@@ -128,7 +128,7 @@ try {
     browser,
     server,
     site,
-    renderers: ['v13', 'v12-frozen'],
+    renderers: ['v13', 'v13-base'],
     fixtures: diagrams.map((d) => d.fixture),
     reps: 10,
     budgetMs: 1000,
@@ -186,7 +186,6 @@ const benchView: BenchReport = {
 const generic = gate(benchView, setting, reportOnly, {
   corpusOk: corpusCheck.ok,
   skip: {
-    speed: 'measured over the corpus by the nightly and release bench',
     'stage-regression': 'measured by the nightly and release bench',
   },
 });

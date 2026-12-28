@@ -63,7 +63,7 @@
     "packages/bench": {
       "entry": ["src/index.ts", "src/cli/*.ts", "src/runner/harness.ts", "src/runner/*-entry.ts"],
       "project": ["src/**/*.ts"],
-      "ignoreDependencies": ["mermaid-v12", "mermaid-v12-frozen", "pele", "^@mermaid-js/diagram-"]
+      "ignoreDependencies": ["^@mermaid-js/diagram-"]
     },
     "packages/dev": {
       "entry": [

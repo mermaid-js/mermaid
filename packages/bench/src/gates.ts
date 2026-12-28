@@ -1,5 +1,5 @@
 /**
- * CI gates over a bench report (R-PERF-1, -3, -4, -7, -9; R-ASCII-9; R-TEST-7).
+ * CI gates over a bench report (R-PERF-1, -4, -7, -9; R-ASCII-9; R-TEST-7).
  *
  * While the v13 render pipeline is missing the gates run in `report` mode: they are computed and
  * printed but never fail the job. `auto` switches to `enforce` as soon as `mermaid` renders.
@@ -37,8 +37,6 @@ export const LIMITS = {
    * (`max-size.spec.ts` and `mermaid-max/src/cdn-build.spec.ts`); the bench gate only reports it.
    */
   maxGzipBytes: maxBudget.entry.gzipBytes,
-  /** R-PERF-3: warm geomean speedup over frozen mermaid@12.2.0 with dagre. */
-  minSpeedup: 50,
   /** R-PERF-7: a stage may get at most this much slower than the stored baseline. */
   maxStageRatio: 1.1,
   /** R-PERF-9 (Should): ms from navigation start until the first render is possible. */
@@ -58,7 +56,6 @@ export type GateId =
   | 'size'
   | 'core-size'
   | 'max-size'
-  | 'speed'
   | 'ok-count'
   | 'stage-regression'
   | 'ready-at'
@@ -114,7 +111,7 @@ const okWarm = (r: DiagramResult): r is DiagramResult & { warmMs: number } =>
 export function speedup(
   report: BenchReport,
   renderer: RendererId = 'v13',
-  against: RendererId = 'v12-frozen'
+  against: RendererId = 'v13-base'
 ): { value: number | null; common: number } {
   const base = new Map(
     (rendererRun(report, against)?.results ?? []).filter(okWarm).map((r) => [r.id, r.warmMs])
@@ -213,24 +210,6 @@ function maxSizeGate(report: BenchReport): GateResult {
       max === null
         ? 'no max size measured'
         : `${bytes(max.gzip)} in ${max.files.length} file(s), no diagram or plugin body (budget ${bytes(LIMITS.maxGzipBytes)})`,
-  };
-}
-
-function speedGate(report: BenchReport, enforces: Enforces): GateResult {
-  const s = speedup(report);
-  return {
-    id: 'speed',
-    title: 'Warm geomean vs mermaid@12.2.0 dagre',
-    requirement: 'R-PERF-3',
-    level: 'must',
-    status: s.value !== null && s.value >= LIMITS.minSpeedup ? 'pass' : 'fail',
-    enforced: enforces('speed'),
-    actual: s.value,
-    limit: LIMITS.minSpeedup,
-    detail:
-      s.value === null
-        ? 'no diagram rendered in both v13 and v12-frozen'
-        : `${s.value}× over ${s.common} common diagrams (need ≥ ${LIMITS.minSpeedup}×)`,
   };
 }
 
@@ -357,7 +336,6 @@ export function evaluateGates({
     sizeGate(report, enforces),
     coreSizeGate(report),
     maxSizeGate(report),
-    speedGate(report, enforces),
     okCountGate(report, enforces, corpusSize, corpusOk),
     stageRegressionGate(report, baseline, enforces),
     readyAtGate(report),

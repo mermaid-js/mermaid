@@ -10,7 +10,7 @@ import { round } from './stats.ts';
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 const times = (v: number | null) => (v === null ? dash : `${v}×`);
 
-/** Ids every ready renderer rendered: the set Σ columns and the geomean use. */
+/** Ids every ready renderer rendered: the set the Σ columns use. */
 function commonIds(runs: RendererRun[]): Set<string> {
   const ready = runs.filter((r) => r.status === 'ready');
   if (ready.length === 0) return new Set();
@@ -64,7 +64,7 @@ function renderersLines(report: BenchReport): string[] {
   const hasBase = rendererRun(report, 'v13-base')?.status === 'ready';
   const out: string[] = ['## Renderers', ''];
   out.push(
-    `Σ columns and the geomean use the ${common.size} diagrams every ready renderer rendered. Counts are ok/error/timeout/missing.`,
+    `Σ columns use the ${common.size} diagrams every ready renderer rendered. Counts are ok/error/timeout/missing.`,
     '',
     row([
       'Renderer',
@@ -75,10 +75,9 @@ function renderersLines(report: BenchReport): string[] {
       'Counts',
       'Σ warm (common)',
       'Σ first (common)',
-      'vs v12-frozen (geomean)',
       ...(hasBase ? ['vs v13-base (geomean)'] : []),
     ]),
-    rule(hasBase ? 10 : 9)
+    rule(hasBase ? 9 : 8)
   );
   const notes: string[] = [];
   for (const r of report.renderers) {
@@ -92,8 +91,7 @@ function renderersLines(report: BenchReport): string[] {
         counts(r.results),
         ms(sum(r.results, common, 'warmMs')),
         ms(sum(r.results, common, 'firstMs')),
-        times(speedup(report, r.renderer, 'v12-frozen').value),
-        ...(hasBase ? [times(speedup(report, r.renderer, 'v13-base').value)] : []),
+        ...(hasBase ? [times(speedup(report, r.renderer).value)] : []),
       ])
     );
     if (r.error) notes.push(`- ${r.renderer}: ${r.error}`);
@@ -102,28 +100,18 @@ function renderersLines(report: BenchReport): string[] {
   return out;
 }
 
-interface TableColumn {
-  id: RendererId;
-  /** Header of the ratio column. */
-  ratio: string;
-  /** Show the columns even when the renderer did not run (the R-PERF-3 baseline). */
-  always?: boolean;
-}
-
-/** Per-diagram table of v13 (with v13-stages columns) and the warm time of each comparison. */
-function diagramsTable(runs: RendererRun[], comparisons: TableColumn[]): string[] {
+/** Per-diagram table of v13 (with v13-stages columns) and, when it ran, v13-base's warm time. */
+function diagramsTable(runs: RendererRun[]): string[] {
   const find = (id: RendererId) => runs.find((r) => r.renderer === id);
   const byId = (r: RendererRun | undefined) => new Map((r?.results ?? []).map((x) => [x.id, x]));
   const v13ById = byId(find('v13'));
   const stageById = byId(find('v13-stages'));
-  const shown = comparisons
-    .map((c) => ({ ...c, run: find(c.id) }))
-    .filter((c) => c.always === true || c.run?.status === 'ready')
-    .map((c) => ({ ...c, byId: byId(c.run) }));
+  const base = find('v13-base');
+  const baseById = base?.status === 'ready' ? byId(base) : undefined;
   const okWarm = (x: DiagramResult | undefined) => (x?.status === 'ok' ? x.warmMs : null);
   const ratio = (against: number | null, r: DiagramResult | undefined) =>
     r?.warmMs && against ? `${round(against / r.warmMs, 1)}×` : dash;
-  const ids = (find('v13') ?? find('v13-stages') ?? shown[0]?.run)?.results.map((r) => r.id) ?? [];
+  const rows = (find('v13') ?? find('v13-stages') ?? base)?.results ?? [];
   const out = [
     row([
       'Diagram',
@@ -133,26 +121,24 @@ function diagramsTable(runs: RendererRun[], comparisons: TableColumn[]): string[
       'Warm',
       'p95',
       ...STAGES.map(capital),
-      ...shown.flatMap((c) => [`${c.id} warm`, c.ratio]),
+      ...(baseById ? ['v13-base warm', 'vs base'] : []),
     ]),
-    rule(6 + STAGES.length + shown.length * 2),
+    rule(6 + STAGES.length + (baseById ? 2 : 0)),
   ];
-  for (const id of ids) {
+  for (const { id, set } of rows) {
     const r = v13ById.get(id);
     const st = stageById.get(id)?.stages;
+    const baseWarm = okWarm(baseById?.get(id));
     out.push(
       row([
         id,
-        r?.set ?? shown.map((c) => c.byId.get(id)?.set).find(Boolean) ?? dash,
+        set,
         r?.status ?? dash,
         num(r?.firstMs),
         num(r?.warmMs),
         num(r?.p95Ms),
         ...STAGES.map((s) => num(st?.[s])),
-        ...shown.flatMap((c) => {
-          const w = okWarm(c.byId.get(id));
-          return [num(w), ratio(w, r)];
-        }),
+        ...(baseById ? [num(baseWarm), ratio(baseWarm, r)] : []),
       ])
     );
   }
@@ -182,13 +168,9 @@ export function formatMarkdown(report: BenchReport, outcome: GateOutcome): strin
     ...renderersLines(report),
     '## Diagrams',
     '',
-    'Times are per render. Stage columns are medians from the instrumented `v13-stages` build. "Speedup" and "vs …" are that renderer\'s warm time over v13\'s (above 1× means v13 is faster).',
+    'Times are per render. Stage columns are medians from the instrumented `v13-stages` build. "vs base" is the base\'s warm time over v13\'s (above 1× means v13 is faster).',
     '',
-    ...diagramsTable(report.renderers, [
-      { id: 'v12-frozen', ratio: 'Speedup', always: true },
-      { id: 'v13-base', ratio: 'vs base' },
-      { id: 'compare', ratio: 'vs compare' },
-    ]),
+    ...diagramsTable(report.renderers),
     ...unsupportedLines(report),
     ...(report.codeSize ? codeSizeLines(report.codeSize) : []),
   ].join('\n');

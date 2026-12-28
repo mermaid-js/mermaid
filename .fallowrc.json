@@ -58,7 +58,7 @@
   "workspaces": {
     "settings": {
       "packages/bench": {
-        "ignoreDependencies": ["mermaid-v12", "mermaid-v12-frozen", "pele", "@mermaid-js/diagram-*"]
+        "ignoreDependencies": ["@mermaid-js/diagram-*"]
       },
       "packages/dev": {
         "ignoreDependencies": ["@fontsource/noto-sans-sc"]

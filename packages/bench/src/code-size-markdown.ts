@@ -1,7 +1,7 @@
 /** Markdown of the size report (#814): lines by category and package, gzip bytes per diagram. */
 import type { CategoryId } from './code-categories.ts';
 import { CATEGORIES } from './code-categories.ts';
-import type { ChunkSizes, CodeSizeReport, LineCounts, CompareChunks } from './code-size.ts';
+import type { ChunkSizes, CodeSizeReport, LineCounts } from './code-size.ts';
 import { UNCLASSIFIED } from './code-size.ts';
 import { dash, row, rule } from './md.ts';
 import type { TierSizes } from './tier-sizes.ts';
@@ -61,60 +61,25 @@ function packageLines(lines: LineCounts): string[] {
   ];
 }
 
-/** The compare renderer's name for a v13 diagram package (`diagram-gitgraph` → `gitGraph`), if it has one. */
-const compareName = (pkg: string, compare: CompareChunks) => {
-  const type = pkg.replace(/^diagram-/, '');
-  return compare.diagrams.find((d) => [type, `${type}chart`].includes(d.diagram.toLowerCase()));
-};
+/** A row with a first cell, one figure and three empty columns. */
+const summaryRow = (name: string, figure: string) => row([name, figure, '', '', '']);
 
-/** One row per v13 diagram package, then the compare entries no package matched. */
-function diagramRows(chunks: ChunkSizes, compare: CompareChunks): string[] {
-  const matched = new Set<string>();
-  const out = chunks.diagrams.map((d) => {
-    const p = compareName(d.pkg, compare);
-    if (p) matched.add(p.diagram);
-    return row([
-      d.pkg.replace(/^diagram-/, ''),
-      n(d.chunk),
-      n(d.closure),
-      d.layout ? `${d.layout.engine} ${n(d.layout.bytes)}` : dash,
-      n(d.closure + (d.layout?.bytes ?? 0)),
-      p ? n(p.closure) : dash,
-    ]);
-  });
-  for (const p of compare.diagrams.filter((x) => !matched.has(x.diagram)))
-    out.push(row([`${p.diagram} (compare only)`, dash, dash, dash, dash, n(p.closure)]));
-  return out;
-}
-
-/** A row with a first cell, a v13 figure, three empty v13 columns and a compare figure. */
-const summaryRow = (name: string, v13: string, compareCell: string) =>
-  row([name, v13, '', '', '', compareCell]);
-
-function byteLines(chunks: ChunkSizes, compare: CompareChunks): string[] {
-  const compareFlowchart = compare.diagrams.find((d) => d.diagram === 'flowchart')?.closure;
+function byteLines(chunks: ChunkSizes): string[] {
   return [
-    row([
-      'Diagram',
-      'v13 chunk',
-      'v13 static closure',
-      'v13 default layout',
-      'v13 render',
-      `compare ${compare.version}`,
-    ]),
-    rule(6),
-    summaryRow('core', n(chunks.core), n(compare.core)),
-    summaryRow(
-      'core + flowchart (loaded)',
-      n(chunks.loaded),
-      compareFlowchart === undefined ? dash : n(compare.core + compareFlowchart)
+    row(['Diagram', 'Chunk', 'Static closure', 'Default layout', 'Render']),
+    rule(5),
+    summaryRow('core', n(chunks.core)),
+    summaryRow('core + flowchart (loaded)', n(chunks.loaded)),
+    ...chunks.diagrams.map((d) =>
+      row([
+        d.pkg.replace(/^diagram-/, ''),
+        n(d.chunk),
+        n(d.closure),
+        d.layout ? `${d.layout.engine} ${n(d.layout.bytes)}` : dash,
+        n(d.closure + (d.layout?.bytes ?? 0)),
+      ])
     ),
-    ...diagramRows(chunks, compare),
-    summaryRow(
-      'all files',
-      `${n(chunks.total)} (${chunks.files} files)`,
-      `${n(compare.total)} (${compare.files} files)`
-    ),
+    summaryRow('all files', `${n(chunks.total)} (${chunks.files} files)`),
   ];
 }
 
@@ -123,7 +88,6 @@ const BYTES_NOTE = [
   'Below the two core rows, every figure is what a type loads beyond core.',
   '"Static closure" is the chunk and the chunks it imports statically.',
   '"Default layout" is the lazy chunk of the engine the plugin names as `layoutEngine.default`, which the registry loads for every render of the type; "render" is the sum of the two.',
-  'compare is the published `dist/esm` build of the `pele` package: each `diagrams/<name>.js` entry and its static imports beyond `core.js`, layouts included.',
 ].join(' ');
 
 function tierLines(tiers: TierSizes): string[] {
@@ -167,15 +131,8 @@ export function codeSizeLines(report: CodeSizeReport): string[] {
       ''
     );
   }
-  if (report.chunks && report.compare) {
-    out.push(
-      '### Gzip bytes per diagram',
-      '',
-      BYTES_NOTE,
-      '',
-      ...byteLines(report.chunks, report.compare),
-      ''
-    );
+  if (report.chunks) {
+    out.push('### Gzip bytes per diagram', '', BYTES_NOTE, '', ...byteLines(report.chunks), '');
   }
   return out;
 }

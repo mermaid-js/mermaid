@@ -10,21 +10,12 @@ export type Stage = (typeof STAGES)[number];
 export type StageTimes = Record<Stage, number | null>;
 
 /**
- * - `v13`: the production bundle (timing compiled out); its warm time is what R-PERF-3 compares.
+ * - `v13`: the production bundle (timing compiled out); its times are the reported ones.
  * - `v13-stages`: the same code built with the bench flag, for per-stage columns (R-PERF-5).
  * - `v13-base`: the production bundle of the base commit (`--base`, default
  *   `origin/develop`), so a PR is compared with the branch it merges into. Informational.
- * - `v12-frozen`: `mermaid@12.2.0` with `layout: 'dagre'`, the R-PERF-3 baseline.
- * - `v12-current`: the newest `mermaid@12` with its own default layout, reported for information.
- * - `compare`: the newest `pele@1` (Obsidian's Mermaid renderer), reported for information.
  */
-export type RendererId =
-  | 'v13'
-  | 'v13-stages'
-  | 'v13-base'
-  | 'v12-frozen'
-  | 'v12-current'
-  | 'compare';
+export type RendererId = 'v13' | 'v13-stages' | 'v13-base';
 
 export type ResultStatus = 'ok' | 'error' | 'timeout' | 'missing';
 
@@ -119,7 +110,7 @@ export interface BenchReport {
    * (`source: 'static'`).
    */
   maxSize?: SizeSummary | null;
-  /** #814: lines by package and category, gzip bytes per diagram chunk, v13 and compare. */
+  /** #814: lines by package and category, gzip bytes per diagram chunk. */
   codeSize?: CodeSizeReport;
   /** Browser runs (Chromium through Playwright); every gate reads these. */
   renderers: RendererRun[];

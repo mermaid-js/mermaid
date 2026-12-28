@@ -28,7 +28,6 @@ const GATE_IDS: readonly GateId[] = [
   'size',
   'core-size',
   'max-size',
-  'speed',
   'ok-count',
   'stage-regression',
   'ready-at',
