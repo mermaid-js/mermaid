@@ -234,16 +234,43 @@ describe('gantt layout follows ganttRenderer.js', () => {
     expect(a!.width).toBe(Math.round(1050 / 4));
   });
 
-  it('draws excluded runs from start to end of day, dropping a run still open at the end', () => {
+  it('draws excluded runs from start to end of day, up to the end of the plot (#5666)', () => {
     const { layout } = lay(
       fixture()
         .setExcludes('weekends')
         .addTask('a', 'a,2019-02-01,2019-02-04')
         .addTask('b', 'b,2019-02-08,2019-02-10')
     );
-    // Domain Fri Feb 1 … Sun Feb 10: Sat 2 – Sun 3 is drawn; Sat 9 – Sun 10 is still open at the end.
-    // A day is 1050 / 9 px: Feb 2 00:00 at round(116.7) = 117, Feb 3 23:59:59.999 at round(350.0) = 350.
-    expect(layout.excludes).toEqual([{ x: 75 + 117, y: 35, width: 350 - 117, height: 148 - 85 }]);
+    // Domain Fri Feb 1 … Sun Feb 10 00:00, a day is 1050 / 9 px. Sat 2 – Sun 3: Feb 2 00:00 at
+    // round(116.7) = 117, Feb 3 23:59:59.999 at round(350.0) = 350. Sat 9 – Sun 10 runs past the
+    // end: from round(933.3) = 933 to the plot's right edge. v12 left that last run out.
+    const band = { y: 35, height: 148 - 85 };
+    expect(layout.excludes).toEqual([
+      { x: 75 + 117, width: 350 - 117, ...band },
+      { x: 75 + 933, width: 1050 - 933, ...band },
+    ]);
+  });
+
+  it('draws the excluded part of a last day the chart ends inside (#5666)', () => {
+    // Thu Jan 31 12:00 … Sat Feb 2 06:00 is 42 h: only the last 6 h are excluded.
+    const { layout } = lay(
+      fixture()
+        .setDateFormat('YYYY-MM-DD HH:mm')
+        .setExcludes('weekends')
+        .addTask('a', 'a,2019-01-31 12:00,2019-02-01 12:00')
+        .addTask('b', 'b,2019-02-02 05:00,1h')
+    );
+    expect(layout.excludes.map(({ x, width }) => ({ x, width }))).toEqual([
+      { x: 75 + 900, width: 1050 - 900 },
+    ]);
+  });
+
+  it('draws no band for an excluded day that starts where the chart ends (#5666)', () => {
+    // Thu Jan 31 … Sat Feb 2 00:00: the Saturday has no width in the plot.
+    const { layout } = lay(
+      fixture().setExcludes('weekends').addTask('a', 'a,2019-01-31,2019-02-02')
+    );
+    expect(layout.excludes).toEqual([]);
   });
 
   it('clamps an excluded run that starts before the plot to its left edge (#774)', () => {
@@ -956,6 +983,20 @@ describe('a task that ends before its start (#9335, D961)', () => {
     expect([bar.x, bar.width]).toEqual([layout.plot.x + layout.plot.width, 0]);
     // "B" fits the right padding, so v12's side rule keeps it right of the bar.
     expect([bar.label.side, bar.label.anchor]).toEqual(['right', 'start']);
+  });
+
+  it('shades excluded days up to that start (#5666)', () => {
+    // The axis runs from A's start, Mon Jan 1, to B's, Sun Jan 7: Sat Jan 6 is its last day,
+    // 5 of 6 days in. It is after every task's end.
+    const { layout } = lay(
+      fixture()
+        .setExcludes('weekends')
+        .addTask('A', 'a, 2024-01-01, 2024-01-05')
+        .addTask('B', 'b, 2024-01-07, 2024-01-04')
+    );
+    expect(layout.excludes.map(({ x, width }) => ({ x, width }))).toEqual([
+      { x: 75 + 875, width: 1050 - 875 },
+    ]);
   });
 
   it('keeps a reversed axis as v12 drew it: every start after every end', () => {
