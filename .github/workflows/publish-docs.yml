@@ -113,17 +113,18 @@ jobs:
         working-directory: legacy
         run: pnpm install --frozen-lockfile
 
+      # A skipped step still evaluates its env, and a cache hit leaves the layout output empty.
       - name: Prepare docs
         if: steps.cache.outputs.cache-hit != 'true'
         working-directory: legacy
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PREPARE: ${{ fromJSON(steps.layout.outputs.layout).prepare }}
+          PREPARE: ${{ fromJSON(steps.layout.outputs.layout || '{}').prepare }}
         run: bash -e -c "$PREPARE"
 
       - name: Build docs under /v${{ matrix.version.major }}/
         if: steps.cache.outputs.cache-hit != 'true'
-        working-directory: legacy/${{ fromJSON(steps.layout.outputs.layout).vitepressDir }}
+        working-directory: legacy/${{ fromJSON(steps.layout.outputs.layout || '{}').vitepressDir }}
         run: pnpm exec vitepress build --base "/v${MAJOR}/" --outDir "$GITHUB_WORKSPACE/legacy-dist"
 
       - name: Copy extra folders
