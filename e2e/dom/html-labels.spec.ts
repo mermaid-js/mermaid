@@ -762,6 +762,72 @@ test('preserves base bold and italic styles in requirement and state diagrams (#
   expect(stateBy('Crash')?.fontStyle).toBe('italic');
 });
 
+test('labels take text-decoration, letter-spacing and font-family from flowchart styles, and are sized for them (#9588)', async ({
+  page,
+}) => {
+  await open(page);
+  await run(
+    page,
+    [
+      'flowchart LR',
+      '  classDef under text-decoration:underline',
+      '  classDef spaced letter-spacing:4px',
+      '  classDef mono font-family:Courier New',
+      '  P[same words] --> U[same words]:::under --> S[same words]:::spaced --> M[same words]:::mono',
+      '  P --> U2[same words] --> S2[same words] --> M2[same words]',
+      '  P -->|link words| L[end] --> X[same words]',
+      '  style X font-family:3D Font',
+      '  style U2 text-decoration:underline',
+      '  style S2 letter-spacing:4px',
+      '  style M2 font-family:Courier New',
+      '  linkStyle 6 letter-spacing:4px,text-decoration:line-through',
+    ].join('\n'),
+    // Without a minimum, a node's label is as wide as its text.
+    { flowchart: { minNodeWidth: 0 } }
+  );
+  const shown = await page.evaluate(() =>
+    [...document.querySelectorAll('#d g.mermaid-html-label')].map((g) => {
+      const holder = g.querySelector('foreignObject')!;
+      const wrapper = holder.firstElementChild as HTMLElement;
+      const cs = getComputedStyle(wrapper);
+      const text = document.createRange();
+      text.selectNodeContents(wrapper);
+      return {
+        id: g.closest('[data-id]')?.getAttribute('data-id'),
+        text: wrapper.textContent,
+        line: cs.textDecorationLine,
+        spacing: cs.letterSpacing,
+        family: cs.fontFamily.replaceAll('"', ''),
+        width: Number(holder.getAttribute('width')),
+        textWidth: text.getBoundingClientRect().width,
+      };
+    })
+  );
+  const by = (id: string) => shown.find((l) => l.id === id && l.text === 'same words')!;
+  const plain = by('P');
+  expect(plain).toMatchObject({ line: 'none', spacing: 'normal' });
+  expect(plain.family).not.toContain('Courier New');
+  for (const id of ['U', 'U2'])
+    expect(by(id)).toMatchObject({ line: 'underline', width: plain.width });
+  for (const id of ['S', 'S2']) {
+    expect(by(id).spacing).toBe('4px');
+    // Ten characters, each with 4 px after it.
+    expect(by(id).width - plain.width).toBeGreaterThanOrEqual(39);
+  }
+  for (const id of ['M', 'M2']) {
+    expect(by(id).family).toBe('Courier New');
+    expect(by(id).width).not.toBe(plain.width);
+  }
+  // Not a font family in CSS: the label keeps the theme's font, and is measured in it.
+  expect(by('X')).toMatchObject({ family: plain.family, width: plain.width });
+  expect(shown.find((l) => l.text === 'link words')).toMatchObject({
+    line: 'line-through',
+    spacing: '4px',
+  });
+  // The label's box was measured with the styles, so the text fits it.
+  for (const label of shown) expect(label.textWidth).toBeLessThanOrEqual(label.width);
+});
+
 const REDUX_USECASE = `---
 config:
   theme: redux-color

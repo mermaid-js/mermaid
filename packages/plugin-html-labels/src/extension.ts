@@ -183,12 +183,12 @@ function hostFor(state: State, document: Document): HTMLElement | undefined {
   return state.host;
 }
 
-/** The label `raw` measured in `document`, once per render for each font, wrap width and role. */
+/** The label `raw` measured in `document`, once per render for each way it is asked for. */
 function measured(
   env: Env,
   document: Document,
   raw: string,
-  { font, maxWidth, minWidth, markup, role, style }: LabelRequest,
+  { font, maxWidth, minWidth, markup, role, style, css = {} }: LabelRequest,
   ctx: HookContext,
   loadedImages: ReadonlyMap<string, LoadedImage>
 ): Measured {
@@ -203,6 +203,9 @@ function measured(
     font.size,
     font.weight,
     style ?? 0,
+    css['font-family'],
+    css['letter-spacing'],
+    css['text-decoration'],
     raw,
   ].join('\n');
   const known = (state.measured ??= new Map<string, Measured>());
@@ -220,6 +223,7 @@ function measured(
       maxWidth,
       ...(minWidth !== undefined && { minWidth }),
       ...(style ? { style } : {}),
+      css,
       className: classOf(role),
     };
     label = env.measure(document, sanitize, source, loadedImages, hostFor(state, document));

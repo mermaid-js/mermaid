@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { checkStyle } from '@mermaid-js/core/svg';
 import { Style } from '@mermaid-js/core/text';
 import {
   applyCachedIntrinsicSize,
@@ -9,6 +10,7 @@ import {
   measure,
   mountLabels,
   styleLabelImages,
+  type LabelSource,
 } from './dom.ts';
 import type { Sanitize } from './sanitize.ts';
 
@@ -268,6 +270,62 @@ describe('measure (#8990, D930)', () => {
       fontWeight: 'bold',
       fontStyle: 'italic',
       textDecoration: 'underline line-through',
+    });
+  });
+
+  describe("the label's text declarations (mermaid-js/mermaid#9588)", () => {
+    const styleOf = (css: LabelSource['css'], bits = 0): Record<string, string> => {
+      const { document, created } = fakeMeasureDocument();
+      measure(document, sanitize, {
+        html: 'ok',
+        font: { family: 'arial', size: 12, weight: 400 },
+        maxWidth: Infinity,
+        className: 'html-label',
+        style: bits,
+        ...(css && { css }),
+      });
+      return created.find((n) => n.className === 'html-label')!.style as Record<string, string>;
+    };
+    const cssOf = (...declarations: string[]) => checkStyle(declarations).text;
+
+    it('are set on the wrapper it is measured in', () => {
+      const css = cssOf(
+        'text-decoration:underline',
+        'letter-spacing:4px',
+        'font-family:Courier New'
+      );
+      expect(styleOf(css)).toMatchObject({
+        textDecoration: 'underline',
+        letterSpacing: '4px',
+        fontFamily: 'Courier New',
+      });
+    });
+
+    it('leave the wrapper as it was when there are none', () => {
+      const style = styleOf(undefined);
+      expect(style.fontFamily).toBe('arial');
+      expect(style).not.toHaveProperty('textDecoration');
+      expect(style).not.toHaveProperty('letterSpacing');
+    });
+
+    it('add their lines to those of the style bits, as core draws both', () => {
+      const underline = cssOf('text-decoration:underline');
+      expect(styleOf(underline, Style.Strike).textDecoration).toBe('line-through underline');
+      expect(styleOf(underline, Style.Underline).textDecoration).toBe('underline');
+      const none = cssOf('text-decoration:none');
+      expect(styleOf(none, Style.Underline).textDecoration).toBe('underline');
+      expect(styleOf(none)).not.toHaveProperty('textDecoration');
+    });
+
+    it('read a letter-spacing without a unit as px, as an svg attribute does', () => {
+      expect(styleOf(cssOf('letter-spacing:4')).letterSpacing).toBe('4px');
+      expect(styleOf(cssOf('letter-spacing:-.5')).letterSpacing).toBe('-.5px');
+      expect(styleOf(cssOf('letter-spacing:0.2em')).letterSpacing).toBe('0.2em');
+      expect(styleOf(cssOf('letter-spacing:normal')).letterSpacing).toBe('normal');
+    });
+
+    it('keep monospace for a label in monospace', () => {
+      expect(styleOf(cssOf('font-family:Georgia'), Style.Mono).fontFamily).toBe('monospace');
     });
   });
 });

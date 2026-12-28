@@ -157,6 +157,67 @@ describe('the HTML labels extension', () => {
     ]);
   });
 
+  it('hands over text-decoration, letter-spacing and font-family from flowchart styles (mermaid-js/mermaid#9588)', async () => {
+    const { env, calls } = standIn();
+    await (
+      await api(extensionWith(env))
+    ).render(
+      'x',
+      [
+        'flowchart LR',
+        '  classDef deco text-decoration:underline,letter-spacing:4px,font-family:Courier New',
+        '  subgraph S[Group]',
+        '    A[Plain] -->|goes| B[Classed]:::deco',
+        '  end',
+        '  B -->|back| C[Styled]',
+        '  style C text-decoration:line-through,font-size:20px',
+        '  style S letter-spacing:2px',
+        '  linkStyle 1 font-family:Georgia',
+      ].join('\n')
+    );
+    const cssOf = (html: string) => calls.measured.find((c) => c.html === html)?.css;
+    expect(cssOf('Classed')).toEqual({
+      'text-decoration': 'underline',
+      'letter-spacing': '4px',
+      'font-family': 'Courier New',
+    });
+    expect(cssOf('Styled')).toMatchObject({ 'text-decoration': 'line-through' });
+    expect(cssOf('Group')).toEqual({ 'letter-spacing': '2px' });
+    expect(cssOf('back')).toEqual({ 'font-family': 'Georgia' });
+    for (const plain of ['Plain', 'goes']) expect(cssOf(plain)).toEqual({});
+  });
+
+  it('hands over no value the style allow-list refuses (mermaid-js/mermaid#9588)', async () => {
+    const { env, calls } = standIn();
+    const text = [
+      'flowchart LR',
+      '  A[Refused]',
+      '  style A text-decoration:blink,letter-spacing:wide,font-family:a/b',
+    ].join('\n');
+    await (await api(extensionWith(env))).render('x', text);
+    const refused = calls.measured.find((c) => c.html === 'Refused');
+    expect(refused?.css).toEqual({});
+  });
+
+  it('measures the same text again when its text declarations differ (mermaid-js/mermaid#9588)', async () => {
+    const { env, calls } = standIn();
+    const text = [
+      'flowchart LR',
+      '  A[Same] --> B[Same] --> C[Same] --> D[Same] --> E[Same]',
+      '  style B text-decoration:underline',
+      '  style C letter-spacing:4px',
+      '  style D font-family:Georgia',
+      '  style E font-family:Georgia',
+    ].join('\n');
+    await (await api(extensionWith(env))).render('x', text);
+    expect(calls.measured.filter((c) => c.html === 'Same').map((c) => c.css)).toEqual([
+      {},
+      { 'text-decoration': 'underline' },
+      { 'letter-spacing': '4px' },
+      { 'font-family': 'Georgia' },
+    ]);
+  });
+
   it("gives a node's and a group's label v12's nodeLabel class, an edge's edgeLabel (D699)", async () => {
     const { env, calls } = standIn();
     const text = 'flowchart LR\n  subgraph G["Group"]\n    A["Alpha"]\n  end\n  A -->|goes| B';

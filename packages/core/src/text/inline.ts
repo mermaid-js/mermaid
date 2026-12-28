@@ -3,6 +3,7 @@
 // box drawn on the line's baseline. Math (`$$…$$`) is the first user; icons (`fa:fa-car`) the next.
 import type { Resource } from '../pipeline/errors.ts';
 import type { IconPacks } from '../pipeline/icon-packs.ts';
+import type { Attrs } from '../svg/types.ts';
 import type { SecurityLevel } from '../svg/url-policy.ts';
 import type { InlineBox, LabelBoxSpan } from '../svg/writer.ts';
 import type { LabelMarkup, LabelRole } from './label.ts';
@@ -90,10 +91,19 @@ export interface LabelRequest extends InlineRequest {
    * Absent or 0 for plain text.
    */
   readonly style?: StyleBits;
+  /**
+   * The label's checked text declarations (`CheckedStyle.text`) that `font` and `style` do not
+   * hold: `LabelOptions.css`, when the diagram set it. Core draws them as attributes of the
+   * label's `<text>`, which a provider's box does not have.
+   */
+  readonly css?: Pick<Attrs, 'font-family' | 'letter-spacing' | 'text-decoration'>;
 }
 
 /** How label layout asks {@link InlineSpans.label} for a whole label: the request's own fields. */
-export type LabelHow = Pick<LabelRequest, 'maxWidth' | 'markup' | 'role' | 'minWidth' | 'style'>;
+export type LabelHow = Pick<
+  LabelRequest,
+  'maxWidth' | 'markup' | 'role' | 'minWidth' | 'style' | 'css'
+>;
 
 /** One render's whole-label providers as one function: the first box, or `undefined`. */
 export type LabelBoxer = (raw: string, request: LabelRequest) => InlineBox | undefined;
@@ -372,7 +382,7 @@ export function inlineSpans(
       ascii,
     },
     notRendered: (feature) => notDrawn.has(feature),
-    label(raw, font, measurer, { maxWidth, markup, role, minWidth, style }) {
+    label(raw, font, measurer, { maxWidth, markup, role, minWidth, style, css }) {
       if (ascii || !self.boxer || RE_PLACEHOLDER.test(raw)) return undefined;
       const box = self.boxer(raw, {
         ...requestFor(font, measurer),
@@ -381,6 +391,7 @@ export function inlineSpans(
         role,
         ...(minWidth !== undefined && { minWidth }),
         ...(style ? { style } : {}),
+        css,
       });
       if (!box) return undefined;
       return { source: String.fromCharCode(PLACEHOLDER), boxes: [boxSpan(raw, box)] };
