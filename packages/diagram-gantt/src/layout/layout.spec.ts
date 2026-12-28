@@ -255,7 +255,7 @@ describe('gantt layout follows ganttRenderer.js', () => {
         .setDateFormat('YYYY-MM-DD HH:mm:ss')
         .setExcludes('weekends')
         .setWeekend('friday')
-        .addTask('a', 'a1,2025-07-04 20:30:30,2025-07-08 10:30:30')
+        .addTask('a', 'a1,2025-07-04 20:30:30,86h')
     );
     expect(layout.domain!.end - layout.domain!.start).toBe(110 * 3600 * 1000);
     // From the plot's left edge to Sat Jul 5 23:59:59.999, 27.49 h in: round(1050 · 27.49 / 110).

@@ -207,6 +207,57 @@ describe('schedule follows v12 getTasks()', () => {
     expect(s.tasks[0]!.end).toBe(d(2024, 3, 4));
   });
 
+  it('never pushes an end written as a date in the chart format (#2147)', () => {
+    // Fri Oct 1 … Sun Oct 31 2021 holds five weekends; v12 pushed the end to Nov 12.
+    const s = run(
+      new FixtureDb()
+        .setDateFormat('DD.MM.YYYY')
+        .setExcludes('weekends')
+        .addTask('t', 'id1,01.10.2021,31.10.2021')
+        .addTask('u', 'id2,after id1,1d')
+    );
+    expect(s.tasks[0]).toMatchObject({ end: d(2021, 10, 31), manualEnd: true });
+    expect(s.tasks[0]!.renderEnd).toBeUndefined();
+    expect(s.tasks[1]!.start).toBe(d(2021, 10, 31));
+  });
+
+  it('never pushes an end written as a date and a time (#2147)', () => {
+    const s = run(
+      new FixtureDb()
+        .setDateFormat('YYYY-MM-DD HH:mm')
+        .setExcludes('2019-02-05')
+        .addTask('t', 'id1,2019-02-04 09:00,2019-02-06 17:30')
+    );
+    expect(s.tasks[0]!.end).toBe(new Date(2019, 1, 6, 17, 30).getTime());
+  });
+
+  it('never pushes the end inclusiveEndDates makes of a date in the chart format (#2147)', () => {
+    const s = run(
+      new FixtureDb()
+        .setDateFormat('DD/MM/YYYY')
+        .enableInclusiveEndDates()
+        .setExcludes('weekends')
+        .addTask('t', 'id1,01/02/2019,04/02/2019')
+    );
+    expect(s.tasks[0]!.end).toBe(d(2019, 2, 5));
+  });
+
+  it('still pushes a duration and an `until` in another format', () => {
+    const s = run(
+      new FixtureDb()
+        .setDateFormat('DD/MM/YYYY')
+        .setExcludes('weekends')
+        .addTask('t', 'id1,01/02/2019,3d')
+        .addTask('u', 'id2,01/02/2019,until id3')
+        .addTask('v', 'id3,04/02/2019,1d')
+    );
+    expect(s.tasks.map((t) => [t.end, t.manualEnd])).toEqual([
+      [d(2019, 2, 6), false],
+      [d(2019, 2, 6), false],
+      [d(2019, 2, 5), false],
+    ]);
+  });
+
   it('never pushes an end written as YYYY-MM-DD, whatever the format', () => {
     // `2019-02-08` is not a `DD/MM/YYYY` date, so it is read as a duration (invalid: no
     // duration), yet v12 still marks it manual and skips the excludes.
