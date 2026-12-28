@@ -158,5 +158,26 @@ describe('flowchart labels through the core label handler (#1395, #1368)', () =>
     expect(shortSpaced.label.lines).toHaveLength(1);
     expect(shortSpaced.label.width).toBeCloseTo(shortPlain.label.width + 5 * 4, 6);
     expect(shortSpaced.w).toBeGreaterThanOrEqual(shortSpaced.label.width);
+
+    // Subgraph titles and edge labels also measure letter-spacing.
+    const sgEdgeSrc = `flowchart LR
+      classDef sp letter-spacing:4px
+      subgraph SG1 [group]
+        X
+      end
+      subgraph SG2 [group]
+        Y
+      end
+      class SG2 sp
+      X -- edge --> Y
+      Y -- edge --> Z
+      linkStyle 1 letter-spacing:4px`;
+    const sgEdge = await prepared(sgEdgeSrc);
+    const sgPlain = sgEdge.views.get('SG1')!;
+    const sgSpaced = sgEdge.views.get('SG2')!;
+    expect(sgSpaced.label.width).toBeCloseTo(sgPlain.label.width + 5 * 4, 6);
+    const ePlain = sgEdge.edges[0]!;
+    const eSpaced = sgEdge.edges[1]!;
+    expect(eSpaced.label.width).toBeCloseTo(ePlain.label.width + 4 * 4, 6);
   });
 });

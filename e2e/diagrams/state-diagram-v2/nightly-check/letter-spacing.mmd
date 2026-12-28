@@ -1,0 +1,11 @@
+---
+description: >-
+  Regression fixture for mermaid-js/mermaid#9589: state diagram labels with
+  `letter-spacing` set via `classDef` and `class` are measured with their
+  spacing so the state box widens to fit the drawn text.
+---
+stateDiagram-v2
+  classDef sp letter-spacing:4px
+  [*] --> SpacedStateName
+  SpacedStateName --> PlainStateName
+  class SpacedStateName sp
