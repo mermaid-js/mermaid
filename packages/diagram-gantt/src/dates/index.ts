@@ -7,6 +7,7 @@ export {
   WEEKDAYS,
   add,
   addDays,
+  endOfPeriod,
   format,
   isValid,
   isoDate,

@@ -435,3 +435,26 @@ export function readStartDate(input: string, template: string, now: Date): Date 
 export function readEndDate(input: string, template: string, now: Date): Date | undefined {
   return parseStrict(input.trim(), template.trim(), now);
 }
+
+/** The period each date token names, finest first. */
+const PERIODS: readonly (readonly [token: RegExp, amount: number, unit: Unit])[] = [
+  [/^S/, 1, 'ms'],
+  [/^s/, 1, 's'],
+  [/^m/, 1, 'm'],
+  [/^h/i, 1, 'h'],
+  [/^D/, 1, 'd'],
+  [/^M/, 1, 'M'],
+  [/^Q/, 3, 'M'],
+  [/^Y/, 1, 'y'],
+];
+
+/**
+ * The end of the period `date` names when written in `template` (#2851): the start of the next
+ * month for `YYYY-MM`, the next minute for `HH:mm`. The finest token of the format decides. A
+ * format with none, such as the timestamps `x` and `X`, counts in days, as v12 did for all.
+ */
+export function endOfPeriod(date: Date, template: string): Date {
+  const tokens = template.match(RE_TOKENS) ?? [];
+  const period = PERIODS.find(([token]) => tokens.some((t) => token.test(t)));
+  return period ? add(date, period[1], period[2]) : addDays(date, 1);
+}
