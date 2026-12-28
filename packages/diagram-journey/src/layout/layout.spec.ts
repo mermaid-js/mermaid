@@ -198,6 +198,7 @@ describe('journey layout: scores (D226)', () => {
   it('draws NaN at 3 with a flat mouth, 0 at the bottom, 7 clamped to 5 and smiling', () => {
     const warnings: Warning[] = [];
     const layout = lay(fixture('odd-scores'), {}, warnings);
+    expect(warnings).toEqual([]); // The parser already reports the scores with their locations.
     expect(layout.tasks.map((t) => [t.drawnScore, t.face.cy, t.face.mouth])).toEqual([
       [3, 360, 'flat'],
       [0, 450, 'sad'],
@@ -205,16 +206,6 @@ describe('journey layout: scores (D226)', () => {
       [0, 450, 'sad'],
       [2.5, 375, 'sad'],
     ]);
-  });
-
-  it('warns JOURNEY_SCORE once per render, and not for scores from 0 to 5', () => {
-    const warnings: Warning[] = [];
-    lay(fixture('odd-scores'), {}, warnings);
-    expect(warnings.map((w) => w.code)).toEqual(['JOURNEY_SCORE']);
-    expect(warnings[0]!.message).toContain('Not a number');
-    const clean: Warning[] = [];
-    lay(journey(undefined, section('S'), task('Zero', 0), task('Five', 5)), {}, clean);
-    expect(clean).toEqual([]);
   });
 
   it('builds v12’s mouth arcs (radii 7.5 and 6.8) as absolute paths', () => {

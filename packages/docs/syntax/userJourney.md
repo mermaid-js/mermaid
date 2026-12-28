@@ -28,4 +28,7 @@ the user is trying to complete.
 
 Tasks syntax is `Task name: <score>: <comma separated list of actors>`
 
-Score is a number between 1 and 5, inclusive.
+A score is a number from 0 to 5, inclusive.
+Mermaid draws scores outside this range at the nearest end of the scale.
+For example, `Do it: 9: Me` places the face at 5. A nonnumeric score places it at 3.
+Mermaid issues one `JOURNEY_SCORE` warning that points to the first invalid score and lists the others in `related`.

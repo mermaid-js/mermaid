@@ -14,14 +14,40 @@ const tasks = (src: string) => model(src).tasks.map((t) => [t.name, t.score, t.p
 
 describe('journey model: scores (v12 `Number()` of the first piece)', () => {
   it('reads 0, blanks, hex, units and other numbers as `Number()` does', () => {
-    const m = model(
+    const { model: m, diagnostics } = parseJourney(
       'journey\nA: 0\nB:  \nC: 0x10\nD: 2rem\nE: -2\nF: 2.5\nG: 1e1\nH: 5 %% note\nI: 0b11'
     );
     expect(m.tasks.map((t) => t.score)).toEqual([0, 0, 16, NaN, -2, 2.5, 10, NaN, 3]);
+    expect(diagnostics).toMatchObject([{ severity: 'warning', code: 'JOURNEY_SCORE' }]);
+    expect(m.warnings).toEqual(diagnostics);
   });
 
-  it('raises no warning for a score out of range (the layout does, D226)', () => {
-    expect(parseJourney('journey\nA: 7\nB: x').diagnostics).toEqual([]);
+  it('keeps locations beyond the five tasks named in the warning (D226, D947)', () => {
+    const src = 'journey\nNot a number: x\nB: 6\nC: 7\nD: 8\nE: 9\nF: 10';
+    const { diagnostics } = parseJourney(src);
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]!.message).toContain('"Not a number" (NaN)');
+    expect(diagnostics[0]!.message).toContain('and 1 more');
+    expect(diagnostics[0]!.related?.map(({ range }) => src.slice(range.start, range.end))).toEqual([
+      '6',
+      '7',
+      '8',
+      '9',
+      '10',
+    ]);
+  });
+
+  it('does not warn for scores from 0 to 5', () => {
+    expect(parseJourney('journey\nZero: 0\nHalf: 2.5\nFive: 5').diagnostics).toEqual([]);
+  });
+
+  it('ignores colons inside directives when locating a score', () => {
+    const src = 'journey\nA: %%{init: {}}%% 9: Me';
+    const { diagnostics } = parseJourney(src);
+    const start = src.indexOf('9');
+    expect(diagnostics).toMatchObject([
+      { code: 'JOURNEY_SCORE', range: { start, end: start + 1 } },
+    ]);
   });
 });
 
