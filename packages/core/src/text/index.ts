@@ -4,7 +4,7 @@
 export { Style, SMALLER, markMonotone, isMonotoneMeasurer } from './measurer.ts';
 export type { FontKey, Measurer, StyleBits, VerticalMetrics } from './measurer.ts';
 export { DEFAULT_FONT_FAMILY, REDUX_FONT_FAMILY, familyNames, resolveFontFamily } from './fonts.ts';
-export { fontSizePx } from './font-size.ts';
+export { fontSizePx, letterSpacingPx } from './font-size.ts';
 export { tableMeasurer } from './table.ts';
 export type { FontRange, FontTable, TableMeasurerOptions } from './font-tables.ts';
 // `emphasisAt` and `markdownLines`: how a label's emphasis marks and markdown lines are read,

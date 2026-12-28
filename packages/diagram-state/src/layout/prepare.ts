@@ -9,7 +9,7 @@ import { fromPx, pxProfile, type UnitProfile } from '@mermaid-js/core/layout';
 import { graphSpacing, labelledEdge, sideways } from '@mermaid-js/shared/layout';
 import type { CheckedStyle } from '@mermaid-js/core/svg';
 import { styleCache } from '@mermaid-js/shared/svg/document';
-import { textStyle } from '@mermaid-js/shared/svg/graph';
+import { textStyle, withLetterSpacing } from '@mermaid-js/shared/svg/graph';
 import {
   layoutLabel,
   type FontKey,
@@ -202,7 +202,8 @@ export function prepareState(model: StateModel, ctx: StateRenderContext): StateP
     const label = markdown ? text.trim().slice(1, -1) : text;
     const source = readLabel(label, { markdown: markdown === true }, ctx);
     const [f, bits] = textStyle(style, m.font);
-    return layoutLabel(source.text, f, max, ctx.measurer, {
+    const labelMeasurer = m.cells ? ctx.measurer : withLetterSpacing(ctx.measurer, style, f.size);
+    return layoutLabel(source.text, f, max, labelMeasurer, {
       ...source,
       style: bits,
       inline: ctx.inline,

@@ -152,3 +152,17 @@ describe('state labels (#1368): markdownAlwaysOn', () => {
     expect(shown(tags.get('node:A'))).toEqual(['a <b>b</b>', 'c']);
   });
 });
+
+describe('state labels (#9589): letter-spacing', () => {
+  it('measures letter-spacing from classDef', () => {
+    const src = `stateDiagram-v2
+      classDef sp letter-spacing:4px
+      [*] --> SpacedStateName
+      SpacedStateName --> PlainStateName
+      class SpacedStateName sp`;
+    const spaced = labels(src).get('node:SpacedStateName')!;
+    const plain = labels('stateDiagram-v2\n[*] --> SpacedStateName').get('node:SpacedStateName')!;
+    // "SpacedStateName" is 15 code points, so 4px letter-spacing adds 60px.
+    expect(spaced.width).toBeCloseTo(plain.width + 15 * 4, 6);
+  });
+});

@@ -2,7 +2,16 @@
  * Drawing glue the graph diagrams share: the edge label as a tag and the text style a label is
  * measured with.
  */
-import { type FontKey, fontSizePx, type MeasuredLabel, Style } from '@mermaid-js/core/text';
+import {
+  type FontKey,
+  fontSizePx,
+  isMonotoneMeasurer,
+  letterSpacingPx,
+  markMonotone,
+  type MeasuredLabel,
+  type Measurer,
+  Style,
+} from '@mermaid-js/core/text';
 import type { Attrs, CheckedStyle, LabelBox, SvgWriter } from '@mermaid-js/core/svg';
 
 /** An edge label's corner radius (D626). */
@@ -81,4 +90,41 @@ export function textStyle(style: CheckedStyle, font: FontKey): [FontKey, number]
     size !== undefined && size > 0 && size < 1000 ? { ...font, size } : font,
     emphasisBits(style),
   ];
+}
+
+const HIGH_SURROGATE_MIN = 0xd800;
+const HIGH_SURROGATE_MAX = 0xdbff;
+const LOW_SURROGATE_MIN = 0xdc00;
+const LOW_SURROGATE_MAX = 0xdfff;
+
+/**
+ * `measurer` with `style`'s `letter-spacing` (resolved against `fontSize`) added after each
+ * code point in `width`, as SVG `letter-spacing` draws it. Returns `measurer` itself when the
+ * spacing is unset, zero, non-fixed (`vw`, `vh`, `%`), or outside `(-1000, 1000)` px.
+ */
+export function withLetterSpacing(
+  measurer: Measurer,
+  style: CheckedStyle,
+  fontSize: number
+): Measurer {
+  const spacing = letterSpacingPx(style.text['letter-spacing'], fontSize);
+  if (spacing === undefined || spacing === 0 || Math.abs(spacing) >= 1000) return measurer;
+  const wrapped: Measurer = {
+    id: `${measurer.id}+ls(${spacing})`,
+    metrics: (font) => measurer.metrics(font),
+    width: (text, font, bits) => {
+      if (!text) return 0;
+      let chars = 0;
+      for (let i = 0; i < text.length; i++) {
+        const c = text.charCodeAt(i);
+        if (c >= HIGH_SURROGATE_MIN && c <= HIGH_SURROGATE_MAX && i + 1 < text.length) {
+          const next = text.charCodeAt(i + 1);
+          if (next >= LOW_SURROGATE_MIN && next <= LOW_SURROGATE_MAX) i++;
+        }
+        chars++;
+      }
+      return Math.max(0, measurer.width(text, font, bits) + spacing * chars);
+    },
+  };
+  return isMonotoneMeasurer(measurer) && spacing > 0 ? markMonotone(wrapped) : wrapped;
 }

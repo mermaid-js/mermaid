@@ -134,4 +134,29 @@ describe('flowchart labels through the core label handler (#1395, #1368)', () =>
     expect(node(off, 'B').length).toBeGreaterThan(1);
     expect(node(await prepared(src), 'A').length).toBeGreaterThan(1);
   });
+
+  it('measures letter-spacing from classDef and style (#9589)', async () => {
+    const src = `flowchart LR
+      classDef sp letter-spacing:4px
+      A[plain label here] --> B[plain label here]:::sp
+      B --> C[plain label here]
+      style C letter-spacing:4px
+      D[short] --> E[short]:::sp`;
+    const p = await prepared(src);
+    const plain = p.nodes.find((n) => n.id === 'A')!;
+    const classed = p.nodes.find((n) => n.id === 'B')!;
+    const styled = p.nodes.find((n) => n.id === 'C')!;
+    const shortPlain = p.nodes.find((n) => n.id === 'D')!;
+    const shortSpaced = p.nodes.find((n) => n.id === 'E')!;
+    // Long spaced label wraps to two lines and grows taller (matching v12) instead of overflowing.
+    expect(plain.label.lines).toHaveLength(1);
+    expect(classed.label.lines.length).toBeGreaterThan(1);
+    expect(styled.label.lines.length).toBeGreaterThan(1);
+    expect(classed.h).toBeGreaterThan(plain.h);
+    expect(styled.h).toBeGreaterThan(plain.h);
+    // Short single-line label grows by 4px per code point ("short" = 5 code points = +20px).
+    expect(shortSpaced.label.lines).toHaveLength(1);
+    expect(shortSpaced.label.width).toBeCloseTo(shortPlain.label.width + 5 * 4, 6);
+    expect(shortSpaced.w).toBeGreaterThanOrEqual(shortSpaced.label.width);
+  });
 });
