@@ -163,7 +163,11 @@ export function layoutVenn(model: VennModel, ctx: VennLayoutContext): VennLayout
       }
     : undefined;
 
-  const title = titleText && placeCentred(titleText, width / 2, m.titleBaseline * scale);
+  // A title of several lines grows upward from where a one-line title sits, as gantt's (D803) and
+  // journey's (D615) titles do: its last line stays on the centre line, and the chart does not move.
+  const titleRise = titleText ? Math.max(0, titleText.height - titleText.lineHeight) : 0;
+  const title =
+    titleText && placeCentred(titleText, width / 2, m.titleBaseline * scale - titleRise / 2);
   const offset = { x: 0, y: titleHeight };
   const drawing = {
     width,

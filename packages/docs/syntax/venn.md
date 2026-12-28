@@ -22,6 +22,9 @@ venn
   union Frontend,Backend["APIs"]
 ```
 
+Use `<br>` to split a title across lines, as in `title Team overlap<br>by quarter`.
+A title of several lines grows upward, so it stays clear of the circles.
+
 ### Labels
 
 Use bracket syntax `["..."]` to set a display label while keeping the identifier short:
