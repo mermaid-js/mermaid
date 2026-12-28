@@ -8,21 +8,18 @@ on:
   # Run by hand after an older major gets a patch release, to refresh its /v<major>/ docs.
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Allow one concurrent deployment
+# Allow one concurrent deployment. Grouped by branch so a manual run elsewhere cannot cancel master's.
 concurrency:
-  group: 'pages'
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   # Every major below the current release, each with its latest release tag, served under /v<major>/.
   legacy-versions:
-    if: github.repository == 'mermaid-js/mermaid'
+    if: github.repository == 'mermaid-js/mermaid' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -66,6 +63,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
       - name: Restore built docs
         id: cache
@@ -80,6 +79,7 @@ jobs:
         with:
           ref: refs/tags/${{ matrix.version.tag }}
           path: legacy
+          persist-credentials: false
 
       # The docs moved from packages/mermaid/src/docs to packages/docs in v13.
       - name: Find the docs layout
@@ -113,17 +113,18 @@ jobs:
         working-directory: legacy
         run: pnpm install --frozen-lockfile
 
+      # A skipped step still evaluates its env, and a cache hit leaves the layout output empty.
       - name: Prepare docs
         if: steps.cache.outputs.cache-hit != 'true'
         working-directory: legacy
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PREPARE: ${{ fromJSON(steps.layout.outputs.layout).prepare }}
+          PREPARE: ${{ fromJSON(steps.layout.outputs.layout || '{}').prepare }}
         run: bash -e -c "$PREPARE"
 
       - name: Build docs under /v${{ matrix.version.major }}/
         if: steps.cache.outputs.cache-hit != 'true'
-        working-directory: legacy/${{ fromJSON(steps.layout.outputs.layout).vitepressDir }}
+        working-directory: legacy/${{ fromJSON(steps.layout.outputs.layout || '{}').vitepressDir }}
         run: pnpm exec vitepress build --base "/v${MAJOR}/" --outDir "$GITHUB_WORKSPACE/legacy-dist"
 
       - name: Copy extra folders
@@ -156,7 +157,7 @@ jobs:
 
   # Build job
   build-docs:
-    if: github.repository == 'mermaid-js/mermaid'
+    if: github.repository == 'mermaid-js/mermaid' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -164,6 +165,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
@@ -201,6 +203,8 @@ jobs:
     if: ${{ !cancelled() && needs.build-docs.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.build-legacy-docs.result) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      pages: read
     steps:
       - name: Download latest docs
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -244,6 +248,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: assemble-docs
+    permissions:
+      pages: write
+      id-token: write
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
