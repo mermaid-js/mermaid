@@ -351,10 +351,12 @@ export function createDomAdapter(host: DomHost): DomAdapter {
         // (R-TEXT-5, D33), so its first paint does not block on pending font downloads.
         const next = await draw(drawing, renderOptions, true);
         if (destroyed) return next;
+        const lostBinding = !!result?.bindFunctions && !next.bindFunctions;
         result = next;
         error = undefined;
-        // Font loads and resizes often give the same drawing: leave the DOM alone then.
-        if (next.svg !== shown) {
+        // Reuse unchanged drawings, unless a lazy extension stopped supplying its binder.
+        // A fresh tree then drops the previous binder's listeners and DOM-only edits.
+        if (next.svg !== shown || lostBinding) {
           el.innerHTML = next.svg;
           shown = next.svg;
         }

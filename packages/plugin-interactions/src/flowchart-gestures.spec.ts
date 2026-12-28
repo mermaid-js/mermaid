@@ -20,11 +20,12 @@ class SvgEl extends FakeEl {
   readonly viewBox = { baseVal: { x: -10, y: -10, width: 320, height: 220 } };
   readonly svgListeners = new Map<string, (e: object) => void>();
   readonly capture = new Set<number>();
+  readonly paint = new Map<string, string>();
   box = { x: 0, y: 0, width: 10, height: 10 };
   pathX = 0;
   constructor(tag: string, doc: FakeDoc) {
     super(tag, doc);
-    const style = new Map<string, string>();
+    const style = this.paint;
     Object.assign(this.style, {
       getPropertyValue: (k: string) => style.get(k) ?? '',
       getPropertyPriority: () => '',
@@ -56,8 +57,14 @@ class SvgEl extends FakeEl {
   releasePointerCapture(id: number): void {
     this.capture.delete(id);
   }
-  override addEventListener(type: string, fn: (e: object) => void = () => {}): void {
+  override addEventListener(
+    type: string,
+    fn: (e: object) => void = () => {},
+    opts?: AddEventListenerOptions
+  ): void {
+    if (opts?.signal?.aborted) return;
     this.svgListeners.set(type, fn);
+    opts?.signal?.addEventListener('abort', () => this.svgListeners.delete(type), { once: true });
   }
   fire(type: string, extra: Record<string, unknown> = {}): void {
     this.svgListeners.get(type)?.({
@@ -70,6 +77,7 @@ class SvgEl extends FakeEl {
       preventDefault: () => {},
       ...extra,
     });
+    if (type === 'pointerup' || type === 'pointercancel') this.capture.delete(1);
   }
   matches(selector: string): boolean {
     const cls = this.getAttribute('class') ?? '';
@@ -88,8 +96,9 @@ class SvgEl extends FakeEl {
       return (this.children as SvgEl[]).filter(
         (e) => e.tagName === 'path' && !e.matches('.marker')
       );
-    if (sel.startsWith(':scope > '))
-      return (this.children as SvgEl[]).filter((e) => e.matches(sel.slice(9)));
+    if (sel.startsWith(':scope > ')) {
+      return (this.children as SvgEl[]).filter((e) => e.matches(sel.replaceAll(':scope > ', '')));
+    }
     return (this.all() as SvgEl[]).filter((e) => e.matches(sel));
   }
   querySelector(sel: string): SvgEl | null {
@@ -169,6 +178,11 @@ it('routes a drag without toggling selection and restores its edits on teardown'
   d.svg.fire('keydown', { key: 'Escape' });
   expect(d.a.getAttribute('aria-pressed')).toBe('false');
   d.teardown();
+  d.a.fire('keydown', { key: 'Enter' });
+  d.a.fire('pointerdown');
+  d.a.fire('pointermove', { clientY: 65 });
+  d.tick();
+  expect(d.a.capture.size).toBe(0);
   expect(d.a.getAttribute('transform')).toBeNull();
   expect(d.a.getAttribute('aria-pressed')).toBeNull();
   expect(d.path.getAttribute('d')).toBe('M40,40L80,40');
@@ -191,4 +205,32 @@ it('does not apply a cancelled frame or an overlapping destination', () => {
   d.svg.fire('pointerup');
   expect(d.b.getAttribute('aria-pressed')).toBe('false');
   d.teardown();
+});
+
+it('keeps accessible names and restores marker paint', () => {
+  const d = scene();
+  const doc = d.svg.ownerDocument;
+  const label = new SvgEl('text', doc);
+  label.textContent = 'Pay invoice';
+  d.a.appendChild(label);
+  d.b.setAttribute('aria-labelledby', 'host-label');
+  d.c.setAttribute('aria-label', 'Another host label');
+  const circle = new SvgEl('circle', doc);
+  circle.setAttribute('class', 'marker');
+  const cross = new SvgEl('path', doc);
+  cross.setAttribute('class', 'marker');
+  cross.setAttribute('stroke', 'black');
+  const edge = d.path.parentElement!;
+  edge.appendChild(circle);
+  edge.appendChild(cross);
+  d.bind();
+  expect(d.a.getAttribute('aria-label')).toBe('Pay invoice');
+  expect(d.b.getAttribute('aria-label')).toBeNull();
+  expect(d.c.getAttribute('aria-label')).toBe('Another host label');
+  d.a.fire('keydown', { key: 'Enter' });
+  expect(circle.paint.has('fill')).toBe(true);
+  expect(cross.paint.has('stroke')).toBe(true);
+  d.teardown();
+  expect(circle.paint.has('fill')).toBe(false);
+  expect(cross.paint.has('stroke')).toBe(false);
 });

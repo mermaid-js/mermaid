@@ -236,12 +236,13 @@ function selection(set: WriteAttribute): (n: NodeView | null) => void {
     set(selected.el, 'aria-pressed', 'true');
     paint(selected.el, 'filter', `drop-shadow(0 0 3px ${ink})`);
     for (const e of selected.edges) {
-      for (const p of e.el.querySelectorAll(':scope > path')) {
-        if (p.matches('.marker')) paint(p, 'fill', ink);
-        else {
-          paint(p, 'stroke', ink);
-          paint(p, 'stroke-width', '3px');
-        }
+      for (const p of e.el.querySelectorAll(':scope > path:not(.marker)')) {
+        paint(p, 'stroke', ink);
+        paint(p, 'stroke-width', '3px');
+      }
+      for (const marker of e.el.querySelectorAll(':scope > .marker')) {
+        const stroke = marker.getAttribute('stroke');
+        paint(marker, stroke && stroke !== 'none' ? 'stroke' : 'fill', ink);
       }
       const rect = e.label?.querySelector('rect');
       if (rect) {
@@ -305,8 +306,12 @@ function mover(
       view = { l: v.x, r: v.x + v.width, t: v.y, b: v.y + v.height };
     const boxes = dragBoxes(nodes, n, d, view);
     if (!boxes) return;
-    const plans = n.edges.map((e) => plan(e, n, d, boxes, view));
-    if (!plans.every((p) => p !== null)) return;
+    const plans: NonNullable<ReturnType<typeof plan>>[] = [];
+    for (const edge of n.edges) {
+      const step = plan(edge, n, d, boxes, view);
+      if (!step) return;
+      plans.push(step);
+    }
     n.delta = d;
     set(n.el, 'transform', translation(d) + ' ' + n.base);
     for (const step of plans) applyPath(step, set);
@@ -439,6 +444,16 @@ function bindDrag(
   return { start, stop };
 }
 
+function labelButton(n: NodeView, set: WriteAttribute): void {
+  if (n.el.getAttribute('aria-label')?.trim() || n.el.getAttribute('aria-labelledby')?.trim())
+    return;
+  const text = [...n.el.querySelectorAll(':scope > text, :scope > foreignObject')]
+    .map((el) => el.textContent.trim())
+    .filter(Boolean)
+    .join(' ');
+  set(n.el, 'aria-label', text || n.id);
+}
+
 function bind(scope: Scope, model: Map<string, Ends>): void {
   const svg = scope.svg as SVGSVGElement;
   const win = scope.doc.defaultView;
@@ -455,7 +470,7 @@ function bind(scope: Scope, model: Map<string, Ends>): void {
     if (el.matches('.clickable') || el.closest('a') || el.querySelector('a')) continue;
     set(el, 'role', 'button');
     set(el, 'tabindex', '0');
-    set(el, 'aria-label', n.id);
+    labelButton(n, set);
     set(el, 'aria-pressed', 'false');
     el.addEventListener(
       'keydown',
