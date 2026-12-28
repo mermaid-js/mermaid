@@ -4,7 +4,7 @@
     "inputHash": "sha256:018fe4d457cfac4e",
     "kind": "model",
     "reason": "v12 kept a class as its first mention wrote it, so `Store <|-- DiskStore` before `class Store~K~` lost the generic type and drew `Store`; v13 takes the first generic type written and draws `Store<K>` (MIGRATION.md).",
-    "owner": "unfiled",
+    "owner": "#9595",
     "since": "2026-12-28"
   },
   {
