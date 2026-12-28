@@ -823,3 +823,48 @@ describe('YAML anchors and aliases in parseYamlDiagram (#1632, D870)', () => {
     );
   });
 });
+
+describe('YAML directives', () => {
+  it('says that a `%YAML` or `%TAG` line is not supported, at that line', () => {
+    for (const line of ['%YAML 1.2', '%TAG ! tag:example.com,2000:']) {
+      const p = problem(`yaml\n${line}\n---\na: 1\n`);
+      expect([line, p.message, p.line, p.column]).toEqual([
+        line,
+        'Invalid YAML: directives (`%YAML`, `%TAG`) are not supported.',
+        2,
+        1,
+      ]);
+    }
+  });
+
+  it('finds the directive after blank lines and comments', () => {
+    const p = problem('yaml\n\n# a comment\n%YAML 1.2\n---\na: 1\n');
+    expect([p.message, p.line, p.column]).toEqual([
+      'Invalid YAML: directives (`%YAML`, `%TAG`) are not supported.',
+      4,
+      1,
+    ]);
+  });
+
+  it('rejects a first line that starts with `%` on its own, so no later error moves to it', () => {
+    for (const rest of ['', 'b: 1\n  c: 2\n']) {
+      const p = problem(`yaml\n%a: 1\n${rest}`);
+      expect([p.message, p.line]).toEqual([
+        'Invalid YAML: directives (`%YAML`, `%TAG`) are not supported.',
+        2,
+      ]);
+    }
+  });
+
+  it('leaves a `%` inside a value alone', () => {
+    expect(parseYamlDiagram('yaml\na: 50%\nb: "%YAML"\n').diagnostics).toEqual([]);
+  });
+
+  it('keeps the error of a later line when a quoted value continues with `%YAML`', () => {
+    const source = 'yaml\na: "hello\n%YAML 1.2"\n  bad: 1\n';
+    const p = problem(source);
+    expect(p.message).not.toContain('directives');
+    expect(p.message).toBe(problem(source.replace('%YAML', 'xYAML')).message);
+    expect(p.line).toBe(problem(source.replace('%YAML', 'xYAML')).line);
+  });
+});
