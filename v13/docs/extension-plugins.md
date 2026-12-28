@@ -87,7 +87,7 @@ A cache of a pure function (a `WeakMap` keyed by the pack object, a lazy `import
 
 Label layout offers a label to extensions in two steps (DESIGN §5.3).
 
-1. **Whole-label providers** (`label.box(raw, request, ctx)`, D695) are asked first, in registration order. `raw` is the label's source as written. The request has the font, the measurer, the wrap width (`maxWidth`), the markup mode (`markup`) and, when the diagram says, what the label names (`role`: `node`, `edge` or `group`, D699) and the width it widens the label's shape to (`minWidth`, D930). Return an `InlineBox` to take the label, or `undefined` to leave it.
+1. **Whole-label providers** (`label.box(raw, request, ctx)`, D695) are asked first, in registration order. `raw` is the label's source as written. The request has the font, the measurer, the wrap width (`maxWidth`), the markup mode (`markup`) and, when the diagram says, what the label names (`role`: `node`, `edge` or `group`, D699) and the width it widens the label's shape to (`minWidth`, D930), and `align: 'left'` when it aligns the label's lines left. Return an `InlineBox` to take the label, or `undefined` to leave it.
 2. **Inline providers** then box spans of a label nobody took.
 
 A whole-label provider that takes a label hides it from inline providers, so it is responsible for all of the label, including its math and icons, and core gives no `MATH_NOT_RENDERED` or `ICON_NOT_RENDERED` for it. A provider cannot ask the math or icons extension to draw a span yet (an open gap). So decline a label that holds something you cannot draw: `plugin-html-labels` declines a label with `$$…$$` or `fa:…`, and the math and icons extensions draw it as before (D697).

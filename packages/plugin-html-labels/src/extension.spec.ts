@@ -98,6 +98,25 @@ describe('the HTML labels extension', () => {
     expect(calls.measured.map((m) => m.minWidth).sort()).toEqual([120, undefined]);
   });
 
+  it("asks for left-aligned lines in a requirement's body, and centred ones elsewhere (#9367)", async () => {
+    const { env, calls } = standIn();
+    await (
+      await api(extensionWith(env))
+    ).render(
+      'x',
+      'requirementDiagram\n  requirement r {\n    text: "one\\ntwo"\n  }\n  element e {\n    type: sim\n  }\n  e - satisfies -> r'
+    );
+    const left = calls.measured.filter((m) => m.align === 'left').map((m) => m.html);
+    expect(left).toEqual(
+      expect.arrayContaining([expect.stringContaining('two'), expect.stringContaining('sim')])
+    );
+    const centred = calls.measured.filter((m) => m.align === undefined).map((m) => m.html);
+    expect(centred).toEqual(
+      expect.arrayContaining(['r', 'e', expect.stringContaining('satisfies')])
+    );
+    expect(left).toHaveLength(2);
+  });
+
   it('forwards base StyleBits (bold/italic) for requirement node names and classDef styles (#9369)', async () => {
     const { env, calls } = standIn();
     const m = await api(extensionWith(env));

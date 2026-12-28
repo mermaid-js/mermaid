@@ -30,6 +30,8 @@ export interface LabelSource {
    * Absent for none.
    */
   readonly minWidth?: number;
+  /** Set for a label whose lines the diagram aligns left; absent for centred lines. */
+  readonly align?: 'left';
   /** The wrapper's classes: `html-label`, and v12's class for the label's role (D699). */
   readonly className: string;
   /** Base style bits for the label (`Style.Bold`, `Style.Italic`, etc.). */
@@ -281,6 +283,9 @@ function leastWidth(minWidth: number | undefined, maxWidth: number): number | un
   return least > 0 ? least : undefined;
 }
 
+/** The wrapper's `min-width` when a word is wider than its `max-width`. */
+const MIN_CONTENT = 'min-content';
+
 /** Applies the font and base `StyleBits` to the label wrapper before measurement. */
 function applyTextStyle(style: CSSStyleDeclaration, font: FontKey, bits: StyleBits): void {
   style.fontFamily = bits & Style.Mono ? 'monospace' : font.family;
@@ -295,9 +300,10 @@ function applyTextStyle(style: CSSStyleDeclaration, font: FontKey, bits: StyleBi
 
 /**
  * Lays `label` out in `document` as the mounted label will be: in a wrapper with the label's
- * font, centred, wrapped at its `maxWidth`, with a word wider than that kept whole as v12's HTML
- * labels kept it (#649). The wrapper's own HTML is what is mounted. When `sharedHost` is given,
- * it is reused across calls instead of appending and removing a fresh host on `document.body`.
+ * font, centred unless it asks for `left`, wrapped at its `maxWidth`, with a word wider than that
+ * kept whole as v12's HTML labels kept it (#649). The wrapper's own HTML is what is mounted. When
+ * `sharedHost` is given, it is reused across calls instead of appending and removing a fresh host
+ * on `document.body`.
  */
 export function measure(
   document: Document,
@@ -306,13 +312,13 @@ export function measure(
   loadedImages?: ReadonlyMap<string, LoadedImage>,
   sharedHost?: HTMLElement
 ): Measured {
-  const { font, maxWidth, minWidth, style: bits = 0 } = label;
+  const { font, maxWidth, minWidth, align = 'center', style: bits = 0 } = label;
   const wrapper = document.createElement('div');
   wrapper.className = label.className;
   const { style } = wrapper;
   style.display = 'inline-block';
   style.boxSizing = 'border-box';
-  style.textAlign = 'center';
+  style.textAlign = align;
   style.lineHeight = '1.5';
   style.whiteSpace = 'normal';
   applyTextStyle(style, font, bits);
@@ -324,14 +330,23 @@ export function measure(
   const hasStyle = wrapper.querySelectorAll('[style]').length > 0;
   const images = styleLabelImages(wrapper, font.size);
   const emptied = emptiedElements(wrapper);
-  const html = wrapper.outerHTML;
   const host = sharedHost ?? createMeasureHost(document);
   host.append(wrapper);
   try {
+    // A word wider than `maxWidth` hangs out of the wrapper's right side, and the lines are then
+    // centred on the wrapper, not on the label (#9367). `min-content` widens it to that word.
+    if (wrapper.scrollWidth > wrapper.clientWidth) {
+      style.minWidth = MIN_CONTENT;
+      // What overflows can be a padded block, whose least content is narrower than `minWidth`.
+      if (least !== undefined && wrapper.getBoundingClientRect().width < least) {
+        style.minWidth = `${least}px`;
+      }
+    }
+    const html = wrapper.outerHTML;
     applyCachedIntrinsicSize(images, loadedImages);
     const box = wrapper.getBoundingClientRect();
     return {
-      // A word wider than `maxWidth` overflows the wrapper: the label is as wide as the word.
+      // An image sized from the cache can still be wider than the wrapper.
       width: Math.ceil(Math.max(box.width, wrapper.scrollWidth)),
       height: Math.ceil(box.height),
       html,
@@ -363,6 +378,8 @@ function applyEllipsis(el: HTMLElement): void {
 
 function clipWrapper(wrapper: HTMLElement): void {
   applyEllipsis(wrapper);
+  // On one line the least content is the whole label, which would leave nothing to clip.
+  if (wrapper.style.minWidth === MIN_CONTENT) wrapper.style.minWidth = '';
   if (typeof wrapper.querySelectorAll !== 'function') return;
   for (const block of wrapper.querySelectorAll<HTMLElement>(CLIP_BLOCKS)) {
     applyEllipsis(block);

@@ -141,7 +141,8 @@ type Measure = (
   font: FontKey,
   bits: number,
   written?: boolean,
-  role?: LabelRole
+  role?: LabelRole,
+  align?: 'left'
 ) => MeasuredLabel;
 
 /** A box's name or body line as the label handler takes it: its text and whether it is markdown. */
@@ -214,9 +215,10 @@ function boxView(of: BoxOf, { font, measure, styleOf }: BoxEnv): BoxView {
     ['kind', measure(content.kind, f, bits)],
     ['name', measure(content.name[0], f, bits | Style.Bold, content.name[1])],
   ];
+  // `left` is for a whole-label provider, and goes with the `align: 'start'` of these lines below.
   const body = content.body.map(([part, text, markdown]): [LinePart, MeasuredLabel] => [
     part,
-    measure(text, f, bits, markdown),
+    measure(text, f, bits, markdown, 'node', 'left'),
   ]);
   let widest = 0;
   for (const [, l] of [...head, ...body]) widest = Math.max(widest, l.width);
@@ -411,7 +413,7 @@ export function prepareRequirement(
     size: theme.number('fontSize'),
     weight: 400,
   };
-  const measure: Measure = (text, f, bits, written, role = 'node') => {
+  const measure: Measure = (text, f, bits, written, role = 'node', align) => {
     const source =
       written === undefined
         ? { text, markup: 'plain' as const }
@@ -421,6 +423,7 @@ export function prepareRequirement(
       style: bits,
       inline: ctx.inline,
       role,
+      align,
     });
   };
   const styles = new Map<string, CheckedStyle>();

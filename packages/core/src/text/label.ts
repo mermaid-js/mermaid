@@ -82,7 +82,7 @@ export type LabelRole = 'node' | 'edge' | 'group';
  * width the diagram widens the label's shape to when the label is narrower, in px: only a
  * whole-label provider reads it (`LabelRequest.minWidth`), as core's label is as wide as its text.
  */
-export interface LabelOptions extends Pick<LabelHow, 'minWidth'> {
+export interface LabelOptions extends Pick<LabelHow, 'minWidth' | 'align'> {
   /** The label's mode. Default `plain`. A markdown string (`"`…`"`) is `markdown`. */
   readonly markup?: LabelMarkup;
   /** Style bits every run starts from. Default 0. */
@@ -159,9 +159,9 @@ const boxesOf = (
   maxWidth: number,
   measurer: Measurer,
   markup: LabelMarkup,
-  { inline: spans, role, minWidth, style }: LabelOptions
+  { inline: spans, role, minWidth, align, style }: LabelOptions
 ): LabelBoxes | undefined =>
-  spans?.label?.(raw, font, measurer, { maxWidth, markup, role, minWidth, style }) ??
+  spans?.label?.(raw, font, measurer, { maxWidth, markup, role, minWidth, align, style }) ??
   spans?.extract(raw, font, measurer);
 
 const { Bold, Italic, Mono, Sub, Sup, Underline, Strike } = Style;

@@ -188,7 +188,7 @@ function measured(
   env: Env,
   document: Document,
   raw: string,
-  { font, maxWidth, minWidth, markup, role, style }: LabelRequest,
+  { font, maxWidth, minWidth, align, markup, role, style }: LabelRequest,
   ctx: HookContext,
   loadedImages: ReadonlyMap<string, LoadedImage>
 ): Measured {
@@ -198,6 +198,7 @@ function measured(
     markup,
     maxWidth,
     minWidth,
+    align,
     role,
     font.family,
     font.size,
@@ -219,6 +220,7 @@ function measured(
       font,
       maxWidth,
       ...(minWidth !== undefined && { minWidth }),
+      ...(align && { align }),
       ...(style ? { style } : {}),
       className: classOf(role),
     };
