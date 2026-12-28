@@ -19,6 +19,17 @@
  */
 import type { CoreRow } from './core-vertical.ts';
 
+interface DebtFrame {
+  readonly owner: CoreRow | undefined;
+  total: number;
+  direct: number;
+  shift: number;
+}
+
+function newDebtFrame(owner?: CoreRow): DebtFrame {
+  return { owner, total: 0, direct: 0, shift: 0 };
+}
+
 export function computeReturnDebt(
   statements: readonly CoreRow[],
   returnHeight: number,
@@ -26,96 +37,52 @@ export function computeReturnDebt(
 ): Map<string, number> {
   const result = new Map<string, number>();
 
-  // Stack tracks per-depth cumulative debt. Index = depth.
-  const debtByDepth: number[] = [0];
-  // Track only direct returns at each depth (excludes child-propagated debt)
-  const directDebtByDepth: number[] = [0];
-  let maxDepth = 0;
+  const frames = [newDebtFrame()];
 
-  // Track which sync/creation statements own each depth level
-  // so we can assign inner debt when closing their blocks
-  const blockOwnerKeys: (string | null)[] = [null]; // depth 0 = root (no owner)
-  const blockOwnerKinds: (string | null)[] = [null]; // "sync" | "creation" | null
-  // Non-block assignment shift: tracks +1px CSS height excess per depth.
-  // This shifts subsequent statements down but does NOT propagate as inner debt
-  // (parent occurrences shouldn't grow for this).
-  const nbAssignShift: number[] = [0];
-  // Track whether each block owner has an assignment return (+5px compensation).
-  // The positioning engine adds +11 for assignment returns, but HTML renders ~16px.
-  // This +5 gap must be propagated as debt so subsequent statements shift down.
-  const blockHasAssignment: boolean[] = [false];
-
-  // Use the occurrence's inner growth, rather than raw return debt, to shift following rows.
   function closeBlock(): void {
-    const closedDebt = debtByDepth.pop() ?? 0;
-    const directDebt = directDebtByDepth.pop() ?? 0;
-    const ownerKey = blockOwnerKeys.pop();
-    const ownerKind = blockOwnerKinds.pop();
-    const hasAssign = blockHasAssignment.pop();
-    nbAssignShift.pop();
-    maxDepth--;
-    const innerDebt = closedDebt - directDebt + Math.max(directDebt - returnHeight, 0);
-    if (ownerKey && innerDebt > 0) result.set(`inner:${ownerKey}`, innerDebt);
-    if (ownerKey && ownerKind === 'sync') {
-      debtByDepth[maxDepth] = (debtByDepth[maxDepth] ?? 0) + innerDebt;
-      if (hasAssign) debtByDepth[maxDepth] = (debtByDepth[maxDepth] ?? 0) + 4;
-    }
+    const { owner, total, direct, shift } = frames.pop()!;
+    if (!owner) return;
+    const growth =
+      owner.kind === 'fragment' ? total + shift : total - Math.min(direct, returnHeight);
+    if (growth > 0) result.set(`inner:${owner.key}`, growth);
+    const parent = frames.at(-1)!;
+    parent.total += growth;
   }
 
-  function descendTo(depth: number): void {
-    while (maxDepth < depth) {
-      maxDepth++;
-      debtByDepth.push(0);
-      directDebtByDepth.push(0);
-      blockOwnerKeys.push(null);
-      blockOwnerKinds.push(null);
-      blockHasAssignment.push(false);
-      nbAssignShift.push(0);
-    }
-  }
-
-  function addReturnDebt(info: CoreRow, totalDebt: number): void {
+  function addReturnDebt(info: CoreRow, frame: DebtFrame, totalDebt: number): void {
     if (info.kind !== 'return' || info.isSelf || info.height > 0) return;
-    const { depth } = info;
-    const directDebt = directDebtByDepth[depth] ?? 0;
-    debtByDepth[depth] = (debtByDepth[depth] ?? 0) + returnHeight;
-    directDebtByDepth[depth] = directDebt + returnHeight;
-    // The first adjusted return in a sync block needs one extra pixel, without propagation.
-    if (directDebt === 0 && totalDebt !== 0 && info.parentBlockKind === 'sync') {
-      nbAssignShift[depth] = (nbAssignShift[depth] ?? 0) + 1;
-    }
+    // A shifted first return in a sync call needs one extra pixel locally.
+    if (frame.direct === 0 && totalDebt !== 0 && info.parentBlockKind === 'sync') frame.shift++;
+    frame.total += returnHeight;
+    frame.direct += returnHeight;
   }
 
   function recordBlockOwner(info: CoreRow): void {
-    if ((info.kind !== 'sync' && info.kind !== 'create') || !info.hasBlock) return;
-    const depth = info.depth + 1;
-    const hasAssign = info.kind === 'sync' && info.assignment && !info.isSelf;
-    if (depth > maxDepth) maxDepth = depth;
-    debtByDepth[depth] = 0;
-    directDebtByDepth[depth] = 0;
-    blockOwnerKeys[depth] = info.key;
-    blockOwnerKinds[depth] = info.kind;
-    blockHasAssignment[depth] = hasAssign;
+    if (
+      info.kind === 'fragment' ||
+      ((info.kind === 'sync' || info.kind === 'create') && info.hasBlock)
+    )
+      frames.push(newDebtFrame(info));
   }
 
   for (const info of statements) {
     const { depth } = info;
-    while (maxDepth > depth) closeBlock();
-    descendTo(depth);
-    if (info.sectionReset && depth < debtByDepth.length) {
-      debtByDepth[depth] = 0;
-      directDebtByDepth[depth] = 0;
+    while (frames.length > depth + 1) closeBlock();
+    while (frames.length <= depth) frames.push(newDebtFrame());
+    const frame = frames[depth]!;
+    if (info.sectionReset) {
+      frame.total += frame.shift;
+      frame.shift = 0;
+      frame.direct = 0;
     }
     let totalDebt = 0;
     spend?.(depth + 1);
-    for (let d = 0; d <= depth; d++) {
-      totalDebt += (debtByDepth[d] ?? 0) + (nbAssignShift[d] ?? 0);
-    }
+    for (const { total, shift } of frames) totalDebt += total + shift;
     result.set(info.key, totalDebt);
-    addReturnDebt(info, totalDebt);
+    addReturnDebt(info, frame, totalDebt);
     recordBlockOwner(info);
   }
 
-  while (maxDepth > 0) closeBlock();
+  while (frames.length > 1) closeBlock();
   return result;
 }

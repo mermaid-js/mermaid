@@ -22,7 +22,7 @@ export function renderCoreDivider(
   paint: ZenumlPaints['divider']
 ): void {
   const label = dividerText(d.label);
-  const centerX = (d.x1 + d.x2) / 2;
+  const centerX = d.labelRect.x + d.labelRect.width / 2;
   const borderWidth = 1;
   const totalWidth = d.labelBox.width + DIVIDER_PADDING_X * 2 + borderWidth * 2;
   const innerWidth = totalWidth - borderWidth;

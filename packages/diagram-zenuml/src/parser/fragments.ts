@@ -107,11 +107,18 @@ function appendSection(
     readonly label?: string;
     readonly start: number;
     readonly block: ParsedBlock;
+    readonly missingOpener?: boolean;
   }
 ): number {
   const ast = host.builder.stmtAstId();
   const labelProp = info.label !== undefined ? { label: info.label } : {};
-  sections.push({ kind: info.kind, ...labelProp, statements: info.block.statements, ast });
+  sections.push({
+    kind: info.kind,
+    ...(info.missingOpener ? { missingOpener: true as const } : {}),
+    ...labelProp,
+    statements: info.block.statements,
+    ast,
+  });
   nodes.push({
     id: ast,
     type: 'ZenumlFragmentSection',
@@ -254,9 +261,11 @@ export function parseTryFragment(host: FragmentHost, ctx: FragmentContext): void
     c.next();
     const label = c.at(T.LParen) ? host.readParenText('`catch` parameter').text : undefined;
     host.skipNewlines();
+    const missingOpener = !c.at(T.LBrace);
     const block = host.parseBlock(ctx.caller, ctx.parentCaller, ctx.depth, 'catch', secStart);
     end = appendSection(host, sections, sectionNodes, {
       kind: 'catch',
+      missingOpener,
       label,
       start: secStart,
       block,

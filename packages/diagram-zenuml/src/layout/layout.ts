@@ -109,7 +109,7 @@ function buildGroups(
     const minX = Math.min(...members.map((p) => p.x)) - m.groupPadX;
     const maxX = Math.max(...members.map((p) => p.x + p.width)) + m.groupPadX;
     const rect: Rect = !m.cells
-      ? coreGroupGeometry(members, groupBottomY)
+      ? coreGroupGeometry(members, groupBottomY, g.labelBox ? g.labelBox.width + 8 : 0)
       : {
           x: minX,
           y: groupTopY,
@@ -177,8 +177,11 @@ function addMessageExtents(
     const left = Math.min(msg.fromX, msg.toX);
     const bottom = msg.selfLoop?.bottom ?? msg.y;
     box.add(rectFromBounds(left, msg.y, right, bottom));
+    // Assigned self calls draw the complete label from the self-call's
+    // left text anchor. Their centre only describes the signature.
+    const labelLeft = msg.selfAssignment ? msg.fromX + 6 : msg.labelX - msg.labelBox.width / 2;
     box.add({
-      x: msg.labelX - msg.labelBox.width / 2,
+      x: labelLeft,
       y: msg.labelY - msg.labelBox.height / 2,
       width: msg.labelBox.width,
       height: msg.labelBox.height,
@@ -420,7 +423,14 @@ export function layoutZenuml(parsed: ZenumlModel, input: ZenumlLayoutContext): Z
     };
 
     if (coreHeight !== undefined && cols.columns.length && !m.mirrorActors) {
-      frameBounds = coreFrameBounds(cols, rows, coreHeight, frameBounds, coreRightEdge?.right);
+      frameBounds = coreFrameBounds(
+        cols,
+        rows,
+        groups,
+        coreHeight,
+        frameBounds,
+        coreRightEdge?.right
+      );
     }
     return titleTab
       ? { ...frameBounds, width: Math.max(frameBounds.width, Math.ceil(titleTab.width) + 2) }
@@ -458,6 +468,7 @@ function coreDiagramHeight(rows: ReturnType<typeof layoutRows>): number {
 function coreFrameBounds(
   cols: ReturnType<typeof layoutColumns>,
   rows: ReturnType<typeof layoutRows>,
+  groups: readonly GroupLayout[],
   height: number,
   fallback: Rect,
   coreRight: number | undefined
@@ -474,6 +485,7 @@ function coreFrameBounds(
     numberLeft = Math.min(numberLeft, rect.x);
     extent = Math.max(extent, rect.x + rect.width);
   }
+  for (const group of groups) include(group.rect);
   for (const d of rows.dividers) include(d.labelRect);
   for (const c of rows.comments) include(c.rect);
   for (const m of rows.messages)
