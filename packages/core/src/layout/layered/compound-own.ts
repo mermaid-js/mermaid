@@ -81,6 +81,7 @@ export interface BandLevel {
   nodes: readonly CNode[];
   edges: readonly CEdge[];
   level: Level;
+  local: Int32Array;
   lnodes: readonly LNode[];
   boxX: (ln: LNode) => number;
   hooks: GridHooks | undefined;
@@ -102,7 +103,7 @@ export function ownBandHeight(
 // The rightmost x in the box where a line of `own` may land on its member's top (`freeTop` on
 // the grid).
 export function rightmostOwnLine(
-  { nodes, level, lnodes, boxX, hooks }: BandLevel,
+  { nodes, level, local, lnodes, boxX, hooks }: BandLevel,
   own: OwnEdge[]
 ): number {
   let rightmost = -Infinity;
@@ -114,7 +115,7 @@ export function rightmostOwnLine(
       x += nodes[d]!.x - (d === m ? 0 : nodes[d]!.w / 2);
       d = nodes[d]!.parent;
     }
-    const dx = boxX(lnodes[level.items.indexOf(d)]!);
+    const dx = boxX(lnodes[local[d]!]!);
     const mid = d === m ? dx : dx - nodes[d]!.w / 2 + x;
     const half = nodes[m]!.w / 2;
     const lineX = hooks ? mid + half - hooks.ownLineInset(nodes[m]!.w) : mid + offset;
