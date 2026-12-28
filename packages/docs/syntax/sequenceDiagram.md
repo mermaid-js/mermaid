@@ -316,6 +316,24 @@ The following half-arrow types are supported for more expressive sequence diagra
 | `\\-`   | Solid line with reverse bottom stick half arrowhead  |
 | `\\--`  | Dotted line with reverse bottom stick half arrowhead |
 
+### Asynchronous messages
+
+Use an open arrowhead to show that the sender can continue without waiting for a reply.
+Use `-)` for a solid line or `--)` for a dotted line.
+
+In this example, the app shows the dashboard while the worker generates a report.
+The worker sends a second asynchronous message when the report is ready.
+
+```mermaid-example
+sequenceDiagram
+    App-)Worker: Generate report
+    App->>App: Show dashboard
+    Worker--)App: Report ready
+```
+
+An asynchronous arrow describes a single message. To show two or more sequences of actions
+that can run at the same time, use a [parallel block](#parallel) with `par`, `and` and `end`.
+
 ## Central Connections (v11.12.3+)
 
 Mermaid sequence diagrams support **central lifeline connections** using a `()`.
