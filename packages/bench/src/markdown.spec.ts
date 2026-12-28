@@ -45,15 +45,6 @@ const report: BenchReport = {
         ok('corpus/a', 0.25, { parse: 0.04, measure: 0.06, layout: 0.11, serialise: 0.03 }),
       ],
     },
-    {
-      renderer: 'v12-frozen',
-      version: '12.2.0',
-      status: 'ready',
-      readyAtMs: 36,
-      initMs: 20,
-      size: { raw: 900_000, gzip: 213 * 1024, brotli: 180_000, source: 'loaded', files: [] },
-      results: [ok('corpus/a', 20)],
-    },
   ],
 };
 
@@ -71,11 +62,8 @@ describe('markdown report', () => {
     expect(row).toContain('| 0.04 | 0.06 | 0.11 | 0.03 |');
   });
 
-  it('summarises each renderer with Ready at, loaded size and speedup', () => {
-    expect(md).toMatch(
-      /\| v13 \| 13\.0\.0-alpha\.0 \| 9\.5 ms \| 2 ms \| 50 KB \| 1\/0\/0\/0 \|.*\| 100× \|/
-    );
-    expect(md).toMatch(/\| v12-frozen \| 12\.2\.0 \| 36 ms \|/);
+  it('summarises each renderer with Ready at and loaded size', () => {
+    expect(md).toMatch(/\| v13 \| 13\.0\.0-alpha\.0 \| 9\.5 ms \| 2 ms \| 50 KB \| 1\/0\/0\/0 \|/);
   });
 
   it('lists fixtures of types without a v13 package apart from the results', () => {
@@ -93,36 +81,34 @@ describe('markdown report', () => {
     expect(md).not.toContain('Not run');
   });
 
-  it('adds v13-base and compare columns only when those renderers ran', () => {
+  it('adds v13-base columns only when it ran', () => {
+    expect(md).not.toContain('v13-base warm');
     expect(md).not.toContain('vs v13-base');
-    expect(md).not.toContain('compare warm');
-    const run = (renderer: 'v13-base' | 'compare', version: string, warmMs: number) => ({
-      renderer,
-      version,
-      status: 'ready' as const,
-      readyAtMs: 5,
-      initMs: 1,
-      size: null,
-      results: [ok('corpus/a', warmMs)],
-    });
-    const withBoth: BenchReport = {
+    const withBase: BenchReport = {
       ...report,
       renderers: [
         ...report.renderers,
-        run('v13-base', '13.0.0-alpha.0 (abc123456)', 0.4),
-        run('compare', '1.13.0', 0.1),
+        {
+          renderer: 'v13-base',
+          version: '13.0.0-alpha.0 (abc123456)',
+          status: 'ready',
+          readyAtMs: 5,
+          initMs: 1,
+          size: null,
+          results: [ok('corpus/a', 0.4)],
+        },
       ],
     };
     const out = formatMarkdown(
-      withBoth,
-      evaluateGates({ report: withBoth, baseline: undefined, mode: 'report', corpusSize: 1 })
+      withBase,
+      evaluateGates({ report: withBase, baseline: undefined, mode: 'report', corpusSize: 1 })
     );
-    // v13 at 0.2 ms: twice as fast as the base (0.4 ms), half as fast as compare (0.1 ms).
-    expect(out).toMatch(/\| v13 \| 13\.0\.0-alpha\.0 \|.*\| 100× \| 2× \|/);
+    // v13 at 0.2 ms: twice as fast as the base (0.4 ms).
+    expect(out).toMatch(/\| v13 \| 13\.0\.0-alpha\.0 \|.*\| 2× \|/);
     expect(out).toMatch(/\| v13-base \| 13\.0\.0-alpha\.0 \(abc123456\) \|.*\| 1× \|/);
-    expect(out).toMatch(/\| v13-base warm \| vs base \| compare warm \| vs compare \|$/m);
+    expect(out).toMatch(/\| v13-base warm \| vs base \|$/m);
     const row = out.split('\n').find((l) => l.startsWith('| corpus/a'));
-    expect(row).toMatch(/\| 0\.4 \| 2× \| 0\.1 \| 0\.5× \|$/);
+    expect(row).toMatch(/\| 0\.4 \| 2× \|$/);
   });
 
   it('prints the loaded size, core static closure and max entry closure, each against its budget file', () => {

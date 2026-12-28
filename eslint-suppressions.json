@@ -74,11 +74,6 @@
       "count": 1
     }
   },
-  "packages/bench/src/gates.ts": {
-    "tsdoc/syntax": {
-      "count": 1
-    }
-  },
   "packages/bench/src/runner/adapters.ts": {
     "@typescript-eslint/no-unsafe-call": {
       "count": 1

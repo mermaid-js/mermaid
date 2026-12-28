@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIMITS, evaluateGates, resolveMode } from './gates.ts';
+import { LIMITS, evaluateGates, resolveMode, speedup } from './gates.ts';
 import type {
   Baseline,
   BenchReport,
@@ -51,7 +51,7 @@ function run(
 const ids = Array.from({ length: CORPUS }, (_, i) => `corpus/d${i}`);
 const stageTimes = { parse: 0.1, measure: 0.1, layout: 0.2, serialise: 0.05 };
 
-/** A healthy run: every corpus diagram renders 100× faster than frozen 12.2.0. */
+/** A healthy run: every corpus diagram renders. */
 function healthy(): BenchReport {
   return {
     schema: 1,
@@ -70,10 +70,6 @@ function healthy(): BenchReport {
       run(
         'v13-stages',
         ids.map((id) => result(id, 0.5, stageTimes))
-      ),
-      run(
-        'v12-frozen',
-        ids.map((id) => result(id, 10))
       ),
     ],
   };
@@ -106,7 +102,7 @@ function gate(report: BenchReport, id: string, b: Baseline | null = baseline()) 
   return { ...g, exitCode: outcome.exitCode };
 }
 
-describe('bench gates (R-PERF-1, -3, -4, -7, -9)', () => {
+describe('bench gates (R-PERF-1, -4, -7, -9)', () => {
   it('passes a healthy run and exits 0', () => {
     const outcome = evaluateGates({
       report: healthy(),
@@ -118,7 +114,6 @@ describe('bench gates (R-PERF-1, -3, -4, -7, -9)', () => {
       ['size', 'pass'],
       ['core-size', 'pass'],
       ['max-size', 'pass'],
-      ['speed', 'pass'],
       ['ok-count', 'pass'],
       ['stage-regression', 'pass'],
       ['ready-at', 'pass'],
@@ -204,19 +199,17 @@ describe('bench gates (R-PERF-1, -3, -4, -7, -9)', () => {
     );
   });
 
-  it('fails when the warm geomean speedup over frozen 12.2.0 dagre is under 50×', () => {
+  it('computes the speedup over the base on diagrams both rendered, as a geometric mean', () => {
     const report = healthy();
-    // 10 ms / 0.25 ms = 40×.
-    report.renderers[0]!.results = ids.map((id) => result(id, 0.25));
-    expect(gate(report, 'speed')).toMatchObject({ status: 'fail', actual: 40, exitCode: 1 });
-  });
-
-  it('computes the speedup over diagrams both renderers rendered, as a geometric mean', () => {
-    const report = healthy();
-    // Two diagrams: 10/0.1 = 100× and 10/0.4 = 25× → geomean 50×. The rest fail in v12 and are left out.
+    // Two diagrams: 10/0.1 = 100× and 10/0.4 = 25× → geomean 50×. The rest fail in the base and are left out.
     report.renderers[0]!.results = ids.map((id, i) => result(id, i === 0 ? 0.1 : 0.4));
-    report.renderers[2]!.results = ids.map((id, i) => result(id, i < 2 ? 10 : null));
-    expect(gate(report, 'speed')).toMatchObject({ status: 'pass', actual: 50 });
+    report.renderers.push(
+      run(
+        'v13-base',
+        ids.map((id, i) => result(id, i < 2 ? 10 : null))
+      )
+    );
+    expect(speedup(report)).toEqual({ value: 50, common: 2 });
   });
 
   it('fails unless every corpus diagram renders', () => {
@@ -281,15 +274,15 @@ describe('bench gates (R-PERF-1, -3, -4, -7, -9)', () => {
 
   it('reports a report-only gate without failing while the others still enforce', () => {
     const report = healthy();
-    report.renderers[0]!.results = ids.map((id) => result(id, 0.25));
+    report.renderers[0]!.results = ids.map((id) => result(id, null));
     const outcome = evaluateGates({
       report,
       baseline: baseline(),
       mode: 'enforce',
-      reportOnly: ['speed'],
+      reportOnly: ['ok-count'],
       corpusSize: CORPUS,
     });
-    expect(outcome.gates.find((g) => g.id === 'speed')).toMatchObject({
+    expect(outcome.gates.find((g) => g.id === 'ok-count')).toMatchObject({
       status: 'fail',
       enforced: false,
     });

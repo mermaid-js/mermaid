@@ -8,6 +8,7 @@
  * time slice) or always last.
  */
 import type { Fixture } from './fixtures.ts';
+import { emptyStages } from './report.ts';
 import type { DiagramResult, RendererId, RendererRun } from './report.ts';
 
 /** A renderer that is open and ready to measure fixtures. */
@@ -75,4 +76,53 @@ export async function runAll(
     );
   await interleave(sessions, fixtures, log, env);
   return opened.map((x) => ('measure' in x ? x.run : x));
+}
+
+/**
+ * Opens a renderer that is only reported (`v13-base`, D968): whatever fails in its session
+ * becomes an error in its own run, so the other renderers and the gates go on.
+ */
+export async function reportOnly(
+  renderer: RendererId,
+  open: () => Promise<Session | RendererRun>,
+  fixtures: Fixture[],
+  log: (line: string) => void,
+  version = 'unknown'
+): Promise<Session | RendererRun> {
+  const reason = (e: unknown) => (e instanceof Error ? e.message : String(e)).split('\n')[0]!;
+  const failed = (f: Fixture, error: string): DiagramResult => ({
+    id: f.id,
+    set: f.set,
+    status: 'error',
+    error,
+    firstMs: null,
+    warmMs: null,
+    p95Ms: null,
+    batch: 0,
+    samples: 0,
+    stages: emptyStages(),
+  });
+  try {
+    const opened = await open();
+    if (!('measure' in opened)) return opened;
+    return {
+      ...opened,
+      measure: (f) => opened.measure(f).catch((e: unknown) => failed(f, reason(e))),
+      close: () =>
+        opened.close().catch((e: unknown) => log(`  ${renderer}: close failed: ${reason(e)}`)),
+    };
+  } catch (e) {
+    const error = reason(e);
+    log(`  ${renderer}: did not open: ${error}`);
+    return {
+      renderer,
+      version,
+      status: 'init-error',
+      error,
+      readyAtMs: null,
+      initMs: null,
+      size: null,
+      results: fixtures.map((f) => failed(f, error)),
+    };
+  }
 }

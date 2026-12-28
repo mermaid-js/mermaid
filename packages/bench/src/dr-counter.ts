@@ -48,13 +48,12 @@ const BATCH_MANIFEST = join(DIR, 'batch-manifest.json');
 
 const BATCH_CHILD_SOURCE = `import { readFileSync, writeSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-const [kind, entry, repeatsStr, manifestFile] = process.argv.slice(2);
+const [entry, repeatsStr, manifestFile] = process.argv.slice(2);
 const repeats = Number(repeatsStr);
 const specs = JSON.parse(readFileSync(manifestFile, 'utf8'));
 const mod = await import(pathToFileURL(entry).href);
 const lifted = { maxTextSize: 10000000, maxEdges: 1000000 };
-if (kind === 'v13' && typeof mod.initialize === 'function') mod.initialize(lifted);
-const compare = { limit: lifted.maxTextSize, maxEdges: lifted.maxEdges, outputLimit: Number.MAX_SAFE_INTEGER };
+if (typeof mod.initialize === 'function') mod.initialize(lifted);
 const mark = () => writeSync(2, '__MERMAID_INSN__\\n');
 for (let idx = 0; idx < specs.length; idx++) {
   const { file, warm, measured } = specs[idx];
@@ -64,7 +63,7 @@ for (let idx = 0; idx < specs.length; idx++) {
     const run = async (n, offset) => {
       for (let i = 0; i < n; i++) {
         const text = src + '\\n%% run ' + (offset + i) + '\\n';
-        const r = kind === 'compare' ? mod.render(text, compare) : await mod.render('d' + (offset + i), text);
+        const r = await mod.render('d' + (offset + i), text);
         if (!String(r.svg ?? r).includes('<svg')) throw new Error('no svg');
       }
     };
@@ -256,11 +255,9 @@ export async function countInstructionsWithDynamoRio(
   const perRenderer = new Map<RendererId, ParsedBatchMarkers>();
   await Promise.all(
     active.map(async (r) => {
-      const kind = r === 'compare' ? 'compare' : 'v13';
       try {
         const stderr = await runDynamoRioStderr(o.dr, [
           BATCH_CHILD,
-          kind,
           o.entries.get(r)!,
           String(o.repeats),
           BATCH_MANIFEST,

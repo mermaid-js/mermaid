@@ -5,7 +5,7 @@
  * Isolation: every renderer gets its own browser context (own process and cache). "Ready at" is
  * taken on a reload, so the HTTP cache is warm, as in the approaches harness.
  */
-import { readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { readFileSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, normalize } from 'node:path';
@@ -19,7 +19,7 @@ import type { Fixture } from './fixtures.ts';
 import { compareIdentity } from './identity.ts';
 import type { IdentityOutcome, IdentityPair, IdentityResult } from './identity.ts';
 import type { Session } from './interleave.ts';
-import { runAll } from './interleave.ts';
+import { reportOnly, runAll } from './interleave.ts';
 import { stripMermaidOnlyConfig } from './normalize.ts';
 import { flowchartClosureSize } from './size-budget.ts';
 import { emptyStages, STAGES } from './report.ts';
@@ -41,36 +41,21 @@ export interface Site {
   roots: Record<string, string>;
 }
 
-function moduleDir(alias: string): string {
-  return realpathSync(join(PKG, 'node_modules', alias));
-}
-
-const MODULE: Partial<Record<RendererId, string>> = {
-  'v12-frozen': 'mermaid-v12-frozen',
-  'v12-current': 'mermaid-v12',
-  // The compare renderer is the published `pele` package.
-  compare: 'pele',
-};
-
-/** Version of an npm or working-tree renderer (`v13-base` carries its own, from the build). */
-export function versionOf(id: Exclude<RendererId, 'v13-base'>): string {
-  const alias = MODULE[id];
-  const dir = alias === undefined ? join(PKG, '..', 'mermaid') : moduleDir(alias);
-  return (JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { version: string })
-    .version;
+/** Version of the working tree (`v13-base` carries its own, from the build). */
+export function workingTreeVersion(): string {
+  const manifest = readFileSync(join(PKG, '..', 'mermaid', 'package.json'), 'utf8');
+  return (JSON.parse(manifest) as { version: string }).version;
 }
 
 /**
- * The file a renderer is imported from in Node, or undefined when it only runs in a browser
- * (Mermaid 12 needs a DOM). v13 and compare are DOM-free; v13's bundles are the browser ones.
+ * The file a renderer is imported from in Node, or undefined when `v13-base` was not built. v13
+ * is DOM-free, so these are the browser bundles.
  */
 export function nodeEntry(site: Site, id: RendererId): string | undefined {
   const of = (b: Bundle | undefined) => (b === undefined ? undefined : join(b.outdir, b.entryFile));
   if (id === 'v13') return of(site.v13);
   if (id === 'v13-stages') return of(site.stages);
-  if (id === 'v13-base') return of(site.base);
-  if (id === 'compare') return join(moduleDir('pele'), 'dist', 'pele.js');
-  return undefined;
+  return of(site.base);
 }
 
 /** The run of a `v13-base` that could not be built: every fixture missing, with the reason. */
@@ -143,9 +128,6 @@ export async function buildSite(options: SiteOptions = {}): Promise<Site> {
       '/r/v13/': join(SITE_DIR, 'v13'),
       '/r/v13-stages/': join(SITE_DIR, 'v13-stages'),
       ...(base.base && { '/r/v13-base/': join(SITE_DIR, 'v13-base') }),
-      '/r/v12-frozen/': join(moduleDir('mermaid-v12-frozen'), 'dist'),
-      '/r/v12-current/': join(moduleDir('mermaid-v12'), 'dist'),
-      '/r/compare/': join(moduleDir('pele'), 'dist'),
     },
   };
 }
@@ -250,8 +232,30 @@ interface BenchPage {
   ready: ReadyInfo;
 }
 
+/** How long a page may take to load twice and get ready, first open and reopen alike. */
+export const OPEN_TIMEOUT_MS = 60_000;
+
+/** Opens a renderer's page; one that fails, or is not ready in time, is closed and rejected. */
 async function openRunner(o: DriveOptions): Promise<BenchPage> {
   const context = await o.browser.newContext({ viewport: { width: 1600, height: 1000 } });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`${o.renderer} did not open within ${OPEN_TIMEOUT_MS} ms`)),
+      OPEN_TIMEOUT_MS
+    );
+  });
+  try {
+    return await Promise.race([loadRunner(o, context), timeout]);
+  } catch (e) {
+    await context.close().catch(() => undefined);
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function loadRunner(o: DriveOptions, context: BrowserContext): Promise<BenchPage> {
   const page = await context.newPage();
   page.on('pageerror', (e) => o.log(`  [${o.renderer} page error] ${e.message}`));
   const url = `${o.server.origin}/?r=${o.renderer}&liftLimits=${o.liftLimits}`;
@@ -345,7 +349,7 @@ export async function openBrowserSession(o: DriveOptions): Promise<Session | Ren
     o.log(`  v13-base: not built: ${run.error}`);
     return run;
   }
-  const version = o.renderer === 'v13-base' ? o.site.base!.version : versionOf(o.renderer);
+  const version = o.renderer === 'v13-base' ? o.site.base!.version : workingTreeVersion();
   const holder = { runner: await openRunner(o) };
   const base: Omit<RendererRun, 'status' | 'results'> = {
     renderer: o.renderer,
@@ -398,7 +402,12 @@ export type BrowserDriveOptions = Omit<DriveOptions, 'renderer'> & { renderers: 
 export function driveBrowser(o: BrowserDriveOptions): Promise<RendererRun[]> {
   return runAll(
     o.renderers,
-    (renderer) => openBrowserSession({ ...o, renderer }),
+    (renderer) => {
+      const open = () => openBrowserSession({ ...o, renderer });
+      return renderer === 'v13-base'
+        ? reportOnly(renderer, open, o.fixtures, o.log, o.site.base?.version)
+        : open();
+    },
     o.fixtures,
     o.log,
     'browser'

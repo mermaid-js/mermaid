@@ -42,30 +42,21 @@ function changeCell(d: InstructionDiagram | undefined, against: RendererId): str
   return Math.abs(c.change) >= NOTABLE ? `**${text}**` : text;
 }
 
-/** `1.8× more` / `1.2× fewer` instructions than compare. */
-function compareCell(d: InstructionDiagram | undefined): string {
-  const a = d ? medianCount(d, 'v13') : null;
-  const b = d ? medianCount(d, 'compare') : null;
-  if (a === null || b === null) return dash;
-  return a >= b ? `${round(a / b, 1)}× more` : `${round(b / a, 1)}× fewer`;
-}
-
+/** Warm browser times of v13 and its base. No percentage: identical builds differ by up to 40%. */
 function browserCells(report: PrReport, id: string): [string, string] {
-  const res = (r: RendererId) =>
-    report.renderers.find((x) => x.renderer === r)?.results.find((x) => x.id === id);
-  const v13 = res('v13');
-  const v12 = res('v12-frozen');
-  const warm = v13?.status === 'ok' ? v13.warmMs : null;
-  const old = v12?.status === 'ok' ? v12.warmMs : null;
-  const speed = warm && old ? `${round(old / warm, 1)}× faster` : dash;
-  return [ms(warm), speed];
+  const warm = (r: RendererId) => {
+    const run = report.renderers.find((x) => x.renderer === r);
+    const res = run?.results.find((x) => x.id === id);
+    return ms(res?.status === 'ok' ? res.warmMs : null);
+  };
+  return [warm('v13'), warm('v13-base')];
 }
 
 function statusLine(report: PrReport): string {
   const size = report.renderers.find((r) => r.renderer === 'v13')?.size?.gzip;
   const { v13, base } = report.staticGzip;
   const d = base === undefined ? undefined : v13 - base;
-  // The base is not loaded in the browser, so its delta is the static closure's, labelled as such.
+  // The static closure is known for both builds even when the base does not start in the browser.
   const delta =
     d === undefined
       ? []
@@ -97,7 +88,7 @@ function problemLines(report: PrReport, outcome: GateOutcome): string[] {
   for (const r of report.instructions?.renderers ?? [])
     if (r.error) lines.push(`- Instruction count failed for ${r.renderer}: ${r.error}`);
   for (const r of report.renderers)
-    if (r.status !== 'ready')
+    if (r.status !== 'ready' && !(r.renderer === 'v13-base' && report.base?.error))
       lines.push(`- ${r.renderer} did not start in the browser: ${r.error ?? r.status}`);
   if (report.base?.error) lines.push(`- v13-base not built: ${report.base.error}`);
   return lines.length > 0 ? [...lines, ''] : [];
@@ -108,7 +99,7 @@ const noteFor = (counter: CounterKind | undefined): string => {
     counter === 'dynamorio'
       ? 'the median of 3 repeats in a warmed `node --single-threaded --predictable` process counted with DynamoRIO (software fallback; hardware `perf` counters unavailable, D856)'
       : 'the median of 3 fresh `node --single-threaded` processes counted with `perf`';
-  return `Instructions: CPU instructions per warm render, ${method}. They vary by about 1% between runs, so changes under 2% are noise (2% and over is in bold). Browser: one Chromium session per renderer, indicative only. The full browser bench (corpus speed for R-PERF-3, compare, stages) runs nightly and at release.`;
+  return `Instructions: CPU instructions per warm render, ${method}. They vary by about 1% between runs, so changes under 2% are noise (2% and over is in bold). Browser: one Chromium session per build, where times of the same code differ by up to 40%, so indicative only. The full browser bench (corpus and stages) runs nightly and at release.`;
 };
 
 /** The PR comment: verdict, one 5-row table, one status line, problems when there are any. */
@@ -124,15 +115,8 @@ export function formatPrComment(
     COMMENT_MARKER,
     title(report, failed, options.baseLabel),
     '',
-    row([
-      'Diagram',
-      'v13 instructions',
-      'vs base',
-      'vs compare',
-      'v13 in browser',
-      'vs mermaid@12',
-    ]),
-    rule(6),
+    row(['Diagram', 'Instructions', 'vs base', 'In browser', 'Base in browser']),
+    rule(5),
     ...PR_DIAGRAMS.map((d) => {
       const counted = byId.get(d.id);
       const m = counted ? medianCount(counted, 'v13') : null;
@@ -140,7 +124,6 @@ export function formatPrComment(
         d.label,
         m === null ? dash : `${round(m / 1e6, 1)} M`,
         changeCell(counted, 'v13-base'),
-        compareCell(counted),
         ...browserCells(report, d.id),
       ]);
     }),
