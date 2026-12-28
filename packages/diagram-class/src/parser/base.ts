@@ -641,8 +641,8 @@ export abstract class ParserBase extends TokenParser {
    * by commas. A comma inside a generic type (`A~K,V~`) separates nothing.
    */
   private actionTargets(name: Name): string[] {
-    const names = name.raw.replace(/(?!^)~[^~]*~?/g, '').split(',');
-    return names.filter((id) => id !== '');
+    const names = name.raw.replace(/~[^~]*~/g, (type) => type.replaceAll(',', ' ')).split(',');
+    return names.map((raw) => splitClassName(raw).id).filter((id) => id !== '');
   }
 
   /**

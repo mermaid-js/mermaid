@@ -221,6 +221,17 @@ note "n"`);
       expect(codes(`class A~K,V~\nclass B\n${line}`)).toEqual([]);
   });
 
+  it.each([
+    ['A', ['A']],
+    ['A~T~', ['A']],
+    ['A~T~suffix', ['A']],
+    ['A~T~suffix,B', ['A', 'B']],
+    ['A~K,V~,B~T~', ['A', 'B']],
+  ])('reads the callback targets of `%s` as class ids (#2234)', (names, targets) => {
+    const { ast } = parseClass(`classDiagram\ncallback \`${names}\` "f"`);
+    expect(ast.children.at(-1)).toMatchObject({ callback: { targets } });
+  });
+
   it('lays out namespaces both ways (class.hierarchicalNamespaces)', () => {
     const { model } = parseClass('classDiagram\nnamespace A.B {\nclass C\n}');
     expect(namespaceGroups(model).groups).toEqual([
