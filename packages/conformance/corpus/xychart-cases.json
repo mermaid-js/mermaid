@@ -574,5 +574,13 @@
   {
     "id": "xychart-cases/directive-no-name",
     "source": "xychart\nbar [1] %%{ }\nline [2]"
+  },
+  {
+    "id": "xychart-cases/errorbar-title-glued-comment",
+    "source": "xychart\n title errorbar:%% note\n bar [1]"
+  },
+  {
+    "id": "xychart-cases/errorbar-axis-glued-comment",
+    "source": "xychart\n x-axis errorbar :%% note\n bar [1]"
   }
 ]

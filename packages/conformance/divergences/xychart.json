@@ -62,5 +62,13 @@
     "reason": "v12 12.2.0 joined the words of unquoted text without blanks (`title Sales Report` read `SalesReport`); v13 reads one space between them, as v12's fix mermaid-js/mermaid#8575 does (D316, #683, MIGRATION.md). The fixture shows it in the title, an axis title, a category and a plot name.",
     "owner": "D316",
     "since": "2026-11-12"
+  },
+  {
+    "id": "e2e/diagrams/xychart/nightly-check/error-bars-horizontal-clipped.mmd",
+    "inputHash": "sha256:19a833e4f553d0e6",
+    "kind": "accept",
+    "reason": "v12 rejects `errorbar:`; v13 draws error bars on the `bar` or `line` before it.",
+    "owner": "#8983",
+    "since": "2026-12-22"
   }
 ]

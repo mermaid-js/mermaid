@@ -33,11 +33,23 @@ export function xyChartLayoutViolations(model: XyChartModel, layout: XyChartLayo
   finite(layout, 'layout', out);
   plots(model, layout, out);
   dataLabels(layout, out);
+  errorBarsInPlot(layout, out);
   band(layout.xAxis, out);
   ticks(layout, out);
   frame(layout, out);
   bounds(layout, out);
   return out;
+}
+
+/** Every whisker's segments lie in the plot box. */
+function errorBarsInPlot(layout: XyChartLayout, out: string[]): void {
+  const { x, y, width, height } = layout.plot;
+  const inside = (px: number, py: number) =>
+    px >= x - EPS && px <= x + width + EPS && py >= y - EPS && py <= y + height + EPS;
+  for (const p of layout.plots)
+    for (const e of p.errorBars ?? [])
+      if (!e.segments.every((s) => inside(s.x1, s.y1) && inside(s.x2, s.y2)))
+        out.push(`plot ${p.index}, error bar ${e.datum} leaves the plot`);
 }
 
 const near = (a: number, b: number): boolean =>

@@ -168,3 +168,9 @@ it('describes only plotted point labels and uses the visible category text', asy
   expect(text).toContain('B: second');
   expect(text).not.toContain('third');
 });
+
+it('warns that whiskers are dropped when the y range clips all of them', async () => {
+  const input = 'xychart\n y-axis 0 --> 10\n bar [20]\n errorbar: [1]';
+  const { warnings } = await createMermaid().render('e', input, { format: 'ascii' });
+  expect(JSON.stringify(warnings)).toContain('error bars');
+});

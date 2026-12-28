@@ -59,6 +59,12 @@ export interface XyChartMetrics {
    * range that overflows a double never reaches the scales (D383: never NaN or Infinity).
    */
   readonly valueLimit: number;
+  /** An `errorbar:` cap reaches this share of a data point's room either side of the stem… */
+  readonly errorBarCapRatio: number;
+  /** …and no further than this. */
+  readonly errorBarMaxCap: number;
+  readonly errorBarStrokeWidth: number;
+  readonly errorBarEdgeWidth: number;
 }
 
 export const XYCHART_METRICS: XyChartMetrics = {
@@ -86,6 +92,10 @@ export const XYCHART_METRICS: XyChartMetrics = {
   tickCount: 10,
   initialAxisLength: 10,
   valueLimit: 1e300,
+  errorBarCapRatio: 0.15,
+  errorBarMaxCap: 16,
+  errorBarStrokeWidth: 1.5,
+  errorBarEdgeWidth: 3.5,
 };
 
 /** The CSS weight XY chart text is measured and drawn at: v12 sets none, so normal. */

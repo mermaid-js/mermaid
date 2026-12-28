@@ -64,6 +64,12 @@ export interface XyChartDatum {
   readonly y?: number;
 }
 
+/** The interval of one value, from an `errorbar:` statement: `lower <= value <= upper`. */
+export interface XyChartInterval {
+  readonly lower: number;
+  readonly upper: number;
+}
+
 export interface XyChartPlot {
   /** `plot:<n>`, n from 1 in statement order. */
   readonly ast: AstId;
@@ -81,6 +87,9 @@ export interface XyChartPlot {
   readonly data: readonly XyChartDatum[];
   /** A line's point labels, trimmed, one per value (`''` for none); only when one is non-empty. */
   readonly pointLabels?: readonly string[];
+  /** One per value as written, from the `errorbar:` that follows the plot. */
+  readonly errorBars?: readonly XyChartInterval[];
+  readonly errorBarsAst?: AstId;
 }
 
 export interface XyChartModel {

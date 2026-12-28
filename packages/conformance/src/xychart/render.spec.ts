@@ -12,7 +12,7 @@ import { MermaidError } from 'mermaid';
 import { astIndex, wellFormed } from '../svg-props.ts';
 import { parseSvg, type SvgView } from '../svg-tree.ts';
 import type { CorpusItem } from '../types.ts';
-import { xyChartCases, xyChartCorpus } from './corpus.ts';
+import { xyChartCases, xyChartCorpus, xyChartV13Fixtures } from './corpus.ts';
 import { deterministicApi } from '../render-api.ts';
 
 /**
@@ -28,7 +28,7 @@ import { deterministicApi } from '../render-api.ts';
  * Properties: well-formed XML, `assertInert`, deterministic, no NaN/Infinity/undefined, no
  * `foreignObject`, ids only `<prefix>-title`/`-desc`, every drawn coordinate (rects, paths, text
  * anchors) inside the viewBox, every alias declared, and only the XY chart's warning codes.
- * Round-trip: each drawn `Plot`, `Axis` and in-text `Title` of the AST has exactly one
+ * Round-trip: each drawn `Plot`, `ErrorBar`, `Axis` and in-text `Title` of the AST has exactly one
  * `data-ast` element (its group), nothing else has one, and every `data-id` names a plot.
  */
 const THEMES = [...THEME_NAMES, 'auto'] as const;
@@ -54,7 +54,7 @@ let corpus: CorpusItem[];
 const rejected = new Set<string>();
 
 beforeAll(async () => {
-  corpus = [...(await xyChartCorpus()), ...xyChartCases()];
+  corpus = [...(await xyChartCorpus()), ...(await xyChartV13Fixtures()), ...xyChartCases()];
   for (const theme of THEMES)
     for (const item of corpus) {
       if (rejected.has(item.id)) continue;
@@ -99,7 +99,7 @@ function points(tree: SvgView): { x: number; y: number }[] {
 
 describe('xychart render properties over the parsed corpus', () => {
   it('renders the corpus in every theme, with bars, lines, legends and data labels', () => {
-    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(68);
+    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(70);
     // Every e2e fixture renders; the cases file holds the rejections.
     expect([...rejected].filter((id) => id.startsWith('e2e/'))).toEqual([]);
     expect(rejected.size).toBeLessThan(corpus.length / 2);
@@ -220,9 +220,10 @@ describe('xychart AST round-trip over the parsed corpus (R-PARSE-8)', () => {
     Plot: /^(?:bar|line)-plot-\d+$/,
     Axis: /^(?:bottom|left|top)-axis$/,
     Title: /^chart-title$/,
+    ErrorBar: /^error-bars$/,
   };
 
-  it('maps each drawn Plot, Axis and Title to exactly one group, and nothing else has data-ast', () => {
+  it('maps each drawn Plot, ErrorBar, Axis and Title to exactly one group, and nothing else has data-ast', () => {
     for (const c of cases) {
       const ast = c.r.ast!;
       const index = astIndex(ast as AstNode);
@@ -241,6 +242,9 @@ describe('xychart AST round-trip over the parsed corpus (R-PARSE-8)', () => {
       const { model, layout } = c.r;
       // Every plot has its group; the shown axes and the in-text title have theirs.
       for (const p of model.plots) expect(seen.get(p.ast), `${c.id}: ${p.ast}`).toBe(1);
+      for (const p of layout.plots)
+        if (p.errorBarsAst !== undefined)
+          expect(seen.get(p.errorBarsAst), `${c.id}: ${p.errorBarsAst}`).toBe(1);
       const axisDrawn = (a: typeof layout.xAxis) =>
         a.line !== undefined ||
         a.title !== undefined ||

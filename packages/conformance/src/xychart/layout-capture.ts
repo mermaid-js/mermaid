@@ -19,7 +19,7 @@ import { REPO_ROOT, corpusFromDir } from '../corpus.ts';
 import type { LayoutCapture } from '../layout-capture.ts';
 import type { Oracle } from '../oracle.ts';
 import type { CorpusItem } from '../types.ts';
-import { xyChartCases, xyChartCorpus, xyChartOrderCorpus } from './corpus.ts';
+import { xyChartCases, xyChartCorpus, xyChartOrderCorpus, V13_ONLY } from './corpus.ts';
 import { v12DataLabels, type V12DataLabel, type V12Rect } from './v12-data-labels.ts';
 
 export interface V12Text {
@@ -375,7 +375,8 @@ async function v12Drawn(
 export async function xyChartLayoutCorpus(): Promise<CorpusItem[]> {
   const items: CorpusItem[] = [];
   const dir = 'e2e/diagrams/xychart';
-  for await (const item of corpusFromDir(join(REPO_ROOT, dir), dir)) items.push(item);
+  for await (const item of corpusFromDir(join(REPO_ROOT, dir), dir))
+    if (!V13_ONLY.test(item.source)) items.push(item);
   return items;
 }
 

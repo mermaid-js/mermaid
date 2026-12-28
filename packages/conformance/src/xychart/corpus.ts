@@ -111,8 +111,16 @@ export function xyChartCases(): CorpusItem[] {
   return [...corpusJson('xychart-cases.json'), ...recovery];
 }
 
-/** The e2e fixtures and the v12 spec and syntax-page strings. */
-export const xyChartCorpus = (): Promise<CorpusItem[]> => fixturesAndSpecs('xychart');
+/** Syntax v12 has no rule for: fixtures with it are not compared with v12. */
+export const V13_ONLY = /^\s*errorbar\s*:/im;
+
+/** The e2e fixtures with syntax only v13 has, for the checks that do not compare with v12. */
+export const xyChartV13Fixtures = async (): Promise<CorpusItem[]> =>
+  (await fixturesAndSpecs('xychart')).filter((item) => V13_ONLY.test(item.source));
+
+/** The e2e fixtures and the v12 spec and syntax-page strings v12 can read. */
+export const xyChartCorpus = async (): Promise<CorpusItem[]> =>
+  (await fixturesAndSpecs('xychart')).filter((item) => !V13_ONLY.test(item.source));
 
 /**
  * The e2e fixtures, the v12 spec strings and the cases, and each of them in every variant of

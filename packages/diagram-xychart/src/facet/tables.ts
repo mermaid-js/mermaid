@@ -27,6 +27,7 @@ export const STATEMENTS: readonly KeywordItem[] = [
   { kind: T.YAxis, label: 'y-axis', insert: 'y-axis ' },
   { kind: T.Bar, label: 'bar', insert: 'bar ' },
   { kind: T.Line, label: 'line', insert: 'line ' },
+  { kind: T.ErrorBar, label: 'errorbar:', insert: 'errorbar: [' },
   { kind: T.AccTitle, label: 'accTitle', insert: 'accTitle: ' },
   { kind: T.AccDescr, label: 'accDescr', insert: 'accDescr: ' },
   { kind: T.AccDescrMultilineValue, label: 'accDescr {', insert: 'accDescr {' },

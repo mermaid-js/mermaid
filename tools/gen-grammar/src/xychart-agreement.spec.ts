@@ -27,6 +27,7 @@ const FIXTURES: [string, string][] = [
   ],
   ['comments', 'xychart\n  %% a comment\n  bar [1] %% after\n'],
   ['colon', 'xychart\n  title a:b\n  bar [1]\n'],
+  ['error-bars', 'xychart\n  bar [1, 2]\n  errorbar: [1, 0 --> 3]\n'],
 ];
 
 /** v12's detector on the text from the diagram's first line (most fixtures set config first). */

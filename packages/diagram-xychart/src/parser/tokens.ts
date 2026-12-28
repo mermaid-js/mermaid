@@ -73,6 +73,8 @@ export const T = {
   Semi: F + 35,
   /** jison's `<<EOF>>` `EOF`: zero-width, at the end of the text. */
   Eof: F + 36,
+  /** `errorbar:` with the blanks around the colon (not in v12). */
+  ErrorBar: F + 37,
 } as const;
 
 /**

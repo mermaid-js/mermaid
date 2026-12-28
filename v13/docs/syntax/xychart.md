@@ -56,6 +56,7 @@ statement = Title
           | XAxis
           | YAxis
           | Plot
+          | ErrorBar
           | AccTitle
           | AccDescr ;
 ```
@@ -105,6 +106,17 @@ Plot @Plot = ( LINE | BAR ) [ text ] SQUARE_BRACES_START dataPoint { COMMA dataP
 dataPoint = NUMBER_WITH_DECIMAL [ STR ] ;
 ```
 
+`errorbar: [<e>, …]`: one entry per value of the plot before it: a margin either side of the
+value, or `<lower> --> <upper>`, the bounds.
+
+```ebnf
+ErrorBar @ErrorBar = error_bar SQUARE_BRACES_START errorItem { COMMA errorItem } SQUARE_BRACES_END ;
+```
+
+```ebnf
+errorItem = NUMBER_WITH_DECIMAL [ ARROW_DELIMITER NUMBER_WITH_DECIMAL ] ;
+```
+
 `accTitle: …`: the accessible title of the chart.
 
 ```ebnf
@@ -143,59 +155,63 @@ alphaNumToken = AMP
 
 The lexer works in modes (`INITIAL` and the ones below). In each mode it tries the rules in this order and takes the first that matches; a rule may push a mode or pop back to the previous one. Rules without a token emit nothing.
 
-Modes: `INITIAL`, `acc_title`, `acc_descr`, `acc_descr_multiline`, `string`, `axis_data`, `axis_band_data`, `data`, `data_inner`.
+Modes: `INITIAL`, `acc_title`, `acc_descr`, `acc_descr_multiline`, `string`, `axis_data`, `axis_band_data`, `data`, `data_inner`, `error_bar`, `error_bar_inner`.
 
 Every rule ignores case: a rule for `ab` also matches `AB` and `aB`.
 
 | Modes | Token | Pattern | Action | Doc |
 | --- | --- | --- | --- | --- |
-| INITIAL, axis_data, axis_band_data, data, data_inner | — | `%%(?!\{)[^\n]*` |  | A `%%` comment after other text on a line, to the end of the line; the second form takes the character before it. |
-| INITIAL, axis_data, axis_band_data, data, data_inner | — | `[^\}]%%[^\n]*` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | — | `%%(?!\{)[^\n]*` |  | A `%%` comment after other text on a line, to the end of the line; the second form takes the character before it. |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | — | `[^\}]%%[^\n]*` |  |  |
 | axis_data | NEWLINE | `\r?\n` | pop | Line breaks, `;` and the end of the text end a statement. A line break ends an axis's data and a plot's. |
 | data | NEWLINE | `\r?\n` | pop |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | NEWLINE | `[\n\r]+` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | — | `%%[^\n]*` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | title | `title\b` |  | `title <text>`: the chart title. |
-| INITIAL, axis_data, axis_band_data, data, data_inner | acc_title | `accTitle\s*:\s*` | push(acc_title) | `accTitle: …` and `accDescr: …` take the rest of the line; `accDescr { … }` runs to `}`. |
+| error_bar | NEWLINE | `\r?\n` | pop |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | NEWLINE | `[\n\r]+` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | — | `%%[^\n]*` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | title | `title\b` |  | `title <text>`: the chart title. |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | acc_title | `accTitle\s*:\s*` | push(acc_title) | `accTitle: …` and `accDescr: …` take the rest of the line; `accDescr { … }` runs to `}`. |
 | acc_title | acc_title_value | `[^\n]*` | pop |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | acc_descr | `accDescr\s*:\s*` | push(acc_descr) |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | acc_descr | `accDescr\s*:\s*` | push(acc_descr) |  |
 | acc_descr | acc_descr_value | `[^\n]*` | pop |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | — | `accDescr\s*\{\s*` | push(acc_descr_multiline) |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | — | `accDescr\s*\{\s*` | push(acc_descr_multiline) |  |
 | acc_descr_multiline | — | `\}` | pop |  |
 | acc_descr_multiline | acc_descr_multiline_value | `[^\}]*` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | XYCHART | `xychart-beta\b` |  | `xychart` or `xychart-beta`: starts an XY chart, optionally followed by its orientation. |
-| INITIAL, axis_data, axis_band_data, data, data_inner | XYCHART | `xychart\b` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | CHART_ORIENTATION | `(?:vertical\|horizontal)` |  | `vertical` (the default) or `horizontal`, right after `xychart`: which way the bars run. |
-| INITIAL, axis_data, axis_band_data, data, data_inner | X_AXIS | `x-axis\b` | push(axis_data) | `x-axis` and `y-axis`: an axis's title and data. |
-| INITIAL, axis_data, axis_band_data, data, data_inner | Y_AXIS | `y-axis\b` | push(axis_data) |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | XYCHART | `xychart-beta\b` |  | `xychart` or `xychart-beta`: starts an XY chart, optionally followed by its orientation. |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | XYCHART | `xychart\b` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | CHART_ORIENTATION | `(?:vertical\|horizontal)` |  | `vertical` (the default) or `horizontal`, right after `xychart`: which way the bars run. |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | X_AXIS | `x-axis\b` | push(axis_data) | `x-axis` and `y-axis`: an axis's title and data. |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | Y_AXIS | `y-axis\b` | push(axis_data) |  |
 | axis_data | SQUARE_BRACES_START | `\[` | push(axis_band_data) |  |
 | axis_data | ARROW_DELIMITER | `-->` |  | `-->`: between the two ends of an axis range. |
-| INITIAL, axis_data, axis_band_data, data, data_inner | LINE | `line\b` | push(data) | `line` and `bar`: a plot, with an optional name and its values in brackets. |
-| INITIAL, axis_data, axis_band_data, data, data_inner | BAR | `bar\b` | push(data) |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | LINE | `line\b` | push(data) | `line` and `bar`: a plot, with an optional name and its values in brackets. |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | BAR | `bar\b` | push(data) |  |
 | data | SQUARE_BRACES_START | `\[` | push(data_inner) |  |
-| axis_data, data_inner | NUMBER_WITH_DECIMAL | `[+-]?(?:\d+(?:\.\d+)?\|\.\d+)` |  | A number: an optional sign, then digits with an optional fraction, or `.` and digits. |
-| data_inner, axis_band_data | SQUARE_BRACES_END | `\]` | pop |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | — | ``\)[ ]{36}\{ this\.pushState\(md_string\); \}\n<md_string>\(\?:\(\?!`"\)\.\)\…` | pop | The literal source text of v12's broken markdown-string rules, which jison compiled into one rule matching that text: a markdown string never opens. |
-| INITIAL, axis_data, axis_band_data, data, data_inner | — | `"` | push(string) | Strings: `"…"` (no escapes; it may span lines). |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | error_bar | `errorbar\s*:(?!%%)\s*` | push(error_bar) | `errorbar:`: the intervals of the plot before it. v12 read no `:` here, so no chart that v12 accepts changes meaning. |
+| error_bar | SQUARE_BRACES_START | `\[` | push(error_bar_inner) |  |
+| error_bar_inner | ARROW_DELIMITER | `-->` |  |  |
+| axis_data, data_inner, error_bar_inner | NUMBER_WITH_DECIMAL | `[+-]?(?:\d+(?:\.\d+)?\|\.\d+)` |  | A number: an optional sign, then digits with an optional fraction, or `.` and digits. |
+| data_inner, axis_band_data, error_bar_inner | SQUARE_BRACES_END | `\]` | pop |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | — | ``\)[ ]{36}\{ this\.pushState\(md_string\); \}\n<md_string>\(\?:\(\?!`"\)\.\)\…` | pop | The literal source text of v12's broken markdown-string rules, which jison compiled into one rule matching that text: a markdown string never opens. |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | — | `"` | push(string) | Strings: `"…"` (no escapes; it may span lines). |
 | string | — | `"` | pop |  |
 | string | STR | `[^"]*` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | SQUARE_BRACES_START | `\[` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | SQUARE_BRACES_END | `\]` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | ALPHA | `[A-Za-z]+` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | COLON | `:` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | PLUS | `\+` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | COMMA | `,` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | EQUALS | `=` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | MULT | `\*` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | BRKT | `#` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | UNDERSCORE | `_` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | DOT | `\.` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | AMP | `&` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | MINUS | `-` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | NUM | `[0-9]+` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | — | `\s+` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | SEMI | `;` |  |  |
-| INITIAL, axis_data, axis_band_data, data, data_inner | EOF | `$` |  | The end of the text. |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | SQUARE_BRACES_START | `\[` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | SQUARE_BRACES_END | `\]` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | ALPHA | `[A-Za-z]+` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | COLON | `:` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | PLUS | `\+` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | COMMA | `,` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | EQUALS | `=` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | MULT | `\*` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | BRKT | `#` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | UNDERSCORE | `_` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | DOT | `\.` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | AMP | `&` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | MINUS | `-` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | NUM | `[0-9]+` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | — | `\s+` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | SEMI | `;` |  |  |
+| INITIAL, axis_data, axis_band_data, data, data_inner, error_bar, error_bar_inner | EOF | `$` |  | The end of the text. |
 
 Removed before lexing (highlighted only):
 

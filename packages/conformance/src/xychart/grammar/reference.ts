@@ -12,7 +12,12 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { lexXyChart, parseXyChart, XYCHART_NO_PLOT } from '@mermaid-js/diagram-xychart/testing';
+import {
+  lexXyChart,
+  parseXyChart,
+  XYCHART_ERRORBAR,
+  XYCHART_NO_PLOT,
+} from '@mermaid-js/diagram-xychart/testing';
 import type { XyChartDocument } from '@mermaid-js/diagram-xychart/testing';
 import { Kind } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
@@ -96,8 +101,9 @@ export function referenceVerdict(source: string): Verdict {
   return { accepted: true, ast: astOf(tree).map(toShape) };
 }
 
-/** Errors that come from checks beyond the syntax: a chart without plots. */
-const SEMANTIC = new Set([XYCHART_NO_PLOT]);
+/** Errors that come from checks beyond the syntax: a chart without plots, and error bars
+ * that do not fit a plot. */
+const SEMANTIC = new Set([XYCHART_ERRORBAR, XYCHART_NO_PLOT]);
 
 /**
  * Accept/reject and AST shape by the hand-written parser. Preprocess diagnostics are left out

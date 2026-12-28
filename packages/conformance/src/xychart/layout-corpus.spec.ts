@@ -9,7 +9,7 @@ import {
   xyChartTestTheme,
 } from '@mermaid-js/diagram-xychart/testing';
 import type { CorpusItem } from '../types.ts';
-import { xyChartGateCorpus, xyChartOrderCorpus } from './corpus.ts';
+import { xyChartGateCorpus, xyChartOrderCorpus, xyChartV13Fixtures } from './corpus.ts';
 
 /**
  * Layout invariants on parser-produced fixtures (R-LAYOUT-3, #509's first criterion): every
@@ -37,7 +37,11 @@ let theme: Theme;
 let corpus: CorpusItem[];
 beforeAll(async () => {
   theme = await xyChartTestTheme();
-  corpus = [...(await xyChartGateCorpus()), ...(await xyChartOrderCorpus())];
+  corpus = [
+    ...(await xyChartGateCorpus()),
+    ...(await xyChartOrderCorpus()),
+    ...(await xyChartV13Fixtures()),
+  ];
 });
 
 describe('xychart layout invariants on parser-produced fixtures', () => {
@@ -56,7 +60,7 @@ describe('xychart layout invariants on parser-produced fixtures', () => {
         if (v.length > 0) failures.push(`${item.id} ${JSON.stringify(section)}: ${v.join('; ')}`);
       }
     }
-    expect(corpus.filter((i) => i.id.startsWith('e2e/') && !i.id.endsWith(')')).length).toBe(68);
+    expect(corpus.filter((i) => i.id.startsWith('e2e/') && !i.id.endsWith(')')).length).toBe(70);
     expect(plots).toBeGreaterThan(2000);
     expect(failures.slice(0, 10)).toEqual([]);
   }, 120_000);

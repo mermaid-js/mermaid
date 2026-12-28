@@ -131,7 +131,7 @@ export class Axis {
   }
 
   /** A linear domain as the scale reads it: reversed on a left axis (SVG's y runs down). */
-  private domain(): [number, number] {
+  domain(): [number, number] {
     const { data } = this.input;
     if (data.kind === 'band') return [0, 0];
     const [a, b] = data.domain;
