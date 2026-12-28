@@ -55,6 +55,22 @@ stateDiagram
     s2 : This is a state description
 ```
 
+### Entry, do and exit actions
+
+A state can list what it does when it is entered, while it is active and when it is left, as in a UML state machine. Write the state id, a colon, then `entry /`, `do /` or `exit /` and the action:
+
+```mermaid-example
+stateDiagram
+    [*] --> Idle
+    Idle --> Active : start
+    Active : entry / openValve
+    Active : do / heat
+    Active : exit / closeValve
+    Active --> Idle : stop
+```
+
+The actions are listed below the state's name, or below its description if it has one. A composite state cannot list actions: its line is read as an ordinary description.
+
 ## Transitions
 
 Transitions are path/edges when one state passes into another. This is represented using text arrow, "\-\-\>".

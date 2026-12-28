@@ -1,0 +1,22 @@
+---
+description: >-
+  Lines that start with `entry /`, `do /` or `exit /` are the state's actions
+  (mermaid-js/mermaid#2899), listed below its title. The title stays the id
+  (Active), the quoted name (Cooling) or the description (Fault). v12 drew the
+  first line in place of the name, so Active was drawn without it.
+---
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Active : start
+  Active : entry / openValve
+  Active : do / heat
+  Active : exit / closeValve
+  state "Cooling down" as Cooling
+  Cooling : entry / startFan
+  Cooling : exit / stopFan
+  Fault : Waiting for a reset
+  Fault : entry / soundAlarm
+  Active --> Cooling : too hot
+  Cooling --> Active : cool
+  Active --> Fault : flame lost
+  Fault --> Idle : reset

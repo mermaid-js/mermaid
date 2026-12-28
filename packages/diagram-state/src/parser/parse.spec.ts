@@ -296,6 +296,88 @@ describe('state model', () => {
   });
 });
 
+// `X : entry / …` is something the state does, not what it is called, so it never takes the title
+// (mermaid-js/mermaid#2899). v12 drew the first such line in place of the state's name.
+describe('entry, do and exit actions (mermaid-js/mermaid#2899)', () => {
+  const active = (body: string) =>
+    parseState(`stateDiagram-v2\n${body}\n`).model.states.find((s) => s.id === 'Active');
+  const lines = (body: string) => active(body)?.descriptions;
+
+  it('keeps the state name first, with the actions below it in source order', () => {
+    expect(
+      lines('Active : entry / openValve\nActive : do / heat\nActive : exit / closeValve')
+    ).toEqual(['Active', 'entry / openValve', 'do / heat', 'exit / closeValve']);
+    expect(lines('Active : entry / openValve')).toEqual(['Active', 'entry / openValve']);
+  });
+
+  it.each([
+    ['a quoted name', 'state "Heating up" as Active\nActive : entry / openValve'],
+    ['a quoted name after it', 'Active : entry / openValve\nstate "Heating up" as Active'],
+    ['a description', 'Active : Heating up\nActive : entry / openValve'],
+    ['a description after it', 'Active : entry / openValve\nActive : Heating up'],
+  ])('puts an action below %s', (_name, body) => {
+    expect(lines(body)).toEqual(['Heating up', 'entry / openValve']);
+  });
+
+  it('keeps every description above the actions', () => {
+    expect(
+      lines('Active : Heating up\nActive : exit / closeValve\nActive : to 60 degrees')
+    ).toEqual(['Heating up', 'to 60 degrees', 'exit / closeValve']);
+  });
+
+  it('reads the action after a quoted name on the same line', () => {
+    const body = 'Active : entry / openValve\nstate "Heating up" as Active:exit / closeValve';
+    expect(lines(`${body}\nActive : to 60 degrees`)).toEqual([
+      'Heating up',
+      'to 60 degrees',
+      'entry / openValve',
+      'exit / closeValve',
+    ]);
+  });
+
+  it.each(['ENTRY / openValve', 'do/heat', 'exit  /  closeValve'])(
+    'reads `%s` as an action and keeps it as written',
+    (line) => {
+      expect(lines(`Active : ${line}`)).toEqual(['Active', line]);
+    }
+  );
+
+  it.each(['entrypoint / x', 're-entry / x', 'entry only, no slash', 'entry /', 'do'])(
+    'leaves `%s` an ordinary description',
+    (line) => {
+      expect(lines(`Active : ${line}`)).toEqual([line]);
+    }
+  );
+
+  it('never reads a quoted name as an action', () => {
+    expect(lines('state "Do / Undo" as Active')).toEqual(['Do / Undo']);
+    expect(lines('state "Do / Undo" as Active\nActive : entry / openValve')).toEqual([
+      'Do / Undo',
+      'entry / openValve',
+    ]);
+  });
+
+  it('draws a diagram that repeats the name to keep it as before', () => {
+    expect(lines('Active : Active\nActive : entry / openValve')).toEqual([
+      'Active',
+      'entry / openValve',
+    ]);
+  });
+
+  it('keeps a markdown string marked at the place it moves to (#1368)', () => {
+    expect(active('Active : entry / openValve\nstate "`**Hot**`" as Active')).toMatchObject({
+      descriptions: ['`**Hot**`', 'entry / openValve'],
+      markdown: [0],
+    });
+  });
+
+  it('leaves a composite state as it was: its one description is its title', () => {
+    expect(lines('Active : entry / openValve\nstate Active {\n  A\n}')).toEqual([
+      'entry / openValve',
+    ]);
+  });
+});
+
 describe('state symbols and statement spans', () => {
   it('records the symbols of a statement only when it parses', () => {
     const r = parseState('stateDiagram-v2\n  A -->\n  A --> B\n');

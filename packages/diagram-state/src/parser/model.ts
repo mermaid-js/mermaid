@@ -37,7 +37,10 @@ export interface StateNode {
   /** AST id of its first mention (a composite: of its first `state X { … }`). */
   ast: AstId;
   kind: StateKind;
-  /** The label lines as written (`state "…" as X`, `X : …`); empty: the label is the id. */
+  /**
+   * The label lines as written (`state "…" as X`, `X : …`); empty: the label is the id. The
+   * actions of a plain state (`X : entry / …`) come last, below its title.
+   */
   descriptions: string[];
   /**
    * The indexes in `descriptions` of the lines written as a markdown string in
@@ -133,6 +136,8 @@ export interface StateItem {
   description?: string | string[];
   /** Its (first) description was written as a markdown string, `state "`…`" as X`. */
   markdown?: boolean;
+  /** Its (last) description is an action: `X : entry / …`, `do / …` or `exit / …`. */
+  action?: boolean;
   doc?: Item[];
   note?: { position: string; text: string; ast: AstId };
   classes?: string[];
@@ -184,6 +189,8 @@ interface GraphNode {
   description: string | string[];
   /** The indexes of the descriptions written as a markdown string ({@link StateNode.markdown}). */
   markdown?: number[];
+  /** The indexes of the descriptions that are actions ({@link StateItem.action}). */
+  actions?: number[];
   isGroup: boolean;
   region: boolean;
   dir?: StateDirection;
@@ -242,15 +249,37 @@ function unquote(s: string): string {
 
 /**
  * Before a mention adds its description to `rec`: when that description was written as a
- * markdown string, the index its first line takes among `rec`'s descriptions, as
+ * markdown string or is an action, the index that line takes among `rec`'s descriptions, as
  * `describe` merges them (a description equal to the id is replaced).
  */
-function mark(rec: GraphNode, markdown: boolean | undefined): void {
-  if (!markdown) return;
+function mark(rec: GraphNode, { description, markdown, action }: StateItem): void {
+  if (!markdown && !action) return;
   const d = rec.description;
   let at = d.length > 0 && d !== rec.id ? 1 : 0;
   if (Array.isArray(d)) at = d.length;
-  (rec.markdown ??= []).push(at);
+  if (markdown) (rec.markdown ??= []).push(at);
+  // `state "…" as X: entry / …` adds the quoted name, then the action.
+  if (action) (rec.actions ??= []).push(Array.isArray(description) ? at + 1 : at);
+}
+
+/**
+ * Moves the actions of a plain state below its other label lines, so that none of them is its
+ * title; a state with no other line is titled by its id (mermaid-js/mermaid#2899). v12 drew the
+ * first action in place of the name.
+ */
+function actionsLast(state: StateNode, actions: readonly number[] | undefined): void {
+  if (!actions || state.kind !== 'plain') return;
+  const isAction = new Set(actions);
+  const isMarkdown = new Set(state.markdown);
+  const markdown: number[] = [];
+  const names: string[] = [];
+  const rows: string[] = [];
+  state.descriptions.forEach((line, i) => {
+    if (isMarkdown.has(i)) markdown.push(names.length);
+    (isAction.has(i) ? rows : names).push(line);
+  });
+  state.descriptions = [...(names.length > 0 ? names : [state.id]), ...rows];
+  if (state.markdown) state.markdown = markdown;
 }
 
 /** Builds the {@link StateModel} from the top-level statements. One per parse. */
@@ -316,6 +345,7 @@ export class StateBuilder {
       if (n.parent !== undefined) state.parent = n.parent;
       if (n.isGroup && n.dir !== undefined) state.dir = n.dir;
       if (n.markdown) state.markdown = [...n.markdown];
+      actionsLast(state, n.actions);
       if (n.embed?.title !== undefined) state.title = n.embed.title;
       if (n.embed?.folded) state.folded = true;
       states.push(state);
@@ -530,7 +560,7 @@ export class StateBuilder {
       if (drawn) this.nodes.push(rec);
     }
     if (item.embed || rec.embed) this.blockMention(rec, item);
-    this.describe(rec, item.description, item.markdown);
+    this.describe(rec, item);
     if (!rec.isGroup && item.doc) this.group(rec, item, parent);
     // One check per state the model draws (D608); a region is not a state.
     if (drawn && !rec.region) this.countState(item.range);
@@ -594,10 +624,11 @@ export class StateBuilder {
   }
 
   /** The description of one mention, as `dataFetcher` adds it to the node. */
-  private describe(rec: GraphNode, d: string | string[] | undefined, markdown?: boolean): void {
+  private describe(rec: GraphNode, item: StateItem): void {
     const { id } = rec;
+    const d = item.description;
     if (d) {
-      mark(rec, markdown);
+      mark(rec, item);
       if (Array.isArray(rec.description)) {
         rec.shape = WITH_DESC;
         rec.description.push(...[d].flat());

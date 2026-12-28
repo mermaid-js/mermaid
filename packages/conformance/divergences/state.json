@@ -54,5 +54,13 @@
     "reason": "v12 rejects `mermaid <id> {`; v13 parses an embedded diagram block (ADR-15), its body without the common indentation (D633).",
     "owner": "D633",
     "since": "2026-11-19"
+  },
+  {
+    "id": "e2e/diagrams/state-diagram-v2/nightly-check/entry-do-exit-actions.mmd",
+    "inputHash": "sha256:61cd92406a5360de",
+    "kind": "model",
+    "reason": "v12 titled a state by its first `entry /`, `do /` or `exit /` line, so a state with nothing else lost its name; v13 lists those lines below the state's title (MIGRATION.md).",
+    "owner": "mermaid-js/mermaid#2899",
+    "since": "2026-12-28"
   }
 ]

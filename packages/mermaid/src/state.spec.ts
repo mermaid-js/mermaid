@@ -79,6 +79,29 @@ describe('state diagrams through the public API (#148)', () => {
     expect((e as MermaidError).line).toBeGreaterThan(1);
   });
 
+  it('draws a state name above its entry, do and exit actions (mermaid-js/mermaid#2899)', async () => {
+    const m = createMermaid();
+    const text =
+      'stateDiagram-v2\n  Active : entry / openValve\n  Active : do / heat\n  Active : exit / closeValve\n';
+    const { svg, warnings } = await m.render('s', text);
+    expect(svg).toMatch(/class="state-title"[^>]*>Active</);
+    const rows = /class="state-description".*?<\/text>/.exec(svg)![0].replace(/<[^>]+>/g, '|');
+    expect(rows).toContain('entry / openValve||do / heat||exit / closeValve');
+    expect(warnings).toEqual([]);
+    const cells = await m.render('s', text, { format: 'ascii' });
+    expect(cells).toMatchObject({
+      text: [
+        '┌───────────────────┐',
+        '│      Active       │',
+        '├───────────────────┤',
+        '│ entry / openValve │',
+        '│     do / heat     │',
+        '│ exit / closeValve │',
+        '└───────────────────┘',
+      ].join('\n'),
+    });
+  });
+
   it('supports both state source forms through the text entry (D931)', async () => {
     const m = createMermaid();
     for (const id of ['state', 'stateDiagram']) expect(m.supportsFormat(id, 'ascii')).toBe(true);
