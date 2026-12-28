@@ -23,6 +23,7 @@ import type { ExtensionPlugin } from '@mermaid-js/core';
 import { callbackArgs, nodeId, type AstNode } from '@mermaid-js/core/parser-kit/runtime';
 import { defineFeature, isBag, looseGate, type AnyFeature } from './feature.ts';
 import { configFragment } from './generated/config-fragment.ts';
+import { flowFolds } from './flow-fold.ts';
 import { folds } from './fold.ts';
 import { hover } from './hover.ts';
 import { menus } from './menus.ts';
@@ -140,7 +141,7 @@ const callbacks = defineFeature<Callbacks>({
 });
 
 /** Every feature, in binding order. A new interaction feature is a new entry here. */
-const FEATURES: readonly AnyFeature[] = [callbacks, menus, folds, hover];
+const FEATURES: readonly AnyFeature[] = [callbacks, menus, folds, flowFolds, hover];
 
 /** What `postParse` hands to `afterMount`: each feature's collected state, by table index. */
 interface InteractionState {
@@ -163,6 +164,7 @@ export const interactions: ExtensionPlugin<Element, unknown> = {
   claims: FEATURES.flatMap((f) => (f.claim ? [f.claim] : [])),
   postParse(ast, ctx) {
     const collected = FEATURES.map((f) => f.start(ctx));
+    FEATURES.forEach((f, i) => f.read?.(ast, collected[i]));
     walk(ast, (node) => {
       const fields = node as unknown as Record<string, unknown>;
       FEATURES.forEach((f, i) => {

@@ -28,6 +28,8 @@ An actor menu is an HTML `div.actorPopupMenu` (with `data-menu-for="<id>"`) that
 
 JSON diagrams get a fold toggle: a click on a summary row (`{3 keys}`, `[2 items]`), or on the stub of a folded fan-out item, folds or unfolds it. The plugin adds or removes a `path@{ view: collapsed }` or `path@{ view: expanded }` line in the diagram text and draws the diagram again, through the mount context that `mount()` and `run()` give `afterMount` (`{ source, rerender(text) }`, D833). A diagram rendered with `render()` and bound by hand with `bindFunctions(el)` gets no toggle. `initialize({ interactions: { foldToggle: false } })` turns it off.
 
+Flowcharts have the same toggle, with the same switch. A click on a folded subgraph or `mermaid` block opens it, and a click on the title of an open one (or on a block's frame) folds it, through its `id@{ view: collapsed }` statement. An id with a `click` statement keeps that click. A subgraph whose id is its title cannot be folded by a click when the title holds characters that an id cannot.
+
 Binding is keyed on content: calling `bindFunctions` again with the same interactions adds nothing, and calling it with different ones replaces what was bound for that svg. `mount()` rebinds on every render. When one element holds several diagrams, each render binds only its own svg.
 
 Install with `npm install @mermaid-js/plugin-interactions`.
