@@ -2340,6 +2340,13 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   the bar's end, across the bar. v13 chooses the side from the drawn bar: such a label goes right
   of the bar, or left near the chart's edge. Labels that fit are unchanged.
 
+### Bars
+
+- **Short bars stay visible ([#9337](https://github.com/mermaid-js/mermaid/issues/9337)):** if
+  a task's drawn time span is positive but both ends round to the same pixel, the bar occupies
+  one pixel at the layout size. v12 drew a zero-width bar in this case. Scheduled dates, zero
+  or reversed durations, milestones and vertical markers are unchanged.
+
 ### Config
 
 - **Honoured:** `titleTopMargin`, `barHeight`, `barGap`, `topPadding`, `rightPadding`,

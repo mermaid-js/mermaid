@@ -94,6 +94,29 @@ describe('gantt bars and labels keep v12 classes', () => {
     expect(attr(tree, byClass(tree, 'text', 'taskTextOutsideLeft')[0], 'text-anchor')).toBe('end');
   });
 
+  it('draws a minimum-width bar only when a positive interval rounds down to zero', async () => {
+    const source = readFileSync(
+      join(REPO_ROOT, 'packages/conformance/src/gantt/fixtures/short-task-visibility.mmd'),
+      'utf8'
+    );
+    const m = createMermaid();
+    m.initialize({ deterministic: true, theme: 'classic' });
+    const { svg } = await m.render('g', source, { now: NOW });
+    const tree = parseSvg(svg);
+    const bar = (id: string) =>
+      tree.find((n, t) => t.tag(n) === 'rect' && t.getAttr(n, 'data-id') === id)[0];
+    const widthOf = (id: string) => attr(tree, bar(id), 'width');
+    expect(widthOf('short')).toBe('1');
+    expect(widthOf('plain')).toBe('1');
+    expect(widthOf('zero')).toBe('0');
+    expect(widthOf('reversed')).toBe('0');
+    expect(Number(widthOf('week'))).toBeGreaterThan(1);
+    expect(Number(widthOf('start'))).toBeGreaterThan(1);
+    expect(Number(widthOf('earlier'))).toBeGreaterThan(1);
+    expect(widthOf('edge')).toBe('1');
+    expect(Number(attr(tree, bar('edge'), 'x')) + 1).toBe(Number(attr(tree, bar('end'), 'x')));
+  });
+
   it('draws a milestone as its square rotated 45° and scaled 0.8 about its centre', async () => {
     const { tree } = await render('M :milestone, m, 2014-01-02, 0d\nT :t, 2014-01-01, 4d');
     const [m] = byClass(tree, 'rect', 'milestone');
