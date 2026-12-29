@@ -21,7 +21,7 @@ export type {
 } from './label.ts';
 export { labelSource } from './label-source.ts';
 export type { LabelConfig, LabelSource, LabelSourceOptions } from './label-source.ts';
-export { decodeEntities, entityAt } from './entities.ts';
+export { decodeAttributeEntities, decodeEntities, entityAt } from './entities.ts';
 export { inlineSpans } from './inline.ts';
 export type {
   ImageLabelConfig,
