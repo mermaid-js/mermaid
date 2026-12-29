@@ -46,6 +46,7 @@ A ✅ indicates native platform support. See [Building an Integration](#building
 - [GNU Octave](https://octave.org/) ✅
   - [octave_mermaid_js](https://github.com/CNOCTAVE/octave_mermaid_js) ✅
 - [HackMD](https://hackmd.io/c/tutorials/%2F%40docs%2Fflowchart-en#Create-more-complex-flowcharts) ✅
+- [handy.md](https://handy.md/guide/diagrams) - Markdown notes app for iPhone, iPad and Mac that draws Mermaid code blocks inside the note. ✅
 - <span id="platform-jetbrains"></span>[JetBrains IDEs](https://www.jetbrains.com)
   - [Mermaid Plugin](https://plugins.jetbrains.com/plugin/20146-mermaid)
   - [Mermaid Studio](https://plugins.jetbrains.com/plugin/29870-mermaid-studio)
