@@ -21,6 +21,14 @@ describe('colour maths (no khroma)', () => {
   it('reads channels with every decimal JavaScript prints', () => {
     expect(parseColor(`rgb(${100 / 3}, 0, ${200 / 3})`)).toEqual([100 / 3, 0, 200 / 3, 1]);
     expect(parseColor(`hsl(120, 100%, 25%, ${2 / 3})`)).toEqual([0, 127.5, 0, 2 / 3]);
+    // Four of the longest channels fit in the function's length limit.
+    const small = String(0.0000012345678901234567);
+    const c = Number(small);
+    expect(parseColor(`rgba(${[small, small, small, small].join(', ')})`)).toEqual([c, c, c, c]);
+    const long = `+0000000120.${'0'.repeat(22)}`;
+    expect(parseColor(`hsla(${long}deg, ${long}%, ${long}%, ${long}%)`)).toEqual([
+      255, 255, 255, 1,
+    ]);
   });
 
   it('leaves colours it cannot compute to CSS', () => {
