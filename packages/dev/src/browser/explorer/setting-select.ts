@@ -12,6 +12,8 @@ export interface SettingSelect {
   readonly options: readonly string[];
   /** Shoelace's own label above the control; leave out when the caller draws one. */
   readonly label?: string;
+  /** Optional hint displayed below the control. */
+  readonly helpText?: string;
   /** The chosen value, `undefined` for "not set". */
   readonly onChange: (value: string | undefined) => void;
 }
@@ -20,6 +22,7 @@ export function settingSelect(select: SettingSelect): TemplateResult {
   return html`<sl-select
     size="small"
     label=${select.label ?? nothing}
+    help-text=${select.helpText ?? nothing}
     data-setting=${select.setting}
     value=${select.value ?? UNSET}
     @sl-change=${(e: Event) => {

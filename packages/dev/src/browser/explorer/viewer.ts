@@ -15,6 +15,7 @@ import {
   HTML_LABELS_OPTIONS,
   VIEWER_TABS,
   arrowAction,
+  imageLabelsHelp,
   isSaveKey,
   isTempUrl,
   isViewerTab,
@@ -451,6 +452,7 @@ export class DevDiagramViewer extends LitElement {
         ${settingSelect({
           setting: name,
           value: this.settings[name],
+          helpText: name === 'imageLabels' ? imageLabelsHelp(this.settings) : undefined,
           options,
           onChange: (value) => this.#setSettings({ ...this.settings, [name]: value }),
         })}
