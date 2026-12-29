@@ -591,8 +591,11 @@ html.dark .VPLocalSearchBox mark {
   --mmd-tok-macro: #953800;
 }
 
+/* `.mmd-tok-dark` is set by an editor whose box is dark in both site themes (`V13Source` with
+   `dark`), so that its highlighting does not follow the site theme. */
 html.dark,
-.mmd-cm-stage {
+.mmd-cm-stage,
+.mmd-tok-dark {
   --mmd-tok-keyword: #ff7b72;
   --mmd-tok-string: #a5d6ff;
   --mmd-tok-operator: #ffa657;

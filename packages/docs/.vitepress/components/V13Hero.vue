@@ -173,7 +173,7 @@ onMounted(render);
             Reset
           </button>
         </div>
-        <V13Source id="v13-hero-source" v-model="source" :rows="5" label="" numbered />
+        <V13Source id="v13-hero-source" v-model="source" :rows="5" label="" numbered dark />
       </div>
 
       <div v-for="side in SIDES" :key="side" class="v13-col">
