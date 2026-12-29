@@ -25,3 +25,10 @@ it('selects the render root by id, not identical contents or an embedded root', 
   const embedded = mounted('<svg id="outer"><g>' + own + '</g></svg>');
   expect(rootsFor(embedded.el, own)).toEqual([]);
 });
+
+it('binds a lone root whose id was changed by the host, but not a different diagram', () => {
+  const own = '<svg id="ours"><g data-id="A"></g></svg>';
+  const { el, root } = mounted(own.replace('id="ours"', 'id="host"'));
+  expect(rootsFor(el, own)).toEqual([root.children[0]]);
+  expect(rootsFor(el, own.replace('data-id="A"', 'data-id="B"'))).toEqual([]);
+});
