@@ -12,6 +12,7 @@ export interface SettingSelect {
   readonly options: readonly string[];
   /** Shoelace's own label above the control; leave out when the caller draws one. */
   readonly label?: string;
+  /** Optional hint displayed below the control. */
   readonly helpText?: string;
   /** The chosen value, `undefined` for "not set". */
   readonly onChange: (value: string | undefined) => void;

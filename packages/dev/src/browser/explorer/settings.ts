@@ -40,7 +40,7 @@ export interface RenderSettings {
 /** The explorer's HTML plugin handles ordinary labels before the SVG image parser (D697, D904). */
 export function imageLabelsHelp(settings: RenderSettings): string | undefined {
   return settings.imageLabels === 'on' && settings.htmlLabels !== 'off'
-    ? 'Turn off HTML labels to preview SVG images.'
+    ? 'SVG images need HTML labels off. Check for overrides in front matter.'
     : undefined;
 }
 

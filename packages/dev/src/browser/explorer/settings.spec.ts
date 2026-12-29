@@ -58,7 +58,7 @@ describe('isSaveKey', () => {
 
 describe('imageLabelsHelp', () => {
   it('explains how to preview SVG images when HTML labels are on by default or explicitly', () => {
-    const hint = 'Turn off HTML labels to preview SVG images.';
+    const hint = 'SVG images need HTML labels off. Check for overrides in front matter.';
     expect(imageLabelsHelp({ imageLabels: 'on' })).toBe(hint);
     expect(imageLabelsHelp({ imageLabels: 'on', htmlLabels: 'on' })).toBe(hint);
   });
