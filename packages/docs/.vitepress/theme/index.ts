@@ -28,9 +28,8 @@ export default {
     return h(Theme.Layout, null, {
       'home-features-after': () => [h('main', [h(HomePage)]), h(HomeFooter)],
       'sidebar-nav-before': () => h(SidebarTools),
-      'doc-before': () => h(TopBar),
       'layout-bottom': () => h(Tooltip),
-      'layout-top': () => h(EditorSelectionModal),
+      'layout-top': () => [h(TopBar), h(EditorSelectionModal)],
       'not-found': () => h(NotFound),
     });
   },

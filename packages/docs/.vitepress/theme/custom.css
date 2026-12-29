@@ -238,7 +238,8 @@ html.dark .VPSidebarItem.is-active > .item > .link {
 /* Only the outline scrolls. Keep its links clear of the navbar and bottom fade. */
 .VPDoc .aside .aside-container {
   top: calc(
-    var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + var(--vp-doc-top-height, 0px) + 32px
+    var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + var(--top-bar-offset, 0px) +
+      var(--vp-doc-top-height, 0px) + 32px
   );
   bottom: 32px;
   height: auto;

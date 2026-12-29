@@ -30,10 +30,11 @@ onContentUpdated(async () => {
 
   // Scroll only the drawer, preserving the article's scroll position and hash.
   const { top, bottom } = current.getBoundingClientRect();
+  const sidebarRect = sidebar.getBoundingClientRect();
   const navHeight = sidebar.querySelector('.curtain')?.clientHeight ?? 0;
   const filterHeight = group?.contains(current) ? (host.value?.offsetHeight ?? 0) : 0;
-  if (top < navHeight + filterHeight || bottom > sidebar.clientHeight) {
-    sidebar.scrollTop += top - sidebar.clientHeight / 2;
+  if (top < sidebarRect.top + navHeight + filterHeight || bottom > sidebarRect.bottom) {
+    sidebar.scrollTop += top - sidebarRect.top - sidebar.clientHeight / 2;
   }
 });
 
