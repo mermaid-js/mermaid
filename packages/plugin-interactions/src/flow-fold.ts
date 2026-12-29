@@ -1,7 +1,7 @@
 /**
  * The fold toggle of flowcharts (mermaid-js/mermaid#5508, ADR-15): a click on a folded subgraph
- * or embedded `mermaid` block opens it, and a click on an open one's title (or a block's frame)
- * folds it. As with the JSON toggle (`fold.ts`, D833), the click changes the `id@{ view: … }`
+ * or embedded `mermaid` block opens it, and a click on an open one's badge or title (or a block's
+ * frame) folds it. `badge.ts` draws the badge. As with the JSON toggle (`fold.ts`, D833), the click changes the `id@{ view: … }`
  * statements in the diagram text and draws the diagram again, so the text always says what is
  * drawn.
  *
@@ -12,9 +12,10 @@
  */
 import type { MountContext } from '@mermaid-js/core';
 import type { AstNode, Range } from '@mermaid-js/core/parser-kit';
+import { decorate, type Foldable } from './badge.ts';
 import { defineFeature, type AnyFeature } from './feature.ts';
 import { ownIds, type Scope } from './scope.ts';
-import { below, bindToggles, classes, setStyle, type Toggle } from './toggle.ts';
+import { below, bindToggles, classes, setStyle } from './toggle.ts';
 
 /** One `id@{ … }` in the text. */
 export interface DataStatement {
@@ -32,6 +33,10 @@ export interface FlowFolds {
   readonly statements: DataStatement[];
   /** Ids a `click` statement names. */
   readonly clicked: Set<string>;
+  /** What each subgraph holds: nodes, blocks and subgraphs. */
+  readonly members: Map<string, string[]>;
+  /** Every id some subgraph holds. */
+  readonly held: Set<string>;
 }
 
 /** The flowchart AST's fields this reads. */
@@ -57,6 +62,34 @@ function read(node: FlowNode, acc: FlowFolds, inSubgraph: boolean): void {
   const children = (node.children ?? []) as readonly FlowNode[];
   acc.statements.push(...dataOf(children, inSubgraph));
   for (const child of children) read(child, acc, inSubgraph || child.type === 'Subgraph');
+  // After its children, as the diagram's model does: an inner subgraph lists its members first.
+  if (node.type === 'Subgraph' && node.name !== undefined) keep(node.name, listed(node), acc);
+}
+
+/** The ids the statements of `node` name, without those inside a nested subgraph. */
+function listed(node: FlowNode): string[] {
+  return ((node.children ?? []) as readonly FlowNode[]).flatMap((child) => {
+    const named = child.type === 'Node' || child.type === 'Embed' || child.type === 'Subgraph';
+    return [
+      ...(named && child.name !== undefined ? [child.name] : []),
+      ...(child.type === 'Subgraph' ? [] : listed(child)),
+    ];
+  });
+}
+
+/** Gives `ids` to `subgraph`; an id belongs to the first subgraph that lists it. */
+function keep(subgraph: string, ids: readonly string[], { members, held }: FlowFolds): void {
+  const own = [...new Set(ids)].filter((id) => id !== subgraph && !held.has(id));
+  for (const id of own) held.add(id);
+  members.set(subgraph, [...(members.get(subgraph) ?? []), ...own]);
+}
+
+/** How many nodes and blocks `id` holds, those of nested subgraphs included. */
+function countOf(members: FlowFolds['members'], id: string, seen = new Set<string>()): number {
+  if (seen.has(id)) return 0;
+  seen.add(id);
+  const inside = members.get(id);
+  return inside ? inside.reduce((n, m) => n + countOf(members, m, seen), 0) : 1;
 }
 
 /** Data that holds nothing but the view. */
@@ -132,22 +165,25 @@ function handles(el: Element, own: readonly string[]): Element[] {
   );
 }
 
-function togglesOf(svg: Element, clicked: ReadonlySet<string>): Toggle[] {
-  return ownIds(svg).flatMap((el): Toggle[] => {
-    const id = el.getAttribute('data-id') ?? '';
-    const own = classes(el);
+function boxesOf(svg: Element, { clicked, members }: FlowFolds): Foldable[] {
+  return ownIds(svg).flatMap((group): Foldable[] => {
+    const id = group.getAttribute('data-id') ?? '';
+    const own = classes(group);
     // `data-ast` is absent on the lane a swimlane layout adds itself.
-    if (clicked.has(id) || el.getAttribute('data-ast') === null) return [];
+    if (clicked.has(id) || group.getAttribute('data-ast') === null) return [];
     if (!own.includes('cluster') && !own.includes('embed')) return [];
-    if (own.includes('collapsed') || own.includes('folded')) return [{ el, id, folded: true }];
-    return writable(id) ? handles(el, own).map((h) => ({ el: h, id, folded: false })) : [];
+    if (own.includes('collapsed') || own.includes('folded')) {
+      const count = members.has(id) ? { count: countOf(members, id) } : {};
+      return [{ group, id, folded: true, handles: [group], ...count }];
+    }
+    return writable(id) ? [{ group, id, folded: false, handles: handles(group, own) }] : [];
   });
 }
 
 function bindFlowFolds(scope: Scope, folds: FlowFolds, mount: MountContext): void {
   // The ranges point into the text as drawn, so each click edits that text by all clicks so far.
   const clicks = new Map<string, boolean>();
-  const toggles = togglesOf(scope.svg, folds.clicked);
+  const toggles = boxesOf(scope.svg, folds).flatMap((at) => decorate(scope, at));
   // A folded block's box has no fill: its whole area takes the click, not only its lines.
   for (const { el, folded } of toggles) if (folded) setStyle(scope, el, 'pointerEvents', 'all');
   bindToggles(scope, mount, toggles, (_, id, folded) => {
@@ -165,6 +201,8 @@ export const flowFolds: AnyFeature = defineFeature<FlowFolds>({
       on: ctx.diagram === 'flowchart' && config.interactions?.foldToggle !== false,
       statements: [],
       clicked: new Set(),
+      members: new Map(),
+      held: new Set(),
     };
   },
   read(ast, acc) {

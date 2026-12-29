@@ -120,18 +120,24 @@ describe('the text a click on a flowchart asks for (#5508)', () => {
 });
 
 describe('what a click on a flowchart reaches (#5508)', () => {
-  it('an open subgraph folds by its title only, a folded one opens anywhere on it', async () => {
+  it('an open subgraph folds by its title or badge, a folded one opens anywhere on it', async () => {
     const open = await bound(OPEN);
-    expect(open.targets('one').map((e) => e.getAttribute('class'))).toEqual(['cluster-label']);
+    expect(open.targets('one').map((e) => e.getAttribute('class'))).toEqual([
+      'cluster-label',
+      'fold-badge',
+    ]);
     expect(open.group('A').clicks).toBe(0);
+    // The badge of an open box is written in the colour of its title, whatever the theme.
+    const [title, badge] = open.targets('one');
+    expect(badge!.children[1]!.getAttribute('fill')).toBe(title!.getAttribute('fill'));
     const folded = await bound(FOLDED);
     expect(folded.targets('one')).toEqual([folded.group('one')]);
     expect(folded.group('one').style).toMatchObject({ cursor: 'pointer', pointerEvents: 'all' });
   });
 
-  it('an open block folds by its frame or title, never by the diagram in it', async () => {
+  it('an open block folds by its frame, title or badge, never by the diagram in it', async () => {
     const { group, targets } = await bound(BLOCK);
-    expect(targets('login').map((e) => e.tagName)).toEqual(['rect', 'text']);
+    expect(targets('login').map((e) => e.tagName)).toEqual(['rect', 'text', 'g']);
     expect(
       group('login')
         .all()
@@ -173,6 +179,52 @@ describe('what a click on a flowchart reaches (#5508)', () => {
   it('`interactions.foldToggle: false` binds nothing', async () => {
     const { targets } = await bound(FOLDED, { interactions: { foldToggle: false } });
     expect(targets('one')).toEqual([]);
+  });
+
+  it('a badge says what a click does and how many nodes a folded subgraph hides', async () => {
+    const badge = (b: Awaited<ReturnType<typeof bound>>, id: string) =>
+      b
+        .group(id)
+        .children.find((e) => has(e, 'fold-badge'))
+        ?.children.at(-1)?.textContent;
+    const nested = [
+      'flowchart TD',
+      '  subgraph outer',
+      '    A --> B',
+      '    subgraph inner',
+      '      B --> C',
+      '    end',
+      '    mermaid login {',
+      '      sequenceDiagram',
+      '        U->>S: hi',
+      '    }',
+      '  end',
+      '  A --> D',
+      '',
+    ].join('\n');
+    const open = await bound(nested);
+    expect([badge(open, 'outer'), badge(open, 'inner'), badge(open, 'A')]).toEqual([
+      '−',
+      '−',
+      undefined,
+    ]);
+    // B is listed twice and counts once: A, B, C and the block.
+    const outer = await bound(`${nested}  outer@{ view: collapsed }\n`);
+    expect(badge(outer, 'outer')).toBe('+4');
+    const inner = await bound(`${nested}  inner@{ view: collapsed }\n`);
+    expect([badge(inner, 'outer'), badge(inner, 'inner')]).toEqual(['−', '+2']);
+    // What a folded block holds is another diagram, so there is no number.
+    expect(badge(await bound(`${BLOCK}  login@{ view: collapsed }\n`), 'login')).toBe('+');
+  });
+
+  it('a folded box has a dashed border, and one under the pointer a thicker one', async () => {
+    const { group } = await bound(FOLDED);
+    const box = group('one').children[0]!;
+    expect(box.style.strokeDasharray).toBe('4 3');
+    group('one').dispatch('pointerenter');
+    expect(box.style.strokeWidth).toBe('3px');
+    group('one').dispatch('pointerleave');
+    expect(box.style.strokeWidth).toBe('');
   });
 
   it('the lazy loader loads for a subgraph or a block, and not without one', async () => {

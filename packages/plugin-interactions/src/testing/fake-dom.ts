@@ -123,6 +123,9 @@ export class FakeDoc {
   createElement(tag: string): FakeEl {
     return new FakeEl(tag, this);
   }
+  createElementNS(_ns: string, tag: string): FakeEl {
+    return this.createElement(tag);
+  }
   getElementById(id: string): FakeEl | null {
     return this.byId.get(id) ?? null;
   }
