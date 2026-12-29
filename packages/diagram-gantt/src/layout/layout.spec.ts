@@ -426,6 +426,25 @@ describe('nothing to schedule (D277)', () => {
 });
 
 describe('warnings and errors (D274, D276)', () => {
+  it('warns once for impossible start dates without moving the existing bars (#9609)', () => {
+    const source = `gantt
+      dateFormat YYYY-MM-DD
+      Prepare :a, 2023-02-27, 2d
+      Paint :paint, 2023-02-30, 3d
+      Dry :dry, 2023-02-30, 1d`;
+    const { layout, warnings } = lay(parseGantt(source).model);
+    expect(warnings.map((w) => w.code)).toEqual(['GANTT_NORMALIZED_DATE']);
+    expect(warnings[0]!.message.match(/2023-02-30/g)).toHaveLength(1);
+    expect(layout.domain!.end).toBe(Date.UTC(2023, 2, 5));
+  });
+
+  it('does not warn for a leap day or a valid ISO start read by the Date fallback', () => {
+    for (const format of ['YYYY-MM-DD', 'DD/MM/YYYY']) {
+      const { warnings } = lay(fixture().setDateFormat(format).addTask('a', 'a, 2024-02-29, 1d'));
+      expect(warnings).toEqual([]);
+    }
+  });
+
   it('warns once for unknown after, until and click ids, and once for bad durations', () => {
     const { warnings } = lay(
       fixture()

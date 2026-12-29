@@ -21,6 +21,7 @@ import type { GanttModel } from '../model.ts';
 import type { GanttLayout } from './types.ts';
 
 export const GANTT_UNKNOWN_TASK = 'GANTT_UNKNOWN_TASK';
+export const GANTT_NORMALIZED_DATE = 'GANTT_NORMALIZED_DATE';
 export const GANTT_BAD_DURATION = 'GANTT_BAD_DURATION';
 export const GANTT_UNRESOLVED_TASK = 'GANTT_UNRESOLVED_TASK';
 
@@ -185,6 +186,12 @@ function unknownTaskMessage(model: GanttModel, plan: Schedule): string | undefin
 function warnings(model: GanttModel, plan: Schedule, ctx: GanttLayoutContext): void {
   const message = unknownTaskMessage(model, plan);
   if (message !== undefined) ctx.warn({ code: GANTT_UNKNOWN_TASK, message });
+  if (plan.normalizedStarts.length > 0) {
+    ctx.warn({
+      code: GANTT_NORMALIZED_DATE,
+      message: `Invalid start dates rolled into the next month: ${quoted(plan.normalizedStarts)}. Check the day of the month. The displayed date depends on the viewer's time zone.`,
+    });
+  }
   if (plan.badDurations.length > 0) {
     const hint = plan.milestoneBadDurations.length > 0 ? ` ${HINT_MILESTONE}` : '';
     ctx.warn({
