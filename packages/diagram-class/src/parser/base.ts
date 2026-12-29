@@ -77,8 +77,8 @@ interface Mention {
 const PLAIN_NAME = /^[\p{L}\p{N}_-]+$/u;
 
 export abstract class ParserBase extends TokenParser {
-  /** The class names of `callback` and `click … call`, for {@link checkCallbackTargets}. */
-  protected readonly callbackNames: Name[] = [];
+  /** Each `callback` and `click … call`: its class names, and the range of the statement. */
+  protected readonly callbackActions: { name: Name; range: Range }[] = [];
   /** Class mentions in source order; their ids are set at the end ({@link mentionIds}). */
   protected readonly mentions: Mention[] = [];
   private readonly interfaces = new Map<string, number>();
@@ -659,8 +659,15 @@ export abstract class ParserBase extends TokenParser {
    * written above its class works.
    */
   protected checkCallbackTargets(): void {
-    for (const name of this.callbackNames)
+    for (const { name } of this.callbackActions)
       this.checkTargets(name, 'callback', 'Declare the class.');
+  }
+
+  /** The first callback on a class of the diagram, also when it is written above that class. */
+  protected firstCallbackRange(): Range | undefined {
+    return this.callbackActions.find(({ name }) =>
+      this.actionTargets(name).some((id) => this.db.has(id))
+    )?.range;
   }
 
   private checkTargets(name: Name, action: string, fix: string): void {

@@ -101,13 +101,13 @@ class ClassParser extends ParserBase {
     const model = db.model(warnings);
     const title = this.pre.frontMatter?.title;
     if (title) model.title = title;
-    if (model.callbacks.length > 0 && !options.claims?.includes('callbacks')) {
-      const first = model.callbacks[0];
+    const callback = this.firstCallbackRange();
+    if (callback && !options.claims?.includes('callbacks')) {
       model.warnings.push(
         st.diagnostics.warning(
           'CALLBACK_IGNORED',
           '`callback` and `click … call` are ignored: install the interactions plugin to run callbacks.',
-          first?.range ?? { start: 0, end: 0 }
+          callback
         )
       );
     }
@@ -488,7 +488,7 @@ class ClassParser extends ParserBase {
       st.statement('click', r);
     }
     if (node.url !== undefined) this.checkLinkTargets(target);
-    else this.callbackNames.push(target);
+    else this.callbackActions.push({ name: target, range: node.range });
   }
 
   /** One statement at the top level (jison `statement`). */

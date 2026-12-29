@@ -200,6 +200,18 @@ note "n"`);
     for (const line of ANIMAL_CALLBACKS) expect(codes(`${line}\nclass Animal`)).toEqual([]);
   });
 
+  it.each(ANIMAL_CALLBACKS)(
+    'warns that `%s` needs the interactions plugin, above its class and below it (#2234)',
+    (line) => {
+      for (const src of [`${line}\nclass Animal`, `class Animal\n${line}`]) {
+        const text = `classDiagram\n${src}`;
+        const { diagnostics } = parseClass(text);
+        expect(diagnostics.map((d) => d.code)).toEqual(['CALLBACK_IGNORED']);
+        expect(diagnostics[0]!.range.start).toBe(text.indexOf(line));
+      }
+    }
+  );
+
   it('checks each class of a comma-separated link or callback (#2234)', () => {
     const messages = (line: string) =>
       parseClass(`classDiagram\nclass A\n${line}`, { claims: ['callbacks'] }).diagnostics.map(
