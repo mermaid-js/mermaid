@@ -155,6 +155,8 @@ stateDiagram
 
 _You cannot define transitions between internal states belonging to different composite states_
 
+In text output (`format: 'ascii'`), an arrow entering a composite can appear to continue into a nested state. If an incoming and an outgoing transition meet at the same or adjacent cells on the composite border, Mermaid reports an `ASCII_ROUTE` warning with the affected transition IDs. The two transitions remain separate.
+
 ## Choice
 
 Sometimes you need to model a choice between two or more paths, you can do so using &lt;&lt;choice&gt;&gt;.

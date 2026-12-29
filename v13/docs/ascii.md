@@ -811,12 +811,15 @@ elements and statements involved, so an editor can point at them (D82, R-ASCII-5
 | `link`          | `click` links, tooltips and callbacks.                           |
 | `accessibility` | `accTitle` and `accDescr`.                                       |
 
-The other text warnings (`ASCII_SHAPE` is D82's; `ASCII_ROUTE` comes from the repair router, D78):
+The other text warnings include shape substitutions (D82) and routing problems (D78).
+In state diagrams, a line entering a composite can look like it continues along a line
+leaving the same border. The `ASCII_ROUTE` message lists those transitions separately
+from edges with no free lane. The `astIds` field includes each affected ID once.
 
 | Code             | Fields            | When                                                                     |
 | ---------------- | ----------------- | ------------------------------------------------------------------------ |
 | `ASCII_SHAPE`    | `shapes`, `astIds` | Nodes with a shape that has no text form, drawn as plain boxes.          |
-| `ASCII_ROUTE`    | `astIds`          | An edge the router could not give a free lane; it may touch another line or text (D78). |
+| `ASCII_ROUTE`    | `astIds`          | An edge with no free lane or state transitions that appear to meet at a composite border. |
 | `ASCII_TOO_WIDE` |                   | The drawing is wider than `ascii.maxWidth` after fitting (D84).          |
 
 ## Size
