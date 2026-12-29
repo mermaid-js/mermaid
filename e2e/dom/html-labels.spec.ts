@@ -776,7 +776,9 @@ test('labels take text-decoration, letter-spacing and font-family from flowchart
       '  P[same words] --> U[same words]:::under --> S[same words]:::spaced --> M[same words]:::mono',
       '  P --> U2[same words] --> S2[same words] --> M2[same words]',
       '  P -->|link words| L[end] --> X[same words]',
+      '  X --> I[same words]',
       '  style X font-family:3D Font',
+      '  style I font-family:inherit',
       '  style U2 text-decoration:underline',
       '  style S2 letter-spacing:4px',
       '  style M2 font-family:Courier New',
@@ -803,6 +805,18 @@ test('labels take text-decoration, letter-spacing and font-family from flowchart
       };
     })
   );
+  // The width of the nodes' text in Courier New, laid out in the page without the plugin.
+  const courierWidth = await page.evaluate(() => {
+    const label = document.querySelector('#d [data-id="M"] foreignObject > *')!;
+    const { fontSize, fontWeight } = getComputedStyle(label);
+    const probe = document.createElement('span');
+    probe.textContent = 'same words';
+    probe.style.cssText = `position:absolute;white-space:nowrap;font:${fontWeight} ${fontSize} "Courier New"`;
+    document.body.append(probe);
+    const { width } = probe.getBoundingClientRect();
+    probe.remove();
+    return Math.ceil(width);
+  });
   const by = (id: string) => shown.find((l) => l.id === id && l.text === 'same words')!;
   const plain = by('P');
   expect(plain).toMatchObject({ line: 'none', spacing: 'normal' });
@@ -816,10 +830,12 @@ test('labels take text-decoration, letter-spacing and font-family from flowchart
   }
   for (const id of ['M', 'M2']) {
     expect(by(id).family).toBe('Courier New');
-    expect(by(id).width).not.toBe(plain.width);
+    expect(by(id).width).toBe(courierWidth);
   }
   // Not a font family in CSS: the label keeps the theme's font, and is measured in it.
   expect(by('X')).toMatchObject({ family: plain.family, width: plain.width });
+  // Inherits the diagram's font, not the font of the page the label is measured in.
+  expect(by('I')).toMatchObject({ family: plain.family, width: plain.width });
   expect(shown.find((l) => l.text === 'link words')).toMatchObject({
     line: 'line-through',
     spacing: '4px',

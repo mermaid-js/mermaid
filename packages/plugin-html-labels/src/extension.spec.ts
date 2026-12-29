@@ -181,7 +181,8 @@ describe('the HTML labels extension', () => {
       'letter-spacing': '4px',
       'font-family': 'Courier New',
     });
-    expect(cssOf('Styled')).toMatchObject({ 'text-decoration': 'line-through' });
+    // The flowchart passes all of `CheckedStyle.text`; the plugin takes the size from `font`.
+    expect(cssOf('Styled')).toEqual({ 'text-decoration': 'line-through', 'font-size': '20px' });
     expect(cssOf('Group')).toEqual({ 'letter-spacing': '2px' });
     expect(cssOf('back')).toEqual({ 'font-family': 'Georgia' });
     for (const plain of ['Plain', 'goes']) expect(cssOf(plain)).toEqual({});

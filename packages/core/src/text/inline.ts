@@ -94,7 +94,8 @@ export interface LabelRequest extends InlineRequest {
   /**
    * The label's checked text declarations (`CheckedStyle.text`) that `font` and `style` do not
    * hold: `LabelOptions.css`, when the diagram set it. Core draws them as attributes of the
-   * label's `<text>`, which a provider's box does not have.
+   * label's `<text>`, which a provider's box does not have. Read these three by name: a diagram
+   * may pass all of `CheckedStyle.text`, whose other keys (`font-size`, `fill`) are to be ignored.
    */
   readonly css?: Pick<Attrs, 'font-family' | 'letter-spacing' | 'text-decoration'>;
 }

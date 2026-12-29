@@ -324,6 +324,12 @@ describe('measure (#8990, D930)', () => {
       expect(styleOf(cssOf('letter-spacing:normal')).letterSpacing).toBe('normal');
     });
 
+    it("keep the label's font for a font-family that inherits, as the page has another", () => {
+      for (const family of ['inherit', 'Unset', 'revert', 'revert-layer'])
+        expect(styleOf(cssOf(`font-family:${family}`)).fontFamily).toBe('arial');
+      expect(styleOf(cssOf('font-family:Inherit Sans')).fontFamily).toBe('Inherit Sans');
+    });
+
     it('keep monospace for a label in monospace', () => {
       expect(styleOf(cssOf('font-family:Georgia'), Style.Mono).fontFamily).toBe('monospace');
     });

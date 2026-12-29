@@ -283,6 +283,12 @@ function leastWidth(minWidth: number | undefined, maxWidth: number): number | un
   return least > 0 ? least : undefined;
 }
 
+/**
+ * A `font-family` that takes the parent's font. The wrapper's parent is the page while it is
+ * measured and the diagram once it is mounted, so these stand for the label's own `font`.
+ */
+const RE_INHERITS = /^(?:inherit|unset|revert(?:-layer)?)$/i;
+
 /** Applies the font, base `StyleBits` and text declarations to the wrapper before measurement. */
 function applyTextStyle(
   style: CSSStyleDeclaration,
@@ -291,7 +297,7 @@ function applyTextStyle(
   style.fontFamily = font.family;
   // The browser drops a family CSS cannot read (`3D Font`), which leaves the theme's.
   const family = bits & Style.Mono ? 'monospace' : css['font-family'];
-  if (family !== undefined) style.fontFamily = family;
+  if (family !== undefined && !RE_INHERITS.test(family)) style.fontFamily = family;
   style.fontSize = `${font.size}px`;
   style.fontWeight = bits & Style.Bold ? 'bold' : String(font.weight);
   if (bits & Style.Italic) style.fontStyle = 'italic';
