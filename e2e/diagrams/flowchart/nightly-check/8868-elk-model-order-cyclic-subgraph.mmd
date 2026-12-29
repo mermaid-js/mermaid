@@ -1,0 +1,16 @@
+---
+description: >-
+  Cyclic subgraph under ELK modelOrder preset (#8868): omitting
+  GREEDY_MODEL_ORDER on the non-separate group lets the root strategy lay out
+  the cycle without ELK throwing.
+config:
+  layout: elk
+  elk:
+    preset: modelOrder
+---
+flowchart TB
+  subgraph G
+    a --> b
+    b --> c
+    c --> a
+  end

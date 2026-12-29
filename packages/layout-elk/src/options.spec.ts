@@ -128,40 +128,54 @@ describe('the `elk` section reaches ELK as in v12 develop', () => {
 
   // v12 develop's ELK_PRESETS: root placement, group placement, alignment, cycle breaking.
   it.each([
-    ['default', 'BRANDES_KOEPF', 'BRANDES_KOEPF', 'BALANCED', 'DEPTH_FIRST'],
-    ['legacy', 'BRANDES_KOEPF', 'BRANDES_KOEPF', 'NONE', 'GREEDY'],
-    ['modelOrder', 'NETWORK_SIMPLEX', 'BRANDES_KOEPF', 'NONE', 'GREEDY_MODEL_ORDER'],
-    ['depthFirst', 'NETWORK_SIMPLEX', 'BRANDES_KOEPF', 'NONE', 'DEPTH_FIRST'],
+    ['default', 'BRANDES_KOEPF', 'BRANDES_KOEPF', 'BALANCED', 'DEPTH_FIRST', 'DEPTH_FIRST'],
+    ['legacy', 'BRANDES_KOEPF', 'BRANDES_KOEPF', 'NONE', 'GREEDY', 'GREEDY'],
+    ['modelOrder', 'NETWORK_SIMPLEX', 'BRANDES_KOEPF', 'NONE', 'GREEDY_MODEL_ORDER', undefined],
+    ['depthFirst', 'NETWORK_SIMPLEX', 'BRANDES_KOEPF', 'NONE', 'DEPTH_FIRST', 'DEPTH_FIRST'],
   ] as const)(
     'elk.preset: %s',
-    async (preset, placement, groupPlacement, alignment, cycleBreaking) => {
+    async (preset, placement, groupPlacement, alignment, cycleBreaking, groupCycleBreaking) => {
       const { root } = await render({ preset });
       const g = group(root).layoutOptions!;
       expect(root.layoutOptions!['elk.layered.layering.strategy']).toBe('NETWORK_SIMPLEX');
       expect(root.layoutOptions!['elk.layered.nodePlacement.strategy']).toBe(placement);
       expect(g['elk.layered.nodePlacement.strategy']).toBe(groupPlacement);
-      for (const o of [root.layoutOptions!, g]) {
-        expect(o['elk.layered.nodePlacement.bk.fixedAlignment']).toBe(alignment);
-        expect(o['elk.layered.cycleBreaking.strategy']).toBe(cycleBreaking);
-      }
+      expect(root.layoutOptions!['elk.layered.nodePlacement.bk.fixedAlignment']).toBe(alignment);
+      expect(g['elk.layered.nodePlacement.bk.fixedAlignment']).toBe(alignment);
+      expect(root.layoutOptions!['elk.layered.cycleBreaking.strategy']).toBe(cycleBreaking);
+      expect(g['elk.layered.cycleBreaking.strategy']).toBe(groupCycleBreaking);
     }
   );
 
-  it('elk.cycleBreakingStrategy: MODEL_ORDER stays off a group ELK lays out with its parent', async () => {
-    // elkjs 0.12 throws on MODEL_ORDER for a compound node under INCLUDE_CHILDREN (v12 develop's
-    // render fails); the root's value covers that group. A group on its own keeps it.
-    const { root, warnings } = await render({ cycleBreakingStrategy: 'MODEL_ORDER' });
-    expect(warnings).toEqual([]);
-    expect(root.layoutOptions?.['elk.layered.cycleBreaking.strategy']).toBe('MODEL_ORDER');
-    expect(group(root).layoutOptions?.['elk.layered.cycleBreaking.strategy']).toBeUndefined();
-    const own = await render(
-      { cycleBreakingStrategy: 'MODEL_ORDER' },
-      'flowchart TD\n  S --> G\n  subgraph G\n    direction LR\n    A --> B\n  end\n'
-    );
-    expect(group(own.root).layoutOptions?.['elk.layered.cycleBreaking.strategy']).toBe(
-      'MODEL_ORDER'
-    );
-  });
+  it.each([
+    ['cycleBreakingStrategy: MODEL_ORDER', { cycleBreakingStrategy: 'MODEL_ORDER' }, 'MODEL_ORDER'],
+    [
+      'cycleBreakingStrategy: GREEDY_MODEL_ORDER',
+      { cycleBreakingStrategy: 'GREEDY_MODEL_ORDER' },
+      'GREEDY_MODEL_ORDER',
+    ],
+    ['preset: modelOrder', { preset: 'modelOrder' }, 'GREEDY_MODEL_ORDER'],
+  ] as const)(
+    'elk.%s stays off a group ELK lays out with its parent',
+    async (_label, elkConfig, expectedStrategy) => {
+      // elkjs 0.12 throws ("Cannot read properties of undefined") on MODEL_ORDER and
+      // GREEDY_MODEL_ORDER for a compound node under INCLUDE_CHILDREN (especially when the
+      // subgraph has a cycle); the root's value covers that group. A group on its own keeps it.
+      const cyclicGroup =
+        'flowchart TB\n  subgraph G\n    a --> b\n    b --> c\n    c --> a\n  end\n';
+      const { root, warnings } = await render(elkConfig, cyclicGroup);
+      expect(warnings).toEqual([]);
+      expect(root.layoutOptions?.['elk.layered.cycleBreaking.strategy']).toBe(expectedStrategy);
+      expect(group(root).layoutOptions?.['elk.layered.cycleBreaking.strategy']).toBeUndefined();
+      const own = await render(
+        elkConfig,
+        'flowchart TD\n  S --> G\n  subgraph G\n    direction LR\n    A --> B\n    B --> C\n    C --> A\n  end\n'
+      );
+      expect(group(own.root).layoutOptions?.['elk.layered.cycleBreaking.strategy']).toBe(
+        expectedStrategy
+      );
+    }
+  );
 
   it('an explicit key beats the preset for that key only, an explicit NONE included', async () => {
     const { root } = await render({
