@@ -56,6 +56,7 @@ A ✅ indicates native platform support. See [Building an Integration](#building
 - [LiveBook](https://livebook.dev) ✅
 - [Slidev](https://sli.dev) ✅
 - [Tuleap](https://docs.tuleap.org/user-guide/writing-in-tuleap.html#graphs) ✅
+- [Mermaid Drawing](https://mermaid-drawing.com/) - Free browser-based Mermaid editor with live preview, 20+ diagram types, and watermark-free PNG, SVG, and PDF export. ✅
 - [Mermaid Flow Visual Editor](https://www.mermaidflow.app) ✅
 - [Mermaid Studio by webtoolz](https://webtoolz.dev/mermaid) - Browser-based Mermaid editor with live preview, curated themes, and PNG/SVG export
 - [Mermerd](https://github.com/KarnerTh/mermerd)
