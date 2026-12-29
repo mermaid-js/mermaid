@@ -209,7 +209,7 @@ The default input date format is `YYYY-MM-DD`. You can define your custom `dateF
 dateFormat YYYY-MM-DD
 ```
 
-If a start date such as `2023-02-30` rolls over into the next month, Mermaid warns you with `GANTT_NORMALIZED_DATE`. The chart still renders, but the day shown can depend on the viewer's time zone. Use a valid calendar date to avoid this shift.
+If a date-only start in `YYYY-MM-DD` form, such as `2023-02-30`, rolls over into the next month, Mermaid warns you with `GANTT_NORMALIZED_DATE`. The chart still renders, but the day shown can depend on the viewer's time zone. Use a valid calendar date to avoid this shift.
 
 The following formatting options are supported:
 

@@ -2296,6 +2296,9 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   `__proto__` is reported as a reserved id; the milestone hint appears for a milestone's own `after`/`until`, and when an unknown id is the one a milestone wrote where its duration goes. Also new: `GANTT_UNRESOLVED_TASK` (tasks whose dates could not be worked out, such as a cycle of `after`/`until` references), `GANTT_TICK_INTERVAL_IGNORED` (a `tickInterval` that would draw more than
   10,000 ticks: automatic ticks instead), `GANTT_EXCLUDES_NOT_DRAWN` (a chart over five years
   draws no excluded days, as v12) and `GANTT_CONFIG_IGNORED`.
+  `GANTT_NORMALIZED_DATE` flags a `YYYY-MM-DD` start date whose day does not exist in that
+  month. The `Date` fallback still rolls it into the next month as in v12, but the shift is
+  no longer silent.
 - **Forward `after`/`until` dependencies (#4424):** a task listing several ids in `after` or
   `until` waits for every referenced task that is defined later in the chart instead of ignoring
   later ids once an earlier id resolves, and forward-reference chains resolve past v12's 11-pass

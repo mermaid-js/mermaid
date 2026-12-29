@@ -182,14 +182,14 @@ function unknownTaskMessage(model: GanttModel, plan: Schedule): string | undefin
   return clauses.join(' ');
 }
 
-/** D276, D727, D826: warnings for unknown ids and bad durations; also warns on unresolved dependency cycles (#4424). */
+/** D276, D727, D826: warnings for unknown ids, normalized start dates (#9609), bad durations and dependency cycles (#4424). */
 function warnings(model: GanttModel, plan: Schedule, ctx: GanttLayoutContext): void {
   const message = unknownTaskMessage(model, plan);
   if (message !== undefined) ctx.warn({ code: GANTT_UNKNOWN_TASK, message });
   if (plan.normalizedStarts.length > 0) {
     ctx.warn({
       code: GANTT_NORMALIZED_DATE,
-      message: `Invalid start dates rolled into the next month: ${quoted(plan.normalizedStarts)}. Check the day of the month. The displayed date depends on the viewer's time zone.`,
+      message: `Start date(s) ${quoted(plan.normalizedStarts)} rolled into the next month. Check the day of the month. The displayed date depends on the viewer's time zone.`,
     });
   }
   if (plan.badDurations.length > 0) {
