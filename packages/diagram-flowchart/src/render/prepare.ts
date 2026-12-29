@@ -192,7 +192,7 @@ interface Measure {
     f: FontKey,
     max: number,
     bits?: number,
-    how?: Pick<LabelOptions, 'role' | 'minWidth'>
+    how?: Pick<LabelOptions, 'role' | 'minWidth' | 'css'>
   ) => MeasuredLabel;
   /**
    * The curve for the given names, strongest first, then the global `curve`, then `rounded`
@@ -232,7 +232,7 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
     // Read by core's label handler (#1368), which also warns of markdown outside a markdown
     // string. `markdownAutoWrap: false` breaks a markdown label only where its source does (v12).
     // v12's HTML labels kept a long word whole (D852, #1547); in cells it is split to fit its box.
-    label: (text, markdown, f, max, bits = 0, { role = 'node', minWidth } = {}) => {
+    label: (text, markdown, f, max, bits = 0, { role = 'node', minWidth, css } = {}) => {
       const source = readLabel(text, { markdown }, ctx);
       const unwrapped = source.markup === 'markdown' && ctx.config.markdownAutoWrap === false;
       return layoutLabel(source.text, f, unwrapped ? Infinity : max, measurer, {
@@ -241,6 +241,7 @@ export function prepare(model: FlowModel, ctx: FlowRenderContext): Prepared {
         inline,
         role,
         minWidth,
+        css,
         keepWords: !cells,
       });
     },
@@ -347,6 +348,7 @@ function nodeViews(
     const [f, bits] = textStyle(view.style, m.font);
     view.label = m.label(sg.title, sg.labelType === 'markdown', f, Infinity, bits, {
       role: 'group',
+      css: view.style.text,
     });
   }
   groups.sort((g, h) => g.depth - h.depth);
@@ -409,6 +411,7 @@ function measureNode(
   const wrap = block ? Infinity : m.wrap;
   view.label = m.label(has || v?.img || v?.icon ? title : '', markdown, f, wrap, bits, {
     minWidth: widenedTo(view, m, v),
+    css: view.style.text,
   });
   if (m.cells) {
     measureCells(view, m, f);
@@ -487,7 +490,10 @@ function edgeViews(
       id,
       source,
       target,
-      label: m.label(e.text, e.labelType === 'markdown', f, edgeWrap, bits, { role: 'edge' }),
+      label: m.label(e.text, e.labelType === 'markdown', f, edgeWrap, bits, {
+        role: 'edge',
+        css: style.text,
+      }),
       style,
       start,
       end,
