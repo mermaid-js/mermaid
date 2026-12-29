@@ -36,7 +36,7 @@ export const QUOTE = 1;
 /** Mask bit: a `;` that v12's `encodeEntities` dropped. */
 export const DROP = 2;
 
-/** Which rewrites a type's v12 pipeline ran, beyond comments and directives (every type). */
+/** Options for a type's v12-compatible source view. */
 export interface SourceViewOptions {
   /** `="x"` → `='x'` inside `<tag …>` (`cleanupText`). Default true. */
   readonly tagQuotes?: boolean;
@@ -44,6 +44,8 @@ export interface SourceViewOptions {
   readonly styleSemicolons?: boolean;
   /** {@link cook} collapses `}\s*\n` to `}\n`, as flowchart's v12 parser did. Default false. */
   readonly braceNewline?: boolean;
+  /** Strip empty `%%` lines before the header. Default true; C4 and Ishikawa lex them. */
+  readonly stripLeadingEmptyComments?: boolean;
 }
 
 export interface SourceView {
@@ -87,7 +89,7 @@ export function sourceView(
   if (options.tagQuotes !== false) markTagQuotes(src, from, mark);
   // v12 ran each step on the previous one's output: directives, then line comments, then the
   // semicolon drops, which therefore read the text with both cut out.
-  const removed = holes(src, from, directives);
+  const removed = holes(src, from, directives, options.stripLeadingEmptyComments !== false);
   if (options.styleSemicolons !== false && mayDropSemicolons(src, from, removed.length > 0)) {
     const pre = cut(src, removed);
     const at = pre.runs ? new SourceOffsets(pre.runs) : undefined;
@@ -364,13 +366,14 @@ function withDirectives(comments: Hole[], directives: readonly Range[], from: nu
 }
 
 /** First char after `%%` on the line starting at `q` (skipping blanks and directives), or -1. */
-function commentAt(src: string, q: number, past: (i: number) => number): number {
+function commentAt(src: string, q: number, past: (i: number) => number, leading: boolean): number {
   for (q = past(q); q < src.length && isSpace(src.charCodeAt(q)); q = past(q + 1));
   if (src.charCodeAt(q) !== PERCENT) return -1;
   const second = past(q + 1);
   if (src.charCodeAt(second) !== PERCENT) return -1;
   const third = past(second + 1);
-  return third < src.length && src.charCodeAt(third) !== LBRACE && !isNl(src.charCodeAt(third))
+  return src.charCodeAt(third) !== LBRACE &&
+    (leading || (third < src.length && !isNl(src.charCodeAt(third))))
     ? third
     : -1;
 }
@@ -383,7 +386,12 @@ function skipCrLf(src: string, e: number, min = 0): number {
 }
 
 /** Directive spans plus the line comments v12 removed after them. */
-function holes(src: string, from: number, directives: readonly Range[]): Hole[] {
+function holes(
+  src: string,
+  from: number,
+  directives: readonly Range[],
+  stripLeadingEmptyComments: boolean
+): Hole[] {
   if (directives.length === 0 && !src.includes('%%', from)) return [];
   const out: Hole[] = [];
   let d = 0;
@@ -402,14 +410,17 @@ function holes(src: string, from: number, directives: readonly Range[]): Hole[] 
     return i;
   };
   let ls = from;
+  // #8946: before the header, an empty `%%` line is trivia too. Keep v12's in-body behavior.
+  let leading = stripLeadingEmptyComments;
   while (ls < src.length) {
-    const third = commentAt(src, ls, past);
+    const third = commentAt(src, ls, past, leading);
     if (third >= 0) {
       const e = skipCrLf(src, lineEnd(third));
       out.push({ start: ls, end: e, kind: 'comment' });
       ls = e;
       continue;
     }
+    leading = false;
     const e = nextLine(ls);
     if (e >= src.length) break;
     ls = skipCrLf(src, e, 1);

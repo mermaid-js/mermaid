@@ -11,11 +11,14 @@ import {
   c4Tokens,
   detectC4,
 } from '@mermaid-js/diagram-c4/language';
+import { c4SourceView } from '../../../packages/diagram-c4/src/parser/lexer.ts';
 import { agreement, corpus, highlighters } from './agreement-testing.ts';
+import type { AgreementType } from './agreement-testing.ts';
 
 /** Sources for the kinds the corpus lacks. */
 const FIXTURES: [string, string][] = [
   ['headers', 'C4Component\nComponent(a, "A")\n'],
+  ['leading empty comment', '%%\nC4Context\nPerson(a, "A")\n'],
   [
     'queues',
     'C4Context\nSystemQueue_Ext(q, "Q")\nContainerQueue_Ext(c, "C")\nComponentQueue_Ext(d, "D")\nComponentDb_Ext(e, "E")\n',
@@ -43,7 +46,12 @@ describe('four-way highlighting agreement (c4)', () => {
   it('table, TextMate, Monarch and Lezer give every token the same category', async () => {
     const sources = [...FIXTURES, ...corpus(detectC4)];
     expect(sources.length).toBeGreaterThan(40);
-    const type = { kinds: T, categories: c4Categories, tokens: c4Tokens };
+    const type: AgreementType = {
+      kinds: T,
+      categories: c4Categories,
+      tokens: c4Tokens,
+      holes: (src, from, directives) => c4SourceView(src, from, directives).holes,
+    };
     const result = agreement(type, await highlighters('c4'), sources, BLANK_KINDS);
     expect(result.disagreements).toEqual({});
     expect(result.missing, 'kinds with no sample').toEqual([]);

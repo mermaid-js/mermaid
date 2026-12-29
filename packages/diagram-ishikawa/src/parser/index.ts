@@ -21,7 +21,7 @@ export type IshikawaToken = SeenToken;
  * lexer-parity gate.
  */
 export function ishikawaTokens(src: string): IshikawaToken[] {
-  const { bodyStart, view } = bodyView(src);
+  const { bodyStart, view } = bodyView(src, { stripLeadingEmptyComments: false });
   const lexed = lex(src, bodyStart, view);
   return keptTokens(lexed.tokens, TRIVIA, (j) => lexed.text(j));
 }

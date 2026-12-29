@@ -59,15 +59,24 @@ import {
   PERCENT,
   type Probe,
   QUOTE,
+  type Range,
   RBRACE,
   RPAREN,
   SEMI,
+  sourceView,
   type SourceView,
   SPACE,
   type TokenStream,
 } from '@mermaid-js/core/parser-kit';
 import { StateLexer, type StateLexerOptions } from '@mermaid-js/shared/parser/state';
 import { HEADERS, KEYWORD_MAX, KEYWORDS, T } from './tokens.ts';
+
+/** C4's lexer consumes empty `%%` lines itself and keeps their line breaks (D452). */
+export const C4_SOURCE_VIEW_OPTIONS = { stripLeadingEmptyComments: false } as const;
+
+export function c4SourceView(src: string, from: number, directives: readonly Range[]): SourceView {
+  return sourceView(src, from, directives, C4_SOURCE_VIEW_OPTIONS);
+}
 
 const DOLLAR = 0x24;
 
@@ -141,8 +150,7 @@ const ENTITY_END = '\u00b6';
 const OPTIONS: StateLexerOptions = { charsPerToken: 5, crlf: 'fold', dropSpace: true };
 
 /**
- * Lex the C4 body `src[from…]`. `view` comes from {@link sourceView} with default options
- * (v12's c4 ran every shared rewrite). The stream ends in `Kind.EOF`; trivia is in it. With a
+ * Lex the C4 body `src[from…]`. `view` comes from {@link c4SourceView}. The stream ends in `Kind.EOF`; trivia is in it. With a
  * `probe`, the start condition at the probe's offset is recorded as its mode (R-LANG-7).
  */
 export function lex(src: string, from: number, view: SourceView, probe?: Probe): TokenStream {

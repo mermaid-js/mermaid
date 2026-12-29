@@ -8,7 +8,7 @@ import { T } from './tokens.ts';
 
 /** Every token of `src`, trivia and `Kind.EOF` included, as source ranges. */
 const stream = (src: string) => {
-  const { bodyStart: from, view } = bodyView(src);
+  const { bodyStart: from, view } = bodyView(src, { stripLeadingEmptyComments: false });
   const s = lex(src, from, view).tokens;
   return Array.from({ length: s.length }, (_, j) => ({
     kind: s.kind[j] ?? Kind.EOF,
