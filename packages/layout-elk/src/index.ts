@@ -1,6 +1,7 @@
 /**
- * `@mermaid-js/layout-elk`: ELK layouts for Mermaid (D171). The default export (and named
- * `elkLayouts` export) keeps v12's `LayoutLoader[]` shape, so v12's registration still works:
+ * ELK layouts for Mermaid v13 (D171). For Mermaid v12, use `@mermaid-js/layout-elk@1.0.2`.
+ * Both versions use the same registration call with the default export. In v13 you can also
+ * import the named export `elkLayouts`.
  *
  * ```ts
  * import elkLayouts from '@mermaid-js/layout-elk';

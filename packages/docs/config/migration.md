@@ -32,6 +32,10 @@ Top-level `initialize()`, `render()`, `run()`, `parse()`, and v12 diagram syntax
 
 ## Optional Plugins & Layouts {#plugins}
 
+When upgrading to Mermaid v13, **upgrade `@mermaid-js/layout-elk` to v13 at the same time**. Registering the v13 plugin with Mermaid v12 can cause `layoutRenderer.render is not a function` when rendering a flowchart, even with the default layout.
+
+On v12, the standard `mermaid` package already includes ELK, so you can remove the separate plugin and its registration call. With `@mermaid-js/tiny` v12, register `@mermaid-js/layout-elk@1.0.2` to use ELK.
+
 | v12 Feature | v13 Package & Registration |
 | :--- | :--- |
 | `layout: 'elk'` *(without the package, `elk` falls back to the built-in `'layered'` layout with an `ELK_NOT_INSTALLED` warning)* | `@mermaid-js/layout-elk` → `mermaid.registerPlugins([elkLayouts])` *(or `registerLayoutLoaders(elkLayouts)`)* |
