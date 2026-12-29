@@ -118,18 +118,18 @@ export function fold(raw: string): string {
     .replace(/\n+/g, (m) => (m.length === 1 ? ' ' : '\n'.repeat(m.length - 1)));
 }
 
+/**
+ * `s` up to its comment: a `#` at the start or after a blank. Only a quote that starts `s` opens
+ * a quoted value; inside a plain value, as in `Bob's plan # draft`, a quote is text.
+ */
 export function stripComment(s: string): string {
-  let quote = '';
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (quote) {
-      if (c === '\\' && quote === '"') i++;
-      else if (c === quote) quote = '';
-    } else if (c === '"' || c === "'") {
-      quote = c;
-    } else if (c === '#' && (i === 0 || isSpaceOrBreak(s[i - 1]))) {
-      return s.slice(0, i);
-    }
+  let i = leading(s);
+  if (s[i] === '"' || s[i] === "'") {
+    i = quotedEnd(s, i, s.length);
+    if (i < 0) return s;
+  }
+  for (; i < s.length; i++) {
+    if (s[i] === '#' && (i === 0 || isSpaceOrBreak(s[i - 1]))) return s.slice(0, i);
   }
   return s;
 }
