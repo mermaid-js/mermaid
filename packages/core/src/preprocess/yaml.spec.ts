@@ -212,6 +212,18 @@ describe('js-yaml parity found by fuzzing (#17)', () => {
     ['{ label: "x\ud800y" }', { label: 'x\ud800y' }],
     ["k: 'a\u007fb\uffff'\n", { k: 'a\u007fb\uffff' }],
     ['k: x # \u0001\n', { k: 'x' }],
+    // A quote inside a plain value is text, so a comment after it still ends the value.
+    ["title: Bob's plan # draft\n", { title: "Bob's plan" }],
+    ["title: Bob's plan # todo: rename\n", { title: "Bob's plan" }],
+    ['k: 5" pipe # draft\n', { k: '5" pipe' }],
+    ["k: a\n  Bob's b # c: d\n", { k: "a Bob's b" }],
+    ["- Bob's # note: x\n", ["Bob's"]],
+    ["- k: Bob's # note: x\n", [{ k: "Bob's" }]],
+    // A `#` inside a quoted value or key is text.
+    ["- 'it''s # x' # c\n", ["it's # x"]],
+    ['- "a # b": 1 # c\n', [{ 'a # b': 1 }]],
+    ['- k: "a # b" # c\n', [{ k: 'a # b' }]],
+    ['- "a # b\n  c" # d\n', ['a # b c']],
     // A comment line ends a multi-line plain value only if more text follows it.
     ['k: a\n  # c\nnext: 1\n', { k: 'a', next: 1 }],
     ['k:\n  a\n  # c\n', { k: 'a' }],
