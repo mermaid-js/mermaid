@@ -149,6 +149,33 @@ describe('pie parser', () => {
     expect(model.sections.map((s) => s.label)).toEqual(['cats']);
   });
 
+  it.each([
+    ['#35;x', '#35;x'],
+    ['#quot;x', '#quot;x'],
+    ['#35;&amp;x', '#35;&amp;x'],
+    ['x', 'x'],
+    ['&amp;x', '&amp;x'],
+  ])('quotes typed entity label %j as %j in the negative-value error', (label, shown) => {
+    const { diagnostics } = parse(`pie\n"${label}" : -1\n`);
+    expect(diagnostics[0]?.message).toBe(
+      `"${shown}" has invalid value: -1. Negative values are not allowed in pie charts. All slice values must be >= 0.`
+    );
+  });
+
+  it('excludes removed %% comments from the negative-value label', () => {
+    const { diagnostics } = parse('pie\n"a\n%% c\nb": -1\n');
+    expect(diagnostics[0]?.message).toBe(
+      '"a\nb" has invalid value: -1. Negative values are not allowed in pie charts. All slice values must be >= 0.'
+    );
+  });
+
+  it('keeps typed entities and drops comments together in the negative-value label', () => {
+    const { diagnostics } = parse('pie\n"#35;\n%% c\nx": -1\n');
+    expect(diagnostics[0]?.message).toBe(
+      '"#35;\nx" has invalid value: -1. Negative values are not allowed in pie charts. All slice values must be >= 0.'
+    );
+  });
+
   it('leaves out a value too large for a double, with a warning, never Infinity (D226)', () => {
     const big = '9'.repeat(309);
     const { model, diagnostics } = parse(`pie showData\n"A" : ${big}\n"B" : 1`);

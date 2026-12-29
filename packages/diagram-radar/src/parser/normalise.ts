@@ -12,6 +12,13 @@ import type { AstId, Diagnostics, Range, RelatedInfo } from '@mermaid-js/core/pa
 import { largestEntry, MAX_TICKS } from '../model.ts';
 import type { RadarAxis, RadarCurve, RadarEntry, RadarModel, RadarOptions } from '../model.ts';
 import type { RadarAxisNode, RadarCurveNode, RadarEntryNode, RadarOptionNode } from './ast.ts';
+import { labelValue } from './convert.ts';
+
+/** Axis label as typed in source (`#35;` stays `#35;`), else the model label. */
+function typedAxisLabel(a: RadarAxisNode, src: string, fallback: string): string {
+  const r = a.labelRange;
+  return r ? labelValue(src.slice(r.start, r.end)) : fallback;
+}
 
 /** A detailed entry names no axis: it is ignored (D356). */
 export const RADAR_UNKNOWN_AXIS = 'RADAR_UNKNOWN_AXIS';
@@ -77,7 +84,8 @@ export function normalise(
     })
   );
   const unknown: UnknownEntry[] = [];
-  const curves = parts.curves.map((c) => resolveCurve(c, axes, unknown, diagnostics));
+  const labels = parts.axes.map((a, i) => typedAxisLabel(a, parts.src, axes[i]!.label));
+  const curves = parts.curves.map((c) => resolveCurve(c, axes, labels, unknown, diagnostics));
   if (axes.length > 0) unknownAxes(unknown, diagnostics);
   const options = resolveOptions(parts, diagnostics);
   drawingWarnings(parts, curves, options, diagnostics);
@@ -104,6 +112,7 @@ export function normalise(
 function resolveCurve(
   c: RadarCurveNode,
   axes: readonly RadarAxis[],
+  labels: readonly string[],
   unknown: UnknownEntry[],
   diagnostics: Diagnostics
 ): RadarCurve {
@@ -131,14 +140,14 @@ function resolveCurve(
   const first = new Map<string, RadarEntryNode>();
   for (const e of nodes) if (e.axis !== undefined && !first.has(e.axis)) first.set(e.axis, e);
   const entries: RadarEntry[] = [];
-  let missing: RadarAxis | undefined;
-  for (const a of axes) {
-    const e = first.get(a.name);
+  let missing: string | undefined;
+  for (let i = 0; i < axes.length; i++) {
+    const e = first.get(axes[i]!.name);
     if (e) entries.push(entry(e));
-    else missing ??= a;
+    else missing ??= labels[i];
   }
-  if (missing) {
-    diagnostics.error(RADAR_MISSING_ENTRY, `Missing entry for axis ${missing.label}`, c.range);
+  if (missing !== undefined) {
+    diagnostics.error(RADAR_MISSING_ENTRY, `Missing entry for axis ${missing}`, c.range);
   }
   return curve(entries);
 }
@@ -175,6 +184,33 @@ const theCurve = (c: RadarCurveNode, rest = ''): RelatedInfo => ({
 
 const values = (n: number): string => `${n} ${n === 1 ? 'value' : 'values'}`;
 
+/** D356: positional curves whose entry count is not the axis count are left out. */
+function skippedCurves(
+  first: RadarCurveNode,
+  rest: readonly RadarCurveNode[],
+  n: number,
+  parts: RadarParts,
+  diagnostics: Diagnostics
+): void {
+  const k = rest.length;
+  const more = k === 0 ? '' : ` (and ${k} more ${k === 1 ? 'curve' : 'curves'})`;
+  const has = values(first.children.length);
+  const firstAxis = parts.axes[0];
+  diagnostics.warning(
+    RADAR_CURVE_SKIPPED,
+    firstAxis
+      ? `The curve \`${first.name}\` has ${has} for ${n} ${n === 1 ? 'axis' : 'axes'}${more}: it is not drawn. Give it one value per axis.`
+      : `The curve \`${first.name}\` has ${has} and there is no axis${more}: it is not drawn. Declare the axes with \`axis\`.`,
+    first.range,
+    {
+      related: [
+        ...rest.map((c) => theCurve(c, `, with ${values(c.children.length)}`)),
+        ...(firstAxis ? [{ message: `The first of the ${n} axes.`, range: firstAxis.range }] : []),
+      ],
+    }
+  );
+}
+
 /**
  * D356's two findings about what is drawn, as the layout will draw it: a positional curve
  * whose entry count is not the axis count is left out (`RADAR_CURVE_SKIPPED`), and with
@@ -196,27 +232,7 @@ function drawingWarnings(
     else if (c.children[0]?.axis === undefined) skipped.push(c);
   });
   const [first, ...rest] = skipped;
-  if (first) {
-    const k = rest.length;
-    const more = k === 0 ? '' : ` (and ${k} more ${k === 1 ? 'curve' : 'curves'})`;
-    const has = values(first.children.length);
-    const firstAxis = parts.axes[0];
-    diagnostics.warning(
-      RADAR_CURVE_SKIPPED,
-      firstAxis
-        ? `The curve \`${first.name}\` has ${has} for ${n} ${n === 1 ? 'axis' : 'axes'}${more}: it is not drawn. Give it one value per axis.`
-        : `The curve \`${first.name}\` has ${has} and there is no axis${more}: it is not drawn. Declare the axes with \`axis\`.`,
-      first.range,
-      {
-        related: [
-          ...rest.map((c) => theCurve(c, `, with ${values(c.children.length)}`)),
-          ...(firstAxis
-            ? [{ message: `The first of the ${n} axes.`, range: firstAxis.range }]
-            : []),
-        ],
-      }
-    );
-  }
+  if (first) skippedCurves(first, rest, n, parts, diagnostics);
   const max = options.max ?? largestEntry(curves);
   if (drawn.length === 0 || max !== options.min) return;
   emptyRange(parts, drawn, diagnostics);
