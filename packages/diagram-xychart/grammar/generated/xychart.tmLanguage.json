@@ -101,18 +101,44 @@
       }
     },
     "rule-14": {
-      "match": "(?i)xychart-beta\\b",
-      "name": "keyword.control.mermaid-xychart"
+      "begin": "(?i)xychart-beta\\b",
+      "end": "((?i)(?:vertical|horizontal))|((?i)(?![^\\S\\n\\r]))",
+      "patterns": [
+        {
+          "include": "#mode-header"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.control.mermaid-xychart"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "keyword.control.mermaid-xychart"
+        }
+      }
     },
     "rule-15": {
-      "match": "(?i)xychart\\b",
-      "name": "keyword.control.mermaid-xychart"
+      "begin": "(?i)xychart\\b",
+      "end": "((?i)(?:vertical|horizontal))|((?i)(?![^\\S\\n\\r]))",
+      "patterns": [
+        {
+          "include": "#mode-header"
+        }
+      ],
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.control.mermaid-xychart"
+        }
+      },
+      "endCaptures": {
+        "1": {
+          "name": "keyword.control.mermaid-xychart"
+        }
+      }
     },
-    "rule-16": {
-      "match": "(?i)(?:vertical|horizontal)",
-      "name": "keyword.control.mermaid-xychart"
-    },
-    "rule-17": {
+    "rule-19": {
       "begin": "(?i)x-axis\\b",
       "end": "((?i)\\r?\\n)|((?i)`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`)",
       "patterns": [
@@ -131,7 +157,7 @@
         }
       }
     },
-    "rule-18": {
+    "rule-20": {
       "begin": "(?i)y-axis\\b",
       "end": "((?i)\\r?\\n)|((?i)`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`)",
       "patterns": [
@@ -150,7 +176,7 @@
         }
       }
     },
-    "rule-21": {
+    "rule-23": {
       "begin": "(?i)line\\b",
       "end": "((?i)\\r?\\n)|((?i)`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`)",
       "patterns": [
@@ -169,7 +195,7 @@
         }
       }
     },
-    "rule-22": {
+    "rule-24": {
       "begin": "(?i)bar\\b",
       "end": "((?i)\\r?\\n)|((?i)`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`)",
       "patterns": [
@@ -188,11 +214,11 @@
         }
       }
     },
-    "rule-26": {
+    "rule-28": {
       "match": "(?i)`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`",
       "name": "string.quoted.mermaid-xychart"
     },
-    "rule-27": {
+    "rule-29": {
       "begin": "(?i)\"",
       "end": "((?i)\")",
       "patterns": [
@@ -211,55 +237,55 @@
         }
       }
     },
-    "rule-30": {
+    "rule-32": {
       "match": "(?i)\\[",
       "name": "punctuation.definition.mermaid-xychart"
     },
-    "rule-31": {
+    "rule-33": {
       "match": "(?i)\\]",
       "name": "punctuation.definition.mermaid-xychart"
     },
-    "rule-32": {
+    "rule-34": {
       "match": "(?i)[A-Za-z]+"
     },
-    "rule-33": {
+    "rule-35": {
       "match": "(?i):"
     },
-    "rule-34": {
+    "rule-36": {
       "match": "(?i)\\+"
     },
-    "rule-35": {
+    "rule-37": {
       "match": "(?i),",
       "name": "punctuation.definition.mermaid-xychart"
     },
-    "rule-36": {
+    "rule-38": {
       "match": "(?i)="
     },
-    "rule-37": {
+    "rule-39": {
       "match": "(?i)\\*"
     },
-    "rule-38": {
+    "rule-40": {
       "match": "(?i)#"
     },
-    "rule-39": {
+    "rule-41": {
       "match": "(?i)_"
     },
-    "rule-40": {
+    "rule-42": {
       "match": "(?i)\\."
     },
-    "rule-41": {
+    "rule-43": {
       "match": "(?i)&"
     },
-    "rule-42": {
+    "rule-44": {
       "match": "(?i)-"
     },
-    "rule-43": {
+    "rule-45": {
       "match": "(?i)[0-9]+"
     },
-    "rule-44": {
+    "rule-46": {
       "match": "(?i)\\s+"
     },
-    "rule-45": {
+    "rule-47": {
       "match": "(?i);"
     },
     "mode-INITIAL": {
@@ -301,31 +327,22 @@
           "include": "#rule-15"
         },
         {
-          "include": "#rule-16"
+          "include": "#rule-19"
         },
         {
-          "include": "#rule-17"
+          "include": "#rule-20"
         },
         {
-          "include": "#rule-18"
+          "include": "#rule-23"
         },
         {
-          "include": "#rule-21"
+          "include": "#rule-24"
         },
         {
-          "include": "#rule-22"
+          "include": "#rule-28"
         },
         {
-          "include": "#rule-26"
-        },
-        {
-          "include": "#rule-27"
-        },
-        {
-          "include": "#rule-30"
-        },
-        {
-          "include": "#rule-31"
+          "include": "#rule-29"
         },
         {
           "include": "#rule-32"
@@ -368,6 +385,12 @@
         },
         {
           "include": "#rule-45"
+        },
+        {
+          "include": "#rule-46"
+        },
+        {
+          "include": "#rule-47"
         }
       ]
     },
@@ -408,7 +431,7 @@
         }
       ]
     },
-    "rule-29": {
+    "rule-31": {
       "match": "(?i)[^\"]+",
       "name": "string.quoted.mermaid-xychart"
     },
@@ -421,11 +444,11 @@
           "include": "#trivia-1"
         },
         {
-          "include": "#rule-29"
+          "include": "#rule-31"
         }
       ]
     },
-    "rule-19": {
+    "rule-21": {
       "begin": "(?i)\\[",
       "end": "((?i)\\])|((?i)`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`)",
       "patterns": [
@@ -447,11 +470,11 @@
         }
       }
     },
-    "rule-20": {
+    "rule-22": {
       "match": "(?i)-->",
       "name": "keyword.operator.mermaid-xychart"
     },
-    "rule-24": {
+    "rule-26": {
       "match": "(?i)[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)",
       "name": "constant.numeric.mermaid-xychart"
     },
@@ -494,15 +517,6 @@
           "include": "#rule-15"
         },
         {
-          "include": "#rule-16"
-        },
-        {
-          "include": "#rule-17"
-        },
-        {
-          "include": "#rule-18"
-        },
-        {
           "include": "#rule-19"
         },
         {
@@ -515,16 +529,16 @@
           "include": "#rule-22"
         },
         {
+          "include": "#rule-23"
+        },
+        {
           "include": "#rule-24"
         },
         {
-          "include": "#rule-27"
+          "include": "#rule-26"
         },
         {
-          "include": "#rule-30"
-        },
-        {
-          "include": "#rule-31"
+          "include": "#rule-29"
         },
         {
           "include": "#rule-32"
@@ -567,6 +581,12 @@
         },
         {
           "include": "#rule-45"
+        },
+        {
+          "include": "#rule-46"
+        },
+        {
+          "include": "#rule-47"
         }
       ]
     },
@@ -609,28 +629,19 @@
           "include": "#rule-15"
         },
         {
-          "include": "#rule-16"
+          "include": "#rule-19"
         },
         {
-          "include": "#rule-17"
+          "include": "#rule-20"
         },
         {
-          "include": "#rule-18"
+          "include": "#rule-23"
         },
         {
-          "include": "#rule-21"
+          "include": "#rule-24"
         },
         {
-          "include": "#rule-22"
-        },
-        {
-          "include": "#rule-27"
-        },
-        {
-          "include": "#rule-30"
-        },
-        {
-          "include": "#rule-31"
+          "include": "#rule-29"
         },
         {
           "include": "#rule-32"
@@ -673,10 +684,16 @@
         },
         {
           "include": "#rule-45"
+        },
+        {
+          "include": "#rule-46"
+        },
+        {
+          "include": "#rule-47"
         }
       ]
     },
-    "rule-23": {
+    "rule-25": {
       "begin": "(?i)\\[",
       "end": "((?i)\\])|((?i)`\\)[ ]{36}\\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+[ ]{18}\\{ return MD_STR; \\}\\n<md_string>\\(\\?:`)",
       "patterns": [
@@ -737,31 +754,22 @@
           "include": "#rule-15"
         },
         {
-          "include": "#rule-16"
+          "include": "#rule-19"
         },
         {
-          "include": "#rule-17"
-        },
-        {
-          "include": "#rule-18"
-        },
-        {
-          "include": "#rule-21"
-        },
-        {
-          "include": "#rule-22"
+          "include": "#rule-20"
         },
         {
           "include": "#rule-23"
         },
         {
-          "include": "#rule-27"
+          "include": "#rule-24"
         },
         {
-          "include": "#rule-30"
+          "include": "#rule-25"
         },
         {
-          "include": "#rule-31"
+          "include": "#rule-29"
         },
         {
           "include": "#rule-32"
@@ -804,6 +812,12 @@
         },
         {
           "include": "#rule-45"
+        },
+        {
+          "include": "#rule-46"
+        },
+        {
+          "include": "#rule-47"
         }
       ]
     },
@@ -846,31 +860,22 @@
           "include": "#rule-15"
         },
         {
-          "include": "#rule-16"
+          "include": "#rule-19"
         },
         {
-          "include": "#rule-17"
+          "include": "#rule-20"
         },
         {
-          "include": "#rule-18"
-        },
-        {
-          "include": "#rule-21"
-        },
-        {
-          "include": "#rule-22"
+          "include": "#rule-23"
         },
         {
           "include": "#rule-24"
         },
         {
-          "include": "#rule-27"
+          "include": "#rule-26"
         },
         {
-          "include": "#rule-30"
-        },
-        {
-          "include": "#rule-31"
+          "include": "#rule-29"
         },
         {
           "include": "#rule-32"
@@ -913,6 +918,34 @@
         },
         {
           "include": "#rule-45"
+        },
+        {
+          "include": "#rule-46"
+        },
+        {
+          "include": "#rule-47"
+        }
+      ]
+    },
+    "rule-16": {
+      "match": "(?i)[^\\S\\n\\r]\\s*"
+    },
+    "mode-header": {
+      "patterns": [
+        {
+          "include": "#trivia-0"
+        },
+        {
+          "include": "#trivia-1"
+        },
+        {
+          "include": "#rule-0"
+        },
+        {
+          "include": "#rule-1"
+        },
+        {
+          "include": "#rule-16"
         }
       ]
     },

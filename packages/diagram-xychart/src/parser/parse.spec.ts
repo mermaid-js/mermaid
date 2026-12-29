@@ -154,6 +154,18 @@ describe('xychart parser: model', () => {
     expect(model('xychart\nbar [1]').orientation).toBeUndefined();
   });
 
+  it('reads vertical and horizontal as text outside the header (#8529)', () => {
+    const m = model(
+      'xychart\ntitle verticality\nx-axis Verticals [horizontally, b]\nline horizontals [1, 2]'
+    );
+    expect(m.orientation).toBeUndefined();
+    expect(m.title).toBe('verticality');
+    expect(m.xAxis).toMatchObject({ title: 'Verticals', categories: ['horizontally', 'b'] });
+    expect(m.plots[0]?.name).toBe('horizontals');
+    expect(model('xychart; title vertical\nbar [1]')).toMatchObject({ title: 'vertical' });
+    expect(model('xychart; title vertical\nbar [1]').orientation).toBeUndefined();
+  });
+
   it('joins unquoted words with one space (#683) and trims what v12 trimmed', () => {
     const m = model(
       'xychart\ntitle Sales 2024 & co\nx-axis Month name [jan feb, " mar "]\nline " n " [1 " p ", 2]\nbar b [3 "x"]'

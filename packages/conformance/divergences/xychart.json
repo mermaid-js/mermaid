@@ -62,5 +62,13 @@
     "reason": "v12 12.2.0 joined the words of unquoted text without blanks (`title Sales Report` read `SalesReport`); v13 reads one space between them, as v12's fix mermaid-js/mermaid#8575 does (D316, #683, MIGRATION.md). The fixture shows it in the title, an axis title, a category and a plot name.",
     "owner": "D316",
     "since": "2026-11-12"
+  },
+  {
+    "id": "xychart-cases/orientation-mid-text",
+    "inputHash": "sha256:d39387a88ac9db1c",
+    "kind": "accept",
+    "reason": "v12 lexed `vertical` and `horizontal` as the orientation anywhere, so `title overtical horizontal` failed to parse; v13 reads them as the orientation only right after `xychart`, and as text elsewhere (#8529, `orientationAsText`, `xychart/corpus.ts`).",
+    "owner": "#8529",
+    "since": "2026-12-05"
   }
 ]

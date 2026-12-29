@@ -26,12 +26,13 @@ character with it (`bar [1]%% c` loses its `]`). *)
 
 @options case-insensitive ;
 
-@modes acc_title acc_descr acc_descr_multiline string axis_data axis_band_data data data_inner ;
+@modes acc_title acc_descr acc_descr_multiline string axis_data axis_band_data data data_inner
+  header ;
 
 (** A `%%` comment after other text on a line, to the end of the line; the second form takes the
 character before it. *)
-<INITIAL,axis_data,axis_band_data,data,data_inner> - /%%(?!\{)[^\n]*/ :comment ;
-<INITIAL,axis_data,axis_band_data,data,data_inner> - /[^\}]%%[^\n]*/ :comment ;
+<INITIAL,axis_data,axis_band_data,data,data_inner,header> - /%%(?!\{)[^\n]*/ :comment ;
+<INITIAL,axis_data,axis_band_data,data,data_inner,header> - /[^\}]%%[^\n]*/ :comment ;
 (** Line breaks, `;` and the end of the text end a statement. A line break ends an axis's data
 and a plot's. *)
 <axis_data> NEWLINE /\r?\n/ pop ;
@@ -54,11 +55,15 @@ and a plot's. *)
 <acc_descr_multiline> acc_descr_multiline_value /[^\}]*/ :string ;
 
 (** `xychart` or `xychart-beta`: starts an XY chart, optionally followed by its orientation. *)
-<INITIAL,axis_data,axis_band_data,data,data_inner> XYCHART /xychart-beta\b/ :keyword ;
-<INITIAL,axis_data,axis_band_data,data,data_inner> XYCHART /xychart\b/ :keyword ;
-(** `vertical` (the default) or `horizontal`, right after `xychart`: which way the bars run. *)
-<INITIAL,axis_data,axis_band_data,data,data_inner> CHART_ORIENTATION /(?:vertical|horizontal)/
+<INITIAL,axis_data,axis_band_data,data,data_inner> XYCHART /xychart-beta\b/ push(header)
   :keyword ;
+<INITIAL,axis_data,axis_band_data,data,data_inner> XYCHART /xychart\b/ push(header) :keyword ;
+<header> -                 /[^\S\n\r]\s*/ ;
+(* Only here, right after `xychart`: anywhere else the words are text (`title verticality`,
+#8529). *)
+(** `vertical` (the default) or `horizontal`, right after `xychart`: which way the bars run. *)
+<header> CHART_ORIENTATION /(?:vertical|horizontal)/ pop :keyword ;
+<header> -                 /(?![^\S\n\r])/ pop ;
 
 (** `x-axis` and `y-axis`: an axis's title and data. *)
 <INITIAL,axis_data,axis_band_data,data,data_inner> X_AXIS /x-axis\b/ push(axis_data) :keyword ;
