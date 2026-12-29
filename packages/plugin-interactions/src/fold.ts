@@ -11,8 +11,8 @@
  * (a row can also be folded by depth), appends `path@{ view: expanded }`, which keeps it open.
  * The text keeps one statement per path. The toggle is the integrator's: `interactions` is a
  * secure key of the plugin's config fragment, so diagram text can neither turn it on nor off.
- * Binds JSON and YAML diagrams, and only where the adapter can draw again. Flowcharts have their
- * own (`flow-fold.ts`); what the two share is in `toggle.ts`.
+ * Binds JSON and YAML diagrams, and flowchart subgraphs (`flow-fold.ts`), and only where the
+ * adapter can draw again.
  */
 import type { MountContext } from '@mermaid-js/core';
 import {
@@ -35,8 +35,15 @@ import {
   type PreprocessResult,
 } from '@mermaid-js/core/preprocess';
 import { defineFeature, type AnyFeature } from './feature.ts';
+import { markSubgraph, subgraphTarget, withView } from './flow-fold.ts';
 import { ownIds, type Scope } from './scope.ts';
-import { below, bindToggles, classes, type Toggle } from './toggle.ts';
+
+const classes = (el: Element): string[] => (el.getAttribute('class') ?? '').split(' ');
+
+/** The descendants of `el` (an element's own children, depth first). */
+function below(el: Element): Element[] {
+  return [...el.children].flatMap((c) => [c, ...below(c)]);
+}
 
 const holds = (el: Element, cls: string): boolean =>
   below(el).some((c) => classes(c).includes(cls));
@@ -314,21 +321,45 @@ export function toggled(
   return removed.includes('collapsed') && !collapseDepth ? stripped : add('expanded');
 }
 
-/** Binds the toggle to every row and stub of the JSON/YAML diagram in `scope`. */
-function bindFolds(scope: Scope, collapseDepth: boolean, mount: MountContext | undefined): void {
+/** Binds the toggle to every row and stub of a JSON/YAML diagram, or subgraph of a flowchart. */
+function bindFolds(
+  scope: Scope,
+  flowchart: boolean,
+  collapseDepth: boolean,
+  mount: MountContext | undefined
+): void {
   if (mount === undefined) return;
-  const toggles = ownIds(scope.svg).flatMap((el): Toggle[] => {
-    const t = target(el);
-    return t ? [{ el, id: t.path, folded: t.folded }] : [];
-  });
-  bindToggles(scope, mount, toggles, (source, path, folded) =>
-    toggled(source, path, folded, collapseDepth)
-  );
+  // What the clicks so far have made of the text and of each row, so that a click before the
+  // drawing catches up sees the one before it; the draws run one after the other.
+  let source = mount.source;
+  let queue: Promise<unknown> = Promise.resolve();
+  const now = new Map<string, boolean>();
+  for (const el of ownIds(scope.svg)) {
+    const t = flowchart ? subgraphTarget(el) : target(el);
+    if (t === undefined) continue;
+    if (flowchart) markSubgraph(scope, el, t.folded);
+    const style = (el as unknown as { style?: Record<string, string> }).style;
+    if (style) {
+      const before = style.cursor;
+      style.cursor = 'pointer';
+      scope.onTeardown(() => void (style.cursor = before ?? ''));
+    }
+    scope.listen(el, 'click', () => {
+      const folded = now.get(t.path) ?? t.folded;
+      now.set(t.path, !folded);
+      source = flowchart
+        ? withView(source, t.path, folded ? 'expanded' : 'collapsed')
+        : toggled(source, t.path, folded, collapseDepth);
+      const text = source;
+      queue = queue.then(() => mount.rerender(text)).catch(() => undefined);
+    });
+  }
 }
 
-/** The toggle: on for a JSON or YAML diagram unless `interactions.foldToggle` is false (D833). */
+/** The toggle: on for a JSON or YAML diagram or a flowchart unless `interactions.foldToggle` is false (D833). */
 export const folds: AnyFeature = defineFeature<{
   readonly on: boolean;
+  readonly flowchart: boolean;
   /** Whether `json.collapseDepth` is set: unfolding then writes `view: expanded`. */
   readonly collapseDepth: boolean;
 }>({
@@ -337,18 +368,20 @@ export const folds: AnyFeature = defineFeature<{
       interactions?: { foldToggle?: unknown };
       json?: { collapseDepth?: unknown };
     };
+    const flowchart = ctx.diagram === 'flowchart';
     return {
       on:
-        (ctx.diagram === 'json' || ctx.diagram === 'yaml') &&
+        (flowchart || ctx.diagram === 'json' || ctx.diagram === 'yaml') &&
         config.interactions?.foldToggle !== false,
+      flowchart,
       collapseDepth: typeof config.json?.collapseDepth === 'number',
     };
   },
   collect: () => undefined,
-  plan: ({ on, collapseDepth }) => ({
+  plan: ({ on, flowchart, collapseDepth }) => ({
     key: on ? `fold:${collapseDepth}` : 'fold:off',
     bind: (scope, mount) => {
-      if (on) bindFolds(scope, collapseDepth, mount);
+      if (on) bindFolds(scope, flowchart, collapseDepth, mount);
     },
   }),
 });

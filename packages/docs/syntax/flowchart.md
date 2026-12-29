@@ -1071,17 +1071,9 @@ id). When a subgraph is collapsed:
 `view: expanded` is the default and renders the subgraph normally, so omitting the
 metadata (or setting `view: expanded`) keeps the existing behavior.
 
-When `@mermaid-js/plugin-interactions` is registered and the diagram is drawn with
-`mount()` or `run()`, readers can fold and unfold subgraphs with a click. A badge marks what
-folds: `−` on an open subgraph, and `+` with the number of hidden nodes on a collapsed one.
-Click a collapsed subgraph to open it, and click the badge or the title of an open subgraph to
-collapse it.
-
-The diagram text sets the starting view. In a Markdown file, the `view` statements inside the
-` ```mermaid ` block say which subgraphs are collapsed when the page loads, and every subgraph
-without one is open. A click changes the `view` statement in the page's copy of the text and
-draws the diagram again. The file does not change, so a reload shows the starting view again.
-Set `interactions: { foldToggle: false }` in `initialize` to turn the clicks and badges off.
+With `@mermaid-js/plugin-interactions` registered, readers can also click a subgraph to
+collapse or expand it. The diagram text sets which subgraphs are collapsed at first. Set
+`interactions: { foldToggle: false }` in `initialize` to turn the clicks off.
 
 ## Markdown strings
 

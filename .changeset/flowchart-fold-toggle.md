@@ -2,4 +2,4 @@
 '@mermaid-js/plugin-interactions': patch
 ---
 
-Fold and unfold flowchart subgraphs and embedded `mermaid` blocks with a click
+Fold and unfold flowchart subgraphs with a click
