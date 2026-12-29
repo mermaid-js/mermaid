@@ -30,6 +30,7 @@ test('the text sets the first view, and a click opens or folds one level', async
   await expect(group('A')).toHaveCount(1);
   // A click on a node in an open subgraph does not fold it.
   await group('A').click();
+  await expect(group('A')).toHaveCount(1);
   await group('outer').locator('.fold-badge').click();
   await expect(group('inner')).toHaveCount(0);
 });

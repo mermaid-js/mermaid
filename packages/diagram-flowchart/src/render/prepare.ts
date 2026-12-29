@@ -307,9 +307,10 @@ function nodeViews(
     if (collapsedInto.has(v.id)) continue;
     const existing = views.get(v.id);
     if (existing) {
-      // A vertex named like a subgraph styles the subgraph (v12).
-      existing.classes = v.classes;
-      existing.style = m.styleOf(v.classes, v.styles);
+      // A vertex named like a subgraph styles the subgraph (v12). One without classes, such as
+      // `one@{ view: collapsed }` after `class one hot`, keeps those of the subgraph (#5508).
+      if (v.classes.length > 0) existing.classes = v.classes;
+      existing.style = m.styleOf(existing.classes, v.styles);
       continue;
     }
     const view = blank(v.id, v.ast, false, vertexShape(v));

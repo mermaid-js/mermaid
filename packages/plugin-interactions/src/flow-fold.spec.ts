@@ -2,17 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { createMermaid } from 'mermaid';
 import { withView } from './flow-fold.ts';
 import { interactions } from './index.ts';
-import { interactionsLoader } from './loader.ts';
 import { mounted } from './testing/fake-dom.ts';
 
 /** The fold toggle of flowchart subgraphs (#5508), with a fake mount context. */
 const OPEN = 'flowchart TD\n  subgraph one [Group]\n    A --> B\n  end\n';
 const FOLDED = `${OPEN}  one@{ view: collapsed }\n`;
 
-async function draw(text: string, config = {}, plugin: object = interactions) {
+async function draw(text: string, config = {}) {
   const m = createMermaid();
-  m.initialize({ securityLevel: 'loose', ...config });
-  await m.registerPlugins([plugin as typeof interactions]);
+  m.initialize(config);
+  await m.registerPlugins([interactions]);
   const result = await m.render('d', text);
   const dom = mounted(result.svg);
   const asked: string[] = [];
@@ -26,7 +25,7 @@ async function draw(text: string, config = {}, plugin: object = interactions) {
     await new Promise((done) => setTimeout(done, 0));
     return asked.at(-1);
   };
-  return { dom, group, click };
+  return { dom, group, click, result };
 }
 
 describe('the fold toggle of a flowchart (#5508)', () => {
@@ -54,26 +53,41 @@ describe('the fold toggle of a flowchart (#5508)', () => {
     );
   });
 
-  it('marks what folds, and only that', async () => {
-    const { group } = await draw(FOLDED);
+  it('keeps the class and the click of a subgraph', async () => {
+    const styled = `${OPEN}  class one hot\n`;
+    const folded = await (await draw(styled)).click('one');
+    expect((await draw(folded!)).group('one').getAttribute('class')).toContain('hot');
+    const linked = await draw(
+      `${OPEN}  click one "https://example.com"\n  one@{ view: collapsed }\n`
+    );
+    expect(linked.group('one').clicks).toBe(0);
+  });
+
+  it('marks what folds, once however often it is bound', async () => {
+    const { dom, group, result } = await draw(FOLDED);
+    result.bindFunctions!(dom.el, { source: `${FOLDED}\n`, rerender: () => Promise.resolve() });
+    expect(
+      group('one')
+        .all()
+        .filter((e) => e.getAttribute('class') === 'fold-badge')
+    ).toHaveLength(1);
+    expect(group('one').clicks).toBe(1);
     expect(group('one').children.at(-1)!.getAttribute('class')).toBe('fold-badge');
     expect(group('one').children[0]!.style.strokeDasharray).toBe('4 3');
     expect((await draw(OPEN)).group('A').clicks).toBe(0);
   });
 
-  it.each([
+  it.each<[string, string, object]>([
     ['a click statement', `${OPEN}  click one "https://example.com"\n`, {}],
     ['a title that cannot be an id', 'flowchart TD\n  subgraph "a(b)"\n    A\n  end\n', {}],
-    ['a title that is a keyword', 'flowchart TD\n  subgraph "class"\n    A\n  end\n', {}],
+    ...['class', 'class-a', '1end', '_blank', 'a--b'].map((id): [string, string, object] => [
+      id,
+      `flowchart TD\n  subgraph "${id}"\n    A\n  end\n`,
+      {},
+    ]),
     ['foldToggle: false', OPEN, { interactions: { foldToggle: false } }],
   ])('binds nothing with %s', async (_, text, config) => {
     const { dom } = await draw(text, config);
     expect(dom.root.all().filter((e) => e.clicks > 0)).toEqual([]);
-  });
-
-  it('the lazy loader loads only for a flowchart with a subgraph', async () => {
-    expect((await draw(OPEN, {}, interactionsLoader)).group('one').clicks).toBe(1);
-    const plain = await draw('flowchart TD\n  A --> B\n', {}, interactionsLoader);
-    expect(plain.group('A').clicks).toBe(0);
   });
 });

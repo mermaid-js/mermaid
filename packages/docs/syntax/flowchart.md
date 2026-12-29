@@ -1071,8 +1071,8 @@ id). When a subgraph is collapsed:
 `view: expanded` is the default and renders the subgraph normally, so omitting the
 metadata (or setting `view: expanded`) keeps the existing behavior.
 
-With `@mermaid-js/plugin-interactions` registered, readers can also click a subgraph to
-collapse or expand it. The diagram text sets which subgraphs are collapsed at first. Set
+With `@mermaid-js/plugin-interactions` registered, readers can also click a subgraph drawn by
+`mount()` or `run()` to collapse or expand it. The diagram text sets which subgraphs are collapsed at first. Set
 `interactions: { foldToggle: false }` in `initialize` to turn the clicks off.
 
 ## Markdown strings
