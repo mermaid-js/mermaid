@@ -37,6 +37,13 @@ export interface RenderSettings {
   readonly imageLabels?: HtmlLabelsSetting;
 }
 
+/** The explorer's HTML plugin handles ordinary labels before the SVG image parser (D697, D904). */
+export function imageLabelsHelp(settings: RenderSettings): string | undefined {
+  return settings.imageLabels === 'on' && settings.htmlLabels !== 'off'
+    ? 'Turn off HTML labels to preview SVG images.'
+    : undefined;
+}
+
 /** The `<select>` value for "not set". */
 export const UNSET = 'unset';
 

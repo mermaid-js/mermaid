@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { npmRenderConfig } from './compare-model.ts';
-import { buildExplorerUrl, isSaveKey, isViewerTab, renderConfig, VIEWER_TABS } from './settings.ts';
+import {
+  buildExplorerUrl,
+  imageLabelsHelp,
+  isSaveKey,
+  isViewerTab,
+  renderConfig,
+  VIEWER_TABS,
+} from './settings.ts';
 
 describe('viewer tabs', () => {
   it('exposes Diagram, Editor, Profile, Compare and ASCII in order', () => {
@@ -46,6 +53,20 @@ describe('isSaveKey', () => {
     expect(
       isSaveKey({ metaKey: true, ctrlKey: false, altKey: false, shiftKey: false, key: 'a' })
     ).toBe(false);
+  });
+});
+
+describe('imageLabelsHelp', () => {
+  it('explains how to preview SVG images when HTML labels are on by default or explicitly', () => {
+    const hint = 'Turn off HTML labels to preview SVG images.';
+    expect(imageLabelsHelp({ imageLabels: 'on' })).toBe(hint);
+    expect(imageLabelsHelp({ imageLabels: 'on', htmlLabels: 'on' })).toBe(hint);
+  });
+
+  it('omits the hint when HTML labels are off or image labels are not enabled', () => {
+    expect(imageLabelsHelp({ imageLabels: 'on', htmlLabels: 'off' })).toBeUndefined();
+    expect(imageLabelsHelp({ imageLabels: 'off' })).toBeUndefined();
+    expect(imageLabelsHelp({})).toBeUndefined();
   });
 });
 
