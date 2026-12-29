@@ -21,3 +21,11 @@ properties:
         type: boolean
         default: true
         x-mermaid: { status: honoured, since: 13.0.0 }
+      flowchartGestures:
+        description: |
+          Opt in to mounted flowchart highlighting and dragging. Clicking a node highlights it and
+          its incident edges. Dragging reroutes only incident paths of supported flat layouts.
+          The diagram source and serialized SVG do not change. Only the integrator may enable this.
+        type: boolean
+        default: false
+        x-mermaid: { status: honoured, since: 13.1.0 }

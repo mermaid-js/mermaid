@@ -70,15 +70,24 @@ function dataIds(svg: string): string[] {
 
 /**
  * The diagram roots in `el` that show `svgText`: `el` itself when it is one, else the
- * outermost `svg` elements inside it. When there are several, only those with the render's `data-id`s in
- * the same order (two identical drawings both match).
+ * outermost `svg` elements inside it. Prefer the render's root id to the element ids, since
+ * separate diagrams can have identical contents. A host can rename a lone root before binding;
+ * accept it when its element ids still match and the expected root is not embedded inside it.
  */
 export function rootsFor(el: Element, svgText: string): Element[] {
   if (isSvg(el)) return [el];
   const all = [...el.querySelectorAll('svg')];
   const pool = new Set(all);
   const roots = all.filter((s) => !inside(s, pool, el));
-  if (roots.length <= 1) return roots;
+  const id = /^<svg\b[^>]*?\sid="([^"]+)"/.exec(svgText)?.[1];
+  if (id !== undefined) {
+    const expected = decodeEntities(id);
+    const matches = roots.filter((r) => r.getAttribute('id') === expected);
+    if (matches.length === 1) return matches;
+    if (roots.length !== 1 || all.some((r) => r.getAttribute('id') === expected)) return [];
+  } else if (roots.length <= 1) {
+    return roots;
+  }
   const want = dataIds(svgText).join('\n');
   return roots.filter(
     (r) =>

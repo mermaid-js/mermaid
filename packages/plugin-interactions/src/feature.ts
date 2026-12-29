@@ -6,6 +6,7 @@
  * reads (class `callback`, #158) needs no entry of its own.
  */
 import type { ExtensionClaim, HookContext, MountContext } from '@mermaid-js/core';
+import type { AstNode } from '@mermaid-js/core/parser-kit';
 import type { Scope } from './scope.ts';
 
 /** What a feature binds for one render: `key` is its content, so equal keys bind once. */
@@ -24,6 +25,8 @@ export interface Feature<T> {
   start(ctx: HookContext): T;
   /** One field value, as found on a node. Values of the wrong shape are skipped. */
   collect?(value: unknown, acc: T): void;
+  /** Reads a structured AST node rather than a field on it. */
+  collectNode?(node: AstNode, acc: T): void;
   /** What to bind, when the svg is mounted (`doc` for page lookups such as `details`). */
   plan(acc: T, doc: Document): Plan;
 }

@@ -85,6 +85,26 @@ describe('@mermaid-js/plugin-interactions/loader (D911)', () => {
     expect(rPlainAfter.bindFunctions).toBeUndefined();
   });
 
+  it('loads flowchart gestures only on host opt-in and does not change the serialized SVG', async () => {
+    const { loader, spy } = spiedLoader();
+    const mermaid = createMermaid();
+    await mermaid.registerPlugins([loader]);
+    const plain = await mermaid.render('x', PLAIN);
+    await mermaid.render(
+      'x',
+      `---\nconfig:\n  interactions:\n    flowchartGestures: true\n---\n${PLAIN}`
+    );
+    expect(spy).not.toHaveBeenCalled();
+
+    mermaid.initialize({ interactions: { flowchartGestures: true } } as never);
+    await mermaid.render('x', SEQ_PLAIN);
+    expect(spy).not.toHaveBeenCalled();
+    const enabled = await mermaid.render('x', PLAIN);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(enabled.bindFunctions).toBeTypeOf('function');
+    expect(enabled.svg).toBe(plain.svg);
+  });
+
   it('matches eager strict-mode CALLBACK_IGNORED warning', async () => {
     const eager = createMermaid();
     await eager.registerPlugins([interactions]);

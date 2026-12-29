@@ -1191,3 +1191,4 @@ Known only while `@mermaid-js/plugin-interactions` is registered.
 | --- | --- | --- | --- | --- | --- |
 | `interactions` | object |  | honoured (13.0.0) |  |  |
 | `interactions.foldToggle` | boolean | `true` | honoured (13.0.0) |  | Lets a viewer fold and unfold a JSON diagram's subtrees by clicking a summary row, or the stub of a folded fan-out item: the plugin adds or removes a `path@{ view: collapsed }` or `path@{ view: expanded }` line in the diagram text and draws the diagram again. Only the integrator or viewer sets it; diagram text cannot. Off, the plugin binds no toggle. |
+| `interactions.flowchartGestures` | boolean | `false` | honoured (13.1.0) |  | Opt in to mounted flowchart highlighting and dragging. Clicking a node highlights it and its incident edges. Dragging reroutes only incident paths of supported flat layouts. The diagram source and serialized SVG do not change. Only the integrator may enable this. |

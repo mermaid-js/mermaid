@@ -7,12 +7,14 @@ export const configFragment: ConfigFragment = {
   "id": "interactions",
   "keys": {
     "interactions": {
-      "foldToggle": 0
+      "foldToggle": 0,
+      "flowchartGestures": 0
     }
   },
   "defaults": {
     "interactions": {
-      "foldToggle": true
+      "foldToggle": true,
+      "flowchartGestures": false
     }
   },
   "secure": [

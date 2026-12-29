@@ -257,6 +257,14 @@ function createStartOnLoad(
   };
 }
 
+/** Content-box width: a fixed number from the host, or the current width when tracked. */
+function mountWidth(el: HTMLElement, width: MountOptions['availableWidth']): number | undefined {
+  if (typeof width === 'number') return width;
+  if (width !== true) return undefined;
+  const cs = getComputedStyle(el);
+  return el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+}
+
 export function createDomAdapter(host: DomHost): DomAdapter {
   let counter = 0;
 
@@ -322,6 +330,7 @@ export function createDomAdapter(host: DomHost): DomAdapter {
     const tracksWidth = options.availableWidth === true;
     let source = text;
     let shown: string | undefined;
+    let shownConfig: Readonly<MermaidConfig> | undefined;
     let result: RenderResult | undefined;
     let error: MermaidError | undefined;
     let destroyed = false;
@@ -329,15 +338,8 @@ export function createDomAdapter(host: DomHost): DomAdapter {
     let queued: Promise<RenderResult> | undefined;
     let running: Promise<unknown> = Promise.resolve();
 
-    const width = (): number | undefined => {
-      if (typeof options.availableWidth === 'number') return options.availableWidth;
-      if (!tracksWidth) return undefined;
-      const cs = getComputedStyle(el);
-      return el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    };
-
     async function once(): Promise<RenderResult> {
-      const availableWidth = width();
+      const availableWidth = mountWidth(el, options.availableWidth);
       if (availableWidth !== undefined) lastWidth = Math.round(availableWidth);
       const renderOptions: SvgRenderOptions = {
         id,
@@ -351,13 +353,18 @@ export function createDomAdapter(host: DomHost): DomAdapter {
         // (R-TEXT-5, D33), so its first paint does not block on pending font downloads.
         const next = await draw(drawing, renderOptions, true);
         if (destroyed) return next;
+        const config = host.siteConfig();
+        const resetBindings =
+          !!result?.bindFunctions && (!next.bindFunctions || config !== shownConfig);
         result = next;
         error = undefined;
-        // Font loads and resizes often give the same drawing: leave the DOM alone then.
-        if (next.svg !== shown) {
+        // Reuse identical drawings on font/width refresh. An explicit initialize() can turn off
+        // one lazy binder while another stays active; replace the tree to drop its DOM-only edits.
+        if (next.svg !== shown || resetBindings) {
           el.innerHTML = next.svg;
           shown = next.svg;
         }
+        shownConfig = config;
         // Bound even when the svg is the same: what extensions bind (menus, callbacks) is not
         // in the svg, so it can change on its own. The interactions plugin binds by content,
         // so the same interactions are not bound twice.
@@ -394,7 +401,7 @@ export function createDomAdapter(host: DomHost): DomAdapter {
     let observer: ResizeObserver | undefined;
     if (tracksWidth && typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(() => {
-        const w = width();
+        const w = mountWidth(el, options.availableWidth);
         if (w !== undefined && Math.round(w) !== lastWidth) background();
       });
       observer.observe(el);

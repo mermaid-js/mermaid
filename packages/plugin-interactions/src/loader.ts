@@ -44,6 +44,11 @@ function hasModelInteraction(model: unknown): boolean {
 
 function needsSvgFeature({ config, format, diagram }: ResourceRequest): boolean {
   if (format !== 'svg') return false;
+  if (diagram === 'flowchart')
+    return (
+      (config as { interactions?: { flowchartGestures?: unknown } }).interactions
+        ?.flowchartGestures === true
+    );
   if (diagram === 'pie') return config.pie?.highlightSlice === 'hover';
   if (diagram !== 'json' && diagram !== 'yaml') return false;
   return (config as { interactions?: { foldToggle?: unknown } }).interactions?.foldToggle !== false;
