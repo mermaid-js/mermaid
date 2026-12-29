@@ -50,6 +50,8 @@ export interface Schedule {
   readonly unknownIds: readonly string[];
   /** The same ids once per statement (`after` or `until`) that named them, first-seen order. */
   readonly unknownRefs: readonly UnknownRef[];
+  /** ISO start dates that rolled into another month in the Date fallback, in first-seen order. */
+  readonly normalizedStarts: readonly string[];
   /** End fields that are neither a date nor a duration, in first-seen order (D276). */
   readonly badDurations: readonly string[];
   /** The `badDurations` a milestone wrote: the id of a milestone put where the duration goes. */

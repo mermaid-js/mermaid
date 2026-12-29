@@ -80,6 +80,7 @@ class Scheduler {
     string,
     { id: string; kind: UnknownRef['kind']; milestone: boolean }
   >();
+  private readonly normalizedStarts = new Set<string>();
   private readonly bad = new Set<string>();
   private readonly milestoneBad = new Set<string>();
   /** Task index → tasks waiting for its start (`until`) or end (`after` / previous task). */
@@ -142,6 +143,7 @@ class Scheduler {
       tasks,
       unknownIds: [...this.unknown],
       unknownRefs: [...this.unknownRefs.values()],
+      normalizedStarts: [...this.normalizedStarts],
       badDurations: [...this.bad],
       milestoneBadDurations: [...this.milestoneBad],
       unresolvedIds: [...unresolved],
@@ -281,7 +283,7 @@ class Scheduler {
         table: this.waitEnd,
       });
     }
-    const date = readStartDate(str, this.format, this.nowDate);
+    const date = readStartDate(str, this.format, this.nowDate, this.normalizedStarts);
     if (date === undefined || !isValid(date)) {
       throw new ScheduleError(
         'invalidDate',

@@ -417,7 +417,12 @@ export function parseDuration(str: string): [number, Unit] {
  * then the `Date` constructor, which v12 rejects past the year 10000 either way. `undefined` is
  * v12's `Invalid date:` error.
  */
-export function readStartDate(input: string, template: string, now: Date): Date | undefined {
+export function readStartDate(
+  input: string,
+  template: string,
+  now: Date,
+  normalizedStarts?: Set<string>
+): Date | undefined {
   const str = input.trim();
   const fmt = template.trim();
   if ((fmt === 'x' || fmt === 'X') && RE_DIGITS.test(str)) return new Date(Number(str));
@@ -425,7 +430,13 @@ export function readStartDate(input: string, template: string, now: Date): Date 
   if (strict) return strict;
   const fallback = new Date(str);
   const year = fallback.getFullYear();
-  return isValid(fallback) && year >= -YEAR_LIMIT && year <= YEAR_LIMIT ? fallback : undefined;
+  if (!isValid(fallback) || year < -YEAR_LIMIT || year > YEAR_LIMIT) return undefined;
+  // Date reads ISO date-only strings at UTC midnight. Comparing local dates would flag
+  // valid inputs west of UTC when no dateFormat was given.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str) && !fallback.toISOString().startsWith(str)) {
+    normalizedStarts?.add(str);
+  }
+  return fallback;
 }
 
 /**
