@@ -10,7 +10,8 @@ export type Rgba = readonly [number, number, number, number];
 
 const RE_HEX = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const RE_FUNC = /^(rgba?|hsla?)\(([^()]{1,100})\)$/i;
-const RE_NUM = /^([+-]?(?:\d{1,10}(?:\.\d{1,10})?|\.\d{1,10}))(%|deg)?$/i;
+// Up to 22 decimals, as `RE_LENGTH` in `svg/style.ts`.
+const RE_NUM = /^([+-]?(?:\d{1,10}(?:\.\d{1,22})?|\.\d{1,22}))(%|deg)?$/i;
 
 let named: Map<string, string> | undefined;
 

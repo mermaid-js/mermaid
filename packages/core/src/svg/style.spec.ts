@@ -46,6 +46,38 @@ describe('checkStyle', () => {
     expect(warnings).toEqual([]);
   });
 
+  it('keeps a value with every decimal JavaScript prints', () => {
+    const { warnings, warn } = collect();
+    // The longest a double prints without an exponent: 5 zeros, then 17 digits.
+    const small = String(0.0000012345678901234567);
+    expect(small).toMatch(/^0\.\d{22}$/);
+    const s = checkStyle(
+      [
+        `stroke-width:${10 / 3}px`,
+        `stroke-dasharray:${10 / 3} ${small}`,
+        `opacity:${2 / 3}`,
+        `font-size:${40 / 3}px`,
+        `fill:hsl(${100 / 3} 50% ${200 / 3}%)`,
+      ],
+      warn
+    );
+    expect(s).toEqual({
+      shape: {
+        'stroke-width': `${10 / 3}px`,
+        'stroke-dasharray': `${10 / 3} ${small}`,
+        opacity: `${2 / 3}`,
+        fill: `hsl(${100 / 3} 50% ${200 / 3}%)`,
+      },
+      text: { opacity: `${2 / 3}`, 'font-size': `${40 / 3}px` },
+    });
+    expect(warnings).toEqual([]);
+  });
+
+  it('still bounds the digits of a value', () => {
+    for (const v of [`0.${'3'.repeat(23)}px`, `${'3'.repeat(11)}px`])
+      expect(checkStyle([`stroke-width:${v}`]).shape, v).toEqual({});
+  });
+
   it('strips !important and lets later declarations win', () => {
     expect(checkStyle(['fill:red !important', 'fill:blue']).shape).toEqual({ fill: 'blue' });
   });

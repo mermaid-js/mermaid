@@ -41,9 +41,11 @@ const COLOR_FUNCS: ReadonlySet<string> = new Set([
   'var',
 ]);
 const RE_VAR_ARG = /^\s*--(?:mermaid-|_)[\w-]/;
+// Up to 22 decimals: the most JavaScript prints for a number without an exponent, so a
+// computed value such as `3.3333333333333335px` is kept.
 export const RE_LENGTH =
-  /^-?(?:\d{1,10}(?:\.\d{1,10})?|\.\d{1,10})(?:px|em|rem|ex|ch|pt|pc|cm|mm|in|vw|vh|%)?$/i;
-export const RE_NUMBER = /^(?:\d{1,10}(?:\.\d{1,10})?|\.\d{1,10})%?$/;
+  /^-?(?:\d{1,10}(?:\.\d{1,22})?|\.\d{1,22})(?:px|em|rem|ex|ch|pt|pc|cm|mm|in|vw|vh|%)?$/i;
+export const RE_NUMBER = /^(?:\d{1,10}(?:\.\d{1,22})?|\.\d{1,22})%?$/;
 const RE_FAMILY = /^[\p{L}\p{N}\s,'"_.-]{1,200}$/u;
 const RE_CUSTOM_PROP = /^--[A-Za-z0-9_-]{1,64}$/;
 
@@ -111,7 +113,7 @@ const RE_FUNC = /^[a-z-]+\s*\(.*\)$/i;
 // cspell:ignore prophoto
 const RE_CHANNEL_FUNC =
   /^(?:(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|color\(\s*(?:srgb(?:-linear)?|display-p3|a98-rgb|prophoto-rgb|rec2020|xyz(?:-d50|-d65)?)\s)(.*)\)$/i;
-const RE_CHANNEL = /^(?:[+-]?(?:\d{1,10}(?:\.\d{1,10})?|\.\d{1,10})(?:%|deg|g?rad|turn)?|none)$/i;
+const RE_CHANNEL = /^(?:[+-]?(?:\d{1,10}(?:\.\d{1,22})?|\.\d{1,22})(?:%|deg|g?rad|turn)?|none)$/i;
 // `color-mix(in <space> [<word> hue],` or `light-dark(`: the two colours are group 1.
 const RE_TWO_COLOURS =
   /^(?:color-mix\(\s*in\s+[a-z\d-]+(?:\s+[a-z]+\s+hue)?\s*,|light-dark\()(.*)\)$/i;

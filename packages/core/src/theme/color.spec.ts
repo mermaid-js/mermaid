@@ -18,6 +18,11 @@ describe('colour maths (no khroma)', () => {
     expect(parseColor('hsl(120deg 100% 25%)')).toEqual([0, 127.5, 0, 1]);
   });
 
+  it('reads channels with every decimal JavaScript prints', () => {
+    expect(parseColor(`rgb(${100 / 3}, 0, ${200 / 3})`)).toEqual([100 / 3, 0, 200 / 3, 1]);
+    expect(parseColor(`hsl(120, 100%, 25%, ${2 / 3})`)).toEqual([0, 127.5, 0, 2 / 3]);
+  });
+
   it('leaves colours it cannot compute to CSS', () => {
     for (const c of ['oklch(70% 0.1 200)', 'var(--mermaid-x)', 'notacolor', '#12', 'rgb(1,2)'])
       expect(parseColor(c)).toBeUndefined();
