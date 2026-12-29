@@ -99,7 +99,8 @@ function plainText(label: MeasuredLabel): string | undefined {
     run.italic === true ||
     run.underline === true ||
     run.strike === true ||
-    run.attrs !== undefined;
+    run.attrs !== undefined ||
+    run.link !== undefined;
   return styled ? undefined : run.text;
 }
 

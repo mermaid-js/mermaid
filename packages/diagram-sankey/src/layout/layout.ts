@@ -76,7 +76,16 @@ function nodeLabel(
 function oneLine(label: MeasuredLabel): string | undefined {
   const line = label.lines.length === 1 ? label.lines[0]! : undefined;
   const run: Run | undefined = line?.length === 1 ? line[0] : undefined;
-  if (!run || run.kind || run.bold || run.italic || run.underline || run.strike || run.attrs)
+  if (
+    !run ||
+    run.kind ||
+    run.bold ||
+    run.italic ||
+    run.underline ||
+    run.strike ||
+    run.attrs ||
+    run.link
+  )
     return undefined;
   return run.text;
 }

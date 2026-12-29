@@ -135,7 +135,16 @@ function drawLabel(w: SvgWriter, ast: string, label: SankeyLabel, attrs: Attrs):
 /** v12 L228–279: `g.links` holding one blended `g.link` per link, each with its path. */
 function drawLinks(scene: Scene): void {
   const { w, layout } = scene;
-  w.open('g', { class: 'links', fill: 'none', 'stroke-opacity': SANKEY_METRICS.linkOpacity });
+  // Flows paint over the labels. Let pointer clicks reach any links in the text below.
+  const linked = layout.nodes.some(({ label }) =>
+    label.text.lines.some((line) => line.some((run) => run.link))
+  );
+  w.open('g', {
+    class: 'links',
+    fill: 'none',
+    'stroke-opacity': SANKEY_METRICS.linkOpacity,
+    'pointer-events': linked ? 'none' : undefined,
+  });
   for (const link of layout.links) {
     w.open('g', { class: 'link', 'data-id': link.ast, 'data-ast': link.ast, style: BLEND });
     const { from, c1, c2, to } = link.path;

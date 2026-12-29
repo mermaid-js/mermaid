@@ -1,0 +1,32 @@
+---
+config:
+  sankey:
+    showValues: false
+---
+flowchart TB
+  mermaid sales {
+    xychart
+      x-axis ["`[Q1](https://example.com/sales)`", Q2, Q3]
+      y-axis 0 --> 100
+      bar [40, 75, 60]
+  }
+  mermaid priorities {
+    quadrantChart
+      x-axis Effort
+      y-axis Impact
+      "<a href='https://example.com/priorities'>Sales</a>": [0.3, 0.8]
+      Support: [0.7, 0.4]
+  }
+  mermaid plan {
+    gantt
+      tickInterval 1day
+      <a href='/launch'>Sales</a> :2025-01-01, 4d
+      Support :2025-01-03, 4d
+  }
+  mermaid revenue {
+    sankey
+    "`[Sales](https://example.com/revenue)`",Revenue,60
+    Support,Revenue,40
+  }
+  priorities --> sales
+  plan --> revenue

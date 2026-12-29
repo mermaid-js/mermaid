@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid } from './index.ts';
+import { corpusLabels } from './testing/labels.ts';
 
 describe('inline links (<a> and Markdown [text](url))', () => {
   it('renders HTML <a> and Markdown [text](url) links in flowchart nodes with assertInert()', async () => {
@@ -376,6 +377,19 @@ requirementDiagram
     assertInert(mdAlways.svg);
     expect(mdAlways.warnings).toEqual([]);
     expect(mdAlways.svg).toContain('href="https://example.com"');
+  });
+
+  it('keeps links that fill an entire chart label (D907)', async () => {
+    const { svg, warnings } = await corpusLabels(readFileSync).svgOf(
+      'flowchart/nightly-check/embedded/inline-links.mmd'
+    );
+    assertInert(svg);
+    expect(warnings).toEqual([]);
+    expect(svg).toContain('<a href="https://example.com/sales"');
+    expect(svg).toContain('<a href="https://example.com/priorities"');
+    expect(svg).toContain('<a href="/launch"');
+    expect(svg).toContain('<a href="https://example.com/revenue"');
+    expect(svg).toMatch(/<g class="links"[^>]*pointer-events="none"/);
   });
 
   it('renders the e2e flowchart inline-links fixture cleanly with assertInert()', async () => {
