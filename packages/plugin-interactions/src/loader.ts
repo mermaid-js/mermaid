@@ -4,7 +4,7 @@
  * Registers the `interactions` config fragment and parse claims (`callbacks`, `menus`, `hover`)
  * eagerly without importing the DOM binding modules, and dynamically imports the plugin body on
  * the first render that uses callbacks, sequence actor menus/details, pie slice hover, or
- * JSON/YAML fold toggles.
+ * fold toggles (JSON, YAML, and flowcharts with a subgraph).
  */
 import type { LazyExtension, ResourceRequest } from '@mermaid-js/core';
 import type { AstNode, ParseOutput } from '@mermaid-js/core/parser-kit';
@@ -42,15 +42,17 @@ function hasModelInteraction(model: unknown): boolean {
   return false;
 }
 
-function needsSvgFeature({ config, format, diagram }: ResourceRequest): boolean {
+function needsSvgFeature(model: unknown, { config, format, diagram }: ResourceRequest): boolean {
   if (format !== 'svg') return false;
   if (diagram === 'pie') return config.pie?.highlightSlice === 'hover';
-  if (diagram !== 'json' && diagram !== 'yaml') return false;
+  if (diagram === 'flowchart') {
+    if (!(model as { subgraphs?: unknown[] }).subgraphs?.length) return false;
+  } else if (diagram !== 'json' && diagram !== 'yaml') return false;
   return (config as { interactions?: { foldToggle?: unknown } }).interactions?.foldToggle !== false;
 }
 
 function needsInteractions(parse: ParseOutput<unknown>, request: ResourceRequest): boolean {
-  if (needsSvgFeature(request) || hasModelInteraction(parse.model)) return true;
+  if (needsSvgFeature(parse.model, request) || hasModelInteraction(parse.model)) return true;
   if (
     request.diagram === 'sequence' &&
     request.source !== undefined &&

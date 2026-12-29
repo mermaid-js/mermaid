@@ -316,7 +316,8 @@ export class FlowBuilder extends FlowBuilderBase<
       text: id,
       labelType: 'text',
       styles: [],
-      classes: [],
+      // It styles the subgraph with its id, so it starts with what `class` and `click` gave that.
+      classes: [...(this.container(id)?.classes ?? [])],
       props: own,
     };
     this.vertices.set(id, vertex);

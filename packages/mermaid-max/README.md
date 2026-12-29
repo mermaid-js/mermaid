@@ -5,7 +5,7 @@ Mermaid v13 with every public browser-compatible first-party plugin and layout e
 - `@mermaid-js/plugin-hand-drawn` (`look: handDrawn`)
 - `@mermaid-js/plugin-html-labels` (installed and off by default; enable with `initialize({ htmlLabels: true })`)
 - `@mermaid-js/plugin-icons` (`fa:fa-…` labels and icon shapes, using icon packs registered by your app)
-- `@mermaid-js/plugin-interactions` (click callbacks under `securityLevel: 'loose'`, actor menus, pie hover, JSON/YAML fold toggles)
+- `@mermaid-js/plugin-interactions` (click callbacks under `securityLevel: 'loose'`, actor menus, pie hover, JSON/YAML and flowchart fold toggles)
 - `@mermaid-js/plugin-math` (`$$…$$` TeX math)
 - `@mermaid-js/layout-elk` (`layout: elk` and `elk.*`)
 - `@mermaid-js/layout-tidy-tree` (`layout: tidy-tree`)

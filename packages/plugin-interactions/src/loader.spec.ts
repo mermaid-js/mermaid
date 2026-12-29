@@ -107,6 +107,7 @@ describe('@mermaid-js/plugin-interactions/loader (D911)', () => {
       ['sequence details', SEQ_DETAILS, { securityLevel: 'loose' }],
       ['pie hover', PIE_HOVER],
       ['json fold', JSON_DIAG],
+      ['flowchart fold', 'flowchart TD\n  subgraph one\n    A\n  end\n'],
     ];
     for (const [label, src, cfg] of cases) {
       const eager = createMermaid();

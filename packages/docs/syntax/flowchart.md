@@ -1071,6 +1071,10 @@ id). When a subgraph is collapsed:
 `view: expanded` is the default and renders the subgraph normally, so omitting the
 metadata (or setting `view: expanded`) keeps the existing behavior.
 
+With `@mermaid-js/plugin-interactions` registered, readers can also click a subgraph drawn by
+`mount()` or `run()` to collapse or expand it. The diagram text sets which subgraphs are collapsed at first. Set
+`interactions: { foldToggle: false }` in `initialize` to turn the clicks off.
+
 ## Markdown strings
 
 The "Markdown Strings" feature enhances flowcharts and mind maps by offering a more versatile string type, which supports text formatting options such as bold and italics, and automatically wraps text within labels.
