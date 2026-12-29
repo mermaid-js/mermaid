@@ -59,7 +59,7 @@ Icon --> Manage
 Fallback --> Manage
 ```
 
-Icon actors use Mermaid's icon registry. [Register the required icon pack](../config/plugins.md#icons) before using an icon name from that pack. If an icon is not available, Mermaid renders the standard unknown-icon fallback instead of failing the diagram.
+Icon actors use Mermaid's icon registry. [Register the required icon pack](../config/plugins.md#icons) before using an icon name from that pack. If an icon is not available, Mermaid shows a white `?` on a blue square inside the actor's frame.
 
 Actor metadata accepts only `type`, `icon`, and `business`. An icon cannot be combined with a non-normal `type` or with `business: true`.
 
