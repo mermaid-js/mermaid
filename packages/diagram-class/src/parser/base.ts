@@ -77,6 +77,8 @@ interface Mention {
 const PLAIN_NAME = /^[\p{L}\p{N}_-]+$/u;
 
 export abstract class ParserBase extends TokenParser {
+  /** Each `callback` and `click … call`: its class names, and the range of the statement. */
+  protected readonly callbackActions: { name: Name; range: Range }[] = [];
   /** Class mentions in source order; their ids are set at the end ({@link mentionIds}). */
   protected readonly mentions: Mention[] = [];
   private readonly interfaces = new Map<string, number>();
@@ -592,8 +594,8 @@ export abstract class ParserBase extends TokenParser {
     }
   }
 
-  /** `callback`, `link` and `click` statements, read into their AST node. */
-  protected clickStatement(node: ClassSimpleStmt): void {
+  /** `callback`, `link` and `click` statements, read into their AST node. Returns the class name. */
+  protected clickStatement(node: ClassSimpleStmt): Name {
     const { db } = this;
     const from = this.i;
     const k = this.kind();
@@ -603,14 +605,14 @@ export abstract class ParserBase extends TokenParser {
     node.refs.push(name.raw);
     if (k === T.Callback) {
       const fn = this.str().text;
-      node.callback = { targets: [name.id], name: fn };
+      node.callback = { targets: this.actionTargets(name), name: fn };
       this.tested(STR);
       if (this.kind() === T.Str) node.tooltip = this.val(this.i++);
       db.setClickEvent(name.raw, fn, this.span(from));
     } else if (k === T.Link) {
       node.url = this.str().text;
       this.link(name, node);
-      return;
+      return name;
     } else {
       this.tested(CLICK_ACTION);
       const a = this.kind();
@@ -618,21 +620,64 @@ export abstract class ParserBase extends TokenParser {
         this.i++;
         node.url = this.str().text;
         this.link(name, node);
-        return;
+        return name;
       }
       if (a !== T.CallbackName) this.fail(CLICK_ACTION);
       const fn = this.val(this.i++);
       this.tested(CALLBACK_ARGS);
       const args = this.kind() === T.CallbackArgs ? this.val(this.i++) : undefined;
-      node.callback =
-        args === undefined
-          ? { targets: [name.id], name: fn }
-          : { targets: [name.id], name: fn, args };
+      const targets = this.actionTargets(name);
+      node.callback = args === undefined ? { targets, name: fn } : { targets, name: fn, args };
       this.tested(STR);
       if (this.kind() === T.Str) node.tooltip = this.val(this.i++);
       db.setClickEvent(name.raw, fn, this.span(from), args);
     }
     if (node.tooltip !== undefined) db.setTooltip(name.raw, node.tooltip);
+    return name;
+  }
+
+  /**
+   * The ids of the classes an action names: as in v12, a backtick name can list several, separated
+   * by commas. A comma inside a generic type (`A~K,V~`) separates nothing.
+   */
+  private actionTargets(name: Name): string[] {
+    const names = name.raw.replace(/~[^~]*~/g, (type) => type.replaceAll(',', ' ')).split(',');
+    return names.map((raw) => splitClassName(raw).id).filter((id) => id !== '');
+  }
+
+  /**
+   * Warns about each class a `link` or `click … href` names that no statement above it made: like
+   * v12, the builder then drops the link and makes no class (#2234).
+   */
+  protected checkLinkTargets(name: Name): void {
+    this.checkTargets(name, 'link', 'Declare the class above it.');
+  }
+
+  /**
+   * Warns about each class a `callback` or `click … call` names that the diagram never makes.
+   * Checked at the end: the interactions plugin binds callbacks to the drawn classes, so one
+   * written above its class works.
+   */
+  protected checkCallbackTargets(): void {
+    for (const { name } of this.callbackActions)
+      this.checkTargets(name, 'callback', 'Declare the class.');
+  }
+
+  /** The first callback on a class of the diagram, also when it is written above that class. */
+  protected firstCallbackRange(): Range | undefined {
+    return this.callbackActions.find(({ name }) =>
+      this.actionTargets(name).some((id) => this.db.has(id))
+    )?.range;
+  }
+
+  private checkTargets(name: Name, action: string, fix: string): void {
+    for (const id of this.actionTargets(name))
+      if (!this.db.has(id))
+        this.st.diagnostics.warning(
+          'UNKNOWN_CLASS',
+          `Unknown class \`${id}\`: this ${action} is not applied to it, because a ${action} does not create the class. ${fix}`,
+          name.range
+        );
   }
 
   /** After a link's URL: `[ "tooltip" ] [ target ]`. */

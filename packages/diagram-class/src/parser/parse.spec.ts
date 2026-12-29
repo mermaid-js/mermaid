@@ -134,7 +134,9 @@ note "n"`);
       ['A', 'f', ['A']],
       ['A', 'h', ['']],
     ]);
-    expect(parseClass('classDiagram\nclass A\nclick Z call foo()').diagnostics).toEqual([]);
+    const unknown = parseClass('classDiagram\nclass A\nclick Z call foo()');
+    expect(unknown.model.callbacks).toEqual([]);
+    expect(unknown.diagnostics.map((d) => d.code)).toEqual(['UNKNOWN_CLASS']);
   });
 
   it('gives each opening of a namespace its own id; the model keeps the first', () => {
@@ -169,6 +171,77 @@ note "n"`);
     expect(
       parseClass('classDiagram\nclass A\ncallback A "f"', { claims: ['callbacks'] }).diagnostics
     ).toEqual([]);
+  });
+
+  const ANIMAL_LINKS = ['link Animal "u"', 'click Animal href "u"'];
+  const ANIMAL_CALLBACKS = ['callback Animal "f"', 'click Animal call f()'];
+  const codes = (src: string) =>
+    parseClass(`classDiagram\n${src}`, { claims: ['callbacks'] }).diagnostics.map((d) => d.code);
+
+  it.each([...ANIMAL_LINKS, ...ANIMAL_CALLBACKS])(
+    'warns that `%s` is ignored when nothing makes the class (#2234)',
+    (line) => {
+      const src = `classDiagram\n${line}`;
+      const { diagnostics, model } = parseClass(src);
+      expect(diagnostics.map((d) => [d.severity, d.code])).toEqual([['warning', 'UNKNOWN_CLASS']]);
+      const { start, end } = diagnostics[0]!.range;
+      expect(src.slice(start, end)).toBe('Animal');
+      expect(model.classes).toEqual([]);
+      expect(codes(`Animal <|-- Duck\n${line}`)).toEqual([]);
+    }
+  );
+
+  it('warns about a link above its class, which is lost, but not about a callback (#2234)', () => {
+    for (const line of ANIMAL_LINKS) {
+      expect(codes(`${line}\nclass Animal`)).toEqual(['UNKNOWN_CLASS']);
+      const { model } = parseClass(`classDiagram\n${line}\nclass Animal`);
+      expect(model.classes[0]).not.toHaveProperty('link');
+    }
+    for (const line of ANIMAL_CALLBACKS) expect(codes(`${line}\nclass Animal`)).toEqual([]);
+  });
+
+  it.each(ANIMAL_CALLBACKS)(
+    'warns that `%s` needs the interactions plugin, above its class and below it (#2234)',
+    (line) => {
+      for (const src of [`${line}\nclass Animal`, `class Animal\n${line}`]) {
+        const text = `classDiagram\n${src}`;
+        const { diagnostics } = parseClass(text);
+        expect(diagnostics.map((d) => d.code)).toEqual(['CALLBACK_IGNORED']);
+        expect(diagnostics[0]!.range.start).toBe(text.indexOf(line));
+      }
+    }
+  );
+
+  it('checks each class of a comma-separated link or callback (#2234)', () => {
+    const messages = (line: string) =>
+      parseClass(`classDiagram\nclass A\n${line}`, { claims: ['callbacks'] }).diagnostics.map(
+        (d) => d.message
+      );
+    expect(messages('link `A,Line item` "u"')).toEqual([
+      'Unknown class `Line item`: this link is not applied to it, because a link does not create the class. Declare the class above it.',
+    ]);
+    for (const line of ['callback `A,Line item` "f"', 'click `A,Line item` call f()'])
+      expect(messages(line)).toEqual([
+        'Unknown class `Line item`: this callback is not applied to it, because a callback does not create the class. Declare the class.',
+      ]);
+    for (const line of ['link `A,B` "u"', 'callback `A,B` "f"', 'click `A,B` call f()'])
+      expect(codes(`class A\nclass B\n${line}`)).toEqual([]);
+  });
+
+  it('does not read a comma in a generic type as a second class (#2234)', () => {
+    for (const line of ['link A~K,V~ "u"', 'callback A~K,V~ "f"', 'callback `A,B`~K,V~ "f"'])
+      expect(codes(`class A~K,V~\nclass B\n${line}`)).toEqual([]);
+  });
+
+  it.each([
+    ['A', ['A']],
+    ['A~T~', ['A']],
+    ['A~T~suffix', ['A']],
+    ['A~T~suffix,B', ['A', 'B']],
+    ['A~K,V~,B~T~', ['A', 'B']],
+  ])('reads the callback targets of `%s` as class ids (#2234)', (names, targets) => {
+    const { ast } = parseClass(`classDiagram\ncallback \`${names}\` "f"`);
+    expect(ast.children.at(-1)).toMatchObject({ callback: { targets } });
   });
 
   it('lays out namespaces both ways (class.hierarchicalNamespaces)', () => {

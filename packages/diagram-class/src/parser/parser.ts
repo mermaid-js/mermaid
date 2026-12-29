@@ -96,17 +96,18 @@ class ClassParser extends ParserBase {
     this.header();
     this.document();
     this.mentionIds();
+    this.checkCallbackTargets();
     const warnings = st.diagnostics.list.filter((d) => d.severity === 'warning');
     const model = db.model(warnings);
     const title = this.pre.frontMatter?.title;
     if (title) model.title = title;
-    if (model.callbacks.length > 0 && !options.claims?.includes('callbacks')) {
-      const first = model.callbacks[0];
+    const callback = this.firstCallbackRange();
+    if (callback && !options.claims?.includes('callbacks')) {
       model.warnings.push(
         st.diagnostics.warning(
           'CALLBACK_IGNORED',
           '`callback` and `click … call` are ignored: install the interactions plugin to run callbacks.',
-          first?.range ?? { start: 0, end: 0 }
+          callback
         )
       );
     }
@@ -475,8 +476,9 @@ class ClassParser extends ParserBase {
     };
     out.push(node);
     const errors = st.diagnostics.list.length;
+    let target: Name;
     try {
-      this.clickStatement(node);
+      target = this.clickStatement(node);
     } finally {
       let r = this.span(from);
       if (st.diagnostics.list.length > errors || this.runsToEnd(from)) {
@@ -485,6 +487,8 @@ class ClassParser extends ParserBase {
       node.range = r;
       st.statement('click', r);
     }
+    if (node.url !== undefined) this.checkLinkTargets(target);
+    else this.callbackActions.push({ name: target, range: node.range });
   }
 
   /** One statement at the top level (jison `statement`). */
