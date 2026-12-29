@@ -56,6 +56,8 @@ export const XYCHART_NO_PLOT = 'XYCHART_NO_PLOT';
 export const XYCHART_UNCLOSED_DESCRIPTION = 'XYCHART_UNCLOSED_DESCRIPTION';
 /** Plots read before an `x-axis` with other data keep the x values they saw (D386). */
 export const XYCHART_PLOT_BEFORE_AXIS = 'XYCHART_PLOT_BEFORE_AXIS';
+/** Equal category labels occupy the same band (#9608). */
+export const XYCHART_DUPLICATE_CATEGORY = 'XYCHART_DUPLICATE_CATEGORY';
 
 /** jison's `alphaNumToken`: unquoted text. */
 const ALPHA_NUM = [
@@ -572,6 +574,7 @@ function buildModel(
       if (n.categories || n.data) lastX = n;
     } else if (n.type === 'Axis') yAst = n.id;
   }
+  warnDuplicateCategory(lastX, st);
   // Plots read against other x data: only a later `x-axis` with data (`lastX`) changes it.
   const off = b.plotsOffAxis();
   if (lastX && off.length > 0) {
@@ -599,6 +602,26 @@ function buildModel(
   };
   if (orientation) model.orientation = orientation;
   return withTitle(model, title, frontMatterTitle);
+}
+
+/** The band scale puts equal, trimmed labels at one position. Point to the first repeat. */
+function warnDuplicateCategory(axis: XyChartAxisNode | undefined, st: ParseState): void {
+  if (!axis?.categories) return;
+  const seen = new Map<string, XyChartTextNode>();
+  for (const category of axis.categories) {
+    const label = category.text.trim();
+    const first = seen.get(label);
+    if (first) {
+      st.diagnostics.warning(
+        XYCHART_DUPLICATE_CATEGORY,
+        'Repeated x-axis labels share a position, so bars or line points can overlap. Use distinct labels, such as `Jan` and `Jun`.',
+        category.range,
+        { related: [{ message: 'This label first appears here.', range: first.range }] }
+      );
+      return;
+    }
+    seen.set(label, category);
+  }
 }
 
 /**
