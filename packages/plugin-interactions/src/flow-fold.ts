@@ -2,6 +2,7 @@
  * What the fold toggle (`fold.ts`) needs to know about flowcharts (#5508): which subgraph a click
  * folds, how the click changes the text, and the `−` or `+` badge that shows a subgraph folds.
  */
+import { isUnicodeLetter } from '@mermaid-js/core/parser-kit';
 import type { Scope } from './scope.ts';
 
 /**
@@ -9,14 +10,17 @@ import type { Scope } from './scope.ts';
  * which can hold any character, or a word the lexer reads as a keyword (`class`, `1end`).
  */
 const ID =
-  /^(?!(?:.*[^A-Za-z_-])?(?:end|class|classDef|graph|flowchart|interpolate|linkStyle|style|subgraph|swimlane-beta|_(?:blank|self|top|parent))(?!\w))(?!.*--)[\p{L}\d_-]+$/u;
+  /^(?!(?:.*[^A-Za-z_-])?(?:end|class|classDef|graph|flowchart|interpolate|linkStyle|style|subgraph|swimlane-beta|_(?:blank|self|top|parent))(?!\w))(?!.*--)[\w\x80-\uffff-]+$/;
+/** Whether the lexer reads every character of `path` outside ASCII as a letter. */
+const letters = (path: string) =>
+  path.split('').every((c) => c < '\x80' || isUnicodeLetter(c.charCodeAt(0)));
 
 /** The subgraph `el` draws, and whether it is folded. One with a `click` keeps the author's. */
 export function subgraphTarget(el: Element): { path: string; folded: boolean } | undefined {
   const path = el.getAttribute('data-id') ?? '';
   const own = (el.getAttribute('class') ?? '').split(' ');
   if (!el.getAttribute('data-ast')?.startsWith('s:') || own.includes('clickable')) return undefined;
-  return ID.test(path) ? { path, folded: own.includes('collapsed') } : undefined;
+  return ID.test(path) && letters(path) ? { path, folded: own.includes('collapsed') } : undefined;
 }
 
 const VIEW = /^\s*(\S+)@\{ view: (?:collapsed|expanded) \}\s*$/;

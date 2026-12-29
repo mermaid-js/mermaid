@@ -80,7 +80,7 @@ describe('the fold toggle of a flowchart (#5508)', () => {
   it.each<[string, string, object]>([
     ['a click statement', `${OPEN}  click one "https://example.com"\n`, {}],
     ['a title that cannot be an id', 'flowchart TD\n  subgraph "a(b)"\n    A\n  end\n', {}],
-    ...['class', 'class-a', '1end', '_blank', 'a--b'].map((id): [string, string, object] => [
+    ...['class', 'class-a', '1end', '_blank', 'a--b', '𠮷'].map((id): [string, string, object] => [
       id,
       `flowchart TD\n  subgraph "${id}"\n    A\n  end\n`,
       {},
