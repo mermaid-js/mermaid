@@ -375,7 +375,8 @@ class FlowchartParser extends FlowParser<FlowBuilder, FlowParseOptions, FlowOwnS
     }
     const firstSg = this.firstSubgraphs.get(sgId);
     if (!firstSg) this.firstSubgraphs.set(sgId, node);
-    else if (node.labelRange && firstSg !== node) firstSg.labelSource = node.id;
+    else if (node.labelRange && !firstSg.labelRange && !firstSg.labelSource && firstSg !== node)
+      firstSg.labelSource = node.id;
     frame.outer.push(node);
     this.body = frame.outer;
     this.list = frame.list;

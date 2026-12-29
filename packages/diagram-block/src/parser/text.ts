@@ -179,6 +179,15 @@ export function esc(name: string): string {
   return needsEsc(name) ? slowEsc(name) : name;
 }
 
+function findAdjacentToken(t: TokenStream, from: number, step: -1 | 1, target: number): number {
+  for (let i = from + step; i >= 0 && i < t.length; i += step) {
+    const k = t.kind[i] ?? 0;
+    if (k === target) return i;
+    if (k !== Kind.Comment && k !== Kind.Directive && k !== Kind.Space) return -1;
+  }
+  return -1;
+}
+
 /** Outer (`labelRange`, quotes included) and inner (`labelTextRange`) spans of a block label token (D966). */
 export function labelSpan(
   t: TokenStream,
@@ -187,28 +196,10 @@ export function labelSpan(
   closeKind: number
 ): { labelRange: Range; labelTextRange: Range } {
   const textRange: Range = { start: t.start[tok] ?? 0, end: t.end[tok] ?? 0 };
-  let open = tok - 1;
-  while (open >= 0) {
-    const k = t.kind[open] ?? 0;
-    if (k === openKind) break;
-    if (k !== Kind.Comment && k !== Kind.Directive && k !== Kind.Space) {
-      open = -1;
-      break;
-    }
-    open--;
-  }
-  let close = tok + 1;
-  while (close < t.length) {
-    const k = t.kind[close] ?? 0;
-    if (k === closeKind) break;
-    if (k !== Kind.Comment && k !== Kind.Directive && k !== Kind.Space) {
-      close = -1;
-      break;
-    }
-    close++;
-  }
+  const open = findAdjacentToken(t, tok, -1, openKind);
+  const close = findAdjacentToken(t, tok, 1, closeKind);
   const start = open >= 0 ? (t.start[open] ?? textRange.start) : textRange.start;
-  const end = close >= 0 && close < t.length ? (t.end[close] ?? textRange.end) : textRange.end;
+  const end = close >= 0 ? (t.end[close] ?? textRange.end) : textRange.end;
   return { labelRange: { start, end }, labelTextRange: textRange };
 }
 
@@ -221,14 +212,17 @@ export function trackBlockLabel<N extends AstNode>(
   label: string | undefined,
   allowEmpty: boolean
 ): void {
-  if (isFirst) firsts.set(name, node);
-  else if (
-    node.labelRange &&
-    label !== undefined &&
-    label !== name &&
-    (allowEmpty || label !== '')
-  ) {
-    const first = firsts.get(name);
-    if (first) first.labelSource = node.id;
+  if (isFirst) {
+    firsts.set(name, node);
+    return;
+  }
+  const first = firsts.get(name);
+  if (!first) return;
+  if (node.labelRange && label !== undefined && label !== name && (allowEmpty || label !== '')) {
+    first.labelSource = node.id;
+  } else if (allowEmpty && label === undefined) {
+    delete first.labelSource;
+    delete first.labelRange;
+    delete first.labelTextRange;
   }
 }

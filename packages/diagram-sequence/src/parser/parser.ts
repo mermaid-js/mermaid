@@ -323,6 +323,7 @@ class SequenceParser extends TokenRules {
       name,
       adds,
       firsts: this.firstParticipants,
+      aliasText: alias?.text,
       aliasRange: alias?.range,
       dataAliasRange,
     });

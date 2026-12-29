@@ -31,14 +31,8 @@ import {
   TokenCursor,
   trimmedRange,
 } from '@mermaid-js/core/parser-kit';
-import { STOP } from '@mermaid-js/shared/parser/support';
-import type {
-  ParseOptions,
-  ParseResult,
-  Range,
-  SourceView,
-  StatementSpan,
-} from '@mermaid-js/core/parser-kit';
+import { SectionTracker, STOP } from '@mermaid-js/shared/parser/support';
+import type { ParseOptions, ParseResult, Range, SourceView } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import type {
@@ -153,7 +147,7 @@ class TimelineParser {
   /** A header was read; a missing one was reported once, so a later one is the header. */
   private headerSeen = false;
   /** The open section's statement span: the statements after it nest in it (folding, D259). */
-  private openSection: StatementSpan | undefined;
+  private readonly sectionSpan = new SectionTracker();
 
   constructor(
     private readonly src: string,
@@ -179,7 +173,7 @@ class TimelineParser {
   parse(): TimelineParseResult {
     this.header();
     this.document();
-    this.closeSection(this.src.length);
+    this.sectionSpan.close(this.st, this.src.length, false, (s, e) => this.breaksIn(s, e));
     const { st, pre, src } = this;
     const model: { -readonly [K in keyof TimelineModel]: TimelineModel[K] } = {
       direction: this.direction,
@@ -451,29 +445,14 @@ class TimelineParser {
     const n = this.sections.length + 1;
     const text = this.raw(j).slice(SECTION_PREFIX);
     const range = this.range(j);
-    this.closeSection(range.start, true);
+    this.sectionSpan.close(this.st, range.start, true, (s, e) => this.breaksIn(s, e));
     this.sections.push({ ast: `sec:${n}`, text });
     this.checkNodes(range);
     const secNode: TimelineStatementNode = { id: `sec:${n}`, type: 'Section', range, text };
     const lr = trimmedRange(this.src, { start: range.start + SECTION_PREFIX, end: range.end });
     if (lr) setLabel(secNode, lr);
     this.children.push(secNode);
-    this.openSection = this.st.beginStatement('section', range.start);
-    this.openSection.range.end = range.end;
-  }
-
-  /**
-   * End the open section's span at the start of the line holding `at`, the next `section` (D259:
-   * it folds to the line before the next; blank and comment lines included), or at `at`, the
-   * end of the text; never before its own token.
-   */
-  private closeSection(at: number, next = false): void {
-    const span = this.openSection;
-    if (!span) return;
-    this.openSection = undefined;
-    let end = at;
-    if (next) while (end > span.range.end && !this.breaksIn(end - 1, end)) end--;
-    this.st.endStatement(span, Math.max(end, span.range.end));
+    this.sectionSpan.begin(this.st, range);
   }
 
   /** `title`: v12 `setDiagramTitle($1.substr(6))`; the last one wins. */

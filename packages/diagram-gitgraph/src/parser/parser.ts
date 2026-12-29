@@ -22,17 +22,11 @@
  * parser does not stop at the first error: it reports it, skips to the next line break and
  * carries on (R-PARSE-4). A statement with a syntax error changes nothing.
  */
-import {
-  ExpectedTable,
-  Kind,
-  kindSet,
-  labelRanges,
-  setLabel,
-  trimmedRange,
-} from '@mermaid-js/core/parser-kit';
+import { ExpectedTable, Kind, kindSet, labelRanges, setLabel } from '@mermaid-js/core/parser-kit';
 import { ID_CONTROL, ID_RESERVED, idEscaper } from '@mermaid-js/shared/parser/support';
 import {
   RuleParser,
+  setTitleLabel,
   textProbeMode,
   textStatements,
   textValue,
@@ -441,9 +435,7 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
       tags,
       ...(commitType ? { commitType } : {}),
     };
-    if (tags[0]) setLabel(node, labelRanges(this.src, tags[0].range, { quotes: 'double' }));
-    this.children.push(node);
-    this.st.statement('commit', range);
+    this.recordTaggedNode(node, 'commit', tags);
     if (commitId) this.st.symbol(commitId.value, 'commit', commitId.range, 'def');
     this.git.commit({
       ...(commitId ? { id: commitId } : {}),
@@ -515,9 +507,7 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
       tags,
       ...(commitType ? { commitType } : {}),
     };
-    if (tags[0]) setLabel(node, labelRanges(this.src, tags[0].range, { quotes: 'double' }));
-    this.children.push(node);
-    this.st.statement('merge', range);
+    this.recordTaggedNode(node, 'merge', tags);
     this.st.symbol(branch.value, 'branch', branch.range, 'ref');
     if (commitId) this.st.symbol(commitId.value, 'commit', commitId.range, 'def');
     this.git.merge({
@@ -579,9 +569,7 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
       ...(parent ? { parent } : {}),
       tags,
     };
-    if (tags[0]) setLabel(cpNode, labelRanges(this.src, tags[0].range, { quotes: 'double' }));
-    this.children.push(cpNode);
-    this.st.statement('cherryPick', range);
+    this.recordTaggedNode(cpNode, 'cherryPick', tags);
     if (commitId) this.st.symbol(commitId.value, 'commit', commitId.range, 'ref');
     if (parent) this.st.symbol(parent.value, 'commit', parent.range, 'ref');
     this.git.cherryPick({
@@ -604,11 +592,14 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
     this.eol(k, []);
     const text = (this.texts[word] = textValue(type, image));
     const node: GitStatementNode = { id: this.line(), type, range, text };
-    if (type === 'Title') {
-      const lr = trimmedRange(this.src, { start: range.start + 'title'.length, end: range.end });
-      if (lr) setLabel(node, lr);
-    }
+    if (type === 'Title') setTitleLabel(node, this.src, range);
     this.children.push(node);
     this.st.statement(word, range);
+  }
+
+  private recordTaggedNode(node: GitStatementNode, kind: string, tags: readonly GitValue[]): void {
+    if (tags[0]) setLabel(node, labelRanges(this.src, tags[0].range, { quotes: 'double' }));
+    this.children.push(node);
+    this.st.statement(kind, node.range);
   }
 }

@@ -22,10 +22,8 @@
 import {
   inKindSet,
   isSpace,
-  labelRanges,
   LBRACE,
   localOffset,
-  setLabel,
   SourceOffsets,
 } from '@mermaid-js/core/parser-kit';
 import { eofNote, STOP } from '@mermaid-js/shared/parser/support';
@@ -301,24 +299,25 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
     const r = this.span(from);
     st.statement('connector', r);
     const node: AgentflowConnectorStmt = { id: ast, type: 'Connector', range: r, name, nameRange };
+    this.finishConnectorLabel(node, title, data, replacing);
+    out.push(node);
+    this.separator();
+    return sid;
+  }
+
+  private finishConnectorLabel(
+    node: AgentflowConnectorStmt,
+    title: AgentflowLabelNode | undefined,
+    data: { range: Range; labelRange?: Range } | undefined,
+    replacing: boolean
+  ): void {
     if (title) {
       node.title = title;
       this.applyFlowLabel(node, title);
     }
-    if (data) {
-      node.dataRange = data.range;
-      if (data.labelRange) {
-        const { labelRange, labelTextRange } = labelRanges(this.src, data.labelRange, {
-          quotes: 'both',
-          markdown: true,
-        });
-        setLabel(node, labelRange, labelTextRange);
-      }
-    }
-    if (name !== '') this.trackVertexLabel(name, node);
-    out.push(node);
-    this.separator();
-    return sid;
+    if (data) node.dataRange = data.range;
+    if (replacing) this.firstNodes.delete(node.name);
+    if (node.name !== '') this.trackVertexLabel(node.name, node);
   }
 
   /** `range` without the blanks around its text. */
@@ -493,19 +492,11 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
       node.title = frame.title;
       this.applyFlowLabel(node, frame.title);
     }
-    if (frame.data) {
-      node.dataRange = frame.data.range;
-      if (frame.data.labelRange) {
-        const { labelRange, labelTextRange } = labelRanges(this.src, frame.data.labelRange, {
-          quotes: 'both',
-          markdown: true,
-        });
-        setLabel(node, labelRange, labelTextRange);
-      }
-    }
+    if (frame.data) node.dataRange = frame.data.range;
     const firstFlow = this.firstFlows.get(fid);
     if (!firstFlow) this.firstFlows.set(fid, node);
-    else if (node.labelRange && firstFlow !== node) firstFlow.labelSource = node.id;
+    else if (node.labelRange && !firstFlow.labelRange && !firstFlow.labelSource && firstFlow !== node)
+      firstFlow.labelSource = node.id;
     frame.outer.push(node);
     return fid;
   }

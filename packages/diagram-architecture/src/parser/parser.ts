@@ -582,13 +582,7 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
     const id = this.id(`group:${name.value}`);
     const node: ArchitectureGroupNode = { id, type: 'Group', range, name };
     if (icon) node.icon = icon;
-    if (label) {
-      node.label = label;
-      this.applyBracketLabel(node, label.range);
-    }
-    if (parent) node.parent = parent;
-    this.declare(node, 'group');
-    this.groups.push(node);
+    this.finishNamed(node, 'group', label, parent, this.groups);
   }
 
   /** `"service" ID (STRING | ARCH_ICON)? ARCH_TITLE? ("in" ID)? EOL` */
@@ -609,13 +603,26 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
     const node: ArchitectureServiceNode = { id, type: 'Service', range, name };
     if (iconText) node.iconText = iconText;
     if (icon) node.icon = icon;
+    if (!label && iconText) {
+      setLabel(node, labelRanges(this.src, iconText.range, { quotes: 'both', markdown: true }));
+    }
+    this.finishNamed(node, 'service', label, parent, this.services);
+  }
+
+  private finishNamed<N extends ArchitectureGroupNode | ArchitectureServiceNode>(
+    node: N,
+    kind: 'group' | 'service',
+    label: ArchitectureGroupNode['label'],
+    parent: ArchitectureGroupNode['parent'],
+    list: N[]
+  ): void {
     if (label) {
       node.label = label;
       this.applyBracketLabel(node, label.range);
     }
     if (parent) node.parent = parent;
-    this.declare(node, 'service');
-    this.services.push(node);
+    this.declare(node, kind);
+    list.push(node);
   }
 
   /** `"junction" ID ("in" ID)? EOL` */
@@ -744,19 +751,12 @@ class ArchitectureParser extends RuleParser<PreprocessResult> {
   private text(k: number): void {
     const j = this.i++;
     const image = this.raw(j);
-    const { type, word } = TEXT_STATEMENTS[k] ?? TITLE_STATEMENT;
+    const s = TEXT_STATEMENTS[k] ?? TITLE_STATEMENT;
     const range = withoutIndent(this.src, this.range(j));
     this.eol();
-    const text = (this.texts[word] = textValue(type, image));
-    const id = this.id(word);
-    if (type === 'Title') this.titleAstId = id;
-    const node: ArchitectureStatementNode = { id, type, range, text };
-    if (type === 'Title') {
-      const lr = trimmedRange(this.src, { start: range.start + 'title'.length, end: range.end });
-      if (lr) setLabel(node, lr);
-    }
-    this.children.push(node);
-    this.st.statement(word, range);
+    const text = (this.texts[s.word] = textValue(s.type, image));
+    const id = this.recordTextNode(s, range, text, this.children);
+    if (s.type === 'Title') this.titleAstId = id;
   }
 
   /** Set `labelRange` / `labelTextRange` from a `[…]` label token range (D966). */

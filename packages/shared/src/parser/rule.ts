@@ -8,7 +8,7 @@ export {
   stringValue,
   titleValue,
 } from './common-values.ts';
-export { RuleParser } from './rule-parser.ts';
+export { RuleParser, setTitleLabel } from './rule-parser.ts';
 export type {
   DocumentNode,
   RuleGrammar,

@@ -5,6 +5,7 @@
  */
 import { labelRanges, setLabel } from '@mermaid-js/core/parser-kit';
 import type { AstNode, Hole, Range } from '@mermaid-js/core/parser-kit';
+import { trackFirstLabel } from '@mermaid-js/shared/parser/support';
 import { v12Text } from '@mermaid-js/shared/parser/v12-text';
 
 export interface Trivia extends Range {
@@ -77,19 +78,11 @@ export function setErLabel<N extends AstNode>(
   key?: string
 ): void {
   setLabel(node, labelRanges(src, range, { quotes: 'double', markdown: true }));
-  if (firsts && key !== undefined) trackErFirst(firsts, key, node);
+  if (firsts && key !== undefined) trackFirstLabel(firsts, key, node);
 }
 
-/** Record first ER node per key and update `labelSource` on later labeled mentions (D966). */
-export function trackErFirst<N extends AstNode>(
-  firsts: Map<string, N>,
-  key: string,
-  node: N
-): void {
-  const first = firsts.get(key);
-  if (!first) firsts.set(key, node);
-  else if (node.labelRange && first !== node) first.labelSource = node.id;
-}
+/** Record first ER entity node per key and keep the first accepted alias as `labelSource` (D966). */
+export const trackErFirst = trackFirstLabel;
 
 /** The ASCII word starting at `start` in `src`. */
 export function wordAt(src: string, start: number): string {

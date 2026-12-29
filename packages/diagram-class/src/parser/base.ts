@@ -77,6 +77,20 @@ interface Mention {
   made: boolean;
 }
 
+function assignMentionGroup(name: string, list: readonly Mention[]): void {
+  const base = nodeId(name);
+  const maker = list.find((m) => m.made) ?? list[0];
+  let k = 1;
+  let lastLabeled: AstNode | undefined;
+  for (const m of list) {
+    m.node.id = m === maker ? base : `${base}@${++k}`;
+    if (m.node.labelRange) lastLabeled = m.node;
+  }
+  if (maker && lastLabeled && lastLabeled !== maker.node) {
+    maker.node.labelSource = lastLabeled.id;
+  }
+}
+
 /** A name that reads the same without backticks: letters, digits, `_` and `-`. */
 const PLAIN_NAME = /^[\p{L}\p{N}_-]+$/u;
 
@@ -564,19 +578,7 @@ export abstract class ParserBase extends TokenParser {
       if (!list) byName.set(m.classId, (list = []));
       list.push(m);
     }
-    for (const [name, list] of byName) {
-      const base = nodeId(name);
-      const maker = list.find((m) => m.made) ?? list[0];
-      let k = 1;
-      let lastLabeled: AstNode | undefined;
-      for (const m of list) {
-        m.node.id = m === maker ? base : `${base}@${++k}`;
-        if (m.node.labelRange) lastLabeled = m.node;
-      }
-      if (maker && lastLabeled && lastLabeled !== maker.node) {
-        maker.node.labelSource = lastLabeled.id;
-      }
-    }
+    for (const [name, list] of byName) assignMentionGroup(name, list);
   }
 
   /** `i:<name>`, then `@2`, … : the AST id of a lollipop interface end. */

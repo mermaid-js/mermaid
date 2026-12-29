@@ -43,12 +43,12 @@ import {
   type RelatedInfo,
   setLabel,
   skipTo,
-  trimmedRange,
 } from '@mermaid-js/core/parser-kit';
 import { ID_CONTROL, ID_RESERVED, idEscaper, STOP } from '@mermaid-js/shared/parser/support';
 import {
   type RuleGrammar,
   RuleParser,
+  setTitleLabel,
   textProbeMode,
   textStatements,
   textValue,
@@ -497,10 +497,7 @@ class CynefinParser extends RuleParser<PreprocessResult> {
     const range = withoutIndent(this.src, this.range(j));
     const text = (this.texts[word] = textValue(type, this.raw(j)));
     const node: CynefinStatementNode = { id: this.id(word), type, range, text };
-    if (type === 'Title') {
-      const lr = trimmedRange(this.src, { start: range.start + 'title'.length, end: range.end });
-      if (lr) setLabel(node, lr);
-    }
+    if (type === 'Title') setTitleLabel(node, this.src, range);
     this.children.push(node);
     this.st.statement(word, range);
     this.eol();

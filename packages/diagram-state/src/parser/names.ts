@@ -9,6 +9,7 @@ import {
   trimmedRange,
 } from '@mermaid-js/core/parser-kit';
 import type { AstNode, Range } from '@mermaid-js/core/parser-kit';
+import { trackFirstLabel } from '@mermaid-js/shared/parser/support';
 
 /** The composite state a document is the body of. */
 export interface Scope {
@@ -58,12 +59,8 @@ export function setQuotedLabel(node: AstNode, src: string, inner: Range): void {
   setLabel(node, labelRanges(src, outer, { quotes: 'double', markdown: true }));
 }
 
-/** Record the first node per key and point its `labelSource` to later labeled mentions (D966). */
-export function trackLabel<N extends AstNode>(firsts: Map<string, N>, key: string, node: N): void {
-  const first = firsts.get(key);
-  if (!first) firsts.set(key, node);
-  else if (node.labelRange && first !== node) first.labelSource = node.id;
-}
+/** Record the first node per key and keep the first description as `labelSource` (D966). */
+export const trackLabel = trackFirstLabel;
 
 /** Set `labelRange`/`labelTextRange` from a `[…]` embed title token range (D966). */
 export function setBracketLabel(node: AstNode, src: string, r: Range): void {

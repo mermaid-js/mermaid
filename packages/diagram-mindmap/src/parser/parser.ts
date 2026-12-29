@@ -299,12 +299,10 @@ class MindmapParser extends TreeParser<Lexed, PreprocessResult> {
     parts.shape = shapeOf(opener, this.raw(close));
   }
 
-  /** v12 `addNode`: the node's place in the tree, or the second-root error. */
-  private addNode(parts: NodeParts): void {
-    const { nodeId, label, shape, indent, range, markdown, textTok } = parts;
-    const id = nodeId ?? label;
+  private createNodeAst(parts: NodeParts): MindmapNodeNode {
+    const { nodeId, label, shape, indent, range, textTok } = parts;
     const node: MindmapNodeNode = {
-      id: this.st.ids.node(id.trim()),
+      id: this.st.ids.node((nodeId ?? label).trim()),
       type: 'Node',
       range,
       label,
@@ -315,6 +313,14 @@ class MindmapParser extends TreeParser<Lexed, PreprocessResult> {
     if (nodeId !== undefined) node.nodeId = nodeId;
     if (textTok !== undefined) this.setShapeLabel(node, textTok);
     else this.setBareLabel(node, range);
+    return node;
+  }
+
+  /** v12 `addNode`: the node's place in the tree, or the second-root error. */
+  private addNode(parts: NodeParts): void {
+    const { nodeId, label, shape, indent, range, markdown } = parts;
+    const id = nodeId ?? label;
+    const node = this.createNodeAst(parts);
     this.children.push(node);
     this.lastAst = node;
     const first = this.nodes.length === 0;

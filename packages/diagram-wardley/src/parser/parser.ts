@@ -562,6 +562,20 @@ class WardleyParser extends RuleParser<PreprocessResult> {
     this.done(node, 'component');
   }
 
+  private finishLinkLabel(
+    node: WardleyLinkNode,
+    arrow: number | undefined,
+    linkLabelTok: number | undefined
+  ): void {
+    this.drawnLinkLabel(node, arrow);
+    setWardleyLinkLabel(
+      node,
+      this.src,
+      arrow === undefined ? undefined : this.range(arrow),
+      linkLabelTok === undefined ? undefined : this.range(linkLabelTok)
+    );
+  }
+
   /** What may follow a component's last part (the probe's list, and the message's). */
   private afterComponent(node: WardleyComponentNode): readonly number[] {
     if (node.inertia) return LINE_END;
@@ -601,13 +615,7 @@ class WardleyParser extends RuleParser<PreprocessResult> {
       linkLabelTok = this.i++;
       node.linkLabel = linkLabelValue(this.displayed(linkLabelTok));
     }
-    this.drawnLinkLabel(node, arrow);
-    setWardleyLinkLabel(
-      node,
-      this.src,
-      arrow === undefined ? undefined : this.range(arrow),
-      linkLabelTok === undefined ? undefined : this.range(linkLabelTok)
-    );
+    this.finishLinkLabel(node, arrow, linkLabelTok);
     node.range.end = this.end();
     if (node.linkLabel !== undefined) this.eol();
     else this.eol(node.toPort ? AFTER_TO_PORT : AFTER_TO);

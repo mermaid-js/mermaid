@@ -118,6 +118,27 @@ export abstract class ItemReader extends UsecaseReader {
     };
   }
 
+  private readLabeledId(
+    id: string,
+    range: Range,
+    open: number
+  ): NameRead & { shape?: UsecaseShape } {
+    this.i++;
+    const close = open === T.LParen ? T.RParen : T.RBracket;
+    const read = this.nodeLabel(close);
+    this.expect(close);
+    return {
+      id,
+      label: read.label,
+      range,
+      written: range,
+      generated: false,
+      labelRange: read.range,
+      ...(read.textRange ? { labelTextRange: read.textRange } : {}),
+      shape: open === T.LParen ? 'ellipse' : 'rect',
+    };
+  }
+
   /** `ID ('(' label ')' [ '[' label ']' ])? | STR | MD`; `brackets` allows `[ … ]`. */
   protected name(brackets: boolean): NameRead & { shape?: UsecaseShape } {
     this.tested(NAMES);
@@ -129,26 +150,22 @@ export abstract class ItemReader extends UsecaseReader {
       this.tested(brackets ? P_OPEN_LABEL : P_OPEN_PAREN);
       const open = this.kind();
       if (open === T.LParen || (brackets && open === T.LBracket)) {
-        this.i++;
-        const read = this.nodeLabel(open === T.LParen ? T.RParen : T.RBracket);
-        this.expect(open === T.LParen ? T.RParen : T.RBracket);
-        return {
-          id,
-          label: read.label,
-          range,
-          written: range,
-          generated: false,
-          labelRange: read.range,
-          ...(read.textRange ? { labelTextRange: read.textRange } : {}),
-          shape: open === T.LParen ? 'ellipse' : 'rect',
-        };
+        return this.readLabeledId(id, range, open);
       }
       return { id, label: { raw: id, type: 'text' }, range, written: range, generated: false };
     }
     if (k === T.PlainString || k === T.MarkdownString) {
       const written = this.range();
-      const { label, range } = this.quotedLabel(this.i++);
-      return { id: generatedId(label.raw), label, range, written, generated: true };
+      const { label, range, rawRange } = this.quotedLabel(this.i++);
+      return {
+        id: generatedId(label.raw),
+        label,
+        range,
+        written,
+        generated: true,
+        labelRange: rawRange,
+        labelTextRange: range,
+      };
     }
     this.fail(NAMES);
   }

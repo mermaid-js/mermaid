@@ -120,7 +120,7 @@ export abstract class FlowParser<
   private readonly styledOnly = new Map<string, AstId>();
 
   /** First AST node per vertex name, so later labeled mentions can set `labelSource` (D966). */
-  private readonly firstNodes = new Map<string, AstNode>();
+  protected readonly firstNodes = new Map<string, AstNode>();
 
   /** Record `node` as a mention of vertex `name` and link `labelSource` when it writes a label. */
   protected trackVertexLabel(name: string, node: AstNode): void {
@@ -310,12 +310,11 @@ export abstract class FlowParser<
     node.dataRange = data.range;
     node.range = { start: node.range.start, end: data.range.end };
     if (data.labelRange) {
-      const { labelRange, labelTextRange } = labelRanges(this.src, data.labelRange, {
-        quotes: 'both',
-        markdown: true,
-      });
-      setLabel(node, labelRange, labelTextRange);
-      this.trackVertexLabel(node.name, node);
+      setLabel(node, labelRanges(this.src, data.labelRange, { quotes: 'both', markdown: true }));
+      const label = data.value?.label;
+      if (typeof label === 'string' && label !== '') {
+        this.trackVertexLabel(node.name, node);
+      }
     }
   }
 
@@ -472,6 +471,9 @@ export abstract class FlowParser<
   ): void {
     const { db } = this;
     const fromOf = byName(starts);
+    const edgeLabel = label
+      ? labelRanges(this.src, label.range, { quotes: 'double', markdown: true })
+      : undefined;
     const toOf = byName(ends);
     for (let k = before; k < db.edges.length; k++) {
       const edge = db.edges[k] as (typeof db.edges)[number];
@@ -489,9 +491,9 @@ export abstract class FlowParser<
         edgeId: edge.id,
         linkRange,
       };
-      if (label) {
+      if (label && edgeLabel) {
         ast.label = label;
-        this.applyFlowLabel(ast, label);
+        setLabel(ast, edgeLabel);
       }
       chain.push(ast);
     }

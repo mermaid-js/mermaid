@@ -18,7 +18,7 @@
  * left out of the model.
  */
 import { DEFAULT_LIMITS, LIMIT_CODES } from '@mermaid-js/core/limits';
-import { Kind, kindSet, setLabel, trimmedRange } from '@mermaid-js/core/parser-kit';
+import { Kind, kindSet, labelRanges, setLabel, trimmedRange } from '@mermaid-js/core/parser-kit';
 import type { ExpectedTable, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
@@ -497,7 +497,7 @@ export abstract class RailroadParser extends RuleParser<PreprocessResult> {
       const kw = this.src.indexOf('title', range.start);
       if (kw >= 0 && kw + 5 <= range.end) {
         const lr = trimmedRange(this.src, { start: kw + 5, end: range.end });
-        if (lr) setLabel(node, lr);
+        if (lr) setLabel(node, labelRanges(this.src, lr, { quotes: 'both' }));
       }
     }
     this.children.push(node);

@@ -954,13 +954,8 @@ class C4Parser {
     slot: number
   ): void {
     let chosen: Arg | undefined;
-    for (const a of args) {
-      if (a.name === 'label') chosen = a;
-    }
-    if (!chosen) {
-      const pos = args[slot];
-      if (pos && pos.name === undefined) chosen = pos;
-    }
+    for (const a of args) if (a.name === 'label') chosen = a;
+    if (!chosen && args[slot]?.name === undefined) chosen = args[slot];
     if (!chosen) return;
     let raw = chosen.range;
     if (chosen.name !== undefined) {
@@ -968,11 +963,12 @@ class C4Parser {
       if (open < 0 || open >= raw.end) return;
       raw = { start: open, end: raw.end };
     }
-    if (raw.end <= raw.start) return;
-    setLabel(node, labelRanges(this.src, raw, { quotes: 'double', markdown: true, trim: true }));
+    if (raw.end > raw.start) {
+      setLabel(node, labelRanges(this.src, raw, { quotes: 'double', markdown: true, trim: true }));
+    }
   }
 
-  /** Record the first node per alias and point its `labelSource` to later labeled mentions (D966). */
+  /** Record the first node per alias and update or clear its active `labelSource` (D966). */
   private trackMergedLabel<N extends C4ElementNode | C4BoundaryNode>(
     firsts: Map<string, N>,
     alias: string,
@@ -980,8 +976,17 @@ class C4Parser {
   ): void {
     if (alias === '') return;
     const first = firsts.get(alias);
-    if (!first) firsts.set(alias, node);
-    else if (node.labelRange) first.labelSource = node.id;
+    if (!first) {
+      firsts.set(alias, node);
+      return;
+    }
+    if (node.labelRange) {
+      first.labelSource = node.id;
+    } else {
+      delete first.labelSource;
+      delete first.labelRange;
+      delete first.labelTextRange;
+    }
   }
 
   // ---- end of the text ------------------------------------------------------------------

@@ -576,7 +576,7 @@ describe('DocumentSnapshot.labelOf (D966)', () => {
     const tv = 'treeView-beta\n  title Repo\n  "my app/"\n    index.ts';
     expect(textOf(tv, 'title')).toEqual({ text: 'Repo', raw: 'Repo', nodeId: 'title' });
     expect(textOf(tv, 'node:my app')).toEqual({
-      text: 'my app/',
+      text: 'my app',
       raw: '"my app/"',
       nodeId: 'node:my app',
     });

@@ -72,5 +72,5 @@ export function setVennTitleLabel(node: AstNode, src: string): void {
     start: Math.min(node.range.start + 6, node.range.end),
     end: node.range.end,
   });
-  if (r) setLabel(node, labelRanges(src, r, { quotes: 'double' }));
+  if (r) setLabel(node, labelRanges(src, r, { quotes: 'double', markdown: true }));
 }

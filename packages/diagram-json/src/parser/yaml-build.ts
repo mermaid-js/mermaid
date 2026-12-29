@@ -1,4 +1,4 @@
-import { labelRanges, setLabel } from '@mermaid-js/core/parser-kit';
+import { labelRanges, setLabel, trimmedRange } from '@mermaid-js/core/parser-kit';
 import type { ParseState } from '@mermaid-js/core/parser-kit';
 import { JSON_DUPLICATE_KEY } from '../codes.ts';
 import type { JsonMember, JsonObject, JsonScalar, JsonValue } from '../model.ts';
@@ -22,6 +22,18 @@ export interface Built<M extends JsonValue = JsonValue, A extends JsonValueNode 
   readonly node: A;
 }
 
+function setYamlStringLabel(strNode: JsonValueNode, src: string, node: YamlScalarNode): void {
+  const { range, style } = node;
+  if (style === 'literal' || style === 'folded') {
+    const nl = src.indexOf('\n', range.start);
+    const body =
+      nl >= 0 && nl < range.end ? trimmedRange(src, { start: nl + 1, end: range.end }) : undefined;
+    if (body) setLabel(strNode, body);
+    return;
+  }
+  setLabel(strNode, labelRanges(src, range, { quotes: 'both', trim: true }));
+}
+
 function buildScalar(node: YamlScalarNode, src: string, { path, ast }: Place): Built {
   const { range, value } = node;
   if (value === null) {
@@ -41,7 +53,7 @@ function buildScalar(node: YamlScalarNode, src: string, { path, ast }: Place): B
     };
   }
   const strNode: JsonValueNode = { id: ast, type: 'String', range };
-  setLabel(strNode, labelRanges(src, range, { quotes: 'both', trim: true }));
+  setYamlStringLabel(strNode, src, node);
   return {
     value: {
       type: 'string',

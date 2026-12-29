@@ -68,6 +68,41 @@ const isRange = (r: unknown): r is Range => {
 const holds = (outer: Range, inner: Range): boolean =>
   outer.start <= inner.start && inner.end <= outer.end;
 
+/** Follow `labelSource` pointers from `startId`, memoizing every visited node in `resolved`. */
+function resolveLabelTarget(
+  startId: AstId,
+  nodes: ReadonlyMap<AstId, AstNode>,
+  resolved: Map<AstId, AstNode>
+): AstNode {
+  const cached = resolved.get(startId);
+  if (cached) return cached;
+  const startNode = nodes.get(startId)!;
+  if (typeof startNode.labelSource !== 'string') {
+    resolved.set(startId, startNode);
+    return startNode;
+  }
+  const chain: AstId[] = [startId];
+  const seen = new Set<AstId>(chain);
+  let cur: AstNode = startNode;
+  while (typeof cur.labelSource === 'string') {
+    const nextId = cur.labelSource;
+    const hit = resolved.get(nextId);
+    if (hit) {
+      cur = hit;
+      break;
+    }
+    if (seen.has(nextId)) break;
+    const next = nodes.get(nextId);
+    if (!next) break;
+    seen.add(nextId);
+    chain.push(nextId);
+    cur = next;
+  }
+  const target = isRange(cur.labelRange) ? cur : startNode;
+  for (const id of chain) resolved.set(id, isRange(cur.labelRange) ? cur : nodes.get(id)!);
+  return target;
+}
+
 /**
  * Every AST id with an editable label → its resolved {@link AstLabel}. Follows `labelSource`
  * pointers (with cycle protection) and ignores malformed ranges from third-party facets.
@@ -82,20 +117,9 @@ export function astLabels(root: AstNode | undefined, textLength: number): Map<As
   };
   walk(root);
   const bounds: Range = { start: 0, end: textLength };
-  for (const [id, startNode] of nodes) {
-    let target: AstNode = startNode;
-    if (typeof startNode.labelSource === 'string') {
-      const seen = new Set<AstId>([id]);
-      let cur: AstNode = startNode;
-      while (typeof cur.labelSource === 'string') {
-        if (seen.has(cur.labelSource)) break;
-        seen.add(cur.labelSource);
-        const next = nodes.get(cur.labelSource);
-        if (!next) break;
-        cur = next;
-      }
-      if (isRange(cur.labelRange)) target = cur;
-    }
+  const resolved = new Map<AstId, AstNode>();
+  for (const id of nodes.keys()) {
+    const target = resolveLabelTarget(id, nodes, resolved);
     const lr = target.labelRange;
     if (!isRange(lr) || !holds(bounds, lr)) continue;
     const tr =

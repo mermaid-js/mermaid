@@ -108,6 +108,21 @@ export interface BoxData {
   wrap?: boolean;
 }
 
+/** Split a single-line box rest into its optional colour prefix and trailing title index. */
+function boxColorSplit(str: string): number {
+  for (let i = 0; i < str.length; i++) if (isLineEnd(str.charCodeAt(i))) return -1;
+  const fn = /^(?:rgba?|hsla?)/.exec(str);
+  if (fn) {
+    let j = fn[0].length;
+    while (j < str.length && isSpace(str.charCodeAt(j))) j++;
+    const close = str.lastIndexOf(')');
+    if (str.charCodeAt(j) === LPAREN && close > j) return close + 1;
+  }
+  let split = 0;
+  while (split < str.length && isWord(str.charCodeAt(split))) split++;
+  return split;
+}
+
 /**
  * v12 `parseBoxData`: the colour first (`rgb(…)`, `rgba(…)`, `hsl(…)`, `hsla(…)` or a word),
  * the title after it. A first word that is not a CSS colour makes the whole text the title.
@@ -116,21 +131,8 @@ export interface BoxData {
 export function parseBoxData(str: string): BoxData {
   let color = 'transparent';
   let title: string | undefined;
-  let line = true;
-  for (let i = 0; i < str.length; i++) if (isLineEnd(str.charCodeAt(i))) line = false;
-  if (line) {
-    let split = -1;
-    const fn = /^(?:rgba?|hsla?)/.exec(str);
-    if (fn) {
-      let j = fn[0].length;
-      while (j < str.length && isSpace(str.charCodeAt(j))) j++;
-      const close = str.lastIndexOf(')');
-      if (str.charCodeAt(j) === LPAREN && close > j) split = close + 1;
-    }
-    if (split < 0) {
-      split = 0;
-      while (split < str.length && isWord(str.charCodeAt(split))) split++;
-    }
+  const split = boxColorSplit(str);
+  if (split >= 0) {
     const head = str.slice(0, split);
     const tail = str.slice(split);
     if (head) color = head.trim();
@@ -218,6 +220,36 @@ export interface ParticipantData {
   unknownType?: string;
 }
 
+/** Locate the `alias` value span in a parsed YAML map node (adjusted by wrapper `shift`). */
+function findYamlAliasRange(
+  root:
+    | { kind: string; pairs?: readonly { key: string; value?: { range: Range } }[] }
+    | null
+    | undefined,
+  shift: number,
+  maxLen: number
+): Range | undefined {
+  if (root?.kind !== 'map' || !root.pairs) return undefined;
+  let found: Range | undefined;
+  for (const pair of root.pairs) {
+    if (pair.key !== 'alias' || !pair.value) continue;
+    const start = pair.value.range.start - shift;
+    const end = pair.value.range.end - shift;
+    if (start >= 0 && end <= maxLen && end > start) found = { start, end };
+  }
+  return found;
+}
+
+/** Decode `type` from a participant `@{ … }` YAML map. */
+function applyParticipantType(type: unknown, out: ParticipantData): void {
+  if (typeof type === 'string' && (KINDS as readonly string[]).includes(type)) {
+    out.type = type as ParticipantKind;
+  } else if (type !== undefined && type !== null) {
+    out.type = 'participant';
+    out.unknownType = typeof type === 'string' ? type : JSON.stringify(type);
+  }
+}
+
 /**
  * The `@{ … }` data: v12 read it as YAML (JSON schema), wrapped in braces when it is one line,
  * and took `type` and `alias` from it (DB:164–177).
@@ -229,28 +261,14 @@ export function participantData(text: string, lean = false): ParticipantData {
   const result = treeResult ?? parseYaml(wrapped);
   const error = result.diagnostics.find((d) => d.severity === 'error');
   if (error) return { error: error.message };
-  const value = result.value;
-  if (!isYamlMap(value)) return {};
+  if (!isYamlMap(result.value)) return {};
   const out: ParticipantData = {};
-  const { type, alias } = value;
-  if (typeof type === 'string' && (KINDS as readonly string[]).includes(type)) {
-    out.type = type as ParticipantKind;
-  } else if (type !== undefined && type !== null) {
-    out.type = 'participant';
-    out.unknownType = typeof type === 'string' ? type : JSON.stringify(type);
-  }
+  applyParticipantType(result.value.type, out);
+  const { alias } = result.value;
   if (typeof alias === 'string' && alias !== '') {
     out.alias = alias;
-    if (treeResult?.root?.kind === 'map') {
-      const shift = multiline ? 0 : 2;
-      for (const pair of treeResult.root.pairs) {
-        if (pair.key === 'alias' && pair.value) {
-          const start = pair.value.range.start - shift;
-          const end = pair.value.range.end - shift;
-          if (start >= 0 && end <= text.length && end > start) out.aliasRange = { start, end };
-        }
-      }
-    }
+    const aliasRange = findYamlAliasRange(treeResult?.root, multiline ? 0 : 2, text.length);
+    if (aliasRange) out.aliasRange = aliasRange;
   }
   return out;
 }
@@ -272,17 +290,19 @@ export interface ParticipantLabelInput {
   readonly name: string;
   readonly adds: boolean;
   readonly firsts: Map<string, AstNode>;
+  readonly aliasText?: string;
   readonly aliasRange: Range | undefined;
   readonly dataAliasRange: Range | undefined;
 }
 
 /** Set `labelRange` on a participant statement and update `firsts` `labelSource` (D966). */
 export function applyParticipantLabel(p: ParticipantLabelInput): void {
-  if (p.aliasRange) {
+  const useData = p.dataAliasRange !== undefined && (!p.aliasRange || p.aliasText === p.name);
+  if (useData) {
+    setLabel(p.node, labelRanges(p.src, p.dataAliasRange, { quotes: 'both' }));
+  } else if (p.aliasRange) {
     const lr = trimmedRange(p.src, p.aliasRange);
     if (lr) setLabel(p.node, lr);
-  } else if (p.dataAliasRange) {
-    setLabel(p.node, labelRanges(p.src, p.dataAliasRange, { quotes: 'both' }));
   }
   if (!p.adds) return;
   const first = p.firsts.get(p.name);
@@ -334,7 +354,7 @@ export function readParticipantData(
   return r.start >= range.start && r.end <= range.end ? r : undefined;
 }
 
-/** Set `labelRange` on a box statement from its trailing text (D966). */
+/** Set `labelRange` on a box statement from its raw trailing text (D966). */
 export function setBoxLabel(
   node: AstNode,
   src: string,
@@ -342,7 +362,10 @@ export function setBoxLabel(
   text: string | undefined
 ): void {
   if (!text) return;
-  const idx = src.slice(restRange.start, restRange.end).lastIndexOf(text);
-  if (idx >= 0)
-    setLabel(node, { start: restRange.start + idx, end: restRange.start + idx + text.length });
+  const raw = src.slice(restRange.start, restRange.end);
+  const split = boxColorSplit(raw);
+  const hasColor = split > 0 && isCssColor(raw.slice(0, split).trim());
+  const start = restRange.start + (hasColor ? split : 0);
+  const lr = trimmedRange(src, { start, end: restRange.end });
+  if (lr) setLabel(node, lr);
 }

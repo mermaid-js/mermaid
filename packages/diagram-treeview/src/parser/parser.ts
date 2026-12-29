@@ -511,6 +511,23 @@ class TreeViewParser extends TokenParser<LineTokenView> {
     );
   }
 
+  private applyNodeLabel(
+    node: TreeViewNodeNode,
+    nameRange: Range,
+    quoted: boolean,
+    directory: boolean
+  ): void {
+    const lr = quoted
+      ? labelRanges(this.src, nameRange, { quotes: 'both', markdown: true })
+      : { labelRange: nameRange };
+    const textRange = lr.labelTextRange ?? lr.labelRange;
+    const end =
+      directory && textRange.end > textRange.start && this.src.charAt(textRange.end - 1) === '/'
+        ? textRange.end - 1
+        : textRange.end;
+    setLabel(node, lr.labelRange, { start: textRange.start, end });
+  }
+
   /** `TreeNode: INDENTATION? (QUOTED_NAME | BARE_NAME) (annotation)*` */
   private node(): void {
     const first = !this.started;
@@ -543,10 +560,7 @@ class TreeViewParser extends TokenParser<LineTokenView> {
       level,
       depth: 0,
     };
-    setLabel(
-      node,
-      quoted ? labelRanges(this.src, nameRange, { quotes: 'both', markdown: true }) : nameRange
-    );
+    this.applyNodeLabel(node, nameRange, quoted, directory);
     for (;;) {
       this.tested(ANNOTATION);
       const a = this.kind();

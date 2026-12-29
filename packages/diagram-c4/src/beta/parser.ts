@@ -31,10 +31,10 @@ import {
   setLabel,
   significantTokens,
   skipTo,
-  trimmedRange,
   kindSet,
 } from '@mermaid-js/core/parser-kit';
 import { eofNote, foundText, Stop, STOP } from '@mermaid-js/shared/parser/support';
+import { setTitleLabel } from '@mermaid-js/shared/parser/rule';
 import { probeTested, tokenRange, OffsetTokenParser } from '@mermaid-js/shared/parser/document';
 import type { ParseResult, Range, TokenStream, TokenView } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
@@ -650,10 +650,7 @@ class C4BetaParser extends OffsetTokenParser {
     const text = textValue(type, this.raw(j));
     const word = type.charAt(0).toLowerCase() + type.slice(1);
     const node: C4BetaTextNode = { id: this.ids.next(word), type, range, text };
-    if (type === 'Title') {
-      const lr = trimmedRange(this.src, { start: range.start + 'title'.length, end: range.end });
-      if (lr) setLabel(node, lr);
-    }
+    if (type === 'Title') setTitleLabel(node, this.src, range);
     this.children.push(node);
     this.state.statement(word, range);
     this.eol();

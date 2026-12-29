@@ -32,8 +32,6 @@ import {
   Kind,
   kindSet,
   labelRanges,
-  setLabel,
-  trimmedRange,
 } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import {
@@ -527,18 +525,11 @@ class RadarParser extends RuleParser<PreprocessResult> {
   /** `(ACC_DESCR | ACC_TITLE | TITLE) EOL` */
   private text(k: number): void {
     const j = this.i++;
-    const { type, word: kind } = TEXT_STATEMENTS[k] ?? TITLE_STATEMENT;
+    const s = TEXT_STATEMENTS[k] ?? TITLE_STATEMENT;
     const range = withoutIndent(this.src, this.range(j));
-    const text = (this.texts[kind] = textValue(type, this.raw(j)));
-    const id = this.id(kind);
-    if (type === 'Title') this.titleAstId = id;
-    const node: RadarStatementNode = { id, type, range, text };
-    if (type === 'Title') {
-      const lr = trimmedRange(this.src, { start: range.start + 'title'.length, end: range.end });
-      if (lr) setLabel(node, lr);
-    }
-    this.children.push(node);
-    this.st.statement(kind, range);
+    const text = (this.texts[s.word] = textValue(s.type, this.raw(j)));
+    const id = this.recordTextNode(s, range, text, this.children);
+    if (s.type === 'Title') this.titleAstId = id;
     this.eol();
   }
 

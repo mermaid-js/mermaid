@@ -19,7 +19,7 @@ type Editor = Pick<
   | 'focus'
 >;
 
-type SelectLabelEditor = Pick<
+export type SelectLabelEditor = Pick<
   Monaco.editor.ICodeEditor,
   'getModel' | 'setSelection' | 'revealRangeInCenterIfOutsideViewport' | 'focus'
 >;

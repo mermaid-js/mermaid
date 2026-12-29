@@ -440,8 +440,11 @@ class BlockParser extends BlockParserBase {
     return this.next();
   }
 
-  /** Attach label spans on a full parse (skipped on lean parses). */
-  private assignNodeLabelSpan(node: NodeParts, labelTok: number, markdown: boolean): void {
+  /** Assign a node's label text, markdown flag and full-parse label spans. */
+  private applyNodeLabel(node: NodeParts, labelTok: number): void {
+    const markdown = this.kinds[labelTok] === T.MdStr;
+    if (markdown) node.markdown = true;
+    node.label = this.raw(labelTok);
     if (this.lean) return;
     const spans = labelSpan(
       this.tokens,
@@ -460,10 +463,7 @@ class BlockParser extends BlockParserBase {
     this.tested(T.NodeDEnd);
     if (this.curKind !== T.NodeDEnd) this.fail(closerFor(open));
     const close = this.next();
-    const markdown = this.kinds[labelTok] === T.MdStr;
-    if (markdown) node.markdown = true;
-    node.label = this.raw(labelTok);
-    this.assignNodeLabelSpan(node, labelTok, markdown);
+    this.applyNodeLabel(node, labelTok);
     node.typeStr = open + this.raw(close);
     node.end = this.ends[close] ?? 0;
   }
@@ -482,13 +482,37 @@ class BlockParser extends BlockParserBase {
     }
     if (this.curKind !== T.BlockArrowEnd) this.fail(DIRECTION_OR_CLOSE);
     const close = this.next();
-    const markdown = this.kinds[labelTok] === T.MdStr;
-    if (markdown) node.markdown = true;
-    node.label = this.raw(labelTok);
-    this.assignNodeLabelSpan(node, labelTok, markdown);
+    this.applyNodeLabel(node, labelTok);
     node.typeStr = '<[]>';
     node.directions = directions;
     node.end = this.lean ? (this.ends[close] ?? 0) : this.tightEnd(close);
+  }
+
+  /** Read the label portion of a `START_LINK … LINK` edge. */
+  private readEdgeLabel(): {
+    label: string;
+    labelRange?: Range;
+    labelTextRange?: Range;
+    markdown: true | undefined;
+  } {
+    this.tested(EXPECTED.EDGE_LABEL_KINDS);
+    const markdown = this.curKind === T.MdStr ? (true as const) : undefined;
+    if (!markdown) {
+      if (this.curKind !== T.LinkLabel) this.fail(EDGE_LABEL);
+      this.next();
+      this.tested(T.Str);
+      if (this.curKind !== T.Str) this.fail(EDGE_LABEL);
+    }
+    const labelTok = this.next();
+    const spans = this.lean
+      ? undefined
+      : labelSpan(
+          this.tokens,
+          labelTok,
+          markdown ? T.MdStringStart : T.LinkLabel,
+          markdown ? T.MdStringEnd : T.StringEnd
+        );
+    return { label: this.raw(labelTok), ...spans, markdown };
   }
 
   /**
@@ -507,32 +531,13 @@ class BlockParser extends BlockParserBase {
         end: this.lean ? (this.ends[j] ?? 0) : this.tightEnd(j),
       };
     }
-    this.tested(EXPECTED.EDGE_LABEL_KINDS);
-    const markdown = this.curKind === T.MdStr ? (true as const) : undefined;
-    if (!markdown) {
-      if (this.curKind !== T.LinkLabel) this.fail(EDGE_LABEL);
-      this.next();
-      this.tested(T.Str);
-      if (this.curKind !== T.Str) this.fail(EDGE_LABEL);
-    }
-    const labelTok = this.next();
-    const label = this.raw(labelTok);
-    const spans = this.lean
-      ? undefined
-      : labelSpan(
-          this.tokens,
-          labelTok,
-          markdown ? T.MdStringStart : T.LinkLabel,
-          markdown ? T.MdStringEnd : T.StringEnd
-        );
+    const edgeLabel = this.readEdgeLabel();
     this.tested(T.Link);
     if (this.curKind !== T.Link) this.fail(EDGE_END);
     const close = this.next();
     return {
       link: this.raw(close),
-      label,
-      ...spans,
-      markdown,
+      ...edgeLabel,
       start,
       end: this.lean ? (this.ends[close] ?? 0) : this.tightEnd(close),
     };

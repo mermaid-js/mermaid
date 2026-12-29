@@ -569,8 +569,6 @@ class ErParser {
 
   /** First AST node per entity name, so later aliased mentions set `labelSource` (D966). */
   private readonly firstEntities = new Map<string, ErEntityNode>();
-  /** First AST node per subgraph name, for `labelSource` on reopened subgraphs (D966). */
-  private readonly firstSubgraphs = new Map<string, ErSubgraphNode>();
 
   private mention(n: Name, start = n.range.start): ErEntityNode {
     const id = this.st.ids.node(n.name);
@@ -900,7 +898,6 @@ class ErParser {
     } finally {
       node.id =
         frame.name !== undefined ? st.ids.subgraph(frame.name) : st.ids.statement('subgraph');
-      if (frame.name !== undefined) trackErFirst(this.firstSubgraphs, frame.name, node);
     }
   }
 

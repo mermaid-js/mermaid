@@ -29,7 +29,7 @@ import {
 } from './providers.ts';
 
 export { astAtCursor, revealAst, selectAstLabel, trackAst } from './ast.ts';
-export type { TrackAstOptions } from './ast.ts';
+export type { SelectLabelEditor, TrackAstOptions } from './ast.ts';
 export { snapshotOf, toRange } from './convert.ts';
 export type { MonacoApi } from './convert.ts';
 export { combineMonarch, MONARCH_HIGHLIGHTERS, watchHighlighters } from './highlighters.ts';

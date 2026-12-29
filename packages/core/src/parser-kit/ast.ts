@@ -148,7 +148,11 @@ export function labelRanges(
   if (!hasMatchingQuotes(src, start, end, options)) return { labelRange };
   let innerStart = start + 1;
   let innerEnd = end - 1;
-  if (options.markdown === true && isMarkdownWrapped(src, innerStart, innerEnd)) {
+  if (
+    options.markdown === true &&
+    src.charCodeAt(start) === DQUOTE &&
+    isMarkdownWrapped(src, innerStart, innerEnd)
+  ) {
     innerStart++;
     innerEnd--;
   }

@@ -6,7 +6,7 @@
  * The constructors apply v12's mappings: a one-element sequence or choice is its element
  * (`transformSequence`/`transformChoice` and their IR, ABNF and PEG twins).
  */
-import { labelRanges, setLabel } from '@mermaid-js/core/parser-kit';
+import { labelRanges, setLabel, trimmedRange } from '@mermaid-js/core/parser-kit';
 import type { AstId, Range } from '@mermaid-js/core/parser-kit';
 import type { RailroadNode, RailroadNodeKind } from '../model.ts';
 import type { RailroadExpressionNode } from './ast.ts';
@@ -104,12 +104,24 @@ export function repetition(item: Draft, min: number, max: number, range: Range):
   };
 }
 
+function specialLabel(src: string, d: Draft): { labelRange: Range; labelTextRange?: Range } {
+  if (d.labelRange) return labelRanges(src, d.labelRange, { quotes: 'both' });
+  const { start, end } = d.range;
+  if (end - start >= 2 && src.startsWith('?', start) && src.endsWith('?', end)) {
+    const inner = trimmedRange(src, { start: start + 1, end: end - 1 });
+    return inner ? { labelRange: inner } : { labelRange: { start: start + 1, end: start + 1 } };
+  }
+  return labelRanges(src, d.range, { quotes: 'both' });
+}
+
 /** The model node and the AST node of `d`, whose id is `id`; its children's ids extend it. */
 export function build(d: Draft, id: AstId, src?: string): [RailroadNode, RailroadExpressionNode] {
   const kids = d.children.map((c, k) => build(c, `${id}/${k}`, src));
   const ast: RailroadExpressionNode = { id, type: d.type, range: d.range };
-  if (src !== undefined && (d.type === 'terminal' || (d.type === 'special' && !d.literal))) {
+  if (src !== undefined && d.type === 'terminal') {
     setLabel(ast, labelRanges(src, d.labelRange ?? d.range, { quotes: 'both' }));
+  } else if (src !== undefined && d.type === 'special' && !d.literal) {
+    setLabel(ast, specialLabel(src, d));
   }
   if (kids.length > 0) ast.children = kids.map((k) => k[1]);
   const nodes = kids.map((k) => k[0]);

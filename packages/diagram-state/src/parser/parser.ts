@@ -13,7 +13,7 @@
  * `<<fork>>`-style markers, `end note`, …) only widen the ranges of the terminals around them.
  */
 // cspell:words LALR
-import { Kind, Probe, skipTo } from '@mermaid-js/core/parser-kit';
+import { Kind, Probe, setLabel, skipTo, trimmedRange } from '@mermaid-js/core/parser-kit';
 import { eofNote, eofRelated } from '@mermaid-js/shared/parser/support';
 import type {
   EmbeddedBlock,
@@ -749,7 +749,8 @@ class StateParser extends StateCursor {
       text,
       children: [mention],
     };
-    setColonLabel(node, this.src, this.own(t));
+    const noteLabel = trimmedRange(this.src, this.own(t));
+    if (noteLabel) setLabel(node, noteLabel);
     doc.nodes.push(node);
     this.st.statement('note', node.range);
     doc.items.push({

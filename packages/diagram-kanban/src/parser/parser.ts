@@ -586,9 +586,20 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     return r ? this.sourceRangeOf(read, r) : undefined;
   }
 
+  private assignItemLabel(node: KanbanItemNode, parts: ItemParts): boolean {
+    const dataLabel = this.dataLabelRange(parts.value);
+    if (dataLabel) {
+      setLabel(node, labelRanges(this.src, dataLabel, { quotes: 'both' }));
+      return true;
+    }
+    if (parts.textTok !== undefined) this.setShapeLabel(node, parts.textTok);
+    else if (parts.idRange) this.setBareLabel(node, parts.idRange);
+    return false;
+  }
+
   /** v12 `addNode`: the item's column, its data, and the misplaced-indent error. */
   private addItem(parts: ItemParts): void {
-    const { nodeId, idRange, text, indent, range, data, value, markdown, textTok } = parts;
+    const { nodeId, text, indent, range, data, value, markdown } = parts;
     const id = nodeId ?? text;
     const node: KanbanItemNode = {
       id: this.st.ids.node(id.trim()),
@@ -600,18 +611,7 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     };
     if (nodeId !== undefined) node.nodeId = nodeId;
     if (data) node.data = data;
-    const dataLabel = this.dataLabelRange(value);
-    if (dataLabel) {
-      const { labelRange, labelTextRange } = labelRanges(this.src, dataLabel, {
-        quotes: 'both',
-        markdown: true,
-      });
-      setLabel(node, labelRange, labelTextRange);
-    } else if (textTok !== undefined) {
-      this.setShapeLabel(node, textTok);
-    } else if (idRange) {
-      this.setBareLabel(node, idRange);
-    }
+    const hasDataLabel = this.assignItemLabel(node, parts);
     this.children.push(node);
     this.lastAst = node;
     const first = this.nodeCount === 0;
@@ -630,7 +630,7 @@ class KanbanParser extends TreeParser<Lexed, PreprocessResult> {
     const existing = isColumn ? this.columnsById.get(id) : undefined;
     this.emitIdSymbol(isColumn, existing !== undefined);
     if (existing !== undefined) {
-      this.mergeColumn(existing, parts, node, Boolean(dataLabel));
+      this.mergeColumn(existing, parts, node, hasDataLabel);
       return;
     }
     const colIndex = isColumn ? this.columns.length : this.activeColumn;
