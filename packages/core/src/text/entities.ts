@@ -155,8 +155,9 @@ export function decodeEntities(text: string): string {
 }
 
 /**
- * `text` with character references decoded by HTML attribute rules, matching `getAttribute()`
- * on URLs and preserving query parameters such as `&region=` or `&copy=`.
+ * `text` with character references decoded using HTML attribute `;` rules over the names and
+ * numeric references `entityAt` supports, preserving query parameters such as `&region=` or
+ * `&copy=`. Unknown names stay literal and 0x80-0x9F Windows-1252 remapping is not applied.
  */
 export function decodeAttributeEntities(text: string): string {
   return decode(text, 'attribute');
