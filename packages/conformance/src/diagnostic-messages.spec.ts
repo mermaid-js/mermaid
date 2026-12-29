@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createLanguageService } from '@mermaid-js/language-service';
 import { createMermaid, type Warning } from 'mermaid';
 import { resolveCorpus } from './corpus.ts';
-import { readV12Messages } from './error-snapshot.ts';
+import { readErrorCases } from './error-snapshot.ts';
 import { PARITY_SUITES } from './registry.ts';
 
 const REPO_ROOT = join(import.meta.dirname, '..', '..', '..');
@@ -320,7 +320,7 @@ describe('diagnostic and hover messages are location-free (D947, #9344)', () => 
     let checked = 0;
 
     for (const snap of snapshots) {
-      for (const [name, { source }] of readV12Messages(snap.path)) {
+      for (const [name, source] of readErrorCases(snap.path)) {
         const diagnostics = service.update(CHECK_URI, source).diagnostics();
         checked += diagnostics.length;
         collectViolations(`${snap.id}#${name}`, diagnostics, violations);
