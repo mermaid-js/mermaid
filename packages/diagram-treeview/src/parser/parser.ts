@@ -28,10 +28,13 @@ import {
   isSpace,
   Kind,
   kindSet,
+  labelRanges,
   ParseState,
   PERCENT,
   Probe,
+  setLabel,
   sourceView,
+  trimmedRange,
 } from '@mermaid-js/core/parser-kit';
 import {
   abortStatement,
@@ -473,11 +476,14 @@ class TreeViewParser extends TokenParser<LineTokenView> {
     const text = value(image);
     const id = this.id(word);
     this.texts[type] = text;
+    const node: TreeViewStatementNode = { id, type, range, text };
     if (type === 'Title') {
       this.titleAstId = id;
       if (image.trim() === TITLE) this.titleTrap(j);
+      const lr = trimmedRange(this.src, { start: range.start + TITLE.length, end: range.end });
+      if (lr) setLabel(node, lr);
     }
-    this.children.push({ id, type, range, text });
+    this.children.push(node);
     this.st.statement(word, range);
     this.sameLine.reset();
   }
@@ -503,6 +509,23 @@ class TreeViewParser extends TokenParser<LineTokenView> {
       `\`${excerpt(name)}\` is read as an empty \`title\` and a node \`${excerpt(rest)}\`. Put the name in quotes, \`"${excerpt(name)}"\`.`,
       { start: this.trimmed(j).start, end: this.trimmed(j + 1).end }
     );
+  }
+
+  private applyNodeLabel(
+    node: TreeViewNodeNode,
+    nameRange: Range,
+    quoted: boolean,
+    directory: boolean
+  ): void {
+    const lr = quoted
+      ? labelRanges(this.src, nameRange, { quotes: 'both', markdown: true })
+      : { labelRange: nameRange };
+    const textRange = lr.labelTextRange ?? lr.labelRange;
+    const end =
+      directory && textRange.end > textRange.start && this.src.charAt(textRange.end - 1) === '/'
+        ? textRange.end - 1
+        : textRange.end;
+    setLabel(node, lr.labelRange, { start: textRange.start, end });
   }
 
   /** `TreeNode: INDENTATION? (QUOTED_NAME | BARE_NAME) (annotation)*` */
@@ -537,6 +560,7 @@ class TreeViewParser extends TokenParser<LineTokenView> {
       level,
       depth: 0,
     };
+    this.applyNodeLabel(node, nameRange, quoted, directory);
     for (;;) {
       this.tested(ANNOTATION);
       const a = this.kind();

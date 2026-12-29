@@ -388,7 +388,7 @@ class IshikawaParser {
     this.lastEnd = range.end;
     if (!this.effect) {
       this.effect = { ast: EFFECT_ID, text, range };
-      this.children.push({ id: EFFECT_ID, type: 'Effect', range, text, indent });
+      this.children.push({ id: EFFECT_ID, type: 'Effect', range, labelRange: range, text, indent });
       this.st.statement('effect', range);
       this.stack.push({ level: 0, causes: this.causes, ast: EFFECT_ID, span: undefined });
       return;
@@ -406,7 +406,7 @@ class IshikawaParser {
     const cause: OpenCause = { ast, text, level, range, causes: [] };
     parent.causes.push(cause);
     if (indent < this.baseline) this.clamped.push(cause);
-    this.children.push({ id: ast, type: 'Cause', range, text, indent, level });
+    this.children.push({ id: ast, type: 'Cause', range, labelRange: range, text, indent, level });
     // The tree depth, not `level`: the effect and the open causes above this one.
     this.depths.push({ depth: stack.length, range });
     checkLimit(

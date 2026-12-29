@@ -8,7 +8,7 @@ import { foldable } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
 import { COMPLETION_TRIGGERS, createLanguageService } from '@mermaid-js/language-service';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   DIAGNOSTICS_DELAY,
   completionSource,
@@ -18,6 +18,7 @@ import {
   mermaid,
   mermaidService,
   mermaidSnapshot,
+  selectAstLabel,
   semanticTokenRanges,
 } from './index.ts';
 
@@ -257,5 +258,20 @@ describe('cursor → AstId', () => {
       selection: { anchor: TEXT.indexOf('C -->') },
     }).state;
     expect(cursorAst(state)).toEqual(['n:C', 'e:C>D', 'chain:2', 's:one']);
+  });
+
+  it('selects the editable label text of an AST id without quotes (D966)', async () => {
+    const text = 'flowchart TD\n  A["Hello"] --> B\n';
+    const state = await stateOf(text);
+    const dispatch = vi.fn();
+    const focus = vi.fn();
+    const view = { state, dispatch, focus };
+    expect(selectAstLabel(view as never, 'n:A')).toBe(true);
+    expect(dispatch).toHaveBeenCalledWith({
+      selection: { anchor: text.indexOf('Hello'), head: text.indexOf('Hello') + 5 },
+      scrollIntoView: true,
+    });
+    expect(focus).toHaveBeenCalled();
+    expect(selectAstLabel(view as never, 'n:B')).toBe(false);
   });
 });

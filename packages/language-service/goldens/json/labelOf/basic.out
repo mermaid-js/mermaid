@@ -1,0 +1,5 @@
+key:name -> 3:4-3:8 "name" (raw 3:3-3:9 "\"name\"")
+name -> 3:12-3:17 "Alice" (raw 3:11-3:18 "\"Alice\"")
+key:role -> 4:4-4:8 "role" (raw 4:3-4:9 "\"role\"")
+role -> 4:12-4:20 "Engineer" (raw 4:11-4:21 "\"Engineer\"")
+key:active -> 5:4-5:10 "active" (raw 5:3-5:11 "\"active\"")

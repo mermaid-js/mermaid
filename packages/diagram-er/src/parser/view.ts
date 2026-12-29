@@ -3,7 +3,9 @@
  * {@link v12Text}, with ER's reading of the removed comments and directives as trivia. Every
  * offset of the text maps back to the source, so token ranges are source ranges.
  */
-import type { Hole, Range } from '@mermaid-js/core/parser-kit';
+import { labelRanges, setLabel } from '@mermaid-js/core/parser-kit';
+import type { AstNode, Hole, Range } from '@mermaid-js/core/parser-kit';
+import { trackFirstLabel } from '@mermaid-js/shared/parser/support';
 import { v12Text } from '@mermaid-js/shared/parser/v12-text';
 
 export interface Trivia extends Range {
@@ -65,4 +67,26 @@ function trivia(holes: readonly Hole[], directives: readonly Range[]): Trivia[] 
     if (at < h.end) out.push({ start: at, end: h.end, kind: h.kind });
   }
   return out;
+}
+
+/** Set an ER node's `labelRange`/`labelTextRange` and update `firsts` `labelSource` (D966). */
+export function setErLabel<N extends AstNode>(
+  node: N,
+  src: string,
+  range: Range,
+  firsts?: Map<string, N>,
+  key?: string
+): void {
+  setLabel(node, labelRanges(src, range, { quotes: 'double', markdown: true }));
+  if (firsts && key !== undefined) trackFirstLabel(firsts, key, node);
+}
+
+/** Record first ER entity node per key and keep the first accepted alias as `labelSource` (D966). */
+export const trackErFirst = trackFirstLabel;
+
+/** The ASCII word starting at `start` in `src`. */
+export function wordAt(src: string, start: number): string {
+  let e = start;
+  while (e < src.length && /[A-Za-z]/.test(src[e] ?? '')) e++;
+  return src.slice(start, e);
 }

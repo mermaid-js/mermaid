@@ -1,0 +1,6 @@
+block:a -> 3:6-3:19 "Alpha Updated" (raw 3:5-3:20 "\"Alpha Updated\"") via block:a@2
+edge:a->b -> 2:18-2:23 "calls" (raw 2:17-2:24 "\"calls\"")
+block:b -> 2:33-2:41 "**Beta**" (raw 2:31-2:43 "\"`**Beta**`\"")
+block:a@2 -> 3:6-3:19 "Alpha Updated" (raw 3:5-3:20 "\"Alpha Updated\"")
+block:grp -> 4:14-4:23 "Group Box" (raw 4:13-4:24 "\"Group Box\"")
+block:c -> 5:8-5:13 "Child" (raw 5:7-5:14 "\"Child\"")

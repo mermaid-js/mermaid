@@ -1,0 +1,5 @@
+s:Core -> 2:19-2:30 "Core Domain" (raw 2:18-2:31 "\"Core Domain\"")
+n:Animal -> 3:19-3:30 "Wild Animal" (raw 3:18-3:31 "\"Wild Animal\"")
+m:Animal#1 -> 4:7-4:19 "+String name"
+e:Animal>Dog -> 7:21-7:29 "inherits"
+note:1 -> 8:17-8:25 "Good boy" (raw 8:16-8:26 "\"Good boy\"")

@@ -1,0 +1,4 @@
+title -> 2:9-2:21 "Sense Making"
+i:complex/Probe -> 4:6-4:11 "Probe" (raw 4:5-4:12 "\"Probe\"")
+i:complex/`**Sense**` -> 5:7-5:16 "**Sense**" (raw 5:5-5:18 "\"`**Sense**`\"")
+t:complex>clear -> 6:24-6:32 "Simplify" (raw 6:23-6:33 "\"Simplify\"")

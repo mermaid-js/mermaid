@@ -57,7 +57,7 @@ The helpers are exported from `@mermaid-js/core/parser-kit` ([`packages/core/src
 | `ParseState` | Collects the diagnostics, symbols, statement spans and AST ids of one parse, and builds the `ParseResult`. |
 | `Diagnostics`, `ExpectedTable` | Record errors and warnings, and turn token kinds into words a user understands. |
 | `syncTo`, `skipTo`, `STOP` | Error recovery: skip to the next statement boundary. |
-| `AstNode`, `AstIds` | The base type of an AST node, and the stable ids. |
+| `AstNode`, `AstIds`, `labelRanges`, `setLabel`, `trimmedRange` | The base type of an AST node (including `labelRange`, `labelTextRange`, `labelSource`), stable ids, and helpers to attach editable label spans. |
 | `LineIndex`, `Range`, `Position` | Convert an offset to a line and column, and back. |
 | `Probe`, `ProbeResult` | Record what the parser would accept at one offset. Completion in editors is built on it. |
 | `LanguageFacet` | The type of the editor-support object a diagram package exports. |
@@ -537,7 +537,7 @@ Each diagram package exports a `LanguageFacet` from its `./language` subpath. Th
 | Completion | Honour `options.probe`: use `ProbeCursor` so the kinds tested at the cursor are recorded, call `cur.tested(kinds)` where a loop would stop without testing, and report tokenizer modes with `probe.lexed(start, end, mode)` when the tokenizer has modes. |
 | Folding and outline | Record a statement span for each statement, and a block span from the block's keyword to its closer. |
 | Definition, references, rename | Record a symbol for each occurrence of a name. The range must be exactly the name, or the name with its quotes. |
-| Diagram-to-code mapping | Give every AST node its source range and a stable id. |
+| Diagram-to-code mapping | Give every AST node its source range and a stable id. For nodes with an editable display label, set `labelRange` (and `labelTextRange` when quotes or Markdown delimiters wrap the text, plus `labelSource` when a later mention supplies the rendered label) using `labelRanges` and `setLabel` from `@mermaid-js/core/parser-kit`. |
 
 The facet's `parse` gets the whole document and must be pure and synchronous: the same text gives the same result and nothing is kept between calls. Code reachable from `./language` must not import the layout or the renderer. A lint rule and a bundle test enforce that.
 

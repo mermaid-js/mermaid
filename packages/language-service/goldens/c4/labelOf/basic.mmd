@@ -1,0 +1,6 @@
+C4Context
+  Person(u, "User", "Uses system")
+  System_Boundary(b, "Core") {
+    System(s, $label="API")
+  }
+  Rel(u, s, "Calls")

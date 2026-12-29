@@ -58,7 +58,7 @@ import type {
 import { RequirementBuilder } from './builder.ts';
 import type { ElementFields, Ref, RequirementFields } from './builder.ts';
 import { NameIds } from './ids.ts';
-import { markdownOf, markdownString } from './markdown.ts';
+import { applyRequirementLabel, markdownOf, markdownString } from './markdown.ts';
 import { symbolsOf } from './symbols.ts';
 import type { Occurrence } from './symbols.ts';
 import { lex, requirementView } from './lexer.ts';
@@ -573,6 +573,7 @@ class RequirementParser {
         else {
           const k = KIND_OF[keyword.kind] as RequirementKind;
           this.db.addRequirement(node.name.text, k, at, { ...emptyRequirement(), ...fields });
+          applyRequirementLabel(node, this.src, body?.nodes);
         }
         this.classes(node);
       }

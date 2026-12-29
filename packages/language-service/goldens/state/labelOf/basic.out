@@ -1,0 +1,5 @@
+n:Idle -> 2:10-2:20 "Idle State" (raw 2:9-2:21 "\"Idle State\"")
+e:Idle>Active -> 3:21-3:26 "start"
+note:1 -> 4:24-4:31 "Waiting"
+s:Run -> 5:10-5:23 "Running Phase" (raw 5:9-5:24 "\"Running Phase\"")
+n:Sub1 -> 6:12-6:17 "Ready"

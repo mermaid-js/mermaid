@@ -178,6 +178,8 @@ export interface FlowOpener {
 export interface FlowShapeData {
   value: YamlMap | null;
   range: Range;
+  /** Source range of the `label` property value inside `@{ … }`, when present in-place. */
+  labelRange?: Range;
 }
 
 /** The text of a `@{ … }` block (of blocks back to back), before it is read as YAML. */
@@ -722,6 +724,29 @@ export abstract class FlowParserBase<
     return inPlace
       ? parseYaml(this.src, multiline ? inner : { start: braceAt, end: whole.end })
       : parseYaml(multiline ? built + '\n' : `{\n${built}\n}`);
+  }
+
+  /**
+   * Source range of the `label` key's value inside an in-place `@{ … }` block, when `value`
+   * carries a string `label` (for `AstNode.labelRange`, D966).
+   */
+  protected readDataLabel(
+    block: FlowDataBlock,
+    braceAt: number,
+    value: YamlMap | null
+  ): Range | undefined {
+    if (!block.inPlace || !value || typeof value.label !== 'string') return undefined;
+    const { whole, inner, multiline } = block;
+    const { root } = parseYaml(
+      this.src,
+      multiline ? { ...inner, tree: true } : { start: braceAt, end: whole.end, tree: true }
+    );
+    if (root?.kind !== 'map') return undefined;
+    let found: Range | undefined;
+    for (const pair of root.pairs) {
+      if (pair.key === 'label' && pair.value) found = pair.value.range;
+    }
+    return found;
   }
 
   /**

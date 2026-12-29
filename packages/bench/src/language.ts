@@ -85,7 +85,10 @@ export function runLanguageCycle(
   const renamed = doc.rename(spec.at, spec.renameTo);
   mark('rename');
   const ids = doc.astAt(spec.at);
-  for (const id of ids) doc.rangeOf(id);
+  for (const id of ids) {
+    doc.rangeOf(id);
+    doc.labelOf(id);
+  }
   mark('astAt');
   const completions = doc.completions(spec.completionAt).length;
   mark('completions');

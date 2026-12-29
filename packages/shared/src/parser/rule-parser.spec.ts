@@ -199,10 +199,22 @@ describe('RuleParser.textStatement', () => {
     const result = parser.parse();
     expect(parser.texts).toEqual({ title: 'Second', accTitle: 'Acc', accDescr: 'Descr' });
     expect(result.ast.children).toEqual([
-      { id: 'title', type: 'Title', range: { start: 0, end: 11 }, text: 'First' },
+      {
+        id: 'title',
+        type: 'Title',
+        range: { start: 0, end: 11 },
+        labelRange: { start: 6, end: 11 },
+        text: 'First',
+      },
       { id: 'accTitle', type: 'AccTitle', range: { start: 14, end: 27 }, text: 'Acc' },
       { id: 'accDescr', type: 'AccDescr', range: { start: 28, end: 43 }, text: 'Descr' },
-      { id: 'title@2', type: 'Title', range: { start: 44, end: 56 }, text: 'Second' },
+      {
+        id: 'title@2',
+        type: 'Title',
+        range: { start: 44, end: 56 },
+        labelRange: { start: 50, end: 56 },
+        text: 'Second',
+      },
     ]);
     expect(result.statements.map((s) => s.kind)).toEqual([
       'title',

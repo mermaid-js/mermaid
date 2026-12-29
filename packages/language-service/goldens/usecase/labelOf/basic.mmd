@@ -1,0 +1,8 @@
+usecase-beta
+  actor U("End User")
+  U -- uses --> Login
+  Login("Sign In")
+  systemBoundary Auth["Auth System"]
+    Logout("Sign Out")
+  end
+  note for U "Primary actor"

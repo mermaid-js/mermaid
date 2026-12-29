@@ -83,7 +83,7 @@ import {
   type BlockParseOptions,
   type BlockParseResult,
 } from './parser-base.ts';
-import { esc, shapeType } from './text.ts';
+import { esc, labelSpan, shapeType, trackBlockLabel } from './text.ts';
 import { T } from './tokens.ts';
 
 export type {
@@ -134,6 +134,8 @@ interface NodeParts extends BlockInput {
   end: number;
   typeStr: string | undefined;
   label: string | undefined;
+  labelRange?: Range;
+  labelTextRange?: Range;
   markdown: true | undefined;
   directions: string[] | undefined;
 }
@@ -142,6 +144,8 @@ interface NodeParts extends BlockInput {
 interface LinkParts extends EdgeLinkInput {
   link: string;
   label: string | undefined;
+  labelRange?: Range;
+  labelTextRange?: Range;
   markdown: true | undefined;
   start: number;
   end: number;
@@ -165,6 +169,8 @@ class BlockParser extends BlockParserBase {
   private readonly doc: BlockStatementNode[] = [];
   private readonly frames: Frame[];
   private topFrame: Frame;
+  /** First AST node per block name, so later merged mentions update `labelSource` (D966). */
+  private readonly firstBlocks = new Map<string, BlockLeafNode | BlockCompositeNode>();
   private depthReported = false;
   private sawEof = false;
 
@@ -434,6 +440,22 @@ class BlockParser extends BlockParserBase {
     return this.next();
   }
 
+  /** Assign a node's label text, markdown flag and full-parse label spans. */
+  private applyNodeLabel(node: NodeParts, labelTok: number): void {
+    const markdown = this.kinds[labelTok] === T.MdStr;
+    if (markdown) node.markdown = true;
+    node.label = this.raw(labelTok);
+    if (this.lean) return;
+    const spans = labelSpan(
+      this.tokens,
+      labelTok,
+      markdown ? T.MdStringStart : T.StringStart,
+      markdown ? T.MdStringEnd : T.StringEnd
+    );
+    node.labelRange = spans.labelRange;
+    node.labelTextRange = spans.labelTextRange;
+  }
+
   /** `NODE_DSTART (STR | MD_STR) NODE_DEND`. */
   private readShape(node: NodeParts): void {
     const open = this.raw(this.next());
@@ -441,8 +463,7 @@ class BlockParser extends BlockParserBase {
     this.tested(T.NodeDEnd);
     if (this.curKind !== T.NodeDEnd) this.fail(closerFor(open));
     const close = this.next();
-    if (this.kinds[labelTok] === T.MdStr) node.markdown = true;
-    node.label = this.raw(labelTok);
+    this.applyNodeLabel(node, labelTok);
     node.typeStr = open + this.raw(close);
     node.end = this.ends[close] ?? 0;
   }
@@ -461,11 +482,37 @@ class BlockParser extends BlockParserBase {
     }
     if (this.curKind !== T.BlockArrowEnd) this.fail(DIRECTION_OR_CLOSE);
     const close = this.next();
-    if (this.kinds[labelTok] === T.MdStr) node.markdown = true;
-    node.label = this.raw(labelTok);
+    this.applyNodeLabel(node, labelTok);
     node.typeStr = '<[]>';
     node.directions = directions;
     node.end = this.lean ? (this.ends[close] ?? 0) : this.tightEnd(close);
+  }
+
+  /** Read the label portion of a `START_LINK … LINK` edge. */
+  private readEdgeLabel(): {
+    label: string;
+    labelRange?: Range;
+    labelTextRange?: Range;
+    markdown: true | undefined;
+  } {
+    this.tested(EXPECTED.EDGE_LABEL_KINDS);
+    const markdown = this.curKind === T.MdStr ? (true as const) : undefined;
+    if (!markdown) {
+      if (this.curKind !== T.LinkLabel) this.fail(EDGE_LABEL);
+      this.next();
+      this.tested(T.Str);
+      if (this.curKind !== T.Str) this.fail(EDGE_LABEL);
+    }
+    const labelTok = this.next();
+    const spans = this.lean
+      ? undefined
+      : labelSpan(
+          this.tokens,
+          labelTok,
+          markdown ? T.MdStringStart : T.LinkLabel,
+          markdown ? T.MdStringEnd : T.StringEnd
+        );
+    return { label: this.raw(labelTok), ...spans, markdown };
   }
 
   /**
@@ -484,22 +531,13 @@ class BlockParser extends BlockParserBase {
         end: this.lean ? (this.ends[j] ?? 0) : this.tightEnd(j),
       };
     }
-    this.tested(EXPECTED.EDGE_LABEL_KINDS);
-    const markdown = this.curKind === T.MdStr ? (true as const) : undefined;
-    if (!markdown) {
-      if (this.curKind !== T.LinkLabel) this.fail(EDGE_LABEL);
-      this.next();
-      this.tested(T.Str);
-      if (this.curKind !== T.Str) this.fail(EDGE_LABEL);
-    }
-    const label = this.raw(this.next());
+    const edgeLabel = this.readEdgeLabel();
     this.tested(T.Link);
     if (this.curKind !== T.Link) this.fail(EDGE_END);
     const close = this.next();
     return {
       link: this.raw(close),
-      label,
-      markdown,
+      ...edgeLabel,
       start,
       end: this.lean ? (this.ends[close] ?? 0) : this.tightEnd(close),
     };
@@ -566,11 +604,14 @@ class BlockParser extends BlockParserBase {
       range: { start: parts.start, end: parts.end },
       name,
       nameRange,
+      ...(parts.labelRange ? { labelRange: parts.labelRange } : {}),
+      ...(parts.labelTextRange ? { labelTextRange: parts.labelTextRange } : {}),
     };
     if (parts.typeStr !== undefined) node.shape = parts.typeStr;
     if (parts.label !== undefined) node.label = parts.label;
     if (written !== undefined) node.span = written;
     if (parts.directions) node.directions = parts.directions;
+    trackBlockLabel(this.firstBlocks, name, node, existing === undefined, parts.label, false);
     frame.ast.push(node);
     if (existing) this.builder.mergeMention(existing, type, parts);
     else this.builder.createMention(id, type, parts, span, frame.into);
@@ -596,6 +637,8 @@ class BlockParser extends BlockParserBase {
         link: link.link.trim(),
       };
       if (link.label !== undefined) node.label = link.label;
+      if (link.labelRange) node.labelRange = link.labelRange;
+      if (link.labelTextRange) node.labelTextRange = link.labelTextRange;
       frame.ast.push(node);
     }
     this.builder.edge(ast, n, start, end, link);
@@ -702,11 +745,14 @@ class BlockParser extends BlockParserBase {
       range: { start: openerStart, end: first.end },
       name: first.name,
       nameRange,
+      ...(first.labelRange ? { labelRange: first.labelRange } : {}),
+      ...(first.labelTextRange ? { labelTextRange: first.labelTextRange } : {}),
       children: [],
     };
     if (first.typeStr !== undefined) node.shape = first.typeStr;
     if (first.label !== undefined) node.label = first.label;
     if (parts.spanValue !== undefined) node.span = parts.spanValue;
+    trackBlockLabel(this.firstBlocks, first.name, node, existing === undefined, first.label, true);
     return node;
   }
 

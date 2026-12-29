@@ -124,6 +124,8 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
   private offsets: SourceOffsets | undefined;
   /** Directive starts by their end, for ranges over the blanks around them. */
   private directiveAt: Map<number, number> | undefined;
+  /** First AST node per flow id, for `labelSource` on reopened flows (D966). */
+  private readonly firstFlows = new Map<string, AgentflowFlow>();
 
   constructor(src: string, options: AgentflowParseOptions) {
     super(src, options, DIALECT);
@@ -219,9 +221,10 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
     this.reportData(result.diagnostics, ranged, whole);
     // The element keeps no data.
     if (failed(result)) return { value: null, range: whole };
-    const value = result.value;
+    const value = isYamlMap(result.value) ? result.value : {};
+    const labelRange = ranged ? this.readDataLabel(block, block.opener.end - 1, value) : undefined;
     // v12 read an empty document as `{}`.
-    return { value: isYamlMap(value) ? value : {}, range: whole };
+    return labelRange ? { value, range: whole, labelRange } : { value, range: whole };
   }
 
   // ---- vertices -----------------------------------------------------------------------
@@ -296,11 +299,25 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
     const r = this.span(from);
     st.statement('connector', r);
     const node: AgentflowConnectorStmt = { id: ast, type: 'Connector', range: r, name, nameRange };
-    if (title) node.title = title;
-    if (data) node.dataRange = data.range;
+    this.finishConnectorLabel(node, title, data, replacing);
     out.push(node);
     this.separator();
     return sid;
+  }
+
+  private finishConnectorLabel(
+    node: AgentflowConnectorStmt,
+    title: AgentflowLabelNode | undefined,
+    data: { range: Range; labelRange?: Range } | undefined,
+    replacing: boolean
+  ): void {
+    if (title) {
+      node.title = title;
+      this.applyFlowLabel(node, title);
+    }
+    if (data) node.dataRange = data.range;
+    if (replacing) this.firstNodes.delete(node.name);
+    if (node.name !== '') this.trackVertexLabel(node.name, node);
   }
 
   /** `range` without the blanks around its text. */
@@ -471,8 +488,15 @@ class AgentflowParser extends FlowParser<AgentflowBuilder, AgentflowParseOptions
       openerRange: frame.opener,
       children: frame.children,
     };
-    if (frame.title) node.title = frame.title;
+    if (frame.title) {
+      node.title = frame.title;
+      this.applyFlowLabel(node, frame.title);
+    }
     if (frame.data) node.dataRange = frame.data.range;
+    const firstFlow = this.firstFlows.get(fid);
+    if (!firstFlow) this.firstFlows.set(fid, node);
+    else if (node.labelRange && !firstFlow.labelRange && !firstFlow.labelSource && firstFlow !== node)
+      firstFlow.labelSource = node.id;
     frame.outer.push(node);
     return fid;
   }

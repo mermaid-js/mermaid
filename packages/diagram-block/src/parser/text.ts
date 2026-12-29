@@ -2,7 +2,8 @@
  * Value conversion for the block parser (parser-method §3): v12 `blockDB.ts`'s shape and edge
  * decoding and `addStyleClass`, and AST id escaping (D448).
  */
-import { AT, CR, GT, HASH, isSpace, LF, PERCENT, TAB } from '@mermaid-js/core/parser-kit';
+import { AT, CR, GT, HASH, isSpace, Kind, LF, PERCENT, TAB } from '@mermaid-js/core/parser-kit';
+import type { AstNode, Range, TokenStream } from '@mermaid-js/core/parser-kit';
 import { ID_CONTROL, ID_RESERVED, idEscaper } from '@mermaid-js/shared/parser/support';
 import type { BlockArrowType, BlockType } from '../model.ts';
 
@@ -176,4 +177,52 @@ function needsEsc(name: string): boolean {
 /** An id as it goes into an AST id. */
 export function esc(name: string): string {
   return needsEsc(name) ? slowEsc(name) : name;
+}
+
+function findAdjacentToken(t: TokenStream, from: number, step: -1 | 1, target: number): number {
+  for (let i = from + step; i >= 0 && i < t.length; i += step) {
+    const k = t.kind[i] ?? 0;
+    if (k === target) return i;
+    if (k !== Kind.Comment && k !== Kind.Directive && k !== Kind.Space) return -1;
+  }
+  return -1;
+}
+
+/** Outer (`labelRange`, quotes included) and inner (`labelTextRange`) spans of a block label token (D966). */
+export function labelSpan(
+  t: TokenStream,
+  tok: number,
+  openKind: number,
+  closeKind: number
+): { labelRange: Range; labelTextRange: Range } {
+  const textRange: Range = { start: t.start[tok] ?? 0, end: t.end[tok] ?? 0 };
+  const open = findAdjacentToken(t, tok, -1, openKind);
+  const close = findAdjacentToken(t, tok, 1, closeKind);
+  const start = open >= 0 ? (t.start[open] ?? textRange.start) : textRange.start;
+  const end = close >= 0 ? (t.end[close] ?? textRange.end) : textRange.end;
+  return { labelRange: { start, end }, labelTextRange: textRange };
+}
+
+/** Track first block node per name and update `labelSource` on merged labeled mentions (D966). */
+export function trackBlockLabel<N extends AstNode>(
+  firsts: Map<string, N>,
+  name: string,
+  node: N,
+  isFirst: boolean,
+  label: string | undefined,
+  allowEmpty: boolean
+): void {
+  if (isFirst) {
+    firsts.set(name, node);
+    return;
+  }
+  const first = firsts.get(name);
+  if (!first) return;
+  if (node.labelRange && label !== undefined && label !== name && (allowEmpty || label !== '')) {
+    first.labelSource = node.id;
+  } else if (allowEmpty && label === undefined) {
+    delete first.labelSource;
+    delete first.labelRange;
+    delete first.labelTextRange;
+  }
 }

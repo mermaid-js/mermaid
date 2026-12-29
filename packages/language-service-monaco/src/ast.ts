@@ -5,7 +5,7 @@
  */
 import type { AstId, LanguageService } from '@mermaid-js/language-service';
 import type * as Monaco from 'monaco-editor';
-import { snapshotOf } from './convert.ts';
+import { snapshotOf, toRange } from './convert.ts';
 import type { TextModel } from './convert.ts';
 
 type Editor = Pick<
@@ -17,6 +17,11 @@ type Editor = Pick<
   | 'setPosition'
   | 'revealPositionInCenterIfOutsideViewport'
   | 'focus'
+>;
+
+export type SelectLabelEditor = Pick<
+  Monaco.editor.ICodeEditor,
+  'getModel' | 'setSelection' | 'revealRangeInCenterIfOutsideViewport' | 'focus'
 >;
 
 export interface TrackAstOptions {
@@ -97,6 +102,25 @@ export function revealAst(editor: Editor, service: LanguageService, id: AstId): 
   const position = model.getPositionAt(range.start);
   editor.setPosition(position);
   editor.revealPositionInCenterIfOutsideViewport(position);
+  editor.focus();
+  return true;
+}
+
+/**
+ * Select the editable display label of AST node `id` and focus the editor, so typing replaces
+ * the label text directly (D966). Returns `false` if the element has no editable label.
+ */
+export function selectAstLabel(
+  editor: SelectLabelEditor,
+  service: LanguageService,
+  id: AstId
+): boolean {
+  const model = editor.getModel();
+  const label = model && snapshotOf(service, model).labelOf(id);
+  if (!model || !label) return false;
+  const range = toRange(model, label.textRange);
+  editor.setSelection(range);
+  editor.revealRangeInCenterIfOutsideViewport(range);
   editor.focus();
   return true;
 }

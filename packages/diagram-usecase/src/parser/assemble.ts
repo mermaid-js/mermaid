@@ -31,6 +31,7 @@ export interface Occurrence {
 /** `kind:name` for the first mention of a name as `kind`, then `@2`, `@3`, … (D475). */
 export function assignIds(mentions: readonly Mention[], built: Built): void {
   const counts = new Map<string, number>();
+  const firsts = new Map<string, Mention['node']>();
   for (const m of mentions) {
     const kind = m.kind ?? built.symbols.get(m.node.name)?.kind ?? 'usecase';
     if (m.node.type === 'Element') m.node.kind = kind;
@@ -38,6 +39,13 @@ export function assignIds(mentions: readonly Mention[], built: Built): void {
     const n = (counts.get(base) ?? 0) + 1;
     counts.set(base, n);
     m.node.id = n === 1 ? base : `${base}@${n}`;
+    if (n === 1) firsts.set(base, m.node);
+    else {
+      const first = firsts.get(base);
+      if (first && m.node.labelRange && !first.labelRange && !first.labelSource) {
+        first.labelSource = m.node.id;
+      }
+    }
   }
 }
 

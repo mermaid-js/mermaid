@@ -1,0 +1,8 @@
+classDiagram
+  namespace Core["Core Domain"] {
+    class Animal["Wild Animal"] {
+      +String name
+    }
+  }
+  Animal <\|-- Dog : inherits
+  note for Dog "Good boy"

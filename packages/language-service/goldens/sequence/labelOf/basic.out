@@ -1,0 +1,8 @@
+st:1 -> 2:9-2:19 "Order Flow"
+p:A -> 10:20-10:27 "Alice 2" via p:A@4
+p:B -> 4:27-4:30 "Bob" (raw 4:26-4:31 "\"Bob\"")
+m:A>B -> 5:10-5:19 "Hello Bob"
+note:1 -> 6:20-6:26 "Thinks"
+f:loop#1 -> 7:8-7:20 "Every minute"
+m:B>A -> 8:13-8:22 "Heartbeat"
+p:A@4 -> 10:20-10:27 "Alice 2"

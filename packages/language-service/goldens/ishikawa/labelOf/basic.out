@@ -1,0 +1,4 @@
+effect -> 2:3-2:9 "Defect"
+cause:1 -> 3:5-3:12 "Process"
+cause:1.1 -> 4:7-4:15 "Training"
+cause:2 -> 5:5-5:11 "People"

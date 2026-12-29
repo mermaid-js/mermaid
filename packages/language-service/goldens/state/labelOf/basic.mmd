@@ -1,0 +1,7 @@
+stateDiagram-v2
+  state "Idle State" as Idle
+  Idle --> Active : start
+  note right of Idle : Waiting
+  state "Running Phase" as Run {
+    Sub1 : Ready
+  }

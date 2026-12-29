@@ -17,6 +17,7 @@ import {
   Probe,
   significantTokens,
   sourceView,
+  trimmedRange,
 } from '@mermaid-js/core/parser-kit';
 import type {
   AstId,
@@ -84,22 +85,29 @@ import type {
   SequenceDocument,
   SequenceFragmentStmt,
   SequenceMenuStmt,
+  SequenceMessageStmt,
+  SequenceNoteStmt,
   SequenceParticipantRef,
   SequenceParticipantStmt,
   SequenceRectStmt,
   SequenceSectionStmt,
   SequenceStatementNode,
+  SequenceTextStmt,
 } from './ast.ts';
 import { SequenceBuilder } from './builder.ts';
 import type { DeclareParts } from './builder.ts';
 import { lex } from './lexer.ts';
 import {
-  KINDS,
+  applyParticipantLabel,
   menuData,
   messageText,
   parseBoxData,
   parseMessage,
-  participantData,
+  readParticipantData,
+  setBoxLabel,
+  setColonLabel,
+  setTitleLabel,
+  setTrimmedLabel,
 } from './normalise.ts';
 import type { Wrapped } from './normalise.ts';
 import { T } from './tokens.ts';
@@ -234,13 +242,21 @@ class SequenceParser extends TokenRules {
     return [this.raw(j), this.range(j)];
   }
 
+  /** First AST node per participant name, so later aliases set `labelSource` (D966). */
+  private readonly firstParticipants = new Map<
+    string,
+    SequenceParticipantRef | SequenceParticipantStmt
+  >();
+
   /** A participant mentioned by a message, note or menu statement: v12 adds it. */
   private ref(name: string, range: Range): SequenceParticipantRef {
     const first = !this.mentions.has(name);
     const id = this.participantAst(name);
     this.st.symbol(name, 'participant', range, first ? 'def' : 'ref');
     this.db.mention(name, id, range);
-    return { id, type: 'ParticipantRef', range, name };
+    const node: SequenceParticipantRef = { id, type: 'ParticipantRef', range, name };
+    if (!this.firstParticipants.has(name)) this.firstParticipants.set(name, node);
+    return node;
   }
 
   /** `participant …`, `actor …` or `destroy …`, after an optional `create`. */
@@ -250,7 +266,7 @@ class SequenceParser extends TokenRules {
     this.hint = HINTS[create ? T.Create : kw];
     this.expect(PARTICIPANT_KEYWORDS);
     const [name, nameRange] = this.actor(kw === T.Destroy ? ACTOR_OR_LINK : ACTOR);
-    let data: [string, Range] | undefined;
+    let data: [string, Range, Range | undefined] | undefined;
     let alias: { text: string; range: Range } | undefined;
     if (kw !== T.Destroy) {
       this.tested(AFTER_PARTICIPANT);
@@ -258,7 +274,11 @@ class SequenceParser extends TokenRules {
         const open = this.i++;
         const content = this.expect(CONFIG_CONTENT);
         const close = this.expect(CONFIG_END);
-        data = [this.raw(content).trim(), this.range(open, close)];
+        data = [
+          this.raw(content).trim(),
+          this.range(open, close),
+          trimmedRange(this.src, this.range(content)),
+        ];
         this.tested(AFTER_CONFIG);
       }
       if (this.kind() === T.As) {
@@ -293,34 +313,23 @@ class SequenceParser extends TokenRules {
     }
     const parts: DeclareParts = { id: name, ast: id, range };
     if (kw !== T.Destroy) parts.kind = keyword as ParticipantKind;
-    if (alias) {
-      parts.description = parseMessage(alias.text);
-    }
-    if (data) this.participantData(data[0], data[1], parts);
+    if (alias) parts.description = parseMessage(alias.text);
+    const dataAliasRange = data
+      ? readParticipantData(data, st.diagnostics, parts, st.lean)
+      : undefined;
+    applyParticipantLabel({
+      node,
+      src: this.src,
+      name,
+      adds,
+      firsts: this.firstParticipants,
+      aliasText: alias?.text,
+      aliasRange: alias?.range,
+      dataAliasRange,
+    });
     if (create) db.create(parts);
     else db.declare(parts);
     return node;
-  }
-
-  /** The `@{ … }` data's `type` and `alias` (YAML errors are errors, unknown types warnings). */
-  private participantData(text: string, range: Range, parts: DeclareParts): void {
-    const d = participantData(text);
-    if (d.error !== undefined) {
-      this.st.diagnostics.error(
-        'SEQUENCE_PARTICIPANT_DATA',
-        `The participant data is not valid YAML: ${d.error}`,
-        range
-      );
-    }
-    if (d.unknownType !== undefined) {
-      this.st.diagnostics.warning(
-        'SEQUENCE_PARTICIPANT_TYPE',
-        `Unknown participant type \`${d.unknownType}\`: it is drawn as a participant. Use one of ${KINDS.map((k) => `\`${k}\``).join(', ')}.`,
-        range
-      );
-    }
-    if (d.type) parts.dataType = d.type;
-    if (d.alias !== undefined) parts.dataAlias = d.alias;
   }
 
   // ---- statements ---------------------------------------------------------------------
@@ -380,7 +389,7 @@ class SequenceParser extends TokenRules {
     if (activation === 'activate') db.activate(toName);
     else if (activation === 'deactivate') db.deactivate(fromName, arrowRange);
     st.statement('message', range);
-    this.body.push({
+    const msgNode: SequenceMessageStmt = {
       id: ast,
       type: 'Message',
       range,
@@ -390,7 +399,9 @@ class SequenceParser extends TokenRules {
       text: text.text,
       arrowRange,
       children: refs,
-    });
+    };
+    setColonLabel(msgNode, this.src, this.range(txt));
+    this.body.push(msgNode);
   }
 
   /** `note left of A: …`, `note right of A: …`, `note over A[,B]: …`. */
@@ -426,7 +437,16 @@ class SequenceParser extends TokenRules {
     if (text.wrap !== undefined) note.wrap = text.wrap;
     db.statement(note);
     st.statement('note', range);
-    this.body.push({ id: ast, type: 'Note', range, placement, text: text.text, children: refs });
+    const noteNode: SequenceNoteStmt = {
+      id: ast,
+      type: 'Note',
+      range,
+      placement,
+      text: text.text,
+      children: refs,
+    };
+    setColonLabel(noteNode, this.src, this.range(txt));
+    this.body.push(noteNode);
   }
 
   /** `links A: …`, `link A: …`, `properties A: …`, `details A: …` (D105). */
@@ -570,7 +590,9 @@ class SequenceParser extends TokenRules {
     const range = this.range(from, last);
     if (k === T.AccDescrMultilineValue) this.multilineRange(range);
     st.statement(type.charAt(0).toLowerCase() + type.slice(1), range);
-    this.body.push({ id: this.ids.statement('st'), type, range, text });
+    const textNode: SequenceTextStmt = { id: this.ids.statement('st'), type, range, text };
+    if (type === 'Title') setTitleLabel(textNode, this.src, k === T.Title ? 6 : 7);
+    this.body.push(textNode);
   }
 
   /**
@@ -664,6 +686,7 @@ class SequenceParser extends TokenRules {
       this.fragmentCount.set(fragment, n);
       const label: Wrapped = parseMessage(text);
       node = { ...base, id: `f:${fragment}#${n}`, type: 'Fragment', fragment, label: label.text };
+      setTrimmedLabel(node, this.src, this.range(rest));
       opened = db.openFragment(node.id, fragment, label);
       kind = fragment;
     } else if (k === T.Rect) {
@@ -674,6 +697,7 @@ class SequenceParser extends TokenRules {
     } else {
       const data = parseBoxData(text);
       node = { ...base, id: this.ids.statement('box'), type: 'Box', label: data.text ?? '' };
+      setBoxLabel(node, this.src, this.range(rest), data.text);
       if (data.color !== 'transparent') node.color = data.color;
       db.openBox(node.id, data);
       kind = 'box';
@@ -724,6 +748,7 @@ class SequenceParser extends TokenRules {
       label: label.text,
       children: [],
     };
+    setTrimmedLabel(node, this.src, this.range(rest));
     const span = st.beginStatement(SECTION_NAMES[k] ?? 'section', range.start);
     if (frame.section) frame.section.node.range.end = this.end(from - 1);
     (frame.node.children as SequenceStatementNode[]).push(node);

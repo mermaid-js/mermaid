@@ -33,10 +33,12 @@ import {
   Probe,
   ProbeCursor,
   type Range,
+  setLabel,
   sourceView,
   type SourceView,
   TokenCursor,
   type TokenStream,
+  trimmedRange,
 } from '@mermaid-js/core/parser-kit';
 import { eofNote, STOP } from './support.ts';
 import type { TreeKinds } from './tree-lexer.ts';
@@ -659,6 +661,32 @@ export abstract class TreeParser<
    */
   protected unclosedShape(_closer: string, _text: number): void {
     // None.
+  }
+
+  /**
+   * Assign `labelRange` (quotes/Markdown backticks included) and `labelTextRange` (inner
+   * `NodeDescr` span) from the shape text token `text` onto `node` (D966).
+   */
+  protected setShapeLabel(node: AstNode, text: number): void {
+    const { k } = this;
+    const inner = this.range(text);
+    let open = this.beside(text, -1, k.StringStart);
+    let close = open >= 0 ? this.beside(text, 1, k.StringEnd) : -1;
+    if (open < 0) {
+      open = this.beside(text, -1, k.MdStringStart);
+      if (open >= 0) close = this.beside(text, 1, k.MdStringEnd);
+    }
+    const outer: Range = {
+      start: open >= 0 ? this.range(open).start : inner.start,
+      end: close >= 0 ? this.range(close).end : inner.end,
+    };
+    setLabel(node, outer, inner);
+  }
+
+  /** Assign a bare (shapeless) node's trimmed text range as `labelRange` (D966). */
+  protected setBareLabel(node: AstNode, range: Range): void {
+    const trimmed = trimmedRange(this.src, range);
+    if (trimmed) setLabel(node, trimmed);
   }
 
   /** `ICON` or `CLASS`, on the last node in source order. */

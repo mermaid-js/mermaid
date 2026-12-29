@@ -1,0 +1,4 @@
+st:2 -> 2:9-2:15 "My Day"
+s:Morning -> 3:11-3:18 "Morning"
+t:1 -> 4:5-4:13 "Make tea"
+t:2 -> 5:5-5:16 "Check email"

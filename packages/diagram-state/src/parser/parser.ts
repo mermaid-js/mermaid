@@ -13,7 +13,7 @@
  * `<<fork>>`-style markers, `end note`, …) only widen the ranges of the terminals around them.
  */
 // cspell:words LALR
-import { Kind, Probe, skipTo } from '@mermaid-js/core/parser-kit';
+import { Kind, Probe, setLabel, skipTo, trimmedRange } from '@mermaid-js/core/parser-kit';
 import { eofNote, eofRelated } from '@mermaid-js/shared/parser/support';
 import type {
   EmbeddedBlock,
@@ -81,7 +81,7 @@ import {
   TITLE,
   WIDTH,
 } from './tables.ts';
-import { keyOf, trimColon } from './names.ts';
+import { keyOf, setColonLabel, setQuotedLabel, StateLabels, trimColon } from './names.ts';
 import type { Scope } from './names.ts';
 import { clickInComposite, ignoredInComposite, scaleIgnored, undrawnNotices } from './notices.ts';
 import type { Declared } from './notices.ts';
@@ -474,6 +474,9 @@ class StateParser extends StateCursor {
     this.lastDeclared = j;
   }
 
+  /** Tracks first AST nodes per state/composite for `labelSource` (D966). */
+  private readonly labels = new StateLabels();
+
   /** A state mention's AST node, `n:<name>` (or the scoped id of `[*]`). */
   private stateNode(
     j: number,
@@ -483,7 +486,8 @@ class StateParser extends StateCursor {
     end?: boolean,
     declared?: boolean
   ): StateStmt {
-    const ast = this.ids.node(keyOf(name, scope, end));
+    const key = keyOf(name, scope, end);
+    const ast = this.ids.node(key);
     if (declared && name.length > 1 && name.endsWith(':')) {
       // `state X:` as in `state X: text` (#362, D609): the symbol is `X`, the state the
       // warning names, so a rename keeps the colon and the line's warning.
@@ -491,7 +495,9 @@ class StateParser extends StateCursor {
     } else if (name !== '[*]') {
       this.symbol(name, 'state', nameRange);
     }
-    return { id: ast, type: 'State', range: this.span(j), name, nameRange };
+    const node: StateStmt = { id: ast, type: 'State', range: this.span(j), name, nameRange };
+    if (!declared) this.labels.state(key, node);
+    return node;
   }
 
   /** `idStatement`: `A`, `[*]`, `A:::cls`. */
@@ -526,9 +532,9 @@ class StateParser extends StateCursor {
     if (this.kind() === T.EmbedFold) return this.fold(from, item.range);
     if (this.kind() === T.Descr) {
       const d = this.i++;
-      item.description = trimColon(this.text(d));
-      node.description = item.description;
+      item.description = node.description = trimColon(this.text(d));
       node.range = this.span(from);
+      this.labels.colonState(node, this.src, this.own(d), keyOf(node.name, scope, false));
       doc.items.push(item);
       doc.nodes.push(node);
       this.st.statement('state', node.range);
@@ -555,10 +561,10 @@ class StateParser extends StateCursor {
     const rel: Item = { stmt: 'relation', state1: item, state2: item2, ast: edge.id };
     this.tested(AFTER_TARGET);
     if (this.kind() === T.Descr) {
-      const label = trimColon(this.text(this.i++));
-      rel.description = label;
-      edge.label = label;
+      const d = this.i++;
+      rel.description = edge.label = trimColon(this.text(d));
       edge.range = this.span(from);
+      setColonLabel(edge, this.src, this.own(d));
     }
     doc.items.push(rel);
     doc.nodes.push(edge);
@@ -587,6 +593,7 @@ class StateParser extends StateCursor {
     const nameRange = { start: own.start, end: own.start + name.length };
     const node = this.stateNode(from, name, nameRange, scope);
     node.description = Array.isArray(description) ? description.join(':') : description;
+    this.labels.quotedState(node, this.src, this.own(from), keyOf(name, scope, false));
     doc.nodes.push(node);
     this.st.statement('state', node.range);
     const item: StateItem = {
@@ -625,6 +632,7 @@ class StateParser extends StateCursor {
       children: [],
     };
     if (descr !== undefined) node.description = descr;
+    this.labels.composite(name, node, this.src, descr !== undefined ? this.own(from) : undefined);
     const span = this.st.beginStatement('composite', node.range.start);
     const body: Doc = { items: [], nodes: [] };
     if (depth > this.maxDepth) {
@@ -690,7 +698,8 @@ class StateParser extends StateCursor {
     const k = this.kind();
     if (k === T.NoteText) {
       // A floating note: jison's grammar accepts it and v12 draws nothing.
-      const text = this.text(this.i++).trim();
+      const textTok = this.i++;
+      const text = this.text(textTok).trim();
       this.expect(AS);
       const j = this.expect(ID_ONLY);
       const node: StateNoteStmt = {
@@ -701,6 +710,7 @@ class StateParser extends StateCursor {
         text,
         floating: true,
       };
+      setQuotedLabel(node, this.src, this.own(textTok));
       doc.nodes.push(node);
       doc.items.push(NOOP);
       this.st.statement('note', node.range);
@@ -739,6 +749,8 @@ class StateParser extends StateCursor {
       text,
       children: [mention],
     };
+    const noteLabel = trimmedRange(this.src, this.own(t));
+    if (noteLabel) setLabel(node, noteLabel);
     doc.nodes.push(node);
     this.st.statement('note', node.range);
     doc.items.push({
@@ -761,9 +773,11 @@ class StateParser extends StateCursor {
     const name = this.text(j).trim();
     const nameRange = this.own(j);
     let title: string | undefined;
+    let titleTok: number | undefined;
     this.tested(EMBED_AFTER_ID);
     if (this.kind() === T.EmbedTitle) {
-      title = this.text(this.i++)
+      titleTok = this.i++;
+      title = this.text(titleTok)
         .slice(1, -1)
         .trim()
         .replace(/^"(.*)"$/s, '$1');
@@ -797,6 +811,12 @@ class StateParser extends StateCursor {
       bodyRange,
     };
     if (title) node.title = title;
+    this.labels.embed(
+      name,
+      node,
+      this.src,
+      titleTok !== undefined ? this.own(titleTok) : undefined
+    );
     doc.nodes.push(node);
     this.st.statement('embed', range);
     doc.items.push({

@@ -1,0 +1,6 @@
+agentflow
+  A[Receive Prompt] --> \|route\| B["Plan **Steps**"]
+  C@{ label: "Tool Call" }
+  flow F["Main Flow"]
+    A --> C
+  end

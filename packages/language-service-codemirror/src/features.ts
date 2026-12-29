@@ -407,3 +407,17 @@ export function selectAst(view: EditorView, id: AstId): boolean {
   view.focus();
   return true;
 }
+
+/**
+ * Select the editable display label of AST node `id` and focus the editor, so typing replaces
+ * the label text directly (D966). Returns `false` if the element has no editable label.
+ */
+export function selectAstLabel(view: EditorView, id: AstId): boolean {
+  const label = mermaidSnapshot(view.state)?.labelOf(id);
+  if (!label) return false;
+  const anchor = clamp(view.state, label.textRange.start);
+  const head = clamp(view.state, label.textRange.end);
+  view.dispatch({ selection: { anchor, head }, scrollIntoView: true });
+  view.focus();
+  return true;
+}

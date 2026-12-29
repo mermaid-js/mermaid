@@ -1,0 +1,4 @@
+element:u -> 2:14-2:18 "User" (raw 2:13-2:19 "\"User\"")
+boundary:b -> 3:23-3:27 "Core" (raw 3:22-3:28 "\"Core\"")
+element:s -> 4:23-4:26 "API" (raw 4:22-4:27 "\"API\"")
+rel:u->s -> 6:14-6:19 "Calls" (raw 6:13-6:20 "\"Calls\"")

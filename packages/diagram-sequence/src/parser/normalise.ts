@@ -5,7 +5,17 @@
  * v12's `sanitizeText` runs when SVG is written, not here.
  */
 // cspell:words currentcolor accentcolor accentcolortext activetext buttonborder canvastext linktext marktext selecteditem selecteditemtext visitedtext threeddarkshadow threedface threedhighlight threedlightshadow threedshadow
-import { isLineEnd, isSpace, isWord, LPAREN } from '@mermaid-js/core/parser-kit';
+import {
+  COLON,
+  isLineEnd,
+  isSpace,
+  isWord,
+  labelRanges,
+  LPAREN,
+  setLabel,
+  trimmedRange,
+} from '@mermaid-js/core/parser-kit';
+import type { AstNode, Diagnostics, Range } from '@mermaid-js/core/parser-kit';
 import { decodePlaceholders } from '@mermaid-js/core/parser-kit/support';
 import { isYamlMap, parseYaml } from '@mermaid-js/core/preprocess';
 import { isNamedColor } from './colors.ts';
@@ -98,6 +108,21 @@ export interface BoxData {
   wrap?: boolean;
 }
 
+/** Split a single-line box rest into its optional colour prefix and trailing title index. */
+function boxColorSplit(str: string): number {
+  for (let i = 0; i < str.length; i++) if (isLineEnd(str.charCodeAt(i))) return -1;
+  const fn = /^(?:rgba?|hsla?)/.exec(str);
+  if (fn) {
+    let j = fn[0].length;
+    while (j < str.length && isSpace(str.charCodeAt(j))) j++;
+    const close = str.lastIndexOf(')');
+    if (str.charCodeAt(j) === LPAREN && close > j) return close + 1;
+  }
+  let split = 0;
+  while (split < str.length && isWord(str.charCodeAt(split))) split++;
+  return split;
+}
+
 /**
  * v12 `parseBoxData`: the colour first (`rgb(…)`, `rgba(…)`, `hsl(…)`, `hsla(…)` or a word),
  * the title after it. A first word that is not a CSS colour makes the whole text the title.
@@ -106,21 +131,8 @@ export interface BoxData {
 export function parseBoxData(str: string): BoxData {
   let color = 'transparent';
   let title: string | undefined;
-  let line = true;
-  for (let i = 0; i < str.length; i++) if (isLineEnd(str.charCodeAt(i))) line = false;
-  if (line) {
-    let split = -1;
-    const fn = /^(?:rgba?|hsla?)/.exec(str);
-    if (fn) {
-      let j = fn[0].length;
-      while (j < str.length && isSpace(str.charCodeAt(j))) j++;
-      const close = str.lastIndexOf(')');
-      if (str.charCodeAt(j) === LPAREN && close > j) split = close + 1;
-    }
-    if (split < 0) {
-      split = 0;
-      while (split < str.length && isWord(str.charCodeAt(split))) split++;
-    }
+  const split = boxColorSplit(str);
+  if (split >= 0) {
     const head = str.slice(0, split);
     const tail = str.slice(split);
     if (head) color = head.trim();
@@ -200,30 +212,160 @@ export const KINDS: readonly ParticipantKind[] = PARTICIPANT_KINDS;
 export interface ParticipantData {
   type?: ParticipantKind;
   alias?: string;
+  /** Offset range of the `alias` value within the passed `text` (only when `!lean`, D966). */
+  aliasRange?: Range;
   /** The YAML error, when the data is not valid YAML. */
   error?: string;
   /** A `type` v12 does not know, as written (read as `participant`). */
   unknownType?: string;
 }
 
-/**
- * The `@{ … }` data: v12 read it as YAML (JSON schema), wrapped in braces when it is one line,
- * and took `type` and `alias` from it (DB:164–177).
- */
-export function participantData(text: string): ParticipantData {
-  const result = parseYaml(text.includes('\n') ? `${text}\n` : `{\n${text}\n}`);
-  const error = result.diagnostics.find((d) => d.severity === 'error');
-  if (error) return { error: error.message };
-  const value = result.value;
-  if (!isYamlMap(value)) return {};
-  const out: ParticipantData = {};
-  const { type, alias } = value;
+/** Locate the `alias` value span in a parsed YAML map node (adjusted by wrapper `shift`). */
+function findYamlAliasRange(
+  root:
+    | { kind: string; pairs?: readonly { key: string; value?: { range: Range } }[] }
+    | null
+    | undefined,
+  shift: number,
+  maxLen: number
+): Range | undefined {
+  if (root?.kind !== 'map' || !root.pairs) return undefined;
+  let found: Range | undefined;
+  for (const pair of root.pairs) {
+    if (pair.key !== 'alias' || !pair.value) continue;
+    const start = pair.value.range.start - shift;
+    const end = pair.value.range.end - shift;
+    if (start >= 0 && end <= maxLen && end > start) found = { start, end };
+  }
+  return found;
+}
+
+/** Decode `type` from a participant `@{ … }` YAML map. */
+function applyParticipantType(type: unknown, out: ParticipantData): void {
   if (typeof type === 'string' && (KINDS as readonly string[]).includes(type)) {
     out.type = type as ParticipantKind;
   } else if (type !== undefined && type !== null) {
     out.type = 'participant';
     out.unknownType = typeof type === 'string' ? type : JSON.stringify(type);
   }
-  if (typeof alias === 'string' && alias !== '') out.alias = alias;
+}
+
+/**
+ * The `@{ … }` data: v12 read it as YAML (JSON schema), wrapped in braces when it is one line,
+ * and took `type` and `alias` from it (DB:164–177).
+ */
+export function participantData(text: string, lean = false): ParticipantData {
+  const multiline = text.includes('\n');
+  const wrapped = multiline ? `${text}\n` : `{\n${text}\n}`;
+  const treeResult = lean ? undefined : parseYaml(wrapped, { tree: true });
+  const result = treeResult ?? parseYaml(wrapped);
+  const error = result.diagnostics.find((d) => d.severity === 'error');
+  if (error) return { error: error.message };
+  if (!isYamlMap(result.value)) return {};
+  const out: ParticipantData = {};
+  applyParticipantType(result.value.type, out);
+  const { alias } = result.value;
+  if (typeof alias === 'string' && alias !== '') {
+    out.alias = alias;
+    const aliasRange = findYamlAliasRange(treeResult?.root, multiline ? 0 : 2, text.length);
+    if (aliasRange) out.aliasRange = aliasRange;
+  }
   return out;
+}
+
+/** Set `labelRange` after an optional leading `:` (D966). */
+export function setColonLabel(node: AstNode, src: string, range: Range): void {
+  const start =
+    range.start < range.end && src.charCodeAt(range.start) === COLON
+      ? range.start + 1
+      : range.start;
+  const lr = trimmedRange(src, { start, end: range.end });
+  if (lr) setLabel(node, lr);
+}
+
+/** Input to {@link applyParticipantLabel}. */
+export interface ParticipantLabelInput {
+  readonly node: AstNode;
+  readonly src: string;
+  readonly name: string;
+  readonly adds: boolean;
+  readonly firsts: Map<string, AstNode>;
+  readonly aliasText?: string;
+  readonly aliasRange: Range | undefined;
+  readonly dataAliasRange: Range | undefined;
+}
+
+/** Set `labelRange` on a participant statement and update `firsts` `labelSource` (D966). */
+export function applyParticipantLabel(p: ParticipantLabelInput): void {
+  const useData = p.dataAliasRange !== undefined && (!p.aliasRange || p.aliasText === p.name);
+  if (useData) {
+    setLabel(p.node, labelRanges(p.src, p.dataAliasRange, { quotes: 'both' }));
+  } else if (p.aliasRange) {
+    const lr = trimmedRange(p.src, p.aliasRange);
+    if (lr) setLabel(p.node, lr);
+  }
+  if (!p.adds) return;
+  const first = p.firsts.get(p.name);
+  if (!first) p.firsts.set(p.name, p.node);
+  else if (p.node.labelRange && first !== p.node) first.labelSource = p.node.id;
+}
+
+/** Set `labelRange` on a `Title` statement (after `title:` or `title `), trimmed (D966). */
+export function setTitleLabel(node: AstNode, src: string, prefixLen: number): void {
+  const start = Math.min(node.range.start + prefixLen, node.range.end);
+  setTrimmedLabel(node, src, { start, end: node.range.end });
+}
+
+/** Set `labelRange` to the trimmed span of `range` when non-empty (D966). */
+export function setTrimmedLabel(node: AstNode, src: string, range: Range): void {
+  const lr = trimmedRange(src, range);
+  if (lr) setLabel(node, lr);
+}
+
+/** Parse and apply `@{ … }` participant data, returning any `alias` value source range (D966). */
+export function readParticipantData(
+  [text, range, contentRange]: readonly [string, Range, Range | undefined],
+  diagnostics: Diagnostics,
+  parts: { dataType?: ParticipantKind; dataAlias?: string },
+  lean: boolean
+): Range | undefined {
+  const d = participantData(text, lean);
+  if (d.error !== undefined) {
+    diagnostics.error(
+      'SEQUENCE_PARTICIPANT_DATA',
+      `The participant data is not valid YAML: ${d.error}`,
+      range
+    );
+  }
+  if (d.unknownType !== undefined) {
+    diagnostics.warning(
+      'SEQUENCE_PARTICIPANT_TYPE',
+      `Unknown participant type \`${d.unknownType}\`: it is drawn as a participant. Use one of ${KINDS.map((k) => `\`${k}\``).join(', ')}.`,
+      range
+    );
+  }
+  if (d.type) parts.dataType = d.type;
+  if (d.alias !== undefined) parts.dataAlias = d.alias;
+  if (!d.aliasRange || !contentRange) return undefined;
+  const r = {
+    start: contentRange.start + d.aliasRange.start,
+    end: contentRange.start + d.aliasRange.end,
+  };
+  return r.start >= range.start && r.end <= range.end ? r : undefined;
+}
+
+/** Set `labelRange` on a box statement from its raw trailing text (D966). */
+export function setBoxLabel(
+  node: AstNode,
+  src: string,
+  restRange: Range,
+  text: string | undefined
+): void {
+  if (!text) return;
+  const raw = src.slice(restRange.start, restRange.end);
+  const split = boxColorSplit(raw);
+  const hasColor = split > 0 && isCssColor(raw.slice(0, split).trim());
+  const start = restRange.start + (hasColor ? split : 0);
+  const lr = trimmedRange(src, { start, end: restRange.end });
+  if (lr) setLabel(node, lr);
 }

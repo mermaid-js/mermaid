@@ -1,0 +1,4 @@
+title -> 2:9-2:17 "Tea Shop"
+link:Cup->Tea -> 5:16-5:21 "needs"
+note:1 -> 6:9-6:14 "Fresh" (raw 6:8-6:15 "\"Fresh\"")
+annotation:1 -> 7:29-7:32 "Hot" (raw 7:28-7:33 "\"Hot\"")

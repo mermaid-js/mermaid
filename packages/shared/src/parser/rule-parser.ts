@@ -20,12 +20,14 @@ import {
   ParseState,
   Probe,
   type Range,
+  setLabel,
   significantTokens,
   skipTo,
   sourceView,
   type SourceView,
   type TokenStream,
   type TokenView,
+  trimmedRange,
 } from '@mermaid-js/core/parser-kit';
 import { unclosedLabel, withoutIndent, textValue } from './rule-text.ts';
 import type { TextStatement, TextValues } from './rule-text.ts';
@@ -306,17 +308,31 @@ export abstract class RuleParser<Pre extends RuleParserPre = RuleParserPre> exte
    * `(ACC_DESCR | ACC_TITLE | TITLE) EOL`: the current token is the statement `s`. Its value goes
    * to `values` (the last one wins, as v12's Langium assignments) and its node to `children`.
    */
+  /** Record a `Title`/`AccTitle`/`AccDescr` AST node and statement span, setting `Title`'s label span. */
+  protected recordTextNode(
+    s: TextStatement,
+    range: Range,
+    text: string,
+    children: { push(node: TextNode): unknown }
+  ): AstId {
+    const { type, word } = s;
+    const id = this.id(word);
+    const node: TextNode = { id, type, range, text };
+    if (type === 'Title') setTitleLabel(node, this.src, range, word.length);
+    children.push(node);
+    this.st.statement(word, range);
+    return id;
+  }
+
   protected textStatement(
     s: TextStatement,
     values: TextValues,
     children: { push(node: TextNode): unknown }
   ): void {
     const j = this.i++;
-    const { type, word } = s;
     const range = withoutIndent(this.src, this.range(j));
-    const text = (values[word] = textValue(type, this.raw(j)));
-    children.push({ id: this.id(word), type, range, text });
-    this.st.statement(word, range);
+    const text = (values[s.word] = textValue(s.type, this.raw(j)));
+    this.recordTextNode(s, range, text, children);
     this.lineEnd();
   }
 
@@ -380,4 +396,18 @@ export abstract class RuleParser<Pre extends RuleParserPre = RuleParserPre> exte
     });
     return this.finishModel(model, children, options);
   }
+}
+
+/** Set `labelRange` on a `Title` AST node after its keyword prefix (D966). */
+export function setTitleLabel(
+  node: AstNode,
+  src: string,
+  range: Range,
+  prefixLen = 'title'.length
+): void {
+  const lr = trimmedRange(src, {
+    start: Math.min(range.start + prefixLen, range.end),
+    end: range.end,
+  });
+  if (lr) setLabel(node, lr);
 }

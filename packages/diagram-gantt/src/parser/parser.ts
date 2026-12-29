@@ -31,14 +31,8 @@ import {
   skipTo,
   sourceView,
 } from '@mermaid-js/core/parser-kit';
-import { foundText, idEscaper, STOP } from '@mermaid-js/shared/parser/support';
-import type {
-  AstId,
-  Range,
-  SourceView,
-  StatementSpan,
-  TokenView,
-} from '@mermaid-js/core/parser-kit';
+import { foundText, idEscaper, SectionTracker, STOP } from '@mermaid-js/shared/parser/support';
+import type { AstId, Range, SourceView, TokenView } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import type {
@@ -61,7 +55,7 @@ import type {
 import { lex } from './lexer.ts';
 import { checkNodes } from './limits.ts';
 import type { GanttParseOptions, GanttParseResult } from './options.ts';
-import { TaskIds } from './task-ids.ts';
+import { setGanttLabel, TaskIds } from './task-ids.ts';
 import { T } from './tokens.ts';
 
 export type { GanttParseOptions, GanttParseResult } from './options.ts';
@@ -281,7 +275,7 @@ class GanttParser {
   /** jison's `EOF` token was read (the text did not end inside a value). */
   private eofSeen = false;
   /** The open section's statement span: the statements after it nest in it (folding, D259). */
-  private openSection: StatementSpan | undefined;
+  private readonly sectionSpan = new SectionTracker();
   /** The first token of the statement being read. */
   private statementStart = 0;
 
@@ -313,7 +307,7 @@ class GanttParser {
   parse(): GanttParseResult {
     this.header();
     this.document();
-    this.closeSection(this.src.length);
+    this.sectionSpan.close(this.st, this.src.length, false, (s, e) => this.breaksIn(s, e));
     this.idSymbols.record(this.st, this.autoIds);
     const { st, pre, src, draft } = this;
     const model: { -readonly [K in keyof GanttModel]: GanttModel[K] } = {
@@ -605,6 +599,7 @@ class GanttParser {
       range: this.range(j),
       text: this.raw(j).slice(TITLE_PREFIX),
     };
+    setGanttLabel(node, this.src, node.range, TITLE_PREFIX);
     this.draft.title = node.text;
     this.draft.titleAst = node.id;
     this.add(node, 'title');
@@ -667,27 +662,14 @@ class GanttParser {
     const j = this.next();
     const text = this.raw(j).slice(SECTION_PREFIX);
     const range = this.range(j);
-    this.closeSection(range.start, true);
+    this.sectionSpan.close(this.st, range.start, true, (s, e) => this.breaksIn(s, e));
     const ast = this.st.ids.subgraph(text.trim());
     this.sections.push({ ast, text });
     checkNodes(this.st, this.sections.length + this.tasks.length, this.options.maxNodes, range);
-    this.children.push({ id: ast, type: 'Section', range, text });
-    this.openSection = this.st.beginStatement('section', range.start);
-    this.openSection.range.end = range.end;
-  }
-
-  /**
-   * End the open section's span at the start of the line holding `at`, the next `section` (it
-   * folds to the line before the next; blank and comment lines included), or at `at`, the end
-   * of the text; never before its own token.
-   */
-  private closeSection(at: number, next = false): void {
-    const span = this.openSection;
-    if (!span) return;
-    this.openSection = undefined;
-    let end = at;
-    if (next) while (end > span.range.end && !this.breaksIn(end - 1, end)) end--;
-    this.st.endStatement(span, Math.max(end, span.range.end));
+    const secNode: GanttStatementNode = { id: ast, type: 'Section', range, text };
+    setGanttLabel(secNode, this.src, range, SECTION_PREFIX);
+    this.children.push(secNode);
+    this.sectionSpan.begin(this.st, range);
   }
 
   /** `taskTxt taskData`: v12 `addTask($1, $2)`. */
@@ -708,6 +690,7 @@ class GanttParser {
     const data = this.raw(dataAt);
     const range = this.span(textAt, dataAt);
     const node: GanttTaskNode = { id: '', type: 'Task', range, text, data };
+    setGanttLabel(node, this.src, this.range(textAt));
     const parsed = splitData(data);
     if (!parsed) {
       // v12's `addTask` threw a TypeError here; the statement still stands in the AST.

@@ -28,9 +28,11 @@ import {
   isSpace,
   Kind,
   kindSet,
+  labelRanges,
   localOffset,
   PERCENT,
   SEMI,
+  setLabel,
   TRIVIA,
 } from '@mermaid-js/core/parser-kit';
 import {
@@ -448,14 +450,18 @@ class TreemapParser extends RuleParser<PreprocessResult> {
   /** `(TITLE | ACC_TITLE | ACC_DESCR)`: the last of each wins. */
   private text(k: number): void {
     const j = this.i++;
-    const { type, word } = TEXT_STATEMENTS[k] ?? TITLE_STATEMENT;
-    const text = (this.texts[word] = textValue(type, this.raw(j)));
-    const id = this.id(word);
-    if (type === 'Title') this.titleAstId = id;
-    if (!this.lean) {
-      const range = withoutIndent(this.src, this.range(j));
-      this.children.push({ id, type, range, text });
-      this.st.statement(word, range);
+    const s = TEXT_STATEMENTS[k] ?? TITLE_STATEMENT;
+    const text = (this.texts[s.word] = textValue(s.type, this.raw(j)));
+    if (this.lean) {
+      if (s.type === 'Title') this.titleAstId = this.id(s.word);
+    } else {
+      const id = this.recordTextNode(
+        s,
+        withoutIndent(this.src, this.range(j)),
+        text,
+        this.children
+      );
+      if (s.type === 'Title') this.titleAstId = id;
     }
     this.sameLine.reset();
   }
@@ -555,6 +561,9 @@ class TreemapParser extends RuleParser<PreprocessResult> {
           depth: 0,
         } satisfies TreemapSectionNode);
     if (markdownName(image)) node.markdown = true;
+    if (!this.lean) {
+      setLabel(node, labelRanges(this.src, nameRange, { quotes: 'both', markdown: true }));
+    }
     this.readClassSelector(node);
     this.recordRow(node, leaf, name, nameRange);
   }

@@ -146,6 +146,7 @@ class ClassParser extends ParserBase {
       const r = this.span(from);
       const owner = this.ref(first, !had);
       st.statement('member', r);
+      const memberRange = trimmed(this.src, textRange, 1);
       out.push({
         id: ids.statement('st'),
         type: 'MemberStatement',
@@ -153,7 +154,13 @@ class ClassParser extends ParserBase {
         children: member
           ? [
               owner,
-              { id: member.ast, type: 'Member', range: trimmed(this.src, textRange, 1), text },
+              {
+                id: member.ast,
+                type: 'Member',
+                range: memberRange,
+                labelRange: memberRange,
+                text,
+              },
             ]
           : [owner],
       });
@@ -233,7 +240,7 @@ class ClassParser extends ParserBase {
     };
     if (startLabel) node.startLabel = startLabel;
     if (endLabel) node.endLabel = endLabel;
-    if (label) node.label = label;
+    if (label) this.setColonLabel(node, label);
     st.statement('relation', r);
     out.push(node);
   }
@@ -284,7 +291,7 @@ class ClassParser extends ParserBase {
       const label = this.kind() === T.SQS ? this.classLabel() : undefined;
       if (label) {
         db.setClassLabel(name.raw, label.text);
-        node.label = label;
+        this.setBracketLabel(node, label);
       }
       this.tested(label ? AFTER_LABEL : AFTER_CLASS);
       const k = this.kind();
@@ -395,13 +402,14 @@ class ClassParser extends ParserBase {
   protected addMembers(name: Name, node: ClassStmt, lines: readonly number[]): void {
     for (const j of lines) {
       const text = this.val(j);
-      const r = this.range(j);
-      const member = this.db.addMember(name.raw, text, trimmed(this.src, r), nodeId(name.id));
+      const mr = trimmed(this.src, this.range(j));
+      const member = this.db.addMember(name.raw, text, mr, nodeId(name.id));
       if (member) {
         node.children.push({
           id: member.ast,
           type: 'Member',
-          range: trimmed(this.src, r),
+          range: mr,
+          labelRange: mr,
           text: text.trim(),
         });
       }
@@ -452,15 +460,16 @@ class ClassParser extends ParserBase {
       noteId,
       children: ref ? [ref] : [],
     };
+    this.setQuotedLabel(node, text.range);
     out.push(node);
     return noteId;
   }
 
-  protected simple(kind: ClassSimpleKind, from: number, refs: string[]): ClassSimpleStmt {
-    const r = this.span(from);
-    this.st.statement(kind.charAt(0).toLowerCase() + kind.slice(1), r);
-    return { id: this.ids.statement('st'), type: kind, range: r, refs };
-  }
+  protected simple = this.makeSimple.bind(this) as (
+    kind: ClassSimpleKind,
+    from: number,
+    refs: string[]
+  ) => ClassSimpleStmt;
 
   /** `callback`, `link` and `click`: the node, then its span. */
   protected clickCase(from: number, refs: string[], out: ClassStatementNode[]): void {
@@ -657,7 +666,8 @@ class ClassParser extends ParserBase {
         name: qualified,
         children: [],
       };
-      if (label) node.label = label;
+      if (label) this.setBracketLabel(node, label);
+      this.trackNamespace(qualified, node);
       this.openFrame(node, opener, from, true);
     }
     // After a header error the body is still read (its diagnostic is recorded).

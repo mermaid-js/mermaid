@@ -1,0 +1,10 @@
+sequenceDiagram
+  title Order Flow
+  participant A as Alice
+  participant B@{ alias: "Bob" }
+  A->>B: Hello Bob
+  Note right of B: Thinks
+  loop Every minute
+    B-->>A: Heartbeat
+  end
+  participant A as Alice 2

@@ -31,6 +31,7 @@ import {
   formatExpected,
   Kind,
   kindSet,
+  labelRanges,
 } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import {
@@ -370,16 +371,18 @@ class RadarParser extends RuleParser<PreprocessResult> {
     this.i++;
   }
 
-  /** `("[" STRING "]")?`: the label and its markdown-string mark, or nothing. */
-  private label(): Pick<RadarAxisNode, 'label' | 'markdown'> {
+  /** `("[" STRING "]")?`: the label, its markdown-string mark, and raw label ranges, or nothing. */
+  private label(): Pick<RadarAxisNode, 'label' | 'markdown' | 'labelRange' | 'labelTextRange'> {
     this.tested([T.LBracket]);
     if (this.kind() !== T.LBracket) return {};
     this.i++;
-    const raw = this.raw(this.expect(T.String));
+    const strTok = this.expect(T.String);
+    const raw = this.raw(strTok);
+    const ranges = labelRanges(this.src, this.range(strTok), { quotes: 'both', markdown: true });
     this.expect(T.RBracket);
     return isMarkdownString(raw)
-      ? { label: labelValue(raw), markdown: true }
-      : { label: labelValue(raw) };
+      ? { label: labelValue(raw), markdown: true, ...ranges }
+      : { label: labelValue(raw), ...ranges };
   }
 
   /** One more axis or curve, against the node cap. */
@@ -522,13 +525,11 @@ class RadarParser extends RuleParser<PreprocessResult> {
   /** `(ACC_DESCR | ACC_TITLE | TITLE) EOL` */
   private text(k: number): void {
     const j = this.i++;
-    const { type, word: kind } = TEXT_STATEMENTS[k] ?? TITLE_STATEMENT;
+    const s = TEXT_STATEMENTS[k] ?? TITLE_STATEMENT;
     const range = withoutIndent(this.src, this.range(j));
-    const text = (this.texts[kind] = textValue(type, this.raw(j)));
-    const id = this.id(kind);
-    if (type === 'Title') this.titleAstId = id;
-    this.children.push({ id, type, range, text });
-    this.st.statement(kind, range);
+    const text = (this.texts[s.word] = textValue(s.type, this.raw(j)));
+    const id = this.recordTextNode(s, range, text, this.children);
+    if (s.type === 'Title') this.titleAstId = id;
     this.eol();
   }
 

@@ -36,16 +36,19 @@ import {
   formatExpected,
   formatList,
   kindSet,
+  labelRanges,
   type ParseOptions,
   type ParseResult,
   type Range,
   type RelatedInfo,
+  setLabel,
   skipTo,
 } from '@mermaid-js/core/parser-kit';
 import { ID_CONTROL, ID_RESERVED, idEscaper, STOP } from '@mermaid-js/shared/parser/support';
 import {
   type RuleGrammar,
   RuleParser,
+  setTitleLabel,
   textProbeMode,
   textStatements,
   textValue,
@@ -407,7 +410,9 @@ class CynefinParser extends RuleParser<PreprocessResult> {
       const label = labelValue(raw);
       const id = this.id(`i:${node.name}/${esc(label)}`);
       const mark = isMarkdownString(raw) ? { markdown: true as const } : {};
-      node.children.push({ id, type: 'Item', range, label, ...mark });
+      const itemNode = { id, type: 'Item' as const, range, label, ...mark };
+      setLabel(itemNode, labelRanges(this.src, range, { quotes: 'both', markdown: true }));
+      node.children.push(itemNode);
       checkLimit(
         this.st.diagnostics,
         'maxNodes',
@@ -454,6 +459,9 @@ class CynefinParser extends RuleParser<PreprocessResult> {
       toRange,
       ...(labelRange ? { label, ...mark, labelRange } : {}),
     };
+    if (labelRange) {
+      setLabel(node, labelRanges(this.src, labelRange, { quotes: 'both', markdown: true }));
+    }
     this.children.push(node);
     this.st.statement('transition', range);
     checkLimit(
@@ -488,7 +496,9 @@ class CynefinParser extends RuleParser<PreprocessResult> {
     const { type, word } = statement;
     const range = withoutIndent(this.src, this.range(j));
     const text = (this.texts[word] = textValue(type, this.raw(j)));
-    this.children.push({ id: this.id(word), type, range, text });
+    const node: CynefinStatementNode = { id: this.id(word), type, range, text };
+    if (type === 'Title') setTitleLabel(node, this.src, range);
+    this.children.push(node);
     this.st.statement(word, range);
     this.eol();
   }

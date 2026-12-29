@@ -4,9 +4,12 @@
  */
 import {
   Kind,
+  type AstNode,
   type DiagnosticExtra,
+  type ParseState,
   type Range,
   type RelatedInfo,
+  type StatementSpan,
 } from '@mermaid-js/core/parser-kit';
 
 /**
@@ -64,4 +67,45 @@ export function eofRelated(
 /** Diagnostic `extra` holding an end-of-text `related` note for an unclosed construct. */
 export function eofNote(src: string, range?: Range): DiagnosticExtra {
   return { related: [eofRelated(src, range)] };
+}
+
+/**
+ * Record the first AST node for `key` and keep the first accepted label as its `labelSource`
+ * (D966).
+ */
+export function trackFirstLabel<N extends AstNode>(
+  firsts: Map<string, N>,
+  key: string,
+  node: N
+): void {
+  const first = firsts.get(key);
+  if (!first) firsts.set(key, node);
+  else if (node.labelRange && !first.labelRange && !first.labelSource && first !== node) {
+    first.labelSource = node.id;
+  }
+}
+
+/** Tracks an open `section` statement span that folds to the line before the next section. */
+export class SectionTracker {
+  private span: StatementSpan | undefined;
+
+  begin(st: ParseState, range: Range): void {
+    const span = st.beginStatement('section', range.start);
+    span.range.end = range.end;
+    this.span = span;
+  }
+
+  close(
+    st: ParseState,
+    at: number,
+    next: boolean,
+    breaksIn: (start: number, end: number) => boolean
+  ): void {
+    const span = this.span;
+    if (!span) return;
+    this.span = undefined;
+    let end = at;
+    if (next) while (end > span.range.end && !breaksIn(end - 1, end)) end--;
+    st.endStatement(span, Math.max(end, span.range.end));
+  }
 }

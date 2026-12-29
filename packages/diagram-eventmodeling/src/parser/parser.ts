@@ -24,7 +24,15 @@
     QualifiedName : ID ('.' ID)*
 */
 import { checkLimit } from '@mermaid-js/core/limits';
-import { ExpectedTable, formatExpected, Kind, kindSet, skipTo } from '@mermaid-js/core/parser-kit';
+import {
+  ExpectedTable,
+  formatExpected,
+  Kind,
+  kindSet,
+  setLabel,
+  skipTo,
+  trimmedRange,
+} from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import { RuleParser, textProbeMode, textStatements } from '@mermaid-js/shared/parser/rule';
 import type { RuleGrammar } from '@mermaid-js/shared/parser/rule';
@@ -507,6 +515,7 @@ class EventModelParser extends RuleParser<PreprocessResult> {
       frame,
       kind: kindText,
       name,
+      labelRange: name.range,
       children: [],
     };
     for (;;) {
@@ -591,7 +600,19 @@ class EventModelParser extends RuleParser<PreprocessResult> {
     const frame = this.expectText(T.FrameId);
     const data = this.data(T.DataBlock);
     const range = { start, end: this.end() };
-    this.done({ id: this.id(`note:${frame.value}`), type: 'Note', range, frame, data }, 'note');
+    const node: EventModelStatementNode = {
+      id: this.id(`note:${frame.value}`),
+      type: 'Note',
+      range,
+      frame,
+      data,
+    };
+    const inner = trimmedRange(this.src, {
+      start: data.range.start + 1,
+      end: Math.max(data.range.start + 1, this.src.lastIndexOf('}', data.range.end - 1)),
+    });
+    if (inner) setLabel(node, inner);
+    this.done(node, 'note');
   }
 
   /** `'gwt' FID 'given' Step+ ('when' Step+)? 'then' Step+` */
@@ -641,6 +662,8 @@ class EventModelParser extends RuleParser<PreprocessResult> {
         range,
         text: titleValue(token.value),
       };
+      const lr = trimmedRange(this.src, { start: range.start + 'title'.length, end: range.end });
+      if (lr) setLabel(node, lr);
       this.title = node;
       this.done(node, 'title');
     } else if (k === T.AccTitle) {

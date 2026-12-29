@@ -1,0 +1,7 @@
+flowchart TD
+  A[Start] -->\|go\| B["Process"]
+  B --> C["`**Done**`"]
+  B["Process v2"] --> D@{ label: "" }
+  subgraph S["Group"]
+    E
+  end

@@ -1,0 +1,7 @@
+st:2 -> 2:9-2:28 "Reach vs Engagement"
+ax:x -> 3:10-3:13 "Low"
+ax:x/end -> 3:18-3:22 "High"
+ax:y -> 4:10-4:14 "Cold"
+ax:y/end -> 4:19-4:22 "Hot"
+q:1 -> 5:14-5:20 "Expand"
+pt:Campaign A -> 6:4-6:14 "Campaign A" (raw 6:3-6:15 "\"Campaign A\"")
