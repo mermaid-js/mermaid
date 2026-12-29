@@ -59,7 +59,10 @@ export const LIGHT_RULES: ThemeRuleTable = {
   nodeTextColor: 'contrast(mainBkg, textColor, background)',
   clusterBkg: 'tertiaryColor',
   clusterBorder: 'tertiaryBorderColor',
-  titleColor: 'contrast(clusterBkg, textColor, background)',
+  // Keep textColor on the cluster when it reads, else the page colour, else black or white
+  // (D713). A light primaryTextColor otherwise paints titles in the light background (#9565).
+  titleColor:
+    'contrast(clusterBkg, textColor, contrast(clusterBkg, background, contrast(clusterBkg, #000000, #ffffff)))',
   // Every edge label's fill is the background it sits on (D628).
   edgeLabelBackground: 'background',
   arrowheadColor: 'lineColor',

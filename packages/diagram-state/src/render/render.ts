@@ -370,7 +370,7 @@ function drawComposite({ w, layout, ctx, paint, titlePad }: Scene, g: StateGroup
   const fill = g.style.shape.fill;
   w.label(g.label, box.title.x, box.title.y, {
     class: 'cluster-label',
-    fill: (fill && ctx.theme.ink(fill)) || c.text,
+    fill: (fill && ctx.theme.ink(fill, 'titleColor')) || c.text,
     ...g.style.text,
   });
   // A divider is a line: its box has no width or height, so it takes the colour, not the

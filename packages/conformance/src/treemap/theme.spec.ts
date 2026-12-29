@@ -23,7 +23,7 @@
  *   slot, in those five themes and in `redux` (v12 keeps the theme's own peer), `base` and `neo`
  *   (v12 darkens the author's slot by 35 HSL points);
  * - core's own values, which treemap reads and does not own: `titleColor` in `base` and the
- *   redux light themes (core's `contrast(clusterBkg, textColor, background)` rule, R-THEME-9),
+ *   redux light themes (core's titleColor contrast rule, R-THEME-9),
  *   which `treemapTitleColor` follows (D407); `cScaleLabel8` in `redux-dark` (D544); and the
  *   labels of base under `darkMode` (D258, D334: the theme keeps its `scaleLabelColor`).
  */

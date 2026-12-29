@@ -75,6 +75,24 @@ describe('built-in themes', () => {
     }
   );
 
+  it('keeps base titles readable when primaryTextColor and the cluster are both light (#9565)', async () => {
+    const base = await loadTheme('base');
+    const palette = {
+      primaryColor: '#BB2528',
+      primaryTextColor: '#fff',
+      tertiaryColor: '#fff',
+    };
+    const t = createTheme(base, { cssVariables: false, themeVariables: palette });
+    const title = t.rgba('titleColor') as Rgba;
+    expect(contrastRatio(title, t.rgba('clusterBkg') as Rgba)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(title, t.rgba('background') as Rgba)).toBeGreaterThanOrEqual(4.5);
+    const authored = createTheme(base, {
+      cssVariables: false,
+      themeVariables: { ...palette, titleColor: '#123456' },
+    });
+    expect(authored.value('titleColor')).toBe('#123456');
+  });
+
   it.each(specs.map((s) => [s.name, s] as const))(
     '%s resolves every inventory variable to a safe literal',
     (_name, spec) => {

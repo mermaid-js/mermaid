@@ -221,7 +221,7 @@ const V13: ReferenceTable = {
       none: '#333333',
       'primaryColor:dark': '#f4f4f4',
       'tertiaryColor:dark': '#f4f4f4',
-      'primaryTextColor:light': '#ffd966',
+      'primaryTextColor:light': '#000000',
       'primaryTextColor:dark': '#2a4d69',
     },
   },
