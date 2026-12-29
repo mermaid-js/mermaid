@@ -1,6 +1,8 @@
 # @mermaid-js/layout-elk
 
-ELK layouts for Mermaid v13, on [elkjs](https://github.com/kieler/elkjs) 0.12.0. The package keeps its v12 name and registration snippet:
+ELK layouts for Mermaid v13, on [elkjs](https://github.com/kieler/elkjs) 0.12.0.
+
+Upgrade both packages together with `npm install mermaid@13 @mermaid-js/layout-elk@13`. If you need the separate plugin on Mermaid v12, use `@mermaid-js/layout-elk@1.0.2`. The registration call stays the same.
 
 ```js
 import mermaid from 'mermaid';
@@ -39,5 +41,3 @@ Warnings:
 What differs from v12 is listed in MIGRATION.md under "ELK". Parity is with v12's ELK options, not its pixels.
 
 Licence: MIT. elkjs is `EPL-2.0 OR GPL-3.0-or-later`; see `THIRD_PARTY_NOTICES`.
-
-Install with `npm install @mermaid-js/layout-elk`.
