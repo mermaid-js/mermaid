@@ -24,6 +24,7 @@ import type {
   FlowClassRecord,
   FlowDocItem,
   FlowEdgeRecord,
+  FlowLabelNode,
   FlowLabelText,
   FlowLabelType,
   FlowLinkInfo,
@@ -234,6 +235,10 @@ export class FlowBuilder extends FlowBuilderBase<
   private subCount = 0;
   /** `style X` on an id nothing defined yet; warned at the end unless X is a subgraph. */
   private readonly unknownStyles: { id: string; at: Range }[] = [];
+  /** Subgraphs that a trailing blank left without the id `name`, as in v12 (cf. D401). */
+  private readonly blankEnds: { name: string; id: string; at: Range }[] = [];
+  /** Vertices that took a metadata `label`; an empty one (`label: null`) is ignored. */
+  private readonly docLabelled = new Set<string>();
 
   protected edgeOf(edge: FlowEdgeRecord): FlowModelEdge {
     return edge;
@@ -284,6 +289,7 @@ export class FlowBuilder extends FlowBuilderBase<
     vertex.metadata = { ...vertex.metadata, ...doc };
     this.vertexShape(vertex, doc, at);
     applyVertexDoc(vertex, doc);
+    if (doc.label) this.docLabelled.add(id);
     this.vertexPin(vertex, doc, at);
   }
 
@@ -369,7 +375,7 @@ export class FlowBuilder extends FlowBuilderBase<
 
   /** v12 `addSubGraph`; returns the subgraph id. */
   addSubGraph(
-    idText: FlowLabel | undefined,
+    idText: FlowLabelNode | undefined,
     list: DocItem[],
     titleText: FlowLabel | undefined,
     astFor: (id: string) => AstId
@@ -380,7 +386,10 @@ export class FlowBuilder extends FlowBuilderBase<
     const { nodeList, dir } = this.listed(list);
     const seen = new Set(nodeList);
 
-    id ??= 'subGraph' + this.subCount;
+    if (id === undefined) {
+      id = 'subGraph' + this.subCount;
+      if (idText) this.noteBlankEnd(idText, id);
+    }
     this.subCount++;
     const members = this.members;
     const subgraph: FlowModelSubgraph = {
@@ -397,23 +406,49 @@ export class FlowBuilder extends FlowBuilderBase<
     const existing = this.subgraphById.get(id);
     // A member another, earlier subgraph kept, for swimlane's shared-node warning (D536): not
     // this one, nor one nested in it (its keeper's chain reaches this subgraph or its list).
-    const inside = (k: string | undefined): boolean => {
-      for (
-        const walked = new Set<string>();
-        k !== undefined && !walked.has(k);
-        k = members.get(k)
-      ) {
-        if (k === id || seen.has(k)) return true;
-        walked.add(k);
-      }
-      return false;
-    };
-    if (nodeList.some((n) => n !== id && !inside(members.get(n))))
+    const inside = (k: string): boolean => k === id || seen.has(k);
+    if (nodeList.some((n) => n !== id && !this.keptBy(n, inside)))
       ((existing ?? subgraph).listed ??= []).push(...nodeList);
     if (existing) existing.nodes.push(...subgraph.nodes);
     else this.subgraphs.push(subgraph);
     this.subgraphById.set(id, existing ?? subgraph);
     return id;
+  }
+
+  /** Whether a subgraph that keeps `id`, directly or through nested ones, passes `test`. */
+  private keptBy(id: string, test: (keeper: string) => boolean): boolean {
+    const walked = new Set<string>();
+    for (let k = this.members.get(id); k !== undefined && !walked.has(k); k = this.members.get(k)) {
+      if (test(k)) return true;
+      walked.add(k);
+    }
+    return false;
+  }
+
+  /** Remember a title that only the blank at its end kept from being the subgraph's id. */
+  private noteBlankEnd({ text, range }: FlowLabelNode, id: string): void {
+    const name = text.trimEnd();
+    if (name && !/\s/.test(name)) this.blankEnds.push({ name, id, at: range });
+  }
+
+  /** Report each {@link noteBlankEnd} whose name is used elsewhere as if it were the id. */
+  private reportBlankEnds(): void {
+    for (const { name, id, at } of this.blankEnds) {
+      const vertex = this.vertices.get(name);
+      if (!vertex || this.subgraphById.has(name)) continue;
+      // A node inside the subgraph, or one with its own label or shape, is meant to be a node.
+      if (this.hasOwnLook(vertex) || this.keptBy(name, (k) => k === id)) continue;
+      this.options.warn(
+        'FLOWCHART_SUBGRAPH_TRAILING_BLANK',
+        `The blank after \`${name}\` makes it only the title of this subgraph, not its id, so \`${name}\` elsewhere is a separate node. Remove the blank, or write \`subgraph ${name} [title]\`.`,
+        at
+      );
+    }
+  }
+
+  /** Whether the source gives this node a shape, label, icon or image of its own. */
+  private hasOwnLook({ id, type, icon, img }: FlowVertex): boolean {
+    return [type, icon, img].some((v) => v !== undefined) || this.docLabelled.has(id);
   }
 
   /** The subgraph with this id (a map lookup: a scan made many subgraphs quadratic). */
@@ -467,6 +502,7 @@ export class FlowBuilder extends FlowBuilderBase<
         at
       );
     }
+    this.reportBlankEnds();
   }
 
   model(warnings: Diagnostic[]): FlowModel {
