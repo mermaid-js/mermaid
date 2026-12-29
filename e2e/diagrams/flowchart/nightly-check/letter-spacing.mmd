@@ -1,0 +1,16 @@
+---
+description: >-
+  Regression fixture for mermaid-js/mermaid#9589: flowchart node, subgraph
+  title, and edge labels with `letter-spacing` set via `classDef`, `:::`,
+  `class`, `style`, and `linkStyle` are measured with their spacing so text
+  wraps or expands instead of overflowing.
+---
+flowchart LR
+  classDef sp letter-spacing:4px
+  subgraph SG [spaced group]
+    A[plain label here] -- plain edge --> B[spaced label here]:::sp
+    B -- spaced edge --> C[style spaced label]
+  end
+  class SG sp
+  style C letter-spacing:4px
+  linkStyle 1 letter-spacing:4px

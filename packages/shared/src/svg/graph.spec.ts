@@ -8,12 +8,13 @@ import {
 } from '@mermaid-js/core/svg';
 import {
   DEFAULT_FONT_FAMILY,
+  isMonotoneMeasurer,
   layoutLabel,
   Style,
   tableMeasurer,
   type FontKey,
 } from '@mermaid-js/core/text';
-import { addsEmphasis, edgeLabel, emphasisBits, textStyle } from './graph.ts';
+import { addsEmphasis, edgeLabel, emphasisBits, textStyle, withLetterSpacing } from './graph.ts';
 
 // A one-line label 40 px wide and 18 px high, and the px profile's room around it (D629).
 const ONE: LabelBox & { width: number } = {
@@ -183,5 +184,42 @@ describe('emphasisBits, addsEmphasis and textStyle', () => {
     ]);
     expect(textStyle(styleOf('font-size:0px'), font)).toEqual([font, 0]);
     expect(textStyle(styleOf('font-size:1000px'), font)).toEqual([font, 0]);
+  });
+});
+
+describe('withLetterSpacing (#9589)', () => {
+  const font: FontKey = { family: DEFAULT_FONT_FAMILY, size: 16, weight: 400 };
+  const styleOf = (...decls: string[]) => checkStyle(decls);
+
+  it('returns the original measurer when spacing is unset, normal, zero, non-fixed, or out of range', () => {
+    expect(withLetterSpacing(tableMeasurer, styleOf(), 16)).toBe(tableMeasurer);
+    expect(withLetterSpacing(tableMeasurer, styleOf('letter-spacing:normal'), 16)).toBe(
+      tableMeasurer
+    );
+    expect(withLetterSpacing(tableMeasurer, styleOf('letter-spacing:0px'), 16)).toBe(tableMeasurer);
+    expect(withLetterSpacing(tableMeasurer, styleOf('letter-spacing:2vw'), 16)).toBe(tableMeasurer);
+    expect(withLetterSpacing(tableMeasurer, styleOf('letter-spacing:10%'), 16)).toBe(tableMeasurer);
+    expect(withLetterSpacing(tableMeasurer, styleOf('letter-spacing:1000px'), 16)).toBe(
+      tableMeasurer
+    );
+  });
+
+  it('adds resolved px spacing after each code point and preserves monotonicity for positive spacing', () => {
+    const px = withLetterSpacing(tableMeasurer, styleOf('letter-spacing:4px'), 16);
+    expect(px.width('abcd', font, 0)).toBeCloseTo(tableMeasurer.width('abcd', font, 0) + 16, 6);
+    // Emoji surrogate pair counts as one code point, not two UTF-16 code units.
+    expect(px.width('a😀b', font, 0)).toBeCloseTo(tableMeasurer.width('a😀b', font, 0) + 12, 6);
+    expect(px.width('', font, 0)).toBe(0);
+    expect(isMonotoneMeasurer(px)).toBe(true);
+
+    const em = withLetterSpacing(tableMeasurer, styleOf('letter-spacing:0.25em'), 16);
+    expect(em.width('ab', font, 0)).toBeCloseTo(tableMeasurer.width('ab', font, 0) + 8, 6);
+  });
+
+  it('supports negative spacing clamped at 0 without marking the measurer monotone', () => {
+    const tight = withLetterSpacing(tableMeasurer, styleOf('letter-spacing:-2px'), 16);
+    expect(tight.width('abcd', font, 0)).toBeCloseTo(tableMeasurer.width('abcd', font, 0) - 8, 6);
+    expect(tight.width('i', font, 0)).toBeGreaterThanOrEqual(0);
+    expect(isMonotoneMeasurer(tight)).toBe(false);
   });
 });
