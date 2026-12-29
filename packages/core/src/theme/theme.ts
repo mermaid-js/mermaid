@@ -143,10 +143,10 @@ export interface Theme {
   /**
    * Ink for text on a fill the author chose (R-THEME-12): undefined when the named theme
    * ink reads on it, else a colour that does. Unknown and mostly transparent fills keep
-   * the theme ink. `text` defaults to `nodeTextColor`; cluster titles pass `titleColor`.
-   * An author-set `titleColor` is never replaced.
+   * the theme ink. `text` defaults to `nodeTextColor`; titles pass the variable they draw.
+   * An author-set title variable is never replaced.
    */
-  ink(fill: string, text?: 'nodeTextColor' | 'titleColor'): SafeColor | undefined;
+  ink(fill: string, text?: string): SafeColor | undefined;
   /** Declarations for the root `style`: the aliases used so far and what they depend on. */
   rootStyle(): Readonly<Record<AliasName, ThemeRef>>;
   /** {@link rootStyle} as checked `style` text, to pass as the tail of `styleText`. */
@@ -960,7 +960,14 @@ export function createTheme(spec: ThemeSpec, options: ThemeOptions = {}): Resolv
     },
     rgba: (name) => main.get(name).rgba,
     ink(fill, text = 'nodeTextColor') {
-      if (text === 'titleColor' && main.overridden('titleColor')) return undefined;
+      // Title ink is whatever the renderer draws. Keep an author value for that variable,
+      // and an author `titleColor` when the drawn token still resolves to it.
+      if (text !== 'nodeTextColor') {
+        if (main.overridden(text)) return undefined;
+        if (main.overridden('titleColor') && main.get(text).lit === main.get('titleColor').lit) {
+          return undefined;
+        }
+      }
       const c = parseColor(fill);
       if (!c || c[3] < 0.5) return undefined;
       const bg = main.opaque(c) as Rgba;

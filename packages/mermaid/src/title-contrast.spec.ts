@@ -74,4 +74,14 @@ describe('base theme titles with a light primaryTextColor (#9565)', () => {
     });
     expect(fill(authored, /<text class="cluster-label" fill="([^"]+)"/)).toBe('#123456');
   });
+
+  it('draws a readable title on a styled state composite', async () => {
+    const out = await svg(`stateDiagram-v2
+  state Group {
+    [*] --> A
+  }
+  style Group fill:#fff`);
+    const title = fill(out, /<text class="cluster-label" fill="([^"]+)"/);
+    expect(ratio(title, '#fff')).toBeGreaterThanOrEqual(4.5);
+  });
 });
