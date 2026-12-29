@@ -147,9 +147,10 @@ describe('xychart parser: model', () => {
     });
   });
 
-  it('turns the chart only for `horizontal` as written, the last header winning', () => {
+  it('turns the chart for `horizontal` in any case, the last header winning', () => {
     expect(model('xychart horizontal\nbar [1]').orientation).toBe('horizontal');
-    expect(model('xychart HORIZONTAL\nbar [1]').orientation).toBe('vertical');
+    expect(model('xychart HORIZONTAL\nbar [1]').orientation).toBe('horizontal');
+    expect(model('xychart-beta Horizontal\nbar [1]').orientation).toBe('horizontal');
     expect(model('xychart horizontal xychart vertical\nbar [1]').orientation).toBe('vertical');
     expect(model('xychart\nbar [1]').orientation).toBeUndefined();
   });
