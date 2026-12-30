@@ -13,7 +13,7 @@ const CASES = [
     path: 'flowchart/nightly-check/dagre/06-should-render-a-flowchart-with-title.mmd',
     section: 'flowchart',
     cls: 'flowchartTitleText',
-    text: 'Test Title',
+    text: 'Use \\ to separate folders',
     size: '18',
   },
   {
