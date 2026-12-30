@@ -14,6 +14,7 @@ e2e/diagrams/sankey/nightly-check/custom-node-colors.mmd 1 86f5a9e789847d83
 e2e/diagrams/sankey/nightly-check/custom-node-width.mmd 1 0226c8a1afb5543f
 e2e/diagrams/sankey/nightly-check/default-node-width.mmd 1 94f728b82e6833d7
 e2e/diagrams/sankey/nightly-check/fallback-colors-for-unspecified-nodes.mmd 1 e4fef4fbecfed5b4
+e2e/diagrams/sankey/nightly-check/inline-links.mmd 1 15683e0656c789f0
 e2e/diagrams/sankey/nightly-check/justify-nodes.mmd 1 430de1706c22b607
 e2e/diagrams/sankey/nightly-check/label-syntax-compat.mmd 1 a88e777f00406ac1
 e2e/diagrams/sankey/nightly-check/label-syntax.mmd 1 7c947edeb06faa42

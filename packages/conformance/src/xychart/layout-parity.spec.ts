@@ -505,7 +505,7 @@ function compare(items: readonly CorpusItem[], name: string | undefined): Compar
 
 describe('xychart layout parity with v12', () => {
   it('equals v12 on the e2e corpus, to 0.01 px', () => {
-    expect(corpus.length).toBe(68);
+    expect(corpus.length).toBe(69);
     const { problems, listed, compared } = compare(corpus, undefined);
     expect(problems.slice(0, 30)).toEqual([]);
     // The text baseline's `<br>` labels (D385), the label-syntax fixtures' (#1368) and #683's
@@ -559,7 +559,7 @@ describe('xychart layout parity with v12', () => {
       ],
       ['#683 spaced words', ['e2e/diagrams/xychart/pr-check/unquoted-text-keeps-spaces.mmd']],
     ]);
-    expect(compared).toBe(64);
+    expect(compared).toBe(65);
   });
 
   it.each(XY_VARIANTS.map((v) => [v.name, v.config] as const))(

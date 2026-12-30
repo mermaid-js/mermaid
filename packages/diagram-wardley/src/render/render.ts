@@ -23,6 +23,7 @@ import {
   type SvgWriter,
 } from '@mermaid-js/core/svg';
 import { openSvgRoot } from '@mermaid-js/shared/svg/document';
+import { isPlainRun } from '@mermaid-js/shared/text/plain';
 import { wardleySection, wardleyUseMaxWidth } from '../config.ts';
 import { BOLD_WEIGHT, WARDLEY_METRICS as metrics } from '../layout/metrics.ts';
 import type {
@@ -72,9 +73,6 @@ export function renderWardley(
   w.close();
 }
 
-/** What makes a run more than text in the font's own style. */
-const STYLED = ['kind', 'bold', 'italic', 'underline', 'strike', 'attrs'] as const;
-
 /**
  * Whether a text was read as plain text and laid out as at most one line of one run in the
  * font's own style: then it is written as v12 wrote it.
@@ -82,7 +80,7 @@ const STYLED = ['kind', 'bold', 'italic', 'underline', 'strike', 'attrs'] as con
 function plain({ markup, label: { lines } }: PlacedText): boolean {
   const [run, ...more] = lines[0] ?? [];
   if (markup !== 'plain' || lines.length > 1 || more.length > 0) return false;
-  return !run || STYLED.every((key) => !run[key]);
+  return !run || isPlainRun(run);
 }
 
 /**

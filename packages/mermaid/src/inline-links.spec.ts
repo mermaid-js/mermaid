@@ -379,17 +379,27 @@ requirementDiagram
     expect(mdAlways.svg).toContain('href="https://example.com"');
   });
 
-  it('keeps links that fill an entire chart label (D907)', async () => {
+  it.each([
+    ['gantt', ['/launch']],
+    ['kanban', ['https://example.com/ann', 'https://example.com/ben']],
+    ['quadrant-chart', ['https://example.com/priorities']],
+    ['sankey', ['https://example.com/revenue']],
+    ['wardley', ['https://example.com/tea']],
+    ['xychart', ['https://example.com/sales']],
+  ])('keeps links that fill a label in %s (D907)', async (type, hrefs) => {
     const { svg, warnings } = await corpusLabels(readFileSync).svgOf(
-      'flowchart/nightly-check/embedded/inline-links.mmd'
+      `${type}/nightly-check/inline-links.mmd`
     );
     assertInert(svg);
     expect(warnings).toEqual([]);
-    expect(svg).toContain('<a href="https://example.com/sales"');
-    expect(svg).toContain('<a href="https://example.com/priorities"');
-    expect(svg).toContain('<a href="/launch"');
-    expect(svg).toContain('<a href="https://example.com/revenue"');
-    expect(svg).toMatch(/<g class="links"[^>]*pointer-events="none"/);
+    for (const href of hrefs) expect(svg).toContain(`<a href="${href}"`);
+  });
+
+  it('lets clicks through the sankey flows only when a label under them is a link', async () => {
+    const { svgOf } = corpusLabels(readFileSync);
+    const flows = /<g class="links"[^>]*pointer-events="none"/;
+    expect((await svgOf('sankey/nightly-check/inline-links.mmd')).svg).toMatch(flows);
+    expect((await svgOf('sankey/nightly-check/label-syntax.mmd')).svg).not.toMatch(flows);
   });
 
   it('renders the e2e flowchart inline-links fixture cleanly with assertInert()', async () => {

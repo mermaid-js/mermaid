@@ -221,6 +221,11 @@
       "types": "./dist/text/ellipsis.d.ts",
       "default": "./dist/text/ellipsis.js"
     },
+    "./text/plain": {
+      "mermaid-source": "./src/text/plain.ts",
+      "types": "./dist/text/plain.d.ts",
+      "default": "./dist/text/plain.js"
+    },
     "./parser/support": {
       "mermaid-source": "./src/parser/support.ts",
       "types": "./dist/parser/support.d.ts",
@@ -417,6 +422,9 @@
       ],
       "text/ellipsis": [
         "./dist/text/ellipsis.d.ts"
+      ],
+      "text/plain": [
+        "./dist/text/plain.d.ts"
       ],
       "parser/support": [
         "./dist/parser/support.d.ts"

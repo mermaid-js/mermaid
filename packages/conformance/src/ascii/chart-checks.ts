@@ -1,24 +1,25 @@
 import { cellMeasurer, graphemes } from '@mermaid-js/core/ascii';
-import { layoutLabel, type MeasuredLabel } from '@mermaid-js/core/text';
+import { inlineSpans, layoutLabel, type MeasuredLabel } from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import type { Prepared } from 'mermaid';
 
 export const labelLines = (label: MeasuredLabel): string[] =>
   label.lines.map((line) => line.map((r) => r.text).join(''));
-/** Read an author label without the pixel layout's clipping or wrapping. */
+/** Read an author label as text output does, links as their text, without the pixel layout's clipping or wrapping. */
 export function sourceLabel(
   text: string,
   markdown: boolean | undefined,
   prepared: Prepared
 ): string[] {
-  const source = readLabel(text, { markdown }, { config: prepared.config, warn: () => undefined });
+  const warn = (): void => undefined;
+  const source = readLabel(text, { markdown }, { config: prepared.config, warn });
   return labelLines(
     layoutLabel(
       source.text,
       { family: 'monospace', size: 1, weight: 400 },
       Infinity,
       cellMeasurer,
-      source
+      { ...source, inline: inlineSpans([], warn, 'ascii') }
     )
   );
 }

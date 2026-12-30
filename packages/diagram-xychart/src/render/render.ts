@@ -24,6 +24,7 @@ import {
   type SvgWriter,
 } from '@mermaid-js/core/svg';
 import { openSvgRoot } from '@mermaid-js/shared/svg/document';
+import { plainLabelText } from '@mermaid-js/shared/text/plain';
 import type { MeasuredLabel } from '@mermaid-js/core/text';
 import type {
   Segment,
@@ -87,21 +88,8 @@ export const DOMINANT_BASELINE: Readonly<
  * written as v12's one `<text>`; `''` for an empty label. Undefined otherwise.
  */
 function plainText(label: MeasuredLabel): string | undefined {
-  if (label.lines.length === 0) return '';
-  if (label.lines.length !== 1) return undefined;
-  const line = label.lines[0]!;
-  if (line.length === 0) return '';
-  if (line.length !== 1) return undefined;
-  const run = line[0]!;
-  const styled =
-    run.kind === 'box' ||
-    run.bold === true ||
-    run.italic === true ||
-    run.underline === true ||
-    run.strike === true ||
-    run.attrs !== undefined ||
-    run.link !== undefined;
-  return styled ? undefined : run.text;
+  const empty = label.lines.length === 0 || (label.lines.length === 1 && !label.lines[0]!.length);
+  return empty ? '' : plainLabelText(label);
 }
 
 /**
