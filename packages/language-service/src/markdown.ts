@@ -9,6 +9,8 @@
  * (D581), or any Markdown editor (#180).
  */
 
+import { lineEnd, newlineAt } from '@mermaid-js/core/parser-kit';
+
 export interface InlinePart {
   readonly kind: 'text' | 'strong' | 'code';
   readonly text: string;
@@ -134,12 +136,10 @@ export function mermaidFences(markdown: string): MermaidFence[] {
 function linesOf(text: string): { line: string; at: number; next: number }[] {
   const out = [];
   for (let at = 0; ; ) {
-    const newline = text.indexOf('\n', at);
-    if (newline < 0) {
-      out.push({ line: text.slice(at).replace(/\r$/, ''), at, next: text.length });
-      return out;
-    }
-    out.push({ line: text.slice(at, newline).replace(/\r$/, ''), at, next: newline + 1 });
-    at = newline + 1;
+    const end = lineEnd(text, at);
+    const next = end + newlineAt(text, end);
+    out.push({ line: text.slice(at, end), at, next });
+    if (end === text.length) return out;
+    at = next;
   }
 }
