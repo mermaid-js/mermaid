@@ -80,6 +80,27 @@ describe('the front-matter title in flowchart, class, state and ER (#753, D652)'
     expect(titleOf(svg, c.cls).y).toBe(-60);
   });
 
+  it.each([
+    ['flowchart', 'flowchart LR\n  A --> B'],
+    ['swimlane', 'swimlane-beta LR\n  subgraph L\n    A --> B\n  end'],
+    ['class', 'classDiagram\n  A --> B'],
+    ['state', 'stateDiagram-v2\n  A --> B'],
+    ['ER', 'erDiagram\n  A ||--o{ B : has'],
+    ['requirement', 'requirementDiagram\n  requirement A {\n    id: 1\n  }'],
+    ['agentflow', 'agentflow-beta\n  A[One] --> B[Two]'],
+  ])('%s puts the lines of a title above each other, the last at -25', async (_, body) => {
+    const { svg } = await createMermaidWith(`---\ntitle: One<br>Two<br>Three\n---\n${body}\n`);
+    const title = /<text class="\w+TitleText".*?<\/text>/s.exec(svg)?.[0] ?? '';
+    const lines = [...title.matchAll(/ y="([^"]*)"/g)].map((m) => Number(m[1]));
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toBeLessThan(lines[1]!);
+    expect(lines[1]).toBeLessThan(-25);
+    expect(lines[2]).toBe(-25);
+    // The viewBox holds the first line too.
+    const top = Number(/viewBox="\S+ (\S+)/.exec(svg)?.[1]);
+    expect(top).toBeLessThan(lines[0]! - 10);
+  });
+
   it('grows the viewBox on both sides for a title wider than the drawing', async () => {
     const t = titleOf((await render(CASES[1].path)).svg, CASES[1].cls);
     expect(t.viewBox.x).toBeLessThan(0);
