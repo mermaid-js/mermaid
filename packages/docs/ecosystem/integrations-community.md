@@ -77,6 +77,7 @@ A ✅ indicates native platform support. See [Building an Integration](#building
 
 LLM integrations to create mermaid diagrams using AI from text descriptions.
 
+- [Automatio](https://automatio.ai) - AI agent for automation, coding and research. Diagrams the agent writes in `mermaid` code blocks are drawn in the chat.
 - [MCP Server Mermaid](https://github.com/hustcc/mcp-mermaid) - Generate mermaid diagram and chart with AI MCP dynamically.
 - [Mermaid Studio](https://mermaidstudio.dev) - Leverage Mermaid Studio's code intelligence and diagram generation capabilities via MCP to create high-quality diagrams (requires a [JetBrains IDE](https://jetbrains.com/ides)) using your favorite coding agent.
 
