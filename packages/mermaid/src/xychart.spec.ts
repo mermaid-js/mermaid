@@ -110,9 +110,8 @@ describe('XY charts through the public API (#513)', () => {
   it('warns once and names the first repeated x-axis label (#9608)', async () => {
     const src = 'xychart\n  x-axis [M, T, W, T, F, S, S]\n  bar [1, 2, 3, 4, 5, 6, 7]\n';
     const r = await createMermaid().render('x', src);
-    expect(r.warnings).toMatchObject([
-      { code: 'XYCHART_DUPLICATE_CATEGORY', message: expect.stringContaining('`T`') },
-    ]);
+    expect(r.warnings.map((w) => w.code)).toEqual(['XYCHART_DUPLICATE_CATEGORY']);
+    expect(r.warnings[0]?.message).toContain('`T`');
   });
 
   it('draws the data labels that fit with an automatic y range, without a warning (#537, D611)', async () => {
