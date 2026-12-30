@@ -208,6 +208,7 @@ Communication tools and platforms
 
 - [Astro](https://astro.build/)
   - [Adding diagrams to your Astro site with MermaidJS and Playwright](https://agramont.net/blog/diagraming-with-mermaidjs-astro/)
+- [BranchPaper](https://branchpaper.com/markdown-to-pdf) ✅ - Renders Mermaid code blocks in Markdown and exports the document as a PDF in the browser.
 - [Codedoc](https://codedoc.cc/)
   - [codedoc-mermaid-plugin](https://www.npmjs.com/package/codedoc-mermaid-plugin)
 - [Cropmark](https://cropmark.app/mermaid-to-pdf/) ✅ - Converts Markdown to PDF online and renders Mermaid diagrams, kept whole on the page.
