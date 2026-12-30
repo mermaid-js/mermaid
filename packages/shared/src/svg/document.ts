@@ -245,10 +245,10 @@ export function animateEdge(w: SvgWriter, edge: AnimatedEdge): boolean {
 }
 
 // The front-matter `title` over a drawing, as v12's `insertTitle` placed it (D652): centred
-// over the drawing, its baseline `titleTopMargin` above the drawing's top, and the viewBox grown
-// to hold it with the diagram's padding around it. The title is read by the label rule, as any
-// label is (#1368, #1406): a quoted markdown string in the string YAML gives is markdown, and so
-// is every title under `markdownAlwaysOn`; anything else is plain, and markdown in it gives the
+// over the drawing, its last baseline `titleTopMargin` above the drawing's top, and the viewBox
+// grown to hold it with the diagram's padding around it. The title is read by the label rule, as
+// any label is (#1368, #1406): a quoted markdown string in the string YAML gives is markdown, and
+// so is every title under `markdownAlwaysOn`; anything else is plain, and markdown in it gives the
 // render's `MARKDOWN_NOT_READ` warning. A written `\n` breaks; a tag in it is drawn as written
 // unless it is a drawn tag (#1440). Inline boxes are not drawn in it. It is not the accessible
 // name (D133).
@@ -271,8 +271,8 @@ export interface TitleContext extends MarkdownWarningContext {
 
 /**
  * `text` read by the label rule and laid out in the theme's font family at `size` px, centred over
- * a drawing `width` wide whose top is at 0, its baseline `topMargin` above it. Undefined for a
- * missing or blank title.
+ * a drawing `width` wide whose top is at 0, the baseline of its last line `topMargin` above it.
+ * Undefined for a missing or blank title.
  */
 export function placeTitle(
   text: string | undefined,
@@ -292,9 +292,14 @@ export function placeTitle(
   return titleAt(label, width, topMargin);
 }
 
-/** A title laid out already, centred over a drawing `width` wide, its baseline `topMargin` above. */
+/**
+ * A title laid out already, centred over a drawing `width` wide, the baseline of its last line
+ * `topMargin` above: a title of several lines grows upwards, away from the drawing.
+ */
 export function titleAt(label: MeasuredLabel, width: number, topMargin: number): PlacedTitle {
-  return { label, x: width / 2, y: label.height / 2 - topMargin - label.baseline };
+  const last = label.lines.length - 1;
+  const baseline = label.baselines?.[last] ?? last * label.lineHeight + label.baseline;
+  return { label, x: width / 2, y: label.height / 2 - topMargin - baseline };
 }
 
 /**
