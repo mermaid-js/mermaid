@@ -9,8 +9,10 @@ import { NAMED } from './named.ts';
 export type Rgba = readonly [number, number, number, number];
 
 const RE_HEX = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
-const RE_FUNC = /^(rgba?|hsla?)\(([^()]{1,100})\)$/i;
-const RE_NUM = /^([+-]?(?:\d{1,10}(?:\.\d{1,10})?|\.\d{1,10}))(%|deg)?$/i;
+// 150 characters hold four of the longest channels `RE_NUM` reads, with `, ` between them.
+const RE_FUNC = /^(rgba?|hsla?)\(([^()]{1,150})\)$/i;
+// Up to 22 decimals, as `RE_LENGTH` in `svg/style.ts`.
+const RE_NUM = /^([+-]?(?:\d{1,10}(?:\.\d{1,22})?|\.\d{1,22}))(%|deg)?$/i;
 
 let named: Map<string, string> | undefined;
 
@@ -110,7 +112,8 @@ export function rgbToHsl(c: Rgba): Hsl {
   let h = 0;
   let s = 0;
   if (d > 0) {
-    s = d / (1 - Math.abs(2 * l - 1));
+    // As khroma: `l` rounds to 0 or 1 next to black and white, so it cannot be the divisor.
+    s = d / (l > 0.5 ? 2 - max - min : max + min);
     if (max === r) h = ((g - b) / d + 6) % 6;
     else if (max === g) h = (b - r) / d + 2;
     else h = (r - g) / d + 4;
