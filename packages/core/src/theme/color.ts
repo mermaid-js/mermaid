@@ -112,7 +112,8 @@ export function rgbToHsl(c: Rgba): Hsl {
   let h = 0;
   let s = 0;
   if (d > 0) {
-    s = d / (1 - Math.abs(2 * l - 1));
+    // As khroma: `l` rounds to 0 or 1 next to black and white, so it cannot be the divisor.
+    s = d / (l > 0.5 ? 2 - max - min : max + min);
     if (max === r) h = ((g - b) / d + 6) % 6;
     else if (max === g) h = (b - r) / d + 2;
     else h = (r - g) / d + 4;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio, formatColor, invertColor, mixColors, parseColor } from './index.ts';
-import { adjustChannels } from './color.ts';
+import { adjustChannels, hslToRgb, rgbToHsl, shiftHsl } from './color.ts';
 
 describe('colour maths (no khroma)', () => {
   it('parses hex, named, rgb() and hsl() colours', () => {
@@ -34,6 +34,15 @@ describe('colour maths (no khroma)', () => {
   it('leaves colours it cannot compute to CSS', () => {
     for (const c of ['oklch(70% 0.1 200)', 'var(--mermaid-x)', 'notacolor', '#12', 'rgb(1,2)'])
       expect(parseColor(c)).toBeUndefined();
+  });
+
+  it('keeps HSL steps finite from colours next to white and black', () => {
+    const step = (c: string, dl: number): string =>
+      formatColor(hslToRgb(shiftHsl(rgbToHsl(parseColor(c)!), 0, dl), 1));
+    expect(step('rgb(255, 254.99999999999997, 255)', 0)).toBe('#ffffff');
+    expect(step('rgb(255, 254.99999999999997, 255)', -10)).toBe('#ffccff');
+    expect(step('rgb(0, 0, 0.00000000000001)', 0)).toBe('#000000');
+    expect(step('rgb(0, 0, 0.00000000000001)', 10)).toBe('#000033');
   });
 
   it('mixes like color-mix(in srgb) with premultiplied alpha', () => {
