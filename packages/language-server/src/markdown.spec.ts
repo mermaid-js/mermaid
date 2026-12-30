@@ -142,6 +142,19 @@ describe('Mermaid fences in a Markdown document (mermaid.markdown)', () => {
   );
 
   it(
+    'publishes fence diagnostics in Markdown with bare CR line endings',
+    async () => {
+      const crUri = 'file:///w/carriage-returns.md';
+      client.open(crUri, LINES.join('\r'), 'markdown');
+      const { diagnostics } = await client.diagnostics(crUri);
+      expect(diagnostics.map((d) => d.range.start)).toEqual([pos(7, 8), pos(16, 11)]);
+      client.close(crUri);
+      await client.diagnostics(crUri);
+    },
+    T
+  );
+
+  it(
     'clamps EOF diagnostics and related notes inside a Markdown fence to its last content line, never the closing fence (D947)',
     async () => {
       const eofUri = 'file:///w/eof.md';

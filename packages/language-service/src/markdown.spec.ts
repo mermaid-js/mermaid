@@ -77,6 +77,16 @@ describe('mermaidFences', () => {
     expect(bodies('```mermaid\r\npie\r\n```\r\n~~~mermaid\r\n~~~\r\n')).toEqual(['pie\r\n', '']);
   });
 
+  it('reads bare CR line ends and keeps mixed line ends in the body', () => {
+    const prefix = '# Notes\r```mermaid\r';
+    const body = 'flowchart LR\r\n  A --> B\r';
+    const md = `${prefix}${body}\`\`\`\r~~~mermaid\npie\n~~~`;
+    expect(mermaidFences(md)).toEqual([
+      { start: prefix.length, text: body },
+      { start: md.indexOf('pie'), text: 'pie\n' },
+    ]);
+  });
+
   it('refuses a backtick fence whose info string holds a backtick', () => {
     expect(bodies('```mermaid `x`\npie\n```\n')).toEqual([]);
   });

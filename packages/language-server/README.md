@@ -124,7 +124,7 @@ The server then serves documents named `.md`, `.markdown` or `.mdx`, and any doc
    ```
 ````
 
-Each fence is a diagram of its own: completion offers the ids of that fence only, and a rename edits that fence only. Positions are those of the Markdown file. Outside the fences every request answers nothing, and no edit touches the prose. A fence inside a block quote (`> `) is not read.
+Each fence is a diagram of its own: completion offers the ids of that fence only, and a rename edits that fence only. Positions are those of the Markdown file. Fences can use LF, CRLF or CR line endings. Outside the fences every request answers nothing, and no edit touches the prose. A fence inside a block quote (`> `) is not read.
 
 Your editor's Markdown server probably answers folding ranges and semantic tokens for the same file, and some clients use only one server's answer. So the server leaves both to it for Markdown documents. To get them for the fences from this server too, add `markdownTokensAndFolding`:
 
