@@ -44,6 +44,31 @@ describe('partAt', () => {
     });
   });
 
+  it('reuses only unchanged fence bodies and maps them to the latest Markdown', () => {
+    const uri = 'file:///edit.md';
+    const before = analyse(service, uri, CLOSED + '\n' + UNCLOSED, 1, true);
+    const text = 'More prose\n' + CLOSED.replace('A --> B', 'A --> Longer') + '\n' + UNCLOSED;
+    const after = analyse(service, uri, text, 2, true, before);
+    const [first, second] = after.parts;
+
+    expect(first!.doc.text).toContain('A --> Longer');
+    expect(second!.doc).toBe(before.parts[1]!.doc);
+    const start = text.lastIndexOf('flowchart');
+    expect(second!.index.position(0)).toEqual(after.index.position(start));
+    expect(second!.line).toBe(after.index.position(start).line);
+    expect(partAt(after, start)?.offset).toBe(0);
+  });
+
+  it('reanalyses unchanged fences when plugin discovery rebuilds the service (D579)', async () => {
+    const uri = 'file:///rebuild.md';
+    const before = analyse(service, uri, CLOSED, 1, true);
+    const rebuilt = createLanguageService();
+    await rebuilt.preload();
+    const after = analyse(rebuilt, uri, CLOSED, 1, true, before);
+    expect(after.parts[0]!.doc).not.toBe(before.parts[0]!.doc);
+    expect(rebuilt.get(after.parts[0]!.key)).toBe(after.parts[0]!.doc);
+  });
+
   it('closes the parts of fences that are gone', () => {
     const before = analyse(service, 'file:///c.md', CLOSED, 1, true);
     const after = analyse(service, 'file:///c.md', '# no fence\n', 2, true, before);

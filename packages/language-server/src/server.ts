@@ -3,8 +3,8 @@
  * `@mermaid-js/language-service` for `.mmd` and `.mermaid` documents, and any document opened
  * with language id `mermaid` (an untitled buffer). Incremental sync is advertised: ranged
  * changes are applied in order, a change without a range replaces the text, and a change older
- * than the stored version is ignored. Each change re-parses (`service.update`) and pushes the
- * diagnostics with the version of the text they were made from; the push on close has none.
+ * than the stored version is ignored. Each change re-parses the changed diagrams and pushes
+ * diagnostics with the new document version. The push on close has no version.
  *
  * Facets load during `initialize` (D155): the server answers it only after
  * `service.preload()`, so no snapshot is ever made before its facet is there. Third-party

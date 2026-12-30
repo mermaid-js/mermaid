@@ -51,12 +51,15 @@ export function analyse(
   const bodies = markdown ? mermaidFences(text) : [{ start: 0, text }];
   const parts = bodies.map((body, n): Part => {
     const key = markdown ? fenceKey(uri, n) : uri;
+    // A prose edit can move a fence without changing its body. Ask the active
+    // service so a rebuild after plugin discovery (D579) still parses every fence.
+    const held = markdown ? service.get(key) : undefined;
     return {
       key,
       start: body.start,
       line: index.position(body.start).line,
       // A facet whose parse throws gives a LANGUAGE_FACET_FAILED snapshot (the service guards it).
-      doc: service.update(key, body.text),
+      doc: held?.text === body.text ? held : service.update(key, body.text),
       index: shifted(index, body.start),
     };
   });
