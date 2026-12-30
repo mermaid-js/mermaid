@@ -57,7 +57,7 @@ const barX = (env: Env, c: Column, depth: number): number =>
 /** Computes depth and x span for a new activation bar on `actor`, or `undefined` if unknown. */
 export const nextBar = (
   env: Env,
-  open: readonly Bar[],
+  open: readonly { readonly actor: string }[],
   actor: string
 ): { readonly depth: number; readonly startx: number; readonly stopx: number } | undefined => {
   const c = env.columns.get(actor);
