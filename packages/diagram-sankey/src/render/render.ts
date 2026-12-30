@@ -100,10 +100,21 @@ function drawLabels({ w, layout, paint }: Scene): void {
       'stroke-width': metrics.outlineWidth,
       'stroke-linejoin': metrics.outlineJoin,
     };
-    for (const n of layout.nodes) drawLabel(w, n.ast, n.label, halo);
+    for (const n of layout.nodes) drawLabel(w, n.ast, unlinked(n.label), halo);
     for (const n of layout.nodes) drawLabel(w, n.ast, n.label, { class: 'sankey-label-fg' });
   } else for (const n of layout.nodes) drawLabel(w, n.ast, n.label, {});
   w.close();
+}
+
+/**
+ * A label for the halo: its links as underlined text, so the picture is the same and the
+ * foreground text holds the only link.
+ */
+function unlinked(label: SankeyLabel): SankeyLabel {
+  const lines = label.text.lines.map((line) =>
+    line.map(({ link, ...run }) => (link ? { ...run, underline: true } : run))
+  );
+  return { ...label, text: { ...label.text, lines } };
 }
 
 /**

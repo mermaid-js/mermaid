@@ -395,6 +395,24 @@ requirementDiagram
     for (const href of hrefs) expect(svg).toContain(`<a href="${href}"`);
   });
 
+  it('writes one link per outlined sankey label, not one in its halo too', async () => {
+    const m = createMermaid();
+    m.initialize({ sankey: { labelStyle: 'outlined' } });
+    const { svg } = await m.render(
+      'links-outlined',
+      `sankey
+"\`[Sales](https://example.com/a)\`",Revenue,60
+"\`See [Support](https://example.com/b)\`",Revenue,40`
+    );
+    assertInert(svg);
+    const halos = svg.match(/<text[^>]*sankey-label-bg.*?<\/text>/gs) ?? [];
+    expect(halos).toHaveLength(3);
+    expect(halos.join('')).not.toContain('<a ');
+    expect(halos.join('').match(/text-decoration="underline"/g)).toHaveLength(2);
+    expect(svg.match(/<a href="https:\/\/example\.com\/a"/g)).toHaveLength(1);
+    expect(svg.match(/<a href="https:\/\/example\.com\/b"/g)).toHaveLength(1);
+  });
+
   it('lets clicks through the sankey flows only when a label under them is a link', async () => {
     const { svgOf } = corpusLabels(readFileSync);
     const flows = /<g class="links"[^>]*pointer-events="none"/;
