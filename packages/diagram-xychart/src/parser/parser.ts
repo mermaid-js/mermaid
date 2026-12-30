@@ -17,7 +17,7 @@
 import { checkLimit } from '@mermaid-js/core/limits';
 import type { Limits } from '@mermaid-js/core/limits';
 import { Kind, kindSet, PERCENT } from '@mermaid-js/core/parser-kit';
-import { finishDocument } from '@mermaid-js/shared/parser/document';
+import { finishDocument, quoteFound } from '@mermaid-js/shared/parser/document';
 import type { ParseOptions, ParseResult, ParseState } from '@mermaid-js/core/parser-kit';
 import { outerRanges } from '@mermaid-js/shared/parser/table';
 import { tokenValue } from '@mermaid-js/shared/parser/v12-text';
@@ -614,7 +614,7 @@ function warnDuplicateCategory(axis: XyChartAxisNode | undefined, st: ParseState
     if (first) {
       st.diagnostics.warning(
         XYCHART_DUPLICATE_CATEGORY,
-        'Repeated x-axis labels share a position, so bars or line points can overlap. Use distinct labels, such as `Jan` and `Jun`.',
+        `The x-axis label ${quoteFound(label, '(blank)')} appears more than once, so bars or line points can overlap. Give each category a distinct label.`,
         category.range,
         { related: [{ message: 'This label first appears here.', range: first.range }] }
       );
