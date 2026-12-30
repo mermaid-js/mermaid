@@ -422,14 +422,13 @@ export abstract class FlowBuilderBase<
   }
 }
 
-/** Splits `classDef` declarations on `,`/`;`, keeping `\,` and separators inside `(...)`. */
-function splitClassStyles(joined: string): string[] {
-  if (!joined.includes('(')) {
-    // `\,` is a kept comma (v12 swapped it through `§§§`); without either, split at both.
-    return joined.includes('\\,') || joined.includes('§§§')
-      ? joined.replace(/\\,/g, '§§§').replace(/,/g, ';').replace(/§§§/g, ',').split(';')
-      : joined.split(/[,;]/);
-  }
+function nextParenDepth(depth: number, ch: string): number {
+  if (ch === '(') return depth + 1;
+  if (ch === ')' && depth > 0) return depth - 1;
+  return depth;
+}
+
+function splitTopLevelClassStyles(joined: string): string[] {
   const out: string[] = [];
   let depth = 0;
   let cur = '';
@@ -438,17 +437,23 @@ function splitClassStyles(joined: string): string[] {
     if (ch === '\\' && joined[i + 1] === ',') {
       cur += ',';
       i++;
-      continue;
-    }
-    if (ch === '(') depth++;
-    else if (ch === ')' && depth > 0) depth--;
-    else if (depth === 0 && (ch === ',' || ch === ';')) {
+    } else if (depth === 0 && (ch === ',' || ch === ';')) {
       out.push(cur);
       cur = '';
-      continue;
+    } else {
+      depth = nextParenDepth(depth, ch);
+      cur += ch;
     }
-    cur += ch;
   }
   out.push(cur);
   return out;
+}
+
+/** Splits `classDef` declarations on `,`/`;`, keeping `\,` and separators inside `(...)`. */
+function splitClassStyles(joined: string): string[] {
+  if (joined.includes('(')) return splitTopLevelClassStyles(joined);
+  // `\,` is a kept comma (v12 swapped it through `§§§`); without either, split at both.
+  return joined.includes('\\,') || joined.includes('§§§')
+    ? joined.replace(/\\,/g, '§§§').replace(/,/g, ';').replace(/§§§/g, ',').split(';')
+    : joined.split(/[,;]/);
 }

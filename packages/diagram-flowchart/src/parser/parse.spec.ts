@@ -424,6 +424,25 @@ describe('flowchart parse', () => {
     expect(r.model.vertices.map((v) => v.id)).toContain('B');
   });
 
+  it('reports one UNCLOSED diagnostic per unclosed style line (#2097)', () => {
+    const r = parse('flowchart TD\nstyle A fill:rgb(\nstyle B fill:rgb(\nC --> D');
+    expect(r.diagnostics.map((d) => d.code)).toEqual(['UNCLOSED', 'UNCLOSED']);
+    expect(r.model.edges).toHaveLength(1);
+    expect(r.model.vertices.map((v) => v.id)).toEqual(expect.arrayContaining(['C', 'D']));
+  });
+
+  it('splits classDef with escaped commas and semicolons inside parens, rejecting stray closing parens (#2097)', () => {
+    const r = parse(`flowchart TD
+      classDef mixed fill:rgb(1, 2, 3),font-family:a\\,b,content:foo(;),color:red)`);
+    expect(r.model.classes.find((c) => c.id === 'mixed')?.styles).toEqual([
+      'fill:rgb(1, 2, 3)',
+      'font-family:a,b',
+      'content:foo(;)',
+      'color:red',
+    ]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(['UNEXPECTED_CHARACTER']);
+  });
+
   it('gives identical results for interleaved parses (no shared state)', () => {
     const src = 'flowchart TD\n  A --> B\n  click A cb\n';
     const a1 = parse(src);

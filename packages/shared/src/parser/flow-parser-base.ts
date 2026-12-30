@@ -478,7 +478,7 @@ export abstract class FlowParserBase<
    * {@link fail} inside `open`, when the text ends or the error is on a later line than the
    * opener; returns when it is on the opener's line.
    */
-  private unclosed(open: FlowOpener, k: number, where: Range, want: readonly number[]): void {
+  protected unclosed(open: FlowOpener, k: number, where: Range, want: readonly number[]): void {
     const { st, src, tb } = this;
     const atEnd = k === Kind.EOF;
     if (!atEnd && this.lineOf(where.start) <= this.lineOf(open.range.start)) return;

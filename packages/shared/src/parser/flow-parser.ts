@@ -470,11 +470,27 @@ export abstract class FlowParser<
   /** A parenthesized CSS function call inside a style value (e.g. `rgb(255, 0, 0)`). */
   private styleParen(): void {
     const { T, tb } = this;
+    const open = this.range(this.i);
     this.open('style function', '`)`');
     while (this.kind() !== T.PE) {
-      if (this.kind() === T.PS) this.styleParen();
-      else if (inKindSet(tb.TEXT_PART, this.kind())) this.i++;
-      else this.closer(T.PE);
+      const k = this.kind();
+      if (k === T.PS) {
+        this.styleParen();
+      } else if (inKindSet(tb.TEXT_PART, k)) {
+        if (/[\r\n]/.test(this.raw())) {
+          const current = this.opens[this.opens.length - 1];
+          const eol = this.lineBreakAfter(open.end);
+          const next = eol + (this.src[eol] === '\r' && this.src[eol + 1] === '\n' ? 2 : 1);
+          const at = {
+            start: Math.min(next, this.src.length),
+            end: Math.min(next, this.src.length),
+          };
+          if (current) this.unclosed(current, next >= this.src.length ? Kind.EOF : k, at, [T.PE]);
+        }
+        this.i++;
+      } else {
+        this.closer(T.PE);
+      }
     }
     this.closer(T.PE);
   }
