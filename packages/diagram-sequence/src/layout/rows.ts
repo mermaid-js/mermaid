@@ -48,6 +48,7 @@ const TAB: Readonly<Record<FragmentKind, string>> = {
 };
 
 interface OpenBar {
+  readonly id: number;
   readonly actor: string;
   readonly startx: number;
   readonly stopx: number;
@@ -57,6 +58,8 @@ interface OpenBar {
   readonly message?: AstId;
   /** Opened by a central connection `()`, which has no matching deactivate statement. */
   readonly central?: true;
+  /** Reopened at an `alt` divider; its top must stay pinned to the divider. */
+  readonly restored?: true;
   /** Start order: bars are listed in it. */
   readonly seq: number;
 }
@@ -108,6 +111,7 @@ export class Rows {
   /** The start order of each entry of `activations`. */
   private readonly barStarts: number[] = [];
   private started = 0;
+  private nextBarId = 0;
   readonly fragments: FragmentLayout[] = [];
   readonly rects: RectLayout[] = [];
   private readonly open: OpenBar[] = [];
@@ -159,6 +163,7 @@ export class Rows {
     const depth = this.open.filter((a) => a.actor === actor).length;
     const x = barX(this.env, c, depth);
     this.open.push({
+      id: this.nextBarId++,
       actor,
       startx: x,
       stopx: x + this.env.m.activationWidth,
@@ -182,8 +187,12 @@ export class Rows {
     const [a] = this.open.splice(i, 1) as [OpenBar];
     let end = endY;
     if (!exact && a.y + m.activationMin > end) {
-      a.y = end - m.activationShortLead;
-      end += m.activationShortTail;
+      if (a.restored) {
+        end = a.y + m.activationMin;
+      } else {
+        a.y = end - m.activationShortLead;
+        end += m.activationShortTail;
+      }
     } else if (end < a.y) {
       end = a.y;
     }
@@ -206,27 +215,31 @@ export class Rows {
 
   /** Restores open activations at an `alt` branch divider, ending branch-local bars there. */
   private restoreOpen(snapshot: OpenBar[]): void {
-    const keep = new Set(snapshot);
-    const alive = new Set<OpenBar>();
+    const keep = new Set(snapshot.map((bar) => bar.id));
+    const alive = new Map<number, OpenBar>();
     for (let i = this.open.length - 1; i >= 0; i--) {
       const bar = this.open[i] as OpenBar;
-      if (keep.has(bar)) alive.add(bar);
+      if (keep.has(bar.id)) alive.set(bar.id, bar);
       else if (bar.central) this.open.splice(i, 1);
       else this.closeBar(i, this.b.y, true);
     }
     this.open.length = 0;
     for (let k = 0; k < snapshot.length; k++) {
       const bar = snapshot[k] as OpenBar;
-      if (alive.has(bar)) {
-        this.open.push(bar);
+      const current = alive.get(bar.id);
+      if (current) {
+        this.open.push(current);
       } else {
         const next: OpenBar = {
+          id: bar.id,
           actor: bar.actor,
           startx: bar.startx,
           stopx: bar.stopx,
           y: this.b.y,
           depth: bar.depth,
+          ...(bar.message !== undefined ? { message: bar.message } : {}),
           ...(bar.central ? { central: true } : {}),
+          restored: true,
           seq: this.started++,
         };
         snapshot[k] = next;

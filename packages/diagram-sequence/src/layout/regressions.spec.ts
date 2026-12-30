@@ -611,6 +611,50 @@ describe('sequence layout, review regressions', () => {
         C ()-x() A: fail
       end`);
     expect(lay(central.model).activations).toEqual([]);
+    // A short restored continuation keeps its top pinned to the divider.
+    const shortRestored = parseSequence(`sequenceDiagram
+      participant B
+      activate B
+      alt first
+        deactivate B
+      else
+        deactivate B
+      end`);
+    const shortLayout = lay(shortRestored.model);
+    const shortBars = shortLayout.activations.filter((a) => a.participant === 'B');
+    expect(shortBars).toHaveLength(2);
+    expect(shortBars[1]!.y).toBe(shortLayout.fragments[0]!.sections[0]!.y);
+    expect(shortBars[1]!.height).toBeGreaterThanOrEqual(18);
+    // A reopened bar created by a shorthand message preserves `message` while omitting `ast`.
+    const withMsg = parseSequence(`sequenceDiagram
+      A->>+B: req
+      alt first
+        B-->>-A: err
+      else second
+        B-->>-A: ok
+      end`);
+    const msgBars = lay(withMsg.model).activations.filter((a) => a.participant === 'B');
+    expect(msgBars).toHaveLength(2);
+    expect(msgBars[0]!.message).toBeDefined();
+    expect(msgBars[1]!.message).toBe(msgBars[0]!.message);
+    expect(msgBars[1]!.ast).toBeUndefined();
+    // Nested alt reopening preserves logical identity so the enclosing alt does not split again.
+    const nested = parseSequence(`sequenceDiagram
+      participant B
+      activate B
+      alt outer1
+        alt inner1
+          deactivate B
+        else inner2
+          B->>B: keep
+        end
+      else outer2
+        B->>B: still
+      end
+      deactivate B`);
+    const nestedLayout = lay(nested.model);
+    expect(sequenceLayoutViolations(nested.model, nestedLayout, {})).toEqual([]);
+    expect(nestedLayout.activations.filter((a) => a.participant === 'B')).toHaveLength(2);
   });
 });
 
