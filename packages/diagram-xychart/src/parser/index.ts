@@ -12,6 +12,7 @@ import { v12Text } from './v12-text.ts';
 
 export {
   parseXyChart,
+  XYCHART_DUPLICATE_CATEGORY,
   XYCHART_NO_PLOT,
   XYCHART_PLOT_BEFORE_AXIS,
   XYCHART_UNCLOSED_DESCRIPTION,

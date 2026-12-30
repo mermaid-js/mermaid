@@ -3,6 +3,7 @@ import type { AstNode } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import {
   parseXyChart,
+  XYCHART_DUPLICATE_CATEGORY,
   XYCHART_NO_PLOT,
   XYCHART_PLOT_BEFORE_AXIS,
   XYCHART_UNCLOSED_DESCRIPTION,
@@ -101,6 +102,28 @@ describe('xychart parser: model', () => {
     expect(r.model.warnings.map((w) => [w.code, w.related?.map((x) => x.message)])).toEqual([
       [XYCHART_PLOT_BEFORE_AXIS, ['Plot 1 comes before the `x-axis`.']],
     ]);
+  });
+
+  it('warns once where the first repeated category puts bars and line points together (#9608)', () => {
+    const src =
+      'xychart-beta\nx-axis [J, F, M, A, M, J]\nbar [10, 20, 30, 40, 50, 60]\nline [1, 2, 3, 4, 5, 6]';
+    const first = src.indexOf('M');
+    const repeat = src.lastIndexOf('M');
+    expect(model(src).warnings).toMatchObject([
+      {
+        code: XYCHART_DUPLICATE_CATEGORY,
+        severity: 'warning',
+        range: { start: repeat, end: repeat + 1 },
+        related: [{ range: { start: first, end: first + 1 } }],
+      },
+    ]);
+  });
+
+  it('compares trimmed labels on the final band axis, even after a title-only axis', () => {
+    const m = model('xychart\nx-axis [Jan, " Jan "]\nx-axis "Month"\nbar [1, 2]');
+    expect(m.warnings.map((w) => w.code)).toEqual([XYCHART_DUPLICATE_CATEGORY]);
+    expect(model('xychart\nx-axis [a, a]\nx-axis [Jan, Jun]\nbar [1, 2]').warnings).toEqual([]);
+    expect(model('xychart\nx-axis [a, a]\nx-axis 0 --> 1\nline [1, 2]').warnings).toEqual([]);
   });
 
   it('cuts values to the categories and leaves missing ones out; keeps duplicates (D383)', () => {

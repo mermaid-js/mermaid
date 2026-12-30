@@ -59,6 +59,8 @@ The x-axis primarily serves as a categorical value, although it can also functio
 1. `x-axis title min --> max` x-axis will function as numeric with the given range
 2. `x-axis "title with space" [cat1, "cat2 with space", cat3]` x-axis if categorical, categories are text type
 
+Mermaid warns when category labels repeat because bars and line points with the same label share a position. For example, `x-axis [J, F, M, A, M, J]` gives only four positions. Use `x-axis [Jan, Feb, Mar, Apr, May, Jun]` for six distinct months.
+
 ### y-axis
 
 The y-axis is employed to represent numerical range values, it cannot have categorical values.
