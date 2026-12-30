@@ -702,6 +702,23 @@ describe('diagram text is sanitised as in v12', () => {
     expect(config.timeline ?? {}).not.toHaveProperty('sectionFills');
   });
 
+  it('warns that v12.4.0 layered.edgeRouting and layered.lineHops were removed and names their replacements (#9276)', () => {
+    const { config, warnings } = resolve({
+      frontMatter: {
+        layered: { edgeRouting: 'curved', lineHops: true, bogus: 1 } as Record<string, unknown>,
+      },
+    });
+    expect(codes(warnings)).toEqual([
+      'CONFIG_REMOVED_KEY layered.edgeRouting',
+      'CONFIG_REMOVED_KEY layered.lineHops',
+      'CONFIG_UNKNOWN_KEY layered.bogus',
+    ]);
+    expect(warnings[0]?.message).toMatch(/layered\.edgeRouting.*removed.*flowchart\.curve/);
+    expect(warnings[1]?.message).toMatch(/layered\.lineHops.*removed.*lineHops/);
+    expect(config.layered ?? {}).not.toHaveProperty('edgeRouting');
+    expect(config.layered ?? {}).not.toHaveProperty('lineHops');
+  });
+
   it('blanks theme variables outside the v12 character set', () => {
     const { config, warnings } = resolve({
       directives: [

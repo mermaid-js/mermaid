@@ -20,6 +20,7 @@
   fontSize property (number) 3:4-3:6 "th" -> "fontSize"
   markdownAutoWrap property (boolean) 3:4-3:6 "th" -> "markdownAutoWrap"
   markdownAlwaysOn property (boolean) 3:4-3:6 "th" -> "markdownAlwaysOn"
+  layered property (object) 3:4-3:6 "th" -> "layered"
 @ 5:14  "curve": |
   basis value 5:14-5:14 "" -> "basis"
   bumpX value 5:14-5:14 "" -> "bumpX"

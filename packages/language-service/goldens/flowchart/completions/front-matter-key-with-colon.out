@@ -19,6 +19,7 @@
   fontSize property (number) 3:3-3:8 "theme" -> "fontSize"
   markdownAutoWrap property (boolean) 3:3-3:8 "theme" -> "markdownAutoWrap"
   markdownAlwaysOn property (boolean) 3:3-3:8 "theme" -> "markdownAlwaysOn"
+  layered property (object) 3:3-3:8 "theme" -> "layered"
 @ 5:7  ht|
   useWidth property (number) 5:5-5:7 "ht" -> "useWidth: "
   useMaxWidth property (boolean) 5:5-5:7 "ht" -> "useMaxWidth: "
