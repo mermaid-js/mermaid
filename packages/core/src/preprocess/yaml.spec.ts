@@ -79,6 +79,9 @@ const AGREES_WITH_JS_YAML: [string, unknown][] = [
   ['--- \t\ntitle: a\n', { title: 'a' }],
   ['---\n{title: a, config: {theme: forest}}\n', { title: 'a', config: { theme: 'forest' } }],
   ['a: "esc \\u00e9 \\t \\"q\\""\nb: \'it\'\'s\'\n', { a: 'esc é \t "q"', b: "it's" }],
+  // A pair of backslashes spells a literal backslash. Only an unpaired one joins lines.
+  ['title: "Use \\\\\n  to separate folders"', { title: 'Use \\ to separate folders' }],
+  ['title: "Use \\\\\\\n  to separate folders"', { title: 'Use \\to separate folders' }],
   ['a:\r\n  b: 1\r\n  c: "x"\r\n', { a: { b: 1, c: 'x' } }],
   ['seq:\n- a\n- b\nnested:\n  - - 1\n    - 2\n', { seq: ['a', 'b'], nested: [[1, 2]] }],
   ['k: -.inf\nm: 0o17\nn: +12\no: 1.5e-3\n', { k: -Infinity, m: 15, n: 12, o: 0.0015 }],

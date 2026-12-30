@@ -54,6 +54,8 @@ flowchart LR
     Cart --> Validate --> Charge --> Ship
 ```
 
+To join two non-empty lines of a double-quoted YAML title without a space, end the first line with a single `\`. Write `\\` to keep a literal backslash followed by the usual space between lines.
+
 *(For hand-drawn sketches, register `@mermaid-js/plugin-hand-drawn` and set `handDrawn: true`. For `layout: elk` or `layout: tidy-tree`, see **[Plugins & Layouts](../config/plugins.md#layouts)**.)*
 
 ## Accessibility (`accTitle` & `accDescr`) {#accessibility}

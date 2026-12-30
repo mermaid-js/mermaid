@@ -158,7 +158,7 @@ e2e/diagrams/flowchart/nightly-check/dagre/02-1-dagre-should-render-a-simple-flo
 e2e/diagrams/flowchart/nightly-check/dagre/03-1-dagre-should-render-a-simple-flowchart.mmd 1 3eadbf55aef071a5
 e2e/diagrams/flowchart/nightly-check/dagre/04-8-dagre-should-render-a-flowchart-when-usemaxwidth-is-false.mmd 1 e1752e3de25d3f06
 e2e/diagrams/flowchart/nightly-check/dagre/05-dagre-should-include-classes-on-the-edges.mmd 1 b83b0d00b3ab9bae
-e2e/diagrams/flowchart/nightly-check/dagre/06-should-render-a-flowchart-with-title.mmd 1 2451129dcd560d06
+e2e/diagrams/flowchart/nightly-check/dagre/06-should-render-a-flowchart-with-title.mmd 1 93a91ec9311dbd96
 e2e/diagrams/flowchart/nightly-check/dagre/07-render-with-stylized-arrows.mmd 1 2a1498f7973be99e
 e2e/diagrams/flowchart/nightly-check/dagre/1433-dagre-should-render-a-titled-flowchart-with-titletopmargin-set-to-0.mmd 1 03f5536aa006f768
 e2e/diagrams/flowchart/nightly-check/dagre/2-dagre-should-render-a-simple-flowchart-with-diagrampadding-set-to-0.mmd 1 03d207b3d1e60176
