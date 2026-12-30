@@ -85,20 +85,9 @@ function rectOf(c: Chart, s: Span): Rect {
 }
 
 /**
- * Where the bar the side is judged against ends. A bar's is its drawn end ({@link drawnEnd}), as
- * the label's position reads it: v12's class rule read `endTime`, so with excludes a label wider
- * than the shortened bar but not than its whole span was called `inside` and drawn across the bar's
- * end (#1249, D729). A milestone is `barHeight` wide from its start; a `vert` marker keeps
- * `endTime` (its label is never on it).
- */
-function sideEnd(c: Chart, s: Span): number {
-  if (s.milestone) return s.start + c.env.barHeight;
-  return s.kind === 'vert' ? s.end : drawnEnd(s);
-}
-
-/**
  * v12's label rule: inside when it fits the drawn bar, else right of it unless that passes `w`
- * (then left). The side follows the drawn width, which v12's class rule did not (D729).
+ * (then left). Side, anchor and position all read the drawn bar — for a milestone, its square —
+ * so an outside label never anchors across the shape it sits beside (D729).
  */
 function labelOf(c: Chart, s: Span): GanttTaskLabel {
   const { env } = c;
@@ -111,22 +100,23 @@ function labelOf(c: Chart, s: Span): GanttTaskLabel {
   const tw = text.width;
   const outside = (endX: number): 'left' | 'right' =>
     endX + tw + m.labelRightRoom * lp > c.w ? 'left' : 'right';
-  const classEnd = sideEnd(c, s);
-  const side: LabelSide = tw > classEnd - s.start ? outside(classEnd) : 'inside';
   if (s.kind === 'vert') {
+    const classEnd = milestone ? s.start + env.barHeight : s.end;
+    const side: LabelSide = tw > classEnd - s.start ? outside(classEnd) : 'inside';
     const y = env.gridLineStartPadding + c.rows.count * c.gap + m.vertLabelGap;
     return { x: s.start + lp, y, anchor: 'middle', side, text };
   }
-  // The position reads the drawn end, and puts a milestone at its square.
+  // Both side/anchor and position read the drawn end, putting a milestone at its square.
   let startX = s.start;
   let endX = drawnEnd(s);
   if (milestone) {
     startX += m.milestoneCentre * (s.end - s.start) - m.milestoneCentre * env.barHeight;
     endX = startX + env.barHeight;
   }
+  const fits = tw <= endX - startX;
+  const side: LabelSide = fits ? 'inside' : outside(endX);
   let x = (endX - startX) / 2 + startX + lp;
-  if (tw > endX - startX)
-    x = outside(endX) === 'left' ? startX + lp - m.labelGap : endX + lp + m.labelGap;
+  if (!fits) x = side === 'left' ? startX + lp - m.labelGap : endX + lp + m.labelGap;
   // A label of several lines (D803) is centred on the bar as its one line would be: its first
   // baseline is lifted by half the extra lines. A third line reaches into the rows beside it.
   const lift = (Math.max(0, text.lines.length - 1) * text.lineHeight) / 2;

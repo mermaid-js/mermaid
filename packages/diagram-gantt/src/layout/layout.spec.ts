@@ -1006,3 +1006,27 @@ describe('a task that ends before its start (#9335, D961)', () => {
     ]);
   });
 });
+
+describe('milestone label side matches its placed position', () => {
+  it('places a long label left-anchored-right (end) when a positive-span milestone sits near the right edge', () => {
+    const label = 'Long release milestone label that would overlap the diamond if anchored wrong';
+    const { layout } = lay(
+      fixture().addTask('a', 'a,2024-01-01,20d').addTask(label, 'milestone, m, 2024-01-11, 10d')
+    );
+    const m = layout.bars.find((b) => b.id === 'm')!;
+    expect(m.label.x).toBeLessThan(m.x);
+    expect([m.label.side, m.label.anchor]).toEqual(['left', 'end']);
+  });
+
+  it('places a label right-anchored-left (start) when a negative-span milestone shifts away from the right edge', () => {
+    const label = 'Release milestone label with enough width to differ';
+    const { layout } = lay(
+      fixture()
+        .addTask('a', 'a,2024-01-01,20d')
+        .addTask(label, 'milestone, m, 2024-01-20, 2024-01-05')
+    );
+    const m = layout.bars.find((b) => b.id === 'm')!;
+    expect(m.label.x).toBeGreaterThan(m.x + m.width);
+    expect([m.label.side, m.label.anchor]).toEqual(['right', 'start']);
+  });
+});
