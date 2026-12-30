@@ -59,6 +59,14 @@ describe('partAt', () => {
     expect(partAt(after, start)?.offset).toBe(0);
   });
 
+  it('preserves UTF-16 offsets while a multi-unit character is being edited', () => {
+    const text = UNCLOSED + '  B["🌑\ud83c"]\n';
+    const open = analyse(service, 'file:///unicode.md', text, 1, true);
+    const part = open.parts[0]!;
+    expect(part.doc.text).toBe(text.slice(part.start));
+    expect(part.index.position(part.doc.text.length)).toEqual(open.index.position(text.length));
+  });
+
   it('reanalyses unchanged fences when plugin discovery rebuilds the service (D579)', async () => {
     const uri = 'file:///rebuild.md';
     const before = analyse(service, uri, CLOSED, 1, true);
