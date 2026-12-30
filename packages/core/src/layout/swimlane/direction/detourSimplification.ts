@@ -20,6 +20,11 @@ import {
 
 const EPS = 1e-3;
 const MIN_SHARED = 8;
+/**
+ * v13 (#9396): parallel runs closer than this read as one line: the gap
+ * `nudgeSharedInteriorSubpaths` keeps between tracks.
+ */
+const NEAR_RUN_GAP = 7;
 
 export function simplifyDetouredEdges(edges: Edge[], nodes: Node[]): void {
   const { nodeInfoById, realNodeRects } = collectRealNodeBounds(nodes);
@@ -128,6 +133,40 @@ export function simplifyDetouredEdges(edges: Edge[], nodes: Node[]): void {
       }
     }
     return conflicts;
+  };
+
+  // Each route's segments, by its points array: a rewrite below gives an edge a new one.
+  const segmentsOf = new WeakMap<object, ReturnType<typeof orthogonalSegmentsForPoints>>();
+  const routeSegments = (points: { x: number; y: number }[]) => {
+    let segments = segmentsOf.get(points);
+    if (!segments) {
+      segments = orthogonalSegmentsForPoints(points, EPS);
+      segmentsOf.set(points, segments);
+    }
+    return segments;
+  };
+  /**
+   * v13 (#9396): whether a path runs beside another edge, parallel, less than `NEAR_RUN_GAP` from
+   * it but not on its line, for at least `MIN_SHARED`. Runs on one line are conflicts above; runs
+   * this close read as one line too, and no later pass separates them when a shorter route is
+   * dropped between two others.
+   */
+  const pathRunsBesideAnother = (path: { x: number; y: number }[], currentEdge: Edge): boolean => {
+    const pathSegments = orthogonalSegmentsForPoints(path, EPS);
+    return edges.some((other) => {
+      const otherPts = other.points as { x: number; y: number }[] | undefined;
+      if (other === currentEdge || other.isLayoutOnly || !otherPts || otherPts.length < 2) {
+        return false;
+      }
+      const otherSegments = routeSegments(otherPts);
+      return pathSegments.some((a) =>
+        otherSegments.some(
+          (b) =>
+            sameAxisSegmentOverlapLength(a, b, NEAR_RUN_GAP) >= MIN_SHARED &&
+            sameAxisSegmentOverlapLength(a, b, EPS) === 0
+        )
+      );
+    });
   };
 
   const BEND_THRESHOLD = 4;
@@ -265,7 +304,8 @@ export function simplifyDetouredEdges(edges: Edge[], nodes: Node[]): void {
             const pathCrossingConflicts = pathConflictCount(path, edge, true);
             if (
               pathCrossingConflicts > bestCrossingConflicts ||
-              (pathCrossingConflicts === bestCrossingConflicts && pathBends >= bestBends)
+              (pathCrossingConflicts === bestCrossingConflicts && pathBends >= bestBends) ||
+              pathRunsBesideAnother(path, edge)
             ) {
               continue;
             }
@@ -278,7 +318,7 @@ export function simplifyDetouredEdges(edges: Edge[], nodes: Node[]): void {
           if (pathConflictCount(path, edge) > currentNonIncidentConflicts) {
             continue;
           }
-          if (pathBends < bestBends) {
+          if (pathBends < bestBends && !pathRunsBesideAnother(path, edge)) {
             bestBends = pathBends;
             bestPath = path;
           }

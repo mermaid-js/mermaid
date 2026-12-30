@@ -15,6 +15,7 @@ e2e/diagrams/eventmodeling/nightly-check/comment-before-frontmatter.mmd 1 5fcea6
 e2e/diagrams/eventmodeling/nightly-check/curve-key.mmd 1 ee9f4d5ea8958fd4
 e2e/diagrams/eventmodeling/nightly-check/default-theme-base-colour-overrides.mmd 1 b0d8af1bcf14aa36
 e2e/diagrams/eventmodeling/nightly-check/layout-line-hops.mmd 1 48d9f573e1f87351
+e2e/diagrams/eventmodeling/nightly-check/layout-swimlane-parallel-runs.mmd 1 9c6c3d1f3088a4d5
 e2e/diagrams/eventmodeling/nightly-check/parser-front-matter-title.mmd 1 af81ff844b23b8c7
 e2e/diagrams/eventmodeling/pr-check/layout-swimlane/state-change-pattern.mmd 1 35a9a3c36b34df7a
 e2e/diagrams/eventmodeling/pr-check/layout-swimlane/state-view-pattern.mmd 1 38777aefaf6f0437
