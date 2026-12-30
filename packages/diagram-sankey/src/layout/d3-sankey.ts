@@ -5,7 +5,7 @@
  * configures it (`sankeyRenderer.ts:121-134`): node ids, no `nodeSort`, no `linkSort`, d3's 6
  * iterations. Node boxes and link breadths equal d3's
  * (`packages/conformance/src/sankey/layout-d3.spec.ts`), down to the order of every float
- * operation and of every stable sort. d3-array 2.12.1's (https://github.com/d3/d3-array,
+ * operation and the link order after each move. d3-array 2.12.1's (https://github.com/d3/d3-array,
  * Copyright 2010-2020 Mike Bostock, BSD 3-Clause License) `sum`, `min` and `max` are copied
  * with their semantics: `sum` skips 0 and NaN, `min`/`max` skip `undefined` and NaN.
  *
@@ -241,8 +241,20 @@ function reorderLinks(column: readonly D3Node[]): void {
 
 /** reorderNodeLinks (L320-329). */
 function reorderNodeLinks({ sourceLinks, targetLinks }: D3Node): void {
-  for (const link of targetLinks) link.source.sourceLinks.sort(ascendingTargetBreadth);
-  for (const link of sourceLinks) link.target.targetLinks.sort(ascendingSourceBreadth);
+  // Consecutive parallel links would sort the same list with unchanged keys.
+  // Ties on y0 can interleave them, so keep d3's sort at the start of each run.
+  let previousSource: D3Node | undefined;
+  for (const { source } of targetLinks) {
+    if (source === previousSource) continue;
+    source.sourceLinks.sort(ascendingTargetBreadth);
+    previousSource = source;
+  }
+  let previousTarget: D3Node | undefined;
+  for (const { target } of sourceLinks) {
+    if (target === previousTarget) continue;
+    target.targetLinks.sort(ascendingSourceBreadth);
+    previousTarget = target;
+  }
 }
 
 /** The column state the breadth passes share: d3's `py` and the vertical extent. */
