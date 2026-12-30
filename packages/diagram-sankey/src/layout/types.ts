@@ -104,7 +104,7 @@ export interface SankeyLinkLayout {
   readonly flow: number;
   /** d3-sankey's `width`: the flow at the layout's scale. Not drawn (`strokeWidth` is). */
   readonly width: number;
-  /** The stroke width v12 draws: `max(1, width)`. */
+  /** The stroke width: `max(1, width)` automatically, or `width` at a fixed scale. */
   readonly strokeWidth: number;
   /**
    * The link's centre line where it leaves its source and where it reaches its target. Not
@@ -122,6 +122,8 @@ export interface SankeyLayout {
   /** The extent: `width` × `height` from the `sankey` config. Not drawn (`bounds` is). */
   readonly width: number;
   readonly height: number;
+  /** The fixed layout units per unit of flow, or undefined for automatic scaling. */
+  readonly flowScale?: number;
   /**
    * The padding between the nodes of a column: `nodePadding` (+ `valuePadding` under
    * `showValues`), less when a column would not fit (d3's `py`). Not drawn.
@@ -140,7 +142,7 @@ export interface SankeyLayout {
   readonly font: FontKey;
   /**
    * What is drawn, with no padding (D224); all 0 when empty: the nodes, the label boxes (grown
-   * by half the outline under `outlined`, its halo), and each link's stroke (at least 1 px wide,
+   * by half the outline under `outlined`, its halo), and each link's stroke (at least 1 px wide automatically,
    * so a zero link or a 0-high node still counts).
    */
   readonly bounds: Rect;

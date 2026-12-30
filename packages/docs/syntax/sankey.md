@@ -250,4 +250,55 @@ Electricity grid,Industry,342.165
 Electricity grid,Losses,56.691
 ```
 
+### Fixed Flow Scaling (v13.0.1+)
+
+By default, Sankey diagrams automatically scale their flows to fit the available layout height. When comparing diagrams with different total flows, this can make flows of different magnitudes appear equally large.
+
+You can set `flowScale` to a finite positive number specifying the number of layout units per unit of flow. This makes it possible to compare absolute flow magnitudes across diagrams, such as successive stages of a process or different datasets.
+
+The following examples use identical layout dimensions and a fixed flow scale of `1`.
+
+A flow of 20 units:
+
+```mermaid-example
+---
+config:
+  sankey:
+    width: 400
+    height: 200
+    flowScale: 1
+    useMaxWidth: false
+---
+sankey
+
+Input,Output,20
+```
+
+A flow of 80 units:
+
+```mermaid-example
+---
+config:
+  sankey:
+    width: 400
+    height: 200
+    flowScale: 1
+    useMaxWidth: false
+---
+sankey
+
+Input,Output,80
+```
+
+The link width and node heights in the second diagram are four times those in the first diagram, preserving the quantitative relationship between the two flows.
+
+- Omit `flowScale` to retain the default automatic scaling behavior.
+- Invalid values produce a warning and fall back to automatic scaling.
+- If the requested scale cannot fit within the available layout height or cannot represent the flows, rendering reports an error.
+- Fixed scaling preserves proportional link widths, including zero-width links.
+- Fixed-scale SVG geometry is written with at most ten decimal places; a positive width or height that would round to zero at that precision reports an error instead of drawing as zero.
+- Text output (`format: 'ascii'`) shows the source quantities and is not constrained by the graphical fixed-scale capacity check.
+
+For quantitative comparisons, use the same `flowScale` across diagrams. Setting `useMaxWidth: false` helps preserve their intrinsic display dimensions. External CSS or container scaling can still affect their displayed size.
+
 <!--- cspell:ignore Ngas bioenergy biofuel --->

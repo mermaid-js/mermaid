@@ -7,12 +7,14 @@
  * only. The only ids are `${idPrefix}-title` (D396) and the writer's user-space gradient ids
  * (D391). The viewBox is the layout's bounds, with no padding (D224).
  */
-import type { RenderContext } from '@mermaid-js/core';
+import { MermaidError, type RenderContext } from '@mermaid-js/core';
 import {
+  checkLength,
   styleText,
   translate,
   type Attrs,
   type OutlinePaint,
+  type SafeLength,
   type SafeValue,
   type SvgWriter,
 } from '@mermaid-js/core/svg';
@@ -78,7 +80,11 @@ function drawNodes({ w, layout }: Scene): void {
       'data-ast': n.ast,
       transform: translate(n.x0, n.y0),
     });
-    w.leaf('rect', { width: n.x1 - n.x0, height: n.y1 - n.y0, fill: n.fill });
+    w.leaf('rect', {
+      width: n.x1 - n.x0,
+      height: fixedLength(layout, n.y1 - n.y0, 'node height'),
+      fill: n.fill,
+    });
     w.close();
   }
   w.close();
@@ -132,6 +138,22 @@ function drawLabel(w: SvgWriter, ast: string, label: SankeyLabel, attrs: Attrs):
   w.close();
 }
 
+/** Serialize a positive fixed-scale length at bounded precision, checked; other values keep their numeric form. */
+function fixedLength(layout: SankeyLayout, value: number, subject: string): number | SafeLength {
+  if (layout.flowScale === undefined || !(value > 0) || value >= SANKEY_METRICS.fixedPrecision)
+    return value;
+  const text = value.toFixed(10);
+  let end = text.length;
+  while (text[end - 1] === '0') end--;
+  if (text[end - 1] === '.') end--;
+  const checked = checkLength(text.slice(0, end));
+  if (checked !== undefined && Number(checked) !== 0) return checked;
+  throw new MermaidError(
+    'SEMANTIC',
+    `Sankey flowScale produces a ${subject} below SVG precision. Increase sankey.flowScale or use automatic scaling.`
+  );
+}
+
 /** v12 L228–279: `g.links` holding one blended `g.link` per link, each with its path. */
 function drawLinks(scene: Scene): void {
   const { w, layout } = scene;
@@ -142,7 +164,7 @@ function drawLinks(scene: Scene): void {
     w.leaf('path', {
       d: w.path().moveTo(from.x, from.y).curveTo(c1.x, c1.y, c2.x, c2.y, to.x, to.y).done(),
       stroke: linkStroke(scene, link),
-      'stroke-width': link.strokeWidth,
+      'stroke-width': fixedLength(layout, link.strokeWidth, 'link width'),
     });
     w.close();
   }

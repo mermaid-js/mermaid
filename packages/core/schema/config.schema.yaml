@@ -5801,6 +5801,16 @@ $defs:
         type: number
         default: 12
         x-mermaid: *sankeyLength
+      flowScale:
+        description: Fixed layout units per unit of flow. Omit for automatic scaling.
+        type: number
+        exclusiveMinimum: 0
+        x-mermaid:
+          status: honoured
+          since: 13.0.1
+          reason: >-
+            A finite positive number fixes node heights and link widths; invalid values
+            warn and use automatic scaling. A layout that cannot fit throws an error.
       labelStyle:
         description: |
           The style of labels in the sankey diagram. 'outlined' provides better readability with a white stroke behind the text.

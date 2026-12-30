@@ -36,6 +36,7 @@ export interface SankeyLayoutConfig {
   readonly height: number;
   readonly nodeWidth: number;
   readonly nodePadding: number;
+  readonly flowScale?: number;
   readonly nodeAlignment: SankeyNodeAlignment;
   readonly showValues: boolean;
   readonly prefix: string;
@@ -48,7 +49,7 @@ export interface SankeyLayoutConfig {
   readonly useMaxWidth: boolean;
 }
 
-type Key = Exclude<keyof SankeyLayoutConfig, 'nodeColors' | 'linkColor'>;
+type Key = Exclude<keyof SankeyLayoutConfig, 'nodeColors' | 'linkColor' | 'flowScale'>;
 
 /** The schema gives every key read here a default (`mermaid/src/sankey.spec.ts` pins it). */
 const DEFAULTS = sankeyConfigDefaults as Pick<SankeyLayoutConfig, Key | 'linkColor'>;
@@ -157,6 +158,10 @@ export function sankeyLayoutConfig(
     if (value !== undefined && got === undefined)
       warn?.(invalid(key, value, wants, `the default ${shown(DEFAULTS[key])}`));
   }
+  const rawScale = s.flowScale;
+  const fixed = typeof rawScale === 'number' && Number.isFinite(rawScale) && rawScale > 0;
+  if (rawScale !== undefined && !fixed)
+    warn?.(invalid('flowScale', rawScale, 'a finite positive number', 'automatic scaling'));
   const dropped: Dropped[] = [];
   const linkColor = s.linkColor === undefined ? undefined : linkPaint(s.linkColor);
   if (s.linkColor !== undefined && linkColor === undefined)
@@ -172,6 +177,7 @@ export function sankeyLayoutConfig(
     });
   return {
     ...(out as Pick<SankeyLayoutConfig, Key>),
+    ...(fixed ? { flowScale: rawScale } : {}),
     nodeColors: read?.colours ?? new Map(),
     linkColor: linkColor ?? DEFAULTS.linkColor,
   };

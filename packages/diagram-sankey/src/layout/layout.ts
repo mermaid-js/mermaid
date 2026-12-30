@@ -32,7 +32,7 @@ import type {
  * reported (`SANKEY_CONFIG_INVALID`, `SANKEY_COLOR_INVALID`); the plugin always passes it.
  */
 export type SankeyLayoutContext = Pick<RenderContext, 'config' | 'measurer' | 'theme'> &
-  Partial<Pick<RenderContext, 'warn' | 'inline'>>;
+  Partial<Pick<RenderContext, 'warn' | 'inline' | 'units'>>;
 
 const ignoreWarning = (): void => undefined;
 
@@ -93,6 +93,23 @@ function centralLayer(nodes: readonly D3Node[]): number {
   return layer;
 }
 
+/** Round a fixed-scale bound to the serialization precision, normalizing negative zero. */
+function roundFixedBound(value: number): number {
+  if (Math.abs(value) >= SANKEY_METRICS.fixedPrecision) return value;
+  const rounded = Math.round(value * SANKEY_METRICS.fixedPrecision) / SANKEY_METRICS.fixedPrecision;
+  return rounded === 0 ? 0 : rounded;
+}
+
+/** Fixed-scale bounds at the ten-decimal bound, so accepted floating-point dust does not change the viewBox ceiling. */
+function fixedBounds(bounds: Rect): Rect {
+  return {
+    x: roundFixedBound(bounds.x),
+    y: roundFixedBound(bounds.y),
+    width: roundFixedBound(bounds.width),
+    height: roundFixedBound(bounds.height),
+  };
+}
+
 /** The smallest box holding every one of `boxes`; all 0 when there is none. */
 function union(boxes: readonly Rect[]): Rect {
   if (boxes.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
@@ -112,6 +129,8 @@ function union(boxes: readonly Rect[]): Rect {
 /** Lays out a sankey diagram in px. */
 export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): SankeyLayout {
   const config = sankeyLayoutConfig(ctx.config.sankey, ctx.warn);
+  // Text output draws source quantities, not scaled geometry: the graphical fixed scale never constrains it (D931).
+  const flowScale = ctx.units?.id === 'cell' ? undefined : config.flowScale;
   const m = SANKEY_METRICS;
   const font: FontKey = {
     family: ctx.theme.value('fontFamily'),
@@ -129,6 +148,7 @@ export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): Sank
   const graph = d3Sankey(model.nodes.length, links, {
     nodeWidth: config.nodeWidth,
     nodePadding: padding,
+    ...(flowScale === undefined ? {} : { flowScale }),
     align: config.nodeAlignment,
     x0: 0,
     y0: 0,
@@ -204,7 +224,7 @@ export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): Sank
       target: l.target,
       flow: l.flow,
       width: link.width,
-      strokeWidth: Math.max(m.minLinkWidth, link.width),
+      strokeWidth: flowScale === undefined ? Math.max(m.minLinkWidth, link.width) : link.width,
       y0: link.y0,
       y1: link.y1,
       path: {
@@ -222,7 +242,8 @@ export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): Sank
   // is horizontal at both ends and its centre line runs monotonically from y0 to y1, so it
   // spans x0…x1 and reaches half its width past the higher and the lower end.
   const halo = config.labelStyle === 'outlined' ? m.outlineWidth / 2 : 0;
-  const boxes: Rect[] = [];
+  const boxes: Rect[] =
+    flowScale === undefined ? [] : [{ x: 0, y: 0, width: config.width, height: config.height }];
   for (const n of nodes) {
     boxes.push({ x: n.x0, y: n.y0, width: n.x1 - n.x0, height: n.y1 - n.y0 });
     const b = n.label.box;
@@ -244,9 +265,11 @@ export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): Sank
       height: Math.max(from.y, to.y) + half - top,
     });
   }
+  const bounds = union(boxes);
   return {
     width: config.width,
     height: config.height,
+    ...(flowScale === undefined ? {} : { flowScale }),
     padding: graph.padding,
     nodes,
     links: out,
@@ -254,6 +277,6 @@ export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): Sank
     linkColor: config.linkColor,
     useMaxWidth: config.useMaxWidth,
     font,
-    bounds: union(boxes),
+    bounds: flowScale === undefined ? bounds : fixedBounds(bounds),
   };
 }

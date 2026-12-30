@@ -125,8 +125,8 @@ describe('sankey lexer parity with mermaid@12 (jison)', () => {
     );
     // Every e2e fixture, every harvested spec and syntax-page string and every case (the
     // line-separator ones among them) reaches the lexer: 18 restored e2e fixtures and 9
-    // baselines (#503), D690's, and #1368's two label fixtures.
-    expect(e2e).toBe(30);
+    // baselines (#503), D690's, #1368's two label fixtures, and two fixed flow scale fixtures.
+    expect(e2e).toBe(32);
     expect(specs).toBe(14);
     expect(cases).toBe(130);
     expect(separators).toBe(9);

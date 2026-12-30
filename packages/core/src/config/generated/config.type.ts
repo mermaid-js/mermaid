@@ -2620,6 +2620,10 @@ nodeWidth?: number
  */
 nodePadding?: number
 /**
+ * Fixed layout units per unit of flow. Omit for automatic scaling.
+ */
+flowScale?: number
+/**
  * The style of labels in the sankey diagram. 'outlined' provides better readability with a white stroke behind the text.
  * 
  */

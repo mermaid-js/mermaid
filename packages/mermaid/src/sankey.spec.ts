@@ -163,6 +163,138 @@ describe('sankey diagrams through the public API (#503)', () => {
     for (const r of [off, sized, shown, coloured]) expect(r.warnings).toEqual([]);
   });
 
+  it('honours fixed flowScale through the public API', async () => {
+    const result = await createMermaid().render('fixed', withInit({ flowScale: 0.12 }));
+    expect(
+      [...result.svg.matchAll(/<path [^>]*stroke-width="([^"]+)"/g)].map((m) => Number(m[1]))
+    ).toEqual([4.8, 7.2, 12]);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('reports fixed-scale overflow as an author-facing semantic error with a remedy', async () => {
+    const e = await rejection(
+      createMermaid().render(
+        'fixed-overflow',
+        withInit({ height: 200, flowScale: 1 }, 'sankey\nA,B,201')
+      )
+    );
+    expect(e).toBeInstanceOf(MermaidError);
+    expect((e as MermaidError).code).toBe('SEMANTIC');
+    expect((e as MermaidError).message).toBe(
+      'Sankey flowScale exceeds the layout height. Increase sankey.height or decrease sankey.flowScale.'
+    );
+  });
+
+  it('reports normalized coefficient overflow as the same capacity error', async () => {
+    const e = await rejection(
+      createMermaid().render(
+        'fixed-normalized-overflow',
+        withInit({ height: 200, flowScale: 1e100 }, 'sankey\nA,B,1e300')
+      )
+    );
+    expect(e).toBeInstanceOf(MermaidError);
+    expect((e as MermaidError).code).toBe('SEMANTIC');
+    expect((e as MermaidError).message).toBe(
+      'Sankey flowScale exceeds the layout height. Increase sankey.height or decrease sankey.flowScale.'
+    );
+  });
+
+  it('reports derived coefficient underflow as a scale-too-small semantic error', async () => {
+    const e = await rejection(
+      createMermaid().render(
+        'fixed-normalized-underflow',
+        withInit({ height: 400, flowScale: 1e-30 }, 'sankey\nA,B,1e-300')
+      )
+    );
+    expect(e).toBeInstanceOf(MermaidError);
+    expect((e as MermaidError).code).toBe('SEMANTIC');
+    expect((e as MermaidError).message).toBe(
+      'Sankey flowScale is too small for these flows. Increase sankey.flowScale or use automatic scaling.'
+    );
+  });
+
+  it('renders a large finite fixed-scale width without overflowing bounds rounding', async () => {
+    const result = await createMermaid().render(
+      'fixed-large-width',
+      withInit({ width: 1e299, height: 400, flowScale: 1 }, 'sankey\nA,B,1')
+    );
+    expect(result.warnings).toEqual([]);
+    expect(result.svg).toMatch(/<svg[^>]*viewBox="0 0 1e\+299 400"/);
+  });
+
+  it('keeps the configured viewBox when a negligible fixed-scale overflow fits within tolerance', async () => {
+    const result = await createMermaid().render(
+      'fixed-near-fit',
+      withInit({ height: 200, flowScale: 1 }, 'sankey\nA,B,200.0000000000001')
+    );
+    expect(result.warnings).toEqual([]);
+    expect(result.svg).toContain('viewBox="0 0 600 200"');
+    expect(result.svg).toContain('stroke-width="200"');
+  });
+
+  it('reports positive fixed-scale flow width underflow and keeps automatic rendering working', async () => {
+    const source = 'sankey\nA,B,1e300\nA,C,1e-300';
+    const e = await rejection(
+      createMermaid().render(
+        'fixed-width-underflow',
+        withInit({ height: 400, flowScale: 1e-300 }, source)
+      )
+    );
+    expect(e).toBeInstanceOf(MermaidError);
+    expect((e as MermaidError).code).toBe('SEMANTIC');
+    expect((e as MermaidError).message).toBe(
+      'Sankey flowScale is too small to represent a positive flow width. Increase sankey.flowScale or use automatic scaling.'
+    );
+    const finalUnderflow = await rejection(
+      createMermaid().render(
+        'fixed-final-underflow',
+        withInit({ height: 400, flowScale: 1e-9 }, 'sankey\nA,B,1\nA,C,1e-315')
+      )
+    );
+    expect(finalUnderflow).toMatchObject({ code: 'SEMANTIC' });
+    const automatic = await createMermaid().render('auto-width-underflow', source);
+    expect(automatic.warnings).toEqual([]);
+    const widths = [...automatic.svg.matchAll(/<path [^>]*stroke-width="([^"]+)"/g)].map(
+      (m) => m[1]
+    );
+    expect(widths.at(-1)).toBe('1');
+  });
+
+  it('renders fixed-scale zero-valued links at zero width (D953 proposed)', async () => {
+    const result = await createMermaid().render(
+      'fixed-zero',
+      withInit({ flowScale: 0.5 }, 'sankey\nA,B,1\nA,C,0')
+    );
+    const widths = [...result.svg.matchAll(/<path [^>]*stroke-width="([^"]+)"/g)].map((m) => m[1]);
+    expect(widths).toEqual(['0.5', '0']);
+  });
+
+  it('renders text output independently of the graphical fixed-scale capacity limit', async () => {
+    const source = 'sankey\nA,B,201';
+    const fixed = await createMermaid().render(
+      'fixed-ascii',
+      withInit({ height: 200, flowScale: 1 }, source),
+      { format: 'ascii' }
+    );
+    const automatic = await createMermaid().render('fixed-ascii', source, { format: 'ascii' });
+    expect(fixed.text).toBe(automatic.text);
+    expect(fixed.text).toContain('201');
+  });
+
+  it('warns for an invalid flowScale and falls back to identical automatic rendering', async () => {
+    const m = createMermaid();
+    const automatic = await m.render('fixed-fallback', TEXT);
+    for (const value of [0, -1, 'invalid']) {
+      const result = await m.render('fixed-fallback', withInit({ flowScale: value }));
+      expect(result.warnings).toHaveLength(1);
+      const warning = result.warnings[0]!;
+      expect(warning.code).toBe(SANKEY_CONFIG_INVALID);
+      expect(warning.path).toBe('sankey.flowScale');
+      expect(warning.message).toContain('using automatic scaling');
+      expect(result.svg).toBe(automatic.svg);
+    }
+  });
+
   it('ignores sankey.useWidth, which v12’s sankey never read', async () => {
     const base = await createMermaid().render('s10', TEXT);
     const set = await createMermaid().render('s10', withInit({ useWidth: 99 }));

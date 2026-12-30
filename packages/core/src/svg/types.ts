@@ -62,7 +62,7 @@ export interface AttrTypes {
   xmlns: 'http://www.w3.org/2000/svg';
   viewBox: readonly [number, number, number, number];
   width: number | `${number}%`;
-  height: number | `${number}%`;
+  height: number | SafeLength | `${number}%`;
   preserveAspectRatio: 'none' | 'xMidYMid meet' | 'xMinYMin meet';
   class: string;
   id: string;
