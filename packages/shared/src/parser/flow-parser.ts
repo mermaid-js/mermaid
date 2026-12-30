@@ -467,6 +467,18 @@ export abstract class FlowParser<
     return inKindSet(this.tb.STYLE_PART, k) || k === this.T.PS;
   }
 
+  /** Reports an unclosed style function parenthesis when a text token spans a line break. */
+  private reportUnclosedStyleLine(open: Range, k: number): void {
+    const current = this.opens[this.opens.length - 1];
+    if (!current) return;
+    const eol = this.lineBreakAfter(open.end);
+    const next = eol + (this.src[eol] === '\r' && this.src[eol + 1] === '\n' ? 2 : 1);
+    const pos = Math.min(next, this.src.length);
+    this.unclosed(current, next >= this.src.length ? Kind.EOF : k, { start: pos, end: pos }, [
+      this.T.PE,
+    ]);
+  }
+
   /** A parenthesized CSS function call inside a style value (e.g. `rgb(255, 0, 0)`). */
   private styleParen(): void {
     const { T, tb } = this;
@@ -477,16 +489,7 @@ export abstract class FlowParser<
       if (k === T.PS) {
         this.styleParen();
       } else if (inKindSet(tb.TEXT_PART, k)) {
-        if (/[\r\n]/.test(this.raw())) {
-          const current = this.opens[this.opens.length - 1];
-          const eol = this.lineBreakAfter(open.end);
-          const next = eol + (this.src[eol] === '\r' && this.src[eol + 1] === '\n' ? 2 : 1);
-          const at = {
-            start: Math.min(next, this.src.length),
-            end: Math.min(next, this.src.length),
-          };
-          if (current) this.unclosed(current, next >= this.src.length ? Kind.EOF : k, at, [T.PE]);
-        }
+        if (/[\r\n]/.test(this.raw())) this.reportUnclosedStyleLine(open, k);
         this.i++;
       } else {
         this.closer(T.PE);
