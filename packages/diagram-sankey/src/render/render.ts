@@ -100,10 +100,21 @@ function drawLabels({ w, layout, paint }: Scene): void {
       'stroke-width': metrics.outlineWidth,
       'stroke-linejoin': metrics.outlineJoin,
     };
-    for (const n of layout.nodes) drawLabel(w, n.ast, n.label, halo);
+    for (const n of layout.nodes) drawLabel(w, n.ast, unlinked(n.label), halo);
     for (const n of layout.nodes) drawLabel(w, n.ast, n.label, { class: 'sankey-label-fg' });
   } else for (const n of layout.nodes) drawLabel(w, n.ast, n.label, {});
   w.close();
+}
+
+/**
+ * A label for the halo: its links as underlined text, so the picture is the same and the
+ * foreground text holds the only link.
+ */
+function unlinked(label: SankeyLabel): SankeyLabel {
+  const lines = label.text.lines.map((line) =>
+    line.map(({ link, ...run }) => (link ? { ...run, underline: true } : run))
+  );
+  return { ...label, text: { ...label.text, lines } };
 }
 
 /**
@@ -135,7 +146,16 @@ function drawLabel(w: SvgWriter, ast: string, label: SankeyLabel, attrs: Attrs):
 /** v12 L228–279: `g.links` holding one blended `g.link` per link, each with its path. */
 function drawLinks(scene: Scene): void {
   const { w, layout } = scene;
-  w.open('g', { class: 'links', fill: 'none', 'stroke-opacity': SANKEY_METRICS.linkOpacity });
+  // Flows paint over the labels. Let pointer clicks reach any links in the text below.
+  const linked = layout.nodes.some(({ label }) =>
+    label.text.lines.some((line) => line.some((run) => run.link))
+  );
+  w.open('g', {
+    class: 'links',
+    fill: 'none',
+    'stroke-opacity': SANKEY_METRICS.linkOpacity,
+    'pointer-events': linked ? 'none' : undefined,
+  });
   for (const link of layout.links) {
     w.open('g', { class: 'link', 'data-id': link.ast, 'data-ast': link.ast, style: BLEND });
     const { from, c1, c2, to } = link.path;

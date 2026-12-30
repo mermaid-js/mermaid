@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { assertInert } from '@mermaid-js/core/svg';
 import { createMermaid } from './index.ts';
+import { corpusLabels } from './testing/labels.ts';
 
 describe('inline links (<a> and Markdown [text](url))', () => {
   it('renders HTML <a> and Markdown [text](url) links in flowchart nodes with assertInert()', async () => {
@@ -376,6 +377,47 @@ requirementDiagram
     assertInert(mdAlways.svg);
     expect(mdAlways.warnings).toEqual([]);
     expect(mdAlways.svg).toContain('href="https://example.com"');
+  });
+
+  it.each([
+    ['gantt', ['/launch']],
+    ['kanban', ['https://example.com/ann', 'https://example.com/ben']],
+    ['quadrant-chart', ['https://example.com/priorities']],
+    ['sankey', ['https://example.com/revenue']],
+    ['wardley', ['https://example.com/tea']],
+    ['xychart', ['https://example.com/sales']],
+  ])('keeps links that fill a label in %s (D907)', async (type, hrefs) => {
+    const { svg, warnings } = await corpusLabels(readFileSync).svgOf(
+      `${type}/nightly-check/inline-links.mmd`
+    );
+    assertInert(svg);
+    expect(warnings).toEqual([]);
+    for (const href of hrefs) expect(svg).toContain(`<a href="${href}"`);
+  });
+
+  it('writes one link per outlined sankey label, not one in its halo too', async () => {
+    const m = createMermaid();
+    m.initialize({ sankey: { labelStyle: 'outlined' } });
+    const { svg } = await m.render(
+      'links-outlined',
+      `sankey
+"\`[Sales](https://example.com/a)\`",Revenue,60
+"\`See [Support](https://example.com/b)\`",Revenue,40`
+    );
+    assertInert(svg);
+    const halos = svg.match(/<text[^>]*sankey-label-bg.*?<\/text>/gs) ?? [];
+    expect(halos).toHaveLength(3);
+    expect(halos.join('')).not.toContain('<a ');
+    expect(halos.join('').match(/text-decoration="underline"/g)).toHaveLength(2);
+    expect(svg.match(/<a href="https:\/\/example\.com\/a"/g)).toHaveLength(1);
+    expect(svg.match(/<a href="https:\/\/example\.com\/b"/g)).toHaveLength(1);
+  });
+
+  it('lets clicks through the sankey flows only when a label under them is a link', async () => {
+    const { svgOf } = corpusLabels(readFileSync);
+    const flows = /<g class="links"[^>]*pointer-events="none"/;
+    expect((await svgOf('sankey/nightly-check/inline-links.mmd')).svg).toMatch(flows);
+    expect((await svgOf('sankey/nightly-check/label-syntax.mmd')).svg).not.toMatch(flows);
   });
 
   it('renders the e2e flowchart inline-links fixture cleanly with assertInert()', async () => {

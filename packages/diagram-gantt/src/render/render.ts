@@ -19,6 +19,7 @@ import {
   type SvgWriter,
 } from '@mermaid-js/core/svg';
 import { openSvgRoot } from '@mermaid-js/shared/svg/document';
+import { isPlainRun } from '@mermaid-js/shared/text/plain';
 import { GANTT_METRICS } from '../layout/metrics.ts';
 import type {
   GanttAxis,
@@ -96,7 +97,7 @@ function drawText(w: SvgWriter, p: PlacedText, attrs: Attrs): void {
   if (t.lines.length === 0) return;
   const runs = t.lines.length === 1 ? t.lines[0]! : undefined;
   const run = runs?.length === 1 ? runs[0]! : undefined;
-  if (run && run.kind !== 'box' && !run.attrs && !run.underline && !run.strike) {
+  if (run && isPlainRun(run, { allowEmphasis: true })) {
     w.open('text', {
       ...attrs,
       x: p.x,

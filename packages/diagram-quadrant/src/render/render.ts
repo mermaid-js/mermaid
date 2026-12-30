@@ -13,6 +13,7 @@ import {
   type SvgWriter,
 } from '@mermaid-js/core/svg';
 import { openSvgRoot } from '@mermaid-js/shared/svg/document';
+import { plainLabelText } from '@mermaid-js/shared/text/plain';
 import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import type { QuadrantModel } from '../model.ts';
@@ -195,22 +196,6 @@ function openRoot({ w, ctx, model }: Scene, box: Box): void {
   });
 }
 
-/** The text of a label that is one plain run, or undefined. */
-function plainText(label: MeasuredLabel): string | undefined {
-  if (label.lines.length !== 1) return undefined;
-  const line = label.lines[0]!;
-  if (line.length !== 1) return undefined;
-  const run = line[0]!;
-  const styled =
-    run.kind === 'box' ||
-    run.bold === true ||
-    run.italic === true ||
-    run.underline === true ||
-    run.strike === true ||
-    run.attrs !== undefined;
-  return styled ? undefined : run.text;
-}
-
 /**
  * A label at its anchor, placed as v12 placed it: `translate(x, y) rotate(r)`. A plain label is
  * v12's one `<text>` with its `text-anchor` and `dominant-baseline`. A label with breaks,
@@ -223,7 +208,7 @@ function drawText(scene: Scene, at: QuadrantTextAnchor, fill: Paint | undefined)
   if (label.lines.length === 0) return;
   const transform = transforms(translate(at.x, at.y), rotate(at.rotation));
   const lift = scene.lift.get(at) ?? 0;
-  const text = plainText(label);
+  const text = plainLabelText(label);
   if (text !== undefined) {
     w.open('text', {
       x: 0,

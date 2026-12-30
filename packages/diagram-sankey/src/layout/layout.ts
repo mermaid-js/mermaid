@@ -13,8 +13,9 @@
  */
 import type { RenderContext } from '@mermaid-js/core';
 import type { SafeColor } from '@mermaid-js/core/svg';
-import { layoutLabel, type FontKey, type MeasuredLabel, type Run } from '@mermaid-js/core/text';
+import { layoutLabel, type FontKey, type MeasuredLabel } from '@mermaid-js/core/text';
 import { readLabel, type MarkdownWarningContext } from '@mermaid-js/core/text/markdown-warning';
+import { plainLabelText } from '@mermaid-js/shared/text/plain';
 import { sankeyLayoutConfig, type SankeyLayoutConfig } from '../config.ts';
 import type { SankeyModel } from '../model.ts';
 import { d3Sankey, type D3LinkInput, type D3Node } from './d3-sankey.ts';
@@ -70,15 +71,6 @@ function nodeLabel(
     ...source,
     ...inline,
   });
-}
-
-/** The text of a label that is one line of one unstyled run, which is drawn as v12 drew it. */
-function oneLine(label: MeasuredLabel): string | undefined {
-  const line = label.lines.length === 1 ? label.lines[0]! : undefined;
-  const run: Run | undefined = line?.length === 1 ? line[0] : undefined;
-  if (!run || run.kind || run.bold || run.italic || run.underline || run.strike || run.attrs)
-    return undefined;
-  return run.text;
 }
 
 /** The layer of the first node with the strictly largest value, else 0 (`:44-57`). */
@@ -167,7 +159,7 @@ export function layoutSankey(model: SankeyModel, ctx: SankeyLayoutContext): Sank
       text.lines.length > 1
         ? { y: y - text.height / 2, height: text.height }
         : { y: y + dy - ascent, height: ascent + descent };
-    const line = oneLine(text);
+    const line = plainLabelText(text);
     const label: SankeyLabel = {
       text,
       ...(line === undefined ? {} : { line }),

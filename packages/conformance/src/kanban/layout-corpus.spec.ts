@@ -70,8 +70,8 @@ describe('kanban layout invariants on parsed models', () => {
     }
     // The 30 restored fixtures and the 23 baselines (#459), #837's attribute quotes,
     // D647's ticket-row pair, D742's acc statements, D765's long words, #1407's label-syntax pair,
-    // and D909's `themes/dark.mmd`.
-    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(62);
+    // D909's `themes/dark.mmd` and D907's link fixture.
+    expect(corpus.filter((i) => i.id.startsWith('e2e/')).length).toBe(63);
     // The acceptance cases are in the corpus: an empty board, empty columns, 14+ columns
     // (columns-only-full-example.mmd merges its two `docs` column lines to 14 under D855).
     expect(seen.emptyBoard).toBeGreaterThan(0);

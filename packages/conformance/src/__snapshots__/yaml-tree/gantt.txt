@@ -31,6 +31,7 @@ e2e/diagrams/gantt/baseline/themes/redux-dark.mmd 1 7c2f0fcd1d82eb21
 e2e/diagrams/gantt/baseline/themes/redux.mmd 1 3528919122d990ba
 e2e/diagrams/gantt/nightly-check/default-theme-base-colour-overrides.mmd 1 130c1e2dbfb70a7d
 e2e/diagrams/gantt/nightly-check/handle-multiline-section-titles-with-different-line-breaks.mmd 1 9c4d856ca06c4c4d
+e2e/diagrams/gantt/nightly-check/inline-links.mmd 1 0a310bb69657594f
 e2e/diagrams/gantt/nightly-check/label-syntax-compat.mmd 1 2030b3e5db55aa92
 e2e/diagrams/gantt/nightly-check/label-syntax.mmd 1 11d70949c845d232
 e2e/diagrams/gantt/nightly-check/should-add-1-day-even-on-days-with-25-hours.mmd 1 d1d444f35e6c6ff1

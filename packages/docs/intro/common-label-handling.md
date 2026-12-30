@@ -186,6 +186,8 @@ Mermaid v13 renders inline hyperlinks directly as SVG `<a>` elements in both pla
 
 - Inline links default to `target="_blank"`, and `SvgWriter` automatically adds `rel="noopener noreferrer"` on every `target="_blank"` link to prevent reverse tabnabbing.
 - Any `target` value other than `_self`, `_blank`, `_parent`, or `_top` is dropped with a `LINK_TARGET_DROPPED` warning.
+- A link can fill the entire label. For example, an XY chart can link a category to its sales report with `` x-axis ["`[Q1](https://example.com/sales)`", Q2, Q3] ``.
+- In a Sankey diagram with a linked node label, the flows take no pointer events, so clicks reach the links under them. A page's own click or hover handlers on the flows don't fire in that diagram.
 - Inline links render with `text-decoration="underline"` and `cursor="pointer"`, inheriting the label's text color so contrast stays readable across themes and custom `style`/`classDef` fills.
 - Inline formatting (`<b>`/`**`, `<i>`/`*`, `` `code` ``, `<u>`, `<s>`, `<sub>`, `<sup>`) works inside link text.
 - When a long link wraps across multiple lines, each wrapped line emits its own `<a><tspan>…</tspan></a>` carrying the same `href`, `target`, and `title`.

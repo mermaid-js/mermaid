@@ -8,7 +8,8 @@
  */
 import { checkStyle, type Attrs, type SafeValue, type SvgWriter } from '@mermaid-js/core/svg';
 import { centreX, centreY, cls, openSvgRoot } from '@mermaid-js/shared/svg/document';
-import type { FontKey, Run } from '@mermaid-js/core/text';
+import { isPlainRun } from '@mermaid-js/shared/text/plain';
+import type { FontKey } from '@mermaid-js/core/text';
 import type { CardLayout, ColumnLayout, KanbanLayout, PlacedLabel } from '../layout/index.ts';
 import type { KanbanItem, KanbanModel } from '../model.ts';
 import type { KanbanRenderContext } from './context.ts';
@@ -147,20 +148,16 @@ function drawCardLabel({ w, paint }: Scene, label: PlacedLabel): void {
   drawLabel(w, label, 'label', paint.text, true);
 }
 
-/** A run drawn as bare text: no style, no attributes, not an inline box. */
-const plain = (r: Run): boolean =>
-  r.kind !== 'box' && !r.bold && !r.italic && !r.underline && !r.strike && !r.attrs;
-
 /**
  * A card's assignee: right-aligned at the card's right inset, the right edge of its box, in
  * `textColor`. Plain text is one `<text text-anchor="end">`, every line ending at that edge. A
- * label with styled runs, an inline box or bullets goes through the writer's label, which has
- * no right alignment: it is left-aligned in its box, so its widest line ends at the edge.
+ * label with styled runs, a link, an inline box or bullets goes through the writer's label, which
+ * has no right alignment: it is left-aligned in its box, so its widest line ends at the edge.
  */
 function drawAssignee(scene: Scene, label: PlacedLabel): void {
   const { w, paint } = scene;
   const t = label.text;
-  if (t.left || !t.lines.every((line) => line.every(plain))) {
+  if (t.left || !t.lines.every((line) => line.every((r) => isPlainRun(r)))) {
     drawCardLabel(scene, label);
     return;
   }
