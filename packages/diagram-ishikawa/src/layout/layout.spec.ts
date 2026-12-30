@@ -405,14 +405,71 @@ describe('ishikawa layout: sub-cause labels clear each other (#9578)', () => {
       '  E',
       '  A',
       '  B',
-      '    x',
-      '    x<br>x<br>x<br>x<br>x<br>x<br>x',
+      '    label<br>label<br>label<br>label',
+      '    label<br>label<br>label<br>label<br>label<br>label<br>label<br>label',
       '    label<br>label<br>label<br>label<br>label<br>label<br>label<br>label',
       '    x',
       '  C',
       '  A long cause B',
-      '    x',
     ].join('\n');
+    const { model } = parsedIshikawa(source);
+    const layout = layoutIshikawa(model, ishikawaTestContext(classic, {}, [], roundMeasurer));
+    expect(ishikawaLabelOverlaps(layout)).toEqual([]);
+    const prevLeft = Math.min(
+      ...layout.pairs[0]!.causes.flatMap((c) => [c.label.x, ...c.subCauses.map((s) => s.label.x)])
+    );
+    expect(layout.pairs[1]!.x).toBeLessThan(prevLeft);
+  });
+
+  it('rechecks horizontal overlap after bone stretching so cause box clears sub-cause', () => {
+    const source = [
+      'ishikawa',
+      '  E',
+      '  x',
+      '    x',
+      '    x',
+      '    x',
+      '  x',
+      '    x<br>x<br>x<br>x<br>x',
+      '  x',
+      '    x',
+      '      x',
+    ].join('\n');
+    const { model } = parsedIshikawa(source);
+    const layout = layoutIshikawa(model, ishikawaTestContext(classic, {}, [], roundMeasurer));
+    expect(ishikawaLabelOverlaps(layout)).toEqual([]);
+  });
+
+  it('clears nonadjacent x-overlapping sub-cause slots after bone stretching', () => {
+    interface Node {
+      text: string;
+      children: Node[];
+    }
+    const n = (width: number, children: Node[] = [], lines = 1): Node => ({
+      text: Array<string>(lines).fill('x'.repeat(width)).join('<br>'),
+      children,
+    });
+    const causes: Node[] = [
+      n(22, [n(9, [n(7, [n(9), n(14)]), n(4)]), n(3, [n(13)])]),
+      n(1, [
+        n(11),
+        n(6, [n(4), n(16, [], 10)]),
+        n(11, [n(9, [n(13), n(5)]), n(2, [n(19), n(19)])]),
+        n(10, [], 11),
+      ]),
+      n(13, [
+        n(3, [n(17), n(15, [n(10)])]),
+        n(12, [n(2, [n(8), n(9)], 14), n(14, [n(6)], 4)]),
+        n(11),
+        n(15, [n(22, [n(20), n(23)])]),
+      ]),
+    ];
+    const emit = (nodes: readonly Node[], depth = 1): string[] =>
+      nodes.flatMap(({ text, children }) => [
+        '  '.repeat(depth) + text,
+        ...emit(children, depth + 1),
+      ]);
+    const source = ['ishikawa', '  E', ...emit(causes)].join('\n');
     const { model } = parsedIshikawa(source);
     const layout = layoutIshikawa(model, ishikawaTestContext(classic, {}, [], roundMeasurer));
     expect(ishikawaLabelOverlaps(layout)).toEqual([]);

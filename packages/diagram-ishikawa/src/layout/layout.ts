@@ -328,11 +328,18 @@ function makeMember(cause: IshikawaCause, index: number, start: Point, ctx: Memb
   const text = ctx.subLabels.measure(cause.text, ctx.subLabels.font, Infinity);
   const plan = planCause(cause, side, ctx.subLabels);
   const baseLen = ctx.sides[side];
-  const initial = causeBone(cause, side, baseLen, text, start, ctx.fix);
-  const clearLen = ctx.fix ? subCauseClearLen(cause, side, plan, initial) : 0;
-  const stretched = clearLen > baseLen;
-  const placed = stretched ? causeBone(cause, side, clearLen, text, start, ctx.fix) : initial;
-  return { cause, index, side, plan, stretched, ...placed };
+  let len = baseLen;
+  let placed = causeBone(cause, side, len, text, start, ctx.fix);
+  if (ctx.fix) {
+    // Recheck after stretching because moving slots along the diagonal can create new x-overlaps.
+    for (let pass = 0; pass <= plan.entries.length; pass++) {
+      const clearLen = subCauseClearLen(cause, side, plan, placed);
+      if (clearLen <= len) break;
+      len = clearLen;
+      placed = causeBone(cause, side, len, text, start, ctx.fix);
+    }
+  }
+  return { cause, index, side, plan, stretched: len > baseLen, ...placed };
 }
 
 /** Appends the placed sub-cause label boxes of any cause whose bone was stretched. */
@@ -503,8 +510,11 @@ function slotSpans(
   return bySlot;
 }
 
-/** Minimum slot gap so adjacent sub-cause labels that overlap in x clear each other in y. */
-function adjacentSlotGap(bySlot: readonly SlotSpan[], dir: 1 | -1): number {
+/**
+ * Minimum slot gap so sub-cause labels that overlap in x clear each other in y, including
+ * non-adjacent slots whose intervening slots do not overlap them in x.
+ */
+function slotGap(bySlot: readonly SlotSpan[], dir: 1 | -1): number {
   let minGap = 0;
   for (let s = 0; s < bySlot.length - 1; s++) {
     const near = bySlot[s]!;
@@ -512,12 +522,29 @@ function adjacentSlotGap(bySlot: readonly SlotSpan[], dir: 1 | -1): number {
     if (!overlapsX(near, far)) continue;
     minGap = Math.max(minGap, dir > 0 ? near.bottomOff - far.topOff : far.bottomOff - near.topOff);
   }
+  let maxExtent = -Infinity;
+  for (let b = 0; b < bySlot.length; b++) {
+    const far = bySlot[b]!;
+    const farExtent = dir > 0 ? -far.topOff : far.bottomOff;
+    if (b >= 2 && (minGap === 0 || maxExtent + farExtent > minGap)) {
+      const limit = minGap > 0 ? Math.floor((maxExtent + farExtent) / minGap) : b;
+      const start = Math.max(0, b - limit);
+      for (let a = start; a < b - 1; a++) {
+        const near = bySlot[a]!;
+        if (!overlapsX(near, far)) continue;
+        const need = dir > 0 ? near.bottomOff - far.topOff : far.bottomOff - near.topOff;
+        minGap = Math.max(minGap, need / (b - a));
+      }
+    }
+    const nearExtent = dir > 0 ? far.bottomOff : -far.topOff;
+    if (nearExtent > maxExtent) maxExtent = nearExtent;
+  }
   return minGap;
 }
 
 /**
- * Minimum bone length so adjacent sub-cause labels that overlap in x clear each other in y, slot 0
- * clears the spine, and the last slot clears the cause's box when they overlap in x.
+ * Minimum bone length so sub-cause labels that overlap in x clear each other in y, clear the
+ * spine, and clear the cause's box when they overlap it in x.
  */
 function subCauseClearLen(
   cause: IshikawaCause,
@@ -529,13 +556,17 @@ function subCauseClearLen(
   if (n === 0) return 0;
   const dir = sign(side);
   const bySlot = slotSpans(cause, side, plan, initial);
-  const first = bySlot[0]!;
-  let minGap = Math.max(adjacentSlotGap(bySlot, dir), dir > 0 ? -first.topOff : first.bottomOff);
-  const last = bySlot[n - 1]!;
   const boxSpan = { x0: initial.box.x, x1: initial.box.x + initial.box.width };
-  if (overlapsX(last, boxSpan)) {
-    const boxEdge = m.labelOffset - initial.box.height / 2;
-    minGap = Math.max(minGap, dir > 0 ? last.bottomOff - boxEdge : -last.topOff - boxEdge);
+  const boxEdge = m.labelOffset - initial.box.height / 2;
+  let minGap = slotGap(bySlot, dir);
+  for (let s = 0; s < n; s++) {
+    const span = bySlot[s]!;
+    const spineNeed = dir > 0 ? -span.topOff : span.bottomOff;
+    minGap = Math.max(minGap, spineNeed / (s + 1));
+    if (overlapsX(span, boxSpan)) {
+      const boxNeed = dir > 0 ? span.bottomOff - boxEdge : -span.topOff - boxEdge;
+      minGap = Math.max(minGap, boxNeed / (n - s));
+    }
   }
   return (minGap * (n + 1)) / SIN;
 }
