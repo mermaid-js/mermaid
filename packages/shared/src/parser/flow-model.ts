@@ -350,12 +350,7 @@ export abstract class FlowBuilderBase<
   // ---- classes, clicks and the rest ---------------------------------------------------
 
   addClass(ids: string, styles: string[]): void {
-    const joined = styles.join();
-    // `\,` is a kept comma (v12 swapped it through `§§§`); without either, split at both.
-    const style =
-      joined.includes('\\,') || joined.includes('§§§')
-        ? joined.replace(/\\,/g, '§§§').replace(/,/g, ';').replace(/§§§/g, ',').split(';')
-        : joined.split(/[,;]/);
+    const style = splitClassStyles(styles.join());
     for (const id of ids.split(',')) {
       let def = this.classes.get(id);
       if (def === undefined) {
@@ -425,4 +420,40 @@ export abstract class FlowBuilderBase<
   setAccDescription(text: string): void {
     this.accDescr = text.replace(/\n\s+/g, '\n');
   }
+}
+
+function nextParenDepth(depth: number, ch: string): number {
+  if (ch === '(') return depth + 1;
+  if (ch === ')' && depth > 0) return depth - 1;
+  return depth;
+}
+
+function splitTopLevelClassStyles(joined: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = '';
+  for (let i = 0; i < joined.length; i++) {
+    const ch = joined[i] as string;
+    if (ch === '\\' && joined[i + 1] === ',') {
+      cur += ',';
+      i++;
+    } else if (depth === 0 && (ch === ',' || ch === ';')) {
+      out.push(cur);
+      cur = '';
+    } else {
+      depth = nextParenDepth(depth, ch);
+      cur += ch;
+    }
+  }
+  out.push(cur);
+  return out;
+}
+
+/** Splits `classDef` declarations on `,`/`;`, keeping `\,` and separators inside `(...)`. */
+function splitClassStyles(joined: string): string[] {
+  if (joined.includes('(')) return splitTopLevelClassStyles(joined);
+  // `\,` is a kept comma (v12 swapped it through `§§§`); without either, split at both.
+  return joined.includes('\\,') || joined.includes('§§§')
+    ? joined.replace(/\\,/g, '§§§').replace(/,/g, ';').replace(/§§§/g, ',').split(';')
+    : joined.split(/[,;]/);
 }

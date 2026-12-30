@@ -388,6 +388,61 @@ describe('flowchart parse', () => {
     expect(limited.diagnostics.map((d) => d.code)).toEqual(['EDGE_LIMIT']);
   });
 
+  it('accepts parenthesized CSS functions in classDef, style, and linkStyle (#2097)', () => {
+    const r = parse(`graph TD
+      classDef rot fill:orange,transform:rotate(90deg),stroke-width:2px;
+      classDef rgb fill:rgb(255, 0, 0),stroke:hsl(120, 100%, 50%);
+      A[Default] --> B[Styled]
+      class B rot;
+      style A fill:rgba(255, 0, 0, 0.5),color:color-mix(in srgb, rgb(255, 0, 0) 50%, blue),stroke-width:1px
+      linkStyle 0 stroke:rgb(0, 128, 255),stroke-width:2px`);
+    expect(r.diagnostics).toEqual([]);
+    expect(r.model.classes.find((c) => c.id === 'rot')?.styles).toEqual([
+      'fill:orange',
+      'transform:rotate(90deg)',
+      'stroke-width:2px',
+    ]);
+    expect(r.model.classes.find((c) => c.id === 'rgb')?.styles).toEqual([
+      'fill:rgb(255, 0, 0)',
+      'stroke:hsl(120, 100%, 50%)',
+    ]);
+    expect(r.model.vertices.find((v) => v.id === 'A')?.styles).toEqual([
+      'fill:rgba(255, 0, 0, 0.5)',
+      'color:color-mix(in srgb, rgb(255, 0, 0) 50%, blue)',
+      'stroke-width:1px',
+    ]);
+    expect(r.model.edges[0]?.style).toEqual([
+      'stroke:rgb(0, 128, 255)',
+      'stroke-width:2px',
+      'fill:none',
+    ]);
+  });
+
+  it('rejects unclosed CSS function parentheses in styles (#2097)', () => {
+    const r = parse('flowchart TD\n  style A fill:rgb(255, 0, 0\n  B --> C');
+    expect(r.diagnostics.map((d) => d.code)).toEqual(['UNCLOSED']);
+    expect(r.model.vertices.map((v) => v.id)).toContain('B');
+  });
+
+  it('reports one UNCLOSED diagnostic per unclosed style line (#2097)', () => {
+    const r = parse('flowchart TD\nstyle A fill:rgb(\nstyle B fill:rgb(\nC --> D');
+    expect(r.diagnostics.map((d) => d.code)).toEqual(['UNCLOSED', 'UNCLOSED']);
+    expect(r.model.edges).toHaveLength(1);
+    expect(r.model.vertices.map((v) => v.id)).toEqual(expect.arrayContaining(['C', 'D']));
+  });
+
+  it('splits classDef with escaped commas and semicolons inside parens, rejecting stray closing parens (#2097)', () => {
+    const r = parse(`flowchart TD
+      classDef mixed fill:rgb(1, 2, 3),font-family:a\\,b,content:foo(;),color:red)`);
+    expect(r.model.classes.find((c) => c.id === 'mixed')?.styles).toEqual([
+      'fill:rgb(1, 2, 3)',
+      'font-family:a,b',
+      'content:foo(;)',
+      'color:red',
+    ]);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(['UNEXPECTED_CHARACTER']);
+  });
+
   it('gives identical results for interleaved parses (no shared state)', () => {
     const src = 'flowchart TD\n  A --> B\n  click A cb\n';
     const a1 = parse(src);
