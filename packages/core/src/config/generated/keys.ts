@@ -93,7 +93,7 @@ export const KEY_NOTES: Readonly<Record<string, KeyNote>> = {
     "status": "removed",
     "since": "13.0.0",
     "reason": "v12.4.0's `layered.edgeRouting` option is not part of v13.",
-    "replacement": "`flowchart.curve` (`rounded`, `basis` for curved, `linear` for straight, or `step` for stepped)"
+    "replacement": "top-level `curve` (or `flowchart.curve` / `state.curve`) (`rounded`, `basis` for curved, `linear` for straight, or `step` for stepped)"
   },
   "layered.lineHops": {
     "status": "removed",
