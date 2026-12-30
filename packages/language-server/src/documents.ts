@@ -5,6 +5,7 @@
  * is moved by the body's start, so it lands on the Markdown text. Prose between fences belongs
  * to no part, and a request there gets no answer.
  */
+import { Buffer } from 'node:buffer';
 import type { DocumentSnapshot, LanguageService } from '@mermaid-js/language-service';
 import { LineIndex, mermaidFences } from '@mermaid-js/language-service';
 import type { Positions } from './convert.ts';
@@ -35,6 +36,15 @@ export interface Open {
 /** The uri the service holds the `n`th fence of the Markdown document `uri` under. */
 const fenceKey = (uri: string, n: number): string => `${uri}#mermaid-fence-${n}`;
 
+/** Reuse a fence only in the service that parsed it. Plugin discovery may replace it (D579). */
+function fenceSnapshot(service: LanguageService, key: string, text: string): DocumentSnapshot {
+  const held = service.get(key);
+  if (held?.text === text) return held;
+  // A slice can keep the entire Markdown revision alive, one per edited fence.
+  // Copy only new bodies, preserving every UTF-16 code unit, even unpaired surrogates.
+  return service.update(key, Buffer.from(text, 'utf16le').toString('utf16le'));
+}
+
 /**
  * `text` of `uri` analysed: the whole text, or each Mermaid fence when `markdown`. The parts
  * of `previous` that are gone (a deleted fence) are closed in the service.
@@ -56,7 +66,7 @@ export function analyse(
       start: body.start,
       line: index.position(body.start).line,
       // A facet whose parse throws gives a LANGUAGE_FACET_FAILED snapshot (the service guards it).
-      doc: service.update(key, body.text),
+      doc: markdown ? fenceSnapshot(service, key, body.text) : service.update(key, body.text),
       index: shifted(index, body.start),
     };
   });

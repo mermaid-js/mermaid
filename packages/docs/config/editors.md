@@ -59,6 +59,8 @@ npm install -g @mermaid-js/language-server
 mermaid-language-server --stdio
 ```
 
+To check Mermaid diagrams in Markdown, set `initializationOptions.mermaid.markdown` to `true` in your LSP client. You can edit the surrounding prose without reparsing the diagrams. Diagnostics follow each code block as it moves.
+
 ## Headless API (`@mermaid-js/language-service`)
 
 ```ts
