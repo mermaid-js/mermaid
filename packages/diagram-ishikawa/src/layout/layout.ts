@@ -510,34 +510,53 @@ function slotSpans(
   return bySlot;
 }
 
+/** Vertical clearance needed between an earlier and a later slot on the same side. */
+const verticalNeed = (near: SlotSpan, far: SlotSpan, dir: 1 | -1): number =>
+  dir > 0 ? near.bottomOff - far.topOff : far.bottomOff - near.topOff;
+
+/** Minimum slot gap so adjacent sub-cause labels that overlap in x clear each other in y. */
+function adjacentSlotGap(bySlot: readonly SlotSpan[], dir: 1 | -1): number {
+  let minGap = 0;
+  for (let s = 0; s < bySlot.length - 1; s++) {
+    const near = bySlot[s]!;
+    const far = bySlot[s + 1]!;
+    if (overlapsX(near, far)) minGap = Math.max(minGap, verticalNeed(near, far, dir));
+  }
+  return minGap;
+}
+
+/** Largest per-slot gap needed by any non-adjacent earlier slot overlapping `bySlot[b]` in x. */
+function nonAdjacentSlotGap(
+  bySlot: readonly SlotSpan[],
+  b: number,
+  dir: 1 | -1,
+  minGap: number,
+  maxExtent: number
+): number {
+  const far = bySlot[b]!;
+  const farExtent = dir > 0 ? -far.topOff : far.bottomOff;
+  if (minGap > 0 && maxExtent + farExtent <= minGap) return minGap;
+  const limit = minGap > 0 ? Math.floor((maxExtent + farExtent) / minGap) : b;
+  const start = Math.max(0, b - limit);
+  let gap = minGap;
+  for (let a = start; a < b - 1; a++) {
+    const near = bySlot[a]!;
+    if (overlapsX(near, far)) gap = Math.max(gap, verticalNeed(near, far, dir) / (b - a));
+  }
+  return gap;
+}
+
 /**
  * Minimum slot gap so sub-cause labels that overlap in x clear each other in y, including
  * non-adjacent slots whose intervening slots do not overlap them in x.
  */
 function slotGap(bySlot: readonly SlotSpan[], dir: 1 | -1): number {
-  let minGap = 0;
-  for (let s = 0; s < bySlot.length - 1; s++) {
-    const near = bySlot[s]!;
-    const far = bySlot[s + 1]!;
-    if (!overlapsX(near, far)) continue;
-    minGap = Math.max(minGap, dir > 0 ? near.bottomOff - far.topOff : far.bottomOff - near.topOff);
-  }
+  let minGap = adjacentSlotGap(bySlot, dir);
   let maxExtent = -Infinity;
   for (let b = 0; b < bySlot.length; b++) {
-    const far = bySlot[b]!;
-    const farExtent = dir > 0 ? -far.topOff : far.bottomOff;
-    if (b >= 2 && (minGap === 0 || maxExtent + farExtent > minGap)) {
-      const limit = minGap > 0 ? Math.floor((maxExtent + farExtent) / minGap) : b;
-      const start = Math.max(0, b - limit);
-      for (let a = start; a < b - 1; a++) {
-        const near = bySlot[a]!;
-        if (!overlapsX(near, far)) continue;
-        const need = dir > 0 ? near.bottomOff - far.topOff : far.bottomOff - near.topOff;
-        minGap = Math.max(minGap, need / (b - a));
-      }
-    }
-    const nearExtent = dir > 0 ? far.bottomOff : -far.topOff;
-    if (nearExtent > maxExtent) maxExtent = nearExtent;
+    if (b >= 2) minGap = nonAdjacentSlotGap(bySlot, b, dir, minGap, maxExtent);
+    const span = bySlot[b]!;
+    maxExtent = Math.max(maxExtent, dir > 0 ? span.bottomOff : -span.topOff);
   }
   return minGap;
 }
