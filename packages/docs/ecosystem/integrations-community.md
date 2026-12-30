@@ -257,6 +257,7 @@ Communication tools and platforms
 
 ### Other
 
+- [AutoMKS Schema to ER](https://flow.automks.com/sql-schema-to-er-mermaid/) - Turns SQL `CREATE TABLE` statements or a JSON Schema into a Mermaid ER diagram in the browser.
 - [Bisheng](https://www.npmjs.com/package/bisheng)
   - [bisheng-plugin-mermaid](https://github.com/yct21/bisheng-plugin-mermaid)
 - [Blazorade Mermaid: Render Mermaid diagrams in Blazor applications](https://github.com/Blazorade/Blazorade-Mermaid/wiki)
