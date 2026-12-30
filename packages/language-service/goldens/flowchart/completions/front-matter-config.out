@@ -19,3 +19,4 @@
   fontSize property (number) 3:3-3:3 "" -> "fontSize: "
   markdownAutoWrap property (boolean) 3:3-3:3 "" -> "markdownAutoWrap: "
   markdownAlwaysOn property (boolean) 3:3-3:3 "" -> "markdownAlwaysOn: "
+  layered property (object) 3:3-3:3 "" -> "layered:\n    "

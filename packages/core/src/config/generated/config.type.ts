@@ -327,9 +327,10 @@ markdownAlwaysOn?: boolean
 suppressErrorRendering?: boolean
 /**
  * Legacy v12.4.0 configuration section for the `layered` layout.
- * 
  */
-layered?: {}
+layered?: {
+
+}
 }
 /**
  * The object containing configurations specific for flowcharts

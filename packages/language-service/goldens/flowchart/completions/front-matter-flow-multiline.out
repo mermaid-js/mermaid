@@ -53,5 +53,6 @@
   fontSize property (number) 9:4-9:4 "" -> "fontSize"
   markdownAutoWrap property (boolean) 9:4-9:4 "" -> "markdownAutoWrap"
   markdownAlwaysOn property (boolean) 9:4-9:4 "" -> "markdownAlwaysOn"
+  layered property (object) 9:4-9:4 "" -> "layered"
 @ 12:1  |
   displayMode property (string) 12:1-12:1 "" -> "displayMode: "

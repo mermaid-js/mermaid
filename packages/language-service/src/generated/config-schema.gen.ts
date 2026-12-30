@@ -1491,7 +1491,7 @@ export const configSchema: ConfigSchema = {
             "status": "removed",
             "since": "13.0.0",
             "reason": "v13 moved line hops to one shared top-level key that is off by default (D537, D689).",
-            "replacement": "top-level `lineHops` (`true`, \"arc\", \"gap\", or `false`)"
+            "replacement": "top-level `lineHops` (`true`, `\"arc\"`, `\"gap\"`, or `false`)"
           }
         }
       }

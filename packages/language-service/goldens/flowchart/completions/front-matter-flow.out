@@ -17,6 +17,7 @@
   wrap property (boolean) 2:11-2:13 "th" -> "wrap: "
   markdownAutoWrap property (boolean) 2:11-2:13 "th" -> "markdownAutoWrap: "
   markdownAlwaysOn property (boolean) 2:11-2:13 "th" -> "markdownAlwaysOn: "
+  layered property (object) 2:11-2:13 "th" -> "layered: "
 @ 2:30  config: { th, flowchart: { cu| }, darkMode: , fontSize: 1 }
   useWidth property (number) 2:28-2:30 "cu" -> "useWidth: "
   useMaxWidth property (boolean) 2:28-2:30 "cu" -> "useMaxWidth: "
