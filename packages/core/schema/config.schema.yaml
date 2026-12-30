@@ -1392,6 +1392,35 @@ properties:
       status: honoured
       since: 13.0.0
       reason: '`run()` and `mount()` put the error image (`renderErrorSvg`) in place of a failing diagram unless this is set; `render()` always rejects with a `MermaidError` and never touches the DOM.'
+  layered:
+    type: object
+    additionalProperties: false
+    description: Legacy v12.4.0 configuration section for the `layered` layout.
+    x-mermaid:
+      status: ignored
+      since: 13.0.0
+      reason: v12.4.0's `layered` section has no effect in v13; its keys warn `CONFIG_REMOVED_KEY` with their replacements.
+    properties:
+      edgeRouting:
+        type: string
+        enum: [rounded, stepped, curved, straight]
+        default: rounded
+        description: Edge routing style for the v12.4.0 `layered` layout.
+        x-mermaid:
+          status: removed
+          since: 13.0.0
+          reason: v12.4.0's `layered.edgeRouting` option is not part of v13.
+          replacement: '`flowchart.curve` (`rounded`, `basis` for curved, `linear` for straight, or `step` for stepped)'
+      lineHops:
+        type: [boolean, string]
+        enum: [false, true, 'arc', 'gap']
+        default: true
+        description: Line hop setting for the v12.4.0 `layered` layout.
+        x-mermaid:
+          status: removed
+          since: 13.0.0
+          reason: v13 moved line hops to one shared top-level key that is off by default (D537, D689).
+          replacement: 'top-level `lineHops` (`true`, `"arc"`, `"gap"`, or `false`)'
 
 $defs:
   # JSON Schema definition (maybe we should move these to a separate file)

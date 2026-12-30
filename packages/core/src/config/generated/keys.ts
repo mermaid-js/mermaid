@@ -43,7 +43,7 @@ const D_JsonDiagramConfig: KeyTree = { "maxValueWidth": 0, "collapseDepth": 0, "
 const D_ZenumlDiagramConfig: KeyTree = { "useMaxWidth": 0, "mirrorActors": 0, "actorMargin": 0, "showSequenceNumbers": 0, "markdownAlwaysOn": 0 };
 
 /** Every config key the schema declares, for unknown-key and removed-key warnings. */
-export const KEY_TREE: KeyTree = { "theme": 0, "themeVariables": "open", "themeCSS": "removed", "look": 0, "layout": 0, "lineHops": 0, "curve": 0, "groupTitlePosition": 0, "maxTextSize": 0, "maxEdges": 0, "ascii": { "charset": 0, "padding": 0, "maxWidth": 0 }, "darkMode": 0, "htmlLabels": "removed", "imageLabels": 0, "fontFamily": 0, "altFontFamily": 0, "logLevel": 0, "securityLevel": 0, "startOnLoad": 0, "arrowMarkerAbsolute": 0, "secure": 0, "legacyMathML": 0, "forceLegacyMathML": 0, "deterministicIds": 0, "deterministicIDSeed": 0, "flowchart": D_FlowchartDiagramConfig, "swimlane": D_SwimlaneDiagramConfig, "agentflow": D_AgentflowDiagramConfig, "sequence": D_SequenceDiagramConfig, "gantt": D_GanttDiagramConfig, "journey": D_JourneyDiagramConfig, "timeline": D_TimelineDiagramConfig, "class": D_ClassDiagramConfig, "state": D_StateDiagramConfig, "er": D_ErDiagramConfig, "pie": D_PieDiagramConfig, "quadrantChart": D_QuadrantChartConfig, "xyChart": D_XYChartConfig, "requirement": D_RequirementDiagramConfig, "architecture": D_ArchitectureDiagramConfig, "mindmap": D_MindmapDiagramConfig, "ishikawa": D_IshikawaDiagramConfig, "treemap": D_TreemapDiagramConfig, "kanban": D_KanbanDiagramConfig, "gitGraph": D_GitGraphDiagramConfig, "c4": D_C4DiagramConfig, "c4beta": D_C4BetaDiagramConfig, "sankey": D_SankeyDiagramConfig, "packet": D_PacketDiagramConfig, "block": D_BlockDiagramConfig, "eventmodeling": D_EventModelingDiagramConfig, "treeView": D_TreeViewDiagramConfig, "radar": D_RadarDiagramConfig, "usecase": D_UsecaseDiagramConfig, "venn": D_VennDiagramConfig, "wardley-beta": D_WardleyDiagramConfig, "cynefin": D_CynefinDiagramConfig, "railroad": D_RailroadDiagramConfig, "json": D_JsonDiagramConfig, "zenuml": D_ZenumlDiagramConfig, "dompurifyConfig": "removed", "wrap": 0, "fontSize": 0, "markdownAutoWrap": 0, "markdownAlwaysOn": 0, "suppressErrorRendering": 0 };
+export const KEY_TREE: KeyTree = { "theme": 0, "themeVariables": "open", "themeCSS": "removed", "look": 0, "layout": 0, "lineHops": 0, "curve": 0, "groupTitlePosition": 0, "maxTextSize": 0, "maxEdges": 0, "ascii": { "charset": 0, "padding": 0, "maxWidth": 0 }, "darkMode": 0, "htmlLabels": "removed", "imageLabels": 0, "fontFamily": 0, "altFontFamily": 0, "logLevel": 0, "securityLevel": 0, "startOnLoad": 0, "arrowMarkerAbsolute": 0, "secure": 0, "legacyMathML": 0, "forceLegacyMathML": 0, "deterministicIds": 0, "deterministicIDSeed": 0, "flowchart": D_FlowchartDiagramConfig, "swimlane": D_SwimlaneDiagramConfig, "agentflow": D_AgentflowDiagramConfig, "sequence": D_SequenceDiagramConfig, "gantt": D_GanttDiagramConfig, "journey": D_JourneyDiagramConfig, "timeline": D_TimelineDiagramConfig, "class": D_ClassDiagramConfig, "state": D_StateDiagramConfig, "er": D_ErDiagramConfig, "pie": D_PieDiagramConfig, "quadrantChart": D_QuadrantChartConfig, "xyChart": D_XYChartConfig, "requirement": D_RequirementDiagramConfig, "architecture": D_ArchitectureDiagramConfig, "mindmap": D_MindmapDiagramConfig, "ishikawa": D_IshikawaDiagramConfig, "treemap": D_TreemapDiagramConfig, "kanban": D_KanbanDiagramConfig, "gitGraph": D_GitGraphDiagramConfig, "c4": D_C4DiagramConfig, "c4beta": D_C4BetaDiagramConfig, "sankey": D_SankeyDiagramConfig, "packet": D_PacketDiagramConfig, "block": D_BlockDiagramConfig, "eventmodeling": D_EventModelingDiagramConfig, "treeView": D_TreeViewDiagramConfig, "radar": D_RadarDiagramConfig, "usecase": D_UsecaseDiagramConfig, "venn": D_VennDiagramConfig, "wardley-beta": D_WardleyDiagramConfig, "cynefin": D_CynefinDiagramConfig, "railroad": D_RailroadDiagramConfig, "json": D_JsonDiagramConfig, "zenuml": D_ZenumlDiagramConfig, "dompurifyConfig": "removed", "wrap": 0, "fontSize": 0, "markdownAutoWrap": 0, "markdownAlwaysOn": 0, "suppressErrorRendering": 0, "layered": { "edgeRouting": "removed", "lineHops": "removed" } };
 
 /** What a removed or moved key turned into, by dotted path. */
 export const KEY_NOTES: Readonly<Record<string, KeyNote>> = {
@@ -88,5 +88,17 @@ export const KEY_NOTES: Readonly<Record<string, KeyNote>> = {
     "since": "13.0.0",
     "reason": "v13 has no HTML sanitizer: output is safe by construction (R-SEC-1).",
     "replacement": "none"
+  },
+  "layered.edgeRouting": {
+    "status": "removed",
+    "since": "13.0.0",
+    "reason": "v12.4.0's `layered.edgeRouting` option is not part of v13.",
+    "replacement": "`flowchart.curve` (`rounded`, `basis` for curved, `linear` for straight, or `step` for stepped)"
+  },
+  "layered.lineHops": {
+    "status": "removed",
+    "since": "13.0.0",
+    "reason": "v13 moved line hops to one shared top-level key that is off by default (D537, D689).",
+    "replacement": "top-level `lineHops` (`true`, \"arc\", \"gap\", or `false`)"
   }
 };
