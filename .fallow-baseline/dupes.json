@@ -98,7 +98,6 @@
     "packages/core/src/layout/swimlane/direction/materializedGeometry.ts:2758-2768|packages/core/src/layout/swimlane/direction/materializedGeometry.ts:2794-2804",
     "packages/diagram-c4/src/config.ts:194-205|packages/diagram-sequence/src/layout/env.ts:147-158",
     "packages/language-service-codemirror/scripts/generate.ts:13-21|packages/language-service-monaco/scripts/generate.ts:13-21|tools/workspace/sync-cli.ts:10-16",
-    "packages/diagram-sequence/src/layout/geometry.ts:115-120|packages/diagram-sequence/src/layout/rows.ts:160-165",
     "packages/diagram-ishikawa/src/layout/mmd.fixtures.ts:38-48|packages/diagram-venn/src/layout/mmd.fixtures.ts:33-40",
     "packages/diagram-er/src/parser/model.ts:238-243|packages/diagram-requirement/src/parser/builder.ts:285-291|packages/diagram-state/src/parser/model.ts:275-280",
     "packages/shared/src/parser/flow-lexer.ts:841-850|packages/shared/src/parser/flow-lexer.ts:861-870",

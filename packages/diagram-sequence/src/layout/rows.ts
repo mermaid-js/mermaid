@@ -17,7 +17,7 @@ import type {
 import type { Bounds, OpenFrame } from './bounds.ts';
 import { columnSpan } from './columns.ts';
 import { REVERSE_ARROWS, alignX, centerOf, placed, type Column, type Env } from './env.ts';
-import { barX, type Geometry, type MessageX } from './geometry.ts';
+import { nextBar, type Geometry, type MessageX } from './geometry.ts';
 import type {
   ActivationLayout,
   FragmentLayout,
@@ -158,17 +158,15 @@ export class Rows {
   }
 
   private activate(actor: string, ast?: AstId, message?: AstId, central = false): void {
-    const c = this.env.columns.get(actor);
-    if (!c) return;
-    const depth = this.open.filter((a) => a.actor === actor).length;
-    const x = barX(this.env, c, depth);
+    const bar = nextBar(this.env, this.open, actor);
+    if (!bar) return;
     this.open.push({
       id: this.nextBarId++,
       actor,
-      startx: x,
-      stopx: x + this.env.m.activationWidth,
+      startx: bar.startx,
+      stopx: bar.stopx,
       y: this.b.y + this.env.m.activationLead,
-      depth,
+      depth: bar.depth,
       ...(ast !== undefined ? { ast } : {}),
       ...(message !== undefined ? { message } : {}),
       ...(central ? { central: true } : {}),
