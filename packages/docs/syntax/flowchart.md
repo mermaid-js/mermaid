@@ -1068,6 +1068,28 @@ id). When a subgraph is collapsed:
   ancestor, so an edge pointing at a deeply nested node lands on the outermost
   collapsed group.
 
+Nested subgraphs can hold a process at several levels of detail, with each reader
+opening only what they need. Here the oven is folded. Remove the last line to see
+its steps, or write `make@{ view: collapsed }` for the short version.
+
+```mermaid-example
+flowchart LR
+    buy[Get the ingredients] --> make --> share[Give the cookies out]
+    subgraph make [Make the cookies]
+        dough[Make the dough] --> bake[Bake]
+        heat --> bake
+        subgraph heat [Heat the oven]
+            dial[Turn the dial to 375°F] --> warm
+            subgraph warm [Warm up]
+                sensor[Read the sensor] --> hot{Hot enough?}
+                hot -->|no| on[Switch the heat on] --> sensor
+                hot -->|yes| ready[Ready to bake]
+            end
+        end
+    end
+    heat@{ view: collapsed }
+```
+
 `view: expanded` is the default and renders the subgraph normally, so omitting the
 metadata (or setting `view: expanded`) keeps the existing behavior.
 
