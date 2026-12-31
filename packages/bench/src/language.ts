@@ -184,10 +184,11 @@ function minorGc(): Gc | null {
 const WARMUP_ROUNDS = 10;
 
 /**
- * The best CPU time of each function over `runs` rounds, called alternately (a, b, a, b, …),
+ * The best time of each function over `runs` rounds, called alternately (a, b, a, b, …),
  * in ms and in the order given. For ratio checks that must hold on a loaded machine: CPU time
  * leaves out the time the worker waits for a core, and alternating lets the noise that stays
- * (caches) hit both sides alike.
+ * (caches) hit both sides alike. When the CPU clock cannot resolve a sample, elapsed time
+ * includes scheduling delays, so the ratio is noisier on a loaded machine.
  *
  * Two more sources of noise are taken out. First, ten unmeasured rounds run before any is
  * measured: V8 compiles hot code on helper threads, and `cpuUsage` bills that CPU to whatever
@@ -209,19 +210,33 @@ const WARMUP_ROUNDS = 10;
  * compares like with like.
  */
 export function bestOfEach(runs: number, ...fns: readonly ((run: number) => unknown)[]): number[] {
+  // On Windows a whole parse can fit between CPU clock ticks. Retry both sides
+  // with elapsed time so a ratio never mixes CPU and wall time.
+  const times = measureEach(runs, fns, cpuMs) ?? measureEach(runs, fns, () => performance.now());
+  if (!times) throw new Error('A benchmark sample was too short for either clock');
+  return times;
+}
+
+function measureEach(
+  runs: number,
+  fns: readonly ((run: number) => unknown)[],
+  now: () => number
+): number[] | undefined {
   let run = 0;
   const gc = minorGc();
-  /** CPU ms of one call of `fn`, after a minor GC. */
+  /** Time in ms of one call of `fn`, after a minor GC. */
   const timed = (fn: (run: number) => unknown): number => {
     gc?.({ type: 'minor' });
-    const t = cpuMs();
+    const t = now();
     fn(run++);
-    return cpuMs() - t;
+    return now() - t;
   };
   // The warm-up rounds also give each function's cost, which sets its calls per sample.
   const warm = fns.map(() => Infinity);
   for (let i = 0; i < WARMUP_ROUNDS; i++)
     for (const [k, fn] of fns.entries()) warm[k] = Math.min(warm[k]!, timed(fn));
+  // A zero here would make a 16 ms peer request 16,000 calls per sample.
+  if (warm.includes(0)) return undefined;
   const longest = Math.max(...warm);
   const calls = warm.map((ms) => Math.max(1, Math.round(longest / Math.max(ms, 1e-3))));
   const best = fns.map(() => Infinity);
@@ -232,7 +247,7 @@ export function bestOfEach(runs: number, ...fns: readonly ((run: number) => unkn
       best[k] = Math.min(best[k]!, sum / calls[k]!);
     }
   }
-  return best;
+  return best.includes(0) ? undefined : best;
 }
 
 export interface LanguageMeasurement {
