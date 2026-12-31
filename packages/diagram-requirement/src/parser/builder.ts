@@ -21,6 +21,7 @@
  * styles (`classDef c …` on 300,000 lines), more than a call's arguments may be.
  */
 import { checkLimit } from '@mermaid-js/core/limits';
+import type { Limits } from '@mermaid-js/core/limits';
 import { formatList } from '@mermaid-js/core/parser-kit';
 import type { AstId, Range, RelatedInfo } from '@mermaid-js/core/parser-kit';
 import {
@@ -85,13 +86,13 @@ export interface DefAt extends At {
   nameRange: Range;
 }
 
-export interface BuilderOptions {
+/**
+ * The caps, each core's `DEFAULT_LIMITS` value when unset: requirements and elements (`maxNodes`,
+ * D608) and relationships (`maxEdges`, D608).
+ */
+export interface BuilderOptions extends Partial<Pick<Limits, 'maxNodes' | 'maxEdges'>> {
   /** Entries `style`, `class` and `classDef` may add before the rest are left out (D433). */
   maxStyleCopies?: number | undefined;
-  /** Requirement and element cap (core `DEFAULT_LIMITS.maxNodes`, D608). */
-  maxNodes?: number | undefined;
-  /** Relationship cap (core `DEFAULT_LIMITS.maxEdges`, D608). */
-  maxEdges?: number | undefined;
 }
 
 /** Where the builder reports a passed cap: the parser kit's diagnostics. */

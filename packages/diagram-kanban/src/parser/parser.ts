@@ -32,6 +32,7 @@
  * (`null`), or names a `shape` that is not a lower-case string. Unlike jison the parser does
  * not stop at the first error: it reports it, skips to the next line and carries on.
  */
+import type { Limits } from '@mermaid-js/core/limits';
 import { inKindSet, Kind, kindSet } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import type { ParseOptions, ParseResult, Range, StatementSpan } from '@mermaid-js/core/parser-kit';
@@ -62,10 +63,11 @@ import { sourceOffset, wordIn } from './symbols.ts';
 import { classWords, FIRST_LINE, isBlockData, isLineBreak } from './text.ts';
 import { T } from './tokens.ts';
 
-export interface KanbanParseOptions extends ParseOptions {
-  /** Item cap, columns and cards together (core `DEFAULT_LIMITS.maxNodes`, R-SEC-5). */
-  maxNodes?: number;
-}
+/**
+ * `maxNodes` is the item cap, columns and cards together (core `DEFAULT_LIMITS.maxNodes`,
+ * R-SEC-5).
+ */
+export interface KanbanParseOptions extends ParseOptions, Partial<Pick<Limits, 'maxNodes'>> {}
 
 export type KanbanParseResult = ParseResult<KanbanModel, KanbanDocument>;
 

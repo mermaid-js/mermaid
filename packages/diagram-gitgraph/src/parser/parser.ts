@@ -22,6 +22,7 @@
  * parser does not stop at the first error: it reports it, skips to the next line break and
  * carries on (R-PARSE-4). A statement with a syntax error changes nothing.
  */
+import type { Limits } from '@mermaid-js/core/limits';
 import { ExpectedTable, Kind, kindSet } from '@mermaid-js/core/parser-kit';
 import { ID_CONTROL, ID_RESERVED, idEscaper } from '@mermaid-js/shared/parser/support';
 import {
@@ -49,13 +50,15 @@ import { stringValue } from './convert.ts';
 import { lex } from './lexer.ts';
 import { GITGRAPH_TRIVIA, T } from './tokens.ts';
 
-export interface GitGraphParseOptions extends ParseOptions {
+/**
+ * `maxNodes` is the integrator's cap on commits and branches, the main branch included (core
+ * `DEFAULT_LIMITS.maxNodes` when absent, R-SEC-5).
+ */
+export interface GitGraphParseOptions extends ParseOptions, Partial<Pick<Limits, 'maxNodes'>> {
   /** `gitGraph.mainBranchName`: the branch that exists before the first statement. */
   mainBranchName?: string;
   /** `gitGraph.mainBranchOrder`: its place among the branches. */
   mainBranchOrder?: number;
-  /** The integrator's cap on commits and branches, the main branch included (core `DEFAULT_LIMITS.maxNodes` when absent, R-SEC-5). */
-  maxNodes?: number;
 }
 
 export type GitGraphParseResult = ParseResult<GitModel, GitGraphDocument>;

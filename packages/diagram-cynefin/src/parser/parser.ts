@@ -29,6 +29,7 @@
  * model leaves out (D365).
  */
 import { checkLimit } from '@mermaid-js/core/limits';
+import type { Limits } from '@mermaid-js/core/limits';
 import {
   type AstId,
   ExpectedTable,
@@ -72,12 +73,13 @@ import { isMarkdownString, labelValue } from './convert.ts';
 import { lex } from './lexer.ts';
 import { CYNEFIN_TRIVIA, T } from './tokens.ts';
 
-export interface CynefinParseOptions extends ParseOptions {
-  /** The integrator's cap on items (core `DEFAULT_LIMITS.maxNodes` when absent, R-SEC-5). */
-  maxNodes?: number;
-  /** The integrator's cap on transitions (core `DEFAULT_LIMITS.maxEdges` when absent). */
-  maxEdges?: number;
-}
+/**
+ * The integrator's caps (core `DEFAULT_LIMITS` when absent, R-SEC-5): items (`maxNodes`) and
+ * transitions (`maxEdges`).
+ */
+export interface CynefinParseOptions
+  extends ParseOptions,
+    Partial<Pick<Limits, 'maxNodes' | 'maxEdges'>> {}
 
 export type CynefinParseResult = ParseResult<CynefinModel, CynefinDocument>;
 

@@ -46,6 +46,7 @@
  * quotes included (D191).
  */
 import { checkLimit } from '@mermaid-js/core/limits';
+import type { Limits } from '@mermaid-js/core/limits';
 import {
   DQUOTE,
   Kind,
@@ -89,18 +90,17 @@ import { T } from './tokens.ts';
 import { warnVenn } from './warnings.ts';
 import type { Sourced } from './warnings.ts';
 
-export interface VennParseOptions extends ParseOptions {
+/**
+ * `maxNodes` is the integrator's cap on sets, unions and text nodes together (core
+ * `DEFAULT_LIMITS.maxNodes` when absent, R-SEC-5).
+ */
+export interface VennParseOptions extends ParseOptions, Partial<Pick<Limits, 'maxNodes'>> {
   /**
    * The editor's diagnostics (the language facet, #498): `VENN_UNKNOWN_TARGET` once per id a
    * `text` or `style` names that nothing declares (once per statement naming an undeclared
    * overlap), at that id, instead of D417's one warning per parse for a render.
    */
   perOccurrence?: boolean;
-  /**
-   * The integrator's cap on sets, unions and text nodes together (core
-   * `DEFAULT_LIMITS.maxNodes` when absent, R-SEC-5).
-   */
-  maxNodes?: number;
 }
 
 export type VennParseResult = ParseResult<VennModel, VennDocument>;

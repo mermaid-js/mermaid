@@ -35,6 +35,7 @@
  * conditions, so the probe's mode is `INITIAL` in code.
  */
 import { checkDepth, checkLimit } from '@mermaid-js/core/limits';
+import type { Limits } from '@mermaid-js/core/limits';
 import { Kind, kindSet, ParseState, syncTo } from '@mermaid-js/core/parser-kit';
 import { bodySourceView, parsePreamble, tokenCursor } from '@mermaid-js/shared/parser/preamble';
 import { STOP } from '@mermaid-js/shared/parser/support';
@@ -58,19 +59,18 @@ import { lex } from './lexer.ts';
 import type { Lexed } from './lexer.ts';
 import { T } from './tokens.ts';
 
-export interface IshikawaParseOptions extends ParseOptions {
+/**
+ * The integrator's caps (core `DEFAULT_LIMITS` when absent, R-SEC-5): causes (`maxNodes`) and how
+ * deep a cause may sit in the tree, a top-level cause at depth 1 (`maxDepth`).
+ */
+export interface IshikawaParseOptions
+  extends ParseOptions,
+    Partial<Pick<Limits, 'maxNodes' | 'maxDepth'>> {
   /**
    * One `info` `ISHIKAWA_INDENT_CLAMPED` at each clamped cause, in place of the one warning
    * listing them all (D496): what an editor shows (spec #519 "Language facet").
    */
   clampPerCause?: boolean;
-  /** The integrator's cap on causes (core `DEFAULT_LIMITS.maxNodes` when absent, R-SEC-5). */
-  maxNodes?: number;
-  /**
-   * The integrator's cap on how deep a cause may sit in the tree, a top-level cause at depth 1
-   * (core `DEFAULT_LIMITS.maxDepth` when absent).
-   */
-  maxDepth?: number;
 }
 
 export type IshikawaParseResult = ParseResult<IshikawaModel, IshikawaDocument>;

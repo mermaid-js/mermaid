@@ -27,6 +27,7 @@
  * the next line and carries on (R-PARSE-4). A row with an error adds nothing to the model.
  */
 import { checkLimit } from '@mermaid-js/core/limits';
+import type { Limits } from '@mermaid-js/core/limits';
 import { Kind, kindSet, ParseState } from '@mermaid-js/core/parser-kit';
 import { bodySourceView, parsePreamble, tokenCursor } from '@mermaid-js/shared/parser/preamble';
 import { foundText, STOP } from '@mermaid-js/shared/parser/support';
@@ -51,12 +52,13 @@ import type { Lexed } from './lexer.ts';
 import { SankeyKind as T } from './tokens.ts';
 import { drawable, invalidity, readValue, trailingTextMessage, type ReadValue } from './values.ts';
 
-export interface SankeyParseOptions extends ParseOptions {
-  /** The integrator's node cap (R-SEC-5): one `NODE_LIMIT` error past it. None when absent. */
-  maxNodes?: number;
-  /** The integrator's link cap (R-SEC-5): one `EDGE_LIMIT` error past it. None when absent. */
-  maxEdges?: number;
-}
+/**
+ * The integrator's caps (R-SEC-5): nodes (`maxNodes`, one `NODE_LIMIT` error past it) and links
+ * (`maxEdges`, one `EDGE_LIMIT` error past it). None when absent.
+ */
+export interface SankeyParseOptions
+  extends ParseOptions,
+    Partial<Pick<Limits, 'maxNodes' | 'maxEdges'>> {}
 
 export type SankeyParseResult = ParseResult<SankeyModel, SankeyDocument>;
 

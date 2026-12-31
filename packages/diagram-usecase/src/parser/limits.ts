@@ -1,15 +1,15 @@
 /** The integrator's limits on a use case diagram (R-SEC-5, #721). */
 import { checkLimit } from '@mermaid-js/core/limits';
+import type { Limits } from '@mermaid-js/core/limits';
 import type { Range } from '@mermaid-js/core/parser-kit';
 import type { BuildReport } from './drafts.ts';
 
-/** The limits a parse takes; each defaults to core's limit of that name (a parse outside a render). */
-export interface UsecaseLimitOptions {
-  /** The integrator's cap on actors, use cases, boundaries, JSON nodes and notes together. */
-  maxNodes?: number;
-  /** The integrator's cap on relationships (`maxEdges`). */
-  maxEdges?: number;
-}
+/**
+ * The limits a parse takes; each defaults to core's limit of that name (a parse outside a render).
+ * `maxNodes` caps actors, use cases, boundaries, JSON nodes and notes together; `maxEdges` caps
+ * relationships.
+ */
+export type UsecaseLimitOptions = Partial<Pick<Limits, 'maxNodes' | 'maxEdges'>>;
 
 /**
  * Reports each cap once, at the first one over it in source order. Read from the resolved model

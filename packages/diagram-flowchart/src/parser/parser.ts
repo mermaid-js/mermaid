@@ -24,6 +24,7 @@ import type {
   Range,
 } from '@mermaid-js/core/parser-kit';
 import { LIMIT_CODES } from '@mermaid-js/core/limits';
+import type { Limits } from '@mermaid-js/core/limits';
 import { isYamlMap } from '@mermaid-js/core/preprocess';
 import { flowBuilderLimits, FlowParser, flowTables } from '@mermaid-js/shared/parser/flow';
 import type { FlowDocItem, FlowParserDialect, FlowShapeData } from '@mermaid-js/shared/parser/flow';
@@ -41,13 +42,13 @@ import { destructLink, FlowBuilder } from './model.ts';
 import type { FlowModel } from './model.ts';
 import { T } from './tokens.ts';
 
-export interface FlowParseOptions extends ParseOptions {
-  /** Edge cap (core `DEFAULT_LIMITS.maxEdges`, 5,000; v12's `maxEdges` was 500). */
-  maxEdges?: number;
-  /** Vertex cap (core `DEFAULT_LIMITS.maxNodes`). */
-  maxNodes?: number;
-  /** Subgraph nesting cap (core `DEFAULT_LIMITS.maxDepth`). */
-  maxDepth?: number;
+/**
+ * The caps, each core's `DEFAULT_LIMITS` value when unset: edges (`maxEdges`, 5,000; v12's was
+ * 500), vertices (`maxNodes`) and subgraph nesting (`maxDepth`).
+ */
+export interface FlowParseOptions
+  extends ParseOptions,
+    Partial<Pick<Limits, 'maxEdges' | 'maxNodes' | 'maxDepth'>> {
   /** v12 `flowchart.inheritDir`. */
   inheritDir?: boolean;
   /** Features claimed by extension plugins; `callbacks` silences `CALLBACK_IGNORED`. */

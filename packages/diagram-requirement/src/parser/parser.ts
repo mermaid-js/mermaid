@@ -27,6 +27,7 @@
  * line (inside a body, to the next line of the body) and carries on (R-PARSE-4). A definition
  * whose header or body fails is still added, so its `}` closes it (one error, one diagnostic).
  */
+import type { Limits } from '@mermaid-js/core/limits';
 import {
   Kind,
   ParseState,
@@ -115,16 +116,18 @@ import {
 } from './syntax.ts';
 import { T } from './tokens.ts';
 
-export interface RequirementParseOptions extends ParseOptions {
+/**
+ * The caps, each core's `DEFAULT_LIMITS` value when unset: requirements and elements (`maxNodes`,
+ * D608) and relationships (`maxEdges`, D608).
+ */
+export interface RequirementParseOptions
+  extends ParseOptions,
+    Partial<Pick<Limits, 'maxNodes' | 'maxEdges'>> {
   /**
    * Entries `style`, `class` and `classDef` statements may add to boxes and classes before
    * the model records the overflow (`styleCopies`, D433); default `MAX_STYLE_COPIES`.
    */
   maxStyleCopies?: number;
-  /** Requirement and element cap (core `DEFAULT_LIMITS.maxNodes`, D608). */
-  maxNodes?: number;
-  /** Relationship cap (core `DEFAULT_LIMITS.maxEdges`, D608). */
-  maxEdges?: number;
 }
 
 export type RequirementParseResult = ParseResult<RequirementModel, RequirementDocument>;

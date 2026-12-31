@@ -24,6 +24,7 @@
     QualifiedName : ID ('.' ID)*
 */
 import { checkLimit } from '@mermaid-js/core/limits';
+import type { Limits } from '@mermaid-js/core/limits';
 import { ExpectedTable, formatExpected, Kind, kindSet, skipTo } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import { RuleParser, textProbeMode, textStatements } from '@mermaid-js/shared/parser/rule';
@@ -56,12 +57,13 @@ import {
 } from './tokens.ts';
 import { eventModelingView } from './view.ts';
 
-export interface EventModelParseOptions extends ParseOptions {
-  /** The integrator's cap on frames (core `DEFAULT_LIMITS.maxNodes` when absent, R-SEC-5). */
-  maxNodes?: number;
-  /** The integrator's cap on relations (a frame's sources) (core `DEFAULT_LIMITS.maxEdges` when absent). */
-  maxEdges?: number;
-}
+/**
+ * The integrator's caps (core `DEFAULT_LIMITS` when absent, R-SEC-5): frames (`maxNodes`) and
+ * relations (a frame's sources, `maxEdges`).
+ */
+export interface EventModelParseOptions
+  extends ParseOptions,
+    Partial<Pick<Limits, 'maxNodes' | 'maxEdges'>> {}
 
 export type EventModelParseResult = ParseResult<EventModel, EventModelDocument>;
 

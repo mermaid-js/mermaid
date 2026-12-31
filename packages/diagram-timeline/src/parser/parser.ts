@@ -17,6 +17,7 @@
  * stop at the first error: it reports it, skips to the next line and carries on (R-PARSE-4).
  */
 import { checkLimit } from '@mermaid-js/core/limits';
+import type { Limits } from '@mermaid-js/core/limits';
 import {
   cook,
   CR,
@@ -55,10 +56,11 @@ import type {
 import { lex } from './lexer.ts';
 import { T } from './tokens.ts';
 
-export interface TimelineParseOptions extends ParseOptions {
-  /** The integrator's cap on sections, periods and events (core `DEFAULT_LIMITS.maxNodes` when absent, R-SEC-5). */
-  maxNodes?: number;
-}
+/**
+ * `maxNodes` is the integrator's cap on sections, periods and events (core
+ * `DEFAULT_LIMITS.maxNodes` when absent, R-SEC-5).
+ */
+export interface TimelineParseOptions extends ParseOptions, Partial<Pick<Limits, 'maxNodes'>> {}
 
 export type TimelineParseResult = ParseResult<TimelineModel, TimelineDocument>;
 
