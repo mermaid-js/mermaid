@@ -69,13 +69,17 @@ export function mermaidSnapshot(state: EditorState): DocumentSnapshot | undefine
 
 let nextUri = 0;
 
+function sameDocument(current: ServiceConfig, next: ServiceConfig | undefined): boolean {
+  return current.service === next?.service && current.uri === next.uri;
+}
+
 /** When CodeMirror removes the plugin, the view already has its new configuration. */
 const closeDocument = ViewPlugin.define((view) => {
   let current = view.state.facet(serviceConfig);
   return {
     update({ state }) {
       const next = state.facet(serviceConfig);
-      if (current && (current.service !== next?.service || current.uri !== next.uri)) {
+      if (current && !sameDocument(current, next)) {
         current.service.close(current.uri);
       }
       current = next;
