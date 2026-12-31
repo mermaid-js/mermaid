@@ -45,6 +45,23 @@ describe('mermaidFences', () => {
     expect(mermaidFences(md)[0]!.start).toBe(md.indexOf('flowchart'));
   });
 
+  it('reads the first fence after a byte order mark and keeps the original offsets', () => {
+    const md = '\uFEFF```mermaid\r\nflowchart LR\r\n```\r\n\r\n```mermaid\r\npie\r\n```';
+    expect(mermaidFences(md)).toEqual([
+      { start: md.indexOf('flowchart'), text: 'flowchart LR\r\n' },
+      { start: md.indexOf('pie'), text: 'pie\r\n' },
+    ]);
+  });
+
+  it('keeps Mermaid examples inside a fenced block after a byte order mark', () => {
+    expect(bodies('\uFEFF~~~~md\n```mermaid\npie\n```\n~~~~')).toEqual([]);
+  });
+
+  it('skips only one byte order mark and only at the start of the document', () => {
+    expect(bodies('\uFEFF\uFEFF~~~mermaid\ninfo\n~~~')).toEqual([]);
+    expect(bodies('notes\n\uFEFF```mermaid\npie\n```')).toEqual([]);
+  });
+
   it('keeps the indent of a fence inside a list item in its body', () => {
     const md = '1. Step\n\n   ```mermaid\n   flowchart LR\n     A --> B\n   ```\n2. Next\n';
     expect(bodies(md)).toEqual(['   flowchart LR\n     A --> B\n']);
