@@ -2,7 +2,8 @@
  * gitGraph token kinds. They mirror the terminals of v12's Langium `gitGraph.langium` (with
  * `common.langium` and `reference.langium`), so the lexer can be checked token by token against
  * its Chevrotain lexer (parser-method §1, D213, D262). Kinds are plain numbers (TS enums are
- * banned), listed in Chevrotain's match order.
+ * banned), listed in Chevrotain's match order; the words of `click`, which v12 did not have and
+ * lexed as names, come last.
  */
 import { FIRST_DIAGRAM_KIND, Kind, kindSet } from '@mermaid-js/core/parser-kit';
 
@@ -53,6 +54,12 @@ export const T = {
   Yaml: F + 26,
   /** A name: `\w([-./\w]*[-\w])?`. A word keyword yields to it where it is longer. */
   Reference: F + 27,
+  /** The `click` keyword. */
+  Click: F + 28,
+  /** `tag` without a colon: what a `click` links. */
+  TagWord: F + 29,
+  /** `_self`, `_blank`, `_parent` or `_top`. */
+  LinkTarget: F + 30,
 } as const;
 
 /**
@@ -104,5 +111,9 @@ export const LANGIUM_NAMES: Readonly<Record<number, string>> = {
   [Kind.Directive]: 'DIRECTIVE',
   [Kind.Comment]: 'SINGLE_LINE_COMMENT',
   [T.Reference]: 'REFERENCE',
+  // v12 had no `click`: its words were names, and still are where a name goes.
+  [T.Click]: 'REFERENCE',
+  [T.TagWord]: 'REFERENCE',
+  [T.LinkTarget]: 'REFERENCE',
   [Kind.Error]: 'LEXICAL_ERROR',
 };

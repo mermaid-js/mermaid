@@ -21,7 +21,7 @@ export default {
         }
       ]
     ],
-    "spanRule22": [
+    "spanRule25": [
       [
         "\\}",
         {
@@ -171,6 +171,24 @@ export default {
         }
       ],
       [
+        "click(?![-.\\/\\w]*[-\\w])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "tag(?![-.\\/\\w]*[-\\w])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "_(?:self|blank|parent|top)(?![-.\\/\\w]*[-\\w])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
         ":",
         {
           "token": "delimiter"
@@ -186,7 +204,7 @@ export default {
         "[\\t ]*accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule22"
+          "next": "@spanRule25"
         }
       ],
       [

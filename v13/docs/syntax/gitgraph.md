@@ -9,7 +9,7 @@ parser, a sentence generator, highlighters and the syntax reference page from it
 decides what is valid, this file is fixed to match, and the parser must match this file
 (DESIGN §4.4). mermaid@12 parsed gitGraph with Langium (`gitGraph.langium`, `common.langium`
 and `reference.langium` in `@mermaid-js/parser`); the rules below are its token rules, in its
-order, and its grammar.
+order, and its grammar, with one statement of v13's own, `click`.
 
 **Lexer input.** The lexer reads the diagram body as mermaid@12 handed it to its lexer: front
 matter and `%%{…}%%` directives removed; CRLF and CR read as LF; `="x"` inside an HTML tag read
@@ -52,6 +52,7 @@ statement = Commit
           | Merge
           | Checkout
           | CherryPick
+          | Click
           | Title
           | AccTitle
           | AccDescr ;
@@ -72,7 +73,10 @@ commitType = NORMAL
 
 ```ebnf
 name = REFERENCE
-     | STRING ;
+     | STRING
+     | CLICK
+     | TAG_WORD
+     | LINK_TARGET ;
 ```
 
 `branch dev order: 2`: a new branch at the current commit, checked out.
@@ -99,6 +103,14 @@ tagged `cherry-pick:A` unless `tag:` is given.
 
 ```ebnf
 CherryPick @CherryPick = CHERRY_PICK { ID STRING | TAG STRING | PARENT STRING } ;
+```
+
+`click commit "A" "https://example.com" "Tooltip" _blank`: links a commit's bullet and label, a
+branch's label or a tag. The tooltip and the target are optional; the last click on an element
+wins, and a click may come before what it links. Not in mermaid@12.
+
+```ebnf
+Click @Click = CLICK ( COMMIT | BRANCH | TAG_WORD ) name STRING [ STRING [ LINK_TARGET | STRING ] | LINK_TARGET ] ;
 ```
 
 `title Release flow`: the title drawn above the graph (the last one wins).
@@ -147,6 +159,9 @@ Modes: `INITIAL`.
 | INITIAL | LR | `LR(?![-.\/\w]*[-\w])` |  | `gitGraph LR:`: branches run left to right (the default). |
 | INITIAL | TB | `TB(?![-.\/\w]*[-\w])` |  | `gitGraph TB:`: branches run top to bottom. |
 | INITIAL | BT | `BT(?![-.\/\w]*[-\w])` |  | `gitGraph BT:`: branches run bottom to top. |
+| INITIAL | CLICK | `click(?![-.\/\w]*[-\w])` |  | `click commit "A" "https://example.com"`: links a commit, a branch or a tag. Takes a URL, then a tooltip and a link target. Not in mermaid@12. |
+| INITIAL | TAG_WORD | `tag(?![-.\/\w]*[-\w])` |  | `click tag "v1.0" "https://example.com"`: links every tag with this text. |
+| INITIAL | LINK_TARGET | `_(?:self\|blank\|parent\|top)(?![-.\/\w]*[-\w])` |  | `_self`, `_blank`, `_parent` or `_top`: where a link opens. |
 | INITIAL | COLON | `:` |  |  |
 | INITIAL | ACC_DESCR | `[\t ]*accDescr[\t ]*:(?:[^\n\r]*?(?=%%)\|[^\n\r]*)` |  | `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible description of the graph. mermaid@12's one rule, as two tried in order; the block's `[\s\S]*?\}` is its `[^}]*\}`, written so that line-based highlighters read the block as one span. |
 | INITIAL | ACC_DESCR | `[\t ]*accDescr\s*\{[\s\S]*?\}` |  |  |

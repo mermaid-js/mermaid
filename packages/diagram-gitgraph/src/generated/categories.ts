@@ -37,4 +37,7 @@ export const gitgraphCategories = /* @__PURE__ */ kindCategories(T, {
   String: 'String',
   Yaml: 'Meta',
   Reference: 'Variable',
+  Click: 'Keyword',
+  TagWord: 'Keyword',
+  LinkTarget: 'Keyword',
 });

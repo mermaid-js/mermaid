@@ -2,6 +2,7 @@
  * The gitGraph facet's completion tables and shared helpers (DESIGN §4.5, D95). Keyword docs
  * are not here: they come from the grammar file (`generated/docs.ts`).
  */
+import { LINK_TARGETS } from '@mermaid-js/shared/parser/facet';
 import type { TypedKeywordItem } from '@mermaid-js/shared/parser/facet';
 import { T } from '../parser/tokens.ts';
 export { lineBefore } from '@mermaid-js/shared/parser/facet';
@@ -40,6 +41,7 @@ export const STATEMENT_ITEMS: readonly KeywordItem[] = [
   { kind: T.Checkout, label: 'checkout', item: 'keyword', separator: ' ' },
   { kind: T.Switch, label: 'switch', item: 'keyword', separator: ' ' },
   { kind: T.CherryPick, label: 'cherry-pick', item: 'keyword', separator: ' ' },
+  { kind: T.Click, label: 'click', item: 'keyword', separator: ' ' },
   { kind: T.Title, label: 'title', item: 'keyword', separator: ' ' },
   { kind: T.AccTitle, label: 'accTitle', item: 'keyword', separator: ': ' },
   { kind: T.AccDescr, label: 'accDescr', item: 'keyword', separator: ': ' },
@@ -53,6 +55,12 @@ export const OPTION_ITEMS: readonly KeywordItem[] = [
   { kind: T.Tag, label: 'tag:', item: 'keyword', separator: ' ' },
   { kind: T.Type, label: 'type:', item: 'keyword', separator: ' ' },
   { kind: T.Order, label: 'order:', item: 'keyword', separator: ' ' },
+];
+
+/** After `click`, with `commit` and `branch`; then the link targets after its URL. */
+export const CLICK_ITEMS: readonly KeywordItem[] = [
+  { kind: T.TagWord, label: 'tag', item: 'keyword', separator: ' ' },
+  ...LINK_TARGETS.map((label) => ({ kind: T.LinkTarget, label, item: 'constant' as const })),
 ];
 
 /** The commit types after `type:`. */

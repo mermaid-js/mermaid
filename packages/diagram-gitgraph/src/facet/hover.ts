@@ -18,21 +18,45 @@ const plural = (n: number, word: string) =>
 /** Kinds whose docs describe values, not keywords: no hover. */
 const NO_DOC = new Set<number>([T.String, T.Reference, T.Int]);
 
+type NameKind = 'branch' | 'commit';
+
+/** The branch names and commit ids a statement writes. */
+function namesOf(node: GitStatementNode): [GitValue | undefined, NameKind][] {
+  switch (node.type) {
+    case 'Branch':
+      return [[node.name, 'branch']];
+    case 'Checkout':
+      return [[node.branch, 'branch']];
+    case 'Merge':
+      return [
+        [node.branch, 'branch'],
+        [node.commitId, 'commit'],
+      ];
+    case 'Commit':
+      return [[node.commitId, 'commit']];
+    case 'CherryPick':
+      return [
+        [node.commitId, 'commit'],
+        [node.parent, 'commit'],
+      ];
+    case 'Click':
+      return node.kind === 'tag' ? [] : [[node.name, node.kind]];
+    case 'Header':
+    case 'Title':
+    case 'AccTitle':
+    case 'AccDescr':
+      return [];
+  }
+}
+
 /** The name or id under `offset`: which statement writes it, and as what. */
 function nameAt(
   ast: GitGraphDocument,
   offset: number
-): { kind: 'branch' | 'commit'; value: GitValue; node: GitStatementNode } | undefined {
+): { kind: NameKind; value: GitValue; node: GitStatementNode } | undefined {
   for (const node of ast.children) {
     if (!inside(offset, node.range)) continue;
-    const names: [GitValue | undefined, 'branch' | 'commit'][] = [];
-    if (node.type === 'Branch') names.push([node.name, 'branch']);
-    else if (node.type === 'Checkout') names.push([node.branch, 'branch']);
-    else if (node.type === 'Merge') names.push([node.branch, 'branch'], [node.commitId, 'commit']);
-    else if (node.type === 'Commit') names.push([node.commitId, 'commit']);
-    else if (node.type === 'CherryPick')
-      names.push([node.commitId, 'commit'], [node.parent, 'commit']);
-    for (const [value, kind] of names)
+    for (const [value, kind] of namesOf(node))
       if (value && value.value !== '' && inside(offset, value.range)) return { kind, value, node };
   }
   return undefined;
@@ -112,6 +136,9 @@ export function gitGraphHover(
     return { range: name.value.range, contents };
   }
   const t = at.token;
+  // A tag that is a keyword (`click tag tag "/a"`) is a value too.
+  if (result.ast.children.some((n) => n.type === 'Click' && inside(at.offset, n.name.range)))
+    return undefined;
   if (!t || NO_DOC.has(t.kind)) return undefined;
   // A token that holds the text after its keyword (`title Release`): the keyword only.
   return keywordHover(text, at.offset, t.range, TEXTS[t.kind]?.word, gitgraphDocs[t.kind]);

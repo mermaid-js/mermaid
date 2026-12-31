@@ -2213,6 +2213,11 @@ where v12 and v13 differ; the other themes keep v12's colour.
   (D269). A statement with a syntax error changes nothing; one that breaks a rule (an unknown
   branch, a merge of a branch into itself, …) keeps its place in the text but changes nothing
   either, and its error message is v13's own wording.
+- **`click` is new** (#5599): `click commit|branch|tag <name> "<url>" ["tooltip"] [target]` links a
+  commit, a branch label or a tag, under every `securityLevel` (URLs are checked as elsewhere,
+  D854). A `click` on an element the graph does not have warns `GIT_CLICK_UNKNOWN` and does
+  nothing. v12 rejects the statement; `click`, `tag` and `_blank` stay valid branch names. There
+  are no callbacks. Text output drops the links with an `ASCII_DROPPED` warning.
 - **Titles are drawn** (D265): the in-text `title` and a front-matter `title` (the in-text one
   wins), 18 px in `textColor`, `gitGraph.titleTopMargin` above the drawing.
 - **Overlapping branch labels are moved apart.** Where v12 drew branch labels over each other
@@ -2262,6 +2267,7 @@ What changed in the gitGraph's SVG compared with v12's `gitGraphRenderer.ts` and
 | Branch names and ids at `noteFontWeight` in the redux themes (CSS) | `font-weight` from the theme's `fontWeight`, which the layout measures with: the same weight in every v12 theme. An author's `noteFontWeight` is not read; set `fontWeight` | Measure in the font drawn (pitfall 16) |
 | The cherry-pick mark white, black in `dark` (v13's `classic-dark`), `redux-dark`, `redux-dark-color` and `neo-dark` | The colour variable `gitCherryPickInk`: `#000000` set by those four themes, white where a theme sets none (so `darkMode: true` on a light theme stays white, as in v12); under `theme: 'auto'` it switches with the colour scheme | D152 |
 | `utils.insertTitle`: `text.gitTitleText` centred by the svg's `getBBox`, 18px and `textColor` from CSS | `text.gitTitleText` where the layout centred it over the drawing, with `fill` and `font-size="18"` attributes. The in-text `title` and a front-matter `title` are both drawn | D265 |
+| No links | A `click` puts an `<a class="clickable" href cursor="pointer">`, with the tooltip as its `<title>` (a plain `<g>` with the `<title>` when the URL is refused), inside the commit's `g.commit-bullet` and its label's `<g>`, round a branch's `rect` and `g.branchLabel`, or round a tag's `polygon`, `circle` and `text`. Without a `click` the SVG is unchanged | #5599 |
 
 ## Gantt chart
 

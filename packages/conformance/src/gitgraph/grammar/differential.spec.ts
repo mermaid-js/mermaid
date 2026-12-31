@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { detectGitGraph } from '@mermaid-js/diagram-gitgraph/testing';
 import { grammarV12 } from '../../grammar-capture.ts';
-import { gitGraphGateCorpus } from '../corpus.ts';
+import { CLICKS, gitGraphGateCorpus } from '../corpus.ts';
 import { handWrittenVerdict, referenceVerdict, v12Syntax } from './reference.ts';
 
 /**
@@ -39,4 +39,16 @@ describe('gitGraph grammar differential', () => {
     expect(compared).toBeGreaterThan(1000);
     expect(diffs.slice(0, 20)).toEqual([]);
   }, 300_000);
+
+  it('agrees with the hand-written parser over the `click` statements v12 did not have', () => {
+    const verdicts = CLICKS.map((c) => ({
+      id: c.id,
+      ref: referenceVerdict(c.source),
+      hand: handWrittenVerdict(c.source),
+    }));
+    expect(verdicts.map((v) => ({ id: v.id, ...v.ref }))).toEqual(
+      verdicts.map((v) => ({ id: v.id, accepted: v.hand.accepted, ast: v.hand.ast }))
+    );
+    expect(verdicts.filter((v) => v.ref.accepted)).toHaveLength(7);
+  });
 });

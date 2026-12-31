@@ -219,3 +219,127 @@ describe('gitGraph theme variables (#374, D152, D266)', () => {
     expect(ink(await literal({ theme: 'classic-dark' }))).toEqual(['#000000']);
   });
 });
+
+describe('gitGraph links (mermaid-js/mermaid#5599)', () => {
+  const GRAPH = [
+    'gitGraph',
+    '  commit id: "A" tag: "v1"',
+    '  commit id: "plain"',
+    '  branch dev',
+    '  commit id: "B" type: REVERSE',
+    '  checkout main',
+    '  merge dev id: "M"',
+    '',
+  ].join('\n');
+  const draw = async (clicks: string, config: object = {}) => {
+    const m = createMermaid();
+    m.initialize(config);
+    const { svg, warnings } = await m.render('l', `${GRAPH}${clicks}`);
+    assertInert(svg);
+    return { svg, codes: warnings.map((w) => w.code) };
+  };
+  /** Each `<a>`: its opening tag and what it holds. */
+  const anchors = (svg: string) =>
+    [...svg.matchAll(/(<a [^>]*>)([\s\S]*?)<\/a>/g)].map((m) => ({ tag: m[1]!, body: m[2]! }));
+
+  it('draws no anchor without a click', async () => {
+    expect((await draw('')).svg).not.toContain('<a ');
+  });
+
+  it("links a commit's bullet and label", async () => {
+    const { svg, codes } = await draw('click commit "A" "https://a.example/c" "Open A" _blank');
+    expect(codes).toEqual([]);
+    const [bullet, label, ...more] = anchors(svg);
+    expect(more).toEqual([]);
+    for (const a of [bullet!, label!]) {
+      expect(a.tag).toContain('href="https://a.example/c"');
+      expect(a.tag).toContain('target="_blank"');
+      expect(a.tag).toContain('rel="noopener noreferrer"');
+      expect(a.tag).toContain('cursor="pointer"');
+      expect(a.tag).toContain('class="clickable"');
+      expect(a.body).toMatch(/^<title>Open A<\/title>/);
+    }
+    expect(bullet!.body).toContain('<circle');
+    expect(label!.body).toContain('commit-label-bkg');
+    expect(label!.body).toContain('>A<');
+  });
+
+  it("links a branch's label, not its line, and a tag's flag, hole and text", async () => {
+    const { svg } = await draw('click branch dev "/b"\nclick tag "v1" "/t"');
+    const [branch, tag, ...more] = anchors(svg);
+    expect(more).toEqual([]);
+    expect(branch!.tag).toContain('href="/b"');
+    expect(branch!.body).toContain('branchLabelBkg');
+    expect(branch!.body).toContain('>dev<');
+    expect(branch!.body).not.toContain('<line');
+    expect(branch!.tag).not.toContain('target=');
+    for (const part of ['tag-label-bkg', 'tag-hole', '>v1<']) expect(tag!.body).toContain(part);
+  });
+
+  it('links merge and reverse commits in every direction', async () => {
+    for (const d of ['LR', 'TB', 'BT']) {
+      const { svg } = await createMermaid().render(
+        'l',
+        `${GRAPH.replace('gitGraph', `gitGraph ${d}:`)}click commit M "/m"\nclick commit B "/r"`
+      );
+      expect(anchors(svg), d).toHaveLength(4);
+    }
+  });
+
+  it.each(['strict', 'loose'])('keeps absolute links under %s', async (securityLevel) => {
+    const { svg, codes } = await draw('click branch dev "https://a.example"', { securityLevel });
+    expect(codes).toEqual([]);
+    expect(anchors(svg)).toHaveLength(1);
+  });
+
+  it('refuses an unsafe URL once, and draws the element unlinked', async () => {
+    const { svg, codes } = await draw('click commit "A" "javascript:alert(1)"');
+    expect(codes).toEqual(['URL_REFUSED']);
+    expect(svg).not.toContain('<a ');
+    expect(svg).not.toContain('javascript:');
+    expect(count(svg, /class="commit-bullet /g)).toBe(4);
+  });
+
+  it('names a bullet link by its commit id when it has no tooltip', async () => {
+    const plain = anchors((await draw('click commit A "/a"')).svg);
+    expect(plain.map((a) => a.tag.includes('aria-label="A"'))).toEqual([true, false]);
+    const tip = anchors((await draw('click commit A "/a" "Open"')).svg);
+    expect(tip.some((a) => a.tag.includes('aria-label'))).toBe(false);
+  });
+
+  it.each([
+    ['commit A', 2],
+    ['branch dev', 1],
+    ['tag v1', 1],
+  ])('keeps the tooltip of `%s` when its URL is refused', async (element, parts) => {
+    const { svg, codes } = await draw(`click ${element} "javascript:alert(1)" "Tip"`);
+    expect(codes).toEqual(['URL_REFUSED']);
+    expect(svg).not.toContain('<a ');
+    expect(count(svg, /<g><title>Tip<\/title>/g)).toBe(parts);
+  });
+
+  it('allows only relative links under stricter', async () => {
+    const { svg, codes } = await draw('click commit A "https://a.example"\nclick tag v1 "/t"', {
+      securityLevel: 'stricter',
+    });
+    expect(codes).toEqual(['URL_REFUSED']);
+    expect(anchors(svg)).toHaveLength(1);
+  });
+
+  it('drops a target that is not a link target', async () => {
+    const { svg, codes } = await draw('click branch dev "/b" "Tip" "frame"');
+    expect(codes).toEqual(['LINK_TARGET_DROPPED']);
+    expect(anchors(svg)[0]!.tag).not.toContain('target=');
+  });
+
+  it('escapes the tooltip', async () => {
+    const { svg } = await draw('click branch dev "/b" "<script>x</script>"');
+    expect(svg).toContain('<title>&lt;script&gt;x&lt;/script&gt;</title>');
+  });
+
+  it('says that text output drops the links', async () => {
+    const m = createMermaid();
+    const result = await m.render('l', `${GRAPH}click commit A "/a"`, { format: 'ascii' });
+    expect(result.warnings.map((w) => w.code)).toEqual(['ASCII_DROPPED']);
+  });
+});

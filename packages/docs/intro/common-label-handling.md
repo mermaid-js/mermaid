@@ -253,6 +253,7 @@ Existing diagram-level link directives attach links to whole nodes, tasks, or pa
 | --- | --- | --- |
 | `flowchart`, `agentflow`, `gantt`, `state` | `click id "url"` / `click id href "url"` | Whole node or task |
 | `class` | `link Class "url" "tooltip"` | Whole class node |
+| `gitGraph` | `click commit id "url"` / `click branch name "url"` / `click tag name "url"` | Commit bullet and label, branch label, or tag |
 | `sequence` | `link A: Label @ url` / `links A: {...}` | Participant popup menu |
 | `kanban` | `kanban.ticketBaseUrl` + `ticket` | Card ticket link |
 

@@ -12,7 +12,7 @@
  */
 import { checkLimit } from '@mermaid-js/core/limits';
 import type { AstId, Diagnostics, Range } from '@mermaid-js/core/parser-kit';
-import type { GitBranch, GitCommit, GitWrittenType } from '../model.ts';
+import type { GitBranch, GitCommit, GitLink, GitWrittenType } from '../model.ts';
 import type { GitValue } from './ast.ts';
 
 interface CherryPickInput {
@@ -38,6 +38,8 @@ export class GitBuilder {
   /** Each branch's head id, `null` while it has none; creation order. */
   private readonly heads = new Map<string, string | null>();
   private readonly config = new Map<string, { order: number; astId?: AstId }>();
+  /** The `click` statements by kind and name, and where each names its element. */
+  private readonly clicks = new Map<string, { link: GitLink; at: Range }>();
   private head: GitCommit | null = null;
   private current: string;
   private seq = 0;
@@ -337,6 +339,32 @@ export class GitBuilder {
       return undefined;
     }
     return source;
+  }
+
+  /** `click`: the last one for an element wins. */
+  click(link: GitLink, at: Range): void {
+    this.clicks.set(`${link.kind}:${link.name}`, { link, at });
+  }
+
+  /**
+   * The links to elements the graph has; a click on any other warns. Read once, at the end of
+   * the parse: a click may come before the element it links.
+   */
+  linkList(): readonly GitLink[] {
+    const list: GitLink[] = [];
+    if (this.clicks.size === 0) return list;
+    const tags = new Set([...this.commits.values()].flatMap((c) => c.tags));
+    const known = { commit: this.commits, branch: this.heads, tag: tags };
+    for (const { link, at } of this.clicks.values()) {
+      if (known[link.kind].has(link.name)) list.push(Object.freeze(link));
+      else
+        this.diagnostics.warning(
+          'GIT_CLICK_UNKNOWN',
+          `There is no ${link.kind} \`${link.name}\` to link, so this \`click\` does nothing. Check the ${link.kind === 'commit' ? 'commit id' : `${link.kind} name`}.`,
+          at
+        );
+    }
+    return list;
   }
 
   /** The commits by `seq` (v12 `getCommitsArray`). */

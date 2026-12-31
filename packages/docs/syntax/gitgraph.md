@@ -275,6 +275,42 @@ Let see an example:
         commit id:"C"
 ```
 
+## Interaction
+
+You can link commits, branches and tags to a URL with a `click` statement:
+
+```
+click commit "<id>" "<url>" ["tooltip"] [target]
+click branch <name> "<url>" ["tooltip"] [target]
+click tag "<tag>" "<url>" ["tooltip"] [target]
+```
+
+- The URL is always quoted. The tooltip and the target are optional.
+- The target is `_self`, `_blank`, `_parent` or `_top`. Without one, the link opens in the same tab.
+- `click commit` links the commit's bullet and its label. `click tag` links every tag with that text.
+- A `click` can come before the element that it links. If two `click` statements name the same element, the last one is used.
+- `click commit` needs the commit id. Give a merge an `id:` to link it. A cherry-pick has no id of its own: link its tag, for example `click tag "cherry-pick:ONE" "<url>"`.
+
+```mermaid-example
+gitGraph
+    commit id: "ONE"
+    commit id: "TWO" type: REVERSE
+    commit id: "THREE" type: HIGHLIGHT tag: "v1.0"
+    branch develop
+    commit id: "FOUR"
+    checkout main
+    merge develop id: "FIVE"
+
+    click commit "ONE" "https://github.com/mermaid-js/mermaid" "Open the repository"
+    click commit "FIVE" "https://github.com/mermaid-js/mermaid/pulls" "Open in a new tab" _blank
+    click branch develop "https://github.com/mermaid-js/mermaid/tree/develop"
+    click tag "v1.0" "https://github.com/mermaid-js/mermaid/releases" "Open the releases" _blank
+```
+
+Links work without the interactions plugin. With `securityLevel: 'strict'` (the default) or `'loose'`, a link can be an `http`, `https` or `mailto` URL, or a relative URL. With `'stricter'`, only relative URLs are allowed. A refused URL leaves the element without a link, but keeps its tooltip, and the render gives a `URL_REFUSED` warning. In v13, `'sandbox'` and `'antiscript'` are no longer supported and fall back to `'strict'` with a warning.
+
+`click` does not support JavaScript callbacks in a GitGraph.
+
 ## GitGraph specific configuration options
 
 In Mermaid, you have the option to configure the gitgraph diagram. You can configure the following options:

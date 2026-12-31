@@ -50,6 +50,23 @@ export interface GitCommit {
   readonly astId: AstId;
 }
 
+/** What a `click` can link. */
+export type GitLinkKind = 'commit' | 'branch' | 'tag';
+
+/** `click commit|branch|tag <name> "<url>" ["tooltip"] [target]`: the last one for an element. */
+export interface GitLink {
+  readonly kind: GitLinkKind;
+  /** The commit id, branch name or tag. Every commit with the tag is linked. */
+  readonly name: string;
+  /** The URL as written between the quotes (checked when drawn, not here). */
+  readonly href: string;
+  readonly tooltip?: string;
+  /** The link target as written (checked when drawn). */
+  readonly target?: string;
+  /** `cl:<kind>:<name>#<k>`. */
+  readonly astId: AstId;
+}
+
 export interface GitBranch {
   readonly name: string;
   /** `order:`, 0 without one (v12's `?? 0`); the main branch's is `mainBranchOrder`. */
@@ -70,6 +87,8 @@ export interface GitModel {
   readonly commits: readonly GitCommit[];
   /** Branches in drawing order: by `order`, ties in creation order (main first among them). */
   readonly branches: readonly GitBranch[];
+  /** The links of `click` statements, one per element the graph has, in source order. */
+  readonly links: readonly GitLink[];
   /** `mainBranchName`. */
   readonly mainBranch: string;
   /** The branch checked out at the end. */
@@ -80,6 +99,6 @@ export interface GitModel {
   readonly title?: string;
   readonly accTitle: string;
   readonly accDescr: string;
-  /** Warning diagnostics of the parse (also in `ParseResult.diagnostics`): `GIT_DUPLICATE_ID`. */
+  /** Warning diagnostics of the parse (also in `ParseResult.diagnostics`): `GIT_DUPLICATE_ID`, `GIT_CLICK_UNKNOWN`. */
   readonly warnings: readonly Diagnostic[];
 }

@@ -1,0 +1,4 @@
+4:9-4:12 "\"A\"" error UNEXPECTED: Expected `commit`, `branch` or `tag`, got `"A"`; write `click commit "<id>" "<url>"`, `click branch …` or `click tag …`.
+5:18-5:19 "/" error UNEXPECTED_CHARACTER: Unexpected character `/`; put the URL in quotes, as `"/page"`.
+6:23-6:29 "window" error UNEXPECTED: Expected a link target such as `_blank`, a quoted text such as `"text"`, a line break or the end of the text, got `window`.
+3:16-3:25 "\"missing\"" warning GIT_CLICK_UNKNOWN: There is no commit `missing` to link, so this `click` does nothing. Check the commit id.

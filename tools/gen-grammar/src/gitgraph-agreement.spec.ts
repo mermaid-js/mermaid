@@ -41,6 +41,10 @@ const FIXTURES: [string, string][] = [
     'options',
     `gitGraph TB:\n  commit id:"A" msg:"m" tag:'v1' type: REVERSE\n  commit "bare" type: NORMAL\n  branch dev order: 2\n  switch dev\n  commit type: HIGHLIGHT\n  checkout main\n  merge dev id:"M"\n  cherry-pick id:"A" parent:"M" tag:"x"`,
   ],
+  [
+    'click',
+    'gitGraph\n  commit id:"A" tag:"v1"\n  click commit "A" "https://a.example" "Tip" _blank\n  click tag v1 "/t"\n  click branch main "/b" _self',
+  ],
   ['comments', 'gitGraph\n  %% a comment\n  %%{init: {}}%%\n  commit %% after\n'],
   ['multi-line directive', 'gitGraph\n  %%{\n    init: {}\n  }%%\n  commit'],
   ['yaml in the body', 'gitGraph\n---\nx: 1\n---\n  commit'],

@@ -16,7 +16,12 @@
  *     CherryPicking: "cherry-pick" ("id:" STRING | "tag:" STRING | "parent:" STRING)* EOL
  *     EOL: NEWLINE+ | EOF
  *
- * so it accepts and rejects what v12's parser does; nothing separates the header from the
+ * and one statement v12 did not have (mermaid-js/mermaid#5599):
+ *
+ *     Click: "click" ("commit" | "branch" | "tag") (REFERENCE | STRING) STRING
+ *            (STRING (LinkTarget | STRING)? | LinkTarget)? EOL
+ *
+ * so it accepts and rejects what v12's parser does, `click` aside; nothing separates the header from the
  * first statement (`gitGraph commit` parses). Each statement that parses is handed to the
  * model builder ({@link GitBuilder}, v12's DB), whose checks are diagnostics. Unlike v12 the
  * parser does not stop at the first error: it reports it, skips to the next line break and
@@ -36,8 +41,9 @@ import type { AstId, ParseOptions, ParseResult, Range } from '@mermaid-js/core/p
 import type { RuleGrammar, TextValues } from '@mermaid-js/shared/parser/rule';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
-import type { GitDirection, GitModel, GitWrittenType } from '../model.ts';
+import type { GitDirection, GitLinkKind, GitModel, GitWrittenType } from '../model.ts';
 import type {
+  GitClickNode,
   GitCommitNode,
   GitGraphDocument,
   GitMergeNode,
@@ -65,13 +71,18 @@ const MAIN_BRANCH = 'main';
 const MAIN_ORDER = 0;
 
 const TEXT = [T.Title, T.AccTitle, T.AccDescr];
-const STATEMENT = [T.Commit, T.Branch, T.Merge, T.Checkout, T.Switch, T.CherryPick];
-const LINE_END = [Kind.Newline, Kind.EOF];
+const STATEMENT = [T.Commit, T.Branch, T.Merge, T.Checkout, T.Switch, T.CherryPick, T.Click];
+const LINE_END: number[] = [Kind.Newline, Kind.EOF];
 const DOC = [...STATEMENT, ...TEXT, ...LINE_END];
 const HEAD = [T.GitGraph, T.GitGraphColon, Kind.Newline];
 const DIRECTIONS = [T.LR, T.TB, T.BT];
 const AFTER_GIT_GRAPH = [T.Colon, ...DIRECTIONS, ...DOC];
 const NAME = [T.Reference, T.String];
+/** Kinds that read as a name where one goes: v12 had no `click`, so its words were names. */
+const NAME_WORDS = [T.Reference, T.Click, T.TagWord, T.LinkTarget];
+const CLICK_KINDS = [T.Commit, T.Branch, T.TagWord];
+const AFTER_URL = [T.String, T.LinkTarget, ...LINE_END];
+const AFTER_TOOLTIP = [T.LinkTarget, ...LINE_END];
 const TYPES = [T.Normal, T.Reverse, T.Highlight];
 const COMMIT_OPTIONS = [T.Id, T.Msg, T.String, T.Tag, T.Type];
 const MERGE_OPTIONS = [T.Id, T.Tag, T.Type];
@@ -103,6 +114,8 @@ const EXPECTED = new ExpectedTable([
   ['a direction `LR`, `TB` or `BT`', DIRECTIONS],
   ['`:`', [T.Colon]],
   ['a statement such as `commit`, `branch`, `checkout`, `merge` or `cherry-pick`', STATEMENT],
+  ['`commit`, `branch` or `tag`', [T.TagWord]],
+  ['a link target such as `_blank`', [T.LinkTarget]],
   ['`title`, `accTitle:` or `accDescr`', TEXT],
   ['a branch name', [T.Reference]],
   ['a quoted text such as `"text"`', [T.String]],
@@ -114,9 +127,22 @@ const EXPECTED = new ExpectedTable([
 ]);
 
 const DIRECTION_OF: Record<number, GitDirection> = { [T.LR]: 'LR', [T.TB]: 'TB', [T.BT]: 'BT' };
+const LINK_KIND_OF: Record<number, GitLinkKind> = {
+  [T.Commit]: 'commit',
+  [T.Branch]: 'branch',
+  [T.TagWord]: 'tag',
+};
+const NAME_OF: Record<GitLinkKind, string> = {
+  commit: 'commit id',
+  branch: 'branch name',
+  tag: 'tag',
+};
+const QUOTE_NAME =
+  '; quote a name that has more than letters, digits, `_`, `-`, `.` and `/`, e.g. `"my name"`';
+const CLICK_HINT = 'write `click commit "<id>" "<url>"`, `click branch …` or `click tag …`';
 const ONE_PER_LINE = 'put each statement on a line of its own';
 /** The word keywords, for "case-sensitive" and "put a blank after" hints. */
-const KEYWORDS = ['cherry-pick', 'checkout', 'commit', 'branch', 'switch', 'merge'];
+const KEYWORDS = ['cherry-pick', 'checkout', 'commit', 'branch', 'switch', 'merge', 'click'];
 /** The options each statement takes, for hints. */
 const OPTIONS_OF: Record<number, string> = {
   [T.Commit]: '`commit` takes `id:`, `msg:` (or a quoted message), `tag:` and `type:`',
@@ -162,7 +188,7 @@ const GRAMMAR: RuleGrammar = {
 class GitGraphParser extends RuleParser<PreprocessResult> {
   private readonly git: GitBuilder;
   private readonly children: GitStatementNode[] = [];
-  /** `#k` ordinals per id base (`c`, `m:dev`, `cp:A`, `co:dev`, `st`). */
+  /** `#k` ordinals per id base (`c`, `m:dev`, `cp:A`, `co:dev`, `cl:commit:A`, `st`). */
   private readonly ordinals = new Map<string, number>();
   private direction: GitDirection = 'LR';
   /** The last in-text value of each (v12's Langium assignments: the last one wins). */
@@ -187,10 +213,12 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
     const { git } = this;
     this.statement(() => this.header());
     this.document();
+    const links = Object.freeze(git.linkList());
     const fields = {
       direction: this.direction,
       commits: Object.freeze(git.commitList()),
       branches: Object.freeze(git.branchList()),
+      links,
       mainBranch: git.mainBranch,
       currentBranch: git.currentBranch,
       head: git.headId,
@@ -330,6 +358,7 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
       else if (k === T.Merge) this.merge();
       else if (k === T.Checkout || k === T.Switch) this.checkout(k);
       else if (k === T.CherryPick) this.cherryPick();
+      else if (k === T.Click) this.click();
       else if (TEXT.includes(k)) this.text(k);
       else this.fail([...STATEMENT, ...TEXT]);
     });
@@ -343,7 +372,7 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
     if (k !== Kind.Newline) {
       let hint: string | undefined;
       if (STATEMENT.includes(k) || TEXT.includes(k)) hint = ONE_PER_LINE;
-      else if (k === T.Reference && /^\w+$/.test(this.raw()) && options.length > 0) {
+      else if (NAME_WORDS.includes(k) && /^\w+$/.test(this.raw()) && options.length > 0) {
         hint = `${OPTIONS_OF[statement] ?? ''}, each written as \`name:\``;
       } else if (options.length > 0) hint = OPTIONS_OF[statement];
       this.fail([...options, ...LINE_END], hint);
@@ -362,11 +391,11 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
     return { value: stringValue(this.raw(j)), range: this.range(j) };
   }
 
-  /** `REFERENCE | STRING`: a branch name. */
-  private name(keyword: string): GitValue {
+  /** `REFERENCE | STRING`: a branch name, or what a `click` names. */
+  private name(keyword: string, what = NAME_OF.branch): GitValue {
     this.tested(NAME);
     const k = this.kind();
-    if (k === T.Reference) {
+    if (NAME_WORDS.includes(k)) {
       const j = this.i++;
       return { value: this.raw(j), range: this.range(j) };
     }
@@ -383,9 +412,9 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
     } else if (STATEMENT.includes(k) || DIRECTIONS.includes(k) || TYPES.includes(k)) {
       hint = `quote a name that is a keyword, as \`${keyword} "${this.raw().trim()}"\``;
     } else if (k === Kind.Newline || k === Kind.EOF) {
-      hint = `write the branch name after \`${keyword}\``;
+      hint = `write the ${what} after \`${keyword}\``;
     }
-    this.fail(NAME, hint);
+    this.fail(what === NAME_OF.branch ? NAME : [T.String], hint);
   }
 
   /** `"type:" (NORMAL | REVERSE | HIGHLIGHT)` after `type:`. */
@@ -582,6 +611,80 @@ class GitGraphParser extends RuleParser<PreprocessResult> {
       keyword,
       missing: { start: gap, end: gap },
     });
+  }
+
+  /** The `STRING` or link target at the cursor. */
+  private word(): GitValue {
+    const j = this.i++;
+    const raw = this.raw(j);
+    const value = this.t.kind[j] === T.String ? stringValue(raw) : raw;
+    return { value, range: this.range(j) };
+  }
+
+  /** Report stray characters (not an unclosed string) at the cursor, with what to do. */
+  private strayChars(why: string): void {
+    const raw = this.raw();
+    if (this.kind() === Kind.Error && !/^["']/.test(raw)) {
+      this.unexpectedChar(this.range(), raw, why);
+    }
+  }
+
+  /** `STRING`: a click's URL. */
+  private url(): GitValue {
+    this.tested([T.String]);
+    if (this.kind() === T.String) return this.word();
+    // Right after an unquoted name, the characters belong to it (`A,B`).
+    const inName = this.range().start === this.lastEnd();
+    this.strayChars(inName ? QUOTE_NAME : '; put the URL in quotes, as `"/page"`');
+    this.fail([T.String], 'a `click` takes a quoted URL after the name');
+  }
+
+  /** `(STRING (LinkTarget | STRING)? | LinkTarget)?`: a click's tooltip and link target. */
+  private tooltipAndTarget(): Pick<GitClickNode, 'tooltip' | 'target'> {
+    this.tested(AFTER_URL);
+    if (this.kind() === T.LinkTarget) return { target: this.word() };
+    if (LINE_END.includes(this.kind())) return {};
+    if (this.kind() !== T.String) this.fail(AFTER_URL);
+    const tooltip = this.word();
+    this.tested(AFTER_TOOLTIP);
+    const k = this.kind();
+    if (k === T.LinkTarget || k === T.String) return { tooltip, target: this.word() };
+    if (!LINE_END.includes(k)) this.fail(AFTER_TOOLTIP);
+    return { tooltip };
+  }
+
+  /**
+   * `Click: "click" ("commit" | "branch" | "tag") (REFERENCE | STRING) STRING … EOL`, with
+   * {@link tooltipAndTarget} for the rest.
+   */
+  private click(): void {
+    const start = this.range(this.i++).start;
+    this.tested(CLICK_KINDS);
+    const kind = LINK_KIND_OF[this.kind()];
+    if (!kind) this.fail([T.TagWord], CLICK_HINT);
+    this.i++;
+    this.strayChars(QUOTE_NAME);
+    const name = this.name(`click ${kind}`, NAME_OF[kind]);
+    const href = this.url();
+    const rest = this.tooltipAndTarget();
+    const range = { start, end: this.lastEnd() };
+    this.eol(T.Click, []);
+    const id = this.ordinal(`cl:${kind}:${esc(name.value)}`);
+    this.children.push({ id, type: 'Click', range, kind, name, href, ...rest });
+    this.st.statement('click', range);
+    if (kind !== 'tag') this.st.symbol(name.value, kind, name.range, 'ref');
+    const { tooltip, target } = rest;
+    this.git.click(
+      {
+        kind,
+        name: name.value,
+        href: href.value,
+        ...(tooltip ? { tooltip: tooltip.value } : {}),
+        ...(target ? { target: target.value } : {}),
+        astId: id,
+      },
+      name.range
+    );
   }
 
   /** `(ACC_DESCR | ACC_TITLE | TITLE) EOL` */

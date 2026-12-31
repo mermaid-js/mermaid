@@ -5,7 +5,7 @@ parser, a sentence generator, highlighters and the syntax reference page from it
 decides what is valid, this file is fixed to match, and the parser must match this file
 (DESIGN §4.4). mermaid@12 parsed gitGraph with Langium (`gitGraph.langium`, `common.langium`
 and `reference.langium` in `@mermaid-js/parser`); the rules below are its token rules, in its
-order, and its grammar.
+order, and its grammar, with one statement of v13's own, `click`.
 
 **Lexer input.** The lexer reads the diagram body as mermaid@12 handed it to its lexer: front
 matter and `%%{…}%%` directives removed; CRLF and CR read as LF; `="x"` inside an HTML tag read
@@ -61,6 +61,13 @@ LR                        /LR(?![-.\/\w]*[-\w])/           :keyword ;
 TB                        /TB(?![-.\/\w]*[-\w])/           :keyword ;
 (** `gitGraph BT:`: branches run bottom to top. *)
 BT                        /BT(?![-.\/\w]*[-\w])/           :keyword ;
+(** `click commit "A" "https://example.com"`: links a commit, a branch or a tag. Takes a URL, then
+a tooltip and a link target. Not in mermaid@12. *)
+CLICK                     /click(?![-.\/\w]*[-\w])/        :keyword ;
+(** `click tag "v1.0" "https://example.com"`: links every tag with this text. *)
+TAG_WORD                  /tag(?![-.\/\w]*[-\w])/          :keyword ;
+(** `_self`, `_blank`, `_parent` or `_top`: where a link opens. *)
+LINK_TARGET               /_(?:self|blank|parent|top)(?![-.\/\w]*[-\w])/ :keyword ;
 COLON                     /:/                              :punctuation ;
 (** `accDescr: …` (the rest of the line) or `accDescr { … }` (over lines, to `}`): the accessible
 description of the graph. mermaid@12's one rule, as two tried in order; the block's
@@ -108,13 +115,15 @@ gitGraph = { NEWLINE } Header { NEWLINE | statement NEWLINE } [ statement ] EOF 
 Header @Header = GIT_GRAPH [ COLON | direction COLON ] | GIT_GRAPH_COLON ;
 direction = LR | TB | BT ;
 
-statement = Commit | Branch | Merge | Checkout | CherryPick | Title | AccTitle | AccDescr ;
+statement = Commit | Branch | Merge | Checkout | CherryPick | Click | Title | AccTitle | AccDescr ;
 
 (** `commit id: "A" msg: "Fix" tag: "v1" type: HIGHLIGHT`: a commit on the current branch. The
 last `id:`, message and `type:` count; every `tag:` is drawn. *)
 Commit @Commit = COMMIT { ID STRING | [ MSG ] STRING | TAG STRING | TYPE commitType } ;
 commitType = NORMAL | REVERSE | HIGHLIGHT ;
-name = REFERENCE | STRING ;
+(* No doc comment: it would replace the docs of these tokens. `click`, `tag` and the link targets
+are names here, as in mermaid@12, which had no `click`. *)
+name = REFERENCE | STRING | CLICK | TAG_WORD | LINK_TARGET ;
 (** `branch dev order: 2`: a new branch at the current commit, checked out. *)
 Branch @Branch = BRANCH name [ ORDER INT ] ;
 (** `merge dev id: "M" tag: "v2" type: REVERSE`: a merge commit of `dev` into the current
@@ -125,6 +134,11 @@ Checkout @Checkout = ( CHECKOUT | SWITCH ) name ;
 (** `cherry-pick id: "A" parent: "B" tag: "fix"`: a copy of commit `A` on the current branch,
 tagged `cherry-pick:A` unless `tag:` is given. *)
 CherryPick @CherryPick = CHERRY_PICK { ID STRING | TAG STRING | PARENT STRING } ;
+(** `click commit "A" "https://example.com" "Tooltip" _blank`: links a commit's bullet and label, a
+branch's label or a tag. The tooltip and the target are optional; the last click on an element
+wins, and a click may come before what it links. Not in mermaid@12. *)
+Click @Click = CLICK ( COMMIT | BRANCH | TAG_WORD ) name STRING
+  [ STRING [ LINK_TARGET | STRING ] | LINK_TARGET ] ;
 (** `title Release flow`: the title drawn above the graph (the last one wins). *)
 Title @Title = TITLE ;
 (** `accTitle: …`: the accessible title. *)

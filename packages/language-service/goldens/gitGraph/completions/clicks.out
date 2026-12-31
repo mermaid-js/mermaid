@@ -1,0 +1,17 @@
+@ 2:16  click commit |
+  "A" value (commit) 2:16-2:16 "" -> "\"A\""
+  "two words" value (commit) 2:16-2:16 "" -> "\"two words\""
+@ 6:9  click |
+  commit keyword 6:9-6:9 "" -> "commit"
+  branch keyword 6:9-6:9 "" -> "branch "
+  tag keyword 6:9-6:9 "" -> "tag "
+@ 7:16  click branch |
+  main value (branch) 7:16-7:16 "" -> "main"
+  dev value (branch) 7:16-7:16 "" -> "dev"
+@ 8:14  click tag "|"
+  "v1" value (tag) 8:13-8:15 "\"\"" -> "\"v1\""
+@ 9:23  click tag "v1" "/t" |
+  _self constant 9:23-9:23 "" -> "_self"
+  _blank constant 9:23-9:23 "" -> "_blank"
+  _parent constant 9:23-9:23 "" -> "_parent"
+  _top constant 9:23-9:23 "" -> "_top"

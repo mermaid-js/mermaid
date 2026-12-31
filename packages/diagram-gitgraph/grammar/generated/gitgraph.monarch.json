@@ -19,7 +19,7 @@
         }
       ]
     ],
-    "spanRule22": [
+    "spanRule25": [
       [
         "\\}",
         {
@@ -169,6 +169,24 @@
         }
       ],
       [
+        "click(?![-.\\/\\w]*[-\\w])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "tag(?![-.\\/\\w]*[-\\w])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
+        "_(?:self|blank|parent|top)(?![-.\\/\\w]*[-\\w])",
+        {
+          "token": "keyword"
+        }
+      ],
+      [
         ":",
         {
           "token": "delimiter"
@@ -184,7 +202,7 @@
         "[\\t ]*accDescr\\s*\\{",
         {
           "token": "keyword",
-          "next": "@spanRule22"
+          "next": "@spanRule25"
         }
       ],
       [
