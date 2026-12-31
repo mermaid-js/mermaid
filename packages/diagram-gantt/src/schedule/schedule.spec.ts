@@ -168,6 +168,15 @@ describe('schedule follows v12 getTasks()', () => {
     expect(s.badDurations).toEqual(['m1']);
   });
 
+  it('ends a task at a date written with more or less precision than the dateFormat (#8052, #4664)', () => {
+    const s = run(
+      ymd().addTask('timed', 'a,2023-07-21,2023-07-22 18:00').addTask('next', 'b,after a,1d')
+    );
+    expect(times(s.tasks[0]!)).toEqual([d(2023, 7, 21), new Date(2023, 6, 22, 18).getTime()]);
+    expect(s.tasks[1]!.start).toBe(s.tasks[0]!.end);
+    expect(s.badDurations).toEqual([]);
+  });
+
   it('lists the bad durations a milestone wrote apart from the others', () => {
     const s = run(
       ymd().addTask('M1', 'milestone, 2023-01-01, m1').addTask('t', 't1, 2023-01-01, soon')
@@ -208,8 +217,8 @@ describe('schedule follows v12 getTasks()', () => {
   });
 
   it('never pushes an end written as YYYY-MM-DD, whatever the format', () => {
-    // `2019-02-08` is not a `DD/MM/YYYY` date, so it is read as a duration (invalid: no
-    // duration), yet v12 still marks it manual and skips the excludes.
+    // `2019-02-08` is not a `DD/MM/YYYY` date, yet v12 marks it manual and skips the excludes.
+    // v12 gave the task no duration; it now ends as written (#8052), with the weekend not pushed.
     const s = run(
       new FixtureDb()
         .setDateFormat('DD/MM/YYYY')
@@ -217,7 +226,7 @@ describe('schedule follows v12 getTasks()', () => {
         .addTask('t', 'id1,01/02/2019,2019-02-08')
     );
     expect(s.tasks[0]!.manualEnd).toBe(true);
-    expect(s.tasks[0]!.end).toBe(d(2019, 2, 1));
+    expect(s.tasks[0]!.end).toBe(d(2019, 2, 8));
   });
 
   it('adds a day to end dates under inclusiveEndDates, not to durations', () => {

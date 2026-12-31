@@ -29,7 +29,8 @@ import type { V12Task } from './v12-schedule.ts';
  * A reference to an id the text never declares compares with the today fallback, not with
  * v12's stale `taskDb` (`v12-schedule.ts` flushes it).
  *
- * Listed: `topAxis` (D273), which v12's grammar rejects and v13 draws; and `#4424`'s multi-id
+ * Listed: `topAxis` (D273), which v12's grammar rejects and v13 draws; an end date outside the
+ * `dateFormat` (#8052), which v12 gave no duration and v13 reads; and `#4424`'s multi-id
  * forward-reference fixture, whose `node2`/`id2` dates are adjusted to the fixed values while all
  * other tasks and fields are still compared against v12.
  */
@@ -107,10 +108,24 @@ function v12Failure(error: string, model: GanttModel | undefined): Omit<Failure,
 const ISSUE_4424_FIXTURE =
   'e2e/nightly-check/should-wait-for-later-after-and-until-ids-issue-4424.mmd';
 
+const RE_FULL_DATE = /^\s*\d{4}-\d{1,2}-\d{1,2}(?:[ T]|\s*$)/;
+
+/** Whether v12 gave a task written with a full end date no duration, and v13 read the date. */
+function readsMoreEnds(v12: GanttV12, v13: V13Schedule): boolean {
+  if (!v12.ok || !v13.ok) return false;
+  return v13.tasks.some((t, i) => {
+    const old = v12.tasks[i];
+    const end = v13.model.tasks[i]!.end;
+    return RE_FULL_DATE.test(end) && old?.end === old?.start && t.end !== old?.end;
+  });
+}
+
 /** Why a disagreement is expected, or undefined. */
 function listed(v12: GanttV12, v13: V13Schedule): string | undefined {
   // v12's grammar threw on `topAxis` before scheduling; v13 schedules (and may reject) it.
   if (!v12.ok && v12.error.includes('TopAxis') && v13.model?.topAxis) return 'topAxis (D273)';
+  // Tasks after such a one may move with it, so the whole source is listed.
+  if (readsMoreEnds(v12, v13)) return 'end date outside the dateFormat (#8052)';
   return undefined;
 }
 

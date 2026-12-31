@@ -428,10 +428,32 @@ export function readStartDate(input: string, template: string, now: Date): Date 
   return isValid(fallback) && year >= -YEAR_LIMIT && year <= YEAR_LIMIT ? fallback : undefined;
 }
 
+const RE_ISO_DATE =
+  /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?$/;
+
+/** A full year-month-day date, with or without a time, in local time; an impossible one is none. */
+function readIsoDate(str: string): Date | undefined {
+  const match = RE_ISO_DATE.exec(str);
+  if (!match) return undefined;
+  const at = (i: number): number => Number(match[i] ?? 0);
+  const [year, month, day] = [at(1), at(2) - 1, at(3)];
+  const [hours, minutes, seconds] = [at(4), at(5), at(6)];
+  if (hours > 23 || minutes > 59 || seconds > 59) return undefined;
+  const ms = Number((match[7] ?? '').padEnd(3, '0'));
+  const date = new Date(year, month, day, hours, minutes, seconds, ms);
+  // `Date` rolls 31 February into March, and reads the years 0 to 99 as 1900 to 1999.
+  const same = date.getFullYear() === year && date.getMonth() === month;
+  return same && date.getDate() === day ? date : undefined;
+}
+
 /**
- * A task end written as a date, read as v12's `getEndDate` reads it: a strict parse against the
- * trimmed format only. `undefined` means the text is not a date, and v12 tries a duration next.
+ * A task end written as a date: a strict parse against the trimmed format, as v12's `getEndDate`
+ * does; then a full year-month-day date whatever the format, so an end may have a time the format
+ * leaves out, or leave out one it has (#8052, #4664). The `Date` constructor a start falls back to
+ * would read an end of `0` as a day in 2000. `undefined` means the text is not a date, and the
+ * caller tries a duration next.
  */
 export function readEndDate(input: string, template: string, now: Date): Date | undefined {
-  return parseStrict(input.trim(), template.trim(), now);
+  const str = input.trim();
+  return parseStrict(str, template.trim(), now) ?? readIsoDate(str);
 }
