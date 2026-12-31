@@ -1083,6 +1083,7 @@ flowchart LR
             subgraph warm [Warm up]
                 sensor[Read the sensor] --> hot{Hot enough?}
                 hot -->|no| on[Switch the heat on] --> sensor
+                hot -->|yes| ready[Ready to bake]
             end
         end
     end
