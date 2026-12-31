@@ -8,7 +8,7 @@
  * `mermaid` loads it: the entry (the loader, the config fragment, the extension), which loads
  * with the plugin, and the engine, which loads when a diagram names `layout: tala`.
  *
- * Times are ratios of CPU time, each side's best of several interleaved runs (`bestOfEach`).
+ * `bestOfEach` compares CPU times, or elapsed times if the CPU clock cannot resolve a sample.
  */
 import { layered } from '@mermaid-js/core/layout';
 import type { LayoutContext, LayoutGraph } from '@mermaid-js/core/layout';
@@ -85,7 +85,7 @@ export async function talaCorpus(limit = Infinity): Promise<CorpusGraph[]> {
 export interface TalaSpeed {
   /** Graphs measured. */
   graphs: number;
-  /** CPU ms of one pass over the corpus with `layered`, best of `runs`. */
+  /** Time in ms of one pass over the corpus with `layered`, best of `runs`. */
   layeredMs: number;
   /** As `layeredMs`, with TALA and its default seeds. */
   talaMs: number;
@@ -107,9 +107,9 @@ export interface AdapterShare {
   /** The graph measured: the one with the most nodes, groups and edges. */
   id: string;
   size: number;
-  /** CPU ms of the in pass and the out pass together, best of `runs`. */
+  /** Time in ms of the in pass and the out pass together, best of `runs`. */
   adapterMs: number;
-  /** CPU ms of the whole layout: both passes and a run for each default seed. */
+  /** Time in ms of the whole layout: both passes and a run for each default seed. */
   totalMs: number;
   /** `adapterMs / totalMs`. */
   share: number;
