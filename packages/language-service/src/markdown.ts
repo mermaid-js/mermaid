@@ -119,7 +119,8 @@ export function mermaidFences(markdown: string): MermaidFence[] {
   let open: { fence: string; mermaid: boolean; start: number } | undefined;
   for (const { line, at, next } of linesOf(markdown)) {
     if (!open) {
-      const fence = opening(line);
+      // Ignore a leading byte order mark only for matching. Offsets stay in the original text.
+      const fence = opening(at === 0 && line.startsWith('\uFEFF') ? line.slice(1) : line);
       if (fence) open = { ...fence, start: next };
     } else if (closes(line, open.fence)) {
       if (open.mermaid) out.push({ start: open.start, text: markdown.slice(open.start, at) });

@@ -76,6 +76,8 @@ void start();
 
 Each diagram type's language support comes from its `@mermaid-js/diagram-<type>` package, an optional peer. Install the ones you edit. A bundler resolves the rest at build time, so mark the missing ones as external, or the build can fail.
 
+For Markdown files, use `mermaidFences(markdown)` from `@mermaid-js/language-service` to find each Mermaid block. Pass the original text, including any leading byte order mark. Add the block's `start` to offsets in its `text` to get positions in the Markdown file.
+
 In YAML frontmatter, call `doc.completions(offset)` just after the colon in `theme:` to list the available themes. Apply the item's `insertText` over its `range` to keep the space YAML needs between the key and value. For example, choosing `dark` in `config: {theme:}` gives `config: {theme: dark}`.
 
 Do not `await` the setup at the top level of a Vite entry: the language chunks import from the entry, so it never finishes loading. Run it from a function, as above.
