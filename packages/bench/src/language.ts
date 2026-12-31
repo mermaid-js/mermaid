@@ -187,7 +187,8 @@ const WARMUP_ROUNDS = 10;
  * The best time of each function over `runs` rounds, called alternately (a, b, a, b, …),
  * in ms and in the order given. For ratio checks that must hold on a loaded machine: CPU time
  * leaves out the time the worker waits for a core, and alternating lets the noise that stays
- * (caches) hit both sides alike.
+ * (caches) hit both sides alike. When the CPU clock cannot resolve a sample, elapsed time
+ * includes scheduling delays, so the ratio is noisier on a loaded machine.
  *
  * Two more sources of noise are taken out. First, ten unmeasured rounds run before any is
  * measured: V8 compiles hot code on helper threads, and `cpuUsage` bills that CPU to whatever

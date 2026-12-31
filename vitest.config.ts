@@ -22,8 +22,9 @@ const GANTT_SPECS = [
 ];
 const GANTT_ZONES = { 'gantt-utc': 'UTC', 'gantt-la': 'America/Los_Angeles' };
 
-// R-LANG-4's PR check times an editing cycle against bare parses, as a ratio of CPU times
-// (bench's language.ts). With other spec files busy on the other cores the cycle's CPU cost
+// R-LANG-4's PR check compares an editing cycle with bare parses. Bench's language.ts uses
+// CPU time unless the clock cannot resolve a sample, then it uses elapsed time.
+// With other spec files busy on the other cores the cycle's CPU cost
 // rises more than a parse's, and packet's read 4.59–4.93 against its 4.5 bar on busy CI
 // runners (quiet runs: 4.0–4.1). These files run in a project of their own, one file at a
 // time, after every other project has finished (`groupOrder` 1), so nothing runs beside them.

@@ -48,6 +48,7 @@ describe('bestOfEach', () => {
     }
   });
 
+  // As in layout-tala.spec.ts, allow for loading the corpus and running real layouts.
   it('gives a finite TALA ratio when neither layout advances the CPU clock', async () => {
     const corpus = await talaCorpus(12);
     const smallest = corpus.reduce((a, b) => (sizeOfGraph(a.graph) < sizeOfGraph(b.graph) ? a : b));
@@ -62,5 +63,5 @@ describe('bestOfEach', () => {
       usage.mockRestore();
       now.mockRestore();
     }
-  });
+  }, 120_000);
 });
