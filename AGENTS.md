@@ -41,7 +41,7 @@ v13/docs/                  requirements, design, decisions, migration notes, ref
 
 ## Rules that eslint and the checks enforce
 
-- **Dependency directions** (DESIGN §2, rule `mermaid/import-boundaries`): `core` imports nothing outside itself. `shared` imports only `core`. A `diagram-*` package imports only `@mermaid-js/core` and `@mermaid-js/shared` subpaths and never another `diagram-*` package. `mermaid` imports only `core` and `diagram-*`, never `shared`. Relative imports stay inside their package.
+- **Dependency directions** (DESIGN §2, rule `mermaid/import-boundaries`): `core` imports nothing outside itself. `shared` imports only `core`. A `diagram-*` package imports only `@mermaid-js/core` and `@mermaid-js/shared` subpaths and never another `diagram-*` package. `mermaid-base` also imports only `@mermaid-js/core` and `@mermaid-js/shared` subpaths. `mermaid` imports only `mermaid-base`, `core` and `diagram-*`, never `shared`. `mermaid-max` imports only `mermaid`, `mermaid-base`, `plugin-*` and `layout-*`. Relative imports stay inside their package.
 - **No DOM** (R-ARCH-1): `core`, `shared` and `diagram-*` use no browser global and no `node:` module. Take what you need as a parameter. Tests run in plain Node with no DOM shim.
 - **No clock** (D270): `core`, `shared` and `diagram-*` never call `Date.now()` or `new Date()` without arguments. Use `ctx.now`.
 - **No global config, no `console`** (R-ARCH-5, R-ERR-4): the config arrives as an argument. Problems are reported as diagnostics.
@@ -102,7 +102,8 @@ The per-package check does not replace the full gate. Specs that cover every typ
 `git push` runs `tools/pre-push/cli.ts`, which checks what the push changes since it left `develop`. It does not run the unit suite or the build: CI does.
 
 - A push that changes only documentation (`*.md`, `docs/`, `v13/docs/`) runs Prettier on those files. Markdown that code reads (snapshots, fixtures, a docs file that source code names) does not count as documentation.
-- Any other push runs these at the same time and reports every failure: ESLint and Prettier on the changed files; cspell, knip and the typecheck over everything; `check:deps`, `check:licenses` and the generated-file check; and `fallow audit` (without coverage) plus `fallow dupes` against `.fallow-baseline/dupes.json` (D896). Exact scoped CRAP runs on PRs in CI's `Structural audit` job (`pnpm exec tsx tools/ci/fallow-pr-cli.ts --base origin/develop`), and the nightly fallow run guards the full tree.
+- Any other push runs these at the same time and reports every failure: ESLint, Prettier and cspell on the changed files; knip and the typecheck over everything; `check:deps`, `check:licenses` and the generated-file check; and `fallow audit` (without coverage) plus `fallow dupes` against `.fallow-baseline/dupes.json` (D896). Exact scoped CRAP runs on PRs in CI's `Structural audit` job (`pnpm exec tsx tools/ci/fallow-pr-cli.ts --base origin/develop`), and the nightly fallow run guards the full tree.
+- cspell checks changed `.ts` files under `packages/` and changed `.ts` and `.js` files under `tools/`, excluding `packages/docs/` and `generated/` folders. It runs the full `lint:spell` check if `cspell.config.yaml` or anything under `.cspell/` changes, or if the file list exceeds 2,000 entries.
 - Each check's log is in `node_modules/.cache/pre-push/`. To run some checks again: `pnpm exec tsx tools/pre-push/cli.ts typecheck knip`.
 - `PRE_PUSH_FULL=1 git push` runs the full `pnpm check` instead. Run it, or `pnpm test`, before a push that changes shared code if you do not want to wait for CI to find a failing test.
 
