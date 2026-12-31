@@ -17,6 +17,7 @@ export interface CoreReturnAnchor {
 
 export interface RowPlacement {
   readonly startY: number;
+  readonly frameHeader?: number;
   readonly emptyAfter?: ReadonlyMap<string, number>;
 }
 

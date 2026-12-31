@@ -5,12 +5,7 @@
 import type { RenderContext } from '@mermaid-js/core';
 import { translate, type SvgWriter } from '@mermaid-js/core/svg';
 import { refBodyOffset } from '../layout/frame-tab.ts';
-import {
-  CORE_FRAME_HEADER,
-  LIFELINE_STROKE,
-  FRAME_STROKE,
-  COMMENT_FONT_ASCENT,
-} from '../layout/metrics.ts';
+import { LIFELINE_STROKE, FRAME_STROKE, COMMENT_FONT_ASCENT } from '../layout/metrics.ts';
 import { centreX, centreY, openSvgRoot } from '@mermaid-js/shared/svg/document';
 import {
   zenumlMetrics,
@@ -91,14 +86,15 @@ function drawActivations(scene: Scene): void {
   if (layout.activations.length === 0) return;
   // Rounded crisp-edge corners rasterise in the local coordinate system. Use Core's
   // content origin to preserve the same coverage where Chromium rounds those corners.
-  w.open('g', { class: 'zenuml-activations', transform: translate(0, CORE_FRAME_HEADER) });
+  const frameHeader = paint.frame.header;
+  w.open('g', { class: 'zenuml-activations', transform: translate(0, frameHeader) });
   for (const act of [...layout.activations].sort((a, b) => a.rect.y - b.rect.y)) {
     w.leaf('rect', {
       class: `zenuml-activation zenuml-activation-${act.depth % 3}`,
       'data-id': act.ast,
       'data-ast': act.ast,
       x: act.rect.x + 0.5,
-      y: act.rect.y + 0.5 - CORE_FRAME_HEADER,
+      y: act.rect.y + 0.5 - frameHeader,
       width: Math.max(0, act.rect.width - 1),
       height: Math.max(0, act.rect.height - 1),
       rx: 1.5,

@@ -681,3 +681,93 @@ it('fits the complete typed return and wide comments inside the viewBox', async 
   const result = typed.messages.find((m) => m.returnType)!;
   expect(typed.bounds.width).toBeGreaterThan(result.labelX + result.labelBox.width / 2);
 });
+
+describe('multi-line diagram titles', () => {
+  const body = `  @Actor Client
+  @Boundary OrderController
+  Client->OrderController.post(payload) {
+    OrderService.create(payload) {
+      return order
+    }
+    return ok
+  }`;
+
+  it('grows the title tab and shifts diagram rows down for a multi-line title', async () => {
+    const { layout: single, violations: singleViolations } = await runLayout(
+      `zenuml\n  title Create an order\n${body}`
+    );
+    const { layout: multi, violations: multiViolations } = await runLayout(
+      `zenuml\n  title Order service<br/>Create an order<br/>Version 2\n${body}`
+    );
+    expect(singleViolations).toEqual([]);
+    expect(multiViolations).toEqual([]);
+
+    const singleTab = single.title!.tabRect!;
+    const multiTab = multi.title!.tabRect!;
+    // Tab width is sized to the widest line ("Create an order"), not the whole text with `<br/>`.
+    expect(multiTab.width).toBeCloseTo(singleTab.width, 5);
+    expect(multiTab.height).toBeGreaterThan(singleTab.height);
+
+    // Every line of the title stays inside the tab box.
+    const titleTop = multi.title!.y - multi.title!.box.height / 2;
+    const titleBottom = multi.title!.y + multi.title!.box.height / 2;
+    expect(titleTop).toBeGreaterThan(multiTab.y);
+    expect(titleBottom).toBeLessThan(multiTab.y + multiTab.height);
+
+    // Participants, rows, activations and overall frame height shift down by the tab growth.
+    const shift = multiTab.height - singleTab.height;
+    expect(multi.participants[0]!.topY - single.participants[0]!.topY).toBe(shift);
+    expect(multi.messages[0]!.y - single.messages[0]!.y).toBe(shift);
+    expect(multi.activations[0]!.rect.y - single.activations[0]!.rect.y).toBe(shift);
+    expect(multi.bounds.height - single.bounds.height).toBe(shift);
+  });
+
+  it('shifts groups, created participants, fragments, and parallel dividers with the frame header', async () => {
+    const scene = `  group Backend {
+    A
+    B
+  }
+  A.start() {
+    svc = new Worker()
+    if (ok) {
+      par {
+        A->B: first
+        B->svc: second
+      }
+    } else {
+      A->B: fallback
+    }
+  }`;
+    const { layout: single, violations: v1 } = await runLayout(`zenuml\n  title One\n${scene}`);
+    const { layout: multi, violations: v2 } = await runLayout(
+      `zenuml\n  title One<br/>Two<br/>Three\n${scene}`
+    );
+    expect(v1).toEqual([]);
+    expect(v2).toEqual([]);
+
+    const shift = multi.title!.tabRect!.height - single.title!.tabRect!.height;
+    expect(shift).toBeGreaterThan(0);
+    expect(multi.groups[0]!.rect.y - single.groups[0]!.rect.y).toBe(shift);
+    expect(multi.groups[0]!.rect.height).toBe(single.groups[0]!.rect.height);
+    const createdSingle = single.participants.find((p) => p.createdY !== undefined)!;
+    const createdMulti = multi.participants.find((p) => p.createdY !== undefined)!;
+    expect(createdMulti.createdY! - createdSingle.createdY!).toBe(shift);
+    for (let i = 0; i < single.fragments.length; i++) {
+      expect(multi.fragments[i]!.rect.y - single.fragments[i]!.rect.y).toBe(shift);
+      for (let s = 0; s < single.fragments[i]!.sections.length; s++) {
+        expect(multi.fragments[i]!.sections[s]!.y - single.fragments[i]!.sections[s]!.y).toBe(
+          shift
+        );
+      }
+    }
+  });
+
+  it('encloses a tall multi-line title inside the frame when the diagram has no statements', async () => {
+    const { layout, violations } = await runLayout(
+      'zenuml\n  title L1<br/>L2<br/>L3<br/>L4<br/>L5<br/>L6'
+    );
+    expect(violations).toEqual([]);
+    const tab = layout.title!.tabRect!;
+    expect(layout.bounds.height).toBeGreaterThanOrEqual(tab.y + tab.height + 1);
+  });
+});

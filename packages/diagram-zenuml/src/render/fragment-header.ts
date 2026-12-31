@@ -153,7 +153,8 @@ export function drawCoreFragmentSection(
         fill: paint.message.text,
         class: 'fragment-section-label',
       },
-      resolveEmoji(condition)
+      resolveEmoji(condition),
+      paint.frame.header
     );
   }
   w.close();

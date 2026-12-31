@@ -82,6 +82,7 @@ export abstract class MessageRows {
   readonly createdY = new Map<string, number>();
 
   protected y: number;
+  protected readonly frameHeader: number;
   protected row: CoreRow | undefined;
   protected readonly core: CoreVerticalLayout | undefined;
   private readonly debt: ReadonlyMap<string, number>;
@@ -101,6 +102,7 @@ export abstract class MessageRows {
     placement: RowPlacement
   ) {
     this.y = placement.startY;
+    this.frameHeader = placement.frameHeader ?? CORE_FRAME_HEADER;
     this.core = m.cells
       ? undefined
       : layoutCoreVertical(
@@ -127,7 +129,7 @@ export abstract class MessageRows {
   }
 
   protected rowTop(row: CoreRow): number {
-    return CORE_FRAME_HEADER + row.top + (this.debt.get(row.key) ?? 0);
+    return this.frameHeader + row.top + (this.debt.get(row.key) ?? 0);
   }
 
   walk(statements: readonly ZenumlStatement[], offset = 0, parallel = false): void {
@@ -294,7 +296,7 @@ export abstract class MessageRows {
     const anchor = stmt.kind === 'create' && from && to && from.centerX > to.centerX ? to : from;
     const labelBox = measureCoreComment(text, this.fonts.bold, this.ctx);
     // A taller user-configured participant can extend into the default Core text band.
-    const anchorBottom = CORE_FRAME_HEADER + CORE_PARTICIPANT_INSET_TOP + this.cols.headerHeight;
+    const anchorBottom = this.frameHeader + CORE_PARTICIPANT_INSET_TOP + this.cols.headerHeight;
     const top = Math.max(this.y, anchorBottom);
     const placement = coreCommentPosition({
       top,
@@ -547,7 +549,7 @@ export abstract class MessageRows {
       row && column
         ? column.centerX + this.activeDepth(opts.from) * Math.floor(this.m.activationWidth / 2)
         : this.anchorX(opts.from, 'right');
-    const coreTop = row ? CORE_FRAME_HEADER + row.top + row.commentHeight : undefined;
+    const coreTop = row ? this.frameHeader + row.top + row.commentHeight : undefined;
     const { msgY, right, bottom } = this.selfLoopGeometry(startX, coreTop, opts.kind, labelBox);
     const labelX =
       coreTop === undefined

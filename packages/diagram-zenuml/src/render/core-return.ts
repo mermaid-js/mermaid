@@ -35,6 +35,7 @@ export function renderCoreSelfReturn(
       ...labelInk(ink, labelX, r.labelBox.width, paint.message.text, 'start'),
       'font-size': paint.message.fontSize,
     },
-    resolveEmoji(r.label)
+    resolveEmoji(r.label),
+    paint.frame.header
   );
 }

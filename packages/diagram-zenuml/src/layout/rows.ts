@@ -38,7 +38,6 @@ import {
   CORE_FRAGMENT_SECTION_SEPARATOR,
   CORE_TRY_SECTION_LABEL,
   CORE_FRAGMENT_BOTTOM,
-  CORE_FRAME_HEADER,
   REF_BODY_PADDING,
   type ZenumlMetrics,
 } from './metrics.ts';
@@ -79,8 +78,8 @@ class RowWalker extends MessageRows {
   private placeCreatedBox(stmt: ZenumlCreateMessage, toCol: MeasuredColumn): number {
     if (this.row && this.core) {
       const top = Math.max(
-        CORE_FRAME_HEADER + 28,
-        CORE_FRAME_HEADER + (this.core.creationTops.get(stmt.to) ?? this.row.top)
+        this.frameHeader + 28,
+        this.frameHeader + (this.core.creationTops.get(stmt.to) ?? this.row.top)
       );
       this.createdY.set(stmt.to, top);
       const label = formatCreateLabel(stmt, false);
@@ -243,7 +242,7 @@ class RowWalker extends MessageRows {
     const row = first && this.core?.byAst.get(first.ast);
     const fallbackY = this.m.cells ? snap(this.y, true) : previousY;
     const guardHeight = kind === 'try' ? CORE_TRY_SECTION_LABEL : CORE_FRAGMENT_GUARD;
-    const divY = row ? CORE_FRAME_HEADER + row.top - guardHeight - 17 : fallbackY;
+    const divY = row ? this.frameHeader + row.top - guardHeight - 17 : fallbackY;
     const secText = formatGuardLabel(sec.kind, sec.label, false);
     const secBox = secText
       ? measureText(secText, this.fonts.small, this.ctx, Infinity, undefined, false)
@@ -316,7 +315,7 @@ class RowWalker extends MessageRows {
     if (stmt.fragment !== 'par' || !this.core) return;
     for (const statement of stmt.sections[0]?.statements.slice(1) ?? []) {
       const row = this.core.byAst.get(statement.ast);
-      if (row) sections.push({ kind: 'par', y: CORE_FRAME_HEADER + row.top - 1, contentInsetLeft });
+      if (row) sections.push({ kind: 'par', y: this.frameHeader + row.top - 1, contentInsetLeft });
     }
   }
 
