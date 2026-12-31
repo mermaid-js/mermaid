@@ -7,7 +7,8 @@ export function validateBowtie(
   model: BowtieModel,
   ast: BowtieDocument,
   diagnostics: Diagnostics,
-  checkCompleteness = true
+  checkCompleteness = true,
+  invalidDeclarations: ReadonlySet<string> = new Set()
 ): void {
   const byId = new Map(model.nodes.map((node) => [node.id, node]));
   const nodes = new Map(ast.children.map((node) => [node.id, node]));
@@ -16,7 +17,7 @@ export function validateBowtie(
   for (const path of model.paths) {
     const statement = nodes.get(path.ast);
     if (statement?.type !== 'Path') continue;
-    validatePath(path, statement, byId, used, diagnostics);
+    validatePath(path, statement, byId, used, diagnostics, invalidDeclarations);
   }
   if (!checkCompleteness) return;
   for (const kind of ['hazard', 'topEvent'] as const) {
@@ -57,14 +58,17 @@ function validatePath(
   statement: BowtiePathStatement,
   nodes: ReadonlyMap<string, BowtieNode>,
   used: Set<string>,
-  diagnostics: Diagnostics
+  diagnostics: Diagnostics,
+  invalidDeclarations: ReadonlySet<string>
 ): void {
   const local = new Set<string>();
   for (const [index, id] of path.nodes.entries()) {
     const range = statement.references[index]?.range ?? statement.range;
     const node = nodes.get(id);
     if (!node) {
-      diagnostics.error('BOWTIE_UNKNOWN_ID', `Declare ${id} to use it in a path.`, range);
+      if (!invalidDeclarations.has(id)) {
+        diagnostics.error('BOWTIE_UNKNOWN_ID', `Declare ${id} to use it in a path.`, range);
+      }
       continue;
     }
     if (local.has(id)) diagnostics.error('BOWTIE_CYCLE', `A path cannot repeat ${id}.`, range);

@@ -13,6 +13,18 @@ export const BOWTIE_METRICS = {
   minWidth: 180,
 } as const;
 
+type BowtieMetrics = Readonly<Record<keyof typeof BOWTIE_METRICS, number>>;
+
+/** Custom layouts use a package-local table for each unit profile (ADR-13, D108). */
+const CELL_METRICS: BowtieMetrics = {
+  padding: 1,
+  inset: 1,
+  gap: 4,
+  rowGap: 2,
+  labelWidth: 28,
+  minWidth: 22,
+};
+
 export const KIND_LABELS: Readonly<Record<BowtieNodeKind, string>> = {
   hazard: 'Hazard context',
   topEvent: 'Top event',
@@ -53,7 +65,7 @@ export interface BowtieLayout {
 
 export type BowtieLayoutContext = Pick<
   RenderContext,
-  'measurer' | 'theme' | 'inline' | 'config' | 'warn'
+  'measurer' | 'units' | 'theme' | 'inline' | 'config' | 'warn'
 >;
 type MeasuredNode = Omit<BowtieBox, 'x' | 'y'>;
 
@@ -61,7 +73,8 @@ function measuredNodes(
   model: BowtieModel,
   ctx: BowtieLayoutContext,
   font: FontKey,
-  small: FontKey
+  small: FontKey,
+  m: BowtieMetrics
 ): Map<string, MeasuredNode> {
   const nodes = new Map<string, MeasuredNode>();
   for (const node of model.nodes) {
@@ -69,21 +82,13 @@ function measuredNodes(
     const options = ctx.inline
       ? { inline: ctx.inline, role: 'node' as const }
       : { role: 'node' as const };
-    const label = layoutLabel(source.text, font, BOWTIE_METRICS.labelWidth, ctx.measurer, {
+    const label = layoutLabel(source.text, font, m.labelWidth, ctx.measurer, {
       ...options,
       ...source,
     });
-    const heading = layoutLabel(
-      KIND_LABELS[node.kind],
-      small,
-      BOWTIE_METRICS.labelWidth,
-      ctx.measurer
-    );
-    const width = Math.max(
-      BOWTIE_METRICS.minWidth,
-      Math.max(label.width, heading.width) + 2 * BOWTIE_METRICS.inset
-    );
-    const height = label.height + heading.height + 3 * BOWTIE_METRICS.inset;
+    const heading = layoutLabel(KIND_LABELS[node.kind], small, m.labelWidth, ctx.measurer);
+    const width = Math.max(m.minWidth, Math.max(label.width, heading.width) + 2 * m.inset);
+    const height = label.height + heading.height + 3 * m.inset;
     nodes.set(node.id, { node, label, heading, width, height });
   }
   return nodes;
@@ -148,7 +153,8 @@ function sideBoxes(
 function pathLinks(
   paths: readonly BowtiePath[],
   boxes: ReadonlyMap<string, BowtieBox>,
-  top: BowtieBox | undefined
+  top: BowtieBox | undefined,
+  gap: number
 ): BowtieLink[] {
   const links: BowtieLink[] = [];
   for (const path of paths) {
@@ -156,8 +162,7 @@ function pathLinks(
       const from = boxes.get(path.nodes[index - 1] ?? '');
       const to = boxes.get(path.nodes[index] ?? '');
       if (!from || !to) continue;
-      const bend =
-        from === top ? from.x + from.width + BOWTIE_METRICS.gap / 2 : to.x - BOWTIE_METRICS.gap / 2;
+      const bend = from === top ? from.x + from.width + gap / 2 : to.x - gap / 2;
       links.push({ ast: path.ast, from, to, bend });
     }
   }
@@ -166,14 +171,14 @@ function pathLinks(
 
 /** Each independent path has a row; ordered barriers have separate measured columns. */
 export function layoutBowtie(model: BowtieModel, ctx: BowtieLayoutContext): BowtieLayout {
-  const m = BOWTIE_METRICS;
+  const m = ctx.units.id === 'cell' ? CELL_METRICS : BOWTIE_METRICS;
   const font: FontKey = {
     family: ctx.theme.value('fontFamily'),
     size: ctx.theme.number('fontSize'),
     weight: 400,
   };
   const headingFont: FontKey = { ...font, size: font.size * 0.8, weight: 700 };
-  const measured = measuredNodes(model, ctx, font, headingFont);
+  const measured = measuredNodes(model, ctx, font, headingFont, m);
   let cellWidth: number = m.minWidth;
   let maxHeight = 0;
   for (const node of measured.values()) {
@@ -216,7 +221,7 @@ export function layoutBowtie(model: BowtieModel, ctx: BowtieLayoutContext): Bowt
   ];
   return {
     boxes,
-    links: pathLinks(model.paths, new Map(boxes.map((box) => [box.node.id, box])), top),
+    links: pathLinks(model.paths, new Map(boxes.map((box) => [box.node.id, box])), top, m.gap),
     hazard,
     top,
     title,

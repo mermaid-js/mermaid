@@ -47,6 +47,7 @@ class BowtieParser {
   private readonly nodes: BowtieNode[] = [];
   private readonly paths: BowtiePath[] = [];
   private readonly definitions = new Map<string, Range>();
+  private readonly invalidDeclarations = new Set<string>();
   private index = 0;
   private title: string | undefined;
   private titleMarkdown = false;
@@ -108,7 +109,13 @@ class BowtieParser {
       paths: this.paths,
     };
     if (this.hasHeader) {
-      validateBowtie(model, this.ast, this.state.diagnostics, !this.state.diagnostics.hasErrors);
+      validateBowtie(
+        model,
+        this.ast,
+        this.state.diagnostics,
+        !this.state.diagnostics.hasErrors,
+        this.invalidDeclarations
+      );
     }
     const result = this.state.result(model, this.ast, this.tokens, this.options, this.probe);
     result.edgeCount = this.edges;
@@ -243,7 +250,10 @@ class BowtieParser {
     if (!ref) return;
     const end = this.range().end;
     const label = this.label();
-    if (label === undefined) return;
+    if (label === undefined) {
+      this.invalidDeclarations.add(ref.name);
+      return;
+    }
     const previous = this.definitions.get(ref.name);
     if (previous) {
       this.state.diagnostics.error(

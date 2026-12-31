@@ -11,6 +11,8 @@ const SOURCES = (import.meta as ImportMeta & { glob: RawGlob }).glob(
 const FILES = {
   notification: 'pr-check/notification.mmd',
   independent: 'nightly-check/independent-paths.mmd',
+  labels: 'nightly-check/label-syntax.mmd',
+  labelsCompat: 'nightly-check/label-syntax-compat.mmd',
 } as const;
 
 export function bowtieFixture(name: keyof typeof FILES = 'notification'): string {

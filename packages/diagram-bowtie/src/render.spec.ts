@@ -72,6 +72,40 @@ describe('Bowtie layout and SVG', () => {
     expect(svg).toContain('Threat (T): Routing mismatch');
   });
 
+  it.each([
+    ['labels', 'title **bold** _ital_', 'hazard **bold** _ital_', 'threat a `code` b'],
+    ['labelsCompat', 'title bold ital', 'hazard bold ital', 'threat a code b'],
+  ] as const)(
+    'reads formatted accessibility labels consistently in %s',
+    async (name, title, hazard, threat) => {
+      const source = bowtieFixture(name);
+      const { svg } = await renderBowtieForTest(source);
+      const description = /<desc\b[^>]*>([^]*?)<\/desc>/.exec(svg)?.[1];
+      expect(svg).toContain(`>${title}</title>`);
+      expect(svg).toContain(`<title>Hazard context (H): ${hazard}</title>`);
+      expect(svg).toContain(`<title>Threat (T): ${threat}</title>`);
+      expect(svg).toContain('<title>Preventive barrier (P): preventive bold ital next H2O</title>');
+      expect(description).toContain(`Hazard context (H): ${hazard}`);
+      expect(description).toContain(
+        `Threat path: Threat (T): ${threat}; then Preventive barrier (P): preventive bold ital next H2O; then Top event (TOP): top bold ital.`
+      );
+      expect(description).toContain('Mitigative barrier (M): mitigative one two');
+    }
+  );
+
+  it('retains literal tags and complete unbroken words in the reading alternative', async () => {
+    const word = 'ContinuousRoutingIdentifier'.repeat(10);
+    const label = `<unknown>${word}</unknown>`;
+    const source = bowtieFixture()
+      .replace(/^accTitle:.*\n/m, '')
+      .replace(/accDescr \{[^}]*\}\n/, '')
+      .replace('"Validate the route"', JSON.stringify(label));
+    const { svg } = await renderBowtieForTest(source);
+    const readable = `Preventive barrier (P): &lt;unknown&gt;${word}&lt;/unknown&gt;`;
+    expect(svg).toContain(`<title>${readable}</title>`);
+    expect(/<desc\b[^>]*>([^]*?)<\/desc>/.exec(svg)?.[1]).toContain(readable);
+  });
+
   it('does not render structurally invalid input through the render pipeline', async () => {
     await expect(
       renderBowtieForTest(bowtieFixture().replace('threatPath T --> P', 'threatPath T --> M'))
