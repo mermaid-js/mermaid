@@ -13,6 +13,7 @@ const FILES = {
   independent: 'nightly-check/independent-paths.mmd',
   labels: 'nightly-check/label-syntax.mmd',
   labelsCompat: 'nightly-check/label-syntax-compat.mmd',
+  wideTitle: 'nightly-check/wide-inline-title.mmd',
 } as const;
 
 export function bowtieFixture(name: keyof typeof FILES = 'notification'): string {

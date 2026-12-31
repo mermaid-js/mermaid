@@ -190,12 +190,14 @@ export function layoutBowtie(model: BowtieModel, ctx: BowtieLayoutContext): Bowt
   const leftColumns = columnCount(left);
   const rightColumns = columnCount(right);
   const pitch = cellWidth + m.gap;
-  const width = 2 * m.padding + (leftColumns + rightColumns + 1) * pitch - m.gap;
-  const title = titleLabel(model, ctx, font, width - 2 * m.padding);
+  const diagramWidth = 2 * m.padding + (leftColumns + rightColumns + 1) * pitch - m.gap;
+  const title = titleLabel(model, ctx, font, diagramWidth - 2 * m.padding);
+  const width = Math.max(diagramWidth, (title?.width ?? 0) + 2 * m.padding);
+  const startX = m.padding + (width - diagramWidth) / 2;
   const titleHeight = title ? title.height + m.padding : 0;
   const context = [...measured.values()].find((node) => node.node.kind === 'hazard');
   const event = [...measured.values()].find((node) => node.node.kind === 'topEvent');
-  const centerX = m.padding + leftColumns * pitch + cellWidth / 2;
+  const centerX = startX + leftColumns * pitch + cellWidth / 2;
   const hazard = context && {
     ...context,
     x: centerX - context.width / 2,
@@ -211,12 +213,12 @@ export function layoutBowtie(model: BowtieModel, ctx: BowtieLayoutContext): Bowt
   };
   const place = { topY, pitch, row, rows, cellWidth };
   const boxes = [
-    ...sideBoxes(left, measured, 'left', leftColumns, { ...place, startX: m.padding }),
+    ...sideBoxes(left, measured, 'left', leftColumns, { ...place, startX }),
     ...(hazard ? [hazard] : []),
     ...(top ? [top] : []),
     ...sideBoxes(right, measured, 'right', rightColumns, {
       ...place,
-      startX: m.padding + (leftColumns + 1) * pitch,
+      startX: startX + (leftColumns + 1) * pitch,
     }),
   ];
   return {
