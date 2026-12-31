@@ -9,15 +9,16 @@ import { CORE_FRAME_HEADER } from '../layout/metrics.ts';
 export function drawCoreText(
   w: SvgWriter,
   attrs: Attrs & { readonly y: number },
-  text: string
+  text: string,
+  frameHeader = CORE_FRAME_HEADER
 ): void {
   w.open(
     'text',
     text === ''
       ? {
           ...attrs,
-          y: attrs.y - CORE_FRAME_HEADER,
-          transform: translate(0, CORE_FRAME_HEADER),
+          y: attrs.y - frameHeader,
+          transform: translate(0, frameHeader),
         }
       : attrs
   );

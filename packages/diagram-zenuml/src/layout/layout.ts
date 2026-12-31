@@ -4,7 +4,7 @@
  */
 import { DEFAULT_LIMITS, LimitError } from '@mermaid-js/core/limits';
 import { RectUnion } from '@mermaid-js/shared/layout';
-import { diagramTitleTab } from './frame-tab.ts';
+import { diagramFrameHeader, diagramTitleTab } from './frame-tab.ts';
 import type { ZenumlModel } from '../model.ts';
 import { projectCoreCompatibility } from './core-compatibility.ts';
 import { coreContextWidth, measureCoreRightEdge } from './core-right-edge.ts';
@@ -250,6 +250,65 @@ function placeRows(
   return { rows, coreRightEdge };
 }
 
+interface MeasuredTitle {
+  readonly text: string | undefined;
+  readonly box: ReturnType<typeof measureText> | undefined;
+  readonly frameHeader: number;
+  readonly tab: Rect | undefined;
+  readonly band: number;
+}
+
+function measureDiagramTitle(
+  model: ZenumlModel,
+  fonts: ZenumlFonts,
+  m: ZenumlMetrics,
+  ctx: ZenumlLayoutContext
+): MeasuredTitle {
+  const text = model.title?.trim();
+  const box = text ? measureText(text, fonts.title, ctx) : undefined;
+  const frameHeader = m.cells ? CORE_FRAME_HEADER : diagramFrameHeader(box);
+  const tab = box && !m.cells ? diagramTitleTab(box, frameHeader) : undefined;
+  const band = box ? snap(box.height + m.titleGapY, m.cells) : 0;
+  return { text, box, frameHeader, tab, band };
+}
+
+function placeTitleLayout(
+  measured: MeasuredTitle,
+  contentRect: Rect,
+  m: ZenumlMetrics,
+  rawExtent: RectUnion
+): TitleLayout | undefined {
+  if (!measured.text || !measured.box) return undefined;
+  const cx = m.cells
+    ? contentRect.x + contentRect.width / 2
+    : contentRect.x + measured.box.width / 2 - m.diagramMarginX + 5;
+  const cy = m.cells ? measured.box.height / 2 : (measured.frameHeader - 0.5) / 2;
+  if (m.cells) {
+    rawExtent.add({
+      x: cx - measured.box.width / 2,
+      y: cy - measured.box.height / 2,
+      width: measured.box.width,
+      height: measured.box.height,
+    });
+  }
+  return {
+    text: measured.text,
+    box: measured.box,
+    x: cx,
+    y: cy,
+    ...(measured.tab ? { tabRect: measured.tab } : {}),
+  };
+}
+
+function encloseTitleTab(frameBounds: Rect, titleTab: Rect | undefined): Rect {
+  if (!titleTab) return frameBounds;
+  return {
+    ...frameBounds,
+    width: Math.max(frameBounds.width, Math.ceil(titleTab.width) + 2),
+    height: Math.max(frameBounds.height, Math.ceil(titleTab.y + titleTab.height) + 1),
+  };
+}
+
 function withWorkLimit(input: ZenumlLayoutContext): ZenumlLayoutContext {
   const limit = input.limits?.maxLayoutWork ?? DEFAULT_LIMITS.maxLayoutWork;
   let work = 0;
@@ -279,20 +338,19 @@ export function layoutZenuml(parsed: ZenumlModel, input: ZenumlLayoutContext): Z
   const fonts = zenumlFonts(ctx);
   const units = ctx.units.id === 'cell' ? 'cell' : 'px';
 
-  const titleText = model.title?.trim();
-  const titleBox = titleText ? measureText(titleText, fonts.title, ctx) : undefined;
-  const titleTab = titleText && !m.cells ? diagramTitleTab(titleText, fonts, ctx) : undefined;
-  const titleBand = titleBox ? snap(titleBox.height + m.titleGapY, m.cells) : 0;
+  const measuredTitle = measureDiagramTitle(model, fonts, m, ctx);
+  const { box: titleBox, frameHeader, tab: titleTab, band: titleBand } = measuredTitle;
 
   const cols = layoutColumns(model, fonts, m, ctx);
   const headerTopY = m.cells
     ? titleBand + cols.groupHeaderHeight
-    : CORE_FRAME_HEADER + CORE_PARTICIPANT_INSET_TOP;
+    : frameHeader + CORE_PARTICIPANT_INSET_TOP;
   const groupTopY = m.cells ? titleBand : headerTopY - cols.groupHeaderHeight;
   const rowsStartY = headerTopY + cols.headerHeight + m.firstRowGap;
 
   const { rows, coreRightEdge } = placeRows(model, cols, fonts, m, ctx, {
     startY: rowsStartY,
+    frameHeader,
     emptyAfter: compatibility?.emptyAfter,
   });
   const { coreHeight, participants, groups } = placeLifelines();
@@ -303,7 +361,7 @@ export function layoutZenuml(parsed: ZenumlModel, input: ZenumlLayoutContext): Z
     ? stretchDividers(rows.dividers, contentRect.x, contentRect.x + contentRect.width)
     : rows.dividers;
 
-  const title = placeTitle();
+  const title = placeTitleLayout(measuredTitle, contentRect, m, rawExtent);
 
   for (const d of dividers) {
     rawExtent.add(rectFromBounds(d.x1, d.labelRect.y, d.x2, d.labelRect.y + d.labelRect.height));
@@ -344,9 +402,11 @@ export function layoutZenuml(parsed: ZenumlModel, input: ZenumlLayoutContext): Z
   } {
     const hasContent = cols.columns.length > 0 || model.statements.length > 0;
     const measuredHeight =
-      rows.coreHeight === undefined || !hasContent ? undefined : coreDiagramHeight(rows);
+      rows.coreHeight === undefined || !hasContent
+        ? undefined
+        : coreDiagramHeight(rows, frameHeader);
     let lifelineEnd = rows.endY;
-    if (measuredHeight !== undefined) lifelineEnd = measuredHeight + 46;
+    if (measuredHeight !== undefined) lifelineEnd = measuredHeight + frameHeader + 12;
     else if (!m.cells && model.statements.length > 0) lifelineEnd += 39.5;
     const lifelineBottomY = hasContent
       ? snap(Math.max(lifelineEnd, headerTopY + cols.headerHeight + m.footerGapY), m.cells)
@@ -367,7 +427,7 @@ export function layoutZenuml(parsed: ZenumlModel, input: ZenumlLayoutContext): Z
     const groupBottomY =
       measuredHeight === undefined
         ? lifelineBottomY + maxFooterH + m.groupPadBottom
-        : measuredHeight + 47;
+        : measuredHeight + frameHeader + 13;
     const positionedGroups = buildGroups(cols, positionedParticipants, groupTopY, groupBottomY, m);
 
     return {
@@ -375,32 +435,6 @@ export function layoutZenuml(parsed: ZenumlModel, input: ZenumlLayoutContext): Z
       participants: positionedParticipants,
       groups: positionedGroups,
     };
-  }
-
-  function placeTitle(): TitleLayout | undefined {
-    let placedTitle: TitleLayout | undefined;
-    if (titleText && titleBox) {
-      const cx = m.cells
-        ? contentRect.x + contentRect.width / 2
-        : contentRect.x + titleBox.width / 2 - m.diagramMarginX + 5;
-      const cy = m.cells ? titleBox.height / 2 : (CORE_FRAME_HEADER - 0.5) / 2;
-      placedTitle = {
-        text: titleText,
-        box: titleBox,
-        x: cx,
-        y: cy,
-        ...(titleTab ? { tabRect: titleTab } : {}),
-      };
-      if (m.cells)
-        rawExtent.add({
-          x: cx - titleBox.width / 2,
-          y: cy - titleBox.height / 2,
-          width: titleBox.width,
-          height: titleBox.height,
-        });
-    }
-
-    return placedTitle;
   }
 
   function placeBounds(): Rect {
@@ -420,33 +454,37 @@ export function layoutZenuml(parsed: ZenumlModel, input: ZenumlLayoutContext): Z
     };
 
     if (coreHeight !== undefined && cols.columns.length && !m.mirrorActors) {
-      frameBounds = coreFrameBounds(cols, rows, coreHeight, frameBounds, coreRightEdge?.right);
+      frameBounds = coreFrameBounds(
+        cols,
+        rows,
+        coreHeight + frameHeader + 13,
+        frameBounds,
+        coreRightEdge?.right
+      );
     }
-    return titleTab
-      ? { ...frameBounds, width: Math.max(frameBounds.width, Math.ceil(titleTab.width) + 2) }
-      : frameBounds;
+    return encloseTitleTab(frameBounds, titleTab);
   }
 }
 
 // ViewBox and content offsets from Core buildGeometry.ts and composeSvg().
-function coreDiagramHeight(rows: ReturnType<typeof layoutRows>): number {
+function coreDiagramHeight(rows: ReturnType<typeof layoutRows>, frameHeader: number): number {
   let occurrenceBottom = 0;
   let otherBottom = 0;
   let returnBottom = 0;
   for (const act of rows.activations)
-    occurrenceBottom = Math.max(occurrenceBottom, act.rect.y + act.rect.height - 34);
+    occurrenceBottom = Math.max(occurrenceBottom, act.rect.y + act.rect.height - frameHeader);
   for (const msg of rows.messages) {
     if (msg.kind === 'return')
       returnBottom = Math.max(
         returnBottom,
-        msg.y - 34 + (msg.coreReturnBottomPad ?? (msg.implicitReturn ? 46 : 44.5))
+        msg.y - frameHeader + (msg.coreReturnBottomPad ?? (msg.implicitReturn ? 46 : 44.5))
       );
-    else if (msg.kind === 'create') otherBottom = Math.max(otherBottom, msg.y + 40 - 34);
-    else otherBottom = Math.max(otherBottom, (msg.selfLoop?.bottom ?? msg.y) - 34);
+    else if (msg.kind === 'create') otherBottom = Math.max(otherBottom, msg.y + 40 - frameHeader);
+    else otherBottom = Math.max(otherBottom, (msg.selfLoop?.bottom ?? msg.y) - frameHeader);
   }
   for (const f of [...rows.fragments, ...rows.refs])
-    otherBottom = Math.max(otherBottom, f.rect.y + f.rect.height - 34);
-  for (const d of rows.dividers) otherBottom = Math.max(otherBottom, d.y - 34);
+    otherBottom = Math.max(otherBottom, f.rect.y + f.rect.height - frameHeader);
+  for (const d of rows.dividers) otherBottom = Math.max(otherBottom, d.y - frameHeader);
   return Math.max(
     (rows.coreHeight ?? 0) + 28,
     occurrenceBottom + 13,
@@ -458,7 +496,7 @@ function coreDiagramHeight(rows: ReturnType<typeof layoutRows>): number {
 function coreFrameBounds(
   cols: ReturnType<typeof layoutColumns>,
   rows: ReturnType<typeof layoutRows>,
-  height: number,
+  frameHeight: number,
   fallback: Rect,
   coreRight: number | undefined
 ): Rect {
@@ -487,6 +525,6 @@ function coreFrameBounds(
     ...fallback,
     x: -left,
     width: Math.max(width, extent) + left + 11 + borders.right,
-    height: height + 47,
+    height: frameHeight,
   };
 }

@@ -1,0 +1,15 @@
+---
+description: >-
+  ZenUML diagram with a multi-line title: all lines stay inside the title tab,
+  the tab matches the widest line, and rows start below the grown header (#9629).
+---
+zenuml
+  title Order service<br/>Create an order<br/>Version 2
+  @Actor Client
+  @Boundary OrderController
+  Client->OrderController.post(payload) {
+    OrderService.create(payload) {
+      return order
+    }
+    return ok
+  }

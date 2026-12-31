@@ -170,7 +170,8 @@ function drawMessageLabel(
         y: returned ? Math.floor(msg.y) - 2 : msg.y - 2.5,
         'text-anchor': 'middle',
       },
-      span?.text ?? ''
+      span?.text ?? '',
+      paint.frame.header
     );
     return;
   }

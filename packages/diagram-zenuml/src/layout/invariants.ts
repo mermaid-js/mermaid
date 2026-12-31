@@ -245,6 +245,24 @@ function checkFragments(
   for (const f of layout.fragments) checkFragmentParts(f, out);
 }
 
+function checkTitle(layout: ZenumlLayout, out: string[]): void {
+  const title = layout.title;
+  if (!title?.tabRect) return;
+  const frame: Rect = { x: 0, y: 0, width: layout.bounds.width, height: layout.bounds.height };
+  if (!rectContains(frame, title.tabRect)) {
+    out.push('diagram frame does not contain title tab');
+  }
+  const textRect: Rect = {
+    x: 5,
+    y: title.y - title.box.height / 2,
+    width: title.box.width,
+    height: title.box.height,
+  };
+  if (!rectContains(title.tabRect, textRect)) {
+    out.push('title tab does not contain title text');
+  }
+}
+
 function checkComments(layout: ZenumlLayout, out: string[]): void {
   for (const c of layout.comments) {
     for (const p of layout.participants) {
@@ -296,6 +314,7 @@ export function zenumlLayoutViolations(
   checkActivations(layout, parts, out);
   checkFragments(model, layout, rectsOf, keywordReturns, out);
   checkComments(layout, out);
+  checkTitle(layout, out);
 
   return out;
 }

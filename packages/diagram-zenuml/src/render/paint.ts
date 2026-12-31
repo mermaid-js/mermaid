@@ -15,6 +15,7 @@ import {
 } from '@mermaid-js/core/svg';
 import { NUMBER_BADGE_OPACITY } from './group-ink.ts';
 import type { ZenumlLayout } from '../layout/index.ts';
+import { CORE_FRAME_HEADER } from '../layout/metrics.ts';
 
 export interface ZenumlPaints {
   readonly actor: {
@@ -25,7 +26,7 @@ export interface ZenumlPaints {
     readonly radius: number;
     readonly glyphBand: number;
   };
-  readonly frame: { readonly fill: Paint; readonly border: Paint };
+  readonly frame: { readonly fill: Paint; readonly border: Paint; readonly header: number };
   readonly lifeline: Paint;
   readonly starter: Paint;
   readonly message: {
@@ -155,6 +156,9 @@ export function paints(ctx: Pick<RenderContext, 'theme'>, layout: ZenumlLayout):
   const frame = {
     fill: theme.color('zenumlFrameBkg'),
     border: theme.color('zenumlFrameBorder'),
+    header: layout.title?.tabRect
+      ? layout.title.tabRect.y + layout.title.tabRect.height
+      : CORE_FRAME_HEADER,
   };
   const comment = theme.color('zenumlCommentColor');
   const group =

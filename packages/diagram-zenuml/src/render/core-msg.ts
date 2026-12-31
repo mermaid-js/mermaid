@@ -75,7 +75,7 @@ export function drawCoreSelfCall(
   const signature = resolveEmoji(msg.label.trim());
   const assignment = msg.selfAssignment;
   if (!assignment) {
-    drawCoreText(w, attrs, signature);
+    drawCoreText(w, attrs, signature, paint.frame.header);
     return;
   }
   w.open('text', attrs);

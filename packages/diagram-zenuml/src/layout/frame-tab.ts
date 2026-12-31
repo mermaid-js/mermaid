@@ -2,6 +2,7 @@
 // Copyright (c) 2022 Peng Xiao. See THIRD_PARTY_NOTICES.
 // Changed: use Mermaid models, measurement and SVG primitives.
 // Geometry from ZenUML Core 5a499ceb: src/positioning/{Constants,FragmentHeaderWidth}.ts.
+import type { MeasuredLabel } from '@mermaid-js/core/text';
 import { resolveEmoji } from '../emoji.ts';
 import { decodeString } from '../parser/builder.ts';
 export { FRAME_TAB_CUT, FRAGMENT_TAB_HEIGHT } from './metrics.ts';
@@ -13,7 +14,6 @@ import {
 } from './metrics.ts';
 import type { Rect } from './types.ts';
 import {
-  coreTextWidth,
   measureFragmentText,
   type MeasuredFragmentText,
   type ZenumlFonts,
@@ -47,9 +47,18 @@ export function fragmentTabRect(
   };
 }
 
-export function diagramTitleTab(title: string, fonts: ZenumlFonts, ctx: ZenumlLayoutContext): Rect {
-  const width = coreTextWidth(resolveEmoji(title.replace(/\s+/gu, ' ')), fonts.title, ctx, 'svg');
-  return { x: 1, y: 1, width: width + 8 + FRAME_TAB_CUT, height: CORE_FRAME_HEADER - 1 };
+/**
+ * Computes the frame header height for a diagram title. Single-line titles at the default font
+ * size stay at `CORE_FRAME_HEADER` (34 px); extra lines grow the header to hold the full label.
+ */
+export function diagramFrameHeader(titleBox: MeasuredLabel | undefined): number {
+  if (!titleBox) return CORE_FRAME_HEADER;
+  const extraLines = Math.max(0, titleBox.height - titleBox.lineHeight);
+  return Math.max(CORE_FRAME_HEADER + Math.ceil(extraLines), Math.ceil(titleBox.height + 15));
+}
+
+export function diagramTitleTab(titleBox: MeasuredLabel, frameHeader: number): Rect {
+  return { x: 1, y: 1, width: titleBox.width + 8 + FRAME_TAB_CUT, height: frameHeader - 1 };
 }
 
 /** Section labels can be Core string literals or names; the AST keeps its source spelling. */

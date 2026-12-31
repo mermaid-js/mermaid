@@ -843,3 +843,85 @@ it('uses the topmost group ink and excludes marks that only touch the left edge'
   expect(ink('label', x + 10, x + 12)).toBeUndefined();
   expect(ink('label', x - 5, x - 0.5)).toBeUndefined();
 });
+
+it('fits multi-line titles from both title statements and front matter inside the tab', async () => {
+  const fromStmt = await renderZenumlForTest(
+    `zenuml
+  title Order service<br/>Create an order<br/>Version 2
+  @Actor Client
+  @Boundary OrderController
+  Client->OrderController.post(payload) {
+    OrderService.create(payload) {
+      return order
+    }
+    return ok
+  }`
+  );
+  const fromFrontMatter = await renderZenumlForTest(
+    `---
+title: Order service<br/>Create an order<br/>Version 2
+---
+zenuml
+  @Actor Client
+  @Boundary OrderController
+  Client->OrderController.post(payload) {
+    OrderService.create(payload) {
+      return order
+    }
+    return ok
+  }`
+  );
+  const fromFrontMatterBlock = await renderZenumlForTest(
+    `---
+title: |
+  Order service
+  Create an order
+  Version 2
+---
+zenuml
+  @Actor Client
+  @Boundary OrderController
+  Client->OrderController.post(payload) {
+    OrderService.create(payload) {
+      return order
+    }
+    return ok
+  }`
+  );
+  const fromSingle = await renderZenumlForTest(
+    `zenuml
+  title Create an order
+  @Actor Client
+  @Boundary OrderController
+  Client->OrderController.post(payload) {
+    OrderService.create(payload) {
+      return order
+    }
+    return ok
+  }`
+  );
+
+  for (const res of [fromStmt, fromFrontMatter, fromFrontMatterBlock]) {
+    const tab = res.layout.title!.tabRect!;
+    const frameHeader = tab.y + tab.height;
+    expect(tab.width).toBeCloseTo(fromSingle.layout.title!.tabRect!.width, 5);
+    expect(tab.height).toBeGreaterThan(33);
+    const titleEl = /<text[^>]*class="zenuml-title"[\s\S]*?<\/text>/u.exec(res.svg)?.[0] ?? '';
+    const ys = [...titleEl.matchAll(/<tspan[^>]* y="([^"]+)"/gu)].map((m) => Number(m[1]));
+    expect(ys).toHaveLength(3);
+    expect(ys[0]! - res.layout.title!.box.baseline).toBeGreaterThan(tab.y);
+    expect(ys[2]!).toBeLessThan(tab.y + tab.height - 1);
+    expect(res.svg).toContain(`class="zenuml-activations" transform="translate(0,${frameHeader})"`);
+  }
+});
+
+it('keeps empty Core text aligned with the grown frame header for multi-line titles', async () => {
+  const res = await renderZenumlForTest(
+    'zenuml\n  title First<br/>Second\n  A->B: go\n  ""\n  try {} catch',
+    { allowErrors: true }
+  );
+  const tab = res.layout.title!.tabRect!;
+  const frameHeader = tab.y + tab.height;
+  expect(frameHeader).toBeGreaterThan(34);
+  expect(res.svg).toContain(`transform="translate(0,${frameHeader})"`);
+});
