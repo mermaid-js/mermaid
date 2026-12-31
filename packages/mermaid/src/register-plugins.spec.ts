@@ -139,6 +139,18 @@ describe('classification', () => {
     await m.registerPlugins([defineDiagram(descriptor)]);
     expect(m.detectType('box hi')).toBe('box');
   });
+
+  it('accepts a lazy diagram module that exports the plugin as default', async () => {
+    const m = createMermaid();
+    const lazy: LazyDiagram = {
+      id: 'defbox',
+      detector: (text: string) => text.trimStart().startsWith('defbox'),
+      loader: () => Promise.resolve({ default: boxPlugin('defbox') }),
+    };
+    const descriptor: LazyDescriptor = lazy;
+    await m.registerPlugins([defineDiagram(descriptor)]);
+    expect((await m.render('d', 'defbox hi')).svg).toContain('defbox hi');
+  });
 });
 
 describe('registerExternalDiagrams takes diagrams only (D920)', () => {
