@@ -31,7 +31,13 @@ interface EditorHandle {
   focus(): void;
   coordsAtPos(pos: number): { left: number; top: number; bottom: number } | null;
 }
-type EditorWindow = Window & { editor: EditorHandle };
+type EditorWindow = Window & {
+  editor: EditorHandle;
+  service: { get(uri: string): unknown };
+  uri: string;
+  mermaid(options: { service: unknown; uri: string }): Promise<unknown>;
+  reconfigure: { of(extension: unknown): unknown };
+};
 
 async function open(page: Page): Promise<void> {
   const errors: string[] = [];
@@ -176,13 +182,26 @@ test('draws semantic tokens, and redraws them after an edit and after unfolding'
   await expect(node('E').first()).toBeVisible();
 });
 
+test('closes the old document when switching or removing the Mermaid extension', async ({ page }) => {
+  await open(page);
+  const result = await page.evaluate(async () => {
+    const w = window as unknown as EditorWindow;
+    const has = (uri: string) => w.service.get(uri) !== undefined;
+    const before = has(w.uri);
+    const next = 'memory://example/next.mmd';
+    const extension = await w.mermaid({ service: w.service, uri: next });
+    w.editor.dispatch({ effects: w.reconfigure.of(extension) });
+    const switched = [has(w.uri), has(next)];
+    w.editor.dispatch({ effects: w.reconfigure.of([]) });
+    return { before, switched, afterRemoval: has(next) };
+  });
+  expect(result).toEqual({ before: true, switched: [false, true], afterRemoval: false });
+});
+
 test('closes the document in the shared service when the editor goes away', async ({ page }) => {
   await open(page);
   const open1 = await page.evaluate(() => {
-    const w = window as unknown as EditorWindow & {
-      service: { get(uri: string): unknown };
-      uri: string;
-    };
+    const w = window as unknown as EditorWindow;
     const before = w.service.get(w.uri) !== undefined;
     (w.editor as unknown as { destroy(): void }).destroy();
     return { before, after: w.service.get(w.uri) !== undefined };

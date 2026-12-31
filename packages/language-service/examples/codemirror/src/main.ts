@@ -7,7 +7,7 @@ import { closeBrackets, completionKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { foldGutter, foldKeymap } from '@codemirror/language';
 import { lintGutter } from '@codemirror/lint';
-import { EditorState } from '@codemirror/state';
+import { EditorState, StateEffect } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { mermaid, selectAst } from '@mermaid-js/language-service-codemirror';
 import { createLanguageService } from '@mermaid-js/language-service';
@@ -103,7 +103,13 @@ async function start(): Promise<EditorView> {
   });
 
   schedulePreview(INITIAL);
-  Object.assign(window, { editor: view, service, uri });
+  Object.assign(window, {
+    editor: view,
+    service,
+    uri,
+    mermaid,
+    reconfigure: StateEffect.reconfigure,
+  });
   return view;
 }
 
