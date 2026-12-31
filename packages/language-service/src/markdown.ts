@@ -113,13 +113,14 @@ function opening(line: string): { fence: string; mermaid: boolean } | undefined 
  * fence closes at a line holding only a run of its own character at least as long; one never
  * closed runs to the end of the text. A Mermaid fence quoted inside another fence is code of
  * that fence, not a fence. Fences inside a block quote are not read.
+ * A single leading byte order mark is ignored when matching the first fence but still
+ * counts toward offsets in `markdown`.
  */
 export function mermaidFences(markdown: string): MermaidFence[] {
   const out: MermaidFence[] = [];
   let open: { fence: string; mermaid: boolean; start: number } | undefined;
   for (const { line, at, next } of linesOf(markdown)) {
     if (!open) {
-      // Ignore a leading byte order mark only for matching. Offsets stay in the original text.
       const fence = opening(at === 0 && line.startsWith('\uFEFF') ? line.slice(1) : line);
       if (fence) open = { ...fence, start: next };
     } else if (closes(line, open.fence)) {
