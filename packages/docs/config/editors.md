@@ -30,6 +30,8 @@ async function start() {
 void start();
 ```
 
+To share a language service across editors, pass `{ service, uri }` to `mermaid()` with a different URI for each document. CodeMirror releases the old document from the service when you switch to a different URI or service, remove the extension, or destroy the view.
+
 ## Monaco (`@mermaid-js/language-service-monaco`)
 
 ```bash

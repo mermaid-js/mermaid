@@ -69,22 +69,36 @@ export function mermaidSnapshot(state: EditorState): DocumentSnapshot | undefine
 
 let nextUri = 0;
 
-/** Closes the editor's document in the service when the view is destroyed. */
-const closeOnDestroy = ViewPlugin.define((view) => ({
-  destroy() {
-    const config = view.state.facet(serviceConfig);
-    config?.service.close(config.uri);
-  },
-}));
+function sameDocument(current: ServiceConfig, next: ServiceConfig | undefined): boolean {
+  return current.service === next?.service && current.uri === next.uri;
+}
+
+/** When CodeMirror removes the plugin, the view already has its new configuration. */
+const closeDocument = ViewPlugin.define((view) => {
+  let current = view.state.facet(serviceConfig);
+  return {
+    update({ state }) {
+      const next = state.facet(serviceConfig);
+      if (current && !sameDocument(current, next)) {
+        current.service.close(current.uri);
+      }
+      current = next;
+    },
+    destroy() {
+      current?.service.close(current.uri);
+    },
+  };
+});
 
 /**
  * The service every other feature reads. Waits for `service.preload()` (D155) so the first
  * snapshot is complete: a facet loaded later would leave the editor with generic features.
- * The document is closed in the service when the editor view is destroyed.
+ * The service closes the document when the view switches documents, drops the extension
+ * or is destroyed.
  */
 export async function mermaidService(options: MermaidServiceOptions = {}): Promise<Extension> {
   const service = options.service ?? createLanguageService();
   await service.preload(options.preload);
   const uri = options.uri ?? `memory://mermaid/${++nextUri}.mmd`;
-  return [serviceConfig.of({ service, uri }), snapshotField, closeOnDestroy];
+  return [serviceConfig.of({ service, uri }), snapshotField, closeDocument];
 }
