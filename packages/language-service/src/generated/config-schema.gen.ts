@@ -1394,6 +1394,13 @@ export const configSchema: ConfigSchema = {
         "since": "13.0.0"
       }
     },
+    "bowtie": {
+      "$ref": "#/$defs/BowtieDiagramConfig",
+      "x-mermaid": {
+        "status": "honoured",
+        "since": "13.0.0"
+      }
+    },
     "dompurifyConfig": {
       "title": "DOM Purify Configuration",
       "description": "Configuration options to pass to the `dompurify` library.",
@@ -1449,6 +1456,21 @@ export const configSchema: ConfigSchema = {
     }
   },
   "$defs": {
+    "BowtieDiagramConfig": {
+      "title": "Bowtie Diagram Config",
+      "description": "Configuration for Bowtie barrier-analysis diagrams (`bowtie-beta`).",
+      "type": "object",
+      "unevaluatedProperties": false,
+      "properties": {
+        "markdownAlwaysOn": {
+          "$ref": "#/$defs/BaseDiagramConfig/properties/markdownAlwaysOn",
+          "x-mermaid": {
+            "status": "honoured",
+            "since": "13.0.0"
+          }
+        }
+      }
+    },
     "BaseDiagramConfig": {
       "title": "Base Diagram Config",
       "type": "object",

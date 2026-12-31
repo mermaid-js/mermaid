@@ -25,6 +25,7 @@ export const FIXTURE_FOLDER_TYPES: Readonly<Record<string, readonly string[]>> =
   agentflow: ['agentflow'],
   architecture: ['architecture'],
   block: ['block'],
+  bowtie: ['bowtie'],
   c4: ['c4'],
   c4beta: ['c4beta'],
   'class-diagram': ['classDiagram'],

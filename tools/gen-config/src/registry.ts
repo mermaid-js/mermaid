@@ -80,6 +80,8 @@ export const V12_DETECTORS: readonly (readonly [string, string, string])[] = [
   // zenuml: an external package in v12 (`@mermaid-js/mermaid-zenuml`), now a first-party v13
   // diagram package (`@mermaid-js/diagram-zenuml`).
   ['zenuml', '^\\s*zenuml(?![\\w-])', ''],
+  // Bowtie (#8841): a new v13 type; the explicit beta keyword does not overlap an older type.
+  ['bowtie', '^\\s*bowtie-beta(?![\\w-])', ''],
 ];
 
 /** The `mermaid` key of a diagram package's package.json (DESIGN §12.1). */

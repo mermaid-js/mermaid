@@ -1,0 +1,8 @@
+@ 5:11  preventive|Barrier P "Validate destination P"
+  5:1-5:18 "preventiveBarrier"
+  | **`preventiveBarrier`**
+  |
+  | `preventiveBarrier P "Interlock"` declares a preventive control.
+@ 8:18  threatPath T --> |P --> TOP
+  8:18-8:19 "P"
+  | `P`: preventiveBarrier. A supplied declaration; effectiveness is not inferred.

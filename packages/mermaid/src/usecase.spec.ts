@@ -71,8 +71,14 @@ describe('usecase diagrams through the public API (#567)', () => {
 
   it('detects bare `usecase` and `usecase-beta`, last of v12’s types, after cynefin (D946)', async () => {
     const types = DETECTORS.map((d) => d.type);
-    // Only `json`, `yaml` (D793, D868) and `zenuml` (external in v12) come after it.
-    expect(types.slice(types.indexOf('usecase'))).toEqual(['usecase', 'json', 'yaml', 'zenuml']);
+    // Native v13 additions and `zenuml` (external in v12) follow the v12 types.
+    expect(types.slice(types.indexOf('usecase'))).toEqual([
+      'usecase',
+      'json',
+      'yaml',
+      'zenuml',
+      'bowtie',
+    ]);
     expect(types.indexOf('usecase')).toBe(types.indexOf('cynefin') + 1);
     const m = createMermaid();
     expect(m.detectType('  usecase-beta\n  actor A')).toBe('usecase');

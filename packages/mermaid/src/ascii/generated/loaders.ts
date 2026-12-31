@@ -6,6 +6,7 @@ export const ASCII_LOADERS: Readonly<Record<string, TextLoader>> = {
   'agentflow': () => import('@mermaid-js/diagram-agentflow/ascii').then((m) => m.ascii),
   'architecture': () => import('@mermaid-js/diagram-architecture/ascii').then((m) => m.ascii),
   'block': () => import('@mermaid-js/diagram-block/ascii').then((m) => m.ascii),
+  'bowtie': () => import('@mermaid-js/diagram-bowtie/ascii').then((m) => m.ascii),
   'c4': () => import('@mermaid-js/diagram-c4/ascii').then((m) => m.ascii),
   'class': () => import('@mermaid-js/diagram-class/ascii').then((m) => m.ascii),
   'cynefin': () => import('@mermaid-js/diagram-cynefin/ascii').then((m) => m.ascii),

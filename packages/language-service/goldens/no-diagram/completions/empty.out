@@ -54,3 +54,4 @@
   json-beta keyword 1:1-1:1 "" -> "json-beta"
   yaml keyword 1:1-1:1 "" -> "yaml"
   yaml-beta keyword 1:1-1:1 "" -> "yaml-beta"
+  bowtie-beta keyword 1:1-1:1 "" -> "bowtie-beta\nhazard H \"Hazard\"\ntopEvent TOP \"Top event\"\nthreat T \"Threat\"\nconsequence C \"Consequence\"\nthreatPath T --> TOP\nconsequencePath TOP --> C\n"

@@ -1,0 +1,2 @@
+5:1-5:45 "preventiveBarrier P \"Validate destination P\"" error BOWTIE_ORPHAN: Place P on a complete ordered path.
+8:18-8:25 "UNKNOWN" error BOWTIE_UNKNOWN_ID: Declare UNKNOWN to use it in a path.

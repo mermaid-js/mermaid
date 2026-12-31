@@ -1,0 +1,19 @@
+---
+title: Independent paths and declared gaps
+---
+bowtie-beta
+accTitle: Independent barriers and gaps
+accDescr: Two threats and two consequences with serial controls and explicit paths without barriers.
+hazard H "A time-sensitive notification is required"
+topEvent TOP "Notification unavailable at the designated review point"
+threat ROUTE "The intended recipient cannot be reached through the configured route"
+threat OUTAGE "The communication service is unavailable"
+preventiveBarrier CHECK "Check destination and routing rules before enabling the service"
+preventiveBarrier CONFIRM "Confirm receipt through a separately recorded acknowledgement"
+mitigativeBarrier FALLBACK "Use the documented alternative communication channel"
+consequence DELAY "The simulated review takes place later than intended"
+consequence REWORK "A new notification has to be created"
+threatPath ROUTE --> CHECK --> CONFIRM --> TOP
+threatPath OUTAGE --> TOP
+consequencePath TOP --> FALLBACK --> DELAY
+consequencePath TOP --> REWORK

@@ -1,0 +1,59 @@
+(** Bowtie diagram syntax: independent threat and consequence paths around one top event.
+
+The hand-written parser implements this grammar. Semantic validation additionally checks
+unique identifiers, exactly one hazard and top event, declared references, correct path
+roles and participation of every threat, barrier and consequence. Shared nodes across
+paths, annotations and risk calculations are outside this initial scope. *)
+
+@lexer
+
+(** `bowtie-beta` starts the diagram on its own line. *)
+HEADER /bowtie-beta(?![\w-])/ :keyword ;
+(** `hazard H "Stored energy"` declares the single hazard context. *)
+HAZARD /hazard(?![\w-])/ :keyword ;
+(** `topEvent TOP "Loss of control"` declares the single central top event. *)
+TOP_EVENT /topEvent(?![\w-])/ :keyword ;
+(** `threat T "Initiating condition"` declares a threat before the top event. *)
+THREAT /threat(?![\w-])/ :keyword ;
+(** `preventiveBarrier P "Interlock"` declares a preventive control. *)
+PREVENTIVE_BARRIER /preventiveBarrier(?![\w-])/ :keyword ;
+(** `mitigativeBarrier M "Recovery procedure"` declares a mitigative control. *)
+MITIGATIVE_BARRIER /mitigativeBarrier(?![\w-])/ :keyword ;
+(** `consequence C "Potential outcome"` declares a consequence after the top event. *)
+CONSEQUENCE /consequence(?![\w-])/ :keyword ;
+(** `threatPath T --> P --> TOP` orders preventive controls between a threat and the top event. *)
+THREAT_PATH /threatPath(?![\w-])/ :keyword ;
+(** `consequencePath TOP --> M --> C` orders mitigative controls between the top event and a consequence. *)
+CONSEQUENCE_PATH /consequencePath(?![\w-])/ :keyword ;
+(** `title …` supplies the visible title; a double-quoted value uses JSON escaping. *)
+TITLE /title[\t ]+(?:"(?:[^"\\\r\n]|\\[^\r\n])*"|(?!")(?:(?!%%)[^\r\n])*)[\t ]*/ :keyword ;
+(** `accTitle: …` supplies the accessible title. *)
+ACC_TITLE /accTitle[\t ]*:[\t ]*(?:"(?:[^"\\\r\n]|\\[^\r\n])*"|(?!")(?:(?!%%)[^\r\n])*)[\t ]*/ :keyword ;
+(** `accDescr: …` or `accDescr { … }` supplies the accessible description. The lazy
+any-character spelling lets line-based highlighters retain the block's scope. *)
+ACC_DESCR /accDescr[\t ]*\{[\s\S]*?\}/ :keyword ;
+ACC_DESCR /accDescr[\t ]*:[\t ]*(?:"(?:[^"\\\r\n]|\\[^\r\n])*"|(?!")(?:(?!%%)[^\r\n])*)[\t ]*/ :keyword ;
+(** A declaration or reference identifier, at most 64 letters, digits, underscores or hyphens. *)
+ID /[A-Za-z][A-Za-z0-9_-]{0,63}/ :variable ;
+(** A nonempty double-quoted label, with JSON escapes. *)
+STRING /"(?:[^"\\\x00-\x1f]|\\["\\\x2fbfnrt]|\\u[0-9a-fA-F]{4})*"/ :string ;
+(** `-->` means possible progression, with no claim of causation or control effectiveness. *)
+ARROW /-->/ :operator ;
+NEWLINE /\r\n|\n|\r/ ;
+- /[\t ]+/ ;
+(** A directive is read by Mermaid's preprocessing stage. *)
+DIRECTIVE /%%\{[\s\S]*?\}%%/ :meta ;
+(** A comment runs from `%%` to the end of the line, outside quoted labels. *)
+COMMENT /%%[^\r\n]*/ :comment ;
+EOF /$/ ;
+
+@grammar
+
+bowtie = { NEWLINE } Header { NEWLINE statement | NEWLINE } EOF ;
+Header @Header = HEADER ;
+statement = Declaration | Path | Title | AccTitle | AccDescr ;
+Declaration @Node = ( HAZARD | TOP_EVENT | THREAT | PREVENTIVE_BARRIER | MITIGATIVE_BARRIER | CONSEQUENCE ) ID STRING ;
+Path @Path = ( THREAT_PATH | CONSEQUENCE_PATH ) ID ARROW ID { ARROW ID } ;
+Title @Title = TITLE ;
+AccTitle @AccTitle = ACC_TITLE ;
+AccDescr @AccDescr = ACC_DESCR ;

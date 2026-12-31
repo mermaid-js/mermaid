@@ -16,6 +16,11 @@
       - any-glob-to-any-file:
           - 'packages/diagram-block/**'
 
+'diagram: bowtie':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/diagram-bowtie/**'
+
 'diagram: c4':
   - changed-files:
       - any-glob-to-any-file:

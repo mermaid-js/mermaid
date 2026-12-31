@@ -7,7 +7,7 @@ import { DETECTORS } from '@mermaid-js/mermaid-base/internal';
 
 // The JSON diagram is a first-party type (spec #1519, #1521, D793): `json` and `json-beta` go
 // to `@mermaid-js/diagram-json` through the generated registry. v12 has no such type, so its
-// row is the last of the detector table.
+// row follows the v12 types, before later native additions.
 const TEXT = [
   '---',
   'title: Apple',
@@ -98,7 +98,7 @@ describe('JSON diagrams through the public API (#1521)', () => {
     ]) {
       expect(m.detectType(text), text).toBe('json');
     }
-    expect(DETECTORS.slice(-3).map((d) => d.type)).toEqual(['json', 'yaml', 'zenuml']);
+    expect(DETECTORS.slice(-4).map((d) => d.type)).toEqual(['json', 'yaml', 'zenuml', 'bowtie']);
     expect(DETECTORS.find((d) => d.type === 'json')?.pattern.source).toBe(
       '^\\s*json(?:-beta)?(?![\\w-])'
     );

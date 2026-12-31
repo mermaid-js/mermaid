@@ -12,6 +12,7 @@ export const LEZER_HIGHLIGHTERS: Readonly<Record<FirstPartyFacetId, () => Promis
   agentflow: () => import('./generated/agentflow.parser.js').then((m) => m.parser),
   architecture: () => import('./generated/architecture.parser.js').then((m) => m.parser),
   block: () => import('./generated/block.parser.js').then((m) => m.parser),
+  bowtie: () => import('./generated/bowtie.parser.js').then((m) => m.parser),
   c4: () => import('./generated/c4.parser.js').then((m) => m.parser),
   class: () => import('./generated/class.parser.js').then((m) => m.parser),
   cynefin: () => import('./generated/cynefin.parser.js').then((m) => m.parser),

@@ -325,6 +325,9 @@ importers:
       '@mermaid-js/diagram-block':
         specifier: workspace:^
         version: link:../diagram-block
+      '@mermaid-js/diagram-bowtie':
+        specifier: workspace:^
+        version: link:../diagram-bowtie
       '@mermaid-js/diagram-c4':
         specifier: workspace:^
         version: link:../diagram-c4
@@ -484,6 +487,9 @@ importers:
       '@mermaid-js/diagram-block':
         specifier: workspace:^
         version: link:../diagram-block
+      '@mermaid-js/diagram-bowtie':
+        specifier: workspace:^
+        version: link:../diagram-bowtie
       '@mermaid-js/diagram-c4':
         specifier: workspace:^
         version: link:../diagram-c4
@@ -770,6 +776,15 @@ importers:
         version: link:../shared
 
   packages/diagram-block:
+    devDependencies:
+      '@mermaid-js/core':
+        specifier: workspace:^
+        version: link:../core
+      '@mermaid-js/shared':
+        specifier: workspace:^
+        version: link:../shared
+
+  packages/diagram-bowtie:
     devDependencies:
       '@mermaid-js/core':
         specifier: workspace:^
@@ -1077,6 +1092,9 @@ importers:
       '@mermaid-js/diagram-block':
         specifier: workspace:*
         version: link:../diagram-block
+      '@mermaid-js/diagram-bowtie':
+        specifier: workspace:*
+        version: link:../diagram-bowtie
       '@mermaid-js/diagram-c4':
         specifier: workspace:*
         version: link:../diagram-c4
@@ -1219,6 +1237,9 @@ importers:
       '@mermaid-js/diagram-block':
         specifier: workspace:*
         version: link:../diagram-block
+      '@mermaid-js/diagram-bowtie':
+        specifier: workspace:*
+        version: link:../diagram-bowtie
       '@mermaid-js/diagram-c4':
         specifier: workspace:*
         version: link:../diagram-c4
@@ -1511,6 +1532,9 @@ importers:
       '@mermaid-js/diagram-block':
         specifier: workspace:*
         version: link:../diagram-block
+      '@mermaid-js/diagram-bowtie':
+        specifier: workspace:*
+        version: link:../diagram-bowtie
       '@mermaid-js/diagram-c4':
         specifier: workspace:*
         version: link:../diagram-c4
