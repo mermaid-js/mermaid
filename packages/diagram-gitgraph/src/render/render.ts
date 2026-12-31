@@ -7,8 +7,12 @@
 // main branch has none). Labels, tags and arrows carry `data-id` only (pitfall 12). v12's
 // class names stay where they still apply (`commit<n>`, `arrow<n>`, `branch<n>`, `label<n>`,
 // `branch-label<n>`, `commit-label`, `tag-label`, …), with `<n>` the branch's slot (D267).
+// A `click` puts an `<a>` in the bullet group and the label group, round the branch's label, or
+// round the tag (mermaid-js/mermaid#5599).
 import type { RenderContext } from '@mermaid-js/core';
 import {
+  checkLinkTarget,
+  checkUrl,
   rotate,
   transforms,
   translate,
@@ -16,20 +20,30 @@ import {
   type SvgWriter,
   type Transform as SvgTransform,
 } from '@mermaid-js/core/svg';
-import { openSvgRoot } from '@mermaid-js/shared/svg/document';
+import { openSvgRoot, textElement } from '@mermaid-js/shared/svg/document';
 import type {
+  GitBranchLabel,
+  GitCommitLabel,
   GitCommitLayout,
   GitLane,
   GitLayout,
+  GitTagLayout,
   GitText,
   PathCommand,
   Transform,
 } from '../layout/types.ts';
-import type { GitModel } from '../model.ts';
+import type { GitLinkKind, GitModel } from '../model.ts';
 import { paints, type Paints } from './paint.ts';
 
 /** What the renderer reads from the render context. */
-export type GitRenderContext = Pick<RenderContext, 'config' | 'theme' | 'idPrefix' | 'version'>;
+export type GitRenderContext = Pick<RenderContext, 'config' | 'theme' | 'idPrefix' | 'version'> &
+  Partial<Pick<RenderContext, 'warn' | 'securityLevel' | 'linkSchemes'>>;
+
+/** An element's checked link: the attributes of its `<a>` (none: URL refused), and its tooltip. */
+interface Link {
+  readonly attrs?: Attrs;
+  readonly tooltip?: string;
+}
 
 interface Scene {
   readonly w: SvgWriter;
@@ -37,6 +51,8 @@ interface Scene {
   readonly paint: Paints;
   /** The palette slot of each lane (D267). */
   readonly slots: readonly number[];
+  /** The checked links by `<kind>:<name>`. */
+  readonly links: ReadonlyMap<string, Link>;
 }
 
 /**
@@ -62,7 +78,8 @@ export function renderGitGraph(
   w: SvgWriter
 ): void {
   const paint = paints(ctx, layout.title !== undefined);
-  const scene: Scene = { w, layout, paint, slots: layout.lanes.map((l) => paint.slot(l.index)) };
+  const slots = layout.lanes.map((l) => paint.slot(l.index));
+  const scene: Scene = { w, layout, paint, slots, links: linksOf(model, ctx) };
   // Each lane's colours are read before the root style is written, so it declares their aliases.
   for (const slot of scene.slots) paint.lane(slot);
   openRoot(model, layout, ctx, w);
@@ -71,6 +88,44 @@ export function renderGitGraph(
   drawBullets(scene);
   drawLabels(scene);
   drawTitle(scene);
+  w.close();
+}
+
+/**
+ * The links of the `click` statements, each URL and target checked once, however many parts it
+ * is drawn on. A refused URL (`URL_REFUSED`) leaves its element unlinked, with its tooltip.
+ */
+function linksOf(model: GitModel, ctx: GitRenderContext): Map<string, Link> {
+  const out = new Map<string, Link>();
+  const warn = ctx.warn?.bind(ctx);
+  const { securityLevel = 'strict', linkSchemes } = ctx;
+  for (const { kind, name, href: url, target, tooltip } of model.links) {
+    const href = checkUrl(url, { securityLevel, linkSchemes, warn });
+    const attrs: Attrs | undefined = href
+      ? { class: 'clickable', href, target: checkLinkTarget(target, warn), cursor: 'pointer' }
+      : undefined;
+    if (attrs || tooltip) out.set(`${kind}:${name}`, { attrs, tooltip });
+  }
+  return out;
+}
+
+/**
+ * Draw a part of a commit, branch or tag, in its `<a>` with its tooltip when it has a link.
+ * `label` names a link that holds no text and has no tooltip.
+ */
+function linked(
+  { w, links }: Scene,
+  kind: GitLinkKind,
+  name: string,
+  draw: () => void,
+  label?: string
+): void {
+  const link = links.get(`${kind}:${name}`);
+  if (!link) return draw();
+  if (link.attrs) w.open('a', { ...link.attrs, 'aria-label': link.tooltip ? undefined : label });
+  else w.open('g');
+  if (link.tooltip) textElement(w, 'title', link.tooltip);
+  draw();
   w.close();
 }
 
@@ -136,7 +191,6 @@ function drawLanes(scene: Scene, model: GitModel): void {
 
 function drawLane(scene: Scene, lane: GitLane, slot: number): void {
   const { w, paint, layout } = scene;
-  const p = paint.lane(slot);
   if (lane.line)
     w.leaf('line', {
       class: `branch branch${slot}`,
@@ -145,8 +199,13 @@ function drawLane(scene: Scene, lane: GitLane, slot: number): void {
       'stroke-width': layout.lineWidth,
       'stroke-dasharray': paint.line.dash,
     });
-  const label = lane.label;
-  if (!label) return;
+  const { label } = lane;
+  if (label) linked(scene, 'branch', lane.branch, () => drawLaneLabel(scene, label, slot));
+}
+
+/** A branch name in its box. */
+function drawLaneLabel({ w, paint }: Scene, label: GitBranchLabel, slot: number): void {
+  const p = paint.lane(slot);
   w.leaf('rect', {
     class: `branchLabelBkg label${slot}`,
     ...label.box,
@@ -212,7 +271,7 @@ function drawBullets(scene: Scene): void {
       'data-id': c.id,
       'data-ast': c.ast,
     });
-    drawBullet(scene, c);
+    linked(scene, 'commit', c.id, () => drawBullet(scene, c), c.id);
     w.close();
   }
   w.close();
@@ -295,57 +354,66 @@ function drawBullet(scene: Scene, c: GitCommitLayout): void {
   }
 }
 
-/** v12 `drawCommitLabel` and `drawCommitTags`: ids in their boxes, tags as flags. */
-function drawLabels(scene: Scene): void {
-  const { w, paint } = scene;
+/** v12 `drawCommitLabel`: a commit id in its box. */
+function drawCommitLabel({ w, paint }: Scene, label: GitCommitLabel): void {
   const cl = paint.commitLabel;
-  const tag = paint.tag;
+  w.leaf('rect', {
+    class: 'commit-label-bkg',
+    ...label.box,
+    fill: cl.fill,
+    opacity: cl.opacity,
+  });
+  drawText(w, label.text, {
+    class: 'commit-label',
+    fill: cl.text,
+    'font-size': cl.size,
+    'font-weight': paint.weight,
+  });
+}
+
+/** v12 `drawCommitTags`: one tag of commit `id` as a flag with a hole. */
+function drawTag({ w, paint }: Scene, t: GitTagLayout, id: string): void {
+  const { tag } = paint;
+  const transform = transformOf(t.transform);
+  w.leaf('polygon', {
+    class: 'tag-label-bkg',
+    'data-id': id,
+    points: t.points.flatMap((p) => [p.x, p.y]),
+    fill: tag.fill,
+    stroke: tag.stroke,
+    filter: tag.filter,
+    transform,
+  });
+  w.leaf('circle', {
+    class: 'tag-hole',
+    'data-id': id,
+    cx: t.hole.x,
+    cy: t.hole.y,
+    r: t.hole.r,
+    fill: tag.hole,
+    transform,
+  });
+  drawText(w, t.text, {
+    class: 'tag-label',
+    'data-id': id,
+    fill: tag.text,
+    'font-size': tag.size,
+    transform: transformOf(t.textTransform),
+  });
+}
+
+/** The commit ids in their boxes, and the tags. */
+function drawLabels(scene: Scene): void {
+  const { w } = scene;
   w.open('g', { class: 'commit-labels' });
   for (const c of scene.layout.commits) {
-    if (c.label) {
-      w.open('g', { 'data-id': c.id, transform: transformOf(c.label.transform) });
-      w.leaf('rect', {
-        class: 'commit-label-bkg',
-        ...c.label.box,
-        fill: cl.fill,
-        opacity: cl.opacity,
-      });
-      drawText(w, c.label.text, {
-        class: 'commit-label',
-        fill: cl.text,
-        'font-size': cl.size,
-        'font-weight': paint.weight,
-      });
+    const { label } = c;
+    if (label) {
+      w.open('g', { 'data-id': c.id, transform: transformOf(label.transform) });
+      linked(scene, 'commit', c.id, () => drawCommitLabel(scene, label));
       w.close();
     }
-    for (const t of c.tags) {
-      const transform = transformOf(t.transform);
-      w.leaf('polygon', {
-        class: 'tag-label-bkg',
-        'data-id': c.id,
-        points: t.points.flatMap((p) => [p.x, p.y]),
-        fill: tag.fill,
-        stroke: tag.stroke,
-        filter: tag.filter,
-        transform,
-      });
-      w.leaf('circle', {
-        class: 'tag-hole',
-        'data-id': c.id,
-        cx: t.hole.x,
-        cy: t.hole.y,
-        r: t.hole.r,
-        fill: tag.hole,
-        transform,
-      });
-      drawText(w, t.text, {
-        class: 'tag-label',
-        'data-id': c.id,
-        fill: tag.text,
-        'font-size': tag.size,
-        transform: transformOf(t.textTransform),
-      });
-    }
+    for (const t of c.tags) linked(scene, 'tag', t.tag, () => drawTag(scene, t, c.id));
   }
   w.close();
 }

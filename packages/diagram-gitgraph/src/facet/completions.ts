@@ -9,7 +9,8 @@
  * `checkout`, `switch` and `merge` (not the branch checked out, for a merge); after a
  * cherry-pick's `id:` the commit ids written so far that are not on the branch checked out (a
  * merge only with a `parent:`), after its `parent:` the parents of the merge its `id:` names,
- * quoted. Nothing is offered in
+ * quoted; after `click commit`, `click branch` and `click tag` every one the graph has, as a
+ * click may come before what it links. Nothing is offered in
  * a message, tag or other text, a title or accessibility value, or outside code. Keywords are
  * matched without regard to case.
  */
@@ -29,6 +30,7 @@ import { stringValue } from '../parser/convert.ts';
 import { GITGRAPH_TRIVIA, T } from '../parser/tokens.ts';
 import { invalidReason } from './names.ts';
 import {
+  CLICK_ITEMS,
   COLON_ITEM,
   DIRECTION_ITEMS,
   HEADER_ITEMS,
@@ -165,6 +167,29 @@ function nameItems(
     .map((label) => ({ label, kind: 'value', insertText: label, range, detail }));
 }
 
+/** What a `click` can name after `commit`, `branch` or `tag` (the token kind `after`). */
+function clickNames(
+  after: number,
+  model: GitModel,
+  quote: string | undefined,
+  typed: string,
+  range: Range
+): CompletionItem[] {
+  const always = (n: string) => quoted(n, quote);
+  if (after === T.Branch) {
+    const names = model.branches.map(({ name: n }) =>
+      quote === undefined && invalidReason(n) === undefined ? n : always(n)
+    );
+    return nameItems(names, typed, range, 'branch');
+  }
+  if (after === T.Commit) {
+    const ids = model.commits.filter((c) => c.customId).map((c) => always(c.id));
+    return nameItems(ids, typed, range, 'commit');
+  }
+  const tags = new Set(model.commits.flatMap((c) => c.tags).filter(Boolean));
+  return nameItems([...tags].map(always), typed, range, 'tag');
+}
+
 /**
  * A name where the parser expects one: a branch after `checkout`, `switch` or `merge`; a commit
  * id after a cherry-pick's `id:` or `parent:`. Over the word or string being typed, to its end.
@@ -184,6 +209,8 @@ function nameCompletions(
   const model = result.model as GitModel;
   const range = span(start, tokenEnd(tokens, probe.offset));
   const quote = QUOTES.has(typed.charAt(0)) ? typed.charAt(0) : undefined;
+  if (first === T.Click && previous !== undefined && expected.has(T.Reference))
+    return clickNames(previous, model, quote, typed, range);
   const { names, current } = branchesBefore(result.ast, model.mainBranch, start);
   if (expected.has(T.Reference) && previous !== undefined && BRANCH_TAKERS.has(previous)) {
     const labels = names
@@ -218,7 +245,7 @@ function keywordCompletions(probe: ProbeResult, text: string): CompletionItem[] 
   if (/^[\t ]*$/.test(before) && expected.has(T.GitGraph)) items.push(...HEADER_ITEMS);
   else if (BARE_HEADER_LINE.test(before)) items.push(...DIRECTION_ITEMS);
   else if (HEADER_LINE.test(before)) items.push(COLON_ITEM);
-  else items.push(...STATEMENT_ITEMS, ...OPTION_ITEMS, ...TYPE_ITEMS);
+  else items.push(...STATEMENT_ITEMS, ...OPTION_ITEMS, ...TYPE_ITEMS, ...CLICK_ITEMS);
   const end =
     prefix === ''
       ? probe.offset

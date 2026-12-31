@@ -33,6 +33,10 @@ export const LANGIUM_NAME: Readonly<Record<string, string>> = {
   ID: 'id:',
   COLON: ':',
   COMMENT: 'SINGLE_LINE_COMMENT',
+  // The words of v13's own `click` statement: names in v12.
+  CLICK: 'REFERENCE',
+  TAG_WORD: 'REFERENCE',
+  LINK_TARGET: 'REFERENCE',
 };
 
 /** Lexer tokens the parser skips: Langium's hidden group. */

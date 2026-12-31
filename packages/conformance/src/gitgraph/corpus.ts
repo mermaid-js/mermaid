@@ -136,6 +136,8 @@ export const QUIRKS: CorpusItem[] = [
   'gitGraph\rcommit\rcommit',
   'gitGraph\r\ncommit\r\n\r\ncommit\r\n',
   '%% lead\ngitGraph\ncommit',
+  // The words of v13's `click` statement are branch names to v12, and still are.
+  'gitGraph\ncommit\nbranch click\ncommit\nbranch tag\ncommit\nbranch _blank\ncommit\ncheckout click\nmerge tag\nmerge _blank',
 ].map((source, k) => ({ id: `quirk ${k}`, source }));
 
 /**
@@ -144,6 +146,33 @@ export const QUIRKS: CorpusItem[] = [
  * e2e fixtures (`e2e/diagrams/git/nightly-check/98-…` to `128-…`).
  */
 export const gitGraphCases = (): CorpusItem[] => corpusJson('gitGraph-cases.json');
+
+/**
+ * v13's own `click` statement (mermaid-js/mermaid#5599). v12 rejects it, so these are not in the
+ * gate corpus: only the grammar file and the hand-written parser are compared over them.
+ */
+export const CLICKS: CorpusItem[] = [
+  'click commit "A" "https://example.com"',
+  "click commit A 'https://example.com' 'Tip'",
+  'click branch dev "/b" _blank',
+  'click branch "dev" "/b" "Tip" _self',
+  'click tag "v1" "/t" "Tip" "_top"',
+  'click tag v1 "/t" _parent %% c',
+  'click tag tag "/t"\nclick branch click "/c"\nclick commit _blank "/d" _blank',
+  'click',
+  'click A "/a"',
+  'click commit "/a"',
+  'click commit A',
+  'click commit A "/a" "Tip" "_top" "x"',
+  'click commit A "/a" _top "Tip"',
+  'click commit A "/a" window',
+  'click merge A "/a"',
+  'click tag: "v1" "/a"',
+  'commit click commit A "/a"',
+].map((body, k) => ({
+  id: `click ${k}`,
+  source: `gitGraph\ncommit id:"A" tag:"v1"\nbranch dev\ncommit\n${body}\ncommit`,
+}));
 
 /**
  * Unclosed `%%{` directives. v12's directive regex removed one with the word after its name, or

@@ -16,6 +16,9 @@
  * `[^\n\r]` stops at LF and CR only. Where no rule matches it writes one `Error` token over the
  * characters up to the next offset where one does, as Chevrotain skips them.
  *
+ * The words of the `click` statement (`click`, `tag`, `_blank`, …), which v12 did not have, are
+ * kinds of their own. v12 lexed them as REFERENCE, so the parser takes them as names too.
+ *
  * Like the other v13 lexers it lexes the text v12 lexed (pitfall 1): the source view
  * ({@link sourceView}) cuts the comment lines, directives and dropped `;` v12 removed, and
  * marks the tag quotes it turned into `'`; every token maps back to its range in the source,
@@ -40,6 +43,7 @@ import {
   isLetter,
   isWord,
   SLASH,
+  UNDERSCORE,
 } from '@mermaid-js/core/parser-kit';
 import { commonTrivia, RuleLexer } from '@mermaid-js/shared/parser/rule';
 import type { RuleLexerOptions } from '@mermaid-js/shared/parser/rule';
@@ -89,6 +93,12 @@ const KEYWORDS: readonly (readonly [word: string, kind: number, longer: boolean]
   ['LR', T.LR, true],
   ['TB', T.TB, true],
   ['BT', T.BT, true],
+  ['click', T.Click, true],
+  ['tag', T.TagWord, true],
+  ['_self', T.LinkTarget, true],
+  ['_blank', T.LinkTarget, true],
+  ['_parent', T.LinkTarget, true],
+  ['_top', T.LinkTarget, true],
 ];
 
 /** One lex. Offsets are into {@link text}; {@link emit} maps them to the source. */
@@ -96,7 +106,7 @@ class GitGraphLexer extends RuleLexer {
   /** The end of the rule that matches at `p` (its kind in {@link kind}), or -1. */
   protected scan(p: number): number {
     const c = this.text.charCodeAt(p);
-    let e = isLetter(c) ? this.keywords(p, c) : -1;
+    let e = isLetter(c) || c === UNDERSCORE ? this.keywords(p, c) : -1;
     if (e < 0 && c === COLON) e = this.match(T.Colon, p + 1);
     if (e < 0) e = this.accessibility(p);
     if (e < 0 && isDigit(c)) e = this.int(p);

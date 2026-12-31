@@ -1,0 +1,8 @@
+@ 5:17  click commit "|A" "/b"
+  prepare: 5:17-5:18 "A"; rename to "first fix":
+  %% rename-to: first fix
+  gitGraph
+    commit id:"first fix"
+    click commit "first fix" "/a"
+    click commit "first fix" "/b"
+    click tag A "/c"

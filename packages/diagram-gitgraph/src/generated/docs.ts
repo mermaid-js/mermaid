@@ -32,4 +32,7 @@ export const gitgraphDocs: Readonly<Partial<Record<number, string>>> = {
   [T.Title]: "`title Release flow`: the title drawn above the graph (the last one wins).",
   [T.String]: "A quoted text: `\"…\"` or `'…'`; `\\` escapes the next character, and the text may span lines. Ids, messages, tags and quoted branch names.",
   [T.Reference]: "A branch name: letters, digits and `_`, with `-`, `.` and `/` inside, not ending in `.` or `/` (`feature/x.y`, `1.0.1`, `hotfix-2`). Quote any other name.",
+  [T.Click]: "`click commit \"A\" \"https://example.com\" \"Tooltip\" _blank`: links a commit's bullet and label, a branch's label or a tag. The tooltip and the target are optional; the last click on an element wins, and a click may come before what it links. Not in mermaid@12.",
+  [T.TagWord]: "`click tag \"v1.0\" \"https://example.com\"`: links every tag with this text.",
+  [T.LinkTarget]: "`_self`, `_blank`, `_parent` or `_top`: where a link opens.",
 };

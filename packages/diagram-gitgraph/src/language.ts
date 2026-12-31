@@ -6,7 +6,7 @@
  *
  * Symbols (spec #292): branch names (defined at `branch`, referenced at `checkout`, `switch`
  * and `merge`) and commit ids (defined at a commit's or merge's `id:`, referenced at a
- * cherry-pick's `id:` and `parent:`), in separate namespaces. A quoted name keeps its quotes on
+ * cherry-pick's `id:` and `parent:`), both also referenced at a `click`, in separate namespaces. A quoted name keeps its quotes on
  * rename (D191). The main branch is no symbol: its name lives in config (`mainBranchName`), so
  * it is neither renamed nor offered as a rename target's clash; the facet reads that name from
  * the document's front matter and `init` directives, as the plugin gets it from the config.
@@ -15,7 +15,7 @@
 import type { LanguageFacet } from '@mermaid-js/core/parser-kit';
 import { gitGraphCompletions } from './facet/completions.ts';
 import { gitGraphHover } from './facet/hover.ts';
-import { invalidReason, parseDocument } from './facet/names.ts';
+import { invalidReason, parseDocument, writtenName } from './facet/names.ts';
 import { gitgraphCategories } from './generated/categories.ts';
 import type { GitGraphDocument } from './parser/index.ts';
 
@@ -38,6 +38,7 @@ export const gitGraphLanguage: LanguageFacet<GitGraphDocument> = {
   categories: gitgraphCategories,
   namespaces: [['branch'], ['commit']],
   isValidId: invalidReason,
+  writtenName,
   completions: gitGraphCompletions,
   hover: gitGraphHover,
 };

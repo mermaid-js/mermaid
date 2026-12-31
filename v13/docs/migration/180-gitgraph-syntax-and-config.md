@@ -23,6 +23,11 @@
   (D269). A statement with a syntax error changes nothing; one that breaks a rule (an unknown
   branch, a merge of a branch into itself, …) keeps its place in the text but changes nothing
   either, and its error message is v13's own wording.
+- **`click` is new** (#5599): `click commit|branch|tag <name> "<url>" ["tooltip"] [target]` links a
+  commit, a branch label or a tag, under every `securityLevel` (URLs are checked as elsewhere,
+  D854). A `click` on an element the graph does not have warns `GIT_CLICK_UNKNOWN` and does
+  nothing. v12 rejects the statement; `click`, `tag` and `_blank` stay valid branch names. There
+  are no callbacks. Text output drops the links with an `ASCII_DROPPED` warning.
 - **Titles are drawn** (D265): the in-text `title` and a front-matter `title` (the in-text one
   wins), 18 px in `textColor`, `gitGraph.titleTopMargin` above the drawing.
 - **Overlapping branch labels are moved apart.** Where v12 drew branch labels over each other

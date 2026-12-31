@@ -3,7 +3,7 @@
  * sentences `sentences.spec.ts` generates.
  */
 import type { GrammarCapture } from '../../grammar-capture.ts';
-import { gitGraphGateCorpus } from '../corpus.ts';
+import { CLICKS, gitGraphGateCorpus } from '../corpus.ts';
 import {
   handWrittenVerdict,
   learnSentenceModel,
@@ -18,7 +18,7 @@ export const grammarCapture = {
     const corpus = (await gitGraphGateCorpus()).filter(
       (c) => !c.id.startsWith('unclosed directive ')
     );
-    const model = learnSentenceModel(corpus.map((c) => c.source));
+    const model = learnSentenceModel([...corpus, ...CLICKS].map((c) => c.source));
     return [
       {
         name: 'gitGraph',

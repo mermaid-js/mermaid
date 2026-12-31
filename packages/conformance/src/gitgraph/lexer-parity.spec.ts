@@ -135,11 +135,19 @@ const V12_VOCABULARY: readonly string[] = [
 describe('gitGraph lexer parity with @mermaid-js/parser@2.0.1 (Chevrotain)', () => {
   it('has 2.0.1’s token vocabulary, in its match order', () => {
     const v12 = V12_VOCABULARY;
-    const v13 = Object.values(LANGIUM_NAMES).filter((n) => n !== ERROR);
+    // The words of `click`, which v12 did not have, are REFERENCE to it like any name.
+    const { Click, TagWord, LinkTarget } = GitGraphTokenKind;
+    const words: readonly number[] = [Click, TagWord, LinkTarget];
+    const isNew = (kind: number) => words.includes(kind);
+    const v13 = Object.entries(LANGIUM_NAMES)
+      .filter(([kind, n]) => n !== ERROR && !isNew(Number(kind)))
+      .map(([, n]) => n);
     // WHITESPACE is skipped: v13 writes no token for it.
     expect([...v13, 'WHITESPACE'].sort()).toEqual([...v12].sort());
     // The diagram's own kinds are numbered in Chevrotain's order.
-    const own = Object.values(GitGraphTokenKind).map((k) => LANGIUM_NAMES[k]);
+    const own = Object.values(GitGraphTokenKind)
+      .filter((k) => !isNew(k))
+      .map((k) => LANGIUM_NAMES[k]);
     expect(own).toEqual(v12.filter((n) => own.includes(n)));
   });
 

@@ -12,6 +12,7 @@
  * | `cherry-pick id:"A"`              | `cp:A#<k>`, the k-th cherry-pick of `A`    |
  * | `branch dev`                      | `b:dev`, a repeat `b:dev@2`, …             |
  * | `checkout dev` / `switch dev`     | `co:dev#<k>`, the k-th checkout of `dev`   |
+ * | `click commit A "…"`              | `cl:commit:A#<k>`, the k-th click on it    |
  * | header, `title`, `accTitle`, `accDescr` | `st:<k>`, the k-th such line         |
  *
  * In names `%`, `>`, `@`, `#` and the characters XML 1.0 cannot hold are percent-encoded
@@ -19,7 +20,7 @@
  * id. Values are as written (D263), after string conversion.
  */
 import type { AstNode, Range } from '@mermaid-js/core/parser-kit';
-import type { GitDirection, GitWrittenType } from '../model.ts';
+import type { GitDirection, GitLinkKind, GitWrittenType } from '../model.ts';
 
 /** A name or string value and where it is (quotes included). */
 export interface GitValue {
@@ -67,6 +68,15 @@ export interface GitCherryPickNode extends AstNode<'CherryPick'> {
   tags: GitValue[];
 }
 
+/** `click commit|branch|tag <name> "<url>" ["tooltip"] [target]`. */
+export interface GitClickNode extends AstNode<'Click'> {
+  kind: GitLinkKind;
+  name: GitValue;
+  href: GitValue;
+  tooltip?: GitValue;
+  target?: GitValue;
+}
+
 /** `title …`, `accTitle: …` and `accDescr …`; `text` is the converted value. */
 export interface GitTextNode extends AstNode<'Title' | 'AccTitle' | 'AccDescr'> {
   text: string;
@@ -79,6 +89,7 @@ export type GitStatementNode =
   | GitMergeNode
   | GitCheckoutNode
   | GitCherryPickNode
+  | GitClickNode
   | GitTextNode;
 
 export interface GitGraphDocument extends AstNode<'Document'> {

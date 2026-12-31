@@ -2,7 +2,12 @@ import { gitColours, own, type GitOwners } from './ascii/colours.ts';
 import { decodeEntities } from '@mermaid-js/core/text';
 import type { TextRenderContext } from '@mermaid-js/core';
 import { asciiOptions, Canvas, cellWidth, drawText } from '@mermaid-js/core/ascii';
-import { finish, glyphSetOf, warnTextAccessibility } from '@mermaid-js/shared/ascii';
+import {
+  droppedFeatures,
+  finish,
+  glyphSetOf,
+  warnTextAccessibility,
+} from '@mermaid-js/shared/ascii';
 import type { GitLayout } from './layout/types.ts';
 import type { GitCommit, GitModel } from './model.ts';
 import { Rails } from './ascii/rails.ts';
@@ -107,6 +112,9 @@ function laneSpacing(layout: GitLayout, horizontal: boolean) {
 
 export function ascii(model: GitModel, layout: GitLayout, ctx: TextRenderContext): string {
   warnTextAccessibility(model, ctx);
+  const drops = droppedFeatures({ link: 'links and tooltips' }, { link: ['Click'] });
+  for (const link of model.links) drops.add('link', link.astId);
+  for (const warning of drops.warnings(ctx.ast)) ctx.warn(warning);
   const glyphs = glyphSetOf(ctx.config);
   const lr = model.direction === 'LR';
   const compact = asciiOptions(ctx.config).maxWidth !== undefined;

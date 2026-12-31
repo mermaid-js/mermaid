@@ -8,6 +8,7 @@ import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { parseGitGraph } from '../parser/index.ts';
 import type { GitGraphParseResult } from '../parser/index.ts';
 import { isPlain } from '@mermaid-js/shared/parser/facet';
+import { quoted } from './tables.ts';
 
 /** The `gitGraph` config keys the parse reads. */
 export interface DocumentGitConfig {
@@ -74,3 +75,10 @@ export function invalidReason(name: string, kind = 'branch'): string | undefined
   if (r.diagnostics.length === 0 && bare && more.length === 0) return undefined;
   return `'${name}' is not a bare branch name: ${BRANCH_RULE}.`;
 }
+
+/**
+ * How a bare occurrence of a `kind` writes `name`: a commit id, which only a `click` can write
+ * bare, takes quotes where it would not lex as one name.
+ */
+export const writtenName = (name: string, kind: string): string =>
+  kind === 'commit' && invalidReason(name) !== undefined ? quoted(name) : name;

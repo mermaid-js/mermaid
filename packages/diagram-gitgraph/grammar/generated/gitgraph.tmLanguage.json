@@ -105,53 +105,65 @@
       "name": "keyword.control.mermaid-gitgraph"
     },
     "rule-20": {
-      "match": ":",
-      "name": "punctuation.definition.mermaid-gitgraph"
+      "match": "click(?![-.\\/\\w]*[-\\w])",
+      "name": "keyword.control.mermaid-gitgraph"
     },
     "rule-21": {
-      "match": "[\\t ]*accDescr[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
+      "match": "tag(?![-.\\/\\w]*[-\\w])",
       "name": "keyword.control.mermaid-gitgraph"
     },
     "rule-22": {
+      "match": "_(?:self|blank|parent|top)(?![-.\\/\\w]*[-\\w])",
+      "name": "keyword.control.mermaid-gitgraph"
+    },
+    "rule-23": {
+      "match": ":",
+      "name": "punctuation.definition.mermaid-gitgraph"
+    },
+    "rule-24": {
+      "match": "[\\t ]*accDescr[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
+      "name": "keyword.control.mermaid-gitgraph"
+    },
+    "rule-25": {
       "begin": "[\\t ]*accDescr\\s*\\{",
       "end": "\\}",
       "name": "keyword.control.mermaid-gitgraph"
     },
-    "rule-23": {
+    "rule-26": {
       "match": "[\\t ]*accTitle[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
       "name": "keyword.control.mermaid-gitgraph"
     },
-    "rule-24": {
+    "rule-27": {
       "match": "[\\t ]*title(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)",
       "name": "keyword.control.mermaid-gitgraph"
     },
-    "rule-25": {
+    "rule-28": {
       "match": "0|[1-9][0-9]*(?!\\.)",
       "name": "constant.numeric.mermaid-gitgraph"
     },
-    "rule-26": {
+    "rule-29": {
       "match": "\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'",
       "name": "string.quoted.mermaid-gitgraph"
     },
-    "rule-27": {
+    "rule-30": {
       "match": "\\r?\\n"
     },
-    "rule-28": {
+    "rule-31": {
       "match": "[\\t ]+"
     },
-    "rule-29": {
+    "rule-32": {
       "match": "---[\\t ]*\\r?\\n(?:[\\S\\s]*?\\r?\\n)?---(?:\\r?\\n|(?!\\S))",
       "name": "meta.embedded.mermaid-gitgraph"
     },
-    "rule-30": {
+    "rule-33": {
       "match": "[\\t ]*%%\\{[\\S\\s]*?\\}%%(?:\\r?\\n|(?!\\S))",
       "name": "meta.embedded.mermaid-gitgraph"
     },
-    "rule-31": {
+    "rule-34": {
       "match": "[\\t ]*%%[^\\n\\r]*",
       "name": "comment.line.mermaid-gitgraph"
     },
-    "rule-32": {
+    "rule-35": {
       "match": "\\w(?:[-.\\/\\w]*[-\\w])?",
       "name": "variable.other.mermaid-gitgraph"
     },
@@ -261,6 +273,15 @@
         },
         {
           "include": "#rule-32"
+        },
+        {
+          "include": "#rule-33"
+        },
+        {
+          "include": "#rule-34"
+        },
+        {
+          "include": "#rule-35"
         }
       ]
     },

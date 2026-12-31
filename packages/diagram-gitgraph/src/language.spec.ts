@@ -83,6 +83,12 @@ describe('gitGraph isValidId (D92)', () => {
       expect(gitGraphLanguage.isValidId(bad, 'branch'), bad).toMatch(/branch name/);
   });
 
+  it('writes a bare commit id quoted where it must be', () => {
+    expect(gitGraphLanguage.writtenName?.('two words', 'commit')).toBe('"two words"');
+    expect(gitGraphLanguage.writtenName?.('A', 'commit')).toBe('A');
+    expect(gitGraphLanguage.writtenName?.('dev', 'branch')).toBe('dev');
+  });
+
   it('takes any commit id but an empty one: commit ids are always quoted', () => {
     expect(gitGraphLanguage.isValidId('two words', 'commit')).toBeUndefined();
     expect(gitGraphLanguage.isValidId('', 'commit')).toMatch(/empty/);
@@ -112,6 +118,7 @@ const STATEMENTS = [
   'checkout',
   'switch',
   'cherry-pick',
+  'click',
   'title',
   'accTitle',
   'accDescr',
@@ -229,6 +236,25 @@ describe('gitGraph completions (D95)', () => {
     expect(complete(`${graph}cherry-pick parent: ¦`)).toEqual([]);
   });
 
+  it('offers what a `click` links, its names and the link targets', () => {
+    const graph = 'gitGraph\ncommit id:"A" tag:"v1"\nbranch dev\ncommit id:"two words" tag:"v 2"\n';
+    expect(complete(`${graph}cl¦`)).toEqual(['click']);
+    expect(complete(`${graph}click ¦`)).toEqual(['commit', 'branch', 'tag']);
+    expect(complete(`${graph}click commit ¦`)).toEqual(['"A"', '"two words"']);
+    expect(complete(`${graph}click commit "t¦`)).toEqual(['"two words"']);
+    expect(complete(`${graph}click branch ¦`)).toEqual(['main', 'dev']);
+    expect(complete(`${graph}click tag ¦`)).toEqual(['"v1"', '"v 2"']);
+    expect(complete(`${graph}click tag "v1" "/a" ¦`)).toEqual([
+      '_self',
+      '_blank',
+      '_parent',
+      '_top',
+    ]);
+    expect(complete(`${graph}click tag "v1" "/a" "Tip" _b¦`)).toEqual(['_blank']);
+    expect(complete(`${graph}click tag "v1" "/a" "Tip" _blank ¦`)).toEqual([]);
+    expect(complete(`${graph}branch ¦`)).toEqual([]);
+  });
+
   it('quotes an id with the quote it does not hold', () => {
     expect(complete(`gitGraph\ncommit id:'say "hi"'\nbranch b\ncherry-pick id: ¦`)).toEqual([
       `'say "hi"'`,
@@ -273,6 +299,8 @@ describe('gitGraph hover (D93)', () => {
     expect(hover('gitGraph\ncommit ty¦pe: REVERSE')).toMatch(/^type: => \*\*`type:`\*\*/);
     expect(hover('gitGraph\ncommit type: REV¦ERSE')).toMatch(/^REVERSE => [\s\S]*crossed out/);
     expect(hover('gitGraph T¦B:')).toMatch(/^TB => [\s\S]*top to bottom/);
+    expect(hover(`${graph}click ta¦g "v1" "/a"`)).toMatch(/^tag => [\s\S]*every tag with this/);
+    expect(hover(`${graph}click tag "v1" "/a" _bl¦ank`)).toMatch(/^_blank => [\s\S]*link opens/);
   });
 
   it('explains only the keyword of a text statement', () => {
@@ -284,6 +312,7 @@ describe('gitGraph hover (D93)', () => {
   it('shows nothing on a message, a tag or a number', () => {
     expect(hover('gitGraph\ncommit msg:"F¦ix"')).toBeUndefined();
     expect(hover('gitGraph\ncommit tag:"v¦1"')).toBeUndefined();
+    expect(hover(`${graph}click tag t¦ag "/a"`)).toBeUndefined();
     expect(hover('gitGraph\nbranch dev order: 2¦')).toBeUndefined();
   });
 
@@ -298,6 +327,13 @@ describe('gitGraph hover (D93)', () => {
     expect(hover('gitGraph\ncheckout nope¦')).toBe(
       'nope => **branch** `nope`\n\nNo branch of this name is made in this graph.'
     );
+  });
+
+  it('describes what a `click` links', () => {
+    expect(hover(`${graph}click branch d¦ev "/x"`)).toMatch(/^dev => \*\*branch\*\* `dev`/);
+    expect(hover(`${graph}click commit "A¦" "/x"`)).toMatch(/^"A" => \*\*commit\*\* `A` on `main`/);
+    expect(hover(`${graph}cl¦ick commit "A" "/x"`)).toMatch(/^click => \*\*`click`\*\*/);
+    expect(hover(`${graph}click commit "A" "/¦x"`)).toBeUndefined();
   });
 
   it('says the main branch is named in config', () => {
