@@ -14,6 +14,7 @@ A ✅ indicates native platform support. See [Building an Integration](#building
 
 ### Productivity tools
 
+- [animerm.ai](https://animerm.ai/) - Browser-based editor that animates Mermaid diagrams step by step and exports GIF or MP4. ✅
 - <span id="platform-confluence"></span>[Atlassian Products](https://www.atlassian.com)
   - [Mermaid for Confluence](https://marketplace.atlassian.com/apps/1224722/mermaid-for-confluence?hosting=cloud&tab=overview)
   - [Mermaid Integration for Confluence](https://marketplace.atlassian.com/apps/1222792/mermaid-integration-for-confluence?hosting=cloud&tab=overview)
@@ -284,4 +285,4 @@ Communication tools and platforms
 - **MIME type:** `text/vnd.mermaid`
 - **List your integration:** Open a pull request on [`mermaid-js/mermaid`](https://github.com/mermaid-js/mermaid) or share in `#showcase` on [Discord](https://discord.gg/sKeNQX4Wtj).
 
-<!--- cspell:ignore Blazorade markdownview --->
+<!--- cspell:ignore animerm Blazorade markdownview --->
