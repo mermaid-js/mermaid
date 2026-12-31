@@ -107,6 +107,7 @@ async function start(): Promise<EditorView> {
     editor: view,
     service,
     uri,
+    createLanguageService,
     mermaid,
     reconfigure: StateEffect.reconfigure,
   });

@@ -33,7 +33,8 @@ interface EditorHandle {
 }
 type EditorWindow = Window & {
   editor: EditorHandle;
-  service: { get(uri: string): unknown };
+  service: { get(uri: string): unknown; close(uri: string): void };
+  createLanguageService(): EditorWindow['service'];
   uri: string;
   mermaid(options: { service: unknown; uri: string }): Promise<unknown>;
   reconfigure: { of(extension: unknown): unknown };
@@ -196,6 +197,30 @@ test('closes the old document when switching or removing the Mermaid extension',
     return { before, switched, afterRemoval: has(next) };
   });
   expect(result).toEqual({ before: true, switched: [false, true], afterRemoval: false });
+});
+
+test('keeps the document until the service changes at the same URI', async ({ page }) => {
+  await open(page);
+  const result = await page.evaluate(async () => {
+    const w = window as unknown as EditorWindow;
+    let closed = false;
+    const close = w.service.close.bind(w.service);
+    w.service.close = (uri) => {
+      closed = true;
+      close(uri);
+    };
+    const configure = async (service: EditorWindow['service']) => {
+      const extension = await w.mermaid({ service, uri: w.uri });
+      w.editor.dispatch({ effects: w.reconfigure.of(extension) });
+    };
+
+    await configure(w.service);
+    const kept = !closed && w.service.get(w.uri) !== undefined;
+    const next = w.createLanguageService();
+    await configure(next);
+    return { kept, released: w.service.get(w.uri) === undefined, active: next.get(w.uri) !== undefined };
+  });
+  expect(result).toEqual({ kept: true, released: true, active: true });
 });
 
 test('closes the document in the shared service when the editor goes away', async ({ page }) => {
