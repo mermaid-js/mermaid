@@ -317,7 +317,6 @@ describe('v12 quirks kept (spec #293, "Dates and axis")', () => {
     expect(parse('2014-1-6', 'YYYY-M-D')).toEqual(new Date(2014, 0, 6));
     expect(parse('2014-1-6', 'YYYY-MM-DD')).toBeUndefined();
     expect(parse('2014-02-30', 'YYYY-MM-DD')).toBeUndefined();
-    expect(readEndDate('2014-1-6', 'YYYY-MM-DD', NOW)).toBeUndefined();
     expect(readEndDate(' 2014-01-06 ', ' YYYY-MM-DD ', NOW)).toEqual(new Date(2014, 0, 6));
   });
 
@@ -326,7 +325,7 @@ describe('v12 quirks kept (spec #293, "Dates and axis")', () => {
     expect(readStartDate('2019-05-10', '', NOW)).toEqual(new Date(Date.UTC(2019, 4, 10)));
     expect(readStartDate('2019-09-1', '', NOW)).toEqual(new Date(2019, 8, 1));
     if (LA) expect(readStartDate('2019-05-10', '', NOW)).toEqual(new Date(2019, 4, 9, 17));
-    expect(readEndDate('2019-05-10', '', NOW)).toBeUndefined();
+    expect(readEndDate('2019-05-10', '', NOW)).toEqual(new Date(2019, 4, 10));
   });
 
   it('rejects a fallback date beyond the year 10000', () => {
@@ -418,5 +417,36 @@ describe('daylight saving time', () => {
     expect(timeFormat('%Z', new Date(2020, 9, 31))).toBe(LA ? '-0700' : '+0000');
     expect(timeFormat('%Z', new Date(2020, 10, 2))).toBe(LA ? '-0800' : '+0000');
     expect(format(new Date(2020, 10, 2), 'Z')).toBe(LA ? '-08:00' : '+00:00');
+  });
+});
+
+describe('readEndDate outside the dateFormat (#8052, #4664)', () => {
+  it.each([
+    ['2026-01-05', 'YYYY-MM-DD HH:mm', new Date(2026, 0, 5)],
+    ['2026-01-05 12:00', 'YYYY-MM-DD', new Date(2026, 0, 5, 12)],
+    ['2023-07-22 8:00', 'YYYY-MM-DD', new Date(2023, 6, 22, 8)],
+    ['2026-01-05T12:30:15.25', 'YYYY-MM-DD', new Date(2026, 0, 5, 12, 30, 15, 250)],
+    ['2014-1-6', 'YYYY-MM-DD', new Date(2014, 0, 6)],
+  ])('reads %s under %s in local time', (input, template, want) => {
+    expect(readEndDate(input, template, NOW)).toEqual(want);
+  });
+
+  // The `Date` constructor reads `0` as a day in 2000 and `task 5` as one in 2001.
+  it.each(['m1', '0', 'task 5', '3 days', 'soon', '2026', '2026-01', '05-01-2026', '12:00'])(
+    'does not read %s as a date',
+    (input) => {
+      expect(readEndDate(input, 'YYYY-MM-DD', NOW)).toBeUndefined();
+    }
+  );
+
+  it.each(['2026-02-31', '2026-13-01', '2026-01-00', '2026-01-05 24:30', '2026-01-05 12:60'])(
+    'does not roll the impossible %s over',
+    (input) => {
+      expect(readEndDate(input, 'YYYY-MM-DD HH', NOW)).toBeUndefined();
+    }
+  );
+
+  it('prefers the dateFormat', () => {
+    expect(readEndDate('2026-01-05', 'YYYY-DD-MM', NOW)).toEqual(new Date(2026, 4, 1));
   });
 });

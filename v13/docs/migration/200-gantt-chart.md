@@ -40,6 +40,11 @@ strings; the schedule is compared with v12's DB at a fixed instant). The differe
   an empty plot with no ticks; a task in a cycle of `after`/`until` keeps its row but draws no
   bar; an `x`/`X` timestamp past the `Date` range is an invalid date; a bar whose `until` is
   before its start is 0 wide. v12 drew NaN coordinates in each case.
+- **An end date need not match `dateFormat` (#8052, #4664):** a full year-month-day date, with or
+  without a time, ends a task whatever the `dateFormat`: `2026-01-05` under `YYYY-MM-DD HH:mm`, or
+  `2026-01-05 12:00` under `YYYY-MM-DD`. It is read in local time. v12 read only a start this way,
+  and gave such a task no duration. An impossible date such as `2026-02-31` still warns with
+  `GANTT_BAD_DURATION`.
 - **A task that ends before its start keeps the chart's width (D961):** its `until` names an
   earlier task or no task (then it ends at midnight today), or its end date is before its
   start. Its bar is 0 wide and its label sits beside it, at the task's start. v12 placed the
