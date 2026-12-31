@@ -1,5 +1,5 @@
 import { Kind, TokenWriter, isDigit, isLetter, lineEnd } from '@mermaid-js/core/parser-kit';
-import type { TokenStream } from '@mermaid-js/core/parser-kit';
+import type { Range, TokenStream } from '@mermaid-js/core/parser-kit';
 import { KEYWORDS, T } from './tokens.ts';
 
 interface Lexeme {
@@ -102,10 +102,16 @@ function next(src: string, from: number): Lexeme {
 }
 
 /** The original text is retained; CRLF is one token and offsets stay unchanged. */
-export function lexBowtie(src: string, from = 0): TokenStream {
+export function lexBowtie(src: string, from = 0, directives: readonly Range[] = []): TokenStream {
   const writer = new TokenWriter();
+  let dir = 0;
   for (let at = from; at < src.length; ) {
-    const token = next(src, at);
+    while (dir < directives.length && directives[dir]!.end <= at) dir++;
+    const directive = directives[dir];
+    const token =
+      directive && directive.start === at
+        ? { kind: Kind.Directive, end: directive.end }
+        : next(src, at);
     writer.push(token.kind, at, token.end);
     at = token.end;
   }

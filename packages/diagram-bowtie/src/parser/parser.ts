@@ -61,7 +61,11 @@ class BowtieParser {
   ) {
     this.pre = options.preprocessed ?? preprocess(src);
     const overLimit = src.length > (options.maxSourceLength ?? DEFAULT_LIMITS.maxSourceLength);
-    this.tokens = lexBowtie(src, overLimit ? src.length : this.pre.bodyStart);
+    this.tokens = lexBowtie(
+      src,
+      overLimit ? src.length : this.pre.bodyStart,
+      this.pre.directives.map((directive) => directive.range)
+    );
     this.ast = {
       id: 'bowtie',
       type: 'Document',
@@ -103,7 +107,9 @@ class BowtieParser {
       nodes: this.nodes,
       paths: this.paths,
     };
-    if (!this.state.diagnostics.hasErrors) validateBowtie(model, this.ast, this.state.diagnostics);
+    if (this.hasHeader) {
+      validateBowtie(model, this.ast, this.state.diagnostics, !this.state.diagnostics.hasErrors);
+    }
     const result = this.state.result(model, this.ast, this.tokens, this.options, this.probe);
     result.edgeCount = this.edges;
     result.diagnostics.sort((a, b) => a.range.start - b.range.start);

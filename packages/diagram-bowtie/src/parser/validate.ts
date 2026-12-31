@@ -6,11 +6,19 @@ import type { BowtieDocument, BowtiePathStatement } from './ast.ts';
 export function validateBowtie(
   model: BowtieModel,
   ast: BowtieDocument,
-  diagnostics: Diagnostics
+  diagnostics: Diagnostics,
+  checkCompleteness = true
 ): void {
   const byId = new Map(model.nodes.map((node) => [node.id, node]));
   const nodes = new Map(ast.children.map((node) => [node.id, node]));
   const range = (id: string): Range => nodes.get(id)?.range ?? ast.range;
+  const used = new Set<string>();
+  for (const path of model.paths) {
+    const statement = nodes.get(path.ast);
+    if (statement?.type !== 'Path') continue;
+    validatePath(path, statement, byId, used, diagnostics);
+  }
+  if (!checkCompleteness) return;
   for (const kind of ['hazard', 'topEvent'] as const) {
     if (model.nodes.filter((node) => node.kind === kind).length !== 1) {
       diagnostics.error('BOWTIE_CARDINALITY', `Declare exactly one ${kind}.`, ast.range);
@@ -20,12 +28,6 @@ export function validateBowtie(
     if (!model.nodes.some((node) => node.kind === kind)) {
       diagnostics.error('BOWTIE_CARDINALITY', `Declare at least one ${kind}.`, ast.range);
     }
-  }
-  const used = new Set<string>();
-  for (const path of model.paths) {
-    const statement = nodes.get(path.ast);
-    if (statement?.type !== 'Path') continue;
-    validatePath(path, statement, byId, used, diagnostics);
   }
   for (const node of model.nodes) {
     if (node.kind !== 'hazard' && node.kind !== 'topEvent' && !used.has(node.id)) {

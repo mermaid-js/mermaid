@@ -110,6 +110,17 @@ describe('Bowtie language facet', () => {
     expect(language.parse(completed, { keepTokens: true }).diagnostics).toEqual([]);
   });
 
+  it('replaces the whole keyword when completing inside an existing keyword', () => {
+    const { text, items } = completions(
+      bowtieFixture().replace('threat T "Routing mismatch"', 'thr|eat T "Routing mismatch"')
+    );
+    const item = items.find((entry) => entry.label === 'threat')!;
+    expect(text.slice(item.range.start, item.range.end)).toBe('threat');
+    const completed =
+      text.slice(0, item.range.start) + item.insertText + text.slice(item.range.end);
+    expect(language.parse(completed, { keepTokens: true }).diagnostics).toEqual([]);
+  });
+
   it('completes an existing header without adding sample declarations to its body', () => {
     const { text, items } = completions(bowtieFixture().replace('bowtie-beta', 'bow|tie-beta'));
     expect(items.map((item) => item.label)).toEqual(['bowtie-beta']);

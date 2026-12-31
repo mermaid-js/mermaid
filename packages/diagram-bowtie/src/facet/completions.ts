@@ -11,6 +11,7 @@ import type { BowtieNodeKind } from '../model.ts';
 import type { BowtieDocument } from '../parser/ast.ts';
 import { KEYWORDS, T } from '../parser/tokens.ts';
 
+const KEYWORD_KINDS = new Set(Object.values(KEYWORDS));
 const WORDS: Readonly<Record<string, number>> = {
   ...KEYWORDS,
   title: T.Title,
@@ -35,7 +36,7 @@ function wordRange(probe: ProbeResult, tokens: TokenStream | undefined): Range {
       if (
         tokens.start[i] === probe.prefix.start &&
         tokens.end[i]! >= probe.offset &&
-        (tokens.kind[i] === T.Id || tokens.kind[i] === T.Header)
+        (tokens.kind[i] === T.Id || KEYWORD_KINDS.has(tokens.kind[i]!))
       ) {
         return { start: probe.prefix.start, end: tokens.end[i]! };
       }
@@ -148,7 +149,7 @@ function keywordItems(
       label,
       kind: kind === T.Arrow ? 'operator' : 'keyword',
       insertText: newDiagram ? STARTER : `${label} `,
-      range: kind === T.Header ? wordRange(probe, doc.result.tokens) : probe.prefix,
+      range: KEYWORD_KINDS.has(kind) ? wordRange(probe, doc.result.tokens) : probe.prefix,
       documentation: bowtieDocs[kind] ?? label,
     });
   }

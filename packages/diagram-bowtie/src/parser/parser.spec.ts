@@ -80,6 +80,23 @@ describe('Bowtie syntax and structure', () => {
     expect(result.model.nodes.some((node) => node.id === 'C')).toBe(true);
   });
 
+  it('retains following declarations after an unclosed directive', () => {
+    const result = parseBowtie(`%%{wrap true\n${bowtieFixture()}`);
+    expect(result.diagnostics.some((item) => item.code === 'UNCLOSED_DIRECTIVE')).toBe(true);
+    expect(result.diagnostics.some((item) => item.code === 'BOWTIE_CARDINALITY')).toBe(false);
+    expect(result.model.nodes).toHaveLength(6);
+  });
+
+  it('still validates recovered complete paths alongside an unrelated syntax error', () => {
+    const source = `${bowtieFixture().replace(
+      'threatPath T -->',
+      'threatPath UNKNOWN -->'
+    )}\nbad statement`;
+    const codes = parseBowtie(source).diagnostics.map((item) => item.code);
+    expect(codes).toContain('BOWTIE_SYNTAX');
+    expect(codes).toContain('BOWTIE_UNKNOWN_ID');
+  });
+
   it('enforces the supplied node and edge limits', () => {
     const result = parseBowtie(bowtieFixture(), { maxNodes: 3, maxEdges: 2 });
     expect(result.diagnostics.map((item) => item.code)).toEqual(
