@@ -19,6 +19,7 @@
  * Fields are split into rows as v12 split them, up to its 10,000-row cap (D342).
  */
 import { checkLimit } from '@mermaid-js/core/limits';
+import type { Limits } from '@mermaid-js/core/limits';
 import { ExpectedTable, Kind, kindSet } from '@mermaid-js/core/parser-kit';
 import { STOP } from '@mermaid-js/shared/parser/support';
 import {
@@ -41,14 +42,16 @@ import { labelValue } from './convert.ts';
 import { lex } from './lexer.ts';
 import { PACKET_TRIVIA, T } from './tokens.ts';
 
-export interface PacketParseOptions extends ParseOptions {
+/**
+ * `maxNodes` is the integrator's cap on fields (core `DEFAULT_LIMITS.maxNodes` when absent,
+ * R-SEC-5).
+ */
+export interface PacketParseOptions extends ParseOptions, Partial<Pick<Limits, 'maxNodes'>> {
   /**
    * The resolved `packet` config section (`ctx.config.packet`): rows are split at
    * `bitsPerRow`, and invalid lengths fall back with a warning (D342). Defaults when absent.
    */
   config?: Readonly<Record<string, unknown>>;
-  /** The integrator's cap on fields (core `DEFAULT_LIMITS.maxNodes` when absent, R-SEC-5). */
-  maxNodes?: number;
 }
 
 export type PacketParseResult = ParseResult<PacketModel, PacketDocument>;

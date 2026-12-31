@@ -25,6 +25,7 @@
  * of a curve it was in) and carries on.
  */
 import { checkLimit } from '@mermaid-js/core/limits';
+import type { Limits } from '@mermaid-js/core/limits';
 import {
   ASCII_MAX,
   ExpectedTable,
@@ -60,10 +61,11 @@ import { isMarkdownString, labelValue } from './convert.ts';
 import { lex } from './lexer.ts';
 import { PREFIX_KEYWORDS, RADAR_TRIVIA, T, TEXT_STATEMENTS } from './tokens.ts';
 
-export interface RadarParseOptions extends ParseOptions {
-  /** The integrator's cap on axes and curves (core `DEFAULT_LIMITS.maxNodes` when absent, R-SEC-5). */
-  maxNodes?: number;
-}
+/**
+ * `maxNodes` is the integrator's cap on axes and curves (core `DEFAULT_LIMITS.maxNodes` when
+ * absent, R-SEC-5).
+ */
+export interface RadarParseOptions extends ParseOptions, Partial<Pick<Limits, 'maxNodes'>> {}
 
 export type RadarParseResult = ParseResult<RadarModel, RadarDocument>;
 

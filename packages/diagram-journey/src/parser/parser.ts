@@ -17,6 +17,7 @@
  * value there (GAPS #310, #302).
  */
 import { checkLimit } from '@mermaid-js/core/limits';
+import type { Limits } from '@mermaid-js/core/limits';
 import {
   cook,
   firstHole,
@@ -55,10 +56,11 @@ import type {
 import { lex } from './lexer.ts';
 import { T } from './tokens.ts';
 
-export interface JourneyParseOptions extends ParseOptions {
-  /** The integrator's cap on sections and tasks (core `DEFAULT_LIMITS.maxNodes` when absent, R-SEC-5). */
-  maxNodes?: number;
-}
+/**
+ * `maxNodes` is the integrator's cap on sections and tasks (core `DEFAULT_LIMITS.maxNodes` when
+ * absent, R-SEC-5).
+ */
+export interface JourneyParseOptions extends ParseOptions, Partial<Pick<Limits, 'maxNodes'>> {}
 
 export type JourneyParseResult = ParseResult<JourneyModel, JourneyDocument>;
 

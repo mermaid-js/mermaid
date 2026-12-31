@@ -42,6 +42,7 @@ import type {
 } from '@mermaid-js/core/parser-kit';
 import { holesIn, treeGrammar, TreeParser } from '@mermaid-js/shared/parser/tree';
 import { DEFAULT_LIMITS, LIMIT_CODES, checkLimit } from '@mermaid-js/core/limits';
+import type { Limits } from '@mermaid-js/core/limits';
 import { preprocess } from '@mermaid-js/core/preprocess';
 import type { PreprocessResult } from '@mermaid-js/core/preprocess';
 import { mindmapSections } from '../model.ts';
@@ -56,13 +57,15 @@ import type { MindmapDecoration, MindmapDocument, MindmapNodeNode } from './ast.
 import { KINDS, lex } from './lexer.ts';
 import { T } from './tokens.ts';
 
-export interface MindmapParseOptions extends ParseOptions {
+/**
+ * The caps, each core's `DEFAULT_LIMITS` value when absent: nodes (`maxNodes`, R-SEC-5) and tree
+ * depth, how deep a node may sit under the root (`maxDepth`).
+ */
+export interface MindmapParseOptions
+  extends ParseOptions,
+    Partial<Pick<Limits, 'maxNodes' | 'maxDepth'>> {
   /** How sections are assigned (`mindmap.colorBy`); `'branch'` when absent. */
   colorBy?: MindmapColorBy;
-  /** Node cap (core `DEFAULT_LIMITS.maxNodes`, R-SEC-5). */
-  maxNodes?: number;
-  /** Tree depth cap: how deep a node may sit under the root (core `DEFAULT_LIMITS.maxDepth`). */
-  maxDepth?: number;
 }
 
 export type MindmapParseResult = ParseResult<MindmapModel, MindmapDocument>;

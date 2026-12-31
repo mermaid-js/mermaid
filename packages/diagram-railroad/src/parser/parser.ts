@@ -18,6 +18,7 @@
  * left out of the model.
  */
 import { DEFAULT_LIMITS, LIMIT_CODES } from '@mermaid-js/core/limits';
+import type { Limits } from '@mermaid-js/core/limits';
 import { Kind, kindSet } from '@mermaid-js/core/parser-kit';
 import type { ExpectedTable, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
 import { preprocess } from '@mermaid-js/core/preprocess';
@@ -36,17 +37,16 @@ import type { RailroadNotation } from './tokens.ts';
 import { build } from './tree.ts';
 import type { Draft } from './tree.ts';
 
-export interface RailroadParseOptions extends ParseOptions {
+/**
+ * `maxDepth` caps how deep expressions may nest (core `DEFAULT_LIMITS.maxDepth`, R-SEC-5): the
+ * levels of a rule's tree, a rule's definition being level 1.
+ */
+export interface RailroadParseOptions extends ParseOptions, Partial<Pick<Limits, 'maxDepth'>> {
   /**
    * The notation to read the text as; by default the one its header names (`detectRailroad`),
    * IR when it names none.
    */
   notation?: RailroadNotation;
-  /**
-   * How deep expressions may nest (core `DEFAULT_LIMITS.maxDepth`, R-SEC-5): the levels of a
-   * rule's tree, a rule's definition being level 1.
-   */
-  maxDepth?: number;
   /**
    * For the language service (#616): a rule that fails to parse keeps the symbols of what was
    * read of it, once its name and `=` were (its name still defines the rule while it is being

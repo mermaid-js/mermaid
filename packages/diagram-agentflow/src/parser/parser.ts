@@ -29,6 +29,7 @@ import {
 import { eofNote, STOP } from '@mermaid-js/shared/parser/support';
 import type { AstId, ParseOptions, ParseResult, Range } from '@mermaid-js/core/parser-kit';
 import { LIMIT_CODES } from '@mermaid-js/core/limits';
+import type { Limits } from '@mermaid-js/core/limits';
 import { isYamlMap, parseYaml } from '@mermaid-js/core/preprocess';
 import { flowBuilderLimits, FlowParser } from '@mermaid-js/shared/parser/flow';
 import type {
@@ -55,18 +56,18 @@ import { agentflowSourceView } from './source.ts';
 import { stripLineTrailingCommas } from './trailing-commas.ts';
 import { T } from './tokens.ts';
 
-export interface AgentflowParseOptions extends ParseOptions {
+/**
+ * The caps, each core's `DEFAULT_LIMITS` value when unset: edges (`maxEdges`; v12's was 500),
+ * vertices (`maxNodes`) and flow nesting (`maxDepth`).
+ */
+export interface AgentflowParseOptions
+  extends ParseOptions,
+    Partial<Pick<Limits, 'maxEdges' | 'maxNodes' | 'maxDepth'>> {
   /**
    * v12's `maxTextSize` (the site config's): past it v12 parsed the text without its comments
    * (`agentflowSourceView`).
    */
   maxTextSize?: number;
-  /** Edge cap (core `DEFAULT_LIMITS.maxEdges`; v12's `maxEdges` was 500). */
-  maxEdges?: number;
-  /** Vertex cap (core `DEFAULT_LIMITS.maxNodes`). */
-  maxNodes?: number;
-  /** Flow nesting cap (core `DEFAULT_LIMITS.maxDepth`). */
-  maxDepth?: number;
   /** v12 `flowchart.inheritDir`, which agentflow reads (D466). */
   inheritDir?: boolean;
   /** Features claimed by extension plugins; `callbacks` silences `CALLBACK_IGNORED`. */

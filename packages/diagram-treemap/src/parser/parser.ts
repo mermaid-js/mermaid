@@ -42,6 +42,7 @@ import {
   SameLineTracker,
   strayBlankExtra,
 } from '@mermaid-js/shared/parser/line-tokens';
+import type { Limits } from '@mermaid-js/core/limits';
 import type { LineTokenView } from '@mermaid-js/shared/parser/line-tokens';
 import { foundText } from '@mermaid-js/shared/parser/support';
 import type {
@@ -85,12 +86,13 @@ import { normalise } from './normalise.ts';
 import type { ClassDefRead } from './normalise.ts';
 import { T } from './tokens.ts';
 
-export interface TreemapParseOptions extends ParseOptions {
-  /** The integrator's cap on sections and leaves (core `DEFAULT_LIMITS.maxNodes` when absent, R-SEC-5). */
-  maxNodes?: number;
-  /** How deep a row may sit under a top one (core `DEFAULT_LIMITS.maxDepth` when absent). */
-  maxDepth?: number;
-}
+/**
+ * The integrator's caps (core `DEFAULT_LIMITS` when absent, R-SEC-5): sections and leaves
+ * (`maxNodes`) and how deep a row may sit under a top one (`maxDepth`).
+ */
+export interface TreemapParseOptions
+  extends ParseOptions,
+    Partial<Pick<Limits, 'maxNodes' | 'maxDepth'>> {}
 
 export type TreemapParseResult = ParseResult<TreemapModel, TreemapDocument>;
 

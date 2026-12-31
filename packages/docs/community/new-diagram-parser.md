@@ -325,16 +325,15 @@ The parser is a function from the text to a `ParseResult`. Each grammar rule is 
 import { ExpectedTable, Kind, kindSet, ParseState, syncTo } from '@mermaid-js/core/parser-kit';
 import type { ParseOptions, ParseResult } from '@mermaid-js/core/parser-kit';
 import { checkLimit } from '@mermaid-js/core/limits';
+import type { Limits } from '@mermaid-js/core/limits';
 import { parsePreamble, tokenCursor } from '@mermaid-js/shared/parser/preamble';
 import type { TallyEntry, TallyModel } from '../model.ts';
 import type { TallyDocument, TallyEntryNode } from './ast.ts';
 import { lex } from './lexer.ts';
 import { T } from './tokens.ts';
 
-export interface TallyParseOptions extends ParseOptions {
-  /** The integrator's cap on entries (`Limits.maxNodes`). */
-  readonly maxNodes?: number;
-}
+/** The integrator's cap on entries (`Limits.maxNodes`). */
+export interface TallyParseOptions extends ParseOptions, Partial<Pick<Limits, 'maxNodes'>> {}
 
 export type TallyParseResult = ParseResult<TallyModel, TallyDocument>;
 
