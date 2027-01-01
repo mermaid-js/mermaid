@@ -12,7 +12,7 @@
  * - `create` must name a new id, and the next message must go to it; after `destroy` the next
  *   message must come from or go to it;
  * - a deactivation needs an activation open on that participant, counted over the whole
- *   diagram so far (blocks do not scope it);
+ *   diagram so far (`alt` branches each start from the activations open at the `alt` line);
  * - `activate`, `deactivate` and `destroy` do not add a participant (v12 adds one only for
  *   declarations and for message, note and menu statements).
  */
@@ -85,6 +85,8 @@ export class SequenceBuilder {
   private readonly gone = new Set<string>();
   /** Open activations per participant, over the whole diagram so far (v12 `activationCount`). */
   private readonly active = new Map<string, number>();
+  /** Entry activation counts for each open block; defined only for `alt`. */
+  private readonly altEntries: (Map<string, number> | undefined)[] = [];
   /** Messages so far, blocks included, for the `maxEdges` cap. */
   private messages = 0;
   title: string | undefined;
@@ -302,6 +304,7 @@ export class SequenceBuilder {
     const f: SequenceFragment = { kind: 'fragment', ast, fragment, sections: [first] };
     this.list.push(f);
     this.lists.push(first.statements);
+    this.altEntries.push(fragment === 'alt' ? new Map(this.active) : undefined);
     return f;
   }
 
@@ -312,17 +315,26 @@ export class SequenceBuilder {
     (f.sections as Section[]).push(s);
     this.lists.pop();
     this.lists.push(s.statements);
+    const entry = this.altEntries[this.altEntries.length - 1];
+    if (entry) {
+      this.active.clear();
+      for (const [id, count] of entry) this.active.set(id, count);
+    }
   }
 
   openRect(ast: AstId, color: string): void {
     const r: SequenceRect = { kind: 'rect', ast, color, statements: [] };
     this.list.push(r);
     this.lists.push(r.statements as SequenceStatement[]);
+    this.altEntries.push(undefined);
   }
 
   /** Close the innermost fragment or rect. */
   close(): void {
-    if (this.lists.length > 1) this.lists.pop();
+    if (this.lists.length > 1) {
+      this.lists.pop();
+      this.altEntries.pop();
+    }
   }
 
   model(warnings: Diagnostic[]): SequenceModel {

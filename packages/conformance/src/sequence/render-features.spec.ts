@@ -188,7 +188,7 @@ describe('frame title and section label below their line (#1238, D723)', () => {
 describe('notes, frames, activations, rects and boxes', () => {
   it('uses v12 class names', async () => {
     const svg = await render(
-      'box Aqua Team\nparticipant A\nend\nrect rgb(200, 220, 255)\nalt ok\nA->>+B: x\nelse no\nB-->>-A: y\nend\nend\nNote over A,B: n'
+      'box Aqua Team\nparticipant A\nend\nrect rgb(200, 220, 255)\nA->>+B: x\nalt ok\nB-->>-A: y\nelse no\nB-->>-A: z\nend\nend\nNote over A,B: n'
     );
     for (const c of [
       'note',

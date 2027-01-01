@@ -17,7 +17,7 @@ import type {
 import type { Bounds, OpenFrame } from './bounds.ts';
 import { columnSpan } from './columns.ts';
 import { REVERSE_ARROWS, alignX, centerOf, placed, type Column, type Env } from './env.ts';
-import { barX, type Geometry, type MessageX } from './geometry.ts';
+import { nextBar, type Geometry, type MessageX } from './geometry.ts';
 import type {
   ActivationLayout,
   FragmentLayout,
@@ -48,6 +48,7 @@ const TAB: Readonly<Record<FragmentKind, string>> = {
 };
 
 interface OpenBar {
+  readonly id: number;
   readonly actor: string;
   readonly startx: number;
   readonly stopx: number;
@@ -55,6 +56,10 @@ interface OpenBar {
   readonly depth: number;
   readonly ast?: AstId;
   readonly message?: AstId;
+  /** Opened by a central connection `()`, which has no matching deactivate statement. */
+  readonly central?: true;
+  /** Reopened at an `alt` divider; its top must stay pinned to the divider. */
+  readonly restored?: true;
   /** Start order: bars are listed in it. */
   readonly seq: number;
 }
@@ -106,6 +111,7 @@ export class Rows {
   /** The start order of each entry of `activations`. */
   private readonly barStarts: number[] = [];
   private started = 0;
+  private nextBarId = 0;
   readonly fragments: FragmentLayout[] = [];
   readonly rects: RectLayout[] = [];
   private readonly open: OpenBar[] = [];
@@ -151,32 +157,46 @@ export class Rows {
     }
   }
 
-  private activate(actor: string, ast?: AstId, message?: AstId): void {
-    const c = this.env.columns.get(actor);
-    if (!c) return;
-    const depth = this.open.filter((a) => a.actor === actor).length;
-    const x = barX(this.env, c, depth);
+  private activate(actor: string, ast?: AstId, message?: AstId, central = false): void {
+    const bar = nextBar(this.env, this.open, actor);
+    if (!bar) return;
     this.open.push({
+      id: this.nextBarId++,
       actor,
-      startx: x,
-      stopx: x + this.env.m.activationWidth,
+      startx: bar.startx,
+      stopx: bar.stopx,
       y: this.b.y + this.env.m.activationLead,
-      depth,
+      depth: bar.depth,
       ...(ast !== undefined ? { ast } : {}),
       ...(message !== undefined ? { message } : {}),
+      ...(central ? { central: true } : {}),
       seq: this.started++,
     });
   }
 
   private deactivate(actor: string): void {
+    for (let i = this.open.length - 1; i >= 0; i--) {
+      const a = this.open[i] as OpenBar;
+      if (a.actor === actor && !a.central) {
+        this.closeBar(i, this.b.y, false);
+        return;
+      }
+    }
+  }
+
+  private closeBar(i: number, endY: number, exact: boolean): void {
     const { m } = this.env;
-    const i = this.open.map((a) => a.actor).lastIndexOf(actor);
-    if (i < 0) return;
     const [a] = this.open.splice(i, 1) as [OpenBar];
-    let end = this.b.y;
-    if (a.y + m.activationMin > end) {
-      a.y = end - m.activationShortLead;
-      end += m.activationShortTail;
+    let end = endY;
+    if (!exact && a.y + m.activationMin > end) {
+      if (a.restored) {
+        end = a.y + m.activationMin;
+      } else {
+        a.y = end - m.activationShortLead;
+        end += m.activationShortTail;
+      }
+    } else if (end < a.y) {
+      end = a.y;
     }
     // Listed in start order, though a bar is only known when it ends.
     let at = this.barStarts.length;
@@ -193,6 +213,41 @@ export class Rows {
       depth: a.depth,
     });
     this.b.insert(a.startx, end - m.activationRise, a.stopx, end);
+  }
+
+  /** Restores open activations at an `alt` branch divider, ending branch-local bars there. */
+  private restoreOpen(snapshot: OpenBar[]): void {
+    const keep = new Set(snapshot.map((bar) => bar.id));
+    const alive = new Map<number, OpenBar>();
+    for (let i = this.open.length - 1; i >= 0; i--) {
+      const bar = this.open[i] as OpenBar;
+      if (keep.has(bar.id)) alive.set(bar.id, bar);
+      else if (bar.central) this.open.splice(i, 1);
+      else this.closeBar(i, this.b.y, true);
+    }
+    this.open.length = 0;
+    for (let k = 0; k < snapshot.length; k++) {
+      const bar = snapshot[k] as OpenBar;
+      const current = alive.get(bar.id);
+      if (current) {
+        this.open.push(current);
+      } else {
+        const next: OpenBar = {
+          id: bar.id,
+          actor: bar.actor,
+          startx: bar.startx,
+          stopx: bar.stopx,
+          y: this.b.y,
+          depth: bar.depth,
+          ...(bar.message !== undefined ? { message: bar.message } : {}),
+          ...(bar.central ? { central: true } : {}),
+          restored: true,
+          seq: this.started++,
+        };
+        snapshot[k] = next;
+        this.open.push(next);
+      }
+    }
   }
 
   /**
@@ -430,8 +485,8 @@ export class Rows {
     }
     if (s.activation === 'activate') this.activate(s.to, undefined, s.ast);
     else if (s.activation === 'deactivate') this.deactivate(s.from);
-    if (s.central === 'to' || s.central === 'both') this.activate(s.to, undefined, s.ast);
-    if (s.central === 'from' || s.central === 'both') this.activate(s.from, undefined, s.ast);
+    if (s.central === 'to' || s.central === 'both') this.activate(s.to, undefined, s.ast, true);
+    if (s.central === 'from' || s.central === 'both') this.activate(s.from, undefined, s.ast, true);
   }
 
   private selfLoop(g: MessageX, lineY: number): SelfLoop {
@@ -556,9 +611,11 @@ export class Rows {
     const index = this.fragments.length;
     this.fragments.length++;
     const sections: { ast?: AstId; y: number; text?: MeasuredLabel }[] = [];
+    const entryOpen = s.fragment === 'alt' ? [...this.open] : undefined;
     s.sections.forEach((section, i) => {
       if (i > 0) {
         b.bump(m.boxMargin.y + m.boxTextMargin.y);
+        if (entryOpen) this.restoreOpen(entryOpen);
         const text = this.titleOf(section.label, s);
         sections.push({ ...(section.ast !== undefined ? { ast: section.ast } : {}), y: b.y, text });
         b.bump(m.boxMargin.y + titleRoom(text));

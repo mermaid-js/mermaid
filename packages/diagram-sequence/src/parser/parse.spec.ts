@@ -336,3 +336,77 @@ describe('warnings', () => {
     ]);
   });
 });
+
+describe('activations inside alt branches (#3950)', () => {
+  const errors = (body: string) =>
+    parseSequence(`sequenceDiagram\n${body}`)
+      .diagnostics.filter((d) => d.severity === 'error')
+      .map((d) => d.code);
+
+  it('allows deactivating an entry-active participant independently in each branch', () => {
+    expect(
+      errors(`
+        actor Browser
+        participant Sign Up Service
+        participant User Service
+        participant Kafka
+        Browser ->>+ Sign Up Service: GET /sign_up
+        Sign Up Service ->> Sign Up Service: Validate input
+        alt invalid input
+          Sign Up Service -->>- Browser: Error
+        else valid input
+          Sign Up Service ->>+ User Service: POST /users
+          User Service --) Kafka: User Created Event Published
+          User Service -->>- Sign Up Service: 201 Created (user)
+          Sign Up Service -->>- Browser: 301 Redirect (Login page)
+        end
+        links User Service: { "Repository": "https://example.com/repository" }
+      `)
+    ).toEqual([]);
+  });
+
+  it('does not leak an activation opened in one branch into the following branch', () => {
+    expect(
+      errors(`
+        alt first
+          A->>+B: open
+        else second
+          B-->>-A: close
+        end
+      `)
+    ).toEqual(['SEQUENCE_INACTIVE']);
+  });
+
+  it('still reports an extra deactivation inside an alt branch', () => {
+    expect(
+      errors(`
+        A->>+B: open
+        alt first
+          B-->>-A: close once
+        else second
+          B-->>-A: close once
+          B-->>-A: close twice
+        end
+      `)
+    ).toEqual(['SEQUENCE_INACTIVE']);
+  });
+
+  it('scopes nested alt blocks independently', () => {
+    expect(
+      errors(`
+        A->>+B: outer
+        alt a
+          B->>+C: inner
+          alt a1
+            C-->>-B: close c
+          else a2
+            C-->>-B: close c again
+          end
+          B-->>-A: close b
+        else b
+          B-->>-A: close b again
+        end
+      `)
+    ).toEqual([]);
+  });
+});

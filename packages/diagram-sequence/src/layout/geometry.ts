@@ -51,8 +51,21 @@ interface Bar {
 }
 
 /** The x of a new activation bar on `c` with `depth` bars already open on it. */
-export const barX = (env: Env, c: Column, depth: number): number =>
+const barX = (env: Env, c: Column, depth: number): number =>
   centerOf(env, c) + env.m.half((depth - 1) * env.m.activationWidth);
+
+/** Computes depth and x span for a new activation bar on `actor`, or `undefined` if unknown. */
+export const nextBar = (
+  env: Env,
+  open: readonly { readonly actor: string }[],
+  actor: string
+): { readonly depth: number; readonly startx: number; readonly stopx: number } | undefined => {
+  const c = env.columns.get(actor);
+  if (!c) return undefined;
+  const depth = open.filter((a) => a.actor === actor).length;
+  const startx = barX(env, c, depth);
+  return { depth, startx, stopx: startx + env.m.activationWidth };
+};
 
 /**
  * The widest border-free label width inside `[lo, hi]` clear of every box border in `between`
@@ -94,7 +107,14 @@ class XPass {
         const r: Reach = { from: Infinity, to: -Infinity, width: 0 };
         this.reach.set(s, r);
         this.stack.push(r);
-        for (const section of s.sections) this.visit(section.statements);
+        const snapshot = s.fragment === 'alt' ? [...this.open] : undefined;
+        s.sections.forEach((section, i) => {
+          if (i > 0 && snapshot) {
+            this.open.length = 0;
+            this.open.push(...snapshot);
+          }
+          this.visit(section.statements);
+        });
         this.stack.pop();
       } else if (s.kind === 'rect') this.visit(s.statements);
       else if (s.kind === 'activation') {
@@ -106,11 +126,8 @@ class XPass {
   }
 
   private activate(actor: string): void {
-    const c = this.env.columns.get(actor);
-    if (!c) return;
-    const depth = this.open.filter((a) => a.actor === actor).length;
-    const x = barX(this.env, c, depth);
-    this.open.push({ actor, startx: x, stopx: x + this.env.m.activationWidth });
+    const bar = nextBar(this.env, this.open, actor);
+    if (bar) this.open.push({ actor, startx: bar.startx, stopx: bar.stopx });
   }
 
   private deactivate(actor: string): void {
