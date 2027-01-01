@@ -56,50 +56,59 @@ function segment(a: Point, b: Point, draw: (p: Point) => void): void {
 
 // The layout's plot box extends beyond the first and last tick by the outer padding.
 const plotSides = (axes: Axes) => ({
-  x0: -axes.h.padding, y0: -axes.v.padding,
-  x1: axes.h.cells - 1 + axes.h.padding, y1: axes.v.cells - 1 + axes.v.padding,
+  x0: -axes.h.padding,
+  y0: -axes.v.padding,
+  x1: axes.h.cells - 1 + axes.h.padding,
+  y1: axes.v.cells - 1 + axes.v.padding,
 });
 
 export function visiblePoint(axes: Axes, datum: XyChartDatum): boolean {
-  return datum.y !== undefined && inSides(point(axes, datum, finiteValue(datum.y), false), plotSides(axes));
+  return (
+    datum.y !== undefined &&
+    inSides(point(axes, datum, finiteValue(datum.y), false), plotSides(axes))
+  );
+}
+
+function drawLine(axes: Axes, a: Point, b: Point, draw: (cell: Point) => void): void {
+  const edge = clipEdge(a, b, plotSides(axes));
+  if (!edge) return;
+  const start = cellOf(edge.start, axes);
+  const end = cellOf(edge.end, axes);
+  if (!edge.joined) draw(start);
+  segment(start, end, draw);
+  if (!edge.open) draw(end);
+}
+
+function plotSeries(marks: Marks, axes: Axes, s: Series, stroke: string): void {
+  const sides = plotSides(axes);
+  let previous: Point | undefined;
+  let last = '';
+  for (const datum of s.plot.data) {
+    if (datum.y === undefined) {
+      previous = undefined;
+      continue;
+    }
+    const value = finiteValue(datum.y);
+    const p = point(axes, datum, value, s.plot.kind === 'bar');
+    const coord = `(${datum.x}, ${value})`;
+    const desc = `${s.name} ${coord}`;
+    if (s.plot.kind === 'bar') {
+      const base = axes.horizontal ? { ...p, x: axes.baseline } : { ...p, y: axes.baseline };
+      add(marks, base, s.glyph, s, desc);
+      segment(base, p, (cell) => add(marks, cell, s.glyph, s, desc));
+    } else if (previous) {
+      const range = `${s.name} ${last} to ${coord}`;
+      drawLine(axes, previous, p, (cell) => add(marks, cell, stroke, s, range));
+    }
+    if (inSides(p, sides)) add(marks, cellOf(p, axes), s.glyph, s, desc);
+    previous = p;
+    last = coord;
+  }
 }
 
 export function plotMarks(axes: Axes, series: readonly Series[], stroke: string): Marks {
-  const sides = plotSides(axes);
   const marks: Marks = new Map();
-  for (const s of series) {
-    let previous: Point | undefined;
-    let last = '';
-    for (const datum of s.plot.data) {
-      if (datum.y === undefined) {
-        previous = undefined;
-        continue;
-      }
-      const value = finiteValue(datum.y);
-      const p = point(axes, datum, value, s.plot.kind === 'bar');
-      const coord = `(${datum.x}, ${value})`;
-      const desc = `${s.name} ${coord}`;
-      if (s.plot.kind === 'bar') {
-        const base = axes.horizontal ? { ...p, x: axes.baseline } : { ...p, y: axes.baseline };
-        add(marks, base, s.glyph, s, desc);
-        segment(base, p, (cell) => add(marks, cell, s.glyph, s, desc));
-      } else if (previous) {
-        const range = `${s.name} ${last} to ${coord}`;
-        const edge = clipEdge(previous, p, sides);
-        if (edge) {
-          const start = cellOf(edge.start, axes);
-          const end = cellOf(edge.end, axes);
-          const draw = (cell: Point) => add(marks, cell, stroke, s, range);
-          if (!edge.joined) draw(start);
-          segment(start, end, draw);
-          if (!edge.open) draw(end);
-        }
-      }
-      if (inSides(p, sides)) add(marks, cellOf(p, axes), s.glyph, s, desc);
-      previous = p;
-      last = coord;
-    }
-  }
+  for (const s of series) plotSeries(marks, axes, s, stroke);
   return marks;
 }
 
