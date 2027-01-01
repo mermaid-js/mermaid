@@ -424,6 +424,18 @@ describe("gitGraph render: an author's branch and label colours", () => {
     });
     expect(attr(t, bullet(t, 'd')[0]!, 'fill')).toBe('#2dd4bf');
   });
+
+  it('ignores what the theme ignores: an entry of an empty list, and a list with a hole', async () => {
+    const holed = ['#aa0000'];
+    holed.length = 2;
+    const boxes = async (vars: Record<string, unknown>) => {
+      const t = await draw(EVERY, plain('default', vars));
+      return byClass(t, 'branchLabelBkg').map((n) => attrs(t, n, 'fill', 'stroke'));
+    };
+    const untouched = await boxes({});
+    expect(await boxes({ git: [], git0: '#b91c1c' })).toEqual(untouched);
+    expect(await boxes({ git: holed })).toEqual(untouched);
+  });
 });
 
 describe('gitGraph render: redux themes (v12 REDUX_GEOMETRY_THEMES)', () => {

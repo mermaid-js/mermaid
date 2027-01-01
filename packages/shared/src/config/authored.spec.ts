@@ -34,4 +34,10 @@ describe('hasAuthoredPalette (D949)', () => {
     for (const git of [[], '', ['redd'], [3], 'rgb(0, 0', undefined]) expect(has(git)).toBe(false);
     expect(hasAuthoredPalette({}, 'git')).toBe(false);
   });
+
+  it('refuses a list with a hole, as the theme does', () => {
+    const holed = ['#aa0000'];
+    holed.length = 2;
+    expect(has(holed)).toBe(false);
+  });
 });

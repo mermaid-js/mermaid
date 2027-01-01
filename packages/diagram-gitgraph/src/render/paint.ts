@@ -207,7 +207,9 @@ export function paints(
     };
   };
   const own = (name: PaletteName, slot: number): Paint | undefined =>
-    authored.has(`${name}${slot}`) || hasAuthoredPalette(ctx.config, name)
+    // The theme ignores an entry that its list has no slot for.
+    (authored.has(`${name}${slot}`) && slot < listOf(name).length) ||
+    hasAuthoredPalette(ctx.config, name)
       ? at(name, slot)
       : undefined;
   // Palette colours are literal, so the ink on them is too: under `theme: 'auto'` the fill does

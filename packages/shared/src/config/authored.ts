@@ -64,6 +64,7 @@ export function hasAuthoredPalette(
     items !== undefined &&
     items.length > 0 &&
     items.length <= MAX_PALETTE &&
-    items.every((item) => typeof item === 'string' && checkCssColor(item) !== undefined)
+    // The spread turns a hole, which `every` skips, into `undefined`: the theme refuses such a list.
+    [...items].every((item) => typeof item === 'string' && checkCssColor(item) !== undefined)
   );
 }
