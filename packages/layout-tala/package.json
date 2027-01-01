@@ -89,7 +89,7 @@
     "NOTICE"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=20.20.2"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
