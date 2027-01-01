@@ -2214,7 +2214,9 @@ where v12 and v13 differ; the other themes keep v12's colour.
   branch, a merge of a branch into itself, …) keeps its place in the text but changes nothing
   either, and its error message is v13's own wording.
 - **Titles are drawn** (D265): the in-text `title` and a front-matter `title` (the in-text one
-  wins), 18 px in `textColor`, `gitGraph.titleTopMargin` above the drawing.
+  wins), 18 px in `textColor`, `gitGraph.titleTopMargin` above the drawing. Where v12 drew the
+  title over the tags of a commit (LR) or over branch labels (TB in a redux theme), it moves up
+  until it is 4 px above them.
 - **Overlapping branch labels are moved apart.** Where v12 drew branch labels over each other
   (TB and BT: a long name after a short one, since v12 spaces lanes by the previous name only;
   LR: names of four or more lines), the lane moves out until the boxes are 10 px apart.

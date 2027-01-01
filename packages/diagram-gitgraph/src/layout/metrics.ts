@@ -127,6 +127,11 @@ export interface CommonMetrics {
   /** Config defaults: `gitGraph.titleTopMargin` (25) and `gitGraph.diagramPadding` (8). */
   readonly titleTopMargin: number;
   readonly diagramPadding: number;
+  /**
+   * Not v12: where v12 drew the title over tags or branch labels, it moves up until it is this
+   * far above them.
+   */
+  readonly titleGap: number;
 }
 
 export interface GitMetrics {
@@ -187,6 +192,7 @@ export const GIT_METRICS: GitMetrics = {
     tagFontWeight: 400,
     titleTopMargin: 25,
     diagramPadding: 8,
+    titleGap: 4,
   },
 };
 

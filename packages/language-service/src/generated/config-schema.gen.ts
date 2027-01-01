@@ -3002,7 +3002,7 @@ export const configSchema: ConfigSchema = {
           "x-mermaid": {
             "status": "honoured",
             "since": "13.0.0",
-            "reason": "As v12: a `title` (in the text or front matter, D265) has its baseline this far above the drawing. A value that is not a number of at least 0 warns `GIT_CONFIG_IGNORED` and draws with 25."
+            "reason": "As v12: a `title` (in the text or front matter, D265) has its baseline this far above the drawing, or further where it would be drawn over tags or branch labels. A value that is not a number of at least 0 warns `GIT_CONFIG_IGNORED` and draws with 25."
           }
         },
         "diagramPadding": {
