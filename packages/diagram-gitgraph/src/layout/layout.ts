@@ -6,10 +6,18 @@
  */
 import type { GitModel } from '../model.ts';
 import { arrowsOf } from './arrows.ts';
-import { apply, atBaseline, Bounds, envOf, type Env, type GitLayoutContext } from './env.ts';
+import {
+  apply,
+  atBaseline,
+  Bounds,
+  envOf,
+  tagBox,
+  type Env,
+  type GitLayoutContext,
+} from './env.ts';
 import { commitLabel, lanesOf, tagsOf } from './labels.ts';
 import { place } from './place.ts';
-import type { GitArrow, GitCommitLayout, GitLane, GitLayout, GitText } from './types.ts';
+import type { GitArrow, GitCommitLayout, GitLane, GitLayout, GitText, Rect } from './types.ts';
 
 /** Lays out a git graph in its direction. */
 export function layoutGitGraph(model: GitModel, ctx: GitLayoutContext): GitLayout {
@@ -35,7 +43,10 @@ export function layoutGitGraph(model: GitModel, ctx: GitLayoutContext): GitLayou
   });
   const arrows = arrowsOf(env, model, p);
   const drawn = drawnBounds(env, lanes, commits, arrows);
-  const title = titleOf(env, model.title, drawn);
+  const title = titleOf(env, model.title, drawn, [
+    ...lanes.flatMap((lane) => lane.label?.box ?? []),
+    ...commits.flatMap((c) => c.tags.map(tagBox)),
+  ]);
   if (title) drawn.rect(title);
   return {
     direction: model.direction,
@@ -85,10 +96,22 @@ function drawnBounds(
   return b;
 }
 
-/** The title (D265): centred over the drawing, its baseline `titleTopMargin` above 0. */
-function titleOf(env: Env, title: string | undefined, drawn: Bounds): GitText | undefined {
+/**
+ * The title (D265): centred over the drawing, its baseline `titleTopMargin` above 0. Where that
+ * would draw it over one of `labels` (the branch labels and tags), it moves up to clear it.
+ */
+function titleOf(
+  env: Env,
+  title: string | undefined,
+  drawn: Bounds,
+  labels: readonly Rect[]
+): GitText | undefined {
   if (title === undefined || title.trim() === '') return undefined;
   const t = env.text([title], env.fonts.title);
   const box = drawn.box();
-  return atBaseline(t, box.x + box.width / 2 - t.width / 2, -env.titleTopMargin);
+  const x = box.x + box.width / 2 - t.width / 2;
+  const under = labels.filter((l) => l.x < x + t.width && l.x + l.width > x);
+  const top = Math.min(...under.map((l) => l.y));
+  const clear = top - env.m.common.titleGap - (t.height - t.baseline);
+  return atBaseline(t, x, Math.min(-env.titleTopMargin, clear));
 }

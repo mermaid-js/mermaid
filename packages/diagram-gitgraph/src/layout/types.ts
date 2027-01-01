@@ -140,7 +140,7 @@ export interface GitLayout {
   /** The arrows' stroke width, and the branch lines'. */
   readonly arrowWidth: number;
   readonly lineWidth: number;
-  /** Centred over the drawing, its baseline `titleTopMargin` above 0 (D265). */
+  /** Centred over the drawing, its baseline `titleTopMargin` above 0 or higher (D265). */
   readonly title?: GitText;
   /** Everything drawn, `diagramPadding` around it: the SVG `viewBox` (D224). */
   readonly bounds: Rect;

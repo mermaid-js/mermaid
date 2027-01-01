@@ -5,7 +5,7 @@
 import type { RenderContext } from '@mermaid-js/core';
 import { decodeEntities, type FontKey } from '@mermaid-js/core/text';
 import { GIT_GEOMETRY, GIT_METRICS, type GitGeometry, type GitMetrics } from './metrics.ts';
-import type { GitText, Point, Rect, Transform } from './types.ts';
+import type { GitTagLayout, GitText, Point, Rect, Transform } from './types.ts';
 import { fontWeightOf as weightOf, lengthReader } from '@mermaid-js/shared/config/readers';
 
 /** What the layout reads from the render context. */
@@ -175,4 +175,11 @@ export class Bounds {
       height: this.y2 - this.y1 + 2 * pad,
     };
   }
+}
+
+/** The box around a tag as it is drawn. Text in a large font reaches above its flag. */
+export function tagBox(tag: GitTagLayout): Rect {
+  const b = new Bounds();
+  for (const p of tag.points) b.point(apply(tag.transform, p));
+  return b.rect(tag.text, tag.textTransform).box();
 }

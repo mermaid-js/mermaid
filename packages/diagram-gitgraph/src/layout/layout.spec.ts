@@ -413,6 +413,44 @@ describe('bounds and title (D224, D265)', () => {
     expect(lay(one(), bare).title).toBeUndefined();
     expect(lay(one('  '), bare).title).toBeUndefined();
   });
+
+  describe('with something under the title', () => {
+    const baselineOf = (l: GitLayout) => l.title!.y + l.title!.baseline;
+    const bottomOf = (l: GitLayout) => l.title!.y + l.title!.height;
+    const tagged = (...tags: string[]) =>
+      fx.git('LR', 'title Release', `commit id:"c" ${tags.map((t) => `tag:"${t}"`).join(' ')}`);
+
+    it.each([[['v1.0']], [['v1.0', 'stable', 'latest']]])('clears the tags %j by 4', (tags) => {
+      const l = lay(tagged(...tags), bare);
+      const top = Math.min(...l.commits[0]!.tags.flatMap((t) => t.points.map((p) => p.y)));
+      expect(bottomOf(l)).toBeCloseTo(top - 4);
+      expect(l.bounds.y).toBeCloseTo(l.title!.y - 8);
+    });
+
+    it('clears the text of a tag, which reaches above its flag in a large font', () => {
+      const l = lay(tagged('v1.0'), bare, { themeVariables: { tagLabelFontSize: 64 } });
+      const { points, text } = l.commits[0]!.tags[0]!;
+      expect(text.y).toBeLessThan(Math.min(...points.map((p) => p.y)));
+      expect(bottomOf(l)).toBeCloseTo(text.y - 4);
+    });
+
+    it('keeps titleTopMargin where that is enough', () => {
+      expect(baselineOf(lay(tagged('v1.0', 'stable'), { ...bare, titleTopMargin: 90 }))).toBe(-90);
+    });
+
+    it('keeps the place of v12 when the tags are beside the title', () => {
+      const commits = Array.from({ length: 9 }, (_, i) => `commit id:"${i}"`);
+      const model = fx.git('LR', 'title Hi', ...commits, 'commit tag:"a" tag:"b" tag:"c"');
+      expect(baselineOf(lay(model, bare))).toBe(-25);
+    });
+
+    it('clears the branch labels of TB by 4, which reach up to it in a redux theme only', () => {
+      const model = fx.git('TB', 'title Release', 'commit', 'branch develop', 'commit');
+      const redux = lay(model, {}, { redux: true });
+      expect(bottomOf(redux)).toBeCloseTo(redux.lanes[0]!.label!.box.y - 4);
+      expect(baselineOf(lay(model))).toBe(-25);
+    });
+  });
 });
 
 describe('invariants', () => {
@@ -458,5 +496,10 @@ describe('invariants', () => {
         x.includes('outside the bounds')
       )
     ).toBe(true);
+    const titled = fx.everything('LR', 'A long title over the git graph');
+    const t = lay(titled, { showBranches: false });
+    expect(gitLayoutViolations(titled, { ...t, title: { ...t.title!, y: -20 } })).toEqual([
+      'the title overlaps tag v1.0 of m1',
+    ]);
   });
 });
