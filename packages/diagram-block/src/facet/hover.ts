@@ -140,6 +140,12 @@ function compositeAt(nodes: readonly BlockStatementNode[], start: number): strin
   return undefined;
 }
 
+/** `accTitle` or `accDescr` at `start`: the keyword alone, without the `:` or `{` after it. */
+const accHover = (keyword: string, kind: number, start: number): Hover => ({
+  range: span(start, start + keyword.length),
+  contents: `**${code(keyword)}**\n\n${blockDocs[kind] ?? ''}`,
+});
+
 export function blockHover(at: HoverTarget, doc: DocumentView<BlockDocument>): Hover | undefined {
   const { result, text } = doc;
   const model = result.model as BlockModel;
@@ -165,11 +171,7 @@ export function blockHover(at: HoverTarget, doc: DocumentView<BlockDocument>): H
     return { range, contents };
   }
   const acc = ACC_KEYWORDS.get(t.kind);
-  if (acc !== undefined)
-    return {
-      range: span(start, start + acc.length),
-      contents: `**${code(acc)}**\n\n${blockDocs[acc === 'accTitle' ? T.AccTitle : T.AccDescr] ?? ''}`,
-    };
+  if (acc !== undefined) return accHover(acc, t.kind, start);
   const docText = blockDocs[t.kind];
   if (docText !== undefined) {
     const word = text.slice(start, end).replace(/^,\s*/, '');

@@ -208,6 +208,24 @@ describe('the block facet', () => {
     expect(hover('text')).toBeUndefined();
   });
 
+  it('hovers `block` as the header, or as the anonymous composite it opens', () => {
+    const hover = hoverIn(
+      'block\n  a\n  block\n    columns 2\n    block\n      b c d\n    end\n  end'
+    );
+    expect(hover('block')).toMatch(/^\*\*`block`\*\*\n\n/);
+    expect(hover('block')).not.toContain('Holds');
+    expect(hover('block\n    columns')).toMatch(/Columns: 2\n\nHolds 1 block$/);
+    expect(hover('block\n      b')).toMatch(/Holds 3 blocks\n\nIn a composite$/);
+  });
+
+  it('hovers a class with its styles and how many blocks use it', () => {
+    const hover = hoverIn(
+      'block\n  a b\n  classDef hot fill:#f96\n  class a,b hot\n  class a cold'
+    );
+    expect(hover('hot')).toBe('**class** `hot`\n\nStyles: `fill:#f96`\n\nUsed by 2 blocks');
+    expect(hover('cold')).toBe('**class** `cold`\n\nNo `classDef` defines it\n\nUsed by 1 block');
+  });
+
   it('hovers a composite a later mention made a circle as the circle the diagram draws', () => {
     const hover = hoverIn('block\nblock:a["Grp"]\n b c\nend\na(("x"))');
     expect(hover('a((')).toBe(
