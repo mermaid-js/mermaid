@@ -1,6 +1,6 @@
 module github.com/mermaid-js/mermaid-v13/tools/tala-oracle
 
-go 1.27.4
+go 1.27.5
 
 require github.com/d2lang/d2 v0.10.1-0.20261127151644-411e9ce52315
 
