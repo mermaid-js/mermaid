@@ -107,6 +107,8 @@ top-level subgraph is a lane, and nodes outside every subgraph go to one default
     nodes, not centred, or further right where an edge runs through that place. Where no place is
     free, the subgraph gets wider or its nodes move down. An edge can still cross a title where
     other nodes leave no room for that on either side.
+  - **Fixed:** in `LR` and `RL`, a box taller than it is wide keeps its full height across the
+    lane. v12 spaced boxes by their width, so tall boxes could cover the next lane (#9628).
   - `LR` and `RL` route on the drawn (turned) sizes; v12 routed `RL` with `TB` widths, so its
     detours could miss boxes or cut through them.
   - In `LR` (and `RL`), the flow axis is stretched by `flowAxisStretch` (average node width
