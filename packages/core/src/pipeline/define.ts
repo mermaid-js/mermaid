@@ -6,15 +6,19 @@
 import type { ExtensionPlugin } from './extensions.ts';
 import type { DiagramPlugin } from './types.ts';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a descriptor loads a diagram of any model and layout type (D920)
-type AnyDiagram = DiagramPlugin<any, any>;
-
 /** A diagram detected eagerly and loaded on first use (`mermaid`'s `LazyDiagram`). */
 export interface LazyDescriptor {
   readonly id: string;
   detector(text: string, config?: Readonly<Record<string, unknown>>): boolean;
   /** The plugin, or a module holding it as `diagram` or `default`. */
-  loader(): Promise<AnyDiagram | { diagram: AnyDiagram } | { default: AnyDiagram }>;
+  loader(): Promise<
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a descriptor loads a diagram of any model and layout type (D920)
+    | DiagramPlugin<any, any>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a descriptor loads a diagram of any model and layout type (D920)
+    | { diagram: DiagramPlugin<any, any> }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a descriptor loads a diagram of any model and layout type (D920)
+    | { default: DiagramPlugin<any, any> }
+  >;
 }
 
 const tag =
