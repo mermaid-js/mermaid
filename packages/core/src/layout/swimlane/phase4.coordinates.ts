@@ -341,6 +341,11 @@ export function assignCoordinates(
       : rowSiblingGap(ids, i, nodeGap, loopRoom, crossBefore, crossAfter)) +
     (isHorizontal ? titleRoomBetween(gWithDummies, ids, i) : 0);
 
+  // LR/RL turn the lane positions but keep boxes upright. Preserve the existing
+  // spacing for wide boxes and reserve their full height when they are taller.
+  const crossSize = (id: NodeId) =>
+    isHorizontal ? Math.max(getWidth(id), getHeight(id)) : getWidth(id);
+
   const laneWidth = Object.create(null) as Record<string, number>;
   for (const L of lanesUsed) {
     laneWidth[L] = 0;
@@ -360,11 +365,11 @@ export function assignCoordinates(
       }
     }
     for (const [L, ids] of Object.entries(perLane)) {
-      const total = rowNodesWidth(ids, getWidth, gapFor(ids));
+      const total = rowNodesWidth(ids, crossSize, gapFor(ids));
       laneWidth[L] = Math.max(laneWidth[L] ?? 0, total);
     }
     if (hasNullLane && nullIds.length) {
-      const totalNull = rowNodesWidth(nullIds, getWidth, gapFor(nullIds));
+      const totalNull = rowNodesWidth(nullIds, crossSize, gapFor(nullIds));
       laneWidth[NULL_LANE] = Math.max(laneWidth[NULL_LANE] ?? 0, totalNull);
     }
   }
@@ -401,7 +406,7 @@ export function assignCoordinates(
     rowLabelSpans.get(`${rank}:${lane}:${side}`) ?? 0;
   for (const { rank, lane } of rowLabels) {
     const rowIds = layers[rank]!.filter((id) => topLaneOf(id) === lane);
-    const nodesWidth = rowNodesWidth(rowIds, getWidth, gapFor(rowIds));
+    const nodesWidth = rowNodesWidth(rowIds, crossSize, gapFor(rowIds));
     const side = Math.max(rowLabelSpan(rank, lane, 'before'), rowLabelSpan(rank, lane, 'after'));
     const key = lane ?? NULL_LANE;
     laneWidth[key] = Math.max(laneWidth[key] ?? 0, nodesWidth + 2 * side);
@@ -458,9 +463,9 @@ export function assignCoordinates(
         y[id] = yOffset + layerH / 2;
       } else {
         // Preserve phase 3 order while spreading nodes around the lane center.
-        const widths = nodesInLane.map((id) => getWidth(id));
+        const widths = nodesInLane.map(crossSize);
         const gap = gapFor(nodesInLane);
-        const total = rowNodesWidth(nodesInLane, getWidth, gap);
+        const total = rowNodesWidth(nodesInLane, crossSize, gap);
         let start = cx - total / 2;
         for (const [i, id] of nodesInLane.entries()) {
           const w = widths[i]!;
@@ -484,7 +489,7 @@ export function assignCoordinates(
     if (!rowEdge.has(key)) {
       const inRow = layers[rank]!.filter((id) => topLaneOf(id) === lane);
       const edges = inRow.map((id) =>
-        side === 'before' ? x[id]! - getWidth(id) / 2 : x[id]! + getWidth(id) / 2
+        side === 'before' ? x[id]! - crossSize(id) / 2 : x[id]! + crossSize(id) / 2
       );
       rowEdge.set(key, side === 'before' ? Math.min(...edges) : Math.max(...edges));
     }
