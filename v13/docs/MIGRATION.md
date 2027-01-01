@@ -3316,7 +3316,7 @@ then `g.architecture-groups` with each group's `rect.node-bkg`; labels in
 - **Syntax** is v12's (the grammar is in [syntax/block.md](./syntax/block.md)): line breaks
   separate nothing, ids take `;`, `,`, `.`, `|`, `%`, `#` and Unicode, labels are quoted, and
   every error is reported, not only the first, with messages in words (R-PARSE-4). What v12
-  rejected is still rejected, except `style` and markdown strings (below).
+  rejected is still rejected, except `style`, markdown strings and `accTitle`/`accDescr` (below).
 - **Edge chains** (D442): `a --> b --> c` declares `a`, `b` and `c` and draws both edges. v12
   dropped `a`, `b` and the first edge and drew a block `undefined`.
 - **`class` before its block** (D442) gives the block the class, and the block is drawn. v12
@@ -3344,6 +3344,12 @@ then `g.architecture-groups` with each group's `rect.node-bkg`; labels in
   A plain label with emphasis marks gives the render one `MARKDOWN_NOT_READ` warning.
   `markdownAlwaysOn: true` (or `block: { markdownAlwaysOn: true }`) draws every label as
   markdown, quoted or not.
+- **`accTitle` and `accDescr`** (mermaid-js/mermaid#6524): `accTitle: …`, `accDescr: …` and
+  `accDescr { … }`, anywhere a statement goes, set the SVG's `<title>` and `<desc>` (with
+  `aria-labelledby` and `aria-describedby`), as in the other types, and draw nothing. v12's lexer
+  read them but its grammar rejected them with a parse error, so no v12 diagram holds one. A later
+  statement replaces an earlier one. The text output drops them with an `ASCII_DROPPED` warning
+  (`accessibility`).
 - **Degenerate sizes** (D445). `columns 0` lays out as `columns auto` and a span `:0` as `:1`,
   with one `BLOCK_SIZE_INVALID` warning (v12 threw or drew NaN). Spans are capped at 1,000
   columns and `space:n` at 100,000 cells, with one `BLOCK_TRUNCATED` warning; v12 kept larger

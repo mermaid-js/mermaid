@@ -29,6 +29,7 @@ import {
   BLANKS,
   END_OF_TEXT,
   OPEN_ARROW,
+  OPEN_DESCRIPTION,
   OPEN_MD_STRING,
   OPEN_STRING,
   openShape,
@@ -98,13 +99,16 @@ const RESUME = kindSet(
   T.ClassDef,
   T.Class,
   T.Style,
+  T.AccTitle,
+  T.AccDescr,
+  T.AccDescrMultilineValue,
   T.End,
   T.Eof
 );
 
 /**
- * What the lexer reads inside a shape, string, block arrow or edge label: text, directions,
- * quotes, errors (the lexer lexes on in the same state after one).
+ * What the lexer reads inside a shape, string, block arrow, edge label or `accDescr { … }`: text,
+ * directions, quotes, errors (the lexer lexes on in the same state after one).
  */
 const INSIDE = kindSet(
   Kind.Error,
@@ -119,7 +123,8 @@ const INSIDE = kindSet(
   T.MdStringStart,
   T.MdStringEnd,
   T.ArrowDirStart,
-  T.LinkLabel
+  T.LinkLabel,
+  T.AccDescrMultilineValue
 );
 
 /** Token `j`'s source range, and whether the source there reads as its text. */
@@ -226,6 +231,11 @@ export class BlockParserBase {
     if (this.probe !== undefined && this.pos === this.probeTarget) {
       this.probe.tested(kinds, this.starts[this.pos] ?? 0);
     }
+  }
+
+  /** Whether the current token is empty: a text the lexer reads once more at the end. */
+  protected emptyToken(): boolean {
+    return this.starts[this.pos] === this.ends[this.pos];
   }
 
   /** Move to the next significant token (stays on EOF). Returns the index moved from. */
@@ -425,6 +435,7 @@ export class BlockParserBase {
   private reportOpener(tokens: TokenStream, k: number, j: number): void {
     if (k === T.NodeDStart) this.unclosed(tokens, openShape(this.tokenText(tokens, j)), j);
     if (k === T.BlockArrowStart) this.unclosed(tokens, OPEN_ARROW, j);
+    if (k === T.AccDescrMultiline) this.unclosed(tokens, OPEN_DESCRIPTION, j);
     if (k === T.StartLink) {
       const at = { start: tokens.start[j] ?? 0, end: tokens.end[j] ?? 0 };
       const message = unfinishedEdgeMessage(this.tokenText(tokens, j).trim());
@@ -434,13 +445,14 @@ export class BlockParserBase {
   }
 
   /**
-   * The text ended inside a shape, a string, a block arrow, an edge label or a `classDef`,
-   * `class` or `style` line (jison's lexer returned no `EOF` there): report what was left open,
-   * the innermost opener without its closer; else that `names` were expected at the end.
+   * The text ended inside a shape, a string, a block arrow, an edge label, an accessible title
+   * or description or a `classDef`, `class` or `style` line (jison's lexer returned no `EOF`
+   * there): report what was left open, the innermost opener without its closer; else that `names`
+   * were expected at the end.
    * Lean parses omit delimiter tokens on the happy path and re-lex with delimiters here so
    * direct lean callers receive the exact same unclosed-construct diagnostic.
    */
-  private endsOpen(names: string[]): never {
+  protected endsOpen(names: string[]): never {
     const tokens = this.skippedDelimiters
       ? lex(this.src, this.pre.bodyStart, this.view, undefined, false).tokens
       : this.tokens;
@@ -504,7 +516,7 @@ export class BlockParserBase {
     while (this.curKind !== Kind.EOF) {
       if (
         this.curKind === T.Eof ||
-        ((this.starts[this.pos] ?? 0) > lineEnd && RESUME[this.curKind] === 1)
+        ((this.starts[this.pos] ?? 0) > lineEnd && RESUME[this.curKind] === 1 && !this.emptyToken())
       )
         return;
       this.next();

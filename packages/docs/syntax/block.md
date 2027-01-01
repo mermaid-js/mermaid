@@ -408,6 +408,25 @@ In this example, a class named 'blue' is defined and applied to block 'A', while
 
 The ability to style blocks individually or through classes provides a powerful tool for enhancing the visual impact and clarity of block diagrams. Whether emphasizing certain elements or maintaining a cohesive design across the diagram, these styling capabilities are central to effective diagramming. The next sections will present practical examples and use cases, followed by tips for troubleshooting common issues.
 
+### Accessibility
+
+Use `accTitle` and `accDescr` to give the diagram an accessible title and description. They are not drawn. `accDescr` takes one line after `:`, or several lines in `{ }`.
+
+```mermaid-example
+block
+  accTitle: Request path
+  accDescr {
+    A request goes from the browser to the server,
+    which reads the database.
+  }
+  columns 3
+  browser["Browser"] server["Server"] db[("Database")]
+  browser --> server
+  server --> db
+```
+
+See [Accessibility](../intro/syntax-reference.md#accessibility) for what Mermaid writes in the SVG.
+
 ### 7. Practical Examples and Use Cases
 
 The versatility of Mermaid's block diagrams becomes evident when applied to real-world scenarios. This section provides practical examples demonstrating the application of various features discussed in previous sections. These examples showcase how block diagrams can be used to represent complex systems and processes in an accessible and informative manner.

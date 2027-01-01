@@ -35,6 +35,8 @@ export const STATEMENT = [
   '`columns` or `space`',
   '`classDef`, `class` or `style`',
 ];
+export const ACC_TITLE_TEXT = ['the accessible title'];
+export const ACC_DESCR_TEXT = ['the accessible description'];
 export const STATEMENT_OR_END = [...STATEMENT.slice(0, 3), '`end`'];
 export const BLOCK = ['a block such as `b` or `b["text"]`'];
 export const LABEL = ['a quoted text such as `"text"`'];
@@ -71,7 +73,7 @@ const SIZE_HINT =
   'a span such as `:2` goes right after the first block of a statement or of a composite header';
 const LINK_HINT = 'an edge goes between two blocks, as in `a --> b`';
 const STRING_HINT = 'a quoted text goes inside a shape, as in `a["text"]`';
-const ACC_HINT = 'block diagrams have no `accTitle` or `accDescr`';
+const ACC_HINT = 'an `accTitle` or `accDescr` goes between statements, as on a line of its own';
 const RESERVED_HINT = 'this word is reserved and starts no statement';
 export const DEFAULT_HINT = 'block diagrams have no `DEFAULT` class: use another name';
 export const UNQUOTED_HINT = 'a label is written in quotes, as in `a["text"]`';
@@ -141,6 +143,12 @@ export const OPEN_ARROW: Unclosed = {
   what: 'block arrow',
   open: '<[',
   close: ']>(…)',
+};
+export const OPEN_DESCRIPTION: Unclosed = {
+  code: 'UNCLOSED_DESCRIPTION',
+  what: 'description',
+  open: 'accDescr {',
+  close: '}',
 };
 /** A shape opened with `open` and not closed. */
 export const openShape = (open: string): Unclosed => ({

@@ -202,6 +202,36 @@ describe('block SVG structure (v12 class names)', () => {
   });
 });
 
+describe('accTitle and accDescr (#6524)', () => {
+  it('writes <title> and <desc> with aria-labelledby and aria-describedby, and draws no block', async () => {
+    const { svg } = await render(
+      'block-beta\n  accTitle: My title\n  accDescr {\n    One\n    two\n  }\n  columns 1\n  a b\n'
+    );
+    const root = tags(svg)[0]!;
+    const title = attr(root, 'aria-labelledby');
+    const desc = attr(root, 'aria-describedby');
+    expect(title).toMatch(/-title$/);
+    expect(desc).toMatch(/-desc$/);
+    expect(svg).toContain(`<title id="${title}">My title</title>`);
+    expect(svg).toContain(`<desc id="${desc}">One\ntwo</desc>`);
+    expect(nodes(svg).map((t) => attr(t, 'data-id'))).toEqual(['a', 'b']);
+  });
+
+  it('writes neither without them', async () => {
+    const { svg } = await render('block\n  a\n');
+    expect(svg).not.toMatch(/<title|<desc|aria-labelledby|aria-describedby/);
+  });
+
+  it('escapes markup in both', async () => {
+    const { svg } = await render(
+      'block\n  accTitle: <script>alert(1)</script>\n  accDescr: "><img src=x onerror=alert(1)>\n  a\n'
+    );
+    assertInert(svg);
+    expect(svg).toMatch(/<title [^>]*>[^<]+<\/title>/);
+    expect(svg).toMatch(/<desc [^>]*>[^<]+<\/desc>/);
+  });
+});
+
 describe('block styles (classDef, class, style)', () => {
   it('sends a style and a class to the shape, and a class color to the label', async () => {
     const { svg } = await render(

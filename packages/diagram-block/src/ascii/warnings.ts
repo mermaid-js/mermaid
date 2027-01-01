@@ -18,7 +18,7 @@ import type {
 } from '@mermaid-js/shared/ascii';
 
 /** The feature kinds an `ASCII_DROPPED` warning names, in the order they are reported. */
-export type AsciiDroppedFeature = 'style' | 'emphasis';
+export type AsciiDroppedFeature = 'style' | 'emphasis' | 'accessibility';
 
 /** One feature kind text output dropped (D82). */
 export type AsciiDroppedWarning = SharedAsciiDroppedWarning<AsciiDroppedFeature>;
@@ -37,6 +37,7 @@ export type AsciiWarning = AsciiDroppedWarning | AsciiShapeWarning | AsciiRouteW
 const WHAT: Record<AsciiDroppedFeature, string> = {
   style: 'colours and styles (style, classDef, class)',
   emphasis: 'bold and italic text',
+  accessibility: 'accTitle and accDescr',
 };
 
 function statementIds(
@@ -103,6 +104,17 @@ function reportStyles(
   if (ids.length) dropped('style', ids);
 }
 
+function reportAccessibility(
+  model: BlockModel,
+  ast: AstNode | undefined,
+  dropped: (feature: AsciiDroppedFeature, astIds: string[]) => void
+): void {
+  if (model.accTitle === '' && model.accDescr === '') return;
+  const ids: string[] = [];
+  statementIds(ast, (n) => n.type === 'AccTitle' || n.type === 'AccDescr', ids);
+  dropped('accessibility', ids);
+}
+
 /** The warnings for one drawing. */
 export function asciiWarnings(
   model: BlockModel,
@@ -122,6 +134,7 @@ export function asciiWarnings(
     out.push(
       asciiDropped('emphasis', emphasis, labels.styleOf ? 'label formatting' : WHAT.emphasis)
     );
+  reportAccessibility(model, ast, dropped);
   const shapes: string[] = [];
   const shaped: string[] = [];
   for (const b of grid.boxes) {

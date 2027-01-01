@@ -8,8 +8,9 @@ diagrams.
 The hand-written parser in `src/parser/` implements it; `tools/gen-grammar` builds a reference
 parser, a sentence generator, highlighters and the syntax reference page from it. mermaid@12
 decides what is valid, this file is fixed to match, and the parser must match this file
-(DESIGN §4.4). One difference is chosen: a label may be a markdown string, which mermaid@12's
-grammar rejected (#1401).
+(DESIGN §4.4). Two differences are chosen, both of which mermaid@12's lexer read and its grammar
+rejected: a label may be a markdown string (#1401), and `accTitle` and `accDescr` are statements
+(#6524).
 
 **Lexer input.** The lexer reads the diagram body as mermaid@12 handed it to its lexer: front
 matter and `%%{…}%%` directives removed; CRLF and CR read as LF; `="x"` inside an HTML tag read
@@ -44,7 +45,9 @@ statement = nodeStatement
           | Composite
           | ClassDef
           | Class
-          | Style ;
+          | Style
+          | AccTitle
+          | AccDescr ;
 ```
 
 Blocks joined by edges: `a`, `a["text"]:2`, `a --> b -- "label" --> c`.
@@ -122,6 +125,15 @@ Class @Class = class CLASSENTITY_IDS STYLECLASS ;
 Style @Style = style STYLE_ENTITY_IDS STYLE_DEFINITION_DATA ;
 ```
 
+```ebnf
+AccTitle @AccTitle = acc_title acc_title_value ;
+```
+
+```ebnf
+AccDescr @AccDescr = acc_descr acc_descr_value
+                   | acc_descr_multiline_value ;
+```
+
 ## Tokens
 
 The lexer works in modes (`INITIAL` and the ones below). In each mode it tries the rules in this order and takes the first that matches; a rule may push a mode or pop back to the previous one. Rules without a token emit nothing.
@@ -157,9 +169,9 @@ Modes: `INITIAL`, `string`, `md_string`, `NODE`, `BLOCK_ARROW`, `ARROW_DIR`, `LL
 | INITIAL | style | `style\s+` | push(STYLE_STMNT) | `style a, b styles`: CSS styles for the blocks, applied after every statement. |
 | STYLE_STMNT | STYLE_ENTITY_IDS | `\w+(?:,\s*\w+)*` | pop push(STYLE_DEFINITION) |  |
 | STYLE_DEFINITION | STYLE_DEFINITION_DATA | `[^\n]*` | pop |  |
-| INITIAL | acc_title | `accTitle\s*:\s*` | push(acc_title) | Block diagrams have no `accTitle`; no statement takes it. |
+| INITIAL | acc_title | `accTitle\s*:\s*` | push(acc_title) | `accTitle: …`: the accessible title, the rest of the line; a later one replaces it. |
 | acc_title | acc_title_value | `[^\n]*` | pop |  |
-| INITIAL | acc_descr | `accDescr\s*:\s*` | push(acc_descr) | Block diagrams have no `accDescr`; no statement takes it. |
+| INITIAL | acc_descr | `accDescr\s*:\s*` | push(acc_descr) | `accDescr: …` or `accDescr { … }`: the accessible description; a later one replaces it. |
 | acc_descr | acc_descr_value | `[^\n]*` | pop |  |
 | INITIAL | — | `accDescr\s*\{\s*` | push(acc_descr_multiline) |  |
 | acc_descr_multiline | — | `[\}]` | pop |  |

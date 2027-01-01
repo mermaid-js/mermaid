@@ -37,6 +37,13 @@ const SHAPE_PARTS = new Set<number>([
 const OPENERS = new Set<number>([T.NodeDStart, T.BlockArrowStart]);
 const CLOSERS = new Set<number>([T.NodeDEnd, T.BlockArrowEnd]);
 
+/** The keyword of each token that opens an accessible title or description. */
+const ACC_KEYWORDS: ReadonlyMap<number, string> = new Map([
+  [T.AccTitle, 'accTitle'],
+  [T.AccDescr, 'accDescr'],
+  [T.AccDescrMultiline, 'accDescr'],
+]);
+
 interface Found {
   block: Block;
   parent?: Block;
@@ -133,6 +140,12 @@ function compositeAt(nodes: readonly BlockStatementNode[], start: number): strin
   return undefined;
 }
 
+/** `accTitle` or `accDescr` at `start`: the keyword alone, without the `:` or `{` after it. */
+const accHover = (keyword: string, kind: number, start: number): Hover => ({
+  range: span(start, start + keyword.length),
+  contents: `**${code(keyword)}**\n\n${blockDocs[kind] ?? ''}`,
+});
+
 export function blockHover(at: HoverTarget, doc: DocumentView<BlockDocument>): Hover | undefined {
   const { result, text } = doc;
   const model = result.model as BlockModel;
@@ -157,6 +170,8 @@ export function blockHover(at: HoverTarget, doc: DocumentView<BlockDocument>): H
     const contents = [keyword, blockDocs[T.IdBlock] ?? '', ...facts].join('\n\n');
     return { range, contents };
   }
+  const acc = ACC_KEYWORDS.get(t.kind);
+  if (acc !== undefined) return accHover(acc, t.kind, start);
   const docText = blockDocs[t.kind];
   if (docText !== undefined) {
     const word = text.slice(start, end).replace(/^,\s*/, '');

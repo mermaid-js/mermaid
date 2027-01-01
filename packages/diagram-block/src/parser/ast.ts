@@ -11,6 +11,7 @@
  * | edge `a --> b`                              | `edge:a->b`, `@2` for repeats |
  * | `classDef c …`                              | `classDef:c`, `@2` for repeats |
  * | the n-th `class` / `style` / `columns`      | `class:<n>`, `style:<n>`, `columns:<n>` |
+ * | the n-th `accTitle` / `accDescr`            | `accTitle:<n>`, `accDescr:<n>` |
  *
  * In names `%`, `>`, `@`, `#` and the characters XML 1.0 cannot hold are percent-encoded, so
  * the separators stay unambiguous and `data-ast` can hold the id. The model keeps the first
@@ -94,6 +95,11 @@ export interface BlockStyleNode extends AstNode<'Style'> {
   styles: string;
 }
 
+/** `accTitle: …`, `accDescr: …` or `accDescr { … }`; `text` is the value as set. */
+export interface BlockAccNode extends AstNode<'AccTitle' | 'AccDescr'> {
+  text: string;
+}
+
 export type BlockStatementNode =
   | BlockLeafNode
   | BlockEdgeNode
@@ -102,7 +108,8 @@ export type BlockStatementNode =
   | BlockColumnsNode
   | BlockClassDefNode
   | BlockClassNode
-  | BlockStyleNode;
+  | BlockStyleNode
+  | BlockAccNode;
 
 export interface BlockDocument extends AstNode<'Document'> {
   children: BlockStatementNode[];

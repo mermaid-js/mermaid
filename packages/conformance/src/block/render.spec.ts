@@ -173,8 +173,9 @@ describe('block render properties over the parsed corpus', () => {
       expect((await render(api(c.theme), c.source)).svg, c.id).toBe(c.r.svg);
   });
 
-  it("writes no element id but the gradient's (D182; block has no accessible title)", () => {
+  it("writes no element id but the gradient's (D182) and those of accTitle and accDescr (#6524)", () => {
     for (const c of cases) {
+      const { accTitle, accDescr } = c.r.model;
       const ids = c.tree
         .find((n, t) => t.getAttr(n, 'id') !== undefined)
         .map((n) => `${c.tree.tag(n)}#${c.tree.getAttr(n, 'id')}`);
@@ -183,6 +184,8 @@ describe('block render properties over the parsed corpus', () => {
         ...(c.r.gradient && c.r.svg.includes(`url(#${c.r.gradient})`)
           ? [`linearGradient#${c.r.gradient}`]
           : []),
+        ...(accTitle === '' ? [] : ['title#mermaid-0-title']),
+        ...(accDescr === '' ? [] : ['desc#mermaid-0-desc']),
       ]);
     }
   });

@@ -11,9 +11,9 @@ import { grammarCapture } from './capture.ts';
  * (statement types and source ranges, nested as composites nest), and the grammar agrees with
  * mermaid\@12 on accept/reject of the syntax, over the lexer gate's corpus (v12's TypeError on
  * `style`, which D443 accepts, is not syntax), unclosed directives included
- * (D884). The one difference from mermaid\@12 is the markdown string in a label (#1401), which
- * 12.2.0's grammar rejected and both v13 sides take: mermaid\@12 is asked about the source with
- * each markdown string written as a string.
+ * (D884). The differences from mermaid\@12 are the markdown string in a label (#1401) and the
+ * `accTitle` and `accDescr` statements (#6524), which 12.2.0's grammar rejected and both v13
+ * sides take: mermaid\@12 is asked about the source without them (`asV12Syntax`).
  */
 
 describe('block grammar differential', () => {
