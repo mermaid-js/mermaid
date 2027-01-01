@@ -12,6 +12,8 @@ export interface TickKey {
 }
 export interface Axis {
   cells: number;
+  padding: number;
+  raw(value: string | number): number;
   at(value: string | number): number;
   ticks: { at: number; label: ChartLabel }[];
   title: ChartLabel;
@@ -21,12 +23,17 @@ function axis(input: XyAxisLayout, cells: number): Axis {
   const range = [0, cells - 1] as const;
   const scale = input.domain ? linearScale(input.domain, range) : undefined;
   const band = bandScale(input.categories ?? [], range);
+  const raw = (value: string | number): number =>
+    scale ? scale(Number(value)) : (band(String(value)) ?? 0);
   const at = (value: string | number): number => {
-    const n = scale ? scale(Number(value)) : (band(String(value)) ?? 0);
+    const n = raw(value);
     return Number.isFinite(n) ? Math.min(cells - 1, Math.max(0, Math.round(n))) : 0;
   };
+  const span = input.range[1] - input.range[0];
   return {
     cells,
+    padding: span > 0 ? (input.outerPadding / span) * (cells - 1) : 0,
+    raw,
     at,
     title: labelOf(input.title),
     ticks: input.ticks

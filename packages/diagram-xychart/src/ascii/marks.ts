@@ -1,6 +1,7 @@
 import type { ChartGrid, ChartLabel } from '@mermaid-js/shared/ascii/chart';
 import type { XyChartDatum, XyChartPlot } from '../model.ts';
 import { finiteValue } from '../layout/walk.ts';
+import { clipEdge, inSides } from '../layout/layout.ts';
 import type { Axes } from './axes.ts';
 
 export interface Series {
@@ -33,11 +34,16 @@ function add(marks: Marks, p: Point, glyph: string, series: Series, description:
   else marks.set(key, { ...p, glyph, series, descriptions: new Set([description]) });
 }
 
-function point(axes: Axes, datum: XyChartDatum, value: number): Point {
-  const x = axes.x.at(datum.x);
-  const y = axes.y.at(value);
+function point(axes: Axes, datum: XyChartDatum, value: number, bar: boolean): Point {
+  const x = bar ? axes.x.at(datum.x) : axes.x.raw(datum.x);
+  const y = bar ? axes.y.at(value) : axes.y.raw(value);
   return axes.horizontal ? { x: y, y: x } : { x, y };
 }
+
+const cellOf = (p: Point, axes: Axes): Point => ({
+  x: Math.max(0, Math.min(axes.h.cells - 1, Math.round(p.x))),
+  y: Math.max(0, Math.min(axes.v.cells - 1, Math.round(p.y))),
+});
 
 function segment(a: Point, b: Point, draw: (p: Point) => void): void {
   const steps = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
@@ -48,7 +54,18 @@ function segment(a: Point, b: Point, draw: (p: Point) => void): void {
     });
 }
 
+// The layout's plot box extends beyond the first and last tick by the outer padding.
+const plotSides = (axes: Axes) => ({
+  x0: -axes.h.padding, y0: -axes.v.padding,
+  x1: axes.h.cells - 1 + axes.h.padding, y1: axes.v.cells - 1 + axes.v.padding,
+});
+
+export function visiblePoint(axes: Axes, datum: XyChartDatum): boolean {
+  return datum.y !== undefined && inSides(point(axes, datum, finiteValue(datum.y), false), plotSides(axes));
+}
+
 export function plotMarks(axes: Axes, series: readonly Series[], stroke: string): Marks {
+  const sides = plotSides(axes);
   const marks: Marks = new Map();
   for (const s of series) {
     let previous: Point | undefined;
@@ -59,7 +76,7 @@ export function plotMarks(axes: Axes, series: readonly Series[], stroke: string)
         continue;
       }
       const value = finiteValue(datum.y);
-      const p = point(axes, datum, value);
+      const p = point(axes, datum, value, s.plot.kind === 'bar');
       const coord = `(${datum.x}, ${value})`;
       const desc = `${s.name} ${coord}`;
       if (s.plot.kind === 'bar') {
@@ -68,9 +85,17 @@ export function plotMarks(axes: Axes, series: readonly Series[], stroke: string)
         segment(base, p, (cell) => add(marks, cell, s.glyph, s, desc));
       } else if (previous) {
         const range = `${s.name} ${last} to ${coord}`;
-        segment(previous, p, (cell) => add(marks, cell, stroke, s, range));
+        const edge = clipEdge(previous, p, sides);
+        if (edge) {
+          const start = cellOf(edge.start, axes);
+          const end = cellOf(edge.end, axes);
+          const draw = (cell: Point) => add(marks, cell, stroke, s, range);
+          if (!edge.joined) draw(start);
+          segment(start, end, draw);
+          if (!edge.open) draw(end);
+        }
       }
-      add(marks, p, s.glyph, s, desc);
+      if (inSides(p, sides)) add(marks, cellOf(p, axes), s.glyph, s, desc);
       previous = p;
       last = coord;
     }
