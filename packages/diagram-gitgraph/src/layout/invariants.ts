@@ -18,7 +18,7 @@
  * Each violation is one readable line. Comparisons allow a float tolerance.
  */
 import type { GitModel } from '../model.ts';
-import { apply, Bounds, corners } from './env.ts';
+import { apply, corners, tagBox } from './env.ts';
 import { GIT_METRICS } from './metrics.ts';
 import type { GitLayout, Point, Rect, Transform } from './types.ts';
 import {
@@ -138,11 +138,7 @@ function titleClear(layout: GitLayout, out: string[]): void {
   };
   for (const l of layout.lanes) if (l.label) clear(`the ${l.branch} label`, l.label.box);
   for (const c of layout.commits)
-    for (const t of c.tags) {
-      const b = new Bounds();
-      for (const p of t.points) b.point(apply(t.transform, p));
-      clear(`tag ${t.tag} of ${c.id}`, b.box());
-    }
+    for (const t of c.tags) clear(`tag ${t.tag} of ${c.id}`, tagBox(t));
 }
 
 function contained(layout: GitLayout, out: string[]): void {

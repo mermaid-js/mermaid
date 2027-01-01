@@ -6,18 +6,18 @@
  */
 import type { GitModel } from '../model.ts';
 import { arrowsOf } from './arrows.ts';
-import { apply, atBaseline, Bounds, envOf, type Env, type GitLayoutContext } from './env.ts';
+import {
+  apply,
+  atBaseline,
+  Bounds,
+  envOf,
+  tagBox,
+  type Env,
+  type GitLayoutContext,
+} from './env.ts';
 import { commitLabel, lanesOf, tagsOf } from './labels.ts';
 import { place } from './place.ts';
-import type {
-  GitArrow,
-  GitCommitLayout,
-  GitLane,
-  GitLayout,
-  GitTagLayout,
-  GitText,
-  Rect,
-} from './types.ts';
+import type { GitArrow, GitCommitLayout, GitLane, GitLayout, GitText, Rect } from './types.ts';
 
 /** Lays out a git graph in its direction. */
 export function layoutGitGraph(model: GitModel, ctx: GitLayoutContext): GitLayout {
@@ -94,13 +94,6 @@ function drawnBounds(
   const half = env.g.arrowWidth / 2;
   for (const a of arrows) for (const cmd of a.path) b.point(cmd, half);
   return b;
-}
-
-/** The box around a tag's flag, as its transform draws it. */
-function tagBox(tag: GitTagLayout): Rect {
-  const b = new Bounds();
-  for (const p of tag.points) b.point(apply(tag.transform, p));
-  return b.box();
 }
 
 /**

@@ -427,6 +427,13 @@ describe('bounds and title (D224, D265)', () => {
       expect(l.bounds.y).toBeCloseTo(l.title!.y - 8);
     });
 
+    it('clears the text of a tag, which reaches above its flag in a large font', () => {
+      const l = lay(tagged('v1.0'), bare, { themeVariables: { tagLabelFontSize: 64 } });
+      const { points, text } = l.commits[0]!.tags[0]!;
+      expect(text.y).toBeLessThan(Math.min(...points.map((p) => p.y)));
+      expect(bottomOf(l)).toBeCloseTo(text.y - 4);
+    });
+
     it('keeps titleTopMargin where that is enough', () => {
       expect(baselineOf(lay(tagged('v1.0', 'stable'), { ...bare, titleTopMargin: 90 }))).toBe(-90);
     });
