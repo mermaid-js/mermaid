@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authoredColours } from './authored.ts';
+import { authoredColours, hasAuthoredPalette } from './authored.ts';
 
 describe('authoredColours (D766)', () => {
   it('names the theme variables that hold a CSS colour', () => {
@@ -19,5 +19,19 @@ describe('authoredColours (D766)', () => {
   it('is empty without theme variables', () => {
     expect(authoredColours({}).size).toBe(0);
     expect(authoredColours({ themeVariables: 'nope' }).size).toBe(0);
+  });
+});
+
+describe('hasAuthoredPalette (D949)', () => {
+  const has = (git: unknown): boolean => hasAuthoredPalette({ themeVariables: { git } }, 'git');
+
+  it('accepts a list of CSS colours and its comma-separated form', () => {
+    expect(has(['#ff0000', 'rgb(0, 0, 255)'])).toBe(true);
+    expect(has('#ff0000, rgb(0, 0, 255)')).toBe(true);
+  });
+
+  it('refuses what the theme drops: an empty list, a misspelt colour, unbalanced brackets', () => {
+    for (const git of [[], '', ['redd'], [3], 'rgb(0, 0', undefined]) expect(has(git)).toBe(false);
+    expect(hasAuthoredPalette({}, 'git')).toBe(false);
   });
 });

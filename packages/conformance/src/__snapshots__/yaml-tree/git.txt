@@ -157,6 +157,7 @@ e2e/diagrams/git/nightly-check/96-should-render-with-custom-mainbranchorder.mmd 
 e2e/diagrams/git/nightly-check/97-should-render-branch-labels-with-multi-line-text-aligned-with-background-in-lr-layout.mmd 1 48be90d7613d67fb
 e2e/diagrams/git/nightly-check/98-should-render-a-cherry-pick-with-several-tags-one-of-them-empty.mmd 1 2f3a59c5bfc457a9
 e2e/diagrams/git/nightly-check/99-should-render-a-cherry-pick-with-an-empty-parent.mmd 1 a29d1c803d4ee448
+e2e/diagrams/git/nightly-check/palette-override-default-theme.mmd 1 d4cc822a8edc1df7
 e2e/diagrams/git/pr-check/11-should-render-a-gitgraph-with-cherry-pick-commit-with-custom-tag.mmd 1 c9941acccfffb46f
 e2e/diagrams/git/pr-check/17-should-render-a-simple-gitgraph-with-different-committypes-on-main-branch-vertical-branch.mmd 1 3249e62ca852d961
 e2e/diagrams/git/pr-check/22-should-render-a-simple-gitgraph-with-more-than-8-branches-overriding-variables-vertical-branch.mmd 1 3aefca863282b91e

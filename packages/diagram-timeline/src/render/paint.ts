@@ -15,13 +15,12 @@
 import type { RenderContext } from '@mermaid-js/core';
 import {
   checkColor,
-  checkCssColor,
   type Attrs,
   type OutlinePaint,
   type Paint,
   type SafeValue,
 } from '@mermaid-js/core/svg';
-import { authoredColours } from '@mermaid-js/shared/config/authored';
+import { authoredColours, hasAuthoredPalette } from '@mermaid-js/shared/config/authored';
 import { TIMELINE_PALETTE_IGNORED } from '../codes.ts';
 import { boxStrokes, scaleColors } from '../layout/env.ts';
 
@@ -151,48 +150,6 @@ export interface ScaleOverrides {
   color(name: ScalePalette, slot: number, bright: boolean): Paint | undefined;
 }
 
-const MAX_PALETTE = 64;
-
-/**
- * Splits on top-level commas (outside parentheses), trims parts and drops empty ones, returning
- * undefined on unbalanced parentheses — matching core's `splitTopLevel(raw, 'comma')`.
- */
-function splitPalette(raw: string): string[] | undefined {
-  const out: string[] = [];
-  let depth = 0;
-  let start = 0;
-  const push = (end: number) => {
-    const item = raw.slice(start, end).trim();
-    if (item !== '') out.push(item);
-    start = end + 1;
-  };
-  for (let i = 0; i < raw.length; i++) {
-    const ch = raw[i];
-    if (ch === '(') depth++;
-    else if (ch === ')' && --depth < 0) return undefined;
-    else if (ch === ',' && depth === 0) push(i);
-  }
-  if (depth !== 0) return undefined;
-  push(raw.length);
-  return out;
-}
-
-/** Whether `config.themeVariables[name]` is a non-empty valid whole-list palette override. */
-function hasAuthoredList(config: RenderContext['config'], name: ScalePalette): boolean {
-  const vars: unknown = config.themeVariables;
-  if (typeof vars !== 'object' || vars === null || !Object.hasOwn(vars, name)) return false;
-  const raw = (vars as Record<string, unknown>)[name];
-  let items: unknown[] | undefined;
-  if (Array.isArray(raw)) items = raw;
-  else if (typeof raw === 'string') items = splitPalette(raw);
-  return (
-    items !== undefined &&
-    items.length > 0 &&
-    items.length <= MAX_PALETTE &&
-    items.every((item) => typeof item === 'string' && checkCssColor(item) !== undefined)
-  );
-}
-
 export function scaleOverrides(ctx: Pick<RenderContext, 'theme' | 'config'>): ScaleOverrides {
   const { theme, config } = ctx;
   const authored = authoredColours(config);
@@ -200,7 +157,7 @@ export function scaleOverrides(ctx: Pick<RenderContext, 'theme' | 'config'>): Sc
   const hasList = (name: ScalePalette): boolean => {
     let hit = lists.get(name);
     if (hit === undefined) {
-      hit = hasAuthoredList(config, name);
+      hit = hasAuthoredPalette(config, name);
       lists.set(name, hit);
     }
     return hit;

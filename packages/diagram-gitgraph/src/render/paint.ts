@@ -11,6 +11,10 @@
  * Three colours a theme may set over that (D909), each read only where the theme sets it:
  * `gitInk` and `gitTextInk` replace `nodeBorder` on the first branch and on the texts, and
  * `gitBranchLabelBkg<slot>` fills the label box of a branch coloured by the border palette.
+ *
+ * A branch or label colour the author wrote (`git<n>`, `gitInv<n>`, `gitBranchLabel<n>`,
+ * `commitLabelColor`, `tagLabelBackground`, …) wins over the node colours and the border palette
+ * in every theme, as timeline's `cScale<n>` does (D949).
  */
 import type { RenderContext } from '@mermaid-js/core';
 import {
@@ -23,6 +27,7 @@ import {
   type SafeValue,
   type ThemeRef,
 } from '@mermaid-js/core/svg';
+import { authoredColours, hasAuthoredPalette } from '@mermaid-js/shared/config/authored';
 import { GIT_PAINT } from './variables.ts';
 
 export type Theme = RenderContext['theme'];
@@ -69,7 +74,7 @@ export interface Paints {
   readonly commitLabel: {
     readonly text: Paint;
     readonly fill: Paint;
-    readonly opacity?: number;
+    readonly opacity?: number | undefined;
     readonly size: Length;
   };
   readonly tag: {
@@ -94,6 +99,36 @@ export interface Paints {
 
 /** What a theme gives a colour variable it has no value or rule for. */
 const UNSET = 'currentColor';
+
+/** The author's own colours for one branch; undefined where the author wrote none. */
+interface AuthoredLane {
+  readonly ink: Paint | undefined;
+  readonly highlight: Paint | undefined;
+  readonly name: Paint | undefined;
+}
+
+/**
+ * `lane` with the author's colours over the theme's. A branch colour fills the name's box too, as
+ * in classic, unless the theme draws every box in `mainBkg` (`keepBox`, neo); the name then takes
+ * `nameOn`, an ink that reads on that fill, unless the author wrote one.
+ */
+function authoredLane(
+  lane: SlotPaint,
+  own: AuthoredLane,
+  keepBox: boolean,
+  nameOn: (fill: Paint) => Paint
+): SlotPaint {
+  const { ink } = own;
+  const highlight = own.highlight ?? ink;
+  const filled = ink !== undefined && !keepBox;
+  return {
+    ink: ink ?? lane.ink,
+    highlight: highlight ? { fill: highlight, stroke: highlight } : lane.highlight,
+    box: filled ? { ...lane.box, fill: ink, stroke: ink } : lane.box,
+    name: own.name ?? (filled ? nameOn(ink) : lane.name),
+  };
+}
+
 /** v12's cherry-pick ink where a theme sets none: white (v12 `isDark ? '#000000' : '#fff'`). */
 const CHERRY_INK = checkColor('#ffffff')!;
 
@@ -102,11 +137,12 @@ const weightOf = (value: string): SafeValue | undefined =>
   value === 'normal' || value === '400' ? undefined : (value as SafeValue);
 
 export function paints(
-  ctx: Pick<RenderContext, 'theme'>,
+  ctx: Pick<RenderContext, 'theme' | 'config'>,
   titled: boolean,
   colours: Pick<Theme, 'color' | 'palette'> = ctx.theme
 ): Paints {
   const { theme } = ctx;
+  const authored = authoredColours(ctx.config);
   const colorOr = (name: string, fallback: Paint): Paint =>
     theme.value(name) === UNSET ? fallback : colours.color(name);
   const nodeColors = flagOf(theme, GIT_PAINT.nodeColors);
@@ -141,7 +177,7 @@ export function paints(
   const boxFill = (slot: number, fallback: Paint): Paint =>
     colorOr(`${GIT_PAINT.branchLabelBkg}${slot}`, fallback);
 
-  const laneOf = (slot: number): SlotPaint => {
+  const themeLane = (slot: number): SlotPaint => {
     if (plain(slot)) {
       return {
         ink: mainInk,
@@ -170,19 +206,43 @@ export function paints(
       name: at('gitBranchLabel', slot),
     };
   };
+  const own = (name: PaletteName, slot: number): Paint | undefined =>
+    authored.has(`${name}${slot}`) || hasAuthoredPalette(ctx.config, name)
+      ? at(name, slot)
+      : undefined;
+  // Palette colours are literal, so the ink on them is too: under `theme: 'auto'` the fill does
+  // not switch with the page.
+  const nameOn = (fill: Paint): Paint =>
+    theme.ink(fill) ?? checkColor(theme.value('nodeTextColor')) ?? textInk;
+  const laneOf = (slot: number): SlotPaint => {
+    const lane = themeLane(slot);
+    // Here the theme draws the git palettes, the author's entries included.
+    if (!bordered && !plain(slot)) return lane;
+    const colors = {
+      ink: own('git', slot),
+      highlight: own('gitInv', slot),
+      name: own('gitBranchLabel', slot),
+    };
+    return authoredLane(lane, colors, nodeColors && paletteColors, nameOn);
+  };
   const lanes = new Map<number, SlotPaint>();
 
   const shadow = theme.value('dropShadow') === 'none' ? undefined : theme.filter('dropShadow');
-  const commitLabel = nodeColors
-    ? { text: textInk, fill: 'none' as const }
-    : {
-        text: colours.color('commitLabelColor'),
-        fill: colours.color('commitLabelBackground'),
-        opacity: CLASSIC_LABEL_OPACITY,
-      };
-  const tag = nodeColors
-    ? { fill: mainBkg, stroke: mainInk, filter: shadow }
-    : { fill: colours.color('tagLabelBackground'), stroke: colours.color('tagLabelBorder') };
+  // A label colour: the variable where the theme draws with it or the author wrote it.
+  const labelColor = (name: string, nodePaint: Paint, alias = name): Paint =>
+    nodeColors && !authored.has(name) && !authored.has(alias) ? nodePaint : colours.color(name);
+  const commitText = labelColor('commitLabelColor', textInk);
+  const commitFill = labelColor('commitLabelBackground', 'none');
+  const commitLabel = {
+    text: commitText,
+    fill: commitFill,
+    opacity: commitFill === 'none' ? undefined : CLASSIC_LABEL_OPACITY,
+  };
+  const tag = {
+    fill: labelColor('tagLabelBackground', mainBkg),
+    stroke: labelColor('tagLabelBorder', mainInk, 'tagBorder'),
+    filter: nodeColors ? shadow : undefined,
+  };
   return {
     slot(index) {
       if (!bordered) return index % GIT_SLOTS;

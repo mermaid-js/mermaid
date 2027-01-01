@@ -45,6 +45,19 @@ const literal = (theme: string, extra: Record<string, unknown> = {}): Mermaid =>
     output: { cssVariables: false },
     themeVariables: { ...NODE, ...GIT, ...extra },
   } as MermaidConfig);
+/**
+ * As `literal`, without the branch and label colours that an author's value turns on in every
+ * theme: what the redux, neo and default themes draw with the node colours alone.
+ */
+const plain = (theme: string, extra: Record<string, unknown> = {}): Mermaid => {
+  const { nodeBorder, mainBkg, primaryColor, lineColor, textColor, tagLabelColor } = NODE;
+  const base = { nodeBorder, mainBkg, primaryColor, lineColor, textColor, tagLabelColor };
+  return deterministicApi({
+    theme,
+    output: { cssVariables: false },
+    themeVariables: { ...base, ...extra },
+  } as MermaidConfig);
+};
 const cls = (tree: SvgView, n: SvgElement): string[] => (tree.getAttr(n, 'class') ?? '').split(' ');
 const byClass = (tree: SvgView, c: string): SvgElement[] =>
   tree.find((n, t) => cls(t, n).includes(c));
@@ -299,7 +312,10 @@ function attr(t: SvgView, n: SvgElement, name: string): string | undefined {
 
 describe('gitGraph render: neo themes (v12 genColor, NEO_THEMES)', () => {
   it('draws the first branch in nodeBorder and the others from the git palettes, classic geometry (D266)', async () => {
-    const t = await draw(EVERY, literal('neo'));
+    const t = await draw(
+      EVERY,
+      plain('neo', { git1: GIT.git1, gitBranchLabel1: GIT.gitBranchLabel1 })
+    );
     expect(attrs(t, bullet(t, 'n')[0]!, 'fill', 'stroke', 'r')).toEqual({
       fill: NODE.nodeBorder,
       stroke: NODE.nodeBorder,
@@ -328,7 +344,7 @@ describe('gitGraph render: neo themes (v12 genColor, NEO_THEMES)', () => {
   });
 
   it('takes the node colours for labels, tags and bullet insides, and a 4 2 dash', async () => {
-    const t = await draw(EVERY, literal('neo'));
+    const t = await draw(EVERY, plain('neo'));
     expect(attr(t, byClass(t, 'commit-label')[0]!, 'fill')).toBe(NODE.nodeBorder);
     expect(attrs(t, byClass(t, 'commit-label-bkg')[0]!, 'fill', 'opacity')).toEqual({
       fill: 'none',
@@ -345,9 +361,74 @@ describe('gitGraph render: neo themes (v12 genColor, NEO_THEMES)', () => {
   });
 });
 
+describe("gitGraph render: an author's branch and label colours", () => {
+  const LABELS = {
+    commitLabelColor: NODE.commitLabelColor,
+    commitLabelBackground: NODE.commitLabelBackground,
+    tagLabelBackground: NODE.tagLabelBackground,
+    tagLabelBorder: NODE.tagLabelBorder,
+  };
+  const THEMES = ['default', 'dark', 'redux', 'redux-dark', 'redux-color', 'neo', 'classic'];
+
+  it.each(THEMES)('draws git<n>, gitInv<n> and gitBranchLabel<n> in %s', async (theme) => {
+    const t = await draw(EVERY, plain(theme, GIT));
+    expect(attr(t, bullet(t, 'n')[0]!, 'fill')).toBe(GIT.git0);
+    expect(attr(t, bullet(t, 'd')[0]!, 'fill')).toBe(GIT.git1);
+    expect(attr(t, bullet(t, 'h')[0]!, 'fill')).toBe(GIT.gitInv0);
+    expect(byClass(t, 'arrow0').map((n) => attr(t, n, 'stroke'))).toContain(GIT.git0);
+    expect(attr(t, byClass(t, 'branch-label0')[0]!, 'fill')).toBe(GIT.gitBranchLabel0);
+    expect(attr(t, byClass(t, 'branch-label1')[0]!, 'fill')).toBe(GIT.gitBranchLabel1);
+    // neo keeps its `mainBkg` boxes with the gradient outline.
+    const boxes = byClass(t, 'branchLabelBkg').map((n) => attr(t, n, 'fill'));
+    expect(boxes).toEqual(theme === 'neo' ? [NODE.mainBkg, NODE.mainBkg] : [GIT.git0, GIT.git1]);
+  });
+
+  it.each(THEMES)('draws the commit and tag label colours in %s', async (theme) => {
+    const t = await draw(EVERY, plain(theme, LABELS));
+    expect(attr(t, byClass(t, 'commit-label')[0]!, 'fill')).toBe(LABELS.commitLabelColor);
+    expect(attrs(t, byClass(t, 'commit-label-bkg')[0]!, 'fill', 'opacity')).toEqual({
+      fill: LABELS.commitLabelBackground,
+      opacity: '0.5',
+    });
+    expect(attrs(t, byClass(t, 'tag-label-bkg')[0]!, 'fill', 'stroke')).toEqual({
+      fill: LABELS.tagLabelBackground,
+      stroke: LABELS.tagLabelBorder,
+    });
+  });
+
+  it('takes a whole git list, and tagBorder for the tag outline', async () => {
+    const t = await draw(
+      EVERY,
+      plain('default', { git: ['#aa0000', '#00aa00'], tagBorder: '#0b0b0b' })
+    );
+    expect(attr(t, bullet(t, 'n')[0]!, 'fill')).toBe('#aa0000');
+    expect(attr(t, bullet(t, 'd')[0]!, 'fill')).toBe('#00aa00');
+    expect(attr(t, byClass(t, 'tag-label-bkg')[0]!, 'stroke')).toBe('#0b0b0b');
+  });
+
+  it('writes a branch name in an ink that reads on a dark branch colour', async () => {
+    const navy = deterministicApi({
+      theme: 'default',
+      output: { cssVariables: false },
+      themeVariables: { git0: '#000080' },
+    } as MermaidConfig);
+    const t = await draw(EVERY, navy);
+    expect(attr(t, byClass(t, 'branch-label0')[0]!, 'fill')).toBe('#ffffff');
+  });
+
+  it("leaves the theme's colours on a branch the author did not colour", async () => {
+    const t = await draw(EVERY, plain('default', { git0: GIT.git0 }));
+    expect(attrs(t, byClass(t, 'branchLabelBkg')[1]!, 'fill', 'stroke')).toEqual({
+      fill: '#f0fdfa',
+      stroke: '#2dd4bf',
+    });
+    expect(attr(t, bullet(t, 'd')[0]!, 'fill')).toBe('#2dd4bf');
+  });
+});
+
 describe('gitGraph render: redux themes (v12 REDUX_GEOMETRY_THEMES)', () => {
   it('draws every branch in nodeBorder, with redux geometry', async () => {
-    const t = await draw(EVERY, literal('redux'));
+    const t = await draw(EVERY, plain('redux'));
     for (const id of ['n', 'd'])
       expect(attrs(t, bullet(t, id)[0]!, 'fill', 'stroke', 'r')).toEqual({
         fill: NODE.nodeBorder,
@@ -382,7 +463,7 @@ describe('gitGraph render: redux themes (v12 REDUX_GEOMETRY_THEMES)', () => {
   });
 
   it('draws branch lines in the redux commitLineColor of v12, #BDBCCC', async () => {
-    const t = await draw(EVERY, literal('redux'));
+    const t = await draw(EVERY, plain('redux'));
     expect(attrs(t, byClass(t, 'branch')[0]!, 'stroke', 'stroke-dasharray')).toEqual({
       stroke: '#BDBCCC',
       'stroke-dasharray': '4 2',
@@ -405,7 +486,7 @@ describe('gitGraph render: redux themes (v12 REDUX_GEOMETRY_THEMES)', () => {
       'commit',
       ...Array.from({ length: 8 }, (_, i) => `branch b${i}\ncommit`),
     ];
-    const t = await draw(src.join('\n'), literal('redux-color', { borderColorArray: border }));
+    const t = await draw(src.join('\n'), plain('redux-color', { borderColorArray: border }));
     const fills = byClass(t, 'commit-bullet').map((g) => attr(t, t.children(g)[0]!, 'fill'));
     expect(fills).toEqual([NODE.nodeBorder, ...border.slice(1), border[1]]);
     const boxes = byClass(t, 'branchLabelBkg');
@@ -421,7 +502,7 @@ describe('gitGraph render: redux themes (v12 REDUX_GEOMETRY_THEMES)', () => {
     expect(byClass(t, 'branch-label2').map((n) => attr(t, n, 'fill'))).toEqual([NODE.nodeBorder]);
     const dark = await draw(
       src.join('\n'),
-      literal('redux-dark-color', { borderColorArray: border })
+      plain('redux-dark-color', { borderColorArray: border })
     );
     expect(attrs(dark, byClass(dark, 'branchLabelBkg')[2]!, 'fill', 'stroke')).toEqual({
       fill: NODE.mainBkg,
@@ -433,7 +514,7 @@ describe('gitGraph render: redux themes (v12 REDUX_GEOMETRY_THEMES)', () => {
   // `lineColor` and the texts `textColor`, where the redux themes draw `nodeBorder`; a branch
   // in a border slot keeps its colour, and its label box is that slot's tint and outline.
   it('draws the first branch in the ink and tints the other label boxes (default, D909)', async () => {
-    const t = await draw(EVERY, literal('default'));
+    const t = await draw(EVERY, plain('default'));
     for (const id of ['n', 'r', 'm'])
       expect(attrs(t, bullet(t, id)[0]!, 'fill', 'stroke'), id).toEqual({
         fill: NODE.lineColor,
@@ -473,7 +554,7 @@ describe('gitGraph render: redux themes (v12 REDUX_GEOMETRY_THEMES)', () => {
       stroke: NODE.lineColor,
     });
     // `nodeBorder` paints nothing here.
-    expect((await literal('default').render('g', EVERY)).svg).not.toContain(NODE.nodeBorder);
+    expect((await plain('default').render('g', EVERY)).svg).not.toContain(NODE.nodeBorder);
   });
 
   it('tints a label box with its outline colour mixed into the page in the dark theme (D909)', async () => {
