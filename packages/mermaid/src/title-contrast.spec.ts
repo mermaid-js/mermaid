@@ -65,14 +65,16 @@ describe('base theme titles with a light primaryTextColor (#9565)', () => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('picks a light title on a dark styled subgraph, and keeps an author titleColor', async () => {
-    const styled = `${FLOW}\n  style web fill:#222`;
-    expect(fill(await svg(styled), /<text class="cluster-label" fill="([^"]+)"/)).toBe('#ffffff');
-    const authored = await svg(styled, {
+  it('keeps an author titleColor on a styled subgraph only where it reads (R-THEME-12)', async () => {
+    const authored = {
       ...PALETTE,
       themeVariables: { ...PALETTE.themeVariables, titleColor: '#123456' },
-    });
-    expect(fill(authored, /<text class="cluster-label" fill="([^"]+)"/)).toBe('#123456');
+    };
+    const title = async (style: string, config: object): Promise<string> =>
+      fill(await svg(`${FLOW}\n  ${style}`, config), /<text class="cluster-label" fill="([^"]+)"/);
+    expect(await title('style web fill:#222', PALETTE)).toBe('#ffffff');
+    expect(await title('style web fill:#222', authored)).toBe('#ffffff');
+    expect(await title('style web fill:#eee', authored)).toBe('#123456');
   });
 
   it('draws a readable title on a styled state composite', async () => {

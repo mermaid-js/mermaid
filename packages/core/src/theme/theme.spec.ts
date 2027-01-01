@@ -553,7 +553,7 @@ describe('createTheme: author fills get contrasting ink (R-THEME-12)', () => {
     expect(t.ink('rgba(0,0,0,0.2)')).toBeUndefined();
   });
 
-  it('inks cluster titles against titleColor, and keeps an author titleColor (#9565)', async () => {
+  it('inks cluster titles against titleColor, an author titleColor included (#9565)', () => {
     const light = createTheme(base, {
       cssVariables: false,
       themeVariables: { primaryColor: '#BB2528', primaryTextColor: '#fff', tertiaryColor: '#fff' },
@@ -570,7 +570,8 @@ describe('createTheme: author fills get contrasting ink (R-THEME-12)', () => {
         titleColor: '#123456',
       },
     });
-    expect(authored.ink('#222', 'titleColor')).toBeUndefined();
+    expect(authored.ink('#222', 'titleColor')).toBe('#ffffff');
+    expect(authored.ink('#eee', 'titleColor')).toBeUndefined();
   });
 
   it('inks a diagram title against the token that title draws (#9565)', () => {
@@ -592,22 +593,6 @@ describe('createTheme: author fills get contrasting ink (R-THEME-12)', () => {
     expect(light.value('fixtureTitle')).toBe('#fff');
     expect(light.ink('#fff', 'titleColor')).toBeUndefined();
     expect(light.ink('#fff', 'fixtureTitle')).toBe('#000000');
-    const authored = createTheme(base, {
-      cssVariables: false,
-      diagram: table,
-      themeVariables: { ...palette, fixtureTitle: '#123456' },
-    });
-    expect(authored.ink('#fff', 'fixtureTitle')).toBeUndefined();
-    const followsTitle: DiagramThemeTable = {
-      vars: { fixtureTitle: { alias: 'ft', kind: 'color' } },
-      rules: { light: { fixtureTitle: 'titleColor' } },
-    };
-    const titled = createTheme(base, {
-      cssVariables: false,
-      diagram: followsTitle,
-      themeVariables: { ...palette, titleColor: '#123456' },
-    });
-    expect(titled.ink('#222', 'fixtureTitle')).toBeUndefined();
   });
 });
 
