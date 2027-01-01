@@ -552,6 +552,48 @@ describe('createTheme: author fills get contrasting ink (R-THEME-12)', () => {
     expect(t.ink('var(--mermaid-x)')).toBeUndefined();
     expect(t.ink('rgba(0,0,0,0.2)')).toBeUndefined();
   });
+
+  it('inks cluster titles against titleColor, an author titleColor included (#9565)', () => {
+    const light = createTheme(base, {
+      cssVariables: false,
+      themeVariables: { primaryColor: '#BB2528', primaryTextColor: '#fff', tertiaryColor: '#fff' },
+    });
+    expect(light.value('titleColor')).toBe('#000000');
+    expect(light.ink('#222', 'titleColor')).toBe('#ffffff');
+    expect(light.ink('#222')).toBeUndefined();
+    const authored = createTheme(base, {
+      cssVariables: false,
+      themeVariables: {
+        primaryColor: '#BB2528',
+        primaryTextColor: '#fff',
+        tertiaryColor: '#fff',
+        titleColor: '#123456',
+      },
+    });
+    expect(authored.ink('#222', 'titleColor')).toBe('#ffffff');
+    expect(authored.ink('#eee', 'titleColor')).toBeUndefined();
+  });
+
+  it('inks a diagram title against the token that title draws (#9565)', () => {
+    const table: DiagramThemeTable = {
+      vars: { fixtureTitle: { alias: 'ft', kind: 'color' } },
+      rules: { light: { fixtureTitle: 'primaryTextColor' } },
+    };
+    const palette = {
+      primaryColor: '#BB2528',
+      primaryTextColor: '#fff',
+      tertiaryColor: '#fff',
+    };
+    const light = createTheme(base, {
+      cssVariables: false,
+      diagram: table,
+      themeVariables: palette,
+    });
+    expect(light.value('titleColor')).toBe('#000000');
+    expect(light.value('fixtureTitle')).toBe('#fff');
+    expect(light.ink('#fff', 'titleColor')).toBeUndefined();
+    expect(light.ink('#fff', 'fixtureTitle')).toBe('#000000');
+  });
 });
 
 describe('standalone SVG (R-THEME-2)', () => {

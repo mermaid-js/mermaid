@@ -141,11 +141,11 @@ export interface Theme {
   /** The variable's colour channels, when JS can compute them. */
   rgba(name: string): Rgba | undefined;
   /**
-   * Ink for text on a fill the author chose (R-THEME-12): undefined when the theme's node
-   * text reads on it, else a colour that does. Unknown and mostly transparent fills keep
-   * the theme ink.
+   * Ink for text on a fill the author chose (R-THEME-12): undefined when the named theme
+   * ink reads on it, else a colour that does. Unknown and mostly transparent fills keep
+   * the theme ink. `text` defaults to `nodeTextColor`; titles pass the variable they draw.
    */
-  ink(fill: string): SafeColor | undefined;
+  ink(fill: string, text?: string): SafeColor | undefined;
   /** Declarations for the root `style`: the aliases used so far and what they depend on. */
   rootStyle(): Readonly<Record<AliasName, ThemeRef>>;
   /** {@link rootStyle} as checked `style` text, to pass as the tail of `styleText`. */
@@ -953,12 +953,12 @@ export function createTheme(spec: ThemeSpec, options: ThemeOptions = {}): Resolv
       return resolved.authored ? resolved.lit : undefined;
     },
     rgba: (name) => main.get(name).rgba,
-    ink(fill) {
+    ink(fill, text = 'nodeTextColor') {
       const c = parseColor(fill);
       if (!c || c[3] < 0.5) return undefined;
       const bg = main.opaque(c) as Rgba;
-      const text = main.get('nodeTextColor').rgba;
-      if (text && contrastRatio(main.opaque(text, bg) as Rgba, bg) >= AA) return undefined;
+      const ink = main.get(text).rgba;
+      if (ink && contrastRatio(main.opaque(ink, bg) as Rgba, bg) >= AA) return undefined;
       return (
         contrastRatio(BLACK, bg) >= contrastRatio(WHITE, bg) ? '#000000' : '#ffffff'
       ) as SafeColor;

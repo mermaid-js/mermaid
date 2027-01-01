@@ -516,7 +516,7 @@ function drawClusters(scene: Scene): void {
     const below = box.title.y < box.y ? flow.titleTop : 0;
     w.label(g.label, box.title.x, box.title.y + below, {
       class: 'cluster-label',
-      fill: (fill && ctx.theme.ink(fill)) || cluster.text,
+      fill: (fill && ctx.theme.ink(fill, 'titleColor')) || cluster.text,
       ...g.style.text,
     });
     w.close();

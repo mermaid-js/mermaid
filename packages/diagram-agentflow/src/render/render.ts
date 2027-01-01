@@ -191,7 +191,7 @@ function drawFrameTitle(
   const fill = g.style.shape.fill;
   w.label(g.label, x, top + g.label.height / 2, {
     class: 'cluster-label',
-    fill: (fill && ctx.theme.ink(fill)) || frame.text,
+    fill: (fill && ctx.theme.ink(fill, 'titleColor')) || frame.text,
     ...g.style.text,
   });
 }

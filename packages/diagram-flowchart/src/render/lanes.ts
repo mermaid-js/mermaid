@@ -157,7 +157,7 @@ function drawLane(
     w.label(view.label, x, y, {
       class: 'cluster-label swimlane-label',
       transform: parts.turned ? rotate(-90, x, y) : undefined,
-      fill: (fill && ctx.theme.ink(fill)) || cluster.text,
+      fill: (fill && ctx.theme.ink(fill, 'titleColor')) || cluster.text,
       ...view.style.text,
     });
   }
