@@ -175,9 +175,13 @@ export class Rows {
   }
 
   private deactivate(actor: string): void {
-    const i = this.open.map((a) => a.actor).lastIndexOf(actor);
-    if (i < 0) return;
-    this.closeBar(i, this.b.y, false);
+    for (let i = this.open.length - 1; i >= 0; i--) {
+      const a = this.open[i] as OpenBar;
+      if (a.actor === actor && !a.central) {
+        this.closeBar(i, this.b.y, false);
+        return;
+      }
+    }
   }
 
   private closeBar(i: number, endY: number, exact: boolean): void {

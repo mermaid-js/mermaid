@@ -655,6 +655,25 @@ describe('sequence layout, review regressions', () => {
     const nestedLayout = lay(nested.model);
     expect(sequenceLayoutViolations(nested.model, nestedLayout, {})).toEqual([]);
     expect(nestedLayout.activations.filter((a) => a.participant === 'B')).toHaveLength(2);
+    // Deactivating a restored ordinary bar ignores a central-connection bar opened above it.
+    const withCentral = parseSequence(`sequenceDiagram
+      participant A
+      participant B
+      activate B
+      alt first
+        deactivate B
+      else second
+        A->>()B: central
+        deactivate B
+      end`);
+    const centralLayout = lay(withCentral.model);
+    expect(withCentral.diagnostics).toEqual([]);
+    expect(sequenceLayoutViolations(withCentral.model, centralLayout, {})).toEqual([]);
+    const centralBars = centralLayout.activations.filter((a) => a.participant === 'B');
+    expect(centralBars).toHaveLength(2);
+    expect(centralBars[1]!.y).toBe(centralLayout.fragments[0]!.sections[0]!.y);
+    expect(centralBars[1]!.depth).toBe(0);
+    expect(centralBars[1]!.message).toBeUndefined();
   });
 });
 
