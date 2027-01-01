@@ -6,5 +6,13 @@
     "reason": "D561: v12 turned every `#name;` into `&name;`, so a name no browser knows was drawn `&name;`; v13 keeps a `#name;` whose name core's entity table does not hold as the author wrote it (MIGRATION.md).",
     "owner": "D561",
     "since": "2026-11-13"
+  },
+  {
+    "id": "e2e/diagrams/class-diagram/pr-check/member-parentheses-inside-brackets-issue-5881.mmd",
+    "inputHash": "sha256:65bfd721c31fc988",
+    "kind": "model",
+    "reason": "#5881: v12 read every member with a `)` as a method, and the text after the last `)` as its return type; v13 reads a member whose parentheses are all inside square brackets, such as `+ Annotated[str, Doc(\"name\")] filename`, as an attribute (MIGRATION.md).",
+    "owner": "#5881",
+    "since": "2026-12-10"
   }
 ]
