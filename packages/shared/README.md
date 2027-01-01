@@ -39,7 +39,7 @@ Code that Mermaid v13 diagram packages share, kept out of `@mermaid-js/core` so 
 | `/theme/tint` | `slotTint` and `slotOutline`: the theme rules of a palette slot drawn as a pale fill behind a strong outline (D909), for the tables of kanban, mindmap, timeline, gitgraph, packet, treemap and event modeling |
 | `/config/group-title-position` | `groupTitlePositions`: where a group's title sits (a position, or the ladder mark for `auto`), from the group's own value, `<type>.groupTitlePosition` and the top-level `groupTitlePosition` (D899), for flowchart, class, ER, state and agentflow |
 | `/config/readers` | Readers for config numbers, lengths and `useMaxWidth` |
-| `/config/authored` | `authoredColours`: the theme colours an author wrote, told apart from the theme's own (venn's slots, timeline's ignored `cScale` warning) |
+| `/config/authored` | `authoredColours`, `hasAuthoredPalette`: the theme colours and colour lists an author wrote, told apart from the theme's own (venn's slots, timeline's `cScale` overrides, gitGraph's branch and label colours) |
 | `/testing/layout-invariants` | What the diagrams' layout invariant checks share: the non-finite walk, box containment and overlap, `near`, the tolerance and the way a box is printed. Workspace-only: specs import it, the build and the tarball leave it out |
 | `/testing/test-context` | The config, theme and render context a diagram's tests render with, as the pipeline builds them. Workspace-only |
 | `/testing/render-harness` | `createRenderHarness(plugin, spec)`: a source or a model through the plugin's parse, layout and render, for a package's `render<Type>ForTest`. Workspace-only |
