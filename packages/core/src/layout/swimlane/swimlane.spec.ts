@@ -41,6 +41,28 @@ const withConfig = (swimlaneConfig: Record<string, boolean>) => ({
   config: { swimlane: swimlaneConfig } as unknown as ResolvedConfig,
 });
 
+it.each(['LR', 'RL'] as const)('%s keeps tall nodes inside separate lanes (#9628)', (direction) => {
+  const model = swimlane(
+    layoutGraph({
+      direction,
+      lanes: { Sales: ['A'], Warehouse: ['B'] },
+      edges: [['A', 'B']],
+      size: { width: 80, height: 320 },
+      spacing: { node: 50, rank: 50 },
+    })
+  );
+  const a = model.nodes.get('A')!;
+  const b = model.nodes.get('B')!;
+  expect(b.y - a.y - (a.height + b.height) / 2).toBeGreaterThan(0);
+  for (const [node, id] of [
+    [a, 'Sales'],
+    [b, 'Warehouse'],
+  ] as const) {
+    const lane = model.groups.get(id)!;
+    expect(Math.abs(node.y - lane.y) + node.height / 2).toBeLessThanOrEqual(lane.height / 2);
+  }
+});
+
 describe.each(['TB', 'BT', 'LR', 'RL'] as const)('%s', (direction) => {
   const graph = mixed(direction);
   const model = swimlane(graph);

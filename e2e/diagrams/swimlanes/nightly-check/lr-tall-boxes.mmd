@@ -1,0 +1,14 @@
+---
+description: Tall boxes stay inside their lanes with room for the connecting arrows (#9628).
+---
+swimlane-beta LR
+  subgraph Sales
+    a[Check the stock of every item, reserve the items, and write a note to the customer when one of them has to come from another warehouse. Ask whether a partial delivery is fine, or whether they want to wait until all of the items can be sent together.]
+  end
+  subgraph Warehouse
+    b[Pick the items from the shelves, compare them with the list, and put them into one parcel. Add the invoice and the return label. When an item is damaged, take another one and write down the number of the damaged one, so that the shelf count stays right.]
+  end
+  subgraph Shipping
+    c[Weigh the parcel, choose the carrier that delivers to the address of the customer within three working days, print the label, and hand the parcel over before four in the afternoon. Then send the tracking number to the customer by mail.]
+  end
+  a --> b --> c
