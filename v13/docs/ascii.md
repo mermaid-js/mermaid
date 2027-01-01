@@ -531,8 +531,8 @@ block
   free cells beside the line.
 - `block.padding` is pixel geometry: text ignores it, with no warning (D449). The composites'
   palette and other theme colours are dropped silently.
-- Dropped, one `ASCII_DROPPED` warning per kind: `style` (`style`, `classDef`, `class`) and
-  `emphasis` (bold and italic text).
+- Dropped, one `ASCII_DROPPED` warning per kind: `style` (`style`, `classDef`, `class`),
+  `emphasis` (bold and italic text) and `accessibility` (`accTitle`, `accDescr`).
 
 ## Usecase diagrams
 

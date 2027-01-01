@@ -324,6 +324,57 @@ describe('block parser: AST, symbols and statements (D448)', () => {
   });
 });
 
+describe('block parser: accTitle and accDescr (#6524)', () => {
+  const acc = (body: string) => {
+    const { model } = parse(body);
+    return [model.accTitle, model.accDescr];
+  };
+
+  it('reads both as statements, which add no block', () => {
+    const { model, diagnostics } = parse('accTitle: My title\n accDescr: My text\n a b');
+    expect(diagnostics).toEqual([]);
+    expect([model.accTitle, model.accDescr]).toEqual(['My title', 'My text']);
+    expect(tree(model.blocks)).toBe('a b');
+  });
+
+  it('reads `accDescr { … }` over lines, each without its indent', () => {
+    expect(acc('accDescr {\n   One\n     two\n }\n a')).toEqual(['', 'One\ntwo']);
+    expect(acc('accDescr { One } a')).toEqual(['', 'One']);
+  });
+
+  it('lets a later one replace an earlier one, in either form', () => {
+    expect(acc('accTitle: A\n accDescr: B\n a\n accDescr { C }\n accTitle: D')).toEqual(['D', 'C']);
+  });
+
+  it('reads both inside a composite, for the whole diagram', () => {
+    const { model, diagnostics } = parse('block:g\n accTitle: T\n a\n accDescr { D }\n end\n b');
+    expect(diagnostics).toEqual([]);
+    expect([model.accTitle, model.accDescr]).toEqual(['T', 'D']);
+    expect(tree(model.blocks)).toBe('g{a} b');
+  });
+
+  it('is empty without them', () => {
+    expect(acc('a')).toEqual(['', '']);
+  });
+
+  it('gives each its AST node, with a range over the whole statement', () => {
+    const src = `${B}accTitle: T\naccDescr {\n  D\n}\naccTitle: U\na`;
+    const nodes = parseBlock(src).ast.children;
+    expect(nodes.map((n) => [n.id, src.slice(n.range.start, n.range.end)])).toEqual([
+      ['accTitle:1', 'accTitle: T'],
+      ['accDescr:1', 'accDescr {\n  D\n}'],
+      ['accTitle:2', 'accTitle: U'],
+      ['block:a', 'a'],
+    ]);
+  });
+
+  it('reads the same in a lean parse', () => {
+    const src = `${B}accTitle: T\naccDescr {\n  D\n  E\n}\na`;
+    const { model } = parseBlock(src, { lean: true });
+    expect([model.accTitle, model.accDescr]).toEqual(['T', 'D\nE']);
+  });
+});
+
 describe('block parser: lean parse (DESIGN §4.2)', () => {
   const rich = [
     'block-beta',

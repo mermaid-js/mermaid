@@ -15,6 +15,8 @@ export const STATEMENT_KINDS = [
   T.ClassDef,
   T.Class,
   T.Style,
+  T.AccTitle,
+  T.AccDescr,
 ];
 /** What may start a statement in a composite's body, or close it. */
 export const BODY_KINDS = [...STATEMENT_KINDS, T.End];

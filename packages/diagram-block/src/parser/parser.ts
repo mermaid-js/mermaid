@@ -10,11 +10,15 @@
  * ```
  * start         = BLOCK statement+ EOF
  * statement     = nodeStatement | COLUMNS | SPACE_BLOCK | composite | classDef | class | style
+ *               | accTitle | accDescr
  * nodeStatement = node SIZE? (link node)*
  * composite     = "block:" nodeStatement statement+ "end" | BLOCK statement+ "end"
  * node          = NODE_ID (NODE_DSTART STR NODE_DEND | BLOCK_ARROW_START STR DIR+ BLOCK_ARROW_END)?
  * link          = LINK | START_LINK LINK_LABEL STR LINK
  * ```
+ *
+ * v12's lexer read `accTitle` and `accDescr` but no rule of its grammar took them; here they are
+ * statements, as in the other types (#6524).
  *
  * Line breaks mean nothing (v12's `[\s]+` takes them), so statements need no separator. The
  * parser reads the tokens jison returned; the quotes of strings and markdown strings, the
@@ -47,6 +51,8 @@ import type {
 } from './ast.ts';
 import type { BlockInput, EdgeLinkInput, OpenBlock } from './builder.ts';
 import {
+  ACC_DESCR_TEXT,
+  ACC_TITLE_TEXT,
   BLOCK,
   CLASS_NAME,
   CLASS_STYLES,
@@ -345,9 +351,57 @@ class BlockParser extends BlockParserBase {
       case T.Style:
         this.styleStatement();
         return;
+      case T.AccTitle:
+      case T.AccDescr:
+        this.accLine();
+        return;
+      case T.AccDescrMultilineValue:
+        this.accBlock();
+        return;
       default:
         this.fail(this.frames.length > 1 ? STATEMENT_OR_END : STATEMENT, hintFor(this.curKind));
     }
+  }
+
+  /** `acc_title acc_title_value` or `acc_descr acc_descr_value`. */
+  private accLine(): void {
+    const j = this.next();
+    const title = this.kinds[j] === T.AccTitle;
+    // Blanks and line breaks after the `:` are part of the keyword, so only the end has no text.
+    if (this.emptyToken()) this.endsOpen(title ? ACC_TITLE_TEXT : ACC_DESCR_TEXT);
+    const value = this.next();
+    this.setAccessible(title, value, this.starts[j] ?? 0, this.ends[value] ?? 0);
+  }
+
+  /** `acc_descr_multiline_value`, the text of `accDescr { … }`. */
+  private accBlock(): void {
+    // The lexer reads an empty text at the end when no `}` closed the block.
+    if (this.emptyToken()) this.endsOpen(STATEMENT);
+    const value = this.next();
+    if (this.curKind === T.AccDescrMultilineValue && this.emptyToken()) this.endsOpen(STATEMENT);
+    let open = value;
+    let close = value;
+    if (!this.lean) {
+      while (this.kinds[open] !== T.AccDescrMultiline) open--;
+      while (this.kinds[close] !== T.AccDescrMultilineEnd) close++;
+    }
+    this.setAccessible(false, value, this.starts[open] ?? 0, this.ends[close] ?? 0);
+  }
+
+  /** Set the title or description to token `value`'s text; the last one written wins. */
+  private setAccessible(title: boolean, value: number, start: number, end: number): void {
+    const text = this.raw(value).trim();
+    // As v12's common DB: the lines of a description lose their indent.
+    const set = title ? text : text.replace(/\n\s+/g, '\n');
+    if (title) this.builder.accTitle = set;
+    else this.builder.accDescr = set;
+    if (this.lean) return;
+    this.topFrame.ast.push({
+      id: this.st.ids.statement(title ? 'accTitle' : 'accDescr'),
+      type: title ? 'AccTitle' : 'AccDescr',
+      range: { start, end: this.trimEnd(start, end) },
+      text: set,
+    });
   }
 
   /** `nodeStatement`, built into the current level as far as it got. */

@@ -12,7 +12,7 @@ import {
   sourceRange,
 } from '@mermaid-js/gen-grammar';
 import type { AstShape, LexToken, ReferenceParser, SentenceModel } from '@mermaid-js/gen-grammar';
-import { parseBlock } from '@mermaid-js/diagram-block/testing';
+import { blockTokens, BlockTokenKind as T, parseBlock } from '@mermaid-js/diagram-block/testing';
 import type { BlockStatementNode } from '@mermaid-js/diagram-block/testing';
 import { isLimitCode } from '@mermaid-js/core/limits';
 import { preprocess } from '@mermaid-js/core/preprocess';
@@ -149,13 +149,47 @@ function afterDirectives(source: string, i: number): number {
   return at;
 }
 
+/** The last token of each form of an `accTitle` or `accDescr` statement, by its first. */
+const ACC_END: ReadonlyMap<number, number> = new Map([
+  [T.AccTitle, T.AccTitleValue],
+  [T.AccDescr, T.AccDescrValue],
+  [T.AccDescrMultiline, T.AccDescrMultilineEnd],
+]);
+
 /**
- * `source` as mermaid\@12 is asked about it: each markdown string written as a string. #1401
+ * `source` with each `accTitle` and `accDescr` statement (#6524) written as `columns 1`, a
+ * statement v12 takes in the same places: v12's lexer read them and its grammar rejected them.
+ * One the text ends inside stays as it is, for v12 to reject.
+ */
+function withoutAccStatements(source: string): string {
+  let out = '';
+  let from = 0;
+  let open: { at: number; end: number } | undefined;
+  for (const { kind, range } of blockTokens(source)) {
+    const end = ACC_END.get(kind);
+    if (end !== undefined) open = { at: range.start, end };
+    if (!open || kind !== open.end || range.start === range.end) continue;
+    out += `${source.slice(from, open.at)}columns 1 `;
+    from = range.end;
+    open = undefined;
+  }
+  return out + source.slice(from);
+}
+
+/**
+ * `source` as mermaid\@12 is asked about it: without what v13 takes and v12's grammar rejected,
+ * the accessible title and description (#6524) and markdown strings (#1401).
+ */
+export const asV12Syntax = (source: string): string =>
+  withoutMarkdownStrings(withoutAccStatements(source));
+
+/**
+ * `source` with each markdown string written as a string. #1401
  * takes a markdown string wherever v12 took a string, which v12's grammar rejected; everything
  * else stays for v12 to decide. A directive may split a markdown string's quote and backtick
  * (directives are removed before lexing); it stays where it is.
  */
-export function withoutMarkdownStrings(source: string): string {
+function withoutMarkdownStrings(source: string): string {
   if (!source.includes('`')) return source;
   let out = '';
   let from = 0;

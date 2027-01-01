@@ -10,7 +10,8 @@ import { v12Syntax } from './reference.ts';
  * from the corpus (unclosed directives left out: v12 cut the text after them, so it is not block
  * token text; `capture.ts`). The hand-written parser must
  * agree with the reference parser on accept/reject and AST shape, and mermaid\@12, as captured,
- * on accept/reject of the syntax, asked with each markdown string written as a string (#1401).
+ * on accept/reject of the syntax, asked without what only v13 takes
+ * (`asV12Syntax`, #1401, #6524).
  */
 describe('block grammar differential (generated sentences)', () => {
   it('agrees on generated sentences', async () => {

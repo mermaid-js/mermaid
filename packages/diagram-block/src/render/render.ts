@@ -16,7 +16,7 @@
  * - then each edge label, a `g.edgeLabel` with its `edgeLabelBackground` box and its text.
  *
  * No `<style>` (but `theme: 'auto'`'s), `<marker>`, `<filter>` or `foreignObject`; no element
- * id but D182's gradient, which core's writer adds (block has no accessible title, as in v12).
+ * id but D182's gradient, which core's writer adds and the `<title>` and `<desc>` of `accTitle` and `accDescr` (#6524).
  * `data-ast` marks one element per drawn AST node (pitfall 12): each block's `g.node` and each
  * edge's `path`; labels carry `data-id` only.
  */
@@ -68,7 +68,7 @@ export function renderBlock(
   const paint = paints(ctx.theme, model, ctx.warn, usage);
   const scene: Scene = { w, ctx, layout, paint };
   const byId = modelBlocks(model);
-  openRoot(scene);
+  openRoot(scene, model);
   w.open('g', { class: 'block' });
   for (const b of layout.blocks) {
     const block = byId.get(b.id);
@@ -102,12 +102,17 @@ function modelBlocks(model: BlockModel): ReadonlyMap<string, Block> {
   return out;
 }
 
-/** The `<svg>` root: the layout's bounds as the viewBox (D224), the theme's aliases. */
-function openRoot({ w, ctx, layout, paint }: Scene): void {
+/**
+ * The `<svg>` root: the layout's bounds as the viewBox (D224), the theme's aliases, and
+ * `accTitle` and `accDescr` as `<title>` and `<desc>` (D29).
+ */
+function openRoot({ w, ctx, layout, paint }: Scene, model: BlockModel): void {
   openSvgRoot(w, ctx, {
     name: 'block',
     viewBox: layout.bounds,
     maxWidth: (ctx.config as { block?: { useMaxWidth?: unknown } }).block?.useMaxWidth !== false,
+    title: model.accTitle,
+    desc: model.accDescr,
     attrs: {
       'font-family': paint.font,
       'font-size': paint.fontSize,

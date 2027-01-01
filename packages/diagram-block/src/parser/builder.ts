@@ -80,6 +80,9 @@ export class ModelBuilder {
   private readonly sizeInvalid: Range[] = [];
   private readonly truncated: Range[] = [];
   private columns = -1;
+  /** The last `accTitle` and `accDescr` texts. */
+  accTitle = '';
+  accDescr = '';
   private generated = 0;
   private nextColor = 0;
   private nodes = 0;
@@ -397,6 +400,8 @@ export class ModelBuilder {
       columns: this.columns,
       edges: this.edges,
       classDefs: [...this.classDefs.values()],
+      accTitle: this.accTitle,
+      accDescr: this.accDescr,
       warnings,
     };
   }

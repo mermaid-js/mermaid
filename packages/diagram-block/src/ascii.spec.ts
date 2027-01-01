@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blockTextGrid } from './ascii/grid.ts';
 import { BLOCK_TEXT_METRICS } from './ascii/metrics.ts';
+import { asciiWarnings } from './ascii/warnings.ts';
 import { block, draw, text } from './ascii/block.fixtures.ts';
 import { parseBlock } from './parser/index.ts';
 
@@ -261,5 +262,41 @@ describe('what text drops', () => {
         astIds: ['block:a', 'block:b', 'classDef:red', 'class:1', 'style:1'],
       }),
     ]);
+  });
+
+  it('warns once for accTitle and accDescr, naming the statements (#6524)', () => {
+    expect(draw(block('accTitle: T', 'a', 'accDescr { D }'))).toEqual({
+      text: text(block('a')),
+      warnings: [
+        expect.objectContaining({
+          code: 'ASCII_DROPPED',
+          feature: 'accessibility',
+          astIds: ['accTitle:1', 'accDescr:1'],
+          message: 'Text output has no accTitle and accDescr; dropped.',
+        }),
+      ],
+    });
+  });
+
+  it('names them in a document nested deeper than the call stack', () => {
+    const depth = 20_000;
+    const r = parseBlock(
+      [
+        'block',
+        ...Array<string>(depth).fill('block'),
+        'accTitle: T',
+        'a',
+        ...Array<string>(depth).fill('end'),
+      ].join('\n'),
+      { maxDepth: depth + 1 }
+    );
+    const { spacing } = BLOCK_TEXT_METRICS;
+    const grid = blockTextGrid(parseBlock(block('a')).model, {
+      spacing: spacing.compact,
+      mark: '…',
+    });
+    expect(asciiWarnings(r.model, grid, [], r.ast, {})).toContainEqual(
+      expect.objectContaining({ feature: 'accessibility', astIds: ['accTitle:1'] })
+    );
   });
 });

@@ -28,7 +28,17 @@ function modeAt(marked: string): string {
   return blockLanguage.parse(text, { keepTokens: true, probe: at }).probe!.mode;
 }
 
-const STATEMENTS = ['columns', 'space', 'block:', 'block', 'classDef', 'class', 'style'];
+const STATEMENTS = [
+  'columns',
+  'space',
+  'block:',
+  'block',
+  'classDef',
+  'class',
+  'style',
+  'accTitle',
+  'accDescr',
+];
 
 describe('the block facet', () => {
   it('is exported under the name the service imports', () => {
@@ -178,6 +188,24 @@ describe('the block facet', () => {
       '**block** `a`\n\nShape: diamond, `{"…"}`\n\nLabel: `Choice`\n\nSpan: 1 column\n\nIn `g`'
     );
     expect(hover('columns')).toMatch(/^\*\*`columns 3`\*\*\n\n`columns n` or `columns auto`/);
+  });
+
+  it('completes accTitle and accDescr, and nothing in their text (#6524)', () => {
+    expect(complete('block\n  acc¦').slice(0, 2)).toEqual(['accTitle', 'accDescr']);
+    expect(complete('block\n  accTitle: a¦')).toEqual([]);
+    expect(complete('block\n  accDescr {\n  a¦')).toEqual([]);
+  });
+
+  it('hovers the keywords of accTitle and accDescr with their doc (#6524)', () => {
+    const hover = hoverIn(
+      'block\n  accTitle: My title\n  accDescr {\n    text\n  }\n  accDescr: x'
+    );
+    expect(hover('accTitle')).toMatch(/^\*\*`accTitle`\*\*\n\n`accTitle: …`: the accessible title/);
+    expect(hover('accDescr {')).toMatch(
+      /^\*\*`accDescr`\*\*\n\n`accDescr: …` or `accDescr \{ … \}`/
+    );
+    expect(hover('accDescr:')).toMatch(/^\*\*`accDescr`\*\*/);
+    expect(hover('text')).toBeUndefined();
   });
 
   it('hovers a composite a later mention made a circle as the circle the diagram draws', () => {

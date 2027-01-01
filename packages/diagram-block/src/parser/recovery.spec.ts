@@ -107,13 +107,31 @@ const CASES: Case[] = [
     keeps: ['a', 'b'],
   },
   {
-    name: 'accTitle and accDescr, which block has not',
-    lines: ['block', '  accTitle: t', '  a', '  accDescr: d', '  b'],
+    name: 'an accTitle and an accDescr where an edge needs a block',
+    lines: ['block', '  a -->', '  accTitle: t', '  b', '  c -->', '  accDescr { d }', '  e'],
     errors: [
-      ['UNEXPECTED', 2],
-      ['UNEXPECTED', 4],
+      ['UNEXPECTED', 3],
+      ['UNEXPECTED', 6],
     ],
-    keeps: ['a', 'b'],
+    keeps: ['a', 'b', 'c', 'e'],
+  },
+  {
+    name: 'an accDescr block left open to the end',
+    lines: ['block', '  a', '  accDescr {', '  b'],
+    errors: [['UNCLOSED_DESCRIPTION', 3]],
+    keeps: ['a'],
+  },
+  {
+    name: 'an accDescr block left open with nothing in it',
+    lines: ['block', '  a', '  accDescr {'],
+    errors: [['UNCLOSED_DESCRIPTION', 3]],
+    keeps: ['a'],
+  },
+  {
+    name: 'an accTitle with no text before the end',
+    lines: ['block', '  a', '  accTitle:'],
+    errors: [['UNEXPECTED', 3]],
+    keeps: ['a'],
   },
   {
     name: 'reserved words',

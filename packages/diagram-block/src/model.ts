@@ -116,6 +116,10 @@ export interface BlockModel {
   readonly edges: readonly BlockEdge[];
   /** In order of first definition. */
   readonly classDefs: readonly BlockClassDef[];
+  /** The last `accTitle: …`'s text, trimmed; empty without one (#6524). */
+  readonly accTitle: string;
+  /** The last `accDescr`'s text (`: …` or `{ … }`), trimmed; empty without one (#6524). */
+  readonly accDescr: string;
   /** Warning diagnostics of the parse (also in `ParseResult.diagnostics`). */
   readonly warnings: readonly Diagnostic[];
 }

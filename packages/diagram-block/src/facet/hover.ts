@@ -37,6 +37,13 @@ const SHAPE_PARTS = new Set<number>([
 const OPENERS = new Set<number>([T.NodeDStart, T.BlockArrowStart]);
 const CLOSERS = new Set<number>([T.NodeDEnd, T.BlockArrowEnd]);
 
+/** The keyword of each token that opens an accessible title or description. */
+const ACC_KEYWORDS: ReadonlyMap<number, string> = new Map([
+  [T.AccTitle, 'accTitle'],
+  [T.AccDescr, 'accDescr'],
+  [T.AccDescrMultiline, 'accDescr'],
+]);
+
 interface Found {
   block: Block;
   parent?: Block;
@@ -157,6 +164,12 @@ export function blockHover(at: HoverTarget, doc: DocumentView<BlockDocument>): H
     const contents = [keyword, blockDocs[T.IdBlock] ?? '', ...facts].join('\n\n');
     return { range, contents };
   }
+  const acc = ACC_KEYWORDS.get(t.kind);
+  if (acc !== undefined)
+    return {
+      range: span(start, start + acc.length),
+      contents: `**${code(acc)}**\n\n${blockDocs[acc === 'accTitle' ? T.AccTitle : T.AccDescr] ?? ''}`,
+    };
   const docText = blockDocs[t.kind];
   if (docText !== undefined) {
     const word = text.slice(start, end).replace(/^,\s*/, '');

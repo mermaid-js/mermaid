@@ -6,6 +6,8 @@
   classDef keyword 3:3-3:3 "" -> "classDef "
   class keyword 3:3-3:3 "" -> "class "
   style keyword 3:3-3:3 "" -> "style "
+  accTitle keyword 3:3-3:3 "" -> "accTitle: "
+  accDescr keyword 3:3-3:3 "" -> "accDescr: "
   a node 3:3-3:3 "" -> "a"
   c node 3:3-3:3 "" -> "c"
 @ 4:9  c --> |

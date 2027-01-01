@@ -1438,5 +1438,229 @@
     "reason": "A label may be a markdown string, \"`…`\", in a shape, a block arrow, a composite header or an edge: v12's lexer read it but its grammar rejected it with a parse error; v13 takes it and draws it as markdown (D804, spec #1368, ticket #1401; MIGRATION.md).",
     "owner": "D804",
     "since": "2026-11-27"
+  },
+  {
+    "id": "block-cases/acc-title",
+    "inputHash": "sha256:64683a9bcb7d5c6a",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-cases/acc-title-blanks",
+    "inputHash": "sha256:81f71db119ebe427",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-cases/acc-descr",
+    "inputHash": "sha256:25367aa79f058f1f",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-cases/acc-descr-multiline",
+    "inputHash": "sha256:5284c198b7878300",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-title (commented)",
+    "inputHash": "sha256:423d53affd41e2d9",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-title-blanks (commented)",
+    "inputHash": "sha256:9da744d8efe22b48",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-descr (commented)",
+    "inputHash": "sha256:1f0258fb148c6e95",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-descr-multiline (commented)",
+    "inputHash": "sha256:56d762afa252c684",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-title (CR cut)",
+    "inputHash": "sha256:6f588b2041a4b2cc",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-title-blanks (CR cut)",
+    "inputHash": "sha256:552d14900a7a0310",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-descr (CR cut)",
+    "inputHash": "sha256:969bf431104feeb4",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-descr-multiline (CR cut)",
+    "inputHash": "sha256:a2aedc9eafae9f2a",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-title (CR cut by a directive)",
+    "inputHash": "sha256:4d29b9911b7dd94d",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-title-blanks (CR cut by a directive)",
+    "inputHash": "sha256:2f451927f2d5f0e6",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-descr (CR cut by a directive)",
+    "inputHash": "sha256:fc97007776860f48",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-descr-multiline (CR cut by a directive)",
+    "inputHash": "sha256:17d180d9ac41ec18",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-title (CRLF)",
+    "inputHash": "sha256:5515bd4dfa71044d",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-title-blanks (CRLF)",
+    "inputHash": "sha256:47578571f5c3c92e",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-descr (CRLF)",
+    "inputHash": "sha256:838181b8098806bb",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-descr-multiline (CRLF)",
+    "inputHash": "sha256:a5d6e0a5098cc346",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-title (tabs)",
+    "inputHash": "sha256:ee18614f9664aecc",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-title-blanks (tabs)",
+    "inputHash": "sha256:dd642546a1db8b00",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-descr (tabs)",
+    "inputHash": "sha256:9e82281e090f59ea",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-descr-multiline (tabs)",
+    "inputHash": "sha256:0e716e2ebd4c8141",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-title (mid-line directive)",
+    "inputHash": "sha256:1332cfccb3fcea18",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-title-blanks (mid-line directive)",
+    "inputHash": "sha256:85b98579f4659393",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-descr (mid-line directive)",
+    "inputHash": "sha256:d4b0ccef797cc0d6",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
+  },
+  {
+    "id": "block-gate/block-cases/acc-descr-multiline (mid-line directive)",
+    "inputHash": "sha256:ab1315a9e9b0504d",
+    "kind": "accept",
+    "reason": "`accTitle: …`, `accDescr: …` and `accDescr { … }` are statements that set the SVG's <title> and <desc>, as in the other types (D29, R-A11Y-1, as D742 for kanban): v12's lexer read them but its grammar rejected them with a parse error (mermaid-js/mermaid#6524; MIGRATION.md).",
+    "owner": "D29",
+    "since": "2027-01-01"
   }
 ]

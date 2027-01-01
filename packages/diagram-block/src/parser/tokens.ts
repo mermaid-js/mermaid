@@ -46,11 +46,11 @@ export const T = {
   StyleEntityIds: F + 15,
   /** `[^\n]*` after the ids of `style`: the rest of the line, maybe empty. */
   StyleDefinitionData: F + 16,
-  /** `accTitle\s*:\s*` (no grammar rule takes it). */
+  /** `accTitle\s*:\s*` (no rule of v12's grammar takes it). */
   AccTitle: F + 17,
   /** `[^\n]*` after `accTitle:`. */
   AccTitleValue: F + 18,
-  /** `accDescr\s*:\s*` (no grammar rule takes it). */
+  /** `accDescr\s*:\s*` (no rule of v12's grammar takes it). */
   AccDescr: F + 19,
   /** `[^\n]*` after `accDescr:`. */
   AccDescrValue: F + 20,

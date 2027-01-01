@@ -4,8 +4,8 @@
  *
  * - `block` and `block-beta` where the parser expects the header.
  * - Where a statement may start: `columns`, `space`, `block:`, `block`, `classDef`, `class`,
- *   `style`, `end` inside a composite that holds a statement, and the block ids the diagram
- *   uses; after `columns `, `auto`.
+ *   `style`, `accTitle`, `accDescr`, `end` inside a composite that holds a statement, and the
+ *   block ids the diagram uses; after `columns `, `auto`.
  * - Right after a complete block on its line, nothing typed: the link kinds, its shapes when it
  *   has none, `space` and the used ids (`a b c` and `a space b` are rows of blocks). A link half
  *   typed (`a -`, `a ==`, `a <`): every link that lexes from there. After a labelled edge's
@@ -16,8 +16,8 @@
  * - After `class` and `style`: the block ids (those `class` and `style` can name); after the ids
  *   of `class`: the class names used elsewhere, in source order.
  *
- * Nothing in a label, a shape, a `classDef` or `style` definition, a comment, a directive or
- * front matter.
+ * Nothing in a label, a shape, a `classDef` or `style` definition, an accessible title or
+ * description, a comment, a directive or front matter.
  */
 import { Kind } from '@mermaid-js/core/parser-kit';
 import type {
@@ -54,6 +54,8 @@ const KEYWORDS: readonly (readonly [label: string, insert: string, kind: number]
   ['classDef', 'classDef ', T.ClassDef],
   ['class', 'class ', T.Class],
   ['style', 'style ', T.Style],
+  ['accTitle', 'accTitle: ', T.AccTitle],
+  ['accDescr', 'accDescr: ', T.AccDescr],
 ];
 
 /** Words a keyword rule takes before the id rule somewhere: never offered as a block id. */
