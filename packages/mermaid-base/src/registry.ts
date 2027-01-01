@@ -56,7 +56,8 @@ export interface LazyDiagram {
   readonly id: string;
   /** As `DiagramPlugin.detector`: the cleaned text and the integrator's config. */
   detector(text: string, config?: Readonly<Record<string, unknown>>): boolean;
-  loader(): Promise<AnyPlugin | { diagram: AnyPlugin }>;
+  /** The plugin, or a module holding it as `diagram` or `default`. */
+  loader(): Promise<AnyPlugin | { diagram: AnyPlugin } | { default: AnyPlugin }>;
   readonly formats?: readonly string[];
 }
 

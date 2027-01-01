@@ -10,8 +10,15 @@ import type { DiagramPlugin } from './types.ts';
 export interface LazyDescriptor {
   readonly id: string;
   detector(text: string, config?: Readonly<Record<string, unknown>>): boolean;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a descriptor loads a diagram of any model and layout type (D920)
-  loader(): Promise<DiagramPlugin<any, any> | { diagram: DiagramPlugin<any, any> }>;
+  /** The plugin, or a module holding it as `diagram` or `default`. */
+  loader(): Promise<
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a descriptor loads a diagram of any model and layout type (D920)
+    | DiagramPlugin<any, any>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a descriptor loads a diagram of any model and layout type (D920)
+    | { diagram: DiagramPlugin<any, any> }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a descriptor loads a diagram of any model and layout type (D920)
+    | { default: DiagramPlugin<any, any> }
+  >;
 }
 
 const tag =
