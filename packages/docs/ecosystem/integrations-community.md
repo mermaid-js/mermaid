@@ -268,7 +268,7 @@ Communication tools and platforms
 - [mermaid-server: Generate diagrams using a HTTP request](https://github.com/TomWright/mermaid-server)
 - [NiceGUI: Let any browser be the frontend of your Python code](https://nicegui.io) ✅
   - [ui.mermaid(...)](https://nicegui.io/documentation/mermaid)
-- [rcagent investigation diagrams](https://github.com/edithatogo/rcagent/tree/28a710b21b0e7782e4d9eec4018178c931ff5ef0/packages/mermaid-investigation-diagrams) — Source extensions for Mermaid 12.4.1: Bowtie, fault tree, event tree, causal loop, XmR, FRAM, AcciMap, STAMP, Domain Storytelling, a BPMN collaboration subset, Swiss Cheese and SEIPS. Build locally and register the extensions explicitly. The package is not published to npm and is not compatible with Mermaid 13.
+- [rcagent investigation diagrams](https://github.com/edithatogo/rcagent/tree/28a710b21b0e7782e4d9eec4018178c931ff5ef0/packages/mermaid-investigation-diagrams) - Source extensions for Mermaid 12.4.1 (Bowtie, fault tree, event tree, causal loop, XmR, FRAM, AcciMap, STAMP, Domain Storytelling, a BPMN collaboration subset, Swiss Cheese and SEIPS), requiring a local build and explicit registration; not published to npm and not compatible with Mermaid 13.
 - [Reveal.js](https://github.com/hakimel/reveal.js)
   - [reveal.js-mermaid-plugin](https://github.com/ludwick/reveal.js-mermaid-plugin)
 - [Reveal CK](https://github.com/jedcn/reveal-ck)
