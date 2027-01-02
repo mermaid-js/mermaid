@@ -4,8 +4,8 @@ import { checkPalette } from '@mermaid-js/core/theme';
 import { asciiOptions, cellWidth } from '@mermaid-js/core/ascii';
 import { asciiDropped, glyphSetOf, warnTextAccessibility } from '@mermaid-js/shared/ascii';
 import { chartLabel, ChartEmphasis, ChartGrid } from '@mermaid-js/shared/ascii/chart';
-import { axesFor, drawAxes, labelOf } from './ascii/axes.ts';
-import { drawMarks, plotMarks, type Series } from './ascii/marks.ts';
+import { axesFor, drawAxes, labelOf, type Axes } from './ascii/axes.ts';
+import { drawMarks, plotMarks, visiblePoint, type Series } from './ascii/marks.ts';
 import { readLabel } from '@mermaid-js/core/text/markdown-warning';
 import { textMeasure } from './layout/text.ts';
 import type { XyChartLayout } from './layout/types.ts';
@@ -29,6 +29,7 @@ function paletteOf(ctx: TextRenderContext): readonly string[] {
 function plotSeries(
   model: XyChartModel,
   layout: XyChartLayout,
+  axes: Axes,
   unicode: boolean,
   colorFor: (plot: XyChartModel['plots'][number]) => string | undefined,
   ctx: TextRenderContext
@@ -54,7 +55,7 @@ function plotSeries(
       label,
       labels: (plot.pointLabels ?? []).flatMap((raw, i) => {
         const datum = plot.data[i];
-        return raw && datum?.y !== undefined
+        return raw && datum && visiblePoint(axes, datum)
           ? [{ category: measure(String(datum.x)), label: measure(raw) }]
           : [];
       }),
@@ -118,6 +119,7 @@ export function ascii(model: XyChartModel, layout: XyChartLayout, ctx: TextRende
   const series = plotSeries(
     model,
     layout,
+    axes,
     unicode,
     (plot) => colours.literal(colors[plot.index % colors.length], plot.ast),
     ctx

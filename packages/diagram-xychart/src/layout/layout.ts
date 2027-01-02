@@ -372,7 +372,7 @@ interface BuiltLinePlot {
 }
 
 /** Whether `p` lies in the closed box `s`. */
-const inSides = (p: Point, s: Sides): boolean =>
+export const inSides = (p: Point, s: Sides): boolean =>
   p.x >= s.x0 && p.x <= s.x1 && p.y >= s.y0 && p.y <= s.y1;
 
 /** Whether both ends lie strictly on the same outside of `s`. */
@@ -421,7 +421,7 @@ function clipEnd(p: Point, q: Point, s: Sides): Point | undefined {
 }
 
 /** Clips one segment `a -> b` to `sides`, returning its endpoints and continuity flags. */
-function clipEdge(
+export function clipEdge(
   a: Point,
   b: Point,
   sides: Sides
