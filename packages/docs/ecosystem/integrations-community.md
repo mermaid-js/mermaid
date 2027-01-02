@@ -56,6 +56,7 @@ A ✅ indicates native platform support. See [Building an Integration](#building
 - [LiveBook](https://livebook.dev) ✅
 - [Slidev](https://sli.dev) ✅
 - [Tuleap](https://docs.tuleap.org/user-guide/writing-in-tuleap.html#graphs) ✅
+- [Markdown Fold](https://markdownfold.com/mermaid-viewer) - Preview flowcharts and sequence diagrams from `.mmd` files or Markdown code blocks and export them as PNG or SVG
 - [Mermaid Flow Visual Editor](https://www.mermaidflow.app) ✅
 - [Mermaid Studio by webtoolz](https://webtoolz.dev/mermaid) - Browser-based Mermaid editor with live preview, curated themes, and PNG/SVG export
 - [Mermerd](https://github.com/KarnerTh/mermerd)
