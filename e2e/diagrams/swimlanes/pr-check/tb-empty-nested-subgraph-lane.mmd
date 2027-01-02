@@ -1,0 +1,23 @@
+---
+description: >-
+  Regression for #8781: in TB, a lane whose only child is an empty nested
+  subgraph keeps its declared column, wide enough for its title, and the
+  nested subgraph sits inside it.
+config:
+  logLevel: 0
+  flowchart:
+    htmlLabels: false
+    useMaxWidth: false
+---
+swimlane-beta TB
+  subgraph L1[Legal]
+    subgraph Inner[Review]
+    end
+  end
+  subgraph L2[Sales]
+    A
+  end
+  subgraph L3[Warehouse]
+    C
+  end
+  A --> C
