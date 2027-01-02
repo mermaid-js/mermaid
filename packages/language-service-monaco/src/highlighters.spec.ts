@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { diagramStart, preprocess } from '@mermaid-js/core/preprocess';
-import { firstPartyFacets } from '@mermaid-js/language-service';
+import { createLanguageService, firstPartyFacets } from '@mermaid-js/language-service';
 import type * as Monaco from 'monaco-editor';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { combineMonarch } from './highlighters.ts';
@@ -15,7 +15,7 @@ import { fakeMonaco } from './testing/fake-monaco.ts';
 import type { FakeMonaco } from './testing/fake-monaco.ts';
 import { monarchSpans, monarchTokenizer } from './testing/monarch.ts';
 import { highlighted, sampleOf } from '../scripts/highlighted.ts';
-import { MONARCH_HIGHLIGHTERS, registerMermaid } from './index.ts';
+import { MONARCH_HIGHLIGHTERS, registerMermaid, watchHighlighters } from './index.ts';
 import type { MermaidRegistration } from './index.ts';
 
 let fake: FakeMonaco;
@@ -214,4 +214,133 @@ describe('the per-type Monarch highlighters (D134)', () => {
     expect(wrong).toEqual([]);
     expect([...pastFirstLine]).toEqual([]);
   }, 60_000);
+
+  it('does not watch or schedule checks for models of other languages', () => {
+    vi.useFakeTimers();
+    try {
+      const f = fakeMonaco();
+      const service = createLanguageService();
+      const update = vi.spyOn(service, 'update');
+      const existing = f.createModel('file:///a.ts', DOCS.flowchart, 'typescript');
+      const onChange = vi.spyOn(existing, 'onDidChangeContent');
+      const onDispose = vi.spyOn(existing, 'onWillDispose');
+
+      const watcher = watchHighlighters(f.monaco, service, 'mermaid', 150);
+      try {
+        expect(onChange).not.toHaveBeenCalled();
+        expect(onDispose).not.toHaveBeenCalled();
+
+        const created = f.createModel('file:///b.json', DOCS.sequence, 'json');
+        existing.setValue(DOCS.class);
+        created.setValue(DOCS.er);
+
+        expect(vi.getTimerCount()).toBe(0);
+        vi.advanceTimersByTime(300);
+        expect(update).not.toHaveBeenCalled();
+      } finally {
+        watcher.dispose();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('starts watching on switch to the language and cleans up on switch away', async () => {
+    vi.useFakeTimers();
+    try {
+      const f = fakeMonaco();
+      const service = createLanguageService();
+      const model = f.createModel('file:///switch.txt', DOCS.flowchart, 'plaintext');
+      let changeDisposes = 0;
+      let disposeDisposes = 0;
+      const origChange = model.onDidChangeContent;
+      const origDispose = model.onWillDispose;
+      const onChange = vi.spyOn(model, 'onDidChangeContent').mockImplementation((listener) => {
+        const sub = origChange(listener);
+        return {
+          dispose() {
+            changeDisposes++;
+            return sub.dispose();
+          },
+        };
+      });
+      const onDispose = vi.spyOn(model, 'onWillDispose').mockImplementation((listener) => {
+        const sub = origDispose(listener);
+        return {
+          dispose() {
+            disposeDisposes++;
+            return sub.dispose();
+          },
+        };
+      });
+      const loadFlow = vi.spyOn(MONARCH_HIGHLIGHTERS.flowchart, 'load');
+      const loadSeq = vi.spyOn(MONARCH_HIGHLIGHTERS.sequence, 'load');
+      const loadEr = vi.spyOn(MONARCH_HIGHLIGHTERS.er, 'load');
+
+      const watcher = watchHighlighters(f.monaco, service, 'mermaid', 150);
+      try {
+        expect(onChange).not.toHaveBeenCalled();
+        expect(onDispose).not.toHaveBeenCalled();
+
+        f.setModelLanguage(model, 'mermaid');
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onDispose).toHaveBeenCalledTimes(1);
+        expect(loadFlow).toHaveBeenCalledTimes(1);
+        await loadFlow.mock.results[0]!.value;
+        await Promise.resolve();
+        expect(
+          Object.keys((f.monarch.get('mermaid') as Monaco.languages.IMonarchLanguage).tokenizer)
+        ).toContain('flowchart__root');
+
+        // Edit schedules a debounced check; switching language away cancels both timer and listeners.
+        model.setValue(DOCS.sequence);
+        expect(vi.getTimerCount()).toBe(1);
+        f.setModelLanguage(model, 'plaintext');
+        expect(changeDisposes).toBe(1);
+        expect(disposeDisposes).toBe(1);
+        expect(vi.getTimerCount()).toBe(0);
+
+        vi.advanceTimersByTime(300);
+        expect(loadSeq).not.toHaveBeenCalled();
+        model.setValue(DOCS.class);
+        expect(vi.getTimerCount()).toBe(0);
+
+        // Switching back to the language resumes watching and handles subsequent edits.
+        f.setModelLanguage(model, 'mermaid');
+        expect(onChange).toHaveBeenCalledTimes(2);
+        model.setValue(DOCS.er);
+        expect(vi.getTimerCount()).toBe(1);
+        vi.advanceTimersByTime(150);
+        expect(loadEr).toHaveBeenCalledTimes(1);
+        await loadEr.mock.results[0]!.value;
+        await Promise.resolve();
+        expect(
+          Object.keys((f.monarch.get('mermaid') as Monaco.languages.IMonarchLanguage).tokenizer)
+        ).toContain('er__root');
+      } finally {
+        watcher.dispose();
+        loadFlow.mockRestore();
+        loadSeq.mockRestore();
+        loadEr.mockRestore();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not schedule a check when an earlier edit listener switches the language', () => {
+    vi.useFakeTimers();
+    const f = fakeMonaco();
+    const model = f.createModel('file:///switch.mmd', DOCS.flowchart);
+    const listener = model.onDidChangeContent(() => f.setModelLanguage(model, 'plaintext'));
+    const watcher = watchHighlighters(f.monaco, createLanguageService(), 'mermaid');
+    try {
+      model.setValue(DOCS.sequence);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      watcher.dispose();
+      listener.dispose();
+      vi.useRealTimers();
+    }
+  });
 });
