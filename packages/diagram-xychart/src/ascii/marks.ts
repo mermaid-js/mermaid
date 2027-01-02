@@ -36,7 +36,8 @@ function add(marks: Marks, p: Point, glyph: string, series: Series, description:
 
 function point(axes: Axes, datum: XyChartDatum, value: number, bar: boolean): Point {
   const x = bar ? axes.x.at(datum.x) : axes.x.raw(datum.x);
-  const y = bar ? axes.y.at(value) : axes.y.raw(value);
+  // Preserve boundary markers for overflow values normalized by finiteValue.
+  const y = bar || value !== datum.y ? axes.y.at(value) : axes.y.raw(value);
   return axes.horizontal ? { x: y, y: x } : { x, y };
 }
 
