@@ -22,7 +22,7 @@ import {
 import { lineEnd } from '../parser-kit/scanner.ts';
 
 const RE_FLOW_KEY_END = /[ \t\n\r,[\]{}]/;
-const RE_FLOW_INDICATOR = /[,[\]{}]/;
+export const RE_FLOW_INDICATOR = /[,[\]{}]/;
 const RE_BREAK = /[\n\r]/;
 const RE_KEY_START = /[ \t\n\r#:,[\]{}&*!|>'"%@`]/;
 

@@ -39,6 +39,7 @@ import type {
 } from './yaml-nodes.ts';
 import { lineEnd, newlineAt } from '../parser-kit/scanner.ts';
 import {
+  RE_FLOW_INDICATOR,
   isSpaceOrBreak,
   isSeqItem,
   splitKey,
@@ -65,7 +66,6 @@ export const MAX_YAML_DEPTH = 64;
 /** Keys that could reach an object prototype through a later merge. They are dropped. */
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-const RE_FLOW_INDICATOR = /[,[\]{}]/;
 const RE_LEADING_BLANK = /^[ \t]/;
 const RE_BLOCK_HEADER = /^[|>][-+0-9]*[ \t]*(?:#.*)?$/s;
 const RE_INDENT_DIGIT = /[1-9]/;
