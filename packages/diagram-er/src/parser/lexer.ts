@@ -39,6 +39,8 @@ import {
   RBRACE,
   scanWhile,
   SEMI,
+  SPACE,
+  TAB,
   isDigit,
   isLetter,
   isLineEnd,
@@ -406,8 +408,14 @@ class Lexer {
       while (t.charCodeAt(j) === LF) j++;
       return this.emit(Kind.Newline, i, j);
     }
-    // `\s+` takes line breaks after a blank too, and the state goes on.
-    if (isSpace(c)) return scanWhile(this.text, i, isSpace);
+    // Spaces and tabs right before a line break are skipped, so the line break ends the
+    // statement. v12's `\s+` took them with the line breaks after them, and the state went on
+    // into the next line.
+    if (isSpace(c)) {
+      const j = scanWhile(t, i, (b) => b === SPACE || b === TAB || b === CR);
+      if (j < this.n && t.charCodeAt(j) === LF) return j;
+      return scanWhile(t, i, isSpace);
+    }
     if (c === COLON) return this.emit(T.Colon, i, i + 1);
     if (c === COMMA) return this.emit(T.Comma, i, i + 1);
     if (c === HASH) return this.emit(T.Brkt, i, i + 1);
