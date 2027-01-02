@@ -425,6 +425,23 @@ describe('parseYaml tree mode: root flow documents (#169)', () => {
     ]);
   });
 
+  it('keeps the key of a pair in a flow sequence whose value fails', () => {
+    const src = '[a: @x , b: 2, constructor: @y]';
+    const r = parseYaml(src, { tree: true });
+    // One error per line is reported.
+    expect(where(src, r)).toEqual(['1:5 YAML_SYNTAX']);
+    expect(r.value).toEqual([{}, { b: 2 }, {}]);
+    expect(spans(src, r.root ?? undefined)).toEqual({
+      $: src,
+      '$[0]': 'a: @x',
+      '$[0].a#key': 'a',
+      '$[1]': 'b: 2',
+      '$[1].b#key': 'b',
+      '$[1].b': '2',
+      '$[2]': 'constructor: @y',
+    });
+  });
+
   it("reads a single-quoted value's `''` as one quote when it recovers", () => {
     // Closed: the doubled quote keeps the `,` inside the value.
     const closed = "{a: 'it''s, x', b: *x, c: 1}";

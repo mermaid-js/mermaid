@@ -169,11 +169,19 @@ describe('parseYaml: depth cap', () => {
     expect(parseYaml('['.repeat(MAX_YAML_DEPTH) + ']'.repeat(MAX_YAML_DEPTH)).diagnostics).toEqual(
       []
     );
+    // `[a: 1]` is two levels: the sequence and the mapping of the pair.
+    const pairs = MAX_YAML_DEPTH / 2;
+    expect(parseYaml('[a: '.repeat(pairs) + '1' + ']'.repeat(pairs)).diagnostics).toEqual([]);
   });
 
   it.each([
     ['block mappings', blockNest(MAX_YAML_DEPTH + 1)],
     ['flow collections', '['.repeat(MAX_YAML_DEPTH + 1) + ']'.repeat(MAX_YAML_DEPTH + 1)],
+    ['pairs in flow sequences', '['.repeat(MAX_YAML_DEPTH) + 'a: 1' + ']'.repeat(MAX_YAML_DEPTH)],
+    [
+      'nested pairs in flow sequences',
+      '[a: '.repeat(MAX_YAML_DEPTH / 2) + '[]' + ']'.repeat(MAX_YAML_DEPTH / 2),
+    ],
     ['mixed, very deep', 'a: ' + '['.repeat(20000)],
     ['block sequences on one line', '- '.repeat(20000) + 'x'],
   ])('refuses deeper %s with a diagnostic instead of overflowing the stack', (_name, src) => {

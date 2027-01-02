@@ -21,7 +21,7 @@
  */
 import { CR, LF, NUL, SPACE, TAB } from '../parser-kit/char-codes.ts';
 import { Diagnostics } from '../parser-kit/diagnostics.ts';
-import { YamlError, flowCollection, isYamlMap } from './yaml-nodes.ts';
+import { YamlError, flowCollection, isYamlMap, keepKey } from './yaml-nodes.ts';
 import { plainNumber, unescapeDouble } from './yaml-scalar.ts';
 import type {
   FlowCollection,
@@ -345,7 +345,8 @@ export class YamlReader {
   /**
    * One entry of a flow collection at `pos` (a `key: value` pair of a mapping, or an item),
    * stored in `out`; `separated` when a `,` (or the opening bracket) comes before it. Returns
-   * the offset after it. `out.key` holds the key once it is read.
+   * the offset after it. `out.key` holds the key once it is read, unless it is unsafe,
+   * and `out.own` the mapping of an item that is a pair.
    */
   private flowEntry(
     isMap: boolean,
@@ -355,24 +356,28 @@ export class YamlReader {
     depth: number,
     separated: boolean
   ): number {
-    const s = this.src;
-    out.key = undefined;
+    out.key = out.own = undefined;
     this.entryStart(pos, separated);
-    const start = pos;
-    let value: YamlValue;
-    [value, pos] = this.flow(pos, limit, isMap ? ':,}' : ',]', depth + 1);
-    if (isMap) return this.flowPair(out, value, [start, pos], limit, depth);
-    if (isFlowPair(s, start, this.skip(pos, limit), limit)) {
-      // `[a: 1]` is `[{ a: 1 }]`: the pair is a mapping of its own.
-      const own = flowCollection(true, this.tree);
-      pos = this.flowPair(own, value, [start, pos], limit, depth);
-      value = own.map;
-      const end = own.pairs?.[0]?.value?.range.end ?? pos;
-      this.endNode(this.openCol(value, own.pairs, undefined, start, true), end);
+    const [value, end] = this.flow(pos, limit, isMap ? ':,}' : ',]', depth + 1);
+    if (isMap) return this.flowPair(out, value, [pos, end], limit, depth);
+    if (isFlowPair(this.src, pos, this.skip(end, limit), limit)) {
+      // `[a: 1]` is `[{ a: 1 }]`: the pair is a mapping of its own, one level deeper.
+      this.depth(depth + 2, pos);
+      const own = (out.own = flowCollection(true, this.tree));
+      const pairEnd = this.flowPair(own, value, [pos, end], limit, depth + 1);
+      this.pushOwn(out, own, pos, own.pairs?.[0]?.value?.range.end ?? pairEnd);
+      return pairEnd;
     }
     out.list.push(value);
-    if (out.items) out.items.push(this.take(pos));
-    return pos;
+    if (out.items) out.items.push(this.take(end));
+    return end;
+  }
+
+  /** Store the mapping `own` of a pair in `[start, end)` as an item of the sequence `out`. */
+  private pushOwn(out: FlowCollection, own: FlowCollection, start: number, end: number): void {
+    out.list.push(own.map);
+    this.endNode(this.openCol(own.map, own.pairs, undefined, start, true), end);
+    if (out.items) out.items.push(this.take(end));
   }
 
   /** The rest of a pair whose key was just read, stored in `out`. Returns the offset after it. */
@@ -386,7 +391,7 @@ export class YamlReader {
     const keyRange = this.node?.range;
     this.node = undefined;
     const name = this.keyName(key);
-    if (keyRange) out.key = { key: name, keyRange };
+    if (keyRange && !UNSAFE_KEYS.has(name)) out.key = { key: name, keyRange };
     let pos = this.skip(keyEnd, limit);
     let value: YamlValue = null;
     if (this.src[pos] === ':') [value, pos] = this.flow(pos + 1, limit, ',}', depth + 1);
@@ -461,11 +466,10 @@ export class YamlReader {
         if (!(err instanceof YamlError)) throw err;
         this.report(err);
         this.node = undefined;
-        // A key read before the error stays, without a value (a pair is stored only last).
-        const key = out.key;
-        if (out.pairs && key && !UNSAFE_KEYS.has(key.key)) out.pairs.push(key);
+        keepKey(out);
         pos = flowResync(s, Math.max(entryAt, err.start), limit, this.start);
         last = Math.max(last, trimBack(s, pos, entryAt));
+        if (out.own) this.pushOwn(out, out.own, entryAt, last);
         if (pos < limit && s[pos] !== ',' && s[pos] !== close) {
           // A closing bracket of an outer collection: this one ends here, unclosed.
           unclosed();
