@@ -37,6 +37,10 @@ All four diagram types share the same outer structure:
 
 The rule assignment operator and the operators used inside a definition depend on the notation, and are described per type below.
 
+```note
+A `title` statement (or front-matter `title`) is parsed and stored on the diagram model, but it is not drawn in the rendered SVG. Use `accTitle:` and `accDescr:` to set the SVG's accessible `<title>` and `<desc>` elements.
+```
+
 ## EBNF (`railroad-ebnf`)
 
 EBNF (Extended Backus-Naur Form) is the most common notation. Mermaid supports both W3C and ISO 14977 EBNF styles. Rules are written as `rule_name = definition ;` (the `::=` assignment operator is also accepted).
@@ -308,7 +312,7 @@ Railroad diagrams inherit colors and typography from the active Mermaid theme by
 
 1. Keep rules simple: Break complex rules into smaller, reusable components
 2. Use meaningful names: Choose descriptive names for non-terminals
-3. Add titles: Use the `title` keyword to provide context for the grammar
+3. Add accessible metadata: Use `accTitle:` and `accDescr:` for SVG accessibility metadata (the `title` keyword is stored on the model, not drawn in the SVG)
 4. Group related rules: Define related grammar rules together
 5. Use consistent notation: Stick to one notation (and its matching keyword) throughout your diagram
 
