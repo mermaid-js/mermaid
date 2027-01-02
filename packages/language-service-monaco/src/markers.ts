@@ -8,6 +8,8 @@ import type { Diagnostic, LanguageService, Severity } from '@mermaid-js/language
 import type * as Monaco from 'monaco-editor';
 import { snapshotOf, toRange } from './convert.ts';
 import type { TextModel } from './convert.ts';
+import { watchModels } from './watch.ts';
+import type { MonacoModelEditor } from './watch.ts';
 
 const SEVERITIES: Record<Severity, keyof typeof Monaco.MarkerSeverity> = {
   error: 'Error',
@@ -16,10 +18,7 @@ const SEVERITIES: Record<Severity, keyof typeof Monaco.MarkerSeverity> = {
 };
 
 type MonacoMarkers = Pick<typeof Monaco, 'MarkerSeverity'> & {
-  editor: Pick<
-    typeof Monaco.editor,
-    'getModels' | 'onDidCreateModel' | 'onDidChangeModelLanguage' | 'setModelMarkers'
-  >;
+  editor: MonacoModelEditor & Pick<typeof Monaco.editor, 'setModelMarkers'>;
 };
 
 /**
@@ -59,7 +58,6 @@ export function watchDiagnostics(
   languageId: string,
   delay = 150
 ): Monaco.IDisposable {
-  const watched = new Map<TextModel, { timer?: ReturnType<typeof setTimeout>; stop(): void }>();
   const publish = (model: TextModel) => {
     monaco.editor.setModelMarkers(
       model,
@@ -67,42 +65,8 @@ export function watchDiagnostics(
       toMarkers(monaco, model, snapshotOf(service, model).diagnostics())
     );
   };
-  const unwatch = (model: TextModel) => {
-    const w = watched.get(model);
-    if (!w) return;
-    clearTimeout(w.timer);
-    w.stop();
-    watched.delete(model);
+  return watchModels(monaco.editor, languageId, delay, publish, (model) => {
     monaco.editor.setModelMarkers(model, languageId, []);
     service.close(model.uri.toString());
-  };
-  const watch = (model: TextModel) => {
-    if (model.getLanguageId() !== languageId || watched.has(model)) return;
-    const changed = model.onDidChangeContent(() => {
-      clearTimeout(entry.timer);
-      entry.timer = setTimeout(() => publish(model), delay);
-    });
-    const disposing = model.onWillDispose(() => unwatch(model));
-    const entry: { timer?: ReturnType<typeof setTimeout>; stop(): void } = {
-      stop() {
-        changed.dispose();
-        disposing.dispose();
-      },
-    };
-    watched.set(model, entry);
-    publish(model);
-  };
-  for (const model of monaco.editor.getModels()) watch(model);
-  const created = monaco.editor.onDidCreateModel(watch);
-  const retyped = monaco.editor.onDidChangeModelLanguage(({ model }) => {
-    if (model.getLanguageId() === languageId) watch(model);
-    else unwatch(model);
   });
-  return {
-    dispose() {
-      created.dispose();
-      retyped.dispose();
-      for (const model of [...watched.keys()]) unwatch(model);
-    },
-  };
 }

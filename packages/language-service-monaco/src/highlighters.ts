@@ -19,6 +19,8 @@ import { snapshotOf } from './convert.ts';
 import type { TextModel } from './convert.ts';
 import { MONARCH_HIGHLIGHTERS } from './grammars.ts';
 import type { MonarchDefinition } from './grammars.ts';
+import { watchModels } from './watch.ts';
+import type { MonacoModelEditor } from './watch.ts';
 
 export { MONARCH_HIGHLIGHTERS } from './grammars.ts';
 export type { MonarchDefinition, MonarchHighlighter } from './grammars.ts';
@@ -167,7 +169,7 @@ export function combineMonarch(
 
 interface MonacoTokens {
   languages: Pick<typeof Monaco.languages, 'setMonarchTokensProvider'>;
-  editor: Pick<typeof Monaco.editor, 'getModels' | 'onDidCreateModel' | 'onDidChangeModelLanguage'>;
+  editor: MonacoModelEditor;
 }
 
 /** The diagram id the service detects for `model`, when the id has a highlighter row. */
@@ -199,7 +201,7 @@ export function watchHighlighters(
     registration = monaco.languages.setMonarchTokensProvider(languageId, combineMonarch(loaded));
   };
   const check = (model: TextModel) => {
-    if (!open || model.getLanguageId() !== languageId) return;
+    if (!open) return;
     const id = highlighterOf(service, model);
     if (id === undefined || loaded.has(id) || loading.has(id)) return;
     loading.add(id);
@@ -213,38 +215,12 @@ export function watchHighlighters(
       () => loading.delete(id)
     );
   };
-  const watched = new Map<TextModel, Monaco.IDisposable>();
-  const watch = (model: TextModel) => {
-    if (watched.has(model)) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const changed = model.onDidChangeContent(() => {
-      clearTimeout(timer);
-      timer = setTimeout(() => check(model), delay);
-    });
-    const disposing = model.onWillDispose(() => unwatch(model));
-    watched.set(model, {
-      dispose() {
-        clearTimeout(timer);
-        changed.dispose();
-        disposing.dispose();
-      },
-    });
-    check(model);
-  };
-  const unwatch = (model: TextModel) => {
-    watched.get(model)?.dispose();
-    watched.delete(model);
-  };
   register();
-  for (const model of monaco.editor.getModels()) watch(model);
-  const created = monaco.editor.onDidCreateModel(watch);
-  const retyped = monaco.editor.onDidChangeModelLanguage(({ model }) => check(model));
+  const models = watchModels(monaco.editor, languageId, delay, check);
   return {
     dispose() {
       open = false;
-      created.dispose();
-      retyped.dispose();
-      for (const model of [...watched.keys()]) unwatch(model);
+      models.dispose();
       registration?.dispose();
     },
   };
