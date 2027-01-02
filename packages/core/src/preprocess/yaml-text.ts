@@ -21,6 +21,9 @@ import {
 } from '../parser-kit/char-codes.ts';
 import { lineEnd } from '../parser-kit/scanner.ts';
 
+const RE_FLOW_KEY_END = /[ \t\n\r,[\]{}]/;
+export const RE_FLOW_INDICATOR = /[,[\]{}]/;
+const RE_BREAK = /[\n\r]/;
 const RE_KEY_START = /[ \t\n\r#:,[\]{}&*!|>'"%@`]/;
 
 export function isSpaceOrBreak(ch: string | undefined): boolean {
@@ -199,6 +202,46 @@ export function quotedEnd(s: string, at: number, limit: number): number {
     else if (s[i] === q) return i + 1;
   }
   return -1;
+}
+
+/**
+ * A mapping key as text, as `String` gives it, but without calling a `toString` that a key such as
+ * `{toString: 1}` brings along.
+ */
+export function keyText(key: unknown): string {
+  if (Array.isArray(key)) return key.map((k) => (k === null ? '' : keyText(k))).join(',');
+  return typeof key === 'object' && key !== null ? '[object Object]' : String(key);
+}
+
+/**
+ * Where the plain value at `pos` of a flow collection ends: at a comment, one of `stops`, a flow
+ * indicator or a `: ` (for an item of a sequence only on its first line). Without `stops`, the value
+ * is not in a collection and only a comment ends it.
+ */
+export function flowPlainEnd(s: string, pos: number, limit: number, stops: string): number {
+  let colonEnds = stops !== '';
+  let end = pos;
+  for (; end < limit; end++) {
+    const c = s[end] ?? '';
+    if (c === ':') {
+      if (colonEnds && (end + 1 >= limit || RE_FLOW_KEY_END.test(s[end + 1] ?? ''))) break;
+    } else if (stops !== '' && RE_FLOW_INDICATOR.test(c)) {
+      break;
+    } else if (c === '#' && end > pos && isSpaceOrBreak(s[end - 1])) {
+      break;
+    } else if (RE_BREAK.test(c) && !stops.includes('}')) {
+      colonEnds = false;
+    }
+  }
+  return end;
+}
+
+/**
+ * Whether the item of a flow sequence at `start` is the key of a pair, `[a: 1]`: js-yaml wants
+ * the `:`, at `colon`, on the line the item starts on.
+ */
+export function isFlowPair(s: string, start: number, colon: number, limit: number): boolean {
+  return colon < limit && s[colon] === ':' && !RE_BREAK.test(s.slice(start, colon));
 }
 
 /**

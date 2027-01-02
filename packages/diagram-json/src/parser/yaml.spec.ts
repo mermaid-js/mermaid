@@ -82,6 +82,18 @@ describe('parseYamlDiagram flat tracer (#1627)', () => {
     expect(src.slice(header.range.start, header.range.end)).toBe('yaml');
   });
 
+  it('reads a `key: value` item of a flow sequence as an object, with anchors and aliases', () => {
+    const { model, diagnostics } = parseYamlDiagram(
+      'yaml\nsecurity: [api_key: &none [], oauth: *none]\n'
+    );
+    expect(diagnostics).toEqual([]);
+    const items = [
+      { type: 'object', path: 'security[0]', members: [{ key: 'api_key' }] },
+      { type: 'object', path: 'security[1]', members: [{ key: 'oauth' }] },
+    ];
+    expect(model.root).toMatchObject({ members: [{ key: 'security', value: { items } }] });
+  });
+
   it('parses nested mappings, sequences, flow collections, scalars, # comments, and builds YAML source ranges', () => {
     const src = [
       'yaml',

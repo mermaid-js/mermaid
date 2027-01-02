@@ -99,6 +99,8 @@ export interface FlowCollection {
   items: YamlNode[] | undefined;
   /** The key of the mapping entry being read, once read (tree mode). */
   key?: YamlPair;
+  /** In a sequence, the mapping of the pair being read, `[a: 1]`. */
+  own?: FlowCollection;
 }
 
 /** The reader's start of a flow mapping (`map`) or sequence; `tree` keeps its nodes too. */
@@ -109,4 +111,10 @@ export function flowCollection(map: boolean, tree: boolean): FlowCollection {
     pairs: tree && map ? [] : undefined,
     items: tree && !map ? [] : undefined,
   };
+}
+
+/** After an error in an entry: a key read before it stays, without a value (a pair is stored last). */
+export function keepKey(out: FlowCollection): void {
+  const { key, pairs } = out.own ?? out;
+  if (key) pairs?.push(key);
 }

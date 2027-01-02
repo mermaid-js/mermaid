@@ -21,7 +21,7 @@
  */
 import { CR, LF, NUL, SPACE, TAB } from '../parser-kit/char-codes.ts';
 import { Diagnostics } from '../parser-kit/diagnostics.ts';
-import { YamlError, flowCollection, isYamlMap } from './yaml-nodes.ts';
+import { YamlError, flowCollection, isYamlMap, keepKey } from './yaml-nodes.ts';
 import { plainNumber, unescapeDouble } from './yaml-scalar.ts';
 import type {
   FlowCollection,
@@ -39,6 +39,7 @@ import type {
 } from './yaml-nodes.ts';
 import { lineEnd, newlineAt } from '../parser-kit/scanner.ts';
 import {
+  RE_FLOW_INDICATOR,
   isSpaceOrBreak,
   isSeqItem,
   splitKey,
@@ -48,7 +49,10 @@ import {
   nonPrintable,
   leading,
   quotedEnd,
+  flowPlainEnd,
   flowResync,
+  isFlowPair,
+  keyText,
   trimBack,
   trimBlanks,
 } from './yaml-text.ts';
@@ -62,8 +66,6 @@ export const MAX_YAML_DEPTH = 64;
 /** Keys that could reach an object prototype through a later merge. They are dropped. */
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-const RE_FLOW_KEY_END = /[ \t\n\r,[\]{}]/;
-const RE_FLOW_INDICATOR = /[,[\]{}]/;
 const RE_LEADING_BLANK = /^[ \t]/;
 const RE_BLOCK_HEADER = /^[|>][-+0-9]*[ \t]*(?:#.*)?$/s;
 const RE_INDENT_DIGIT = /[1-9]/;
@@ -251,7 +253,7 @@ export class YamlReader {
   }
 
   protected keyName(key: YamlValue): string {
-    return String(key);
+    return keyText(key);
   }
 
   protected flowAt(from: number): number {
@@ -343,7 +345,8 @@ export class YamlReader {
   /**
    * One entry of a flow collection at `pos` (a `key: value` pair of a mapping, or an item),
    * stored in `out`; `separated` when a `,` (or the opening bracket) comes before it. Returns
-   * the offset after it. `out.key` holds the key once it is read.
+   * the offset after it. `out.key` holds the key once it is read, unless it is unsafe,
+   * and `out.own` the mapping of an item that is a pair.
    */
   private flowEntry(
     isMap: boolean,
@@ -353,27 +356,45 @@ export class YamlReader {
     depth: number,
     separated: boolean
   ): number {
-    const s = this.src;
-    out.key = undefined;
+    out.key = out.own = undefined;
     this.entryStart(pos, separated);
-    if (!isMap) {
-      let value: YamlValue;
-      [value, pos] = this.flow(pos, limit, ',]', depth + 1);
-      out.list.push(value);
-      if (out.items) out.items.push(this.take(pos));
-      return pos;
+    const [value, end] = this.flow(pos, limit, isMap ? ':,}' : ',]', depth + 1);
+    if (isMap) return this.flowPair(out, value, [pos, end], limit, depth);
+    if (isFlowPair(this.src, pos, this.skip(end, limit), limit)) {
+      // `[a: 1]` is `[{ a: 1 }]`: the pair is a mapping of its own, one level deeper.
+      this.depth(depth + 2, pos);
+      const own = (out.own = flowCollection(true, this.tree));
+      const pairEnd = this.flowPair(own, value, [pos, end], limit, depth + 1);
+      this.pushOwn(out, own, pos, own.pairs?.[0]?.value?.range.end ?? pairEnd);
+      return pairEnd;
     }
-    const keyAt = pos;
-    let key: YamlValue;
-    [key, pos] = this.flow(pos, limit, ':,}', depth + 1);
-    const keyEnd = pos;
+    out.list.push(value);
+    if (out.items) out.items.push(this.take(end));
+    return end;
+  }
+
+  /** Store the mapping `own` of a pair in `[start, end)` as an item of the sequence `out`. */
+  private pushOwn(out: FlowCollection, own: FlowCollection, start: number, end: number): void {
+    out.list.push(own.map);
+    this.endNode(this.openCol(own.map, own.pairs, undefined, start, true), end);
+    if (out.items) out.items.push(this.take(end));
+  }
+
+  /** The rest of a pair whose key was just read, stored in `out`. Returns the offset after it. */
+  private flowPair(
+    out: FlowCollection,
+    key: YamlValue,
+    [keyAt, keyEnd]: [number, number],
+    limit: number,
+    depth: number
+  ): number {
     const keyRange = this.node?.range;
     this.node = undefined;
     const name = this.keyName(key);
-    if (keyRange) out.key = { key: name, keyRange };
-    pos = this.skip(pos, limit);
+    if (keyRange && !UNSAFE_KEYS.has(name)) out.key = { key: name, keyRange };
+    let pos = this.skip(keyEnd, limit);
     let value: YamlValue = null;
-    if (s[pos] === ':') [value, pos] = this.flow(pos + 1, limit, ',}', depth + 1);
+    if (this.src[pos] === ':') [value, pos] = this.flow(pos + 1, limit, ',}', depth + 1);
     if (this.assign(out.map, name, value, keyAt, keyEnd) && out.pairs && keyRange) {
       out.pairs.push({ key: name, keyRange, value: this.take(keyRange.end) });
     }
@@ -445,11 +466,10 @@ export class YamlReader {
         if (!(err instanceof YamlError)) throw err;
         this.report(err);
         this.node = undefined;
-        // A key read before the error stays, without a value (a pair is stored only last).
-        const key = out.key;
-        if (out.pairs && key && !UNSAFE_KEYS.has(key.key)) out.pairs.push(key);
+        keepKey(out);
         pos = flowResync(s, Math.max(entryAt, err.start), limit, this.start);
         last = Math.max(last, trimBack(s, pos, entryAt));
+        if (out.own) this.pushOwn(out, out.own, entryAt, last);
         if (pos < limit && s[pos] !== ',' && s[pos] !== close) {
           // A closing bracket of an outer collection: this one ends here, unclosed.
           unclosed();
@@ -503,10 +523,8 @@ export class YamlReader {
       if (this.tree) this.leaf(value, open, next, kind);
       return [value, next];
     }
-    let end = pos;
-    // Inside a flow collection a plain value ends at any flow indicator (and in a mapping at
-    // `: `), and
-    // cannot start with a block indicator (js-yaml readPlainScalar).
+    // Inside a flow collection a plain value cannot start with a block indicator (js-yaml
+    // readPlainScalar).
     const inFlow = stops !== '';
     if (inFlow && (ch === '>' || ch === '|' || ch === '%')) {
       this.fail(`\`${ch}\` cannot start a plain value inside \`{…}\` or \`[…]\``, pos);
@@ -523,27 +541,11 @@ export class YamlReader {
         this.fail('missed comma between flow collection entries', pos);
       }
     }
-    while (end < limit) {
-      const c = s[end] ?? '';
-      if (
-        (stops.includes(c) ||
-          (inFlow && ((c === ':' && stops.includes('}')) || RE_FLOW_INDICATOR.test(c)))) &&
-        (c !== ':' || end + 1 >= limit || RE_FLOW_KEY_END.test(s[end + 1] ?? ''))
-      ) {
-        break;
-      }
-      if (c === '#' && end > pos && isSpaceOrBreak(s[end - 1])) {
-        this.printable(pos, end);
-        const value = this.scalar(fold(trimBlanks(s.slice(pos, end))), pos);
-        if (this.tree) this.plainLeaf(value, pos, end);
-        return [value, Math.min(lineEnd(s, end), limit)];
-      }
-      end++;
-    }
+    const end = flowPlainEnd(s, pos, limit, stops);
     this.printable(pos, end);
     const value = this.scalar(fold(trimBlanks(s.slice(pos, end))), pos);
     if (this.tree) this.plainLeaf(value, pos, end);
-    return [value, end];
+    return [value, end < limit && s[end] === '#' ? Math.min(lineEnd(s, end), limit) : end];
   }
 
   /** Tree mode: a plain flow scalar in `[start, end)`, without the blanks around it. */

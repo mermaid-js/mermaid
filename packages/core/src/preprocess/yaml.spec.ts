@@ -169,11 +169,19 @@ describe('parseYaml: depth cap', () => {
     expect(parseYaml('['.repeat(MAX_YAML_DEPTH) + ']'.repeat(MAX_YAML_DEPTH)).diagnostics).toEqual(
       []
     );
+    // `[a: 1]` is two levels: the sequence and the mapping of the pair.
+    const pairs = MAX_YAML_DEPTH / 2;
+    expect(parseYaml('[a: '.repeat(pairs) + '1' + ']'.repeat(pairs)).diagnostics).toEqual([]);
   });
 
   it.each([
     ['block mappings', blockNest(MAX_YAML_DEPTH + 1)],
     ['flow collections', '['.repeat(MAX_YAML_DEPTH + 1) + ']'.repeat(MAX_YAML_DEPTH + 1)],
+    ['pairs in flow sequences', '['.repeat(MAX_YAML_DEPTH) + 'a: 1' + ']'.repeat(MAX_YAML_DEPTH)],
+    [
+      'nested pairs in flow sequences',
+      '[a: '.repeat(MAX_YAML_DEPTH / 2) + '[]' + ']'.repeat(MAX_YAML_DEPTH / 2),
+    ],
     ['mixed, very deep', 'a: ' + '['.repeat(20000)],
     ['block sequences on one line', '- '.repeat(20000) + 'x'],
   ])('refuses deeper %s with a diagnostic instead of overflowing the stack', (_name, src) => {
@@ -242,6 +250,19 @@ describe('js-yaml parity found by fuzzing (#17)', () => {
     ['{-: 1}', { '-': 1 }],
     ['[-x, ?x]', ['-x', '?x']],
     ['{a: -x}', { a: '-x' }],
+    // An item `key: value` of a flow sequence is a mapping of one pair without its braces.
+    ['[a: b, c]', [{ a: 'b' }, 'c']],
+    [
+      'k: [api_key: [], oauth: [read, write]]\n',
+      { k: [{ api_key: [] }, { oauth: ['read', 'write'] }] },
+    ],
+    ['["a": 1, \'b\':2, c :3]', [{ a: 1 }, { b: 2 }, 'c :3']],
+    ['[a:, b: , c:\n d]', [{ a: null }, { b: null }, { c: 'd' }]],
+    ['[a: {b: [c: d]}]', [{ a: { b: [{ c: 'd' }] } }]],
+    ['[a:b, http://x.y/z]', ['a:b', 'http://x.y/z']],
+    // A collection as a key is text, also when it has a `toString` of its own.
+    ['[{toString: 1}: 2]', [{ '[object Object]': 2 }]],
+    ['{[{toString: 1}, null, b]: 2}', { '[object Object],,b': 2 }],
     // Only ASCII space and tab are YAML blanks: U+00A0, U+3000, U+2028/U+2029 are text (#8986).
     ['config:\n\u00a0 theme: forest\n', { config: null, '\u00a0 theme': 'forest' }],
     ['\u00a0a: 1\n', { '\u00a0a': 1 }],
@@ -309,6 +330,10 @@ describe('js-yaml parity found by fuzzing (#17)', () => {
     ['{a: -}', 'missed comma between flow collection entries', '1:5'],
     ['{a: ?}', 'missed comma between flow collection entries', '1:5'],
     ['k: [\n  -\n]\n', 'missed comma between flow collection entries', '2:3'],
+    ['[a: b: c]', 'missed comma between flow collection entries', '1:6'],
+    ['[a: 1\n b: 2]', 'missed comma between flow collection entries', '2:3'],
+    // The `:` of such an item is on the line the item starts on.
+    ['["a"\n : b]', 'missed comma between flow collection entries', '2:2'],
     ['k: |x\n', 'a line break is expected', '1:4'],
     ['k: >x\n', 'a line break is expected', '1:4'],
     ['k: a\n\tb\n', 'tab characters must not be used in indentation', '2:1'],

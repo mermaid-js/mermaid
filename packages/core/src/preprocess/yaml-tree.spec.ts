@@ -87,6 +87,25 @@ describe('parseYaml tree mode: ranges', () => {
     });
   });
 
+  it('gives a `key: value` item of a flow sequence a mapping node over the pair', () => {
+    const src = '[ a: b , "c" : [d: 1], e: ]';
+    const r = parseYaml(src, { tree: true });
+    expect(r.diagnostics).toEqual([]);
+    expect(r.value).toEqual([{ a: 'b' }, { c: [{ d: 1 }] }, { e: null }]);
+    expect(spans(src, r.root ?? undefined)).toMatchObject({
+      '$[0]': 'a: b',
+      '$[0].a#key': 'a',
+      '$[0].a': 'b',
+      '$[1]': '"c" : [d: 1]',
+      '$[1].c#key': '"c"',
+      '$[1].c': '[d: 1]',
+      '$[1].c[0]': 'd: 1',
+      '$[1].c[0].d': '1',
+      '$[2].e#key': 'e',
+      '$[2].e': '',
+    });
+  });
+
   it('gives quoted and block scalars a range over their source text, and their style', () => {
     const src =
       "a: 'it''s'\nb: \"two\n  lines\"\nc: |\n  x\n\n  y\n\nd: >-\n  folded\ne: plain # note\n";
@@ -404,6 +423,23 @@ describe('parseYaml tree mode: root flow documents (#169)', () => {
       ['a', false],
       ['b', true],
     ]);
+  });
+
+  it('keeps the key of a pair in a flow sequence whose value fails', () => {
+    const src = '[a: @x , b: 2, constructor: @y]';
+    const r = parseYaml(src, { tree: true });
+    // One error per line is reported.
+    expect(where(src, r)).toEqual(['1:5 YAML_SYNTAX']);
+    expect(r.value).toEqual([{}, { b: 2 }, {}]);
+    expect(spans(src, r.root ?? undefined)).toEqual({
+      $: src,
+      '$[0]': 'a: @x',
+      '$[0].a#key': 'a',
+      '$[1]': 'b: 2',
+      '$[1].b#key': 'b',
+      '$[1].b': '2',
+      '$[2]': 'constructor: @y',
+    });
   });
 
   it("reads a single-quoted value's `''` as one quote when it recovers", () => {
